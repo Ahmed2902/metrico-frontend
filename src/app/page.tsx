@@ -4,6 +4,7 @@ import { DecisionFlow } from "@/modules/landing/components/DecisionFlow";
 import { ForecastStory } from "@/modules/landing/components/ForecastStory";
 import { ProductShowcase } from "@/modules/landing/components/ProductShowcase";
 import { LandingFooter } from "@/modules/landing/components/LandingFooter";
+import "@/modules/landing/landing-editorial.css";
 
 export default function HomePage() {
   return (
