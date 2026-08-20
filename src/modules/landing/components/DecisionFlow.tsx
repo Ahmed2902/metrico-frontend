@@ -4,64 +4,63 @@ export function DecisionFlow() {
       <div className="container-wide">
         <div className="section-heading split-heading">
           <div>
-            <p className="eyebrow eyebrow-dark">The missing decision layer</p>
-            <h2>Your ad platform sees performance.<br />Your store sees inventory.</h2>
+            <p className="eyebrow eyebrow-dark">The disconnect</p>
+            <h2>Great ad performance can still be the wrong signal.</h2>
           </div>
-          <p>We connect both sides before you make the next budget decision.</p>
+          <p>
+            Meta optimizes demand. Shopify knows inventory. The expensive mistake happens when those two decisions never meet.
+          </p>
         </div>
 
-        <div className="flow-board">
-          <div className="flow-source">
-            <span className="flow-number">01</span>
-            <span className="flow-label">SHOPIFY</span>
-            <strong>What you can sell</strong>
-            <ul>
-              <li>Inventory</li>
-              <li>Orders</li>
-              <li>Variants</li>
-              <li>Sales velocity</li>
-            </ul>
+        <div className="disconnect-grid">
+          <article className="disconnect-card meta-view">
+            <div className="disconnect-card-head">
+              <span className="source-icon">M</span>
+              <div><small>META SEES</small><strong>Performance</strong></div>
+            </div>
+            <div className="disconnect-metric"><span>ROAS</span><strong>4.2×</strong><em>↑ strong</em></div>
+            <div className="disconnect-metric"><span>Conversions</span><strong>+28%</strong><em>↑ rising</em></div>
+            <div className="platform-answer"><small>PLATFORM ANSWER</small><strong>Scale budget</strong></div>
+          </article>
+
+          <div className="disconnect-bridge" aria-hidden="true">
+            <span>same product</span>
+            <i />
           </div>
 
-          <div className="flow-lines" aria-hidden="true">
-            <i className="flow-line flow-line-top" />
-            <i className="flow-line flow-line-bottom" />
-            <span className="flow-pulse flow-pulse-a" />
-            <span className="flow-pulse flow-pulse-b" />
-          </div>
+          <article className="disconnect-card shopify-view">
+            <div className="disconnect-card-head">
+              <span className="source-icon">S</span>
+              <div><small>SHOPIFY SEES</small><strong>Supply</strong></div>
+            </div>
+            <div className="disconnect-metric"><span>Inventory</span><strong>37 units</strong><em>critical</em></div>
+            <div className="disconnect-metric"><span>Coverage</span><strong>3 days</strong><em>↓ falling</em></div>
+            <div className="platform-answer"><small>STORE REALITY</small><strong>Stockout imminent</strong></div>
+          </article>
+        </div>
 
-          <div className="flow-core">
-            <span className="flow-number">03</span>
-            <span className="flow-label">DECISION ENGINE</span>
-            <div className="flow-core-word">ACT</div>
-            <p>Inventory × demand × advertising</p>
+        <div className="decision-resolution" id="intelligence">
+          <div className="resolution-copy">
+            <span className="resolution-index">01 / DECISION</span>
+            <h3>We add the missing context before you change spend.</h3>
+            <p>Inventory × velocity × ad performance resolves into an action the merchant can actually use.</p>
           </div>
-
-          <div className="flow-lines flow-lines-right" aria-hidden="true">
-            <i className="flow-line flow-line-top" />
-            <i className="flow-line flow-line-bottom" />
-            <span className="flow-pulse flow-pulse-c" />
-            <span className="flow-pulse flow-pulse-d" />
-          </div>
-
-          <div className="flow-source">
-            <span className="flow-number">02</span>
-            <span className="flow-label">META</span>
-            <strong>What demand costs</strong>
-            <ul>
-              <li>Spend</li>
-              <li>ROAS</li>
-              <li>Campaigns</li>
-              <li>Conversions</li>
-            </ul>
+          <div className="resolution-formula" aria-label="Inventory and advertising context produces a pause recommendation">
+            <div><span>37</span><small>UNITS</small></div>
+            <b>×</b>
+            <div><span>14.2</span><small>SOLD / DAY</small></div>
+            <b>×</b>
+            <div><span>4.2×</span><small>ROAS</small></div>
+            <span className="formula-arrow">→</span>
+            <div className="formula-answer"><small>DECISION</small><strong>PAUSE</strong></div>
           </div>
         </div>
 
-        <div className="decision-rail" id="intelligence">
-          <div><span className="rail-dot scale" /><strong>SCALE</strong><p>Healthy inventory. Efficient demand.</p></div>
-          <div><span className="rail-dot hold" /><strong>HOLD</strong><p>Current balance is sustainable.</p></div>
-          <div><span className="rail-dot reduce" /><strong>REDUCE</strong><p>Demand is closing in on supply.</p></div>
-          <div><span className="rail-dot pause" /><strong>PAUSE</strong><p>Protect stock before it disappears.</p></div>
+        <div className="decision-rail">
+          <div><span className="rail-dot scale" /><strong>SCALE</strong><p>Efficient ads and enough stock to absorb more demand.</p></div>
+          <div><span className="rail-dot hold" /><strong>HOLD</strong><p>Demand and inventory are currently in balance.</p></div>
+          <div><span className="rail-dot reduce" /><strong>REDUCE</strong><p>Demand is consuming coverage faster than planned.</p></div>
+          <div><span className="rail-dot pause" /><strong>PAUSE</strong><p>Protect remaining inventory before the stockout.</p></div>
         </div>
       </div>
     </section>
