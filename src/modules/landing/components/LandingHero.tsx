@@ -83,9 +83,13 @@ export function LandingHero() {
       <div className="container-wide hero-layout">
         <div className="hero-copy">
           <p className="eyebrow">Inventory-aware performance marketing</p>
-          <h1>Your ads know what sells.<br /><span>Now they know what&apos;s left.</span></h1>
+          <h1>
+            Shopify tells you <span>what you have.</span><br />
+            Meta tells you <span>how your ads perform.</span>
+          </h1>
+          <p className="hero-punch">We tell you what to do next.</p>
           <p className="hero-lede">
-            Connect Shopify and Meta. Turn inventory, sales velocity, and campaign performance into one clear decision before you spend more.
+            One decision layer between inventory and paid demand — so strong ad performance never hides a stock problem, and healthy stock never hides a scale opportunity.
           </p>
           <div className="hero-actions">
             <a className="button button-primary" href="#product">See the product</a>
