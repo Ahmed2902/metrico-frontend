@@ -5,6 +5,7 @@ import { ForecastStory } from "@/modules/landing/components/ForecastStory";
 import { ProductShowcase } from "@/modules/landing/components/ProductShowcase";
 import { LandingFooter } from "@/modules/landing/components/LandingFooter";
 import "@/modules/landing/landing-editorial.css";
+import "@/modules/landing/landing-gold-system.css";
 
 export default function HomePage() {
   return (
