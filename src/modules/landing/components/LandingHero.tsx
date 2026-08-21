@@ -99,6 +99,11 @@ export function LandingHero() {
         </div>
 
         <div className="engine-shell" aria-live="polite">
+          <div key={`${active.inventory}-watermark`} className="engine-watermark" aria-hidden="true">
+            <strong>{active.inventory}</strong>
+            <span>UNITS</span>
+          </div>
+
           <div className="engine-topbar">
             <div>
               <span className="engine-overline">LIVE DECISION ENGINE</span>
