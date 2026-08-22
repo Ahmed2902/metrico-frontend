@@ -35,7 +35,7 @@ export function SettingsScreen() {
           <dl className="settings-list">
             <div><dt>Name</dt><dd>{user?.name ?? "—"}</dd></div>
             <div><dt>Email</dt><dd>{user?.email ?? "—"}</dd></div>
-            <div><dt>Store role</dt><dd>{store?.memberships[0]?.role ?? "—"}</dd></div>
+            <div><dt>Store role</dt><dd>{store?.role ?? "—"}</dd></div>
           </dl>
         </section>
 
