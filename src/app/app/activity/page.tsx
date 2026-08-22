@@ -1,4 +1,4 @@
-import { ActivityScreen } from "@/modules/application/screens/ActivityScreen";
+import { ActivityScreen } from "@/modules/activity/components/ActivityScreen";
 
 export default function ActivityPage() {
   return <ActivityScreen />;

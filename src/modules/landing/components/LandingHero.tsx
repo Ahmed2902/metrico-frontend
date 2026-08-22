@@ -88,12 +88,12 @@ export function LandingHero() {
             Connect stock, sales velocity, and campaign performance before the next budget move.
           </p>
           <div className="hero-actions">
-            <a className="button button-light" href="#product">See the product</a>
-            <a className="quiet-link" href="#how-it-works">Watch a decision happen <span>↓</span></a>
+            <a className="button button-light" href="/signup">Start with Shopify</a>
+            <a className="quiet-link" href="#product">Explore the product <span>↓</span></a>
           </div>
           <div className="hero-meta-row">
-            <span>SHOPIFY CONNECTED</span>
-            <span>META CONNECTED</span>
+            <span>SHOPIFY + META</span>
+            <span>EVIDENCE-BACKED MAPPING</span>
             <span>READ-ONLY V1</span>
           </div>
         </div>

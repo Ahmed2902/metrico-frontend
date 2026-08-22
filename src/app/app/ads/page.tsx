@@ -1,4 +1,4 @@
-import { AdsScreen } from "@/modules/application/screens/AdsScreen";
+import { AdsScreen } from "@/modules/ads/components/AdsScreen";
 
 export default function AdsPage() {
   return <AdsScreen />;

@@ -1,4 +1,4 @@
-import { RecommendationsScreen } from "@/modules/application/screens/RecommendationsScreen";
+import { RecommendationsScreen } from "@/modules/recommendations/components/RecommendationsScreen";
 
 export default function RecommendationsPage() {
   return <RecommendationsScreen />;
