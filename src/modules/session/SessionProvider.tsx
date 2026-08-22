@@ -17,40 +17,40 @@ import {
   type RegisterInput,
 } from "@/modules/auth/auth.api";
 import { setAccessToken } from "@/modules/auth/auth.store";
-import type { StoreSummary } from "@/modules/shopify/shopify.types";
 import { api } from "@/shared/lib/api";
+import type { SessionStore } from "./session.types";
 
 const SELECTED_STORE_KEY = "northstar-store-id";
 
 type SessionContextValue = {
   ready: boolean;
   user: AuthUser | null;
-  stores: StoreSummary[];
-  store: StoreSummary | null;
+  stores: SessionStore[];
+  store: SessionStore | null;
   error: string | null;
   login(email: string, password: string): Promise<void>;
   signup(input: RegisterInput): Promise<void>;
   logout(): Promise<void>;
   selectStore(storeId: string): void;
-  reloadStores(preferredStoreId?: string): Promise<StoreSummary[]>;
+  reloadStores(preferredStoreId?: string): Promise<SessionStore[]>;
   clearError(): void;
 };
 
 const SessionContext = createContext<SessionContextValue | null>(null);
 
 async function fetchStores() {
-  const result = await api<{ stores: StoreSummary[] }>("/v1/stores");
+  const result = await api<{ stores: SessionStore[] }>("/v1/stores");
   return result.stores;
 }
 
 export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [stores, setStores] = useState<StoreSummary[]>([]);
+  const [stores, setStores] = useState<SessionStore[]>([]);
   const [selectedStoreId, setSelectedStoreId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const applyStores = useCallback((items: StoreSummary[], preferredStoreId?: string) => {
+  const applyStores = useCallback((items: SessionStore[], preferredStoreId?: string) => {
     setStores(items);
     const remembered =
       typeof window !== "undefined" ? window.localStorage.getItem(SELECTED_STORE_KEY) : null;
