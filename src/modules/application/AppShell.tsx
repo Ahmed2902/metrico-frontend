@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import { relativeTime, type ShopifyStatus } from "./shopify-api";
-import { useShopifyResource, useShopifySession } from "./ShopifySession";
+import { DEV_AUTH_BYPASS, useShopifySession } from "./ShopifySession";
+import { shopifyApi } from "./shopify-client";
+import { useShopifyResource } from "./useShopifyResource";
 
 const sections = [
   { label: "Overview", href: "/app/overview" },
@@ -29,7 +31,7 @@ function LoginGate() {
         </Link>
         <span className="page-eyebrow">MERCHANT ACCESS</span>
         <h1>Sign in to your commerce intelligence workspace.</h1>
-        <p>The app uses your existing backend session and only shows live Shopify data after a store is selected.</p>
+        <p>Your session is backed by the API refresh cookie. Access tokens stay in memory.</p>
         <form onSubmit={async (event) => {
           event.preventDefault();
           setSubmitting(true);
@@ -40,23 +42,28 @@ function LoginGate() {
           {error ? <div className="inline-error">{error}</div> : null}
           <button className="primary" type="submit" disabled={submitting}>{submitting ? "Signing in…" : "Sign in"}</button>
         </form>
+        <p className="auth-switch">No account yet? <Link href="/signup">Create one</Link></p>
       </div>
     </main>
   );
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { ready, user, stores, store, selectStore, logout, shopify } = useShopifySession();
+  const { ready, user, stores, store, selectStore, logout } = useShopifySession();
   const status = useShopifyResource<ShopifyStatus>(store ? "/status" : null);
   const [syncing, setSyncing] = useState(false);
 
-  if (!ready) return <main className="auth-gate"><div className="auth-card"><span className="page-eyebrow">INITIALIZING</span><h1>Loading workspace…</h1></div></main>;
-  if (!user) return <LoginGate />;
-  if (!store) return <main className="auth-gate"><div className="auth-card"><span className="page-eyebrow">NO STORE</span><h1>No Shopify store is assigned to this account.</h1><p>Install/connect Shopify from the integration flow, then return here.</p></div></main>;
+  // DEV TESTING: auth gating is bypassed in development unless
+  // NEXT_PUBLIC_REQUIRE_AUTH=true. Production still requires authentication.
+  if (!ready && !DEV_AUTH_BYPASS) {
+    return <main className="auth-gate"><div className="auth-card"><span className="page-eyebrow">INITIALIZING</span><h1>Loading workspace…</h1></div></main>;
+  }
+  if (!user && !DEV_AUTH_BYPASS) return <LoginGate />;
 
-  const shopifyActive = store.shopifyConnection?.status === "ACTIVE";
-  const metaActive = store.metaConnection?.status === "ACTIVE";
+  const shopifyActive = store?.shopifyConnection?.status === "ACTIVE";
+  const metaActive = store?.metaConnection?.status === "ACTIVE";
   const latestSync = status.data?.connection?.lastSyncedAt ?? null;
+  const initials = user?.name?.slice(0, 2).toUpperCase() ?? user?.email.slice(0, 2).toUpperCase() ?? "DV";
 
   return (
     <div className="control-shell">
@@ -66,13 +73,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <span>Northstar</span>
         </Link>
 
-        <label className="store-switcher">
+        <div className="store-switcher">
           <span>STORE</span>
-          <select value={store.id} onChange={(event) => selectStore(event.target.value)}>
-            {stores.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </select>
-          <small>{store.myshopifyDomain}</small>
-        </label>
+          {store ? <>
+            <select value={store.id} onChange={(event) => selectStore(event.target.value)}>
+              {stores.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </select>
+            <small>{store.myshopifyDomain}</small>
+          </> : <small>{DEV_AUTH_BYPASS ? "Dev preview · no authenticated store" : "No store connected"}</small>}
+        </div>
 
         <span className="control-nav-label">INTELLIGENCE</span>
         <nav className="control-nav" aria-label="Application navigation">
@@ -86,7 +95,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </nav>
 
         <div className="control-sidebar-status">
-          <span><i className={`dot ${shopifyActive ? "dot-ok" : ""}`} /> Shopify {shopifyActive ? "connected" : store.shopifyConnection?.status?.toLowerCase() ?? "not connected"}</span>
+          <span><i className={`dot ${shopifyActive ? "dot-ok" : ""}`} /> Shopify {shopifyActive ? "connected" : "not connected"}</span>
           <span><i className={`dot ${metaActive ? "dot-ok" : ""}`} /> Meta {metaActive ? "connected" : "not connected"}</span>
           <small>Last Shopify sync · {relativeTime(latestSync)}</small>
         </div>
@@ -96,20 +105,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <header className="control-topbar">
           <div>
             <span className="control-kicker">COMMERCE INTELLIGENCE</span>
-            <strong>{store.name}</strong>
+            <strong>{store?.name ?? "Local UI preview"}</strong>
           </div>
           <div className="control-topbar-actions">
-            <span className="data-freshness"><i className={`dot ${shopifyActive ? "dot-ok" : ""}`} /> {shopifyActive ? `Shopify · ${relativeTime(latestSync)}` : "Shopify disconnected"}</span>
-            <button type="button" disabled={!shopifyActive || syncing} onClick={async () => {
+            <span className="data-freshness"><i className={`dot ${shopifyActive ? "dot-ok" : ""}`} /> {shopifyActive ? `Shopify · ${relativeTime(latestSync)}` : DEV_AUTH_BYPASS && !user ? "Auth bypass · development" : "Shopify disconnected"}</span>
+            <button type="button" disabled={!store || !shopifyActive || syncing} onClick={async () => {
+              if (!store) return;
               setSyncing(true);
-              try { await shopify("/sync", { method: "POST" }); await status.reload(); }
-              finally { setSyncing(false); }
+              try {
+                await shopifyApi(store.id, "/sync", { method: "POST" });
+                await status.reload();
+              } finally {
+                setSyncing(false);
+              }
             }}>{syncing ? "Syncing…" : "Sync data"}</button>
-            <button className="avatar" type="button" title="Sign out" onClick={() => void logout()}>{user.name?.slice(0, 2).toUpperCase() ?? user.email.slice(0, 2).toUpperCase()}</button>
+            {user ? <button className="avatar" type="button" title="Sign out" onClick={() => void logout()}>{initials}</button> : <Link className="avatar" title="Create account" href="/signup">{initials}</Link>}
           </div>
         </header>
         <main className="control-content">
-          {!shopifyActive ? <div className="connection-banner"><strong>Shopify data is not active.</strong><span>Use Integrations to reconnect before relying on inventory or commerce metrics.</span></div> : null}
+          {DEV_AUTH_BYPASS && !user ? <div className="connection-banner"><strong>Development auth bypass is active.</strong><span>Pages are accessible without a session for UI testing. Live Shopify API calls still require a real login/store.</span></div> : null}
+          {user && !shopifyActive ? <div className="connection-banner"><strong>Shopify data is not active.</strong><span>Use Integrations to connect Shopify before relying on inventory or commerce metrics.</span></div> : null}
           {children}
         </main>
       </div>
