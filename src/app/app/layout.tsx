@@ -1,4 +1,5 @@
 import "./app.css";
+import "./live.css";
 import { AppShell } from "@/modules/application/AppShell";
 import { ShopifySessionProvider } from "@/modules/application/ShopifySession";
 
