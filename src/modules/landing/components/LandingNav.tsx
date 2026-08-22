@@ -13,8 +13,8 @@ export function LandingNav() {
         </div>
         <div className="nav-actions">
           <div className="nav-status"><span>● SHOPIFY</span><span>● META</span></div>
-          <a className="text-link" href="#">Sign in</a>
-          <a className="button button-dark" href="#cta">Join early access</a>
+          <a className="text-link" href="/login">Sign in</a>
+          <a className="button button-dark" href="/signup">Get started</a>
         </div>
       </nav>
     </header>
