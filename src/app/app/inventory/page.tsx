@@ -1,27 +1,43 @@
+"use client";
+
 import Link from "next/link";
-import { products } from "@/modules/application/app-data";
+import { useMemo, useState } from "react";
+import { type InventoryResponse, type ShopifySummary } from "@/modules/application/shopify-api";
+import { useShopifyResource, useShopifySession } from "@/modules/application/ShopifySession";
 
 export default function InventoryPage() {
-  const available = products.reduce((sum, product) => sum + product.inventory, 0);
-  const incoming = products.reduce((sum, product) => sum + product.incoming, 0);
-  const committed = products.reduce((sum, product) => sum + product.committed, 0);
+  const { store } = useShopifySession();
+  const [query, setQuery] = useState("");
+  const [mode, setMode] = useState("all");
+  const path = useMemo(() => {
+    const params = new URLSearchParams({ limit: "100" });
+    if (query.trim()) params.set("q", query.trim());
+    if (mode === "low") params.set("lowStockBelow", "5");
+    if (mode === "out") params.set("lowStockBelow", "0");
+    return `/inventory?${params}`;
+  }, [query, mode]);
+  const inventory = useShopifyResource<InventoryResponse>(store ? path : null);
+  const summary = useShopifyResource<ShopifySummary>(store ? "/summary?lowStockBelow=5" : null);
+
+  const rows = mode === "out" ? inventory.data?.items.filter((row) => row.available <= 0) ?? [] : inventory.data?.items ?? [];
 
   return (
     <>
       <div className="page-head">
-        <div><span className="page-eyebrow">SUPPLY · SHOPIFY</span><h1>Inventory</h1><p>Current sellable state across products, variants, and Shopify locations.</p></div>
-        <div className="page-actions"><button type="button">All locations</button><button className="primary" type="button">Sync inventory</button></div>
+        <div><span className="page-eyebrow">SUPPLY · LIVE SHOPIFY DATA</span><h1>Inventory</h1><p>Current operational quantities by variant and Shopify location. Zero only means out-of-stock when the inventory item is tracked.</p></div>
+        <div className="page-actions"><button type="button" onClick={() => void inventory.reload()}>Refresh</button><Link className="primary" href="/app/integrations">Sync health</Link></div>
       </div>
-      <div className="toolbar"><input aria-label="Search inventory" placeholder="Search product, SKU or variant" /><select aria-label="Cover filter"><option>All cover ranges</option><option>Under 7 days</option><option>7–14 days</option><option>30+ days</option></select><select aria-label="Decision filter"><option>All decisions</option><option>PAUSE</option><option>REDUCE</option><option>HOLD</option><option>SCALE</option></select></div>
-      <div className="inventory-summary"><span>{products.length} variants shown</span><span>{available} available</span><span>{incoming} incoming</span><span>{committed} committed</span></div>
+      <div className="toolbar"><input aria-label="Search inventory" placeholder="Search product, SKU or variant" value={query} onChange={(event) => setQuery(event.target.value)} /><select aria-label="Stock filter" value={mode} onChange={(event) => setMode(event.target.value)}><option value="all">All tracked levels</option><option value="low">5 units or less</option><option value="out">Out of stock</option></select></div>
+      {summary.data ? <div className="inventory-summary"><span>{inventory.data?.total ?? 0} levels shown</span><span>{summary.data.inventory.available.toLocaleString()} available</span><span>{summary.data.inventory.incoming.toLocaleString()} incoming</span><span>{summary.data.inventory.committed.toLocaleString()} committed</span><span>{summary.data.catalog.untrackedInventoryItems} untracked items</span></div> : null}
       <section className="panel" style={{ overflowX: "auto" }}>
-        <table className="data-table">
-          <thead><tr><th>Product / variant</th><th>Available</th><th>On hand</th><th>Incoming</th><th>Committed</th><th>Velocity</th><th>Cover</th><th>Locations</th><th /></tr></thead>
-          <tbody>{products.map((product) => <tr key={product.id}>
-            <td><div className="product-name"><strong>{product.title}</strong><small>{product.variant} · {product.sku}</small></div></td>
-            <td><strong>{product.inventory}</strong></td><td>{product.onHand}</td><td>{product.incoming}</td><td>{product.committed}</td><td>{product.velocity}/day</td><td><span className={`status-pill status-${product.decision.toLowerCase()}`}>{product.coverDays} days</span></td><td>{product.locations}</td><td><Link className="table-button" href={`/app/products/${product.id}`}>Inspect ↗</Link></td>
+        {inventory.loading ? <div className="panel-state">Loading inventory…</div> : inventory.error ? <div className="panel-state error-state">{inventory.error}</div> : rows.length ? <table className="data-table">
+          <thead><tr><th>Product / variant</th><th>State</th><th>Available</th><th>On hand</th><th>Incoming</th><th>Committed</th><th>Reserved</th><th>Location</th><th /></tr></thead>
+          <tbody>{rows.map((row) => <tr key={row.id}>
+            <td><div className="product-name"><strong>{row.inventoryItem.variant.product.title}</strong><small>{row.inventoryItem.variant.title} · {row.inventoryItem.variant.sku ?? "No SKU"}</small></div></td>
+            <td><span className={`status-pill ${row.available <= 0 ? "status-pause" : row.available <= 5 ? "status-reduce" : "status-hold"}`}>{row.available <= 0 ? "OUT" : row.available <= 5 ? "LOW" : "OK"}</span></td>
+            <td><strong>{row.available}</strong></td><td>{row.onHand}</td><td>{row.incoming}</td><td>{row.committed}</td><td>{row.reserved}</td><td>{row.location.name}</td><td><Link className="table-button" href={`/app/products/${row.inventoryItem.variant.product.id}`}>Inspect ↗</Link></td>
           </tr>)}</tbody>
-        </table>
+        </table> : <div className="empty-state"><strong>No matching inventory levels.</strong><p>Try another SKU/product search or stock filter.</p></div>}
       </section>
     </>
   );
