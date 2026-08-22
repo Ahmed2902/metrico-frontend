@@ -6,7 +6,7 @@ export function LandingFooter() {
           <p className="eyebrow">One clearer decision before the next budget move</p>
           <h2>Know what to do next.</h2>
           <p>Shopify tells you what you have. Meta tells you how your ads perform. Put both in the same decision.</p>
-          <a className="button button-light" href="#top">Join early access</a>
+          <a className="button button-light" href="/signup">Create your workspace</a>
         </div>
 
         <div className="footer-convergence" aria-label="Shopify and Meta data converge into a recommendation">
@@ -19,7 +19,7 @@ export function LandingFooter() {
       <div className="container-wide footer-bottom">
         <span>© 2026 Northstar</span>
         <span>Inventory-aware advertising decisions</span>
-        <a href="#top">Back to top ↑</a>
+        <a href="/login">Merchant sign in →</a>
       </div>
     </footer>
   );
