@@ -1,41 +1,75 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+const stages = [
+  { day: "DAY 14", inventory: 143, cover: "46 days", velocity: "3.1/day", roas: "4.8×", decision: "SCALE", className: "is-scale", stock: 88, demand: 34, note: "Efficient demand. Plenty of inventory." },
+  { day: "DAY 09", inventory: 96, cover: "24 days", velocity: "4.0/day", roas: "3.9×", decision: "HOLD", className: "is-hold", stock: 64, demand: 48, note: "Demand and coverage are balanced." },
+  { day: "DAY 06", inventory: 82, cover: "9 days", velocity: "9.3/day", roas: "3.1×", decision: "REDUCE", className: "is-reduce", stock: 42, demand: 70, note: "Coverage is collapsing faster than planned." },
+  { day: "DAY 03", inventory: 37, cover: "3 days", velocity: "14.2/day", roas: "4.2×", decision: "PAUSE", className: "is-pause", stock: 18, demand: 91, note: "Protect the remaining stock before it disappears." },
+] as const;
+
 export function ForecastStory() {
+  const [index, setIndex] = useState(0);
+  const active = stages[index];
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setIndex((value) => (value + 1) % stages.length), 3200);
+    return () => window.clearInterval(timer);
+  }, []);
+
   return (
-    <section className="section section-dark forecast-section">
-      <div className="container-wide forecast-grid">
+    <section className="section forecast-section">
+      <div className="container-wide forecast-layout">
         <div className="forecast-copy">
-          <p className="eyebrow">Forecast before the stockout</p>
-          <h2>See demand accelerate before inventory hits zero.</h2>
+          <p className="eyebrow">Watch one SKU change</p>
+          <h2>Inventory changes the answer before ROAS changes.</h2>
           <p>
-            A strong ROAS can still be the wrong signal to scale. We layer sales velocity and inventory coverage over ad performance so the tradeoff is visible early.
+            The same campaign can move from SCALE to PAUSE while the ads still look healthy. The useful signal is how demand changes the time you have left.
           </p>
-          <div className="forecast-steps">
-            <div><span>01</span><strong>Demand rises</strong><p>Ads increase product velocity.</p></div>
-            <div><span>02</span><strong>Coverage compresses</strong><p>Days of stock fall faster than expected.</p></div>
-            <div><span>03</span><strong>Decision changes</strong><p>SCALE becomes REDUCE or PAUSE.</p></div>
+          <div className="forecast-timeline">
+            {stages.map((stage, stageIndex) => (
+              <button
+                key={stage.day}
+                type="button"
+                className={stageIndex === index ? "active" : ""}
+                onClick={() => setIndex(stageIndex)}
+              >
+                <span>{stage.day}</span>
+                <strong>{stage.inventory} units</strong>
+                <em className={stage.className}>{stage.decision}</em>
+              </button>
+            ))}
           </div>
         </div>
 
-        <div className="forecast-visual" aria-label="Inventory forecast example">
-          <div className="forecast-meta">
-            <span>CLASSIC HOODIE / BLACK / XL</span>
-            <span>NEXT 14 DAYS</span>
+        <div className="forecast-machine" aria-live="polite">
+          <div className="machine-head">
+            <div><small>SKU / HOOD-BLK-XL</small><strong>Classic Hoodie · Black / XL</strong></div>
+            <span>{active.day}</span>
           </div>
-          <div className="chart-shell">
-            <div className="chart-grid" aria-hidden="true" />
-            <svg viewBox="0 0 720 360" role="img" aria-label="Inventory falling as demand rises">
-              <path className="chart-demand" d="M20 282 C130 258 210 238 300 210 C390 180 510 112 700 70" />
-              <path className="chart-stock" d="M20 70 C120 82 210 102 300 136 C405 178 510 238 700 326" />
-              <line className="chart-danger-line" x1="570" y1="28" x2="570" y2="334" />
-            </svg>
-            <div className="chart-label demand-label">AD-DRIVEN DEMAND</div>
-            <div className="chart-label stock-label">INVENTORY</div>
-            <div className="stockout-marker"><span>STOCKOUT RISK</span><strong>3 DAYS</strong></div>
+
+          <div className="machine-number">
+            <span>UNITS LEFT</span>
+            <strong key={active.inventory}>{active.inventory}</strong>
+            <small>{active.cover} cover</small>
           </div>
-          <div className="forecast-summary">
-            <div><span>Inventory</span><strong>37 units</strong></div>
-            <div><span>Velocity</span><strong>14.2/day</strong></div>
-            <div><span>Meta spend</span><strong>EGP 1,240/day</strong></div>
-            <div><span>Decision</span><strong className="text-pause">PAUSE</strong></div>
+
+          <div className="pressure-chart" aria-label="Inventory coverage versus paid demand pressure">
+            <div className="pressure-row stock-pressure"><span>INVENTORY COVERAGE</span><div><i style={{ width: `${active.stock}%` }} /></div><b>{active.stock}%</b></div>
+            <div className="pressure-row demand-pressure"><span>PAID DEMAND</span><div><i style={{ width: `${active.demand}%` }} /></div><b>{active.demand}%</b></div>
+            <div className="pressure-cross" aria-hidden="true"><span>◆</span></div>
+          </div>
+
+          <div className="machine-data">
+            <div><span>VELOCITY</span><strong>{active.velocity}</strong></div>
+            <div><span>ROAS</span><strong>{active.roas}</strong></div>
+            <div><span>STOCK COVER</span><strong>{active.cover}</strong></div>
+          </div>
+
+          <div key={active.decision} className={`machine-decision ${active.className}`}>
+            <div><span>DECISION UPDATED</span><strong>{active.decision}</strong></div>
+            <p>{active.note}</p>
           </div>
         </div>
       </div>
