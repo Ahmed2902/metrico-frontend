@@ -1,21 +1,39 @@
+"use client";
+
 import Link from "next/link";
-import { products } from "@/modules/application/app-data";
+import { useMemo, useState } from "react";
+import { money, type ProductListResponse } from "@/modules/application/shopify-api";
+import { useShopifyResource, useShopifySession } from "@/modules/application/ShopifySession";
 
 export default function ProductsPage() {
+  const { store } = useShopifySession();
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState("");
+  const path = useMemo(() => {
+    const params = new URLSearchParams({ limit: "100" });
+    if (query.trim()) params.set("q", query.trim());
+    if (status) params.set("status", status);
+    return `/products?${params}`;
+  }, [query, status]);
+  const products = useShopifyResource<ProductListResponse>(store ? path : null);
+
   return (
     <>
       <div className="page-head">
-        <div><span className="page-eyebrow">CATALOG · SHOPIFY</span><h1>Products</h1><p>Product and variant health with inventory, velocity, revenue, and future ad context in one place.</p></div>
-        <div className="page-actions"><button type="button">Active products</button><button className="primary" type="button">Sync catalog</button></div>
+        <div><span className="page-eyebrow">CATALOG · LIVE SHOPIFY DATA</span><h1>Products</h1><p>Catalog health, inventory tracking, variants and merchandising context from the normalized Shopify model.</p></div>
+        <div className="page-actions"><button type="button" onClick={() => void products.reload()}>Refresh</button><Link className="primary" href="/app/integrations">Sync catalog</Link></div>
       </div>
-      <div className="toolbar"><input aria-label="Search products" placeholder="Search product, variant or SKU" /><select aria-label="Status filter"><option>All statuses</option><option>Active</option><option>Draft</option><option>Archived</option></select></div>
+      <div className="toolbar"><input aria-label="Search products" placeholder="Search product, handle, vendor or SKU" value={query} onChange={(event) => setQuery(event.target.value)} /><select aria-label="Status filter" value={status} onChange={(event) => setStatus(event.target.value)}><option value="">All statuses</option><option value="ACTIVE">Active</option><option value="DRAFT">Draft</option><option value="ARCHIVED">Archived</option></select></div>
       <section className="panel" style={{ overflowX: "auto" }}>
-        <table className="data-table">
-          <thead><tr><th>Product / variant</th><th>Inventory</th><th>Velocity</th><th>Cover</th><th>30d revenue</th><th>Locations</th><th>Current signal</th><th /></tr></thead>
-          <tbody>{products.map((product) => <tr key={product.id}>
-            <td><div className="product-name"><strong>{product.title}</strong><small>{product.variant} · {product.sku}</small></div></td><td>{product.inventory}</td><td>{product.velocity}/day</td><td>{product.coverDays} days</td><td>{product.revenue30d}</td><td>{product.locations}</td><td><span className={`status-pill status-${product.decision.toLowerCase()}`}>{product.decision}</span></td><td><Link className="table-button" href={`/app/products/${product.id}`}>Open product ↗</Link></td>
+        {products.loading ? <div className="panel-state">Loading products…</div> : products.error ? <div className="panel-state error-state">{products.error}</div> : products.data?.items.length ? <table className="data-table">
+          <thead><tr><th>Product</th><th>Status</th><th>Variants</th><th>Available</th><th>On hand</th><th>Incoming</th><th>Price</th><th>Tracking</th><th /></tr></thead>
+          <tbody>{products.data.items.map((product) => <tr key={product.id}>
+            <td><div className="product-name"><strong>{product.title}</strong><small>{product.vendor ?? "No vendor"}{product.productType ? ` · ${product.productType}` : ""}</small></div></td>
+            <td><span className={`catalog-status status-${product.status.toLowerCase()}`}>{product.status}</span></td><td>{product.variantCount}</td><td><strong>{product.availableInventory}</strong></td><td>{product.onHandInventory}</td><td>{product.incomingInventory}</td>
+            <td>{product.minPrice === product.maxPrice ? money(product.minPrice, store?.currencyCode) : `${money(product.minPrice, store?.currencyCode)} – ${money(product.maxPrice, store?.currencyCode)}`}</td>
+            <td>{product.tracksInventory ? "Tracked" : "Untracked"}</td><td><Link className="table-button" href={`/app/products/${product.id}`}>Open product ↗</Link></td>
           </tr>)}</tbody>
-        </table>
+        </table> : <div className="empty-state"><strong>No matching products.</strong><p>Shopify draft and archived products are intentionally preserved so they can be audited rather than silently removed.</p></div>}
       </section>
     </>
   );
