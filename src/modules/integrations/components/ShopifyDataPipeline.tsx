@@ -35,7 +35,7 @@ export function ShopifyDataPipeline({
   );
   const [error, setError] = useState<string | null>(null);
 
-  const role = store?.memberships[0]?.role?.toUpperCase();
+  const role = store?.role;
   const canManage = role === "OWNER" || role === "ADMIN";
   const hasInitialSync = Boolean(status.connection?.lastSyncedAt);
   const historySucceeded = status.orderHistory?.status === "SUCCEEDED" || backfill?.status === "SUCCEEDED";
