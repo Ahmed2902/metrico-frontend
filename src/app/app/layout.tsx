@@ -1,12 +1,11 @@
-import "./app.css";
-import "./live.css";
-import { AppShell } from "@/modules/application/AppShell";
-import { ShopifySessionProvider } from "@/modules/application/ShopifySession";
+import "@/modules/shell/workspace.css";
+import { SessionProvider } from "@/modules/session/SessionProvider";
+import { AppShell } from "@/modules/shell/AppShell";
 
 export default function ApplicationLayout({ children }: { children: React.ReactNode }) {
   return (
-    <ShopifySessionProvider>
+    <SessionProvider>
       <AppShell>{children}</AppShell>
-    </ShopifySessionProvider>
+    </SessionProvider>
   );
 }
