@@ -1,0 +1,341 @@
+/* Review polish pass: navy-first palette, stronger readability, richer dark feature sections. */
+.nl-landing{
+  --nl-navy-975:#050a12;
+  --nl-navy-950:#07101c;
+  --nl-navy-925:#0a1423;
+  --nl-navy-900:#0d1829;
+  --nl-navy-850:#122039;
+  --nl-navy-800:#172842;
+  --nl-copy:#eef3fb;
+  --nl-copy-soft:#c9d3e2;
+  --nl-copy-muted:#95a4b9;
+  --nl-border:rgba(182,198,224,.16);
+  --nl-green:#75b98c;
+  --nl-shopify:#008060;
+  --nl-shopify-deep:#004c3f;
+  --nl-violet:#7768ef;
+}
+
+/* Global readability. Keep display headings as-is; make everything around them easier to read. */
+.nl-landing .landing-kicker{font-size:10.5px;line-height:1.3;letter-spacing:.13em}
+.nl-landing .landing-hero-lede{font-size:17px;line-height:1.7}
+.nl-landing .landing-button,.nl-landing .landing-text-link{font-size:13px}
+.nl-landing .landing-nav-links a,.nl-landing .landing-nav-login,.nl-landing .landing-nav-cta{font-size:12px}
+.nl-landing .landing-trust-strip span{font-size:10px;line-height:1.45}
+.nl-landing .nl-section-head>p:last-child{font-size:17px;line-height:1.72}
+.nl-landing .nl-section-copy>p:not(.landing-kicker){font-size:16px;line-height:1.72}
+.nl-landing .status-chip{font-size:9px;letter-spacing:.08em}
+
+/* Hero: retain black framing, make the product UI readable on the light stage. */
+.nl-hero{
+  background:
+    radial-gradient(circle at 78% 22%,rgba(48,79,128,.16),transparent 30%),
+    linear-gradient(180deg,#080b10 0%,#070b12 100%);
+}
+.nl-hero-copy h1 strong{color:#a9cbb4}
+.nl-hero-copy .landing-hero-lede{color:rgba(244,247,252,.76)}
+.nl-provider-strip{border-top-color:rgba(186,201,226,.16)}
+.nl-provider-strip span{color:rgba(236,242,250,.62)}
+.nl-provider-strip span b{color:#eef4fb}
+
+.nl-hero-product{box-shadow:0 30px 90px rgba(0,0,0,.34)}
+.nl-hero-product .hero-story-panel{color:#101827}
+.nl-hero-product .hero-story-heading>div>span{font-size:9px;color:#68768a}
+.nl-hero-product .hero-story-heading strong{color:#111827}
+.nl-hero-product-name{border-bottom-color:#d9e1ec}
+.nl-hero-product-name span{color:#101827}
+.nl-hero-product-name small{font-size:9px;color:#6b788a}
+.nl-store-kpi span{font-size:13px;color:#5c697c}
+.nl-store-kpi strong{color:#101827}
+.nl-metric-grid{background:#d3dce8;border-color:#d3dce8}
+.nl-metric-grid>div{padding:16px 14px;background:#13223a;color:#f8fbff}
+.nl-metric-grid dt,.nl-metric-grid small{font-size:8.5px;color:rgba(247,251,255,.68)}
+.nl-metric-grid dd{font-size:20px;color:#fff}
+.nl-inline-insight{padding:3px 0 0;color:#111827}
+.nl-inline-insight span{font-size:9px;color:#39745b}
+.nl-inline-insight strong{font-size:14px;color:#101827}
+
+.nl-hero-product .nl-campaign-card{
+  background:linear-gradient(135deg,#12223b,#0b1729);
+  border-color:#263a58;
+  color:#f8fbff;
+}
+.nl-hero-product .nl-campaign-card span{font-size:14px;color:#f8fbff}
+.nl-hero-product .nl-campaign-card small{font-size:8.5px;color:rgba(238,245,255,.64)}
+.nl-hero-product .nl-campaign-card>strong{color:#fff}
+.nl-hero-product .nl-campaign-card>strong small{color:rgba(238,245,255,.7)}
+.nl-hero-product .nl-creative-row{
+  border-left-color:#2f8d68;
+  background:#edf7f2;
+  color:#102035;
+}
+.nl-hero-product .nl-creative-row>span{font-size:8.5px;color:#267253}
+.nl-hero-product .nl-creative-row strong,.nl-hero-product .nl-creative-row b{font-size:14px;color:#102035}
+.nl-hero-product .nl-creative-row small{font-size:10.5px;color:#5a6879}
+
+.nl-hero-product .nl-decision-primary{
+  border-color:#edc8b4;
+  border-left-color:#c96f45;
+  background:#fff4ed;
+  color:#111827;
+}
+.nl-hero-product .nl-decision-primary>span{font-size:8.5px;color:#a95531}
+.nl-hero-product .nl-decision-primary p{font-size:12px;line-height:1.55;color:#596575}
+.nl-hero-product .nl-decision-grid article{background:#f4f7fb;border-color:#d7e0eb;color:#111827}
+.nl-hero-product .nl-decision-grid span{font-size:8.5px;color:#39745b}
+.nl-hero-product .nl-decision-grid strong{font-size:15px;color:#111827}
+.nl-hero-product .nl-decision-grid small{font-size:10.5px;color:#667486}
+.nl-hero-product .nl-decision-evidence{background:#d5deea}
+.nl-hero-product .nl-decision-evidence>div{background:#13223a;color:white}
+.nl-hero-product .nl-decision-evidence dt{font-size:8px;color:rgba(247,251,255,.62)}
+.nl-hero-product .nl-decision-evidence dd{font-size:14px;color:#fff}
+.nl-hero-product .decision-rail span{font-size:9px;color:#667487}
+.nl-hero-product .decision-rail .is-active span{color:#203249}
+.hero-story-tabs button span{font-size:11px}
+.hero-story-tabs button b{font-size:9px}
+
+/* Navy replaces the green cast in major dark sections. */
+.nl-understanding{
+  background:
+    radial-gradient(circle at 78% 4%,rgba(63,88,148,.24),transparent 34%),
+    linear-gradient(180deg,var(--nl-navy-950),#091524);
+}
+.nl-understanding .nl-section-head-dark h2 span,.nl-creative-section .nl-section-head-dark h2 span,.nl-pricing .nl-section-head-dark h2 span{color:#77869c}
+.nl-understanding-grid{border-color:var(--nl-border)}
+.nl-understanding-grid article{
+  background:rgba(255,255,255,.018);
+  border-color:var(--nl-border);
+}
+.nl-card-index{font-size:9px;color:#8492a6}
+.nl-card-index b{color:#86c39a}
+.nl-understanding-grid h3{font-size:24px}
+.nl-understanding-grid p{font-size:13.5px;line-height:1.68;color:#aeb9c8}
+.nl-understanding-grid li{font-size:12.5px;color:#d1d9e4;border-top-color:rgba(193,206,226,.12)}
+.nl-understanding-result{border-bottom-color:var(--nl-border)}
+.nl-understanding-result span{font-size:9px;color:#82c397}
+.nl-understanding-result strong{font-size:21px;color:#f4f7fb}
+
+/* Light reasoning section: bigger copy, more legible steps. */
+.nl-truth-grid p{font-size:13px;line-height:1.68}
+.nl-truth-grid span{font-size:9px}
+.nl-reasoning-rail article>div span{font-size:9px}
+.nl-reasoning-rail strong{font-size:17px}
+.nl-reasoning-rail p{font-size:12px;line-height:1.62}
+.nl-truth-question{background:#101d31}
+.nl-truth-question span{color:#8dc49d}
+.nl-truth-question p{color:#c0cad8}
+
+/* Campaign section gets the richer dark blue/violet feature treatment. */
+.nl-campaign-section{
+  color:#f6f8fc;
+  background:
+    radial-gradient(circle at 72% 35%,rgba(100,76,220,.24),transparent 29%),
+    radial-gradient(circle at 88% 70%,rgba(37,95,162,.16),transparent 32%),
+    linear-gradient(135deg,#08111f 0%,#0b1425 55%,#070e1a 100%);
+}
+.nl-campaign-section .nl-section-copy{color:#f7f9fc}
+.nl-campaign-section .landing-kicker-green{color:#a9b9ff}
+.nl-campaign-section .nl-section-copy>p:not(.landing-kicker){color:#bec9d8}
+.nl-campaign-section .nl-bullet-principles{border-top-color:rgba(196,208,229,.16)}
+.nl-campaign-section .nl-bullet-principles span{font-size:13px;color:#e1e7f0;border-bottom-color:rgba(196,208,229,.13)}
+.nl-campaign-section .nl-bullet-principles i{background:#7b70ed}
+.nl-campaign-console{
+  background:
+    radial-gradient(circle at 20% 8%,rgba(118,98,238,.15),transparent 30%),
+    linear-gradient(145deg,#11182a,#090f1b);
+  border-color:rgba(153,160,236,.23);
+  box-shadow:0 30px 90px rgba(23,17,76,.35);
+}
+.nl-console-top{border-bottom-color:rgba(194,205,225,.14)}
+.nl-console-top span{font-size:8.5px;color:#b7bfff}
+.nl-console-top strong{font-size:19px}
+.nl-console-top>b{font-size:8px;color:#cbd0ff;border-color:rgba(148,139,240,.33)}
+.nl-campaign-facts{background:rgba(196,208,229,.11)}
+.nl-campaign-facts div{padding:16px;background:#111b2c}
+.nl-campaign-facts span{font-size:8px;color:#8f9db1}
+.nl-campaign-facts strong{font-size:14px;color:#f7f9fc}
+.nl-campaign-context{border-left-color:#7768ef;background:rgba(119,104,239,.09)}
+.nl-campaign-context span{font-size:8.5px;color:#b7b0ff}
+.nl-campaign-context strong{font-size:17px}
+.nl-campaign-context p{font-size:12px;line-height:1.65;color:#b8c4d4}
+.nl-confidence-row span{font-size:10px;color:#aab6c7}
+.nl-confidence-row b{color:#edf2fa}
+
+/* Creative intelligence: navy cards + visually obvious ad mockups. */
+.nl-creative-section{
+  background:
+    radial-gradient(circle at 15% 18%,rgba(22,113,104,.12),transparent 27%),
+    radial-gradient(circle at 84% 26%,rgba(81,77,190,.18),transparent 28%),
+    linear-gradient(180deg,#07101c 0%,#091321 100%);
+}
+.nl-creative-grid{gap:18px}
+.nl-creative-grid>article{
+  border-color:rgba(176,194,220,.17);
+  background:#0d1828;
+  box-shadow:0 18px 50px rgba(0,0,0,.15);
+}
+.nl-creative-preview{height:250px;border-bottom-color:rgba(176,194,220,.14)}
+.nl-creative-preview.nl-ad-preview>span.nl-ad-preview-index{top:15px;left:16px;font-size:9px;color:#9ba8bb;z-index:3}
+.nl-creative-preview.nl-ad-preview>div.nl-ad-canvas{
+  position:absolute;
+  inset:38px 20px 32px;
+  display:block;
+  padding:0;
+  border:0;
+}
+.nl-creative-preview.nl-ad-preview>b{right:16px;bottom:14px;font-size:8px;color:#c4cfdd}
+.nl-ad-preview.is-ugc{background:radial-gradient(circle at 25% 42%,rgba(42,148,104,.21),transparent 38%),linear-gradient(145deg,#102539,#0a1422)}
+.nl-ad-preview.is-demo{background:radial-gradient(circle at 55% 25%,rgba(99,82,210,.24),transparent 40%),linear-gradient(145deg,#101729,#090f1c)}
+.nl-ad-preview.is-founder{background:radial-gradient(circle at 25% 25%,rgba(42,93,160,.25),transparent 42%),linear-gradient(145deg,#0d2035,#0a1422)}
+
+.nl-ugc-frame,.nl-demo-frame,.nl-founder-frame{height:100%;border:1px solid rgba(214,224,239,.17);background:rgba(6,10,18,.7);overflow:hidden}
+.nl-ugc-frame{display:grid;grid-template-columns:.78fr 1.22fr}
+.nl-ugc-portrait,.nl-founder-portrait{position:relative;overflow:hidden;background:linear-gradient(160deg,#3b665b,#172f3b 60%,#101a27)}
+.nl-portrait-head{position:absolute;left:50%;top:24%;width:42px;height:42px;border-radius:50%;background:#d9b7a0;transform:translateX(-50%);box-shadow:0 0 0 8px rgba(255,255,255,.04)}
+.nl-portrait-body{position:absolute;left:50%;bottom:-18px;width:94px;height:112px;border-radius:46px 46px 10px 10px;background:linear-gradient(180deg,#305b4d,#162d33);transform:translateX(-50%)}
+.nl-play-button{position:absolute;left:50%;top:52%;width:42px;height:42px;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.91);color:#0d1725;font-size:13px;transform:translate(-50%,-50%);box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.nl-ugc-copy,.nl-founder-copy,.nl-demo-copy{display:flex;flex-direction:column;justify-content:center;padding:20px}
+.nl-ad-channel{font:700 8px/1.2 var(--mono);letter-spacing:.1em;color:#9bb8ff;text-transform:uppercase}
+.nl-ugc-copy>strong,.nl-founder-copy>strong,.nl-demo-copy>strong{margin:11px 0 8px;font-size:16px;line-height:1.2;color:#f6f8fc}
+.nl-ugc-copy>p,.nl-founder-copy>p,.nl-demo-copy>p{margin:0;color:#aab6c6;font-size:11px;line-height:1.5}
+.nl-ugc-copy>div,.nl-founder-copy>div{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:auto;padding-top:12px;border-top:1px solid rgba(202,214,232,.13)}
+.nl-ugc-copy>div span,.nl-founder-copy>div span{font-size:10px;color:#c7d0dc}
+.nl-ugc-copy>div b,.nl-founder-copy>div b{font:700 8px/1 var(--mono);letter-spacing:.08em;color:#9ed1ad}
+
+.nl-demo-frame{display:grid;grid-template-columns:1.08fr .92fr}
+.nl-demo-product{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;padding:15px;background:linear-gradient(180deg,rgba(33,41,72,.7),rgba(12,17,31,.8))}
+.nl-demo-product .nl-ad-channel{align-self:flex-start}
+.nl-demo-product svg{width:95%;max-height:90px;overflow:visible}
+.nl-demo-product svg path:first-child{fill:rgba(247,249,253,.88);stroke:#bcc8db;stroke-width:2}
+.nl-demo-product svg path:not(:first-child){fill:none;stroke:#5f6e86;stroke-width:2}
+.nl-demo-product>strong{font-size:10px;letter-spacing:.08em;color:#e9eef6}
+.nl-demo-copy>span:first-child{font:700 8px/1.2 var(--mono);letter-spacing:.08em;color:#c1b9ff}
+.nl-demo-copy>b{margin-top:auto;align-self:flex-start;padding:7px 9px;border:1px solid rgba(187,177,255,.26);font:700 8px/1 var(--mono);letter-spacing:.08em;color:#cbc4ff}
+
+.nl-founder-frame{display:grid;grid-template-columns:.72fr 1.28fr}
+.nl-founder-portrait{background:linear-gradient(160deg,#244d6f,#26334c 60%,#111a28)}
+.nl-founder-caption{position:absolute;left:10px;bottom:10px;padding:6px 7px;background:rgba(6,10,17,.72);font:700 7px/1 var(--mono);letter-spacing:.07em;color:#dce6f3}
+
+.nl-creative-card-head{padding:20px}
+.nl-creative-card-head span{font-size:8.5px;color:#8998ad}
+.nl-creative-card-head strong{font-size:19px}
+.nl-creative-card-head>b{font-size:8px;color:#b4d8bf;border-color:rgba(117,185,140,.25)}
+.nl-creative-grid dl{margin:0 20px;border-color:rgba(187,201,222,.12)}
+.nl-creative-grid dl>div{padding:13px;border-color:rgba(187,201,222,.12)}
+.nl-creative-grid dt{font-size:8px;color:#8291a6}
+.nl-creative-grid dd{font-size:15px;color:#f7f9fc}
+.nl-creative-grid>article>p{min-height:64px;margin:19px 20px 22px;font-size:13px;line-height:1.65;color:#aeb9c8}
+.nl-creative-principle{border-color:rgba(184,198,220,.16);background:#0c1726}
+.nl-creative-principle span{font-size:9px;color:#86c39a}
+.nl-creative-principle strong{font-size:21px;color:#eef3fb}
+
+/* Forecast and product surfaces stay light for contrast, but small copy gets a readability bump. */
+.nl-forecast-facts span{font-size:8.5px}
+.nl-forecast-facts p{font-size:12.5px!important;line-height:1.6!important}
+.forecast-copy>p:not(.landing-kicker){font-size:16px;line-height:1.7}
+.forecast-disclaimer{font-size:12px;line-height:1.55}
+.forecast-canvas-head span,.forecast-status span,.forecast-scoreboard small,.forecast-chart-labels,.forecast-legend span{font-size:9px}
+.forecast-marker-card small{font-size:10.5px;line-height:1.45}
+.product-demo-page-head p{font-size:13px;line-height:1.6}
+.product-demo-metrics small,.product-demo-row small,.product-demo-note,.product-demo-reasoning p{font-size:11px;line-height:1.55}
+.product-demo-card-head span,.product-demo-action small{font-size:8px}
+
+/* Decision outcomes and use cases: still editorial, now readable without zooming. */
+.nl-outcome>p{font-size:13px;line-height:1.65}
+.nl-outcome>span{font-size:10px}
+.nl-outcome>strong{font-size:21px}
+.nl-use-case-grid span{font-size:9px}
+.nl-use-case-grid strong{font-size:21px}
+.nl-use-case-grid p{font-size:13px;line-height:1.65}
+.nl-category-strip span{font-size:9.5px}
+
+/* Integrations: intentional Shopify-green feature section, not an all-page green wash. */
+.nl-integrations{
+  background:
+    radial-gradient(circle at 82% 15%,rgba(125,197,154,.18),transparent 30%),
+    radial-gradient(circle at 8% 88%,rgba(8,38,48,.28),transparent 35%),
+    linear-gradient(135deg,#004c3f 0%,#075b49 50%,#06383a 100%);
+  color:#f5fbf8;
+}
+.nl-integrations .nl-section-head-dark>p:last-child{color:rgba(245,251,248,.76)}
+.nl-integration-grid{gap:16px}
+.nl-integration-card{
+  padding:26px;
+  border-color:rgba(229,244,237,.18);
+  background:linear-gradient(150deg,rgba(8,21,28,.94),rgba(10,27,38,.91));
+  box-shadow:0 20px 60px rgba(0,30,26,.16);
+}
+.nl-integration-mark{width:44px;height:44px;border-color:rgba(236,247,243,.22);font-size:13px;background:rgba(255,255,255,.03)}
+.nl-integration-head small{font-size:8px;color:#9eb9ae}
+.nl-integration-head strong{font-size:20px}
+.nl-integration-head>b{font-size:8px;padding:7px 9px}
+.nl-integration-card.is-live .nl-integration-head>b{color:#b5efc6;border-color:rgba(112,205,142,.35)}
+.nl-integration-card.is-beta .nl-integration-head>b{color:#b9d5ff;border-color:rgba(117,157,214,.3)}
+.nl-integration-card.is-soon .nl-integration-head>b{color:#d1dae5;border-color:rgba(202,216,230,.2)}
+.nl-integration-card>p{min-height:96px;margin:30px 0 24px;font-size:14px;line-height:1.68;color:#b9c8c4}
+.nl-integration-card>div:last-child{gap:7px}
+.nl-integration-card>div:last-child span{padding:7px 8px;font-size:9px;color:#c8d7d2;border-color:rgba(226,241,235,.13)}
+.nl-integration-note{font-size:12px;line-height:1.65;color:rgba(239,248,244,.62)}
+
+/* Pricing goes navy, not green-black. */
+.nl-pricing{
+  background:
+    radial-gradient(circle at 76% 20%,rgba(56,92,150,.17),transparent 32%),
+    linear-gradient(180deg,#08111e,#0a1423);
+}
+.nl-pricing-grid{border-color:var(--nl-border)}
+.nl-pricing-grid>article{background:#0e192a}
+.nl-pricing-grid>article+article{border-left-color:var(--nl-border)}
+.nl-pricing-grid>article.is-featured{background:linear-gradient(145deg,#10243a,#0d1b31)}
+.nl-plan-head span,.nl-plan-head>b{font-size:8.5px;color:#8fc9a1}
+.nl-plan-head h3{font-size:31px}
+.nl-price span{font-size:12px;color:#99a9be}
+.nl-pricing-grid>article>p{min-height:56px;font-size:14px;line-height:1.65;color:#b4c0d0}
+.nl-pricing-grid li{font-size:13px;color:#d4dce7;border-top-color:rgba(186,202,224,.12)}
+.nl-pricing-grid li span{color:#8fc9a1}
+.nl-pricing-grid .landing-button-light{background:#dfece4;color:#0a1423;border-color:#dfece4}
+.nl-pricing-footnote{font-size:11.5px;line-height:1.65;color:#8f9eb2}
+
+/* Trust + FAQ use cool neutral light surfaces instead of beige/green. */
+.nl-trust{background:#eef2f7}
+.nl-trust-copy>p:not(.landing-kicker){font-size:16px;line-height:1.72;color:#5c6879}
+.nl-trust-principles>article>span{font-size:9px;color:#6f7b8d}
+.nl-trust-principles strong{font-size:17px}
+.nl-trust-principles p{font-size:13px;line-height:1.65;color:#5c6879}
+.nl-faq{background:#f7f9fc}
+.nl-faq-list summary{font-size:17px;line-height:1.45}
+.nl-faq-list details p{font-size:14px;line-height:1.72;color:#5d697a}
+
+/* Footer: close on a rich navy instead of green-black. */
+.nl-footer,.landing-footer{
+  background:
+    radial-gradient(circle at 70% 18%,rgba(51,83,135,.16),transparent 28%),
+    linear-gradient(180deg,#070c14,#050910);
+}
+.nl-footer .landing-footer-brand p,.landing-footer .landing-footer-brand p{font-size:13px;line-height:1.55}
+.nl-footer .landing-footer-group a,.landing-footer .landing-footer-group a{font-size:12px}
+.nl-footer .landing-footer-bottom,.landing-footer .landing-footer-bottom{font-size:10.5px}
+
+@media(max-width:900px){
+  .nl-integration-card>p{min-height:0}
+  .nl-creative-preview{height:235px}
+}
+
+@media(max-width:680px){
+  .nl-landing .landing-hero-lede{font-size:16px}
+  .nl-landing .nl-section-head>p:last-child,.nl-landing .nl-section-copy>p:not(.landing-kicker){font-size:15px}
+  .nl-understanding-grid p,.nl-use-case-grid p,.nl-outcome>p,.nl-creative-grid>article>p{font-size:12.5px}
+  .nl-understanding-grid li{font-size:12px}
+  .nl-creative-preview{height:220px}
+  .nl-ugc-frame,.nl-demo-frame,.nl-founder-frame{grid-template-columns:1fr}
+  .nl-ugc-portrait,.nl-founder-portrait{min-height:96px}
+  .nl-demo-product{min-height:105px}
+  .nl-ugc-copy,.nl-founder-copy,.nl-demo-copy{padding:14px}
+  .nl-integration-card{padding:22px}
+  .nl-faq-list summary{font-size:15px}
+  .nl-faq-list details p{font-size:13px}
+}
+
+@media(prefers-reduced-motion:reduce){
+  .nl-campaign-console,.nl-creative-grid>article,.nl-integration-card{box-shadow:none}
+}
