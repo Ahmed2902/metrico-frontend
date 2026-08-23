@@ -3,64 +3,58 @@ import { DecisionNetwork } from "./DecisionNetwork";
 export function DecisionFlow() {
   return (
     <>
-      <section className="kinetic-statement" aria-label="Product thesis">
-        <div className="kinetic-line kinetic-line-one">ADS CREATE DEMAND.</div>
-        <div className="kinetic-line kinetic-line-two">INVENTORY SETS THE LIMIT.</div>
-        <div className="kinetic-line kinetic-line-three">NORTHSTAR CONNECTS THE DECISION.</div>
-      </section>
-
-      <section id="how-it-works" className="systems-collision-section">
-        <div className="container-cinematic systems-collision-grid">
-          <div className="systems-copy">
-            <p className="cinematic-kicker dark"><i /> Two systems. One outcome.</p>
-            <h2>Your ads and inventory should not make decisions separately.</h2>
-            <p>
-              A strong campaign can still be the wrong thing to scale. Northstar puts supply and paid-demand signals into the same operating picture before it recommends the next move.
-            </p>
+      <section id="how-it-works" className="problem-story-section">
+        <div className="container-cinematic">
+          <div className="problem-story-head">
+            <div>
+              <p className="cinematic-kicker dark"><i /> The problem</p>
+              <h2>Ad performance can be right and the business decision can still be wrong.</h2>
+            </div>
+            <p>Meta optimizes demand. Shopify tracks supply. Northstar asks whether the demand you are buying is safe for the inventory you actually have.</p>
           </div>
 
-          <div className="systems-collision" aria-label="Shopify and Meta signals converging into one decision">
-            <div className="system-source system-source-shopify">
-              <span className="system-source-brand">SHOPIFY</span>
-              <dl>
-                <div><dt>Orders</dt><dd>1,284</dd></div>
-                <div><dt>Inventory</dt><dd>186</dd></div>
-                <div><dt>Velocity</dt><dd>+24%</dd></div>
-              </dl>
-            </div>
-
-            <div className="collision-path path-left" aria-hidden="true"><i /><i /><i /></div>
-            <div className="collision-core" aria-hidden="true"><span>◆</span><small>DECIDE</small></div>
-            <div className="collision-path path-right" aria-hidden="true"><i /><i /><i /></div>
-
-            <div className="system-source system-source-meta">
-              <span className="system-source-brand">META ADS</span>
-              <dl>
-                <div><dt>Spend</dt><dd>EGP 1,950</dd></div>
-                <div><dt>ROAS</dt><dd>3.1×</dd></div>
-                <div><dt>Pressure</dt><dd>Rising</dd></div>
-              </dl>
-            </div>
-
-            <div className="collision-outcomes">
-              <div><span>DEMAND FORECAST</span><strong>+17%</strong></div>
-              <div><span>STOCKOUT RISK</span><strong>6.8 days</strong></div>
-              <div className="featured"><span>NEXT MOVE</span><strong>Reduce spend 18%</strong></div>
-            </div>
+          <div className="problem-story-grid">
+            <article className="problem-card problem-card-blue">
+              <span className="problem-step">01 / META</span>
+              <strong>Ads look excellent.</strong>
+              <div className="problem-number">4.2× <small>ROAS</small></div>
+              <p>Conversions are rising and the campaign appears ready to scale.</p>
+              <footer><span>Platform signal</span><b>SCALE BUDGET ↑</b></footer>
+            </article>
+            <article className="problem-card problem-card-sand">
+              <span className="problem-step">02 / SHOPIFY</span>
+              <strong>Inventory is disappearing.</strong>
+              <div className="problem-number">6.8 <small>days cover</small></div>
+              <p>Sell-through has accelerated and replenishment will not arrive for 11 days.</p>
+              <footer><span>Store reality</span><b>STOCKOUT AHEAD</b></footer>
+            </article>
+            <article className="problem-card problem-card-green">
+              <span className="problem-step">03 / NORTHSTAR</span>
+              <strong>The decision changes.</strong>
+              <div className="problem-number">−18% <small>spend</small></div>
+              <p>Protect the remaining inventory now, then scale again when supply can support it.</p>
+              <footer><span>Recommended move</span><b>REDUCE SPEND →</b></footer>
+            </article>
           </div>
         </div>
       </section>
 
-      <section id="decision-network" className="network-stage-section">
-        <div className="network-stage-copy container-cinematic">
-          <p className="cinematic-kicker"><i /> Commerce intelligence</p>
-          <h2>Thousands of signals.<br /><span>One decision.</span></h2>
-          <p>
-            Orders, stock, paid demand, traffic, velocity, and seasonality continuously change the answer. The decision network turns those changes into a recommendation you can inspect before acting.
-          </p>
+      <section id="decision-network" className="network-stage-section clarity-network-section">
+        <div className="container-cinematic network-stage-intro-grid">
+          <div className="network-stage-copy">
+            <p className="cinematic-kicker"><i /> Decision network</p>
+            <h2>Two systems show signals.<br /><span>Northstar connects the decision.</span></h2>
+          </div>
+          <p className="network-stage-lede">Orders, stock, ad spend, traffic, velocity, and seasonality continuously change the answer. The network turns those changes into one recommendation you can inspect before acting.</p>
         </div>
         <div className="network-stage-visual">
           <DecisionNetwork variant="stage" />
+        </div>
+        <div className="container-cinematic network-output-strip">
+          <span><small>DEMAND FORECAST</small><strong>+17%</strong></span>
+          <span><small>STOCKOUT RISK</small><strong>6.8 days</strong></span>
+          <span><small>REVENUE AT RISK</small><strong>EGP 18.4k</strong></span>
+          <span className="featured"><small>NEXT MOVE</small><strong>Reduce spend 18%</strong></span>
         </div>
       </section>
     </>
