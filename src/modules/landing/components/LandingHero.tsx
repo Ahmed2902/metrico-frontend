@@ -53,7 +53,7 @@ export function LandingHero() {
             <strong>Know what happens next.</strong>
           </h1>
           <p className="landing-hero-lede">
-            Turn Shopify inventory and demand history into clearer forecasts today, then connect paid-demand signals as the Meta intelligence layer comes online.
+            Build a reliable Shopify operating picture from catalog, inventory, orders, and demand history today — then layer forecasting and paid-demand intelligence on top as those product layers come online.
           </p>
           <div className="landing-actions">
             <TrackedLink className="landing-button landing-button-light" href="/signup" event="hero_install_click" properties={{ origin: "hero" }}>
@@ -64,15 +64,15 @@ export function LandingHero() {
             </TrackedLink>
           </div>
           <div className="landing-trust-strip" aria-label="Northstar product status">
-            <span><b>01</b> Shopify data live</span>
-            <span><b>02</b> Meta intelligence preview</span>
+            <span><b>01</b> Shopify operating data live</span>
+            <span><b>02</b> Forecast + Meta intelligence preview</span>
             <span><b>03</b> Read-only by default</span>
           </div>
         </div>
 
         <div
           className="hero-product-story"
-          aria-label="Northstar product story"
+          aria-label="Northstar product story using sample merchant data"
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
           onFocusCapture={() => setPaused(true)}
@@ -82,21 +82,21 @@ export function LandingHero() {
         >
           <div className="hero-product-bar">
             <span className="hero-product-status" />
-            <span>northstar / Cloud Runner</span>
+            <span>northstar / sample Cloud Runner scenario</span>
             <strong>{stories[activeIndex]?.label}</strong>
           </div>
 
-          <div className="hero-story-stage" aria-live="polite">
+          <div className="hero-story-stage">
             <HeroStoryPanel id="supply" active={active === "supply"}>
               <div className="hero-story-heading">
-                <div><span>SHOPIFY / SUPPLY</span><strong>Know the runway you actually have.</strong></div>
-                <span className="status-chip status-chip-live">Live Shopify data</span>
+                <div><span>SHOPIFY / SAMPLE SUPPLY VIEW</span><strong>Start from the operating truth you already own.</strong></div>
+                <span className="status-chip status-chip-live">Shopify source live</span>
               </div>
-              <div className="hero-story-metric"><strong>186</strong><span>units on hand</span></div>
+              <div className="hero-story-metric"><strong>186</strong><span>sample units on hand</span></div>
               <dl className="hero-story-facts">
-                <div><dt>30-day sell-through</dt><dd>+31%</dd></div>
-                <div><dt>Current coverage</dt><dd>6.8 days</dd></div>
-                <div><dt>Incoming stock</dt><dd>11 days</dd></div>
+                <div><dt>30-day net demand</dt><dd>+31%</dd></div>
+                <div><dt>Tracked locations</dt><dd>4</dd></div>
+                <div><dt>Incoming quantity</dt><dd>72 units</dd></div>
               </dl>
               <DecisionRail activeStep={0} />
             </HeroStoryPanel>
@@ -123,12 +123,12 @@ export function LandingHero() {
               <div className="hero-decision-summary">
                 <span>ILLUSTRATIVE NEXT MOVE</span>
                 <strong>Reduce Meta spend 18%</strong>
-                <p>At the current demand rate, inventory would reach zero before the next replenishment window.</p>
+                <p>This scene demonstrates the future combined decision layer. It is not presented as a live merchant recommendation until Meta mapping and forecasting are enabled.</p>
               </div>
               <div className="hero-decision-stats">
-                <div><small>STOCK COVER</small><strong>6.8d</strong></div>
-                <div><small>REPLENISHMENT</small><strong>11d</strong></div>
-                <div><small>REVENUE AT RISK</small><strong>EGP 18.4k</strong></div>
+                <div><small>SAMPLE COVER</small><strong>6.8d</strong></div>
+                <div><small>SAMPLE REPLENISHMENT</small><strong>11d</strong></div>
+                <div><small>SAMPLE REVENUE AT RISK</small><strong>EGP 18.4k</strong></div>
               </div>
               <DecisionRail activeStep={3} />
             </HeroStoryPanel>
@@ -140,6 +140,7 @@ export function LandingHero() {
                 type="button"
                 role="tab"
                 aria-selected={active === story.id}
+                aria-controls={`hero-story-panel-${story.id}`}
                 className={active === story.id ? "is-active" : ""}
                 onClick={() => chooseStory(story.id)}
                 key={story.id}
@@ -157,7 +158,7 @@ export function LandingHero() {
 }
 
 function HeroStoryPanel({ id, active, children }: { id: StoryId; active: boolean; children: ReactNode }) {
-  return <section className={`hero-story-panel hero-story-${id}${active ? " is-active" : ""}`} aria-hidden={!active}>{children}</section>;
+  return <section id={`hero-story-panel-${id}`} role="tabpanel" className={`hero-story-panel hero-story-${id}${active ? " is-active" : ""}`} aria-hidden={!active}>{children}</section>;
 }
 
 function DecisionRail({ activeStep }: { activeStep: number }) {
