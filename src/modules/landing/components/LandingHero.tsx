@@ -1,11 +1,8 @@
 export function LandingHero() {
   return (
-    <section id="top" className="clarity-hero motion-hero">
-      <div className="clarity-hero-glow motion-hero-glow" aria-hidden="true" />
-      <div className="motion-hero-stars" aria-hidden="true" />
-
-      <div className="container-cinematic clarity-hero-grid motion-hero-grid">
-        <div className="clarity-hero-copy motion-hero-copy">
+    <section id="top" className="clarity-hero card-hero">
+      <div className="container-cinematic card-hero-grid">
+        <div className="clarity-hero-copy card-hero-copy">
           <p className="cinematic-kicker dark"><i /> Commerce intelligence for Shopify</p>
           <h1>
             <span>Inventory knows what happened.</span>
@@ -25,49 +22,69 @@ export function LandingHero() {
           </div>
         </div>
 
-        <div className="motion-card-scene" aria-label="Example Northstar commerce decision">
-          <div className="motion-scene-orbit orbit-one" aria-hidden="true" />
-          <div className="motion-scene-orbit orbit-two" aria-hidden="true" />
+        <div className="northstar-showcase" aria-label="Northstar decision product preview">
+          <div className="northstar-showcase-bar">
+            <span className="showcase-status-dot" />
+            <span>northstar / commerce decision</span>
+            <strong>Cloud Runner · Black / 42</strong>
+          </div>
 
-          <article className="motion-main-card">
-            <header>
-              <div><span>NORTHSTAR / LIVE DECISION</span><strong>Cloud Runner · Black / 42</strong></div>
-              <b>HIGH CONFIDENCE</b>
-            </header>
-            <div className="motion-main-metrics">
-              <div><span>STOCK COVER</span><strong>6.8d</strong><small>186 units remaining</small></div>
-              <div><span>META PRESSURE</span><strong>+24%</strong><small>spend over 7 days</small></div>
+          <div className="northstar-showcase-body">
+            <div className="showcase-product-head">
+              <div>
+                <span>LIVE PRODUCT</span>
+                <strong>Cloud Runner</strong>
+                <small>Black / 42 · RUN-BLK-42</small>
+              </div>
+              <span className="showcase-risk-pill">High stockout risk</span>
             </div>
-            <div className="motion-reasoning-line">
-              <span>WHY THE ANSWER CHANGED</span>
-              <p>Paid demand is accelerating faster than inventory can support. Replenishment arrives after the projected stockout.</p>
+
+            <div className="showcase-source-layout">
+              <article className="showcase-source showcase-source-shopify">
+                <div className="showcase-source-title"><span>SHOPIFY</span><small>SUPPLY</small></div>
+                <strong className="showcase-source-number">186</strong>
+                <span className="showcase-source-unit">units on hand</span>
+                <dl>
+                  <div><dt>Sell-through</dt><dd>+31%</dd></div>
+                  <div><dt>Coverage</dt><dd>6.8 days</dd></div>
+                  <div><dt>Replenishment</dt><dd>11 days</dd></div>
+                </dl>
+              </article>
+
+              <div className="showcase-connector" aria-hidden="true">
+                <span>+</span>
+              </div>
+
+              <article className="showcase-source showcase-source-meta">
+                <div className="showcase-source-title"><span>META</span><small>DEMAND</small></div>
+                <strong className="showcase-source-number">4.2×</strong>
+                <span className="showcase-source-unit">return on ad spend</span>
+                <dl>
+                  <div><dt>Spend</dt><dd>EGP 1,950/day</dd></div>
+                  <div><dt>7d change</dt><dd>+24%</dd></div>
+                  <div><dt>Demand pressure</dt><dd>Rising</dd></div>
+                </dl>
+              </article>
             </div>
-            <footer>
-              <div><span>RECOMMENDED NEXT MOVE</span><strong>Reduce Meta spend 18%</strong></div>
-              <button type="button">Inspect reasoning →</button>
-            </footer>
-          </article>
 
-          <article className="motion-float-card motion-float-shopify">
-            <span>SHOPIFY / SUPPLY</span>
-            <strong>186</strong>
-            <small>units on hand</small>
-            <div><b>6.8d</b><em>coverage</em></div>
-          </article>
+            <div className="showcase-recommendation">
+              <div>
+                <span>NORTHSTAR DECISION</span>
+                <strong>Reduce Meta spend by 18%</strong>
+                <p>At the current demand rate, inventory reaches zero before replenishment arrives.</p>
+              </div>
+              <div className="showcase-decision-stat">
+                <small>REVENUE AT RISK</small>
+                <strong>EGP 18.4k</strong>
+              </div>
+            </div>
+          </div>
 
-          <article className="motion-float-card motion-float-meta">
-            <span>META / DEMAND</span>
-            <strong>4.2×</strong>
-            <small>ROAS</small>
-            <div><b>+24%</b><em>spend pressure</em></div>
-          </article>
-
-          <article className="motion-float-card motion-float-risk">
-            <span>PROJECTED CONSTRAINT</span>
-            <strong>4.2d</strong>
-            <small>gap before replenishment</small>
-            <div><b>EGP 18.4k</b><em>revenue at risk</em></div>
-          </article>
+          <div className="northstar-showcase-tabs" aria-hidden="true">
+            <span><b>01</b> Supply</span>
+            <span><b>02</b> Demand</span>
+            <span className="active"><b>03</b> Decision <i /></span>
+          </div>
         </div>
       </div>
     </section>
