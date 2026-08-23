@@ -13,13 +13,13 @@ const softwareApplicationSchema = {
   name: "Northstar",
   applicationCategory: "BusinessApplication",
   operatingSystem: "Web",
-  description: "Shopify-first commerce intelligence for inventory forecasting and inventory-aware growth decisions.",
+  description: "Shopify-first commerce workspace for synchronized catalog, inventory, order, refund, and demand-history visibility.",
   featureList: [
     "Shopify catalog and inventory synchronization",
-    "Inventory coverage and stock-risk visibility",
+    "Variant and location inventory visibility",
     "Order and refund operating history",
-    "Forecast scenario exploration",
-    "Paid-demand intelligence preview",
+    "Product demand-history visibility",
+    "Provider synchronization health",
   ],
 };
 
