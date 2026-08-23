@@ -4,10 +4,10 @@ export function ProductShowcase() {
       <div className="container-cinematic product-reveal-heading">
         <div>
           <p className="cinematic-kicker dark"><i /> Built where merchants already work</p>
-          <h2>Serious intelligence.<br /><span>Quiet interface.</span></h2>
+          <h2>Complex decisions.<br /><span>Quiet interface.</span></h2>
         </div>
         <p>
-          The marketing experience can be cinematic. The product should disappear into the workflow: clear hierarchy, restrained surfaces, and decisions that are easy to inspect.
+          See the products that need attention, why the recommendation changed, and the next move Northstar suggests without digging through separate inventory and advertising dashboards.
         </p>
       </div>
 
