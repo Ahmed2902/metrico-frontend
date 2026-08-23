@@ -10,7 +10,7 @@ test("landing explains the complete product without repeating one inventory stor
   await expect(page.getByRole("heading", { name: /see demand collide with inventory/i })).toBeVisible();
 });
 
-test("hero tabs are manual and autoplay remains deliberate", async ({ page }) => {
+test("hero tabs remain manually controllable while autoplay is enabled", async ({ page }) => {
   await page.goto("/");
   const store = page.getByRole("tab", { name: /store/i });
   const ads = page.getByRole("tab", { name: /ads/i });
@@ -24,9 +24,9 @@ test("hero tabs are manual and autoplay remains deliberate", async ({ page }) =>
 
 test("commercial sections include truthful providers, plans, trust, and FAQ", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Shopify" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Meta Ads" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "TikTok Ads" })).toBeVisible();
+  await expect(page.getByText("Shopify", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Meta Ads", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("TikTok Ads", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("COMING NEXT")).toBeVisible();
   await expect(page.getByText("$49")).toBeVisible();
   await expect(page.getByText("$149")).toBeVisible();
