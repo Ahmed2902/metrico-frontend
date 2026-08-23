@@ -18,8 +18,15 @@ export function LandingNav() {
     const handleResize = () => {
       if (window.innerWidth > 820) setOpen(false);
     };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
     window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("resize", handleResize);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, []);
 
   return (
@@ -51,19 +58,21 @@ export function LandingNav() {
         </button>
       </nav>
 
-      <div id="landing-mobile-menu" className={`landing-mobile-menu${open ? " is-open" : ""}`} aria-hidden={!open}>
-        <div className="container-landing landing-mobile-menu-inner">
-          <nav aria-label="Mobile navigation">
-            {links.map(([label, href]) => <a href={href} key={href} onClick={() => setOpen(false)}>{label}</a>)}
-          </nav>
-          <div className="landing-mobile-actions">
-            <a href="/login" onClick={() => setOpen(false)}>Sign in</a>
-            <TrackedLink href="/signup" event="hero_install_click" properties={{ origin: "mobile_navigation" }} onPointerDown={() => setOpen(false)}>
-              Start with Shopify <span aria-hidden="true">↗</span>
-            </TrackedLink>
+      {open ? (
+        <div id="landing-mobile-menu" className="landing-mobile-menu is-open">
+          <div className="container-landing landing-mobile-menu-inner">
+            <nav aria-label="Mobile navigation">
+              {links.map(([label, href]) => <a href={href} key={href} onClick={() => setOpen(false)}>{label}</a>)}
+            </nav>
+            <div className="landing-mobile-actions">
+              <a href="/login" onClick={() => setOpen(false)}>Sign in</a>
+              <TrackedLink href="/signup" event="hero_install_click" properties={{ origin: "mobile_navigation" }} onPointerDown={() => setOpen(false)}>
+                Start with Shopify <span aria-hidden="true">↗</span>
+              </TrackedLink>
+            </div>
           </div>
         </div>
-      </div>
+      ) : null}
     </header>
   );
 }
