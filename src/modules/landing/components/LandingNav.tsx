@@ -1,20 +1,21 @@
 export function LandingNav() {
   return (
-    <header className="landing-nav-wrap">
-      <nav className="landing-nav container-wide" aria-label="Primary navigation">
-        <a className="brand-mark" href="#top" aria-label="Northstar home">
-          <span className="brand-bars" aria-hidden="true"><i /><i /><i /></span>
-          <span>Northstar</span>
+    <header className="cinematic-nav-wrap">
+      <nav className="container-cinematic cinematic-nav" aria-label="Primary navigation">
+        <a className="cinematic-brand" href="#top" aria-label="Northstar home">
+          <span className="cinematic-brand-mark" aria-hidden="true">◆</span>
+          <strong>Northstar</strong>
         </a>
-        <div className="nav-links">
+
+        <div className="cinematic-nav-links">
           <a href="#product">Product</a>
           <a href="#how-it-works">How it works</a>
-          <a href="#intelligence">Decisions</a>
+          <a href="#decision-network">Intelligence</a>
         </div>
-        <div className="nav-actions">
-          <div className="nav-status"><span>● SHOPIFY</span><span>● META</span></div>
-          <a className="text-link" href="/login">Sign in</a>
-          <a className="button button-dark" href="/signup">Get started</a>
+
+        <div className="cinematic-nav-actions">
+          <a className="cinematic-nav-login" href="/login">Sign in</a>
+          <a className="cinematic-nav-cta" href="/signup">Start with Shopify <span aria-hidden="true">↗</span></a>
         </div>
       </nav>
     </header>

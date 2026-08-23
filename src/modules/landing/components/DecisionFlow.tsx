@@ -1,77 +1,68 @@
+import { DecisionNetwork } from "./DecisionNetwork";
+
 export function DecisionFlow() {
   return (
-    <section id="how-it-works" className="section decision-flow-section">
-      <div className="container-wide">
-        <div className="section-heading split-heading">
-          <div>
-            <p className="eyebrow eyebrow-dark">The disconnect</p>
-            <h2>Meta can be right about the ad and wrong about the decision.</h2>
+    <>
+      <section className="kinetic-statement" aria-label="Product thesis">
+        <div className="kinetic-line kinetic-line-one">ADS CREATE DEMAND.</div>
+        <div className="kinetic-line kinetic-line-two">INVENTORY SETS THE LIMIT.</div>
+        <div className="kinetic-line kinetic-line-three">NORTHSTAR CONNECTS THE DECISION.</div>
+      </section>
+
+      <section id="how-it-works" className="systems-collision-section">
+        <div className="container-cinematic systems-collision-grid">
+          <div className="systems-copy">
+            <p className="cinematic-kicker dark"><i /> Two systems. One outcome.</p>
+            <h2>Your ads and inventory should not make decisions separately.</h2>
+            <p>
+              A strong campaign can still be the wrong thing to scale. Northstar puts supply and paid-demand signals into the same operating picture before it recommends the next move.
+            </p>
           </div>
+
+          <div className="systems-collision" aria-label="Shopify and Meta signals converging into one decision">
+            <div className="system-source system-source-shopify">
+              <span className="system-source-brand">SHOPIFY</span>
+              <dl>
+                <div><dt>Orders</dt><dd>1,284</dd></div>
+                <div><dt>Inventory</dt><dd>186</dd></div>
+                <div><dt>Velocity</dt><dd>+24%</dd></div>
+              </dl>
+            </div>
+
+            <div className="collision-path path-left" aria-hidden="true"><i /><i /><i /></div>
+            <div className="collision-core" aria-hidden="true"><span>◆</span><small>DECIDE</small></div>
+            <div className="collision-path path-right" aria-hidden="true"><i /><i /><i /></div>
+
+            <div className="system-source system-source-meta">
+              <span className="system-source-brand">META ADS</span>
+              <dl>
+                <div><dt>Spend</dt><dd>EGP 1,950</dd></div>
+                <div><dt>ROAS</dt><dd>3.1×</dd></div>
+                <div><dt>Pressure</dt><dd>Rising</dd></div>
+              </dl>
+            </div>
+
+            <div className="collision-outcomes">
+              <div><span>DEMAND FORECAST</span><strong>+17%</strong></div>
+              <div><span>STOCKOUT RISK</span><strong>6.8 days</strong></div>
+              <div className="featured"><span>NEXT MOVE</span><strong>Reduce spend 18%</strong></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="decision-network" className="network-stage-section">
+        <div className="network-stage-copy container-cinematic">
+          <p className="cinematic-kicker"><i /> Commerce intelligence</p>
+          <h2>Thousands of signals.<br /><span>One decision.</span></h2>
           <p>
-            Performance without inventory context can turn a winning campaign into a stockout. We force both signals into the same decision.
+            Orders, stock, paid demand, traffic, velocity, and seasonality continuously change the answer. The decision network turns those changes into a recommendation you can inspect before acting.
           </p>
         </div>
-
-        <div className="conflict-board">
-          <article className="conflict-side meta-side">
-            <div className="conflict-head"><span>META / PERFORMANCE</span><small>CLASSIC HOODIE · BLACK / XL</small></div>
-            <div className="conflict-number"><span>ROAS</span><strong>4.2×</strong></div>
-            <div className="conflict-facts">
-              <div><span>Conversions</span><strong>+28%</strong></div>
-              <div><span>Spend</span><strong>EGP 1,240/day</strong></div>
-            </div>
-            <div className="platform-verdict"><span>PLATFORM SIGNAL</span><strong>SCALE BUDGET ↑</strong></div>
-          </article>
-
-          <div className="conflict-center">
-            <div className="decision-path-node">◆</div>
-            <span>INVENTORY × DEMAND</span>
-            <strong>PAUSE</strong>
-            <p>Strong performance is accelerating a stockout.</p>
-          </div>
-
-          <article className="conflict-side shopify-side">
-            <div className="conflict-head"><span>SHOPIFY / SUPPLY</span><small>CLASSIC HOODIE · BLACK / XL</small></div>
-            <div className="conflict-number"><span>STOCK</span><strong>37</strong><em>units</em></div>
-            <div className="conflict-facts">
-              <div><span>Velocity</span><strong>14.2/day</strong></div>
-              <div><span>Coverage</span><strong>3 days</strong></div>
-            </div>
-            <div className="platform-verdict"><span>STORE REALITY</span><strong>STOCKOUT IMMINENT ↓</strong></div>
-          </article>
+        <div className="network-stage-visual">
+          <DecisionNetwork variant="stage" />
         </div>
-
-        <div className="decision-path" id="intelligence">
-          <div className="path-intro">
-            <span>THE DECISION PATH</span>
-            <strong>Observe → Forecast → Decide → Measure</strong>
-          </div>
-          <div className="path-track" aria-hidden="true">
-            <i className="path-line" />
-            <div><b>01</b><span>OBSERVE</span><small>Orders · stock · spend</small></div>
-            <div><b>02</b><span>FORECAST</span><small>Velocity · days cover</small></div>
-            <div><b>03</b><span>DECIDE</span><small>Scale · hold · reduce · pause</small></div>
-            <div><b>04</b><span>MEASURE</span><small>What changed next</small></div>
-          </div>
-        </div>
-
-        <div className="decision-matrix">
-          <div className="matrix-copy">
-            <p className="eyebrow eyebrow-dark">Four decisions, one context</p>
-            <h3>Ad performance is only half the axis.</h3>
-            <p>Inventory coverage changes what “good performance” should make you do.</p>
-          </div>
-          <div className="matrix-shell" aria-label="Decision matrix based on ad efficiency and inventory coverage">
-            <span className="matrix-y">MORE STOCK ↑</span>
-            <span className="matrix-x">BETTER AD PERFORMANCE →</span>
-            <div className="matrix-cell matrix-hold"><small>LOWER EFFICIENCY · HEALTHY STOCK</small><strong>HOLD</strong></div>
-            <div className="matrix-cell matrix-scale"><small>HIGH EFFICIENCY · HEALTHY STOCK</small><strong>SCALE</strong></div>
-            <div className="matrix-cell matrix-pause"><small>LOW COVERAGE · HIGH PRESSURE</small><strong>PAUSE</strong></div>
-            <div className="matrix-cell matrix-reduce"><small>SHRINKING COVERAGE · MIXED EFFICIENCY</small><strong>REDUCE</strong></div>
-            <span className="matrix-node">◆</span>
-          </div>
-        </div>
-      </div>
-    </section>
+      </section>
+    </>
   );
 }
