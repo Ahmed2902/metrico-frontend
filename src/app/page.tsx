@@ -7,9 +7,26 @@ import { MerchantValue } from "@/modules/landing/components/MerchantValue";
 import { LandingFooter } from "@/modules/landing/components/LandingFooter";
 import { LandingAnalytics } from "@/modules/landing/components/LandingAnalytics";
 
+const softwareApplicationSchema = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "Northstar",
+  applicationCategory: "BusinessApplication",
+  operatingSystem: "Web",
+  description: "Shopify-first commerce intelligence for inventory forecasting and inventory-aware growth decisions.",
+  featureList: [
+    "Shopify catalog and inventory synchronization",
+    "Inventory coverage and stock-risk visibility",
+    "Order and refund operating history",
+    "Forecast scenario exploration",
+    "Paid-demand intelligence preview",
+  ],
+};
+
 export default function HomePage() {
   return (
     <main className="landing-shell">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareApplicationSchema).replace(/</g, "\\u003c") }} />
       <LandingAnalytics />
       <LandingNav />
       <LandingHero />
