@@ -1,4 +1,5 @@
 import "@/modules/auth/auth.css";
+import "@/modules/auth/auth-oauth.css";
 import { LoginForm } from "@/modules/auth/components/LoginForm";
 
 export default async function LoginPage({

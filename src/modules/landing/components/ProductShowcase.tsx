@@ -6,24 +6,27 @@ import { NavIcon } from "@/modules/shell/components/NavIcon";
 import { navGroups } from "@/modules/shell/navigation";
 import { trackLandingEvent } from "../analytics";
 
-const recommendations = [
+const priorities = [
   {
-    title: "Reduce paid pressure on Cloud Runner / Black",
-    detail: "Preview scenario: forecast inventory ends before replenishment arrives.",
-    action: "−18%",
+    title: "Reallocate budget away from Cloud Runner",
+    detail: "Campaign efficiency is strong, but inventory runway is the limiting factor.",
+    action: "REDUCE 18%",
     tone: "reduce",
+    reason: "Keep UGC Hook 03 active; move incremental spend toward Trail Pro while Cloud Runner waits for replenishment.",
   },
   {
-    title: "Scale Trail Pro / Sand",
-    detail: "Preview scenario: healthy inventory runway supports more demand.",
-    action: "+14%",
+    title: "Scale Trail Pro prospecting",
+    detail: "Healthy coverage and stable conversion signal support a controlled increase.",
+    action: "SCALE 14%",
     tone: "scale",
+    reason: "28 days of projected cover, stable purchase signal, and high-confidence product mapping leave room for more paid demand.",
   },
   {
-    title: "Hold Performance Cap campaign",
-    detail: "Preview scenario: paid pressure and inventory remain balanced.",
-    action: "HOLD",
+    title: "Refresh Product Demo 07",
+    detail: "Frequency is rising while CTR and video completion decline.",
+    action: "CREATIVE",
     tone: "hold",
+    reason: "The product can support demand, but the creative is showing fatigue. Test a new hook before adding budget.",
   },
 ] as const;
 
@@ -32,25 +35,25 @@ export function ProductShowcase() {
 
   const review = (index: number) => {
     setSelected((current) => (current === index ? null : index));
-    trackLandingEvent("product_demo_review_click", { recommendation: index + 1 });
+    trackLandingEvent("product_demo_review_click", { priority: index + 1 });
   };
 
   return (
-    <section id="product" className="product-section">
+    <section className="product-section nl-product-section" data-track-view="product_workspace_view">
       <div className="container-landing landing-split-heading product-heading">
         <div>
-          <p className="landing-kicker landing-kicker-green"><i /> Built where merchants already work</p>
-          <h2>Complex decisions.<br /><span>Quiet interface.</span></h2>
+          <p className="landing-kicker landing-kicker-green"><i /> One workspace, not another reporting tab</p>
+          <h2>See what needs attention.<br /><span>Then see why.</span></h2>
         </div>
-        <p>The sample below reuses Northstar&apos;s real workspace navigation model and Shopify-first product language. Live operating surfaces stay separate from clearly labeled forecast and recommendation previews.</p>
+        <p>Northstar&apos;s workspace keeps store operations, advertising evidence, and recommendations in the same product language. The interface should make complex reasoning inspectable without making the merchant read the model.</p>
       </div>
 
       <div className="container-landing product-demo-wrap">
-        <div className="product-demo" aria-label="Northstar production workspace preview using sample merchant data">
+        <div className="product-demo" aria-label="Northstar workspace preview using illustrative merchant data">
           <aside className="product-demo-sidebar">
             <div className="product-demo-brand-row"><Brand href="#top" /><span>BETA</span></div>
             <div className="product-demo-store">
-              <small>SAMPLE WORKSPACE</small>
+              <small>WORKSPACE</small>
               <strong>Threshold Footwear</strong>
               <span>threshold-footwear.myshopify.com</span>
             </div>
@@ -68,85 +71,86 @@ export function ProductShowcase() {
                 </div>
               ))}
             </nav>
-            <div className="product-demo-health">
-              <span><i className="is-live" /> Shopify <b>Provider live</b></span>
-              <span><i /> Meta <b>Not connected</b></span>
+            <div className="product-demo-health nl-product-health">
+              <span><i className="is-live" /> Shopify <b>Connected</b></span>
+              <span><i className="is-live" /> Meta <b>Beta data layer</b></span>
+              <span><i /> TikTok <b>Coming next</b></span>
             </div>
           </aside>
 
           <div className="product-demo-workspace">
             <div className="product-demo-topbar">
-              <div><span>Threshold Footwear · sample data</span><strong>Commerce workspace</strong></div>
-              <div className="product-demo-sync"><i /> Shopify source supported</div>
+              <div><span>Threshold Footwear · illustrative data</span><strong>Decision workspace</strong></div>
+              <div className="product-demo-sync"><i /> Sources synchronized</div>
             </div>
 
             <main className="product-demo-main">
               <header className="product-demo-page-head">
                 <div>
-                  <span>OVERVIEW · SAMPLE DATA</span>
-                  <h3>Inventory first. Intelligence second.</h3>
-                  <p>Northstar keeps Shopify operating truth visible before future Meta or recommendation layers are enabled.</p>
+                  <span>OVERVIEW · DAILY PRIORITIES</span>
+                  <h3>Three things deserve attention today.</h3>
+                  <p>Not every alert is an inventory alert. Northstar separates allocation, campaign, creative, and store constraints so the merchant knows what kind of problem they are looking at.</p>
                 </div>
-                <span className="product-demo-mode">Shopify source live · Meta preview</span>
+                <span className="product-demo-mode">Explainable · read-only by default</span>
               </header>
 
-              <div className="product-demo-metrics">
-                <article><span>PRODUCTS</span><strong>248</strong><small>sample synced catalog</small></article>
-                <article><span>LOW / OUT OF STOCK</span><strong>14</strong><small>sample tracked levels</small></article>
-                <article><span>INCOMING QUANTITY</span><strong>72</strong><small>sample Shopify units</small></article>
+              <div className="product-demo-metrics nl-product-metrics">
+                <article><span>PAID SPEND · 7D</span><strong>EGP 82.4K</strong><small>Meta connected accounts</small></article>
+                <article><span>REVENUE · 7D</span><strong>EGP 326K</strong><small>Shopify net revenue</small></article>
+                <article><span>PRODUCTS AT RISK</span><strong>14</strong><small>inventory / demand conflicts</small></article>
               </div>
 
-              <section className="product-demo-rail-card">
-                <div><strong>Northstar reasoning rail</strong><span>Data → forecast → risk → action</span></div>
-                <div className="product-demo-rail" aria-hidden="true"><i className="is-active" /><i /><i /><i /></div>
-                <span>Forecast and recommendation stages are preview layers.</span>
+              <section className="product-demo-rail-card nl-product-rail-card">
+                <div><strong>Decision context</strong><span>Commerce → advertising → forecast → risk → action</span></div>
+                <div className="product-demo-rail" aria-hidden="true"><i className="is-active" /><i className="is-active" /><i className="is-active" /><i className="is-active" /></div>
+                <span>Every action stays tied to the evidence that produced it.</span>
               </section>
 
-              <div className="product-demo-grid">
+              <div className="product-demo-grid nl-product-grid">
                 <section className="product-demo-card product-demo-list">
-                  <div className="product-demo-card-head"><div><span>RECOMMENDATION PREVIEW</span><strong>What the combined layer will surface</strong></div><span className="status-chip status-chip-preview">Preview</span></div>
-                  {recommendations.map((item, index) => (
+                  <div className="product-demo-card-head"><div><span>PRIORITIES</span><strong>What deserves a decision</strong></div><span className="status-chip status-chip-preview">Illustrative</span></div>
+                  {priorities.map((item, index) => (
                     <div className={`product-demo-row is-${item.tone}`} key={item.title}>
-                      <span className="product-demo-row-mark">{item.tone === "scale" ? "↑" : item.tone === "reduce" ? "↓" : "→"}</span>
+                      <span className="product-demo-row-mark">{item.tone === "scale" ? "↑" : item.tone === "reduce" ? "↓" : "◇"}</span>
                       <div><strong>{item.title}</strong><small>{item.detail}</small></div>
-                      <span className="product-demo-action"><small>PREVIEW</small><strong>{item.action}</strong></span>
+                      <span className="product-demo-action"><small>NEXT MOVE</small><strong>{item.action}</strong></span>
                       <button type="button" aria-expanded={selected === index} onClick={() => review(index)}>{selected === index ? "Close" : "Review"} <span aria-hidden="true">→</span></button>
-                      {selected === index ? <RecommendationReasoning action={item.action} /> : null}
+                      {selected === index ? <RecommendationReasoning item={item} /> : null}
                     </div>
                   ))}
                 </section>
 
-                <aside className="product-demo-card product-demo-signal">
-                  <div className="product-demo-card-head"><div><span>SHOPIFY SOURCE · SAMPLE</span><strong>Cloud Runner</strong></div><span className="status-chip status-chip-live">Source live</span></div>
-                  <div className="product-demo-stock-number"><strong>186</strong><span>sample available units</span></div>
+                <aside className="product-demo-card product-demo-signal nl-product-signal">
+                  <div className="product-demo-card-head"><div><span>FOCUS PRODUCT</span><strong>Cloud Runner</strong></div><span className="status-chip status-chip-live">Mapped</span></div>
+                  <div className="product-demo-stock-number"><strong>6.8d</strong><span>projected inventory cover</span></div>
                   <div className="product-demo-bars" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /></div>
                   <dl>
-                    <div><dt>30d net units</dt><dd>128</dd></div>
-                    <div><dt>On hand</dt><dd>214</dd></div>
-                    <div><dt>Incoming</dt><dd>72</dd></div>
+                    <div><dt>Campaign ROAS</dt><dd>4.2×</dd></div>
+                    <div><dt>Best creative</dt><dd>Hook 03</dd></div>
+                    <div><dt>Incoming stock</dt><dd>11 days</dd></div>
                   </dl>
                 </aside>
               </div>
             </main>
           </div>
         </div>
-        <p className="product-demo-note">Sample merchant data shown for demonstration. The workspace navigation mirrors the production application; forecast, Meta, and recommendation outputs remain explicitly previewed until their corresponding product layers are live.</p>
+        <p className="product-demo-note">Illustrative merchant data is used to explain the product model. Shopify operating surfaces are live; Meta capabilities should be labeled according to production rollout, and TikTok remains clearly marked until its full provider pipeline is enabled.</p>
       </div>
     </section>
   );
 }
 
-function RecommendationReasoning({ action }: { action: string }) {
+function RecommendationReasoning({ item }: { item: (typeof priorities)[number] }) {
   return (
     <div className="product-demo-reasoning">
-      <div><span>PREVIEW REASONING</span><strong>{action === "HOLD" ? "Signals remain balanced" : "Inventory runway and paid pressure diverge"}</strong></div>
+      <div><span>WHY NORTHSTAR IS SAYING THIS</span><strong>{item.reason}</strong></div>
       <dl>
-        <div><dt>Sample inventory</dt><dd>186 units</dd></div>
-        <div><dt>Forecast demand</dt><dd>+17% preview</dd></div>
-        <div><dt>Projected stockout</dt><dd>6.8 days preview</dd></div>
-        <div><dt>Replenishment</dt><dd>11 days preview</dd></div>
+        <div><dt>Store evidence</dt><dd>Inventory + demand</dd></div>
+        <div><dt>Ad evidence</dt><dd>Campaign + creative</dd></div>
+        <div><dt>Mapping</dt><dd>High confidence</dd></div>
+        <div><dt>Control</dt><dd>Merchant review</dd></div>
       </dl>
-      <p>This reasoning is illustrative until Meta mapping, forecasting, and the recommendation engine are enabled for the merchant.</p>
+      <p>The recommendation stays read-only by default and keeps its evidence visible so the merchant can challenge the conclusion.</p>
     </div>
   );
 }
