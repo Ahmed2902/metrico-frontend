@@ -1,54 +1,127 @@
+"use client";
+
+import { useMemo, useState, type CSSProperties } from "react";
+import { trackLandingEvent } from "../analytics";
+import { TrackedLink } from "./TrackedLink";
+
+const outcomeCopy = {
+  PAUSE: ["Inventory is the immediate constraint.", "Stop buying incremental demand until stock recovers."],
+  REDUCE: ["Demand is outrunning the stock runway.", "Lower paid pressure before the campaign creates an avoidable gap."],
+  HOLD: ["Performance and inventory are balanced.", "Keep the current plan while Northstar watches for a meaningful change."],
+  SCALE: ["Inventory can support more demand.", "Increase pressure while coverage remains healthy."],
+} as const;
+
+type Outcome = keyof typeof outcomeCopy;
+
 export function MerchantValue() {
+  const [coverage, setCoverage] = useState(42);
+  const [demand, setDemand] = useState(74);
+
+  const outcome = useMemo<Outcome>(() => {
+    if (coverage < 24) return "PAUSE";
+    if (coverage < 48 && demand > 55) return "REDUCE";
+    if (coverage > 72 && demand > 58) return "SCALE";
+    return "HOLD";
+  }, [coverage, demand]);
+
+  const position = Math.max(4, Math.min(96, coverage * 0.68 + (100 - demand) * 0.32));
+  const [title, copy] = outcomeCopy[outcome];
+
+  const trackControl = (control: "coverage" | "demand", value: number) => {
+    trackLandingEvent("forecast_interaction", { control, value, outcome });
+  };
+
   return (
     <>
-      <section className="decision-outcomes-section">
-        <div className="container-cinematic">
-          <div className="decision-outcomes-head">
-            <div>
-              <p className="cinematic-kicker dark"><i /> One engine, four outcomes</p>
-              <h2>The recommendation changes with the relationship between demand and stock.</h2>
-            </div>
-            <p>Northstar does not treat good ROAS as an automatic green light. It weighs ad efficiency against how much inventory runway the store has left.</p>
+      <section className="decision-spectrum-section">
+        <div className="container-landing landing-split-heading decision-spectrum-heading">
+          <div>
+            <p className="landing-kicker landing-kicker-green"><i /> One engine, four outcomes</p>
+            <h2>The answer changes with the relationship between demand and stock.</h2>
           </div>
-          <div className="decision-outcomes-grid">
-            <article className="outcome-card outcome-scale"><span>SCALE</span><strong>Demand is efficient. Inventory can support more.</strong><p>Increase spend while coverage remains healthy and the incremental demand is worth buying.</p><footer>Healthy supply · Strong efficiency</footer></article>
-            <article className="outcome-card outcome-hold"><span>HOLD</span><strong>Performance and inventory are in balance.</strong><p>Keep the current budget while Northstar watches for a meaningful change in either signal.</p><footer>Balanced pressure · Stable coverage</footer></article>
-            <article className="outcome-card outcome-reduce"><span>REDUCE</span><strong>Demand is outrunning the stock runway.</strong><p>Lower paid pressure before the campaign creates an avoidable inventory gap.</p><footer>Shrinking coverage · Rising demand</footer></article>
-            <article className="outcome-card outcome-pause"><span>PAUSE</span><strong>Inventory is the immediate constraint.</strong><p>Stop buying demand temporarily when the next paid order is more likely to worsen a stockout.</p><footer>Critical cover · Replenishment late</footer></article>
+          <p>Move the operating inputs below. Northstar should not treat good campaign performance as an automatic green light; the recommendation changes when inventory runway changes.</p>
+        </div>
+
+        <div className="container-landing decision-spectrum-card">
+          <div className="decision-spectrum-result">
+            <span>ILLUSTRATIVE OUTCOME</span>
+            <strong>{outcome}</strong>
+            <h3>{title}</h3>
+            <p>{copy}</p>
+            <small>Interactive product logic preview — not a live merchant recommendation.</small>
+          </div>
+
+          <div className="decision-spectrum-controls">
+            <label>
+              <span><b>Inventory coverage</b><strong>{coverage}%</strong></span>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                value={coverage}
+                onChange={(event) => setCoverage(Number(event.target.value))}
+                onPointerUp={() => trackControl("coverage", coverage)}
+                onKeyUp={() => trackControl("coverage", coverage)}
+              />
+              <small>Critical cover</small><small>Healthy runway</small>
+            </label>
+            <label>
+              <span><b>Paid-demand pressure</b><strong>{demand}%</strong></span>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                value={demand}
+                onChange={(event) => setDemand(Number(event.target.value))}
+                onPointerUp={() => trackControl("demand", demand)}
+                onKeyUp={() => trackControl("demand", demand)}
+              />
+              <small>Quiet</small><small>Aggressive</small>
+            </label>
+          </div>
+
+          <div className="decision-spectrum-scale" style={{ "--decision-position": `${position}%` } as CSSProperties}>
+            <div className="decision-spectrum-line"><i /></div>
+            <div className="decision-spectrum-marker"><span>{outcome}</span></div>
+            <div className="decision-spectrum-labels">
+              <span>PAUSE<small>critical cover</small></span>
+              <span>REDUCE<small>pressure too high</small></span>
+              <span>HOLD<small>balanced</small></span>
+              <span>SCALE<small>healthy runway</small></span>
+            </div>
           </div>
         </div>
       </section>
 
-      <section className="decision-inputs-section">
-        <div className="container-cinematic decision-inputs-grid">
-          <div className="decision-inputs-copy">
-            <p className="cinematic-kicker"><i /> What feeds the decision</p>
-            <h2>Built from operating data, not a black-box score.</h2>
-            <p>Northstar keeps the raw commercial facts visible so merchants can understand why a recommendation exists and which signal changed it.</p>
-            <a href="#product" className="cinematic-text-link">Explore the operating surface <span>→</span></a>
-          </div>
-          <div className="input-source-board">
-            <div className="input-source-column shopify-column">
-              <span>SHOPIFY / SUPPLY</span>
-              <ul><li><b>Inventory</b><em>186 units</em></li><li><b>Orders</b><em>1,284 / 30d</em></li><li><b>Sell-through</b><em>+31%</em></li><li><b>Incoming stock</b><em>11 days</em></li><li><b>Variants</b><em>Mapped by SKU</em></li></ul>
+      <section id="trust" className="trust-section">
+        <div className="container-landing trust-grid">
+          <div className="trust-copy">
+            <p className="landing-kicker"><i /> Product truth, before product hype</p>
+            <h2>Connected to the source. Clear about what is live.</h2>
+            <p>Northstar is Shopify-first today. Meta and recommendation surfaces remain previewed until their sync and mapping pipeline is enabled. The landing page now reflects that same boundary.</p>
+            <div className="trust-actions">
+              <TrackedLink href="/signup" className="landing-button landing-button-dark" event="integration_cta_click" properties={{ origin: "trust" }}>
+                Connect Shopify <span aria-hidden="true">↗</span>
+              </TrackedLink>
+              <a href="/security" className="landing-text-link landing-text-link-dark">Security & data <span aria-hidden="true">→</span></a>
             </div>
-            <div className="input-source-column meta-column">
-              <span>META / DEMAND</span>
-              <ul><li><b>Spend</b><em>EGP 1,950/day</em></li><li><b>ROAS</b><em>4.2×</em></li><li><b>Conversions</b><em>+28%</em></li><li><b>Campaign pressure</b><em>Rising</em></li><li><b>Trend</b><em>7d vs baseline</em></li></ul>
-            </div>
-            <div className="input-source-result"><span>NORTHSTAR / DECISION</span><strong>Reduce spend 18%</strong><p>Demand is healthy, but inventory reaches zero before replenishment.</p></div>
           </div>
-        </div>
-      </section>
 
-      <section className="merchant-benefits-section">
-        <div className="container-cinematic">
-          <div className="merchant-benefits-head"><p className="cinematic-kicker dark"><i /> What merchants get</p><h2>Less time interpreting dashboards. More confidence in the next move.</h2></div>
-          <div className="merchant-benefits-grid">
-            <article><span>01</span><strong>Avoid preventable stockouts</strong><p>See when paid demand will outrun the inventory runway before products disappear.</p></article>
-            <article><span>02</span><strong>Scale where stock is healthy</strong><p>Find products that have both efficient demand and enough coverage to absorb more spend.</p></article>
-            <article><span>03</span><strong>Protect ad efficiency</strong><p>Do not keep paying to accelerate a constraint that the store cannot fulfil.</p></article>
-            <article><span>04</span><strong>Know why the answer changed</strong><p>Every recommendation is tied back to the commercial signals that produced it.</p></article>
+          <div className="trust-board">
+            <article>
+              <div className="trust-source-head"><span className="trust-source-mark shopify">S</span><div><strong>Shopify</strong><small>Commerce source</small></div><b className="trust-live">LIVE</b></div>
+              <p>Catalog, products, variants, inventory, locations, orders, refunds, sync health, and operating history.</p>
+            </article>
+            <article>
+              <div className="trust-source-head"><span className="trust-source-mark meta">M</span><div><strong>Meta</strong><small>Paid demand</small></div><b className="trust-preview">PREVIEW</b></div>
+              <p>Campaign mapping and paid-demand intelligence are shown as product previews until the provider pipeline is live.</p>
+            </article>
+            <div className="trust-principles">
+              <span><i /> Read-only recommendations by default</span>
+              <span><i /> No silent ad-budget changes</span>
+              <span><i /> Explainable evidence behind every future recommendation</span>
+              <span><i /> Disconnect and data-handling controls documented</span>
+            </div>
           </div>
         </div>
       </section>

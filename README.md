@@ -2,14 +2,14 @@
 
 Commerce-intelligence frontend for combining Shopify supply/commerce truth with Meta paid-demand signals.
 
-The current application is Shopify-first: merchants can create an account, authorize a Shopify store, import catalog/inventory, backfill orders/refunds, and inspect the normalized operating data. Meta Ads and recommendation surfaces remain gated until their backend sync and mapping pipeline are live.
+The current application is Shopify-first: merchants can create an account, authorize a Shopify store, import catalog/inventory, backfill orders/refunds, and inspect the normalized operating data. Meta Ads and recommendation surfaces remain gated until their backend sync and mapping pipeline are live. The production landing page follows the same boundary and labels combined Meta/recommendation experiences as Preview.
 
 ## Stack
 
 - Next.js 15
 - React 19
 - TypeScript
-- CSS modules by feature/design system (no runtime UI framework dependency)
+- Tailwind/PostCSS available for the app, with feature-owned CSS for the marketing and workspace surfaces
 - Backend API authentication with short-lived access tokens in memory + refresh cookie
 
 ## Local setup
@@ -24,7 +24,15 @@ Create `.env.local`:
 
 ```bash
 NEXT_PUBLIC_API_URL=http://localhost:3001
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+NEXT_PUBLIC_SUPPORT_EMAIL=support@northstar.app
+# Optional. Receives POSTed landing analytics events when configured.
+NEXT_PUBLIC_ANALYTICS_ENDPOINT=
 ```
+
+`NEXT_PUBLIC_SITE_URL` is used for canonical metadata, Open Graph URLs, robots, and sitemap output. Set it to the public HTTPS origin in production.
+
+`NEXT_PUBLIC_ANALYTICS_ENDPOINT` is intentionally provider-agnostic. The landing also pushes the same events to `window.dataLayer` and emits a `northstar:analytics` browser event, so a GTM/analytics adapter can be added without coupling the UI to one vendor.
 
 Install and run:
 
@@ -128,13 +136,32 @@ src/
     settings/
     ads/                       # intentionally gated until Meta sync
     recommendations/           # intentionally gated until intelligence layer
-    landing/
+    landing/                   # production marketing surface + landing analytics adapter
   shared/
     components/ui/             # reusable product primitives
     lib/                       # transport + formatting helpers
 ```
 
 Feature components should depend on the shared Shopify client/contracts rather than constructing provider URLs or authorization headers themselves.
+
+## Landing analytics
+
+The marketing page records a small conversion vocabulary:
+
+- `landing_view`
+- `hero_install_click`
+- `hero_demo_click`
+- `hero_story_change`
+- `decision_runway_view`
+- `forecast_interaction`
+- `product_demo_review_click`
+- `integration_cta_click`
+- `footer_install_click`
+- `signup_started`
+- `shopify_connect_started`
+- `shopify_connected`
+
+The adapter is inert from a network perspective unless `NEXT_PUBLIC_ANALYTICS_ENDPOINT` is configured.
 
 ## Data boundaries
 
@@ -143,6 +170,7 @@ The frontend does not invent provider data.
 - Shopify pages show normalized Shopify facts from backend read models.
 - Untracked inventory is not silently treated as zero stock.
 - Meta pages do not pretend Meta is connected before provider sync exists.
+- Marketing examples that combine Shopify + Meta are explicitly labeled Preview.
 - SCALE / HOLD / REDUCE / PAUSE recommendations will consume evidence-backed combined data after the Meta mapping and intelligence layers are implemented.
 
 ## Verification

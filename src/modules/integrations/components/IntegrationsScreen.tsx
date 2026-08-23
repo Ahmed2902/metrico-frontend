@@ -8,6 +8,7 @@ import type { ShopifyStatus } from "@/modules/shopify/shopify.types";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
+import { trackProductEvent } from "@/shared/lib/analytics";
 import { formatNumber, relativeTime } from "@/shared/lib/format";
 import { ShopifyConnectPanel } from "./ShopifyConnectPanel";
 import { ShopifyDataPipeline } from "./ShopifyDataPipeline";
@@ -29,12 +30,15 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ShopifyOAuthR
     if (!oauthReturn.connected || handledOAuth.current) return;
     handledOAuth.current = true;
     void reloadStores(oauthReturn.storeId)
-      .then(() => setOauthReady(true))
+      .then(() => {
+        trackProductEvent("shopify_connected", { source: "app", onboarding: Boolean(oauthReturn.onboarding) });
+        setOauthReady(true);
+      })
       .catch((error) => {
         setOauthError(error instanceof Error ? error.message : "Unable to load the connected Shopify store");
         setOauthReady(true);
       });
-  }, [oauthReturn.connected, oauthReturn.storeId, reloadStores]);
+  }, [oauthReturn.connected, oauthReturn.onboarding, oauthReturn.storeId, reloadStores]);
 
   const status = useShopifyResource<ShopifyStatus>(oauthReady && store ? "/status" : null);
   const connected = store?.shopifyConnection?.status === "ACTIVE";
