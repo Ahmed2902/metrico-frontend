@@ -1,23 +1,69 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Brand } from "@/modules/shell/components/Brand";
+import { TrackedLink } from "./TrackedLink";
+
+const links = [
+  ["Product", "#product"],
+  ["How it works", "#how-it-works"],
+  ["Forecast", "#forecast"],
+  ["Trust", "#trust"],
+] as const;
+
 export function LandingNav() {
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth > 820) setOpen(false);
+    };
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
   return (
-    <header className="cinematic-nav-wrap">
-      <nav className="container-cinematic cinematic-nav" aria-label="Primary navigation">
-        <a className="cinematic-brand" href="#top" aria-label="Northstar home">
-          <span className="cinematic-brand-mark" aria-hidden="true">◆</span>
-          <strong>Northstar</strong>
-        </a>
+    <header className="landing-nav-wrap">
+      <nav className="container-landing landing-nav" aria-label="Primary navigation">
+        <Brand href="#top" compact />
 
-        <div className="cinematic-nav-links">
-          <a href="#product">Product</a>
-          <a href="#how-it-works">How it works</a>
-          <a href="#decision-network">Intelligence</a>
+        <div className="landing-nav-links" aria-label="Landing sections">
+          {links.map(([label, href]) => <a href={href} key={href}>{label}</a>)}
         </div>
 
-        <div className="cinematic-nav-actions">
-          <a className="cinematic-nav-login" href="/login">Sign in</a>
-          <a className="cinematic-nav-cta" href="/signup">Start with Shopify <span aria-hidden="true">↗</span></a>
+        <div className="landing-nav-actions">
+          <a className="landing-nav-login" href="/login">Sign in</a>
+          <TrackedLink className="landing-nav-cta" href="/signup" event="hero_install_click" properties={{ origin: "navigation" }}>
+            Start with Shopify <span aria-hidden="true">↗</span>
+          </TrackedLink>
         </div>
+
+        <button
+          className={`landing-menu-button${open ? " is-open" : ""}`}
+          type="button"
+          aria-label={open ? "Close navigation" : "Open navigation"}
+          aria-expanded={open}
+          aria-controls="landing-mobile-menu"
+          onClick={() => setOpen((value) => !value)}
+        >
+          <span />
+          <span />
+        </button>
       </nav>
+
+      <div id="landing-mobile-menu" className={`landing-mobile-menu${open ? " is-open" : ""}`} aria-hidden={!open}>
+        <div className="container-landing landing-mobile-menu-inner">
+          <nav aria-label="Mobile navigation">
+            {links.map(([label, href]) => <a href={href} key={href} onClick={() => setOpen(false)}>{label}</a>)}
+          </nav>
+          <div className="landing-mobile-actions">
+            <a href="/login" onClick={() => setOpen(false)}>Sign in</a>
+            <TrackedLink href="/signup" event="hero_install_click" properties={{ origin: "mobile_navigation" }} onPointerDown={() => setOpen(false)}>
+              Start with Shopify <span aria-hidden="true">↗</span>
+            </TrackedLink>
+          </div>
+        </div>
+      </div>
     </header>
   );
 }
