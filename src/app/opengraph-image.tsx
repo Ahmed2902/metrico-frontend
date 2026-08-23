@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 
 export const runtime = "edge";
-export const alt = "Northstar commerce intelligence for Shopify";
+export const alt = "Northstar commerce intelligence for paid growth";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -30,16 +30,16 @@ export default function OpenGraphImage() {
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
-        <div style={{ maxWidth: 940, fontSize: 82, lineHeight: .94, letterSpacing: "-4px", fontWeight: 700 }}>
-          Know what demand does next.
+        <div style={{ maxWidth: 980, fontSize: 82, lineHeight: .94, letterSpacing: "-4px", fontWeight: 700 }}>
+          Know where your next ad dollar should go.
         </div>
-        <div style={{ maxWidth: 860, color: "rgba(255,255,255,.62)", fontSize: 28, lineHeight: 1.35 }}>
-          Shopify operating truth today. Forecasting and paid-demand intelligence next.
+        <div style={{ maxWidth: 920, color: "rgba(255,255,255,.62)", fontSize: 27, lineHeight: 1.35 }}>
+          Shopify operating truth, paid-acquisition context, campaign and creative intelligence, and inventory-aware decisions in one workspace.
         </div>
       </div>
 
       <div style={{ display: "flex", gap: 16, alignItems: "center", color: "rgba(255,255,255,.52)", fontSize: 18 }}>
-        <span>Shopify source live</span><span>•</span><span>Forecast + Meta preview</span><span>•</span><span>Read-only by default</span>
+        <span>Shopify</span><span>•</span><span>Meta Ads</span><span>•</span><span>TikTok Ads</span><span>•</span><span>Read-only by default</span>
       </div>
     </div>,
     size,

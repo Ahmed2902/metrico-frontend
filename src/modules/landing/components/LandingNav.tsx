@@ -7,8 +7,9 @@ import { TrackedLink } from "./TrackedLink";
 const links = [
   ["Product", "#product"],
   ["How it works", "#how-it-works"],
-  ["Forecast", "#forecast"],
-  ["Trust", "#trust"],
+  ["Use cases", "#use-cases"],
+  ["Pricing", "#pricing"],
+  ["FAQ", "#faq"],
 ] as const;
 
 export function LandingNav() {
@@ -41,7 +42,7 @@ export function LandingNav() {
         <div className="landing-nav-actions">
           <a className="landing-nav-login" href="/login">Sign in</a>
           <TrackedLink className="landing-nav-cta" href="/signup" event="hero_install_click" properties={{ origin: "navigation" }}>
-            Start with Shopify <span aria-hidden="true">↗</span>
+            Connect your store <span aria-hidden="true">↗</span>
           </TrackedLink>
         </div>
 
@@ -67,7 +68,7 @@ export function LandingNav() {
             <div className="landing-mobile-actions">
               <a href="/login" onClick={() => setOpen(false)}>Sign in</a>
               <TrackedLink href="/signup" event="hero_install_click" properties={{ origin: "mobile_navigation" }} onPointerDown={() => setOpen(false)}>
-                Start with Shopify <span aria-hidden="true">↗</span>
+                Connect your store <span aria-hidden="true">↗</span>
               </TrackedLink>
             </div>
           </div>

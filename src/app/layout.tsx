@@ -1,36 +1,35 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "@/modules/landing/landing.css";
+import "@/modules/landing/production.css";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Northstar — Commerce Intelligence for Shopify",
+    default: "Northstar — Commerce Intelligence for Paid Growth",
     template: "%s · Northstar",
   },
   description:
-    "Shopify-first commerce intelligence for synchronized catalog, inventory, orders, refunds, and demand history, with forecasting and paid-demand recommendations clearly previewed until those layers are live.",
+    "Connect Shopify with Meta and TikTok paid-acquisition context to understand products, inventory, campaigns, ads, creatives, forecasts, and where the next unit of ad budget should go.",
   alternates: { canonical: "/" },
+  keywords: ["Shopify analytics", "Meta Ads intelligence", "TikTok Ads", "inventory forecasting", "campaign intelligence", "creative analytics", "commerce intelligence"],
   openGraph: {
     type: "website",
     url: "/",
     siteName: "Northstar",
-    title: "Northstar — Commerce Intelligence for Shopify",
-    description: "Build a reliable Shopify operating picture today and see where forecasting and paid-demand intelligence fit next.",
-    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Northstar commerce intelligence" }],
+    title: "Northstar — Know where your next ad dollar should go",
+    description: "Understand store operations, campaigns, creatives, and inventory together so paid growth does not outrun the business behind it.",
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Northstar commerce intelligence for paid growth" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Northstar — Commerce Intelligence for Shopify",
-    description: "Shopify-first commerce visibility with clearly labeled forecasting and paid-demand previews.",
+    title: "Northstar — Commerce Intelligence for Paid Growth",
+    description: "Shopify operating truth plus paid-acquisition context, campaign intelligence, creative intelligence, forecasting, and explainable investment decisions.",
     images: ["/opengraph-image"],
   },
-  robots: {
-    index: true,
-    follow: true,
-  },
+  robots: { index: true, follow: true },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
