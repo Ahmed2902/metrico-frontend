@@ -38,10 +38,11 @@ export function DecisionNetwork({ variant = "hero" }: DecisionNetworkProps) {
 
       <svg className="network-paths" viewBox="0 0 1000 620" role="presentation" aria-hidden="true">
         <defs>
-          <radialGradient id={`sphere-fill-${variant}`} cx="50%" cy="48%" r="55%">
-            <stop offset="0%" stopColor="#74f0be" stopOpacity="0.28" />
-            <stop offset="48%" stopColor="#1c8f6a" stopOpacity="0.13" />
-            <stop offset="100%" stopColor="#031b17" stopOpacity="0" />
+          <radialGradient id={`sphere-fill-${variant}`} cx="46%" cy="40%" r="64%">
+            <stop offset="0%" stopColor="#2f6ca6" stopOpacity="0.58" />
+            <stop offset="38%" stopColor="#153d68" stopOpacity="0.42" />
+            <stop offset="72%" stopColor="#0a2745" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#03101d" stopOpacity="0.06" />
           </radialGradient>
           <filter id={`soft-glow-${variant}`} x="-50%" y="-50%" width="200%" height="200%">
             <feGaussianBlur stdDeviation="4" result="blur" />
