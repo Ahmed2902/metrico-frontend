@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "@/modules/landing/landing-cinematic.css";
 
 export const metadata: Metadata = {
-  title: "Inventory Intelligence",
+  title: "Northstar — Commerce Intelligence for Shopify",
   description:
-    "Inventory-aware advertising decisions for Shopify merchants.",
+    "Inventory-aware commerce intelligence that connects Shopify supply with paid demand before the next budget decision.",
 };
 
 export default function RootLayout({
