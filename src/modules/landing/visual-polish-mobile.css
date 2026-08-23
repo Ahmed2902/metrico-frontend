@@ -1,0 +1,23 @@
+/* Final mobile overrides for the richer creative previews. */
+@media(max-width:680px){
+  .nl-creative-preview.nl-ad-preview{height:250px}
+  .nl-creative-preview.nl-ad-preview>div.nl-ad-canvas{inset:38px 12px 32px}
+  .nl-ugc-frame{grid-template-columns:.8fr 1.2fr}
+  .nl-demo-frame{grid-template-columns:1fr 1fr}
+  .nl-founder-frame{grid-template-columns:.78fr 1.22fr}
+  .nl-ugc-portrait,.nl-founder-portrait{min-height:0}
+  .nl-demo-product{min-height:0;padding:10px}
+  .nl-ugc-copy,.nl-founder-copy,.nl-demo-copy{padding:12px}
+  .nl-ugc-copy>strong,.nl-founder-copy>strong,.nl-demo-copy>strong{font-size:13px}
+  .nl-ugc-copy>p,.nl-founder-copy>p,.nl-demo-copy>p{font-size:10px}
+  .nl-ad-channel,.nl-demo-copy>span:first-child{font-size:7px}
+}
+
+@media(max-width:420px){
+  .nl-creative-preview.nl-ad-preview{height:235px}
+  .nl-creative-preview.nl-ad-preview>div.nl-ad-canvas{inset:36px 10px 30px}
+  .nl-portrait-head{width:34px;height:34px}
+  .nl-portrait-body{width:76px;height:92px}
+  .nl-play-button{width:36px;height:36px;font-size:11px}
+  .nl-ugc-copy>strong,.nl-founder-copy>strong,.nl-demo-copy>strong{font-size:12px}
+}
