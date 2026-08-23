@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+
 type DecisionNetworkProps = {
   variant?: "hero" | "stage";
 };
@@ -18,6 +20,8 @@ const outputs = [
   ["RECOMMENDATION", "The next move"],
 ] as const;
 
+const indexedStyle = (index: number) => ({ "--network-index": index } as CSSProperties);
+
 export function DecisionNetwork({ variant = "hero" }: DecisionNetworkProps) {
   return (
     <div className={`decision-network decision-network-${variant}`} aria-label="Commerce signals flowing through the Northstar decision engine">
@@ -25,7 +29,7 @@ export function DecisionNetwork({ variant = "hero" }: DecisionNetworkProps) {
 
       <div className="network-inputs" aria-hidden="true">
         {inputs.map(([label, detail], index) => (
-          <div className="network-label network-input" style={{ "--network-index": index } as React.CSSProperties} key={label}>
+          <div className="network-label network-input" style={indexedStyle(index)} key={label}>
             <i />
             <span><strong>{label}</strong><small>{detail}</small></span>
           </div>
@@ -94,7 +98,7 @@ export function DecisionNetwork({ variant = "hero" }: DecisionNetworkProps) {
 
       <div className="network-outputs" aria-hidden="true">
         {outputs.map(([label, detail], index) => (
-          <div className="network-label network-output" style={{ "--network-index": index } as React.CSSProperties} key={label}>
+          <div className="network-label network-output" style={indexedStyle(index)} key={label}>
             <i />
             <span><strong>{label}</strong><small>{detail}</small></span>
           </div>
