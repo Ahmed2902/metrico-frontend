@@ -11,7 +11,7 @@ export function ForecastStory() {
   }, []);
 
   return (
-    <section className="forecast-story-section clarity-forecast-section">
+    <section id="forecast" className="forecast-story-section clarity-forecast-section">
       <div className="container-cinematic forecast-story-grid clarity-forecast-grid">
         <div className="forecast-story-copy clarity-forecast-copy">
           <p className="cinematic-kicker dark"><i /> Forecast → decision</p>
