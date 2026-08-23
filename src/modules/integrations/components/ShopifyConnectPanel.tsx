@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { beginShopifyInstall, normalizeShopDomain } from "@/modules/shopify/shopify.api";
+import { trackProductEvent } from "@/shared/lib/analytics";
 
 export function ShopifyConnectPanel({
   defaultShop = "",
@@ -24,6 +25,7 @@ export function ShopifyConnectPanel({
 
     setConnecting(true);
     setError(null);
+    trackProductEvent("shopify_connect_started", { source: "app", reconnect });
     try {
       const result = await beginShopifyInstall(normalized);
       window.location.assign(result.authorizationUrl);
