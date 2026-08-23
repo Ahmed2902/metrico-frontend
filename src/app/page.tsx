@@ -1,6 +1,6 @@
 import { LandingNav } from "@/modules/landing/components/LandingNav";
 import { LandingHero } from "@/modules/landing/components/LandingHero";
-import { DecisionFlow } from "@/modules/landing/components/DecisionFlow";
+import { CommercialSections } from "@/modules/landing/components/CommercialSections";
 import { ForecastStory } from "@/modules/landing/components/ForecastStory";
 import { ProductShowcase } from "@/modules/landing/components/ProductShowcase";
 import { MerchantValue } from "@/modules/landing/components/MerchantValue";
@@ -13,13 +13,15 @@ const softwareApplicationSchema = {
   name: "Northstar",
   applicationCategory: "BusinessApplication",
   operatingSystem: "Web",
-  description: "Shopify-first commerce workspace for synchronized catalog, inventory, order, refund, and demand-history visibility.",
+  description: "Commerce intelligence for joining Shopify operating truth with paid-demand signals, campaign context, creative performance, forecasting, and inventory-aware investment decisions.",
   featureList: [
     "Shopify catalog and inventory synchronization",
     "Variant and location inventory visibility",
     "Order and refund operating history",
-    "Product demand-history visibility",
-    "Provider synchronization health",
+    "Inventory forecasting",
+    "Meta and TikTok paid-demand intelligence",
+    "Campaign and creative intelligence",
+    "Explainable SCALE, HOLD, REDUCE, and PAUSE recommendations",
   ],
 };
 
@@ -30,7 +32,7 @@ export default function HomePage() {
       <LandingAnalytics />
       <LandingNav />
       <LandingHero />
-      <DecisionFlow />
+      <CommercialSections />
       <ForecastStory />
       <ProductShowcase />
       <MerchantValue />

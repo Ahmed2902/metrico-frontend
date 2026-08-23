@@ -1,30 +1,31 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "@/modules/landing/landing.css";
+import "@/modules/landing/growth.css";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Northstar — Commerce Intelligence for Shopify",
+    default: "Northstar — Inventory + Ad Intelligence for Shopify",
     template: "%s · Northstar",
   },
   description:
-    "Shopify-first commerce intelligence for synchronized catalog, inventory, orders, refunds, and demand history, with forecasting and paid-demand recommendations clearly previewed until those layers are live.",
+    "Connect Shopify operating truth with Meta and TikTok paid-demand signals to understand products, campaigns, creatives, inventory risk, and where the next unit of ad budget should go.",
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     url: "/",
     siteName: "Northstar",
-    title: "Northstar — Commerce Intelligence for Shopify",
-    description: "Build a reliable Shopify operating picture today and see where forecasting and paid-demand intelligence fit next.",
+    title: "Northstar — Inventory + Ad Intelligence for Shopify",
+    description: "Understand inventory, campaigns, and creatives together so paid growth does not outrun supply.",
     images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Northstar commerce intelligence" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Northstar — Commerce Intelligence for Shopify",
-    description: "Shopify-first commerce visibility with clearly labeled forecasting and paid-demand previews.",
+    title: "Northstar — Inventory + Ad Intelligence for Shopify",
+    description: "Shopify operating truth plus Meta and TikTok paid-demand intelligence, campaign context, creative performance, and inventory-aware decisions.",
     images: ["/opengraph-image"],
   },
   robots: {
