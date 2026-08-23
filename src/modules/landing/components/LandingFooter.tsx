@@ -1,25 +1,20 @@
 export function LandingFooter() {
   return (
-    <footer id="cta" className="landing-footer">
-      <div className="container-wide footer-content">
-        <div className="footer-copy">
-          <p className="eyebrow">One clearer decision before the next budget move</p>
-          <h2>Know what to do next.</h2>
-          <p>Shopify tells you what you have. Meta tells you how your ads perform. Put both in the same decision.</p>
-          <a className="button button-light" href="/signup">Create your workspace</a>
-        </div>
-
-        <div className="footer-convergence" aria-label="Shopify and Meta data converge into a recommendation">
-          <div className="footer-source"><span>SHOPIFY</span><strong>37 units</strong><small>14.2 sold / day</small></div>
-          <div className="footer-source"><span>META</span><strong>4.2× ROAS</strong><small>EGP 1,240 / day</small></div>
-          <div className="footer-path" aria-hidden="true"><i /><span>◆</span><i /></div>
-          <div className="footer-result"><span>DECISION READY</span><strong>PAUSE</strong><small>Stockout projected in 3 days</small></div>
+    <footer id="cta" className="cinematic-footer">
+      <div className="cinematic-footer-field" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /></div>
+      <div className="container-cinematic cinematic-footer-main">
+        <p className="cinematic-kicker"><i /> One clearer move before the next budget change</p>
+        <h2>Know earlier.<br /><span>Decide better.</span></h2>
+        <p>Bring inventory and advertising into the same decision before demand becomes the problem.</p>
+        <div className="cinematic-actions">
+          <a className="cinematic-button cinematic-button-light" href="/signup">Start with Shopify <span aria-hidden="true">↗</span></a>
+          <a className="cinematic-text-link" href="/login">Merchant sign in <span aria-hidden="true">→</span></a>
         </div>
       </div>
-      <div className="container-wide footer-bottom">
+      <div className="container-cinematic cinematic-footer-bottom">
+        <a href="#top" className="footer-brand"><span className="footer-brand-mark">◆</span><strong>Northstar</strong></a>
+        <span>Commerce intelligence for inventory-aware growth.</span>
         <span>© 2026 Northstar</span>
-        <span>Inventory-aware advertising decisions</span>
-        <a href="/login">Merchant sign in →</a>
       </div>
     </footer>
   );
