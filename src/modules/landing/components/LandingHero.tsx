@@ -1,17 +1,18 @@
 export function LandingHero() {
   return (
-    <section id="top" className="clarity-hero">
-      <div className="clarity-hero-glow" aria-hidden="true" />
-      <div className="container-cinematic clarity-hero-grid">
-        <div className="clarity-hero-copy">
+    <section id="top" className="clarity-hero motion-hero">
+      <div className="clarity-hero-glow motion-hero-glow" aria-hidden="true" />
+      <div className="motion-hero-stars" aria-hidden="true" />
+
+      <div className="container-cinematic clarity-hero-grid motion-hero-grid">
+        <div className="clarity-hero-copy motion-hero-copy">
           <p className="cinematic-kicker dark"><i /> Commerce intelligence for Shopify</p>
           <h1>
-            <span>Shopify tells you what you have.</span>
-            <span>Meta tells you how your ads perform.</span>
-            <strong>Northstar tells you what to do next.</strong>
+            <span>Inventory knows what happened.</span>
+            <strong>We tell you what happens next.</strong>
           </h1>
           <p className="clarity-hero-lede">
-            Connect inventory, sales velocity, and ad performance to know when to scale, hold, reduce, or pause spend before inventory becomes the constraint.
+            Forecast demand, understand advertising pressure, and know when to scale, slow down, or restock before inventory becomes the constraint.
           </p>
           <div className="cinematic-actions clarity-hero-actions">
             <a className="cinematic-button cinematic-button-primary" href="/signup">Start with Shopify <span aria-hidden="true">↗</span></a>
@@ -24,39 +25,49 @@ export function LandingHero() {
           </div>
         </div>
 
-        <div className="hero-decision-preview" aria-label="Example Northstar decision">
-          <div className="preview-window-head">
-            <div><i /><i /><i /></div>
-            <span>Northstar / Decision preview</span>
-            <em>LIVE</em>
-          </div>
-          <div className="preview-store-row">
-            <div><small>PRODUCT</small><strong>Cloud Runner</strong><span>Black / 42 · RUN-BLK-42</span></div>
-            <div className="preview-risk-chip">HIGH STOCKOUT RISK</div>
-          </div>
-          <div className="preview-signal-grid">
-            <article className="preview-signal shopify-signal">
-              <span>SHOPIFY</span>
-              <strong>186</strong>
-              <small>units on hand</small>
-              <dl><div><dt>Sell-through</dt><dd>+31%</dd></div><div><dt>Coverage</dt><dd>6.8 days</dd></div></dl>
-            </article>
-            <article className="preview-signal meta-signal">
-              <span>META</span>
-              <strong>4.2×</strong>
-              <small>ROAS</small>
-              <dl><div><dt>Spend</dt><dd>EGP 1,950/day</dd></div><div><dt>Pressure</dt><dd>Rising</dd></div></dl>
-            </article>
-          </div>
-          <div className="preview-reasoning">
-            <span>WHY THE ANSWER CHANGED</span>
-            <p>Demand is accelerating faster than available stock. At current spend, inventory reaches zero before replenishment arrives.</p>
-          </div>
-          <div className="preview-decision">
-            <div><span>RECOMMENDED NEXT MOVE</span><strong>Reduce Meta spend 18%</strong></div>
-            <button type="button">Inspect reasoning →</button>
-          </div>
-          <div className="preview-footer-metrics"><span><b>6.8d</b> stockout</span><span><b>11d</b> replenishment</span><span><b>EGP 18.4k</b> revenue at risk</span></div>
+        <div className="motion-card-scene" aria-label="Example Northstar commerce decision">
+          <div className="motion-scene-orbit orbit-one" aria-hidden="true" />
+          <div className="motion-scene-orbit orbit-two" aria-hidden="true" />
+
+          <article className="motion-main-card">
+            <header>
+              <div><span>NORTHSTAR / LIVE DECISION</span><strong>Cloud Runner · Black / 42</strong></div>
+              <b>HIGH CONFIDENCE</b>
+            </header>
+            <div className="motion-main-metrics">
+              <div><span>STOCK COVER</span><strong>6.8d</strong><small>186 units remaining</small></div>
+              <div><span>META PRESSURE</span><strong>+24%</strong><small>spend over 7 days</small></div>
+            </div>
+            <div className="motion-reasoning-line">
+              <span>WHY THE ANSWER CHANGED</span>
+              <p>Paid demand is accelerating faster than inventory can support. Replenishment arrives after the projected stockout.</p>
+            </div>
+            <footer>
+              <div><span>RECOMMENDED NEXT MOVE</span><strong>Reduce Meta spend 18%</strong></div>
+              <button type="button">Inspect reasoning →</button>
+            </footer>
+          </article>
+
+          <article className="motion-float-card motion-float-shopify">
+            <span>SHOPIFY / SUPPLY</span>
+            <strong>186</strong>
+            <small>units on hand</small>
+            <div><b>6.8d</b><em>coverage</em></div>
+          </article>
+
+          <article className="motion-float-card motion-float-meta">
+            <span>META / DEMAND</span>
+            <strong>4.2×</strong>
+            <small>ROAS</small>
+            <div><b>+24%</b><em>spend pressure</em></div>
+          </article>
+
+          <article className="motion-float-card motion-float-risk">
+            <span>PROJECTED CONSTRAINT</span>
+            <strong>4.2d</strong>
+            <small>gap before replenishment</small>
+            <div><b>EGP 18.4k</b><em>revenue at risk</em></div>
+          </article>
         </div>
       </div>
     </section>
