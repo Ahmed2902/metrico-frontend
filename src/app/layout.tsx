@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import "@/modules/landing/landing.css";
 import "@/modules/landing/production.css";
+import "@/modules/landing/visual-polish.css";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
