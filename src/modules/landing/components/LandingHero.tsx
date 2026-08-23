@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { trackLandingEvent } from "../analytics";
 import { TrackedLink } from "./TrackedLink";
 
@@ -156,7 +156,7 @@ export function LandingHero() {
   );
 }
 
-function HeroStoryPanel({ id, active, children }: { id: StoryId; active: boolean; children: React.ReactNode }) {
+function HeroStoryPanel({ id, active, children }: { id: StoryId; active: boolean; children: ReactNode }) {
   return <section className={`hero-story-panel hero-story-${id}${active ? " is-active" : ""}`} aria-hidden={!active}>{children}</section>;
 }
 
