@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "@/modules/landing/landing-cinematic.css";
+import "@/modules/landing/landing-clarity.css";
 
 export const metadata: Metadata = {
   title: "Northstar — Commerce Intelligence for Shopify",
