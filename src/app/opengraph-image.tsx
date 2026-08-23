@@ -33,13 +33,13 @@ export default function OpenGraphImage() {
         <div style={{ maxWidth: 940, fontSize: 82, lineHeight: .94, letterSpacing: "-4px", fontWeight: 700 }}>
           Know what demand does next.
         </div>
-        <div style={{ maxWidth: 760, color: "rgba(255,255,255,.62)", fontSize: 28, lineHeight: 1.35 }}>
-          Shopify-first forecasting and inventory-aware commerce intelligence.
+        <div style={{ maxWidth: 860, color: "rgba(255,255,255,.62)", fontSize: 28, lineHeight: 1.35 }}>
+          Shopify operating truth today. Forecasting and paid-demand intelligence next.
         </div>
       </div>
 
       <div style={{ display: "flex", gap: 16, alignItems: "center", color: "rgba(255,255,255,.52)", fontSize: 18 }}>
-        <span>Shopify data live</span><span>•</span><span>Meta intelligence preview</span><span>•</span><span>Read-only by default</span>
+        <span>Shopify source live</span><span>•</span><span>Forecast + Meta preview</span><span>•</span><span>Read-only by default</span>
       </div>
     </div>,
     size,
