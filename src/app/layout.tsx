@@ -3,6 +3,7 @@ import "./globals.css";
 import "@/modules/landing/landing-cinematic.css";
 import "@/modules/landing/landing-clarity.css";
 import "@/modules/landing/landing-shopify-dark.css";
+import "@/modules/landing/landing-motion-scenes.css";
 
 export const metadata: Metadata = {
   title: "Northstar — Commerce Intelligence for Shopify",
