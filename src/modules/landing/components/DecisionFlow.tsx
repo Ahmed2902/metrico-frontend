@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 export function DecisionFlow() {
   const runwayRef = useRef<HTMLElement | null>(null);
@@ -111,7 +111,7 @@ export function DecisionFlow() {
 
 function RunwayStep({ index, label, value, copy, delay, action = false }: { index: string; label: string; value: string; copy: string; delay: string; action?: boolean }) {
   return (
-    <div className={`runway-step${action ? " runway-step-action" : ""}`} style={{ "--runway-delay": delay } as React.CSSProperties}>
+    <div className={`runway-step${action ? " runway-step-action" : ""}`} style={{ "--runway-delay": delay } as CSSProperties}>
       <span>{index}</span>
       <small>{label}</small>
       <strong>{value}</strong>
