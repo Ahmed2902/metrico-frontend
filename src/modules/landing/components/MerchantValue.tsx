@@ -27,14 +27,8 @@ export function MerchantValue() {
   const position = Math.max(4, Math.min(96, coverage * 0.68 + (100 - demand) * 0.32));
   const [title, copy] = outcomeCopy[outcome];
 
-  const updateCoverage = (value: number) => {
-    setCoverage(value);
-    trackLandingEvent("forecast_interaction", { control: "coverage", value });
-  };
-
-  const updateDemand = (value: number) => {
-    setDemand(value);
-    trackLandingEvent("forecast_interaction", { control: "demand", value });
+  const trackControl = (control: "coverage" | "demand", value: number) => {
+    trackLandingEvent("forecast_interaction", { control, value, outcome });
   };
 
   return (
@@ -60,12 +54,28 @@ export function MerchantValue() {
           <div className="decision-spectrum-controls">
             <label>
               <span><b>Inventory coverage</b><strong>{coverage}%</strong></span>
-              <input type="range" min="0" max="100" value={coverage} onChange={(event) => updateCoverage(Number(event.target.value))} />
+              <input
+                type="range"
+                min="0"
+                max="100"
+                value={coverage}
+                onChange={(event) => setCoverage(Number(event.target.value))}
+                onPointerUp={() => trackControl("coverage", coverage)}
+                onKeyUp={() => trackControl("coverage", coverage)}
+              />
               <small>Critical cover</small><small>Healthy runway</small>
             </label>
             <label>
               <span><b>Paid-demand pressure</b><strong>{demand}%</strong></span>
-              <input type="range" min="0" max="100" value={demand} onChange={(event) => updateDemand(Number(event.target.value))} />
+              <input
+                type="range"
+                min="0"
+                max="100"
+                value={demand}
+                onChange={(event) => setDemand(Number(event.target.value))}
+                onPointerUp={() => trackControl("demand", demand)}
+                onKeyUp={() => trackControl("demand", demand)}
+              />
               <small>Quiet</small><small>Aggressive</small>
             </label>
           </div>
