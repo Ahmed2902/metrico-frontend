@@ -9,19 +9,19 @@ import { trackLandingEvent } from "../analytics";
 const recommendations = [
   {
     title: "Reduce paid pressure on Cloud Runner / Black",
-    detail: "Inventory cover is projected to end before incoming stock arrives.",
+    detail: "Preview scenario: forecast inventory ends before replenishment arrives.",
     action: "−18%",
     tone: "reduce",
   },
   {
     title: "Scale Trail Pro / Sand",
-    detail: "Healthy coverage leaves room for additional demand.",
+    detail: "Preview scenario: healthy inventory runway supports more demand.",
     action: "+14%",
     tone: "scale",
   },
   {
     title: "Hold Performance Cap campaign",
-    detail: "Current pressure and coverage remain balanced.",
+    detail: "Preview scenario: paid pressure and inventory remain balanced.",
     action: "HOLD",
     tone: "hold",
   },
@@ -42,15 +42,15 @@ export function ProductShowcase() {
           <p className="landing-kicker landing-kicker-green"><i /> Built where merchants already work</p>
           <h2>Complex decisions.<br /><span>Quiet interface.</span></h2>
         </div>
-        <p>The preview below reuses Northstar&apos;s real workspace navigation model and product language. Shopify surfaces are live today; recommendation rows are clearly marked as previews until Meta sync is enabled.</p>
+        <p>The sample below reuses Northstar&apos;s real workspace navigation model and Shopify-first product language. Live operating surfaces stay separate from clearly labeled forecast and recommendation previews.</p>
       </div>
 
       <div className="container-landing product-demo-wrap">
-        <div className="product-demo" aria-label="Northstar production workspace preview using sample data">
+        <div className="product-demo" aria-label="Northstar production workspace preview using sample merchant data">
           <aside className="product-demo-sidebar">
             <div className="product-demo-brand-row"><Brand href="#top" /><span>BETA</span></div>
             <div className="product-demo-store">
-              <small>WORKSPACE</small>
+              <small>SAMPLE WORKSPACE</small>
               <strong>Threshold Footwear</strong>
               <span>threshold-footwear.myshopify.com</span>
             </div>
@@ -69,37 +69,37 @@ export function ProductShowcase() {
               ))}
             </nav>
             <div className="product-demo-health">
-              <span><i className="is-live" /> Shopify <b>Live</b></span>
+              <span><i className="is-live" /> Shopify <b>Provider live</b></span>
               <span><i /> Meta <b>Not connected</b></span>
             </div>
           </aside>
 
           <div className="product-demo-workspace">
             <div className="product-demo-topbar">
-              <div><span>Threshold Footwear</span><strong>Commerce workspace</strong></div>
-              <div className="product-demo-sync"><i /> Shopify synced · sample view</div>
+              <div><span>Threshold Footwear · sample data</span><strong>Commerce workspace</strong></div>
+              <div className="product-demo-sync"><i /> Shopify source supported</div>
             </div>
 
             <main className="product-demo-main">
               <header className="product-demo-page-head">
                 <div>
-                  <span>OVERVIEW</span>
+                  <span>OVERVIEW · SAMPLE DATA</span>
                   <h3>Inventory first. Intelligence second.</h3>
-                  <p>Shopify operating truth remains visible even before Meta is connected.</p>
+                  <p>Northstar keeps Shopify operating truth visible before future Meta or recommendation layers are enabled.</p>
                 </div>
-                <span className="product-demo-mode">Shopify live · Meta preview</span>
+                <span className="product-demo-mode">Shopify source live · Meta preview</span>
               </header>
 
               <div className="product-demo-metrics">
-                <article><span>PRODUCTS</span><strong>248</strong><small>synced from Shopify</small></article>
-                <article><span>LOW COVERAGE</span><strong>14</strong><small>sample risk segment</small></article>
-                <article><span>INCOMING STOCK</span><strong>6</strong><small>tracked replenishments</small></article>
+                <article><span>PRODUCTS</span><strong>248</strong><small>sample synced catalog</small></article>
+                <article><span>LOW / OUT OF STOCK</span><strong>14</strong><small>sample tracked levels</small></article>
+                <article><span>INCOMING QUANTITY</span><strong>72</strong><small>sample Shopify units</small></article>
               </div>
 
               <section className="product-demo-rail-card">
                 <div><strong>Northstar reasoning rail</strong><span>Data → forecast → risk → action</span></div>
-                <div className="product-demo-rail" aria-hidden="true"><i className="is-active" /><i className="is-active" /><i className="is-active" /><i /></div>
-                <span>Recommendation stage unlocks after paid-demand sync.</span>
+                <div className="product-demo-rail" aria-hidden="true"><i className="is-active" /><i /><i /><i /></div>
+                <span>Forecast and recommendation stages are preview layers.</span>
               </section>
 
               <div className="product-demo-grid">
@@ -117,20 +117,20 @@ export function ProductShowcase() {
                 </section>
 
                 <aside className="product-demo-card product-demo-signal">
-                  <div className="product-demo-card-head"><div><span>SHOPIFY SIGNAL</span><strong>Cloud Runner</strong></div><span className="status-chip status-chip-live">Live source</span></div>
-                  <div className="product-demo-stock-number"><strong>6.8</strong><span>days projected cover</span></div>
+                  <div className="product-demo-card-head"><div><span>SHOPIFY SOURCE · SAMPLE</span><strong>Cloud Runner</strong></div><span className="status-chip status-chip-live">Source live</span></div>
+                  <div className="product-demo-stock-number"><strong>186</strong><span>sample available units</span></div>
                   <div className="product-demo-bars" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /></div>
                   <dl>
-                    <div><dt>Inventory</dt><dd>186 units</dd></div>
-                    <div><dt>Sell-through</dt><dd>+31%</dd></div>
-                    <div><dt>Incoming stock</dt><dd>11 days</dd></div>
+                    <div><dt>30d net units</dt><dd>128</dd></div>
+                    <div><dt>On hand</dt><dd>214</dd></div>
+                    <div><dt>Incoming</dt><dd>72</dd></div>
                   </dl>
                 </aside>
               </div>
             </main>
           </div>
         </div>
-        <p className="product-demo-note">Sample merchant data shown for demonstration. The workspace navigation mirrors the production application; Meta-powered recommendations remain gated until provider sync is live.</p>
+        <p className="product-demo-note">Sample merchant data shown for demonstration. The workspace navigation mirrors the production application; forecast, Meta, and recommendation outputs remain explicitly previewed until their corresponding product layers are live.</p>
       </div>
     </section>
   );
@@ -139,14 +139,14 @@ export function ProductShowcase() {
 function RecommendationReasoning({ action }: { action: string }) {
   return (
     <div className="product-demo-reasoning">
-      <div><span>WHY THIS CHANGES</span><strong>{action === "HOLD" ? "Signals remain balanced" : "Inventory runway and paid pressure diverge"}</strong></div>
+      <div><span>PREVIEW REASONING</span><strong>{action === "HOLD" ? "Signals remain balanced" : "Inventory runway and paid pressure diverge"}</strong></div>
       <dl>
-        <div><dt>Inventory</dt><dd>186 units</dd></div>
+        <div><dt>Sample inventory</dt><dd>186 units</dd></div>
         <div><dt>Forecast demand</dt><dd>+17% preview</dd></div>
-        <div><dt>Projected stockout</dt><dd>6.8 days</dd></div>
-        <div><dt>Replenishment</dt><dd>11 days</dd></div>
+        <div><dt>Projected stockout</dt><dd>6.8 days preview</dd></div>
+        <div><dt>Replenishment</dt><dd>11 days preview</dd></div>
       </dl>
-      <p>Recommendation details are illustrative until Meta mapping and the intelligence layer are enabled for the merchant.</p>
+      <p>This reasoning is illustrative until Meta mapping, forecasting, and the recommendation engine are enabled for the merchant.</p>
     </div>
   );
 }
