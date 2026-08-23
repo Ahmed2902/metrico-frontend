@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Brand } from "@/modules/shell/components/Brand";
 
-export function LegalPage({ eyebrow, title, intro, children, callout }: { eyebrow: string; title: string; intro: string; children: ReactNode; callout?: ReactNode }) {
+export function LegalPage({ eyebrow, title, intro, children }: { eyebrow: string; title: string; intro: string; children: ReactNode }) {
   return (
     <main className="legal-page">
       <nav className="legal-nav" aria-label="Legal navigation">
@@ -13,7 +13,6 @@ export function LegalPage({ eyebrow, title, intro, children, callout }: { eyebro
         <h1>{title}</h1>
         <p>{intro}</p>
         <div className="legal-sections">{children}</div>
-        {callout ? <div className="legal-callout">{callout}</div> : null}
       </article>
     </main>
   );
