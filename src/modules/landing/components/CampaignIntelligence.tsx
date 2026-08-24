@@ -11,7 +11,7 @@ export function CampaignIntelligence() {
               Make every ad dollar work harder.
             </h2>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/75 md:text-xl">
-              If one winner is about to run out and another can take more demand, Northstar AI shows you where to move spend instead of simply cutting growth.
+              If one winner is about to run out and another can take more demand, Stride AI shows you where to move spend instead of simply cutting growth.
             </p>
             <div className="mt-9 space-y-5 text-lg font-semibold">
               <OutcomeLine text="Scale products with room to grow." />
@@ -26,7 +26,7 @@ export function CampaignIntelligence() {
                 <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#8fa89d]">Today&apos;s opportunity</span>
                 <strong className="mt-2 block text-2xl font-semibold md:text-3xl">Move budget. Keep momentum.</strong>
               </div>
-              <span className="rounded-full border border-[#567565]/30 bg-[#28493b]/35 px-3 py-1.5 text-xs font-semibold text-[#bdd0c6]">Northstar AI</span>
+              <span className="rounded-full border border-[#567565]/30 bg-[#28493b]/35 px-3 py-1.5 text-xs font-semibold text-[#bdd0c6]">Stride AI</span>
             </div>
 
             <div className="relative mt-6 grid gap-4 md:grid-cols-2">
