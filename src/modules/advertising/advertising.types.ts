@@ -164,9 +164,34 @@ export type TikTokInsight = {
 };
 
 export type IntegrationSummary = {
-  shopifyConnection: null | { status: ConnectionStatus; lastSyncedAt: string | null };
-  metaConnection: null | { status: ConnectionStatus; lastSyncedAt: string | null; adAccounts: Array<{ name: string }> };
-  tiktokConnection: null | { status: ConnectionStatus; lastSyncedAt: string | null; advertisers: Array<{ name: string }> };
+  shopify: null | {
+    id: string;
+    status: ConnectionStatus;
+    scopes: string[];
+    apiVersion: string;
+    installedAt: string;
+    uninstalledAt: string | null;
+    lastSyncedAt: string | null;
+  };
+  meta: null | {
+    id: string;
+    status: ConnectionStatus;
+    scopes: string[];
+    apiVersion: string;
+    tokenExpiresAt: string | null;
+    lastSyncedAt: string | null;
+    adAccounts: Array<{ id: string; metaAccountId: string; name: string; status: string | null }>;
+  };
+  tiktok: null | {
+    id: string;
+    status: ConnectionStatus;
+    scopes: string[];
+    apiVersion: string;
+    accessTokenExpiresAt: string | null;
+    refreshTokenExpiresAt: string | null;
+    lastSyncedAt: string | null;
+    advertisers: Array<{ id: string; advertiserId: string; name: string; status: string | null }>;
+  };
 };
 
 export type SyncRun = {
