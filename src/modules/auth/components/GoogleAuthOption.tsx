@@ -1,28 +1,41 @@
 "use client";
 
+import { API_BASE_URL } from "@/shared/lib/api-url";
 import { trackProductEvent } from "@/shared/lib/analytics";
 
-export function GoogleAuthOption({ mode, nextPath }: { mode: "login" | "signup"; nextPath?: string }) {
-  const configuredUrl = process.env.NEXT_PUBLIC_GOOGLE_AUTH_URL;
-  if (!configuredUrl) return null;
+const GOOGLE_NEXT_KEY = "stride-google-auth-next";
 
+export function GoogleAuthOption({ mode, nextPath }: { mode: "login" | "signup"; nextPath?: string }) {
   const safeNext = nextPath?.startsWith("/app")
     ? nextPath
     : mode === "signup"
       ? "/app/integrations?onboarding=1"
       : "/app/overview";
-  const separator = configuredUrl.includes("?") ? "&" : "?";
-  const href = `${configuredUrl}${separator}next=${encodeURIComponent(safeNext)}`;
+  const href = `${API_BASE_URL}/v1/auth/google/start`;
 
   return (
     <div className="auth-google-option">
-      <a className="auth-google" href={href} onClick={() => trackProductEvent("auth_google_started", { mode })}>
+      <a
+        className="auth-google"
+        href={href}
+        onClick={() => {
+          if (typeof window !== "undefined") window.sessionStorage.setItem(GOOGLE_NEXT_KEY, safeNext);
+          trackProductEvent("auth_google_started", { mode });
+        }}
+      >
         <GoogleMark />
         <span>Continue with Google</span>
       </a>
       <div className="auth-divider"><span>or continue with email</span></div>
     </div>
   );
+}
+
+export function consumeGoogleNextPath() {
+  if (typeof window === "undefined") return "/app/overview";
+  const value = window.sessionStorage.getItem(GOOGLE_NEXT_KEY);
+  window.sessionStorage.removeItem(GOOGLE_NEXT_KEY);
+  return value?.startsWith("/app") ? value : "/app/overview";
 }
 
 function GoogleMark() {
