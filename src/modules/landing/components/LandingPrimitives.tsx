@@ -4,7 +4,7 @@ type Tone = "neutral" | "green" | "blue" | "violet" | "orange";
 
 const toneStyles: Record<Tone, string> = {
   neutral: "border-white/10 bg-white/[0.045] text-zinc-200",
-  green: "border-emerald-400/20 bg-emerald-400/10 text-emerald-200",
+  green: "border-[#587767]/30 bg-[#28493b]/35 text-[#bdd0c6]",
   blue: "border-blue-400/20 bg-blue-400/10 text-blue-200",
   violet: "border-violet-400/20 bg-violet-400/10 text-violet-200",
   orange: "border-orange-400/20 bg-orange-400/10 text-orange-200",
@@ -58,7 +58,7 @@ export function FeatureCard({
 }) {
   const glow: Record<Tone, string> = {
     neutral: "from-white/[0.055] to-transparent",
-    green: "from-emerald-400/[0.12] to-transparent",
+    green: "from-[#365746]/[0.18] to-transparent",
     blue: "from-blue-400/[0.12] to-transparent",
     violet: "from-violet-400/[0.12] to-transparent",
     orange: "from-orange-400/[0.12] to-transparent",
