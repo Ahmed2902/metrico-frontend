@@ -31,9 +31,9 @@ test("AI section makes the analysis layer explicit", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /ai that does the analysis work for you/i })).toBeVisible();
   await expect(page.getByText(/northstar understands what the numbers mean together/i)).toBeVisible();
-  await expect(page.getByText(/reads the business/i)).toBeVisible();
-  await expect(page.getByText(/understands the context/i)).toBeVisible();
-  await expect(page.getByText(/does the analysis work/i)).toBeVisible();
+  await expect(page.getByText("Reads the business", { exact: true })).toBeVisible();
+  await expect(page.getByText("Understands the context", { exact: true })).toBeVisible();
+  await expect(page.getByText("Does the analysis work", { exact: true })).toBeVisible();
   await expect(page.getByText("Northstar AI", { exact: true }).first()).toBeVisible();
 });
 
