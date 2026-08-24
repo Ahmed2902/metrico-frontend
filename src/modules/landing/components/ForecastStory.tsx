@@ -30,16 +30,33 @@ export function ForecastStory() {
               <Stat label="Next shipment" value="11 days" />
             </div>
 
-            <div className="mt-8 inline-flex rounded-full border border-zinc-300 bg-white p-1.5">
-              <button type="button" aria-pressed={!protectedRunway} onClick={() => selectScenario(false)} className={`rounded-full px-5 py-2.5 text-sm font-semibold transition-all ${!protectedRunway ? "bg-zinc-950 text-white" : "text-zinc-500 hover:text-zinc-900"}`}>Keep current spend</button>
-              <button type="button" aria-pressed={protectedRunway} onClick={() => selectScenario(true)} className={`rounded-full px-5 py-2.5 text-sm font-semibold transition-all ${protectedRunway ? "bg-[#008060] text-white" : "text-zinc-500 hover:text-zinc-900"}`}>Protect the runway</button>
+            <div className="mt-8 inline-flex rounded-full border border-zinc-300 bg-white p-1.5 shadow-sm">
+              <button
+                type="button"
+                aria-pressed={!protectedRunway}
+                onClick={() => selectScenario(false)}
+                className={`rounded-full px-5 py-2.5 text-sm font-semibold transition-all ${!protectedRunway ? "bg-[#111111] text-white" : "text-zinc-500 hover:text-zinc-900"}`}
+              >
+                Keep current spend
+              </button>
+              <button
+                type="button"
+                aria-pressed={protectedRunway}
+                onClick={() => selectScenario(true)}
+                className={`rounded-full px-5 py-2.5 text-sm font-semibold transition-all ${protectedRunway ? "bg-[#004c3f] text-white" : "text-zinc-500 hover:text-zinc-900"}`}
+              >
+                Protect the runway
+              </button>
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-[34px] bg-[#0b1220] p-5 text-white shadow-[0_35px_100px_rgba(0,0,0,.18)] md:p-8">
+          <div className="overflow-hidden rounded-[34px] bg-[#111827] p-5 text-white shadow-[0_35px_100px_rgba(0,0,0,.18)] md:p-8">
             <div className="flex flex-col gap-4 border-b border-white/10 pb-6 sm:flex-row sm:items-center sm:justify-between">
-              <div><span className="text-xs font-semibold uppercase tracking-[0.13em] text-zinc-500">Cloud Runner</span><strong className="mt-2 block text-2xl font-semibold md:text-3xl">Will stock last until the shipment arrives?</strong></div>
-              <Pill tone={protectedRunway ? "green" : "orange"}>{protectedRunway ? "Protected" : "Gap ahead"}</Pill>
+              <div>
+                <span className="text-xs font-semibold uppercase tracking-[0.13em] text-zinc-500">Cloud Runner</span>
+                <strong className="mt-2 block text-2xl font-semibold md:text-3xl">Will stock last until the shipment arrives?</strong>
+              </div>
+              <Pill tone={protectedRunway ? "green" : "orange"}>{protectedRunway ? "Runway protected" : "Gap ahead"}</Pill>
             </div>
 
             <div className="mt-7 grid gap-3 sm:grid-cols-3">
@@ -48,25 +65,60 @@ export function ForecastStory() {
               <DarkStat label="Paid pressure" value={protectedRunway ? "−18%" : "+24%"} />
             </div>
 
-            <div className="relative mt-8 h-[310px] overflow-hidden rounded-[26px] border border-white/10 bg-gradient-to-b from-white/[0.04] to-transparent p-5 md:p-7">
-              <svg viewBox="0 0 900 300" role="img" aria-label="Illustrative stock runway until replenishment" className="h-full w-full">
-                <g stroke="rgba(255,255,255,.08)" strokeWidth="1"><path d="M45 55H855"/><path d="M45 120H855"/><path d="M45 185H855"/><path d="M45 250H855"/><path d="M45 35V260"/><path d="M205 35V260"/><path d="M365 35V260"/><path d="M525 35V260"/><path d="M685 35V260"/><path d="M845 35V260"/></g>
-                <path d={protectedRunway ? "M45 70 C200 95 330 120 455 145 C585 169 700 193 835 205" : "M45 70 C200 100 330 135 455 175 C585 215 700 250 835 270"} fill="none" stroke={protectedRunway ? "#6ee7a8" : "#fdba74"} strokeWidth="8" strokeLinecap="round" />
-                <line x1="760" y1="35" x2="760" y2="260" stroke="#60a5fa" strokeWidth="3" strokeDasharray="8 8" />
-                <circle cx={protectedRunway ? "760" : "650"} cy={protectedRunway ? "194" : "238"} r="9" fill={protectedRunway ? "#6ee7a8" : "#fdba74"} />
-              </svg>
-              <div className="absolute left-7 top-7 rounded-full bg-black/35 px-3 py-1.5 text-xs font-semibold text-white/70 backdrop-blur">Inventory runway</div>
-              <div className="absolute bottom-6 right-6 max-w-[260px] rounded-2xl border border-white/10 bg-black/55 p-4 backdrop-blur-xl">
-                <span className={`text-xs font-semibold uppercase tracking-[0.12em] ${protectedRunway ? "text-emerald-300" : "text-orange-300"}`}>{protectedRunway ? "Shipment reached" : "Stockout risk"}</span>
-                <strong className="mt-2 block text-lg">{protectedRunway ? "Inventory bridges the gap." : "Demand reaches the limit first."}</strong>
-              </div>
-            </div>
+            <RunwayVisual protectedRunway={protectedRunway} />
 
             <p className="mt-6 text-sm leading-relaxed text-zinc-500">Illustrative scenario. Recommendations only appear when Northstar has enough connected evidence to support them.</p>
           </div>
         </div>
       </div>
     </section>
+  );
+}
+
+function RunwayVisual({ protectedRunway }: { protectedRunway: boolean }) {
+  const coverPosition = protectedRunway ? 86 : 62;
+  const shipmentPosition = 86;
+  return (
+    <div className="mt-8 rounded-[26px] border border-white/10 bg-[#0c1424] p-5 md:p-7">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <span className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500">Inventory runway</span>
+          <strong className="mt-2 block text-xl font-semibold">{protectedRunway ? "Bridge demand to the shipment." : "Demand reaches the limit first."}</strong>
+        </div>
+        <span className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${protectedRunway ? "border-[#95bf47]/25 bg-[#95bf47]/10 text-[#cde5a1]" : "border-orange-400/25 bg-orange-400/10 text-orange-200"}`}>
+          {protectedRunway ? "Protected scenario" : "Current scenario"}
+        </span>
+      </div>
+
+      <div className="mt-10">
+        <div className="relative h-20">
+          <div className="absolute left-0 right-0 top-8 h-3 rounded-full bg-white/[0.08]" />
+          <div
+            className={`absolute left-0 top-8 h-3 rounded-full transition-all duration-500 ${protectedRunway ? "bg-[#95bf47]" : "bg-[#f6ad55]"}`}
+            style={{ width: `${coverPosition}%` }}
+          />
+
+          <div className="absolute top-0 -translate-x-1/2" style={{ left: `${coverPosition}%` }}>
+            <span className={`block whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ${protectedRunway ? "bg-[#95bf47] text-[#0b120d]" : "bg-[#f6ad55] text-[#2a1705]"}`}>
+              {protectedRunway ? "Stock lasts" : "Stock limit"}
+            </span>
+            <span className={`mx-auto mt-2 block h-8 w-px ${protectedRunway ? "bg-[#95bf47]" : "bg-[#f6ad55]"}`} />
+          </div>
+
+          <div className="absolute top-0 -translate-x-1/2" style={{ left: `${shipmentPosition}%` }}>
+            <span className="block whitespace-nowrap rounded-full border border-white/15 bg-[#111827] px-3 py-1.5 text-xs font-semibold text-white">Shipment · day 11</span>
+            <span className="mx-auto mt-2 block h-8 w-px bg-white/30" />
+          </div>
+        </div>
+
+        <div className="mt-2 flex justify-between text-xs text-zinc-500"><span>Today</span><span>Day 14</span></div>
+      </div>
+
+      <div className={`mt-7 rounded-[22px] border p-5 ${protectedRunway ? "border-[#95bf47]/20 bg-[#95bf47]/[0.06]" : "border-orange-400/20 bg-orange-400/[0.06]"}`}>
+        <span className={`text-xs font-semibold uppercase tracking-[0.12em] ${protectedRunway ? "text-[#cde5a1]" : "text-orange-200"}`}>{protectedRunway ? "Runway protected" : "Stockout risk"}</span>
+        <strong className="mt-2 block text-lg leading-snug md:text-xl">{protectedRunway ? "The smaller spend adjustment carries the product to replenishment." : "At the current pace, demand outruns available stock before replenishment."}</strong>
+      </div>
+    </div>
   );
 }
 
