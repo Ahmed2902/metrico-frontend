@@ -2,63 +2,92 @@
 
 import Link from "next/link";
 import { useSession } from "@/modules/session/SessionProvider";
+import type { IntegrationSummary, SyncRun } from "@/modules/advertising/advertising.types";
 import { useShopifyResource } from "@/modules/shopify/hooks/useShopifyResource";
-import type { OrdersResponse, ShopifyStatus } from "@/modules/shopify/shopify.types";
+import type { OrdersResponse } from "@/modules/shopify/shopify.types";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
-import { formatMoney, relativeTime } from "@/shared/lib/format";
+import { formatMoney, formatNumber, relativeTime } from "@/shared/lib/format";
+import { useStoreResource } from "@/shared/hooks/useStoreResource";
 
 export function ActivityScreen() {
   const { store } = useSession();
-  const connected = store?.shopifyConnection?.status === "ACTIVE";
-  const orders = useShopifyResource<OrdersResponse>(connected ? "/orders?limit=50" : null);
-  const status = useShopifyResource<ShopifyStatus>(connected ? "/status" : null);
+  const shopifyConnected = store?.shopifyConnection?.status === "ACTIVE";
+  const orders = useShopifyResource<OrdersResponse>(shopifyConnected ? "/orders?limit=20" : null);
+  const integrations = useStoreResource<{ integrations: IntegrationSummary }>(store ? "/integrations" : null);
+  const syncRuns = useStoreResource<{ syncRuns: SyncRun[] }>(store ? "/integrations/sync-runs?limit=50" : null);
 
-  if (!connected) {
-    return <div className="feature-page"><PageHeader eyebrow="Monitoring" title="Activity" description="Commerce and data-pipeline events." /><StatePanel title="Connect Shopify to start the activity trail." action={<Link className="primary-button" href="/app/integrations">Connect Shopify</Link>} /></div>;
-  }
+  if (!store) return null;
 
   return (
     <div className="feature-page">
       <PageHeader
-        eyebrow="Monitoring · Shopify"
+        eyebrow="Monitoring · all providers"
         title="Activity"
-        description="A merchant-readable operating trail from imported commerce and synchronization state. Raw provider audit payloads stay in the backend."
-        actions={<button className="secondary-button" onClick={() => { void orders.reload(); void status.reload(); }}>Refresh activity</button>}
+        description="A merchant-readable trail of Shopify commerce plus Shopify, Meta, and TikTok synchronization work. Provider secrets and raw payloads stay in the backend."
+        actions={<button className="secondary-button" onClick={() => { void orders.reload(); void integrations.reload(); void syncRuns.reload(); }}>Refresh activity</button>}
       />
+
+      <section className="overview-health-row">
+        <div><span>Shopify</span><StatusBadge status={integrations.data?.integrations.shopifyConnection?.status ?? "NOT CONNECTED"} /><small>Last sync {relativeTime(integrations.data?.integrations.shopifyConnection?.lastSyncedAt)}</small></div>
+        <div><span>Meta Ads</span><StatusBadge status={integrations.data?.integrations.metaConnection?.status ?? "NOT CONNECTED"} /><small>{formatNumber(integrations.data?.integrations.metaConnection?.adAccounts.length)} selected accounts</small></div>
+        <div><span>TikTok Ads</span><StatusBadge status={integrations.data?.integrations.tiktokConnection?.status ?? "NOT CONNECTED"} /><small>{formatNumber(integrations.data?.integrations.tiktokConnection?.advertisers.length)} selected advertisers</small></div>
+        <div><span>Recent sync runs</span><strong>{formatNumber(syncRuns.data?.syncRuns.length)}</strong><small>Across every connected provider</small></div>
+        <div><span>Recent orders</span><strong>{formatNumber(orders.data?.total)}</strong><small>Shopify commerce history</small></div>
+      </section>
 
       <div className="activity-layout">
         <section className="surface-card activity-feed-card">
-          <div className="surface-card-head"><div><span>Commerce events</span><h2>Recent Shopify orders</h2></div><span className="surface-meta">{orders.data?.total ?? 0} imported</span></div>
-          {orders.loading ? <div className="surface-loading">Loading commerce activity…</div> : orders.error ? <StatePanel tone="error" title="Commerce activity is unavailable." description={orders.error} /> : orders.data?.items.length ? (
+          <div className="surface-card-head"><div><span>Provider operations</span><h2>Sync and mapping runs</h2></div><Link className="text-action" href="/app/integrations">Manage providers →</Link></div>
+          {syncRuns.loading ? <div className="surface-loading">Loading provider activity…</div> : syncRuns.error ? <StatePanel tone="error" title="Provider activity is unavailable." description={syncRuns.error} /> : syncRuns.data?.syncRuns.length ? (
             <div className="event-feed">
-              {orders.data.items.map((order) => {
-                const event = order.cancelledAt ? "Order cancelled" : order.refundCount ? "Order refunded" : "Order imported";
-                return (
-                  <Link href={`/app/orders/${order.id}`} className="event-row" key={order.id}>
-                    <time>{relativeTime(order.processedAt ?? order.shopifyCreatedAt)}</time>
-                    <i className={order.cancelledAt ? "danger" : order.refundCount ? "warn" : "good"} />
-                    <div><strong>{event} · {order.name}</strong><span>{formatMoney(order.currentTotalAmount, order.currencyCode)} · {order.currentQuantity} units · {order.sourceName ?? "unknown source"}{order.isTest ? " · TEST" : ""}</span></div>
-                    <span>↗</span>
-                  </Link>
-                );
-              })}
+              {syncRuns.data.syncRuns.map((run) => (
+                <div className="event-row" key={run.id}>
+                  <time>{relativeTime(run.finishedAt ?? run.startedAt)}</time>
+                  <i className={run.status === "FAILED" ? "danger" : run.status === "SUCCEEDED" ? "good" : "warn"} />
+                  <div>
+                    <strong>{run.provider} · {run.resourceType}</strong>
+                    <span>{run.mode ?? "default"} · {formatNumber(run.recordsRead)} read · {formatNumber(run.recordsWritten)} written{run.lastError ? ` · ${run.lastError}` : ""}</span>
+                  </div>
+                  <StatusBadge status={run.status} />
+                </div>
+              ))}
             </div>
-          ) : <StatePanel title="No orders imported yet." description="Run historical order backfill or create a test checkout in the development store." />}
+          ) : <StatePanel title="No provider sync runs yet." description="Connect a provider and run its first import from Integrations." />}
         </section>
 
         <aside className="surface-card pipeline-health-card">
-          <div className="surface-card-head"><div><span>Data pipeline</span><h2>Synchronization</h2></div><Link className="text-action" href="/app/integrations">Manage →</Link></div>
-          <div className="pipeline-health-list">
-            <div><span>Connection</span><StatusBadge status={status.data?.connection?.status ?? "UNKNOWN"} /></div>
-            <div><span>Catalog / inventory sync</span><strong>{relativeTime(status.data?.connection?.lastSyncedAt)}</strong></div>
-            <div><span>Order history</span><StatusBadge status={status.data?.orderHistory?.status ?? "NOT RUN"} /><small>{status.data?.orderHistory ? `${status.data.orderHistory.recordsWritten} records written` : "No backfill yet"}</small></div>
-            <div><span>Reconciliation</span><StatusBadge status={status.data?.reconciliation?.status ?? "NOT RUN"} /><small>{relativeTime(status.data?.reconciliation?.finishedAt)}</small></div>
-            <div><span>Next reconciliation</span><strong>{relativeTime(status.data?.connection?.nextReconciliationAt)}</strong></div>
-          </div>
+          <div className="surface-card-head"><div><span>Connection health</span><h2>Data sources</h2></div><Link className="text-action" href="/app/integrations">Open →</Link></div>
+          {integrations.loading ? <div className="surface-loading">Reading connection health…</div> : integrations.error ? <div className="surface-error">{integrations.error}</div> : (
+            <div className="pipeline-health-list">
+              <div><span>Shopify commerce</span><StatusBadge status={integrations.data?.integrations.shopifyConnection?.status ?? "NOT CONNECTED"} /><small>{relativeTime(integrations.data?.integrations.shopifyConnection?.lastSyncedAt)}</small></div>
+              <div><span>Meta paid demand</span><StatusBadge status={integrations.data?.integrations.metaConnection?.status ?? "NOT CONNECTED"} /><small>{integrations.data?.integrations.metaConnection?.adAccounts.map((item) => item.name).join(", ") || "No selected account"}</small></div>
+              <div><span>TikTok paid demand</span><StatusBadge status={integrations.data?.integrations.tiktokConnection?.status ?? "NOT CONNECTED"} /><small>{integrations.data?.integrations.tiktokConnection?.advertisers.map((item) => item.name).join(", ") || "No selected advertiser"}</small></div>
+              <div><span>Decision layer</span><strong>Read-only</strong><small>Sync activity never mutates campaign budgets.</small></div>
+            </div>
+          )}
         </aside>
       </div>
+
+      <section className="surface-card activity-feed-card">
+        <div className="surface-card-head"><div><span>Commerce events</span><h2>Recent Shopify orders</h2></div><Link className="text-action" href="/app/orders">All orders →</Link></div>
+        {!shopifyConnected ? <StatePanel title="Shopify is not active." description="Reconnect the commerce source from Integrations." /> : orders.loading ? <div className="surface-loading">Loading commerce activity…</div> : orders.error ? <StatePanel tone="error" title="Commerce activity is unavailable." description={orders.error} /> : orders.data?.items.length ? (
+          <div className="event-feed">
+            {orders.data.items.map((order) => {
+              const event = order.cancelledAt ? "Order cancelled" : order.refundCount ? "Order refunded" : "Order imported";
+              return (
+                <Link href={`/app/orders/${order.id}`} className="event-row" key={order.id}>
+                  <time>{relativeTime(order.processedAt ?? order.shopifyCreatedAt)}</time>
+                  <i className={order.cancelledAt ? "danger" : order.refundCount ? "warn" : "good"} />
+                  <div><strong>{event} · {order.name}</strong><span>{formatMoney(order.currentTotalAmount, order.currencyCode)} · {order.currentQuantity} units · {order.sourceName ?? "unknown source"}{order.isTest ? " · TEST" : ""}</span></div>
+                  <span>↗</span>
+                </Link>
+              );
+            })}
+          </div>
+        ) : <StatePanel title="No orders imported yet." description="Run historical order backfill from Integrations." />}
+      </section>
     </div>
   );
 }
