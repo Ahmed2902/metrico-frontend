@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
 import { api } from "@/shared/lib/api";
 
@@ -12,33 +12,46 @@ type ResourceState<T> = {
 
 export function useStoreResource<T>(path: string | null, refreshKey = 0) {
   const { store } = useSession();
+  const storeId = store?.id ?? null;
+  const requestVersion = useRef(0);
   const [state, setState] = useState<ResourceState<T>>({
     data: null,
-    loading: Boolean(path && store),
+    loading: Boolean(path && storeId),
     error: null,
   });
 
   const reload = useCallback(async () => {
-    if (!path || !store) {
+    const version = ++requestVersion.current;
+    if (!path || !storeId) {
       setState({ data: null, loading: false, error: null });
       return;
     }
+
     setState((current) => ({ ...current, loading: true, error: null }));
     try {
-      const data = await api<T>(`/v1/stores/${store.id}${path}`);
-      setState({ data, loading: false, error: null });
+      const data = await api<T>(`/v1/stores/${storeId}${path}`);
+      if (version === requestVersion.current) {
+        setState({ data, loading: false, error: null });
+      }
     } catch (error) {
-      setState({
-        data: null,
-        loading: false,
-        error: error instanceof Error ? error.message : "Request failed",
-      });
+      if (version === requestVersion.current) {
+        setState({
+          data: null,
+          loading: false,
+          error: error instanceof Error ? error.message : "Request failed",
+        });
+      }
     }
-  }, [path, store]);
+  }, [path, storeId]);
 
   useEffect(() => {
+    requestVersion.current += 1;
+    setState({ data: null, loading: Boolean(path && storeId), error: null });
     void reload();
-  }, [reload, refreshKey]);
+    return () => {
+      requestVersion.current += 1;
+    };
+  }, [path, refreshKey, reload, storeId]);
 
   return { ...state, reload };
 }
