@@ -63,7 +63,7 @@ export function LandingHero() {
             Know what <span className="text-[#6f8f80]">deserves more.</span>
           </h1>
           <p className="mt-8 max-w-xl text-lg leading-relaxed text-zinc-300 md:text-xl">
-            Northstar AI reads your store, inventory, Meta and TikTok performance, campaigns, and creatives together — then shows what to scale, protect, refresh, or test next.
+            Stride AI reads your store, inventory, Meta and TikTok performance, campaigns, and creatives together — then shows what to scale, protect, refresh, or test next.
           </p>
 
           <div className="mt-9 flex flex-wrap items-center gap-3">
@@ -82,7 +82,7 @@ export function LandingHero() {
               event="hero_demo_click"
               properties={{ origin: "hero" }}
             >
-              See what Northstar does <span aria-hidden="true">↓</span>
+              See what Stride does <span aria-hidden="true">↓</span>
             </TrackedLink>
           </div>
 
@@ -93,7 +93,7 @@ export function LandingHero() {
 
         <div
           className="relative overflow-hidden rounded-[34px] border border-white/10 bg-[#101310] shadow-[0_35px_120px_rgba(0,0,0,.48)]"
-          aria-label="Northstar AI product story using illustrative merchant data"
+          aria-label="Stride AI product story using illustrative merchant data"
           onPointerEnter={() => setPaused(true)}
           onPointerLeave={() => setPaused(false)}
           onFocusCapture={() => setPaused(true)}
@@ -104,7 +104,7 @@ export function LandingHero() {
           <div className="flex items-center justify-between gap-4 border-b border-white/10 bg-black/15 px-5 py-4 md:px-6">
             <div className="flex items-center gap-3 text-xs font-medium text-zinc-500">
               <span className="h-2 w-2 rounded-full bg-[#597868]" />
-              <span>NORTHSTAR AI / CLOUD RUNNER</span>
+              <span>STRIDE AI / CLOUD RUNNER</span>
             </div>
             <Pill tone={active === "decision" ? "green" : "neutral"}>{stories[activeIndex]?.label}</Pill>
           </div>
@@ -115,7 +115,7 @@ export function LandingHero() {
             <HeroStoryPanel id="decision" active={active === "decision"}><DecisionStory /></HeroStoryPanel>
           </div>
 
-          <div className="grid grid-cols-3 gap-2 border-t border-white/10 bg-black/20 p-3" role="tablist" aria-label="Northstar product story">
+          <div className="grid grid-cols-3 gap-2 border-t border-white/10 bg-black/20 p-3" role="tablist" aria-label="Stride product story">
             {stories.map((story, index) => {
               const selected = active === story.id;
               return (
@@ -162,7 +162,7 @@ function StoryHeading({ eyebrow, title, copy, pill, tone }: { eyebrow: string; t
 function StoreStory() {
   return (
     <>
-      <StoryHeading eyebrow="Your store" title="Protect the product everyone wants." copy="Northstar AI sees that Cloud Runner is selling faster than the next shipment can arrive." pill="Stock getting tight" tone="orange" />
+      <StoryHeading eyebrow="Your store" title="Protect the product everyone wants." copy="Stride AI sees that Cloud Runner is selling faster than the next shipment can arrive." pill="Stock getting tight" tone="orange" />
       <div className="rounded-3xl border border-white/10 bg-[#151a16] p-5 md:p-6">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -185,7 +185,7 @@ function StoreStory() {
 function AdsStory() {
   return (
     <>
-      <StoryHeading eyebrow="Your ads" title="Know what is driving the surge." copy="Northstar AI connects the campaign and creative performance to the demand hitting the product." pill="Strong demand" tone="green" />
+      <StoryHeading eyebrow="Your ads" title="Know what is driving the surge." copy="Stride AI connects the campaign and creative performance to the demand hitting the product." pill="Strong demand" tone="green" />
       <div className="rounded-3xl border border-white/10 bg-[#131a16] p-5 md:p-6">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -211,7 +211,7 @@ function AdsStory() {
 function DecisionStory() {
   return (
     <>
-      <StoryHeading eyebrow="Northstar AI" title="Keep the winner. Move the money." copy="The AI has already connected the ad, product, and inventory context. The ad is working; the product is the constraint." pill="Recommendation ready" tone="green" />
+      <StoryHeading eyebrow="Stride AI" title="Keep the winner. Move the money." copy="The AI has already connected the ad, product, and inventory context. The ad is working; the product is the constraint." pill="Recommendation ready" tone="green" />
       <div className="grid gap-3 sm:grid-cols-2">
         <ActionCard action="REDUCE" tone="orange" title="Cloud Runner" value="−18%" detail="Protect stock until the shipment arrives" />
         <ActionCard action="SCALE" tone="green" title="Trail Pro" value="+14%" detail="Healthy demand with 28 days of stock" />
