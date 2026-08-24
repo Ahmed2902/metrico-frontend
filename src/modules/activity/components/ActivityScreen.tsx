@@ -20,6 +20,8 @@ export function ActivityScreen() {
 
   if (!store) return null;
 
+  const providerState = integrations.data?.integrations;
+
   return (
     <div className="feature-page">
       <PageHeader
@@ -30,9 +32,9 @@ export function ActivityScreen() {
       />
 
       <section className="overview-health-row">
-        <div><span>Shopify</span><StatusBadge status={integrations.data?.integrations.shopifyConnection?.status ?? "NOT CONNECTED"} /><small>Last sync {relativeTime(integrations.data?.integrations.shopifyConnection?.lastSyncedAt)}</small></div>
-        <div><span>Meta Ads</span><StatusBadge status={integrations.data?.integrations.metaConnection?.status ?? "NOT CONNECTED"} /><small>{formatNumber(integrations.data?.integrations.metaConnection?.adAccounts.length)} selected accounts</small></div>
-        <div><span>TikTok Ads</span><StatusBadge status={integrations.data?.integrations.tiktokConnection?.status ?? "NOT CONNECTED"} /><small>{formatNumber(integrations.data?.integrations.tiktokConnection?.advertisers.length)} selected advertisers</small></div>
+        <div><span>Shopify</span><StatusBadge status={providerState?.shopify?.status ?? "NOT CONNECTED"} /><small>Last sync {relativeTime(providerState?.shopify?.lastSyncedAt)}</small></div>
+        <div><span>Meta Ads</span><StatusBadge status={providerState?.meta?.status ?? "NOT CONNECTED"} /><small>{formatNumber(providerState?.meta?.adAccounts.length)} selected accounts</small></div>
+        <div><span>TikTok Ads</span><StatusBadge status={providerState?.tiktok?.status ?? "NOT CONNECTED"} /><small>{formatNumber(providerState?.tiktok?.advertisers.length)} selected advertisers</small></div>
         <div><span>Recent sync runs</span><strong>{formatNumber(syncRuns.data?.syncRuns.length)}</strong><small>Across every connected provider</small></div>
         <div><span>Recent orders</span><strong>{formatNumber(orders.data?.total)}</strong><small>Shopify commerce history</small></div>
       </section>
@@ -61,9 +63,9 @@ export function ActivityScreen() {
           <div className="surface-card-head"><div><span>Connection health</span><h2>Data sources</h2></div><Link className="text-action" href="/app/integrations">Open →</Link></div>
           {integrations.loading ? <div className="surface-loading">Reading connection health…</div> : integrations.error ? <div className="surface-error">{integrations.error}</div> : (
             <div className="pipeline-health-list">
-              <div><span>Shopify commerce</span><StatusBadge status={integrations.data?.integrations.shopifyConnection?.status ?? "NOT CONNECTED"} /><small>{relativeTime(integrations.data?.integrations.shopifyConnection?.lastSyncedAt)}</small></div>
-              <div><span>Meta paid demand</span><StatusBadge status={integrations.data?.integrations.metaConnection?.status ?? "NOT CONNECTED"} /><small>{integrations.data?.integrations.metaConnection?.adAccounts.map((item) => item.name).join(", ") || "No selected account"}</small></div>
-              <div><span>TikTok paid demand</span><StatusBadge status={integrations.data?.integrations.tiktokConnection?.status ?? "NOT CONNECTED"} /><small>{integrations.data?.integrations.tiktokConnection?.advertisers.map((item) => item.name).join(", ") || "No selected advertiser"}</small></div>
+              <div><span>Shopify commerce</span><StatusBadge status={providerState?.shopify?.status ?? "NOT CONNECTED"} /><small>{relativeTime(providerState?.shopify?.lastSyncedAt)}</small></div>
+              <div><span>Meta paid demand</span><StatusBadge status={providerState?.meta?.status ?? "NOT CONNECTED"} /><small>{providerState?.meta?.adAccounts.map((item) => item.name).join(", ") || "No selected account"}</small></div>
+              <div><span>TikTok paid demand</span><StatusBadge status={providerState?.tiktok?.status ?? "NOT CONNECTED"} /><small>{providerState?.tiktok?.advertisers.map((item) => item.name).join(", ") || "No selected advertiser"}</small></div>
               <div><span>Decision layer</span><strong>Read-only</strong><small>Sync activity never mutates campaign budgets.</small></div>
             </div>
           )}
