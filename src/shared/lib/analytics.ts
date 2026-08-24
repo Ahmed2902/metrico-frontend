@@ -6,9 +6,14 @@ type AnalyticsWindow = Window & {
 
 function getSessionId() {
   try {
-    const key = "northstar_session_id";
-    const existing = window.sessionStorage.getItem(key);
-    if (existing) return existing;
+    const key = "stride_session_id";
+    const legacyKey = "northstar_session_id";
+    const existing = window.sessionStorage.getItem(key) ?? window.sessionStorage.getItem(legacyKey);
+    if (existing) {
+      window.sessionStorage.setItem(key, existing);
+      window.sessionStorage.removeItem(legacyKey);
+      return existing;
+    }
     const id = typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
     window.sessionStorage.setItem(key, id);
     return id;
@@ -31,7 +36,7 @@ export function trackProductEvent(name: string, properties: AnalyticsProperties 
   const analyticsWindow = window as AnalyticsWindow;
   analyticsWindow.dataLayer ??= [];
   analyticsWindow.dataLayer.push(payload);
-  window.dispatchEvent(new CustomEvent("northstar:analytics", { detail: payload }));
+  window.dispatchEvent(new CustomEvent("stride:analytics", { detail: payload }));
 
   const endpoint = process.env.NEXT_PUBLIC_ANALYTICS_ENDPOINT;
   if (!endpoint) return;
