@@ -1,56 +1,65 @@
 import { expect, test } from "@playwright/test";
 
-test("landing leads with outcomes and truthful platform proof", async ({ page }) => {
+test("landing leads with outcomes instead of technical mechanics", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /know where your next ad dollar should go/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /know what deserves more/i })).toBeVisible();
+  await expect(page.getByText(/scale the right products. protect your best sellers/i)).toBeVisible();
   await expect(page.getByRole("link", { name: /get started/i }).first()).toBeVisible();
-  await expect(page.getByText(/built around the systems already running your store/i)).toBeVisible();
-  await expect(page.getByText("Shopify", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("Meta Ads", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("TikTok Ads", { exact: true }).first()).toBeVisible();
-});
-
-test("value props replace the technical-manual sections", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.getByRole("heading", { name: /make better growth decisions/i })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /sell more without running out/i })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /put budget behind safer winners/i })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /know what deserves another test/i })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /three signals. one clearer next move/i })).toBeVisible();
+  await expect(page.getByText(/northstar recommends. you decide/i)).toBeVisible();
   await expect(page.getByText("Paid-demand structure", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Shopify operating truth", { exact: true })).toHaveCount(0);
 });
 
+test("platform proof stays truthful", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText(/built around the systems already running your store/i)).toBeVisible();
+  await expect(page.getByText("Shopify", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Meta Ads", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("TikTok Ads", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText(/coming next/i).first()).toBeVisible();
+});
+
+test("solution story explains the product without repeating taxonomy", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /grow without guessing/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /put more money behind what can actually grow/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /sell more without selling out/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /know what to keep, refresh, and test next/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /from connected to confident in three steps/i })).toBeVisible();
+  await expect(page.getByText(/a recommendation should be specific/i)).toHaveCount(0);
+});
+
 test("hero tabs remain manually controllable while autoplay is enabled", async ({ page }) => {
   await page.goto("/");
-  const store = page.getByRole("tab", { name: /store/i });
-  const ads = page.getByRole("tab", { name: /ads/i });
-  const decision = page.getByRole("tab", { name: /decision/i });
-  await expect(store).toHaveAttribute("aria-selected", "true");
-  await decision.click();
-  await expect(decision).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("heading", { name: /move the next dollar somewhere safer/i })).toBeVisible();
-  await ads.click();
-  await expect(ads).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("heading", { name: /see what is creating the demand/i })).toBeVisible();
+  const protect = page.getByRole("tab", { name: /protect/i });
+  const understand = page.getByRole("tab", { name: /understand/i });
+  const act = page.getByRole("tab", { name: /act/i });
+  await expect(protect).toHaveAttribute("aria-selected", "true");
+  await act.click();
+  await expect(act).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("heading", { name: /keep the winner. move the money/i })).toBeVisible();
+  await understand.click();
+  await expect(understand).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("heading", { name: /know what is driving the surge/i })).toBeVisible();
 });
 
-test("campaign and creative sections sell merchant outcomes", async ({ page }) => {
+test("campaign, inventory, and creative sections sell outcomes", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /scale the winners that can actually support more demand/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /make every ad dollar work harder/i })).toBeVisible();
   await expect(page.getByText(/keep the demand. change where the next dollar goes/i)).toBeVisible();
-  await expect(page.getByRole("heading", { name: /keep the ads that win/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /sell more without selling out/i }).last()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /keep winners winning/i })).toBeVisible();
   await expect(page.getByText("KEEP", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("REFRESH", { exact: true })).toBeVisible();
-  await expect(page.getByText("TEST MORE", { exact: true })).toBeVisible();
+  await expect(page.getByText("REFRESH", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("TEST MORE", { exact: true }).first()).toBeVisible();
 });
 
-test("commercial sections include truthful providers, plans, trust, and FAQ", async ({ page }) => {
+test("workspace, commercial sections, trust, and FAQ remain available", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByText("COMING NEXT")).toBeVisible();
+  await expect(page.getByRole("heading", { name: /open northstar. see what matters today/i })).toBeVisible();
   await expect(page.getByText("$49")).toBeVisible();
   await expect(page.getByText("$149")).toBeVisible();
-  await expect(page.getByText(/read-only by default/i).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /you stay in control/i })).toBeVisible();
   await page.getByText("Does Northstar change my ad budgets automatically?").click();
   await expect(page.getByText(/recommendations are read-only by default/i)).toBeVisible();
 });
