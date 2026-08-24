@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("landing leads with AI outcomes instead of technical mechanics", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /know what deserves more/i })).toBeVisible();
-  await expect(page.getByText(/northstar ai reads your store/i)).toBeVisible();
+  await expect(page.getByText(/stride ai reads your store/i)).toBeVisible();
   await expect(page.getByRole("link", { name: /get started/i }).first()).toBeVisible();
   await expect(page.getByText(/the ai does the analysis/i)).toBeVisible();
   await expect(page.getByText("Paid-demand structure", { exact: true })).toHaveCount(0);
@@ -30,11 +30,11 @@ test("platform proof shows Shopify Meta and TikTok without rollout badges", asyn
 test("AI section makes the analysis layer explicit", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /ai that does the analysis work for you/i })).toBeVisible();
-  await expect(page.getByText(/northstar understands what the numbers mean together/i)).toBeVisible();
+  await expect(page.getByText(/stride understands what the numbers mean together/i)).toBeVisible();
   await expect(page.getByText("Reads the business", { exact: true })).toBeVisible();
   await expect(page.getByText("Understands the context", { exact: true })).toBeVisible();
   await expect(page.getByText("Does the analysis work", { exact: true })).toBeVisible();
-  await expect(page.getByText("Northstar AI", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Stride AI", { exact: true }).first()).toBeVisible();
 });
 
 test("solution story explains the product without repeating taxonomy", async ({ page }) => {
@@ -88,12 +88,12 @@ test("campaign inventory and creative sections sell outcomes", async ({ page }) 
 
 test("workspace commercial sections trust FAQ and brand finish remain available", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /open northstar. see what matters today/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /open stride. see what matters today/i })).toBeVisible();
   await expect(page.getByText("$49")).toBeVisible();
   await expect(page.getByText("$149")).toBeVisible();
   await expect(page.getByRole("heading", { name: /you stay in control/i })).toBeVisible();
-  await expect(page.getByText("NORTHSTAR", { exact: true }).last()).toBeVisible();
-  await page.getByText("Does Northstar change my ad budgets automatically?").click();
+  await expect(page.getByText("STRIDE", { exact: true }).last()).toBeVisible();
+  await page.getByText("Does Stride change my ad budgets automatically?").click();
   await expect(page.getByText(/recommendations are read-only by default/i)).toBeVisible();
 });
 
