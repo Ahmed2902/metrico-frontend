@@ -14,7 +14,9 @@ export default async function IntegrationsPage({
   return (
     <IntegrationsScreen
       oauthReturn={{
-        connected: value("shopify") === "connected",
+        shopify: value("shopify") === "connected",
+        meta: value("meta") === "connected",
+        tiktok: value("tiktok") === "connected",
         storeId: value("storeId"),
         shop: value("shop"),
         onboarding: value("onboarding") === "1",
