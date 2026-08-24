@@ -21,8 +21,6 @@ const outcomes = [
 ] as const;
 
 export function AIIntelligenceSection() {
-  const rail = [...signals, ...signals];
-
   return (
     <section className="overflow-hidden bg-[#0b0d0c] py-24 text-white md:py-32" data-track-view="ai_intelligence_view">
       <div className="mx-auto max-w-[1460px] px-6 lg:px-9">
@@ -65,11 +63,15 @@ export function AIIntelligenceSection() {
       </div>
 
       <div className="mt-16 border-y border-white/10 bg-[#0d100e] py-5" aria-label="Signals Northstar AI understands">
-        <div className="ns-signal-marquee flex w-max items-center gap-3 px-3">
-          {rail.map((signal, index) => (
-            <div key={`${signal}-${index}`} className="flex items-center gap-3 rounded-full border border-white/10 bg-white/[0.035] px-4 py-2.5">
-              <span className="h-2 w-2 rounded-full bg-[#557765]" />
-              <span className="whitespace-nowrap text-sm font-semibold text-zinc-300">{signal}</span>
+        <div className="ns-signal-marquee flex w-max items-center px-3">
+          {[0, 1].map((copy) => (
+            <div key={copy} className="flex shrink-0 items-center gap-3 pr-3" aria-hidden={copy === 1}>
+              {signals.map((signal) => (
+                <div key={`${copy}-${signal}`} className="flex items-center gap-3 rounded-full border border-white/10 bg-white/[0.035] px-4 py-2.5">
+                  <span className="h-2 w-2 rounded-full bg-[#557765]" />
+                  <span className="whitespace-nowrap text-sm font-semibold text-zinc-300">{signal}</span>
+                </div>
+              ))}
             </div>
           ))}
         </div>
