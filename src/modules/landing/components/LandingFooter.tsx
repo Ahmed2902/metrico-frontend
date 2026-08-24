@@ -5,7 +5,7 @@ const footerGroups = [
   {
     label: "Product",
     links: [
-      ["What Northstar understands", "#product"],
+      ["What Northstar helps you do", "#product"],
       ["How it works", "#how-it-works"],
       ["Use cases", "#use-cases"],
       ["Pricing", "#pricing"],
@@ -37,10 +37,10 @@ export function LandingFooter() {
       <div className="container-landing landing-footer-cta">
         <p className="landing-kicker"><i /> Make the next budget decision with the whole business in view</p>
         <h2>Know what is working.<br /><span>Know what deserves more.</span></h2>
-        <p>Connect Shopify first, bring paid acquisition into the same operating picture, and make campaign, creative, and inventory decisions with context instead of isolated dashboards.</p>
+        <p>Bring store performance, paid demand, creatives, and inventory into one decision view — then act on the opportunity instead of another isolated metric.</p>
         <div className="landing-actions">
           <TrackedLink className="landing-button landing-button-light" href="/signup" event="footer_install_click" properties={{ origin: "footer" }}>
-            Connect your store <span aria-hidden="true">↗</span>
+            Get started <span aria-hidden="true">↗</span>
           </TrackedLink>
           <a className="landing-text-link" href="/login">Merchant sign in <span aria-hidden="true">→</span></a>
         </div>
