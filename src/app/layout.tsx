@@ -10,25 +10,25 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Northstar — Know What Deserves More",
+    default: "Northstar AI — Know What Deserves More",
     template: "%s · Northstar",
   },
   description:
-    "Scale the right products, protect your best sellers, move budget to safer winners, and know which creatives to keep, refresh, or test next.",
+    "AI commerce intelligence that reads Shopify, Meta Ads, TikTok Ads, inventory, campaigns, and creatives together to show what to scale, protect, refresh, or test next.",
   alternates: { canonical: "/" },
-  keywords: ["Shopify analytics", "Meta Ads intelligence", "TikTok Ads", "inventory forecasting", "campaign intelligence", "creative analytics", "commerce intelligence"],
+  keywords: ["Shopify AI", "commerce intelligence", "Meta Ads intelligence", "TikTok Ads intelligence", "inventory forecasting", "campaign intelligence", "creative analytics", "AI recommendations"],
   openGraph: {
     type: "website",
     url: "/",
     siteName: "Northstar",
-    title: "Northstar — Know what deserves more",
-    description: "Make every ad dollar work harder without outrunning inventory or killing winning creative.",
-    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Northstar growth decisions for Shopify brands" }],
+    title: "Northstar AI — Know what deserves more",
+    description: "Let AI do the analysis across your store, inventory, campaigns, and creatives — then review the next move.",
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Northstar AI commerce intelligence for Shopify brands" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Northstar — Know What Deserves More",
-    description: "Scale the right products, protect inventory, and know what to keep, refresh, or test next.",
+    title: "Northstar AI — Know What Deserves More",
+    description: "AI that understands your store and paid growth together and shows what should change next.",
     images: ["/opengraph-image"],
   },
   robots: { index: true, follow: true },
