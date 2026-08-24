@@ -1,3 +1,5 @@
+import "@/modules/auth/auth.css";
+import "@/modules/auth/auth-oauth.css";
 import { VerifyEmailScreen } from "@/modules/auth/components/VerifyEmailScreen";
 
 export default async function VerifyEmailPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
