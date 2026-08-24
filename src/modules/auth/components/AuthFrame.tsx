@@ -21,19 +21,19 @@ export function AuthFrame({
           <Link href="/">Back to product</Link>
         </div>
         <div className="auth-story-copy">
-          <span>Shopify + Meta intelligence</span>
+          <span>Shopify + Meta + TikTok intelligence</span>
           <h2>One workspace for supply, demand, and the decision between them.</h2>
-          <p>Start with Shopify inventory and commerce truth. Paid-demand context joins after Meta is connected.</p>
+          <p>Shopify supplies commerce truth. Meta and TikTok add paid-demand context only where product mapping evidence supports it.</p>
         </div>
         <div className="auth-signal-card" aria-hidden="true">
           <div><span>SHOPIFY</span><strong>37 units</strong><small>Black hoodie · all sizes</small></div>
           <i />
-          <div><span>DECISION LAYER</span><strong>Inventory first</strong><small>Demand context follows</small></div>
+          <div><span>DECISION LAYER</span><strong>Read the evidence</strong><small>Scale, hold, reduce, pause, or test</small></div>
         </div>
         <div className="auth-story-footer">
           <span>Read-only V1</span>
           <span>Evidence-backed decisions</span>
-          <span>Merchant-owned data</span>
+          <span>Merchant-owned control</span>
         </div>
       </section>
 

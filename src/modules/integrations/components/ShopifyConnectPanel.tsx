@@ -39,7 +39,7 @@ export function ShopifyConnectPanel({
     <form className="shopify-connect-panel" onSubmit={connect}>
       <div className="shopify-connect-copy">
         <span>{reconnect ? "Reconnect Shopify" : "Connect Shopify"}</span>
-        <h3>{reconnect ? "Restore your store connection." : "Bring your Shopify operating data into Northstar."}</h3>
+        <h3>{reconnect ? "Restore your store connection." : "Bring your Shopify operating data into Stride."}</h3>
         <p>We request read access to products, inventory, locations, and orders. V1 does not modify your Shopify store.</p>
       </div>
       <div className="shop-domain-field">

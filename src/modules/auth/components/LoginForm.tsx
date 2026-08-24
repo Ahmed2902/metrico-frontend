@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ApiRequestError } from "@/shared/lib/api-core";
 import { login } from "../auth.api";
 import { AuthFrame } from "./AuthFrame";
 import { GoogleAuthOption } from "./GoogleAuthOption";
@@ -12,18 +13,21 @@ export function LoginForm({ nextPath = "/app/overview" }: { nextPath?: string })
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [needsVerification, setNeedsVerification] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSubmitting(true);
     setError(null);
+    setNeedsVerification(false);
     try {
       await login(email.trim(), password);
       const safeNext = nextPath.startsWith("/app") ? nextPath : "/app/overview";
       router.replace(safeNext);
       router.refresh();
     } catch (requestError) {
+      setNeedsVerification(requestError instanceof ApiRequestError && requestError.code === "EMAIL_NOT_VERIFIED");
       setError(requestError instanceof Error ? requestError.message : "Unable to sign in");
     } finally {
       setSubmitting(false);
@@ -34,7 +38,7 @@ export function LoginForm({ nextPath = "/app/overview" }: { nextPath?: string })
     <AuthFrame
       eyebrow="Merchant sign in"
       title="Welcome back."
-      description="Sign in to continue to your commerce intelligence workspace."
+      description="Sign in to continue to your commerce and paid-demand intelligence workspace."
     >
       <GoogleAuthOption mode="login" nextPath={nextPath} />
       <form className="auth-form" onSubmit={submit}>
@@ -46,7 +50,9 @@ export function LoginForm({ nextPath = "/app/overview" }: { nextPath?: string })
           <span>Password</span>
           <input autoComplete="current-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Your password" required />
         </label>
+        <div className="auth-field-hint"><Link href="/forgot-password">Forgot your password?</Link></div>
         {error ? <div className="auth-error" role="alert">{error}</div> : null}
+        {needsVerification && email.trim() ? <div className="auth-field-hint"><Link href={`/auth/verify-email?email=${encodeURIComponent(email.trim())}`}>Resend verification email</Link></div> : null}
         <button className="auth-submit" type="submit" disabled={submitting}>{submitting ? "Signing in…" : "Sign in"}</button>
       </form>
       <p className="auth-switch">New to Stride? <Link href="/signup">Create your account</Link></p>

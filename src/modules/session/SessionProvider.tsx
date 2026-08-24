@@ -15,12 +15,14 @@ import {
   register as registerRequest,
   type AuthUser,
   type RegisterInput,
+  type RegisterResult,
 } from "@/modules/auth/auth.api";
 import { setAccessToken } from "@/modules/auth/auth.store";
 import { api } from "@/shared/lib/api";
 import type { SessionStore } from "./session.types";
 
-const SELECTED_STORE_KEY = "northstar-store-id";
+const SELECTED_STORE_KEY = "stride-store-id";
+const LEGACY_SELECTED_STORE_KEY = "northstar-store-id";
 
 type SessionContextValue = {
   ready: boolean;
@@ -29,7 +31,7 @@ type SessionContextValue = {
   store: SessionStore | null;
   error: string | null;
   login(email: string, password: string): Promise<void>;
-  signup(input: RegisterInput): Promise<void>;
+  signup(input: RegisterInput): Promise<RegisterResult>;
   logout(): Promise<void>;
   selectStore(storeId: string): void;
   reloadStores(preferredStoreId?: string): Promise<SessionStore[]>;
@@ -43,6 +45,18 @@ async function fetchStores() {
   return result.stores;
 }
 
+function rememberedStoreId() {
+  if (typeof window === "undefined") return null;
+  const current = window.localStorage.getItem(SELECTED_STORE_KEY);
+  if (current) return current;
+  const legacy = window.localStorage.getItem(LEGACY_SELECTED_STORE_KEY);
+  if (legacy) {
+    window.localStorage.setItem(SELECTED_STORE_KEY, legacy);
+    window.localStorage.removeItem(LEGACY_SELECTED_STORE_KEY);
+  }
+  return legacy;
+}
+
 export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -52,8 +66,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   const applyStores = useCallback((items: SessionStore[], preferredStoreId?: string) => {
     setStores(items);
-    const remembered =
-      typeof window !== "undefined" ? window.localStorage.getItem(SELECTED_STORE_KEY) : null;
+    const remembered = rememberedStoreId();
     const next =
       items.find((item) => item.id === preferredStoreId)?.id ??
       items.find((item) => item.id === remembered)?.id ??
@@ -115,21 +128,16 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     [applyStores],
   );
 
-  const signup = useCallback(
-    async (input: RegisterInput) => {
-      setError(null);
-      try {
-        const session = await registerRequest(input);
-        setUser(session.user);
-        applyStores(await fetchStores());
-      } catch (signupError) {
-        const message = signupError instanceof Error ? signupError.message : "Signup failed";
-        setError(message);
-        throw signupError;
-      }
-    },
-    [applyStores],
-  );
+  const signup = useCallback(async (input: RegisterInput) => {
+    setError(null);
+    try {
+      return await registerRequest(input);
+    } catch (signupError) {
+      const message = signupError instanceof Error ? signupError.message : "Signup failed";
+      setError(message);
+      throw signupError;
+    }
+  }, []);
 
   const logout = useCallback(async () => {
     try {
@@ -139,7 +147,10 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       setStores([]);
       setSelectedStoreId(null);
       setError(null);
-      if (typeof window !== "undefined") window.localStorage.removeItem(SELECTED_STORE_KEY);
+      if (typeof window !== "undefined") {
+        window.localStorage.removeItem(SELECTED_STORE_KEY);
+        window.localStorage.removeItem(LEGACY_SELECTED_STORE_KEY);
+      }
     }
   }, []);
 
@@ -165,19 +176,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       reloadStores,
       clearError,
     }),
-    [
-      ready,
-      user,
-      stores,
-      store,
-      error,
-      login,
-      signup,
-      logout,
-      selectStore,
-      reloadStores,
-      clearError,
-    ],
+    [ready, user, stores, store, error, login, signup, logout, selectStore, reloadStores, clearError],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
