@@ -5,7 +5,7 @@ const integrations = [
     mark: "S",
     name: "Shopify",
     headline: "Know what is selling and what is running out.",
-    copy: "Products, orders, revenue, locations, refunds, and inventory give Northstar AI the store picture.",
+    copy: "Products, orders, revenue, locations, refunds, and inventory give Stride AI the store picture.",
   },
   {
     mark: "M",
@@ -17,7 +17,7 @@ const integrations = [
     mark: "T",
     name: "TikTok Ads",
     headline: "Understand another growth channel in the same place.",
-    copy: "TikTok campaigns, ads, and creatives join the same Northstar AI view so budget decisions stay connected to the business.",
+    copy: "TikTok campaigns, ads, and creatives join the same Stride AI view so budget decisions stay connected to the business.",
   },
 ] as const;
 
@@ -29,7 +29,7 @@ export function IntegrationsSection() {
           <div>
             <Pill className="mb-6">Your stack, connected</Pill>
             <h2 className="text-5xl font-bold tracking-[-0.06em] sm:text-6xl md:text-7xl lg:text-[76px] lg:leading-[0.95]">Keep the tools you already use.</h2>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-zinc-400 md:text-xl">Northstar AI sits between the store and the ad platforms, understands the data together, and turns it into one clearer next move.</p>
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-zinc-400 md:text-xl">Stride AI sits between the store and the ad platforms, understands the data together, and turns it into one clearer next move.</p>
           </div>
 
           <div className="grid gap-4">
@@ -48,7 +48,7 @@ export function IntegrationsSection() {
         </div>
 
         <div className="mt-14 rounded-[28px] bg-[#00372e] p-7 md:p-9">
-          <span className="text-xs font-semibold uppercase tracking-[0.14em] text-white/55">Northstar AI</span>
+          <span className="text-xs font-semibold uppercase tracking-[0.14em] text-white/55">Stride AI</span>
           <strong className="mt-3 block text-2xl font-semibold md:text-3xl">One store. Multiple growth channels. One AI view of what deserves more.</strong>
           <p className="mt-3 max-w-3xl text-base leading-relaxed text-white/70">Shopify, Meta Ads, and TikTok Ads feed the same decision layer so the AI can understand the business context instead of judging each dashboard in isolation.</p>
         </div>
