@@ -5,28 +5,29 @@ import { Brand } from "@/modules/shell/components/Brand";
 import { NavIcon } from "@/modules/shell/components/NavIcon";
 import { navGroups } from "@/modules/shell/navigation";
 import { trackLandingEvent } from "../analytics";
+import { Pill } from "./LandingPrimitives";
 
 const priorities = [
   {
-    title: "Reallocate budget away from Cloud Runner",
-    detail: "Campaign efficiency is strong, but inventory runway is the limiting factor.",
+    title: "Protect Cloud Runner until restock",
+    detail: "The campaign is strong. Stock is the limit.",
     action: "REDUCE 18%",
     tone: "reduce",
-    reason: "Keep UGC Hook 03 active; move incremental spend toward Trail Pro while Cloud Runner waits for replenishment.",
+    reason: "Keep UGC Hook 03 active and move incremental spend toward Trail Pro while Cloud Runner waits for replenishment.",
   },
   {
-    title: "Scale Trail Pro prospecting",
-    detail: "Healthy coverage and stable conversion signal support a controlled increase.",
+    title: "Give Trail Pro more budget",
+    detail: "Healthy stock and steady demand leave room to grow.",
     action: "SCALE 14%",
     tone: "scale",
-    reason: "28 days of projected cover, stable purchase signal, and high-confidence product mapping leave room for more paid demand.",
+    reason: "28 days of projected cover and stable paid performance leave room for more demand.",
   },
   {
     title: "Refresh Product Demo 07",
-    detail: "Frequency is rising while CTR and video completion decline.",
-    action: "CREATIVE",
+    detail: "The product is healthy. The ad is getting tired.",
+    action: "REFRESH",
     tone: "hold",
-    reason: "The product can support demand, but the creative is showing fatigue. Test a new hook before adding budget.",
+    reason: "The product can support demand, but attention is fading. Test a new hook before adding more budget.",
   },
 ] as const;
 
@@ -39,118 +40,60 @@ export function ProductShowcase() {
   };
 
   return (
-    <section className="product-section nl-product-section" data-track-view="product_workspace_view">
-      <div className="container-landing landing-split-heading product-heading">
-        <div>
-          <p className="landing-kicker landing-kicker-green"><i /> One workspace, not another reporting tab</p>
-          <h2>See what needs attention.<br /><span>Then see why.</span></h2>
+    <section className="bg-white py-24 text-zinc-950 md:py-32" data-track-view="product_workspace_view">
+      <div className="mx-auto max-w-[1460px] px-6 lg:px-9">
+        <div className="grid items-end gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
+          <div>
+            <Pill className="mb-6 border-zinc-300 bg-zinc-100 text-zinc-700">The Northstar workspace</Pill>
+            <h2 className="text-5xl font-bold tracking-[-0.06em] sm:text-6xl md:text-7xl lg:text-[78px] lg:leading-[0.95]">Open Northstar. See what matters today.</h2>
+          </div>
+          <p className="max-w-2xl text-lg leading-relaxed text-zinc-600 md:text-xl lg:justify-self-end">Your priorities show up first. Open one to see the evidence behind it. No hunting through separate store, campaign, and creative reports just to decide what to do next.</p>
         </div>
-        <p>Northstar&apos;s workspace keeps store operations, advertising evidence, and recommendations in the same product language. The interface should make complex reasoning inspectable without making the merchant read the model.</p>
-      </div>
 
-      <div className="container-landing product-demo-wrap">
-        <div className="product-demo" aria-label="Northstar workspace preview using illustrative merchant data">
-          <aside className="product-demo-sidebar">
-            <div className="product-demo-brand-row"><Brand href="#top" /><span>BETA</span></div>
-            <div className="product-demo-store">
-              <small>WORKSPACE</small>
-              <strong>Threshold Footwear</strong>
-              <span>threshold-footwear.myshopify.com</span>
-            </div>
-            <nav aria-label="Northstar workspace preview navigation">
-              {navGroups.map((group) => (
-                <div className="product-demo-nav-group" key={group.label}>
-                  <span>{group.label}</span>
-                  {group.items.map((item) => (
-                    <div className={item.label === "Overview" ? "is-active" : ""} key={item.href}>
-                      <NavIcon name={item.icon} />
-                      <b>{item.label}</b>
-                      {item.meta ? <small>{item.meta}</small> : null}
-                    </div>
-                  ))}
+        <div className="mt-14 overflow-hidden rounded-[34px] border border-zinc-200 bg-[#0d1117] shadow-[0_35px_100px_rgba(0,0,0,.18)]" aria-label="Northstar workspace preview using illustrative merchant data">
+          <div className="grid min-h-[760px] lg:grid-cols-[250px_1fr]">
+            <aside className="border-b border-white/10 bg-[#0a0d12] p-5 text-white lg:border-b-0 lg:border-r">
+              <div className="flex items-center justify-between"><Brand href="#top" /><Pill>Beta</Pill></div>
+              <div className="mt-7 rounded-2xl border border-white/10 bg-white/[0.04] p-4"><small className="text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-500">Workspace</small><strong className="mt-2 block text-sm">Threshold Footwear</strong><span className="mt-1 block truncate text-xs text-zinc-600">threshold-footwear.myshopify.com</span></div>
+              <nav className="mt-6 space-y-5" aria-label="Northstar workspace preview navigation">
+                {navGroups.map((group) => (
+                  <div key={group.label}><span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-600">{group.label}</span><div className="mt-2 space-y-1">{group.items.slice(0,4).map((item) => <div className={`flex items-center gap-3 rounded-xl px-3 py-2.5 ${item.label === "Overview" ? "bg-white text-zinc-950" : "text-zinc-500"}`} key={item.href}><NavIcon name={item.icon} /><b className="text-xs">{item.label}</b></div>)}</div></div>
+                ))}
+              </nav>
+              <div className="mt-8 space-y-2 border-t border-white/10 pt-5 text-xs text-zinc-500"><span className="flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-emerald-400" /> Shopify connected</span><span className="flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-blue-400" /> Meta beta</span><span className="flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-zinc-600" /> TikTok coming next</span></div>
+            </aside>
+
+            <div className="bg-[#f6f7f8] text-zinc-950">
+              <div className="flex flex-col gap-3 border-b border-zinc-200 bg-white px-6 py-5 md:flex-row md:items-center md:justify-between"><div><span className="text-xs text-zinc-500">Threshold Footwear · illustrative data</span><strong className="mt-1 block text-lg">Today</strong></div><Pill className="border-zinc-200 bg-zinc-100 text-zinc-600">Sources synchronized</Pill></div>
+
+              <main className="p-5 md:p-7 lg:p-9">
+                <header><span className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500">Your priorities</span><h3 className="mt-3 text-3xl font-bold tracking-[-0.04em] md:text-4xl">Three things deserve your attention.</h3><p className="mt-3 max-w-2xl text-base leading-relaxed text-zinc-600">Northstar sorts the noise into a short list of actions so you can start with the decision, not the dashboard.</p></header>
+
+                <div className="mt-7 grid gap-3 md:grid-cols-3"><WorkspaceMetric label="Paid spend · 7d" value="EGP 82.4K" /><WorkspaceMetric label="Revenue · 7d" value="EGP 326K" /><WorkspaceMetric label="Products needing attention" value="14" /></div>
+
+                <div className="mt-7 grid gap-5 xl:grid-cols-[1.25fr_.75fr]">
+                  <section className="overflow-hidden rounded-[26px] border border-zinc-200 bg-white">
+                    <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-4"><strong className="text-sm">What to do next</strong><Pill className="border-zinc-200 bg-zinc-100 text-zinc-500">Illustrative</Pill></div>
+                    {priorities.map((item, index) => (
+                      <div className="border-b border-zinc-100 p-5 last:border-b-0" key={item.title}>
+                        <div className="grid gap-4 md:grid-cols-[1fr_auto_auto] md:items-center"><div><strong className="text-base">{item.title}</strong><span className="mt-1 block text-sm text-zinc-500">{item.detail}</span></div><strong className={`text-sm ${item.tone === "scale" ? "text-emerald-700" : item.tone === "reduce" ? "text-orange-700" : "text-violet-700"}`}>{item.action}</strong><button type="button" aria-expanded={selected === index} onClick={() => review(index)} className="rounded-full border border-zinc-200 px-4 py-2 text-xs font-semibold transition-colors hover:bg-zinc-50">{selected === index ? "Hide why" : "See why"}</button></div>
+                        {selected === index ? <RecommendationReasoning item={item} /> : null}
+                      </div>
+                    ))}
+                  </section>
+
+                  <aside className="rounded-[26px] bg-[#111827] p-6 text-white"><span className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500">Focus product</span><strong className="mt-2 block text-2xl">Cloud Runner</strong><div className="mt-8"><strong className="text-6xl font-bold tracking-[-0.06em]">6.8d</strong><span className="mt-2 block text-sm text-zinc-400">stock left at current pace</span></div><div className="mt-8 space-y-4 border-t border-white/10 pt-6"><MiniFact label="Campaign" value="4.2× return" /><MiniFact label="Best ad" value="Hook 03" /><MiniFact label="New stock" value="11 days" /></div></aside>
                 </div>
-              ))}
-            </nav>
-            <div className="product-demo-health nl-product-health">
-              <span><i className="is-live" /> Shopify <b>Connected</b></span>
-              <span><i className="is-live" /> Meta <b>Beta data layer</b></span>
-              <span><i /> TikTok <b>Coming next</b></span>
+              </main>
             </div>
-          </aside>
-
-          <div className="product-demo-workspace">
-            <div className="product-demo-topbar">
-              <div><span>Threshold Footwear · illustrative data</span><strong>Decision workspace</strong></div>
-              <div className="product-demo-sync"><i /> Sources synchronized</div>
-            </div>
-
-            <main className="product-demo-main">
-              <header className="product-demo-page-head">
-                <div>
-                  <span>OVERVIEW · DAILY PRIORITIES</span>
-                  <h3>Three things deserve attention today.</h3>
-                  <p>Not every alert is an inventory alert. Northstar separates allocation, campaign, creative, and store constraints so the merchant knows what kind of problem they are looking at.</p>
-                </div>
-                <span className="product-demo-mode">Explainable · read-only by default</span>
-              </header>
-
-              <div className="product-demo-metrics nl-product-metrics">
-                <article><span>PAID SPEND · 7D</span><strong>EGP 82.4K</strong><small>Meta connected accounts</small></article>
-                <article><span>REVENUE · 7D</span><strong>EGP 326K</strong><small>Shopify net revenue</small></article>
-                <article><span>PRODUCTS AT RISK</span><strong>14</strong><small>inventory / demand conflicts</small></article>
-              </div>
-
-              <section className="product-demo-rail-card nl-product-rail-card">
-                <div><strong>Decision context</strong><span>Commerce → advertising → forecast → risk → action</span></div>
-                <div className="product-demo-rail" aria-hidden="true"><i className="is-active" /><i className="is-active" /><i className="is-active" /><i className="is-active" /></div>
-                <span>Every action stays tied to the evidence that produced it.</span>
-              </section>
-
-              <div className="product-demo-grid nl-product-grid">
-                <section className="product-demo-card product-demo-list">
-                  <div className="product-demo-card-head"><div><span>PRIORITIES</span><strong>What deserves a decision</strong></div><span className="status-chip status-chip-preview">Illustrative</span></div>
-                  {priorities.map((item, index) => (
-                    <div className={`product-demo-row is-${item.tone}`} key={item.title}>
-                      <span className="product-demo-row-mark">{item.tone === "scale" ? "↑" : item.tone === "reduce" ? "↓" : "◇"}</span>
-                      <div><strong>{item.title}</strong><small>{item.detail}</small></div>
-                      <span className="product-demo-action"><small>NEXT MOVE</small><strong>{item.action}</strong></span>
-                      <button type="button" aria-expanded={selected === index} onClick={() => review(index)}>{selected === index ? "Close" : "Review"} <span aria-hidden="true">→</span></button>
-                      {selected === index ? <RecommendationReasoning item={item} /> : null}
-                    </div>
-                  ))}
-                </section>
-
-                <aside className="product-demo-card product-demo-signal nl-product-signal">
-                  <div className="product-demo-card-head"><div><span>FOCUS PRODUCT</span><strong>Cloud Runner</strong></div><span className="status-chip status-chip-live">Mapped</span></div>
-                  <div className="product-demo-stock-number"><strong>6.8d</strong><span>projected inventory cover</span></div>
-                  <div className="product-demo-bars" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /></div>
-                  <dl>
-                    <div><dt>Campaign ROAS</dt><dd>4.2×</dd></div>
-                    <div><dt>Best creative</dt><dd>Hook 03</dd></div>
-                    <div><dt>Incoming stock</dt><dd>11 days</dd></div>
-                  </dl>
-                </aside>
-              </div>
-            </main>
           </div>
         </div>
-        <p className="product-demo-note">Illustrative merchant data is used to explain the product model. Shopify operating surfaces are live; Meta capabilities should be labeled according to production rollout, and TikTok remains clearly marked until its full provider pipeline is enabled.</p>
+        <p className="mt-5 text-sm leading-relaxed text-zinc-500">Illustrative merchant data is used to show the product experience. Provider labels remain tied to actual rollout status.</p>
       </div>
     </section>
   );
 }
 
-function RecommendationReasoning({ item }: { item: (typeof priorities)[number] }) {
-  return (
-    <div className="product-demo-reasoning">
-      <div><span>WHY NORTHSTAR IS SAYING THIS</span><strong>{item.reason}</strong></div>
-      <dl>
-        <div><dt>Store evidence</dt><dd>Inventory + demand</dd></div>
-        <div><dt>Ad evidence</dt><dd>Campaign + creative</dd></div>
-        <div><dt>Mapping</dt><dd>High confidence</dd></div>
-        <div><dt>Control</dt><dd>Merchant review</dd></div>
-      </dl>
-      <p>The recommendation stays read-only by default and keeps its evidence visible so the merchant can challenge the conclusion.</p>
-    </div>
-  );
-}
+function WorkspaceMetric({ label, value }: { label: string; value: string }) { return <article className="rounded-2xl border border-zinc-200 bg-white p-4"><span className="text-xs text-zinc-500">{label}</span><strong className="mt-2 block text-2xl font-bold tracking-[-0.04em]">{value}</strong></article>; }
+function MiniFact({ label, value }: { label: string; value: string }) { return <div className="flex items-center justify-between gap-4"><span className="text-sm text-zinc-500">{label}</span><strong className="text-sm">{value}</strong></div>; }
+function RecommendationReasoning({ item }: { item: (typeof priorities)[number] }) { return <div className="mt-4 rounded-2xl bg-zinc-50 p-4"><span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-400">Why Northstar is saying this</span><strong className="mt-2 block text-sm leading-relaxed text-zinc-800">{item.reason}</strong></div>; }
