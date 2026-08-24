@@ -19,7 +19,7 @@ export function TrustSection() {
           <p>Northstar should earn trust by being explicit about evidence, confidence, provider boundaries, and what it will not do on a merchant&apos;s behalf.</p>
           <div className="trust-actions">
             <TrackedLink href="/signup" className="landing-button landing-button-dark" event="integration_cta_click" properties={{ origin: "trust" }}>
-              Connect your store <span aria-hidden="true">↗</span>
+              Get started <span aria-hidden="true">↗</span>
             </TrackedLink>
             <a href="/security" className="landing-text-link landing-text-link-dark">Security & data <span aria-hidden="true">→</span></a>
           </div>

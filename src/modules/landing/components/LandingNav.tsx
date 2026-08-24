@@ -17,7 +17,7 @@ export function LandingNav() {
 
   useEffect(() => {
     const handleResize = () => {
-      if (window.innerWidth > 820) setOpen(false);
+      if (window.innerWidth > 1024) setOpen(false);
     };
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
@@ -31,44 +31,62 @@ export function LandingNav() {
   }, []);
 
   return (
-    <header className="landing-nav-wrap">
-      <nav className="container-landing landing-nav" aria-label="Primary navigation">
-        <Brand href="#top" compact />
+    <header className="sticky top-0 z-50 border-b border-white/10 bg-zinc-950/85 text-white backdrop-blur-xl">
+      <nav className="mx-auto flex h-[72px] max-w-[1460px] items-center justify-between gap-5 px-6 lg:px-9" aria-label="Primary navigation">
+        <div className="shrink-0 text-white"><Brand href="#top" compact /></div>
 
-        <div className="landing-nav-links" aria-label="Landing sections">
-          {links.map(([label, href]) => <a href={href} key={href}>{label}</a>)}
+        <div className="hidden items-center gap-1 lg:flex" aria-label="Landing sections">
+          {links.map(([label, href]) => (
+            <a className="rounded-full px-4 py-2 text-sm font-medium text-zinc-400 transition-all duration-200 hover:bg-white/[0.055] hover:text-white" href={href} key={href}>{label}</a>
+          ))}
         </div>
 
-        <div className="landing-nav-actions">
-          <a className="landing-nav-login" href="/login">Sign in</a>
-          <TrackedLink className="landing-nav-cta" href="/signup" event="hero_install_click" properties={{ origin: "navigation" }}>
-            Connect your store <span aria-hidden="true">↗</span>
+        <div className="hidden items-center gap-2 lg:flex">
+          <a className="rounded-full px-4 py-2 text-sm font-semibold text-zinc-300 transition-all duration-200 hover:bg-white/[0.055] hover:text-white" href="/login">Sign in</a>
+          <TrackedLink
+            className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-zinc-950 transition-all duration-200 hover:scale-[1.03] hover:bg-emerald-300"
+            href="/signup"
+            event="hero_install_click"
+            properties={{ origin: "navigation" }}
+          >
+            Get started <span aria-hidden="true">↗</span>
           </TrackedLink>
         </div>
 
         <button
-          className={`landing-menu-button${open ? " is-open" : ""}`}
+          className="grid h-10 w-10 place-items-center rounded-full border border-white/10 bg-white/[0.04] text-white transition-all duration-200 hover:border-zinc-700 hover:bg-white/[0.07] lg:hidden"
           type="button"
           aria-label={open ? "Close navigation" : "Open navigation"}
           aria-expanded={open}
           aria-controls="landing-mobile-menu"
           onClick={() => setOpen((value) => !value)}
         >
-          <span />
-          <span />
+          <span className="sr-only">{open ? "Close" : "Open"} navigation</span>
+          <span className="relative block h-4 w-5" aria-hidden="true">
+            <i className={`absolute left-0 top-1 h-px w-5 bg-current transition-transform duration-200 ${open ? "translate-y-1.5 rotate-45" : ""}`} />
+            <i className={`absolute bottom-1 left-0 h-px w-5 bg-current transition-transform duration-200 ${open ? "-translate-y-1.5 -rotate-45" : ""}`} />
+          </span>
         </button>
       </nav>
 
       {open ? (
-        <div id="landing-mobile-menu" className="landing-mobile-menu is-open">
-          <div className="container-landing landing-mobile-menu-inner">
-            <nav aria-label="Mobile navigation">
-              {links.map(([label, href]) => <a href={href} key={href} onClick={() => setOpen(false)}>{label}</a>)}
+        <div id="landing-mobile-menu" className="border-t border-white/10 bg-zinc-950 px-6 py-5 text-white lg:hidden">
+          <div className="mx-auto max-w-[1460px] rounded-3xl border border-white/10 bg-zinc-900/70 p-4 shadow-2xl shadow-black/30 backdrop-blur-xl">
+            <nav className="grid gap-1" aria-label="Mobile navigation">
+              {links.map(([label, href]) => (
+                <a className="rounded-2xl px-4 py-3 text-base font-medium text-zinc-300 transition-all duration-200 hover:bg-white/[0.06] hover:text-white" href={href} key={href} onClick={() => setOpen(false)}>{label}</a>
+              ))}
             </nav>
-            <div className="landing-mobile-actions">
-              <a href="/login" onClick={() => setOpen(false)}>Sign in</a>
-              <TrackedLink href="/signup" event="hero_install_click" properties={{ origin: "mobile_navigation" }} onPointerDown={() => setOpen(false)}>
-                Connect your store <span aria-hidden="true">↗</span>
+            <div className="mt-4 grid gap-2 border-t border-white/10 pt-4 sm:grid-cols-2">
+              <a className="rounded-full border border-white/10 px-5 py-3 text-center text-sm font-semibold text-zinc-200" href="/login" onClick={() => setOpen(false)}>Sign in</a>
+              <TrackedLink
+                className="rounded-full bg-emerald-400 px-5 py-3 text-center text-sm font-semibold text-zinc-950"
+                href="/signup"
+                event="hero_install_click"
+                properties={{ origin: "mobile_navigation" }}
+                onPointerDown={() => setOpen(false)}
+              >
+                Get started <span aria-hidden="true">↗</span>
               </TrackedLink>
             </div>
           </div>

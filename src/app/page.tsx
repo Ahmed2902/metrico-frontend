@@ -1,7 +1,7 @@
 import { LandingNav } from "@/modules/landing/components/LandingNav";
 import { LandingHero } from "@/modules/landing/components/LandingHero";
-import { UnderstandingSection } from "@/modules/landing/components/UnderstandingSection";
-import { DecisionSystem } from "@/modules/landing/components/DecisionSystem";
+import { PlatformProofBar } from "@/modules/landing/components/PlatformProofBar";
+import { ValueProps } from "@/modules/landing/components/ValueProps";
 import { CampaignIntelligence } from "@/modules/landing/components/CampaignIntelligence";
 import { CreativeIntelligence } from "@/modules/landing/components/CreativeIntelligence";
 import { ForecastStory } from "@/modules/landing/components/ForecastStory";
@@ -44,8 +44,8 @@ export default function HomePage() {
       <LandingAnalytics />
       <LandingNav />
       <LandingHero />
-      <UnderstandingSection />
-      <DecisionSystem />
+      <PlatformProofBar />
+      <ValueProps />
       <CampaignIntelligence />
       <CreativeIntelligence />
       <ForecastStory />

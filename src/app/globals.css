@@ -37,6 +37,21 @@ button { color: inherit; }
 img, svg { max-width: 100%; }
 ::selection { background: rgba(91, 137, 104, .28); color: inherit; }
 
+@keyframes northstarHeroProgress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes northstarStoryEnter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.ns-hero-progress { animation: northstarHeroProgress 8s linear forwards; }
+.ns-story-enter { animation: northstarStoryEnter .28s ease-out both; }
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+  .ns-hero-progress,
+  .ns-story-enter { animation: none !important; }
 }
