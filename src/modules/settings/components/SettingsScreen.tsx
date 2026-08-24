@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSession } from "@/modules/session/SessionProvider";
-import type { IntegrationSummary, IntelligenceResponse } from "@/modules/advertising/advertising.types";
+import type { IntegrationSummary } from "@/modules/advertising/advertising.types";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
@@ -12,7 +12,6 @@ import { useStoreResource } from "@/shared/hooks/useStoreResource";
 export function SettingsScreen() {
   const { user, store } = useSession();
   const integrations = useStoreResource<{ integrations: IntegrationSummary }>(store ? "/integrations" : null);
-  const intelligence = useStoreResource<IntelligenceResponse>(store ? "/intelligence/recommendations?lookbackDays=14&limit=1" : null);
 
   if (!store) return <div className="feature-page"><StatePanel title="No store is selected." /></div>;
 
@@ -23,7 +22,7 @@ export function SettingsScreen() {
       <PageHeader
         eyebrow="System"
         title="Settings"
-        description="Read-only operating defaults, connected-provider state, and the safety behavior Stride uses when it turns commerce and paid-demand evidence into recommendations."
+        description="Store defaults, provider state, and the current safety boundaries of the Stride workspace."
         actions={<Link className="secondary-button" href="/app/integrations">Manage integrations</Link>}
       />
 
@@ -56,20 +55,20 @@ export function SettingsScreen() {
               <div><span>Shopify</span><StatusBadge status={providerState?.shopify?.status ?? "NOT CONNECTED"} /><small>Catalog, inventory, orders, refunds, locations.</small></div>
               <div><span>Meta Ads</span><StatusBadge status={providerState?.meta?.status ?? "NOT CONNECTED"} /><small>{formatNumber(providerState?.meta?.adAccounts.length)} selected ad accounts · last sync {relativeTime(providerState?.meta?.lastSyncedAt)}</small></div>
               <div><span>TikTok Ads</span><StatusBadge status={providerState?.tiktok?.status ?? "NOT CONNECTED"} /><small>{formatNumber(providerState?.tiktok?.advertisers.length)} selected advertisers · last sync {relativeTime(providerState?.tiktok?.lastSyncedAt)}</small></div>
-              <div><span>Provider money</span><strong>Never blindly blended</strong><small>Cross-provider spend/ROAS is combined only when currencies are compatible.</small></div>
+              <div><span>Provider money</span><strong>Never blindly blended</strong><small>Provider-specific currency remains explicit throughout the current workspace.</small></div>
             </div>
           )}
         </section>
 
         <section className="surface-card settings-card settings-wide-card">
-          <div className="surface-card-head"><div><span>Intelligence behavior</span><h2>Auditable V1 defaults</h2></div><StatusBadge status={intelligence.data?.engine.automaticMutations ? "AUTOMATION ON" : "ADVISORY ONLY"} tone="info" /></div>
+          <div className="surface-card-head"><div><span>Intelligence behavior</span><h2>Recommendation preview</h2></div><StatusBadge status="NOT ENABLED" tone="info" /></div>
           <div className="preference-grid">
-            <div><span>Automatic ad changes</span><strong>{intelligence.data?.engine.automaticMutations ? "On" : "Off"}</strong><small>Stride recommends; the merchant decides.</small></div>
-            <div><span>Decision engine</span><strong>{intelligence.data?.engine.label ?? "Rules V1"}</strong><small>Evidence is exposed beside every recommendation.</small></div>
-            <div><span>Mapping precision</span><strong>Evidence-backed</strong><small>Ambiguous/shared mappings downgrade to MORE DATA instead of pretending product-level attribution is exact.</small></div>
-            <div><span>Supply guardrails</span><strong>Tracked inventory first</strong><small>Runway and recorded restock timing can override an otherwise efficient paid signal.</small></div>
+            <div><span>Automatic ad changes</span><strong>Off</strong><small>Current provider integrations are read-only from the Stride workspace.</small></div>
+            <div><span>Decision engine</span><strong>Not enabled</strong><small>The recommendation UI stays visible without calling its API.</small></div>
+            <div><span>Mapping precision</span><strong>Evidence-backed</strong><small>Provider mapping data can still be synced and inspected independently.</small></div>
+            <div><span>Future guardrails</span><strong>Merchant review first</strong><small>The planned decision layer remains advisory rather than silently mutating providers.</small></div>
           </div>
-          <p className="data-footnote compact"><strong>Current safety boundary:</strong> Stride reads advertising state and recommends SCALE, HOLD, REDUCE, PAUSE, TEST, or MORE DATA. It does not issue provider budget/status mutations.</p>
+          <p className="data-footnote compact"><strong>Current boundary:</strong> recommendation surfaces are previews only. No recommendation endpoint is called from Settings, Overview, Products, or Recommendations.</p>
         </section>
       </div>
     </div>

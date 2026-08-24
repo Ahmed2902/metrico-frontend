@@ -36,7 +36,7 @@ export const navGroups: Array<{ label: string; items: NavItem[] }> = [
   },
   {
     label: "Paid demand",
-    items: [{ label: "Ads", href: "/app/ads", icon: "ads", meta: "Meta" }],
+    items: [{ label: "Ads", href: "/app/ads", icon: "ads", meta: "Meta + TikTok" }],
   },
   {
     label: "System",
