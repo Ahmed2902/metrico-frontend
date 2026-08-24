@@ -2,16 +2,16 @@ import { Pill } from "./LandingPrimitives";
 
 export function CampaignIntelligence() {
   return (
-    <section className="bg-[#004c3f] py-24 text-white md:py-32" data-track-view="campaign_intelligence_view">
+    <section className="bg-[#00372e] py-24 text-white md:py-32" data-track-view="campaign_intelligence_view">
       <div className="mx-auto max-w-[1460px] px-6 lg:px-9">
         <div className="grid items-center gap-14 lg:grid-cols-[0.78fr_1.22fr] lg:gap-20">
           <div>
-            <Pill className="mb-6 border-white/20 bg-white/10 text-white">Smarter budget allocation</Pill>
+            <Pill className="mb-6 border-white/15 bg-white/[0.06] text-white">Smarter budget allocation</Pill>
             <h2 className="text-5xl font-bold tracking-[-0.06em] sm:text-6xl md:text-7xl lg:text-[78px] lg:leading-[0.95]">
               Make every ad dollar work harder.
             </h2>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/75 md:text-xl">
-              If one winner is about to run out and another can take more demand, Northstar shows you where to move spend instead of simply cutting growth.
+              If one winner is about to run out and another can take more demand, Northstar AI shows you where to move spend instead of simply cutting growth.
             </p>
             <div className="mt-9 space-y-5 text-lg font-semibold">
               <OutcomeLine text="Scale products with room to grow." />
@@ -20,13 +20,13 @@ export function CampaignIntelligence() {
             </div>
           </div>
 
-          <div className="rounded-[34px] border border-white/10 bg-[#0b100d] p-5 shadow-[0_35px_120px_rgba(0,0,0,.32)] md:p-7">
+          <div className="rounded-[34px] border border-white/10 bg-[#090d0b] p-5 shadow-[0_35px_120px_rgba(0,0,0,.36)] md:p-7">
             <div className="flex items-center justify-between gap-4 border-b border-white/10 pb-5">
               <div>
-                <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#b7d78d]">Today&apos;s opportunity</span>
+                <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#8fa89d]">Today&apos;s opportunity</span>
                 <strong className="mt-2 block text-2xl font-semibold md:text-3xl">Move budget. Keep momentum.</strong>
               </div>
-              <span className="rounded-full border border-[#95bf47]/30 bg-[#95bf47]/10 px-3 py-1.5 text-xs font-semibold text-[#cde5a1]">Northstar</span>
+              <span className="rounded-full border border-[#567565]/30 bg-[#28493b]/35 px-3 py-1.5 text-xs font-semibold text-[#bdd0c6]">Northstar AI</span>
             </div>
 
             <div className="relative mt-6 grid gap-4 md:grid-cols-2">
@@ -41,8 +41,8 @@ export function CampaignIntelligence() {
               <Proof label="Winning creative" value="Hook 03" />
             </div>
 
-            <div className="mt-6 rounded-[24px] border border-[#95bf47]/20 bg-[#95bf47]/[0.06] p-5 md:p-6">
-              <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#cde5a1]">The result</span>
+            <div className="mt-6 rounded-[24px] border border-[#456353]/30 bg-[#15231d] p-5 md:p-6">
+              <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#8fa89d]">The result</span>
               <strong className="mt-2 block text-2xl font-semibold tracking-tight md:text-3xl">Keep the demand. Change where the next dollar goes.</strong>
             </div>
           </div>
@@ -55,16 +55,16 @@ export function CampaignIntelligence() {
 function OutcomeLine({ text }: { text: string }) {
   return (
     <div className="flex items-center gap-4">
-      <span className="grid h-8 w-8 place-items-center rounded-full bg-white text-sm font-bold" style={{ color: "#004c3f" }}>✓</span>
+      <span className="grid h-8 w-8 place-items-center rounded-full bg-white text-sm font-bold" style={{ color: "#00372e" }}>✓</span>
       <span>{text}</span>
     </div>
   );
 }
 
 function BudgetCard({ product, status, action, value, note, tone }: { product: string; status: string; action: string; value: string; note: string; tone: "reduce" | "scale" }) {
-  const accent = tone === "scale" ? "#95bf47" : "#f6ad55";
+  const accent = tone === "scale" ? "#7fa58f" : "#f1a55f";
   return (
-    <article className="rounded-[26px] border border-white/10 bg-[#131a15] p-5 md:p-6">
+    <article className="rounded-[26px] border border-white/10 bg-[#121713] p-5 md:p-6">
       <div className="flex items-center gap-4">
         <span className="grid h-14 w-14 place-items-center rounded-2xl bg-[#eef0ec]" aria-hidden="true"><i className="h-5 w-9 -rotate-12 rounded-[60%_20%_35%_40%] bg-[#1d231f]" /></span>
         <div><strong className="block text-lg">{product}</strong><span className="text-sm text-white/55">{status}</span></div>
