@@ -19,8 +19,7 @@ import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { relativeTime } from "@/shared/lib/format";
 
 function catalogId(catalog: TikTokAssets["catalogs"][number]) {
-  const providerCatalog = catalog as TikTokAssets["catalogs"][number] & { tiktokCatalogId?: string };
-  return providerCatalog.tiktokCatalogId ?? catalog.catalogId ?? catalog.id ?? "";
+  return catalog.tiktokCatalogId;
 }
 
 export function TikTokIntegrationPanel({ oauthConnected = false }: { oauthConnected?: boolean }) {
@@ -172,7 +171,7 @@ export function TikTokIntegrationPanel({ oauthConnected = false }: { oauthConnec
               <AssetGroup title="Commerce catalogs">
                 {assets.catalogs.length ? assets.catalogs.map((catalog) => {
                   const id = catalogId(catalog);
-                  return id ? <CheckRow key={id} checked={catalogIds.includes(id)} label={`${catalog.name}${catalog.productCount != null ? ` · ${catalog.productCount} items` : ""}`} onChange={(checked) => setCatalogIds((current) => checked ? [...new Set([...current, id])] : current.filter((value) => value !== id))} /> : null;
+                  return <CheckRow key={id} checked={catalogIds.includes(id)} label={`${catalog.name}${catalog.productCount != null ? ` · ${catalog.productCount} items` : ""}`} onChange={(checked) => setCatalogIds((current) => checked ? [...new Set([...current, id])] : current.filter((value) => value !== id))} />;
                 }) : <span className="text-sm text-zinc-500">No accessible catalogs found.</span>}
               </AssetGroup>
               <div className="lg:col-span-3"><button className="primary-button" type="button" disabled={busy !== null || advertiserIds.length === 0} onClick={() => void saveAssets()}>{busy === "configure" ? "Saving…" : "Save TikTok selection"}</button></div>
