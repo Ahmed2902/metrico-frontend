@@ -49,7 +49,7 @@ export function LoginForm({ nextPath = "/app/overview" }: { nextPath?: string })
         {error ? <div className="auth-error" role="alert">{error}</div> : null}
         <button className="auth-submit" type="submit" disabled={submitting}>{submitting ? "Signing in…" : "Sign in"}</button>
       </form>
-      <p className="auth-switch">New to Northstar? <Link href="/signup">Create your account</Link></p>
+      <p className="auth-switch">New to Stride? <Link href="/signup">Create your account</Link></p>
     </AuthFrame>
   );
 }
