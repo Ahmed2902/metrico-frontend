@@ -47,11 +47,33 @@ img, svg { max-width: 100%; }
   to { opacity: 1; transform: translateY(0); }
 }
 
+@keyframes northstarSignalMarquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+@keyframes northstarBrandShimmer {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
 .ns-hero-progress { animation: northstarHeroProgress 8s linear forwards; }
 .ns-story-enter { animation: northstarStoryEnter .28s ease-out both; }
+.ns-signal-marquee { animation: northstarSignalMarquee 28s linear infinite; will-change: transform; }
+.ns-brand-word {
+  color: transparent;
+  background: linear-gradient(100deg, #17241f 0%, #31483e 28%, #74887f 50%, #31483e 72%, #17241f 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-stroke: 1px rgba(112, 137, 125, .16);
+  animation: northstarBrandShimmer 12s ease-in-out infinite;
+}
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .ns-hero-progress,
-  .ns-story-enter { animation: none !important; }
+  .ns-story-enter,
+  .ns-signal-marquee,
+  .ns-brand-word { animation: none !important; }
 }
