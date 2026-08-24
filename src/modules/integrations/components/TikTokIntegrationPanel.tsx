@@ -19,7 +19,8 @@ import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { relativeTime } from "@/shared/lib/format";
 
 function catalogId(catalog: TikTokAssets["catalogs"][number]) {
-  return catalog.catalogId ?? catalog.id ?? "";
+  const providerCatalog = catalog as TikTokAssets["catalogs"][number] & { tiktokCatalogId?: string };
+  return providerCatalog.tiktokCatalogId ?? catalog.catalogId ?? catalog.id ?? "";
 }
 
 export function TikTokIntegrationPanel({ oauthConnected = false }: { oauthConnected?: boolean }) {
