@@ -18,7 +18,7 @@ import { LandingAnalytics } from "@/modules/landing/components/LandingAnalytics"
 const softwareApplicationSchema = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
-  name: "Northstar",
+  name: "Stride",
   applicationCategory: "BusinessApplication",
   operatingSystem: "Web",
   description: "AI commerce intelligence for Shopify brands that understands store, inventory, campaign, and creative data together and recommends what to scale, protect, reduce, refresh, or test.",

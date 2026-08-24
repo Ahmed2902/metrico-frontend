@@ -10,13 +10,13 @@ const signals = [
   "Creatives",
   "TikTok Ads",
   "Forecasts",
-  "Northstar AI",
+  "Stride AI",
   "Recommendations",
 ] as const;
 
 const outcomes = [
   ["01", "Reads the business", "Store performance, inventory, campaigns, and creatives enter the same decision view."],
-  ["02", "Understands the context", "Northstar separates a weak ad from a strong ad attached to the wrong product constraint."],
+  ["02", "Understands the context", "Stride separates a weak ad from a strong ad attached to the wrong product constraint."],
   ["03", "Does the analysis work", "You get the next move first — scale, protect, refresh, or test — with the reason one layer deeper."],
 ] as const;
 
@@ -26,12 +26,12 @@ export function AIIntelligenceSection() {
       <div className="mx-auto max-w-[1460px] px-6 lg:px-9">
         <div className="grid items-start gap-12 lg:grid-cols-[0.82fr_1.18fr] lg:gap-20">
           <div>
-            <Pill className="mb-6 border-white/10 bg-white/[0.04] text-zinc-200">Northstar AI</Pill>
+            <Pill className="mb-6 border-white/10 bg-white/[0.04] text-zinc-200">Stride AI</Pill>
             <h2 className="text-5xl font-bold tracking-[-0.06em] sm:text-6xl md:text-7xl lg:text-[78px] lg:leading-[0.95]">
               AI that does the analysis work for you.
             </h2>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-zinc-400 md:text-xl">
-              Northstar AI reads your store, Meta and TikTok performance, inventory, products, campaigns, and creatives together — then turns the noise into a clear next move.
+              Stride AI reads your store, Meta and TikTok performance, inventory, products, campaigns, and creatives together — then turns the noise into a clear next move.
             </p>
           </div>
 
@@ -39,7 +39,7 @@ export function AIIntelligenceSection() {
             <div className="flex flex-col gap-5 border-b border-white/10 pb-7 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#7f9f90]">From raw signals to one decision</span>
-                <strong className="mt-2 block text-2xl font-semibold tracking-tight md:text-3xl">Northstar understands what the numbers mean together.</strong>
+                <strong className="mt-2 block text-2xl font-semibold tracking-tight md:text-3xl">Stride understands what the numbers mean together.</strong>
               </div>
               <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl border border-[#567565]/30 bg-[#254237]/40 text-lg font-bold text-[#c3d2cb]">AI</span>
             </div>
@@ -62,7 +62,7 @@ export function AIIntelligenceSection() {
         </div>
       </div>
 
-      <div className="mt-16 border-y border-white/10 bg-[#0d100e] py-5" aria-label="Signals Northstar AI understands">
+      <div className="mt-16 border-y border-white/10 bg-[#0d100e] py-5" aria-label="Signals Stride AI understands">
         <div className="ns-signal-marquee flex w-max items-center px-3">
           {[0, 1].map((copy) => (
             <div key={copy} className="flex shrink-0 items-center gap-3 pr-3" aria-hidden={copy === 1}>

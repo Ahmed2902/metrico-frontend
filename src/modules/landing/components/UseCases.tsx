@@ -2,7 +2,7 @@ const useCases = [
   {
     label: "A winner takes off",
     title: "Scale it without creating tomorrow’s stockout.",
-    copy: "Northstar shows whether the product can actually support the extra demand before you add more budget.",
+    copy: "Stride shows whether the product can actually support the extra demand before you add more budget.",
     tone: "bg-[#004c3f] text-white",
   },
   {
@@ -20,7 +20,7 @@ const useCases = [
   {
     label: "The answer is not obvious",
     title: "Know when to wait instead of forcing a decision.",
-    copy: "When there is not enough evidence yet, Northstar can tell you to test smaller or collect more data instead of pretending certainty.",
+    copy: "When there is not enough evidence yet, Stride can tell you to test smaller or collect more data instead of pretending certainty.",
     tone: "bg-[#e7e4da] text-zinc-950",
   },
 ] as const;

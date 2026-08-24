@@ -28,7 +28,7 @@ export function PricingSection() {
           <div>
             <Pill className="mb-6">Pricing</Pill>
             <h2 className="text-5xl font-bold tracking-[-0.06em] sm:text-6xl md:text-7xl lg:text-[76px] lg:leading-[0.95]">Start simple. Grow when you need more.</h2>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-zinc-400 md:text-xl">Both plans include the core Northstar AI experience. Growth expands how much business you can run through it — not whether you get the useful part.</p>
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-zinc-400 md:text-xl">Both plans include the core Stride AI experience. Growth expands how much business you can run through it — not whether you get the useful part.</p>
           </div>
 
           <div className="grid gap-5 md:grid-cols-2">
@@ -48,7 +48,7 @@ export function PricingSection() {
           </div>
         </div>
 
-        <p className="mt-10 text-sm leading-relaxed text-zinc-600">Shopify, Meta Ads, and TikTok Ads are part of the Northstar decision layer. Billing limits and plan entitlements should match these public plan promises at paid launch.</p>
+        <p className="mt-10 text-sm leading-relaxed text-zinc-600">Shopify, Meta Ads, and TikTok Ads are part of the Stride decision layer. Billing limits and plan entitlements should match these public plan promises at paid launch.</p>
       </div>
     </section>
   );

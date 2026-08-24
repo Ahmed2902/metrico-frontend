@@ -2,7 +2,7 @@ import { TrackedLink } from "./TrackedLink";
 import { Pill } from "./LandingPrimitives";
 
 const principles = [
-  ["You make the call", "Northstar stays read-only by default and does not silently change budgets."],
+  ["You make the call", "Stride stays read-only by default and does not silently change budgets."],
   ["You can see why", "Every recommendation keeps the supporting store and ad evidence one layer deeper."],
   ["You can walk away", "Disconnect provider access and keep data controls explicit."],
 ] as const;
@@ -18,7 +18,7 @@ export function TrustSection() {
             <div>
               <Pill className="mb-6 border-white/15 bg-white/[0.05] text-white">Built for trust</Pill>
               <h2 className="text-5xl font-bold tracking-[-0.06em] sm:text-6xl md:text-7xl lg:leading-[0.95]">You stay in control.</h2>
-              <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/65 md:text-xl">Northstar helps you make a better decision. It does not need to take the decision away from you.</p>
+              <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/65 md:text-xl">Stride helps you make a better decision. It does not need to take the decision away from you.</p>
               <div className="mt-9 flex flex-wrap gap-3">
                 <TrackedLink
                   href="/signup"

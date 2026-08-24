@@ -3,7 +3,7 @@ import { Pill } from "./LandingPrimitives";
 
 const steps = [
   ["01", "Connect your store and ads", "Bring Shopify and paid growth into the same view."],
-  ["02", "See where growth is safe", "Northstar spots the products, campaigns, and creatives that deserve attention."],
+  ["02", "See where growth is safe", "Stride spots the products, campaigns, and creatives that deserve attention."],
   ["03", "Make the next move", "Scale, protect, refresh, pause, or test with a clear reason behind it."],
 ] as const;
 
@@ -14,7 +14,7 @@ export function ValueProps() {
         <div className="max-w-5xl">
           <Pill className="mb-6 border-zinc-300 bg-white text-zinc-700">Built for better growth decisions</Pill>
           <h2 className="text-5xl font-bold tracking-[-0.06em] text-zinc-950 sm:text-6xl md:text-7xl lg:text-[84px] lg:leading-[0.95]">Grow without guessing.</h2>
-          <p className="mt-7 max-w-3xl text-lg leading-relaxed text-zinc-600 md:text-xl">Northstar helps you answer the questions that matter when paid growth starts moving faster than the rest of the business.</p>
+          <p className="mt-7 max-w-3xl text-lg leading-relaxed text-zinc-600 md:text-xl">Stride helps you answer the questions that matter when paid growth starts moving faster than the rest of the business.</p>
         </div>
 
         <div className="mt-16 grid gap-5 lg:grid-cols-12">
@@ -23,7 +23,7 @@ export function ValueProps() {
             icon="↗"
             eyebrow="Scale the right products"
             title="Put more money behind what can actually grow."
-            copy="When one product is running tight and another has room, Northstar helps move the next budget increase to the safer winner."
+            copy="When one product is running tight and another has room, Stride helps move the next budget increase to the safer winner."
           >
             <div className="mt-10 grid gap-3 sm:grid-cols-2">
               <MiniDecision label="Cloud Runner" action="REDUCE" value="−18%" muted />

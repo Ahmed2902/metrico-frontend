@@ -44,18 +44,18 @@ export function ProductShowcase() {
       <div className="mx-auto max-w-[1460px] px-6 lg:px-9">
         <div className="grid items-end gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
           <div>
-            <Pill className="mb-6 border-zinc-300 bg-zinc-100 text-zinc-700">The Northstar AI workspace</Pill>
-            <h2 className="text-5xl font-bold tracking-[-0.06em] sm:text-6xl md:text-7xl lg:text-[78px] lg:leading-[0.95]">Open Northstar. See what matters today.</h2>
+            <Pill className="mb-6 border-zinc-300 bg-zinc-100 text-zinc-700">The Stride AI workspace</Pill>
+            <h2 className="text-5xl font-bold tracking-[-0.06em] sm:text-6xl md:text-7xl lg:text-[78px] lg:leading-[0.95]">Open Stride. See what matters today.</h2>
           </div>
           <p className="max-w-2xl text-lg leading-relaxed text-zinc-600 md:text-xl lg:justify-self-end">The AI has already compared the store, inventory, campaign, and creative context. Your priorities show up first; open one when you want to inspect why.</p>
         </div>
 
-        <div className="mt-14 overflow-hidden rounded-[34px] border border-zinc-200 bg-[#0d1117] shadow-[0_35px_100px_rgba(0,0,0,.18)]" aria-label="Northstar workspace preview using illustrative merchant data">
+        <div className="mt-14 overflow-hidden rounded-[34px] border border-zinc-200 bg-[#0d1117] shadow-[0_35px_100px_rgba(0,0,0,.18)]" aria-label="Stride workspace preview using illustrative merchant data">
           <div className="grid min-h-[760px] lg:grid-cols-[250px_1fr]">
             <aside className="border-b border-white/10 bg-[#0a0d12] p-5 text-white lg:border-b-0 lg:border-r">
               <div className="flex items-center justify-between"><Brand href="#top" /><Pill>AI workspace</Pill></div>
               <div className="mt-7 rounded-2xl border border-white/10 bg-white/[0.04] p-4"><small className="text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-500">Workspace</small><strong className="mt-2 block text-sm">Threshold Footwear</strong><span className="mt-1 block truncate text-xs text-zinc-600">threshold-footwear.myshopify.com</span></div>
-              <nav className="mt-6 space-y-5" aria-label="Northstar workspace preview navigation">
+              <nav className="mt-6 space-y-5" aria-label="Stride workspace preview navigation">
                 {navGroups.map((group) => (
                   <div key={group.label}><span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-600">{group.label}</span><div className="mt-2 space-y-1">{group.items.slice(0,4).map((item) => <div className={`flex items-center gap-3 rounded-xl px-3 py-2.5 ${item.label === "Overview" ? "bg-white text-zinc-950" : "text-zinc-500"}`} key={item.href}><NavIcon name={item.icon} /><b className="text-xs">{item.label}</b></div>)}</div></div>
                 ))}
@@ -71,7 +71,7 @@ export function ProductShowcase() {
               <div className="flex flex-col gap-3 border-b border-zinc-200 bg-white px-6 py-5 md:flex-row md:items-center md:justify-between"><div><span className="text-xs text-zinc-500">Threshold Footwear · illustrative data</span><strong className="mt-1 block text-lg">Today</strong></div><Pill className="border-zinc-200 bg-zinc-100 text-zinc-600">AI analysis ready</Pill></div>
 
               <main className="p-5 md:p-7 lg:p-9">
-                <header><span className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500">Your priorities</span><h3 className="mt-3 text-3xl font-bold tracking-[-0.04em] md:text-4xl">Three things deserve your attention.</h3><p className="mt-3 max-w-2xl text-base leading-relaxed text-zinc-600">Northstar AI sorts the noise into a short list of actions so you can start with the decision, not the dashboard.</p></header>
+                <header><span className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500">Your priorities</span><h3 className="mt-3 text-3xl font-bold tracking-[-0.04em] md:text-4xl">Three things deserve your attention.</h3><p className="mt-3 max-w-2xl text-base leading-relaxed text-zinc-600">Stride AI sorts the noise into a short list of actions so you can start with the decision, not the dashboard.</p></header>
 
                 <div className="mt-7 grid gap-3 md:grid-cols-3"><WorkspaceMetric label="Paid spend · 7d" value="EGP 82.4K" /><WorkspaceMetric label="Revenue · 7d" value="EGP 326K" /><WorkspaceMetric label="Products needing attention" value="14" /></div>
 
@@ -92,7 +92,7 @@ export function ProductShowcase() {
             </div>
           </div>
         </div>
-        <p className="mt-5 text-sm leading-relaxed text-zinc-500">Illustrative merchant data is used to show how Northstar AI turns connected store and ad signals into a reviewable recommendation.</p>
+        <p className="mt-5 text-sm leading-relaxed text-zinc-500">Illustrative merchant data is used to show how Stride AI turns connected store and ad signals into a reviewable recommendation.</p>
       </div>
     </section>
   );
@@ -100,4 +100,4 @@ export function ProductShowcase() {
 
 function WorkspaceMetric({ label, value }: { label: string; value: string }) { return <article className="rounded-2xl border border-zinc-200 bg-white p-4"><span className="text-xs text-zinc-500">{label}</span><strong className="mt-2 block text-2xl font-bold tracking-[-0.04em]">{value}</strong></article>; }
 function MiniFact({ label, value }: { label: string; value: string }) { return <div className="flex items-center justify-between gap-4"><span className="text-sm text-zinc-500">{label}</span><strong className="text-sm">{value}</strong></div>; }
-function RecommendationReasoning({ item }: { item: (typeof priorities)[number] }) { return <div className="mt-4 rounded-2xl bg-zinc-50 p-4"><span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-400">Why Northstar AI is saying this</span><strong className="mt-2 block text-sm leading-relaxed text-zinc-800">{item.reason}</strong></div>; }
+function RecommendationReasoning({ item }: { item: (typeof priorities)[number] }) { return <div className="mt-4 rounded-2xl bg-zinc-50 p-4"><span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-400">Why Stride AI is saying this</span><strong className="mt-2 block text-sm leading-relaxed text-zinc-800">{item.reason}</strong></div>; }
