@@ -35,7 +35,7 @@ export function SettingsScreen() {
             <div><dt>Permanent domain</dt><dd>{store.myshopifyDomain}</dd></div>
             <div><dt>Currency</dt><dd>{store.currencyCode}</dd></div>
             <div><dt>Timezone</dt><dd>{store.ianaTimezone}</dd></div>
-            <div><dt>Last Shopify sync</dt><dd>{relativeTime(providerState?.shopifyConnection?.lastSyncedAt)}</dd></div>
+            <div><dt>Last Shopify sync</dt><dd>{relativeTime(providerState?.shopify?.lastSyncedAt)}</dd></div>
           </dl>
           <p className="data-footnote compact">Store currency and timezone come from Shopify. Stride does not silently replace provider truth with local guesses.</p>
         </section>
@@ -53,9 +53,9 @@ export function SettingsScreen() {
           <div className="surface-card-head"><div><span>Connected providers</span><h2>Current data ownership</h2></div>{integrations.loading ? <StatusBadge status="LOADING" /> : null}</div>
           {integrations.error ? <StatePanel tone="error" title="Provider state could not be loaded." description={integrations.error} /> : (
             <div className="preference-grid">
-              <div><span>Shopify</span><StatusBadge status={providerState?.shopifyConnection?.status ?? "NOT CONNECTED"} /><small>Catalog, inventory, orders, refunds, locations.</small></div>
-              <div><span>Meta Ads</span><StatusBadge status={providerState?.metaConnection?.status ?? "NOT CONNECTED"} /><small>{formatNumber(providerState?.metaConnection?.adAccounts.length)} selected ad accounts · last sync {relativeTime(providerState?.metaConnection?.lastSyncedAt)}</small></div>
-              <div><span>TikTok Ads</span><StatusBadge status={providerState?.tiktokConnection?.status ?? "NOT CONNECTED"} /><small>{formatNumber(providerState?.tiktokConnection?.advertisers.length)} selected advertisers · last sync {relativeTime(providerState?.tiktokConnection?.lastSyncedAt)}</small></div>
+              <div><span>Shopify</span><StatusBadge status={providerState?.shopify?.status ?? "NOT CONNECTED"} /><small>Catalog, inventory, orders, refunds, locations.</small></div>
+              <div><span>Meta Ads</span><StatusBadge status={providerState?.meta?.status ?? "NOT CONNECTED"} /><small>{formatNumber(providerState?.meta?.adAccounts.length)} selected ad accounts · last sync {relativeTime(providerState?.meta?.lastSyncedAt)}</small></div>
+              <div><span>TikTok Ads</span><StatusBadge status={providerState?.tiktok?.status ?? "NOT CONNECTED"} /><small>{formatNumber(providerState?.tiktok?.advertisers.length)} selected advertisers · last sync {relativeTime(providerState?.tiktok?.lastSyncedAt)}</small></div>
               <div><span>Provider money</span><strong>Never blindly blended</strong><small>Cross-provider spend/ROAS is combined only when currencies are compatible.</small></div>
             </div>
           )}
