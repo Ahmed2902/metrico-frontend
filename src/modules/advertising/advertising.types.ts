@@ -58,7 +58,16 @@ export type TikTokStatus = null | {
 export type TikTokAssets = {
   businessCenters: Array<{ id: string; name: string; status?: string | null; currency?: string | null; timezone?: string | null }>;
   advertisers: Array<{ advertiserId: string; name: string; status?: string | null; currency?: string | null; timezone?: string | null }>;
-  catalogs: Array<{ catalogId?: string; id?: string; name: string; businessCenterId?: string | null; productCount?: number | null }>;
+  catalogs: Array<{
+    tiktokCatalogId: string;
+    name: string;
+    businessCenterId?: string | null;
+    catalogType?: string | null;
+    vertical?: string | null;
+    region?: string | null;
+    currency?: string | null;
+    productCount?: number | null;
+  }>;
   permissions: { granted: string[] };
 };
 
