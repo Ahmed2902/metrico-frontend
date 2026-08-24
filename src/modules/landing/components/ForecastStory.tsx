@@ -22,7 +22,7 @@ export function ForecastStory() {
               Sell more without selling out.
             </h2>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-zinc-600 md:text-xl">
-              See the gap before it happens. Northstar shows when paid demand is moving faster than inventory — and how a smaller budget change can bridge you to the next shipment.
+              Northstar AI sees the gap before it happens, then shows how a smaller budget change can bridge the product to the next shipment.
             </p>
 
             <div className="mt-10 grid gap-4 sm:grid-cols-2">
@@ -30,23 +30,9 @@ export function ForecastStory() {
               <Stat label="Next shipment" value="11 days" />
             </div>
 
-            <div className="mt-8 inline-flex rounded-full border border-zinc-300 bg-white p-1.5 shadow-sm">
-              <button
-                type="button"
-                aria-pressed={!protectedRunway}
-                onClick={() => selectScenario(false)}
-                className={`rounded-full px-5 py-2.5 text-sm font-semibold transition-all ${!protectedRunway ? "bg-[#111111] text-white" : "text-zinc-500 hover:text-zinc-900"}`}
-              >
-                Keep current spend
-              </button>
-              <button
-                type="button"
-                aria-pressed={protectedRunway}
-                onClick={() => selectScenario(true)}
-                className={`rounded-full px-5 py-2.5 text-sm font-semibold transition-all ${protectedRunway ? "bg-[#004c3f] text-white" : "text-zinc-500 hover:text-zinc-900"}`}
-              >
-                Protect the runway
-              </button>
+            <div className="mt-8 grid w-full max-w-[440px] grid-cols-2 rounded-full border border-zinc-300 bg-white p-1.5 shadow-sm" role="group" aria-label="Inventory runway scenario">
+              <ScenarioButton active={!protectedRunway} label="Current pace" onClick={() => selectScenario(false)} />
+              <ScenarioButton active={protectedRunway} label="Protect the runway" onClick={() => selectScenario(true)} green />
             </div>
           </div>
 
@@ -67,11 +53,27 @@ export function ForecastStory() {
 
             <RunwayVisual protectedRunway={protectedRunway} />
 
-            <p className="mt-6 text-sm leading-relaxed text-zinc-500">Illustrative scenario. Recommendations only appear when Northstar has enough connected evidence to support them.</p>
+            <p className="mt-6 text-sm leading-relaxed text-zinc-500">Illustrative scenario. Northstar AI only recommends a move when the connected evidence is strong enough to support it.</p>
           </div>
         </div>
       </div>
     </section>
+  );
+}
+
+function ScenarioButton({ active, label, onClick, green = false }: { active: boolean; label: string; onClick: () => void; green?: boolean }) {
+  const background = active ? (green ? "#315a49" : "#111111") : "transparent";
+  const color = active ? "#ffffff" : "#3f3f46";
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className="rounded-full px-3 py-3 text-sm font-semibold leading-none transition-all duration-200 sm:px-5"
+      style={{ background, color }}
+    >
+      <span className="block whitespace-nowrap" style={{ color }}>{label}</span>
+    </button>
   );
 }
 
@@ -85,7 +87,7 @@ function RunwayVisual({ protectedRunway }: { protectedRunway: boolean }) {
           <span className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500">Inventory runway</span>
           <strong className="mt-2 block text-xl font-semibold">{protectedRunway ? "Bridge demand to the shipment." : "Demand reaches the limit first."}</strong>
         </div>
-        <span className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${protectedRunway ? "border-[#95bf47]/25 bg-[#95bf47]/10 text-[#cde5a1]" : "border-orange-400/25 bg-orange-400/10 text-orange-200"}`}>
+        <span className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${protectedRunway ? "border-[#567565]/30 bg-[#28493b]/35 text-[#bdd0c6]" : "border-orange-400/25 bg-orange-400/10 text-orange-200"}`}>
           {protectedRunway ? "Protected scenario" : "Current scenario"}
         </span>
       </div>
@@ -94,15 +96,15 @@ function RunwayVisual({ protectedRunway }: { protectedRunway: boolean }) {
         <div className="relative h-20">
           <div className="absolute left-0 right-0 top-8 h-3 rounded-full bg-white/[0.08]" />
           <div
-            className={`absolute left-0 top-8 h-3 rounded-full transition-all duration-500 ${protectedRunway ? "bg-[#95bf47]" : "bg-[#f6ad55]"}`}
+            className={`absolute left-0 top-8 h-3 rounded-full transition-all duration-500 ${protectedRunway ? "bg-[#5e806f]" : "bg-[#f6ad55]"}`}
             style={{ width: `${coverPosition}%` }}
           />
 
           <div className="absolute top-0 -translate-x-1/2" style={{ left: `${coverPosition}%` }}>
-            <span className={`block whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ${protectedRunway ? "bg-[#95bf47] text-[#0b120d]" : "bg-[#f6ad55] text-[#2a1705]"}`}>
+            <span className={`block whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ${protectedRunway ? "bg-[#5e806f] text-white" : "bg-[#f6ad55] text-[#2a1705]"}`}>
               {protectedRunway ? "Stock lasts" : "Stock limit"}
             </span>
-            <span className={`mx-auto mt-2 block h-8 w-px ${protectedRunway ? "bg-[#95bf47]" : "bg-[#f6ad55]"}`} />
+            <span className={`mx-auto mt-2 block h-8 w-px ${protectedRunway ? "bg-[#5e806f]" : "bg-[#f6ad55]"}`} />
           </div>
 
           <div className="absolute top-0 -translate-x-1/2" style={{ left: `${shipmentPosition}%` }}>
@@ -114,8 +116,8 @@ function RunwayVisual({ protectedRunway }: { protectedRunway: boolean }) {
         <div className="mt-2 flex justify-between text-xs text-zinc-500"><span>Today</span><span>Day 14</span></div>
       </div>
 
-      <div className={`mt-7 rounded-[22px] border p-5 ${protectedRunway ? "border-[#95bf47]/20 bg-[#95bf47]/[0.06]" : "border-orange-400/20 bg-orange-400/[0.06]"}`}>
-        <span className={`text-xs font-semibold uppercase tracking-[0.12em] ${protectedRunway ? "text-[#cde5a1]" : "text-orange-200"}`}>{protectedRunway ? "Runway protected" : "Stockout risk"}</span>
+      <div className={`mt-7 rounded-[22px] border p-5 ${protectedRunway ? "border-[#567565]/25 bg-[#28493b]/20" : "border-orange-400/20 bg-orange-400/[0.06]"}`}>
+        <span className={`text-xs font-semibold uppercase tracking-[0.12em] ${protectedRunway ? "text-[#a9c0b5]" : "text-orange-200"}`}>{protectedRunway ? "Runway protected" : "Stockout risk"}</span>
         <strong className="mt-2 block text-lg leading-snug md:text-xl">{protectedRunway ? "The smaller spend adjustment carries the product to replenishment." : "At the current pace, demand outruns available stock before replenishment."}</strong>
       </div>
     </div>
