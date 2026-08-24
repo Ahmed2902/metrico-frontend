@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
-import type { IntelligenceDecision, IntelligenceResponse } from "@/modules/advertising/advertising.types";
 import { useSession } from "@/modules/session/SessionProvider";
 import { useShopifyResource } from "@/modules/shopify/hooks/useShopifyResource";
 import type { ProductDetail, ProductSales } from "@/modules/shopify/shopify.types";
@@ -11,24 +10,12 @@ import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { formatDate, formatMoney, formatNumber } from "@/shared/lib/format";
-import { useStoreResource } from "@/shared/hooks/useStoreResource";
-
-function decisionTone(decision: IntelligenceDecision) {
-  if (decision === "SCALE") return "good" as const;
-  if (decision === "PAUSE") return "danger" as const;
-  if (decision === "REDUCE" || decision === "TEST") return "warn" as const;
-  if (decision === "HOLD") return "info" as const;
-  return "neutral" as const;
-}
 
 export function ProductDetailScreen({ productId }: { productId: string }) {
   const { store } = useSession();
   const connected = store?.shopifyConnection?.status === "ACTIVE";
   const product = useShopifyResource<ProductDetail>(connected ? `/products/${productId}` : null);
   const sales = useShopifyResource<ProductSales>(connected ? `/products/${productId}/sales` : null);
-  const intelligence = useStoreResource<IntelligenceResponse>(
-    connected ? `/intelligence/recommendations?lookbackDays=14&limit=1&productId=${productId}` : null,
-  );
 
   const optionGroups = useMemo(() => {
     if (!product.data) return [];
@@ -56,7 +43,7 @@ export function ProductDetailScreen({ productId }: { productId: string }) {
   if (product.loading) {
     return <div className="feature-page"><StatePanel eyebrow="PRODUCT" title="Loading product operating state…" /></div>;
   }
-  if (product.error || !product.data) {
+  if (product.error || !product.data || !store) {
     return <div className="feature-page"><StatePanel tone="error" title="Product could not be loaded." description={product.error ?? "Product not found."} action={<Link className="secondary-button" href="/app/products">Back to products</Link>} /></div>;
   }
 
@@ -66,9 +53,7 @@ export function ProductDetailScreen({ productId }: { productId: string }) {
   const onHand = levels.reduce((sum, level) => sum + level.onHand, 0);
   const incoming = levels.reduce((sum, level) => sum + level.incoming, 0);
   const committed = levels.reduce((sum, level) => sum + level.committed, 0);
-  const locationCount = new Set(levels.map((level) => level.location.id)).size;
   const currency = sales.data?.currencyCode ?? store.currencyCode;
-  const recommendation = intelligence.data?.recommendations[0] ?? null;
 
   return (
     <div className="feature-page">
@@ -76,14 +61,14 @@ export function ProductDetailScreen({ productId }: { productId: string }) {
         eyebrow={`Product · ${data.status}`}
         title={data.title}
         description={`${data.vendor ?? "No vendor"}${data.productType ? ` · ${data.productType}` : ""} · ${data.variants.length} variants · Shopify product ID preserved`}
-        actions={<><Link className="secondary-button" href="/app/products">← Products</Link><button className="secondary-button" type="button" onClick={() => { void product.reload(); void sales.reload(); void intelligence.reload(); }}>Refresh</button></>}
+        actions={<><Link className="secondary-button" href="/app/products">← Products</Link><button className="secondary-button" type="button" onClick={() => { void product.reload(); void sales.reload(); }}>Refresh</button></>}
       />
 
       <section className="metric-card-grid">
         <MetricCard label="Available" value={data.tracksInventory ? formatNumber(available) : "Untracked"} detail={`${formatNumber(onHand)} on hand · ${formatNumber(committed)} committed`} tone="gold" />
         <MetricCard label="30d net units" value={sales.data ? formatNumber(sales.data.summary.currentUnits) : "—"} detail={sales.data ? `${sales.data.summary.refundedUnits} refunded · ${sales.data.summary.orderCount} orders` : "Import order history to calculate demand"} />
         <MetricCard label="30d net sales" value={sales.data ? formatMoney(sales.data.summary.netSales, currency) : "—"} detail={sales.data ? `${formatMoney(sales.data.summary.refundedSales, currency)} refunded` : sales.error ?? "No demand history"} tone="good" />
-        <MetricCard label="Stride decision" value={recommendation?.decision ?? "—"} detail={recommendation ? `${Math.round(recommendation.confidence * 100)}% confidence · ${recommendation.evidence.paid.providers.length} paid source${recommendation.evidence.paid.providers.length === 1 ? "" : "s"}` : "Requires mapped Meta or TikTok evidence"} tone={recommendation?.decision === "SCALE" ? "good" : recommendation?.decision === "PAUSE" || recommendation?.decision === "REDUCE" ? "warn" : undefined} />
+        <MetricCard label="Stride decision" value="Preview" detail="Decision engine is not enabled yet; no recommendation request is sent" />
       </section>
 
       {optionGroups.length ? (
@@ -151,22 +136,18 @@ export function ProductDetailScreen({ productId }: { productId: string }) {
         </section>
 
         <section className="surface-card future-context-card">
-          <div className="surface-card-head"><div><span>Paid-demand context</span><h2>{recommendation ? recommendation.headline : "No mapped paid decision yet"}</h2></div>{recommendation ? <StatusBadge status={recommendation.decision} tone={decisionTone(recommendation.decision)} /> : <StatusBadge status="MORE DATA" />}</div>
-          {intelligence.loading ? <div className="surface-loading">Joining paid evidence to this product…</div> : intelligence.error ? <StatePanel tone="error" title="Paid context could not be loaded." description={intelligence.error} /> : recommendation ? (
-            <>
-              <div className="demand-summary-row">
-                <div><span>Runway</span><strong>{recommendation.evidence.inventory.runwayDays == null ? "—" : `${recommendation.evidence.inventory.runwayDays}d`}</strong></div>
-                <div><span>Mapping</span><strong>{recommendation.evidence.mapping.confidence == null ? "—" : `${Math.round(recommendation.evidence.mapping.confidence * 100)}%`}</strong></div>
-                <div><span>Providers</span><strong>{recommendation.evidence.paid.providers.map((provider) => provider.provider === "META" ? "Meta" : "TikTok").join(" + ") || "—"}</strong></div>
-                <div><span>Paid performance</span><strong>{recommendation.evidence.paid.currencyCompatible && recommendation.evidence.paid.currency && recommendation.evidence.paid.spend !== null ? `${formatMoney(recommendation.evidence.paid.spend, recommendation.evidence.paid.currency)} · ${recommendation.evidence.paid.roas == null ? "ROAS —" : `${recommendation.evidence.paid.roas.toFixed(2)}×`}` : `${formatNumber(recommendation.evidence.paid.conversions)} conversions`}</strong></div>
-              </div>
-              <p>{recommendation.reasons.join(" ")}</p>
-              {!recommendation.evidence.paid.currencyCompatible ? <p className="data-footnote compact">Money metrics remain separated by provider because the mapped accounts do not share a compatible currency.</p> : null}
-              <Link className="text-action" href="/app/recommendations">Open full recommendation evidence →</Link>
-            </>
-          ) : (
-            <StatePanel title="This product has no joined paid-demand evidence yet." description="Connect Meta or TikTok, sync Insights, and resolve product mappings. Shopify supply and sales above remain valid independently." action={<Link className="secondary-button" href="/app/integrations">Manage paid providers</Link>} />
-          )}
+          <div className="surface-card-head"><div><span>Paid-demand context</span><h2>Decision preview</h2></div><StatusBadge status="PREVIEW" tone="info" /></div>
+          <div className="demand-summary-row">
+            <div><span>Meta</span><strong>{store.metaConnection?.status ?? "Not connected"}</strong></div>
+            <div><span>TikTok</span><strong>{store.tiktokConnection?.status ?? "Not connected"}</strong></div>
+            <div><span>Recommendation</span><strong>Not enabled</strong></div>
+            <div><span>Automatic changes</span><strong>Off</strong></div>
+          </div>
+          <StatePanel
+            title="Paid-demand decisions are not calculated yet."
+            description="This product view keeps the space reserved for future evidence, but it does not call the recommendation API while that engine is still being implemented."
+            action={<Link className="secondary-button" href="/app/integrations">Manage paid providers</Link>}
+          />
         </section>
       </div>
     </div>

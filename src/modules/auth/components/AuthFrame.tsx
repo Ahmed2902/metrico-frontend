@@ -18,21 +18,21 @@ export function AuthFrame({
       <section className="auth-story" aria-label="Product summary">
         <div className="auth-story-top">
           <Brand />
-          <Link href="/">Back to product</Link>
+          <Link href="/">Back to Stride</Link>
         </div>
         <div className="auth-story-copy">
-          <span>Shopify + Meta + TikTok intelligence</span>
-          <h2>One workspace for supply, demand, and the decision between them.</h2>
-          <p>Shopify supplies commerce truth. Meta and TikTok add paid-demand context only where product mapping evidence supports it.</p>
+          <span>AI commerce intelligence</span>
+          <h2>Know what deserves more.</h2>
+          <p>Bring Shopify commerce truth and paid-demand context into one operating picture. Stride keeps provider data explicit and merchant control intact.</p>
         </div>
         <div className="auth-signal-card" aria-hidden="true">
-          <div><span>SHOPIFY</span><strong>37 units</strong><small>Black hoodie · all sizes</small></div>
+          <div><span>SHOPIFY TRUTH</span><strong>37 units</strong><small>Inventory · orders · refunds</small></div>
           <i />
-          <div><span>DECISION LAYER</span><strong>Read the evidence</strong><small>Scale, hold, reduce, pause, or test</small></div>
+          <div><span>PAID DEMAND</span><strong>Meta + TikTok</strong><small>Campaigns · ads · performance</small></div>
         </div>
         <div className="auth-story-footer">
-          <span>Read-only V1</span>
-          <span>Evidence-backed decisions</span>
+          <span>Read-only integrations</span>
+          <span>Provider truth preserved</span>
           <span>Merchant-owned control</span>
         </div>
       </section>

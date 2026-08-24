@@ -88,9 +88,12 @@ export function MetaIntegrationPanel({ oauthConnected = false }: { oauthConnecte
       "configure",
       async () => {
         await configureMeta(store.id, { metaBusinessId: businessId || null, adAccountIds: accountIds });
-        await configureMetaCatalogs(store.id, catalogIds);
+        const hadCatalogSelection = Boolean(status.data?.catalogs.length);
+        if (catalogIds.length > 0 || hadCatalogSelection) {
+          await configureMetaCatalogs(store.id, catalogIds);
+        }
       },
-      "Meta assets saved. Sync the provider to refresh campaigns, creatives, performance, catalogs, and product mappings.",
+      "Meta assets saved. Sync the provider to refresh campaigns, creatives, performance, and Shopify mappings.",
     );
   }
 
@@ -118,7 +121,7 @@ export function MetaIntegrationPanel({ oauthConnected = false }: { oauthConnecte
           <div>
             <span>Paid-demand source</span>
             <h2>Meta Ads</h2>
-            <p>Campaigns, ad sets, ads, creatives, daily Insights, catalogs, and Shopify product mappings.</p>
+            <p>Campaigns, ad sets, ads, creatives, daily Insights, optional commerce catalogs, and Shopify product mappings.</p>
           </div>
         </div>
         <StatusBadge status={status.data?.status ?? store?.metaConnection?.status ?? "DISCONNECTED"} />
@@ -133,7 +136,7 @@ export function MetaIntegrationPanel({ oauthConnected = false }: { oauthConnecte
         <div className="provider-coming-soon">
           <span>Connect provider</span>
           <strong>Authorize Meta with read-only advertising access.</strong>
-          <p>Stride imports the ad hierarchy and performance evidence. It does not request permission to silently mutate campaign budgets.</p>
+          <p>Stride can connect with ads_read for the core advertising workflow. Business/catalog permissions only become necessary when you choose those optional assets.</p>
           {canManage ? <button className="primary-button" type="button" disabled={busy !== null} onClick={() => void connect()}>{busy === "connect" ? "Opening Meta…" : "Connect Meta Ads"}</button> : <small>An owner or admin must connect providers.</small>}
         </div>
       ) : (
@@ -165,7 +168,7 @@ export function MetaIntegrationPanel({ oauthConnected = false }: { oauthConnecte
                 {assets.adAccounts.map((account) => <CheckRow key={account.id} checked={accountIds.includes(account.id)} label={`${account.name}${account.currency ? ` · ${account.currency}` : ""}`} onChange={(checked) => setAccountIds((current) => checked ? [...new Set([...current, account.id])] : current.filter((id) => id !== account.id))} />)}
               </AssetGroup>
               <AssetGroup title="Commerce catalogs">
-                {assets.catalogs.length ? assets.catalogs.map((catalog) => <CheckRow key={catalog.id} checked={catalogIds.includes(catalog.id)} label={`${catalog.name}${catalog.productCount != null ? ` · ${catalog.productCount} items` : ""}`} onChange={(checked) => setCatalogIds((current) => checked ? [...new Set([...current, catalog.id])] : current.filter((id) => id !== catalog.id))} />) : <span className="text-sm text-zinc-500">No accessible catalogs found.</span>}
+                {assets.catalogs.length ? assets.catalogs.map((catalog) => <CheckRow key={catalog.id} checked={catalogIds.includes(catalog.id)} label={`${catalog.name}${catalog.productCount != null ? ` · ${catalog.productCount} items` : ""}`} onChange={(checked) => setCatalogIds((current) => checked ? [...new Set([...current, catalog.id])] : current.filter((id) => id !== catalog.id))} />) : <span className="text-sm text-zinc-500">No accessible catalogs found. Ads can still be connected without catalogs.</span>}
               </AssetGroup>
               <div className="lg:col-span-3"><button className="primary-button" type="button" disabled={busy !== null || accountIds.length === 0} onClick={() => void saveAssets()}>{busy === "configure" ? "Saving…" : "Save Meta selection"}</button></div>
             </div>

@@ -14,6 +14,7 @@ export function AppSidebar({ status }: { status: ShopifyStatus | null }) {
   const { stores, store, selectStore } = useSession();
   const shopifyActive = store?.shopifyConnection?.status === "ACTIVE";
   const metaActive = store?.metaConnection?.status === "ACTIVE";
+  const tiktokActive = store?.tiktokConnection?.status === "ACTIVE";
 
   return (
     <aside className="app-sidebar">
@@ -73,6 +74,10 @@ export function AppSidebar({ status }: { status: ShopifyStatus | null }) {
         <div className="sidebar-health-row">
           <span><i className={metaActive ? "health-dot good" : "health-dot"} /> Meta</span>
           <strong>{metaActive ? "Live" : "Not connected"}</strong>
+        </div>
+        <div className="sidebar-health-row">
+          <span><i className={tiktokActive ? "health-dot good" : "health-dot"} /> TikTok</span>
+          <strong>{tiktokActive ? "Live" : "Not connected"}</strong>
         </div>
         <div className="sidebar-health-meta">
           Last Shopify sync · {relativeTime(status?.connection?.lastSyncedAt)}

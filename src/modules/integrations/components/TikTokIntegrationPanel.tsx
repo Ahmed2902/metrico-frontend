@@ -13,6 +13,7 @@ import {
   syncProviderInsights,
 } from "@/modules/advertising/advertising.api";
 import type { TikTokAssets, TikTokStatus } from "@/modules/advertising/advertising.types";
+import { ApiRequestError } from "@/shared/lib/api";
 import { useStoreResource } from "@/shared/hooks/useStoreResource";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
@@ -20,6 +21,15 @@ import { relativeTime } from "@/shared/lib/format";
 
 function catalogId(catalog: TikTokAssets["catalogs"][number]) {
   return catalog.tiktokCatalogId;
+}
+
+function describeTikTokError(error: unknown, fallback: string) {
+  if (!(error instanceof Error)) return fallback;
+  if (!(error instanceof ApiRequestError)) return error.message;
+  const details = error.details && typeof error.details === "object" ? error.details as Record<string, unknown> : null;
+  const providerCode = details && typeof details.providerCode !== "undefined" ? String(details.providerCode) : null;
+  const suffix = [error.code, providerCode ? `provider ${providerCode}` : null].filter(Boolean).join(" · ");
+  return suffix ? `${error.message} (${suffix})` : error.message;
 }
 
 export function TikTokIntegrationPanel({ oauthConnected = false }: { oauthConnected?: boolean }) {
@@ -52,7 +62,7 @@ export function TikTokIntegrationPanel({ oauthConnected = false }: { oauthConnec
       await reloadStores(store.id);
       if (message) setNotice(message);
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : "TikTok request failed");
+      setError(describeTikTokError(requestError, "TikTok request failed"));
     } finally {
       setBusy(null);
     }
@@ -67,7 +77,7 @@ export function TikTokIntegrationPanel({ oauthConnected = false }: { oauthConnec
       window.location.assign(result.authorizationUrl);
     } catch (requestError) {
       setBusy(null);
-      setError(requestError instanceof Error ? requestError.message : "Unable to start TikTok authorization");
+      setError(describeTikTokError(requestError, "Unable to start TikTok authorization"));
     }
   }
 
@@ -80,7 +90,7 @@ export function TikTokIntegrationPanel({ oauthConnected = false }: { oauthConnec
       setAssets(result);
       if (!businessCenterId && result.businessCenters.length === 1) setBusinessCenterId(result.businessCenters[0]!.id);
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : "Unable to discover TikTok assets");
+      setError(describeTikTokError(requestError, "Unable to discover TikTok assets"));
     } finally {
       setBusy(null);
     }
@@ -138,6 +148,7 @@ export function TikTokIntegrationPanel({ oauthConnected = false }: { oauthConnec
           <span>Connect provider</span>
           <strong>Authorize TikTok Marketing API data.</strong>
           <p>Stride imports selected advertiser data and keeps every read scoped to the merchant&apos;s configured advertisers.</p>
+          <p className="data-footnote compact">If TikTok rejects authorization, the error above now includes Stride&apos;s backend code and TikTok&apos;s provider code when available. The developer app must also have the exact configured redirect URL and advertiser read access.</p>
           {canManage ? <button className="primary-button" type="button" disabled={busy !== null} onClick={() => void connect()}>{busy === "connect" ? "Opening TikTok…" : "Connect TikTok Ads"}</button> : <small>An owner or admin must connect providers.</small>}
         </div>
       ) : (
