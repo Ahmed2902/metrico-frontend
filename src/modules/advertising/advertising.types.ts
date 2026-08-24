@@ -218,11 +218,11 @@ export type IntelligenceRecommendation = {
     paid: {
       currency: string | null;
       currencyCompatible: boolean;
-      spend: number;
+      spend: number | null;
       impressions: number;
       clicks: number;
       conversions: number;
-      conversionValue: number;
+      conversionValue: number | null;
       roas: number | null;
       ads: number;
       activeAds: number;
