@@ -10,11 +10,11 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Northstar — Commerce Intelligence for Paid Growth",
+    default: "Northstar — Know Where Your Next Ad Dollar Should Go",
     template: "%s · Northstar",
   },
   description:
-    "Connect Shopify with Meta and TikTok paid-acquisition context to understand products, inventory, campaigns, ads, creatives, forecasts, and where the next unit of ad budget should go.",
+    "Connect Shopify with paid acquisition data to see which products can safely scale, where budget should move, and which creatives deserve to keep running.",
   alternates: { canonical: "/" },
   keywords: ["Shopify analytics", "Meta Ads intelligence", "TikTok Ads", "inventory forecasting", "campaign intelligence", "creative analytics", "commerce intelligence"],
   openGraph: {
@@ -22,13 +22,13 @@ export const metadata: Metadata = {
     url: "/",
     siteName: "Northstar",
     title: "Northstar — Know where your next ad dollar should go",
-    description: "Understand store operations, campaigns, creatives, and inventory together so paid growth does not outrun the business behind it.",
+    description: "Scale the right products, protect inventory, and know when a campaign or creative should change.",
     images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Northstar commerce intelligence for paid growth" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Northstar — Commerce Intelligence for Paid Growth",
-    description: "Shopify operating truth plus paid-acquisition context, campaign intelligence, creative intelligence, forecasting, and explainable investment decisions.",
+    title: "Northstar — Know Where Your Next Ad Dollar Should Go",
+    description: "Scale the right products, protect inventory, and know when a campaign or creative should change.",
     images: ["/opengraph-image"],
   },
   robots: { index: true, follow: true },
