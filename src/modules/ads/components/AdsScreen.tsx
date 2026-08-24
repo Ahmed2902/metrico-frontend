@@ -38,28 +38,61 @@ function metaPurchase(actions: MetaInsight["actions"], preferred: string, fallba
   return rows.reduce((max, action) => Math.max(max, amount(action.value)), 0);
 }
 
-function summarizeMeta(items: MetaInsight[]) {
-  const result = { spend: 0, impressions: 0, clicks: 0, conversions: 0, value: 0 };
-  for (const item of items) {
-    result.spend += amount(item.spend);
-    result.impressions += amount(item.impressions);
-    result.clicks += amount(item.clicks);
-    result.conversions += metaPurchase(item.actions, "CONVERSION", "ACTION");
-    result.value += metaPurchase(item.actions, "CONVERSION_VALUE", "ACTION_VALUE");
-  }
-  return { ...result, roas: result.spend > 0 && result.value > 0 ? result.value / result.spend : null };
-}
+type ProviderSummary = {
+  impressions: number;
+  clicks: number;
+  conversions: number;
+  currencyCompatible: boolean;
+  currency: string | null;
+  spend: number | null;
+  value: number | null;
+  roas: number | null;
+  byCurrency: Array<{ currency: string; spend: number }>;
+};
 
-function summarizeTikTok(items: TikTokInsight[]) {
-  const result = { spend: 0, impressions: 0, clicks: 0, conversions: 0, value: 0 };
+function summarizeRows(items: Array<MetaInsight | TikTokInsight>): ProviderSummary {
+  let impressions = 0;
+  let clicks = 0;
+  let conversions = 0;
+  const money = new Map<string, { spend: number; value: number }>();
+  let hasUnknownCurrencySpend = false;
+
   for (const item of items) {
-    result.spend += amount(item.spend);
-    result.impressions += amount(item.impressions);
-    result.clicks += amount(item.clicks);
-    result.conversions += amount(item.conversions);
-    result.value += amount(item.conversionValue);
+    impressions += amount(item.impressions);
+    clicks += amount(item.clicks);
+    const spend = amount(item.spend);
+    const conversionValue = "actions" in item
+      ? metaPurchase(item.actions, "CONVERSION_VALUE", "ACTION_VALUE")
+      : amount(item.conversionValue);
+    conversions += "actions" in item
+      ? metaPurchase(item.actions, "CONVERSION", "ACTION")
+      : amount(item.conversions);
+
+    if (spend <= 0 && conversionValue <= 0) continue;
+    if (!item.accountCurrency) {
+      hasUnknownCurrencySpend = true;
+      continue;
+    }
+    const current = money.get(item.accountCurrency) ?? { spend: 0, value: 0 };
+    current.spend += spend;
+    current.value += conversionValue;
+    money.set(item.accountCurrency, current);
   }
-  return { ...result, roas: result.spend > 0 && result.value > 0 ? result.value / result.spend : null };
+
+  const groups = [...money.entries()].map(([currency, totals]) => ({ currency, ...totals }));
+  const currencyCompatible = !hasUnknownCurrencySpend && groups.length <= 1;
+  const one = currencyCompatible ? groups[0] : undefined;
+  return {
+    impressions,
+    clicks,
+    conversions,
+    currencyCompatible,
+    currency: one?.currency ?? null,
+    spend: one?.spend ?? (currencyCompatible ? 0 : null),
+    value: one?.value ?? (currencyCompatible ? 0 : null),
+    roas: one && one.spend > 0 && one.value > 0 ? one.value / one.spend : null,
+    byCurrency: groups.map(({ currency, spend }) => ({ currency, spend })),
+  };
 }
 
 export function AdsScreen() {
@@ -75,8 +108,8 @@ export function AdsScreen() {
   const tiktokAds = useStoreResource<Paged<TikTokAd>>(tiktokReady ? "/integrations/tiktok/ads?page=1&limit=100" : null);
   const tiktokInsights = useStoreResource<Paged<TikTokInsight>>(tiktokReady ? `/integrations/tiktok/insights?from=${window.from}&to=${window.to}&page=1&limit=100` : null);
 
-  const metaSummary = summarizeMeta(metaInsights.data?.items ?? []);
-  const tiktokSummary = summarizeTikTok(tiktokInsights.data?.items ?? []);
+  const metaSummary = summarizeRows(metaInsights.data?.items ?? []);
+  const tiktokSummary = summarizeRows(tiktokInsights.data?.items ?? []);
   const totalImpressions = metaSummary.impressions + tiktokSummary.impressions;
   const totalClicks = metaSummary.clicks + tiktokSummary.clicks;
   const totalConversions = metaSummary.conversions + tiktokSummary.conversions;
@@ -106,40 +139,32 @@ export function AdsScreen() {
             <MetricCard label="Active data sources" value={`${connectedProviders}`} detail="Meta Ads + TikTok Ads configured for this store" tone="good" />
             <MetricCard label="Impressions · 14d" value={formatNumber(totalImpressions)} detail={`${formatNumber(totalClicks)} attributed provider clicks`} />
             <MetricCard label="Conversions · 14d" value={formatNumber(totalConversions)} detail="Provider-attributed conversion signal; Shopify orders remain separate" tone="gold" />
-            <MetricCard label="Mapped ad records" value={formatNumber((metaAds.data?.total ?? 0) + (tiktokAds.data?.total ?? 0))} detail="Current selected-account ad hierarchy" />
+            <MetricCard label="Current ad records" value={formatNumber((metaAds.data?.total ?? 0) + (tiktokAds.data?.total ?? 0))} detail="Current selected-account ad hierarchy" />
           </section>
 
           {metaReady ? (
             <ProviderSection
               provider="Meta Ads"
               status={metaStatus.data?.status ?? "UNKNOWN"}
-              spend={metaSummary.spend}
-              currency={metaInsights.data?.items[0]?.accountCurrency ?? metaStatus.data?.adAccounts[0]?.currency ?? store.currencyCode}
-              roas={metaSummary.roas}
+              summary={metaSummary}
               ads={metaAds.data?.items ?? []}
               insights={metaInsights.data?.items ?? []}
               loading={metaAds.loading || metaInsights.loading}
               error={metaAds.error ?? metaInsights.error}
             />
-          ) : (
-            <ProviderMissing name="Meta Ads" />
-          )}
+          ) : <ProviderMissing name="Meta Ads" />}
 
           {tiktokReady ? (
             <ProviderSection
               provider="TikTok Ads"
               status={tiktokStatus.data?.status ?? "UNKNOWN"}
-              spend={tiktokSummary.spend}
-              currency={tiktokInsights.data?.items[0]?.accountCurrency ?? store.currencyCode}
-              roas={tiktokSummary.roas}
+              summary={tiktokSummary}
               ads={tiktokAds.data?.items ?? []}
               insights={tiktokInsights.data?.items ?? []}
               loading={tiktokAds.loading || tiktokInsights.loading}
               error={tiktokAds.error ?? tiktokInsights.error}
             />
-          ) : (
-            <ProviderMissing name="TikTok Ads" />
-          )}
+          ) : <ProviderMissing name="TikTok Ads" />}
         </>
       )}
     </div>
@@ -150,22 +175,22 @@ function ProviderMissing({ name }: { name: string }) {
   return <section className="surface-card"><div className="surface-card-head"><div><span>Provider</span><h2>{name}</h2></div><StatusBadge status="NOT CONNECTED" /></div><StatePanel title={`${name} is not configured for this store.`} description="Connect it from Integrations if you want Stride to include this channel in the decision layer." /></section>;
 }
 
-function ProviderSection({ provider, status, spend, currency, roas, ads, insights, loading, error }: {
+function ProviderSection({ provider, status, summary, ads, insights, loading, error }: {
   provider: "Meta Ads" | "TikTok Ads";
   status: string;
-  spend: number;
-  currency: string;
-  roas: number | null;
+  summary: ProviderSummary;
   ads: MetaAd[] | TikTokAd[];
   insights: MetaInsight[] | TikTokInsight[];
   loading: boolean;
   error: string | null;
 }) {
-  const metrics = new Map<string, { spend: number; impressions: number; clicks: number; conversions: number; value: number }>();
+  const metrics = new Map<string, { spend: number; impressions: number; clicks: number; conversions: number; value: number; currency: string | null; currencyConflict: boolean }>();
   for (const row of insights) {
-    const id = "ad" in row && row.ad ? ("metaAdId" in row.ad ? row.ad.metaAdId : row.ad.tiktokAdId) : null;
+    const id = row.ad ? ("metaAdId" in row.ad ? row.ad.metaAdId : row.ad.tiktokAdId) : null;
     if (!id) continue;
-    const current = metrics.get(id) ?? { spend: 0, impressions: 0, clicks: 0, conversions: 0, value: 0 };
+    const current = metrics.get(id) ?? { spend: 0, impressions: 0, clicks: 0, conversions: 0, value: 0, currency: row.accountCurrency, currencyConflict: false };
+    if (row.accountCurrency && current.currency && row.accountCurrency !== current.currency) current.currencyConflict = true;
+    if (!current.currency && row.accountCurrency) current.currency = row.accountCurrency;
     current.spend += amount(row.spend);
     current.impressions += amount(row.impressions);
     current.clicks += amount(row.clicks);
@@ -179,15 +204,24 @@ function ProviderSection({ provider, status, spend, currency, roas, ads, insight
     metrics.set(id, current);
   }
 
+  const spendLabel = summary.currencyCompatible && summary.currency && summary.spend !== null
+    ? formatMoney(summary.spend, summary.currency)
+    : summary.byCurrency.length > 1
+      ? `${summary.byCurrency.length} currencies`
+      : "—";
+  const spendDetail = summary.currencyCompatible
+    ? "Provider-attributed spend"
+    : summary.byCurrency.map((item) => formatMoney(item.spend, item.currency)).join(" · ") || "Currency missing from paid rows";
+
   return (
     <section className="surface-card">
       <div className="surface-card-head">
         <div><span>Provider performance · last 14 days</span><h2>{provider}</h2></div>
-        <div className="flex items-center gap-3"><strong>{formatMoney(spend, currency)}</strong><StatusBadge status={status} /></div>
+        <div className="flex items-center gap-3"><strong>{spendLabel}</strong><StatusBadge status={status} /></div>
       </div>
       <div className="overview-health-row">
-        <div><span>Spend</span><strong>{formatMoney(spend, currency)}</strong><small>Provider-attributed spend</small></div>
-        <div><span>ROAS</span><strong>{roas == null ? "—" : `${roas.toFixed(2)}×`}</strong><small>From provider conversion value when available</small></div>
+        <div><span>Spend</span><strong>{spendLabel}</strong><small>{spendDetail}</small></div>
+        <div><span>ROAS</span><strong>{summary.roas == null ? "—" : `${summary.roas.toFixed(2)}×`}</strong><small>{summary.currencyCompatible ? "Provider conversion value in one currency" : "Not blended across currencies"}</small></div>
         <div><span>Ads</span><strong>{formatNumber(ads.length)}</strong><small>Showing up to 100 current ads</small></div>
         <div><span>Insight rows</span><strong>{formatNumber(insights.length)}</strong><small>Daily ad-level rows loaded</small></div>
       </div>
@@ -201,7 +235,7 @@ function ProviderSection({ provider, status, spend, currency, roas, ads, insight
               const isMeta = "metaAdId" in ad;
               const id = isMeta ? ad.metaAdId : ad.tiktokAdId;
               const row = metrics.get(id);
-              const rowRoas = row && row.spend > 0 && row.value > 0 ? row.value / row.spend : null;
+              const rowRoas = row && !row.currencyConflict && row.spend > 0 && row.value > 0 ? row.value / row.spend : null;
               const adStatus = isMeta ? ad.effectiveStatus : ad.operationStatus;
               const confidence = amount(ad.targetScopeConfidence);
               return (
@@ -210,7 +244,7 @@ function ProviderSection({ provider, status, spend, currency, roas, ads, insight
                   <td><StatusBadge status={adStatus ?? "UNKNOWN"} /></td>
                   <td>{ad.campaign.name}</td>
                   <td><div className="table-primary"><strong>{ad.targetScope}</strong><span>{confidence ? `${Math.round(confidence * 100)}% mapping confidence` : "mapping unresolved"}</span></div></td>
-                  <td className="numeric-cell">{formatMoney(row?.spend ?? 0, currency)}</td>
+                  <td className="numeric-cell">{row?.currency && !row.currencyConflict ? formatMoney(row.spend, row.currency) : "—"}</td>
                   <td className="numeric-cell">{formatNumber(row?.conversions ?? 0)}</td>
                   <td className="numeric-cell">{rowRoas == null ? "—" : `${rowRoas.toFixed(2)}×`}</td>
                 </tr>
