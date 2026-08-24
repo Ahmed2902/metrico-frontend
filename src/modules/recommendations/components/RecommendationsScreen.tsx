@@ -81,17 +81,23 @@ export function RecommendationsScreen() {
               <div className="table-wrap">
                 <table className="premium-table">
                   <thead><tr><th>Decision</th><th>Product</th><th>Why</th><th>Supply</th><th>Paid evidence</th><th>Confidence</th><th /></tr></thead>
-                  <tbody>{intelligence.data.recommendations.map((item) => (
-                    <tr key={item.product.id}>
-                      <td><StatusBadge status={item.decision} tone={decisionTone(item.decision)} /></td>
-                      <td><div className="table-primary"><strong>{item.product.title}</strong><span>{item.headline}</span></div></td>
-                      <td><div className="table-primary"><strong>{item.reasons[0] ?? "Evidence is inside the current safety range."}</strong><span>{item.evidence.mapping.merchantConfirmed ? "Merchant-confirmed mapping" : item.evidence.mapping.confidence == null ? "Mapping confidence unavailable" : `${Math.round(item.evidence.mapping.confidence * 100)}% mapping confidence`}</span></div></td>
-                      <td><div className="table-primary"><strong>{item.evidence.inventory.tracked ? `${formatNumber(item.evidence.inventory.available)} available` : "Untracked"}</strong><span>{item.evidence.inventory.runwayDays == null ? "Runway unavailable" : `${item.evidence.inventory.runwayDays} days runway`} · {formatNumber(item.evidence.inventory.incoming)} incoming</span></div></td>
-                      <td><div className="table-primary"><strong>{providerLabel(item)}</strong><span>{item.evidence.paid.currencyCompatible && item.evidence.paid.currency ? `${formatMoney(item.evidence.paid.spend, item.evidence.paid.currency)} spend · ${item.evidence.paid.roas == null ? "ROAS unavailable" : `${item.evidence.paid.roas.toFixed(2)}× ROAS`}` : `${formatNumber(item.evidence.paid.impressions)} impressions · ${formatNumber(item.evidence.paid.conversions)} conversions`}</span></div></td>
-                      <td className="numeric-cell"><strong>{Math.round(item.confidence * 100)}%</strong></td>
-                      <td><Link className="row-action" href={`/app/products/${item.product.id}`}>Inspect ↗</Link></td>
-                    </tr>
-                  ))}</tbody>
+                  <tbody>{intelligence.data.recommendations.map((item) => {
+                    const paid = item.evidence.paid;
+                    const moneySummary = paid.currencyCompatible && paid.currency && paid.spend !== null
+                      ? `${formatMoney(paid.spend, paid.currency)} spend · ${paid.roas == null ? "ROAS unavailable" : `${paid.roas.toFixed(2)}× ROAS`}`
+                      : `${formatNumber(paid.impressions)} impressions · ${formatNumber(paid.conversions)} conversions`;
+                    return (
+                      <tr key={item.product.id}>
+                        <td><StatusBadge status={item.decision} tone={decisionTone(item.decision)} /></td>
+                        <td><div className="table-primary"><strong>{item.product.title}</strong><span>{item.headline}</span></div></td>
+                        <td><div className="table-primary"><strong>{item.reasons[0] ?? "Evidence is inside the current safety range."}</strong><span>{item.evidence.mapping.merchantConfirmed ? "Merchant-confirmed mapping" : item.evidence.mapping.confidence == null ? "Mapping confidence unavailable" : `${Math.round(item.evidence.mapping.confidence * 100)}% mapping confidence`}</span></div></td>
+                        <td><div className="table-primary"><strong>{item.evidence.inventory.tracked ? `${formatNumber(item.evidence.inventory.available)} available` : "Untracked"}</strong><span>{item.evidence.inventory.runwayDays == null ? "Runway unavailable" : `${item.evidence.inventory.runwayDays} days runway`} · {formatNumber(item.evidence.inventory.incoming)} incoming</span></div></td>
+                        <td><div className="table-primary"><strong>{providerLabel(item)}</strong><span>{moneySummary}</span></div></td>
+                        <td className="numeric-cell"><strong>{Math.round(item.confidence * 100)}%</strong></td>
+                        <td><Link className="row-action" href={`/app/products/${item.product.id}`}>Inspect ↗</Link></td>
+                      </tr>
+                    );
+                  })}</tbody>
                 </table>
               </div>
             </section>
