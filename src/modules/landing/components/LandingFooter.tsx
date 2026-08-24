@@ -20,12 +20,12 @@ const darkText = { color: "#09090b" } as const;
 
 export function LandingFooter() {
   return (
-    <footer id="cta" className="bg-[#050705] text-white">
-      <div className="mx-auto max-w-[1460px] px-6 py-24 md:py-32 lg:px-9">
-        <div className="rounded-[38px] bg-[#004c3f] p-8 md:p-12 lg:p-16">
-          <span className="text-sm font-semibold uppercase tracking-[0.14em] text-white/55">Make the next move with confidence</span>
+    <footer id="cta" className="overflow-hidden bg-[#050705] text-white">
+      <div className="mx-auto max-w-[1460px] px-6 pt-24 md:pt-32 lg:px-9">
+        <div className="rounded-[38px] bg-[#00372e] p-8 md:p-12 lg:p-16">
+          <span className="text-sm font-semibold uppercase tracking-[0.14em] text-white/55">AI growth decisions, without the dashboard work</span>
           <h2 className="mt-6 max-w-5xl text-5xl font-bold tracking-[-0.06em] sm:text-6xl md:text-7xl lg:text-[86px] lg:leading-[0.94]">Know what deserves more. Then go grow it.</h2>
-          <p className="mt-7 max-w-2xl text-lg leading-relaxed text-white/70 md:text-xl">Bring your store and paid growth into one view, see what needs attention, and make the next budget decision with the business behind it.</p>
+          <p className="mt-7 max-w-2xl text-lg leading-relaxed text-white/70 md:text-xl">Connect the store and ad channels once. Northstar AI does the analysis, surfaces the next move, and keeps the evidence ready when you want to inspect it.</p>
           <div className="mt-9 flex flex-wrap gap-3">
             <TrackedLink
               className="inline-flex items-center gap-2 rounded-full bg-white px-8 py-4 text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:bg-zinc-100"
@@ -41,11 +41,18 @@ export function LandingFooter() {
         </div>
 
         <div className="grid gap-10 border-b border-white/10 py-14 md:grid-cols-[1.4fr_repeat(3,1fr)]">
-          <div><Brand href="#top" /><p className="mt-4 max-w-xs text-sm leading-relaxed text-zinc-500">Commerce intelligence for paid growth.</p><small className="mt-3 block text-xs text-zinc-600">Shopify · Meta Ads · TikTok Ads</small></div>
+          <div><Brand href="#top" /><p className="mt-4 max-w-xs text-sm leading-relaxed text-zinc-500">AI commerce intelligence for paid growth.</p><small className="mt-3 block text-xs text-zinc-600">Shopify · Meta Ads · TikTok Ads</small></div>
           {footerGroups.map((group) => <div key={group.label}><strong className="text-sm font-semibold">{group.label}</strong><div className="mt-4 space-y-3">{group.links.map(([label, href]) => <a className="block text-sm text-zinc-500 transition-colors hover:text-white" href={href} key={href}>{label}</a>)}</div></div>)}
         </div>
 
-        <div className="flex flex-col gap-3 py-6 text-xs text-zinc-600 md:flex-row md:items-center md:justify-between"><span>© 2026 Northstar</span><span>Read-only recommendations by default · Provider status stays explicit.</span></div>
+        <div className="flex flex-col gap-3 py-6 text-xs text-zinc-600 md:flex-row md:items-center md:justify-between"><span>© 2026 Northstar</span><span>Northstar AI recommends · You stay in control.</span></div>
+      </div>
+
+      <div className="relative mt-10 overflow-hidden border-t border-white/10 px-3 pt-14 md:pt-20" aria-label="Northstar brand wordmark">
+        <div className="mx-auto max-w-[1460px] px-3 md:px-6">
+          <span className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-700">Commerce intelligence for paid growth</span>
+        </div>
+        <div className="ns-brand-word -mb-[0.13em] mt-8 select-none whitespace-nowrap text-center text-[clamp(7rem,18vw,19rem)] font-black leading-[0.72] tracking-[-0.07em]">NORTHSTAR</div>
       </div>
     </footer>
   );
