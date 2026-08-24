@@ -69,10 +69,10 @@ function ScenarioButton({ active, label, onClick, green = false }: { active: boo
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className="min-w-0 rounded-full px-4 py-3 text-sm font-semibold leading-none transition-all duration-200 hover:bg-zinc-100 sm:px-5"
+      className="rounded-full px-3 py-3 text-sm font-semibold leading-none transition-all duration-200 sm:px-5"
       style={{ background, color }}
     >
-      <span className="block truncate" style={{ color }}>{label}</span>
+      <span className="block whitespace-nowrap" style={{ color }}>{label}</span>
     </button>
   );
 }
