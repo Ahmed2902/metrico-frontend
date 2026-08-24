@@ -1,48 +1,68 @@
-const campaignFacts = [
-  ["Objective", "Sales"],
-  ["Optimization", "Purchase"],
-  ["Delivery", "Active"],
-  ["Learning", "Stable"],
-  ["Spend", "EGP 1,950/day"],
-  ["ROAS", "4.2×"],
-  ["Budget owner", "Campaign"],
-  ["7d purchases", "31"],
+const outcomes = [
+  ["Protect margin", "Don’t scale a campaign into a stockout or fulfillment problem."],
+  ["Move budget faster", "See which product can absorb more demand before the opportunity disappears."],
+  ["Avoid bad cuts", "Know when performance is strong enough to hold instead of reacting to short-term noise."],
+] as const;
+
+const allocation = [
+  { label: "Cloud Runner", meta: "Strong demand · 6.8d cover", action: "Reduce", value: "−18%", tone: "reduce" },
+  { label: "Trail Pro", meta: "Healthy demand · 28d cover", action: "Scale", value: "+14%", tone: "scale" },
 ] as const;
 
 export function CampaignIntelligence() {
   return (
-    <section className="nl-campaign-section" data-track-view="campaign_intelligence_view">
-      <div className="container-landing nl-two-column-section">
-        <div className="nl-section-copy">
-          <p className="landing-kicker landing-kicker-green"><i /> Campaign intelligence</p>
-          <h2>Understand the campaign before changing the budget.</h2>
-          <p>Northstar is designed to judge paid performance in context. A high ROAS is useful evidence, but it is not enough on its own to justify a budget increase.</p>
-          <div className="nl-bullet-principles">
-            <span><i /> Understand the level that actually owns the budget.</span>
-            <span><i /> Respect learning state and recent optimization signal.</span>
-            <span><i /> Read objective, bid strategy, attribution, and delivery together.</span>
-            <span><i /> Connect the campaign to the products it is actually promoting.</span>
-          </div>
-        </div>
+    <section className="nl-campaign-section nl-outcome-campaign" data-track-view="campaign_intelligence_view">
+      <div className="container-landing">
+        <header className="nl-campaign-outcome-head">
+          <p className="landing-kicker"><i /> Smarter budget allocation</p>
+          <h2>Put more money behind the products that can actually support it.</h2>
+          <p>Northstar connects ad performance to the business behind it, so a winning campaign becomes a better investment decision — not just another green number in Ads Manager.</p>
+        </header>
 
-        <div className="nl-campaign-console" aria-label="Illustrative campaign intelligence card">
-          <div className="nl-console-top">
-            <div><span>META · CAMPAIGN</span><strong>Cloud Runner · Broad Prospecting</strong></div>
-            <b>ELIGIBLE TO EVALUATE</b>
+        <div className="nl-campaign-showcase">
+          <div className="nl-campaign-visual" aria-label="Illustrative Northstar budget allocation recommendation">
+            <div className="nl-campaign-visual-top">
+              <div>
+                <span>NORTHSTAR / BUDGET OPPORTUNITY</span>
+                <strong>Move budget toward the safer winner.</strong>
+              </div>
+              <b>ILLUSTRATIVE</b>
+            </div>
+
+            <div className="nl-budget-shift">
+              {allocation.map((item) => (
+                <article className={`is-${item.tone}`} key={item.label}>
+                  <div className="nl-budget-product">
+                    <div className="nl-budget-thumb" aria-hidden="true"><span /></div>
+                    <div><strong>{item.label}</strong><small>{item.meta}</small></div>
+                  </div>
+                  <div className="nl-budget-action"><span>{item.action}</span><strong>{item.value}</strong></div>
+                </article>
+              ))}
+              <div className="nl-budget-arrow" aria-hidden="true">→</div>
+            </div>
+
+            <div className="nl-campaign-proof-row">
+              <span><b>4.2×</b> ROAS remains strong</span>
+              <span><b>31</b> attributed purchases</span>
+              <span><b>High</b> product mapping confidence</span>
+              <span><b>Stable</b> optimization signal</span>
+            </div>
+
+            <div className="nl-campaign-bottom-line">
+              <span>THE OUTCOME</span>
+              <strong>Keep the demand. Change where the next dollar goes.</strong>
+            </div>
           </div>
-          <div className="nl-campaign-facts">
-            {campaignFacts.map(([label, value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}
-          </div>
-          <div className="nl-campaign-context">
-            <span>WHY THIS MATTERS</span>
-            <strong>Good performance does not automatically mean “scale.”</strong>
-            <p>The campaign has enough recent signal to inspect, but the final investment decision still depends on product mapping, inventory runway, replenishment timing, and business constraints.</p>
-          </div>
-          <div className="nl-confidence-row">
-            <span><i className="is-good" /> Signal maturity <b>Healthy</b></span>
-            <span><i className="is-good" /> Mapping confidence <b>High</b></span>
-            <span><i /> Inventory risk <b>Elevated</b></span>
-          </div>
+
+          <aside className="nl-campaign-benefits">
+            {outcomes.map(([title, copy], index) => (
+              <article key={title}>
+                <span>0{index + 1}</span>
+                <div><strong>{title}</strong><p>{copy}</p></div>
+              </article>
+            ))}
+          </aside>
         </div>
       </div>
     </section>
