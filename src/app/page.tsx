@@ -3,10 +3,9 @@ import { LandingHero } from "@/modules/landing/components/LandingHero";
 import { PlatformProofBar } from "@/modules/landing/components/PlatformProofBar";
 import { ValueProps } from "@/modules/landing/components/ValueProps";
 import { CampaignIntelligence } from "@/modules/landing/components/CampaignIntelligence";
-import { CreativeIntelligence } from "@/modules/landing/components/CreativeIntelligence";
 import { ForecastStory } from "@/modules/landing/components/ForecastStory";
+import { CreativeIntelligence } from "@/modules/landing/components/CreativeIntelligence";
 import { ProductShowcase } from "@/modules/landing/components/ProductShowcase";
-import { DecisionOutcomes } from "@/modules/landing/components/DecisionOutcomes";
 import { IntegrationsSection } from "@/modules/landing/components/IntegrationsSection";
 import { UseCases } from "@/modules/landing/components/UseCases";
 import { PricingSection } from "@/modules/landing/components/PricingSection";
@@ -21,10 +20,10 @@ const softwareApplicationSchema = {
   name: "Northstar",
   applicationCategory: "BusinessApplication",
   operatingSystem: "Web",
-  description: "Commerce intelligence for Shopify brands that connects store operations with paid acquisition context to support inventory-aware campaign, creative, and budget decisions.",
+  description: "Commerce intelligence for Shopify brands that helps decide what to scale, protect, reduce, refresh, or test across products, campaigns, inventory, and creatives.",
   featureList: [
     "Shopify catalog, order, refund, inventory, and location synchronization",
-    "Meta Ads campaign, ad set, ad, insights, catalog, and product-mapping context",
+    "Meta Ads campaign, ad set, ad, insight, catalog, and product-mapping context",
     "Multi-platform advertising model for Meta and TikTok",
     "Campaign and creative intelligence",
     "Inventory runway and demand forecasting",
@@ -47,10 +46,9 @@ export default function HomePage() {
       <PlatformProofBar />
       <ValueProps />
       <CampaignIntelligence />
-      <CreativeIntelligence />
       <ForecastStory />
+      <CreativeIntelligence />
       <ProductShowcase />
-      <DecisionOutcomes />
       <IntegrationsSection />
       <UseCases />
       <PricingSection />
