@@ -10,6 +10,13 @@ test("landing leads with outcomes instead of technical mechanics", async ({ page
   await expect(page.getByText("Shopify operating truth", { exact: true })).toHaveCount(0);
 });
 
+test("primary CTAs keep readable dark text on white buttons", async ({ page }) => {
+  await page.goto("/");
+  const primaryCtas = page.getByRole("link", { name: /get started/i });
+  await expect(primaryCtas.first()).toBeVisible();
+  await expect(primaryCtas.first()).toHaveCSS("color", "rgb(9, 9, 11)");
+});
+
 test("platform proof stays truthful", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText(/built around the systems already running your store/i)).toBeVisible();
@@ -41,6 +48,15 @@ test("hero tabs remain manually controllable while autoplay is enabled", async (
   await understand.click();
   await expect(understand).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("heading", { name: /know what is driving the surge/i })).toBeVisible();
+});
+
+test("inventory runway replaces the fragile chart and responds to the scenario toggle", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("Inventory runway", { exact: true })).toBeVisible();
+  await expect(page.getByText(/demand reaches the limit first/i)).toBeVisible();
+  await page.getByRole("button", { name: "Protect the runway" }).click();
+  await expect(page.getByText(/bridge demand to the shipment/i)).toBeVisible();
+  await expect(page.getByText(/the smaller spend adjustment carries the product to replenishment/i)).toBeVisible();
 });
 
 test("campaign, inventory, and creative sections sell outcomes", async ({ page }) => {
