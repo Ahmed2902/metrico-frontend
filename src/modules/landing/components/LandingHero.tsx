@@ -12,6 +12,7 @@ const stories = [
 ] as const;
 
 const AUTO_ADVANCE_MS = 8_000;
+const darkText = { color: "#09090b" } as const;
 type StoryId = (typeof stories)[number]["id"];
 
 export function LandingHero() {
@@ -49,17 +50,17 @@ export function LandingHero() {
   };
 
   return (
-    <section id="top" className="relative overflow-hidden bg-[#050705] text-white">
+    <section id="top" className="relative overflow-hidden bg-[#080a08] text-white">
       <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-        <div className="absolute -left-24 top-32 h-[520px] w-[520px] rounded-full bg-[#008060]/20 blur-[170px]" />
-        <div className="absolute right-[-10%] top-[-5%] h-[600px] w-[600px] rounded-full bg-blue-700/15 blur-[190px]" />
+        <div className="absolute -left-24 top-24 h-[560px] w-[560px] rounded-full bg-[#004c3f]/35 blur-[180px]" />
+        <div className="absolute right-[-8%] top-[18%] h-[500px] w-[500px] rounded-full bg-[#95bf47]/[0.07] blur-[180px]" />
       </div>
 
-      <div className="relative mx-auto grid min-h-[calc(100vh-72px)] max-w-[1460px] items-center gap-14 px-6 py-20 lg:grid-cols-[0.82fr_1.18fr] lg:px-9 lg:py-24 xl:gap-20">
+      <div className="relative mx-auto grid min-h-[calc(100vh-72px)] max-w-[1460px] items-center gap-14 px-6 py-20 lg:grid-cols-[0.8fr_1.2fr] lg:px-9 lg:py-24 xl:gap-20">
         <div className="max-w-2xl">
-          <Pill className="mb-7">Growth decisions for Shopify brands</Pill>
+          <Pill className="mb-7 border-white/15 bg-white/[0.05] text-zinc-200">Growth decisions for Shopify brands</Pill>
           <h1 className="text-6xl font-bold tracking-[-0.065em] text-white sm:text-7xl md:text-8xl xl:text-[96px] xl:leading-[0.9]">
-            Know what <span className="text-emerald-300">deserves more.</span>
+            Know what <span className="text-[#95bf47]">deserves more.</span>
           </h1>
           <p className="mt-8 max-w-xl text-lg leading-relaxed text-zinc-300 md:text-xl">
             Scale the right products. Protect your best sellers. Keep winning creatives alive. Northstar shows you where the next ad dollar can work hardest.
@@ -67,15 +68,16 @@ export function LandingHero() {
 
           <div className="mt-9 flex flex-wrap items-center gap-3">
             <TrackedLink
-              className="inline-flex items-center gap-2 rounded-full bg-white px-8 py-4 text-sm font-semibold text-zinc-950 shadow-2xl shadow-black/20 transition-all duration-200 hover:scale-[1.03] hover:bg-zinc-100"
+              className="inline-flex items-center gap-2 rounded-full bg-white px-8 py-4 text-sm font-semibold shadow-2xl shadow-black/20 transition-all duration-200 hover:-translate-y-0.5 hover:bg-zinc-100"
+              style={darkText}
               href="/signup"
               event="hero_install_click"
               properties={{ origin: "hero" }}
             >
-              Get started <span aria-hidden="true">↗</span>
+              <span style={darkText}>Get started</span><span style={darkText} aria-hidden="true">↗</span>
             </TrackedLink>
             <TrackedLink
-              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.05] px-8 py-4 text-sm font-semibold text-white backdrop-blur-xl transition-all duration-200 hover:border-white/30 hover:bg-white/[0.09]"
+              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.035] px-8 py-4 text-sm font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:border-white/30 hover:bg-white/[0.07]"
               href="#product"
               event="hero_demo_click"
               properties={{ origin: "hero" }}
@@ -90,7 +92,7 @@ export function LandingHero() {
         </div>
 
         <div
-          className="relative overflow-hidden rounded-[34px] border border-white/10 bg-zinc-900/65 shadow-[0_35px_120px_rgba(0,0,0,.45)] backdrop-blur-xl"
+          className="relative overflow-hidden rounded-[34px] border border-white/10 bg-[#101310] shadow-[0_35px_120px_rgba(0,0,0,.48)]"
           aria-label="Northstar product story using illustrative merchant data"
           onPointerEnter={() => setPaused(true)}
           onPointerLeave={() => setPaused(false)}
@@ -99,12 +101,12 @@ export function LandingHero() {
             if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPaused(false);
           }}
         >
-          <div className="flex items-center justify-between gap-4 border-b border-white/10 px-5 py-4 md:px-6">
+          <div className="flex items-center justify-between gap-4 border-b border-white/10 bg-black/15 px-5 py-4 md:px-6">
             <div className="flex items-center gap-3 text-xs font-medium text-zinc-500">
-              <span className="h-2 w-2 rounded-full bg-emerald-400" />
+              <span className="h-2 w-2 rounded-full bg-[#95bf47]" />
               <span>NORTHSTAR / CLOUD RUNNER</span>
             </div>
-            <Pill tone={active === "decision" ? "green" : active === "ads" ? "blue" : "neutral"}>{stories[activeIndex]?.label}</Pill>
+            <Pill tone={active === "decision" ? "green" : "neutral"}>{stories[activeIndex]?.label}</Pill>
           </div>
 
           <div className="min-h-[520px] p-5 md:p-7 lg:p-8">
@@ -114,21 +116,25 @@ export function LandingHero() {
           </div>
 
           <div className="grid grid-cols-3 gap-2 border-t border-white/10 bg-black/20 p-3" role="tablist" aria-label="Northstar product story">
-            {stories.map((story, index) => (
-              <button
-                type="button"
-                role="tab"
-                aria-selected={active === story.id}
-                aria-controls={`hero-story-panel-${story.id}`}
-                className={`relative overflow-hidden rounded-full px-4 py-3 text-left transition-all duration-200 ${active === story.id ? "bg-white text-zinc-950" : "text-zinc-500 hover:bg-white/[0.055] hover:text-zinc-200"}`}
-                onClick={() => chooseStory(story.id)}
-                key={story.id}
-              >
-                <span className="mr-2 text-[10px] font-bold opacity-50">0{index + 1}</span>
-                <span className="text-sm font-semibold">{story.label}</span>
-                {active === story.id && !paused && !reducedMotion ? <i key={`${story.id}-${cycleVersion}`} className="ns-hero-progress absolute bottom-0 left-0 h-0.5 w-full origin-left bg-emerald-400" aria-hidden="true" /> : null}
-              </button>
-            ))}
+            {stories.map((story, index) => {
+              const selected = active === story.id;
+              return (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  aria-controls={`hero-story-panel-${story.id}`}
+                  className={`relative overflow-hidden rounded-full px-4 py-3 text-left transition-all duration-200 ${selected ? "bg-white" : "text-zinc-500 hover:bg-white/[0.055] hover:text-zinc-200"}`}
+                  style={selected ? darkText : undefined}
+                  onClick={() => chooseStory(story.id)}
+                  key={story.id}
+                >
+                  <span className="mr-2 text-[10px] font-bold opacity-50" style={selected ? darkText : undefined}>0{index + 1}</span>
+                  <span className="text-sm font-semibold" style={selected ? darkText : undefined}>{story.label}</span>
+                  {selected && !paused && !reducedMotion ? <i key={`${story.id}-${cycleVersion}`} className="ns-hero-progress absolute bottom-0 left-0 h-0.5 w-full origin-left bg-[#95bf47]" aria-hidden="true" /> : null}
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -140,7 +146,7 @@ function HeroStoryPanel({ id, active, children }: { id: StoryId; active: boolean
   return <div id={`hero-story-panel-${id}`} role="tabpanel" aria-hidden={!active} className={active ? "ns-story-enter block" : "hidden"}>{children}</div>;
 }
 
-function StoryHeading({ eyebrow, title, copy, pill, tone }: { eyebrow: string; title: string; copy: string; pill: string; tone: "neutral" | "green" | "blue" | "violet" | "orange" }) {
+function StoryHeading({ eyebrow, title, copy, pill, tone }: { eyebrow: string; title: string; copy: string; pill: string; tone: "neutral" | "green" | "orange" }) {
   return (
     <div className="mb-7 flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
       <div className="max-w-xl">
@@ -157,7 +163,7 @@ function StoreStory() {
   return (
     <>
       <StoryHeading eyebrow="Your store" title="Protect the product everyone wants." copy="Cloud Runner is selling faster than the next shipment can arrive." pill="Stock getting tight" tone="orange" />
-      <div className="rounded-3xl border border-white/10 bg-gradient-to-br from-white/[0.08] to-white/[0.025] p-5 md:p-6">
+      <div className="rounded-3xl border border-white/10 bg-[#151a16] p-5 md:p-6">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <span className="text-sm font-medium text-zinc-500">Cloud Runner · Black / EU 42</span>
@@ -179,11 +185,11 @@ function StoreStory() {
 function AdsStory() {
   return (
     <>
-      <StoryHeading eyebrow="Your ads" title="Know what is driving the surge." copy="The campaign is efficient. The UGC ad is winning. Demand is accelerating." pill="Strong demand" tone="blue" />
-      <div className="rounded-3xl border border-white/10 bg-gradient-to-br from-blue-400/[0.11] to-transparent p-5 md:p-6">
+      <StoryHeading eyebrow="Your ads" title="Know what is driving the surge." copy="The campaign is efficient. The UGC ad is winning. Demand is accelerating." pill="Strong demand" tone="green" />
+      <div className="rounded-3xl border border-white/10 bg-[#142018] p-5 md:p-6">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <span className="text-xs font-semibold uppercase tracking-[0.12em] text-blue-200">Cloud Runner · Prospecting</span>
+            <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#b7d78d]">Cloud Runner · Prospecting</span>
             <strong className="mt-2 block text-2xl font-semibold text-white">Your best campaign is working.</strong>
             <span className="mt-1 block text-sm text-zinc-400">And UGC · Hook 03 is doing the heavy lifting.</span>
           </div>
@@ -210,10 +216,10 @@ function DecisionStory() {
         <ActionCard action="REDUCE" tone="orange" title="Cloud Runner" value="−18%" detail="Protect stock until the shipment arrives" />
         <ActionCard action="SCALE" tone="green" title="Trail Pro" value="+14%" detail="Healthy demand with 28 days of stock" />
       </div>
-      <div className="mt-3 rounded-2xl border border-violet-400/20 bg-violet-400/[0.07] p-5">
+      <div className="mt-3 rounded-2xl border border-[#95bf47]/25 bg-[#95bf47]/[0.06] p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <Pill tone="violet">KEEP THE CREATIVE</Pill>
+            <Pill tone="green">KEEP THE CREATIVE</Pill>
             <strong className="mt-3 block text-lg font-semibold text-white">UGC · Hook 03 is still winning.</strong>
             <p className="mt-1 text-sm leading-relaxed text-zinc-400">Do not kill a good ad because its product is temporarily constrained.</p>
           </div>
@@ -226,7 +232,7 @@ function DecisionStory() {
 
 function ActionCard({ action, tone, title, value, detail }: { action: string; tone: "green" | "orange"; title: string; value: string; detail: string }) {
   return (
-    <div className="rounded-2xl border border-white/10 bg-black/25 p-5 transition-all duration-200 hover:border-zinc-700">
+    <div className="rounded-2xl border border-white/10 bg-black/25 p-5 transition-all duration-200 hover:border-white/20">
       <div className="flex items-center justify-between gap-3"><Pill tone={tone}>{action}</Pill><strong className="text-3xl font-extrabold tracking-[-0.04em] text-white">{value}</strong></div>
       <strong className="mt-6 block text-lg font-semibold text-white">{title}</strong>
       <span className="mt-1 block text-sm text-zinc-500">{detail}</span>
