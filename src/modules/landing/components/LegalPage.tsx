@@ -6,7 +6,7 @@ export function LegalPage({ eyebrow, title, intro, children }: { eyebrow: string
     <main className="legal-page">
       <nav className="legal-nav" aria-label="Legal navigation">
         <Brand href="/" />
-        <a href="/">Back to Northstar</a>
+        <a href="/">Back to Stride</a>
       </nav>
       <article className="legal-content">
         <span>{eyebrow}</span>
