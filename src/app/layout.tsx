@@ -4,7 +4,6 @@ import "@/modules/landing/landing.css";
 import "@/modules/landing/production.css";
 import "@/modules/landing/visual-polish.css";
 import "@/modules/landing/visual-polish-mobile.css";
-import "@/modules/landing/outcome-polish.css";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
