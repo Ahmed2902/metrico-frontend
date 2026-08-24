@@ -60,7 +60,7 @@ export function LandingHero() {
         <div className="max-w-2xl">
           <Pill className="mb-7 border-white/15 bg-white/[0.05] text-zinc-200">AI growth decisions for Shopify brands</Pill>
           <h1 className="text-6xl font-bold tracking-[-0.065em] text-white sm:text-7xl md:text-8xl xl:text-[96px] xl:leading-[0.9]">
-            Know what <span className="text-[#6f8f80]">deserves more.</span>
+            Know what <span className="text-[#0f5b48]">deserves more.</span>
           </h1>
           <p className="mt-8 max-w-xl text-lg leading-relaxed text-zinc-300 md:text-xl">
             Stride AI reads your store, inventory, Meta and TikTok performance, campaigns, and creatives together — then shows what to scale, protect, refresh, or test next.
