@@ -20,7 +20,8 @@ import { setAccessToken } from "@/modules/auth/auth.store";
 import { api } from "@/shared/lib/api";
 import type { SessionStore } from "./session.types";
 
-const SELECTED_STORE_KEY = "northstar-store-id";
+const SELECTED_STORE_KEY = "stride-store-id";
+const LEGACY_SELECTED_STORE_KEY = "northstar-store-id";
 
 type SessionContextValue = {
   ready: boolean;
@@ -43,6 +44,18 @@ async function fetchStores() {
   return result.stores;
 }
 
+function rememberedStoreId() {
+  if (typeof window === "undefined") return null;
+  const current = window.localStorage.getItem(SELECTED_STORE_KEY);
+  if (current) return current;
+  const legacy = window.localStorage.getItem(LEGACY_SELECTED_STORE_KEY);
+  if (legacy) {
+    window.localStorage.setItem(SELECTED_STORE_KEY, legacy);
+    window.localStorage.removeItem(LEGACY_SELECTED_STORE_KEY);
+  }
+  return legacy;
+}
+
 export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -52,8 +65,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   const applyStores = useCallback((items: SessionStore[], preferredStoreId?: string) => {
     setStores(items);
-    const remembered =
-      typeof window !== "undefined" ? window.localStorage.getItem(SELECTED_STORE_KEY) : null;
+    const remembered = rememberedStoreId();
     const next =
       items.find((item) => item.id === preferredStoreId)?.id ??
       items.find((item) => item.id === remembered)?.id ??
@@ -139,7 +151,10 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       setStores([]);
       setSelectedStoreId(null);
       setError(null);
-      if (typeof window !== "undefined") window.localStorage.removeItem(SELECTED_STORE_KEY);
+      if (typeof window !== "undefined") {
+        window.localStorage.removeItem(SELECTED_STORE_KEY);
+        window.localStorage.removeItem(LEGACY_SELECTED_STORE_KEY);
+      }
     }
   }, []);
 
