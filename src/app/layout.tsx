@@ -10,25 +10,25 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Northstar — Know Where Your Next Ad Dollar Should Go",
+    default: "Northstar — Know What Deserves More",
     template: "%s · Northstar",
   },
   description:
-    "Connect Shopify with paid acquisition data to see which products can safely scale, where budget should move, and which creatives deserve to keep running.",
+    "Scale the right products, protect your best sellers, move budget to safer winners, and know which creatives to keep, refresh, or test next.",
   alternates: { canonical: "/" },
   keywords: ["Shopify analytics", "Meta Ads intelligence", "TikTok Ads", "inventory forecasting", "campaign intelligence", "creative analytics", "commerce intelligence"],
   openGraph: {
     type: "website",
     url: "/",
     siteName: "Northstar",
-    title: "Northstar — Know where your next ad dollar should go",
-    description: "Scale the right products, protect inventory, and know when a campaign or creative should change.",
-    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Northstar commerce intelligence for paid growth" }],
+    title: "Northstar — Know what deserves more",
+    description: "Make every ad dollar work harder without outrunning inventory or killing winning creative.",
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Northstar growth decisions for Shopify brands" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Northstar — Know Where Your Next Ad Dollar Should Go",
-    description: "Scale the right products, protect inventory, and know when a campaign or creative should change.",
+    title: "Northstar — Know What Deserves More",
+    description: "Scale the right products, protect inventory, and know what to keep, refresh, or test next.",
     images: ["/opengraph-image"],
   },
   robots: { index: true, follow: true },

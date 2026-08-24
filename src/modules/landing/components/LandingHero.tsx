@@ -6,9 +6,9 @@ import { MetricCard, Pill } from "./LandingPrimitives";
 import { TrackedLink } from "./TrackedLink";
 
 const stories = [
-  { id: "store", label: "Store" },
-  { id: "ads", label: "Ads" },
-  { id: "decision", label: "Decision" },
+  { id: "store", label: "Protect" },
+  { id: "ads", label: "Understand" },
+  { id: "decision", label: "Act" },
 ] as const;
 
 const AUTO_ADVANCE_MS = 8_000;
@@ -49,25 +49,25 @@ export function LandingHero() {
   };
 
   return (
-    <section id="top" className="relative overflow-hidden bg-[#09090B] text-white">
+    <section id="top" className="relative overflow-hidden bg-[#050705] text-white">
       <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-        <div className="absolute left-[-12%] top-[16%] h-[420px] w-[420px] rounded-full bg-emerald-500/10 blur-[140px]" />
-        <div className="absolute right-[-6%] top-[8%] h-[520px] w-[520px] rounded-full bg-blue-600/10 blur-[160px]" />
+        <div className="absolute -left-24 top-32 h-[520px] w-[520px] rounded-full bg-[#008060]/20 blur-[170px]" />
+        <div className="absolute right-[-10%] top-[-5%] h-[600px] w-[600px] rounded-full bg-blue-700/15 blur-[190px]" />
       </div>
 
       <div className="relative mx-auto grid min-h-[calc(100vh-72px)] max-w-[1460px] items-center gap-14 px-6 py-20 lg:grid-cols-[0.82fr_1.18fr] lg:px-9 lg:py-24 xl:gap-20">
         <div className="max-w-2xl">
-          <Pill className="mb-7">Commerce intelligence for paid growth</Pill>
-          <h1 className="text-5xl font-bold tracking-[-0.055em] text-white sm:text-6xl md:text-7xl xl:text-[82px] xl:leading-[0.94]">
-            Know where your next <span className="bg-gradient-to-r from-emerald-300 via-white to-blue-300 bg-clip-text text-transparent">ad dollar should go.</span>
+          <Pill className="mb-7">Growth decisions for Shopify brands</Pill>
+          <h1 className="text-6xl font-bold tracking-[-0.065em] text-white sm:text-7xl md:text-8xl xl:text-[96px] xl:leading-[0.9]">
+            Know what <span className="text-emerald-300">deserves more.</span>
           </h1>
-          <p className="mt-7 max-w-xl text-lg leading-relaxed text-zinc-400 md:text-xl">
-            Northstar connects Shopify with paid acquisition data so you can scale the right products, protect inventory, and know when a campaign or creative should change.
+          <p className="mt-8 max-w-xl text-lg leading-relaxed text-zinc-300 md:text-xl">
+            Scale the right products. Protect your best sellers. Keep winning creatives alive. Northstar shows you where the next ad dollar can work hardest.
           </p>
 
           <div className="mt-9 flex flex-wrap items-center gap-3">
             <TrackedLink
-              className="inline-flex items-center gap-2 rounded-full bg-emerald-400 px-7 py-3.5 text-sm font-semibold text-zinc-950 shadow-lg shadow-emerald-500/10 transition-all duration-200 hover:scale-[1.03] hover:bg-emerald-300"
+              className="inline-flex items-center gap-2 rounded-full bg-white px-8 py-4 text-sm font-semibold text-zinc-950 shadow-2xl shadow-black/20 transition-all duration-200 hover:scale-[1.03] hover:bg-zinc-100"
               href="/signup"
               event="hero_install_click"
               properties={{ origin: "hero" }}
@@ -75,22 +75,22 @@ export function LandingHero() {
               Get started <span aria-hidden="true">↗</span>
             </TrackedLink>
             <TrackedLink
-              className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-7 py-3.5 text-sm font-semibold text-zinc-200 backdrop-blur-xl transition-all duration-200 hover:border-zinc-700 hover:bg-white/[0.07]"
-              href="#how-it-works"
+              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.05] px-8 py-4 text-sm font-semibold text-white backdrop-blur-xl transition-all duration-200 hover:border-white/30 hover:bg-white/[0.09]"
+              href="#product"
               event="hero_demo_click"
               properties={{ origin: "hero" }}
             >
-              See how it works <span aria-hidden="true">↓</span>
+              See what Northstar does <span aria-hidden="true">↓</span>
             </TrackedLink>
           </div>
 
-          <p className="mt-6 max-w-lg text-sm leading-relaxed text-zinc-600">
-            Recommendations stay read-only by default. You see the action and the evidence; you stay in control.
+          <p className="mt-7 max-w-lg text-sm leading-relaxed text-zinc-500">
+            Northstar recommends. You decide. No silent budget changes.
           </p>
         </div>
 
         <div
-          className="relative overflow-hidden rounded-[30px] border border-white/10 bg-zinc-900/55 shadow-2xl shadow-black/40 backdrop-blur-xl"
+          className="relative overflow-hidden rounded-[34px] border border-white/10 bg-zinc-900/65 shadow-[0_35px_120px_rgba(0,0,0,.45)] backdrop-blur-xl"
           aria-label="Northstar product story using illustrative merchant data"
           onPointerEnter={() => setPaused(true)}
           onPointerLeave={() => setPaused(false)}
@@ -108,15 +108,9 @@ export function LandingHero() {
           </div>
 
           <div className="min-h-[520px] p-5 md:p-7 lg:p-8">
-            <HeroStoryPanel id="store" active={active === "store"}>
-              <StoreStory />
-            </HeroStoryPanel>
-            <HeroStoryPanel id="ads" active={active === "ads"}>
-              <AdsStory />
-            </HeroStoryPanel>
-            <HeroStoryPanel id="decision" active={active === "decision"}>
-              <DecisionStory />
-            </HeroStoryPanel>
+            <HeroStoryPanel id="store" active={active === "store"}><StoreStory /></HeroStoryPanel>
+            <HeroStoryPanel id="ads" active={active === "ads"}><AdsStory /></HeroStoryPanel>
+            <HeroStoryPanel id="decision" active={active === "decision"}><DecisionStory /></HeroStoryPanel>
           </div>
 
           <div className="grid grid-cols-3 gap-2 border-t border-white/10 bg-black/20 p-3" role="tablist" aria-label="Northstar product story">
@@ -143,11 +137,7 @@ export function LandingHero() {
 }
 
 function HeroStoryPanel({ id, active, children }: { id: StoryId; active: boolean; children: ReactNode }) {
-  return (
-    <div id={`hero-story-panel-${id}`} role="tabpanel" aria-hidden={!active} className={active ? "ns-story-enter block" : "hidden"}>
-      {children}
-    </div>
-  );
+  return <div id={`hero-story-panel-${id}`} role="tabpanel" aria-hidden={!active} className={active ? "ns-story-enter block" : "hidden"}>{children}</div>;
 }
 
 function StoryHeading({ eyebrow, title, copy, pill, tone }: { eyebrow: string; title: string; copy: string; pill: string; tone: "neutral" | "green" | "blue" | "violet" | "orange" }) {
@@ -166,27 +156,21 @@ function StoryHeading({ eyebrow, title, copy, pill, tone }: { eyebrow: string; t
 function StoreStory() {
   return (
     <>
-      <StoryHeading
-        eyebrow="Shopify / Store"
-        title="Sell more without running out."
-        copy="Cloud Runner is selling faster than replenishment can cover at the current demand rate."
-        pill="Inventory risk rising"
-        tone="orange"
-      />
-      <div className="rounded-3xl border border-white/10 bg-gradient-to-br from-white/[0.07] to-white/[0.025] p-5 md:p-6">
+      <StoryHeading eyebrow="Your store" title="Protect the product everyone wants." copy="Cloud Runner is selling faster than the next shipment can arrive." pill="Stock getting tight" tone="orange" />
+      <div className="rounded-3xl border border-white/10 bg-gradient-to-br from-white/[0.08] to-white/[0.025] p-5 md:p-6">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <span className="text-sm font-medium text-zinc-500">Cloud Runner · Black / EU 42</span>
             <strong className="mt-2 block text-5xl font-extrabold tracking-[-0.055em] text-white">6.8 days</strong>
-            <span className="mt-1 block text-sm text-zinc-400">projected inventory cover</span>
+            <span className="mt-1 block text-sm text-zinc-400">of stock left at the current pace</span>
           </div>
-          <Pill tone="orange">Restock in 11 days</Pill>
+          <Pill tone="orange">New stock in 11 days</Pill>
         </div>
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
-        <MetricCard label="Available" value="186" detail="units on hand" />
-        <MetricCard label="Velocity" value="6.4/day" detail="recent sales rate" trend="Rising" trendTone="green" />
-        <MetricCard label="Incoming" value="72" detail="units in 11 days" />
+        <MetricCard label="Available" value="186" detail="units ready to sell" />
+        <MetricCard label="Selling" value="6.4/day" detail="and getting faster" trend="Rising" trendTone="green" />
+        <MetricCard label="Incoming" value="72" detail="units on the way" />
       </div>
     </>
   );
@@ -195,30 +179,24 @@ function StoreStory() {
 function AdsStory() {
   return (
     <>
-      <StoryHeading
-        eyebrow="Meta / Paid demand"
-        title="See what is creating the demand."
-        copy="A strong campaign and a winning UGC creative are pushing Cloud Runner faster than the store can safely support."
-        pill="Strong demand"
-        tone="blue"
-      />
-      <div className="rounded-3xl border border-white/10 bg-gradient-to-br from-blue-400/[0.09] to-transparent p-5 md:p-6">
+      <StoryHeading eyebrow="Your ads" title="Know what is driving the surge." copy="The campaign is efficient. The UGC ad is winning. Demand is accelerating." pill="Strong demand" tone="blue" />
+      <div className="rounded-3xl border border-white/10 bg-gradient-to-br from-blue-400/[0.11] to-transparent p-5 md:p-6">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <span className="text-xs font-semibold uppercase tracking-[0.12em] text-blue-200">Broad Prospecting</span>
-            <strong className="mt-2 block text-2xl font-semibold text-white">Cloud Runner campaign</strong>
-            <span className="mt-1 block text-sm text-zinc-400">Sales · Purchase optimization</span>
+            <span className="text-xs font-semibold uppercase tracking-[0.12em] text-blue-200">Cloud Runner · Prospecting</span>
+            <strong className="mt-2 block text-2xl font-semibold text-white">Your best campaign is working.</strong>
+            <span className="mt-1 block text-sm text-zinc-400">And UGC · Hook 03 is doing the heavy lifting.</span>
           </div>
           <div className="text-left sm:text-right">
             <strong className="block text-4xl font-extrabold tracking-[-0.045em] text-white">4.2×</strong>
-            <span className="text-sm text-zinc-500">ROAS</span>
+            <span className="text-sm text-zinc-500">return on ad spend</span>
           </div>
         </div>
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
-        <MetricCard label="Spend" value="EGP 1.95K" detail="per day" trend="+24%" trendTone="blue" />
-        <MetricCard label="Purchases" value="31" detail="7-day attributed" />
-        <MetricCard label="Best creative" value="4.8×" detail="UGC · Hook 03" trend="Keep" trendTone="green" />
+        <MetricCard label="Daily spend" value="EGP 1.95K" detail="up 24% this week" />
+        <MetricCard label="Orders" value="31" detail="from this campaign" />
+        <MetricCard label="Best ad" value="4.8×" detail="UGC · Hook 03" trend="Keep" trendTone="green" />
       </div>
     </>
   );
@@ -227,31 +205,20 @@ function AdsStory() {
 function DecisionStory() {
   return (
     <>
-      <StoryHeading
-        eyebrow="Northstar / Decision"
-        title="Move the next dollar somewhere safer."
-        copy="The campaign is working. The inventory constraint changes where incremental budget should go."
-        pill="Illustrative recommendation"
-        tone="green"
-      />
+      <StoryHeading eyebrow="Your next move" title="Keep the winner. Move the money." copy="The ad is working. The product is the constraint. Shift the next budget increase to a product with room to grow." pill="Northstar recommendation" tone="green" />
       <div className="grid gap-3 sm:grid-cols-2">
-        <ActionCard action="REDUCE" tone="orange" title="Cloud Runner" value="−18%" detail="Strong performance · 6.8 days cover" />
-        <ActionCard action="SCALE" tone="green" title="Trail Pro" value="+14%" detail="Healthy demand · 28 days cover" />
+        <ActionCard action="REDUCE" tone="orange" title="Cloud Runner" value="−18%" detail="Protect stock until the shipment arrives" />
+        <ActionCard action="SCALE" tone="green" title="Trail Pro" value="+14%" detail="Healthy demand with 28 days of stock" />
       </div>
       <div className="mt-3 rounded-2xl border border-violet-400/20 bg-violet-400/[0.07] p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <Pill tone="violet">CREATIVE</Pill>
-            <strong className="mt-3 block text-lg font-semibold text-white">Keep UGC · Hook 03</strong>
-            <p className="mt-1 text-sm leading-relaxed text-zinc-400">The creative is still winning. Inventory — not the asset — is the current constraint.</p>
+            <Pill tone="violet">KEEP THE CREATIVE</Pill>
+            <strong className="mt-3 block text-lg font-semibold text-white">UGC · Hook 03 is still winning.</strong>
+            <p className="mt-1 text-sm leading-relaxed text-zinc-400">Do not kill a good ad because its product is temporarily constrained.</p>
           </div>
-          <Pill>View evidence</Pill>
+          <Pill>See why</Pill>
         </div>
-      </div>
-      <div className="mt-5 flex flex-wrap gap-2">
-        <Pill>Mapping confidence: High</Pill>
-        <Pill>Optimization signal: Stable</Pill>
-        <Pill>Restock: 11 days</Pill>
       </div>
     </>
   );
@@ -260,10 +227,7 @@ function DecisionStory() {
 function ActionCard({ action, tone, title, value, detail }: { action: string; tone: "green" | "orange"; title: string; value: string; detail: string }) {
   return (
     <div className="rounded-2xl border border-white/10 bg-black/25 p-5 transition-all duration-200 hover:border-zinc-700">
-      <div className="flex items-center justify-between gap-3">
-        <Pill tone={tone}>{action}</Pill>
-        <strong className="text-3xl font-extrabold tracking-[-0.04em] text-white">{value}</strong>
-      </div>
+      <div className="flex items-center justify-between gap-3"><Pill tone={tone}>{action}</Pill><strong className="text-3xl font-extrabold tracking-[-0.04em] text-white">{value}</strong></div>
       <strong className="mt-6 block text-lg font-semibold text-white">{title}</strong>
       <span className="mt-1 block text-sm text-zinc-500">{detail}</span>
     </div>

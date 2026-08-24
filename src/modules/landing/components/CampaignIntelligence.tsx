@@ -1,81 +1,73 @@
-import { FeatureCard, MetricCard, Pill, SectionHeading } from "./LandingPrimitives";
-
-const benefits = ["Protect margin", "Move budget faster", "Avoid scaling into a stockout"] as const;
+import { Pill } from "./LandingPrimitives";
 
 export function CampaignIntelligence() {
   return (
-    <section className="relative overflow-hidden bg-[#09090B] py-24 text-white md:py-32" data-track-view="campaign_intelligence_view">
-      <div className="pointer-events-none absolute right-[-12%] top-[12%] h-[520px] w-[520px] rounded-full bg-blue-600/10 blur-[160px]" aria-hidden="true" />
-      <div className="relative mx-auto grid max-w-[1460px] items-center gap-12 px-6 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16 lg:px-9">
-        <div>
-          <SectionHeading
-            eyebrow="Smarter budget allocation"
-            title={<>Scale the winners that can <span className="text-zinc-500">actually support more demand.</span></>}
-            copy="A good ROAS is not the finish line. Northstar checks whether the promoted product can absorb more demand before you put more money behind it."
-          />
-          <div className="mt-8 flex flex-wrap gap-2">
-            {benefits.map((benefit) => <Pill key={benefit} tone="blue">{benefit}</Pill>)}
+    <section className="bg-[#008060] py-24 text-white md:py-32" data-track-view="campaign_intelligence_view">
+      <div className="mx-auto max-w-[1460px] px-6 lg:px-9">
+        <div className="grid items-center gap-14 lg:grid-cols-[0.78fr_1.22fr] lg:gap-20">
+          <div>
+            <Pill className="mb-6 border-white/20 bg-white/10 text-white">Smarter budget allocation</Pill>
+            <h2 className="text-5xl font-bold tracking-[-0.06em] sm:text-6xl md:text-7xl lg:text-[78px] lg:leading-[0.95]">
+              Make every ad dollar work harder.
+            </h2>
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/75 md:text-xl">
+              If one winner is about to run out and another can take more demand, Northstar shows you where to move spend instead of simply cutting growth.
+            </p>
+            <div className="mt-9 space-y-5 text-lg font-semibold">
+              <OutcomeLine text="Scale products with room to grow." />
+              <OutcomeLine text="Protect products that are getting tight." />
+              <OutcomeLine text="Keep demand moving instead of stopping everything." />
+            </div>
           </div>
-          <p className="mt-8 max-w-xl text-sm leading-relaxed text-zinc-500 md:text-base">
-            Supporting campaign details — objective, optimization state, product mapping, and signal maturity — stay available as evidence instead of dominating the first read.
-          </p>
+
+          <div className="rounded-[34px] bg-[#07130f] p-5 shadow-[0_35px_120px_rgba(0,0,0,.28)] md:p-7">
+            <div className="flex items-center justify-between gap-4 border-b border-white/10 pb-5">
+              <div><span className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-300">Today&apos;s opportunity</span><strong className="mt-2 block text-2xl font-semibold md:text-3xl">Move budget. Keep momentum.</strong></div>
+              <Pill tone="green">Northstar</Pill>
+            </div>
+
+            <div className="relative mt-6 grid gap-4 md:grid-cols-2">
+              <BudgetCard product="Cloud Runner" status="Running tight" action="REDUCE" value="−18%" note="Strong sales · stock needs protection" tone="reduce" />
+              <BudgetCard product="Trail Pro" status="Room to grow" action="SCALE" value="+14%" note="Healthy sales · plenty of stock" tone="scale" />
+              <span className="absolute left-1/2 top-1/2 hidden h-12 w-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white text-xl font-bold text-zinc-950 shadow-xl md:grid" aria-hidden="true">→</span>
+            </div>
+
+            <div className="mt-5 grid gap-3 sm:grid-cols-3">
+              <Proof label="Campaign return" value="4.2×" />
+              <Proof label="Orders" value="31" />
+              <Proof label="Winning creative" value="Hook 03" />
+            </div>
+
+            <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.05] p-5 md:p-6">
+              <span className="text-xs font-semibold uppercase tracking-[0.12em] text-emerald-300">The result</span>
+              <strong className="mt-2 block text-2xl font-semibold tracking-tight md:text-3xl">Keep the demand. Change where the next dollar goes.</strong>
+            </div>
+          </div>
         </div>
-
-        <FeatureCard
-          tone="blue"
-          eyebrow={<div className="flex items-center justify-between gap-4"><Pill tone="blue">Budget opportunity</Pill><Pill>Illustrative</Pill></div>}
-          title="Move the next dollar toward the safer winner."
-          copy="Cloud Runner is still performing. Trail Pro simply has more room to take the next increment of demand."
-        >
-          <div className="grid gap-3 md:grid-cols-2">
-            <AllocationCard action="REDUCE" tone="orange" product="Cloud Runner" value="−18%" detail="Strong demand · 6.8 days cover" />
-            <AllocationCard action="SCALE" tone="green" product="Trail Pro" value="+14%" detail="Healthy demand · 28 days cover" />
-          </div>
-
-          <div className="mt-4 grid gap-3 md:grid-cols-3">
-            <MetricCard label="Campaign" value="4.2×" detail="ROAS remains strong" />
-            <MetricCard label="Purchases" value="31" detail="7-day attributed" />
-            <MetricCard label="Mapping" value="High" detail="product confidence" trend="Stable" trendTone="green" />
-          </div>
-
-          <div className="mt-5 rounded-2xl border border-emerald-400/20 bg-emerald-400/[0.07] p-5">
-            <span className="text-xs font-semibold uppercase tracking-[0.12em] text-emerald-200">The outcome</span>
-            <strong className="mt-2 block text-xl font-semibold text-white md:text-2xl">Keep the demand. Change where the next dollar goes.</strong>
-          </div>
-        </FeatureCard>
       </div>
     </section>
   );
 }
 
-function AllocationCard({
-  action,
-  tone,
-  product,
-  value,
-  detail,
-}: {
-  action: string;
-  tone: "green" | "orange";
-  product: string;
-  value: string;
-  detail: string;
-}) {
+function OutcomeLine({ text }: { text: string }) {
+  return <div className="flex items-center gap-4"><span className="grid h-8 w-8 place-items-center rounded-full bg-white text-sm font-bold text-[#008060]">✓</span><span>{text}</span></div>;
+}
+
+function BudgetCard({ product, status, action, value, note, tone }: { product: string; status: string; action: string; value: string; note: string; tone: "reduce" | "scale" }) {
   return (
-    <article className="rounded-2xl border border-white/10 bg-black/25 p-5 transition-all duration-200 hover:border-zinc-700">
-      <div className="flex items-center justify-between gap-3">
-        <Pill tone={tone}>{action}</Pill>
-        <strong className="text-3xl font-extrabold tracking-[-0.045em] text-white">{value}</strong>
+    <article className="rounded-[26px] border border-white/10 bg-white/[0.06] p-5 md:p-6">
+      <div className="flex items-center gap-4">
+        <span className="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-zinc-100 to-zinc-400" aria-hidden="true"><i className="h-5 w-9 -rotate-12 rounded-[60%_20%_35%_40%] bg-zinc-800" /></span>
+        <div><strong className="block text-lg">{product}</strong><span className="text-sm text-white/55">{status}</span></div>
       </div>
-      <div className="mt-8 flex items-center gap-3">
-        <span className="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-zinc-100 to-zinc-400" aria-hidden="true">
-          <i className="h-4 w-7 -rotate-12 rounded-[60%_20%_35%_40%] bg-zinc-800" />
-        </span>
-        <div>
-          <strong className="block text-base font-semibold text-white">{product}</strong>
-          <span className="mt-0.5 block text-sm text-zinc-500">{detail}</span>
-        </div>
+      <div className="mt-9 flex items-end justify-between gap-4 border-t border-white/10 pt-5">
+        <div><span className={`text-xs font-semibold ${tone === "scale" ? "text-emerald-300" : "text-orange-300"}`}>{action}</span><p className="mt-1 text-sm text-white/50">{note}</p></div>
+        <strong className={`text-4xl font-bold tracking-[-0.05em] ${tone === "scale" ? "text-emerald-300" : "text-orange-300"}`}>{value}</strong>
       </div>
     </article>
   );
+}
+
+function Proof({ label, value }: { label: string; value: string }) {
+  return <div className="rounded-2xl border border-white/10 bg-black/20 p-4"><span className="text-xs text-white/45">{label}</span><strong className="mt-2 block text-2xl font-bold">{value}</strong></div>;
 }

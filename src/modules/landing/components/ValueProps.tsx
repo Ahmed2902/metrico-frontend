@@ -1,118 +1,52 @@
-import { FeatureCard, Pill, SectionHeading } from "./LandingPrimitives";
-
-const values = [
-  {
-    tone: "green" as const,
-    eyebrow: "Inventory-aware growth",
-    title: "Sell more without running out.",
-    copy: "See when demand is outrunning inventory before a winning campaign creates a stockout or fulfillment problem.",
-    pills: ["Inventory runway", "Replenishment timing"],
-  },
-  {
-    tone: "blue" as const,
-    eyebrow: "Smarter allocation",
-    title: "Put budget behind safer winners.",
-    copy: "Compare paid performance with product capacity so the next dollar goes where it can create real revenue.",
-    pills: ["Campaign performance", "Product capacity"],
-  },
-  {
-    tone: "violet" as const,
-    eyebrow: "Creative clarity",
-    title: "Know what deserves another test.",
-    copy: "Separate creative fatigue from product constraints and weak evidence before you scale, refresh, or cut spend.",
-    pills: ["Creative fatigue", "Signal confidence"],
-  },
-] as const;
+import type { ReactNode } from "react";
+import { Pill } from "./LandingPrimitives";
 
 const steps = [
-  ["01", "Connect the signals", "Shopify gives Northstar the store reality. Meta — and TikTok as it rolls out — provide the paid-demand context."],
-  ["02", "See the constraint", "Northstar connects the promoted product, campaign, creative, inventory runway, and signal quality without flattening them into one metric."],
-  ["03", "Choose the next move", "Scale, hold, reduce, pause, test, or collect more data with the supporting evidence available when you need it."],
+  ["01", "Connect your store and ads", "Bring Shopify and paid growth into the same view."],
+  ["02", "See where growth is safe", "Northstar spots the products, campaigns, and creatives that deserve attention."],
+  ["03", "Make the next move", "Scale, protect, refresh, pause, or test with a clear reason behind it."],
 ] as const;
 
 export function ValueProps() {
   return (
-    <section id="product" className="bg-zinc-950 py-24 text-white md:py-32" data-track-view="value_props_view">
+    <section id="product" className="bg-[#f4f4ef] py-24 text-zinc-950 md:py-32" data-track-view="value_props_view">
       <div className="mx-auto max-w-[1460px] px-6 lg:px-9">
-        <SectionHeading
-          eyebrow="What Northstar helps you do"
-          title={<>Make better growth decisions <span className="text-zinc-500">without losing the business context.</span></>}
-          copy="Northstar brings store operations, paid acquisition, and creative performance into one decision layer — then keeps the first answer simple."
-        />
-
-        <div className="mt-14 grid gap-6 lg:grid-cols-3">
-          {values.map((value) => (
-            <FeatureCard key={value.title} tone={value.tone} eyebrow={<Pill tone={value.tone}>{value.eyebrow}</Pill>} title={value.title} copy={value.copy}>
-              <div className="flex flex-wrap gap-2">
-                {value.pills.map((pill) => <Pill key={pill}>{pill}</Pill>)}
-              </div>
-            </FeatureCard>
-          ))}
+        <div className="max-w-5xl">
+          <Pill className="mb-6 border-zinc-300 bg-white text-zinc-700">Built for better growth decisions</Pill>
+          <h2 className="text-5xl font-bold tracking-[-0.06em] text-zinc-950 sm:text-6xl md:text-7xl lg:text-[84px] lg:leading-[0.95]">Grow without guessing.</h2>
+          <p className="mt-7 max-w-3xl text-lg leading-relaxed text-zinc-600 md:text-xl">Northstar helps you answer the questions that matter when paid growth starts moving faster than the rest of the business.</p>
         </div>
 
-        <div id="how-it-works" className="mt-28 grid items-center gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
-          <div>
-            <Pill className="mb-6">How it works</Pill>
-            <h2 className="text-4xl font-bold tracking-[-0.045em] text-white md:text-5xl">Three signals. One clearer next move.</h2>
-            <p className="mt-5 max-w-2xl text-base leading-relaxed text-zinc-400 md:text-lg">
-              The detail is there when you need it. The landing decision stays focused on what should change next and why.
-            </p>
-            <div className="mt-9 space-y-3">
-              {steps.map(([index, title, copy]) => (
-                <article key={title} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 transition-all duration-200 hover:border-zinc-700 hover:bg-white/[0.05]">
-                  <div className="flex gap-4">
-                    <span className="pt-1 text-xs font-bold text-zinc-600">{index}</span>
-                    <div>
-                      <strong className="text-lg font-semibold text-white">{title}</strong>
-                      <p className="mt-1.5 text-sm leading-relaxed text-zinc-400 md:text-base">{copy}</p>
-                    </div>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </div>
+        <div className="mt-16 grid gap-5 lg:grid-cols-12">
+          <OutcomeCard className="lg:col-span-7 bg-[#004c3f] text-white" eyebrow="Scale the right products" title="Put more money behind what can actually grow." copy="When one product is running tight and another has room, Northstar helps move the next budget increase to the safer winner.">
+            <div className="mt-10 grid gap-3 sm:grid-cols-2"><MiniDecision label="Cloud Runner" action="REDUCE" value="−18%" muted /><MiniDecision label="Trail Pro" action="SCALE" value="+14%" /></div>
+          </OutcomeCard>
 
-          <FeatureCard tone="blue" title="See the recommendation before the spreadsheet." copy="Top-level actions come first. Supporting evidence stays one layer deeper instead of competing for attention.">
-            <div className="space-y-3">
-              <DecisionRow action="SCALE" tone="green" title="Trail Pro" detail="Healthy demand · 28 days inventory cover" value="+14%" />
-              <DecisionRow action="REDUCE" tone="orange" title="Cloud Runner" detail="Strong performance · 6.8 days inventory cover" value="−18%" />
-              <DecisionRow action="KEEP" tone="violet" title="UGC · Hook 03" detail="Creative is working; inventory is the constraint" value="Creative" />
-            </div>
-            <div className="mt-5 flex flex-wrap gap-2 border-t border-white/10 pt-5">
-              <Pill>Explain why</Pill>
-              <Pill>View evidence</Pill>
-              <Pill>Compare products</Pill>
-            </div>
-          </FeatureCard>
+          <OutcomeCard className="lg:col-span-5 bg-[#111827] text-white" eyebrow="Protect your best sellers" title="Sell more without selling out." copy="See when demand is about to outrun stock, then protect the replenishment window before a winning campaign creates a problem.">
+            <div className="mt-10 rounded-[24px] border border-white/10 bg-white/[0.06] p-5"><div className="flex items-end justify-between gap-5"><div><span className="text-sm text-zinc-400">Cloud Runner</span><strong className="mt-2 block text-5xl font-bold tracking-[-0.06em]">6.8d</strong></div><Pill tone="orange">Restock in 11d</Pill></div><div className="mt-7 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full w-[62%] rounded-full bg-orange-300" /></div></div>
+          </OutcomeCard>
+
+          <OutcomeCard className="lg:col-span-12 bg-[#5b5ce2] text-white" eyebrow="Keep creative momentum" title="Know what to keep, refresh, and test next." copy="A great creative should not get cut because inventory is tight. A tired creative should not keep spending just because the product has stock.">
+            <div className="mt-10 grid gap-3 md:grid-cols-3"><CreativeDecision label="UGC · Hook 03" state="KEEP" note="Still winning" /><CreativeDecision label="Product Demo 07" state="REFRESH" note="Attention fading" /><CreativeDecision label="Founder Story 02" state="TEST MORE" note="Promising early signal" /></div>
+          </OutcomeCard>
+        </div>
+
+        <div id="how-it-works" className="mt-28 border-t border-zinc-300 pt-14">
+          <div className="grid gap-10 lg:grid-cols-[0.75fr_1.25fr] lg:gap-16"><div><p className="text-sm font-semibold uppercase tracking-[0.14em] text-zinc-500">How it works</p><h3 className="mt-4 text-4xl font-bold tracking-[-0.05em] text-zinc-950 md:text-5xl">From connected to confident in three steps.</h3></div><div className="grid gap-8 md:grid-cols-3">{steps.map(([index, title, copy]) => <article key={title}><span className="text-sm font-bold text-zinc-400">{index}</span><strong className="mt-5 block text-xl font-semibold tracking-tight text-zinc-950">{title}</strong><p className="mt-3 text-base leading-relaxed text-zinc-600">{copy}</p></article>)}</div></div>
         </div>
       </div>
     </section>
   );
 }
 
-function DecisionRow({
-  action,
-  tone,
-  title,
-  detail,
-  value,
-}: {
-  action: string;
-  tone: "green" | "orange" | "violet";
-  title: string;
-  detail: string;
-  value: string;
-}) {
-  return (
-    <div className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-black/25 p-4 transition-all duration-200 hover:border-zinc-700 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex items-center gap-3">
-        <Pill tone={tone}>{action}</Pill>
-        <div>
-          <strong className="block text-base font-semibold text-white">{title}</strong>
-          <span className="mt-0.5 block text-sm text-zinc-500">{detail}</span>
-        </div>
-      </div>
-      <strong className="text-xl font-bold tracking-tight text-white">{value}</strong>
-    </div>
-  );
+function OutcomeCard({ className, eyebrow, title, copy, children }: { className: string; eyebrow: string; title: string; copy: string; children: ReactNode }) {
+  return <article className={`group relative overflow-hidden rounded-[32px] p-7 shadow-2xl shadow-black/10 transition-transform duration-300 hover:-translate-y-1 md:p-10 lg:p-12 ${className}`}><span className="text-xs font-semibold uppercase tracking-[0.14em] opacity-65">{eyebrow}</span><h3 className="mt-5 max-w-3xl text-4xl font-bold tracking-[-0.055em] md:text-5xl lg:text-6xl">{title}</h3><p className="mt-5 max-w-2xl text-base leading-relaxed opacity-75 md:text-lg">{copy}</p>{children}</article>;
+}
+
+function MiniDecision({ label, action, value, muted = false }: { label: string; action: string; value: string; muted?: boolean }) {
+  return <div className={`rounded-2xl border p-5 ${muted ? "border-white/10 bg-black/15" : "border-white/20 bg-white/10"}`}><span className="text-sm text-white/65">{label}</span><div className="mt-5 flex items-end justify-between gap-4"><strong className="text-sm font-semibold">{action}</strong><b className="text-4xl tracking-[-0.05em]">{value}</b></div></div>;
+}
+
+function CreativeDecision({ label, state, note }: { label: string; state: string; note: string }) {
+  return <div className="rounded-2xl border border-white/15 bg-black/10 p-5"><div className="h-36 rounded-xl bg-gradient-to-br from-white/15 to-black/10 p-4"><span className="text-xs font-semibold text-white/70">PAID SOCIAL</span><div className="mt-6 h-16 rounded-lg bg-white/10" /></div><strong className="mt-5 block text-lg">{label}</strong><div className="mt-3 flex items-center justify-between gap-3"><span className="text-sm text-white/65">{note}</span><b className="rounded-full bg-white px-3 py-1.5 text-xs text-[#3535b5]">{state}</b></div></div>;
 }
