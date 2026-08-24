@@ -2,7 +2,7 @@ import { Pill } from "./LandingPrimitives";
 
 export function CampaignIntelligence() {
   return (
-    <section className="bg-[#008060] py-24 text-white md:py-32" data-track-view="campaign_intelligence_view">
+    <section className="bg-[#004c3f] py-24 text-white md:py-32" data-track-view="campaign_intelligence_view">
       <div className="mx-auto max-w-[1460px] px-6 lg:px-9">
         <div className="grid items-center gap-14 lg:grid-cols-[0.78fr_1.22fr] lg:gap-20">
           <div>
@@ -20,16 +20,19 @@ export function CampaignIntelligence() {
             </div>
           </div>
 
-          <div className="rounded-[34px] bg-[#07130f] p-5 shadow-[0_35px_120px_rgba(0,0,0,.28)] md:p-7">
+          <div className="rounded-[34px] border border-white/10 bg-[#0b100d] p-5 shadow-[0_35px_120px_rgba(0,0,0,.32)] md:p-7">
             <div className="flex items-center justify-between gap-4 border-b border-white/10 pb-5">
-              <div><span className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-300">Today&apos;s opportunity</span><strong className="mt-2 block text-2xl font-semibold md:text-3xl">Move budget. Keep momentum.</strong></div>
-              <Pill tone="green">Northstar</Pill>
+              <div>
+                <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#b7d78d]">Today&apos;s opportunity</span>
+                <strong className="mt-2 block text-2xl font-semibold md:text-3xl">Move budget. Keep momentum.</strong>
+              </div>
+              <span className="rounded-full border border-[#95bf47]/30 bg-[#95bf47]/10 px-3 py-1.5 text-xs font-semibold text-[#cde5a1]">Northstar</span>
             </div>
 
             <div className="relative mt-6 grid gap-4 md:grid-cols-2">
               <BudgetCard product="Cloud Runner" status="Running tight" action="REDUCE" value="−18%" note="Strong sales · stock needs protection" tone="reduce" />
               <BudgetCard product="Trail Pro" status="Room to grow" action="SCALE" value="+14%" note="Healthy sales · plenty of stock" tone="scale" />
-              <span className="absolute left-1/2 top-1/2 hidden h-12 w-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white text-xl font-bold text-zinc-950 shadow-xl md:grid" aria-hidden="true">→</span>
+              <span className="absolute left-1/2 top-1/2 hidden h-12 w-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white text-xl font-bold shadow-xl md:grid" style={{ color: "#09090b" }} aria-hidden="true">→</span>
             </div>
 
             <div className="mt-5 grid gap-3 sm:grid-cols-3">
@@ -38,8 +41,8 @@ export function CampaignIntelligence() {
               <Proof label="Winning creative" value="Hook 03" />
             </div>
 
-            <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.05] p-5 md:p-6">
-              <span className="text-xs font-semibold uppercase tracking-[0.12em] text-emerald-300">The result</span>
+            <div className="mt-6 rounded-[24px] border border-[#95bf47]/20 bg-[#95bf47]/[0.06] p-5 md:p-6">
+              <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#cde5a1]">The result</span>
               <strong className="mt-2 block text-2xl font-semibold tracking-tight md:text-3xl">Keep the demand. Change where the next dollar goes.</strong>
             </div>
           </div>
@@ -50,19 +53,28 @@ export function CampaignIntelligence() {
 }
 
 function OutcomeLine({ text }: { text: string }) {
-  return <div className="flex items-center gap-4"><span className="grid h-8 w-8 place-items-center rounded-full bg-white text-sm font-bold text-[#008060]">✓</span><span>{text}</span></div>;
+  return (
+    <div className="flex items-center gap-4">
+      <span className="grid h-8 w-8 place-items-center rounded-full bg-white text-sm font-bold" style={{ color: "#004c3f" }}>✓</span>
+      <span>{text}</span>
+    </div>
+  );
 }
 
 function BudgetCard({ product, status, action, value, note, tone }: { product: string; status: string; action: string; value: string; note: string; tone: "reduce" | "scale" }) {
+  const accent = tone === "scale" ? "#95bf47" : "#f6ad55";
   return (
-    <article className="rounded-[26px] border border-white/10 bg-white/[0.06] p-5 md:p-6">
+    <article className="rounded-[26px] border border-white/10 bg-[#131a15] p-5 md:p-6">
       <div className="flex items-center gap-4">
-        <span className="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-zinc-100 to-zinc-400" aria-hidden="true"><i className="h-5 w-9 -rotate-12 rounded-[60%_20%_35%_40%] bg-zinc-800" /></span>
+        <span className="grid h-14 w-14 place-items-center rounded-2xl bg-[#eef0ec]" aria-hidden="true"><i className="h-5 w-9 -rotate-12 rounded-[60%_20%_35%_40%] bg-[#1d231f]" /></span>
         <div><strong className="block text-lg">{product}</strong><span className="text-sm text-white/55">{status}</span></div>
       </div>
       <div className="mt-9 flex items-end justify-between gap-4 border-t border-white/10 pt-5">
-        <div><span className={`text-xs font-semibold ${tone === "scale" ? "text-emerald-300" : "text-orange-300"}`}>{action}</span><p className="mt-1 text-sm text-white/50">{note}</p></div>
-        <strong className={`text-4xl font-bold tracking-[-0.05em] ${tone === "scale" ? "text-emerald-300" : "text-orange-300"}`}>{value}</strong>
+        <div>
+          <span className="text-xs font-semibold" style={{ color: accent }}>{action}</span>
+          <p className="mt-1 text-sm text-white/50">{note}</p>
+        </div>
+        <strong className="text-4xl font-bold tracking-[-0.05em]" style={{ color: accent }}>{value}</strong>
       </div>
     </article>
   );
