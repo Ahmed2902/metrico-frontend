@@ -5,8 +5,8 @@ test("landing explains the complete product without repeating one inventory stor
   await expect(page.getByRole("heading", { name: /know where your next ad dollar should go/i })).toBeVisible();
   await expect(page.getByText(/products, inventory, campaigns, ads, and creatives together/i)).toBeVisible();
   await expect(page.getByRole("heading", { name: /not another dashboard/i })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /understand the campaign before changing the budget/i })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /know whether the problem is the ad/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /put more money behind the products that can actually support it/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /know what to keep, what to refresh/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /see demand collide with inventory/i })).toBeVisible();
 });
 
@@ -20,6 +20,14 @@ test("hero tabs remain manually controllable while autoplay is enabled", async (
   await expect(decision).toHaveAttribute("aria-selected", "true");
   await ads.click();
   await expect(ads).toHaveAttribute("aria-selected", "true");
+});
+
+test("campaign and creative sections sell merchant outcomes", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText(/keep the demand. change where the next dollar goes/i)).toBeVisible();
+  await expect(page.getByText(/keep the creative. inventory is the constraint/i)).toBeVisible();
+  await expect(page.getByText(/the product is healthy. the creative needs new attention/i)).toBeVisible();
+  await expect(page.getByText(/good early signal. earn confidence before scaling/i)).toBeVisible();
 });
 
 test("commercial sections include truthful providers, plans, trust, and FAQ", async ({ page }) => {
