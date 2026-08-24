@@ -184,6 +184,53 @@ export type SyncRun = {
 
 export type IntelligenceDecision = "SCALE" | "HOLD" | "REDUCE" | "PAUSE" | "TEST" | "MORE_DATA";
 
+export type IntelligenceProviderSignal = {
+  provider: "META" | "TIKTOK";
+  currency: string | null;
+  ads: number;
+  activeAds: number;
+  spend: number;
+  impressions: number;
+  clicks: number;
+  conversions: number;
+  conversionValue: number;
+  roas: number | null;
+};
+
+export type IntelligenceRecommendation = {
+  product: { id: string; title: string; status: string };
+  decision: IntelligenceDecision;
+  confidence: number;
+  priority: number;
+  headline: string;
+  reasons: string[];
+  evidence: {
+    inventory: {
+      tracked: boolean;
+      available: number;
+      incoming: number;
+      runwayDays: number | null;
+      nextRestockAt: string | null;
+      restockDays: number | null;
+    };
+    commerce: { lookbackDays: number; unitsSold: number; orderCount: number; averageUnitsPerDay: number };
+    mapping: { confidence: number | null; merchantConfirmed: boolean; sharedAdMapping: boolean };
+    paid: {
+      currency: string | null;
+      currencyCompatible: boolean;
+      spend: number;
+      impressions: number;
+      clicks: number;
+      conversions: number;
+      conversionValue: number;
+      roas: number | null;
+      ads: number;
+      activeAds: number;
+      providers: IntelligenceProviderSignal[];
+    };
+  };
+};
+
 export type IntelligenceResponse = {
   engine: { id: string; label: string; automaticMutations: boolean };
   generatedAt: string;
@@ -194,45 +241,5 @@ export type IntelligenceResponse = {
     recommendations: number;
   };
   counts: Record<IntelligenceDecision, number>;
-  recommendations: Array<{
-    product: { id: string; title: string; status: string };
-    decision: IntelligenceDecision;
-    confidence: number;
-    priority: number;
-    headline: string;
-    reasons: string[];
-    evidence: {
-      inventory: {
-        tracked: boolean;
-        available: number;
-        incoming: number;
-        runwayDays: number | null;
-        nextRestockAt: string | null;
-        restockDays: number | null;
-      };
-      commerce: { lookbackDays: number; unitsSold: number; orderCount: number; averageUnitsPerDay: number };
-      mapping: { confidence: number | null; merchantConfirmed: boolean; sharedAdMapping: boolean };
-      paid: {
-        spend: number;
-        impressions: number;
-        clicks: number;
-        conversions: number;
-        conversionValue: number;
-        roas: number | null;
-        ads: number;
-        activeAds: number;
-        providers: Array<{
-          provider: "META" | "TIKTOK";
-          ads: number;
-          activeAds: number;
-          spend: number;
-          impressions: number;
-          clicks: number;
-          conversions: number;
-          conversionValue: number;
-          roas: number | null;
-        }>;
-      };
-    };
-  }>;
+  recommendations: IntelligenceRecommendation[];
 };
