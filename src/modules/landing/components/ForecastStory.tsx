@@ -22,7 +22,7 @@ export function ForecastStory() {
               Sell more without selling out.
             </h2>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-zinc-600 md:text-xl">
-              Northstar AI sees the gap before it happens, then shows how a smaller budget change can bridge the product to the next shipment.
+              Stride AI sees the gap before it happens, then shows how a smaller budget change can bridge the product to the next shipment.
             </p>
 
             <div className="mt-10 grid gap-4 sm:grid-cols-2">
@@ -53,7 +53,7 @@ export function ForecastStory() {
 
             <RunwayVisual protectedRunway={protectedRunway} />
 
-            <p className="mt-6 text-sm leading-relaxed text-zinc-500">Illustrative scenario. Northstar AI only recommends a move when the connected evidence is strong enough to support it.</p>
+            <p className="mt-6 text-sm leading-relaxed text-zinc-500">Illustrative scenario. Stride AI only recommends a move when the connected evidence is strong enough to support it.</p>
           </div>
         </div>
       </div>
