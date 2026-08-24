@@ -1,37 +1,224 @@
-import Link from "next/link";
-import { PageHeader } from "@/shared/components/ui/PageHeader";
-import { StatusBadge } from "@/shared/components/ui/StatusBadge";
+"use client";
 
-const futureRows = [
-  { label: "Campaigns", detail: "Objective, budget, bid strategy, promoted object" },
-  { label: "Ad sets", detail: "Optimization, targeting, attribution, learning state" },
-  { label: "Ads + creative", detail: "Creative assets, destinations, tracking, issues" },
-  { label: "Needs mapping", detail: "Product, option, and variant mapping evidence" },
-];
+import Link from "next/link";
+import { useMemo } from "react";
+import { useSession } from "@/modules/session/SessionProvider";
+import type {
+  MetaAd,
+  MetaInsight,
+  MetaStatus,
+  Paged,
+  TikTokAd,
+  TikTokInsight,
+  TikTokStatus,
+} from "@/modules/advertising/advertising.types";
+import { MetricCard } from "@/shared/components/ui/MetricCard";
+import { PageHeader } from "@/shared/components/ui/PageHeader";
+import { StatePanel } from "@/shared/components/ui/StatePanel";
+import { StatusBadge } from "@/shared/components/ui/StatusBadge";
+import { formatMoney, formatNumber } from "@/shared/lib/format";
+import { useStoreResource } from "@/shared/hooks/useStoreResource";
+
+function dateWindow(days = 14) {
+  const to = new Date();
+  const from = new Date(to);
+  from.setUTCDate(from.getUTCDate() - (days - 1));
+  return { from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10) };
+}
+
+function amount(value: string | number | null | undefined) {
+  const parsed = Number(value ?? 0);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function metaPurchase(actions: MetaInsight["actions"], preferred: string, fallback: string) {
+  const purchase = actions.filter((action) => action.actionType.toLowerCase().includes("purchase"));
+  const selected = purchase.filter((action) => action.kind === preferred);
+  const rows = selected.length ? selected : purchase.filter((action) => action.kind === fallback);
+  return rows.reduce((max, action) => Math.max(max, amount(action.value)), 0);
+}
+
+function summarizeMeta(items: MetaInsight[]) {
+  const result = { spend: 0, impressions: 0, clicks: 0, conversions: 0, value: 0 };
+  for (const item of items) {
+    result.spend += amount(item.spend);
+    result.impressions += amount(item.impressions);
+    result.clicks += amount(item.clicks);
+    result.conversions += metaPurchase(item.actions, "CONVERSION", "ACTION");
+    result.value += metaPurchase(item.actions, "CONVERSION_VALUE", "ACTION_VALUE");
+  }
+  return { ...result, roas: result.spend > 0 && result.value > 0 ? result.value / result.spend : null };
+}
+
+function summarizeTikTok(items: TikTokInsight[]) {
+  const result = { spend: 0, impressions: 0, clicks: 0, conversions: 0, value: 0 };
+  for (const item of items) {
+    result.spend += amount(item.spend);
+    result.impressions += amount(item.impressions);
+    result.clicks += amount(item.clicks);
+    result.conversions += amount(item.conversions);
+    result.value += amount(item.conversionValue);
+  }
+  return { ...result, roas: result.spend > 0 && result.value > 0 ? result.value / result.spend : null };
+}
 
 export function AdsScreen() {
+  const { store } = useSession();
+  const window = useMemo(() => dateWindow(14), []);
+  const metaStatus = useStoreResource<MetaStatus>(store ? "/integrations/meta/status" : null);
+  const tiktokStatus = useStoreResource<TikTokStatus>(store ? "/integrations/tiktok/status" : null);
+  const metaReady = metaStatus.data?.connected && metaStatus.data.configured;
+  const tiktokReady = tiktokStatus.data?.status === "ACTIVE" && Boolean(tiktokStatus.data.selectedAdvertiserIds.length);
+
+  const metaAds = useStoreResource<Paged<MetaAd>>(metaReady ? "/integrations/meta/ads?page=1&limit=100" : null);
+  const metaInsights = useStoreResource<Paged<MetaInsight>>(metaReady ? `/integrations/meta/insights?from=${window.from}&to=${window.to}&page=1&limit=100` : null);
+  const tiktokAds = useStoreResource<Paged<TikTokAd>>(tiktokReady ? "/integrations/tiktok/ads?page=1&limit=100" : null);
+  const tiktokInsights = useStoreResource<Paged<TikTokInsight>>(tiktokReady ? `/integrations/tiktok/insights?from=${window.from}&to=${window.to}&page=1&limit=100` : null);
+
+  const metaSummary = summarizeMeta(metaInsights.data?.items ?? []);
+  const tiktokSummary = summarizeTikTok(tiktokInsights.data?.items ?? []);
+  const totalImpressions = metaSummary.impressions + tiktokSummary.impressions;
+  const totalClicks = metaSummary.clicks + tiktokSummary.clicks;
+  const totalConversions = metaSummary.conversions + tiktokSummary.conversions;
+  const connectedProviders = Number(Boolean(metaReady)) + Number(Boolean(tiktokReady));
+
+  if (!store) return null;
+
   return (
     <div className="feature-page">
       <PageHeader
-        eyebrow="Paid demand · Meta"
+        eyebrow="Paid demand · Meta + TikTok"
         title="Ads"
-        description="This workspace will join Meta performance with Shopify supply only after the Meta provider sync and evidence-backed mapping layer are live."
-        actions={<Link className="secondary-button" href="/app/integrations">Integrations</Link>}
+        description="Real provider hierarchy and attributed performance stay provider-specific. Stride joins them to Shopify only where product-mapping evidence supports the connection."
+        actions={<Link className="secondary-button" href="/app/integrations">Manage providers</Link>}
       />
 
-      <section className="surface-card meta-preview-card">
-        <div className="surface-card-head"><div><span>Provider status</span><h2>Meta is the next data source</h2></div><StatusBadge status="NOT CONNECTED" /></div>
-        <div className="meta-preview-layout">
-          <div className="meta-preview-copy">
-            <strong>We are not filling this page with fake campaigns.</strong>
-            <p>Once Meta OAuth and sync land, this page will consume real campaign, ad-set, ad, creative, Insights, and product-mapping data. Shopify inventory will remain visible beside the promoted scope.</p>
-            <Link className="primary-button" href="/app/integrations">View integration status</Link>
-          </div>
-          <div className="meta-preview-list">
-            {futureRows.map((row, index) => <div key={row.label}><span>0{index + 1}</span><div><strong>{row.label}</strong><small>{row.detail}</small></div></div>)}
-          </div>
-        </div>
-      </section>
+      {!metaReady && !tiktokReady ? (
+        <StatePanel
+          eyebrow="PAID DATA REQUIRED"
+          title="Connect and configure an ad provider first."
+          description="Authorize Meta Ads or TikTok Ads, select the advertiser assets for this store, then sync hierarchy and Insights."
+          action={<Link className="primary-button" href="/app/integrations">Open integrations</Link>}
+        />
+      ) : (
+        <>
+          <section className="metric-card-grid">
+            <MetricCard label="Active data sources" value={`${connectedProviders}`} detail="Meta Ads + TikTok Ads configured for this store" tone="good" />
+            <MetricCard label="Impressions · 14d" value={formatNumber(totalImpressions)} detail={`${formatNumber(totalClicks)} attributed provider clicks`} />
+            <MetricCard label="Conversions · 14d" value={formatNumber(totalConversions)} detail="Provider-attributed conversion signal; Shopify orders remain separate" tone="gold" />
+            <MetricCard label="Mapped ad records" value={formatNumber((metaAds.data?.total ?? 0) + (tiktokAds.data?.total ?? 0))} detail="Current selected-account ad hierarchy" />
+          </section>
+
+          {metaReady ? (
+            <ProviderSection
+              provider="Meta Ads"
+              status={metaStatus.data?.status ?? "UNKNOWN"}
+              spend={metaSummary.spend}
+              currency={metaInsights.data?.items[0]?.accountCurrency ?? metaStatus.data?.adAccounts[0]?.currency ?? store.currencyCode}
+              roas={metaSummary.roas}
+              ads={metaAds.data?.items ?? []}
+              insights={metaInsights.data?.items ?? []}
+              loading={metaAds.loading || metaInsights.loading}
+              error={metaAds.error ?? metaInsights.error}
+            />
+          ) : (
+            <ProviderMissing name="Meta Ads" />
+          )}
+
+          {tiktokReady ? (
+            <ProviderSection
+              provider="TikTok Ads"
+              status={tiktokStatus.data?.status ?? "UNKNOWN"}
+              spend={tiktokSummary.spend}
+              currency={tiktokInsights.data?.items[0]?.accountCurrency ?? store.currencyCode}
+              roas={tiktokSummary.roas}
+              ads={tiktokAds.data?.items ?? []}
+              insights={tiktokInsights.data?.items ?? []}
+              loading={tiktokAds.loading || tiktokInsights.loading}
+              error={tiktokAds.error ?? tiktokInsights.error}
+            />
+          ) : (
+            <ProviderMissing name="TikTok Ads" />
+          )}
+        </>
+      )}
     </div>
+  );
+}
+
+function ProviderMissing({ name }: { name: string }) {
+  return <section className="surface-card"><div className="surface-card-head"><div><span>Provider</span><h2>{name}</h2></div><StatusBadge status="NOT CONNECTED" /></div><StatePanel title={`${name} is not configured for this store.`} description="Connect it from Integrations if you want Stride to include this channel in the decision layer." /></section>;
+}
+
+function ProviderSection({ provider, status, spend, currency, roas, ads, insights, loading, error }: {
+  provider: "Meta Ads" | "TikTok Ads";
+  status: string;
+  spend: number;
+  currency: string;
+  roas: number | null;
+  ads: MetaAd[] | TikTokAd[];
+  insights: MetaInsight[] | TikTokInsight[];
+  loading: boolean;
+  error: string | null;
+}) {
+  const metrics = new Map<string, { spend: number; impressions: number; clicks: number; conversions: number; value: number }>();
+  for (const row of insights) {
+    const id = "ad" in row && row.ad ? ("metaAdId" in row.ad ? row.ad.metaAdId : row.ad.tiktokAdId) : null;
+    if (!id) continue;
+    const current = metrics.get(id) ?? { spend: 0, impressions: 0, clicks: 0, conversions: 0, value: 0 };
+    current.spend += amount(row.spend);
+    current.impressions += amount(row.impressions);
+    current.clicks += amount(row.clicks);
+    if ("actions" in row) {
+      current.conversions += metaPurchase(row.actions, "CONVERSION", "ACTION");
+      current.value += metaPurchase(row.actions, "CONVERSION_VALUE", "ACTION_VALUE");
+    } else {
+      current.conversions += amount(row.conversions);
+      current.value += amount(row.conversionValue);
+    }
+    metrics.set(id, current);
+  }
+
+  return (
+    <section className="surface-card">
+      <div className="surface-card-head">
+        <div><span>Provider performance · last 14 days</span><h2>{provider}</h2></div>
+        <div className="flex items-center gap-3"><strong>{formatMoney(spend, currency)}</strong><StatusBadge status={status} /></div>
+      </div>
+      <div className="overview-health-row">
+        <div><span>Spend</span><strong>{formatMoney(spend, currency)}</strong><small>Provider-attributed spend</small></div>
+        <div><span>ROAS</span><strong>{roas == null ? "—" : `${roas.toFixed(2)}×`}</strong><small>From provider conversion value when available</small></div>
+        <div><span>Ads</span><strong>{formatNumber(ads.length)}</strong><small>Showing up to 100 current ads</small></div>
+        <div><span>Insight rows</span><strong>{formatNumber(insights.length)}</strong><small>Daily ad-level rows loaded</small></div>
+      </div>
+      {loading ? <div className="surface-loading">Loading {provider} hierarchy and reporting…</div> : null}
+      {error ? <div className="surface-error">{error}</div> : null}
+      {!loading && !error && ads.length ? (
+        <div className="table-wrap">
+          <table className="premium-table">
+            <thead><tr><th>Ad</th><th>Status</th><th>Campaign</th><th>Mapped scope</th><th>Spend</th><th>Conversions</th><th>ROAS</th></tr></thead>
+            <tbody>{ads.map((ad) => {
+              const isMeta = "metaAdId" in ad;
+              const id = isMeta ? ad.metaAdId : ad.tiktokAdId;
+              const row = metrics.get(id);
+              const rowRoas = row && row.spend > 0 && row.value > 0 ? row.value / row.spend : null;
+              const adStatus = isMeta ? ad.effectiveStatus : ad.operationStatus;
+              const confidence = amount(ad.targetScopeConfidence);
+              return (
+                <tr key={`${provider}-${id}`}>
+                  <td><div className="table-primary"><strong>{ad.name}</strong><span>{id}</span></div></td>
+                  <td><StatusBadge status={adStatus ?? "UNKNOWN"} /></td>
+                  <td>{ad.campaign.name}</td>
+                  <td><div className="table-primary"><strong>{ad.targetScope}</strong><span>{confidence ? `${Math.round(confidence * 100)}% mapping confidence` : "mapping unresolved"}</span></div></td>
+                  <td className="numeric-cell">{formatMoney(row?.spend ?? 0, currency)}</td>
+                  <td className="numeric-cell">{formatNumber(row?.conversions ?? 0)}</td>
+                  <td className="numeric-cell">{rowRoas == null ? "—" : `${rowRoas.toFixed(2)}×`}</td>
+                </tr>
+              );
+            })}</tbody>
+          </table>
+        </div>
+      ) : !loading && !error ? <StatePanel title={`No ${provider} ads are available yet.`} description="Run hierarchy and Insights sync from Integrations, then return here." /> : null}
+    </section>
   );
 }
