@@ -52,18 +52,18 @@ export function LandingHero() {
   return (
     <section id="top" className="relative overflow-hidden bg-[#080a08] text-white">
       <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-        <div className="absolute -left-24 top-24 h-[560px] w-[560px] rounded-full bg-[#004c3f]/35 blur-[180px]" />
-        <div className="absolute right-[-8%] top-[18%] h-[500px] w-[500px] rounded-full bg-[#95bf47]/[0.07] blur-[180px]" />
+        <div className="absolute -left-24 top-24 h-[560px] w-[560px] rounded-full bg-[#00372e]/45 blur-[190px]" />
+        <div className="absolute right-[-8%] top-[18%] h-[500px] w-[500px] rounded-full bg-[#314d41]/15 blur-[180px]" />
       </div>
 
       <div className="relative mx-auto grid min-h-[calc(100vh-72px)] max-w-[1460px] items-center gap-14 px-6 py-20 lg:grid-cols-[0.8fr_1.2fr] lg:px-9 lg:py-24 xl:gap-20">
         <div className="max-w-2xl">
-          <Pill className="mb-7 border-white/15 bg-white/[0.05] text-zinc-200">Growth decisions for Shopify brands</Pill>
+          <Pill className="mb-7 border-white/15 bg-white/[0.05] text-zinc-200">AI growth decisions for Shopify brands</Pill>
           <h1 className="text-6xl font-bold tracking-[-0.065em] text-white sm:text-7xl md:text-8xl xl:text-[96px] xl:leading-[0.9]">
-            Know what <span className="text-[#95bf47]">deserves more.</span>
+            Know what <span className="text-[#6f8f80]">deserves more.</span>
           </h1>
           <p className="mt-8 max-w-xl text-lg leading-relaxed text-zinc-300 md:text-xl">
-            Scale the right products. Protect your best sellers. Keep winning creatives alive. Northstar shows you where the next ad dollar can work hardest.
+            Northstar AI reads your store, inventory, Meta and TikTok performance, campaigns, and creatives together — then shows what to scale, protect, refresh, or test next.
           </p>
 
           <div className="mt-9 flex flex-wrap items-center gap-3">
@@ -87,13 +87,13 @@ export function LandingHero() {
           </div>
 
           <p className="mt-7 max-w-lg text-sm leading-relaxed text-zinc-500">
-            Northstar recommends. You decide. No silent budget changes.
+            The AI does the analysis. You review the recommendation and stay in control.
           </p>
         </div>
 
         <div
           className="relative overflow-hidden rounded-[34px] border border-white/10 bg-[#101310] shadow-[0_35px_120px_rgba(0,0,0,.48)]"
-          aria-label="Northstar product story using illustrative merchant data"
+          aria-label="Northstar AI product story using illustrative merchant data"
           onPointerEnter={() => setPaused(true)}
           onPointerLeave={() => setPaused(false)}
           onFocusCapture={() => setPaused(true)}
@@ -103,8 +103,8 @@ export function LandingHero() {
         >
           <div className="flex items-center justify-between gap-4 border-b border-white/10 bg-black/15 px-5 py-4 md:px-6">
             <div className="flex items-center gap-3 text-xs font-medium text-zinc-500">
-              <span className="h-2 w-2 rounded-full bg-[#95bf47]" />
-              <span>NORTHSTAR / CLOUD RUNNER</span>
+              <span className="h-2 w-2 rounded-full bg-[#597868]" />
+              <span>NORTHSTAR AI / CLOUD RUNNER</span>
             </div>
             <Pill tone={active === "decision" ? "green" : "neutral"}>{stories[activeIndex]?.label}</Pill>
           </div>
@@ -131,7 +131,7 @@ export function LandingHero() {
                 >
                   <span className="mr-2 text-[10px] font-bold opacity-50" style={selected ? darkText : undefined}>0{index + 1}</span>
                   <span className="text-sm font-semibold" style={selected ? darkText : undefined}>{story.label}</span>
-                  {selected && !paused && !reducedMotion ? <i key={`${story.id}-${cycleVersion}`} className="ns-hero-progress absolute bottom-0 left-0 h-0.5 w-full origin-left bg-[#95bf47]" aria-hidden="true" /> : null}
+                  {selected && !paused && !reducedMotion ? <i key={`${story.id}-${cycleVersion}`} className="ns-hero-progress absolute bottom-0 left-0 h-0.5 w-full origin-left bg-[#597868]" aria-hidden="true" /> : null}
                 </button>
               );
             })}
@@ -162,7 +162,7 @@ function StoryHeading({ eyebrow, title, copy, pill, tone }: { eyebrow: string; t
 function StoreStory() {
   return (
     <>
-      <StoryHeading eyebrow="Your store" title="Protect the product everyone wants." copy="Cloud Runner is selling faster than the next shipment can arrive." pill="Stock getting tight" tone="orange" />
+      <StoryHeading eyebrow="Your store" title="Protect the product everyone wants." copy="Northstar AI sees that Cloud Runner is selling faster than the next shipment can arrive." pill="Stock getting tight" tone="orange" />
       <div className="rounded-3xl border border-white/10 bg-[#151a16] p-5 md:p-6">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -185,11 +185,11 @@ function StoreStory() {
 function AdsStory() {
   return (
     <>
-      <StoryHeading eyebrow="Your ads" title="Know what is driving the surge." copy="The campaign is efficient. The UGC ad is winning. Demand is accelerating." pill="Strong demand" tone="green" />
-      <div className="rounded-3xl border border-white/10 bg-[#142018] p-5 md:p-6">
+      <StoryHeading eyebrow="Your ads" title="Know what is driving the surge." copy="Northstar AI connects the campaign and creative performance to the demand hitting the product." pill="Strong demand" tone="green" />
+      <div className="rounded-3xl border border-white/10 bg-[#131a16] p-5 md:p-6">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#b7d78d]">Cloud Runner · Prospecting</span>
+            <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#91a99e]">Cloud Runner · Prospecting</span>
             <strong className="mt-2 block text-2xl font-semibold text-white">Your best campaign is working.</strong>
             <span className="mt-1 block text-sm text-zinc-400">And UGC · Hook 03 is doing the heavy lifting.</span>
           </div>
@@ -211,12 +211,12 @@ function AdsStory() {
 function DecisionStory() {
   return (
     <>
-      <StoryHeading eyebrow="Your next move" title="Keep the winner. Move the money." copy="The ad is working. The product is the constraint. Shift the next budget increase to a product with room to grow." pill="Northstar recommendation" tone="green" />
+      <StoryHeading eyebrow="Northstar AI" title="Keep the winner. Move the money." copy="The AI has already connected the ad, product, and inventory context. The ad is working; the product is the constraint." pill="Recommendation ready" tone="green" />
       <div className="grid gap-3 sm:grid-cols-2">
         <ActionCard action="REDUCE" tone="orange" title="Cloud Runner" value="−18%" detail="Protect stock until the shipment arrives" />
         <ActionCard action="SCALE" tone="green" title="Trail Pro" value="+14%" detail="Healthy demand with 28 days of stock" />
       </div>
-      <div className="mt-3 rounded-2xl border border-[#95bf47]/25 bg-[#95bf47]/[0.06] p-5">
+      <div className="mt-3 rounded-2xl border border-[#405f51]/35 bg-[#17231e] p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <Pill tone="green">KEEP THE CREATIVE</Pill>
