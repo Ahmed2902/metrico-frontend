@@ -15,6 +15,7 @@ import {
   register as registerRequest,
   type AuthUser,
   type RegisterInput,
+  type RegisterResult,
 } from "@/modules/auth/auth.api";
 import { setAccessToken } from "@/modules/auth/auth.store";
 import { api } from "@/shared/lib/api";
@@ -30,7 +31,7 @@ type SessionContextValue = {
   store: SessionStore | null;
   error: string | null;
   login(email: string, password: string): Promise<void>;
-  signup(input: RegisterInput): Promise<void>;
+  signup(input: RegisterInput): Promise<RegisterResult>;
   logout(): Promise<void>;
   selectStore(storeId: string): void;
   reloadStores(preferredStoreId?: string): Promise<SessionStore[]>;
@@ -127,21 +128,16 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     [applyStores],
   );
 
-  const signup = useCallback(
-    async (input: RegisterInput) => {
-      setError(null);
-      try {
-        const session = await registerRequest(input);
-        setUser(session.user);
-        applyStores(await fetchStores());
-      } catch (signupError) {
-        const message = signupError instanceof Error ? signupError.message : "Signup failed";
-        setError(message);
-        throw signupError;
-      }
-    },
-    [applyStores],
-  );
+  const signup = useCallback(async (input: RegisterInput) => {
+    setError(null);
+    try {
+      return await registerRequest(input);
+    } catch (signupError) {
+      const message = signupError instanceof Error ? signupError.message : "Signup failed";
+      setError(message);
+      throw signupError;
+    }
+  }, []);
 
   const logout = useCallback(async () => {
     try {
@@ -180,19 +176,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       reloadStores,
       clearError,
     }),
-    [
-      ready,
-      user,
-      stores,
-      store,
-      error,
-      login,
-      signup,
-      logout,
-      selectStore,
-      reloadStores,
-      clearError,
-    ],
+    [ready, user, stores, store, error, login, signup, logout, selectStore, reloadStores, clearError],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
