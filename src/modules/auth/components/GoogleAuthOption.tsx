@@ -3,7 +3,7 @@
 import { apiUrl } from "@/shared/lib/api-url";
 import { trackProductEvent } from "@/shared/lib/analytics";
 
-export function GoogleAuthOption({ mode }: { mode: "login" | "signup"; nextPath?: string }) {
+export function GoogleAuthOption({ mode }: { mode: "login" | "signup" }) {
   function handleClick() {
     trackProductEvent("auth_google_started", { mode });
     window.location.href = apiUrl("/v1/auth/google/start");
