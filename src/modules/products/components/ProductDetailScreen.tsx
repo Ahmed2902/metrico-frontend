@@ -51,7 +51,6 @@ export function ProductDetailScreen({ productId }: { productId: string }) {
   const levels = data.variants.flatMap((variant) => variant.inventoryItem?.currentLevels ?? []);
   const available = levels.reduce((sum, level) => sum + level.available, 0);
   const onHand = levels.reduce((sum, level) => sum + level.onHand, 0);
-  const incoming = levels.reduce((sum, level) => sum + level.incoming, 0);
   const committed = levels.reduce((sum, level) => sum + level.committed, 0);
   const currency = sales.data?.currencyCode ?? store.currencyCode;
 

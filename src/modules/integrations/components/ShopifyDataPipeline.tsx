@@ -141,7 +141,7 @@ export function ShopifyDataPipeline({
         detail: ready ? "Shopify operating data is available" : "Complete the data pipeline",
       },
     ],
-    [backfill, hasInitialSync, historySucceeded, ready, status, syncResult, syncing],
+    [backfill, hasInitialSync, ready, status, syncResult, syncing],
   );
 
   return (
