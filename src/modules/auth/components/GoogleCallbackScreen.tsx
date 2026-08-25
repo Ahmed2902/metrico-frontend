@@ -6,23 +6,20 @@ import { useEffect, useState } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
 import { AuthFrame } from "./AuthFrame";
 
-export function GoogleCallbackScreen({ status, errorCode }: { status?: string; errorCode?: string }) {
+export function GoogleCallbackScreen({ errorCode }: { errorCode?: string }) {
   const router = useRouter();
   const { ready, user } = useSession();
-  const [error, setError] = useState<string | null>(null);
+  const [sessionError, setSessionError] = useState<string | null>(null);
+  const error = errorCode ? `Google sign-in failed: ${errorCode}` : sessionError;
 
   useEffect(() => {
-    if (status !== "success") {
-      setError(errorCode ? `Google sign-in failed: ${errorCode}` : "Google sign-in was not completed.");
-      return;
-    }
-    if (!ready) return;
+    if (errorCode || !ready) return;
     if (user) {
       router.replace("/app/overview");
       return;
     }
-    setError("Google was authorized, but Stride could not restore the session. Please try again.");
-  }, [errorCode, ready, router, status, user]);
+    setSessionError("Google was authorized, but Stride could not restore the session. Please try again.");
+  }, [errorCode, ready, router, user]);
 
   return (
     <AuthFrame
