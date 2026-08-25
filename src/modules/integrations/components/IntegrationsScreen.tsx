@@ -20,14 +20,32 @@ export type ProviderOAuthReturn = {
   shopify: boolean;
   meta: boolean;
   tiktok: boolean;
+  metaError?: string;
+  tiktokError?: string;
   storeId?: string;
   shop?: string;
   onboarding?: boolean;
 };
 
+function providerError(provider: "Meta" | "TikTok", code: string) {
+  const messages: Record<string, string> = {
+    META_OAUTH_DENIED: "Meta authorization was cancelled or denied.",
+    META_OAUTH_FAILED: "Meta could not finish the authorization exchange.",
+    META_ADS_READ_REQUIRED: "Meta did not grant the read-only ads permission Stride needs.",
+    INVALID_META_ACCESS_TOKEN: "Meta returned an invalid access token. Please reconnect.",
+    TIKTOK_OAUTH_DENIED: "TikTok authorization was cancelled or denied.",
+    TIKTOK_OAUTH_FAILED: "TikTok could not finish the authorization exchange.",
+    TIKTOK_ADVERTISER_ACCESS_REQUIRED: "TikTok did not grant access to an advertiser account.",
+    TIKTOK_BAD_TOKEN_RESPONSE: "TikTok did not return a usable access token.",
+  };
+  return `${messages[code] ?? `${provider} could not be connected.`} (${code})`;
+}
+
 export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuthReturn }) {
   const { store, reloadStores } = useSession();
-  const hasOAuthReturn = oauthReturn.shopify || oauthReturn.meta || oauthReturn.tiktok;
+  const hasOAuthReturn = Boolean(
+    oauthReturn.shopify || oauthReturn.meta || oauthReturn.tiktok || oauthReturn.metaError || oauthReturn.tiktokError,
+  );
   const [oauthReady, setOauthReady] = useState(!hasOAuthReturn);
   const [oauthError, setOauthError] = useState<string | null>(null);
   const handledOAuth = useRef(false);
@@ -43,7 +61,7 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
         }
         await reloadStores(oauthReturn.storeId);
       } catch (error) {
-        setOauthError(error instanceof Error ? error.message : "Unable to reload the connected store");
+        setOauthError(error instanceof Error ? error.message : "Unable to reload the selected store");
       } finally {
         setOauthReady(true);
       }
@@ -59,14 +77,16 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
       <PageHeader
         eyebrow={oauthReturn.onboarding ? "Onboarding · Data sources" : "System · Data sources"}
         title={oauthReturn.onboarding ? "Connect the data that runs your decisions." : "Integrations"}
-        description="Stride keeps Shopify commerce truth, Meta attribution, and TikTok attribution distinct, then joins them through evidence-backed product mappings for the decision layer."
+        description="Connect each provider once. Stride keeps Shopify commerce truth, Meta attribution, and TikTok attribution explicit inside the same workspace."
         actions={connected ? <Link className="secondary-button" href="/app/overview">Open overview</Link> : undefined}
       />
 
       {oauthReturn.shopify ? <OAuthBanner provider="Shopify" detail={`${oauthReturn.shop ?? store?.myshopifyDomain ?? "Your store"} is authorized. Import catalog, inventory, orders, and refunds before relying on the workspace.`} /> : null}
-      {oauthReturn.meta ? <OAuthBanner provider="Meta Ads" detail="Authorization is complete. Choose the ad accounts and catalogs this store should use, then sync the provider." /> : null}
-      {oauthReturn.tiktok ? <OAuthBanner provider="TikTok Ads" detail="Authorization is complete. Choose the advertisers and catalogs this store should use, then sync the provider." /> : null}
-      {oauthError ? <StatePanel tone="error" title="Provider connected, but Stride could not reload the store." description={oauthError} /> : null}
+      {oauthReturn.meta ? <OAuthBanner provider="Meta Ads" detail="Authorization is complete. Choose the ad accounts this store should use, then sync the provider." /> : null}
+      {oauthReturn.tiktok ? <OAuthBanner provider="TikTok Ads" detail="Authorization is complete. Choose the advertisers this store should use, then sync the provider." /> : null}
+      {oauthReturn.metaError ? <StatePanel tone="error" eyebrow="META ADS" title="Meta was not connected." description={providerError("Meta", oauthReturn.metaError)} /> : null}
+      {oauthReturn.tiktokError ? <StatePanel tone="error" eyebrow="TIKTOK ADS" title="TikTok was not connected." description={providerError("TikTok", oauthReturn.tiktokError)} /> : null}
+      {oauthError ? <StatePanel tone="error" title="Stride could not reload the selected store." description={oauthError} /> : null}
 
       {!store || !connected ? (
         <ShopifyConnectPanel defaultShop={oauthReturn.shop ?? store?.myshopifyDomain ?? ""} reconnect={Boolean(store?.shopifyConnection)} />
