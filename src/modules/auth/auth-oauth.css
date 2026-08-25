@@ -33,3 +33,24 @@
 .auth-divider::before,.auth-divider::after { height: 1px; flex: 1; background: #dfe1dd; content: ""; }
 .auth-consent { margin: 16px 0 0; color: #6d7175; font-size: 11px; line-height: 1.6; }
 .auth-consent a { color: #0b5b47; text-decoration: underline; text-underline-offset: 3px; }
+.auth-oauth-state {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border: 1px solid #dfe1dd;
+  border-radius: 16px;
+  padding: 16px;
+  background: #fff;
+}
+.auth-oauth-state strong { display: block; color: #202223; font-size: 14px; }
+.auth-oauth-state p { margin: 4px 0 0; color: #6d7175; font-size: 12px; line-height: 1.5; }
+.auth-oauth-spinner {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  border: 2px solid #d7ddd9;
+  border-top-color: #0f5b49;
+  border-radius: 50%;
+  animation: stride-auth-spin .8s linear infinite;
+}
+@keyframes stride-auth-spin { to { transform: rotate(360deg); } }
