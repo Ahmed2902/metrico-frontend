@@ -86,7 +86,7 @@ export function AuthFrame({
       </section>
 
       <section className="stride-auth-form-panel">
-        <Link href="/" className="stride-auth-mobile-brand"><Brand /></Link>
+        <div className="stride-auth-mobile-brand"><Brand /></div>
         <div className="stride-auth-form-wrap">
           <header className="stride-auth-form-heading">
             <span className="auth-eyebrow">{eyebrow}</span>
