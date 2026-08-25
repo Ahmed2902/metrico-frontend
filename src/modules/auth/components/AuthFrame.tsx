@@ -14,36 +14,92 @@ export function AuthFrame({
   children: ReactNode;
 }) {
   return (
-    <main className="auth-page">
-      <section className="auth-story" aria-label="Product summary">
-        <div className="auth-story-top">
+    <main className="stride-auth">
+      <section className="stride-auth-visual" aria-label="Stride product overview">
+        <div className="stride-auth-top">
           <Brand />
-          <Link href="/">Back to Stride</Link>
+          <Link href="/">Back to product</Link>
         </div>
-        <div className="auth-story-copy">
-          <span>AI commerce intelligence</span>
+
+        <div className="stride-auth-story">
+          <p className="stride-auth-story-eyebrow">Shopify + paid demand intelligence</p>
           <h2>Know what deserves more.</h2>
-          <p>Bring Shopify commerce truth and paid-demand context into one operating picture. Stride keeps provider data explicit and merchant control intact.</p>
+          <p className="stride-auth-story-copy">
+            See commerce truth, inventory pressure, and paid demand in one operating workspace—without hiding where the evidence came from.
+          </p>
+
+          <div className="stride-auth-product" aria-hidden="true">
+            <div className="stride-auth-product-bar">
+              <span className="stride-auth-product-status">stride / operations</span>
+              <span>Live workspace</span>
+            </div>
+            <div className="stride-auth-product-body">
+              <div className="stride-auth-product-nav">
+                <div className="stride-auth-product-wordmark">STRIDE</div>
+                <span className="is-active">Overview</span>
+                <span>Inventory</span>
+                <span>Products</span>
+                <span>Ads</span>
+              </div>
+              <div className="stride-auth-product-main">
+                <div className="stride-auth-product-heading">
+                  <div>
+                    <small>Commerce + paid demand</small>
+                    <strong>Operating picture</strong>
+                  </div>
+                  <em>Synced now</em>
+                </div>
+                <div className="stride-auth-product-grid">
+                  <div className="stride-auth-product-metric">
+                    <small>Available</small>
+                    <strong>911 units</strong>
+                  </div>
+                  <div className="stride-auth-product-metric">
+                    <small>Sales · 30d</small>
+                    <strong>$3,288</strong>
+                  </div>
+                  <div className="stride-auth-product-metric">
+                    <small>Low stock</small>
+                    <strong>5 levels</strong>
+                  </div>
+                </div>
+                <div className="stride-auth-product-signal">
+                  <div>
+                    <small>Shopify</small>
+                    <strong>Commerce truth</strong>
+                  </div>
+                  <i />
+                  <div>
+                    <small>Meta + TikTok</small>
+                    <strong>Paid-demand context</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
-        <div className="auth-signal-card" aria-hidden="true">
-          <div><span>SHOPIFY TRUTH</span><strong>37 units</strong><small>Inventory · orders · refunds</small></div>
-          <i />
-          <div><span>PAID DEMAND</span><strong>Meta + TikTok</strong><small>Campaigns · ads · performance</small></div>
-        </div>
-        <div className="auth-story-footer">
-          <span>Read-only integrations</span>
-          <span>Provider truth preserved</span>
-          <span>Merchant-owned control</span>
+
+        <div className="stride-auth-trust">
+          <span><i /> Read-only provider access</span>
+          <span><i /> Merchant-owned control</span>
         </div>
       </section>
 
-      <section className="auth-form-side">
-        <div className="auth-form-wrap">
-          <span className="auth-eyebrow">{eyebrow}</span>
-          <h1>{title}</h1>
-          <p className="auth-description">{description}</p>
-          {children}
+      <section className="stride-auth-form-panel">
+        <div className="stride-auth-mobile-brand"><Brand /></div>
+        <div className="stride-auth-form-wrap">
+          <header className="stride-auth-form-heading">
+            <span className="auth-eyebrow">{eyebrow}</span>
+            <h1>{title}</h1>
+            <p>{description}</p>
+          </header>
+          <div className="stride-auth-form-content">{children}</div>
         </div>
+        <footer className="stride-auth-form-footer">
+          <span>Secure by design</span>
+          <span aria-hidden="true">·</span>
+          <span>Your provider data stays explicit</span>
+        </footer>
       </section>
     </main>
   );

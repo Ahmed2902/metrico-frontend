@@ -17,6 +17,8 @@ export default async function IntegrationsPage({
         shopify: value("shopify") === "connected",
         meta: value("meta") === "connected",
         tiktok: value("tiktok") === "connected",
+        metaError: value("meta") === "error" ? value("metaError") ?? "META_OAUTH_FAILED" : undefined,
+        tiktokError: value("tiktok") === "error" ? value("tiktokError") ?? "TIKTOK_OAUTH_FAILED" : undefined,
         storeId: value("storeId"),
         shop: value("shop"),
         onboarding: value("onboarding") === "1",

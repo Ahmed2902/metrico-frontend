@@ -93,15 +93,29 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       try {
         const session = await refreshAccessToken();
         if (!active) return;
+
+        // Authentication is the source of truth for signed-in state. Store discovery is
+        // intentionally secondary so a temporary /stores failure cannot log the merchant out.
         setUser(session.user);
-        const items = await fetchStores();
-        if (active) applyStores(items);
+        setError(null);
+
+        try {
+          const items = await fetchStores();
+          if (active) applyStores(items);
+        } catch {
+          if (active) {
+            setStores([]);
+            setSelectedStoreId(null);
+            setError("Signed in, but Stride could not load your stores. Retry from Operations.");
+          }
+        }
       } catch {
         setAccessToken(null);
         if (active) {
           setUser(null);
           setStores([]);
           setSelectedStoreId(null);
+          setError(null);
         }
       } finally {
         if (active) setReady(true);
@@ -118,7 +132,14 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       try {
         const session = await loginRequest(email, password);
         setUser(session.user);
-        applyStores(await fetchStores());
+
+        try {
+          applyStores(await fetchStores());
+        } catch {
+          setStores([]);
+          setSelectedStoreId(null);
+          setError("Signed in, but Stride could not load your stores. Retry from Operations.");
+        }
       } catch (loginError) {
         const message = loginError instanceof Error ? loginError.message : "Login failed";
         setError(message);

@@ -2,19 +2,25 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSession } from "@/modules/session/SessionProvider";
 import { ApiRequestError } from "@/shared/lib/api-core";
-import { login } from "../auth.api";
 import { AuthFrame } from "./AuthFrame";
 import { GoogleAuthOption } from "./GoogleAuthOption";
 
 export function LoginForm({ nextPath = "/app/overview" }: { nextPath?: string }) {
   const router = useRouter();
+  const { ready, user, login } = useSession();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [needsVerification, setNeedsVerification] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const safeNext = nextPath.startsWith("/app") ? nextPath : "/app/overview";
+
+  useEffect(() => {
+    if (ready && user) router.replace(safeNext);
+  }, [ready, router, safeNext, user]);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -23,9 +29,7 @@ export function LoginForm({ nextPath = "/app/overview" }: { nextPath?: string })
     setNeedsVerification(false);
     try {
       await login(email.trim(), password);
-      const safeNext = nextPath.startsWith("/app") ? nextPath : "/app/overview";
       router.replace(safeNext);
-      router.refresh();
     } catch (requestError) {
       setNeedsVerification(requestError instanceof ApiRequestError && requestError.code === "EMAIL_NOT_VERIFIED");
       setError(requestError instanceof Error ? requestError.message : "Unable to sign in");
@@ -38,9 +42,9 @@ export function LoginForm({ nextPath = "/app/overview" }: { nextPath?: string })
     <AuthFrame
       eyebrow="Merchant sign in"
       title="Welcome back."
-      description="Sign in to continue to your commerce and paid-demand intelligence workspace."
+      description="Sign in to continue to your Stride operations workspace."
     >
-      <GoogleAuthOption mode="login" nextPath={nextPath} />
+      <GoogleAuthOption mode="login" />
       <form className="auth-form" onSubmit={submit}>
         <label>
           <span>Email address</span>

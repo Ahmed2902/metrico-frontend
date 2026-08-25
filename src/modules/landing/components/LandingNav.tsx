@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { logout as logoutRequest, refreshAccessToken } from "@/modules/auth/auth.api";
+import { useSession } from "@/modules/session/SessionProvider";
 import { Brand } from "@/modules/shell/components/Brand";
 import { TrackedLink } from "./TrackedLink";
 
@@ -15,26 +15,10 @@ const links = [
 
 const darkText = { color: "#09090b" } as const;
 
-type SessionState = "checking" | "guest" | "authenticated";
-
 export function LandingNav() {
   const [open, setOpen] = useState(false);
-  const [sessionState, setSessionState] = useState<SessionState>("checking");
   const [loggingOut, setLoggingOut] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    void refreshAccessToken()
-      .then(() => {
-        if (active) setSessionState("authenticated");
-      })
-      .catch(() => {
-        if (active) setSessionState("guest");
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+  const { ready, user, logout: logoutSession } = useSession();
 
   useEffect(() => {
     const handleResize = () => {
@@ -54,15 +38,14 @@ export function LandingNav() {
   async function logout() {
     setLoggingOut(true);
     try {
-      await logoutRequest();
+      await logoutSession();
     } finally {
       setLoggingOut(false);
-      setSessionState("guest");
       setOpen(false);
     }
   }
 
-  const authenticated = sessionState === "authenticated";
+  const authenticated = Boolean(user);
 
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-[#0b0b0b]/95 text-white backdrop-blur-xl">
@@ -88,7 +71,7 @@ export function LandingNav() {
                 {loggingOut ? "Logging out…" : "Logout"}
               </button>
             </>
-          ) : sessionState === "checking" ? (
+          ) : !ready ? (
             <div className="h-10 w-[190px] animate-pulse rounded-full bg-white/[0.06]" aria-label="Checking session" />
           ) : (
             <>
@@ -136,7 +119,7 @@ export function LandingNav() {
                   <a className="rounded-full border border-white/15 px-5 py-3 text-center text-sm font-semibold text-white" href="/app/overview" onClick={() => setOpen(false)}>Operations</a>
                   <button className="rounded-full bg-white px-5 py-3 text-center text-sm font-semibold text-[#09090b] disabled:opacity-50" type="button" disabled={loggingOut} onClick={() => void logout()}>{loggingOut ? "Logging out…" : "Logout"}</button>
                 </>
-              ) : sessionState === "checking" ? (
+              ) : !ready ? (
                 <div className="col-span-full h-12 animate-pulse rounded-full bg-white/[0.06]" aria-label="Checking session" />
               ) : (
                 <>
