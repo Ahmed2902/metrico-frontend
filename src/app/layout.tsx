@@ -4,6 +4,7 @@ import "@/modules/landing/landing.css";
 import "@/modules/landing/production.css";
 import "@/modules/landing/visual-polish.css";
 import "@/modules/landing/visual-polish-mobile.css";
+import { SessionProvider } from "@/modules/session/SessionProvider";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
@@ -37,7 +38,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <SessionProvider>{children}</SessionProvider>
+      </body>
     </html>
   );
 }
