@@ -21,7 +21,7 @@ export function AppTopbar({
   const initials =
     user?.name?.trim().slice(0, 2).toUpperCase() ??
     user?.email.slice(0, 2).toUpperCase() ??
-    "NS";
+    "ST";
 
   async function sync() {
     if (!store || !active || syncing) return;
@@ -40,14 +40,14 @@ export function AppTopbar({
   return (
     <header className="app-topbar">
       <div className="topbar-store-context">
-        <span>Commerce intelligence</span>
+        <span>Stride Operations</span>
         <strong>{store?.name ?? "Connect Shopify to begin"}</strong>
       </div>
 
       <div className="topbar-actions">
         <div className={`freshness-chip${active ? " good" : ""}`}>
           <i />
-          <span>{active ? `Synced ${relativeTime(status?.connection?.lastSyncedAt)}` : "Shopify disconnected"}</span>
+          <span>{active ? `Shopify · ${relativeTime(status?.connection?.lastSyncedAt)}` : "Shopify disconnected"}</span>
         </div>
         {syncError ? <span className="topbar-error" title={syncError}>Sync needs attention</span> : null}
         <button className="secondary-button" type="button" disabled={!active || syncing} onClick={() => void sync()}>
@@ -61,6 +61,7 @@ export function AppTopbar({
           <div className="profile-popover">
             <strong>{user?.name || "Merchant account"}</strong>
             <span>{user?.email}</span>
+            <Link href="/">Back to Stride</Link>
             <button type="button" onClick={() => void logout()}>Sign out</button>
           </div>
         </div>
