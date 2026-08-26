@@ -1,6 +1,7 @@
 import "@/modules/shell/workspace.css";
 import "@/modules/shell/workspace-shopify.css";
 import "@/modules/shell/workspace-pro.css";
+import "@/modules/shell/workspace-monitor.css";
 import { AppShell } from "@/modules/shell/AppShell";
 
 export default function ApplicationLayout({ children }: { children: React.ReactNode }) {
