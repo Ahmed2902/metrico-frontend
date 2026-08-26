@@ -10,11 +10,21 @@ export function StatusBadge({
   const normalized = status.toUpperCase();
   const resolvedTone =
     tone ??
-    (normalized.includes("ACTIVE") || normalized.includes("SUCCEEDED") || normalized.includes("PAID")
+    (normalized.includes("ACTIVE") ||
+    normalized.includes("SUCCEEDED") ||
+    normalized.includes("PAID") ||
+    normalized.includes("ENABLE") ||
+    normalized === "LIVE"
       ? "good"
-      : normalized.includes("FAILED") || normalized.includes("CANCEL") || normalized.includes("OUT")
+      : normalized.includes("FAILED") ||
+          normalized.includes("CANCEL") ||
+          normalized.includes("OUT") ||
+          normalized.includes("ERROR")
         ? "danger"
-        : normalized.includes("RUNNING") || normalized.includes("PENDING") || normalized.includes("DRAFT")
+        : normalized.includes("RUNNING") ||
+            normalized.includes("PENDING") ||
+            normalized.includes("DRAFT") ||
+            normalized.includes("REAUTH")
           ? "warn"
           : "neutral");
 
