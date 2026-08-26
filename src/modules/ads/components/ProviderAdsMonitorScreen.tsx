@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import type {
   MetaAd,
   MetaAdSet,
@@ -18,9 +18,9 @@ import { useSession } from "@/modules/session/SessionProvider";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
-import { formatMoney, formatNumber, relativeTime, titleCase } from "@/shared/lib/format";
 import { useStorePagedResource } from "@/shared/hooks/useStorePagedResource";
 import { useStoreResource } from "@/shared/hooks/useStoreResource";
+import { formatMoney, formatNumber, relativeTime, titleCase } from "@/shared/lib/format";
 import {
   aggregateMeta,
   aggregateTikTok,
@@ -33,14 +33,14 @@ import {
 
 type Provider = "meta" | "tiktok";
 type Level = "campaigns" | "groups" | "ads";
-
 const ranges = [7, 14, 30] as const;
 
 export function ProviderAdsMonitorScreen({ provider }: { provider: Provider }) {
   const { store } = useSession();
   const [days, setDays] = useState<(typeof ranges)[number]>(14);
   const [level, setLevel] = useState<Level>("campaigns");
-  const window = useMemo(() => dateWindow(days), [days]);
+  const [query, setQuery] = useState("");
+  const reportingWindow = useMemo(() => dateWindow(days), [days]);
 
   const metaStatus = useStoreResource<MetaStatus>(
     provider === "meta" && store ? "/integrations/meta/status" : null,
@@ -69,7 +69,7 @@ export function ProviderAdsMonitorScreen({ provider }: { provider: Provider }) {
   );
   const metaInsights = useStorePagedResource<MetaInsight>(
     provider === "meta" && ready
-      ? `/integrations/meta/insights?from=${window.from}&to=${window.to}`
+      ? `/integrations/meta/insights?from=${reportingWindow.from}&to=${reportingWindow.to}`
       : null,
     50,
   );
@@ -88,7 +88,7 @@ export function ProviderAdsMonitorScreen({ provider }: { provider: Provider }) {
   );
   const tiktokInsights = useStorePagedResource<TikTokInsight>(
     provider === "tiktok" && ready
-      ? `/integrations/tiktok/insights?from=${window.from}&to=${window.to}`
+      ? `/integrations/tiktok/insights?from=${reportingWindow.from}&to=${reportingWindow.to}`
       : null,
     50,
   );
@@ -98,18 +98,18 @@ export function ProviderAdsMonitorScreen({ provider }: { provider: Provider }) {
   const providerName = provider === "meta" ? "Meta Ads" : "TikTok Ads";
   const statusLoading = provider === "meta" ? metaStatus.loading : tiktokStatus.loading;
   const providerStatus =
-    provider === "meta" ? metaStatus.data?.status ?? "DISCONNECTED" : tiktokStatus.data?.status ?? "DISCONNECTED";
+    provider === "meta"
+      ? metaStatus.data?.status ?? "DISCONNECTED"
+      : tiktokStatus.data?.status ?? "DISCONNECTED";
   const lastSyncedAt =
-    provider === "meta" ? metaStatus.data?.connection?.lastSyncedAt : tiktokStatus.data?.lastSyncedAt;
+    provider === "meta"
+      ? metaStatus.data?.connection?.lastSyncedAt
+      : tiktokStatus.data?.lastSyncedAt;
 
   if (statusLoading) {
     return (
       <div className="feature-page paid-monitor-page">
-        <PageHeader
-          eyebrow="Paid demand · monitoring"
-          title={providerName}
-          description="Reading the provider connection and selected advertising assets."
-        />
+        <PageHeader eyebrow="Paid demand · monitoring" title={providerName} description="Reading provider connection and selected advertising assets." />
         <MonitorSkeleton />
       </div>
     );
@@ -127,11 +127,9 @@ export function ProviderAdsMonitorScreen({ provider }: { provider: Provider }) {
         <StatePanel
           eyebrow="PROVIDER SETUP"
           title={`${providerName} is not ready for monitoring.`}
-          description={
-            provider === "meta"
-              ? "Authorize Meta Ads and select at least one ad account. Stride only needs read access for the core monitoring workflow."
-              : "Authorize TikTok Ads and select at least one advertiser before opening the monitoring workspace."
-          }
+          description={provider === "meta"
+            ? "Authorize Meta Ads and select at least one ad account. Stride only needs read access for the core monitoring workflow."
+            : "Authorize TikTok Ads and select at least one advertiser before opening the monitoring workspace."}
           action={<Link className="primary-button" href="/app/integrations">Open integrations</Link>}
         />
       </div>
@@ -139,72 +137,55 @@ export function ProviderAdsMonitorScreen({ provider }: { provider: Provider }) {
   }
 
   const insightState = provider === "meta" ? metaInsights : tiktokInsights;
-  const summary =
-    provider === "meta"
-      ? summarizeMeta(metaInsights.data?.items ?? [])
-      : summarizeTikTok(tiktokInsights.data?.items ?? []);
+  const summary = provider === "meta"
+    ? summarizeMeta(metaInsights.data?.items ?? [])
+    : summarizeTikTok(tiktokInsights.data?.items ?? []);
   const reportingComplete = insightState.data?.complete === true;
-  const campaigns = provider === "meta" ? metaCampaigns.data?.items ?? [] : tiktokCampaigns.data?.items ?? [];
-  const groups = provider === "meta" ? metaAdSets.data?.items ?? [] : tiktokAdGroups.data?.items ?? [];
-  const ads = provider === "meta" ? metaAds.data?.items ?? [] : tiktokAds.data?.items ?? [];
-  const hierarchyLoading =
-    provider === "meta"
-      ? metaCampaigns.loading || metaAdSets.loading || metaAds.loading
-      : tiktokCampaigns.loading || tiktokAdGroups.loading || tiktokAds.loading;
-  const hierarchyError =
-    provider === "meta"
-      ? metaCampaigns.error ?? metaAdSets.error ?? metaAds.error
-      : tiktokCampaigns.error ?? tiktokAdGroups.error ?? tiktokAds.error;
-  const currentLevelLoading = hierarchyLoading || insightState.loading;
+  const metaCampaignItems = metaCampaigns.data?.items ?? [];
+  const metaAdSetItems = metaAdSets.data?.items ?? [];
+  const metaAdItems = metaAds.data?.items ?? [];
+  const tiktokCampaignItems = tiktokCampaigns.data?.items ?? [];
+  const tiktokAdGroupItems = tiktokAdGroups.data?.items ?? [];
+  const tiktokAdItems = tiktokAds.data?.items ?? [];
+  const campaignMetrics = provider === "meta"
+    ? aggregateMeta(metaInsights.data?.items ?? [], "campaign")
+    : aggregateTikTok(tiktokInsights.data?.items ?? [], "campaign");
+  const groupMetrics = provider === "meta"
+    ? aggregateMeta(metaInsights.data?.items ?? [], "adSet")
+    : aggregateTikTok(tiktokInsights.data?.items ?? [], "adGroup");
+  const adMetrics = provider === "meta"
+    ? aggregateMeta(metaInsights.data?.items ?? [], "ad")
+    : aggregateTikTok(tiktokInsights.data?.items ?? [], "ad");
 
-  const campaignMetrics =
-    provider === "meta"
-      ? aggregateMeta(metaInsights.data?.items ?? [], "campaign")
-      : aggregateTikTok(tiktokInsights.data?.items ?? [], "campaign");
-  const groupMetrics =
-    provider === "meta"
-      ? aggregateMeta(metaInsights.data?.items ?? [], "adSet")
-      : aggregateTikTok(tiktokInsights.data?.items ?? [], "adGroup");
-  const adMetrics =
-    provider === "meta"
-      ? aggregateMeta(metaInsights.data?.items ?? [], "ad")
-      : aggregateTikTok(tiktokInsights.data?.items ?? [], "ad");
-
-  const activeCampaigns = campaigns.filter((item) =>
-    isActiveStatus(
-      provider === "meta"
-        ? (item as MetaCampaign).effectiveStatus
-        : (item as TikTokCampaign).operationStatus,
-    ),
-  ).length;
-  const activeAds = ads.filter((item) =>
-    isActiveStatus(provider === "meta" ? (item as MetaAd).effectiveStatus : (item as TikTokAd).operationStatus),
-  ).length;
+  const hierarchyLoading = provider === "meta"
+    ? metaCampaigns.loading || metaAdSets.loading || metaAds.loading
+    : tiktokCampaigns.loading || tiktokAdGroups.loading || tiktokAds.loading;
+  const hierarchyError = provider === "meta"
+    ? metaCampaigns.error ?? metaAdSets.error ?? metaAds.error
+    : tiktokCampaigns.error ?? tiktokAdGroups.error ?? tiktokAds.error;
+  const activeCampaigns = provider === "meta"
+    ? metaCampaignItems.filter((item) => isActiveStatus(item.effectiveStatus)).length
+    : tiktokCampaignItems.filter((item) => isActiveStatus(item.operationStatus)).length;
+  const activeAds = provider === "meta"
+    ? metaAdItems.filter((item) => isActiveStatus(item.effectiveStatus)).length
+    : tiktokAdItems.filter((item) => isActiveStatus(item.operationStatus)).length;
+  const campaignTotal = provider === "meta" ? metaCampaigns.data?.total : tiktokCampaigns.data?.total;
+  const groupTotal = provider === "meta" ? metaAdSets.data?.total : tiktokAdGroups.data?.total;
+  const adTotal = provider === "meta" ? metaAds.data?.total : tiktokAds.data?.total;
+  const normalizedQuery = query.trim().toLowerCase();
 
   const spendValue = reportingComplete ? moneyValue(summary) : "Partial";
   const spendDetail = reportingComplete
     ? summary.currencyConflict
-      ? "Multiple account currencies — not blended"
+      ? "Multiple or unknown currencies — not blended"
       : `${days}-day provider-attributed spend`
     : `${formatNumber(insightState.data?.items.length)} of ${formatNumber(insightState.data?.total)} daily rows loaded`;
 
   async function refreshAll() {
     if (provider === "meta") {
-      await Promise.all([
-        metaStatus.reload(),
-        metaCampaigns.reload(),
-        metaAdSets.reload(),
-        metaAds.reload(),
-        metaInsights.reload(),
-      ]);
+      await Promise.all([metaStatus.reload(), metaCampaigns.reload(), metaAdSets.reload(), metaAds.reload(), metaInsights.reload()]);
     } else {
-      await Promise.all([
-        tiktokStatus.reload(),
-        tiktokCampaigns.reload(),
-        tiktokAdGroups.reload(),
-        tiktokAds.reload(),
-        tiktokInsights.reload(),
-      ]);
+      await Promise.all([tiktokStatus.reload(), tiktokCampaigns.reload(), tiktokAdGroups.reload(), tiktokAds.reload(), tiktokInsights.reload()]);
     }
   }
 
@@ -213,321 +194,143 @@ export function ProviderAdsMonitorScreen({ provider }: { provider: Provider }) {
       <PageHeader
         eyebrow={`Paid demand · ${providerName}`}
         title={`${providerName} monitor`}
-        description={`Follow campaign structure, delivery, spend, conversion signal, and creative state from one read-only operating view. Provider attribution stays explicit; Shopify commerce truth stays separate.`}
-        actions={
-          <>
-            <Link className="secondary-button" href="/app/ads">All paid demand</Link>
-            <button className="secondary-button" type="button" onClick={() => void refreshAll()}>
-              Refresh view
-            </button>
-          </>
-        }
+        description="Follow campaign structure, delivery, spend, conversion signal, and creative state from one read-only operating view. Provider attribution stays explicit; Shopify commerce truth stays separate."
+        actions={<><Link className="secondary-button" href="/app/ads">All paid demand</Link><button className="secondary-button" type="button" onClick={() => void refreshAll()}>Refresh view</button></>}
       />
 
       <section className="paid-monitor-hero">
         <div className="paid-monitor-provider">
           <div className={`paid-provider-mark ${provider}`}>{provider === "meta" ? "M" : "T"}</div>
-          <div>
-            <span>Provider connection</span>
-            <strong>{providerName}</strong>
-            <small>Last provider sync · {relativeTime(lastSyncedAt)}</small>
-          </div>
+          <div><span>Provider connection</span><strong>{providerName}</strong><small>Last provider sync · {relativeTime(lastSyncedAt)}</small></div>
         </div>
         <div className="paid-monitor-hero-meta">
           <StatusBadge status={providerStatus} />
           <div className="range-switch" aria-label="Reporting range">
-            {ranges.map((range) => (
-              <button
-                className={days === range ? "active" : ""}
-                type="button"
-                key={range}
-                onClick={() => setDays(range)}
-              >
-                {range}d
-              </button>
-            ))}
+            {ranges.map((range) => <button className={days === range ? "active" : ""} type="button" key={range} onClick={() => setDays(range)}>{range}d</button>)}
           </div>
         </div>
       </section>
 
       <section className="metric-card-grid paid-monitor-metrics">
         <MetricBlock label="Spend" value={spendValue} detail={spendDetail} />
-        <MetricBlock
-          label="ROAS"
-          value={reportingComplete && summary.roas != null ? `${summary.roas.toFixed(2)}×` : "—"}
-          detail={reportingComplete ? "Provider conversion value ÷ provider spend" : "Withheld until reporting is complete"}
-        />
-        <MetricBlock
-          label="Delivery"
-          value={reportingComplete ? formatNumber(summary.impressions) : "Partial"}
-          detail={`${formatNumber(summary.clicks)} clicks${summary.ctr != null ? ` · ${summary.ctr.toFixed(2)}% CTR` : ""}`}
-        />
-        <MetricBlock
-          label="Active structure"
-          value={`${formatNumber(activeCampaigns)} / ${formatNumber(activeAds)}`}
-          detail="Active campaigns / active ads in the synced hierarchy"
-        />
+        <MetricBlock label="ROAS" value={reportingComplete && summary.roas != null ? `${summary.roas.toFixed(2)}×` : "—"} detail={reportingComplete ? "Provider conversion value ÷ provider spend" : "Withheld until reporting is complete"} />
+        <MetricBlock label="Delivery" value={reportingComplete ? formatNumber(summary.impressions) : "Partial"} detail={`${formatNumber(summary.clicks)} clicks${summary.ctr != null ? ` · ${summary.ctr.toFixed(2)}% CTR` : ""}`} />
+        <MetricBlock label="Active structure" value={`${formatNumber(activeCampaigns)} / ${formatNumber(activeAds)}`} detail="Active campaigns / active ads in the loaded hierarchy" />
       </section>
 
-      {!reportingComplete && !insightState.loading ? (
-        <div className="reporting-warning">
-          <span>Partial reporting window</span>
-          <strong>Stride is not presenting incomplete spend or ROAS as a full-period result.</strong>
-          <p>Load the remaining provider insight pages or reduce the reporting range. Delivery rows stay visible while money aggregates remain protected.</p>
-        </div>
-      ) : null}
-
-      {insightState.error ? (
-        <StatePanel
-          tone="error"
-          eyebrow="REPORTING"
-          title={`${providerName} performance could not be loaded.`}
-          description={insightState.error}
-          action={<button className="secondary-button" onClick={() => void insightState.reload()}>Retry reporting</button>}
-        />
-      ) : null}
+      {!reportingComplete && !insightState.loading ? <div className="reporting-warning"><span>Partial reporting window</span><strong>Stride is not presenting incomplete spend or ROAS as a full-period result.</strong><p>Load the remaining provider insight pages or reduce the reporting range. Delivery rows stay visible while money aggregates remain protected.</p></div> : null}
+      {insightState.error ? <StatePanel tone="error" eyebrow="REPORTING" title={`${providerName} performance could not be loaded.`} description={insightState.error} action={<button className="secondary-button" onClick={() => void insightState.reload()}>Retry reporting</button>} /> : null}
 
       <section className="surface-card paid-monitor-surface">
         <div className="paid-monitor-toolbar">
-          <div>
-            <span>Hierarchy monitor</span>
-            <h2>Inspect the provider at the level you manage it.</h2>
-          </div>
-          <div className="monitor-level-switch" role="tablist" aria-label={`${providerName} hierarchy level`}>
-            <LevelButton active={level === "campaigns"} onClick={() => setLevel("campaigns")}>Campaigns</LevelButton>
-            <LevelButton active={level === "groups"} onClick={() => setLevel("groups")}>
-              {provider === "meta" ? "Ad sets" : "Ad groups"}
-            </LevelButton>
-            <LevelButton active={level === "ads"} onClick={() => setLevel("ads")}>Ads</LevelButton>
+          <div><span>Hierarchy monitor</span><h2>Inspect the provider at the level you manage it.</h2></div>
+          <div className="paid-monitor-toolbar-actions">
+            <label className="monitor-search"><span className="sr-only">Search current hierarchy</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search campaign, group, or ad" /></label>
+            <div className="monitor-level-switch" role="tablist" aria-label={`${providerName} hierarchy level`}>
+              <LevelButton active={level === "campaigns"} onClick={() => setLevel("campaigns")}>Campaigns</LevelButton>
+              <LevelButton active={level === "groups"} onClick={() => setLevel("groups")}>{provider === "meta" ? "Ad sets" : "Ad groups"}</LevelButton>
+              <LevelButton active={level === "ads"} onClick={() => setLevel("ads")}>Ads</LevelButton>
+            </div>
           </div>
         </div>
 
         <div className="paid-monitor-context-strip">
-          <div><span>Campaigns</span><strong>{formatNumber(campaigns.length)}</strong><small>{formatNumber(activeCampaigns)} active</small></div>
-          <div><span>{provider === "meta" ? "Ad sets" : "Ad groups"}</span><strong>{formatNumber(groups.length)}</strong><small>Current synced structure</small></div>
-          <div><span>Ads</span><strong>{formatNumber(ads.length)}</strong><small>{formatNumber(activeAds)} active</small></div>
+          <div><span>Campaigns</span><strong>{formatNumber(campaignTotal)}</strong><small>{formatNumber(activeCampaigns)} active in loaded rows</small></div>
+          <div><span>{provider === "meta" ? "Ad sets" : "Ad groups"}</span><strong>{formatNumber(groupTotal)}</strong><small>Current synced structure</small></div>
+          <div><span>Ads</span><strong>{formatNumber(adTotal)}</strong><small>{formatNumber(activeAds)} active in loaded rows</small></div>
           <div><span>Insight rows</span><strong>{formatNumber(insightState.data?.items.length)}</strong><small>{reportingComplete ? `${days}-day window complete` : `${formatNumber(insightState.data?.total)} available`}</small></div>
         </div>
 
-        {hierarchyError ? (
-          <StatePanel tone="error" title={`${providerName} hierarchy could not be loaded.`} description={hierarchyError} />
-        ) : currentLevelLoading ? (
-          <div className="monitor-table-loading"><span /><span /><span /><span /></div>
-        ) : level === "campaigns" ? (
-          provider === "meta" ? (
-            <MetaCampaignTable items={metaCampaigns.data?.items ?? []} metrics={campaignMetrics} complete={reportingComplete} />
-          ) : (
-            <TikTokCampaignTable items={tiktokCampaigns.data?.items ?? []} metrics={campaignMetrics} complete={reportingComplete} />
-          )
-        ) : level === "groups" ? (
-          provider === "meta" ? (
-            <MetaAdSetTable items={metaAdSets.data?.items ?? []} metrics={groupMetrics} complete={reportingComplete} />
-          ) : (
-            <TikTokAdGroupTable items={tiktokAdGroups.data?.items ?? []} metrics={groupMetrics} complete={reportingComplete} campaigns={tiktokCampaigns.data?.items ?? []} />
-          )
-        ) : provider === "meta" ? (
-          <MetaAdTable items={metaAds.data?.items ?? []} metrics={adMetrics} complete={reportingComplete} />
-        ) : (
-          <TikTokAdTable items={tiktokAds.data?.items ?? []} metrics={adMetrics} complete={reportingComplete} campaigns={tiktokCampaigns.data?.items ?? []} />
-        )}
+        {hierarchyError ? <StatePanel tone="error" title={`${providerName} hierarchy could not be loaded.`} description={hierarchyError} />
+          : hierarchyLoading || insightState.loading ? <MonitorTableSkeleton />
+          : level === "campaigns" ? provider === "meta"
+            ? <MetaCampaignTable items={filterMetaCampaigns(metaCampaignItems, normalizedQuery)} metrics={campaignMetrics} complete={reportingComplete} />
+            : <TikTokCampaignTable items={filterTikTokCampaigns(tiktokCampaignItems, normalizedQuery)} metrics={campaignMetrics} complete={reportingComplete} />
+          : level === "groups" ? provider === "meta"
+            ? <MetaAdSetTable items={filterMetaAdSets(metaAdSetItems, normalizedQuery)} metrics={groupMetrics} complete={reportingComplete} />
+            : <TikTokAdGroupTable items={filterTikTokAdGroups(tiktokAdGroupItems, normalizedQuery)} metrics={groupMetrics} complete={reportingComplete} campaigns={tiktokCampaignItems} />
+          : provider === "meta"
+            ? <MetaAdTable items={filterMetaAds(metaAdItems, normalizedQuery)} metrics={adMetrics} complete={reportingComplete} />
+            : <TikTokAdTable items={filterTikTokAds(tiktokAdItems, normalizedQuery)} metrics={adMetrics} complete={reportingComplete} campaigns={tiktokCampaignItems} />}
       </section>
 
-      <div className="provider-readonly-note">
-        <span>Read-only monitoring</span>
-        <strong>Stride does not change budgets, bids, campaign state, or creative state from this screen.</strong>
-        <p>The provider remains the execution surface. Stride keeps monitoring and evidence separate from mutations until a merchant explicitly chooses otherwise in a future workflow.</p>
-      </div>
+      <div className="provider-readonly-note"><span>Read-only monitoring</span><strong>Stride does not change budgets, bids, campaign state, or creative state from this screen.</strong><p>The provider remains the execution surface. Stride keeps monitoring and evidence separate from mutations until a merchant explicitly chooses otherwise in a future workflow.</p></div>
     </div>
   );
 }
+
+function includesQuery(query: string, ...values: Array<string | null | undefined>) {
+  return !query || values.some((value) => value?.toLowerCase().includes(query));
+}
+function filterMetaCampaigns(items: MetaCampaign[], query: string) { return items.filter((item) => includesQuery(query, item.name, item.metaCampaignId, item.adAccount.name, item.objective)); }
+function filterMetaAdSets(items: MetaAdSet[], query: string) { return items.filter((item) => includesQuery(query, item.name, item.metaAdSetId, item.campaign.name, item.optimizationGoal)); }
+function filterMetaAds(items: MetaAd[], query: string) { return items.filter((item) => includesQuery(query, item.name, item.metaAdId, item.campaign.name, item.adSet.name, item.creative?.title, item.creative?.body)); }
+function filterTikTokCampaigns(items: TikTokCampaign[], query: string) { return items.filter((item) => includesQuery(query, item.name, item.tiktokCampaignId, item.advertiser.name, item.objectiveType)); }
+function filterTikTokAdGroups(items: TikTokAdGroup[], query: string) { return items.filter((item) => includesQuery(query, item.name, item.tiktokAdGroupId, item.campaign.name, item.optimizationGoal)); }
+function filterTikTokAds(items: TikTokAd[], query: string) { return items.filter((item) => includesQuery(query, item.name, item.tiktokAdId, item.campaign.name, item.adGroup.name, item.adText)); }
 
 function MetricBlock({ label, value, detail }: { label: string; value: string; detail: string }) {
-  return (
-    <div className="metric-card paid-metric-card">
-      <span className="metric-card-label">{label}</span>
-      <strong>{value}</strong>
-      <small>{detail}</small>
-    </div>
-  );
+  return <div className="metric-card paid-metric-card"><span className="metric-card-label">{label}</span><strong>{value}</strong><small>{detail}</small></div>;
 }
-
-function LevelButton({ active, onClick, children }: { active: boolean; onClick(): void; children: React.ReactNode }) {
+function LevelButton({ active, onClick, children }: { active: boolean; onClick(): void; children: ReactNode }) {
   return <button className={active ? "active" : ""} role="tab" aria-selected={active} type="button" onClick={onClick}>{children}</button>;
 }
-
 function moneyValue(metric: PaidSummary) {
   if (metric.currencyConflict) return "Multiple currencies";
-  if (!metric.currency) return metric.spend > 0 ? metric.spend.toLocaleString() : "—";
+  if (!metric.currency) return metric.spend > 0 ? "Currency unavailable" : "—";
   return formatMoney(metric.spend, metric.currency);
 }
-
 function minorMoney(value: string | null | undefined, currency: string | null | undefined) {
   if (value == null) return "—";
   const numeric = Number(value);
   return Number.isFinite(numeric) ? formatMoney(numeric / 100, currency) : "—";
 }
-
 function majorMoney(value: string | null | undefined, currency: string | null | undefined) {
   if (value == null) return "—";
   const numeric = Number(value);
   return Number.isFinite(numeric) ? formatMoney(numeric, currency) : "—";
 }
-
 function MetricCells({ metric, complete }: { metric?: PaidSummary; complete: boolean }) {
-  if (!metric) {
-    return <><td className="numeric-cell">—</td><td className="numeric-cell">—</td><td className="numeric-cell">—</td><td className="numeric-cell">—</td></>;
-  }
-  return (
-    <>
-      <td className="numeric-cell">{complete ? moneyValue(metric) : "Partial"}</td>
-      <td className="numeric-cell">{formatNumber(metric.clicks)}</td>
-      <td className="numeric-cell">{formatNumber(metric.conversions)}</td>
-      <td className="numeric-cell">{complete && metric.roas != null ? `${metric.roas.toFixed(2)}×` : "—"}</td>
-    </>
-  );
+  return <><td className="numeric-cell">{metric ? complete ? moneyValue(metric) : "Partial" : "—"}</td><td className="numeric-cell">{metric ? formatNumber(metric.clicks) : "—"}</td><td className="numeric-cell">{metric ? formatNumber(metric.conversions) : "—"}</td><td className="numeric-cell">{metric && complete && metric.roas != null ? `${metric.roas.toFixed(2)}×` : "—"}</td></>;
 }
-
 function EmptyHierarchy({ label }: { label: string }) {
-  return <StatePanel title={`No ${label} are available in the current provider snapshot.`} description="Run a provider hierarchy sync from Integrations, then return to this monitor." />;
+  return <StatePanel title={`No ${label} match this view.`} description="Try another search or run a fresh provider hierarchy sync from Integrations." />;
 }
 
 function MetaCampaignTable({ items, metrics, complete }: { items: MetaCampaign[]; metrics: Map<string, PaidSummary>; complete: boolean }) {
   if (!items.length) return <EmptyHierarchy label="Meta campaigns" />;
-  return (
-    <div className="table-wrap">
-      <table className="premium-table paid-monitor-table">
-        <thead><tr><th>Campaign</th><th>Status</th><th>Objective</th><th>Budget</th><th>Spend</th><th>Clicks</th><th>Purchases</th><th>ROAS</th></tr></thead>
-        <tbody>{items.map((campaign) => {
-          const budget = campaign.dailyBudgetMinor ?? campaign.lifetimeBudgetMinor;
-          return <tr key={campaign.metaCampaignId}>
-            <td><div className="table-primary"><strong>{campaign.name}</strong><span>{campaign.adAccount.name} · {campaign.metaCampaignId}</span></div></td>
-            <td><StatusBadge status={campaign.effectiveStatus ?? campaign.configuredStatus ?? "UNKNOWN"} /></td>
-            <td>{titleCase(campaign.objective)}</td>
-            <td className="numeric-cell">{minorMoney(budget, campaign.adAccount.currency)}</td>
-            <MetricCells metric={metrics.get(campaign.metaCampaignId)} complete={complete} />
-          </tr>;
-        })}</tbody>
-      </table>
-    </div>
-  );
+  return <div className="table-wrap"><table className="premium-table paid-monitor-table"><thead><tr><th>Campaign</th><th>Status</th><th>Objective</th><th>Budget</th><th>Spend</th><th>Clicks</th><th>Purchases</th><th>ROAS</th></tr></thead><tbody>{items.map((item) => <tr key={item.metaCampaignId}><td><Primary title={item.name} subtitle={`${item.adAccount.name} · ${item.metaCampaignId}`} /></td><td><StatusBadge status={item.effectiveStatus ?? item.configuredStatus ?? "UNKNOWN"} /></td><td>{titleCase(item.objective)}</td><td className="numeric-cell">{minorMoney(item.dailyBudgetMinor ?? item.lifetimeBudgetMinor, item.adAccount.currency)}</td><MetricCells metric={metrics.get(item.metaCampaignId)} complete={complete} /></tr>)}</tbody></table></div>;
 }
-
 function MetaAdSetTable({ items, metrics, complete }: { items: MetaAdSet[]; metrics: Map<string, PaidSummary>; complete: boolean }) {
   if (!items.length) return <EmptyHierarchy label="Meta ad sets" />;
-  return (
-    <div className="table-wrap">
-      <table className="premium-table paid-monitor-table">
-        <thead><tr><th>Ad set</th><th>Status</th><th>Campaign</th><th>Optimization</th><th>Budget</th><th>Spend</th><th>Clicks</th><th>Purchases</th><th>ROAS</th></tr></thead>
-        <tbody>{items.map((group) => <tr key={group.metaAdSetId}>
-          <td><div className="table-primary"><strong>{group.name}</strong><span>{group.metaAdSetId}</span></div></td>
-          <td><StatusBadge status={group.effectiveStatus ?? group.configuredStatus ?? "UNKNOWN"} /></td>
-          <td>{group.campaign.name}</td>
-          <td><div className="table-primary"><strong>{titleCase(group.optimizationGoal)}</strong><span>{titleCase(group.billingEvent)}</span></div></td>
-          <td className="numeric-cell">{minorMoney(group.dailyBudgetMinor ?? group.lifetimeBudgetMinor, group.adAccount.currency)}</td>
-          <MetricCells metric={metrics.get(group.metaAdSetId)} complete={complete} />
-        </tr>)}</tbody>
-      </table>
-    </div>
-  );
+  return <div className="table-wrap"><table className="premium-table paid-monitor-table"><thead><tr><th>Ad set</th><th>Status</th><th>Campaign</th><th>Optimization</th><th>Budget</th><th>Spend</th><th>Clicks</th><th>Purchases</th><th>ROAS</th></tr></thead><tbody>{items.map((item) => <tr key={item.metaAdSetId}><td><Primary title={item.name} subtitle={item.metaAdSetId} /></td><td><StatusBadge status={item.effectiveStatus ?? item.configuredStatus ?? "UNKNOWN"} /></td><td>{item.campaign.name}</td><td><Primary title={titleCase(item.optimizationGoal)} subtitle={titleCase(item.billingEvent)} /></td><td className="numeric-cell">{minorMoney(item.dailyBudgetMinor ?? item.lifetimeBudgetMinor, item.adAccount.currency)}</td><MetricCells metric={metrics.get(item.metaAdSetId)} complete={complete} /></tr>)}</tbody></table></div>;
 }
-
 function MetaAdTable({ items, metrics, complete }: { items: MetaAd[]; metrics: Map<string, PaidSummary>; complete: boolean }) {
   if (!items.length) return <EmptyHierarchy label="Meta ads" />;
-  return (
-    <div className="table-wrap">
-      <table className="premium-table paid-monitor-table creative-monitor-table">
-        <thead><tr><th>Creative / ad</th><th>Status</th><th>Campaign / ad set</th><th>Shopify mapping</th><th>Spend</th><th>Clicks</th><th>Purchases</th><th>ROAS</th></tr></thead>
-        <tbody>{items.map((ad) => <tr key={ad.metaAdId}>
-          <td><CreativeCell provider="meta" title={ad.name} subtitle={ad.creative?.title ?? ad.creative?.body ?? ad.metaAdId} imageUrl={ad.creative?.thumbnailUrl ?? ad.creative?.imageUrl} /></td>
-          <td><StatusBadge status={ad.effectiveStatus ?? ad.configuredStatus ?? "UNKNOWN"} /></td>
-          <td><div className="table-primary"><strong>{ad.campaign.name}</strong><span>{ad.adSet.name}</span></div></td>
-          <td><MappingCell scope={ad.targetScope} confidence={ad.targetScopeConfidence} /></td>
-          <MetricCells metric={metrics.get(ad.metaAdId)} complete={complete} />
-        </tr>)}</tbody>
-      </table>
-    </div>
-  );
+  return <div className="table-wrap"><table className="premium-table paid-monitor-table creative-monitor-table"><thead><tr><th>Creative / ad</th><th>Status</th><th>Campaign / ad set</th><th>Shopify mapping</th><th>Spend</th><th>Clicks</th><th>Purchases</th><th>ROAS</th></tr></thead><tbody>{items.map((item) => <tr key={item.metaAdId}><td><CreativeCell provider="meta" title={item.name} subtitle={item.creative?.title ?? item.creative?.body ?? item.metaAdId} imageUrl={item.creative?.thumbnailUrl ?? item.creative?.imageUrl} /></td><td><StatusBadge status={item.effectiveStatus ?? item.configuredStatus ?? "UNKNOWN"} /></td><td><Primary title={item.campaign.name} subtitle={item.adSet.name} /></td><td><MappingCell scope={item.targetScope} confidence={item.targetScopeConfidence} /></td><MetricCells metric={metrics.get(item.metaAdId)} complete={complete} /></tr>)}</tbody></table></div>;
 }
-
 function TikTokCampaignTable({ items, metrics, complete }: { items: TikTokCampaign[]; metrics: Map<string, PaidSummary>; complete: boolean }) {
   if (!items.length) return <EmptyHierarchy label="TikTok campaigns" />;
-  return (
-    <div className="table-wrap">
-      <table className="premium-table paid-monitor-table">
-        <thead><tr><th>Campaign</th><th>Status</th><th>Objective</th><th>Budget</th><th>Spend</th><th>Clicks</th><th>Conversions</th><th>ROAS</th></tr></thead>
-        <tbody>{items.map((campaign) => <tr key={campaign.tiktokCampaignId}>
-          <td><div className="table-primary"><strong>{campaign.name}</strong><span>{campaign.advertiser.name} · {campaign.tiktokCampaignId}</span></div></td>
-          <td><StatusBadge status={campaign.operationStatus ?? campaign.secondaryStatus ?? "UNKNOWN"} /></td>
-          <td><div className="table-primary"><strong>{titleCase(campaign.objectiveType)}</strong><span>{campaign.isSmartPerformance ? "Smart+" : titleCase(campaign.campaignType)}</span></div></td>
-          <td className="numeric-cell">{majorMoney(campaign.budget, campaign.advertiser.currency)}</td>
-          <MetricCells metric={metrics.get(campaign.tiktokCampaignId)} complete={complete} />
-        </tr>)}</tbody>
-      </table>
-    </div>
-  );
+  return <div className="table-wrap"><table className="premium-table paid-monitor-table"><thead><tr><th>Campaign</th><th>Status</th><th>Objective</th><th>Budget</th><th>Spend</th><th>Clicks</th><th>Conversions</th><th>ROAS</th></tr></thead><tbody>{items.map((item) => <tr key={item.tiktokCampaignId}><td><Primary title={item.name} subtitle={`${item.advertiser.name} · ${item.tiktokCampaignId}`} /></td><td><StatusBadge status={item.operationStatus ?? item.secondaryStatus ?? "UNKNOWN"} /></td><td><Primary title={titleCase(item.objectiveType)} subtitle={item.isSmartPerformance ? "Smart+" : titleCase(item.campaignType)} /></td><td className="numeric-cell">{majorMoney(item.budget, item.advertiser.currency)}</td><MetricCells metric={metrics.get(item.tiktokCampaignId)} complete={complete} /></tr>)}</tbody></table></div>;
 }
-
 function TikTokAdGroupTable({ items, metrics, complete, campaigns }: { items: TikTokAdGroup[]; metrics: Map<string, PaidSummary>; complete: boolean; campaigns: TikTokCampaign[] }) {
   if (!items.length) return <EmptyHierarchy label="TikTok ad groups" />;
-  const currencies = new Map(campaigns.map((campaign) => [campaign.tiktokCampaignId, campaign.advertiser.currency]));
-  return (
-    <div className="table-wrap">
-      <table className="premium-table paid-monitor-table">
-        <thead><tr><th>Ad group</th><th>Status</th><th>Campaign</th><th>Optimization</th><th>Budget</th><th>Spend</th><th>Clicks</th><th>Conversions</th><th>ROAS</th></tr></thead>
-        <tbody>{items.map((group) => <tr key={group.tiktokAdGroupId}>
-          <td><div className="table-primary"><strong>{group.name}</strong><span>{group.tiktokAdGroupId}</span></div></td>
-          <td><StatusBadge status={group.operationStatus ?? group.secondaryStatus ?? "UNKNOWN"} /></td>
-          <td>{group.campaign.name}</td>
-          <td><div className="table-primary"><strong>{titleCase(group.optimizationGoal)}</strong><span>{titleCase(group.billingEvent)}</span></div></td>
-          <td className="numeric-cell">{majorMoney(group.budget, currencies.get(group.campaign.tiktokCampaignId))}</td>
-          <MetricCells metric={metrics.get(group.tiktokAdGroupId)} complete={complete} />
-        </tr>)}</tbody>
-      </table>
-    </div>
-  );
+  const currencies = new Map(campaigns.map((item) => [item.tiktokCampaignId, item.advertiser.currency] as const));
+  return <div className="table-wrap"><table className="premium-table paid-monitor-table"><thead><tr><th>Ad group</th><th>Status</th><th>Campaign</th><th>Optimization</th><th>Budget</th><th>Spend</th><th>Clicks</th><th>Conversions</th><th>ROAS</th></tr></thead><tbody>{items.map((item) => <tr key={item.tiktokAdGroupId}><td><Primary title={item.name} subtitle={item.tiktokAdGroupId} /></td><td><StatusBadge status={item.operationStatus ?? item.secondaryStatus ?? "UNKNOWN"} /></td><td>{item.campaign.name}</td><td><Primary title={titleCase(item.optimizationGoal)} subtitle={titleCase(item.billingEvent)} /></td><td className="numeric-cell">{majorMoney(item.budget, currencies.get(item.campaign.tiktokCampaignId))}</td><MetricCells metric={metrics.get(item.tiktokAdGroupId)} complete={complete} /></tr>)}</tbody></table></div>;
 }
-
 function TikTokAdTable({ items, metrics, complete, campaigns }: { items: TikTokAd[]; metrics: Map<string, PaidSummary>; complete: boolean; campaigns: TikTokCampaign[] }) {
   if (!items.length) return <EmptyHierarchy label="TikTok ads" />;
-  const campaignNames = new Map(campaigns.map((campaign) => [campaign.tiktokCampaignId, campaign.name]));
-  return (
-    <div className="table-wrap">
-      <table className="premium-table paid-monitor-table creative-monitor-table">
-        <thead><tr><th>Creative / ad</th><th>Status</th><th>Campaign / ad group</th><th>Shopify mapping</th><th>Spend</th><th>Clicks</th><th>Conversions</th><th>ROAS</th></tr></thead>
-        <tbody>{items.map((ad) => <tr key={ad.tiktokAdId}>
-          <td><CreativeCell provider="tiktok" title={ad.name} subtitle={ad.adText ?? ad.displayName ?? ad.tiktokAdId} imageUrl={ad.thumbnailUrl} /></td>
-          <td><StatusBadge status={ad.operationStatus ?? ad.secondaryStatus ?? "UNKNOWN"} /></td>
-          <td><div className="table-primary"><strong>{campaignNames.get(ad.campaign.tiktokCampaignId) ?? ad.campaign.name}</strong><span>{ad.adGroup.name}</span></div></td>
-          <td><MappingCell scope={ad.targetScope} confidence={ad.targetScopeConfidence} /></td>
-          <MetricCells metric={metrics.get(ad.tiktokAdId)} complete={complete} />
-        </tr>)}</tbody>
-      </table>
-    </div>
-  );
+  const names = new Map(campaigns.map((item) => [item.tiktokCampaignId, item.name] as const));
+  return <div className="table-wrap"><table className="premium-table paid-monitor-table creative-monitor-table"><thead><tr><th>Creative / ad</th><th>Status</th><th>Campaign / ad group</th><th>Shopify mapping</th><th>Spend</th><th>Clicks</th><th>Conversions</th><th>ROAS</th></tr></thead><tbody>{items.map((item) => <tr key={item.tiktokAdId}><td><CreativeCell provider="tiktok" title={item.name} subtitle={item.adText ?? item.displayName ?? item.tiktokAdId} imageUrl={item.thumbnailUrl} /></td><td><StatusBadge status={item.operationStatus ?? item.secondaryStatus ?? "UNKNOWN"} /></td><td><Primary title={names.get(item.campaign.tiktokCampaignId) ?? item.campaign.name} subtitle={item.adGroup.name} /></td><td><MappingCell scope={item.targetScope} confidence={item.targetScopeConfidence} /></td><MetricCells metric={metrics.get(item.tiktokAdId)} complete={complete} /></tr>)}</tbody></table></div>;
 }
 
+function Primary({ title, subtitle }: { title: string; subtitle: string }) { return <div className="table-primary"><strong>{title}</strong><span>{subtitle}</span></div>; }
 function MappingCell({ scope, confidence }: { scope: string; confidence: string | null }) {
   const numeric = Number(confidence ?? 0);
-  return <div className="table-primary"><strong>{titleCase(scope)}</strong><span>{Number.isFinite(numeric) && numeric > 0 ? `${Math.round(numeric * 100)}% confidence` : "Mapping unresolved"}</span></div>;
+  return <Primary title={titleCase(scope)} subtitle={Number.isFinite(numeric) && numeric > 0 ? `${Math.round(numeric * 100)}% confidence` : "Mapping unresolved"} />;
 }
-
-function CreativeCell({ provider, title, subtitle, imageUrl }: { provider: Provider; title: string; subtitle: string; imageUrl: string | null }) {
-  return (
-    <div className="creative-cell">
-      <div className={`ad-creative-thumb ${provider}`} style={imageUrl ? { backgroundImage: `url(${imageUrl})` } : undefined} aria-hidden="true">
-        {!imageUrl ? provider === "meta" ? "M" : "T" : null}
-      </div>
-      <div className="table-primary"><strong>{title}</strong><span>{subtitle}</span></div>
-    </div>
-  );
+function CreativeCell({ provider, title, subtitle, imageUrl }: { provider: Provider; title: string; subtitle: string; imageUrl?: string | null }) {
+  return <div className="creative-cell"><div className={`ad-creative-thumb ${provider}`} style={imageUrl ? { backgroundImage: `url(${imageUrl})` } : undefined} aria-hidden="true">{!imageUrl ? provider === "meta" ? "M" : "T" : null}</div><Primary title={title} subtitle={subtitle} /></div>;
 }
-
-function MonitorSkeleton() {
-  return (
-    <div className="monitor-skeleton" aria-label="Loading provider monitor">
-      <div className="monitor-skeleton-hero" />
-      <div className="monitor-skeleton-grid"><i /><i /><i /><i /></div>
-      <div className="monitor-skeleton-table"><i /><i /><i /><i /><i /></div>
-    </div>
-  );
-}
+function MonitorTableSkeleton() { return <div className="monitor-table-loading"><span /><span /><span /><span /></div>; }
+function MonitorSkeleton() { return <div className="monitor-skeleton" aria-label="Loading provider monitor"><div className="monitor-skeleton-hero" /><div className="monitor-skeleton-grid"><i /><i /><i /><i /></div><div className="monitor-skeleton-table"><i /><i /><i /><i /><i /></div></div>; }
