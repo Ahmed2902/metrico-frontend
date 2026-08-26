@@ -74,31 +74,74 @@ export type TikTokAssets = {
 export type MetaCampaign = {
   metaCampaignId: string;
   name: string;
+  status?: string | null;
+  configuredStatus?: string | null;
   effectiveStatus: string | null;
   objective: string | null;
+  buyingType?: string | null;
   bidStrategy: string | null;
   dailyBudgetMinor: string | null;
   lifetimeBudgetMinor: string | null;
+  budgetRemainingMinor?: string | null;
+  spendCapMinor?: string | null;
+  startTime?: string | null;
+  stopTime?: string | null;
+  metaCreatedAt?: string | null;
   metaUpdatedAt: string | null;
+  adAccount: { metaAccountId: string; name: string; currency: string };
+};
+
+export type MetaAdSet = {
+  metaAdSetId: string;
+  name: string;
+  status?: string | null;
+  configuredStatus?: string | null;
+  effectiveStatus: string | null;
+  dailyBudgetMinor: string | null;
+  lifetimeBudgetMinor: string | null;
+  budgetRemainingMinor?: string | null;
+  dailySpendCapMinor?: string | null;
+  lifetimeSpendCapMinor?: string | null;
+  bidStrategy?: string | null;
+  bidAmountMinor?: string | null;
+  billingEvent?: string | null;
+  optimizationGoal?: string | null;
+  destinationType?: string | null;
+  isDynamicCreative?: boolean | null;
+  learningStageInfo?: unknown;
+  startTime?: string | null;
+  endTime?: string | null;
+  metaCreatedAt?: string | null;
+  metaUpdatedAt?: string | null;
+  campaign: { metaCampaignId: string; name: string };
   adAccount: { metaAccountId: string; name: string; currency: string };
 };
 
 export type MetaAd = {
   metaAdId: string;
   name: string;
+  configuredStatus?: string | null;
   effectiveStatus: string | null;
+  conversionDomain?: string | null;
   targetScope: string;
   targetScopeConfidence: string | null;
+  metaCreatedAt?: string | null;
+  metaUpdatedAt?: string | null;
   campaign: { metaCampaignId: string; name: string };
   adSet: { metaAdSetId: string; name: string; learningStageInfo?: unknown };
   creative: null | {
+    metaCreativeId?: string;
     name: string | null;
     title: string | null;
     body: string | null;
+    callToActionType?: string | null;
     imageUrl: string | null;
     thumbnailUrl: string | null;
     videoId: string | null;
     linkUrl: string | null;
+    linkDeepLinkUrl?: string | null;
+    objectUrl?: string | null;
+    productSetId?: string | null;
   };
   adAccount: { metaAccountId: string; name: string; currency: string };
 };
@@ -123,11 +166,44 @@ export type TikTokCampaign = {
   tiktokCampaignId: string;
   name: string;
   objectiveType: string | null;
+  campaignType?: string | null;
   operationStatus: string | null;
+  secondaryStatus?: string | null;
   budgetMode: string | null;
   budget: string | null;
+  deepBidType?: string | null;
+  roasBid?: string | null;
+  isSmartPerformance?: boolean | null;
+  tiktokCreatedAt?: string | null;
   tiktokUpdatedAt: string | null;
   advertiser: { advertiserId: string; name: string; currency: string | null; timezone: string | null };
+};
+
+export type TikTokAdGroup = {
+  tiktokAdGroupId: string;
+  name: string;
+  operationStatus: string | null;
+  secondaryStatus?: string | null;
+  placementType?: string | null;
+  promotionType?: string | null;
+  optimizationGoal?: string | null;
+  optimizationEvent?: string | null;
+  billingEvent?: string | null;
+  bidType?: string | null;
+  bidPrice?: string | null;
+  deepBidType?: string | null;
+  roasBid?: string | null;
+  budgetMode?: string | null;
+  budget?: string | null;
+  scheduleType?: string | null;
+  scheduleStartTime?: string | null;
+  scheduleEndTime?: string | null;
+  catalogId?: string | null;
+  productSetId?: string | null;
+  tiktokCreatedAt?: string | null;
+  tiktokUpdatedAt?: string | null;
+  campaign: { tiktokCampaignId: string; name: string };
+  advertiser: { advertiserId: string };
 };
 
 export type TikTokAd = {
@@ -136,11 +212,16 @@ export type TikTokAd = {
   operationStatus: string | null;
   secondaryStatus: string | null;
   adFormat: string | null;
+  creativeMaterialMode?: string | null;
   thumbnailUrl: string | null;
   adText: string | null;
+  displayName?: string | null;
+  callToAction?: string | null;
   landingPageUrl: string | null;
   targetScope: string;
   targetScopeConfidence: string | null;
+  tiktokCreatedAt?: string | null;
+  tiktokUpdatedAt?: string | null;
   campaign: { tiktokCampaignId: string; name: string };
   adGroup: { tiktokAdGroupId: string; name: string };
   advertiser: { advertiserId: string };
