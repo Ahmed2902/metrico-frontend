@@ -15,12 +15,16 @@ export function AppSidebar({ status }: { status: ShopifyStatus | null }) {
   const shopifyActive = store?.shopifyConnection?.status === "ACTIVE";
   const metaActive = store?.metaConnection?.status === "ACTIVE";
   const tiktokActive = store?.tiktokConnection?.status === "ACTIVE";
+  const activeHref = navGroups
+    .flatMap((group) => group.items)
+    .filter((item) => pathname === item.href || pathname.startsWith(`${item.href}/`))
+    .sort((left, right) => right.href.length - left.href.length)[0]?.href;
 
   return (
     <aside className="app-sidebar">
       <div className="sidebar-brand-row">
         <Brand href="/app/overview" />
-        <span className="sidebar-product-chip">BETA</span>
+        <span className="sidebar-product-chip">OPERATIONS</span>
       </div>
 
       <div className="store-card">
@@ -51,36 +55,34 @@ export function AppSidebar({ status }: { status: ShopifyStatus | null }) {
           <div className="sidebar-nav-group" key={group.label}>
             <span className="sidebar-nav-label">{group.label}</span>
             <div>
-              {group.items.map((item) => {
-                const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-                return (
-                  <Link className={active ? "active" : ""} href={item.href} key={item.href}>
-                    <NavIcon name={item.icon} />
-                    <span>{item.label}</span>
-                    {item.meta ? <small>{item.meta}</small> : null}
-                  </Link>
-                );
-              })}
+              {group.items.map((item) => (
+                <Link className={activeHref === item.href ? "active" : ""} href={item.href} key={item.href}>
+                  <NavIcon name={item.icon} />
+                  <span>{item.label}</span>
+                  {item.meta ? <small>{item.meta}</small> : null}
+                </Link>
+              ))}
             </div>
           </div>
         ))}
       </nav>
 
       <div className="sidebar-health">
+        <div className="sidebar-health-title">Data health</div>
         <div className="sidebar-health-row">
           <span><i className={shopifyActive ? "health-dot good" : "health-dot"} /> Shopify</span>
           <strong>{shopifyActive ? "Live" : "Offline"}</strong>
         </div>
         <div className="sidebar-health-row">
-          <span><i className={metaActive ? "health-dot good" : "health-dot"} /> Meta</span>
+          <span><i className={metaActive ? "health-dot good" : "health-dot"} /> Meta Ads</span>
           <strong>{metaActive ? "Live" : "Not connected"}</strong>
         </div>
         <div className="sidebar-health-row">
-          <span><i className={tiktokActive ? "health-dot good" : "health-dot"} /> TikTok</span>
+          <span><i className={tiktokActive ? "health-dot good" : "health-dot"} /> TikTok Ads</span>
           <strong>{tiktokActive ? "Live" : "Not connected"}</strong>
         </div>
         <div className="sidebar-health-meta">
-          Last Shopify sync · {relativeTime(status?.connection?.lastSyncedAt)}
+          Shopify synced · {relativeTime(status?.connection?.lastSyncedAt)}
         </div>
       </div>
     </aside>
