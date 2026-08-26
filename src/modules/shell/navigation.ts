@@ -22,7 +22,7 @@ export const navGroups: Array<{ label: string; items: NavItem[] }> = [
     label: "Intelligence",
     items: [
       { label: "Overview", href: "/app/overview", icon: "overview" },
-      { label: "Recommendations", href: "/app/recommendations", icon: "spark", meta: "Soon" },
+      { label: "Recommendations", href: "/app/recommendations", icon: "spark", meta: "Preview" },
     ],
   },
   {
@@ -36,7 +36,11 @@ export const navGroups: Array<{ label: string; items: NavItem[] }> = [
   },
   {
     label: "Paid demand",
-    items: [{ label: "Ads", href: "/app/ads", icon: "ads", meta: "Meta + TikTok" }],
+    items: [
+      { label: "Advertising", href: "/app/ads", icon: "ads" },
+      { label: "Meta Ads", href: "/app/ads/meta", icon: "ads", meta: "Monitor" },
+      { label: "TikTok Ads", href: "/app/ads/tiktok", icon: "ads", meta: "Monitor" },
+    ],
   },
   {
     label: "System",
