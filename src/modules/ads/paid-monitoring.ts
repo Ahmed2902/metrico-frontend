@@ -60,8 +60,15 @@ function emptyMetric(): PaidMetric {
   };
 }
 
-function addCurrency(metric: PaidMetric, currency: string | null | undefined) {
-  if (!currency) return;
+function registerCurrency(
+  metric: PaidMetric,
+  currency: string | null | undefined,
+  monetaryAmount: number,
+) {
+  if (!currency) {
+    if (monetaryAmount > 0) metric.currencyConflict = true;
+    return;
+  }
   if (metric.currency && metric.currency !== currency) metric.currencyConflict = true;
   if (!metric.currency) metric.currency = currency;
 }
@@ -79,21 +86,25 @@ function finalize(metric: PaidMetric): PaidSummary {
 }
 
 function addMeta(metric: PaidMetric, row: MetaInsight) {
-  addCurrency(metric, row.accountCurrency);
-  metric.spend += amount(row.spend);
+  const spend = amount(row.spend);
+  const conversionValue = metaConversionValue(row);
+  registerCurrency(metric, row.accountCurrency, spend + conversionValue);
+  metric.spend += spend;
   metric.impressions += amount(row.impressions);
   metric.clicks += amount(row.clicks);
   metric.conversions += metaConversions(row);
-  metric.conversionValue += metaConversionValue(row);
+  metric.conversionValue += conversionValue;
 }
 
 function addTikTok(metric: PaidMetric, row: TikTokInsight) {
-  addCurrency(metric, row.accountCurrency);
-  metric.spend += amount(row.spend);
+  const spend = amount(row.spend);
+  const conversionValue = amount(row.conversionValue);
+  registerCurrency(metric, row.accountCurrency, spend + conversionValue);
+  metric.spend += spend;
   metric.impressions += amount(row.impressions);
   metric.clicks += amount(row.clicks);
   metric.conversions += amount(row.conversions);
-  metric.conversionValue += amount(row.conversionValue);
+  metric.conversionValue += conversionValue;
 }
 
 export function summarizeMeta(items: MetaInsight[]): PaidSummary {
@@ -112,16 +123,19 @@ function aggregate<T>(
   items: T[],
   keyFor: (item: T) => string | null,
   add: (metric: PaidMetric, item: T) => void,
-) {
-  const map = new Map<string, PaidMetric>();
+): Map<string, PaidSummary> {
+  const metrics = new Map<string, PaidMetric>();
   for (const item of items) {
     const key = keyFor(item);
     if (!key) continue;
-    const metric = map.get(key) ?? emptyMetric();
+    const metric = metrics.get(key) ?? emptyMetric();
     add(metric, item);
-    map.set(key, metric);
+    metrics.set(key, metric);
   }
-  return new Map([...map.entries()].map(([key, metric]) => [key, finalize(metric)]));
+
+  const summaries = new Map<string, PaidSummary>();
+  for (const [key, metric] of metrics) summaries.set(key, finalize(metric));
+  return summaries;
 }
 
 export function aggregateMeta(
