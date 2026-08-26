@@ -2,274 +2,219 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
-import { useSession } from "@/modules/session/SessionProvider";
 import type {
   MetaAd,
+  MetaCampaign,
   MetaInsight,
   MetaStatus,
   Paged,
   TikTokAd,
+  TikTokCampaign,
   TikTokInsight,
   TikTokStatus,
 } from "@/modules/advertising/advertising.types";
-import { MetricCard } from "@/shared/components/ui/MetricCard";
+import { useSession } from "@/modules/session/SessionProvider";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
-import { formatMoney, formatNumber } from "@/shared/lib/format";
+import { formatMoney, formatNumber, relativeTime } from "@/shared/lib/format";
 import { useStorePagedResource } from "@/shared/hooks/useStorePagedResource";
 import { useStoreResource } from "@/shared/hooks/useStoreResource";
-
-function dateWindow(days = 14) {
-  const to = new Date();
-  const from = new Date(to);
-  from.setUTCDate(from.getUTCDate() - (days - 1));
-  return { from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10) };
-}
-
-function amount(value: string | number | null | undefined) {
-  const parsed = Number(value ?? 0);
-  return Number.isFinite(parsed) ? parsed : 0;
-}
-
-function metaPurchase(actions: MetaInsight["actions"], preferred: string, fallback: string) {
-  const purchase = actions.filter((action) => action.actionType.toLowerCase().includes("purchase"));
-  const selected = purchase.filter((action) => action.kind === preferred);
-  const rows = selected.length ? selected : purchase.filter((action) => action.kind === fallback);
-  return rows.reduce((max, action) => Math.max(max, amount(action.value)), 0);
-}
-
-type ProviderSummary = {
-  impressions: number;
-  clicks: number;
-  conversions: number;
-  currencyCompatible: boolean;
-  currency: string | null;
-  spend: number | null;
-  value: number | null;
-  roas: number | null;
-  byCurrency: Array<{ currency: string; spend: number }>;
-};
-
-function summarizeRows(items: Array<MetaInsight | TikTokInsight>): ProviderSummary {
-  let impressions = 0;
-  let clicks = 0;
-  let conversions = 0;
-  const money = new Map<string, { spend: number; value: number }>();
-  let hasUnknownCurrencySpend = false;
-
-  for (const item of items) {
-    impressions += amount(item.impressions);
-    clicks += amount(item.clicks);
-    const spend = amount(item.spend);
-    const conversionValue = "actions" in item
-      ? metaPurchase(item.actions, "CONVERSION_VALUE", "ACTION_VALUE")
-      : amount(item.conversionValue);
-    conversions += "actions" in item
-      ? metaPurchase(item.actions, "CONVERSION", "ACTION")
-      : amount(item.conversions);
-
-    if (spend <= 0 && conversionValue <= 0) continue;
-    if (!item.accountCurrency) {
-      hasUnknownCurrencySpend = true;
-      continue;
-    }
-    const current = money.get(item.accountCurrency) ?? { spend: 0, value: 0 };
-    current.spend += spend;
-    current.value += conversionValue;
-    money.set(item.accountCurrency, current);
-  }
-
-  const groups = [...money.entries()].map(([currency, totals]) => ({ currency, ...totals }));
-  const currencyCompatible = !hasUnknownCurrencySpend && groups.length <= 1;
-  const one = currencyCompatible ? groups[0] : undefined;
-  return {
-    impressions,
-    clicks,
-    conversions,
-    currencyCompatible,
-    currency: one?.currency ?? null,
-    spend: one?.spend ?? (currencyCompatible ? 0 : null),
-    value: one?.value ?? (currencyCompatible ? 0 : null),
-    roas: one && one.spend > 0 && one.value > 0 ? one.value / one.spend : null,
-    byCurrency: groups.map(({ currency, spend }) => ({ currency, spend })),
-  };
-}
+import { dateWindow, summarizeMeta, summarizeTikTok, type PaidSummary } from "../paid-monitoring";
 
 export function AdsScreen() {
   const { store } = useSession();
   const window = useMemo(() => dateWindow(14), []);
   const metaStatus = useStoreResource<MetaStatus>(store ? "/integrations/meta/status" : null);
   const tiktokStatus = useStoreResource<TikTokStatus>(store ? "/integrations/tiktok/status" : null);
-  const metaReady = metaStatus.data?.connected && metaStatus.data.configured;
-  const tiktokReady = tiktokStatus.data?.status === "ACTIVE" && Boolean(tiktokStatus.data.selectedAdvertiserIds.length);
+  const metaReady = Boolean(metaStatus.data?.connected && metaStatus.data.configured);
+  const tiktokReady = Boolean(
+    tiktokStatus.data?.status === "ACTIVE" && tiktokStatus.data.selectedAdvertiserIds.length,
+  );
 
-  const metaAds = useStoreResource<Paged<MetaAd>>(metaReady ? "/integrations/meta/ads?page=1&limit=100" : null);
-  const metaInsights = useStorePagedResource<MetaInsight>(metaReady ? `/integrations/meta/insights?from=${window.from}&to=${window.to}` : null);
-  const tiktokAds = useStoreResource<Paged<TikTokAd>>(tiktokReady ? "/integrations/tiktok/ads?page=1&limit=100" : null);
-  const tiktokInsights = useStorePagedResource<TikTokInsight>(tiktokReady ? `/integrations/tiktok/insights?from=${window.from}&to=${window.to}` : null);
+  const metaCampaigns = useStoreResource<Paged<MetaCampaign>>(
+    metaReady ? "/integrations/meta/campaigns?page=1&limit=1" : null,
+  );
+  const metaAds = useStoreResource<Paged<MetaAd>>(
+    metaReady ? "/integrations/meta/ads?page=1&limit=1" : null,
+  );
+  const metaInsights = useStorePagedResource<MetaInsight>(
+    metaReady ? `/integrations/meta/insights?from=${window.from}&to=${window.to}` : null,
+    50,
+  );
 
-  const metaSummary = summarizeRows(metaInsights.data?.items ?? []);
-  const tiktokSummary = summarizeRows(tiktokInsights.data?.items ?? []);
-  const totalImpressions = metaSummary.impressions + tiktokSummary.impressions;
-  const totalClicks = metaSummary.clicks + tiktokSummary.clicks;
-  const totalConversions = metaSummary.conversions + tiktokSummary.conversions;
-  const connectedProviders = Number(Boolean(metaReady)) + Number(Boolean(tiktokReady));
-  const reportingComplete = (!metaReady || metaInsights.data?.complete === true) && (!tiktokReady || tiktokInsights.data?.complete === true);
-  const loadedRows = (metaInsights.data?.items.length ?? 0) + (tiktokInsights.data?.items.length ?? 0);
-  const totalRows = (metaInsights.data?.total ?? 0) + (tiktokInsights.data?.total ?? 0);
+  const tiktokCampaigns = useStoreResource<Paged<TikTokCampaign>>(
+    tiktokReady ? "/integrations/tiktok/campaigns?page=1&limit=1" : null,
+  );
+  const tiktokAds = useStoreResource<Paged<TikTokAd>>(
+    tiktokReady ? "/integrations/tiktok/ads?page=1&limit=1" : null,
+  );
+  const tiktokInsights = useStorePagedResource<TikTokInsight>(
+    tiktokReady ? `/integrations/tiktok/insights?from=${window.from}&to=${window.to}` : null,
+    50,
+  );
 
   if (!store) return null;
 
+  const metaSummary = summarizeMeta(metaInsights.data?.items ?? []);
+  const tiktokSummary = summarizeTikTok(tiktokInsights.data?.items ?? []);
+  const connectedProviders = Number(metaReady) + Number(tiktokReady);
+  const totalAds = (metaAds.data?.total ?? 0) + (tiktokAds.data?.total ?? 0);
+  const totalCampaigns = (metaCampaigns.data?.total ?? 0) + (tiktokCampaigns.data?.total ?? 0);
+  const totalImpressions = metaSummary.impressions + tiktokSummary.impressions;
+  const totalClicks = metaSummary.clicks + tiktokSummary.clicks;
+  const reportingLoading = metaInsights.loading || tiktokInsights.loading;
+  const reportingError = metaInsights.error ?? tiktokInsights.error;
+
   return (
-    <div className="feature-page">
+    <div className="feature-page paid-command-page">
       <PageHeader
-        eyebrow="Paid demand · Meta + TikTok"
-        title="Ads"
-        description="Real provider hierarchy and attributed performance stay provider-specific. Stride joins them to Shopify only where product-mapping evidence supports the connection."
+        eyebrow="Paid demand · command center"
+        title="Advertising monitor"
+        description="See Meta and TikTok delivery beside the commerce system they support. Stride keeps each provider's money and attribution separate instead of manufacturing one blended answer."
         actions={<Link className="secondary-button" href="/app/integrations">Manage providers</Link>}
       />
 
       {!metaReady && !tiktokReady ? (
         <StatePanel
           eyebrow="PAID DATA REQUIRED"
-          title="Connect and configure an ad provider first."
-          description="Authorize Meta Ads or TikTok Ads, select the advertiser assets for this store, then sync hierarchy and Insights."
-          action={<Link className="primary-button" href="/app/integrations">Open integrations</Link>}
+          title="Connect a paid channel to open advertising monitoring."
+          description="Authorize Meta Ads or TikTok Ads, choose the advertiser assets for this Shopify store, then sync hierarchy and daily reporting."
+          action={<Link className="primary-button" href="/app/integrations">Connect a provider</Link>}
         />
       ) : (
         <>
-          <section className="metric-card-grid">
-            <MetricCard label="Active data sources" value={`${connectedProviders}`} detail="Meta Ads + TikTok Ads configured for this store" tone="good" />
-            <MetricCard label="Impressions · 14d" value={reportingComplete ? formatNumber(totalImpressions) : "Partial"} detail={reportingComplete ? `${formatNumber(totalClicks)} attributed provider clicks` : `${formatNumber(loadedRows)} of ${formatNumber(totalRows)} daily rows loaded`} />
-            <MetricCard label="Conversions · 14d" value={reportingComplete ? formatNumber(totalConversions) : "Partial"} detail={reportingComplete ? "Provider-attributed conversion signal; Shopify orders remain separate" : "Full-window aggregate is suppressed until every reporting page is loaded"} tone="gold" />
-            <MetricCard label="Current ad records" value={formatNumber((metaAds.data?.total ?? 0) + (tiktokAds.data?.total ?? 0))} detail="Current selected-account ad hierarchy" />
+          <section className="paid-command-summary">
+            <div className="paid-command-summary-copy">
+              <span>14-day paid delivery</span>
+              <strong>{reportingLoading ? "Reading provider delivery…" : `${formatNumber(totalImpressions)} impressions across ${connectedProviders} channel${connectedProviders === 1 ? "" : "s"}.`}</strong>
+              <p>{formatNumber(totalClicks)} provider-reported clicks · {formatNumber(totalCampaigns)} synced campaigns · {formatNumber(totalAds)} current ads</p>
+            </div>
+            <div className="paid-command-summary-status">
+              <div><i className={metaReady ? "good" : ""} /><span>Meta Ads</span><strong>{metaReady ? "Monitoring" : "Not connected"}</strong></div>
+              <div><i className={tiktokReady ? "good" : ""} /><span>TikTok Ads</span><strong>{tiktokReady ? "Monitoring" : "Not connected"}</strong></div>
+            </div>
           </section>
 
-          {metaReady ? (
-            <ProviderSection
-              provider="Meta Ads"
-              status={metaStatus.data?.status ?? "UNKNOWN"}
+          {reportingError ? (
+            <StatePanel
+              tone="error"
+              eyebrow="PAID REPORTING"
+              title="One provider reporting window could not be loaded."
+              description={reportingError}
+            />
+          ) : null}
+
+          <section className="paid-command-grid">
+            <ProviderOverviewCard
+              provider="meta"
+              ready={metaReady}
+              status={metaStatus.data?.status ?? "DISCONNECTED"}
+              lastSyncedAt={metaStatus.data?.connection?.lastSyncedAt}
               summary={metaSummary}
               complete={metaInsights.data?.complete === true}
-              loadedRows={metaInsights.data?.items.length ?? 0}
-              totalRows={metaInsights.data?.total ?? 0}
-              ads={metaAds.data?.items ?? []}
-              insights={metaInsights.data?.items ?? []}
-              loading={metaAds.loading || metaInsights.loading}
-              error={metaAds.error ?? metaInsights.error}
+              loading={metaInsights.loading || metaCampaigns.loading || metaAds.loading}
+              campaigns={metaCampaigns.data?.total ?? 0}
+              ads={metaAds.data?.total ?? 0}
+              href="/app/ads/meta"
             />
-          ) : <ProviderMissing name="Meta Ads" />}
-
-          {tiktokReady ? (
-            <ProviderSection
-              provider="TikTok Ads"
-              status={tiktokStatus.data?.status ?? "UNKNOWN"}
+            <ProviderOverviewCard
+              provider="tiktok"
+              ready={tiktokReady}
+              status={tiktokStatus.data?.status ?? "DISCONNECTED"}
+              lastSyncedAt={tiktokStatus.data?.lastSyncedAt}
               summary={tiktokSummary}
               complete={tiktokInsights.data?.complete === true}
-              loadedRows={tiktokInsights.data?.items.length ?? 0}
-              totalRows={tiktokInsights.data?.total ?? 0}
-              ads={tiktokAds.data?.items ?? []}
-              insights={tiktokInsights.data?.items ?? []}
-              loading={tiktokAds.loading || tiktokInsights.loading}
-              error={tiktokAds.error ?? tiktokInsights.error}
+              loading={tiktokInsights.loading || tiktokCampaigns.loading || tiktokAds.loading}
+              campaigns={tiktokCampaigns.data?.total ?? 0}
+              ads={tiktokAds.data?.total ?? 0}
+              href="/app/ads/tiktok"
             />
-          ) : <ProviderMissing name="TikTok Ads" />}
+          </section>
+
+          <section className="surface-card paid-command-principles">
+            <div className="surface-card-head">
+              <div><span>Operating model</span><h2>What this monitoring layer is for</h2></div>
+            </div>
+            <div className="paid-principle-grid">
+              <div><span>01</span><strong>Watch provider delivery</strong><p>Campaign, ad-set/ad-group, ad, creative, spend, clicks, conversion signal, and ROAS stay visible at their real provider level.</p></div>
+              <div><span>02</span><strong>Keep attribution explicit</strong><p>Meta and TikTok values are never silently mixed. Different currencies and incomplete reporting windows are called out instead of averaged away.</p></div>
+              <div><span>03</span><strong>Join only with evidence</strong><p>Shopify product mapping remains a separate confidence signal. A paid ad is not treated as a product fact until mapping evidence supports it.</p></div>
+              <div><span>04</span><strong>Monitor, do not mutate</strong><p>This workspace is read-only. Budgets, bids, statuses, and creatives still change at the provider unless a future merchant-controlled workflow explicitly adds writes.</p></div>
+            </div>
+          </section>
         </>
       )}
     </div>
   );
 }
 
-function ProviderMissing({ name }: { name: string }) {
-  return <section className="surface-card"><div className="surface-card-head"><div><span>Provider</span><h2>{name}</h2></div><StatusBadge status="NOT CONNECTED" /></div><StatePanel title={`${name} is not configured for this store.`} description="Connect it from Integrations if you want Stride to include this channel in the decision layer." /></section>;
-}
-
-function ProviderSection({ provider, status, summary, complete, loadedRows, totalRows, ads, insights, loading, error }: {
-  provider: "Meta Ads" | "TikTok Ads";
+function ProviderOverviewCard({
+  provider,
+  ready,
+  status,
+  lastSyncedAt,
+  summary,
+  complete,
+  loading,
+  campaigns,
+  ads,
+  href,
+}: {
+  provider: "meta" | "tiktok";
+  ready: boolean;
   status: string;
-  summary: ProviderSummary;
+  lastSyncedAt?: string | null;
+  summary: PaidSummary;
   complete: boolean;
-  loadedRows: number;
-  totalRows: number;
-  ads: MetaAd[] | TikTokAd[];
-  insights: MetaInsight[] | TikTokInsight[];
   loading: boolean;
-  error: string | null;
+  campaigns: number;
+  ads: number;
+  href: string;
 }) {
-  const metrics = new Map<string, { spend: number; impressions: number; clicks: number; conversions: number; value: number; currency: string | null; currencyConflict: boolean }>();
-  for (const row of insights) {
-    const id = row.ad ? ("metaAdId" in row.ad ? row.ad.metaAdId : row.ad.tiktokAdId) : null;
-    if (!id) continue;
-    const current = metrics.get(id) ?? { spend: 0, impressions: 0, clicks: 0, conversions: 0, value: 0, currency: row.accountCurrency, currencyConflict: false };
-    if (row.accountCurrency && current.currency && row.accountCurrency !== current.currency) current.currencyConflict = true;
-    if (!current.currency && row.accountCurrency) current.currency = row.accountCurrency;
-    current.spend += amount(row.spend);
-    current.impressions += amount(row.impressions);
-    current.clicks += amount(row.clicks);
-    if ("actions" in row) {
-      current.conversions += metaPurchase(row.actions, "CONVERSION", "ACTION");
-      current.value += metaPurchase(row.actions, "CONVERSION_VALUE", "ACTION_VALUE");
-    } else {
-      current.conversions += amount(row.conversions);
-      current.value += amount(row.conversionValue);
-    }
-    metrics.set(id, current);
-  }
-
-  const spendLabel = !complete
-    ? "Partial"
-    : summary.currencyCompatible && summary.currency && summary.spend !== null
-      ? formatMoney(summary.spend, summary.currency)
-      : summary.byCurrency.length > 1
-        ? `${summary.byCurrency.length} currencies`
-        : "—";
-  const spendDetail = !complete
-    ? `${formatNumber(loadedRows)} of ${formatNumber(totalRows)} daily rows loaded; aggregate withheld`
-    : summary.currencyCompatible
-      ? "Provider-attributed spend"
-      : summary.byCurrency.map((item) => formatMoney(item.spend, item.currency)).join(" · ") || "Currency missing from paid rows";
+  const name = provider === "meta" ? "Meta Ads" : "TikTok Ads";
+  const spend = loading
+    ? "Loading…"
+    : !complete
+      ? "Partial"
+      : summary.currencyConflict
+        ? "Multiple currencies"
+        : summary.currency
+          ? formatMoney(summary.spend, summary.currency)
+          : summary.spend > 0
+            ? summary.spend.toLocaleString()
+            : "—";
 
   return (
-    <section className="surface-card">
-      <div className="surface-card-head">
-        <div><span>Provider performance · last 14 days{complete ? "" : " · partial"}</span><h2>{provider}</h2></div>
-        <div className="flex items-center gap-3"><strong>{spendLabel}</strong><StatusBadge status={status} /></div>
+    <article className={`paid-provider-overview ${provider}${ready ? " ready" : ""}`}>
+      <div className="paid-provider-overview-head">
+        <div className={`paid-provider-mark ${provider}`}>{provider === "meta" ? "M" : "T"}</div>
+        <div><span>Paid channel</span><h2>{name}</h2></div>
+        <StatusBadge status={status} />
       </div>
-      <div className="overview-health-row">
-        <div><span>Spend</span><strong>{spendLabel}</strong><small>{spendDetail}</small></div>
-        <div><span>ROAS</span><strong>{complete && summary.roas != null ? `${summary.roas.toFixed(2)}×` : "—"}</strong><small>{!complete ? "Withheld until the full reporting window is loaded" : summary.currencyCompatible ? "Provider conversion value in one currency" : "Not blended across currencies"}</small></div>
-        <div><span>Ads</span><strong>{formatNumber(ads.length)}</strong><small>Showing up to 100 current ads</small></div>
-        <div><span>Insight rows</span><strong>{formatNumber(loadedRows)}</strong><small>{complete ? "Full 14-day reporting window" : `${formatNumber(totalRows)} rows exist in the provider window`}</small></div>
-      </div>
-      {loading ? <div className="surface-loading">Loading {provider} hierarchy and reporting…</div> : null}
-      {error ? <div className="surface-error">{error}</div> : null}
-      {!loading && !error && ads.length ? (
-        <div className="table-wrap">
-          <table className="premium-table">
-            <thead><tr><th>Ad</th><th>Status</th><th>Campaign</th><th>Mapped scope</th><th>Spend</th><th>Conversions</th><th>ROAS</th></tr></thead>
-            <tbody>{ads.map((ad) => {
-              const isMeta = "metaAdId" in ad;
-              const id = isMeta ? ad.metaAdId : ad.tiktokAdId;
-              const row = metrics.get(id);
-              const rowRoas = row && !row.currencyConflict && row.spend > 0 && row.value > 0 ? row.value / row.spend : null;
-              const adStatus = isMeta ? ad.effectiveStatus : ad.operationStatus;
-              const confidence = amount(ad.targetScopeConfidence);
-              return (
-                <tr key={`${provider}-${id}`}>
-                  <td><div className="table-primary"><strong>{ad.name}</strong><span>{id}</span></div></td>
-                  <td><StatusBadge status={adStatus ?? "UNKNOWN"} /></td>
-                  <td>{ad.campaign.name}</td>
-                  <td><div className="table-primary"><strong>{ad.targetScope}</strong><span>{confidence ? `${Math.round(confidence * 100)}% mapping confidence` : "mapping unresolved"}</span></div></td>
-                  <td className="numeric-cell">{row?.currency && !row.currencyConflict ? formatMoney(row.spend, row.currency) : "—"}</td>
-                  <td className="numeric-cell">{formatNumber(row?.conversions ?? 0)}</td>
-                  <td className="numeric-cell">{rowRoas == null ? "—" : `${rowRoas.toFixed(2)}×`}</td>
-                </tr>
-              );
-            })}</tbody>
-          </table>
+
+      {ready ? (
+        <>
+          <div className="paid-provider-big-metric">
+            <span>Spend · 14d</span>
+            <strong>{spend}</strong>
+            <small>{complete ? `Synced ${relativeTime(lastSyncedAt)}` : "Full-window money aggregate withheld until reporting is complete"}</small>
+          </div>
+          <div className="paid-provider-stat-grid">
+            <div><span>ROAS</span><strong>{complete && summary.roas != null ? `${summary.roas.toFixed(2)}×` : "—"}</strong></div>
+            <div><span>Campaigns</span><strong>{formatNumber(campaigns)}</strong></div>
+            <div><span>Ads</span><strong>{formatNumber(ads)}</strong></div>
+            <div><span>Clicks</span><strong>{formatNumber(summary.clicks)}</strong></div>
+          </div>
+          <Link className="paid-provider-open" href={href}>Open {name} monitor <span aria-hidden="true">↗</span></Link>
+        </>
+      ) : (
+        <div className="paid-provider-empty">
+          <strong>{name} is not configured.</strong>
+          <p>Connect the provider and choose the advertising assets that belong to this store.</p>
+          <Link href="/app/integrations">Open integrations →</Link>
         </div>
-      ) : !loading && !error ? <StatePanel title={`No ${provider} ads are available yet.`} description="Run hierarchy and Insights sync from Integrations, then return here." /> : null}
-    </section>
+      )}
+    </article>
   );
 }
