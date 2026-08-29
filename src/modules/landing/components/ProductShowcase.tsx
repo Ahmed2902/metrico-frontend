@@ -53,7 +53,7 @@ export function ProductShowcase() {
         <div className="mt-14 overflow-hidden rounded-[34px] border border-zinc-200 bg-[#0d1117] shadow-[0_35px_100px_rgba(0,0,0,.18)]" aria-label="Stride workspace preview using illustrative merchant data">
           <div className="grid min-h-[760px] lg:grid-cols-[250px_1fr]">
             <aside className="border-b border-white/10 bg-[#0a0d12] p-5 text-white lg:border-b-0 lg:border-r">
-              <div className="flex items-center justify-between"><Brand href="#top" /><Pill>AI workspace</Pill></div>
+              <div className="flex items-center justify-between"><Brand href="#top" tone="light" /><Pill>AI workspace</Pill></div>
               <div className="mt-7 rounded-2xl border border-white/10 bg-white/[0.04] p-4"><small className="text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-500">Workspace</small><strong className="mt-2 block text-sm">Threshold Footwear</strong><span className="mt-1 block truncate text-xs text-zinc-600">threshold-footwear.myshopify.com</span></div>
               <nav className="mt-6 space-y-5" aria-label="Stride workspace preview navigation">
                 {navGroups.map((group) => (

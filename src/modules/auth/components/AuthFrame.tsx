@@ -17,7 +17,7 @@ export function AuthFrame({
     <main className="stride-auth">
       <section className="stride-auth-visual" aria-label="Stride product overview">
         <div className="stride-auth-top">
-          <Brand />
+          <Brand tone="light" />
           <Link href="/">Back to product</Link>
         </div>
 

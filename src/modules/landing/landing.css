@@ -667,6 +667,7 @@
 
 /* Footer */
 .landing-footer { padding: 120px 0 34px; background: var(--land-black); color: #ffffff; }
+.landing-footer .brand-symbol img { filter: invert(1); }
 .landing-footer-cta { padding-bottom: 86px; }
 .landing-footer-cta h2 { margin: 0; font-size: clamp(60px, 8vw, 122px); line-height: .88; letter-spacing: -.065em; font-weight: 650; }
 .landing-footer-cta h2 span { color: rgba(255,255,255,.52); }
