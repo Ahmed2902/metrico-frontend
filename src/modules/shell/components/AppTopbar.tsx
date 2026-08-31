@@ -40,7 +40,7 @@ export function AppTopbar({
   return (
     <header className="app-topbar">
       <div className="topbar-store-context">
-        <span>Stride Operations</span>
+        <span>Stride Intelligence</span>
         <strong>{store?.name ?? "Connect Shopify to begin"}</strong>
       </div>
 
