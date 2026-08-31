@@ -24,7 +24,7 @@ export function AppSidebar({ status }: { status: ShopifyStatus | null }) {
     <aside className="app-sidebar">
       <div className="sidebar-brand-row">
         <Brand href="/app/overview" tone="light" />
-        <span className="sidebar-product-chip">OPERATIONS</span>
+        <span className="sidebar-product-chip">INTELLIGENCE</span>
       </div>
 
       <div className="store-card">
