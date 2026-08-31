@@ -20,7 +20,7 @@ type WorkspaceThemeContextValue = {
 const STORAGE_KEY = "stride-workspace-theme";
 const WorkspaceThemeContext = createContext<WorkspaceThemeContextValue | null>(null);
 
-function isTheme(value: string | null): value is WorkspaceTheme {
+function isTheme(value: string | null | undefined): value is WorkspaceTheme {
   return value === "light" || value === "dark";
 }
 
@@ -28,7 +28,7 @@ function resolveInitialTheme(): WorkspaceTheme {
   if (typeof window === "undefined") return "dark";
 
   const fromDocument = document.documentElement.dataset.strideTheme;
-  if (isTheme(fromDocument ?? null)) return fromDocument;
+  if (isTheme(fromDocument)) return fromDocument;
 
   const stored = window.localStorage.getItem(STORAGE_KEY);
   if (isTheme(stored)) return stored;
