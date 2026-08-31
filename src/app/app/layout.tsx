@@ -5,9 +5,7 @@ import "@/modules/shell/workspace-monitor.css";
 import "@/modules/shell/workspace-skymetrics.css";
 import "@/modules/shell/workspace-intelligence-v2.css";
 import "@/modules/shell/workspace-intelligence-details.css";
-import "@/modules/shell/workspace-theme-v3.css";
-import "@/modules/shell/workspace-palette.css";
-import "@/modules/shell/workspace-theme-compat.css";
+import "@/modules/shell/workspace-systemly-theme.css";
 import { AppShell } from "@/modules/shell/AppShell";
 
 const themeBootstrap = `
@@ -18,9 +16,24 @@ const themeBootstrap = `
     var theme = saved === "light" || saved === "dark"
       ? saved
       : window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
-    document.documentElement.dataset.strideTheme = theme;
+    window.localStorage.setItem(key, theme);
+
+    var root = document.documentElement;
+    var isDark = theme === "dark";
+    root.dataset.strideTheme = theme;
+    root.classList.toggle("stride-dark", isDark);
+    root.classList.toggle("stride-light", !isDark);
+    root.style.colorScheme = theme;
+
+    if (document.body) {
+      document.body.dataset.strideTheme = theme;
+      document.body.classList.toggle("stride-dark", isDark);
+      document.body.classList.toggle("stride-light", !isDark);
+    }
   } catch (_) {
     document.documentElement.dataset.strideTheme = "dark";
+    document.documentElement.classList.add("stride-dark");
+    document.documentElement.style.colorScheme = "dark";
   }
 })();`;
 
