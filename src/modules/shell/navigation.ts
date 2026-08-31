@@ -21,29 +21,29 @@ export const navGroups: Array<{ label: string; items: NavItem[] }> = [
   {
     label: "Intelligence",
     items: [
-      { label: "Overview", href: "/app/overview", icon: "overview" },
+      { label: "Dashboard", href: "/app/overview", icon: "overview" },
       { label: "Recommendations", href: "/app/recommendations", icon: "spark", meta: "Preview" },
     ],
   },
   {
-    label: "Shopify",
+    label: "Acquisition",
     items: [
-      { label: "Inventory", href: "/app/inventory", icon: "inventory" },
+      { label: "Advertising", href: "/app/ads", icon: "ads" },
+      { label: "Meta Ads", href: "/app/ads/meta", icon: "ads", meta: "Live" },
+      { label: "TikTok Ads", href: "/app/ads/tiktok", icon: "ads", meta: "Live" },
+    ],
+  },
+  {
+    label: "Commerce",
+    items: [
       { label: "Products", href: "/app/products", icon: "products" },
+      { label: "Inventory", href: "/app/inventory", icon: "inventory" },
       { label: "Orders", href: "/app/orders", icon: "orders" },
       { label: "Locations", href: "/app/locations", icon: "locations" },
     ],
   },
   {
-    label: "Paid demand",
-    items: [
-      { label: "Advertising", href: "/app/ads", icon: "ads" },
-      { label: "Meta Ads", href: "/app/ads/meta", icon: "ads", meta: "Monitor" },
-      { label: "TikTok Ads", href: "/app/ads/tiktok", icon: "ads", meta: "Monitor" },
-    ],
-  },
-  {
-    label: "System",
+    label: "Workspace",
     items: [
       { label: "Activity", href: "/app/activity", icon: "activity" },
       { label: "Integrations", href: "/app/integrations", icon: "integrations" },
