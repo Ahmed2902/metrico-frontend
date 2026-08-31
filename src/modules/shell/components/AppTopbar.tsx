@@ -10,6 +10,12 @@ import { relativeTime } from "@/shared/lib/format";
 type WorkspaceTheme = "dark" | "light";
 const THEME_STORAGE_KEY = "stride-workspace-theme";
 
+function resolveTheme(): WorkspaceTheme {
+  const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+  if (saved === "light" || saved === "dark") return saved;
+  return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+}
+
 export function AppTopbar({
   status,
   reloadStatus,
@@ -28,12 +34,7 @@ export function AppTopbar({
     "ST";
 
   useEffect(() => {
-    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
-    const resolved: WorkspaceTheme = saved === "light" || saved === "dark"
-      ? saved
-      : window.matchMedia("(prefers-color-scheme: light)").matches
-        ? "light"
-        : "dark";
+    const resolved = resolveTheme();
     setTheme(resolved);
     document.documentElement.dataset.strideTheme = resolved;
   }, []);
@@ -82,7 +83,8 @@ export function AppTopbar({
           aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
           title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
         >
-          <span aria-hidden="true">{theme === "dark" ? "☀" : "☾"}</span>
+          <span className="theme-toggle-icon" aria-hidden="true">{theme === "dark" ? "☾" : "☀"}</span>
+          <span className="theme-toggle-label">{theme === "dark" ? "Dark" : "Light"}</span>
         </button>
         <Link className="icon-button" href="/app/integrations" aria-label="Integration health" title="Integration health">
           <span aria-hidden="true">↗</span>
