@@ -1,20 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
 import { syncShopifyStore } from "@/modules/shopify/shopify.api";
 import type { ShopifyStatus } from "@/modules/shopify/shopify.types";
 import { relativeTime } from "@/shared/lib/format";
-
-type WorkspaceTheme = "dark" | "light";
-const THEME_STORAGE_KEY = "stride-workspace-theme";
-
-function resolveTheme(): WorkspaceTheme {
-  const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
-  if (saved === "light" || saved === "dark") return saved;
-  return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
-}
+import { useWorkspaceTheme } from "../workspace-theme";
 
 export function AppTopbar({
   status,
@@ -24,27 +16,14 @@ export function AppTopbar({
   reloadStatus: () => Promise<void>;
 }) {
   const { user, store, logout } = useSession();
+  const { theme, toggleTheme } = useWorkspaceTheme();
   const [syncing, setSyncing] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
-  const [theme, setTheme] = useState<WorkspaceTheme>("dark");
   const active = store?.shopifyConnection?.status === "ACTIVE";
   const initials =
     user?.name?.trim().slice(0, 2).toUpperCase() ??
     user?.email.slice(0, 2).toUpperCase() ??
     "ST";
-
-  useEffect(() => {
-    const resolved = resolveTheme();
-    setTheme(resolved);
-    document.documentElement.dataset.strideTheme = resolved;
-  }, []);
-
-  function toggleTheme() {
-    const next: WorkspaceTheme = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    window.localStorage.setItem(THEME_STORAGE_KEY, next);
-    document.documentElement.dataset.strideTheme = next;
-  }
 
   async function sync() {
     if (!store || !active || syncing) return;
