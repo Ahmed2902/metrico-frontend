@@ -130,7 +130,7 @@ function PerformanceView({ summary, orders, storeCurrency, meta, tiktok, metaRea
         <section className="analytics-panel">
           <div className="analytics-panel-head"><div><span>Commerce trend</span><h2>Daily Shopify order value</h2></div><small>Last 30 days · loaded order history</small></div>
           <LineChart values={series.map((item) => item.value)} labels={series.map((item) => item.label)} />
-          {orders && orders.total > orders.items.length ? <div className="analytics-note">The trend uses the latest {orders.items.length} of {orders.total} matching orders returned by the current list endpoint. The headline totals above come from Shopify's aggregate summary.</div> : null}
+          {orders && orders.total > orders.items.length ? <div className="analytics-note">The trend uses the latest {orders.items.length} of {orders.total} matching orders returned by the current list endpoint. The headline totals above come from Shopify aggregate summary.</div> : null}
         </section>
 
         <section className="analytics-panel">
@@ -193,7 +193,7 @@ function ProductAnalyticsView({ rows, loading, error, totalProducts, currency }:
             })}</tbody>
           </table>
         </div>
-        <div className="analytics-note">This view measures the first 24 products returned by the current catalog endpoint with Shopify's product-level sales endpoint. Full-catalog aggregation should eventually move server-side. Stride does not show product conversion rate until storefront view events exist.</div>
+        <div className="analytics-note">This view measures the first 24 products returned by the current catalog endpoint with Shopify product-level sales endpoint. Full-catalog aggregation should eventually move server-side. Stride does not show product conversion rate until storefront view events exist.</div>
       </section>
     </>
   );
