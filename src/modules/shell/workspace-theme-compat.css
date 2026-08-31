@@ -1,0 +1,49 @@
+/* Compatibility bridge for legacy utility classes inside authenticated workflows.
+   Values still come exclusively from the semantic v3 palette. */
+
+.app-shell .bg-white,
+.app-shell .bg-zinc-50,
+.app-shell .bg-zinc-100 {
+  background-color: var(--ui-surface-2) !important;
+}
+
+.app-shell .text-zinc-950,
+.app-shell .text-zinc-900,
+.app-shell .text-zinc-800 {
+  color: var(--ui-text) !important;
+}
+
+.app-shell .text-zinc-700,
+.app-shell .text-zinc-600,
+.app-shell .text-zinc-500,
+.app-shell .text-zinc-400 {
+  color: var(--ui-muted) !important;
+}
+
+.app-shell .border-zinc-100,
+.app-shell .border-zinc-200,
+.app-shell .border-zinc-300,
+.app-shell .border-zinc-700,
+.app-shell .border-zinc-800 {
+  border-color: var(--ui-border) !important;
+}
+
+.app-shell .integration-provider-card .rounded-2xl,
+.app-shell .integration-provider-card .rounded-xl {
+  border-radius: var(--ui-radius-sm) !important;
+}
+
+.app-shell .integration-provider-card label.cursor-pointer:hover {
+  background: var(--ui-hover) !important;
+}
+
+.app-shell .integration-provider-card select option {
+  background: var(--ui-surface);
+  color: var(--ui-text);
+}
+
+.app-shell input,
+.app-shell select,
+.app-shell textarea {
+  accent-color: var(--ui-accent);
+}
