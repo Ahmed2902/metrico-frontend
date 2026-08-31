@@ -6,6 +6,7 @@ import "@/modules/shell/workspace-skymetrics.css";
 import "@/modules/shell/workspace-intelligence-v2.css";
 import "@/modules/shell/workspace-intelligence-details.css";
 import "@/modules/shell/workspace-theme-v3.css";
+import "@/modules/shell/workspace-palette.css";
 import "@/modules/shell/workspace-theme-compat.css";
 import { AppShell } from "@/modules/shell/AppShell";
 
