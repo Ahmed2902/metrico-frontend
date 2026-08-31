@@ -47,3 +47,13 @@
 .app-shell textarea {
   accent-color: var(--ui-accent);
 }
+
+/* The authenticated sidebar currently renders the white logo asset.
+   In light mode invert only the mark; the wordmark is normal semantic text. */
+html[data-stride-theme="light"] .app-sidebar .product-brand img {
+  filter: invert(1) !important;
+}
+
+html[data-stride-theme="dark"] .app-sidebar .product-brand img {
+  filter: none !important;
+}
