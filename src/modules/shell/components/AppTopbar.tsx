@@ -1,11 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
 import { syncShopifyStore } from "@/modules/shopify/shopify.api";
 import type { ShopifyStatus } from "@/modules/shopify/shopify.types";
 import { relativeTime } from "@/shared/lib/format";
+
+type WorkspaceTheme = "dark" | "light";
+const THEME_STORAGE_KEY = "stride-workspace-theme";
 
 export function AppTopbar({
   status,
@@ -17,11 +20,30 @@ export function AppTopbar({
   const { user, store, logout } = useSession();
   const [syncing, setSyncing] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
+  const [theme, setTheme] = useState<WorkspaceTheme>("dark");
   const active = store?.shopifyConnection?.status === "ACTIVE";
   const initials =
     user?.name?.trim().slice(0, 2).toUpperCase() ??
     user?.email.slice(0, 2).toUpperCase() ??
     "ST";
+
+  useEffect(() => {
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+    const resolved: WorkspaceTheme = saved === "light" || saved === "dark"
+      ? saved
+      : window.matchMedia("(prefers-color-scheme: light)").matches
+        ? "light"
+        : "dark";
+    setTheme(resolved);
+    document.documentElement.dataset.strideTheme = resolved;
+  }, []);
+
+  function toggleTheme() {
+    const next: WorkspaceTheme = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    window.localStorage.setItem(THEME_STORAGE_KEY, next);
+    document.documentElement.dataset.strideTheme = next;
+  }
 
   async function sync() {
     if (!store || !active || syncing) return;
@@ -52,6 +74,15 @@ export function AppTopbar({
         {syncError ? <span className="topbar-error" title={syncError}>Sync needs attention</span> : null}
         <button className="secondary-button" type="button" disabled={!active || syncing} onClick={() => void sync()}>
           {syncing ? "Syncing Shopify…" : "Sync Shopify"}
+        </button>
+        <button
+          className="theme-toggle"
+          type="button"
+          onClick={toggleTheme}
+          aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+          title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+        >
+          <span aria-hidden="true">{theme === "dark" ? "☀" : "☾"}</span>
         </button>
         <Link className="icon-button" href="/app/integrations" aria-label="Integration health" title="Integration health">
           <span aria-hidden="true">↗</span>
