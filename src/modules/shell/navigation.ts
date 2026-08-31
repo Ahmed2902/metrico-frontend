@@ -1,5 +1,6 @@
 export type NavIconName =
   | "overview"
+  | "analytics"
   | "spark"
   | "inventory"
   | "products"
@@ -22,6 +23,7 @@ export const navGroups: Array<{ label: string; items: NavItem[] }> = [
     label: "Intelligence",
     items: [
       { label: "Dashboard", href: "/app/overview", icon: "overview" },
+      { label: "Analytics", href: "/app/analytics", icon: "analytics" },
       { label: "Recommendations", href: "/app/recommendations", icon: "spark", meta: "Preview" },
     ],
   },
