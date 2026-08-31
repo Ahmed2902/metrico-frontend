@@ -7,6 +7,7 @@ import "@/modules/shell/workspace-intelligence-v2.css";
 import "@/modules/shell/workspace-intelligence-details.css";
 import "@/modules/shell/workspace-systemly-theme.css";
 import "@/modules/shell/workspace-systemly-legacy-coverage.css";
+import "@/modules/shell/workspace-systemly-states.css";
 import { AppShell } from "@/modules/shell/AppShell";
 
 const themeBootstrap = `
