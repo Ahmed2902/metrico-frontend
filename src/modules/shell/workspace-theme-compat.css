@@ -48,6 +48,104 @@
   accent-color: var(--ui-accent);
 }
 
+/* Force the final readable scale above older .app-shell-prefixed layers. */
+.app-shell .app-content {
+  width: min(1460px, 100%) !important;
+  padding: 38px clamp(28px, 3vw, 48px) 88px !important;
+}
+
+.app-shell .app-sidebar {
+  width: 278px !important;
+  padding: 22px 16px 20px !important;
+}
+
+.app-shell .sidebar-nav a {
+  min-height: 46px !important;
+  padding: 0 12px !important;
+  font-size: 14px !important;
+}
+
+.app-shell .app-topbar {
+  min-height: 68px !important;
+  height: 68px !important;
+}
+
+.app-shell .page-header h1,
+.app-shell .overview-page .page-header h1 {
+  font-size: clamp(38px, 3vw, 48px) !important;
+}
+
+.app-shell .page-header p,
+.app-shell .overview-page .page-header p {
+  font-size: 15px !important;
+}
+
+.app-shell .premium-table thead th,
+.app-shell .stride-table th,
+.app-shell .paid-monitor-table th,
+.app-shell .analytics-table th {
+  font-size: 12px !important;
+  padding: 13px 15px !important;
+}
+
+.app-shell .premium-table td,
+.app-shell .stride-table td,
+.app-shell .paid-monitor-table td,
+.app-shell .analytics-table td {
+  font-size: 14px !important;
+  padding: 14px 15px !important;
+}
+
+.app-shell .table-primary strong,
+.app-shell .stride-table .primary strong,
+.app-shell .paid-monitor-table .table-primary strong {
+  font-size: 14px !important;
+}
+
+.app-shell .table-primary span,
+.app-shell .stride-table .primary span,
+.app-shell .cell-subtle,
+.app-shell .paid-monitor-table .table-primary span,
+.app-shell small {
+  font-size: 12px !important;
+  line-height: 1.45;
+}
+
+.app-shell .metric-card {
+  min-height: 152px !important;
+  padding: 22px 21px 20px !important;
+}
+
+.app-shell .metric-card > strong {
+  font-size: 34px !important;
+}
+
+.app-shell .stride-kpi strong {
+  font-size: 38px !important;
+}
+
+.app-shell .stride-decision-copy strong,
+.app-shell .event-row strong,
+.app-shell .compact-order-top strong {
+  font-size: 14px !important;
+}
+
+.app-shell .stride-decision-copy span,
+.app-shell .event-row span,
+.app-shell .event-row time,
+.app-shell .compact-order-meta {
+  font-size: 12px !important;
+}
+
+.app-shell .filter-search input,
+.app-shell .filter-bar select,
+.app-shell .monitor-search input,
+.app-shell .shop-domain-field input,
+.app-shell .integration-provider-card select {
+  min-height: 42px !important;
+  font-size: 14px !important;
+}
+
 /* The authenticated sidebar currently renders the white logo asset.
    In light mode invert only the mark; the wordmark is normal semantic text. */
 html[data-stride-theme="light"] .app-sidebar .product-brand img {
@@ -56,4 +154,14 @@ html[data-stride-theme="light"] .app-sidebar .product-brand img {
 
 html[data-stride-theme="dark"] .app-sidebar .product-brand img {
   filter: none !important;
+}
+
+@media (max-width: 1260px) {
+  .app-shell .app-sidebar { width: 250px !important; }
+  .app-shell .app-content { padding-inline: 28px !important; }
+}
+
+@media (max-width: 900px) {
+  .app-shell .app-sidebar { width: 100% !important; padding: 12px 14px !important; }
+  .app-shell .app-content { width: 100% !important; padding: 28px 18px 64px !important; }
 }
