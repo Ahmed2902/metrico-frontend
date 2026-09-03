@@ -75,7 +75,6 @@ export const supportNav: NavItem[] = [
   { label: "Orders", href: "/app/orders", icon: "orders" },
   { label: "Locations", href: "/app/locations", icon: "locations" },
   { label: "Activity", href: "/app/activity", icon: "activity" },
-  { label: "Legacy analytics", href: "/app/analytics", icon: "analytics", meta: "Transition" },
 ];
 
 export function allNavItems() {
