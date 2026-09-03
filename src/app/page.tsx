@@ -4,7 +4,6 @@ import { PlatformProofBar } from "@/modules/landing/components/PlatformProofBar"
 import { AIIntelligenceSection } from "@/modules/landing/components/AIIntelligenceSection";
 import { ValueProps } from "@/modules/landing/components/ValueProps";
 import { CampaignIntelligence } from "@/modules/landing/components/CampaignIntelligence";
-import { ForecastStory } from "@/modules/landing/components/ForecastStory";
 import { CreativeIntelligence } from "@/modules/landing/components/CreativeIntelligence";
 import { ProductShowcase } from "@/modules/landing/components/ProductShowcase";
 import { IntegrationsSection } from "@/modules/landing/components/IntegrationsSection";
@@ -21,14 +20,14 @@ const softwareApplicationSchema = {
   name: "Stride",
   applicationCategory: "BusinessApplication",
   operatingSystem: "Web",
-  description: "AI commerce intelligence for Shopify brands that understands store, inventory, campaign, and creative data together and recommends what to scale, protect, reduce, refresh, or test.",
+  description: "Historical commerce and advertising decision intelligence for Shopify brands: Shopify business truth, Meta paid-media evidence, explainable recommendations, and optional inventory-aware analysis.",
   featureList: [
-    "AI analysis across Shopify, Meta Ads, and TikTok Ads",
-    "Shopify catalog, order, refund, inventory, and location synchronization",
-    "Campaign, ad, and creative intelligence",
-    "Inventory runway and demand forecasting",
-    "Cross-product budget allocation recommendations",
-    "Explainable SCALE, HOLD, REDUCE, PAUSE, TEST, and MORE DATA outcomes",
+    "Shopify commerce history and business-truth analytics",
+    "Meta campaign, ad-set, ad, and creative intelligence",
+    "Product-to-ad mapping with explicit confidence",
+    "Deterministic opportunities, risks, and recommendations",
+    "Optional trusted inventory intelligence",
+    "Data-quality, freshness, and provenance controls",
     "Read-only recommendations by default",
   ],
   offers: [
@@ -48,7 +47,6 @@ export default function HomePage() {
       <AIIntelligenceSection />
       <ValueProps />
       <CampaignIntelligence />
-      <ForecastStory />
       <CreativeIntelligence />
       <ProductShowcase />
       <IntegrationsSection />
