@@ -6,12 +6,14 @@ import { useSession } from "@/modules/session/SessionProvider";
 import type { ShopifyStatus } from "@/modules/shopify/shopify.types";
 import { relativeTime } from "@/shared/lib/format";
 import { navGroups } from "../navigation";
+import { useWorkspaceTheme } from "../workspace-theme";
 import { Brand } from "./Brand";
 import { NavIcon } from "./NavIcon";
 
 export function AppSidebar({ status }: { status: ShopifyStatus | null }) {
   const pathname = usePathname();
   const { stores, store, selectStore } = useSession();
+  const { theme } = useWorkspaceTheme();
   const shopifyActive = store?.shopifyConnection?.status === "ACTIVE";
   const metaActive = store?.metaConnection?.status === "ACTIVE";
   const tiktokActive = store?.tiktokConnection?.status === "ACTIVE";
@@ -23,8 +25,8 @@ export function AppSidebar({ status }: { status: ShopifyStatus | null }) {
   return (
     <aside className="app-sidebar">
       <div className="sidebar-brand-row">
-        <Brand href="/app/overview" tone="light" />
-        <span className="sidebar-product-chip">OPERATIONS</span>
+        <Brand href="/app/overview" tone={theme === "dark" ? "light" : "dark"} />
+        <span className="sidebar-product-chip">INTELLIGENCE</span>
       </div>
 
       <div className="store-card">

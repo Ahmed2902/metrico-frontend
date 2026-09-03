@@ -6,6 +6,7 @@ import { useSession } from "@/modules/session/SessionProvider";
 import { syncShopifyStore } from "@/modules/shopify/shopify.api";
 import type { ShopifyStatus } from "@/modules/shopify/shopify.types";
 import { relativeTime } from "@/shared/lib/format";
+import { useWorkspaceTheme } from "../workspace-theme";
 
 export function AppTopbar({
   status,
@@ -15,6 +16,7 @@ export function AppTopbar({
   reloadStatus: () => Promise<void>;
 }) {
   const { user, store, logout } = useSession();
+  const { theme, toggleTheme } = useWorkspaceTheme();
   const [syncing, setSyncing] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
   const active = store?.shopifyConnection?.status === "ACTIVE";
@@ -40,7 +42,7 @@ export function AppTopbar({
   return (
     <header className="app-topbar">
       <div className="topbar-store-context">
-        <span>Stride Operations</span>
+        <span>Stride Intelligence</span>
         <strong>{store?.name ?? "Connect Shopify to begin"}</strong>
       </div>
 
@@ -52,6 +54,16 @@ export function AppTopbar({
         {syncError ? <span className="topbar-error" title={syncError}>Sync needs attention</span> : null}
         <button className="secondary-button" type="button" disabled={!active || syncing} onClick={() => void sync()}>
           {syncing ? "Syncing Shopify…" : "Sync Shopify"}
+        </button>
+        <button
+          className="theme-toggle"
+          type="button"
+          onClick={toggleTheme}
+          aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+          title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+        >
+          <span className="theme-toggle-icon" aria-hidden="true">{theme === "dark" ? "☾" : "☀"}</span>
+          <span className="theme-toggle-label">{theme === "dark" ? "Dark" : "Light"}</span>
         </button>
         <Link className="icon-button" href="/app/integrations" aria-label="Integration health" title="Integration health">
           <span aria-hidden="true">↗</span>

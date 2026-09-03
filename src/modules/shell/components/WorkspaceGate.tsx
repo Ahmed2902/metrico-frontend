@@ -3,10 +3,12 @@
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "@/modules/session/SessionProvider";
+import { useWorkspaceTheme } from "../workspace-theme";
 import { Brand } from "./Brand";
 
 export function WorkspaceGate({ children }: { children: React.ReactNode }) {
   const { ready, user } = useSession();
+  const { theme } = useWorkspaceTheme();
   const pathname = usePathname();
   const router = useRouter();
 
@@ -21,7 +23,9 @@ export function WorkspaceGate({ children }: { children: React.ReactNode }) {
     return (
       <main className="workspace-session-gate">
         <section className="workspace-session-story" aria-label="Stride Operations">
-          <div className="workspace-session-brand"><Brand tone="light" /></div>
+          <div className="workspace-session-brand">
+            <Brand tone={theme === "dark" ? "light" : "dark"} />
+          </div>
           <div className="workspace-session-story-copy">
             <span>STRIDE OPERATIONS</span>
             <h1>Commerce truth and paid demand, in one operating picture.</h1>

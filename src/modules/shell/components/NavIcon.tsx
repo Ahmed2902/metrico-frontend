@@ -16,6 +16,8 @@ export function NavIcon({ name }: { name: NavIconName }) {
   switch (name) {
     case "overview":
       return <svg {...common}><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="4" rx="1" /><rect x="14" y="11" width="7" height="10" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /></svg>;
+    case "analytics":
+      return <svg {...common}><path d="M4 19V9M10 19V5M16 19v-7M22 19H2" /><path d="m4 8 6-4 6 6 5-4" /></svg>;
     case "spark":
       return <svg {...common}><path d="M12 3l1.2 4.1L17 9l-3.8 1.9L12 15l-1.2-4.1L7 9l3.8-1.9L12 3Z" /><path d="M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8L18 15Z" /></svg>;
     case "inventory":

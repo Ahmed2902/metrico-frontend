@@ -2,8 +2,48 @@ import "@/modules/shell/workspace.css";
 import "@/modules/shell/workspace-shopify.css";
 import "@/modules/shell/workspace-pro.css";
 import "@/modules/shell/workspace-monitor.css";
+import "@/modules/shell/workspace-skymetrics.css";
+import "@/modules/shell/workspace-intelligence-v2.css";
+import "@/modules/shell/workspace-intelligence-details.css";
+import "@/modules/shell/workspace-systemly-theme.css";
+import "@/modules/shell/workspace-systemly-legacy-coverage.css";
+import "@/modules/shell/workspace-systemly-states.css";
 import { AppShell } from "@/modules/shell/AppShell";
 
+const themeBootstrap = `
+(function () {
+  try {
+    var key = "stride-workspace-theme";
+    var saved = window.localStorage.getItem(key);
+    var theme = saved === "light" || saved === "dark"
+      ? saved
+      : window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+    window.localStorage.setItem(key, theme);
+
+    var root = document.documentElement;
+    var isDark = theme === "dark";
+    root.dataset.strideTheme = theme;
+    root.classList.toggle("stride-dark", isDark);
+    root.classList.toggle("stride-light", !isDark);
+    root.style.colorScheme = theme;
+
+    if (document.body) {
+      document.body.dataset.strideTheme = theme;
+      document.body.classList.toggle("stride-dark", isDark);
+      document.body.classList.toggle("stride-light", !isDark);
+    }
+  } catch (_) {
+    document.documentElement.dataset.strideTheme = "dark";
+    document.documentElement.classList.add("stride-dark");
+    document.documentElement.style.colorScheme = "dark";
+  }
+})();`;
+
 export default function ApplicationLayout({ children }: { children: React.ReactNode }) {
-  return <AppShell>{children}</AppShell>;
+  return (
+    <>
+      <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
+      <AppShell>{children}</AppShell>
+    </>
+  );
 }
