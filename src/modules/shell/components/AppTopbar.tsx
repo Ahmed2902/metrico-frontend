@@ -7,6 +7,7 @@ import { syncShopifyStore } from "@/modules/shopify/shopify.api";
 import type { ShopifyStatus } from "@/modules/shopify/shopify.types";
 import { relativeTime } from "@/shared/lib/format";
 import { useWorkspaceTheme } from "../workspace-theme";
+import { Brand } from "./Brand";
 
 export function AppTopbar({
   status,
@@ -41,8 +42,13 @@ export function AppTopbar({
 
   return (
     <header className="app-topbar">
+      <div className="topbar-brand-zone">
+        <Brand href="/app/overview" tone="light" />
+        <span className="topbar-product-name">Intelligence</span>
+      </div>
+
       <div className="topbar-store-context">
-        <span>Stride Intelligence</span>
+        <span>Workspace</span>
         <strong>{store?.name ?? "Connect Shopify to begin"}</strong>
       </div>
 
@@ -52,8 +58,8 @@ export function AppTopbar({
           <span>{active ? `Shopify · ${relativeTime(status?.connection?.lastSyncedAt)}` : "Shopify disconnected"}</span>
         </div>
         {syncError ? <span className="topbar-error" title={syncError}>Sync needs attention</span> : null}
-        <button className="secondary-button" type="button" disabled={!active || syncing} onClick={() => void sync()}>
-          {syncing ? "Syncing Shopify…" : "Sync Shopify"}
+        <button className="secondary-button topbar-sync" type="button" disabled={!active || syncing} onClick={() => void sync()}>
+          {syncing ? "Syncing…" : "Sync Shopify"}
         </button>
         <button
           className="theme-toggle"
