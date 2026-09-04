@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("landing leads with the historical decision-intelligence promise", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /know what deserves more/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Know what deserves more.", exact: true })).toBeVisible();
   await expect(page.getByText(/stride connects shopify business truth with meta paid-media evidence/i)).toBeVisible();
   await expect(page.getByRole("link", { name: /get started/i }).first()).toBeVisible();
   await expect(page.getByText(/explainable recommendations. explicit sources. no automatic ad changes/i)).toBeVisible();
@@ -27,11 +27,12 @@ test("V1 public copy does not advertise the frozen predictor or budget optimizer
 
 test("decision intelligence section makes provenance and evidence explicit", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /know what changed.*what deserves investigation next/i })).toBeVisible();
-  await expect(page.getByText("See what changed", { exact: true })).toBeVisible();
-  await expect(page.getByText("Understand why it matters", { exact: true })).toBeVisible();
-  await expect(page.getByText("Know what to inspect next", { exact: true })).toBeVisible();
-  await expect(page.getByText(/every recommendation has evidence behind it/i)).toBeVisible();
+  const section = page.locator('[data-track-view="ai_intelligence_view"]');
+  await expect(section.getByRole("heading", { name: /know what changed.*what deserves investigation next/i })).toBeVisible();
+  await expect(section.getByText("See what changed", { exact: true })).toBeVisible();
+  await expect(section.getByText("Understand why it matters", { exact: true })).toBeVisible();
+  await expect(section.getByText("Know what to inspect next", { exact: true })).toBeVisible();
+  await expect(section.getByText(/every recommendation has evidence behind it/i)).toBeVisible();
 });
 
 test("hero stories keep Shopify Meta and Stride evidence separate", async ({ page }) => {
@@ -55,19 +56,21 @@ test("hero stories keep Shopify Meta and Stride evidence separate", async ({ pag
 
 test("campaign section diagnoses observed drivers instead of prescribing a budget", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /understand why performance changed/i })).toBeVisible();
-  await expect(page.getByText(/efficiency weakened while spend increased/i)).toBeVisible();
-  await expect(page.getByText(/inspect audience and creative delivery before increasing spend/i).first()).toBeVisible();
-  await expect(page.getByText(/historical diagnosis, not a predicted outcome/i)).toBeVisible();
+  const section = page.locator('[data-track-view="campaign_intelligence_view"]');
+  await expect(section.getByRole("heading", { name: /understand why performance changed/i })).toBeVisible();
+  await expect(section.getByText(/efficiency weakened while spend increased/i)).toBeVisible();
+  await expect(section.getByText(/inspect audience and creative delivery before increasing spend/i)).toBeVisible();
+  await expect(section.getByText(/historical diagnosis, not a predicted outcome/i)).toBeVisible();
 });
 
 test("creative section presents historical fatigue symptoms and insufficient evidence honestly", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /see the symptoms before you call it fatigue/i })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /ugc.*hook 03 is still holding/i })).toBeVisible();
-  await expect(page.getByText("REVIEW", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("MORE DATA", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText(/not a made-up probability/i)).toBeVisible();
+  const section = page.locator('[data-track-view="creative_intelligence_view"]');
+  await expect(section.getByRole("heading", { name: /see the symptoms before you call it fatigue/i })).toBeVisible();
+  await expect(section.getByRole("heading", { name: /ugc.*hook 03 is still holding/i })).toBeVisible();
+  await expect(section.getByText("REVIEW", { exact: true }).first()).toBeVisible();
+  await expect(section.getByText("MORE DATA", { exact: true }).first()).toBeVisible();
+  await expect(section.getByText(/not a made-up probability/i)).toBeVisible();
 });
 
 test("workspace preview starts with findings and allows evidence drilldown", async ({ page }) => {
@@ -99,8 +102,9 @@ test("mobile navigation exposes conversion-critical sections", async ({ page, is
   test.skip(!isMobile, "mobile project only");
   await page.goto("/");
   await page.getByRole("button", { name: "Open navigation" }).click();
-  await expect(page.getByRole("link", { name: "Use cases" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Pricing" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "FAQ" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /get started/i }).last()).toBeVisible();
+  const mobileNav = page.getByLabel("Mobile navigation");
+  await expect(mobileNav.getByRole("link", { name: "Use cases" })).toBeVisible();
+  await expect(mobileNav.getByRole("link", { name: "Pricing" })).toBeVisible();
+  await expect(mobileNav.getByRole("link", { name: "FAQ" })).toBeVisible();
+  await expect(mobileNav.getByRole("link", { name: /get started/i })).toBeVisible();
 });
