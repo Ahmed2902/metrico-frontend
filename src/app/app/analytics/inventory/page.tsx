@@ -1,5 +1,5 @@
-import { AnalyticsScreen } from "@/modules/analytics/components/AnalyticsScreen";
+import { redirect } from "next/navigation";
 
-export default function InventoryAnalyticsPage() {
-  return <AnalyticsScreen view="inventory" />;
+export default function LegacyInventoryAnalyticsPage() {
+  redirect("/app/inventory");
 }

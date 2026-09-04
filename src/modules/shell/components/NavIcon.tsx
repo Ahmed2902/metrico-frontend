@@ -24,12 +24,26 @@ export function NavIcon({ name }: { name: NavIconName }) {
       return <svg {...common}><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z" /><path d="m4.5 7.7 7.5 4.2 7.5-4.2M12 12v9" /></svg>;
     case "products":
       return <svg {...common}><path d="M4 5h16v14H4z" /><path d="M8 5V3h8v2M8 10h8M8 14h5" /></svg>;
+    case "customers":
+      return <svg {...common}><circle cx="9" cy="8" r="3" /><path d="M3.5 19c.8-3.2 2.7-5 5.5-5s4.7 1.8 5.5 5" /><path d="M16 8.5a2.5 2.5 0 1 0 0-5M16.5 14c2.1.4 3.5 1.9 4 4" /></svg>;
+    case "collections":
+      return <svg {...common}><rect x="3" y="4" width="7" height="7" rx="1" /><rect x="14" y="4" width="7" height="7" rx="1" /><rect x="3" y="15" width="7" height="5" rx="1" /><rect x="14" y="15" width="7" height="5" rx="1" /></svg>;
     case "orders":
       return <svg {...common}><path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21V3Z" /><path d="M9 8h6M9 12h6M9 16h4" /></svg>;
     case "locations":
       return <svg {...common}><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2.5" /></svg>;
     case "ads":
       return <svg {...common}><path d="M4 12h3l9-5v10l-9-5H4v-4h3" /><path d="M7 12l1.5 6H12M19 9.5a4 4 0 0 1 0 5" /></svg>;
+    case "campaigns":
+      return <svg {...common}><path d="M4 18V9M10 18V5M16 18v-6" /><path d="M3 21h18" /><circle cx="4" cy="7" r="1" /><circle cx="10" cy="3" r="1" /><circle cx="16" cy="10" r="1" /></svg>;
+    case "creatives":
+      return <svg {...common}><rect x="3" y="4" width="18" height="16" rx="2" /><path d="m7 15 3-3 2.5 2.5L16 11l3 4" /><circle cx="8" cy="8" r="1.5" /></svg>;
+    case "matrix":
+      return <svg {...common}><path d="M4 4h16v16H4zM4 10h16M10 4v16" /><path d="m13 14 2 2 4-5" /></svg>;
+    case "reports":
+      return <svg {...common}><path d="M6 3h9l3 3v15H6z" /><path d="M14 3v4h4M9 11h6M9 15h6M9 19h4" /></svg>;
+    case "quality":
+      return <svg {...common}><path d="m12 3 8 4v5c0 4.5-3 7.5-8 9-5-1.5-8-4.5-8-9V7l8-4Z" /><path d="m8.5 12 2.2 2.2 4.8-5" /></svg>;
     case "activity":
       return <svg {...common}><path d="M3 12h4l2-5 4 10 2-5h6" /></svg>;
     case "integrations":

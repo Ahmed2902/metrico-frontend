@@ -1,5 +1,5 @@
-import { AnalyticsScreen } from "@/modules/analytics/components/AnalyticsScreen";
+import { redirect } from "next/navigation";
 
-export default function AnalyticsPage() {
-  return <AnalyticsScreen view="overview" />;
+export default function LegacyAnalyticsPage() {
+  redirect("/app/overview");
 }

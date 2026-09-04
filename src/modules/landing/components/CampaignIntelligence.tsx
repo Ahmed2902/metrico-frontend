@@ -6,44 +6,44 @@ export function CampaignIntelligence() {
       <div className="mx-auto max-w-[1460px] px-6 lg:px-9">
         <div className="grid items-center gap-14 lg:grid-cols-[0.78fr_1.22fr] lg:gap-20">
           <div>
-            <Pill className="mb-6 border-white/15 bg-white/[0.06] text-white">Smarter budget allocation</Pill>
+            <Pill className="mb-6 border-white/15 bg-white/[0.06] text-white">Campaign intelligence</Pill>
             <h2 className="text-5xl font-bold tracking-[-0.06em] sm:text-6xl md:text-7xl lg:text-[78px] lg:leading-[0.95]">
-              Make every ad dollar work harder.
+              Understand why performance changed.
             </h2>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/75 md:text-xl">
-              If one winner is about to run out and another can take more demand, Stride AI shows you where to move spend instead of simply cutting growth.
+              Stride compares observed Meta delivery across periods and makes the drivers visible: spend, ROAS, CPA, CTR, CPC, CPM, frequency, and the quality of the evidence behind the conclusion.
             </p>
             <div className="mt-9 space-y-5 text-lg font-semibold">
-              <OutcomeLine text="Scale products with room to grow." />
-              <OutcomeLine text="Protect products that are getting tight." />
-              <OutcomeLine text="Keep demand moving instead of stopping everything." />
+              <OutcomeLine text="Separate Meta attribution from Shopify business truth." />
+              <OutcomeLine text="See the historical drivers behind an efficiency change." />
+              <OutcomeLine text="Investigate before increasing or cutting spend." />
             </div>
           </div>
 
           <div className="rounded-[34px] border border-white/10 bg-[#090d0b] p-5 shadow-[0_35px_120px_rgba(0,0,0,.36)] md:p-7">
             <div className="flex items-center justify-between gap-4 border-b border-white/10 pb-5">
               <div>
-                <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#8fa89d]">Today&apos;s opportunity</span>
-                <strong className="mt-2 block text-2xl font-semibold md:text-3xl">Move budget. Keep momentum.</strong>
+                <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#8fa89d]">Illustrative historical finding</span>
+                <strong className="mt-2 block text-2xl font-semibold md:text-3xl">Efficiency weakened while spend increased.</strong>
               </div>
-              <span className="rounded-full border border-[#567565]/30 bg-[#28493b]/35 px-3 py-1.5 text-xs font-semibold text-[#bdd0c6]">Stride AI</span>
+              <span className="rounded-full border border-[#567565]/30 bg-[#28493b]/35 px-3 py-1.5 text-xs font-semibold text-[#bdd0c6]">Meta evidence</span>
             </div>
 
-            <div className="relative mt-6 grid gap-4 md:grid-cols-2">
-              <BudgetCard product="Cloud Runner" status="Running tight" action="REDUCE" value="−18%" note="Strong sales · stock needs protection" tone="reduce" />
-              <BudgetCard product="Trail Pro" status="Room to grow" action="SCALE" value="+14%" note="Healthy sales · plenty of stock" tone="scale" />
-              <span className="absolute left-1/2 top-1/2 hidden h-12 w-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white text-xl font-bold shadow-xl md:grid" style={{ color: "#09090b" }} aria-hidden="true">→</span>
+            <div className="mt-6 grid gap-4 md:grid-cols-2">
+              <PeriodCard label="Current period" spend="+29% spend" roas="3.1× ROAS" note="CTR 1.6% · CPM EGP 142" tone="current" />
+              <PeriodCard label="Comparison period" spend="Baseline" roas="3.9× ROAS" note="CTR 1.9% · CPM EGP 127" tone="baseline" />
             </div>
 
             <div className="mt-5 grid gap-3 sm:grid-cols-3">
-              <Proof label="Campaign return" value="4.2×" />
-              <Proof label="Orders" value="31" />
-              <Proof label="Winning creative" value="Hook 03" />
+              <Proof label="ROAS change" value="−21%" />
+              <Proof label="CTR change" value="−17%" />
+              <Proof label="CPM change" value="+12%" />
             </div>
 
             <div className="mt-6 rounded-[24px] border border-[#456353]/30 bg-[#15231d] p-5 md:p-6">
-              <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#8fa89d]">The result</span>
-              <strong className="mt-2 block text-2xl font-semibold tracking-tight md:text-3xl">Keep the demand. Change where the next dollar goes.</strong>
+              <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#8fa89d]">Suggested investigation</span>
+              <strong className="mt-2 block text-2xl font-semibold tracking-tight md:text-3xl">Inspect audience and creative delivery before increasing spend.</strong>
+              <p className="mt-3 text-sm leading-relaxed text-white/55">Historical diagnosis, not a predicted outcome or an exact budget instruction.</p>
             </div>
           </div>
         </div>
@@ -53,31 +53,12 @@ export function CampaignIntelligence() {
 }
 
 function OutcomeLine({ text }: { text: string }) {
-  return (
-    <div className="flex items-center gap-4">
-      <span className="grid h-8 w-8 place-items-center rounded-full bg-white text-sm font-bold" style={{ color: "#00372e" }}>✓</span>
-      <span>{text}</span>
-    </div>
-  );
+  return <div className="flex items-center gap-4"><span className="grid h-8 w-8 place-items-center rounded-full bg-white text-sm font-bold" style={{ color: "#00372e" }}>✓</span><span>{text}</span></div>;
 }
 
-function BudgetCard({ product, status, action, value, note, tone }: { product: string; status: string; action: string; value: string; note: string; tone: "reduce" | "scale" }) {
-  const accent = tone === "scale" ? "#7fa58f" : "#f1a55f";
-  return (
-    <article className="rounded-[26px] border border-white/10 bg-[#121713] p-5 md:p-6">
-      <div className="flex items-center gap-4">
-        <span className="grid h-14 w-14 place-items-center rounded-2xl bg-[#eef0ec]" aria-hidden="true"><i className="h-5 w-9 -rotate-12 rounded-[60%_20%_35%_40%] bg-[#1d231f]" /></span>
-        <div><strong className="block text-lg">{product}</strong><span className="text-sm text-white/55">{status}</span></div>
-      </div>
-      <div className="mt-9 flex items-end justify-between gap-4 border-t border-white/10 pt-5">
-        <div>
-          <span className="text-xs font-semibold" style={{ color: accent }}>{action}</span>
-          <p className="mt-1 text-sm text-white/50">{note}</p>
-        </div>
-        <strong className="text-4xl font-bold tracking-[-0.05em]" style={{ color: accent }}>{value}</strong>
-      </div>
-    </article>
-  );
+function PeriodCard({ label, spend, roas, note, tone }: { label: string; spend: string; roas: string; note: string; tone: "current" | "baseline" }) {
+  const accent = tone === "current" ? "#f2c36d" : "#83bea0";
+  return <article className="rounded-[26px] border border-white/10 bg-[#121713] p-5 md:p-6"><span className="text-xs font-semibold uppercase tracking-[0.1em]" style={{ color: accent }}>{label}</span><strong className="mt-6 block text-3xl font-bold tracking-[-0.05em]">{roas}</strong><span className="mt-2 block text-sm text-white/60">{spend}</span><p className="mt-5 border-t border-white/10 pt-4 text-sm text-white/45">{note}</p></article>;
 }
 
 function Proof({ label, value }: { label: string; value: string }) {

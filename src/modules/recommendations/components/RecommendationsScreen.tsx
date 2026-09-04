@@ -2,74 +2,58 @@
 
 import Link from "next/link";
 import { useSession } from "@/modules/session/SessionProvider";
-import { MetricCard } from "@/shared/components/ui/MetricCard";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
+import { SourceBadge } from "@/shared/components/ui/SourceBadge";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 
 export function RecommendationsScreen() {
   const { store } = useSession();
-
   if (!store) return null;
 
   return (
-    <div className="feature-page">
+    <div className="feature-page v1-recommendations-page">
       <PageHeader
-        eyebrow="Decision layer · preview"
+        eyebrow="Intelligence · recommendation lifecycle"
         title="Recommendations"
-        description="The recommendation workspace is intentionally preserved while the intelligence engine is still being implemented. This page makes no recommendation API request."
-        actions={<Link className="secondary-button" href="/app/integrations">Data sources</Link>}
+        description="V1 recommendations are deterministic, evidence-backed and reviewable. This UI is ready for backend #41, but it still makes no recommendation API request until that contract exists on main."
+        actions={<Link className="secondary-button" href="/app/intelligence">Decision feed</Link>}
       />
 
-      <section className="metric-card-grid recommendation-preview-metrics" aria-label="Recommendation preview metrics">
-        <MetricCard label="Scale" value="—" detail="Efficient demand with enough supply room" tone="good" />
-        <MetricCard label="Reduce / pause" value="—" detail="Unsafe or inefficient demand pressure" tone="warn" />
-        <MetricCard label="Hold / test" value="—" detail="Steady pressure or controlled experimentation" />
-        <MetricCard label="Needs more data" value="—" detail="Ambiguous evidence stays unresolved" />
+      <section className="v1-recommendation-principles">
+        <div><span>Source</span><strong>Versioned deterministic rules</strong><small>No predictive ML is required for V1.</small></div>
+        <div><span>Evidence</span><strong>Current + comparison periods</strong><small>Observed deltas, blockers, mapping and quality.</small></div>
+        <div><span>Merchant actions</span><strong>Review · Accept · Dismiss · Resolve</strong><small>Lifecycle becomes future V2 training data.</small></div>
+        <div><span>Meta mutations</span><strong>Never automatic</strong><small>V1 remains advisory and auditable.</small></div>
       </section>
 
-      <section className="overview-health-row">
-        <div><span>Engine</span><strong>Not enabled</strong><small>UI preview only</small></div>
-        <div><span>Shopify</span><strong>{store.shopifyConnection?.status ?? "Not connected"}</strong><small>Commerce + inventory truth</small></div>
-        <div><span>Meta</span><strong>{store.metaConnection?.status ?? "Not connected"}</strong><small>Connection state only</small></div>
-        <div><span>TikTok</span><strong>{store.tiktokConnection?.status ?? "Not connected"}</strong><small>Connection state only</small></div>
-        <div><span>Automatic mutations</span><strong>Off</strong><small>Merchant stays in control</small></div>
-      </section>
+      <section className="v1-data-surface">
+        <div className="v1-data-toolbar">
+          <div><span>Recommendation anatomy</span><h2>Every card must explain itself</h2></div>
+          <StatusBadge status="BACKEND CONTRACT PENDING" tone="info" />
+        </div>
 
-      <section className="surface-card table-surface recommendation-preview-table">
-        <div className="surface-card-head">
-          <div><span>Decision queue</span><h2>Evidence-backed actions will appear here</h2></div>
-          <StatusBadge status="PREVIEW" tone="info" />
-        </div>
-        <div className="table-wrap" aria-hidden="true">
-          <table className="premium-table">
-            <thead><tr><th>Decision</th><th>Product</th><th>Why</th><th>Supply</th><th>Paid evidence</th><th>Confidence</th><th /></tr></thead>
-            <tbody>
-              <tr className="preview-table-row">
-                <td><StatusBadge status="—" /></td>
-                <td><div className="table-primary"><strong>Product signal</strong><span>Waiting for the decision engine</span></div></td>
-                <td><div className="table-primary"><strong>Evidence explanation</strong><span>Inventory, commerce, mapping, and paid context</span></div></td>
-                <td><div className="table-primary"><strong>—</strong><span>Runway and restock context</span></div></td>
-                <td><div className="table-primary"><strong>—</strong><span>Provider-specific evidence</span></div></td>
-                <td className="numeric-cell"><strong>—</strong></td>
-                <td><span className="row-action">Inspect ↗</span></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <article className="v1-recommendation-example">
+          <div className="v1-recommendation-example-head">
+            <div><StatusBadge status="HIGH" tone="warn" /><span>Campaign efficiency deterioration</span><strong>Campaign example</strong></div>
+            <SourceBadge source="META" />
+          </div>
+          <div className="v1-recommendation-example-grid">
+            <section><span>What happened</span><p>Spend increased while Meta-attributed efficiency weakened versus the comparison period.</p></section>
+            <section><span>Why Stride would flag it</span><p>The V1 rule requires enough spend/impressions/actions, then checks observed ROAS, CPA, CTR, CPC and CPM movement.</p></section>
+            <section><span>Evidence</span><ul><li>Current period vs historical baseline</li><li>Observed driver deltas</li><li>Provider attribution source</li><li>Data-quality blockers/caveats</li></ul></section>
+            <section><span>Suggested investigation</span><p>Inspect audience and creative delivery before increasing spend. This is not a prediction or an exact budget instruction.</p></section>
+          </div>
+          <div className="v1-recommendation-example-actions"><button disabled>Mark reviewed</button><button disabled>Dismiss</button><Link href="/app/ads/campaigns">Open campaign evidence →</Link></div>
+        </article>
+
         <StatePanel
-          eyebrow="NOT ACTIVE YET"
-          title="No recommendation request is being sent."
-          description="We can finish the data integrations and product experience first. When the intelligence engine is ready, it can populate this existing interface without exposing a broken endpoint in production."
-          action={<Link className="secondary-button" href="/app/overview">Back to operations</Link>}
+          eyebrow="HONEST V1 STATE"
+          title="Recommendation persistence is not on backend main yet."
+          description="When GET /intelligence/recommendations and PATCH /intelligence/recommendations/:id/status land, this route can populate real cards and lifecycle actions without changing the interaction model."
+          action={<Link className="secondary-button" href="/app/intelligence">Back to intelligence</Link>}
         />
       </section>
-
-      <div className="recommendation-guardrail">
-        <span>Planned safety rule</span>
-        <strong>Recommendations stay advisory and auditable.</strong>
-        <p>The interface is designed around merchant review. Enabling the future engine will not imply automatic budget or campaign mutations.</p>
-      </div>
     </div>
   );
 }

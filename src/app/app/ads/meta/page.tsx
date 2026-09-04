@@ -1,5 +1,5 @@
-import { ProviderAdsMonitorScreen } from "@/modules/ads/components/ProviderAdsMonitorScreen";
+import { redirect } from "next/navigation";
 
-export default function MetaAdsMonitorPage() {
-  return <ProviderAdsMonitorScreen provider="meta" />;
+export default function LegacyMetaAdsMonitorPage() {
+  redirect("/app/ads");
 }
