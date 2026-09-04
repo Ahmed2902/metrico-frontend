@@ -102,9 +102,10 @@ test("mobile navigation exposes conversion-critical sections", async ({ page, is
   test.skip(!isMobile, "mobile project only");
   await page.goto("/");
   await page.getByRole("button", { name: "Open navigation" }).click();
-  const mobileNav = page.getByLabel("Mobile navigation");
+  const mobileMenu = page.locator("#landing-mobile-menu");
+  const mobileNav = mobileMenu.getByLabel("Mobile navigation");
   await expect(mobileNav.getByRole("link", { name: "Use cases" })).toBeVisible();
   await expect(mobileNav.getByRole("link", { name: "Pricing" })).toBeVisible();
   await expect(mobileNav.getByRole("link", { name: "FAQ" })).toBeVisible();
-  await expect(mobileNav.getByRole("link", { name: /get started/i })).toBeVisible();
+  await expect(mobileMenu.getByRole("link", { name: /get started/i })).toBeVisible();
 });
