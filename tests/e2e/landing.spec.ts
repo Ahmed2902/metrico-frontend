@@ -1,13 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-test("landing leads with AI outcomes instead of technical mechanics", async ({ page }) => {
+test("landing leads with the historical decision-intelligence promise", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /know what deserves more/i })).toBeVisible();
-  await expect(page.getByText(/stride ai reads your store/i)).toBeVisible();
+  await expect(page.getByText(/stride connects shopify business truth with meta paid-media evidence/i)).toBeVisible();
   await expect(page.getByRole("link", { name: /get started/i }).first()).toBeVisible();
-  await expect(page.getByText(/the ai does the analysis/i)).toBeVisible();
-  await expect(page.getByText("Paid-demand structure", { exact: true })).toHaveCount(0);
-  await expect(page.getByText("Shopify operating truth", { exact: true })).toHaveCount(0);
+  await expect(page.getByText(/explainable recommendations. explicit sources. no automatic ad changes/i)).toBeVisible();
 });
 
 test("primary CTAs keep readable dark text on white buttons", async ({ page }) => {
@@ -17,91 +15,84 @@ test("primary CTAs keep readable dark text on white buttons", async ({ page }) =
   await expect(primaryCtas.first()).toHaveCSS("color", "rgb(9, 9, 11)");
 });
 
-test("platform proof shows Shopify Meta and TikTok without rollout badges", async ({ page }) => {
+test("V1 public copy does not advertise the frozen predictor or budget optimizer", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByText(/built around the systems already running your store/i)).toBeVisible();
-  await expect(page.getByText("Shopify", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("Meta Ads", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("TikTok Ads", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("Beta", { exact: true })).toHaveCount(0);
-  await expect(page.getByText(/coming next/i)).toHaveCount(0);
+  await expect(page.getByText("Inventory runway", { exact: true })).toHaveCount(0);
+  await expect(page.getByText(/predicted revenue/i)).toHaveCount(0);
+  await expect(page.getByText(/optimal spend/i)).toHaveCount(0);
+  await expect(page.getByText(/scale 14%/i)).toHaveCount(0);
+  await expect(page.getByText(/reduce 18%/i)).toHaveCount(0);
+  await expect(page.getByText(/historical decision intelligence/i).first()).toBeVisible();
 });
 
-test("AI section makes the analysis layer explicit", async ({ page }) => {
+test("decision intelligence section makes provenance and evidence explicit", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /ai that does the analysis work for you/i })).toBeVisible();
-  await expect(page.getByText(/stride understands what the numbers mean together/i)).toBeVisible();
-  await expect(page.getByText("Reads the business", { exact: true })).toBeVisible();
-  await expect(page.getByText("Understands the context", { exact: true })).toBeVisible();
-  await expect(page.getByText("Does the analysis work", { exact: true })).toBeVisible();
-  await expect(page.getByText("Stride AI", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /know what changed.*what deserves investigation next/i })).toBeVisible();
+  await expect(page.getByText("See what changed", { exact: true })).toBeVisible();
+  await expect(page.getByText("Understand why it matters", { exact: true })).toBeVisible();
+  await expect(page.getByText("Know what to inspect next", { exact: true })).toBeVisible();
+  await expect(page.getByText(/every recommendation has evidence behind it/i)).toBeVisible();
 });
 
-test("solution story explains the product without repeating taxonomy", async ({ page }) => {
+test("hero stories keep Shopify Meta and Stride evidence separate", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /grow without guessing/i })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /put more money behind what can actually grow/i })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /sell more without selling out/i })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /know what to keep, refresh, and test next/i })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /from connected to confident in three steps/i })).toBeVisible();
-  await expect(page.getByText(/a recommendation should be specific/i)).toHaveCount(0);
+  const commerce = page.getByRole("tab", { name: /commerce/i });
+  const meta = page.getByRole("tab", { name: /meta/i });
+  const decide = page.getByRole("tab", { name: /decide/i });
+
+  await expect(commerce).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("heading", { name: /start with what the store actually did/i })).toBeVisible();
+
+  await meta.click();
+  await expect(meta).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("heading", { name: /see how paid performance changed/i })).toBeVisible();
+
+  await decide.click();
+  await expect(decide).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("heading", { name: /turn the change into an explainable investigation/i })).toBeVisible();
+  await expect(page.getByText(/merchant controlled/i)).toBeVisible();
 });
 
-test("hero tabs remain manually controllable while autoplay is enabled", async ({ page }) => {
+test("campaign section diagnoses observed drivers instead of prescribing a budget", async ({ page }) => {
   await page.goto("/");
-  const protect = page.getByRole("tab", { name: /protect/i });
-  const understand = page.getByRole("tab", { name: /understand/i });
-  const act = page.getByRole("tab", { name: /act/i });
-  await expect(protect).toHaveAttribute("aria-selected", "true");
-  await act.click();
-  await expect(act).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("heading", { name: /keep the winner. move the money/i })).toBeVisible();
-  await understand.click();
-  await expect(understand).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("heading", { name: /know what is driving the surge/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /understand why performance changed/i })).toBeVisible();
+  await expect(page.getByText(/efficiency weakened while spend increased/i)).toBeVisible();
+  await expect(page.getByText(/inspect audience and creative delivery before increasing spend/i).first()).toBeVisible();
+  await expect(page.getByText(/historical diagnosis, not a predicted outcome/i)).toBeVisible();
 });
 
-test("inventory runway control keeps both options readable and responds", async ({ page }) => {
+test("creative section presents historical fatigue symptoms and insufficient evidence honestly", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByText("Inventory runway", { exact: true })).toBeVisible();
-  const current = page.getByRole("button", { name: "Current pace" });
-  const protect = page.getByRole("button", { name: "Protect the runway" });
-  await expect(current).toBeVisible();
-  await expect(protect).toBeVisible();
-  await expect(current).toHaveAttribute("aria-pressed", "true");
-  await protect.click();
-  await expect(protect).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByText(/bridge demand to the shipment/i)).toBeVisible();
-  await expect(page.getByText(/the smaller spend adjustment carries the product to replenishment/i)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /see the symptoms before you call it fatigue/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /ugc.*hook 03 is still holding/i })).toBeVisible();
+  await expect(page.getByText("REVIEW", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("MORE DATA", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText(/not a made-up probability/i)).toBeVisible();
 });
 
-test("campaign inventory and creative sections sell outcomes", async ({ page }) => {
+test("workspace preview starts with findings and allows evidence drilldown", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /make every ad dollar work harder/i })).toBeVisible();
-  await expect(page.getByText(/keep the demand. change where the next dollar goes/i)).toBeVisible();
-  await expect(page.getByRole("heading", { name: /sell more without selling out/i }).last()).toBeVisible();
-  await expect(page.getByRole("heading", { name: /keep winners winning/i })).toBeVisible();
-  await expect(page.getByText("KEEP", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("REFRESH", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("TEST MORE", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /start with the finding. drill into the evidence/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /three findings deserve review/i })).toBeVisible();
+  await expect(page.getByText("Shopify · business truth", { exact: true })).toBeVisible();
+  await expect(page.getByText("Meta · attributed evidence", { exact: true })).toBeVisible();
+
+  const evidenceButtons = page.getByRole("button", { name: /view evidence|hide evidence/i });
+  await expect(evidenceButtons.first()).toBeVisible();
+  if (await evidenceButtons.first().getAttribute("aria-expanded") === "false") await evidenceButtons.first().click();
+  await expect(page.getByText(/why stride flagged it/i).first()).toBeVisible();
 });
 
-test("workspace commercial sections trust FAQ and brand finish remain available", async ({ page }) => {
+test("commercial and auth paths remain available with Google sign-in", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /open stride. see what matters today/i })).toBeVisible();
   await expect(page.getByText("$49")).toBeVisible();
   await expect(page.getByText("$149")).toBeVisible();
-  await expect(page.getByRole("heading", { name: /you stay in control/i })).toBeVisible();
   await expect(page.getByText("STRIDE", { exact: true }).last()).toBeVisible();
-  await page.getByText("Does Stride change my ad budgets automatically?").click();
-  await expect(page.getByText(/recommendations are read-only by default/i)).toBeVisible();
-});
 
-test("signup has production legal consent and hides Google until backend OAuth is configured", async ({ page }) => {
   await page.goto("/signup");
   await expect(page.getByRole("link", { name: "Terms of Service" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Privacy Policy" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /continue with google/i })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /continue with google/i })).toBeVisible();
 });
 
 test("mobile navigation exposes conversion-critical sections", async ({ page, isMobile }) => {
