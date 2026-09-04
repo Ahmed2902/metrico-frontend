@@ -10,6 +10,7 @@ import "@/modules/shell/workspace-systemly-legacy-coverage.css";
 import "@/modules/shell/workspace-systemly-states.css";
 import "@/modules/shell/workspace-v1.css";
 import "@/modules/shell/workspace-v1-intelligence.css";
+import "@/modules/shell/workspace-skymetrics-product.css";
 import { AppShell } from "@/modules/shell/AppShell";
 
 const themeBootstrap = `
@@ -17,9 +18,7 @@ const themeBootstrap = `
   try {
     var key = "stride-workspace-theme";
     var saved = window.localStorage.getItem(key);
-    var theme = saved === "light" || saved === "dark"
-      ? saved
-      : window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+    var theme = saved === "light" || saved === "dark" ? saved : "light";
     window.localStorage.setItem(key, theme);
 
     var root = document.documentElement;
@@ -35,9 +34,9 @@ const themeBootstrap = `
       document.body.classList.toggle("stride-light", !isDark);
     }
   } catch (_) {
-    document.documentElement.dataset.strideTheme = "dark";
-    document.documentElement.classList.add("stride-dark");
-    document.documentElement.style.colorScheme = "dark";
+    document.documentElement.dataset.strideTheme = "light";
+    document.documentElement.classList.add("stride-light");
+    document.documentElement.style.colorScheme = "light";
   }
 })();`;
 
