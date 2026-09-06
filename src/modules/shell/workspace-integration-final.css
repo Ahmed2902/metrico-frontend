@@ -89,6 +89,17 @@
   color: var(--ws-text-muted) !important;
 }
 
+/* Wide evidence tables should scroll instead of compressing readable cells. */
+.stride-workspace .v1-data-surface > .table-wrap,
+.stride-workspace .surface-card > .table-wrap {
+  max-width: 100% !important;
+  overflow-x: auto !important;
+}
+
+.stride-workspace .v1-data-surface .v1-analytics-table {
+  font-variant-numeric: tabular-nums;
+}
+
 @media (max-width: 760px) {
   .stride-workspace .provider-card-actions {
     align-items: stretch !important;
@@ -97,5 +108,15 @@
   .stride-workspace .provider-card-actions > :where(button, a) {
     flex: 1 1 180px !important;
     justify-content: center !important;
+  }
+
+  .stride-workspace .inventory-filter-row {
+    overflow-x: auto !important;
+    flex-wrap: nowrap !important;
+    scrollbar-width: thin;
+  }
+
+  .stride-workspace .inventory-filter-row > * {
+    flex: 0 0 auto !important;
   }
 }
