@@ -1,0 +1,202 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { useSession } from "@/modules/session/SessionProvider";
+import {
+  applyMetaTracking,
+  beginMetaTrackingPermissionUpgrade,
+  getMetaTrackingAudit,
+} from "@/modules/advertising/meta-tracking.api";
+import type { MetaTrackingApplyResult } from "@/modules/advertising/meta-tracking.types";
+import { StatePanel } from "@/shared/components/ui/StatePanel";
+import { StatusBadge } from "@/shared/components/ui/StatusBadge";
+import { useApiResource } from "@/shared/hooks/useApiResource";
+import { errorMessage } from "@/shared/lib/error-message";
+import { formatNumber, titleCase } from "@/shared/lib/format";
+
+const MAX_APPLY_BATCH = 50;
+
+export function MetaTrackingPanel() {
+  const { store } = useSession();
+  const canManage = store?.role === "OWNER" || store?.role === "ADMIN";
+  const connected = store?.metaConnection?.status === "ACTIVE";
+  const storeId = store?.id ?? null;
+  const audit = useApiResource(
+    storeId && connected && canManage ? `meta-tracking:${storeId}` : null,
+    () => getMetaTrackingAudit(storeId!),
+  );
+  const [busy, setBusy] = useState<"permission" | "preview" | "apply" | null>(null);
+  const [mutationError, setMutationError] = useState<string | null>(null);
+  const [preview, setPreview] = useState<MetaTrackingApplyResult | null>(null);
+  const [reviewAccepted, setReviewAccepted] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const targetAds = useMemo(
+    () => (audit.data?.ads ?? [])
+      .filter((ad) => ad.trackingStatus !== "EXACT" && ad.automaticSupported)
+      .slice(0, MAX_APPLY_BATCH)
+      .map((ad) => ad.metaAdId),
+    [audit.data?.ads],
+  );
+
+  if (!store || !connected) return null;
+
+  if (!canManage) {
+    return (
+      <div className="mt-6">
+        <StatePanel eyebrow="META TRACKING" title="Tracking configuration is owner/admin only." description="Your current role can use advertising analytics, but it cannot inspect or change provider tracking configuration." />
+      </div>
+    );
+  }
+
+  const data = audit.data;
+
+  async function copyTemplate() {
+    if (!data) return;
+    try {
+      await navigator.clipboard.writeText(data.manualConfiguration.urlParameters);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setMutationError("The browser could not copy the tracking template. Select the template manually instead.");
+    }
+  }
+
+  async function requestPermission() {
+    if (!storeId) return;
+    setBusy("permission");
+    setMutationError(null);
+    try {
+      const result = await beginMetaTrackingPermissionUpgrade(storeId);
+      window.location.assign(result.authorizationUrl);
+    } catch (error) {
+      setBusy(null);
+      setMutationError(errorMessage(error, "Meta ads_management authorization could not be started"));
+    }
+  }
+
+  async function previewAutomaticSetup() {
+    if (!storeId || targetAds.length === 0) return;
+    setBusy("preview");
+    setMutationError(null);
+    setNotice(null);
+    setReviewAccepted(false);
+    try {
+      const result = await applyMetaTracking(storeId, { adIds: targetAds, dryRun: true });
+      setPreview(result);
+    } catch (error) {
+      setMutationError(errorMessage(error, "Meta tracking preview could not be created"));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function applyPreview() {
+    if (!storeId || !reviewAccepted || targetAds.length === 0) return;
+    setBusy("apply");
+    setMutationError(null);
+    setNotice(null);
+    try {
+      const result = await applyMetaTracking(storeId, { adIds: targetAds, dryRun: false });
+      const updated = result.results.filter((item) => item.status === "UPDATED").length;
+      const manual = result.results.filter((item) => item.status === "MANUAL_REQUIRED").length;
+      const failed = result.results.filter((item) => item.status === "FAILED").length;
+      setNotice(`${updated} ad${updated === 1 ? "" : "s"} updated${manual ? ` · ${manual} manual` : ""}${failed ? ` · ${failed} failed` : ""}. Sync Meta before relying on local hierarchy snapshots.`);
+      setPreview(null);
+      setReviewAccepted(false);
+      await audit.reload();
+    } catch (error) {
+      setMutationError(errorMessage(error, "Meta tracking changes could not be applied"));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <div className="mt-6 grid gap-4">
+      <section className="v1-data-surface">
+        <div className="v1-data-toolbar">
+          <div><span>Exact paid-touch identity</span><h3>Stride tracking coverage</h3></div>
+          <StatusBadge status={data ? `${data.coverage.exactPercent}% EXACT` : "CHECKING"} tone={data?.coverage.exactPercent === 100 ? "good" : data?.coverage.exactPercent ? "warn" : "neutral"} />
+        </div>
+
+        {audit.loading && !data ? <div className="surface-loading">Auditing synced Meta ads…</div> : null}
+        {audit.error ? <StatePanel tone="error" title="Meta tracking coverage could not be loaded." description={audit.error} action={<button className="secondary-button" type="button" onClick={() => void audit.reload()}>Retry audit</button>} /> : null}
+        {mutationError ? <StatePanel tone="error" title="Tracking setup was not changed." description={mutationError} /> : null}
+        {notice ? <div className="oauth-success-banner"><div className="oauth-success-icon">✓</div><div><span>Meta tracking</span><strong>{notice}</strong></div></div> : null}
+
+        {data ? (
+          <>
+            <div className="provider-stat-grid">
+              <div><span>Synced ads</span><strong>{formatNumber(data.coverage.total)}</strong></div>
+              <div><span>Exact</span><strong>{formatNumber(data.coverage.exact)}</strong></div>
+              <div><span>Partial</span><strong>{formatNumber(data.coverage.partial)}</strong></div>
+              <div><span>Missing</span><strong>{formatNumber(data.coverage.missing)}</strong></div>
+              <div><span>Automatic permission</span><strong>{data.managementPermissionGranted ? "Granted" : "Not requested"}</strong></div>
+            </div>
+
+            <div className="mt-5 rounded-2xl border border-zinc-200/80 p-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <span className="text-xs font-semibold uppercase tracking-[0.14em] opacity-60">Manual setup · always available</span>
+                  <strong className="mt-1 block text-sm">Add these URL parameters in Meta Ads Manager.</strong>
+                  <p className="mt-1 max-w-3xl text-sm opacity-70">{data.manualConfiguration.note}</p>
+                </div>
+                <button className="secondary-button" type="button" onClick={() => void copyTemplate()}>{copied ? "Copied" : "Copy template"}</button>
+              </div>
+              <code className="mt-4 block overflow-x-auto rounded-xl border border-zinc-200/80 px-3 py-3 text-xs">{data.manualConfiguration.urlParameters}</code>
+            </div>
+
+            <div className="mt-5 rounded-2xl border border-zinc-200/80 p-4">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <span className="text-xs font-semibold uppercase tracking-[0.14em] opacity-60">Automatic setup · optional</span>
+                  <strong className="mt-1 block text-sm">Tracking parameters only</strong>
+                  <p className="mt-1 max-w-3xl text-sm opacity-70">Stride never changes budgets, bids, targeting, schedules, or delivery status here. Supported creatives may be cloned and assigned, which can trigger normal Meta review.</p>
+                </div>
+                {!data.managementPermissionGranted ? (
+                  <button className="secondary-button" type="button" disabled={busy !== null} onClick={() => void requestPermission()}>{busy === "permission" ? "Opening Meta…" : "Authorize ads_management"}</button>
+                ) : (
+                  <StatusBadge status="ADS MANAGEMENT GRANTED" tone="good" />
+                )}
+              </div>
+
+              {data.managementPermissionGranted ? (
+                <div className="mt-4 flex flex-wrap items-center gap-3">
+                  <button className="secondary-button" type="button" disabled={busy !== null || targetAds.length === 0} onClick={() => void previewAutomaticSetup()}>{busy === "preview" ? "Building preview…" : `Preview ${targetAds.length} eligible ad${targetAds.length === 1 ? "" : "s"}`}</button>
+                  <span className="text-xs opacity-65">Automatic batches are capped at {MAX_APPLY_BATCH}; unsupported dynamic creatives remain manual.</span>
+                </div>
+              ) : null}
+            </div>
+          </>
+        ) : null}
+      </section>
+
+      {data?.ads.length ? (
+        <section className="v1-data-surface">
+          <div className="v1-data-toolbar"><div><span>Per-ad evidence</span><h3>Tracking audit</h3></div><span className="text-sm opacity-65">Current synced creative URL tags</span></div>
+          <div className="table-wrap">
+            <table className="v1-analytics-table">
+              <thead><tr><th>Ad</th><th>Tracking</th><th>Automatic setup</th><th>Current URL tags</th></tr></thead>
+              <tbody>{data.ads.map((ad) => <tr key={ad.metaAdId}><td><div className="v1-table-primary"><strong>{ad.name}</strong><span>{ad.metaAdId}</span></div></td><td><StatusBadge status={ad.trackingStatus} tone={ad.trackingStatus === "EXACT" ? "good" : ad.trackingStatus === "PARTIAL" ? "warn" : "danger"} /></td><td>{ad.automaticSupported ? <StatusBadge status="SUPPORTED" tone="good" /> : <div className="v1-table-primary"><strong>Manual</strong><span>{titleCase(ad.automaticSkipReason)}</span></div>}</td><td className="max-w-[30rem]"><code className="block truncate text-xs">{ad.currentUrlTags ?? "None"}</code></td></tr>)}</tbody>
+            </table>
+          </div>
+        </section>
+      ) : null}
+
+      {preview ? (
+        <section className="v1-data-surface">
+          <div className="v1-data-toolbar"><div><span>Dry run · no Meta writes yet</span><h3>Automatic setup preview</h3></div><StatusBadge status="PREVIEW ONLY" tone="info" /></div>
+          <div className="v1-evidence-list">
+            <div><strong>{formatNumber(preview.results.filter((item) => item.status === "PLANNED").length)} planned</strong><span>Supported ads where Stride would preserve existing URL tags and add exact provider-ID parameters.</span></div>
+            <div><strong>{formatNumber(preview.results.filter((item) => item.status === "MANUAL_REQUIRED").length)} manual</strong><span>Unsupported creative shapes are intentionally not rebuilt automatically.</span></div>
+            <div><strong>{formatNumber(preview.results.filter((item) => item.status === "SKIPPED").length)} skipped</strong><span>Already configured ads remain untouched.</span></div>
+          </div>
+          <label className="mt-4 flex items-start gap-3 rounded-xl border border-zinc-200/80 p-4 text-sm"><input className="mt-1" type="checkbox" checked={reviewAccepted} onChange={(event) => setReviewAccepted(event.target.checked)} /><span><strong className="block">I understand Meta may review ads after a creative assignment.</strong><span className="opacity-70">Apply only changes tracking parameters for this previewed batch. Provider delivery configuration is not changed.</span></span></label>
+          <div className="mt-4 flex flex-wrap gap-3"><button className="primary-button" type="button" disabled={!reviewAccepted || busy !== null} onClick={() => void applyPreview()}>{busy === "apply" ? "Applying tracking…" : "Apply previewed tracking changes"}</button><button className="secondary-button" type="button" disabled={busy !== null} onClick={() => { setPreview(null); setReviewAccepted(false); }}>Cancel preview</button></div>
+        </section>
+      ) : null}
+    </div>
+  );
+}
