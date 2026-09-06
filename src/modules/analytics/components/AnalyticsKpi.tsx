@@ -6,6 +6,7 @@ export function AnalyticsKpi({
   value,
   detail,
   source,
+  sourceLabel,
   change,
   changeLabel = "vs comparison",
 }: {
@@ -13,12 +14,13 @@ export function AnalyticsKpi({
   value: string;
   detail?: string;
   source?: MetricSource;
+  sourceLabel?: string;
   change?: number | null;
   changeLabel?: string;
 }) {
   return (
     <article className="v1-kpi">
-      <div className="v1-kpi-head"><span>{label}</span>{source ? <SourceBadge source={source} /> : null}</div>
+      <div className="v1-kpi-head"><span>{label}</span>{source ? <SourceBadge source={source} label={sourceLabel} /> : null}</div>
       <strong>{value}</strong>
       <small>{change !== undefined ? `${formatChange(change)} ${changeLabel}` : detail ?? ""}</small>
       {change !== undefined && detail ? <small>{detail}</small> : null}
