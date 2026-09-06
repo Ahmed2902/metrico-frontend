@@ -6,7 +6,6 @@ import { useSession } from "@/modules/session/SessionProvider";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { SourceBadge } from "@/shared/components/ui/SourceBadge";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
-import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatMoney, formatNumber } from "@/shared/lib/format";
 import { getProductAdsAnalytics } from "../analytics.api";
@@ -59,7 +58,6 @@ export function ProductAdsScreen() {
 
           {data.summary.current.excludedMetaSpend.length ? (
             <StatePanel
-              tone="warn"
               eyebrow="CURRENCY ISOLATION"
               title="Some Meta spend is excluded from Shopify comparisons."
               description={data.summary.current.excludedMetaSpend.map((item) => `${item.currency} ${item.spend.toLocaleString()}`).join(" · ")}
