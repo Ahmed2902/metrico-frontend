@@ -39,26 +39,26 @@ export function ProductsScreen() {
   return (
     <div className="feature-page">
       <PageHeader
-        eyebrow="Commerce · Shopify historical analytics"
+        eyebrow="Commerce"
         title="Products"
-        description="Shopify product outcomes, refunds, unit-cost coverage and contribution before ads compared with the immediately preceding period."
+        description="Revenue, orders, contribution, costs and inventory by product for the last 30 days."
         actions={<><Link className="secondary-button" href="/app/intelligence/product-ads">Product × Ads</Link><button className="secondary-button" type="button" onClick={() => void products.reload()}>Refresh</button></>}
       />
 
-      {products.loading ? <StatePanel title="Building product analytics…" /> : null}
+      {products.loading ? <StatePanel title="Loading product analytics…" /> : null}
       {products.error ? <StatePanel tone="error" title="Product analytics could not be loaded." description={products.error} action={<button className="secondary-button" onClick={() => void products.reload()}>Retry</button>} /> : null}
 
       {products.data ? (
         <>
           <section className="v1-context-bar">
             <div className="v1-context-main"><SourceBadge source="SHOPIFY" /><strong>{products.data.window.current.from} → {products.data.window.current.to}</strong><span>{products.data.methodology.replaceAll("_", " ").toLowerCase()}</span></div>
-            <div className="v1-context-caveat"><span>Comparison</span><strong>{products.data.window.comparison.from} → {products.data.window.comparison.to}</strong></div>
+            <div className="v1-context-caveat"><span>Previous</span><strong>{products.data.window.comparison.from} → {products.data.window.comparison.to}</strong></div>
           </section>
 
           <section className="filter-bar">
-            <div className="filter-search"><span aria-hidden="true">⌕</span><input aria-label="Search products" placeholder="Search title, vendor, product type, or handle" value={query} onChange={(event) => setQuery(event.target.value)} /></div>
+            <div className="filter-search"><span aria-hidden="true">⌕</span><input aria-label="Search products" placeholder="Search products" value={query} onChange={(event) => setQuery(event.target.value)} /></div>
             <select aria-label="Product status" value={status} onChange={(event) => setStatus(event.target.value)}>
-              <option value="">All lifecycle states</option>
+              <option value="">All statuses</option>
               <option value="ACTIVE">Active</option>
               <option value="DRAFT">Draft</option>
               <option value="ARCHIVED">Archived</option>
@@ -70,7 +70,7 @@ export function ProductsScreen() {
             {items.length ? (
               <div className="table-wrap">
                 <table className="premium-table products-table">
-                  <thead><tr><th>Product</th><th>Status</th><th>Net product revenue</th><th>Orders</th><th>Net units</th><th>Contribution before ads</th><th>Cost coverage</th><th>Inventory</th><th>Revenue change</th><th /></tr></thead>
+                  <thead><tr><th>Product</th><th>Status</th><th>Net revenue</th><th>Orders</th><th>Net units</th><th>Contribution</th><th>Cost coverage</th><th>Inventory</th><th>Revenue change</th><th /></tr></thead>
                   <tbody>{items.map((item) => (
                     <tr key={item.product.id}>
                       <td><div className="product-cell"><div className="product-avatar">{item.product.title.slice(0, 1).toUpperCase()}</div><div className="table-primary"><strong>{item.product.title}</strong><span>{item.product.vendor ?? "No vendor"}{item.product.productType ? ` · ${item.product.productType}` : ""}</span></div></div></td>
@@ -87,7 +87,7 @@ export function ProductsScreen() {
                   ))}</tbody>
                 </table>
               </div>
-            ) : <StatePanel title="No products match these filters." description="Filters apply to the currently loaded analytics page; backend pagination remains authoritative." />}
+            ) : <StatePanel title="No products match these filters." />}
             <Pagination page={products.data.pagination.page} totalPages={products.data.pagination.totalPages} total={products.data.pagination.total} onPage={setPage} />
           </section>
         </>
