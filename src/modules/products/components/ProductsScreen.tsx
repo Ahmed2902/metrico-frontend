@@ -56,14 +56,14 @@ export function ProductsScreen() {
           </section>
 
           <section className="filter-bar">
-            <div className="filter-search"><span aria-hidden="true">⌕</span><input aria-label="Search products" placeholder="Search products" value={query} onChange={(event) => setQuery(event.target.value)} /></div>
-            <select aria-label="Product status" value={status} onChange={(event) => setStatus(event.target.value)}>
-              <option value="">All statuses</option>
+            <div className="filter-search"><span aria-hidden="true">⌕</span><input aria-label="Search products on this page" placeholder="Search this page" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} /></div>
+            <select aria-label="Product status on this page" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}>
+              <option value="">All statuses on this page</option>
               <option value="ACTIVE">Active</option>
               <option value="DRAFT">Draft</option>
               <option value="ARCHIVED">Archived</option>
             </select>
-            <span className="filter-result-count">{formatNumber(products.data.pagination.total)} products</span>
+            <span className="filter-result-count">{formatNumber(items.length)} shown · {formatNumber(products.data.pagination.total)} total</span>
           </section>
 
           <section className="surface-card table-surface">
@@ -87,7 +87,7 @@ export function ProductsScreen() {
                   ))}</tbody>
                 </table>
               </div>
-            ) : <StatePanel title="No products match these filters." />}
+            ) : <StatePanel title="No products match this page." description="Search and status filters apply to the currently loaded analytics page." />}
             <Pagination page={products.data.pagination.page} totalPages={products.data.pagination.totalPages} total={products.data.pagination.total} onPage={setPage} />
           </section>
         </>
