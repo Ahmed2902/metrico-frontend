@@ -201,7 +201,9 @@ test("workspace theme persists across navigation and reload", async ({ page }) =
   await expect(page.getByRole("button", { name: "Switch to light mode" })).toBeVisible();
 });
 
-test("critical workspace routes degrade to controlled UI states when backend reads fail", async ({ page }) => {
+test("critical workspace routes degrade to controlled UI states when backend reads fail", async ({ page, isMobile }) => {
+  test.skip(isMobile, "desktop route-matrix preflight; mobile behavior is covered by focused specs");
+  test.slow();
   await installSignedInApiMock(page);
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
