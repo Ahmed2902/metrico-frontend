@@ -49,7 +49,11 @@ export function AdsScreen() {
 
       <AdvertisingNav />
 
-      {!metaReady ? (
+      {metaStatus.loading && !metaStatus.data ? (
+        <StatePanel eyebrow="META" title="Checking Meta connection…" />
+      ) : metaStatus.error ? (
+        <StatePanel tone="error" title="Meta connection status could not be loaded." description={metaStatus.error} action={<button className="secondary-button" type="button" onClick={() => void metaStatus.reload()}>Retry connection status</button>} />
+      ) : !metaReady ? (
         <StatePanel eyebrow="META REQUIRED" title="Connect Meta Ads to open Advertising." description="Select an ad account and sync Insights from Integrations." action={<Link className="primary-button" href="/app/integrations">Connect Meta Ads</Link>} />
       ) : analytics.error ? (
         <StatePanel tone="error" title="Meta analytics could not be loaded." description={analytics.error} action={<button className="secondary-button" onClick={() => void analytics.reload()}>Retry</button>} />
