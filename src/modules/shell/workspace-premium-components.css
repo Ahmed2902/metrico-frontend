@@ -181,6 +181,101 @@
   font-size: 9.5px !important;
 }
 
+/* Integrations should read as provider controls, not a route directory. */
+.stride-workspace .integration-scope-details {
+  border-top: 1px solid var(--ws-border) !important;
+  background: transparent !important;
+}
+.stride-workspace .integration-scope-details summary {
+  min-height: 40px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  padding: 0 14px !important;
+  color: var(--ws-text-muted) !important;
+  font-size: 10.5px !important;
+  cursor: pointer !important;
+  list-style: none !important;
+}
+.stride-workspace .integration-scope-details summary::-webkit-details-marker { display: none; }
+.stride-workspace .integration-scope-details summary::after {
+  content: "+";
+  color: var(--ws-text-faint) !important;
+  font-size: 14px !important;
+}
+.stride-workspace .integration-scope-details[open] summary::after { content: "−"; }
+.stride-workspace .integration-scope-details summary span {
+  margin-left: auto !important;
+  color: var(--ws-text-faint) !important;
+  font-variant-numeric: tabular-nums !important;
+}
+.stride-workspace .integration-scope-details > div {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 5px !important;
+  padding: 0 14px 12px !important;
+}
+.stride-workspace .integration-scope-details code {
+  padding: 4px 6px !important;
+  border: 1px solid var(--ws-border) !important;
+  border-radius: 5px !important;
+  background: var(--ws-surface-soft) !important;
+  color: var(--ws-text-muted) !important;
+  font-size: 9px !important;
+}
+
+.stride-workspace .integration-data-links {
+  min-height: 52px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 18px !important;
+  padding: 8px 10px 8px 13px !important;
+  border: 1px solid var(--ws-border) !important;
+  border-radius: 9px !important;
+  background: var(--ws-surface) !important;
+}
+.stride-workspace .integration-data-links > div {
+  min-width: 0 !important;
+  display: grid !important;
+  gap: 2px !important;
+}
+.stride-workspace .integration-data-links > div span {
+  color: var(--ws-text-faint) !important;
+  font-size: 9px !important;
+  font-weight: 680 !important;
+  letter-spacing: .055em !important;
+  text-transform: uppercase !important;
+}
+.stride-workspace .integration-data-links > div strong {
+  color: var(--ws-text-secondary) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+}
+.stride-workspace .integration-data-links nav {
+  display: flex !important;
+  align-items: center !important;
+  gap: 2px !important;
+  flex-wrap: wrap !important;
+  justify-content: flex-end !important;
+}
+.stride-workspace .integration-data-links nav a {
+  min-height: 30px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 0 9px !important;
+  border-radius: 6px !important;
+  color: var(--ws-text-muted) !important;
+  font-size: 10.5px !important;
+  font-weight: 570 !important;
+  text-decoration: none !important;
+}
+.stride-workspace .integration-data-links nav a:hover {
+  background: var(--ws-hover) !important;
+  color: var(--ws-text) !important;
+}
+
 /* Recommendation cards should read as rows of evidence, not mini landing pages. */
 .stride-workspace .recommendation-card,
 .stride-workspace [class*="recommendation-card"] {
@@ -208,4 +303,10 @@
   .stride-workspace .v1-recommendation-principles { grid-template-columns: 1fr !important; }
   .stride-workspace .v1-recommendation-principles > div { border-right: 0 !important; border-bottom: 1px solid var(--ws-border) !important; }
   .stride-workspace .v1-recommendation-principles > div:last-child { border-bottom: 0 !important; }
+  .stride-workspace .integration-data-links {
+    align-items: flex-start !important;
+    flex-direction: column !important;
+    gap: 7px !important;
+  }
+  .stride-workspace .integration-data-links nav { justify-content: flex-start !important; }
 }
