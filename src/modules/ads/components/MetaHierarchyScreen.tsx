@@ -28,6 +28,7 @@ import type {
   MetaCampaignAnalyticsEntity,
   MetaCreativeAnalyticsEntity,
 } from "../ads-analytics.types";
+import { AdvertisingNav } from "./AdvertisingNav";
 
 type MetaHierarchyLevel = "campaigns" | "adsets" | "ads" | "creatives";
 type LevelData =
@@ -70,13 +71,14 @@ export function MetaHierarchyScreen({ level }: { level: MetaHierarchyLevel }) {
   if (!store) return null;
 
   if (status.loading) {
-    return <div className="feature-page v1-meta-hierarchy"><PageHeader eyebrow="Advertising · Meta" title={meta.title} description="Loading Meta connection…" /><div className="v1-table-skeleton"><i /><i /><i /><i /><i /></div></div>;
+    return <div className="feature-page v1-meta-hierarchy"><PageHeader eyebrow="Advertising · Meta" title={meta.title} description="Loading Meta connection…" /><AdvertisingNav /><div className="v1-table-skeleton"><i /><i /><i /><i /><i /></div></div>;
   }
 
   if (!ready) {
     return (
       <div className="feature-page v1-meta-hierarchy">
         <PageHeader eyebrow="Advertising · Meta" title={meta.title} description={meta.description} />
+        <AdvertisingNav />
         <StatePanel eyebrow="META REQUIRED" title="Connect Meta Ads to open this view." description="Select an ad account and sync Insights from Integrations." action={<Link className="primary-button" href="/app/integrations">Open integrations</Link>} />
       </div>
     );
@@ -90,8 +92,10 @@ export function MetaHierarchyScreen({ level }: { level: MetaHierarchyLevel }) {
         eyebrow="Advertising · Meta"
         title={meta.title}
         description={meta.description}
-        actions={<><Link className="secondary-button" href="/app/ads">Overview</Link><button className="secondary-button" type="button" onClick={() => void analytics.reload()}>Refresh</button></>}
+        actions={<button className="secondary-button" type="button" onClick={() => void analytics.reload()}>Refresh</button>}
       />
+
+      <AdvertisingNav />
 
       {response ? (
         <section className="v1-context-bar">
@@ -174,5 +178,4 @@ function Pagination({ page, totalPages, total, onPage }: { page: number; totalPa
   return <div className="flex items-center justify-between gap-3 px-4 py-3"><span className="text-sm opacity-70">{formatNumber(total)} entities · page {page}{totalPages ? ` of ${totalPages}` : ""}</span><div className="flex gap-2"><button className="secondary-button" type="button" disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous</button><button className="secondary-button" type="button" disabled={!totalPages || page >= totalPages} onClick={() => onPage(page + 1)}>Next</button></div></div>;
 }
 
-// Keep explicit entity imports checked by TypeScript as the backend evolves.
 void (null as unknown as MetaCampaignAnalyticsEntity | MetaAdSetAnalyticsEntity | MetaCreativeAnalyticsEntity);
