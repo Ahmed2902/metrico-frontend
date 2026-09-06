@@ -60,6 +60,7 @@ export const navGroups: NavGroup[] = [
       { label: "Feed", href: "/app/intelligence", icon: "spark" },
       { label: "Opportunities", href: "/app/intelligence/opportunities", icon: "analytics" },
       { label: "Risks", href: "/app/intelligence/risks", icon: "activity" },
+      { label: "Storefront Behavior", href: "/app/behavior", icon: "analytics", meta: "Pixel" },
       { label: "Product × Ads", href: "/app/intelligence/product-ads", icon: "matrix", meta: "Flagship" },
     ],
   },
