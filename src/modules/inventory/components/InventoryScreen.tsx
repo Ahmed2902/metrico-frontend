@@ -34,11 +34,13 @@ export function InventoryScreen() {
   const rows = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return (inventory.data?.items ?? []).filter((row) => {
-      if (mode === "out" && (!row.tracked || row.available > 0)) return false;
-      if (mode === "low" && (!row.tracked || row.available > 5)) return false;
+      const locationLevel = locationId ? row.locations.find((level) => level.location.id === locationId) : null;
+      const available = locationLevel?.available ?? row.available;
+      if (mode === "out" && (!row.tracked || available > 0)) return false;
+      if (mode === "low" && (!row.tracked || available > 5)) return false;
       if (tracking === "tracked" && !row.tracked) return false;
       if (tracking === "untracked" && row.tracked) return false;
-      if (locationId && !row.locations.some((level) => level.location.id === locationId)) return false;
+      if (locationId && !locationLevel) return false;
       if (!needle) return true;
       return `${row.product.title} ${row.variant.title} ${row.variant.displayName ?? ""} ${row.variant.sku ?? ""}`.toLowerCase().includes(needle);
     });
@@ -50,6 +52,7 @@ export function InventoryScreen() {
 
   const summaryData = summary.data;
   const analytics = inventory.data;
+  const selectedLocation = locationId ? locations.data?.find((location) => location.id === locationId) ?? null : null;
 
   return (
     <div className="feature-page inventory-page">
@@ -61,11 +64,11 @@ export function InventoryScreen() {
       />
 
       {summaryData ? (
-        <section className="inventory-kpi-grid" aria-label="Inventory status summary">
-          <InventoryKpi label="Sold out" value={summaryData.inventory.outOfStockLevels} detail="tracked levels" tone="danger" />
-          <InventoryKpi label="Low stock" value={summaryData.inventory.lowStockLevels} detail={`≤ ${summaryData.inventory.lowStockBelow} available`} tone="warn" />
-          <InventoryKpi label="Available" value={summaryData.inventory.available} detail="sellable units" tone="good" />
-          <InventoryKpi label="Incoming" value={summaryData.inventory.incoming} detail="units expected" tone="info" />
+        <section className="inventory-kpi-grid" aria-label="Store-wide inventory status summary">
+          <InventoryKpi label="Sold out" value={summaryData.inventory.outOfStockLevels} detail="tracked levels · store-wide" tone="danger" />
+          <InventoryKpi label="Low stock" value={summaryData.inventory.lowStockLevels} detail={`≤ ${summaryData.inventory.lowStockBelow} · store-wide`} tone="warn" />
+          <InventoryKpi label="Available" value={summaryData.inventory.available} detail="sellable units · store-wide" tone="good" />
+          <InventoryKpi label="Incoming" value={summaryData.inventory.incoming} detail="units expected · store-wide" tone="info" />
           <InventoryKpi label="Locations" value={locations.data?.length ?? 0} detail={`${formatNumber(analytics?.pagination.total)} inventory items`} tone="neutral" />
         </section>
       ) : null}
@@ -99,25 +102,32 @@ export function InventoryScreen() {
         </div>
       </section>
 
+      {selectedLocation ? <StatePanel eyebrow="LOCATION VIEW" title={`Showing quantities for ${selectedLocation.name}.`} description="Available, on-hand, incoming, committed and stock-state filters now use this location's inventory level. 30-day units, observed velocity and trusted days cover remain store-wide because Shopify commerce is not attributed to an inventory location in this read model." /> : null}
+
       <section className="surface-card table-surface inventory-data-card">
         {inventory.loading ? <div className="surface-loading">Loading Shopify inventory analytics…</div> : inventory.error ? <StatePanel tone="error" title="Inventory analytics could not be loaded." description={inventory.error} action={<button className="secondary-button" onClick={() => void inventory.reload()}>Retry</button>} /> : rows.length ? (
           <div className="table-wrap">
             <table className="premium-table inventory-table">
-              <thead><tr><th>Product / variant</th><th>Status</th><th>Available</th><th>On hand</th><th>Incoming</th><th>Committed</th><th>30d units</th><th>Observed velocity</th><th>Days cover</th><th>Locations</th><th /></tr></thead>
+              <thead><tr><th>Product / variant</th><th>Status</th><th>{selectedLocation ? "Location available" : "Available"}</th><th>{selectedLocation ? "Location on hand" : "On hand"}</th><th>{selectedLocation ? "Location incoming" : "Incoming"}</th><th>{selectedLocation ? "Location committed" : "Committed"}</th><th>{selectedLocation ? "Store 30d units" : "30d units"}</th><th>{selectedLocation ? "Store velocity" : "Observed velocity"}</th><th>{selectedLocation ? "Store days cover" : "Days cover"}</th><th>Locations</th><th /></tr></thead>
               <tbody>{rows.map((row) => {
-                const state = !row.tracked ? "UNTRACKED" : row.available <= 0 ? "SOLD OUT" : row.available <= 5 ? "LOW STOCK" : "HEALTHY";
+                const locationLevel = selectedLocation ? row.locations.find((level) => level.location.id === selectedLocation.id) ?? null : null;
+                const available = locationLevel?.available ?? row.available;
+                const onHand = locationLevel?.onHand ?? row.onHand;
+                const incoming = locationLevel?.incoming ?? row.incoming;
+                const committed = locationLevel?.committed ?? row.committed;
+                const state = !row.tracked ? "UNTRACKED" : available <= 0 ? "SOLD OUT" : available <= 5 ? "LOW STOCK" : "HEALTHY";
                 return (
                   <tr key={row.inventoryItemId}>
                     <td><div className="product-cell inventory-product-cell"><div className="product-avatar inventory-product-avatar">{row.product.title.slice(0, 1).toUpperCase()}</div><div className="table-primary"><strong>{row.product.title}</strong><span>{row.variant.displayName ?? row.variant.title} · {row.variant.sku ?? "No SKU"}</span></div></div></td>
-                    <td><StatusBadge status={state} tone={!row.tracked ? "neutral" : row.available <= 0 ? "danger" : row.available <= 5 ? "warn" : "good"} /></td>
-                    <td className="numeric-cell"><strong>{row.tracked ? formatNumber(row.available) : "—"}</strong></td>
-                    <td className="numeric-cell">{row.tracked ? formatNumber(row.onHand) : "—"}</td>
-                    <td className="numeric-cell">{row.tracked ? formatNumber(row.incoming) : "—"}</td>
-                    <td className="numeric-cell">{row.tracked ? formatNumber(row.committed) : "—"}</td>
+                    <td><StatusBadge status={state} tone={!row.tracked ? "neutral" : available <= 0 ? "danger" : available <= 5 ? "warn" : "good"} /></td>
+                    <td className="numeric-cell"><strong>{row.tracked ? formatNumber(available) : "—"}</strong></td>
+                    <td className="numeric-cell">{row.tracked ? formatNumber(onHand) : "—"}</td>
+                    <td className="numeric-cell">{row.tracked ? formatNumber(incoming) : "—"}</td>
+                    <td className="numeric-cell">{row.tracked ? formatNumber(committed) : "—"}</td>
                     <td>{formatNumber(row.unitsSoldInWindow)}</td>
                     <td>{row.unitsPerDay > 0 ? `${row.unitsPerDay.toFixed(2)}/day` : "No observed sales"}</td>
                     <td>{row.daysCover == null ? "Not used" : `${row.daysCover.toFixed(1)} days`}</td>
-                    <td>{row.locations.length ? row.locations.map((level) => level.location.name).join(", ") : "—"}</td>
+                    <td>{selectedLocation ? locationLevel?.location.name ?? "—" : row.locations.length ? row.locations.map((level) => level.location.name).join(", ") : "—"}</td>
                     <td><Link className="row-action" href={`/app/products/${row.product.id}`}>Open ↗</Link></td>
                   </tr>
                 );
