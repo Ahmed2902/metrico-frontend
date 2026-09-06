@@ -52,6 +52,7 @@ export const navGroups: NavGroup[] = [
       { label: "Ad Sets", href: "/app/ads/ad-sets", icon: "analytics" },
       { label: "Ads", href: "/app/ads/ads", icon: "ads" },
       { label: "Creatives", href: "/app/ads/creatives", icon: "creatives" },
+      { label: "Mapping Review", href: "/app/ads/mappings", icon: "matrix", meta: "Review" },
     ],
   },
   {
