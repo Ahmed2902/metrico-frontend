@@ -23,7 +23,7 @@ export function SettingsScreen() {
       <PageHeader
         eyebrow="Settings · V1 intelligence"
         title="Settings"
-        description="Control merchant targets, inventory trust, data quality and the evidence boundaries Stride is allowed to use."
+        description="Control inventory trust, data quality and the evidence boundaries Stride is allowed to use."
         actions={<Link className="secondary-button" href="/app/integrations">Manage integrations</Link>}
       />
 
@@ -81,8 +81,8 @@ export function SettingsScreen() {
           <div className="preference-grid">
             <div><span>Recommendation source</span><strong>Versioned rules</strong><small>Observed changes, comparison periods, blockers and confidence determine whether a recommendation can be emitted.</small></div>
             <div><span>Automatic Meta changes</span><strong>Off</strong><small>V1 recommends investigation or controlled tests; it does not silently mutate budgets or campaign state.</small></div>
-            <div><span>Merchant targets</span><strong>Reference only</strong><small>Target ROAS/CPA can become deterministic reference lines once backend #41 settings land.</small></div>
-            <div><span>Future ML</span><strong>V2</strong><small>Forecasting and spend optimization stay frozen until broader proprietary merchant data exists.</small></div>
+            <div><span>ROAS / CPA targets</span><strong>Not a V1 decision input</strong><small>Stride does not pretend merchant targets are configured until an explicit persisted setting is available.</small></div>
+            <div><span>Predictive optimization</span><strong>Not enabled</strong><small>Forecasting and spend optimization remain outside V1 until broader proprietary merchant data supports reliable validation.</small></div>
           </div>
         </section>
       </div>
