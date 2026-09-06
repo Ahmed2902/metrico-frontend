@@ -133,9 +133,9 @@ function AdSetTable({ data, needle }: { data: AdSetAnalyticsList; needle: string
 }
 
 function AdTable({ data, needle }: { data: AdAnalyticsList; needle: string }) {
-  const items = data.items.filter(({ entity }) => !needle || `${entity.name} ${entity.campaign.name} ${entity.adSet.name} ${entity.creative?.title ?? ""}`.toLowerCase().includes(needle));
+  const items = data.items.filter(({ entity }) => !needle || `${entity.name} ${entity.campaign.name} ${entity.adSet.name} ${entity.creative?.title ?? ""} ${entity.targetScope ?? ""}`.toLowerCase().includes(needle));
   if (!items.length) return <StatePanel title="No ads match this view." />;
-  return <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Ad / creative</th><th>Status</th><th>Campaign</th><th>Ad set</th><th>Spend</th><th>Purchases</th><th>ROAS</th><th>CTR</th><th>Spend change</th></tr></thead><tbody>{items.map(({ entity, currency, current, change }) => <tr key={entity.id}><td><AdCell ad={entity} /></td><td><StatusBadge status={entity.effectiveStatus ?? entity.configuredStatus ?? "UNKNOWN"} /></td><td>{entity.campaign.name}</td><td>{entity.adSet.name}</td><MetricCells currency={currency} current={current} /><td>{formatChange(change.spend)}</td></tr>)}</tbody></table></div>;
+  return <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Ad / creative</th><th>Status</th><th>Scope</th><th>Campaign</th><th>Ad set</th><th>Spend</th><th>Purchases</th><th>ROAS</th><th>CTR</th><th>Spend change</th><th /></tr></thead><tbody>{items.map(({ entity, currency, current, change }) => <tr key={entity.id}><td><AdCell ad={entity} /></td><td><StatusBadge status={entity.effectiveStatus ?? entity.configuredStatus ?? "UNKNOWN"} /></td><td><div className="v1-table-primary"><strong>{titleCase(entity.targetScope ?? "UNKNOWN")}</strong><span>{formatScopeConfidence(entity.targetScopeConfidence)}</span></div></td><td>{entity.campaign.name}</td><td>{entity.adSet.name}</td><MetricCells currency={currency} current={current} /><td>{formatChange(change.spend)}</td><td><Link className="row-action" href={`/app/ads/ads/${entity.id}`}>Inspect ↗</Link></td></tr>)}</tbody></table></div>;
 }
 
 function CreativeGrid({ data, needle }: { data: CreativeAnalyticsList; needle: string }) {
@@ -161,6 +161,13 @@ function minorMoney(value: string | number | null | undefined, currency: string 
   const parsed = Number(value);
   if (!Number.isFinite(parsed)) return "—";
   return formatMoney(parsed / 100, currency);
+}
+
+function formatScopeConfidence(value: string | number | null | undefined) {
+  if (value == null) return "No confidence returned";
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return "No confidence returned";
+  return `${Math.round(parsed * 100)}% confidence`;
 }
 
 function Pagination({ page, totalPages, total, onPage }: { page: number; totalPages: number; total: number; onPage(page: number): void }) {
