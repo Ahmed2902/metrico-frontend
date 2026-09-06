@@ -43,7 +43,7 @@ export function DataQualityScreen() {
             <div><span>Blocked</span><strong>{formatNumber(blocked)}</strong></div>
             <div><span>Warnings</span><strong>{formatNumber(warnings)}</strong></div>
             <div><span>Healthy</span><strong>{formatNumber(healthy)}</strong></div>
-            <div><span>Evaluated</span><strong>{relativeTime(snapshot.data.evaluatedAt)}</strong><small>Current V1 rules</small></div>
+            <div><span>Evaluated</span><strong>{relativeTime(snapshot.data.evaluatedAt)}</strong><small>Current deterministic rules</small></div>
           </section>
 
           <section className="v1-data-surface">
