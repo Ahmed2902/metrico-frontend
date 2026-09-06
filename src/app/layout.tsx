@@ -6,7 +6,23 @@ import "@/modules/landing/visual-polish.css";
 import "@/modules/landing/visual-polish-mobile.css";
 import { SessionProvider } from "@/modules/session/SessionProvider";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+function absoluteSiteUrl() {
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (configured) return configured;
+
+  // Vercel exposes the stable production domain even inside Preview builds.
+  // Falling back to it keeps canonical/Open Graph URLs out of localhost when
+  // a preview environment has not explicitly configured NEXT_PUBLIC_SITE_URL.
+  const vercelProductionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  if (vercelProductionHost) return `https://${vercelProductionHost}`;
+
+  const vercelDeploymentHost = process.env.VERCEL_URL?.trim();
+  if (vercelDeploymentHost) return `https://${vercelDeploymentHost}`;
+
+  return "http://localhost:3000";
+}
+
+const siteUrl = absoluteSiteUrl();
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
