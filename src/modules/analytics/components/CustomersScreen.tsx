@@ -24,20 +24,20 @@ export function CustomersScreen() {
   return (
     <div className="feature-page">
       <PageHeader
-        eyebrow="Commerce · customers"
-        title="Customer history"
-        description="New versus returning order behavior derived from privacy-minimized Shopify journey evidence. Stride does not expose customer PII in this analytical workspace."
+        eyebrow="Commerce"
+        title="Customers"
+        description="New and returning order behavior from Shopify history."
         actions={<button className="secondary-button" type="button" onClick={() => void resource.reload()}>Refresh</button>}
       />
 
-      {resource.loading ? <StatePanel title="Classifying Shopify order history…" /> : null}
+      {resource.loading ? <StatePanel title="Loading customer history…" /> : null}
       {resource.error ? <StatePanel tone="error" title="Customer analytics could not be loaded." description={resource.error} action={<button className="secondary-button" onClick={() => void resource.reload()}>Retry</button>} /> : null}
 
       {data ? (
         <>
           <section className="v1-overview-toolbar">
-            <div><SourceBadge source="SHOPIFY" /><div><strong>Privacy-minimized order classification</strong><span>{data.window.current.from} → {data.window.current.to}</span></div></div>
-            <div className="v1-overview-toolbar-meta"><span className="v1-range-chip">KNOWN COVERAGE {formatPercent(data.coverage.current)}</span><span className="v1-range-chip muted">PRIOR {formatPercent(data.coverage.comparison)}</span></div>
+            <div><SourceBadge source="SHOPIFY" /><div><strong>Order classification</strong><span>{data.window.current.from} → {data.window.current.to}</span></div></div>
+            <div className="v1-overview-toolbar-meta"><span className="v1-range-chip">KNOWN {formatPercent(data.coverage.current)}</span><span className="v1-range-chip muted">PRIOR {formatPercent(data.coverage.comparison)}</span></div>
           </section>
 
           <section className="v1-kpi-grid">
@@ -48,7 +48,7 @@ export function CustomersScreen() {
           </section>
 
           <section className="v1-data-surface">
-            <div className="v1-data-toolbar"><div><span>Customer-order evidence</span><h2>New vs returning</h2></div><span className="text-sm opacity-70">{data.methodology.replaceAll("_", " ").toLowerCase()}</span></div>
+            <div className="v1-data-toolbar"><div><span>Shopify</span><h2>New vs returning</h2></div><SourceBadge source="SHOPIFY" /></div>
             <div className="table-wrap">
               <table className="v1-analytics-table">
                 <thead><tr><th>Segment</th><th>Orders</th><th>Net order value</th><th>AOV</th><th>Units</th><th>Refunds</th><th>Order change</th><th>Value change</th></tr></thead>
@@ -62,6 +62,8 @@ export function CustomersScreen() {
           </section>
 
           {data.coverage.current < 0.8 ? <StatePanel eyebrow="COVERAGE LIMIT" title="A material share of orders cannot be classified yet." description={`Known customer-order classification coverage is ${formatPercent(data.coverage.current)}. Unknown orders remain explicit instead of being guessed as new or returning.`} /> : null}
+
+          <p className="data-footnote compact">Customer analytics use privacy-minimized Shopify order classification; this workspace does not expose customer PII. Methodology: {data.methodology.replaceAll("_", " ").toLowerCase()}.</p>
         </>
       ) : null}
     </div>
