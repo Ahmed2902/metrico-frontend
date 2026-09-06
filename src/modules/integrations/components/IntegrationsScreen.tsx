@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { refreshAccessToken } from "@/modules/auth/auth.api";
+import { PixelIntegrationPanel } from "@/modules/pixel/components/PixelIntegrationPanel";
 import { useSession } from "@/modules/session/SessionProvider";
 import { useShopifyResource } from "@/modules/shopify/hooks/useShopifyResource";
 import type { ShopifyStatus } from "@/modules/shopify/shopify.types";
@@ -77,7 +78,7 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
       <PageHeader
         eyebrow={oauthReturn.onboarding ? "Onboarding · Data sources" : "System · Data sources"}
         title={oauthReturn.onboarding ? "Connect the data that runs your decisions." : "Integrations"}
-        description="Connect each provider once. Stride keeps Shopify commerce truth, Meta attribution, and TikTok attribution explicit inside the same workspace."
+        description="Connect each provider once. Stride keeps Shopify commerce truth, first-party storefront evidence, Meta attribution, and TikTok attribution explicit inside the same workspace."
         actions={connected ? <Link className="secondary-button" href="/app/overview">Open overview</Link> : undefined}
       />
 
@@ -129,6 +130,8 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
             <Link href="/app/orders"><span>Commerce</span><strong>Orders & refunds</strong><small>Amounts, statuses, line items, refunds, source →</small></Link>
             <Link href="/app/locations"><span>Network</span><strong>Locations</strong><small>Availability and fulfillment context by location →</small></Link>
           </section>
+
+          <PixelIntegrationPanel />
         </>
       ) : null}
 
