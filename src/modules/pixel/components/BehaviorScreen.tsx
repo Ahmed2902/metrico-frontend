@@ -1,0 +1,236 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { AnalyticsKpi } from "@/modules/analytics/components/AnalyticsKpi";
+import { formatChange, formatPercent } from "@/modules/analytics/analytics.formatters";
+import { useSession } from "@/modules/session/SessionProvider";
+import { PageHeader } from "@/shared/components/ui/PageHeader";
+import { SourceBadge } from "@/shared/components/ui/SourceBadge";
+import { StatePanel } from "@/shared/components/ui/StatePanel";
+import { StatusBadge } from "@/shared/components/ui/StatusBadge";
+import { useApiResource } from "@/shared/hooks/useApiResource";
+import { formatNumber, relativeTime, titleCase } from "@/shared/lib/format";
+import {
+  getPixelBehaviorCollections,
+  getPixelBehaviorLandingPages,
+  getPixelBehaviorOverview,
+  getPixelBehaviorProducts,
+  getPixelStatus,
+} from "../pixel.api";
+import type { PixelBehaviorDimension, PixelBehaviorDimensionItem, PixelBehaviorList } from "../pixel.types";
+
+const PAGE_SIZE = 30;
+
+type DimensionTab = "PRODUCT" | "COLLECTION" | "LANDING_PAGE";
+
+export function BehaviorScreen() {
+  const { store } = useSession();
+  const storeId = store?.id ?? null;
+  const [dimension, setDimension] = useState<DimensionTab>("PRODUCT");
+  const [page, setPage] = useState(1);
+  const [query, setQuery] = useState("");
+
+  const status = useApiResource(
+    storeId ? `pixel-status:${storeId}` : null,
+    () => getPixelStatus(storeId!),
+  );
+  const installed = status.data?.status === "ACTIVE";
+  const overview = useApiResource(
+    storeId && installed ? `pixel-behavior-overview:${storeId}` : null,
+    () => getPixelBehaviorOverview(storeId!, { days: 30 }),
+  );
+  const list = useApiResource<PixelBehaviorList>(
+    storeId && installed ? `pixel-behavior:${storeId}:${dimension}:${page}` : null,
+    () => loadDimension(storeId!, dimension, page),
+  );
+
+  if (!store) return null;
+
+  const report = overview.data;
+  const quality = report?.dataQuality ?? list.data?.dataQuality;
+  const current = report?.current;
+  const needle = query.trim().toLowerCase();
+  const items = (list.data?.items ?? []).filter((item) => dimensionLabel(item, dimension).toLowerCase().includes(needle));
+
+  return (
+    <div className="feature-page v1-meta-hierarchy">
+      <PageHeader
+        eyebrow="First-party storefront evidence"
+        title="Storefront Behavior"
+        description="Observed Shopify storefront sessions, product interaction and linked purchase evidence from Stride Pixel. This workspace describes behavior; it does not claim a channel or page caused a purchase."
+        actions={<><Link className="secondary-button" href="/app/integrations">Pixel setup</Link><button className="secondary-button" type="button" disabled={!installed} onClick={() => void Promise.all([overview.reload(), list.reload(), status.reload()])}>Refresh</button></>}
+      />
+
+      {status.loading && !status.data ? <StatePanel eyebrow="STRIDE PIXEL" title="Reading Pixel installation state…" /> : null}
+      {status.error ? <StatePanel tone="error" eyebrow="STRIDE PIXEL" title="Pixel status could not be loaded." description={status.error} action={<button className="secondary-button" type="button" onClick={() => void status.reload()}>Retry</button>} /> : null}
+
+      {status.data && !installed ? (
+        <StatePanel
+          eyebrow="STRIDE PIXEL REQUIRED"
+          title={status.data.status === "NOT_INSTALLED" ? "Install Stride Pixel to collect first-party storefront behavior." : `Stride Pixel is ${titleCase(status.data.status)}.`}
+          description={status.data.lastError ?? "Behavior analytics become available after the Shopify Web Pixel is active and eligible customer events have been materialized."}
+          action={<Link className="primary-button" href="/app/integrations">Open Pixel setup</Link>}
+        />
+      ) : null}
+
+      {installed ? (
+        <>
+          <section className="v1-context-bar">
+            <div className="v1-context-main">
+              <SourceBadge source="STRIDE" />
+              <strong>30-day observed behavior</strong>
+              <span>Last storefront event {relativeTime(status.data?.lastEventAt)}</span>
+            </div>
+            <div className="v1-context-caveat">
+              <StatusBadge status={quality?.state ?? "LOADING"} tone={quality?.state === "READY" ? "good" : quality?.state === "DEGRADED" ? "warn" : "neutral"} />
+              <span>Rollup {relativeTime(quality?.lastRolledUpAt)}</span>
+            </div>
+          </section>
+
+          {overview.error ? <StatePanel tone="error" title="Behavior overview could not be loaded." description={overview.error} action={<button className="secondary-button" type="button" onClick={() => void overview.reload()}>Retry overview</button>} /> : null}
+          {overview.loading && !report ? <div className="v1-table-skeleton"><i /><i /><i /><i /><i /></div> : null}
+
+          {current ? (
+            <>
+              <section className="v1-kpi-grid">
+                <AnalyticsKpi source="STRIDE" label="Sessions" value={formatNumber(current.sessions)} change={report?.change.sessions} detail={`${formatNumber(current.pageViews)} page views`} />
+                <AnalyticsKpi source="STRIDE" label="Product view rate" value={formatPercent(current.productViewRate)} change={report?.change.productViewRate} detail={`${formatNumber(current.productViewSessions)} sessions viewed a product`} />
+                <AnalyticsKpi source="STRIDE" label="View → cart" value={formatPercent(current.viewToCartRate)} change={report?.change.viewToCartRate} detail={`${formatNumber(current.addToCartSessions)} sessions added to cart`} />
+                <AnalyticsKpi source="STRIDE" label="Checkout starts" value={formatNumber(current.checkoutStartSessions)} change={report?.change.checkoutStartSessions} detail={formatPercent(current.checkoutStartRate)} />
+                <AnalyticsKpi source="SHOPIFY" label="Linked purchases" value={formatNumber(current.linkedPurchaseSessions)} change={report?.change.linkedPurchaseSessions} detail={`${formatPercent(current.linkedPurchaseRate)} of observed sessions`} />
+              </section>
+
+              <div className="v1-overview-grid">
+                <section className="v1-data-surface">
+                  <div className="v1-data-toolbar"><div><span>Observed funnel</span><h2>Session progression</h2></div><SourceBadge source="STRIDE" /></div>
+                  <div className="v1-evidence-list">
+                    <FunnelRow label="Sessions" value={current.sessions} detail="Observed sessions" />
+                    <FunnelRow label="Product views" value={current.productViewSessions} detail={`${formatPercent(current.productViewRate)} of sessions`} />
+                    <FunnelRow label="Add to cart" value={current.addToCartSessions} detail={`${formatPercent(current.viewToCartRate)} of product-view sessions`} />
+                    <FunnelRow label="Checkout started" value={current.checkoutStartSessions} detail={`${formatPercent(current.checkoutStartRate)} of sessions`} />
+                    <FunnelRow label="Linked purchase" value={current.linkedPurchaseSessions} detail={`${formatPercent(current.checkoutToPurchaseRate)} of checkout-start sessions`} />
+                  </div>
+                </section>
+
+                <aside className="v1-data-surface">
+                  <div className="v1-data-toolbar"><div><span>Identity resolution</span><h2>Evidence quality</h2></div><StatusBadge status={quality?.state ?? "UNKNOWN"} /></div>
+                  <div className="v1-evidence-list">
+                    <FunnelRow label="Exact" value={current.exactResolutionSessions} detail="Resolved to current Shopify identity" />
+                    <FunnelRow label="Partial" value={current.partialResolutionSessions} detail="Some product identity resolved" />
+                    <FunnelRow label="Unresolved" value={current.unresolvedResolutionSessions} detail="No deterministic current identity" />
+                    <FunnelRow label="Conflict" value={current.conflictResolutionSessions} detail="Conflicting identity evidence retained" />
+                  </div>
+                </aside>
+              </div>
+            </>
+          ) : null}
+
+          {quality?.limitations.length ? (
+            <StatePanel
+              tone={quality.state === "DEGRADED" ? "error" : "neutral"}
+              eyebrow="DATA QUALITY"
+              title="Behavior analytics have active limitations."
+              description={quality.limitations.map(titleCase).join(" · ")}
+            />
+          ) : null}
+
+          <section className="v1-data-surface">
+            <div className="v1-data-toolbar">
+              <div><span>Observed dimensions</span><h2>{dimensionTitle(dimension)}</h2></div>
+              <label className="v1-search"><span aria-hidden="true">⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={`Search ${dimensionTitle(dimension).toLowerCase()}`} /></label>
+            </div>
+
+            <div className="inventory-filter-row px-4 py-3" aria-label="Behavior dimension">
+              <button className={dimension === "PRODUCT" ? "filter-chip active" : "filter-chip"} type="button" onClick={() => changeDimension("PRODUCT")}>Products</button>
+              <button className={dimension === "COLLECTION" ? "filter-chip active" : "filter-chip"} type="button" onClick={() => changeDimension("COLLECTION")}>Collections</button>
+              <button className={dimension === "LANDING_PAGE" ? "filter-chip active" : "filter-chip"} type="button" onClick={() => changeDimension("LANDING_PAGE")}>Landing pages</button>
+            </div>
+
+            {list.error ? <StatePanel tone="error" title={`${dimensionTitle(dimension)} could not be loaded.`} description={list.error} action={<button className="secondary-button" type="button" onClick={() => void list.reload()}>Retry</button>} />
+              : list.loading ? <div className="v1-table-skeleton"><i /><i /><i /><i /><i /></div>
+              : items.length ? <DimensionTable dimension={dimension} items={items} />
+              : <StatePanel title={`No ${dimensionTitle(dimension).toLowerCase()} match this view.`} description={query ? "Clear the search to see the current backend page." : "This dimension has no rolled-up first-party behavior in the selected window yet."} />}
+
+            {list.data ? <Pagination page={page} total={list.data.pagination.total} limit={list.data.pagination.limit} onPage={setPage} /> : null}
+          </section>
+
+          {report ? (
+            <section className="v1-source-footer">
+              <div><span>Methodology</span><strong>{report.methodology.interpretation}</strong><small>{report.methodology.purchaseTruth}</small></div>
+              <div className="flex flex-wrap gap-2"><SourceBadge source="STRIDE" /><SourceBadge source="SHOPIFY" /></div>
+            </section>
+          ) : null}
+        </>
+      ) : null}
+    </div>
+  );
+
+  function changeDimension(next: DimensionTab) {
+    setDimension(next);
+    setPage(1);
+    setQuery("");
+  }
+}
+
+function loadDimension(storeId: string, dimension: DimensionTab, page: number) {
+  const query = { days: 30, page, limit: PAGE_SIZE };
+  if (dimension === "PRODUCT") return getPixelBehaviorProducts(storeId, query);
+  if (dimension === "COLLECTION") return getPixelBehaviorCollections(storeId, query);
+  return getPixelBehaviorLandingPages(storeId, query);
+}
+
+function DimensionTable({ dimension, items }: { dimension: DimensionTab; items: PixelBehaviorDimensionItem[] }) {
+  return (
+    <div className="table-wrap">
+      <table className="v1-analytics-table">
+        <thead><tr><th>{dimension === "PRODUCT" ? "Product" : dimension === "COLLECTION" ? "Collection" : "Landing page"}</th><th>Sessions</th><th>Views</th><th>Add-to-cart sessions</th><th>View → cart</th><th>Checkout starts</th><th>Linked purchases</th><th>Purchase rate</th><th>vs prior sessions</th><th /></tr></thead>
+        <tbody>{items.map((item) => {
+          const label = dimensionLabel(item, dimension);
+          const href = dimension === "PRODUCT" && item.product ? `/app/products/${item.product.id}` : null;
+          return (
+            <tr key={item.dimensionKey}>
+              <td><div className="v1-table-primary"><strong>{label}</strong><span>{dimensionIdentity(item, dimension)}</span></div></td>
+              <td>{formatNumber(item.current.sessions)}</td>
+              <td>{formatNumber(dimension === "COLLECTION" ? item.current.collectionViews : dimension === "LANDING_PAGE" ? item.current.pageViews : item.current.productViews)}</td>
+              <td>{formatNumber(item.current.addToCartSessions)}</td>
+              <td>{formatPercent(item.current.viewToCartRate)}</td>
+              <td>{formatNumber(item.current.checkoutStartSessions)}</td>
+              <td>{formatNumber(item.current.linkedPurchaseSessions)}</td>
+              <td>{formatPercent(item.current.linkedPurchaseRate)}</td>
+              <td>{formatChange(item.change.sessions)}</td>
+              <td>{href ? <Link className="row-action" href={href}>Open ↗</Link> : ""}</td>
+            </tr>
+          );
+        })}</tbody>
+      </table>
+    </div>
+  );
+}
+
+function FunnelRow({ label, value, detail }: { label: string; value: number; detail: string }) {
+  return <div><strong>{label}</strong><span>{formatNumber(value)} · {detail}</span></div>;
+}
+
+function dimensionTitle(dimension: PixelBehaviorDimension) {
+  if (dimension === "PRODUCT") return "Products";
+  if (dimension === "COLLECTION") return "Collections";
+  return "Landing pages";
+}
+
+function dimensionLabel(item: PixelBehaviorDimensionItem, dimension: PixelBehaviorDimension) {
+  if (dimension === "PRODUCT") return item.product?.title ?? item.productExternalId ?? item.variantExternalId ?? "Unresolved product";
+  if (dimension === "COLLECTION") return item.collection?.title ?? item.collectionExternalId ?? "Unresolved collection";
+  return item.landingPageUrl ?? "Redacted landing route";
+}
+
+function dimensionIdentity(item: PixelBehaviorDimensionItem, dimension: PixelBehaviorDimension) {
+  if (dimension === "PRODUCT") return item.product?.shopifyProductId ?? item.productExternalId ?? item.variantExternalId ?? item.dimensionKey;
+  if (dimension === "COLLECTION") return item.collection?.shopifyCollectionId ?? item.collectionExternalId ?? item.dimensionKey;
+  return "Privacy-normalized route";
+}
+
+function Pagination({ page, total, limit, onPage }: { page: number; total: number; limit: number; onPage(page: number): void }) {
+  const totalPages = Math.max(1, Math.ceil(total / Math.max(1, limit)));
+  return <div className="flex items-center justify-between gap-3 px-4 py-3"><span className="text-sm opacity-70">{formatNumber(total)} rows · page {page} of {totalPages}</span><div className="flex gap-2"><button className="secondary-button" type="button" disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous</button><button className="secondary-button" type="button" disabled={page >= totalPages} onClick={() => onPage(page + 1)}>Next</button></div></div>;
+}
