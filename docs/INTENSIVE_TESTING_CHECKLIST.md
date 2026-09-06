@@ -35,6 +35,7 @@ The readiness suite must be green before spending time on external provider test
 - CSRF invalidation and one retry with a fresh token
 - runtime access-token expiry with successful/failed refresh behavior
 - temporary auth-service outage does not falsely sign the user out
+- a protected endpoint that remains 401 after a successful refresh does not falsely clear the global session
 - true invalid refresh session clears the workspace session
 - store discovery failure is different from a genuinely empty account
 - store-discovery retry without forced login
@@ -43,8 +44,9 @@ The readiness suite must be green before spending time on external provider test
 - stale previous-store responses do not replace selected-store identity
 - logout clears local selected-store/session state even if backend logout fails
 - analytics read failure renders controlled retry UI
+- Meta status outage is different from a genuinely disconnected provider
 - workspace light/dark preference survives reload
-- critical route matrix does not crash when reads fail
+- critical route matrix rejects 404s and does not crash when reads fail
 - Shopify `.myshopify.com` domain validation/normalization
 - Shopify OAuth-start errors stay recoverable in the UI
 - authenticated route-level unexpected errors have a recovery boundary
@@ -158,7 +160,7 @@ Use a test catalog containing at minimum:
 ## Products
 
 - product count agrees with Shopify test store
-- search works
+- current-page search/status filters are labelled as page-local and do not pretend to search the whole catalog
 - pagination does not duplicate/drop rows
 - product detail opens correct product
 - variant names/SKUs/prices are correct
@@ -183,6 +185,7 @@ Use a test catalog containing at minimum:
 ## Customers / Collections / Locations
 
 - totals are plausible against imported data
+- collection search is clearly current-page-only
 - empty states are controlled
 - links from related surfaces open the intended entity
 
@@ -201,6 +204,7 @@ Use a test/ad account with known campaigns/ads where possible.
 - sync hierarchy
 - sync insights
 - reload and confirm selected account persists
+- temporarily fail the Meta status request and confirm the UI shows retryable status failure rather than `Connect Meta Ads`
 
 ## Historical advertising surfaces
 
@@ -216,6 +220,7 @@ Validate campaign → ad set → ad → creative hierarchy against Meta Ads Mana
 - CTR/CPC/CPM/ROAS where available
 - comparison period dates
 - currency
+- text search is clearly current-page-only
 
 If Meta returns multiple currencies, Stride must never silently combine them.
 
@@ -227,9 +232,10 @@ If Meta returns multiple currencies, Stride must never silently combine them.
 4. If testing automatic setup, authorize `ads_management` separately.
 5. Run dry-run preview first.
 6. Confirm unsupported creative shapes remain manual.
-7. Apply only after reviewing the preview.
-8. Verify budgets/bids/targeting/schedules/delivery status did not change.
-9. Re-sync Meta before trusting the local hierarchy after a creative assignment.
+7. Confirm Apply is bound to exactly the ad IDs included in that dry run even if audit data refreshes before Apply.
+8. Apply only after reviewing the preview.
+9. Verify budgets/bids/targeting/schedules/delivery status did not change.
+10. Re-sync Meta before trusting the local hierarchy after a creative assignment.
 
 ---
 
@@ -242,6 +248,7 @@ Prepare at least these cases if practical:
 - one collection ad
 - one multi-product ad
 - one ambiguous/unmapped ad
+- if practical, a catalog with more than 100 products or collections to exercise target-picker pagination
 
 Validate:
 
@@ -250,9 +257,11 @@ Validate:
 - merchant confirmation persists after resolver re-run
 - manual product/variant override persists
 - manual collection override persists
+- manual target pickers can reach catalog entities beyond the first 100 results and preserve selected targets while changing pages
 - override changes Stride evidence only; it does not mutate Meta
 - Product × Ads totals use same-currency evidence only
 - mapping coverage denominator/numerator make sense for the chosen window
+- mapping/search filters are clearly current-page-only where the backend does not expose server-side search
 
 ---
 
@@ -299,6 +308,7 @@ Validate:
 - session detail timeline agrees with emitted events
 - visitor journey remains pseudonymous
 - Pixel-only mapping suggestions do not auto-activate an exact mapping
+- Session Explorer distinguishes server-side source/checkout filters from current-page text search
 
 ---
 
@@ -350,11 +360,12 @@ Open every route once with the test store connected:
 - `/app/intelligence/risks`
 - `/app/intelligence/product-ads`
 - product × ads detail
+- `/app/recommendations`
 - `/app/behavior`
-- `/app/attribution`
-- `/app/sessions`
+- `/app/behavior/sessions`
 - session detail
 - visitor journey
+- `/app/attribution`
 - `/app/reports`
 - `/app/activity`
 - `/app/integrations`
@@ -364,6 +375,7 @@ Open every route once with the test store connected:
 
 For each route check:
 
+- no 404
 - no console error
 - no failed request without visible handling
 - no stale store identity
