@@ -52,7 +52,7 @@ export function SessionsScreen() {
       <PageHeader
         eyebrow="Stride Pixel · pseudonymous first-party evidence"
         title="Session Explorer"
-        description="Inspect materialized storefront sessions, source touches, Shopify entity resolution and checkout/order-link state. Browser and visitor identifiers remain pseudonymous and are not treated as customer identity."
+        description="Inspect storefront sessions, source touches, Shopify entity resolution and checkout/order-link state. Browser and visitor identifiers remain pseudonymous and are not treated as customer identity."
         actions={<><Link className="secondary-button" href="/app/behavior">Behavior analytics</Link><Link className="secondary-button" href="/app/attribution">Journey attribution</Link><button className="secondary-button" type="button" disabled={!installed} onClick={() => void sessions.reload()}>Refresh</button></>}
       />
 
@@ -63,14 +63,14 @@ export function SessionsScreen() {
       {installed ? (
         <>
           <section className="v1-context-bar">
-            <div className="v1-context-main"><SourceBadge source="STRIDE" label="Pixel session read model" /><strong>Pseudonymous session evidence</strong><span>Filter by source or checkout completion without joining to customer identity.</span></div>
+            <div className="v1-context-main"><SourceBadge source="STRIDE" label="Pixel sessions" /><strong>Pseudonymous session evidence</strong><span>Filter by source or checkout completion without joining to customer identity.</span></div>
             <div className="v1-context-caveat"><span>Observed sequence only · no causal attribution implied</span></div>
           </section>
 
           <section className="v1-data-surface">
             <div className="v1-data-toolbar">
-              <div><span>Materialized sessions</span><h2>Observed storefront activity</h2></div>
-              <label className="v1-search"><span aria-hidden="true">⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search IDs, products, ads, landing page" /></label>
+              <div><span>Storefront sessions</span><h2>Observed storefront activity</h2></div>
+              <label className="v1-search"><span aria-hidden="true">⌕</span><input aria-label="Search sessions on this page" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Search this page" /></label>
             </div>
 
             <div className="inventory-filter-row px-4 py-3" aria-label="Session filters">
@@ -87,9 +87,9 @@ export function SessionsScreen() {
             {sessions.error ? <StatePanel tone="error" title="Pixel sessions could not be loaded." description={sessions.error} action={<button className="secondary-button" type="button" onClick={() => void sessions.reload()}>Retry</button>} />
               : sessions.loading ? <div className="v1-table-skeleton"><i /><i /><i /><i /><i /></div>
               : rows.length ? <SessionTable rows={rows} />
-              : <StatePanel title="No sessions match this view." description={query ? "The search only filters the current backend page. Clear it or change the source/checkout filters." : "No materialized first-party sessions match these backend filters yet."} />}
+              : <StatePanel title="No sessions match this page." description={query ? "Search applies only to the currently loaded page. Source and checkout filters are applied by the server." : "No first-party sessions match the selected source/checkout filters yet."} />}
 
-            {sessions.data ? <div className="flex items-center justify-between gap-3 px-4 py-3"><span className="text-sm opacity-70">{formatNumber(sessions.data.pagination.total)} sessions · page {page} of {totalPages}</span><div className="flex gap-2"><button className="secondary-button" type="button" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>Previous</button><button className="secondary-button" type="button" disabled={page >= totalPages} onClick={() => setPage((value) => value + 1)}>Next</button></div></div> : null}
+            {sessions.data ? <div className="flex items-center justify-between gap-3 px-4 py-3"><span className="text-sm opacity-70">{formatNumber(rows.length)} shown · {formatNumber(sessions.data.pagination.total)} sessions · page {page} of {totalPages}</span><div className="flex gap-2"><button className="secondary-button" type="button" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>Previous</button><button className="secondary-button" type="button" disabled={page >= totalPages} onClick={() => setPage((value) => value + 1)}>Next</button></div></div> : null}
           </section>
         </>
       ) : null}
