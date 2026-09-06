@@ -45,7 +45,7 @@ export const navGroups: NavGroup[] = [
     ],
   },
   {
-    label: "Advertising",
+    label: "Paid media",
     items: [
       { label: "Advertising", href: "/app/ads", icon: "ads" },
     ],
