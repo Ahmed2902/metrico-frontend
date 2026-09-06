@@ -13,18 +13,21 @@ async function execute<T>(path: string, init: RequestInit, retryOnUnauthorized: 
       throw error;
     }
 
+    let refreshed;
     try {
-      const refreshed = await refreshAccessToken();
-      return await sendRequest<T>(path, init, refreshed.accessToken);
+      refreshed = await refreshAccessToken();
     } catch (refreshError) {
-      // Only an authenticated 401 proves the refresh session is no longer valid.
-      // A temporary network/5xx failure must leave the merchant session visible so
-      // retryable provider/backend outages do not masquerade as sign-out.
+      // Only the refresh endpoint returning 401 proves the browser refresh
+      // session is no longer valid. A network/5xx refresh failure is retryable,
+      // and a protected endpoint that still returns 401 after a successful
+      // refresh may be endpoint-specific rather than a global sign-out signal.
       if (refreshError instanceof ApiRequestError && refreshError.status === 401) {
         invalidateAccessToken();
       }
       throw refreshError;
     }
+
+    return sendRequest<T>(path, init, refreshed.accessToken);
   }
 }
 
