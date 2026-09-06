@@ -78,7 +78,7 @@ export function BehaviorScreen() {
         <>
           <section className="v1-context-bar">
             <div className="v1-context-main">
-              <SourceBadge source="STRIDE" />
+              <SourceBadge source="STRIDE" label="Pixel observed" />
               <strong>30-day observed behavior</strong>
               <span>Last storefront event {relativeTime(status.data?.lastEventAt)}</span>
             </div>
@@ -94,16 +94,16 @@ export function BehaviorScreen() {
           {current ? (
             <>
               <section className="v1-kpi-grid">
-                <AnalyticsKpi source="STRIDE" label="Sessions" value={formatNumber(current.sessions)} change={report?.change.sessions} detail={`${formatNumber(current.pageViews)} page views`} />
-                <AnalyticsKpi source="STRIDE" label="Product view rate" value={formatPercent(current.productViewRate)} change={report?.change.productViewRate} detail={`${formatNumber(current.productViewSessions)} sessions viewed a product`} />
-                <AnalyticsKpi source="STRIDE" label="View → cart" value={formatPercent(current.viewToCartRate)} change={report?.change.viewToCartRate} detail={`${formatNumber(current.addToCartSessions)} sessions added to cart`} />
-                <AnalyticsKpi source="STRIDE" label="Checkout starts" value={formatNumber(current.checkoutStartSessions)} change={report?.change.checkoutStartSessions} detail={formatPercent(current.checkoutStartRate)} />
+                <AnalyticsKpi source="STRIDE" sourceLabel="Pixel observed" label="Sessions" value={formatNumber(current.sessions)} change={report?.change.sessions} detail={`${formatNumber(current.pageViews)} page views`} />
+                <AnalyticsKpi source="STRIDE" sourceLabel="Pixel observed" label="Product view rate" value={formatPercent(current.productViewRate)} change={report?.change.productViewRate} detail={`${formatNumber(current.productViewSessions)} sessions viewed a product`} />
+                <AnalyticsKpi source="STRIDE" sourceLabel="Pixel observed" label="View → cart" value={formatPercent(current.viewToCartRate)} change={report?.change.viewToCartRate} detail={`${formatNumber(current.addToCartSessions)} sessions added to cart`} />
+                <AnalyticsKpi source="STRIDE" sourceLabel="Pixel observed" label="Checkout starts" value={formatNumber(current.checkoutStartSessions)} change={report?.change.checkoutStartSessions} detail={formatPercent(current.checkoutStartRate)} />
                 <AnalyticsKpi source="SHOPIFY" label="Linked purchases" value={formatNumber(current.linkedPurchaseSessions)} change={report?.change.linkedPurchaseSessions} detail={`${formatPercent(current.linkedPurchaseRate)} of observed sessions`} />
               </section>
 
               <div className="v1-overview-grid">
                 <section className="v1-data-surface">
-                  <div className="v1-data-toolbar"><div><span>Observed funnel</span><h2>Session progression</h2></div><SourceBadge source="STRIDE" /></div>
+                  <div className="v1-data-toolbar"><div><span>Observed funnel</span><h2>Session progression</h2></div><SourceBadge source="STRIDE" label="Pixel observed" /></div>
                   <div className="v1-evidence-list">
                     <FunnelRow label="Sessions" value={current.sessions} detail="Observed sessions" />
                     <FunnelRow label="Product views" value={current.productViewSessions} detail={`${formatPercent(current.productViewRate)} of sessions`} />
@@ -128,7 +128,7 @@ export function BehaviorScreen() {
 
           {quality?.limitations.length ? (
             <StatePanel
-              tone={quality.state === "DEGRADED" ? "error" : "neutral"}
+              tone={quality.state === "DEGRADED" ? "error" : "default"}
               eyebrow="DATA QUALITY"
               title="Behavior analytics have active limitations."
               description={quality.limitations.map(titleCase).join(" · ")}
@@ -158,7 +158,7 @@ export function BehaviorScreen() {
           {report ? (
             <section className="v1-source-footer">
               <div><span>Methodology</span><strong>{report.methodology.interpretation}</strong><small>{report.methodology.purchaseTruth}</small></div>
-              <div className="flex flex-wrap gap-2"><SourceBadge source="STRIDE" /><SourceBadge source="SHOPIFY" /></div>
+              <div className="flex flex-wrap gap-2"><SourceBadge source="STRIDE" label="Pixel observed" /><SourceBadge source="SHOPIFY" /></div>
             </section>
           ) : null}
         </>
