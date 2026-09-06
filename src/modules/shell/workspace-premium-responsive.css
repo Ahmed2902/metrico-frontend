@@ -11,13 +11,54 @@
     height: auto !important;
     min-height: 0 !important;
     position: relative !important;
-    padding: 10px 12px !important;
+    display: grid !important;
+    grid-template-columns: minmax(180px, 240px) minmax(0, 1fr) !important;
+    align-items: center !important;
+    gap: 8px !important;
+    padding: 9px 12px !important;
     border-right: 0 !important;
     border-bottom: 1px solid var(--ws-border) !important;
   }
 
+  /* Keep store switching available on tablet/mobile without bringing the
+     entire desktop workspace card back into the compact navigation bar. */
+  .stride-workspace .store-card {
+    display: grid !important;
+    min-width: 0 !important;
+    gap: 2px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  .stride-workspace .store-card-label { display: none !important; }
+  .stride-workspace .store-card select {
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 34px !important;
+    padding-inline: 9px !important;
+    border: 1px solid var(--ws-border) !important;
+    border-radius: 7px !important;
+    background: var(--ws-control) !important;
+    color: var(--ws-text) !important;
+    font-size: 11px !important;
+  }
+  .stride-workspace .store-card > span {
+    display: block !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+    color: var(--ws-text-faint) !important;
+    font-size: 9px !important;
+    line-height: 1.2 !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
   .stride-workspace .sidebar-nav {
     display: block !important;
+    min-width: 0 !important;
     overflow-x: auto !important;
     scrollbar-width: none;
   }
@@ -53,7 +94,10 @@
 }
 
 @media (max-width: 620px) {
-  .stride-workspace .app-sidebar { padding-inline: 10px !important; }
+  .stride-workspace .app-sidebar {
+    grid-template-columns: minmax(132px, 42vw) minmax(0, 1fr) !important;
+    padding-inline: 10px !important;
+  }
   .stride-workspace .sidebar-nav a { min-height: 34px !important; padding-inline: 8px !important; font-size: 11px !important; }
   .stride-workspace .app-content { padding: 18px 14px 48px !important; }
   .stride-workspace .app-topbar { padding-inline: 12px !important; }
