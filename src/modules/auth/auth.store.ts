@@ -22,5 +22,7 @@ export function invalidateAccessToken() {
 
 export function onAccessTokenInvalidated(listener: () => void) {
   invalidationListeners.add(listener);
-  return () => invalidationListeners.delete(listener);
+  return () => {
+    invalidationListeners.delete(listener);
+  };
 }
