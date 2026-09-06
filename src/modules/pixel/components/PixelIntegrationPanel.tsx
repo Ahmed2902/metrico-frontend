@@ -84,10 +84,12 @@ export function PixelIntegrationPanel() {
             <button className={installed ? "secondary-button" : "primary-button"} type="button" disabled={!canManage || installing || data.status === "PROVISIONING"} onClick={() => void install()}>
               {installing ? "Installing…" : installed ? "Reinstall / repair pixel" : data.status === "PROVISIONING" ? "Installation in progress" : "Install Stride Pixel"}
             </button>
-            <Link className="secondary-button" href="/app/behavior">Open behavior analytics</Link>
+            <Link className="secondary-button" href="/app/behavior">Behavior analytics</Link>
+            <Link className="secondary-button" href="/app/attribution">Journey attribution</Link>
+            <Link className="secondary-button" href="/app/behavior/sessions">Session explorer</Link>
           </div>
 
-          {!canManage ? <StatePanel eyebrow="READ ONLY" title="Only store Owners/Admins can install or repair the Pixel." description="You can inspect status and behavior analytics with your current store access." /> : null}
+          {!canManage ? <StatePanel eyebrow="READ ONLY" title="Only store Owners/Admins can install or repair the Pixel." description="You can inspect status, behavior analytics, attribution evidence, and pseudonymous sessions with your current store access." /> : null}
         </>
       ) : status.loading ? <div className="surface-loading">Reading Stride Pixel installation state…</div> : null}
     </section>
