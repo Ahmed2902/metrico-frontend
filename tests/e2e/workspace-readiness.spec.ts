@@ -95,6 +95,20 @@ test("analytics provider failures render a retryable state instead of a blank wo
   await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
 });
 
+test("Meta status outages never masquerade as a disconnected provider", async ({ page }) => {
+  await installSignedInApiMock(page, {
+    "GET /v1/stores/store_test_1/integrations/meta/status": {
+      status: 503,
+      json: { message: "Meta status temporarily unavailable", code: "META_STATUS_UNAVAILABLE" },
+    },
+  });
+
+  await page.goto("/app/ads");
+
+  await expect(page.getByText("Meta connection status could not be loaded.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Connect Meta Ads" })).toHaveCount(0);
+});
+
 test("CSRF refresh invalidation is retried once with a fresh token", async ({ page }) => {
   let csrfCalls = 0;
   let refreshCalls = 0;
@@ -185,6 +199,32 @@ test("a temporary refresh outage does not falsely sign the merchant out", async 
   expect(refreshCalls).toBe(2);
 });
 
+test("a protected endpoint that remains 401 after successful refresh does not clear the session", async ({ page }) => {
+  let refreshCalls = 0;
+  let overviewCalls = 0;
+  await installApiMock(page, {
+    "POST /v1/auth/refresh": () => {
+      refreshCalls += 1;
+      return { json: testSession };
+    },
+    "GET /v1/stores": { json: { stores: [testStore] } },
+    "GET /v1/stores/store_test_1/analytics/overview": () => {
+      overviewCalls += 1;
+      return {
+        status: 401,
+        json: { message: "Overview access denied", code: "ENDPOINT_UNAUTHORIZED" },
+      };
+    },
+  });
+
+  await page.goto("/app/overview");
+
+  await expect(page).toHaveURL(/\/app\/overview$/);
+  await expect(page.getByText("The analytics overview is unavailable.")).toBeVisible();
+  expect(refreshCalls).toBe(2);
+  expect(overviewCalls).toBe(2);
+});
+
 test("workspace theme persists across navigation and reload", async ({ page }) => {
   await installApiMock(page, {
     "POST /v1/auth/refresh": { json: testSession },
@@ -226,19 +266,24 @@ test("critical workspace routes degrade to controlled UI states when backend rea
     "/app/intelligence/opportunities",
     "/app/intelligence/risks",
     "/app/intelligence/product-ads",
+    "/app/recommendations",
     "/app/behavior",
+    "/app/behavior/sessions",
     "/app/attribution",
-    "/app/sessions",
     "/app/reports",
     "/app/activity",
     "/app/integrations",
     "/app/settings",
+    "/app/settings/data-quality",
+    "/app/settings/inventory",
   ];
 
   for (const route of routes) {
     await page.goto(route);
     await expect(page).toHaveURL(new RegExp(`${route.replaceAll("/", "\\/")}$`));
+    await expect(page.getByText("This page could not be found.")).toHaveCount(0);
     await expect(page.getByText("This view hit an unexpected error.")).toHaveCount(0);
+    await expect(page.locator("h1").first()).toBeVisible();
   }
 
   expect(pageErrors).toEqual([]);
