@@ -52,14 +52,14 @@ export function CollectionsScreen() {
           <section className="v1-data-surface">
             <div className="v1-data-toolbar">
               <div><span>Shopify</span><h2>{formatNumber(data.pagination.total)} collections</h2></div>
-              <label className="v1-search"><span aria-hidden="true">⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search collections" /></label>
+              <label className="v1-search"><span aria-hidden="true">⌕</span><input aria-label="Search collections on this page" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Search this page" /></label>
             </div>
 
             {items.length ? (
               <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Collection</th><th>Products</th><th>Net revenue</th><th>Orders</th><th>Net units</th><th>Refunds</th><th>Revenue change</th><th>Order change</th></tr></thead><tbody>
                 {items.map((item) => <tr key={item.collection.id}><td><div className="v1-table-primary"><strong>{item.collection.title}</strong><span>{item.collection.handle ?? item.collection.shopifyCollectionId}</span></div></td><td>{formatNumber(item.collection.productCount)}</td><td>{formatMoney(item.current.netProductRevenue, data.currency)}</td><td>{formatNumber(item.current.orderCount)}</td><td>{formatNumber(item.current.netUnits)}</td><td>{formatMoney(item.current.refunds, data.currency)}</td><td>{formatChange(item.change.netProductRevenue)}</td><td>{formatChange(item.change.orderCount)}</td></tr>)}
               </tbody></table></div>
-            ) : <StatePanel title="No collections match this page." />}
+            ) : <StatePanel title="No collections match this page." description="Search applies to the currently loaded analytics page." />}
 
             <Pagination page={data.pagination.page} totalPages={data.pagination.totalPages} total={data.pagination.total} onPage={setPage} />
           </section>
