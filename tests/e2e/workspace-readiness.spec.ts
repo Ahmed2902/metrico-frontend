@@ -184,3 +184,60 @@ test("a temporary refresh outage does not falsely sign the merchant out", async 
   await expect(page.getByText("The analytics overview is unavailable.")).toBeVisible();
   expect(refreshCalls).toBe(2);
 });
+
+test("workspace theme persists across navigation and reload", async ({ page }) => {
+  await installApiMock(page, {
+    "POST /v1/auth/refresh": { json: testSession },
+    "GET /v1/stores": { json: { stores: [] } },
+  });
+
+  await page.goto("/app/overview");
+  await expect(page.locator("html")).toHaveAttribute("data-stride-theme", "light");
+  await page.getByRole("button", { name: "Switch to dark mode" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-stride-theme", "dark");
+
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-stride-theme", "dark");
+  await expect(page.getByRole("button", { name: "Switch to light mode" })).toBeVisible();
+});
+
+test("critical workspace routes degrade to controlled UI states when backend reads fail", async ({ page }) => {
+  await installSignedInApiMock(page);
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+
+  const routes = [
+    "/app/overview",
+    "/app/products",
+    "/app/customers",
+    "/app/collections",
+    "/app/inventory",
+    "/app/orders",
+    "/app/locations",
+    "/app/ads",
+    "/app/ads/campaigns",
+    "/app/ads/ad-sets",
+    "/app/ads/ads",
+    "/app/ads/creatives",
+    "/app/ads/mappings",
+    "/app/intelligence",
+    "/app/intelligence/opportunities",
+    "/app/intelligence/risks",
+    "/app/intelligence/product-ads",
+    "/app/behavior",
+    "/app/attribution",
+    "/app/sessions",
+    "/app/reports",
+    "/app/activity",
+    "/app/integrations",
+    "/app/settings",
+  ];
+
+  for (const route of routes) {
+    await page.goto(route);
+    await expect(page).toHaveURL(new RegExp(`${route.replaceAll("/", "\\/")}$`));
+    await expect(page.getByText("This view hit an unexpected error.")).toHaveCount(0);
+  }
+
+  expect(pageErrors).toEqual([]);
+});
