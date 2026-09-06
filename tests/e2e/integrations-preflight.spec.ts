@@ -54,5 +54,6 @@ test("Shopify setup accepts a full permanent myshopify domain", async ({ page })
   await page.getByLabel("Shopify store domain").fill("stride-test-store.myshopify.com");
   await page.getByRole("button", { name: "Connect securely" }).click();
 
+  await expect(page.getByRole("alert")).toContainText("Stop before external redirect");
   expect(submittedBody).toEqual({ shop: "stride-test-store.myshopify.com" });
 });
