@@ -74,7 +74,9 @@ test("member access stays read-only for provider installation and connection", a
   await expect(page.getByRole("button", { name: "Install Stride Pixel" })).toBeDisabled();
   await expect(page.getByText(/only store owners\/admins can install or repair the pixel/i)).toBeVisible();
   await expect(page.getByRole("button", { name: "Connect Meta Ads" })).toHaveCount(0);
-  await expect(page.getByText(/an owner or admin must connect providers/i)).toBeVisible();
+  const providerReadOnlyNotes = page.getByText(/an owner or admin must connect providers/i);
+  await expect(providerReadOnlyNotes).toHaveCount(2);
+  await expect(providerReadOnlyNotes.first()).toBeVisible();
 });
 
 test("Pixel installation failure remains a recoverable integration error", async ({ page }) => {
