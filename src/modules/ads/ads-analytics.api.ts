@@ -4,6 +4,8 @@ import { storeApi } from "@/shared/lib/store-api";
 import type {
   AdAnalyticsDetail,
   AdAnalyticsList,
+  AdExposureDetail,
+  AdExposureList,
   AdSetAnalyticsDetail,
   AdSetAnalyticsList,
   AdvertisingAnalyticsOverview,
@@ -41,6 +43,17 @@ export function getAdAnalytics(storeId: string, query: AnalyticsListQuery = {}) 
 
 export function getAdAnalyticsDetail(storeId: string, id: string, query: AnalyticsRange = {}) {
   return storeApi<AdAnalyticsDetail>(storeId, analyticsRangePath(`${base}/ads/${encodeURIComponent(id)}`, query));
+}
+
+export function getAdExposureAnalytics(storeId: string, query: AnalyticsListQuery = {}) {
+  return storeApi<AdExposureList>(storeId, analyticsListPath(`${base}/ad-exposure`, query));
+}
+
+export function getAdExposureAnalyticsDetail(storeId: string, id: string, query: AnalyticsRange = {}) {
+  return storeApi<AdExposureDetail>(
+    storeId,
+    analyticsRangePath(`${base}/ad-exposure/${encodeURIComponent(id)}`, query),
+  );
 }
 
 export function getCreativeAnalytics(storeId: string, query: AnalyticsListQuery = {}) {
