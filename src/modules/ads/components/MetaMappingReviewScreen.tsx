@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
   getCollectionAnalytics,
   getProductAnalytics,
@@ -31,6 +31,7 @@ import { errorMessage } from "@/shared/lib/error-message";
 import { formatNumber, titleCase } from "@/shared/lib/format";
 
 const PAGE_SIZE = 50;
+const TARGET_PAGE_SIZE = 100;
 
 type ReviewFilter = "ALL" | "NEEDS_REVIEW" | "CONFIRMED" | "UNKNOWN";
 type ManualMode = "PRODUCT" | "COLLECTION";
@@ -87,6 +88,12 @@ export function MetaMappingReviewScreen() {
     await Promise.all([summary.reload(), mappings.reload()]);
   }
 
+  function changeFilter(next: ReviewFilter) {
+    setFilter(next);
+    setPage(1);
+    setReviewAdId(null);
+  }
+
   return (
     <div className="feature-page v1-meta-hierarchy">
       <PageHeader
@@ -118,14 +125,14 @@ export function MetaMappingReviewScreen() {
       <section className="v1-data-surface">
         <div className="v1-data-toolbar">
           <div><span>Synced Meta ads</span><h2>Mapping queue</h2></div>
-          <label className="v1-search"><span aria-hidden="true">⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search ad or mapped Shopify target" /></label>
+          <label className="v1-search"><span aria-hidden="true">⌕</span><input aria-label="Search mappings on this page" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); setReviewAdId(null); }} placeholder="Search this page" /></label>
         </div>
 
         <div className="inventory-filter-row px-4 py-3" aria-label="Mapping review filters">
-          <button className={filter === "ALL" ? "filter-chip active" : "filter-chip"} type="button" onClick={() => setFilter("ALL")}>All</button>
-          <button className={filter === "NEEDS_REVIEW" ? "filter-chip active warn" : "filter-chip"} type="button" onClick={() => setFilter("NEEDS_REVIEW")}>Needs review</button>
-          <button className={filter === "CONFIRMED" ? "filter-chip active" : "filter-chip"} type="button" onClick={() => setFilter("CONFIRMED")}>Merchant confirmed</button>
-          <button className={filter === "UNKNOWN" ? "filter-chip active danger" : "filter-chip"} type="button" onClick={() => setFilter("UNKNOWN")}>Unknown</button>
+          <button className={filter === "ALL" ? "filter-chip active" : "filter-chip"} type="button" onClick={() => changeFilter("ALL")}>All</button>
+          <button className={filter === "NEEDS_REVIEW" ? "filter-chip active warn" : "filter-chip"} type="button" onClick={() => changeFilter("NEEDS_REVIEW")}>Needs review</button>
+          <button className={filter === "CONFIRMED" ? "filter-chip active" : "filter-chip"} type="button" onClick={() => changeFilter("CONFIRMED")}>Merchant confirmed</button>
+          <button className={filter === "UNKNOWN" ? "filter-chip active danger" : "filter-chip"} type="button" onClick={() => changeFilter("UNKNOWN")}>Unknown</button>
         </div>
 
         {mappings.error ? <StatePanel tone="error" title="Meta mappings could not be loaded." description={mappings.error} action={<button className="secondary-button" type="button" onClick={() => void mappings.reload()}>Retry mappings</button>} />
@@ -153,10 +160,10 @@ export function MetaMappingReviewScreen() {
                 })}</tbody>
               </table>
             </div>
-          ) : <StatePanel title="No mappings match this view." description={query || filter !== "ALL" ? "Clear the search or review filter to see the current backend page." : "Sync Meta hierarchy and run mapping resolution before reviewing ads."} />}
+          ) : <StatePanel title="No mappings match this page." description={query || filter !== "ALL" ? "Clear the current-page search or review filter, or move to another page." : "Sync Meta hierarchy and run mapping resolution before reviewing ads."} />}
 
         {mappings.data ? (
-          <div className="flex items-center justify-between gap-3 px-4 py-3"><span className="text-sm opacity-70">{formatNumber(mappings.data.total)} ads · page {mappings.data.page} of {totalPages}</span><div className="flex gap-2"><button className="secondary-button" type="button" disabled={page <= 1} onClick={() => { setPage((value) => value - 1); setReviewAdId(null); }}>Previous</button><button className="secondary-button" type="button" disabled={page >= totalPages} onClick={() => { setPage((value) => value + 1); setReviewAdId(null); }}>Next</button></div></div>
+          <div className="flex items-center justify-between gap-3 px-4 py-3"><span className="text-sm opacity-70">{formatNumber(rows.length)} shown · {formatNumber(mappings.data.total)} ads · page {mappings.data.page} of {totalPages}</span><div className="flex gap-2"><button className="secondary-button" type="button" disabled={page <= 1} onClick={() => { setPage((value) => value - 1); setReviewAdId(null); }}>Previous</button><button className="secondary-button" type="button" disabled={page >= totalPages} onClick={() => { setPage((value) => value + 1); setReviewAdId(null); }}>Next</button></div></div>
         ) : null}
       </section>
 
@@ -191,17 +198,19 @@ function MappingReviewPanel({
     `meta-mapping-suggestions:${storeId}:${ad.metaAdId}`,
     () => getMetaAdMappingSuggestions(storeId, ad.metaAdId),
   );
+  const [productPage, setProductPage] = useState(1);
+  const [collectionPage, setCollectionPage] = useState(1);
   const products = useApiResource(
-    canManage ? `meta-mapping-products:${storeId}` : null,
-    () => getProductAnalytics(storeId, { days: 30, page: 1, limit: 100 }),
+    canManage ? `meta-mapping-products:${storeId}:${productPage}` : null,
+    () => getProductAnalytics(storeId, { days: 30, page: productPage, limit: TARGET_PAGE_SIZE }),
   );
   const collections = useApiResource(
-    canManage ? `meta-mapping-collections:${storeId}` : null,
-    () => getCollectionAnalytics(storeId, { days: 30, page: 1, limit: 100 }),
+    canManage ? `meta-mapping-collections:${storeId}:${collectionPage}` : null,
+    () => getCollectionAnalytics(storeId, { days: 30, page: collectionPage, limit: TARGET_PAGE_SIZE }),
   );
   const [manualMode, setManualMode] = useState<ManualMode>(ad.collectionMappings.length ? "COLLECTION" : "PRODUCT");
-  const [productId, setProductId] = useState(ad.productMappings[0]?.product.id ?? "");
-  const [variantId, setVariantId] = useState(ad.productMappings[0]?.variant?.id ?? "");
+  const [productId, setProductId] = useState("");
+  const [variantId, setVariantId] = useState("");
   const productDetail = useApiResource(
     canManage && productId ? `meta-mapping-product-detail:${storeId}:${productId}` : null,
     () => getProductAnalyticsDetail(storeId, productId, { days: 30 }),
@@ -220,6 +229,8 @@ function MappingReviewPanel({
   const [notice, setNotice] = useState<string | null>(null);
 
   const confirmed = mappingConfirmed(ad);
+  const productTotalPages = products.data?.pagination.totalPages ?? 1;
+  const collectionTotalPages = collections.data?.pagination.totalPages ?? 1;
 
   async function confirmCurrent() {
     if (!canManage || !hasCurrentMapping(ad)) return;
@@ -350,7 +361,10 @@ function MappingReviewPanel({
 
               {manualMode === "PRODUCT" ? (
                 <div className="mt-4 grid gap-3">
-                  <label className="grid gap-1 text-sm"><span className="font-medium">Shopify product</span><select value={productId} onChange={(event) => { setProductId(event.target.value); setVariantId(""); }}><option value="">Choose a product</option>{products.data?.items.map((item) => <option key={item.product.id} value={item.product.id}>{item.product.title}</option>)}</select></label>
+                  <label className="grid gap-1 text-sm"><span className="font-medium">Shopify product · page {productPage} of {productTotalPages}</span><select value={productId} onChange={(event) => { setProductId(event.target.value); setVariantId(""); }}><option value="">Choose a product from this page</option>{products.data?.items.map((item) => <option key={item.product.id} value={item.product.id}>{item.product.title}</option>)}</select></label>
+                  <TargetPickerPagination label="products" page={productPage} total={products.data?.pagination.total ?? 0} totalPages={productTotalPages} onPage={(next) => { setProductPage(next); setProductId(""); setVariantId(""); }} />
+                  {products.loading ? <div className="surface-loading">Loading Shopify products…</div> : null}
+                  {products.error ? <StatePanel tone="error" title="Products could not be loaded." description={products.error} action={<button className="secondary-button" type="button" onClick={() => void products.reload()}>Retry products</button>} /> : null}
                   {productId ? <label className="grid gap-1 text-sm"><span className="font-medium">Granularity</span><select value={variantId} onChange={(event) => setVariantId(event.target.value)}><option value="">Entire product</option>{productDetail.data?.product.variants.map((variant) => <option key={variant.id} value={variant.id}>{variant.displayName ?? variant.title}{variant.sku ? ` · ${variant.sku}` : ""}</option>)}</select></label> : null}
                   <button className="secondary-button" type="button" disabled={!productId || productDetail.loading || productTargets.length >= 20} onClick={addProductTarget}>Add target</button>
                   {productTargets.length ? <div className="grid gap-2">{productTargets.map((target, index) => <div className="flex items-center justify-between gap-3 rounded-xl border border-zinc-200/80 px-3 py-2 text-sm" key={`${target.productId}:${target.variantId ?? "product"}`}><div><strong>{target.productTitle}</strong><span className="ml-2 opacity-65">{target.variantTitle ?? "Entire product"}</span></div><button className="row-action" type="button" onClick={() => setProductTargets((current) => current.filter((_, targetIndex) => targetIndex !== index))}>Remove</button></div>)}</div> : <span className="text-sm opacity-65">Add one or more products/variants. Product-option rules can still be confirmed when the resolver already found them; manual option-rule authoring is not exposed here yet.</span>}
@@ -359,8 +373,10 @@ function MappingReviewPanel({
               ) : (
                 <div className="mt-4 grid gap-3">
                   {collections.loading ? <div className="surface-loading">Loading Shopify collections…</div> : null}
-                  {collections.error ? <StatePanel tone="error" title="Collections could not be loaded." description={collections.error} /> : null}
+                  {collections.error ? <StatePanel tone="error" title="Collections could not be loaded." description={collections.error} action={<button className="secondary-button" type="button" onClick={() => void collections.reload()}>Retry collections</button>} /> : null}
                   <div className="max-h-80 space-y-2 overflow-y-auto">{collections.data?.items.map((item) => <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-zinc-200/80 px-3 py-2.5 text-sm" key={item.collection.id}><input type="checkbox" checked={collectionIds.includes(item.collection.id)} onChange={(event) => setCollectionIds((current) => event.target.checked ? [...new Set([...current, item.collection.id])].slice(0, 20) : current.filter((id) => id !== item.collection.id))} /><span><strong className="block">{item.collection.title}</strong><small className="opacity-65">{item.collection.productCount} current products</small></span></label>)}</div>
+                  <TargetPickerPagination label="collections" page={collectionPage} total={collections.data?.pagination.total ?? 0} totalPages={collectionTotalPages} onPage={setCollectionPage} />
+                  <span className="text-xs opacity-65">Selected collections stay selected while you browse catalog pages.</span>
                   <button className="primary-button" type="button" disabled={!collectionIds.length || busy !== null} onClick={() => void saveCollectionTargets()}>{busy === "collection" ? "Saving collections…" : "Save merchant-confirmed collection mapping"}</button>
                 </div>
               )}
@@ -370,6 +386,10 @@ function MappingReviewPanel({
       </div>
     </section>
   );
+}
+
+function TargetPickerPagination({ label, page, total, totalPages, onPage }: { label: string; page: number; total: number; totalPages: number; onPage(page: number): void }) {
+  return <div className="flex items-center justify-between gap-3 text-xs opacity-75"><span>{formatNumber(total)} {label} · page {page} of {Math.max(1, totalPages)}</span><div className="flex gap-2"><button className="row-action" type="button" disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous</button><button className="row-action" type="button" disabled={page >= totalPages} onClick={() => onPage(page + 1)}>Next</button></div></div>;
 }
 
 function mappingConfirmed(ad: MetaMappingAd) {
