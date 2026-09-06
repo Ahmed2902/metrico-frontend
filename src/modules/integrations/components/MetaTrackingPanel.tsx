@@ -16,6 +16,11 @@ import { formatNumber, titleCase } from "@/shared/lib/format";
 
 const MAX_APPLY_BATCH = 50;
 
+type TrackingPreview = {
+  result: MetaTrackingApplyResult;
+  adIds: string[];
+};
+
 export function MetaTrackingPanel() {
   const { store } = useSession();
   const canManage = store?.role === "OWNER" || store?.role === "ADMIN";
@@ -27,7 +32,7 @@ export function MetaTrackingPanel() {
   );
   const [busy, setBusy] = useState<"permission" | "preview" | "apply" | null>(null);
   const [mutationError, setMutationError] = useState<string | null>(null);
-  const [preview, setPreview] = useState<MetaTrackingApplyResult | null>(null);
+  const [preview, setPreview] = useState<TrackingPreview | null>(null);
   const [reviewAccepted, setReviewAccepted] = useState(false);
   const [copied, setCopied] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -78,14 +83,16 @@ export function MetaTrackingPanel() {
 
   async function previewAutomaticSetup() {
     if (!storeId || targetAds.length === 0) return;
+    const adIds = [...targetAds];
     setBusy("preview");
     setMutationError(null);
     setNotice(null);
     setReviewAccepted(false);
     try {
-      const result = await applyMetaTracking(storeId, { adIds: targetAds, dryRun: true });
-      setPreview(result);
+      const result = await applyMetaTracking(storeId, { adIds, dryRun: true });
+      setPreview({ result, adIds });
     } catch (error) {
+      setPreview(null);
       setMutationError(errorMessage(error, "Meta tracking preview could not be created"));
     } finally {
       setBusy(null);
@@ -93,12 +100,12 @@ export function MetaTrackingPanel() {
   }
 
   async function applyPreview() {
-    if (!storeId || !reviewAccepted || targetAds.length === 0) return;
+    if (!storeId || !reviewAccepted || !preview || preview.adIds.length === 0) return;
     setBusy("apply");
     setMutationError(null);
     setNotice(null);
     try {
-      const result = await applyMetaTracking(storeId, { adIds: targetAds, dryRun: false });
+      const result = await applyMetaTracking(storeId, { adIds: preview.adIds, dryRun: false });
       const updated = result.results.filter((item) => item.status === "UPDATED").length;
       const manual = result.results.filter((item) => item.status === "MANUAL_REQUIRED").length;
       const failed = result.results.filter((item) => item.status === "FAILED").length;
@@ -189,11 +196,12 @@ export function MetaTrackingPanel() {
         <section className="v1-data-surface">
           <div className="v1-data-toolbar"><div><span>Dry run · no Meta writes yet</span><h3>Automatic setup preview</h3></div><StatusBadge status="PREVIEW ONLY" tone="info" /></div>
           <div className="v1-evidence-list">
-            <div><strong>{formatNumber(preview.results.filter((item) => item.status === "PLANNED").length)} planned</strong><span>Supported ads where Stride would preserve existing URL tags and add exact provider-ID parameters.</span></div>
-            <div><strong>{formatNumber(preview.results.filter((item) => item.status === "MANUAL_REQUIRED").length)} manual</strong><span>Unsupported creative shapes are intentionally not rebuilt automatically.</span></div>
-            <div><strong>{formatNumber(preview.results.filter((item) => item.status === "SKIPPED").length)} skipped</strong><span>Already configured ads remain untouched.</span></div>
+            <div><strong>{formatNumber(preview.result.results.filter((item) => item.status === "PLANNED").length)} planned</strong><span>Supported ads where Stride would preserve existing URL tags and add exact provider-ID parameters.</span></div>
+            <div><strong>{formatNumber(preview.result.results.filter((item) => item.status === "MANUAL_REQUIRED").length)} manual</strong><span>Unsupported creative shapes are intentionally not rebuilt automatically.</span></div>
+            <div><strong>{formatNumber(preview.result.results.filter((item) => item.status === "SKIPPED").length)} skipped</strong><span>Already configured ads remain untouched.</span></div>
+            {preview.result.results.some((item) => item.status === "FAILED") ? <div><strong>{formatNumber(preview.result.results.filter((item) => item.status === "FAILED").length)} failed</strong><span>These ads will not be changed; inspect the returned failure before applying the remaining previewed batch.</span></div> : null}
           </div>
-          <label className="mt-4 flex items-start gap-3 rounded-xl border border-zinc-200/80 p-4 text-sm"><input className="mt-1" type="checkbox" checked={reviewAccepted} onChange={(event) => setReviewAccepted(event.target.checked)} /><span><strong className="block">I understand Meta may review ads after a creative assignment.</strong><span className="opacity-70">Apply only changes tracking parameters for this previewed batch. Provider delivery configuration is not changed.</span></span></label>
+          <label className="mt-4 flex items-start gap-3 rounded-xl border border-zinc-200/80 p-4 text-sm"><input className="mt-1" type="checkbox" checked={reviewAccepted} onChange={(event) => setReviewAccepted(event.target.checked)} /><span><strong className="block">I understand Meta may review ads after a creative assignment.</strong><span className="opacity-70">Apply uses exactly the {preview.adIds.length} ad{preview.adIds.length === 1 ? "" : "s"} included in this dry run. Only tracking parameters are changed; provider delivery configuration is not.</span></span></label>
           <div className="mt-4 flex flex-wrap gap-3"><button className="primary-button" type="button" disabled={!reviewAccepted || busy !== null} onClick={() => void applyPreview()}>{busy === "apply" ? "Applying tracking…" : "Apply previewed tracking changes"}</button><button className="secondary-button" type="button" disabled={busy !== null} onClick={() => { setPreview(null); setReviewAccepted(false); }}>Cancel preview</button></div>
         </section>
       ) : null}
