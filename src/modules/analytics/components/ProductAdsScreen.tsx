@@ -67,7 +67,7 @@ export function ProductAdsScreen() {
           <section className="v1-data-surface">
             <div className="v1-data-toolbar">
               <div><span>30-day current period</span><h2>Exact product exposure</h2></div>
-              <label className="v1-search"><span aria-hidden="true">⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search product or mapping source" /></label>
+              <label className="v1-search"><span aria-hidden="true">⌕</span><input aria-label="Search Product Ads on this page" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Search this page" /></label>
             </div>
 
             {items.length ? (
@@ -92,7 +92,7 @@ export function ProductAdsScreen() {
                   </tbody>
                 </table>
               </div>
-            ) : <StatePanel title="No exact Product × Ads rows match this view." description="Products can still have shared collection or multi-product exposure. Stride does not fabricate an exact product spend allocation for those ads." />}
+            ) : <StatePanel title="No exact Product × Ads rows match this page." description={query ? "Search applies to the currently loaded analytics page." : "Products can still have shared collection or multi-product exposure. Stride does not fabricate an exact product spend allocation for those ads."} />}
 
             <Pagination page={data.pagination.page} totalPages={data.pagination.totalPages} total={data.pagination.total} onPage={setPage} />
           </section>
