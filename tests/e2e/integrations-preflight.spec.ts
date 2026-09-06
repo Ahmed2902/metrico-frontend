@@ -11,7 +11,7 @@ test("Shopify setup rejects custom or malformed domains before OAuth", async ({ 
   await page.getByLabel("Shopify store domain").fill("https://example.com");
   await page.getByRole("button", { name: "Connect securely" }).click();
 
-  await expect(page.getByRole("alert")).toContainText("Enter your permanent Shopify .myshopify.com domain.");
+  await expect(page.locator(".field-error")).toContainText("Enter your permanent Shopify .myshopify.com domain.");
 });
 
 test("Shopify setup normalizes the short shop name and surfaces OAuth-start failures", async ({ page }) => {
@@ -32,7 +32,7 @@ test("Shopify setup normalizes the short shop name and surfaces OAuth-start fail
   await page.getByLabel("Shopify store domain").fill("stride-test-store");
   await page.getByRole("button", { name: "Connect securely" }).click();
 
-  await expect(page.getByRole("alert")).toContainText("Shopify OAuth service temporarily unavailable");
+  await expect(page.locator(".field-error")).toContainText("Shopify OAuth service temporarily unavailable");
   expect(submittedBody).toEqual({ shop: "stride-test-store.myshopify.com" });
 });
 
@@ -54,6 +54,6 @@ test("Shopify setup accepts a full permanent myshopify domain", async ({ page })
   await page.getByLabel("Shopify store domain").fill("stride-test-store.myshopify.com");
   await page.getByRole("button", { name: "Connect securely" }).click();
 
-  await expect(page.getByRole("alert")).toContainText("Stop before external redirect");
+  await expect(page.locator(".field-error")).toContainText("Stop before external redirect");
   expect(submittedBody).toEqual({ shop: "stride-test-store.myshopify.com" });
 });
