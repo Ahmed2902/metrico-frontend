@@ -71,7 +71,7 @@ function EvidenceRows({ evidence }: { evidence: Record<string, unknown> }) {
   );
 }
 
-function displayValue(value: unknown) {
+function displayValue(value: unknown): string {
   if (value === null || value === undefined) return "Unavailable";
   if (typeof value === "number") return Number.isInteger(value) ? formatNumber(value) : value.toFixed(2);
   if (typeof value === "boolean") return value ? "Yes" : "No";
