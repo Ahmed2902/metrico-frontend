@@ -25,15 +25,15 @@ export function RecommendationsScreen() {
       <PageHeader
         eyebrow="Intelligence · recommendations"
         title="Recommendations"
-        description="Real V1 recommendations are computed on demand from deterministic rules and historical evidence. They are advisory: Stride never changes Meta budgets or status automatically."
+        description="Recommendations are computed on demand from deterministic rules and historical evidence. They are advisory; no budget or delivery changes happen without an explicit merchant action."
         actions={<><Link className="secondary-button" href="/app/intelligence">Decision feed</Link><button className="secondary-button" type="button" onClick={() => void snapshot.reload()}>Refresh</button></>}
       />
 
       <section className="v1-recommendation-principles">
-        <div><span>Source</span><strong>Versioned deterministic rules</strong><small>No predictive ML is required for V1.</small></div>
+        <div><span>Source</span><strong>Versioned deterministic rules</strong><small>Deterministic, auditable rules; no predictive model is used here.</small></div>
         <div><span>Evidence</span><strong>Current + comparison periods</strong><small>Observed deltas, mapping, economics and quality.</small></div>
-        <div><span>Lifecycle</span><strong>Read-only for now</strong><small>Backend main computes findings on demand and does not persist review/dismiss state yet.</small></div>
-        <div><span>Meta mutations</span><strong>Never automatic</strong><small>Recommendations remain merchant-controlled and auditable.</small></div>
+        <div><span>Lifecycle</span><strong>Read-only for now</strong><small>Review, dismiss and resolve status is not stored yet.</small></div>
+        <div><span>Meta changes</span><strong>No automatic budget changes</strong><small>Recommendations remain merchant-controlled and auditable.</small></div>
       </section>
 
       {snapshot.loading ? <StatePanel eyebrow="RECOMMENDATIONS" title="Evaluating current evidence…" /> : null}
@@ -52,12 +52,12 @@ export function RecommendationsScreen() {
                 <RecommendationCard
                   key={`${recommendation.ruleId}:${recommendation.entityId ?? recommendation.externalEntityId ?? recommendation.title}`}
                   recommendation={recommendation}
-                  lifecycleNote="Current backend main computes this finding on demand; review/dismiss/resolve persistence is not implemented yet."
+                  lifecycleNote="Review, dismiss and resolve status is not stored yet; this finding is recomputed from the latest evidence."
                 />
               ))}
             </div>
           ) : (
-            <StatePanel title="No recommendation rules fired in the current evidence window." description="This is a real empty state, not a placeholder. Check Data Quality if you expected findings but the available evidence is limited." action={<Link className="secondary-button" href="/app/settings/data-quality">Open Data Quality</Link>} />
+            <StatePanel title="No recommendation rules fired in the current evidence window." description="Check Data Quality if you expected findings but the available evidence is limited." action={<Link className="secondary-button" href="/app/settings/data-quality">Open Data Quality</Link>} />
           )}
         </section>
       ) : null}
