@@ -37,10 +37,10 @@ type LevelData =
   | { level: "creatives"; response: CreativeAnalyticsList };
 
 const levelMeta: Record<MetaHierarchyLevel, { title: string; description: string }> = {
-  campaigns: { title: "Campaigns", description: "Historical Meta campaign delivery with backend-computed comparison metrics and provider-supplied budget/status context." },
-  adsets: { title: "Ad Sets", description: "Optimization, billing and delivery at ad-set grain with a real immediately-preceding comparison period." },
-  ads: { title: "Ads", description: "Ad-level delivery and creative context from the stable historical analytics read model." },
-  creatives: { title: "Creatives", description: "Creative-level historical delivery. Fatigue remains an observed deterministic finding, never a predicted probability." },
+  campaigns: { title: "Campaigns", description: "Spend, purchases, ROAS and delivery by Meta campaign." },
+  adsets: { title: "Ad Sets", description: "Budget, optimization and delivery performance at ad-set level." },
+  ads: { title: "Ads", description: "Ad-level spend, outcomes, creative context and mapped product scope." },
+  creatives: { title: "Creatives", description: "Creative performance and observed delivery changes over time." },
 };
 
 export function MetaHierarchyScreen({ level }: { level: MetaHierarchyLevel }) {
@@ -70,14 +70,14 @@ export function MetaHierarchyScreen({ level }: { level: MetaHierarchyLevel }) {
   if (!store) return null;
 
   if (status.loading) {
-    return <div className="feature-page v1-meta-hierarchy"><PageHeader eyebrow="Advertising · Meta" title={meta.title} description="Reading Meta connection state…" /><div className="v1-table-skeleton"><i /><i /><i /><i /><i /></div></div>;
+    return <div className="feature-page v1-meta-hierarchy"><PageHeader eyebrow="Advertising · Meta" title={meta.title} description="Loading Meta connection…" /><div className="v1-table-skeleton"><i /><i /><i /><i /><i /></div></div>;
   }
 
   if (!ready) {
     return (
       <div className="feature-page v1-meta-hierarchy">
         <PageHeader eyebrow="Advertising · Meta" title={meta.title} description={meta.description} />
-        <StatePanel eyebrow="META REQUIRED" title="Connect and configure Meta Ads to open this view." description="Core historical advertising analytics require a selected Meta ad account and synced Insights." action={<Link className="primary-button" href="/app/integrations">Open integrations</Link>} />
+        <StatePanel eyebrow="META REQUIRED" title="Connect Meta Ads to open this view." description="Select an ad account and sync Insights from Integrations." action={<Link className="primary-button" href="/app/integrations">Open integrations</Link>} />
       </div>
     );
   }
@@ -87,22 +87,22 @@ export function MetaHierarchyScreen({ level }: { level: MetaHierarchyLevel }) {
   return (
     <div className="feature-page v1-meta-hierarchy">
       <PageHeader
-        eyebrow="Advertising · Meta historical analytics"
+        eyebrow="Advertising · Meta"
         title={meta.title}
         description={meta.description}
-        actions={<><Link className="secondary-button" href="/app/ads">Advertising overview</Link><button className="secondary-button" type="button" onClick={() => void analytics.reload()}>Refresh</button></>}
+        actions={<><Link className="secondary-button" href="/app/ads">Overview</Link><button className="secondary-button" type="button" onClick={() => void analytics.reload()}>Refresh</button></>}
       />
 
       {response ? (
         <section className="v1-context-bar">
-          <div className="v1-context-main"><SourceBadge source="META" /><strong>{response.window.current.from} → {response.window.current.to}</strong><span>Insights synced {relativeTime(status.data?.connection?.lastSyncedAt)}</span></div>
-          <div className="v1-context-caveat"><span>Comparison</span><strong>{response.window.comparison.from} → {response.window.comparison.to}</strong></div>
+          <div className="v1-context-main"><SourceBadge source="META" /><strong>{response.window.current.from} → {response.window.current.to}</strong><span>synced {relativeTime(status.data?.connection?.lastSyncedAt)}</span></div>
+          <div className="v1-context-caveat"><span>Previous</span><strong>{response.window.comparison.from} → {response.window.comparison.to}</strong></div>
         </section>
       ) : null}
 
       <section className="v1-data-surface">
         <div className="v1-data-toolbar">
-          <div><span>Meta hierarchy</span><h2>{meta.title}</h2></div>
+          <div><span>Meta</span><h2>{meta.title}</h2></div>
           <label className="v1-search"><span aria-hidden="true">⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={`Search ${meta.title.toLowerCase()}`} /></label>
         </div>
 
