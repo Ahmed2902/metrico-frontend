@@ -33,25 +33,25 @@ export function CollectionsScreen() {
   return (
     <div className="feature-page">
       <PageHeader
-        eyebrow="Commerce · collections"
-        title="Collection intelligence"
-        description="Historical Shopify order cohorts rolled up through current collection membership. The current-membership limitation stays explicit rather than pretending Stride reconstructed historical merchandising."
+        eyebrow="Commerce"
+        title="Collections"
+        description="Shopify collection performance using the current collection membership snapshot."
         actions={<button className="secondary-button" type="button" onClick={() => void resource.reload()}>Refresh</button>}
       />
 
-      {resource.loading ? <StatePanel title="Building collection performance…" /> : null}
+      {resource.loading ? <StatePanel title="Loading collection performance…" /> : null}
       {resource.error ? <StatePanel tone="error" title="Collection analytics could not be loaded." description={resource.error} action={<button className="secondary-button" onClick={() => void resource.reload()}>Retry</button>} /> : null}
 
       {data ? (
         <>
           <section className="v1-context-bar">
-            <div className="v1-context-main"><SourceBadge source="SHOPIFY" /><strong>{data.window.current.from} → {data.window.current.to}</strong><span>{data.methodology.replaceAll("_", " ").toLowerCase()}</span></div>
-            <div className="v1-context-caveat"><span>Membership snapshot</span><strong>{data.membershipSnapshot}</strong></div>
+            <div className="v1-context-main"><SourceBadge source="SHOPIFY" /><strong>{data.window.current.from} → {data.window.current.to}</strong><span>Historical order performance</span></div>
+            <div className="v1-context-caveat"><span>Membership</span><strong>{data.membershipSnapshot}</strong></div>
           </section>
 
           <section className="v1-data-surface">
             <div className="v1-data-toolbar">
-              <div><span>Shopify collections</span><h2>{formatNumber(data.pagination.total)} collections</h2></div>
+              <div><span>Shopify</span><h2>{formatNumber(data.pagination.total)} collections</h2></div>
               <label className="v1-search"><span aria-hidden="true">⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search collections" /></label>
             </div>
 
@@ -64,7 +64,7 @@ export function CollectionsScreen() {
             <Pagination page={data.pagination.page} totalPages={data.pagination.totalPages} total={data.pagination.total} onPage={setPage} />
           </section>
 
-          <StatePanel eyebrow="METHODOLOGY" title="Historical metrics use current collection membership." description="If a product moved between collections during the selected period, Stride does not claim to know the old membership unless Shopify provides a historical membership fact. This view therefore labels the snapshot as CURRENT." />
+          <p className="data-footnote compact">Historical metrics use the current collection membership snapshot. Product moves between collections are not backfilled as historical membership unless Shopify provides that fact. Methodology: {data.methodology.replaceAll("_", " ").toLowerCase()}.</p>
         </>
       ) : null}
     </div>
