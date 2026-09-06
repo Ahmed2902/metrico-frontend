@@ -1,5 +1,5 @@
 import { refreshAccessToken } from "@/modules/auth/auth.api";
-import { getAccessToken } from "@/modules/auth/auth.store";
+import { getAccessToken, invalidateAccessToken } from "@/modules/auth/auth.store";
 import { ApiRequestError, sendRequest } from "./api-core";
 
 const inFlightGets = new Map<string, Promise<unknown>>();
@@ -12,8 +12,19 @@ async function execute<T>(path: string, init: RequestInit, retryOnUnauthorized: 
     if (!(error instanceof ApiRequestError) || error.status !== 401 || !retryOnUnauthorized) {
       throw error;
     }
-    const refreshed = await refreshAccessToken();
-    return sendRequest<T>(path, init, refreshed.accessToken);
+
+    try {
+      const refreshed = await refreshAccessToken();
+      return await sendRequest<T>(path, init, refreshed.accessToken);
+    } catch (refreshError) {
+      // Only an authenticated 401 proves the refresh session is no longer valid.
+      // A temporary network/5xx failure must leave the merchant session visible so
+      // retryable provider/backend outages do not masquerade as sign-out.
+      if (refreshError instanceof ApiRequestError && refreshError.status === 401) {
+        invalidateAccessToken();
+      }
+      throw refreshError;
+    }
   }
 }
 
