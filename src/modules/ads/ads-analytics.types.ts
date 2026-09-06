@@ -120,3 +120,105 @@ export type CampaignAnalyticsDetail = MetaAnalyticsDetail<MetaCampaignAnalyticsE
 export type AdSetAnalyticsDetail = MetaAnalyticsDetail<MetaAdSetAnalyticsEntity>;
 export type AdAnalyticsDetail = MetaAnalyticsDetail<MetaAdAnalyticsEntity>;
 export type CreativeAnalyticsDetail = MetaAnalyticsDetail<MetaCreativeAnalyticsEntity>;
+
+export type AdExposureScopeType =
+  | "PRODUCT"
+  | "PRODUCT_OPTION"
+  | "VARIANT"
+  | "MULTI_PRODUCT"
+  | "COLLECTION"
+  | "STORE"
+  | "UNKNOWN";
+
+export type AdExposureAttributionPrecision =
+  | "EXACT_PRODUCT"
+  | "SHARED_MULTI_PRODUCT"
+  | "COLLECTION"
+  | "STORE"
+  | "UNKNOWN";
+
+export type AdExposureTargetProduct = {
+  product: {
+    id: string;
+    shopifyProductId: string;
+    title: string;
+    handle: string | null;
+    status: string;
+    imageUrl?: string | null;
+  };
+  variants: Array<{
+    id: string;
+    shopifyVariantId: string;
+    title: string;
+    displayName?: string | null;
+    sku?: string | null;
+  }>;
+  optionSelectors: unknown[];
+  relationship: "DIRECT" | "COLLECTION_MEMBER";
+  collectionPosition: number | null;
+  allocatedAdSpend: number | null;
+  inventory: {
+    available: number;
+    incoming: number;
+    committed: number;
+    onHand: number;
+  } | null;
+  recentObservedUnitsPerDay: number | null;
+  daysCover: number | null;
+};
+
+export type AdExposureTargetCollection = {
+  id: string;
+  shopifyCollectionId: string;
+  title: string;
+  handle: string | null;
+  confidence: number;
+  merchantConfirmed: boolean;
+  source: string;
+  landingUrl: string | null;
+  productCount: number;
+  membersReturned: number;
+  membersTruncated: boolean;
+};
+
+export type AdExposureItem = {
+  ad: MetaAdAnalyticsEntity;
+  currency: string;
+  scope: {
+    type: AdExposureScopeType;
+    confidence: number;
+    evidence: unknown;
+    merchantConfirmed: boolean;
+    evidenceQuality: "HIGH" | "MEDIUM" | "LOW";
+    attributionPrecision: AdExposureAttributionPrecision;
+  };
+  current: MetaMetrics;
+  comparison: MetaMetrics;
+  change: MetricChanges<MetaMetrics>;
+  targets: {
+    products: AdExposureTargetProduct[];
+    collections: AdExposureTargetCollection[];
+  };
+  limitations: Array<{ code: string; message: string }>;
+};
+
+export type AdExposureMethodology = {
+  advertising: string;
+  mapping: string;
+  sharedExposure: string;
+  collectionMembership: string;
+  inventory: string;
+  prediction: "NONE" | string;
+};
+
+export type AdExposureList = {
+  window: AnalyticsWindow;
+  methodology: AdExposureMethodology;
+  items: AdExposureItem[];
+  pagination: Pagination;
+};
+
+export type AdExposureDetail = {
+  window: AnalyticsWindow;
+  methodology: AdExposureMethodology;
+} & AdExposureItem;
