@@ -8,7 +8,6 @@ import { useSession } from "@/modules/session/SessionProvider";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { SourceBadge } from "@/shared/components/ui/SourceBadge";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
-import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatMoney, formatNumber, relativeTime } from "@/shared/lib/format";
 import { getAdAnalytics, getAdvertisingAnalytics, getCampaignAnalytics } from "../ads-analytics.api";
