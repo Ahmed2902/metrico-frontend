@@ -135,3 +135,52 @@ test("an invalid refresh session returns the merchant to login", async ({ page }
   await page.goto("/app/reports");
   await expect(page).toHaveURL(/\/login\?next=%2Fapp%2Freports/);
 });
+
+test("runtime access expiry signs out only when the refresh session is also invalid", async ({ page }) => {
+  let refreshCalls = 0;
+  await installApiMock(page, {
+    "POST /v1/auth/refresh": () => {
+      refreshCalls += 1;
+      if (refreshCalls === 1) return { json: testSession };
+      return {
+        status: 401,
+        json: { message: "Invalid refresh session", code: "INVALID_SESSION" },
+      };
+    },
+    "GET /v1/stores": { json: { stores: [testStore] } },
+    "GET /v1/stores/store_test_1/analytics/overview": {
+      status: 401,
+      json: { message: "Access token expired", code: "ACCESS_TOKEN_EXPIRED" },
+    },
+  });
+
+  await page.goto("/app/overview");
+
+  await expect(page).toHaveURL(/\/login\?next=%2Fapp%2Foverview/);
+  expect(refreshCalls).toBe(2);
+});
+
+test("a temporary refresh outage does not falsely sign the merchant out", async ({ page }) => {
+  let refreshCalls = 0;
+  await installApiMock(page, {
+    "POST /v1/auth/refresh": () => {
+      refreshCalls += 1;
+      if (refreshCalls === 1) return { json: testSession };
+      return {
+        status: 503,
+        json: { message: "Auth service unavailable", code: "AUTH_TEMPORARILY_UNAVAILABLE" },
+      };
+    },
+    "GET /v1/stores": { json: { stores: [testStore] } },
+    "GET /v1/stores/store_test_1/analytics/overview": {
+      status: 401,
+      json: { message: "Access token expired", code: "ACCESS_TOKEN_EXPIRED" },
+    },
+  });
+
+  await page.goto("/app/overview");
+
+  await expect(page).toHaveURL(/\/app\/overview$/);
+  await expect(page.getByText("The analytics overview is unavailable.")).toBeVisible();
+  expect(refreshCalls).toBe(2);
+});
