@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { SourceBadge } from "@/shared/components/ui/SourceBadge";
@@ -41,10 +41,10 @@ export function SessionsScreen() {
   if (!store) return null;
 
   const needle = query.trim().toLowerCase();
-  const rows = useMemo(() => (sessions.data?.items ?? []).filter((session) => {
+  const rows = (sessions.data?.items ?? []).filter((session) => {
     if (!needle) return true;
     return sessionSearchText(session).includes(needle);
-  }), [needle, sessions.data?.items]);
+  });
   const totalPages = sessions.data ? Math.max(1, Math.ceil(sessions.data.pagination.total / sessions.data.pagination.limit)) : 1;
 
   return (
