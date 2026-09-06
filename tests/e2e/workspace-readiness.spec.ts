@@ -18,7 +18,7 @@ test("a temporary store-discovery failure never masquerades as an unconnected me
   await page.goto("/app/overview");
 
   await expect(page).toHaveURL(/\/app\/overview$/);
-  await expect(page.getByRole("alert")).toContainText(/could not load your stores/i);
+  await expect(page.locator(".workspace-notice-warn[role='alert']")).toContainText(/could not load your stores/i);
   await expect(page.getByRole("button", { name: "Retry stores" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Connect Shopify" })).toHaveCount(0);
 });
