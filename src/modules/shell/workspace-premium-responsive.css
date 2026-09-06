@@ -1,5 +1,21 @@
 /* Responsive companion to workspace-premium.css. Kept intentionally small. */
 
+/* Behavior and mapping intentionally expose five headline metrics. Keep them
+   balanced instead of letting the fifth card wrap as an accidental orphan. */
+@media (min-width: 1181px) {
+  .stride-workspace .feature-page:has([aria-label="Behavior dimension"]) .v1-kpi-grid,
+  .stride-workspace .feature-page:has([aria-label="Mapping review filters"]) .v1-kpi-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (min-width: 621px) and (max-width: 1180px) {
+  .stride-workspace .feature-page:has([aria-label="Behavior dimension"]) .v1-kpi-grid,
+  .stride-workspace .feature-page:has([aria-label="Mapping review filters"]) .v1-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
 @media (max-width: 900px) {
   .stride-workspace.app-shell {
     display: block !important;
