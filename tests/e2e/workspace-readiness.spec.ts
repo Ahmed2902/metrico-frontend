@@ -1,0 +1,137 @@
+import { expect, test } from "@playwright/test";
+import {
+  installApiMock,
+  installSignedInApiMock,
+  testSession,
+  testStore,
+} from "./helpers/mock-api";
+
+test("a temporary store-discovery failure never masquerades as an unconnected merchant", async ({ page }) => {
+  await installApiMock(page, {
+    "POST /v1/auth/refresh": { json: testSession },
+    "GET /v1/stores": {
+      status: 503,
+      json: { message: "Store service temporarily unavailable", code: "UPSTREAM_UNAVAILABLE" },
+    },
+  });
+
+  await page.goto("/app/overview");
+
+  await expect(page).toHaveURL(/\/app\/overview$/);
+  await expect(page.getByRole("alert")).toContainText(/could not load your stores/i);
+  await expect(page.getByRole("button", { name: "Retry stores" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Connect Shopify" })).toHaveCount(0);
+});
+
+test("store discovery can recover in place without forcing a new login", async ({ page }) => {
+  let storeCalls = 0;
+  await installApiMock(page, {
+    "POST /v1/auth/refresh": { json: testSession },
+    "GET /v1/stores": () => {
+      storeCalls += 1;
+      if (storeCalls === 1) {
+        return {
+          status: 503,
+          json: { message: "Store service temporarily unavailable", code: "UPSTREAM_UNAVAILABLE" },
+        };
+      }
+      return { json: { stores: [testStore] } };
+    },
+  });
+
+  await page.goto("/app/overview");
+  await expect(page.getByRole("button", { name: "Retry stores" })).toBeVisible();
+  await page.getByRole("button", { name: "Retry stores" }).click();
+
+  await expect(page.getByRole("button", { name: "Retry stores" })).toHaveCount(0);
+  await expect(page).toHaveURL(/\/app\/overview$/);
+});
+
+test("a genuinely new signed-in account gets the Shopify setup state", async ({ page }) => {
+  await installApiMock(page, {
+    "POST /v1/auth/refresh": { json: testSession },
+    "GET /v1/stores": { json: { stores: [] } },
+  });
+
+  await page.goto("/app/overview");
+
+  await expect(page.getByText("Connect your Shopify store to populate this workspace.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Connect Shopify" })).toHaveAttribute("href", "/app/integrations");
+});
+
+test("Shopify reauthorization is explicit at shell level", async ({ page }) => {
+  await installApiMock(page, {
+    "POST /v1/auth/refresh": { json: testSession },
+    "GET /v1/stores": {
+      json: {
+        stores: [
+          {
+            ...testStore,
+            shopifyConnection: { status: "REAUTH_REQUIRED" },
+          },
+        ],
+      },
+    },
+  });
+
+  await page.goto("/app/overview");
+
+  await expect(page.getByText("Shopify needs to be re-authorized.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open integrations" }).first()).toBeVisible();
+});
+
+test("analytics provider failures render a retryable state instead of a blank workspace", async ({ page }) => {
+  await installSignedInApiMock(page, {
+    "GET /v1/stores/store_test_1/analytics/overview": {
+      status: 503,
+      json: { message: "Analytics read model unavailable", code: "ANALYTICS_UNAVAILABLE" },
+    },
+  });
+
+  await page.goto("/app/overview");
+
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+  await expect(page.getByText("The analytics overview is unavailable.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
+});
+
+test("CSRF refresh invalidation is retried once with a fresh token", async ({ page }) => {
+  let csrfCalls = 0;
+  let refreshCalls = 0;
+  await installApiMock(page, {
+    "GET /v1/auth/csrf": () => {
+      csrfCalls += 1;
+      return { json: { csrfToken: `csrf-${csrfCalls}` } };
+    },
+    "POST /v1/auth/refresh": () => {
+      refreshCalls += 1;
+      if (refreshCalls === 1) {
+        return {
+          status: 403,
+          json: { message: "CSRF token invalid", code: "CSRF_INVALID" },
+        };
+      }
+      return { json: testSession };
+    },
+    "GET /v1/stores": { json: { stores: [] } },
+  });
+
+  await page.goto("/app/overview");
+
+  await expect(page).toHaveURL(/\/app\/overview$/);
+  await expect(page.getByText("Connect your Shopify store to populate this workspace.")).toBeVisible();
+  expect(csrfCalls).toBe(2);
+  expect(refreshCalls).toBe(2);
+});
+
+test("an invalid refresh session returns the merchant to login", async ({ page }) => {
+  await installApiMock(page, {
+    "POST /v1/auth/refresh": {
+      status: 401,
+      json: { message: "Invalid refresh session", code: "INVALID_SESSION" },
+    },
+  });
+
+  await page.goto("/app/reports");
+  await expect(page).toHaveURL(/\/login\?next=%2Fapp%2Freports/);
+});
