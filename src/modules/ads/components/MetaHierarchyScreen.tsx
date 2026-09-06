@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { formatChange, formatPercent, formatRatio } from "@/modules/analytics/analytics.formatters";
 import { getMetaStatus } from "@/modules/advertising/advertising.api";
 import type { MetaStatus } from "@/modules/advertising/advertising.types";
