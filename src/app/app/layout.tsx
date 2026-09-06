@@ -14,6 +14,7 @@ import "@/modules/shell/workspace-skymetrics-product.css";
 import "@/modules/shell/workspace-skymetrics-v1.css";
 import "@/modules/shell/workspace-integration-final.css";
 import "@/modules/shell/workspace-premium.css";
+import "@/modules/shell/workspace-premium-responsive.css";
 import { AppShell } from "@/modules/shell/AppShell";
 
 const themeBootstrap = `
