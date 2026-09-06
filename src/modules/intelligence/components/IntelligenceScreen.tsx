@@ -9,23 +9,24 @@ import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatNumber, relativeTime } from "@/shared/lib/format";
 import { getIntelligenceSnapshot } from "../intelligence.api";
 import { recommendationsForView, type IntelligenceView } from "../intelligence.selectors";
+import { IntelligenceNav } from "./IntelligenceNav";
 import { RecommendationCard } from "./RecommendationCard";
 
 const viewCopy: Record<IntelligenceView, { eyebrow: string; title: string; description: string }> = {
   all: {
-    eyebrow: "Intelligence · decision feed",
-    title: "What deserves investigation now",
-    description: "Deterministic findings ranked from real Shopify commerce, Meta advertising and Stride mapping evidence. Every item keeps its limitations and attribution precision visible.",
+    eyebrow: "Intelligence",
+    title: "Decision Feed",
+    description: "Ranked findings from your current commerce, advertising and mapping evidence.",
   },
   opportunities: {
-    eyebrow: "Intelligence · opportunities",
-    title: "Observed opportunities",
-    description: "Historically strong commerce signals that may deserve a controlled paid test when mapping and data quality are sufficient.",
+    eyebrow: "Intelligence",
+    title: "Opportunities",
+    description: "Historically strong signals worth investigating or testing next.",
   },
   risks: {
-    eyebrow: "Intelligence · risks",
-    title: "Observed risks",
-    description: "Campaign, creative, economics, mapping and trusted-inventory conflicts derived from historical evidence—not predictions.",
+    eyebrow: "Intelligence",
+    title: "Risks",
+    description: "Economics, delivery, mapping and inventory signals that need attention.",
   },
 };
 
@@ -50,36 +51,35 @@ export function IntelligenceScreen({ view = "all" }: { view?: IntelligenceView }
         eyebrow={copy.eyebrow}
         title={copy.title}
         description={copy.description}
-        actions={<button className="secondary-button" type="button" onClick={() => void snapshot.reload()}>Refresh evidence</button>}
+        actions={<button className="secondary-button" type="button" onClick={() => void snapshot.reload()}>Refresh</button>}
       />
 
-      {snapshot.loading ? <StatePanel eyebrow="STRIDE" title="Evaluating current evidence…" description="Reading completed historical windows and applying deterministic V1 rules." /> : null}
-      {snapshot.error ? <StatePanel tone="error" eyebrow="INTELLIGENCE" title="Decision intelligence could not be loaded." description={snapshot.error} action={<button className="secondary-button" onClick={() => void snapshot.reload()}>Retry</button>} /> : null}
+      <IntelligenceNav />
+
+      {snapshot.loading ? <StatePanel eyebrow="STRIDE" title="Loading current findings…" /> : null}
+      {snapshot.error ? <StatePanel tone="error" eyebrow="INTELLIGENCE" title="Intelligence could not be loaded." description={snapshot.error} action={<button className="secondary-button" onClick={() => void snapshot.reload()}>Retry</button>} /> : null}
 
       {snapshot.data ? (
         <>
           <section className="v1-recommendation-principles">
             <div><span>Evaluated</span><strong>{relativeTime(snapshot.data.evaluatedAt)}</strong><small>{snapshot.data.windows.decision.from} → {snapshot.data.windows.decision.to}</small></div>
-            <div><span>Evidence</span><strong>{formatNumber(snapshot.data.evidence.commerceRows)} commerce rows</strong><small>{formatNumber(snapshot.data.evidence.metaRows)} Meta insight rows</small></div>
+            <div><span>Evidence</span><strong>{formatNumber(snapshot.data.evidence.commerceRows)} commerce rows</strong><small>{formatNumber(snapshot.data.evidence.metaRows)} Meta rows</small></div>
             <div><span>Mapping coverage</span><strong>{percent(snapshot.data.evidence.mappingCoverage)}</strong><small>Exact Product × Ads evidence</small></div>
-            <div><span>Cost coverage</span><strong>{percent(snapshot.data.evidence.costCoverage)}</strong><small>Controls contribution conclusions</small></div>
+            <div><span>Cost coverage</span><strong>{percent(snapshot.data.evidence.costCoverage)}</strong><small>Available unit-cost coverage</small></div>
           </section>
 
           <section className="v1-data-surface">
             <div className="v1-data-toolbar">
-              <div><span>Ranked findings</span><h2>{items.length ? `${formatNumber(items.length)} findings` : "No findings in this view"}</h2></div>
-              <div className="flex flex-wrap gap-2">
-                <Link className="secondary-button" href="/app/settings/data-quality">Data quality</Link>
-                <Link className="secondary-button" href="/app/intelligence/product-ads">Product × Ads</Link>
-              </div>
+              <div><span>Findings</span><h2>{items.length ? `${formatNumber(items.length)} findings` : "No findings"}</h2></div>
+              <Link className="text-action" href="/app/settings/data-quality">Data quality →</Link>
             </div>
 
             {items.length ? (
-              <div className="grid gap-4 p-4">
+              <div className="grid gap-3 p-3">
                 {items.map((recommendation) => <RecommendationCard key={`${recommendation.ruleId}:${recommendation.entityId ?? recommendation.externalEntityId ?? recommendation.title}`} recommendation={recommendation} />)}
               </div>
             ) : (
-              <StatePanel title="No deterministic findings match this view." description="That can mean the evidence is healthy, the thresholds were not crossed, or data-quality limitations prevent a stronger conclusion." />
+              <StatePanel title="Nothing matches this view right now." description="No eligible findings crossed the current rule thresholds." />
             )}
           </section>
         </>
