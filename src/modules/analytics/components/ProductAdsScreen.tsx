@@ -1,0 +1,133 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { useSession } from "@/modules/session/SessionProvider";
+import { PageHeader } from "@/shared/components/ui/PageHeader";
+import { SourceBadge } from "@/shared/components/ui/SourceBadge";
+import { StatePanel } from "@/shared/components/ui/StatePanel";
+import { useApiResource } from "@/shared/hooks/useApiResource";
+import { formatMoney, formatNumber } from "@/shared/lib/format";
+import { getProductAdsAnalytics } from "../analytics.api";
+import { formatChange, formatPercent, formatRatio } from "../analytics.formatters";
+
+const PAGE_SIZE = 50;
+
+export function ProductAdsScreen() {
+  const { store } = useSession();
+  const storeId = store?.id ?? null;
+  const [page, setPage] = useState(1);
+  const [query, setQuery] = useState("");
+  const resource = useApiResource(
+    storeId ? `product-ads:${storeId}:${page}` : null,
+    () => getProductAdsAnalytics(storeId!, { days: 30, page, limit: PAGE_SIZE }),
+  );
+
+  const items = useMemo(() => {
+    const value = query.trim().toLowerCase();
+    if (!value) return resource.data?.items ?? [];
+    return (resource.data?.items ?? []).filter((item) =>
+      `${item.product.title} ${item.product.status} ${item.mapping.sources.join(" ")}`.toLowerCase().includes(value),
+    );
+  }, [query, resource.data?.items]);
+
+  if (!store) return null;
+
+  const data = resource.data;
+
+  return (
+    <div className="feature-page">
+      <PageHeader
+        eyebrow="Intelligence · cross-channel"
+        title="Product × Ads"
+        description="Shopify product outcomes beside exact mapped Meta exposure. Shared or ambiguous ads stay excluded from product-level spend instead of being divided or guessed."
+        actions={<><Link className="secondary-button" href="/app/settings/data-quality">Data quality</Link><button className="secondary-button" type="button" onClick={() => void resource.reload()}>Refresh</button></>}
+      />
+
+      {resource.loading ? <StatePanel eyebrow="PRODUCT × ADS" title="Joining Shopify outcomes with exact Meta mappings…" /> : null}
+      {resource.error ? <StatePanel tone="error" title="Product × Ads could not be loaded." description={resource.error} action={<button className="secondary-button" onClick={() => void resource.reload()}>Retry</button>} /> : null}
+
+      {data ? (
+        <>
+          <section className="v1-hierarchy-summary">
+            <div><span>Shopify product revenue</span><strong>{formatMoney(data.summary.current.netProductRevenue, data.currency)}</strong><small>{formatChange(data.summary.change.netProductRevenue)} vs comparison</small></div>
+            <div><span>Meta spend</span><strong>{formatMoney(data.summary.current.metaSpend, data.currency)}</strong><small>{formatChange(data.summary.change.metaSpend)} vs comparison</small></div>
+            <div><span>Exact mapped spend</span><strong>{formatMoney(data.summary.current.exactMappedSpend, data.currency)}</strong><small>{formatPercent(data.summary.current.mappingCoverage)} coverage</small></div>
+            <div><span>Unmapped / shared</span><strong>{formatMoney(data.summary.current.unmappedSpend, data.currency)}</strong><small>Never allocated by guess</small></div>
+          </section>
+
+          {data.summary.current.excludedMetaSpend.length ? (
+            <StatePanel
+              eyebrow="CURRENCY ISOLATION"
+              title="Some Meta spend is excluded from Shopify comparisons."
+              description={data.summary.current.excludedMetaSpend.map((item) => `${item.currency} ${item.spend.toLocaleString()}`).join(" · ")}
+            />
+          ) : null}
+
+          <section className="v1-data-surface">
+            <div className="v1-data-toolbar">
+              <div><span>30-day current period</span><h2>Exact product exposure</h2></div>
+              <label className="v1-search"><span aria-hidden="true">⌕</span><input aria-label="Search Product Ads on this page" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Search this page" /></label>
+            </div>
+
+            {items.length ? (
+              <div className="table-wrap">
+                <table className="v1-analytics-table">
+                  <thead><tr><th>Product</th><th>Mapping</th><th>Shopify revenue</th><th>Contribution after ads</th><th>Mapped Meta spend</th><th>Meta provider value</th><th>Provider ROAS</th><th>Revenue share</th><th>Spend share</th><th /></tr></thead>
+                  <tbody>
+                    {items.map((item) => (
+                      <tr key={item.product.id}>
+                        <td><div className="v1-table-primary"><strong>{item.product.title}</strong><span>{item.product.status}</span></div></td>
+                        <td><div className="v1-table-primary"><strong>{mappingLabel(item.mapping)}</strong><span>{formatPercent(item.mapping.confidence)} confidence · {formatNumber(item.mapping.mappedAdCount)} ads</span></div></td>
+                        <td><MetricWithChange value={formatMoney(item.current.commerce.netProductRevenue, data.currency)} change={item.change.commerce.netProductRevenue} source="SHOPIFY" /></td>
+                        <td>{item.current.derived.contributionAfterAds == null ? "Unavailable" : formatMoney(item.current.derived.contributionAfterAds, data.currency)}</td>
+                        <td><MetricWithChange value={formatMoney(item.current.advertising.spend, data.currency)} change={item.change.advertising.spend} source="MAPPED" /></td>
+                        <td>{formatMoney(item.current.advertising.purchaseValue, data.currency)}</td>
+                        <td>{formatRatio(item.current.advertising.providerRoas)}</td>
+                        <td>{formatPercent(item.current.derived.revenueShare)}</td>
+                        <td>{formatPercent(item.current.derived.mappedSpendShare)}</td>
+                        <td><Link className="row-action" href={`/app/intelligence/product-ads/${item.product.id}`}>Inspect ↗</Link></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : <StatePanel title="No exact Product × Ads rows match this page." description={query ? "Search applies to the currently loaded analytics page." : "Products can still have shared collection or multi-product exposure. Stride does not fabricate an exact product spend allocation for those ads."} />}
+
+            <Pagination page={data.pagination.page} totalPages={data.pagination.totalPages} total={data.pagination.total} onPage={setPage} />
+          </section>
+
+          <section className="v1-source-footer">
+            <div><span>Mapping policy</span><strong>Exact single-product evidence only.</strong><small>Automatic threshold {formatPercent(data.mappingPolicy.minimumAutomaticConfidence)} · merchant-confirmed mappings override automatic evidence.</small></div>
+            <div className="flex flex-wrap gap-2"><SourceBadge source="SHOPIFY" /><SourceBadge source="META" /><SourceBadge source="MAPPED" /></div>
+          </section>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+function MetricWithChange({ value, change, source }: { value: string; change: number | null; source: "SHOPIFY" | "MAPPED" }) {
+  return <div className="v1-table-primary"><strong>{value}</strong><span>{formatChange(change)} vs prior · <SourceBadge source={source} /></span></div>;
+}
+
+function mappingLabel(mapping: { merchantConfirmed: boolean; confidence: number; mappedAdCount: number }) {
+  if (mapping.merchantConfirmed) return "Manual confirmed";
+  if (mapping.mappedAdCount === 0) return "No exact mapping";
+  if (mapping.confidence >= 0.85) return "High confidence";
+  if (mapping.confidence >= 0.7) return "Medium confidence";
+  return "Needs review";
+}
+
+function Pagination({ page, totalPages, total, onPage }: { page: number; totalPages: number; total: number; onPage(page: number): void }) {
+  if (totalPages <= 1) return <div className="px-4 py-3 text-sm opacity-70">{formatNumber(total)} products</div>;
+  return (
+    <div className="flex items-center justify-between gap-3 px-4 py-3">
+      <span className="text-sm opacity-70">{formatNumber(total)} products · page {page} of {totalPages}</span>
+      <div className="flex gap-2">
+        <button className="secondary-button" type="button" disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous</button>
+        <button className="secondary-button" type="button" disabled={page >= totalPages} onClick={() => onPage(page + 1)}>Next</button>
+      </div>
+    </div>
+  );
+}

@@ -1,148 +1,148 @@
 "use client";
 
 import Link from "next/link";
+import { getOverviewAnalytics, getInventoryAnalytics } from "@/modules/analytics/analytics.api";
+import { AnalyticsKpi } from "@/modules/analytics/components/AnalyticsKpi";
+import { formatPercent, formatRatio } from "@/modules/analytics/analytics.formatters";
+import { getIntelligenceSnapshot } from "@/modules/intelligence/intelligence.api";
 import { useSession } from "@/modules/session/SessionProvider";
 import { useShopifyResource } from "@/modules/shopify/hooks/useShopifyResource";
-import type { InventoryResponse, OrdersResponse, ShopifyStatus, ShopifySummary } from "@/modules/shopify/shopify.types";
+import type { OrdersResponse } from "@/modules/shopify/shopify.types";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { SourceBadge, SourceLegend } from "@/shared/components/ui/SourceBadge";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
-import { formatMoney, formatNumber, relativeTime } from "@/shared/lib/format";
+import { useApiResource } from "@/shared/hooks/useApiResource";
+import { formatMoney, formatNumber, relativeTime, titleCase } from "@/shared/lib/format";
 
 export function OverviewScreen() {
   const { store } = useSession();
-  const connected = store?.shopifyConnection?.status === "ACTIVE";
-  const summary = useShopifyResource<ShopifySummary>(connected ? "/summary?lowStockBelow=5" : null);
-  const inventory = useShopifyResource<InventoryResponse>(connected ? "/inventory?lowStockBelow=5&limit=8" : null);
-  const orders = useShopifyResource<OrdersResponse>(connected ? "/orders?limit=6&isTest=false" : null);
-  const status = useShopifyResource<ShopifyStatus>(connected ? "/status" : null);
+  const storeId = store?.id ?? null;
+  const overview = useApiResource(
+    storeId ? `analytics-overview:${storeId}` : null,
+    () => getOverviewAnalytics(storeId!, { days: 30 }),
+  );
+  const intelligence = useApiResource(
+    storeId ? `overview-intelligence:${storeId}` : null,
+    () => getIntelligenceSnapshot(storeId!),
+  );
+  const inventory = useApiResource(
+    storeId ? `overview-inventory:${storeId}` : null,
+    () => getInventoryAnalytics(storeId!, { days: 30, page: 1, limit: 8 }),
+  );
+  const shopifyConnected = store?.shopifyConnection?.status === "ACTIVE";
+  const orders = useShopifyResource<OrdersResponse>(shopifyConnected ? "/orders?limit=6&isTest=false" : null);
 
-  if (!store || !connected) {
+  if (!store) return null;
+
+  if (overview.loading && !overview.data) {
     return (
       <div className="feature-page overview-page v1-overview-page">
-        <PageHeader
-          eyebrow="Overview · V1 decision workspace"
-          title="Connect Shopify to establish business truth."
-          description="Stride V1 starts from Shopify commerce history, then adds explicitly labeled Meta paid-media evidence and deterministic recommendations."
-        />
-        <StatePanel
-          eyebrow="SHOPIFY REQUIRED"
-          title="Connect the commerce source of truth first."
-          description="Products, orders, refunds, costs and history coverage define what Stride is allowed to conclude. Meta evidence is layered on top rather than replacing Shopify facts."
-          action={<Link className="primary-button" href="/app/integrations">Connect Shopify</Link>}
-        />
-      </div>
-    );
-  }
-
-  if (summary.loading) {
-    return (
-      <div className="feature-page overview-page v1-overview-page">
-        <PageHeader eyebrow="Overview · V1 decision workspace" title="Reading Shopify business truth…" description="Building the current commerce snapshot without inventing comparison data." />
+        <PageHeader eyebrow="Dashboard" title="Overview" description="Loading your latest commerce and paid-media performance." />
         <OverviewSkeleton />
       </div>
     );
   }
 
-  if (summary.error || !summary.data) {
+  if (overview.error || !overview.data) {
     return (
       <div className="feature-page overview-page v1-overview-page">
-        <PageHeader eyebrow="Overview · V1 decision workspace" title="Overview" description="Historical commerce and paid-media intelligence." />
-        <StatePanel tone="error" title="The Shopify summary is unavailable." description={summary.error ?? "No summary was returned."} action={<button className="secondary-button" onClick={() => void summary.reload()}>Retry</button>} />
+        <PageHeader eyebrow="Dashboard" title="Overview" description="Commerce and advertising performance in one view." />
+        <StatePanel tone="error" title="The analytics overview is unavailable." description={overview.error ?? "No overview was returned."} action={<button className="secondary-button" onClick={() => void overview.reload()}>Retry</button>} />
       </div>
     );
   }
 
-  const data = summary.data;
-  const currency = store.currencyCode;
-  const metaActive = store.metaConnection?.status === "ACTIVE";
-  const inventoryWarnings = data.inventory.lowStockLevels + data.inventory.outOfStockLevels;
-  const totalSales = Number(data.commerce.totalSales || 0);
-  const aov = data.commerce.orders ? totalSales / data.commerce.orders : 0;
-  const refunds = Number(data.commerce.refundedAmount || 0);
-  const refundRate = totalSales > 0 ? (refunds / totalSales) * 100 : 0;
+  const data = overview.data;
+  if (!data.availability.shopify.connected) {
+    return (
+      <div className="feature-page overview-page v1-overview-page">
+        <PageHeader eyebrow="Dashboard" title="Overview" description="Connect Shopify to start building your operating picture." />
+        <StatePanel eyebrow="SHOPIFY REQUIRED" title="Connect Shopify to begin." description="Products, orders, refunds and costs establish the commerce source of truth." action={<Link className="primary-button" href="/app/integrations">Connect Shopify</Link>} />
+      </div>
+    );
+  }
+
+  const current = data.commerce.current;
+  const metaCurrency = data.advertising.find((item) => item.currency === data.currency);
+  const recommendations = intelligence.data?.recommendations ?? [];
+  const criticalOrHigh = recommendations.filter((item) => item.severity === "CRITICAL" || item.severity === "HIGH").length;
 
   return (
     <div className="feature-page overview-page v1-overview-page">
       <PageHeader
-        eyebrow="Overview · historical decision intelligence"
-        title="What changed, why it matters, what to inspect next."
-        description="The current screen uses real Shopify state today. Cross-source comparison, deterministic risks and opportunities will switch to backend #41 read models as they land—without changing this information architecture again."
+        eyebrow="Dashboard"
+        title="Overview"
+        description="Shopify performance with paid-media and inventory context, compared with the prior period."
         actions={<><Link className="secondary-button" href="/app/ads">Advertising</Link><Link className="secondary-button" href="/app/intelligence">Intelligence</Link></>}
       />
 
       <section className="v1-overview-toolbar">
         <div>
           <i className="health-dot good" />
-          <div><strong>{store.name}</strong><span>{store.ianaTimezone} · Shopify data through {relativeTime(status.data?.connection?.lastSyncedAt)}</span></div>
+          <div><strong>{store.name}</strong><span>{store.ianaTimezone} · synced {relativeTime(data.availability.shopify.lastStoreSyncedAt)}</span></div>
         </div>
         <div className="v1-overview-toolbar-meta">
-          <span className="v1-range-chip">CURRENT 30D</span>
-          <span className="v1-range-chip muted">COMPARISON PENDING BACKEND #41</span>
+          <span className="v1-range-chip">{data.window.current.from} → {data.window.current.to}</span>
+          <span className="v1-range-chip muted">vs {data.window.comparison.from} → {data.window.comparison.to}</span>
         </div>
       </section>
 
       <section className="v1-kpi-grid">
-        <V1Kpi source="SHOPIFY" label="Shopify sales" value={formatMoney(data.commerce.totalSales, currency)} detail={`${formatNumber(data.commerce.orders)} orders · current summary window`} />
-        <V1Kpi source="SHOPIFY" label="Orders" value={formatNumber(data.commerce.orders)} detail={`${formatNumber(data.commerce.units)} net units`} />
-        <V1Kpi source="SHOPIFY" label="AOV" value={formatMoney(aov, currency)} detail="Shopify sales ÷ orders" />
-        <V1Kpi source="SHOPIFY" label="Refund rate" value={`${refundRate.toFixed(1)}%`} detail={`${formatMoney(refunds, currency)} refunded`} />
+        <AnalyticsKpi source="SHOPIFY" label="Net order value" value={formatMoney(current.netOrderValue, data.currency)} change={data.commerce.change.netOrderValue} detail={`${formatNumber(current.orders)} orders · after current-state returns`} />
+        <AnalyticsKpi source="SHOPIFY" label="Orders" value={formatNumber(current.orders)} change={data.commerce.change.orders} detail={`${formatNumber(current.units)} units`} />
+        <AnalyticsKpi source="STRIDE" label="Blended MER" value={formatRatio(data.blended.current.mer)} change={data.blended.change.mer} detail="Shopify order value ÷ same-currency Meta spend" />
+        <AnalyticsKpi source="STRIDE" label="Contribution after ads" value={data.profitability.current.contributionAfterAds == null ? "Unavailable" : formatMoney(data.profitability.current.contributionAfterAds, data.currency)} change={data.profitability.change.contributionAfterAds} detail={`${formatPercent(data.profitability.current.costCoverage)} unit-cost coverage`} />
       </section>
 
       <div className="v1-overview-grid">
         <section className="v1-data-surface v1-attention-surface">
-          <div className="v1-data-toolbar">
-            <div><span>Needs attention</span><h2>Decision feed status</h2></div>
-            <Link className="text-action" href="/app/intelligence">Open feed →</Link>
-          </div>
-          <div className="v1-evidence-state">
-            <div className="v1-evidence-icon">↗</div>
+          <div className="v1-data-toolbar"><div><span>Priority</span><h2>What needs attention</h2></div><Link className="text-action" href="/app/intelligence">Open feed →</Link></div>
+          {intelligence.loading ? <div className="surface-loading">Evaluating current signals…</div> : intelligence.error ? <StatePanel tone="error" title="Intelligence is temporarily unavailable." description={intelligence.error} /> : recommendations.length ? (
             <div>
-              <strong>Deterministic V1 recommendations are waiting for backend #41.</strong>
-              <p>Stride will rank observed campaign deterioration, underexposed products, mapping issues, margin traps and data-quality blockers only when the rule engine can persist its evidence and lifecycle.</p>
-              <div className="v1-evidence-actions"><SourceBadge source="STRIDE" /><span>No predictive ML · no automatic Meta mutations</span></div>
+              {recommendations.slice(0, 4).map((item) => (
+                <Link className="v1-evidence-row" href="/app/intelligence" key={`${item.ruleId}:${item.entityId ?? item.title}`}>
+                  <span>{titleCase(item.category)}</span>
+                  <strong>{item.title}</strong>
+                  <StatusBadge status={item.severity} tone={item.severity === "CRITICAL" || item.severity === "HIGH" ? "danger" : item.severity === "MEDIUM" ? "warn" : "neutral"} />
+                </Link>
+              ))}
             </div>
-          </div>
-          <div className="v1-evidence-row">
-            <span>Current safe action</span>
-            <strong>{metaActive ? "Inspect Meta delivery while the comparison engine is being built." : "Connect Meta Ads to complete the launch evidence set."}</strong>
-            <Link href={metaActive ? "/app/ads/campaigns" : "/app/integrations"}>{metaActive ? "Open campaigns →" : "Connect Meta →"}</Link>
-          </div>
+          ) : <div className="v1-evidence-state"><div className="v1-evidence-icon">✓</div><div><strong>Nothing urgent in the current window.</strong><p>No high-priority deterministic rules fired. Data Quality still shows any coverage limitations.</p></div></div>}
+          <div className="v1-evidence-row"><span>Priority</span><strong>{criticalOrHigh ? `${criticalOrHigh} high/critical findings require review.` : "No high/critical findings right now."}</strong><Link href="/app/settings/data-quality">Quality →</Link></div>
         </section>
 
         <aside className="v1-data-surface v1-provider-surface">
-          <div className="v1-data-toolbar"><div><span>Launch evidence</span><h2>Source health</h2></div><Link className="text-action" href="/app/settings/data-quality">Quality →</Link></div>
-          <div className="v1-provider-row"><SourceBadge source="SHOPIFY" /><div><strong>Business truth</strong><span>Products, orders, refunds and current inventory diagnostics</span></div><StatusBadge status="ACTIVE" tone="good" /></div>
-          <div className="v1-provider-row"><SourceBadge source="META" /><div><strong>Paid-media evidence</strong><span>Campaigns, ad sets, ads, creatives and provider attribution</span></div><StatusBadge status={metaActive ? "ACTIVE" : "NOT CONNECTED"} tone={metaActive ? "good" : "warn"} /></div>
-          <div className="v1-provider-row secondary"><span className="v1-secondary-source">TikTok</span><div><strong>Secondary in V1</strong><span>Integration can remain available, but Shopify + Meta define the launch workspace.</span></div></div>
+          <div className="v1-data-toolbar"><div><span>Sources</span><h2>Data health</h2></div><Link className="text-action" href="/app/settings/data-quality">Quality →</Link></div>
+          <div className="v1-provider-row"><SourceBadge source="SHOPIFY" /><div><strong>Shopify</strong><span>{data.availability.shopify.orderHistory.syncReady ? "History ready" : "History needs attention"} · {data.availability.shopify.orderHistory.authorization === "ALL_ORDERS" ? "all orders" : "recent orders"}</span></div><StatusBadge status={data.availability.shopify.orderHistory.syncReady ? "READY" : "LIMITED"} tone={data.availability.shopify.orderHistory.syncReady ? "good" : "warn"} /></div>
+          <div className="v1-provider-row"><SourceBadge source="META" /><div><strong>Meta Ads</strong><span>{data.availability.meta.selectedAdAccounts} account{data.availability.meta.selectedAdAccounts === 1 ? "" : "s"} · synced {relativeTime(data.availability.meta.lastInsightsSyncedAt)}</span></div><StatusBadge status={data.availability.meta.connected ? "ACTIVE" : "NOT CONNECTED"} tone={data.availability.meta.connected ? "good" : "warn"} /></div>
+          <div className="v1-provider-row"><SourceBadge source="MAPPED" /><div><strong>Matched spend</strong><span>{metaCurrency ? `${formatMoney(metaCurrency.current.spend, data.currency)} in current window` : "No same-currency Meta evidence"}</span></div><StatusBadge status={metaCurrency ? "AVAILABLE" : "NO DATA"} tone={metaCurrency ? "good" : "neutral"} /></div>
+          <div className="v1-provider-row"><SourceBadge source="STRIDE" /><div><strong>Inventory mode</strong><span>{titleCase(data.availability.inventoryMode)}</span></div><StatusBadge status={data.availability.inventoryMode} tone={data.availability.inventoryMode === "TRUSTED" ? "good" : data.availability.inventoryMode === "UNRELIABLE" ? "warn" : "neutral"} /></div>
         </aside>
       </div>
 
+      {data.profitability.excludedMetaCurrencies.length ? <StatePanel eyebrow="CURRENCY ISOLATION" title="Some Meta currencies are excluded from blended economics." description={`Excluded currencies: ${data.profitability.excludedMetaCurrencies.join(", ")}. Stride does not silently convert or combine them.`} /> : null}
+
       <div className="v1-overview-grid v1-overview-grid-bottom">
         <section className="v1-data-surface">
-          <div className="v1-data-toolbar"><div><span>Inventory · diagnostic only</span><h2>Current supply state</h2></div><Link className="text-action" href="/app/inventory">Open inventory →</Link></div>
-          <div className="v1-inventory-trust-banner"><strong>Inventory trust has not been configured yet.</strong><span>{formatNumber(inventoryWarnings)} low/out-of-stock levels are shown diagnostically and do not drive spend recommendations until the merchant explicitly marks Shopify stock as trusted.</span><Link href="/app/settings/inventory">Configure trust →</Link></div>
-          {inventory.loading ? <div className="surface-loading">Reading inventory…</div> : inventory.error ? <StatePanel tone="error" title="Inventory could not be loaded." description={inventory.error} /> : inventory.data?.items.length ? (
-            <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Product</th><th>State</th><th>Available</th><th>Committed</th><th>Location</th></tr></thead><tbody>{inventory.data.items.map((row) => <tr key={row.id}><td><div className="v1-table-primary"><strong>{row.inventoryItem.variant.product.title}</strong><span>{row.inventoryItem.variant.title}</span></div></td><td><StatusBadge status={row.available <= 0 ? "OUT" : "LOW"} tone={row.available <= 0 ? "danger" : "warn"} /></td><td>{row.available}</td><td>{row.committed}</td><td>{row.location.name}</td></tr>)}</tbody></table></div>
-          ) : <div className="surface-loading">No low-stock diagnostic rows at the current threshold.</div>}
+          <div className="v1-data-toolbar"><div><span>Inventory</span><h2>Supply context</h2></div><Link className="text-action" href="/app/inventory">Open inventory →</Link></div>
+          <div className="v1-inventory-trust-banner"><strong>Inventory Intelligence: {titleCase(data.availability.inventoryMode)}</strong><span>{data.availability.inventoryMode === "TRUSTED" ? "Days cover can inform deterministic rules." : "Stock remains visible, but stock-driven rules stay disabled until inventory is trusted."}</span><Link href="/app/settings/inventory">Configure →</Link></div>
+          {inventory.loading ? <div className="surface-loading">Loading inventory…</div> : inventory.error ? <StatePanel tone="error" title="Inventory analytics could not be loaded." description={inventory.error} /> : inventory.data?.items.length ? (
+            <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Product / variant</th><th>Available</th><th>Incoming</th><th>30d units</th><th>Velocity</th><th>Days cover</th></tr></thead><tbody>{inventory.data.items.map((row) => <tr key={row.inventoryItemId}><td><div className="v1-table-primary"><strong>{row.product.title}</strong><span>{row.variant.displayName ?? row.variant.title}</span></div></td><td>{formatNumber(row.available)}</td><td>{formatNumber(row.incoming)}</td><td>{formatNumber(row.unitsSoldInWindow)}</td><td>{row.unitsPerDay.toFixed(2)}/day</td><td>{row.daysCover == null ? "Not used" : `${row.daysCover.toFixed(1)}d`}</td></tr>)}</tbody></table></div>
+          ) : <div className="surface-loading">No inventory rows are available.</div>}
         </section>
 
         <aside className="v1-data-surface">
-          <div className="v1-data-toolbar"><div><span>Recent commerce</span><h2>Latest Shopify orders</h2></div><Link className="text-action" href="/app/orders">All orders →</Link></div>
+          <div className="v1-data-toolbar"><div><span>Commerce</span><h2>Recent orders</h2></div><Link className="text-action" href="/app/orders">All orders →</Link></div>
           <div className="v1-recent-orders">
-            {orders.loading ? <div className="surface-loading">Loading orders…</div> : orders.data?.items.length ? orders.data.items.map((order) => <Link href={`/app/orders/${order.id}`} key={order.id}><div><strong>{order.name}</strong><span>{relativeTime(order.processedAt ?? order.shopifyCreatedAt)}</span></div><div><strong>{formatMoney(order.currentTotalAmount, order.currencyCode)}</strong><span>{order.currentQuantity} units</span></div></Link>) : <div className="surface-loading">No imported orders yet.</div>}
+            {orders.loading ? <div className="surface-loading">Loading orders…</div> : orders.error ? <StatePanel tone="error" title="Recent orders could not be loaded." description={orders.error} /> : orders.data?.items.length ? orders.data.items.map((order) => <Link href={`/app/orders/${order.id}`} key={order.id}><div><strong>{order.name}</strong><span>{relativeTime(order.processedAt ?? order.shopifyCreatedAt)}</span></div><div><strong>{formatMoney(order.currentTotalAmount, order.currencyCode)}</strong><span>{order.currentQuantity} units</span></div></Link>) : <div className="surface-loading">No imported orders yet.</div>}
           </div>
         </aside>
       </div>
 
-      <section className="v1-source-footer"><div><span>Provenance</span><strong>Every metric keeps its source.</strong></div><SourceLegend /></section>
+      <section className="v1-source-footer"><div><span>Sources</span><strong>Metrics keep their original provenance.</strong><small>{data.methodology.profitLabel.replaceAll("_", " ").toLowerCase()}</small></div><SourceLegend /></section>
     </div>
   );
-}
-
-function V1Kpi({ source, label, value, detail }: { source: "SHOPIFY" | "META" | "STRIDE" | "MAPPED"; label: string; value: string; detail: string }) {
-  return <article className="v1-kpi"><div className="v1-kpi-head"><span>{label}</span><SourceBadge source={source} /></div><strong>{value}</strong><small>{detail}</small></article>;
 }
 
 function OverviewSkeleton() {

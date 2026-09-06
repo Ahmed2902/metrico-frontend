@@ -1,0 +1,312 @@
+/* Premium analytics primitives shared by Advertising and Intelligence. */
+
+.stride-workspace .analytics-subnav {
+  display: flex !important;
+  align-items: center !important;
+  gap: 2px !important;
+  min-height: 38px !important;
+  padding: 3px !important;
+  overflow-x: auto !important;
+  border: 1px solid var(--ws-border) !important;
+  border-radius: 9px !important;
+  background: var(--ws-surface) !important;
+  scrollbar-width: none;
+}
+.stride-workspace .analytics-subnav::-webkit-scrollbar { display: none; }
+.stride-workspace .analytics-subnav a {
+  min-height: 30px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 10px !important;
+  border: 1px solid transparent !important;
+  border-radius: 6px !important;
+  color: var(--ws-text-muted) !important;
+  font-size: 11px !important;
+  font-weight: 570 !important;
+  text-decoration: none !important;
+  white-space: nowrap !important;
+}
+.stride-workspace .analytics-subnav a:hover {
+  color: var(--ws-text) !important;
+  background: var(--ws-hover) !important;
+}
+.stride-workspace .analytics-subnav a.active {
+  color: var(--ws-text) !important;
+  border-color: var(--ws-border) !important;
+  background: var(--ws-selected) !important;
+  font-weight: 630 !important;
+}
+
+.stride-workspace .v1-advertising-hero {
+  min-height: 126px !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  align-items: stretch !important;
+  gap: 0 !important;
+  overflow: hidden !important;
+  padding: 0 !important;
+  border: 1px solid var(--ws-border) !important;
+  border-radius: 10px !important;
+  background: var(--ws-surface) !important;
+  box-shadow: none !important;
+}
+.stride-workspace .v1-advertising-hero > div:first-child {
+  min-width: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  align-items: flex-start !important;
+  padding: 16px 18px !important;
+}
+.stride-workspace .v1-advertising-hero > div:first-child > span {
+  margin-top: 6px !important;
+  color: var(--ws-text-muted) !important;
+  font-size: 10px !important;
+}
+.stride-workspace .v1-advertising-hero > div:first-child > strong {
+  margin-top: 9px !important;
+  color: var(--ws-text) !important;
+  font-size: clamp(28px, 3vw, 36px) !important;
+  line-height: 1 !important;
+  font-weight: 650 !important;
+  letter-spacing: -.04em !important;
+  font-variant-numeric: tabular-nums !important;
+}
+.stride-workspace .v1-advertising-hero > div:first-child > p {
+  margin: 8px 0 0 !important;
+  color: var(--ws-text-muted) !important;
+  font-size: 10.5px !important;
+}
+.stride-workspace .v1-advertising-hero-meta {
+  min-width: 360px !important;
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(110px, 1fr)) !important;
+  border-left: 1px solid var(--ws-border) !important;
+}
+.stride-workspace .v1-advertising-hero-meta > div {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  padding: 14px 16px !important;
+  border-right: 1px solid var(--ws-border) !important;
+  background: transparent !important;
+}
+.stride-workspace .v1-advertising-hero-meta > div:last-child { border-right: 0 !important; }
+.stride-workspace .v1-advertising-hero-meta span {
+  color: var(--ws-text-muted) !important;
+  font-size: 9.5px !important;
+}
+.stride-workspace .v1-advertising-hero-meta strong {
+  color: var(--ws-text) !important;
+  font-size: 21px !important;
+  line-height: 1 !important;
+  font-weight: 640 !important;
+  letter-spacing: -.025em !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+.stride-workspace .provider-compact-strip {
+  min-height: 58px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 16px !important;
+  padding: 10px 12px !important;
+  border: 1px solid var(--ws-border) !important;
+  border-radius: 9px !important;
+  background: var(--ws-surface) !important;
+}
+.stride-workspace .provider-compact-strip > div {
+  min-width: 0 !important;
+  display: grid !important;
+  grid-template-columns: auto minmax(0, auto) !important;
+  align-items: baseline !important;
+  column-gap: 9px !important;
+  row-gap: 2px !important;
+}
+.stride-workspace .provider-compact-strip span {
+  color: var(--ws-text-faint) !important;
+  font-size: 9px !important;
+  font-weight: 680 !important;
+  letter-spacing: .05em !important;
+  text-transform: uppercase !important;
+}
+.stride-workspace .provider-compact-strip strong {
+  color: var(--ws-text-secondary) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+}
+.stride-workspace .provider-compact-strip small {
+  grid-column: 1 / -1 !important;
+  color: var(--ws-text-muted) !important;
+  font-size: 10px !important;
+}
+
+.stride-workspace .v1-recommendation-principles {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 0 !important;
+  overflow: hidden !important;
+  border: 1px solid var(--ws-border) !important;
+  border-radius: 9px !important;
+  background: var(--ws-surface) !important;
+}
+.stride-workspace .v1-recommendation-principles > div {
+  min-width: 0 !important;
+  padding: 12px 14px !important;
+  border: 0 !important;
+  border-right: 1px solid var(--ws-border) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.stride-workspace .v1-recommendation-principles > div:last-child { border-right: 0 !important; }
+.stride-workspace .v1-recommendation-principles span {
+  color: var(--ws-text-muted) !important;
+  font-size: 9.5px !important;
+}
+.stride-workspace .v1-recommendation-principles strong {
+  display: block !important;
+  margin-top: 7px !important;
+  color: var(--ws-text) !important;
+  font-size: 15px !important;
+  font-weight: 620 !important;
+}
+.stride-workspace .v1-recommendation-principles small {
+  display: block !important;
+  margin-top: 4px !important;
+  color: var(--ws-text-faint) !important;
+  font-size: 9.5px !important;
+}
+
+/* Integrations should read as provider controls, not a route directory. */
+.stride-workspace .integration-scope-details {
+  border-top: 1px solid var(--ws-border) !important;
+  background: transparent !important;
+}
+.stride-workspace .integration-scope-details summary {
+  min-height: 40px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  padding: 0 14px !important;
+  color: var(--ws-text-muted) !important;
+  font-size: 10.5px !important;
+  cursor: pointer !important;
+  list-style: none !important;
+}
+.stride-workspace .integration-scope-details summary::-webkit-details-marker { display: none; }
+.stride-workspace .integration-scope-details summary::after {
+  content: "+";
+  color: var(--ws-text-faint) !important;
+  font-size: 14px !important;
+}
+.stride-workspace .integration-scope-details[open] summary::after { content: "−"; }
+.stride-workspace .integration-scope-details summary span {
+  margin-left: auto !important;
+  color: var(--ws-text-faint) !important;
+  font-variant-numeric: tabular-nums !important;
+}
+.stride-workspace .integration-scope-details > div {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 5px !important;
+  padding: 0 14px 12px !important;
+}
+.stride-workspace .integration-scope-details code {
+  padding: 4px 6px !important;
+  border: 1px solid var(--ws-border) !important;
+  border-radius: 5px !important;
+  background: var(--ws-surface-soft) !important;
+  color: var(--ws-text-muted) !important;
+  font-size: 9px !important;
+}
+
+.stride-workspace .integration-data-links {
+  min-height: 52px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 18px !important;
+  padding: 8px 10px 8px 13px !important;
+  border: 1px solid var(--ws-border) !important;
+  border-radius: 9px !important;
+  background: var(--ws-surface) !important;
+}
+.stride-workspace .integration-data-links > div {
+  min-width: 0 !important;
+  display: grid !important;
+  gap: 2px !important;
+}
+.stride-workspace .integration-data-links > div span {
+  color: var(--ws-text-faint) !important;
+  font-size: 9px !important;
+  font-weight: 680 !important;
+  letter-spacing: .055em !important;
+  text-transform: uppercase !important;
+}
+.stride-workspace .integration-data-links > div strong {
+  color: var(--ws-text-secondary) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+}
+.stride-workspace .integration-data-links nav {
+  display: flex !important;
+  align-items: center !important;
+  gap: 2px !important;
+  flex-wrap: wrap !important;
+  justify-content: flex-end !important;
+}
+.stride-workspace .integration-data-links nav a {
+  min-height: 30px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 0 9px !important;
+  border-radius: 6px !important;
+  color: var(--ws-text-muted) !important;
+  font-size: 10.5px !important;
+  font-weight: 570 !important;
+  text-decoration: none !important;
+}
+.stride-workspace .integration-data-links nav a:hover {
+  background: var(--ws-hover) !important;
+  color: var(--ws-text) !important;
+}
+
+/* Recommendation cards should read as rows of evidence, not mini landing pages. */
+.stride-workspace .recommendation-card,
+.stride-workspace [class*="recommendation-card"] {
+  box-shadow: none !important;
+}
+
+@media (max-width: 980px) {
+  .stride-workspace .v1-advertising-hero { grid-template-columns: 1fr !important; }
+  .stride-workspace .v1-advertising-hero-meta {
+    min-width: 0 !important;
+    border-left: 0 !important;
+    border-top: 1px solid var(--ws-border) !important;
+  }
+  .stride-workspace .v1-recommendation-principles { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .stride-workspace .v1-recommendation-principles > div:nth-child(2) { border-right: 0 !important; }
+  .stride-workspace .v1-recommendation-principles > div:nth-child(-n+2) { border-bottom: 1px solid var(--ws-border) !important; }
+}
+
+@media (max-width: 620px) {
+  .stride-workspace .analytics-subnav { margin-inline: -2px !important; }
+  .stride-workspace .v1-advertising-hero-meta { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .stride-workspace .v1-advertising-hero-meta > div { padding: 11px 9px !important; }
+  .stride-workspace .v1-advertising-hero-meta strong { font-size: 18px !important; }
+  .stride-workspace .provider-compact-strip { align-items: flex-start !important; flex-direction: column !important; }
+  .stride-workspace .v1-recommendation-principles { grid-template-columns: 1fr !important; }
+  .stride-workspace .v1-recommendation-principles > div { border-right: 0 !important; border-bottom: 1px solid var(--ws-border) !important; }
+  .stride-workspace .v1-recommendation-principles > div:last-child { border-bottom: 0 !important; }
+  .stride-workspace .integration-data-links {
+    align-items: flex-start !important;
+    flex-direction: column !important;
+    gap: 7px !important;
+  }
+  .stride-workspace .integration-data-links nav { justify-content: flex-start !important; }
+}

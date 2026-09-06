@@ -17,7 +17,7 @@ import {
   type RegisterInput,
   type RegisterResult,
 } from "@/modules/auth/auth.api";
-import { setAccessToken } from "@/modules/auth/auth.store";
+import { onAccessTokenInvalidated, setAccessToken } from "@/modules/auth/auth.store";
 import { api } from "@/shared/lib/api";
 import type { SessionStore } from "./session.types";
 
@@ -57,6 +57,12 @@ function rememberedStoreId() {
   return legacy;
 }
 
+function clearRememberedStore() {
+  if (typeof window === "undefined") return;
+  window.localStorage.removeItem(SELECTED_STORE_KEY);
+  window.localStorage.removeItem(LEGACY_SELECTED_STORE_KEY);
+}
+
 export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -86,6 +92,14 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     },
     [applyStores],
   );
+
+  useEffect(() => onAccessTokenInvalidated(() => {
+    setUser(null);
+    setStores([]);
+    setSelectedStoreId(null);
+    setError(null);
+    clearRememberedStore();
+  }), []);
 
   useEffect(() => {
     let active = true;
@@ -168,10 +182,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       setStores([]);
       setSelectedStoreId(null);
       setError(null);
-      if (typeof window !== "undefined") {
-        window.localStorage.removeItem(SELECTED_STORE_KEY);
-        window.localStorage.removeItem(LEGACY_SELECTED_STORE_KEY);
-      }
+      clearRememberedStore();
     }
   }, []);
 

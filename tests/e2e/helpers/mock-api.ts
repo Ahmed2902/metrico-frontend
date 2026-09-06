@@ -1,0 +1,90 @@
+import type { Page, Request } from "@playwright/test";
+
+const API_ORIGIN = "http://localhost:3001";
+
+export type MockApiResponse = {
+  status?: number;
+  json?: unknown;
+  headers?: Record<string, string>;
+};
+
+export type MockApiResolver =
+  | MockApiResponse
+  | ((request: Request) => MockApiResponse | Promise<MockApiResponse>);
+
+export type MockApiOverrides = Record<string, MockApiResolver>;
+
+export const testUser = {
+  id: "user_test_owner",
+  email: "owner@example.com",
+  name: "Test Owner",
+};
+
+export const testStore = {
+  id: "store_test_1",
+  name: "Stride Test Store",
+  myshopifyDomain: "stride-test-store.myshopify.com",
+  currencyCode: "USD",
+  ianaTimezone: "America/New_York",
+  role: "OWNER",
+  shopifyConnection: { status: "ACTIVE" },
+  metaConnection: { status: "ACTIVE" },
+  tiktokConnection: { status: "DISCONNECTED" },
+};
+
+export const testSession = {
+  user: testUser,
+  accessToken: "test-access-token",
+};
+
+function keyFor(request: Request) {
+  const url = new URL(request.url());
+  return `${request.method().toUpperCase()} ${url.pathname}`;
+}
+
+export async function installApiMock(
+  page: Page,
+  overrides: MockApiOverrides = {},
+) {
+  await page.route(`${API_ORIGIN}/**`, async (route) => {
+    const request = route.request();
+    const key = keyFor(request);
+    const fallbackKey = `* ${new URL(request.url()).pathname}`;
+    const resolver = overrides[key] ?? overrides[fallbackKey];
+
+    let response: MockApiResponse;
+    if (resolver) {
+      response = typeof resolver === "function" ? await resolver(request) : resolver;
+    } else if (key === "GET /v1/auth/csrf") {
+      response = { json: { csrfToken: "test-csrf-token" } };
+    } else if (key === "POST /v1/auth/refresh") {
+      response = {
+        status: 401,
+        json: { message: "Invalid refresh session", code: "INVALID_SESSION" },
+      };
+    } else {
+      response = {
+        status: 404,
+        json: { message: `No E2E mock for ${key}`, code: "E2E_ROUTE_NOT_MOCKED" },
+      };
+    }
+
+    await route.fulfill({
+      status: response.status ?? 200,
+      contentType: "application/json",
+      headers: response.headers,
+      body: JSON.stringify(response.json ?? {}),
+    });
+  });
+}
+
+export async function installSignedInApiMock(
+  page: Page,
+  overrides: MockApiOverrides = {},
+) {
+  await installApiMock(page, {
+    "POST /v1/auth/refresh": { json: testSession },
+    "GET /v1/stores": { json: { stores: [testStore] } },
+    ...overrides,
+  });
+}

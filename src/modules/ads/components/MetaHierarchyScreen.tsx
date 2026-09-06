@@ -1,68 +1,82 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import type {
-  MetaAd,
-  MetaAdSet,
-  MetaCampaign,
-  MetaInsight,
-  MetaStatus,
-} from "@/modules/advertising/advertising.types";
+import { useState } from "react";
+import { formatChange, formatPercent, formatRatio } from "@/modules/analytics/analytics.formatters";
+import { getMetaStatus } from "@/modules/advertising/advertising.api";
+import type { MetaStatus } from "@/modules/advertising/advertising.types";
 import { useSession } from "@/modules/session/SessionProvider";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { SourceBadge } from "@/shared/components/ui/SourceBadge";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
+import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatMoney, formatNumber, relativeTime, titleCase } from "@/shared/lib/format";
-import { useStorePagedResource } from "@/shared/hooks/useStorePagedResource";
-import { useStoreResource } from "@/shared/hooks/useStoreResource";
-import { aggregateMeta, dateWindow, type PaidSummary } from "../paid-monitoring";
+import {
+  getAdAnalytics,
+  getAdSetAnalytics,
+  getCampaignAnalytics,
+  getCreativeAnalytics,
+} from "../ads-analytics.api";
+import type {
+  AdAnalyticsList,
+  AdSetAnalyticsList,
+  CampaignAnalyticsList,
+  CreativeAnalyticsList,
+  MetaAdAnalyticsEntity,
+} from "../ads-analytics.types";
+import { AdvertisingNav } from "./AdvertisingNav";
 
 type MetaHierarchyLevel = "campaigns" | "adsets" | "ads" | "creatives";
+type LevelData =
+  | { level: "campaigns"; response: CampaignAnalyticsList }
+  | { level: "adsets"; response: AdSetAnalyticsList }
+  | { level: "ads"; response: AdAnalyticsList }
+  | { level: "creatives"; response: CreativeAnalyticsList };
 
 const levelMeta: Record<MetaHierarchyLevel, { title: string; description: string }> = {
-  campaigns: {
-    title: "Campaigns",
-    description: "Historical Meta campaign delivery with provider-supplied status, objective and budget context. Comparison-period analytics will move to the backend V1 read model.",
-  },
-  adsets: {
-    title: "Ad Sets",
-    description: "Inspect optimization, billing and delivery at ad-set grain without inferring budget from realized spend.",
-  },
-  ads: {
-    title: "Ads",
-    description: "Review ad-level delivery, creative context and Shopify mapping confidence. Low-confidence mappings stay visibly uncertain.",
-  },
-  creatives: {
-    title: "Creatives",
-    description: "Creative evidence from the current Meta ad hierarchy. V1 fatigue signals will be historical symptoms, never predicted probabilities.",
-  },
+  campaigns: { title: "Campaigns", description: "Spend, purchases, ROAS and delivery by Meta campaign." },
+  adsets: { title: "Ad Sets", description: "Budget, optimization and delivery performance at ad-set level." },
+  ads: { title: "Ads", description: "Ad-level spend, outcomes, creative context and mapped product scope." },
+  creatives: { title: "Creatives", description: "Creative performance and observed delivery changes over time." },
 };
 
 export function MetaHierarchyScreen({ level }: { level: MetaHierarchyLevel }) {
   const { store } = useSession();
+  const storeId = store?.id ?? null;
+  const [page, setPage] = useState(1);
   const [query, setQuery] = useState("");
-  const window = useMemo(() => dateWindow(14), []);
-
-  const status = useStoreResource<MetaStatus>(store ? "/integrations/meta/status" : null);
-  const ready = Boolean(status.data?.connected && status.data.configured);
-  const campaigns = useStorePagedResource<MetaCampaign>(ready ? "/integrations/meta/campaigns" : null, 20);
-  const adSets = useStorePagedResource<MetaAdSet>(ready ? "/integrations/meta/adsets" : null, 20);
-  const ads = useStorePagedResource<MetaAd>(ready ? "/integrations/meta/ads" : null, 20);
-  const insights = useStorePagedResource<MetaInsight>(
-    ready ? `/integrations/meta/insights?from=${window.from}&to=${window.to}` : null,
-    50,
+  const status = useApiResource<MetaStatus>(
+    storeId ? `meta-status:${storeId}` : null,
+    () => getMetaStatus(storeId!),
   );
+  const ready = Boolean(status.data?.connected && status.data.configured);
+  const analytics = useApiResource<LevelData>(
+    storeId && ready ? `meta-analytics:${storeId}:${level}:${page}` : null,
+    async () => {
+      const listQuery = { days: 30, page, limit: 50 };
+      if (level === "campaigns") return { level, response: await getCampaignAnalytics(storeId!, listQuery) };
+      if (level === "adsets") return { level, response: await getAdSetAnalytics(storeId!, listQuery) };
+      if (level === "ads") return { level, response: await getAdAnalytics(storeId!, listQuery) };
+      return { level, response: await getCreativeAnalytics(storeId!, listQuery) };
+    },
+  );
+
+  const meta = levelMeta[level];
+  const needle = query.trim().toLowerCase();
 
   if (!store) return null;
 
-  const meta = levelMeta[level];
-  if (status.loading) {
+  if (status.loading && !status.data) {
+    return <div className="feature-page v1-meta-hierarchy"><PageHeader eyebrow="Advertising · Meta" title={meta.title} description="Loading Meta connection…" /><AdvertisingNav /><div className="v1-table-skeleton"><i /><i /><i /><i /><i /></div></div>;
+  }
+
+  if (status.error) {
     return (
       <div className="feature-page v1-meta-hierarchy">
-        <PageHeader eyebrow="Advertising · Meta" title={meta.title} description="Reading the selected Meta account and current synced hierarchy." />
-        <div className="v1-table-skeleton"><i /><i /><i /><i /><i /></div>
+        <PageHeader eyebrow="Advertising · Meta" title={meta.title} description={meta.description} />
+        <AdvertisingNav />
+        <StatePanel tone="error" title="Meta connection status could not be loaded." description={status.error} action={<button className="secondary-button" type="button" onClick={() => void status.reload()}>Retry connection status</button>} />
       </div>
     );
   }
@@ -71,26 +85,13 @@ export function MetaHierarchyScreen({ level }: { level: MetaHierarchyLevel }) {
     return (
       <div className="feature-page v1-meta-hierarchy">
         <PageHeader eyebrow="Advertising · Meta" title={meta.title} description={meta.description} />
-        <StatePanel
-          eyebrow="META REQUIRED"
-          title="Connect and configure Meta Ads to open this view."
-          description="Stride V1 launches around Shopify business truth plus Meta paid-media evidence. Core advertising analytics only require the base read permission and a selected ad account."
-          action={<Link className="primary-button" href="/app/integrations">Open integrations</Link>}
-        />
+        <AdvertisingNav />
+        <StatePanel eyebrow="META REQUIRED" title="Connect Meta Ads to open this view." description="Select an ad account and sync Insights from Integrations." action={<Link className="primary-button" href="/app/integrations">Open integrations</Link>} />
       </div>
     );
   }
 
-  const metrics =
-    level === "campaigns"
-      ? aggregateMeta(insights.data?.items ?? [], "campaign")
-      : level === "adsets"
-        ? aggregateMeta(insights.data?.items ?? [], "adSet")
-        : aggregateMeta(insights.data?.items ?? [], "ad");
-  const q = query.trim().toLowerCase();
-
-  const loading = campaigns.loading || adSets.loading || ads.loading || insights.loading;
-  const error = campaigns.error ?? adSets.error ?? ads.error ?? insights.error;
+  const response = analytics.data?.response;
 
   return (
     <div className="feature-page v1-meta-hierarchy">
@@ -98,178 +99,88 @@ export function MetaHierarchyScreen({ level }: { level: MetaHierarchyLevel }) {
         eyebrow="Advertising · Meta"
         title={meta.title}
         description={meta.description}
-        actions={<Link className="secondary-button" href="/app/ads">Advertising overview</Link>}
+        actions={<button className="secondary-button" type="button" onClick={() => void analytics.reload()}>Refresh</button>}
       />
 
-      <section className="v1-context-bar">
-        <div className="v1-context-main">
-          <SourceBadge source="META" />
-          <strong>Current 14-day provider window</strong>
-          <span>Data through {relativeTime(status.data?.connection?.lastSyncedAt)}</span>
-        </div>
-        <div className="v1-context-caveat">
-          <span>Comparison</span>
-          <strong>Backend V1 contract pending</strong>
-        </div>
-      </section>
+      <AdvertisingNav />
 
-      <section className="v1-hierarchy-summary">
-        <div><span>Campaigns</span><strong>{formatNumber(campaigns.data?.total)}</strong></div>
-        <div><span>Ad sets</span><strong>{formatNumber(adSets.data?.total)}</strong></div>
-        <div><span>Ads</span><strong>{formatNumber(ads.data?.total)}</strong></div>
-        <div><span>Insight rows</span><strong>{formatNumber(insights.data?.items.length)}</strong><small>{insights.data?.complete ? "Window complete" : "Partial window"}</small></div>
-      </section>
+      {response ? (
+        <section className="v1-context-bar">
+          <div className="v1-context-main"><SourceBadge source="META" /><strong>{response.window.current.from} → {response.window.current.to}</strong><span>synced {relativeTime(status.data?.connection?.lastSyncedAt)}</span></div>
+          <div className="v1-context-caveat"><span>Previous</span><strong>{response.window.comparison.from} → {response.window.comparison.to}</strong></div>
+        </section>
+      ) : null}
 
       <section className="v1-data-surface">
         <div className="v1-data-toolbar">
-          <div>
-            <span>Meta hierarchy</span>
-            <h2>{meta.title}</h2>
-          </div>
-          <label className="v1-search">
-            <span aria-hidden="true">⌕</span>
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={`Search ${meta.title.toLowerCase()}`} />
-          </label>
+          <div><span>Meta</span><h2>{meta.title}</h2></div>
+          <label className="v1-search"><span aria-hidden="true">⌕</span><input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Search this page" /></label>
         </div>
 
-        {error ? (
-          <StatePanel tone="error" title={`${meta.title} could not be loaded.`} description={error} />
-        ) : loading ? (
-          <div className="v1-table-skeleton"><i /><i /><i /><i /><i /></div>
-        ) : level === "campaigns" ? (
-          <CampaignTable items={(campaigns.data?.items ?? []).filter((item) => !q || `${item.name} ${item.objective ?? ""}`.toLowerCase().includes(q))} metrics={metrics} complete={insights.data?.complete === true} />
-        ) : level === "adsets" ? (
-          <AdSetTable items={(adSets.data?.items ?? []).filter((item) => !q || `${item.name} ${item.campaign.name}`.toLowerCase().includes(q))} metrics={metrics} complete={insights.data?.complete === true} />
-        ) : level === "ads" ? (
-          <AdTable items={(ads.data?.items ?? []).filter((item) => !q || `${item.name} ${item.campaign.name} ${item.adSet.name}`.toLowerCase().includes(q))} metrics={metrics} complete={insights.data?.complete === true} />
-        ) : (
-          <CreativeGrid ads={(ads.data?.items ?? []).filter((item) => !q || `${item.creative?.title ?? ""} ${item.creative?.body ?? ""} ${item.name}`.toLowerCase().includes(q))} metrics={metrics} complete={insights.data?.complete === true} />
-        )}
+        {analytics.error ? <StatePanel tone="error" title={`${meta.title} could not be loaded.`} description={analytics.error} action={<button className="secondary-button" onClick={() => void analytics.reload()}>Retry</button>} />
+          : analytics.loading ? <div className="v1-table-skeleton"><i /><i /><i /><i /><i /></div>
+          : analytics.data?.level === "campaigns" ? <CampaignTable data={analytics.data.response} needle={needle} />
+          : analytics.data?.level === "adsets" ? <AdSetTable data={analytics.data.response} needle={needle} />
+          : analytics.data?.level === "ads" ? <AdTable data={analytics.data.response} needle={needle} />
+          : analytics.data?.level === "creatives" ? <CreativeGrid data={analytics.data.response} needle={needle} />
+          : null}
+
+        {response ? <Pagination page={response.pagination.page} totalPages={response.pagination.totalPages} total={response.pagination.total} onPage={setPage} /> : null}
       </section>
     </div>
   );
 }
 
-function CampaignTable({ items, metrics, complete }: { items: MetaCampaign[]; metrics: Map<string, PaidSummary>; complete: boolean }) {
-  if (!items.length) return <StatePanel title="No campaigns match this view." />;
-  return (
-    <div className="table-wrap"><table className="v1-analytics-table">
-      <thead><tr><th>Campaign</th><th>Status</th><th>Objective</th><th>Budget</th><th>Spend</th><th>Purchases</th><th>ROAS</th><th>CTR</th><th>CPC</th></tr></thead>
-      <tbody>{items.map((item) => {
-        const metric = metrics.get(item.metaCampaignId);
-        return <tr key={item.metaCampaignId}>
-          <td><div className="v1-table-primary"><strong>{item.name}</strong><span>{item.adAccount.name}</span></div></td>
-          <td><StatusBadge status={item.effectiveStatus ?? item.configuredStatus ?? "UNKNOWN"} /></td>
-          <td>{titleCase(item.objective)}</td>
-          <td>{minorMoney(item.dailyBudgetMinor ?? item.lifetimeBudgetMinor, item.adAccount.currency)}</td>
-          <PaidCells metric={metric} complete={complete} />
-        </tr>;
-      })}</tbody>
-    </table></div>
-  );
+function CampaignTable({ data, needle }: { data: CampaignAnalyticsList; needle: string }) {
+  const items = data.items.filter(({ entity }) => !needle || `${entity.name} ${entity.objective ?? ""}`.toLowerCase().includes(needle));
+  if (!items.length) return <StatePanel title="No campaigns match this page." />;
+  return <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Campaign</th><th>Status</th><th>Objective</th><th>Budget</th><th>Spend</th><th>Purchases</th><th>ROAS</th><th>CTR</th><th>Spend change</th></tr></thead><tbody>{items.map(({ entity, currency, current, change }) => <tr key={entity.id}><td><div className="v1-table-primary"><strong>{entity.name}</strong><span>{entity.metaCampaignId}</span></div></td><td><StatusBadge status={entity.effectiveStatus ?? entity.configuredStatus ?? "UNKNOWN"} /></td><td>{titleCase(entity.objective)}</td><td>{minorMoney(entity.dailyBudgetMinor ?? entity.lifetimeBudgetMinor, currency)}</td><MetricCells currency={currency} current={current} /><td>{formatChange(change.spend)}</td></tr>)}</tbody></table></div>;
 }
 
-function AdSetTable({ items, metrics, complete }: { items: MetaAdSet[]; metrics: Map<string, PaidSummary>; complete: boolean }) {
-  if (!items.length) return <StatePanel title="No ad sets match this view." />;
-  return (
-    <div className="table-wrap"><table className="v1-analytics-table">
-      <thead><tr><th>Ad set</th><th>Status</th><th>Campaign</th><th>Optimization</th><th>Budget</th><th>Spend</th><th>Purchases</th><th>ROAS</th><th>CTR</th><th>CPC</th></tr></thead>
-      <tbody>{items.map((item) => {
-        const metric = metrics.get(item.metaAdSetId);
-        return <tr key={item.metaAdSetId}>
-          <td><div className="v1-table-primary"><strong>{item.name}</strong><span>{item.metaAdSetId}</span></div></td>
-          <td><StatusBadge status={item.effectiveStatus ?? item.configuredStatus ?? "UNKNOWN"} /></td>
-          <td>{item.campaign.name}</td>
-          <td><div className="v1-table-primary"><strong>{titleCase(item.optimizationGoal)}</strong><span>{titleCase(item.billingEvent)}</span></div></td>
-          <td>{minorMoney(item.dailyBudgetMinor ?? item.lifetimeBudgetMinor, item.adAccount.currency)}</td>
-          <PaidCells metric={metric} complete={complete} />
-        </tr>;
-      })}</tbody>
-    </table></div>
-  );
+function AdSetTable({ data, needle }: { data: AdSetAnalyticsList; needle: string }) {
+  const items = data.items.filter(({ entity }) => !needle || `${entity.name} ${entity.campaign.name} ${entity.optimizationGoal ?? ""}`.toLowerCase().includes(needle));
+  if (!items.length) return <StatePanel title="No ad sets match this page." />;
+  return <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Ad set</th><th>Status</th><th>Campaign</th><th>Optimization</th><th>Budget</th><th>Spend</th><th>Purchases</th><th>ROAS</th><th>CTR</th><th>Spend change</th></tr></thead><tbody>{items.map(({ entity, currency, current, change }) => <tr key={entity.id}><td><div className="v1-table-primary"><strong>{entity.name}</strong><span>{entity.metaAdSetId}</span></div></td><td><StatusBadge status={entity.effectiveStatus ?? entity.configuredStatus ?? "UNKNOWN"} /></td><td>{entity.campaign.name}</td><td><div className="v1-table-primary"><strong>{titleCase(entity.optimizationGoal)}</strong><span>{titleCase(entity.billingEvent)}</span></div></td><td>{minorMoney(entity.dailyBudgetMinor ?? entity.lifetimeBudgetMinor, currency)}</td><MetricCells currency={currency} current={current} /><td>{formatChange(change.spend)}</td></tr>)}</tbody></table></div>;
 }
 
-function AdTable({ items, metrics, complete }: { items: MetaAd[]; metrics: Map<string, PaidSummary>; complete: boolean }) {
-  if (!items.length) return <StatePanel title="No ads match this view." />;
-  return (
-    <div className="table-wrap"><table className="v1-analytics-table">
-      <thead><tr><th>Ad / creative</th><th>Status</th><th>Campaign</th><th>Ad set</th><th>Mapping</th><th>Spend</th><th>Purchases</th><th>ROAS</th><th>CTR</th><th>CPC</th></tr></thead>
-      <tbody>{items.map((item) => {
-        const metric = metrics.get(item.metaAdId);
-        return <tr key={item.metaAdId}>
-          <td><CreativeCell ad={item} /></td>
-          <td><StatusBadge status={item.effectiveStatus ?? item.configuredStatus ?? "UNKNOWN"} /></td>
-          <td>{item.campaign.name}</td>
-          <td>{item.adSet.name}</td>
-          <td><MappingCell ad={item} /></td>
-          <PaidCells metric={metric} complete={complete} />
-        </tr>;
-      })}</tbody>
-    </table></div>
-  );
+function AdTable({ data, needle }: { data: AdAnalyticsList; needle: string }) {
+  const items = data.items.filter(({ entity }) => !needle || `${entity.name} ${entity.campaign.name} ${entity.adSet.name} ${entity.creative?.title ?? ""} ${entity.targetScope ?? ""}`.toLowerCase().includes(needle));
+  if (!items.length) return <StatePanel title="No ads match this page." />;
+  return <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Ad / creative</th><th>Status</th><th>Scope</th><th>Campaign</th><th>Ad set</th><th>Spend</th><th>Purchases</th><th>ROAS</th><th>CTR</th><th>Spend change</th><th /></tr></thead><tbody>{items.map(({ entity, currency, current, change }) => <tr key={entity.id}><td><AdCell ad={entity} /></td><td><StatusBadge status={entity.effectiveStatus ?? entity.configuredStatus ?? "UNKNOWN"} /></td><td><div className="v1-table-primary"><strong>{titleCase(entity.targetScope ?? "UNKNOWN")}</strong><span>{formatScopeConfidence(entity.targetScopeConfidence)}</span></div></td><td>{entity.campaign.name}</td><td>{entity.adSet.name}</td><MetricCells currency={currency} current={current} /><td>{formatChange(change.spend)}</td><td><Link className="row-action" href={`/app/ads/ads/${entity.id}`}>Inspect ↗</Link></td></tr>)}</tbody></table></div>;
 }
 
-function CreativeGrid({ ads, metrics, complete }: { ads: MetaAd[]; metrics: Map<string, PaidSummary>; complete: boolean }) {
-  if (!ads.length) return <StatePanel title="No creatives match this view." />;
-  return (
-    <div className="v1-creative-grid">
-      {ads.map((ad) => {
-        const metric = metrics.get(ad.metaAdId);
-        const image = ad.creative?.thumbnailUrl ?? ad.creative?.imageUrl ?? undefined;
-        return (
-          <article className="v1-creative-card" key={ad.metaAdId}>
-            <div className="v1-creative-preview" style={image ? { backgroundImage: `url(${image})` } : undefined}>
-              {!image ? <span>Meta creative</span> : null}
-            </div>
-            <div className="v1-creative-body">
-              <div className="v1-creative-title"><strong>{ad.creative?.title ?? ad.name}</strong><StatusBadge status={ad.effectiveStatus ?? "UNKNOWN"} /></div>
-              <p>{ad.creative?.body ?? "No primary text was returned for this creative."}</p>
-              <div className="v1-creative-metrics">
-                <div><span>Spend</span><strong>{complete ? metricMoney(metric) : "Partial"}</strong></div>
-                <div><span>CTR</span><strong>{complete && metric?.ctr != null ? `${metric.ctr.toFixed(2)}%` : "—"}</strong></div>
-                <div><span>ROAS</span><strong>{complete && metric?.roas != null ? `${metric.roas.toFixed(2)}×` : "—"}</strong></div>
-              </div>
-              <div className="v1-creative-foot"><SourceBadge source="META" /><span>{ad.campaign.name} · {ad.adSet.name}</span></div>
-            </div>
-          </article>
-        );
-      })}
-    </div>
-  );
+function CreativeGrid({ data, needle }: { data: CreativeAnalyticsList; needle: string }) {
+  const items = data.items.filter(({ entity }) => !needle || `${entity.name ?? ""} ${entity.title ?? ""} ${entity.body ?? ""}`.toLowerCase().includes(needle));
+  if (!items.length) return <StatePanel title="No creatives match this page." />;
+  return <div className="v1-creative-grid">{items.map(({ entity, currency, current, change }) => {
+    const image = entity.thumbnailUrl ?? entity.imageUrl ?? undefined;
+    return <article className="v1-creative-card" key={entity.id}><div className="v1-creative-preview" style={image ? { backgroundImage: `url(${image})` } : undefined}>{!image ? <span>Meta creative</span> : null}</div><div className="v1-creative-body"><div className="v1-creative-title"><strong>{entity.title ?? entity.name ?? "Untitled creative"}</strong><SourceBadge source="META" /></div><p>{entity.body ?? "No primary text was returned for this creative."}</p><div className="v1-creative-metrics"><div><span>Spend</span><strong>{currency ? formatMoney(current.spend, currency) : "—"}</strong></div><div><span>CTR</span><strong>{formatPercent(current.ctr)}</strong></div><div><span>ROAS</span><strong>{formatRatio(current.providerRoas)}</strong></div></div><div className="v1-creative-foot"><span>{formatChange(change.spend)} spend vs prior</span><span>{titleCase(entity.callToActionType)}</span></div></div></article>;
+  })}</div>;
 }
 
-function PaidCells({ metric, complete }: { metric?: PaidSummary; complete: boolean }) {
-  if (!complete) return <><td>Partial</td><td>—</td><td>—</td><td>—</td><td>—</td></>;
-  return <>
-    <td>{metricMoney(metric)}</td>
-    <td>{metric ? formatNumber(metric.conversions) : "—"}</td>
-    <td>{metric?.roas != null ? `${metric.roas.toFixed(2)}×` : "—"}</td>
-    <td>{metric?.ctr != null ? `${metric.ctr.toFixed(2)}%` : "—"}</td>
-    <td>{metric?.cpc != null ? formatMoney(metric.cpc, metric.currency) : "—"}</td>
-  </>;
+function MetricCells({ currency, current }: { currency: string | null; current: { spend: number; purchases: number; providerRoas: number | null; ctr: number | null } }) {
+  return <><td>{currency ? formatMoney(current.spend, currency) : current.spend ? "Currency unavailable" : "—"}</td><td>{formatNumber(current.purchases)}</td><td>{formatRatio(current.providerRoas)}</td><td>{formatPercent(current.ctr)}</td></>;
 }
 
-function CreativeCell({ ad }: { ad: MetaAd }) {
-  const image = ad.creative?.thumbnailUrl ?? ad.creative?.imageUrl ?? undefined;
-  return <div className="v1-creative-cell">
-    <div className="v1-creative-thumb" style={image ? { backgroundImage: `url(${image})` } : undefined}>{!image ? "M" : null}</div>
-    <div className="v1-table-primary"><strong>{ad.name}</strong><span>{ad.creative?.title ?? ad.creative?.body ?? ad.metaAdId}</span></div>
-  </div>;
+function AdCell({ ad }: { ad: MetaAdAnalyticsEntity }) {
+  const image = ad.creative?.thumbnailUrl ?? undefined;
+  return <div className="v1-creative-cell"><div className="v1-creative-thumb" style={image ? { backgroundImage: `url(${image})` } : undefined}>{!image ? "M" : null}</div><div className="v1-table-primary"><strong>{ad.name}</strong><span>{ad.creative?.title ?? ad.metaAdId}</span></div></div>;
 }
 
-function MappingCell({ ad }: { ad: MetaAd }) {
-  const confidence = Number(ad.targetScopeConfidence ?? 0);
-  return <div className="v1-table-primary"><strong>{titleCase(ad.targetScope)}</strong><span>{Number.isFinite(confidence) && confidence > 0 ? `${Math.round(confidence * 100)}% confidence` : "Needs review"}</span></div>;
-}
-
-function metricMoney(metric?: PaidSummary) {
-  if (!metric || metric.currencyConflict || !metric.currency) return metric?.spend ? "Unavailable" : "—";
-  return formatMoney(metric.spend, metric.currency);
-}
-
-function minorMoney(value: string | null | undefined, currency: string | null | undefined) {
-  if (!value || !currency) return "—";
+function minorMoney(value: string | number | null | undefined, currency: string | null | undefined) {
+  if (value == null || !currency) return "—";
   const parsed = Number(value);
   if (!Number.isFinite(parsed)) return "—";
   return formatMoney(parsed / 100, currency);
+}
+
+function formatScopeConfidence(value: string | number | null | undefined) {
+  if (value == null) return "No confidence returned";
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return "No confidence returned";
+  return `${Math.round(parsed * 100)}% confidence`;
+}
+
+function Pagination({ page, totalPages, total, onPage }: { page: number; totalPages: number; total: number; onPage(page: number): void }) {
+  return <div className="flex items-center justify-between gap-3 px-4 py-3"><span className="text-sm opacity-70">{formatNumber(total)} entities · page {page}{totalPages ? ` of ${totalPages}` : ""}</span><div className="flex gap-2"><button className="secondary-button" type="button" disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous</button><button className="secondary-button" type="button" disabled={!totalPages || page >= totalPages} onClick={() => onPage(page + 1)}>Next</button></div></div>;
 }

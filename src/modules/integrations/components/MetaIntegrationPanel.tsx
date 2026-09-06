@@ -17,6 +17,7 @@ import { useStoreResource } from "@/shared/hooks/useStoreResource";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { relativeTime } from "@/shared/lib/format";
+import { MetaTrackingPanel } from "./MetaTrackingPanel";
 
 export function MetaIntegrationPanel({ oauthConnected = false }: { oauthConnected?: boolean }) {
   const { store, reloadStores } = useSession();
@@ -121,7 +122,7 @@ export function MetaIntegrationPanel({ oauthConnected = false }: { oauthConnecte
           <div>
             <span>Paid-demand source</span>
             <h2>Meta Ads</h2>
-            <p>Campaigns, ad sets, ads, creatives, daily Insights, optional commerce catalogs, and Shopify product mappings.</p>
+            <p>Campaigns, ad sets, ads, creatives, daily Insights, optional commerce catalogs, Shopify product mappings, and exact paid-touch tracking setup.</p>
           </div>
         </div>
         <StatusBadge status={status.data?.status ?? store?.metaConnection?.status ?? "DISCONNECTED"} />
@@ -136,7 +137,7 @@ export function MetaIntegrationPanel({ oauthConnected = false }: { oauthConnecte
         <div className="provider-coming-soon">
           <span>Connect provider</span>
           <strong>Authorize Meta with read-only advertising access.</strong>
-          <p>Stride can connect with ads_read for the core advertising workflow. Business/catalog permissions only become necessary when you choose those optional assets.</p>
+          <p>Stride can connect with ads_read for the core advertising workflow. Business/catalog permissions only become necessary when you choose those optional assets. ads_management remains optional and is requested separately only if you choose automatic tracking setup.</p>
           {canManage ? <button className="primary-button" type="button" disabled={busy !== null} onClick={() => void connect()}>{busy === "connect" ? "Opening Meta…" : "Connect Meta Ads"}</button> : <small>An owner or admin must connect providers.</small>}
         </div>
       ) : (
@@ -152,7 +153,7 @@ export function MetaIntegrationPanel({ oauthConnected = false }: { oauthConnecte
             <div className="mt-6 flex flex-wrap gap-3">
               <button className="secondary-button" type="button" disabled={busy !== null} onClick={() => void discover()}>{busy === "assets" ? "Loading assets…" : assets ? "Refresh available assets" : "Choose assets"}</button>
               <button className="primary-button" type="button" disabled={busy !== null || !status.data?.configured} onClick={() => void syncAll()}>{busy === "sync" ? "Syncing Meta…" : "Sync Meta data"}</button>
-              <button className="secondary-button" type="button" disabled={busy !== null} onClick={() => void connect()}>Reauthorize</button>
+              <button className="secondary-button" type="button" disabled={busy !== null} onClick={() => void connect()}>Reauthorize read access</button>
             </div>
           ) : null}
 
@@ -173,6 +174,8 @@ export function MetaIntegrationPanel({ oauthConnected = false }: { oauthConnecte
               <div className="lg:col-span-3"><button className="primary-button" type="button" disabled={busy !== null || accountIds.length === 0} onClick={() => void saveAssets()}>{busy === "configure" ? "Saving…" : "Save Meta selection"}</button></div>
             </div>
           ) : null}
+
+          <MetaTrackingPanel />
         </>
       )}
     </section>

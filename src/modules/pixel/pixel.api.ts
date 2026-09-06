@@ -1,0 +1,47 @@
+import { analyticsListPath, analyticsRangePath } from "@/modules/analytics/analytics.query";
+import type { AnalyticsListQuery, AnalyticsRange } from "@/modules/analytics/analytics.types";
+import { storeApi } from "@/shared/lib/store-api";
+import type {
+  PixelBehaviorList,
+  PixelBehaviorOverview,
+  PixelInstallResult,
+  PixelStatus,
+} from "./pixel.types";
+
+const base = "/pixel";
+
+export function getPixelStatus(storeId: string) {
+  return storeApi<PixelStatus>(storeId, `${base}/status`);
+}
+
+export function installPixel(storeId: string) {
+  return storeApi<PixelInstallResult>(storeId, `${base}/install`, { method: "POST" });
+}
+
+export function getPixelBehaviorOverview(storeId: string, query: AnalyticsRange = {}) {
+  return storeApi<PixelBehaviorOverview>(
+    storeId,
+    analyticsRangePath(`${base}/analytics/overview`, query),
+  );
+}
+
+export function getPixelBehaviorProducts(storeId: string, query: AnalyticsListQuery = {}) {
+  return storeApi<PixelBehaviorList>(
+    storeId,
+    analyticsListPath(`${base}/analytics/products`, query),
+  );
+}
+
+export function getPixelBehaviorCollections(storeId: string, query: AnalyticsListQuery = {}) {
+  return storeApi<PixelBehaviorList>(
+    storeId,
+    analyticsListPath(`${base}/analytics/collections`, query),
+  );
+}
+
+export function getPixelBehaviorLandingPages(storeId: string, query: AnalyticsListQuery = {}) {
+  return storeApi<PixelBehaviorList>(
+    storeId,
+    analyticsListPath(`${base}/analytics/landing-pages`, query),
+  );
+}
