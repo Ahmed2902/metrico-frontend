@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:readiness": "playwright test tests/e2e/auth.spec.ts tests/e2e/auth-oauth.spec.ts tests/e2e/session-store.spec.ts tests/e2e/integrations-preflight.spec.ts tests/e2e/workspace-readiness.spec.ts"
   },
   "dependencies": {
     "next": "15.5.23",
