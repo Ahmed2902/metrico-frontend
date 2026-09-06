@@ -26,7 +26,7 @@ test("password login rejects unverified accounts with a direct verification reco
   await page.getByLabel("Password").fill("not-yet-verified");
   await page.getByRole("button", { name: "Sign in" }).click();
 
-  await expect(page.getByRole("alert")).toContainText("Verify your email before signing in");
+  await expect(page.locator(".auth-error")).toContainText("Verify your email before signing in");
   await expect(page.getByRole("link", { name: "Resend verification email" })).toHaveAttribute(
     "href",
     "/auth/verify-email?email=owner%40example.com",
@@ -131,7 +131,7 @@ test("reset-password surfaces expired or consumed tokens", async ({ page }) => {
   await page.getByLabel("Confirm password").fill("new-secure-password");
   await page.getByRole("button", { name: "Reset password" }).click();
 
-  await expect(page.getByRole("alert")).toContainText("Password reset token is invalid or expired");
+  await expect(page.locator(".auth-error")).toContainText("Password reset token is invalid or expired");
 });
 
 test("successful password reset forces a fresh sign in", async ({ page }) => {
