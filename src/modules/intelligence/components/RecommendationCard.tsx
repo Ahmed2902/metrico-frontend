@@ -7,7 +7,7 @@ import type { IntelligenceRecommendation } from "../intelligence.types";
 
 export function RecommendationCard({
   recommendation,
-  lifecycleNote = "Recommendation lifecycle actions are not persisted by backend V1 yet.",
+  lifecycleNote = "Review, dismiss and resolve status is not stored yet; this finding is recomputed from the latest evidence.",
 }: {
   recommendation: IntelligenceRecommendation;
   lifecycleNote?: string;
@@ -43,7 +43,7 @@ export function RecommendationCard({
       ) : null}
 
       <details className="mx-5 mb-4 rounded-xl border border-[var(--ws-border)] p-3">
-        <summary className="cursor-pointer text-sm font-semibold">View backend evidence</summary>
+        <summary className="cursor-pointer text-sm font-semibold">View detailed evidence</summary>
         <EvidenceRows evidence={recommendation.evidence} />
       </details>
 
