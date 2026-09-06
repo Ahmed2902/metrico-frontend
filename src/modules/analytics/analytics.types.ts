@@ -76,6 +76,8 @@ export type AnalyticsProductIdentity = {
   status: string;
   vendor?: string | null;
   productType?: string | null;
+  tracksInventory?: boolean;
+  totalInventory?: number | null;
   imageUrl?: string | null;
 };
 
@@ -97,9 +99,22 @@ export type ProductAnalyticsDetail = {
   currency: string;
   methodology: string;
   product: AnalyticsProductIdentity & {
+    tags: string[];
+    tracksInventory: boolean;
+    totalInventory: number;
+    variants: Array<{
+      id: string;
+      shopifyVariantId: string;
+      title: string;
+      displayName: string | null;
+      sku: string | null;
+      price: string | number;
+      compareAtPrice: string | number | null;
+      availableForSale: boolean;
+      inventoryQuantity: number;
+    }>;
     collections: Array<{
       id: string;
-      shopifyCollectionId: string;
       title: string;
       handle: string | null;
     }>;
@@ -176,12 +191,11 @@ export type InventoryAnalyticsList = {
     unitsPerDay: number;
     daysCover: number | null;
     locations: Array<{
-      id?: string;
       available: number;
       incoming: number;
       committed: number;
       onHand: number;
-      [key: string]: unknown;
+      location: { id: string; name: string };
     }>;
   }>;
 };
