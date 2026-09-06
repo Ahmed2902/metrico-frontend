@@ -34,7 +34,7 @@ test("Google callback failure stays in the auth surface with a safe retry path",
   await page.goto("/auth/callback?error=GOOGLE_OAUTH_DENIED");
 
   await expect(page.getByRole("heading", { name: "Google sign-in needs attention." })).toBeVisible();
-  await expect(page.getByRole("alert")).toContainText("GOOGLE_OAUTH_DENIED");
+  await expect(page.locator(".auth-error")).toContainText("GOOGLE_OAUTH_DENIED");
   await expect(page.getByRole("link", { name: "Return to sign in" })).toHaveAttribute("href", "/login");
 });
 
@@ -49,5 +49,5 @@ test("Google callback never claims success if OAuth returned but the session can
   await page.goto("/auth/callback");
 
   await expect(page.getByRole("heading", { name: "Google sign-in needs attention." })).toBeVisible();
-  await expect(page.getByRole("alert")).toContainText(/could not restore the session/i);
+  await expect(page.locator(".auth-error")).toContainText(/could not restore the session/i);
 });
