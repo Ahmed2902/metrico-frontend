@@ -4,6 +4,7 @@ import {
   getCachedAuthSession,
   invalidateAccessToken,
   isAccessTokenFresh,
+  requestPeerAuthSession,
   setAuthSession,
   type CachedAuthUser,
 } from "./auth.store";
@@ -141,6 +142,13 @@ async function rotateRefreshSession(): Promise<AuthSession> {
       isAccessTokenFresh(current.accessToken, REFRESH_REUSE_MIN_VALIDITY_MS)
     ) {
       return current;
+    }
+
+    // A newly opened tab can miss the one-time refresh broadcast. Ask any live
+    // peer for its current short-lived access session before touching the DB.
+    const peer = await requestPeerAuthSession();
+    if (peer && isAccessTokenFresh(peer.accessToken, REFRESH_REUSE_MIN_VALIDITY_MS)) {
+      return peer;
     }
 
     const result = await csrfPost<AuthSession>("/v1/auth/refresh");
