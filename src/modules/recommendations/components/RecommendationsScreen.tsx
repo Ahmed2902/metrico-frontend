@@ -15,7 +15,7 @@ export function RecommendationsScreen() {
   const storeId = store?.id ?? null;
   const snapshot = useApiResource(
     storeId ? `recommendations:${storeId}` : null,
-    () => getIntelligenceSnapshot(storeId!),
+    ({ fresh }) => getIntelligenceSnapshot(storeId!, { fresh }),
   );
 
   if (!store) return null;
