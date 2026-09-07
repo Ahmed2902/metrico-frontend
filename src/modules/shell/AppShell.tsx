@@ -3,8 +3,6 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
-import type { ShopifyStatus } from "@/modules/shopify/shopify.types";
-import { useShopifyResource } from "@/modules/shopify/hooks/useShopifyResource";
 import { AppSidebar } from "./components/AppSidebar";
 import { AppTopbar } from "./components/AppTopbar";
 import { WorkspaceGate } from "./components/WorkspaceGate";
@@ -13,7 +11,6 @@ import { WorkspaceThemeProvider } from "./workspace-theme";
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { user, store, error, reloadStores, clearError } = useSession();
   const [retryingStores, setRetryingStores] = useState(false);
-  const status = useShopifyResource<ShopifyStatus>(user && store ? "/status" : null);
   const shopifyActive = store?.shopifyConnection?.status === "ACTIVE";
 
   async function retryStores() {
@@ -33,9 +30,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <WorkspaceThemeProvider>
       <WorkspaceGate>
         <div className="stride-workspace app-shell">
-          <AppSidebar status={status.data} />
+          <AppSidebar />
           <div className="app-workspace">
-            <AppTopbar status={status.data} reloadStatus={status.reload} />
+            <AppTopbar />
             <main className="app-content">
               {user && error && !store ? (
                 <div className="workspace-notice workspace-notice-warn" role="alert">
