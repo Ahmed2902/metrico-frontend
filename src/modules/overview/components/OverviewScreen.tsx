@@ -22,16 +22,29 @@ export function OverviewScreen() {
     storeId ? `analytics-overview:${storeId}` : null,
     () => getOverviewAnalytics(storeId!, { days: 30 }),
   );
+
+  // The operating picture is the critical read. Do not let the much heavier
+  // intelligence snapshot, inventory preview and recent-order preview compete
+  // for DB connections while /analytics/overview is still resolving. This also
+  // avoids useless secondary work when the primary read fails or Shopify is not ready.
+  const secondaryReady = Boolean(
+    storeId && overview.data && !overview.error && overview.data.availability.shopify.connected,
+  );
   const intelligence = useApiResource(
-    storeId ? `overview-intelligence:${storeId}` : null,
+    secondaryReady ? `overview-intelligence:${storeId}` : null,
     () => getIntelligenceSnapshot(storeId!),
   );
   const inventory = useApiResource(
-    storeId ? `overview-inventory:${storeId}` : null,
+    secondaryReady ? `overview-inventory:${storeId}` : null,
     () => getInventoryAnalytics(storeId!, { days: 30, page: 1, limit: 8 }),
   );
   const shopifyConnected = store?.shopifyConnection?.status === "ACTIVE";
-  const orders = useShopifyResource<OrdersResponse>(shopifyConnected ? "/orders?limit=6&isTest=false" : null);
+  const orders = useShopifyResource<OrdersResponse>(
+    secondaryReady && shopifyConnected ? "/orders?limit=6&isTest=false" : null,
+  );
+  const intelligencePending = secondaryReady && !intelligence.data && !intelligence.error;
+  const inventoryPending = secondaryReady && !inventory.data && !inventory.error;
+  const ordersPending = secondaryReady && !orders.data && !orders.error;
 
   if (!store) return null;
 
@@ -98,7 +111,7 @@ export function OverviewScreen() {
       <div className="v1-overview-grid">
         <section className="v1-data-surface v1-attention-surface">
           <div className="v1-data-toolbar"><div><span>Priority</span><h2>What needs attention</h2></div><Link className="text-action" href="/app/intelligence">Open feed →</Link></div>
-          {intelligence.loading ? <div className="surface-loading">Evaluating current signals…</div> : intelligence.error ? <StatePanel tone="error" title="Intelligence is temporarily unavailable." description={intelligence.error} /> : recommendations.length ? (
+          {intelligence.loading || intelligencePending ? <div className="surface-loading">Evaluating current signals…</div> : intelligence.error ? <StatePanel tone="error" title="Intelligence is temporarily unavailable." description={intelligence.error} /> : recommendations.length ? (
             <div>
               {recommendations.slice(0, 4).map((item) => (
                 <Link className="v1-evidence-row" href="/app/intelligence" key={`${item.ruleId}:${item.entityId ?? item.title}`}>
@@ -127,7 +140,7 @@ export function OverviewScreen() {
         <section className="v1-data-surface">
           <div className="v1-data-toolbar"><div><span>Inventory</span><h2>Supply context</h2></div><Link className="text-action" href="/app/inventory">Open inventory →</Link></div>
           <div className="v1-inventory-trust-banner"><strong>Inventory Intelligence: {titleCase(data.availability.inventoryMode)}</strong><span>{data.availability.inventoryMode === "TRUSTED" ? "Days cover can inform deterministic rules." : "Stock remains visible, but stock-driven rules stay disabled until inventory is trusted."}</span><Link href="/app/settings/inventory">Configure →</Link></div>
-          {inventory.loading ? <div className="surface-loading">Loading inventory…</div> : inventory.error ? <StatePanel tone="error" title="Inventory analytics could not be loaded." description={inventory.error} /> : inventory.data?.items.length ? (
+          {inventory.loading || inventoryPending ? <div className="surface-loading">Loading inventory…</div> : inventory.error ? <StatePanel tone="error" title="Inventory analytics could not be loaded." description={inventory.error} /> : inventory.data?.items.length ? (
             <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Product / variant</th><th>Available</th><th>Incoming</th><th>30d units</th><th>Velocity</th><th>Days cover</th></tr></thead><tbody>{inventory.data.items.map((row) => <tr key={row.inventoryItemId}><td><div className="v1-table-primary"><strong>{row.product.title}</strong><span>{row.variant.displayName ?? row.variant.title}</span></div></td><td>{formatNumber(row.available)}</td><td>{formatNumber(row.incoming)}</td><td>{formatNumber(row.unitsSoldInWindow)}</td><td>{row.unitsPerDay.toFixed(2)}/day</td><td>{row.daysCover == null ? "Not used" : `${row.daysCover.toFixed(1)}d`}</td></tr>)}</tbody></table></div>
           ) : <div className="surface-loading">No inventory rows are available.</div>}
         </section>
@@ -135,7 +148,7 @@ export function OverviewScreen() {
         <aside className="v1-data-surface">
           <div className="v1-data-toolbar"><div><span>Commerce</span><h2>Recent orders</h2></div><Link className="text-action" href="/app/orders">All orders →</Link></div>
           <div className="v1-recent-orders">
-            {orders.loading ? <div className="surface-loading">Loading orders…</div> : orders.error ? <StatePanel tone="error" title="Recent orders could not be loaded." description={orders.error} /> : orders.data?.items.length ? orders.data.items.map((order) => <Link href={`/app/orders/${order.id}`} key={order.id}><div><strong>{order.name}</strong><span>{relativeTime(order.processedAt ?? order.shopifyCreatedAt)}</span></div><div><strong>{formatMoney(order.currentTotalAmount, order.currencyCode)}</strong><span>{order.currentQuantity} units</span></div></Link>) : <div className="surface-loading">No imported orders yet.</div>}
+            {orders.loading || ordersPending ? <div className="surface-loading">Loading orders…</div> : orders.error ? <StatePanel tone="error" title="Recent orders could not be loaded." description={orders.error} /> : orders.data?.items.length ? orders.data.items.map((order) => <Link href={`/app/orders/${order.id}`} key={order.id}><div><strong>{order.name}</strong><span>{relativeTime(order.processedAt ?? order.shopifyCreatedAt)}</span></div><div><strong>{formatMoney(order.currentTotalAmount, order.currencyCode)}</strong><span>{order.currentQuantity} units</span></div></Link>) : <div className="surface-loading">No imported orders yet.</div>}
           </div>
         </aside>
       </div>
