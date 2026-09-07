@@ -82,7 +82,7 @@ test("Shopify reauthorization is explicit at shell level", async ({ page }) => {
 
 test("analytics provider failures render a retryable state instead of a blank workspace", async ({ page }) => {
   await installSignedInApiMock(page, {
-    "GET /v1/stores/store_test_1/analytics/overview": {
+    "GET /v1/stores/store_test_1/analytics/dashboard": {
       status: 503,
       json: { message: "Analytics read model unavailable", code: "ANALYTICS_UNAVAILABLE" },
     },
@@ -91,7 +91,7 @@ test("analytics provider failures render a retryable state instead of a blank wo
   await page.goto("/app/overview");
 
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
-  await expect(page.getByText("The analytics overview is unavailable.")).toBeVisible();
+  await expect(page.getByText("The analytics dashboard is unavailable.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
 });
 
@@ -163,7 +163,7 @@ test("runtime access expiry signs out only when the refresh session is also inva
       };
     },
     "GET /v1/stores": { json: { stores: [testStore] } },
-    "GET /v1/stores/store_test_1/analytics/overview": {
+    "GET /v1/stores/store_test_1/analytics/dashboard": {
       status: 401,
       json: { message: "Access token expired", code: "ACCESS_TOKEN_EXPIRED" },
     },
@@ -187,7 +187,7 @@ test("a temporary refresh outage does not falsely sign the merchant out", async 
       };
     },
     "GET /v1/stores": { json: { stores: [testStore] } },
-    "GET /v1/stores/store_test_1/analytics/overview": {
+    "GET /v1/stores/store_test_1/analytics/dashboard": {
       status: 401,
       json: { message: "Access token expired", code: "ACCESS_TOKEN_EXPIRED" },
     },
@@ -196,21 +196,21 @@ test("a temporary refresh outage does not falsely sign the merchant out", async 
   await page.goto("/app/overview");
 
   await expect(page).toHaveURL(/\/app\/overview$/);
-  await expect(page.getByText("The analytics overview is unavailable.")).toBeVisible();
+  await expect(page.getByText("The analytics dashboard is unavailable.")).toBeVisible();
   expect(refreshCalls).toBe(2);
 });
 
 test("a protected endpoint that remains 401 after successful refresh does not clear the session", async ({ page }) => {
   let refreshCalls = 0;
-  let overviewCalls = 0;
+  let dashboardCalls = 0;
   await installApiMock(page, {
     "POST /v1/auth/refresh": () => {
       refreshCalls += 1;
       return { json: testSession };
     },
     "GET /v1/stores": { json: { stores: [testStore] } },
-    "GET /v1/stores/store_test_1/analytics/overview": () => {
-      overviewCalls += 1;
+    "GET /v1/stores/store_test_1/analytics/dashboard": () => {
+      dashboardCalls += 1;
       return {
         status: 401,
         json: { message: "Overview access denied", code: "ENDPOINT_UNAUTHORIZED" },
@@ -221,9 +221,9 @@ test("a protected endpoint that remains 401 after successful refresh does not cl
   await page.goto("/app/overview");
 
   await expect(page).toHaveURL(/\/app\/overview$/);
-  await expect(page.getByText("The analytics overview is unavailable.")).toBeVisible();
+  await expect(page.getByText("The analytics dashboard is unavailable.")).toBeVisible();
   expect(refreshCalls).toBe(2);
-  expect(overviewCalls).toBe(2);
+  expect(dashboardCalls).toBe(2);
 });
 
 test("workspace theme persists across navigation and reload", async ({ page }) => {
