@@ -122,6 +122,7 @@ test("Advertising load and Refresh each spend exactly one business API request",
   let advertisingCalls = 0;
   let authRefreshCalls = 0;
   const businessRequests: string[] = [];
+  const advertisingFreshFlags: Array<string | null> = [];
 
   page.on("request", (request) => {
     const url = new URL(request.url());
@@ -134,8 +135,9 @@ test("Advertising load and Refresh each spend exactly one business API request",
       authRefreshCalls += 1;
       return { json: testSession };
     },
-    "GET /v1/stores/store_test_1/analytics/advertising": () => {
+    "GET /v1/stores/store_test_1/analytics/advertising": (request) => {
       advertisingCalls += 1;
+      advertisingFreshFlags.push(new URL(request.url()).searchParams.get("fresh"));
       return { json: advertisingOverview };
     },
   });
@@ -146,6 +148,7 @@ test("Advertising load and Refresh each spend exactly one business API request",
 
   expect(authRefreshCalls).toBe(1);
   expect(advertisingCalls).toBe(1);
+  expect(advertisingFreshFlags).toEqual([null]);
   expect(businessRequests).toEqual([
     "GET /v1/stores/store_test_1/analytics/advertising",
   ]);
@@ -154,8 +157,10 @@ test("Advertising load and Refresh each spend exactly one business API request",
   await expect.poll(() => advertisingCalls).toBe(2);
 
   // A data refresh must never rotate the auth refresh session while the signed
-  // access JWT is still fresh.
+  // access JWT is still fresh. It does, however, explicitly bypass the short
+  // server-side analytics cache.
   expect(authRefreshCalls).toBe(1);
+  expect(advertisingFreshFlags).toEqual([null, "true"]);
   expect(businessRequests).toEqual([
     "GET /v1/stores/store_test_1/analytics/advertising",
     "GET /v1/stores/store_test_1/analytics/advertising",
