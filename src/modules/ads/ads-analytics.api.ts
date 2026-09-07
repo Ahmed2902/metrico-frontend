@@ -1,4 +1,8 @@
-import { analyticsListPath, analyticsRangePath } from "@/modules/analytics/analytics.query";
+import {
+  analyticsListPath,
+  analyticsRangePath,
+  type AnalyticsReadOptions,
+} from "@/modules/analytics/analytics.query";
 import type { AnalyticsListQuery, AnalyticsRange } from "@/modules/analytics/analytics.types";
 import { storeApi } from "@/shared/lib/store-api";
 import type {
@@ -17,8 +21,15 @@ import type {
 
 const base = "/analytics";
 
-export function getAdvertisingAnalytics(storeId: string, query: AnalyticsRange = {}) {
-  return storeApi<AdvertisingAnalyticsOverview>(storeId, analyticsRangePath(`${base}/advertising`, query));
+export function getAdvertisingAnalytics(
+  storeId: string,
+  query: AnalyticsRange = {},
+  options: AnalyticsReadOptions = {},
+) {
+  return storeApi<AdvertisingAnalyticsOverview>(
+    storeId,
+    analyticsRangePath(`${base}/advertising`, query, options),
+  );
 }
 
 export function getCampaignAnalytics(storeId: string, query: AnalyticsListQuery = {}) {
