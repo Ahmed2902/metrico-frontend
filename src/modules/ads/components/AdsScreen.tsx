@@ -16,7 +16,7 @@ export function AdsScreen() {
   const storeId = store?.id ?? null;
   const analytics = useApiResource(
     storeId ? `advertising-analytics:${storeId}` : null,
-    () => getAdvertisingAnalytics(storeId!, { days: 30 }),
+    ({ fresh }) => getAdvertisingAnalytics(storeId!, { days: 30 }, { fresh }),
   );
 
   if (!store) return null;
