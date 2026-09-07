@@ -24,6 +24,10 @@ export function LoginForm({ nextPath = "/app/overview" }: { nextPath?: string })
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    // Do not let a password login race the one-time browser session bootstrap.
+    // A stale bootstrap 401 must never be able to clear a brand-new login.
+    if (!ready || submitting) return;
+
     setSubmitting(true);
     setError(null);
     setNeedsVerification(false);
@@ -57,7 +61,7 @@ export function LoginForm({ nextPath = "/app/overview" }: { nextPath?: string })
         <div className="auth-field-hint"><Link href="/forgot-password">Forgot your password?</Link></div>
         {error ? <div className="auth-error" role="alert">{error}</div> : null}
         {needsVerification && email.trim() ? <div className="auth-field-hint"><Link href={`/auth/verify-email?email=${encodeURIComponent(email.trim())}`}>Resend verification email</Link></div> : null}
-        <button className="auth-submit" type="submit" disabled={submitting}>{submitting ? "Signing in…" : "Sign in"}</button>
+        <button className="auth-submit" type="submit" disabled={!ready || submitting}>{submitting ? "Signing in…" : "Sign in"}</button>
       </form>
       <p className="auth-switch">New to Stride? <Link href="/signup">Create your account</Link></p>
     </AuthFrame>
