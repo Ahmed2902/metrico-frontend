@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { getOverviewAnalytics, getInventoryAnalytics } from "@/modules/analytics/analytics.api";
+import { getInventoryAnalytics, getOverviewAnalytics, getPerformanceAnalytics } from "@/modules/analytics/analytics.api";
 import { AnalyticsKpi } from "@/modules/analytics/components/AnalyticsKpi";
+import { PerformanceTrendChart } from "@/modules/analytics/components/PerformanceTrendChart";
 import { formatPercent, formatRatio } from "@/modules/analytics/analytics.formatters";
 import { getIntelligenceSnapshot } from "@/modules/intelligence/intelligence.api";
 import { useSession } from "@/modules/session/SessionProvider";
@@ -21,6 +22,10 @@ export function OverviewScreen() {
   const overview = useApiResource(
     storeId ? `analytics-overview:${storeId}` : null,
     () => getOverviewAnalytics(storeId!, { days: 30 }),
+  );
+  const performance = useApiResource(
+    storeId ? `analytics-performance:${storeId}` : null,
+    () => getPerformanceAnalytics(storeId!, { days: 30 }),
   );
   const intelligence = useApiResource(
     storeId ? `overview-intelligence:${storeId}` : null,
@@ -94,6 +99,12 @@ export function OverviewScreen() {
         <AnalyticsKpi source="STRIDE" label="Blended MER" value={formatRatio(data.blended.current.mer)} change={data.blended.change.mer} detail="Shopify order value ÷ same-currency Meta spend" />
         <AnalyticsKpi source="STRIDE" label="Contribution after ads" value={data.profitability.current.contributionAfterAds == null ? "Unavailable" : formatMoney(data.profitability.current.contributionAfterAds, data.currency)} change={data.profitability.change.contributionAfterAds} detail={`${formatPercent(data.profitability.current.costCoverage)} unit-cost coverage`} />
       </section>
+
+      {performance.loading && !performance.data ? (
+        <section className="v1-data-surface"><div className="surface-loading">Building the daily performance series…</div></section>
+      ) : performance.error ? (
+        <StatePanel tone="error" title="The performance trend is temporarily unavailable." description={performance.error} action={<button className="secondary-button" onClick={() => void performance.reload()}>Retry trend</button>} />
+      ) : performance.data ? <PerformanceTrendChart data={performance.data} /> : null}
 
       <div className="v1-overview-grid">
         <section className="v1-data-surface v1-attention-surface">
