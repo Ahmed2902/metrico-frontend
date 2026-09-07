@@ -4,6 +4,7 @@ import {
   analyticsRangePath,
   type AnalyticsReadOptions,
 } from "./analytics.query";
+import type { PerformanceAnalytics } from "./performance.types";
 import type {
   AnalyticsListQuery,
   AnalyticsRange,
@@ -28,6 +29,10 @@ export function getOverviewAnalytics(
     storeId,
     analyticsRangePath(`${base}/overview`, query, options),
   );
+}
+
+export function getPerformanceAnalytics(storeId: string, query: AnalyticsRange = {}) {
+  return storeApi<PerformanceAnalytics>(storeId, analyticsRangePath(`${base}/performance`, query));
 }
 
 export function getProductAnalytics(storeId: string, query: AnalyticsListQuery = {}) {

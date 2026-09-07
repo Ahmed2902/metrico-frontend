@@ -1,4 +1,5 @@
 import type { OverviewAnalytics } from "@/modules/analytics/analytics.types";
+import type { PerformanceAnalytics } from "@/modules/analytics/performance.types";
 import type { IntelligenceRecommendation } from "@/modules/intelligence/intelligence.types";
 import { storeApi } from "@/shared/lib/store-api";
 
@@ -46,6 +47,9 @@ export type OverviewDashboardResponse = {
             currentQuantity: number;
           }>;
         }
+      | { available: false; data: null };
+    performance:
+      | { available: true; data: PerformanceAnalytics }
       | { available: false; data: null };
   };
 };

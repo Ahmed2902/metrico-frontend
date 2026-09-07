@@ -118,6 +118,39 @@ const overviewFixture = {
   },
 };
 
+const performanceFixture = {
+  window: overviewFixture.window,
+  methodology: {
+    commerceDate: "SHOPIFY_ORDER_DATE_IN_MERCHANT_TIMEZONE",
+    advertisingDate: "META_PROVIDER_REPORT_DATE",
+    currency: "PERFORMANCE_ADVERTISING_FILTERED_TO_STORE_CURRENCY",
+    mer: "SHOPIFY_CURRENT_ORDER_VALUE_DIVIDED_BY_SAME_CURRENCY_META_SPEND",
+  },
+  granularity: "DAY",
+  currency: "USD",
+  advertisingCurrencyScope: "STORE_CURRENCY_ONLY",
+  excludedMetaCurrencies: [],
+  alignment: "SHOPIFY_MERCHANT_LOCAL_DATE_WITH_META_PROVIDER_REPORT_DATE",
+  summary: {
+    commerce: commerceCurrent,
+    advertising: {
+      spend: 20,
+      impressions: 0,
+      clicks: 0,
+      purchases: 0,
+      purchaseValue: 0,
+      providerRoas: null,
+      cpa: null,
+      ctr: null,
+      cpc: null,
+      cpm: null,
+      averageDailyFrequency: null,
+    },
+    blended: { mer: 6 },
+  },
+  points: [],
+};
+
 const dashboardFixture = {
   overview: overviewFixture,
   sections: {
@@ -136,6 +169,10 @@ const dashboardFixture = {
     recentOrders: {
       available: true,
       data: [],
+    },
+    performance: {
+      available: true,
+      data: performanceFixture,
     },
   },
 };

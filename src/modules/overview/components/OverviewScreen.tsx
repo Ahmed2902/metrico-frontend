@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { AnalyticsKpi } from "@/modules/analytics/components/AnalyticsKpi";
+import { PerformanceTrendChart } from "@/modules/analytics/components/PerformanceTrendChart";
 import { formatPercent, formatRatio } from "@/modules/analytics/analytics.formatters";
 import { useSession } from "@/modules/session/SessionProvider";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
@@ -55,6 +56,7 @@ export function OverviewScreen() {
   const intelligence = dashboard.data.sections.intelligence;
   const inventory = dashboard.data.sections.inventory;
   const recentOrders = dashboard.data.sections.recentOrders;
+  const performance = dashboard.data.sections.performance;
   const recommendations = intelligence.available ? intelligence.data.recommendations : [];
   const criticalOrHigh = intelligence.available ? intelligence.data.highPriorityCount : 0;
 
@@ -84,6 +86,12 @@ export function OverviewScreen() {
         <AnalyticsKpi source="STRIDE" label="Blended MER" value={formatRatio(data.blended.current.mer)} change={data.blended.change.mer} detail="Shopify order value ÷ same-currency Meta spend" />
         <AnalyticsKpi source="STRIDE" label="Contribution after ads" value={data.profitability.current.contributionAfterAds == null ? "Unavailable" : formatMoney(data.profitability.current.contributionAfterAds, data.currency)} change={data.profitability.change.contributionAfterAds} detail={`${formatPercent(data.profitability.current.costCoverage)} unit-cost coverage`} />
       </section>
+
+      {performance.available ? (
+        <PerformanceTrendChart data={performance.data} />
+      ) : (
+        <StatePanel tone="error" title="The performance trend is temporarily unavailable." description="Core Overview metrics are still available. Refresh to retry the chart-ready performance series." action={<button className="secondary-button" onClick={() => void dashboard.reload()}>Retry trend</button>} />
+      )}
 
       <div className="v1-overview-grid">
         <section className="v1-data-surface v1-attention-surface">
