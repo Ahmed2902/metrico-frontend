@@ -1,5 +1,5 @@
-import { ProviderAdsMonitorScreen } from "@/modules/ads/components/ProviderAdsMonitorScreen";
+import { TikTokAdsMonitorScreen } from "@/modules/ads/components/TikTokAdsMonitorScreen";
 
 export default function TikTokAdsMonitorPage() {
-  return <ProviderAdsMonitorScreen provider="tiktok" />;
+  return <TikTokAdsMonitorScreen />;
 }

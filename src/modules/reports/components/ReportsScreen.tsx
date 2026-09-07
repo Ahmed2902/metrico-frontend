@@ -3,8 +3,6 @@
 import Link from "next/link";
 import { AnalyticsKpi } from "@/modules/analytics/components/AnalyticsKpi";
 import { formatChange, formatPercent, formatRatio } from "@/modules/analytics/analytics.formatters";
-import { getOverviewAnalytics } from "@/modules/analytics/analytics.api";
-import { getIntelligenceSnapshot } from "@/modules/intelligence/intelligence.api";
 import type { IntelligenceRecommendation, RecommendationSeverity } from "@/modules/intelligence/intelligence.types";
 import { useSession } from "@/modules/session/SessionProvider";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
@@ -13,23 +11,21 @@ import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatDateTime, formatMoney, formatNumber, titleCase } from "@/shared/lib/format";
+import { getHistoricalReport } from "../reports.api";
 
 export function ReportsScreen() {
   const { store } = useSession();
   const storeId = store?.id ?? null;
-  const overview = useApiResource(
-    storeId ? `report-overview:${storeId}` : null,
-    () => getOverviewAnalytics(storeId!, { days: 30 }),
-  );
-  const intelligence = useApiResource(
-    storeId ? `report-intelligence:${storeId}` : null,
-    () => getIntelligenceSnapshot(storeId!),
+  const report = useApiResource(
+    storeId ? `historical-report:${storeId}` : null,
+    ({ fresh }) => getHistoricalReport(storeId!, { fresh }),
   );
 
   if (!store) return null;
 
-  const data = overview.data;
-  const snapshot = intelligence.data;
+  const data = report.data?.overview ?? null;
+  const intelligenceSection = report.data?.sections.intelligence ?? null;
+  const snapshot = intelligenceSection?.available ? intelligenceSection.data : null;
   const recommendations = snapshot?.recommendations ?? [];
   const critical = recommendations.filter((item) => item.severity === "CRITICAL" || item.severity === "HIGH");
   const blockedQuality = snapshot?.dataQuality.filter((item) => item.status === "BLOCKED") ?? [];
@@ -42,12 +38,12 @@ export function ReportsScreen() {
         eyebrow="30-day brief"
         title="Reports"
         description="Commerce, paid-media, profitability, and decision evidence in one historical brief."
-        actions={<><Link className="secondary-button" href="/app/overview">Overview</Link><Link className="secondary-button" href="/app/intelligence">Decision feed</Link><button className="secondary-button" type="button" onClick={() => void Promise.all([overview.reload(), intelligence.reload()])}>Refresh</button></>}
+        actions={<><Link className="secondary-button" href="/app/overview">Overview</Link><Link className="secondary-button" href="/app/intelligence">Decision feed</Link><button className="secondary-button" type="button" disabled={report.loading} onClick={() => void report.reload()}>Refresh</button></>}
       />
 
-      {overview.error ? <StatePanel tone="error" title="Historical analytics could not be loaded." description={overview.error} action={<button className="secondary-button" type="button" onClick={() => void overview.reload()}>Retry analytics</button>} /> : null}
-      {intelligence.error ? <StatePanel tone="error" title="Decision evidence could not be loaded." description={intelligence.error} action={<button className="secondary-button" type="button" onClick={() => void intelligence.reload()}>Retry intelligence</button>} /> : null}
-      {(overview.loading && !data) || (intelligence.loading && !snapshot) ? <div className="v1-table-skeleton"><i /><i /><i /><i /><i /></div> : null}
+      {report.error ? <StatePanel tone="error" title="Historical report could not be loaded." description={report.error} action={<button className="secondary-button" type="button" onClick={() => void report.reload()}>Retry report</button>} /> : null}
+      {report.loading && !report.data ? <div className="v1-table-skeleton"><i /><i /><i /><i /><i /></div> : null}
+      {intelligenceSection && !intelligenceSection.available ? <StatePanel tone="error" title="Decision evidence could not be loaded." description="Historical analytics remain available. Open the decision feed to retry the full intelligence snapshot." /> : null}
 
       {data ? (
         <>

@@ -15,7 +15,7 @@ export function DataQualityScreen() {
   const storeId = store?.id ?? null;
   const snapshot = useApiResource(
     storeId ? `data-quality:${storeId}` : null,
-    () => getIntelligenceSnapshot(storeId!),
+    ({ fresh }) => getIntelligenceSnapshot(storeId!, { fresh }),
   );
 
   if (!store) return null;

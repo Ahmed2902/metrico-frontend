@@ -1,11 +1,20 @@
 import { withQuery } from "@/shared/lib/query";
 import type { AnalyticsListQuery, AnalyticsRange } from "./analytics.types";
 
-export function analyticsRangePath(path: string, query: AnalyticsRange = {}) {
+export type AnalyticsReadOptions = {
+  fresh?: boolean;
+};
+
+export function analyticsRangePath(
+  path: string,
+  query: AnalyticsRange = {},
+  options: AnalyticsReadOptions = {},
+) {
   return withQuery(path, {
     days: query.days,
     from: query.from,
     to: query.to,
+    fresh: options.fresh ? "true" : undefined,
   });
 }
 

@@ -1,46 +1,29 @@
 "use client";
 
 import Link from "next/link";
-import { getInventoryAnalytics, getOverviewAnalytics, getPerformanceAnalytics } from "@/modules/analytics/analytics.api";
 import { AnalyticsKpi } from "@/modules/analytics/components/AnalyticsKpi";
 import { PerformanceTrendChart } from "@/modules/analytics/components/PerformanceTrendChart";
 import { formatPercent, formatRatio } from "@/modules/analytics/analytics.formatters";
-import { getIntelligenceSnapshot } from "@/modules/intelligence/intelligence.api";
 import { useSession } from "@/modules/session/SessionProvider";
-import { useShopifyResource } from "@/modules/shopify/hooks/useShopifyResource";
-import type { OrdersResponse } from "@/modules/shopify/shopify.types";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { SourceBadge, SourceLegend } from "@/shared/components/ui/SourceBadge";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatMoney, formatNumber, relativeTime, titleCase } from "@/shared/lib/format";
+import { getOverviewDashboard } from "../overview.api";
 
 export function OverviewScreen() {
   const { store } = useSession();
   const storeId = store?.id ?? null;
-  const overview = useApiResource(
-    storeId ? `analytics-overview:${storeId}` : null,
-    () => getOverviewAnalytics(storeId!, { days: 30 }),
+  const dashboard = useApiResource(
+    storeId ? `analytics-dashboard:${storeId}` : null,
+    ({ fresh }) => getOverviewDashboard(storeId!, { fresh }),
   );
-  const performance = useApiResource(
-    storeId ? `analytics-performance:${storeId}` : null,
-    () => getPerformanceAnalytics(storeId!, { days: 30 }),
-  );
-  const intelligence = useApiResource(
-    storeId ? `overview-intelligence:${storeId}` : null,
-    () => getIntelligenceSnapshot(storeId!),
-  );
-  const inventory = useApiResource(
-    storeId ? `overview-inventory:${storeId}` : null,
-    () => getInventoryAnalytics(storeId!, { days: 30, page: 1, limit: 8 }),
-  );
-  const shopifyConnected = store?.shopifyConnection?.status === "ACTIVE";
-  const orders = useShopifyResource<OrdersResponse>(shopifyConnected ? "/orders?limit=6&isTest=false" : null);
 
   if (!store) return null;
 
-  if (overview.loading && !overview.data) {
+  if (dashboard.loading && !dashboard.data) {
     return (
       <div className="feature-page overview-page v1-overview-page">
         <PageHeader eyebrow="Dashboard" title="Overview" description="Loading your latest commerce and paid-media performance." />
@@ -49,16 +32,16 @@ export function OverviewScreen() {
     );
   }
 
-  if (overview.error || !overview.data) {
+  if (dashboard.error || !dashboard.data) {
     return (
       <div className="feature-page overview-page v1-overview-page">
         <PageHeader eyebrow="Dashboard" title="Overview" description="Commerce and advertising performance in one view." />
-        <StatePanel tone="error" title="The analytics overview is unavailable." description={overview.error ?? "No overview was returned."} action={<button className="secondary-button" onClick={() => void overview.reload()}>Retry</button>} />
+        <StatePanel tone="error" title="The analytics dashboard is unavailable." description={dashboard.error ?? "No dashboard was returned."} action={<button className="secondary-button" onClick={() => void dashboard.reload()}>Retry</button>} />
       </div>
     );
   }
 
-  const data = overview.data;
+  const data = dashboard.data.overview;
   if (!data.availability.shopify.connected) {
     return (
       <div className="feature-page overview-page v1-overview-page">
@@ -70,8 +53,12 @@ export function OverviewScreen() {
 
   const current = data.commerce.current;
   const metaCurrency = data.advertising.find((item) => item.currency === data.currency);
-  const recommendations = intelligence.data?.recommendations ?? [];
-  const criticalOrHigh = recommendations.filter((item) => item.severity === "CRITICAL" || item.severity === "HIGH").length;
+  const intelligence = dashboard.data.sections.intelligence;
+  const inventory = dashboard.data.sections.inventory;
+  const recentOrders = dashboard.data.sections.recentOrders;
+  const performance = dashboard.data.sections.performance;
+  const recommendations = intelligence.available ? intelligence.data.recommendations : [];
+  const criticalOrHigh = intelligence.available ? intelligence.data.highPriorityCount : 0;
 
   return (
     <div className="feature-page overview-page v1-overview-page">
@@ -79,7 +66,7 @@ export function OverviewScreen() {
         eyebrow="Dashboard"
         title="Overview"
         description="Shopify performance with paid-media and inventory context, compared with the prior period."
-        actions={<><Link className="secondary-button" href="/app/ads">Advertising</Link><Link className="secondary-button" href="/app/intelligence">Intelligence</Link></>}
+        actions={<><button className="secondary-button" type="button" disabled={dashboard.loading} onClick={() => void dashboard.reload()}>Refresh</button><Link className="secondary-button" href="/app/ads">Advertising</Link><Link className="secondary-button" href="/app/intelligence">Intelligence</Link></>}
       />
 
       <section className="v1-overview-toolbar">
@@ -100,18 +87,18 @@ export function OverviewScreen() {
         <AnalyticsKpi source="STRIDE" label="Contribution after ads" value={data.profitability.current.contributionAfterAds == null ? "Unavailable" : formatMoney(data.profitability.current.contributionAfterAds, data.currency)} change={data.profitability.change.contributionAfterAds} detail={`${formatPercent(data.profitability.current.costCoverage)} unit-cost coverage`} />
       </section>
 
-      {performance.loading && !performance.data ? (
-        <section className="v1-data-surface"><div className="surface-loading">Building the daily performance series…</div></section>
-      ) : performance.error ? (
-        <StatePanel tone="error" title="The performance trend is temporarily unavailable." description={performance.error} action={<button className="secondary-button" onClick={() => void performance.reload()}>Retry trend</button>} />
-      ) : performance.data ? <PerformanceTrendChart data={performance.data} /> : null}
+      {performance.available ? (
+        <PerformanceTrendChart data={performance.data} />
+      ) : (
+        <StatePanel tone="error" title="The performance trend is temporarily unavailable." description="Core Overview metrics are still available. Refresh to retry the chart-ready performance series." action={<button className="secondary-button" onClick={() => void dashboard.reload()}>Retry trend</button>} />
+      )}
 
       <div className="v1-overview-grid">
         <section className="v1-data-surface v1-attention-surface">
           <div className="v1-data-toolbar"><div><span>Priority</span><h2>What needs attention</h2></div><Link className="text-action" href="/app/intelligence">Open feed →</Link></div>
-          {intelligence.loading ? <div className="surface-loading">Evaluating current signals…</div> : intelligence.error ? <StatePanel tone="error" title="Intelligence is temporarily unavailable." description={intelligence.error} /> : recommendations.length ? (
+          {!intelligence.available ? <StatePanel tone="error" title="Intelligence is temporarily unavailable." description="Core commerce analytics are still available. Open Intelligence to retry the full decision feed." /> : recommendations.length ? (
             <div>
-              {recommendations.slice(0, 4).map((item) => (
+              {recommendations.map((item) => (
                 <Link className="v1-evidence-row" href="/app/intelligence" key={`${item.ruleId}:${item.entityId ?? item.title}`}>
                   <span>{titleCase(item.category)}</span>
                   <strong>{item.title}</strong>
@@ -138,7 +125,7 @@ export function OverviewScreen() {
         <section className="v1-data-surface">
           <div className="v1-data-toolbar"><div><span>Inventory</span><h2>Supply context</h2></div><Link className="text-action" href="/app/inventory">Open inventory →</Link></div>
           <div className="v1-inventory-trust-banner"><strong>Inventory Intelligence: {titleCase(data.availability.inventoryMode)}</strong><span>{data.availability.inventoryMode === "TRUSTED" ? "Days cover can inform deterministic rules." : "Stock remains visible, but stock-driven rules stay disabled until inventory is trusted."}</span><Link href="/app/settings/inventory">Configure →</Link></div>
-          {inventory.loading ? <div className="surface-loading">Loading inventory…</div> : inventory.error ? <StatePanel tone="error" title="Inventory analytics could not be loaded." description={inventory.error} /> : inventory.data?.items.length ? (
+          {!inventory.available ? <StatePanel tone="error" title="Inventory analytics could not be loaded." description="The rest of the dashboard is still available." /> : inventory.data.items.length ? (
             <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Product / variant</th><th>Available</th><th>Incoming</th><th>30d units</th><th>Velocity</th><th>Days cover</th></tr></thead><tbody>{inventory.data.items.map((row) => <tr key={row.inventoryItemId}><td><div className="v1-table-primary"><strong>{row.product.title}</strong><span>{row.variant.displayName ?? row.variant.title}</span></div></td><td>{formatNumber(row.available)}</td><td>{formatNumber(row.incoming)}</td><td>{formatNumber(row.unitsSoldInWindow)}</td><td>{row.unitsPerDay.toFixed(2)}/day</td><td>{row.daysCover == null ? "Not used" : `${row.daysCover.toFixed(1)}d`}</td></tr>)}</tbody></table></div>
           ) : <div className="surface-loading">No inventory rows are available.</div>}
         </section>
@@ -146,7 +133,7 @@ export function OverviewScreen() {
         <aside className="v1-data-surface">
           <div className="v1-data-toolbar"><div><span>Commerce</span><h2>Recent orders</h2></div><Link className="text-action" href="/app/orders">All orders →</Link></div>
           <div className="v1-recent-orders">
-            {orders.loading ? <div className="surface-loading">Loading orders…</div> : orders.error ? <StatePanel tone="error" title="Recent orders could not be loaded." description={orders.error} /> : orders.data?.items.length ? orders.data.items.map((order) => <Link href={`/app/orders/${order.id}`} key={order.id}><div><strong>{order.name}</strong><span>{relativeTime(order.processedAt ?? order.shopifyCreatedAt)}</span></div><div><strong>{formatMoney(order.currentTotalAmount, order.currencyCode)}</strong><span>{order.currentQuantity} units</span></div></Link>) : <div className="surface-loading">No imported orders yet.</div>}
+            {!recentOrders.available ? <StatePanel tone="error" title="Recent orders could not be loaded." description="The rest of the dashboard is still available." /> : recentOrders.data.length ? recentOrders.data.map((order) => <Link href={`/app/orders/${order.id}`} key={order.id}><div><strong>{order.name}</strong><span>{relativeTime(order.processedAt ?? order.shopifyCreatedAt)}</span></div><div><strong>{formatMoney(order.currentTotalAmount, order.currencyCode)}</strong><span>{order.currentQuantity} units</span></div></Link>) : <div className="surface-loading">No imported orders yet.</div>}
           </div>
         </aside>
       </div>

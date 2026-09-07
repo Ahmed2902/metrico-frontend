@@ -35,7 +35,7 @@ export function IntelligenceScreen({ view = "all" }: { view?: IntelligenceView }
   const storeId = store?.id ?? null;
   const snapshot = useApiResource(
     storeId ? `intelligence:${storeId}` : null,
-    () => getIntelligenceSnapshot(storeId!),
+    ({ fresh }) => getIntelligenceSnapshot(storeId!, { fresh }),
   );
   const items = useMemo(
     () => recommendationsForView(snapshot.data?.recommendations ?? [], view),

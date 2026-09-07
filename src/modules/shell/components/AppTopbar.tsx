@@ -4,19 +4,12 @@ import Link from "next/link";
 import { useState } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
 import { syncShopifyStore } from "@/modules/shopify/shopify.api";
-import type { ShopifyStatus } from "@/modules/shopify/shopify.types";
 import { relativeTime } from "@/shared/lib/format";
 import { useWorkspaceTheme } from "../workspace-theme";
 import { Brand } from "./Brand";
 
-export function AppTopbar({
-  status,
-  reloadStatus,
-}: {
-  status: ShopifyStatus | null;
-  reloadStatus: () => Promise<void>;
-}) {
-  const { user, store, logout } = useSession();
+export function AppTopbar() {
+  const { user, store, logout, markShopifySynced } = useSession();
   const { theme, toggleTheme } = useWorkspaceTheme();
   const [syncing, setSyncing] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
@@ -32,7 +25,10 @@ export function AppTopbar({
     setSyncError(null);
     try {
       await syncShopifyStore(store.id);
-      await reloadStatus();
+      // /sync only returns after ShopifyConnection.lastSyncedAt is committed.
+      // Update the compact session copy locally instead of paying for another
+      // heavyweight /status request purely to repaint this timestamp.
+      markShopifySynced(store.id);
     } catch (error) {
       setSyncError(error instanceof Error ? error.message : "Sync failed");
     } finally {
@@ -55,7 +51,7 @@ export function AppTopbar({
       <div className="topbar-actions">
         <div className={`freshness-chip${active ? " good" : ""}`}>
           <i />
-          <span>{active ? `Shopify · ${relativeTime(status?.connection?.lastSyncedAt)}` : "Shopify disconnected"}</span>
+          <span>{active ? `Shopify · ${relativeTime(store?.shopifyConnection?.lastSyncedAt)}` : "Shopify disconnected"}</span>
         </div>
         {syncError ? <span className="topbar-error" title={syncError}>Sync needs attention</span> : null}
         <button className="secondary-button topbar-sync" type="button" disabled={!active || syncing} onClick={() => void sync()}>

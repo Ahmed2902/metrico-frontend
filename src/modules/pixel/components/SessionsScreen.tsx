@@ -11,7 +11,6 @@ import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatDateTime, formatNumber, titleCase } from "@/shared/lib/format";
 import { getPixelSessions } from "../pixel-journey.api";
 import type { PixelJourneySession, PixelJourneySource } from "../pixel-journey.types";
-import { getPixelStatus } from "../pixel.api";
 
 const PAGE_SIZE = 50;
 const SOURCES: PixelJourneySource[] = ["META", "GOOGLE", "TIKTOK", "UTM", "REFERRER", "DIRECT", "UNKNOWN"];
@@ -26,8 +25,8 @@ export function SessionsScreen() {
   const [checkout, setCheckout] = useState<CheckoutFilter>("ALL");
   const [query, setQuery] = useState("");
 
-  const status = useApiResource(storeId ? `pixel-status:${storeId}` : null, () => getPixelStatus(storeId!));
-  const installed = status.data?.status === "ACTIVE";
+  const pixel = store?.pixelInstallation ?? null;
+  const installed = pixel?.status === "ACTIVE";
   const sessions = useApiResource(
     storeId && installed ? `pixel-sessions:${storeId}:${page}:${source}:${checkout}` : null,
     () => getPixelSessions(storeId!, {
@@ -56,9 +55,7 @@ export function SessionsScreen() {
         actions={<><Link className="secondary-button" href="/app/behavior">Behavior analytics</Link><Link className="secondary-button" href="/app/attribution">Journey attribution</Link><button className="secondary-button" type="button" disabled={!installed} onClick={() => void sessions.reload()}>Refresh</button></>}
       />
 
-      {status.loading && !status.data ? <StatePanel eyebrow="STRIDE PIXEL" title="Reading Pixel installation state…" /> : null}
-      {status.error ? <StatePanel tone="error" title="Pixel status could not be loaded." description={status.error} action={<button className="secondary-button" type="button" onClick={() => void status.reload()}>Retry</button>} /> : null}
-      {status.data && !installed ? <StatePanel eyebrow="STRIDE PIXEL REQUIRED" title="Install Stride Pixel before exploring sessions." description={status.data.lastError ?? "Sessions are built from retained storefront events after the Pixel is active."} action={<Link className="primary-button" href="/app/integrations">Open Pixel setup</Link>} /> : null}
+      {!installed ? <StatePanel eyebrow="STRIDE PIXEL REQUIRED" title="Install Stride Pixel before exploring sessions." description={pixel?.lastError ?? "Sessions are built from retained storefront events after the Pixel is active."} action={<Link className="primary-button" href="/app/integrations">Open Pixel setup</Link>} /> : null}
 
       {installed ? (
         <>

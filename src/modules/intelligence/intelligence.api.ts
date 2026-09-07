@@ -5,8 +5,9 @@ import type {
   InventoryIntelligenceMode,
 } from "./intelligence.types";
 
-export function getIntelligenceSnapshot(storeId: string) {
-  return storeApi<IntelligenceSnapshot>(storeId, "/intelligence/snapshot");
+export function getIntelligenceSnapshot(storeId: string, options: { fresh?: boolean } = {}) {
+  const query = options.fresh ? "?fresh=true" : "";
+  return storeApi<IntelligenceSnapshot>(storeId, `/intelligence/snapshot${query}`);
 }
 
 export function getIntelligenceSettings(storeId: string) {

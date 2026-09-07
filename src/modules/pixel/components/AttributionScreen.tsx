@@ -22,7 +22,6 @@ import type {
   PixelMappingEvidence,
   PixelMappingEvidenceTargetType,
 } from "../pixel-attribution.types";
-import { getPixelStatus } from "../pixel.api";
 
 const PAGE_SIZE = 50;
 
@@ -35,11 +34,8 @@ export function AttributionScreen() {
   const [page, setPage] = useState(1);
   const [targetType, setTargetType] = useState<PixelMappingEvidenceTargetType>("PRODUCT");
 
-  const status = useApiResource(
-    storeId ? `pixel-status:${storeId}` : null,
-    () => getPixelStatus(storeId!),
-  );
-  const installed = status.data?.status === "ACTIVE";
+  const pixel = store?.pixelInstallation ?? null;
+  const installed = pixel?.status === "ACTIVE";
 
   const sources = useApiResource<PixelAttributionList>(
     storeId && installed && tab === "SOURCES" ? `pixel-attribution-sources:${storeId}:${page}` : null,
@@ -74,14 +70,12 @@ export function AttributionScreen() {
         actions={<><Link className="secondary-button" href="/app/behavior">Storefront behavior</Link><Link className="secondary-button" href="/app/ads/mappings">Mapping review</Link><button className="secondary-button" type="button" disabled={!installed} onClick={() => void active.reload()}>Refresh</button></>}
       />
 
-      {status.loading && !status.data ? <StatePanel eyebrow="STRIDE PIXEL" title="Reading Pixel installation state…" /> : null}
-      {status.error ? <StatePanel tone="error" eyebrow="STRIDE PIXEL" title="Pixel status could not be loaded." description={status.error} action={<button className="secondary-button" type="button" onClick={() => void status.reload()}>Retry</button>} /> : null}
-      {status.data && !installed ? <StatePanel eyebrow="STRIDE PIXEL REQUIRED" title="Install Stride Pixel before using journey attribution." description={status.data.lastError ?? "Attribution is built from first-party journey touches joined to exact non-test, non-cancelled Shopify orders."} action={<Link className="primary-button" href="/app/integrations">Open Pixel setup</Link>} /> : null}
+      {!installed ? <StatePanel eyebrow="STRIDE PIXEL REQUIRED" title="Install Stride Pixel before using journey attribution." description={pixel?.lastError ?? "Attribution is built from first-party journey touches joined to exact non-test, non-cancelled Shopify orders."} action={<Link className="primary-button" href="/app/integrations">Open Pixel setup</Link>} /> : null}
 
       {installed ? (
         <>
           <section className="v1-context-bar">
-            <div className="v1-context-main"><SourceBadge source="STRIDE" label="First-party journey" /><strong>30-day retained journey evidence</strong><span>Last storefront event {relativeTime(status.data?.lastEventAt)}</span></div>
+            <div className="v1-context-main"><SourceBadge source="STRIDE" label="First-party journey" /><strong>30-day retained journey evidence</strong><span>Last storefront event {relativeTime(pixel?.lastEventAt)}</span></div>
             <div className="v1-context-caveat"><StatusBadge status={quality?.state ?? "LOADING"} tone={quality?.state === "READY" ? "good" : quality?.state === "DEGRADED" ? "warn" : "neutral"} /><span>Rollup {relativeTime(quality?.lastRolledUpAt)}</span></div>
           </section>
 
@@ -146,8 +140,7 @@ function AttributionTable({ data, mode }: { data: PixelAttributionList; mode: "S
               <td>{mode === "META_AD" && item.ad ? <Link className="row-action" href={`/app/ads/ads/${item.ad.id}`}>Inspect ad ↗</Link> : ""}</td>
             </tr>
           );
-        })}</tbody>
-      </table>
+        })}</tbody></table>
     </div>
   );
 }

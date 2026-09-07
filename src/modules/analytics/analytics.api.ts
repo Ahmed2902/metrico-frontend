@@ -1,5 +1,9 @@
 import { storeApi } from "@/shared/lib/store-api";
-import { analyticsListPath, analyticsRangePath } from "./analytics.query";
+import {
+  analyticsListPath,
+  analyticsRangePath,
+  type AnalyticsReadOptions,
+} from "./analytics.query";
 import type { PerformanceAnalytics } from "./performance.types";
 import type {
   AnalyticsListQuery,
@@ -16,8 +20,15 @@ import type {
 
 const base = "/analytics";
 
-export function getOverviewAnalytics(storeId: string, query: AnalyticsRange = {}) {
-  return storeApi<OverviewAnalytics>(storeId, analyticsRangePath(`${base}/overview`, query));
+export function getOverviewAnalytics(
+  storeId: string,
+  query: AnalyticsRange = {},
+  options: AnalyticsReadOptions = {},
+) {
+  return storeApi<OverviewAnalytics>(
+    storeId,
+    analyticsRangePath(`${base}/overview`, query, options),
+  );
 }
 
 export function getPerformanceAnalytics(storeId: string, query: AnalyticsRange = {}) {

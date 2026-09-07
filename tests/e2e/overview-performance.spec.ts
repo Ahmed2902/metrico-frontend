@@ -95,18 +95,41 @@ const performance = {
   ],
 };
 
-async function installOverviewMocks(page: Parameters<typeof installSignedInApiMock>[0], performanceJson: unknown = performance) {
+function dashboard(performanceSection: { available: boolean; data: unknown }) {
+  return {
+    overview,
+    sections: {
+      intelligence: {
+        available: true,
+        data: { evaluatedAt: "2026-09-04T12:00:00.000Z", recommendations: [], highPriorityCount: 0 },
+      },
+      inventory: { available: true, data: { inventoryMode: "TRUSTED", items: [] } },
+      recentOrders: { available: true, data: [] },
+      performance: performanceSection,
+    },
+  };
+}
+
+async function installOverviewMock(
+  page: Parameters<typeof installSignedInApiMock>[0],
+  performanceJson: unknown = performance,
+) {
   await installSignedInApiMock(page, {
-    "GET /v1/stores/store_test_1/analytics/overview": { json: overview },
-    "GET /v1/stores/store_test_1/analytics/performance": { json: performanceJson },
-    "GET /v1/stores/store_test_1/intelligence/snapshot": { json: { recommendations: [] } },
-    "GET /v1/stores/store_test_1/analytics/inventory": { json: { items: [] } },
-    "GET /v1/stores/store_test_1/integrations/shopify/orders": { json: { items: [] } },
+    "GET /v1/stores/store_test_1/analytics/dashboard": {
+      json: dashboard({ available: true, data: performanceJson }),
+    },
   });
 }
 
-test("overview renders backend-owned daily performance without blocking the rest of the workspace", async ({ page }) => {
-  await installOverviewMocks(page);
+test("overview renders dashboard-owned daily performance without another business request", async ({ page }) => {
+  const businessRequests: string[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.pathname.startsWith("/v1/stores/store_test_1/")) {
+      businessRequests.push(`${request.method()} ${url.pathname}`);
+    }
+  });
+  await installOverviewMock(page);
 
   await page.goto("/app/overview");
 
@@ -117,10 +140,9 @@ test("overview renders backend-owned daily performance without blocking the rest
   await expect(page.getByText("$60.00").first()).toBeVisible();
   await expect(page.getByText("5.00×").first()).toBeVisible();
   await expect(page.getByText(/shopify uses the merchant-local order date/i)).toBeVisible();
-  // Browser timezone is America/Los_Angeles. These labels must remain calendar dates rather than
-  // shifting a UTC-midnight date back one day.
   await expect(page.getByText("Sep 2", { exact: true })).toBeVisible();
   await expect(page.getByText("Sep 4", { exact: true })).toBeVisible();
+  expect(businessRequests).toEqual(["GET /v1/stores/store_test_1/analytics/dashboard"]);
 });
 
 test("negative net order value stays inside the chart instead of rendering below the SVG", async ({ page }) => {
@@ -141,7 +163,7 @@ test("negative net order value stays inside the chart instead of rendering below
         : point,
     ),
   };
-  await installOverviewMocks(page, negativePerformance);
+  await installOverviewMock(page, negativePerformance);
 
   await page.goto("/app/overview");
 
@@ -152,16 +174,11 @@ test("negative net order value stays inside the chart instead of rendering below
   expect(cy).toBeLessThanOrEqual(204);
 });
 
-test("a performance-series failure is isolated from aggregate Overview", async ({ page }) => {
+test("a performance-series failure is isolated inside the dashboard response", async ({ page }) => {
   await installSignedInApiMock(page, {
-    "GET /v1/stores/store_test_1/analytics/overview": { json: overview },
-    "GET /v1/stores/store_test_1/analytics/performance": {
-      status: 503,
-      json: { message: "Performance series unavailable", code: "ANALYTICS_UNAVAILABLE" },
+    "GET /v1/stores/store_test_1/analytics/dashboard": {
+      json: dashboard({ available: false, data: null }),
     },
-    "GET /v1/stores/store_test_1/intelligence/snapshot": { json: { recommendations: [] } },
-    "GET /v1/stores/store_test_1/analytics/inventory": { json: { items: [] } },
-    "GET /v1/stores/store_test_1/integrations/shopify/orders": { json: { items: [] } },
   });
 
   await page.goto("/app/overview");

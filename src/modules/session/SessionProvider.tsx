@@ -13,16 +13,23 @@ import {
   logout as logoutRequest,
   refreshAccessToken,
   register as registerRequest,
+  type AuthSession,
   type AuthUser,
   type RegisterInput,
   type RegisterResult,
 } from "@/modules/auth/auth.api";
-import { onAccessTokenInvalidated, setAccessToken } from "@/modules/auth/auth.store";
+import {
+  getCachedAuthSession,
+  isAccessTokenFresh,
+  onAccessTokenInvalidated,
+  setAccessToken,
+} from "@/modules/auth/auth.store";
 import { api } from "@/shared/lib/api";
-import type { SessionStore } from "./session.types";
+import type { SessionPixelInstallation, SessionStore } from "./session.types";
 
 const SELECTED_STORE_KEY = "stride-store-id";
 const LEGACY_SELECTED_STORE_KEY = "northstar-store-id";
+const BOOTSTRAP_REFRESH_WINDOW_MS = 30_000;
 
 type SessionContextValue = {
   ready: boolean;
@@ -35,6 +42,8 @@ type SessionContextValue = {
   logout(): Promise<void>;
   selectStore(storeId: string): void;
   reloadStores(preferredStoreId?: string): Promise<SessionStore[]>;
+  markShopifySynced(storeId: string, syncedAt?: string): void;
+  updatePixelInstallation(storeId: string, installation: SessionPixelInstallation | null): void;
   clearError(): void;
 };
 
@@ -43,6 +52,23 @@ const SessionContext = createContext<SessionContextValue | null>(null);
 async function fetchStores() {
   const result = await api<{ stores: SessionStore[] }>("/v1/stores");
   return result.stores;
+}
+
+async function bootstrapAuthSession(): Promise<AuthSession> {
+  const cached = getCachedAuthSession();
+  if (cached && isAccessTokenFresh(cached.accessToken, BOOTSTRAP_REFRESH_WINDOW_MS)) {
+    return cached;
+  }
+
+  try {
+    return await refreshAccessToken();
+  } catch (error) {
+    // A temporary refresh outage should not destroy a still-valid access token.
+    // Let the workspace use the remaining signed-token lifetime and retry refresh
+    // on the next protected request if needed.
+    if (cached && isAccessTokenFresh(cached.accessToken, 0)) return cached;
+    throw error;
+  }
 }
 
 function rememberedStoreId() {
@@ -93,6 +119,40 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     [applyStores],
   );
 
+  const markShopifySynced = useCallback((storeId: string, syncedAt = new Date().toISOString()) => {
+    // A successful /sync response is only returned after the backend commits
+    // ShopifyConnection.lastSyncedAt. Reflect that committed fact locally rather
+    // than issuing another status/read request purely to repaint the shell.
+    setStores((items) =>
+      items.map((item) =>
+        item.id === storeId && item.shopifyConnection
+          ? {
+              ...item,
+              shopifyConnection: {
+                ...item.shopifyConnection,
+                status: "ACTIVE",
+                lastSyncedAt: syncedAt,
+              },
+            }
+          : item,
+      ),
+    );
+  }, []);
+
+  const updatePixelInstallation = useCallback(
+    (storeId: string, installation: SessionPixelInstallation | null) => {
+      // Pixel install/repair already returns the committed installation state. Keep the compact
+      // Store session summary synchronized from that mutation result instead of issuing a second
+      // GET /pixel/status request purely to repaint read-only Pixel workspaces.
+      setStores((items) =>
+        items.map((item) =>
+          item.id === storeId ? { ...item, pixelInstallation: installation } : item,
+        ),
+      );
+    },
+    [],
+  );
+
   useEffect(() => onAccessTokenInvalidated(() => {
     setUser(null);
     setStores([]);
@@ -105,11 +165,12 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     let active = true;
     void (async () => {
       try {
-        const session = await refreshAccessToken();
+        const session = await bootstrapAuthSession();
         if (!active) return;
 
-        // Authentication is the source of truth for signed-in state. Store discovery is
-        // intentionally secondary so a temporary /stores failure cannot log the merchant out.
+        // A fresh access session is restored from tab-scoped storage without
+        // touching the refresh-session table. Store discovery remains secondary
+        // so a temporary /stores failure cannot log the merchant out.
         setUser(session.user);
         setError(null);
 
@@ -206,9 +267,25 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       logout,
       selectStore,
       reloadStores,
+      markShopifySynced,
+      updatePixelInstallation,
       clearError,
     }),
-    [ready, user, stores, store, error, login, signup, logout, selectStore, reloadStores, clearError],
+    [
+      ready,
+      user,
+      stores,
+      store,
+      error,
+      login,
+      signup,
+      logout,
+      selectStore,
+      reloadStores,
+      markShopifySynced,
+      updatePixelInstallation,
+      clearError,
+    ],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

@@ -1,11 +1,45 @@
 import { refreshAccessToken } from "@/modules/auth/auth.api";
-import { getAccessToken, invalidateAccessToken } from "@/modules/auth/auth.store";
+import {
+  getAccessToken,
+  invalidateAccessToken,
+  isAccessTokenFresh,
+} from "@/modules/auth/auth.store";
 import { ApiRequestError, sendRequest } from "./api-core";
 
 const inFlightGets = new Map<string, Promise<unknown>>();
+const PROACTIVE_REFRESH_WINDOW_MS = 15_000;
+
+async function refreshForRequest() {
+  try {
+    return await refreshAccessToken();
+  } catch (refreshError) {
+    // Only the refresh endpoint returning 401 proves the browser refresh
+    // session is no longer valid. Network/5xx failures remain retryable.
+    if (refreshError instanceof ApiRequestError && refreshError.status === 401) {
+      invalidateAccessToken();
+    }
+    throw refreshError;
+  }
+}
 
 async function execute<T>(path: string, init: RequestInit, retryOnUnauthorized: boolean) {
-  const token = getAccessToken();
+  let token = getAccessToken();
+
+  // Avoid paying for an expected 401 + retry when the signed access token is
+  // already expired or within a few seconds of expiry. This is a local JWT-exp
+  // check only; it does not call auth middleware or PostgreSQL. Concurrent
+  // requests coalesce in refreshAccessToken().
+  if (token && retryOnUnauthorized && !isAccessTokenFresh(token, PROACTIVE_REFRESH_WINDOW_MS)) {
+    try {
+      token = (await refreshForRequest()).accessToken;
+    } catch (refreshError) {
+      // If refresh is temporarily unavailable but the old access token still
+      // has usable lifetime, let the business request proceed instead of
+      // converting an auth-service outage into an immediate workspace outage.
+      if (!isAccessTokenFresh(token, 0)) throw refreshError;
+    }
+  }
+
   try {
     return await sendRequest<T>(path, init, token);
   } catch (error) {
@@ -13,20 +47,7 @@ async function execute<T>(path: string, init: RequestInit, retryOnUnauthorized: 
       throw error;
     }
 
-    let refreshed;
-    try {
-      refreshed = await refreshAccessToken();
-    } catch (refreshError) {
-      // Only the refresh endpoint returning 401 proves the browser refresh
-      // session is no longer valid. A network/5xx refresh failure is retryable,
-      // and a protected endpoint that still returns 401 after a successful
-      // refresh may be endpoint-specific rather than a global sign-out signal.
-      if (refreshError instanceof ApiRequestError && refreshError.status === 401) {
-        invalidateAccessToken();
-      }
-      throw refreshError;
-    }
-
+    const refreshed = await refreshForRequest();
     return sendRequest<T>(path, init, refreshed.accessToken);
   }
 }

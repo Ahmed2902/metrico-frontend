@@ -3,14 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "@/modules/session/SessionProvider";
-import type { ShopifyStatus } from "@/modules/shopify/shopify.types";
 import { relativeTime } from "@/shared/lib/format";
 import { allNavItems, navGroups, primaryNav, supportNav, utilityNav } from "../navigation";
 import { useWorkspaceTheme } from "../workspace-theme";
 import { Brand } from "./Brand";
 import { NavIcon } from "./NavIcon";
 
-export function AppSidebar({ status }: { status: ShopifyStatus | null }) {
+export function AppSidebar() {
   const pathname = usePathname();
   const { stores, store, selectStore } = useSession();
   const { theme } = useWorkspaceTheme();
@@ -94,7 +93,7 @@ export function AppSidebar({ status }: { status: ShopifyStatus | null }) {
           <strong>{metaActive ? "Paid evidence" : "Not connected"}</strong>
         </div>
         <div className="sidebar-health-meta">
-          Shopify synced · {relativeTime(status?.connection?.lastSyncedAt)}
+          Shopify synced · {relativeTime(store?.shopifyConnection?.lastSyncedAt)}
         </div>
       </div>
 

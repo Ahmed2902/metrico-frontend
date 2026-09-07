@@ -27,14 +27,20 @@ export const testStore = {
   currencyCode: "USD",
   ianaTimezone: "America/New_York",
   role: "OWNER",
-  shopifyConnection: { status: "ACTIVE" },
-  metaConnection: { status: "ACTIVE" },
-  tiktokConnection: { status: "DISCONNECTED" },
+  shopifyConnection: { status: "ACTIVE", lastSyncedAt: "2026-09-06T22:00:00.000Z" },
+  metaConnection: { status: "ACTIVE", lastSyncedAt: "2026-09-06T22:00:00.000Z" },
+  tiktokConnection: { status: "DISCONNECTED", lastSyncedAt: null },
 };
+
+// JWT-shaped fixture with exp=2100-01-01. Signature validity is irrelevant to
+// browser tests; the frontend only reads exp locally to decide whether a real
+// refresh request is necessary.
+export const testAccessToken =
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjQxMDI0NDQ4MDB9.test-signature";
 
 export const testSession = {
   user: testUser,
-  accessToken: "test-access-token",
+  accessToken: testAccessToken,
 };
 
 function keyFor(request: Request) {
