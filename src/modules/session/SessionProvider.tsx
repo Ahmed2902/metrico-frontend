@@ -42,6 +42,7 @@ type SessionContextValue = {
   logout(): Promise<void>;
   selectStore(storeId: string): void;
   reloadStores(preferredStoreId?: string): Promise<SessionStore[]>;
+  markShopifySynced(storeId: string, syncedAt?: string): void;
   clearError(): void;
 };
 
@@ -116,6 +117,26 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     },
     [applyStores],
   );
+
+  const markShopifySynced = useCallback((storeId: string, syncedAt = new Date().toISOString()) => {
+    // A successful /sync response is only returned after the backend commits
+    // ShopifyConnection.lastSyncedAt. Reflect that committed fact locally rather
+    // than issuing another status/read request purely to repaint the shell.
+    setStores((items) =>
+      items.map((item) =>
+        item.id === storeId && item.shopifyConnection
+          ? {
+              ...item,
+              shopifyConnection: {
+                ...item.shopifyConnection,
+                status: "ACTIVE",
+                lastSyncedAt: syncedAt,
+              },
+            }
+          : item,
+      ),
+    );
+  }, []);
 
   useEffect(() => onAccessTokenInvalidated(() => {
     setUser(null);
@@ -231,9 +252,23 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       logout,
       selectStore,
       reloadStores,
+      markShopifySynced,
       clearError,
     }),
-    [ready, user, stores, store, error, login, signup, logout, selectStore, reloadStores, clearError],
+    [
+      ready,
+      user,
+      stores,
+      store,
+      error,
+      login,
+      signup,
+      logout,
+      selectStore,
+      reloadStores,
+      markShopifySynced,
+      clearError,
+    ],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
