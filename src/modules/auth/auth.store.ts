@@ -12,6 +12,7 @@ export type CachedAuthSession = {
 const SESSION_STORAGE_KEY = "stride-auth-session-v1";
 const AUTH_CHANNEL_NAME = "stride-auth-v1";
 const PEER_SESSION_MIN_VALIDITY_MS = 30_000;
+const PEER_SESSION_HANDOFF_TIMEOUT_MS = 300;
 
 let authSession: CachedAuthSession | null = null;
 let hydrated = false;
@@ -162,8 +163,14 @@ export function setAuthSession(session: CachedAuthSession, broadcast = true) {
  * Ask already-open Stride tabs for their current short-lived access session.
  * This avoids rotating the shared HttpOnly refresh cookie just because a new
  * tab was opened. The token is never persisted to localStorage.
+ *
+ * The bounded handoff window intentionally favors refresh-session correctness
+ * over a second cookie rotation. It is paid only when a real refresh is needed,
+ * never on ordinary buttons, navigation, or F5 with a fresh tab session.
  */
-export async function requestPeerAuthSession(timeoutMs = 75): Promise<CachedAuthSession | null> {
+export async function requestPeerAuthSession(
+  timeoutMs = PEER_SESSION_HANDOFF_TIMEOUT_MS,
+): Promise<CachedAuthSession | null> {
   hydrate();
   const authChannel = getChannel();
   if (!authChannel || typeof window === "undefined") return null;
