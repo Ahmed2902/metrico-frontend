@@ -17,6 +17,107 @@ const advertisingOverview = {
   currencies: [],
 };
 
+const commerceCurrent = {
+  orders: 2,
+  units: 3,
+  orderValue: 120,
+  refunds: 0,
+  netOrderValue: 120,
+  discounts: 0,
+  aov: 60,
+  newOrders: 1,
+  returningOrders: 1,
+  unknownCustomerOrders: 0,
+};
+
+const commerceComparison = {
+  ...commerceCurrent,
+  orders: 1,
+  units: 2,
+  orderValue: 100,
+  netOrderValue: 100,
+  aov: 100,
+  returningOrders: 0,
+};
+
+const overviewFixture = {
+  window: {
+    days: 30,
+    current: { from: "2026-08-08", to: "2026-09-06" },
+    comparison: { from: "2026-07-09", to: "2026-08-07" },
+  },
+  currency: "USD",
+  methodology: {
+    commerce: "SHOPIFY_CURRENT_ORDER_VALUE_BY_ORDER_COHORT",
+    productEconomics: "SHOPIFY_PRODUCT_ORDER_COHORT_NET_OF_LINKED_REFUNDS",
+    advertising: "META_PROVIDER_ATTRIBUTION_GROUPED_BY_CURRENCY",
+    blendedMer: "SHOPIFY_CURRENT_ORDER_VALUE_DIVIDED_BY_SAME_CURRENCY_META_SPEND",
+    profitLabel: "CONTRIBUTION_AFTER_ADS_NOT_NET_PROFIT",
+  },
+  commerce: {
+    current: commerceCurrent,
+    comparison: commerceComparison,
+    change: Object.fromEntries(Object.keys(commerceCurrent).map((key) => [key, 0])),
+  },
+  profitability: {
+    current: {
+      netProductRevenue: 120,
+      cogs: 60,
+      costCoverage: 1,
+      contributionBeforeAds: 60,
+      adSpend: 20,
+      contributionAfterAds: 40,
+    },
+    comparison: {
+      netProductRevenue: 100,
+      cogs: 50,
+      costCoverage: 1,
+      contributionBeforeAds: 50,
+      adSpend: 20,
+      contributionAfterAds: 30,
+    },
+    change: {
+      netProductRevenue: 0.2,
+      cogs: 0.2,
+      costCoverage: 0,
+      contributionBeforeAds: 0.2,
+      adSpend: 0,
+      contributionAfterAds: 1 / 3,
+    },
+    excludedMetaCurrencies: [],
+  },
+  advertising: [],
+  blended: {
+    current: { mer: 6, metaSpend: 20 },
+    comparison: { mer: 5, metaSpend: 20 },
+    change: { mer: 0.2, metaSpend: 0 },
+  },
+  availability: {
+    shopify: {
+      connected: true,
+      lastSyncedAt: "2026-09-06T22:00:00.000Z",
+      lastStoreSyncedAt: "2026-09-06T22:00:00.000Z",
+      fullOrderHistoryAuthorized: true,
+      fullOrderHistory: true,
+      orderHistory: {
+        authorization: "ALL_ORDERS",
+        syncReady: true,
+        latestAttemptStatus: "SUCCEEDED",
+        recordsRead: 100,
+        recordsWritten: 100,
+        finishedAt: "2026-09-06T22:00:00.000Z",
+        fullCoverageVerified: false,
+      },
+    },
+    meta: {
+      connected: true,
+      selectedAdAccounts: 1,
+      lastInsightsSyncedAt: "2026-09-06T22:00:00.000Z",
+    },
+    inventoryMode: "DISABLED",
+  },
+};
+
 test("Advertising load and Refresh each spend exactly one business API request", async ({ page }) => {
   let advertisingCalls = 0;
   let authRefreshCalls = 0;
@@ -25,8 +126,6 @@ test("Advertising load and Refresh each spend exactly one business API request",
   page.on("request", (request) => {
     const url = new URL(request.url());
     if (!url.pathname.startsWith(storePrefix)) return;
-    // AppShell owns Shopify status independently from the page's business data budget.
-    if (url.pathname === `${storePrefix}status`) return;
     businessRequests.push(`${request.method()} ${url.pathname}`);
   });
 
@@ -35,7 +134,6 @@ test("Advertising load and Refresh each spend exactly one business API request",
       authRefreshCalls += 1;
       return { json: testSession };
     },
-    "GET /v1/stores/store_test_1/status": { json: {} },
     "GET /v1/stores/store_test_1/analytics/advertising": () => {
       advertisingCalls += 1;
       return { json: advertisingOverview };
@@ -62,4 +160,44 @@ test("Advertising load and Refresh each spend exactly one business API request",
     "GET /v1/stores/store_test_1/analytics/advertising",
     "GET /v1/stores/store_test_1/analytics/advertising",
   ]);
+});
+
+test("Overview gives the primary workspace read exclusive access to the critical load path", async ({ page }) => {
+  let overviewCalls = 0;
+  let secondaryCalls = 0;
+  let releaseOverview!: (response: { json: unknown }) => void;
+  const delayedOverview = new Promise<{ json: unknown }>((resolve) => {
+    releaseOverview = resolve;
+  });
+
+  await installSignedInApiMock(page, {
+    "GET /v1/stores/store_test_1/analytics/overview": () => {
+      overviewCalls += 1;
+      return delayedOverview;
+    },
+    "GET /v1/stores/store_test_1/intelligence/snapshot": () => {
+      secondaryCalls += 1;
+      return { status: 503, json: { message: "fixture", code: "FIXTURE" } };
+    },
+    "GET /v1/stores/store_test_1/analytics/inventory": () => {
+      secondaryCalls += 1;
+      return { status: 503, json: { message: "fixture", code: "FIXTURE" } };
+    },
+    "GET /v1/stores/store_test_1/orders": () => {
+      secondaryCalls += 1;
+      return { status: 503, json: { message: "fixture", code: "FIXTURE" } };
+    },
+  });
+
+  await page.goto("/app/overview");
+  await expect.poll(() => overviewCalls).toBe(1);
+
+  // Intelligence is the heaviest read in the workspace. Inventory and recent
+  // orders are secondary previews. None may compete with the primary analytics
+  // request while it is still unresolved.
+  expect(secondaryCalls).toBe(0);
+
+  releaseOverview({ json: overviewFixture });
+  await expect(page.getByText("Net order value")).toBeVisible();
+  await expect.poll(() => secondaryCalls).toBe(3);
 });
