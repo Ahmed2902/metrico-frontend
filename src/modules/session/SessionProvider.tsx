@@ -25,7 +25,7 @@ import {
   setAccessToken,
 } from "@/modules/auth/auth.store";
 import { api } from "@/shared/lib/api";
-import type { SessionStore } from "./session.types";
+import type { SessionPixelInstallation, SessionStore } from "./session.types";
 
 const SELECTED_STORE_KEY = "stride-store-id";
 const LEGACY_SELECTED_STORE_KEY = "northstar-store-id";
@@ -43,6 +43,7 @@ type SessionContextValue = {
   selectStore(storeId: string): void;
   reloadStores(preferredStoreId?: string): Promise<SessionStore[]>;
   markShopifySynced(storeId: string, syncedAt?: string): void;
+  updatePixelInstallation(storeId: string, installation: SessionPixelInstallation | null): void;
   clearError(): void;
 };
 
@@ -137,6 +138,20 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       ),
     );
   }, []);
+
+  const updatePixelInstallation = useCallback(
+    (storeId: string, installation: SessionPixelInstallation | null) => {
+      // Pixel install/repair already returns the committed installation state. Keep the compact
+      // Store session summary synchronized from that mutation result instead of issuing a second
+      // GET /pixel/status request purely to repaint read-only Pixel workspaces.
+      setStores((items) =>
+        items.map((item) =>
+          item.id === storeId ? { ...item, pixelInstallation: installation } : item,
+        ),
+      );
+    },
+    [],
+  );
 
   useEffect(() => onAccessTokenInvalidated(() => {
     setUser(null);
@@ -253,6 +268,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       selectStore,
       reloadStores,
       markShopifySynced,
+      updatePixelInstallation,
       clearError,
     }),
     [
@@ -267,6 +283,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       selectStore,
       reloadStores,
       markShopifySynced,
+      updatePixelInstallation,
       clearError,
     ],
   );
