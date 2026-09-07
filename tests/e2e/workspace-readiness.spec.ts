@@ -95,17 +95,18 @@ test("analytics provider failures render a retryable state instead of a blank wo
   await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
 });
 
-test("Meta status outages never masquerade as a disconnected provider", async ({ page }) => {
+test("Advertising analytics outages never masquerade as a disconnected Meta provider", async ({ page }) => {
   await installSignedInApiMock(page, {
-    "GET /v1/stores/store_test_1/integrations/meta/status": {
+    "GET /v1/stores/store_test_1/analytics/advertising": {
       status: 503,
-      json: { message: "Meta status temporarily unavailable", code: "META_STATUS_UNAVAILABLE" },
+      json: { message: "Advertising analytics temporarily unavailable", code: "ANALYTICS_UNAVAILABLE" },
     },
   });
 
   await page.goto("/app/ads");
 
-  await expect(page.getByText("Meta connection status could not be loaded.")).toBeVisible();
+  await expect(page.getByText("Meta analytics could not be loaded.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Connect Meta Ads" })).toHaveCount(0);
 });
 
