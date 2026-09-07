@@ -16,7 +16,6 @@ import {
   getPixelBehaviorLandingPages,
   getPixelBehaviorOverview,
   getPixelBehaviorProducts,
-  getPixelStatus,
 } from "../pixel.api";
 import type { PixelBehaviorDimension, PixelBehaviorDimensionItem, PixelBehaviorList } from "../pixel.types";
 
@@ -31,11 +30,8 @@ export function BehaviorScreen() {
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState("");
 
-  const status = useApiResource(
-    storeId ? `pixel-status:${storeId}` : null,
-    () => getPixelStatus(storeId!),
-  );
-  const installed = status.data?.status === "ACTIVE";
+  const pixel = store?.pixelInstallation ?? null;
+  const installed = pixel?.status === "ACTIVE";
   const overview = useApiResource(
     storeId && installed ? `pixel-behavior-overview:${storeId}` : null,
     () => getPixelBehaviorOverview(storeId!, { days: 30 }),
@@ -59,17 +55,14 @@ export function BehaviorScreen() {
         eyebrow="First-party storefront evidence"
         title="Storefront Behavior"
         description="Observed Shopify storefront sessions, product interaction and linked purchase evidence from Stride Pixel. This workspace describes behavior; it does not claim a channel or page caused a purchase."
-        actions={<><Link className="secondary-button" href="/app/integrations">Pixel setup</Link><button className="secondary-button" type="button" disabled={!installed} onClick={() => void Promise.all([overview.reload(), list.reload(), status.reload()])}>Refresh</button></>}
+        actions={<><Link className="secondary-button" href="/app/integrations">Pixel setup</Link><button className="secondary-button" type="button" disabled={!installed} onClick={() => void Promise.all([overview.reload(), list.reload()])}>Refresh</button></>}
       />
 
-      {status.loading && !status.data ? <StatePanel eyebrow="STRIDE PIXEL" title="Reading Pixel installation state…" /> : null}
-      {status.error ? <StatePanel tone="error" eyebrow="STRIDE PIXEL" title="Pixel status could not be loaded." description={status.error} action={<button className="secondary-button" type="button" onClick={() => void status.reload()}>Retry</button>} /> : null}
-
-      {status.data && !installed ? (
+      {!installed ? (
         <StatePanel
           eyebrow="STRIDE PIXEL REQUIRED"
-          title={status.data.status === "NOT_INSTALLED" ? "Install Stride Pixel to collect first-party storefront behavior." : `Stride Pixel is ${titleCase(status.data.status)}.`}
-          description={status.data.lastError ?? "Behavior analytics become available after the Shopify Web Pixel is active and eligible customer events have been materialized."}
+          title={!pixel ? "Install Stride Pixel to collect first-party storefront behavior." : `Stride Pixel is ${titleCase(pixel.status)}.`}
+          description={pixel?.lastError ?? "Behavior analytics become available after the Shopify Web Pixel is active and eligible customer events have been materialized."}
           action={<Link className="primary-button" href="/app/integrations">Open Pixel setup</Link>}
         />
       ) : null}
@@ -80,7 +73,7 @@ export function BehaviorScreen() {
             <div className="v1-context-main">
               <SourceBadge source="STRIDE" label="Pixel observed" />
               <strong>30-day observed behavior</strong>
-              <span>Last storefront event {relativeTime(status.data?.lastEventAt)}</span>
+              <span>Last storefront event {relativeTime(pixel?.lastEventAt)}</span>
             </div>
             <div className="v1-context-caveat">
               <StatusBadge status={quality?.state ?? "LOADING"} tone={quality?.state === "READY" ? "good" : quality?.state === "DEGRADED" ? "warn" : "neutral"} />
