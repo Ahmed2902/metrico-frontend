@@ -2,7 +2,16 @@ import type { AnalyticsWindow, MetaMetrics, MetricChanges, Pagination } from "@/
 
 export type AdvertisingAnalyticsOverview = {
   window: AnalyticsWindow;
+  connection: {
+    connected: boolean;
+    status: string;
+    configured: boolean;
+  };
   selectedAdAccounts: number;
+  entityCounts: {
+    campaigns: number;
+    ads: number;
+  };
   lastInsightsSyncedAt: string | null;
   attributionSettings: string[];
   currencies: Array<{
