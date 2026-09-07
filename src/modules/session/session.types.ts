@@ -1,5 +1,10 @@
 import type { ConnectionStatus, StoreRole } from "@/modules/shopify/shopify.types";
 
+export type SessionConnection = {
+  status: ConnectionStatus;
+  lastSyncedAt: string | null;
+};
+
 /** Store shape returned by GET /v1/stores. */
 export type SessionStore = {
   id: string;
@@ -8,7 +13,7 @@ export type SessionStore = {
   currencyCode: string;
   ianaTimezone: string;
   role?: StoreRole;
-  shopifyConnection: { status: ConnectionStatus } | null;
-  metaConnection: { status: ConnectionStatus } | null;
-  tiktokConnection: { status: ConnectionStatus } | null;
+  shopifyConnection: SessionConnection | null;
+  metaConnection: SessionConnection | null;
+  tiktokConnection: SessionConnection | null;
 };
