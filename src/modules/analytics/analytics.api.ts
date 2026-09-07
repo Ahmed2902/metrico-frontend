@@ -16,7 +16,6 @@ import type {
   ProductAnalyticsDetail,
   ProductAnalyticsList,
 } from "./analytics.types";
-import type { DashboardAnalytics } from "./dashboard.types";
 
 const base = "/analytics";
 
@@ -28,17 +27,6 @@ export function getOverviewAnalytics(
   return storeApi<OverviewAnalytics>(
     storeId,
     analyticsRangePath(`${base}/overview`, query, options),
-  );
-}
-
-export function getDashboardAnalytics(
-  storeId: string,
-  query: AnalyticsRange = {},
-  options: AnalyticsReadOptions = {},
-) {
-  return storeApi<DashboardAnalytics>(
-    storeId,
-    analyticsRangePath(`${base}/dashboard`, query, options),
   );
 }
 
