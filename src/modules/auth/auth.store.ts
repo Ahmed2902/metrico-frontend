@@ -11,15 +11,19 @@ export type CachedAuthSession = {
 
 const SESSION_STORAGE_KEY = "stride-auth-session-v1";
 const AUTH_CHANNEL_NAME = "stride-auth-v1";
+const PEER_SESSION_MIN_VALIDITY_MS = 30_000;
 
 let authSession: CachedAuthSession | null = null;
 let hydrated = false;
 let channel: BroadcastChannel | null = null;
 const invalidationListeners = new Set<() => void>();
+const peerSessionRequests = new Map<string, (session: CachedAuthSession) => void>();
 
 type AuthChannelMessage =
   | { type: "session"; session: CachedAuthSession }
-  | { type: "invalidate" };
+  | { type: "invalidate" }
+  | { type: "session-request"; requestId: string }
+  | { type: "session-response"; requestId: string; session: CachedAuthSession };
 
 function tokenExpiryMs(token: string): number | null {
   try {
@@ -88,6 +92,13 @@ function notifyInvalidated() {
   invalidationListeners.forEach((listener) => listener());
 }
 
+function requestId() {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
 function getChannel() {
   if (typeof window === "undefined" || typeof BroadcastChannel === "undefined") return null;
   if (channel) return channel;
@@ -96,13 +107,32 @@ function getChannel() {
   channel.addEventListener("message", (event: MessageEvent<AuthChannelMessage>) => {
     const message = event.data;
     if (!message || typeof message !== "object") return;
+
     if (message.type === "session") {
       applySession(message.session);
       return;
     }
+
     if (message.type === "invalidate") {
       applySession(null);
       notifyInvalidated();
+      return;
+    }
+
+    if (message.type === "session-request") {
+      if (authSession && isAccessTokenFresh(authSession.accessToken, PEER_SESSION_MIN_VALIDITY_MS)) {
+        channel?.postMessage({
+          type: "session-response",
+          requestId: message.requestId,
+          session: authSession,
+        } satisfies AuthChannelMessage);
+      }
+      return;
+    }
+
+    if (message.type === "session-response") {
+      const resolve = peerSessionRequests.get(message.requestId);
+      if (resolve) resolve(message.session);
     }
   });
   return channel;
@@ -126,6 +156,34 @@ export function getAccessToken() {
 export function setAuthSession(session: CachedAuthSession, broadcast = true) {
   applySession(session);
   if (broadcast) getChannel()?.postMessage({ type: "session", session } satisfies AuthChannelMessage);
+}
+
+/**
+ * Ask already-open Stride tabs for their current short-lived access session.
+ * This avoids rotating the shared HttpOnly refresh cookie just because a new
+ * tab was opened. The token is never persisted to localStorage.
+ */
+export async function requestPeerAuthSession(timeoutMs = 75): Promise<CachedAuthSession | null> {
+  hydrate();
+  const authChannel = getChannel();
+  if (!authChannel || typeof window === "undefined") return null;
+
+  const id = requestId();
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (session: CachedAuthSession | null) => {
+      if (settled) return;
+      settled = true;
+      peerSessionRequests.delete(id);
+      window.clearTimeout(timer);
+      if (session) applySession(session);
+      resolve(session);
+    };
+
+    const timer = window.setTimeout(() => finish(null), timeoutMs);
+    peerSessionRequests.set(id, (session) => finish(session));
+    authChannel.postMessage({ type: "session-request", requestId: id } satisfies AuthChannelMessage);
+  });
 }
 
 /**
