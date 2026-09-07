@@ -248,7 +248,7 @@ test("Overview load and Refresh each spend exactly one dashboard request", async
   });
 
   await page.goto("/app/overview");
-  await expect(page.getByText("Net order value")).toBeVisible();
+  await expect(page.getByText("Net order value").first()).toBeVisible();
   await expect.poll(() => dashboardCalls).toBe(1);
 
   expect(authRefreshCalls).toBe(1);
