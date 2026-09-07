@@ -9,22 +9,24 @@ import { useApiResource } from "@/shared/hooks/useApiResource";
 import { errorMessage } from "@/shared/lib/error-message";
 import { relativeTime } from "@/shared/lib/format";
 import { getPixelStatus, installPixel } from "../pixel.api";
+import type { PixelInstallResult } from "../pixel.types";
 
 export function PixelIntegrationPanel() {
-  const { store } = useSession();
+  const { store, updatePixelInstallation } = useSession();
   const storeId = store?.id ?? null;
   const shopifyActive = store?.shopifyConnection?.status === "ACTIVE";
   const status = useApiResource(
     storeId && shopifyActive ? `pixel-status:${storeId}` : null,
     () => getPixelStatus(storeId!),
   );
+  const [installedResult, setInstalledResult] = useState<PixelInstallResult | null>(null);
   const [installing, setInstalling] = useState(false);
   const [mutationError, setMutationError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   if (!store || !shopifyActive) return null;
   const canManage = store.role === "OWNER" || store.role === "ADMIN";
-  const data = status.data;
+  const data = installedResult ?? status.data;
   const installed = data?.status === "ACTIVE";
 
   async function install() {
@@ -33,8 +35,16 @@ export function PixelIntegrationPanel() {
     setMutationError(null);
     setNotice(null);
     try {
-      await installPixel(storeId);
-      await status.reload();
+      const result = await installPixel(storeId);
+      // The mutation response is the committed installation state. Reuse it directly instead of
+      // following POST /install with a redundant GET /status, and update the Store session summary
+      // so every read-only Pixel page can avoid its own status prerequisite request.
+      setInstalledResult(result);
+      updatePixelInstallation(storeId, {
+        status: result.status,
+        lastEventAt: result.lastEventAt,
+        lastError: result.lastError,
+      });
       setNotice("Stride Pixel is installed. Storefront events will appear after eligible customer activity is received.");
     } catch (error) {
       setMutationError(errorMessage(error, "Stride Pixel could not be installed"));
@@ -60,7 +70,7 @@ export function PixelIntegrationPanel() {
         />
       </div>
 
-      {status.error ? <StatePanel tone="error" title="Pixel status could not be loaded." description={status.error} action={<button className="secondary-button" type="button" onClick={() => void status.reload()}>Retry</button>} /> : null}
+      {status.error && !installedResult ? <StatePanel tone="error" title="Pixel status could not be loaded." description={status.error} action={<button className="secondary-button" type="button" onClick={() => void status.reload()}>Retry</button>} /> : null}
       {mutationError ? <StatePanel tone="error" title="Pixel installation was not changed." description={mutationError} /> : null}
       {notice ? <div className="oauth-success-banner"><div className="oauth-success-icon">✓</div><div><span>Stride Pixel</span><strong>{notice}</strong></div></div> : null}
 
