@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { installSignedInApiMock } from "./helpers/mock-api";
+import { installSignedInApiMock, testSession } from "./helpers/mock-api";
 
 const storePrefix = "/v1/stores/store_test_1/";
 
@@ -19,6 +19,7 @@ const advertisingOverview = {
 
 test("Advertising load and Refresh each spend exactly one business API request", async ({ page }) => {
   let advertisingCalls = 0;
+  let authRefreshCalls = 0;
   const businessRequests: string[] = [];
 
   page.on("request", (request) => {
@@ -30,6 +31,10 @@ test("Advertising load and Refresh each spend exactly one business API request",
   });
 
   await installSignedInApiMock(page, {
+    "POST /v1/auth/refresh": () => {
+      authRefreshCalls += 1;
+      return { json: testSession };
+    },
     "GET /v1/stores/store_test_1/status": { json: {} },
     "GET /v1/stores/store_test_1/analytics/advertising": () => {
       advertisingCalls += 1;
@@ -41,6 +46,7 @@ test("Advertising load and Refresh each spend exactly one business API request",
   await expect(page.getByRole("heading", { name: "Advertising" })).toBeVisible();
   await expect(page.getByText("No Meta Insights in this window.")).toBeVisible();
 
+  expect(authRefreshCalls).toBe(1);
   expect(advertisingCalls).toBe(1);
   expect(businessRequests).toEqual([
     "GET /v1/stores/store_test_1/analytics/advertising",
@@ -49,6 +55,9 @@ test("Advertising load and Refresh each spend exactly one business API request",
   await page.getByRole("button", { name: "Refresh" }).click();
   await expect.poll(() => advertisingCalls).toBe(2);
 
+  // A data refresh must never rotate the auth refresh session while the signed
+  // access JWT is still fresh.
+  expect(authRefreshCalls).toBe(1);
   expect(businessRequests).toEqual([
     "GET /v1/stores/store_test_1/analytics/advertising",
     "GET /v1/stores/store_test_1/analytics/advertising",
