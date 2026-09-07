@@ -118,6 +118,28 @@ const overviewFixture = {
   },
 };
 
+const dashboardFixture = {
+  overview: overviewFixture,
+  sections: {
+    intelligence: {
+      available: true,
+      data: {
+        evaluatedAt: "2026-09-07T12:00:00.000Z",
+        recommendations: [],
+        highPriorityCount: 0,
+      },
+    },
+    inventory: {
+      available: true,
+      data: { inventoryMode: "DISABLED", items: [] },
+    },
+    recentOrders: {
+      available: true,
+      data: [],
+    },
+  },
+};
+
 test("Advertising load and Refresh each spend exactly one business API request", async ({ page }) => {
   let advertisingCalls = 0;
   let authRefreshCalls = 0;
@@ -156,9 +178,6 @@ test("Advertising load and Refresh each spend exactly one business API request",
   await page.getByRole("button", { name: "Refresh" }).click();
   await expect.poll(() => advertisingCalls).toBe(2);
 
-  // A data refresh must never rotate the auth refresh session while the signed
-  // access JWT is still fresh. It does, however, explicitly bypass the short
-  // server-side analytics cache.
   expect(authRefreshCalls).toBe(1);
   expect(advertisingFreshFlags).toEqual([null, "true"]);
   expect(businessRequests).toEqual([
@@ -167,42 +186,47 @@ test("Advertising load and Refresh each spend exactly one business API request",
   ]);
 });
 
-test("Overview gives the primary workspace read exclusive access to the critical load path", async ({ page }) => {
-  let overviewCalls = 0;
-  let secondaryCalls = 0;
-  let releaseOverview!: (response: { json: unknown }) => void;
-  const delayedOverview = new Promise<{ json: unknown }>((resolve) => {
-    releaseOverview = resolve;
+test("Overview load and Refresh each spend exactly one dashboard request", async ({ page }) => {
+  let dashboardCalls = 0;
+  let authRefreshCalls = 0;
+  const freshFlags: Array<string | null> = [];
+  const businessRequests: string[] = [];
+
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (!url.pathname.startsWith(storePrefix)) return;
+    businessRequests.push(`${request.method()} ${url.pathname}`);
   });
 
   await installSignedInApiMock(page, {
-    "GET /v1/stores/store_test_1/analytics/overview": () => {
-      overviewCalls += 1;
-      return delayedOverview;
+    "POST /v1/auth/refresh": () => {
+      authRefreshCalls += 1;
+      return { json: testSession };
     },
-    "GET /v1/stores/store_test_1/intelligence/snapshot": () => {
-      secondaryCalls += 1;
-      return { status: 503, json: { message: "fixture", code: "FIXTURE" } };
-    },
-    "GET /v1/stores/store_test_1/analytics/inventory": () => {
-      secondaryCalls += 1;
-      return { status: 503, json: { message: "fixture", code: "FIXTURE" } };
-    },
-    "GET /v1/stores/store_test_1/orders": () => {
-      secondaryCalls += 1;
-      return { status: 503, json: { message: "fixture", code: "FIXTURE" } };
+    "GET /v1/stores/store_test_1/analytics/dashboard": (request) => {
+      dashboardCalls += 1;
+      freshFlags.push(new URL(request.url()).searchParams.get("fresh"));
+      return { json: dashboardFixture };
     },
   });
 
   await page.goto("/app/overview");
-  await expect.poll(() => overviewCalls).toBe(1);
-
-  // Intelligence is the heaviest read in the workspace. Inventory and recent
-  // orders are secondary previews. None may compete with the primary analytics
-  // request while it is still unresolved.
-  expect(secondaryCalls).toBe(0);
-
-  releaseOverview({ json: overviewFixture });
   await expect(page.getByText("Net order value")).toBeVisible();
-  await expect.poll(() => secondaryCalls).toBe(3);
+  await expect.poll(() => dashboardCalls).toBe(1);
+
+  expect(authRefreshCalls).toBe(1);
+  expect(freshFlags).toEqual([null]);
+  expect(businessRequests).toEqual([
+    "GET /v1/stores/store_test_1/analytics/dashboard",
+  ]);
+
+  await page.getByRole("button", { name: "Refresh" }).click();
+  await expect.poll(() => dashboardCalls).toBe(2);
+
+  expect(authRefreshCalls).toBe(1);
+  expect(freshFlags).toEqual([null, "true"]);
+  expect(businessRequests).toEqual([
+    "GET /v1/stores/store_test_1/analytics/dashboard",
+    "GET /v1/stores/store_test_1/analytics/dashboard",
+  ]);
 });
