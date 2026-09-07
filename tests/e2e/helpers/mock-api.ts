@@ -32,9 +32,15 @@ export const testStore = {
   tiktokConnection: { status: "DISCONNECTED" },
 };
 
+// JWT-shaped fixture with exp=2100-01-01. Signature validity is irrelevant to
+// browser tests; the frontend only reads exp locally to decide whether a real
+// refresh request is necessary.
+export const testAccessToken =
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjQxMDI0NDQ4MDB9.test-signature";
+
 export const testSession = {
   user: testUser,
-  accessToken: "test-access-token",
+  accessToken: testAccessToken,
 };
 
 function keyFor(request: Request) {
