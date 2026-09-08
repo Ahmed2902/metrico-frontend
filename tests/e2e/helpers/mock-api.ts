@@ -1,4 +1,5 @@
 import type { Page, Request } from "@playwright/test";
+import type { BillingState } from "@/modules/billing/billing.api";
 
 const API_ORIGIN = "http://localhost:3001";
 
@@ -37,6 +38,7 @@ export const testBillingState = {
   provider: "INTERNAL",
   selectedPlan: "ESSENTIALS",
   effectivePlan: "PRO",
+  essentialsAdProvider: null,
   trial: {
     active: true,
     startedAt: "2026-09-06T22:00:00.000Z",
@@ -45,17 +47,43 @@ export const testBillingState = {
   },
   accessActive: true,
   currentPeriodEndsAt: null,
+  cancelAtEndOfCycle: false,
+  shopifyPlanHandle: null,
+  verification: {
+    source: "INTERNAL",
+    lastVerifiedAt: null,
+    stale: false,
+  },
   plans: [
-    { code: "ESSENTIALS", name: "Essentials", monthlyUsd: 49, maxAdChannels: 1, recommendationLimit: 10, deepJourneys: false, advancedAttribution: false },
-    { code: "PRO", name: "Pro", monthlyUsd: 99, maxAdChannels: null, recommendationLimit: 50, deepJourneys: true, advancedAttribution: true },
+    {
+      code: "ESSENTIALS",
+      name: "Essentials",
+      monthlyUsd: 49,
+      maxAdChannels: 1,
+      recommendationLimit: 10,
+      sessionExplorer: true,
+      visitorJourneys: false,
+      advancedAttribution: false,
+    },
+    {
+      code: "PRO",
+      name: "Pro",
+      monthlyUsd: 99,
+      maxAdChannels: null,
+      recommendationLimit: 50,
+      sessionExplorer: true,
+      visitorJourneys: true,
+      advancedAttribution: true,
+    },
   ],
   entitlements: {
     maxAdChannels: null,
     recommendationLimit: 50,
-    deepJourneys: true,
+    sessionExplorer: true,
+    visitorJourneys: true,
     advancedAttribution: true,
   },
-};
+} satisfies BillingState;
 
 export const testAccessToken =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjQxMDI0NDQ4MDB9.test-signature";
