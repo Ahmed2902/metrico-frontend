@@ -5,8 +5,10 @@ if (!configuredApiUrl) {
 }
 
 const parsedApiUrl = new URL(configuredApiUrl);
+const isGitHubActions = process.env.GITHUB_ACTIONS === "true";
 if (
   process.env.NODE_ENV === "production" &&
+  !isGitHubActions &&
   ["localhost", "127.0.0.1", "::1"].includes(parsedApiUrl.hostname.toLowerCase())
 ) {
   throw new Error("NEXT_PUBLIC_API_URL must not point to localhost in production.");
