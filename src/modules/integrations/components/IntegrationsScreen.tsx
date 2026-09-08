@@ -15,6 +15,7 @@ import { formatNumber, relativeTime } from "@/shared/lib/format";
 import { MetaIntegrationPanel } from "./MetaIntegrationPanel";
 import { ShopifyConnectPanel } from "./ShopifyConnectPanel";
 import { ShopifyDataPipeline } from "./ShopifyDataPipeline";
+import { ShopifyPrivacyPanel } from "./ShopifyPrivacyPanel";
 import { TikTokIntegrationPanel } from "./TikTokIntegrationPanel";
 
 export type ProviderOAuthReturn = {
@@ -78,7 +79,7 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
       <PageHeader
         eyebrow={oauthReturn.onboarding ? "Setup" : "Data sources"}
         title={oauthReturn.onboarding ? "Connect your data sources" : "Integrations"}
-        description="Connection health, sync controls, and permissions for Shopify, Stride Pixel, Meta, and TikTok."
+        description="Connection health, sync controls, privacy operations, and permissions for Shopify, Stride Pixel, Meta, and TikTok."
         actions={connected ? <Link className="secondary-button" href="/app/overview">Open overview</Link> : undefined}
       />
 
@@ -126,6 +127,7 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
           </section>
 
           <ShopifyDataPipeline status={status.data} reloadStatus={status.reload} />
+          <ShopifyPrivacyPanel />
 
           <section className="integration-data-links" aria-label="Imported Shopify surfaces">
             <div><span>Imported data</span><strong>Explore Shopify surfaces</strong></div>
