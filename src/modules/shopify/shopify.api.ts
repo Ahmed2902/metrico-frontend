@@ -6,6 +6,12 @@ import type {
   ShopifySyncResult,
 } from "./shopify.types";
 
+export type ShopifyDisconnectResult = {
+  status: "DISCONNECTED" | "UNINSTALLED";
+  shop: string;
+  providerUninstalled: boolean;
+};
+
 export function shopifyStoreApi<T>(storeId: string, path: string, init: RequestInit = {}) {
   return api<T>(`/v1/stores/${storeId}/integrations/shopify${path}`, init);
 }
@@ -15,6 +21,10 @@ export function beginShopifyInstall(shop: string) {
     method: "POST",
     body: JSON.stringify({ shop }),
   });
+}
+
+export function disconnectShopifyStore(storeId: string) {
+  return shopifyStoreApi<ShopifyDisconnectResult>(storeId, "/disconnect", { method: "POST" });
 }
 
 export function syncShopifyStore(storeId: string) {
