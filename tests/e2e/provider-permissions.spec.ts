@@ -168,7 +168,7 @@ test("owner can open Shopify privacy request exports without fetching export bod
   expect(detailReads).toBe(0);
 
   await page.getByRole("button", { name: "Open export" }).click();
-  await expect(page.getByText("gid://shopify/Order/123")).toBeVisible();
+  await expect(page.getByText("gid://shopify/Order/123", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Download JSON" })).toBeVisible();
   expect(detailReads).toBe(1);
 });
@@ -213,12 +213,12 @@ test("switching stores clears privileged integration state before reading the ne
   await page.goto("/app/integrations");
   await page.getByRole("button", { name: "Review requests" }).click();
   await page.getByRole("button", { name: "Open export" }).click();
-  await expect(page.getByText("gid://shopify/Order/123")).toBeVisible();
+  await expect(page.getByText("gid://shopify/Order/123", { exact: true })).toBeVisible();
 
   await page.getByLabel("Selected store").selectOption(secondStore.id);
   await expect(page.getByLabel("Selected store")).toHaveValue(secondStore.id);
   await expect(page.getByText(secondStore.myshopifyDomain)).toBeVisible();
-  await expect(page.getByText("gid://shopify/Order/123")).toHaveCount(0);
+  await expect(page.getByText("gid://shopify/Order/123", { exact: true })).toHaveCount(0);
   await expect(page.getByText("11111111-1111-4111-8111-111111111111")).toHaveCount(0);
   expect(wrongStoreDetailReads).toBe(0);
 });
