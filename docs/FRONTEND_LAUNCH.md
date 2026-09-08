@@ -1,33 +1,50 @@
 # Frontend launch contract
 
-This document keeps the public landing page aligned with what merchants can actually use.
+This document keeps the public landing page aligned with the product merchants can actually use.
 
 ## Product positioning
 
-Northstar is commerce intelligence for paid growth. The landing page should explain one mental model:
+Stride V1 is historical decision intelligence for paid growth.
 
-1. Shopify provides operating truth.
-2. Meta/TikTok provide paid-demand context.
-3. Northstar understands product, campaign, creative, forecast, and confidence context together.
-4. The merchant receives an explainable investment decision rather than another isolated metric dashboard.
+The landing page should preserve this mental model:
 
-Inventory is a major constraint in the decision, not the entire product.
+1. Shopify provides commerce/operating truth.
+2. Meta provides provider-attributed paid-demand evidence.
+3. Stride deterministically connects products, ads, economics, inventory trust, first-party behavior and data quality without erasing source boundaries.
+4. The merchant receives explainable risks, opportunities, recommendations and investigation ideas backed by the evidence that exists today.
+
+Inventory is an important constraint, not the entire product.
+
+## V1 truth boundary
+
+Public copy must not present these as shipped V1 capabilities:
+
+- causal incrementality
+- learned spend-response curves
+- forecasting
+- MMM runtime optimization
+- autonomous budget allocation
+- guaranteed future outcomes
+
+Current-velocity days cover is observed runway evidence, **not a forecast**. Stride Pixel attribution is descriptive observed evidence, **not causal lift**.
 
 ## Public provider status
 
-- **Shopify — Available.** Catalog, variants, inventory, locations, orders, refunds, and operating history are production data surfaces.
-- **Meta Ads — Beta.** Backend support exists for OAuth, account/campaign/ad-set/ad hierarchy, catalogs, insights, and product mapping. Public wording should only advance beyond Beta when the merchant-facing frontend flow and operational monitoring are ready.
-- **TikTok Ads — Coming next.** The multi-platform foundation exists, but the landing page must not label TikTok live until OAuth, sync, insights, mapping, and merchant-facing workflows are complete.
+- **Shopify — available.** Catalog, variants, inventory, locations, orders, refunds and operating history are merchant-facing product surfaces.
+- **Meta Ads — available/beta while real-store validation is ongoing.** OAuth, account selection, hierarchy, insights, catalogs, mappings, tracking setup and analytical surfaces exist. Wording should reflect operational maturity rather than pretend the provider is disconnected or unimplemented.
+- **Stride Pixel — beta until production extension + real-store journey validation passes.** Installation/status, behavioral analytics, sessions, journeys, attribution and operational-health UI exist; public wording must not imply causal measurement.
+- **TikTok Ads — integration foundation/beta where developer access is enabled.** OAuth/configuration/sync/monitor flows exist, but additional-provider identity/mapping expansion remains after the Shopify + Meta + Pixel V1 proof gate.
+- **Google Ads — not a current V1 advertising integration.** Do not advertise it as live merely because Google account OAuth exists for authentication.
 
 ## Recommendation truth
 
-Illustrative recommendation examples may explain the product, but live merchant actions must not be presented unless the necessary provider data, mapping, forecast evidence, and confidence checks are available.
+V1 recommendations are deterministic and read-only. They may say what evidence suggests the merchant should inspect or test next, and must expose confidence/quality/limitations when they matter.
 
-Recommendations are read-only by default. Any future autonomous write capability requires explicit merchant opt-in plus deterministic guardrails outside the model.
+Do not convert illustrative landing-page examples into claims of prediction. Any future autonomous provider write capability requires explicit merchant opt-in and separate safety/guardrail work.
 
-## Google OAuth
+## Google account authentication
 
-The frontend renders `Continue with Google` only when `NEXT_PUBLIC_GOOGLE_AUTH_URL` is configured. Do not configure it until the backend OAuth start/callback/account-linking/session flow is production-ready. A disabled or dead OAuth button must never appear in production.
+`Continue with Google` starts the backend-owned account OAuth flow at `/v1/auth/google/start`. The backend owns OAuth configuration, state, callback handling, account linking and session creation. The button is account authentication only; it must never be presented as Google Ads integration.
 
 ## Pricing contract
 
@@ -36,7 +53,7 @@ The landing page currently publishes:
 - Starter — $49/month
 - Growth — $149/month
 
-Before paid launch, billing, entitlements, store/account limits, refresh frequency, and support promises must match the public plan copy exactly.
+Before paid launch, billing, entitlements, store/account limits, refresh frequency and support promises must match the public plan copy exactly.
 
 ## Conversion funnel
 
@@ -48,16 +65,17 @@ Section-view events remain useful for diagnosing landing-page comprehension.
 
 ## Release verification
 
-Every release that materially changes the marketing or auth funnel should pass:
+Every release that materially changes marketing, auth or provider setup should pass:
 
 - ESLint
 - TypeScript typecheck
 - production Next.js build
-- Playwright desktop smoke tests
-- Playwright mobile smoke tests
+- Playwright readiness/E2E smoke tests
+- desktop + mobile route walk
 - keyboard navigation check
 - reduced-motion check
 - 360 / 390 / 768 / 1024 / 1440 / 1920 responsive review
-- Lighthouse performance/accessibility review on the deployed preview
+- Lighthouse performance/accessibility review on the deployed preview when Vercel allows a build
 - legal links and support contact verification
 - provider-status copy review against backend reality
+- source/truth-boundary copy review against ShopifyBackend issue #41

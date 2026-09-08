@@ -87,6 +87,12 @@ export type IntelligenceSnapshot = {
     costCoverage: number;
   };
   recommendations: IntelligenceRecommendation[];
+  recommendationAccess?: {
+    returned: number;
+    totalComputed: number;
+    limit: number;
+    effectivePlan: "ESSENTIALS" | "PRO";
+  };
   dataQuality: DataQualityEvidence[];
 };
 

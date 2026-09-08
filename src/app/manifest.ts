@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Stride",
     short_name: "Stride",
-    description: "AI commerce intelligence for inventory-aware growth.",
+    description: "Historical commerce and advertising decision intelligence for Shopify brands.",
     start_url: "/",
     display: "standalone",
     background_color: "#0b0b0c",

@@ -1,8 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { getIntelligenceSnapshot } from "@/modules/intelligence/intelligence.api";
+import { useMemo, useState } from "react";
 import { RecommendationCard } from "@/modules/intelligence/components/RecommendationCard";
+import { getIntelligenceSnapshot } from "@/modules/intelligence/intelligence.api";
+import type { RecommendationLifecycleState } from "@/modules/recommendations/recommendation-lifecycle";
+import { useRecommendationLifecycle } from "@/modules/recommendations/recommendation-lifecycle";
 import { useSession } from "@/modules/session/SessionProvider";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
@@ -10,52 +13,97 @@ import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatNumber, relativeTime } from "@/shared/lib/format";
 
+type LifecycleFilter = "ACTIVE" | RecommendationLifecycleState | "ALL";
+
+const filters: Array<{ value: LifecycleFilter; label: string }> = [
+  { value: "ACTIVE", label: "Active" },
+  { value: "OPEN", label: "Open" },
+  { value: "REVIEWED", label: "Reviewed" },
+  { value: "RESOLVED", label: "Resolved" },
+  { value: "DISMISSED", label: "Dismissed" },
+  { value: "ALL", label: "All" },
+];
+
 export function RecommendationsScreen() {
   const { store } = useSession();
   const storeId = store?.id ?? null;
+  const [filter, setFilter] = useState<LifecycleFilter>("ACTIVE");
+  const lifecycle = useRecommendationLifecycle(storeId);
   const snapshot = useApiResource(
     storeId ? `recommendations:${storeId}` : null,
     ({ fresh }) => getIntelligenceSnapshot(storeId!, { fresh }),
   );
 
+  const recommendations = snapshot.data?.recommendations ?? [];
+  const counts = useMemo(() => {
+    const next: Record<RecommendationLifecycleState, number> = { OPEN: 0, REVIEWED: 0, RESOLVED: 0, DISMISSED: 0 };
+    for (const recommendation of recommendations) next[lifecycle.getState(recommendation)] += 1;
+    return next;
+  }, [lifecycle, recommendations]);
+
+  const visibleRecommendations = useMemo(() => recommendations.filter((recommendation) => {
+    const state = lifecycle.getState(recommendation);
+    if (filter === "ALL") return true;
+    if (filter === "ACTIVE") return state === "OPEN" || state === "REVIEWED";
+    return state === filter;
+  }), [filter, lifecycle, recommendations]);
+
   if (!store) return null;
+
+  const access = snapshot.data?.recommendationAccess;
+  const limited = Boolean(access && access.totalComputed > access.returned);
 
   return (
     <div className="feature-page v1-recommendations-page">
       <PageHeader
         eyebrow="Intelligence · recommendations"
         title="Recommendations"
-        description="Recommendations are computed on demand from deterministic rules and historical evidence. They are advisory; no budget or delivery changes happen without an explicit merchant action."
-        actions={<><Link className="secondary-button" href="/app/intelligence">Decision feed</Link><button className="secondary-button" type="button" onClick={() => void snapshot.reload()}>Refresh</button></>}
+        description="Recommendations are computed from deterministic rules and historical evidence. Review state is stored locally in this browser; Stride still never changes ad budgets or delivery automatically."
+        actions={<><Link className="secondary-button" href="/app/intelligence">Decision feed</Link><button className="secondary-button" type="button" onClick={() => void snapshot.reload()}>Refresh evidence</button></>}
       />
 
       <section className="v1-recommendation-principles">
         <div><span>Source</span><strong>Versioned deterministic rules</strong><small>Deterministic, auditable rules; no predictive model is used here.</small></div>
         <div><span>Evidence</span><strong>Current + comparison periods</strong><small>Observed deltas, mapping, economics and quality.</small></div>
-        <div><span>Lifecycle</span><strong>Read-only for now</strong><small>Review, dismiss and resolve status is not stored yet.</small></div>
-        <div><span>Meta changes</span><strong>No automatic budget changes</strong><small>Recommendations remain merchant-controlled and auditable.</small></div>
+        <div><span>Workflow</span><strong>Review · resolve · dismiss</strong><small>Stored per store and recommendation occurrence in this browser.</small></div>
+        <div><span>Ad changes</span><strong>No automatic budget changes</strong><small>Recommendations remain merchant-controlled and advisory.</small></div>
       </section>
 
       {snapshot.loading ? <StatePanel eyebrow="RECOMMENDATIONS" title="Evaluating current evidence…" /> : null}
       {snapshot.error ? <StatePanel tone="error" title="Recommendations could not be loaded." description={snapshot.error} action={<button className="secondary-button" onClick={() => void snapshot.reload()}>Retry</button>} /> : null}
+      {limited && access ? <StatePanel eyebrow="ESSENTIALS" title={`Showing the top ${access.returned} of ${access.totalComputed} current recommendations.`} description="Essentials prioritizes the 10 highest-value findings. Pro expands the current recommendation feed to 50 findings and adds deeper journey and attribution investigation." /> : null}
 
       {snapshot.data ? (
         <section className="v1-data-surface">
           <div className="v1-data-toolbar">
-            <div><span>Computed {relativeTime(snapshot.data.evaluatedAt)}</span><h2>{formatNumber(snapshot.data.recommendations.length)} current recommendations</h2></div>
-            <StatusBadge status="READ ONLY" tone="info" />
+            <div>
+              <span>Computed {relativeTime(snapshot.data.evaluatedAt)}</span>
+              <h2>{formatNumber(recommendations.length)} current recommendations</h2>
+            </div>
+            <StatusBadge status={`${counts.OPEN + counts.REVIEWED} ACTIVE`} tone="info" />
           </div>
 
-          {snapshot.data.recommendations.length ? (
-            <div className="grid gap-4 p-4">
-              {snapshot.data.recommendations.map((recommendation) => (
-                <RecommendationCard
-                  key={`${recommendation.ruleId}:${recommendation.entityId ?? recommendation.externalEntityId ?? recommendation.title}`}
-                  recommendation={recommendation}
-                  lifecycleNote="Review, dismiss and resolve status is not stored yet; this finding is recomputed from the latest evidence."
-                />
-              ))}
-            </div>
+          {recommendations.length ? (
+            <>
+              <div className="flex flex-wrap gap-2 border-b border-[var(--ws-border)] p-4" aria-label="Recommendation status filters">
+                {filters.map((item) => {
+                  const count = item.value === "ALL" ? recommendations.length : item.value === "ACTIVE" ? counts.OPEN + counts.REVIEWED : counts[item.value];
+                  return <button key={item.value} className={filter === item.value ? "primary-button" : "secondary-button"} type="button" onClick={() => setFilter(item.value)}>{item.label} · {count}</button>;
+                })}
+              </div>
+              {visibleRecommendations.length ? (
+                <div className="grid gap-4 p-4">
+                  {visibleRecommendations.map((recommendation) => (
+                    <RecommendationCard
+                      key={`${recommendation.ruleId}:${recommendation.ruleVersion}:${recommendation.entityId ?? recommendation.externalEntityId ?? recommendation.title}:${recommendation.observationStart}:${recommendation.observationEnd}`}
+                      recommendation={recommendation}
+                      lifecycleState={lifecycle.getState(recommendation)}
+                      onLifecycleChange={(next) => lifecycle.setState(recommendation, next)}
+                    />
+                  ))}
+                </div>
+              ) : <StatePanel title={`No ${filter.toLowerCase()} recommendations.`} description="Change the status filter to review other recommendation states." />}
+            </>
           ) : (
             <StatePanel title="No recommendation rules fired in the current evidence window." description="Check Data Quality if you expected findings but the available evidence is limited." action={<Link className="secondary-button" href="/app/settings/data-quality">Open Data Quality</Link>} />
           )}

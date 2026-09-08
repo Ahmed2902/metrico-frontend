@@ -1,40 +1,44 @@
-# Northstar Frontend
+# Stride Frontend
 
-Commerce-intelligence frontend for combining Shopify supply/commerce truth with Meta paid-demand signals.
+Merchant-facing frontend for Stride V1 historical decision intelligence.
 
-The current application is Shopify-first: merchants can create an account, authorize a Shopify store, import catalog/inventory, backfill orders/refunds, and inspect the normalized operating data. Meta Ads and recommendation surfaces remain gated until their backend sync and mapping pipeline are live. The production landing page follows the same boundary and labels combined Meta/recommendation experiences as Preview.
+Stride keeps four evidence layers explicit instead of collapsing them into one metric:
+
+1. Shopify commerce truth
+2. Meta/TikTok provider-attributed advertising evidence
+3. deterministic Product × Ads / shared-exposure evidence
+4. privacy-minimized Stride Pixel behavior, journeys, and descriptive attribution
+
+V1 explains what happened, why the observed evidence matters, what to inspect next, and how trustworthy the conclusion is. It does **not** claim causal incrementality, forecasting, MMM optimization, or autonomous budget allocation.
 
 ## Stack
 
-- Next.js 15
+- Next.js 15 App Router
 - React 19
 - TypeScript
-- Tailwind/PostCSS available for the app, with feature-owned CSS for the marketing and workspace surfaces
-- Backend API authentication with short-lived access tokens in memory + refresh cookie
+- Tailwind/PostCSS plus feature-owned CSS
+- short-lived access tokens in memory + refresh-session cookie
+- backend APIs from `Ahmed2902/ShopifyBackend`
 
 ## Local setup
 
 Requirements:
 
 - Node.js 22
-- Shopify backend running locally on port `3001`
-- A Shopify development store for OAuth and data testing
+- Stride backend on port `3001`
+- Shopify development store for provider E2E testing
 
 Create `.env.local`:
 
 ```bash
 NEXT_PUBLIC_API_URL=http://localhost:3001
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
-NEXT_PUBLIC_SUPPORT_EMAIL=support@northstar.app
-# Optional. Receives POSTed landing analytics events when configured.
+NEXT_PUBLIC_SUPPORT_EMAIL=
+# Optional provider-agnostic landing analytics receiver.
 NEXT_PUBLIC_ANALYTICS_ENDPOINT=
 ```
 
-`NEXT_PUBLIC_SITE_URL` is used for canonical metadata, Open Graph URLs, robots, and sitemap output. Set it to the public HTTPS origin in production.
-
-`NEXT_PUBLIC_ANALYTICS_ENDPOINT` is intentionally provider-agnostic. The landing also pushes the same events to `window.dataLayer` and emits a `northstar:analytics` browser event, so a GTM/analytics adapter can be added without coupling the UI to one vendor.
-
-Install and run:
+Then:
 
 ```bash
 npm install
@@ -43,144 +47,145 @@ npm run dev
 
 Frontend: `http://localhost:3000`
 
-The backend must allow `http://localhost:3000` as its CORS origin.
+The backend must allow the exact frontend origin through CORS.
 
-### Shopify app URL and OAuth callback
+## Shopify OAuth callback bridge
 
-Shopify requires the OAuth `redirect_uri` host to match the app's configured **App URL** host. Because the merchant application lives on the frontend host, Shopify should return to the frontend callback route, which immediately forwards the untouched callback query to the backend for HMAC/state verification and token exchange.
+Shopify requires the OAuth `redirect_uri` host to match the configured app host. The frontend therefore owns the public callback bridge and forwards the untouched query to the backend for HMAC/state verification and token exchange.
 
-For local development, configure the Shopify app with:
+Local development:
 
 ```text
 App URL:
 http://localhost:3000
 
-Allowed redirection URL / SHOPIFY_REDIRECT_URI:
+Allowed redirection URL:
 http://localhost:3000/api/shopify/callback
 ```
 
-The frontend callback forwards to:
+The frontend bridge forwards to:
 
 ```text
 http://localhost:3001/v1/integrations/shopify/callback
 ```
 
-For production, use the same rule with your stable frontend origin. Example:
+Production uses the same pattern with the stable HTTPS frontend origin. `NEXT_PUBLIC_API_URL` may still point to a separate backend host.
 
-```text
-App URL:
-https://app.example.com
+## Current merchant surfaces
 
-Allowed redirection URL / SHOPIFY_REDIRECT_URI:
-https://app.example.com/api/shopify/callback
-```
+### Shopify
 
-`NEXT_PUBLIC_API_URL` can still point to a different backend host such as `https://api.example.com`; the frontend callback bridge is what satisfies Shopify's same-host OAuth requirement.
+- connect / reconnect
+- catalog, variants, inventory, locations
+- orders, refunds, historical order backfill
+- sync/reconciliation status
+- Owner/Admin privacy data-request export review
 
-## Merchant flow
+### Advertising
 
-```text
-Landing page
-  → Create account
-  → Authenticated session
-  → Integrations
-  → Enter *.myshopify.com domain
-  → Shopify OAuth authorization
-  → Frontend /api/shopify/callback
-  → Backend OAuth verification + token exchange
-  → Return to /app/integrations
-  → Catalog + inventory sync
-  → Orders + refunds bulk backfill
-  → Operating workspace ready
-```
+- Meta OAuth, account/catalog configuration, sync and tracking setup
+- Meta campaign, ad-set, ad, creative, Product × Ads and mapping-review surfaces
+- TikTok OAuth/configuration/sync and bounded monitor where provider access is enabled
+- provider-attributed evidence remains labelled as provider evidence
 
-### Shopify E2E test
+### Stride Pixel
 
-For the strongest integration test, use a Shopify development store created with generated test data.
+- install / repair and provider status
+- operational ingestion/worker health for Owner/Admin
+- behavioral overview, products, collections and privacy-normalized landing pages
+- session explorer and pseudonymous visitor journeys
+- first/last/assist/path descriptive attribution
+- exact Meta-ad touch and mapping evidence
 
-1. Open `/signup` and create the owner account.
-2. On Integrations, enter the development store domain, for example `example-store.myshopify.com`.
-3. Approve the Shopify OAuth installation.
-4. Confirm Shopify first reaches `/api/shopify/callback` on the frontend host, then the backend callback, then returns to `/app/integrations?shopify=connected&...`.
-5. Run **Finish Shopify setup**.
-6. Confirm catalog/inventory sync completes.
-7. Allow the order/refund Bulk Operation to finish; the UI polls its status.
-8. Inspect:
-   - `/app/overview`
-   - `/app/products`
-   - `/app/inventory`
-   - `/app/orders`
-   - `/app/locations`
-   - individual product and order detail pages
-9. Change inventory or create/refund a test order in Shopify and verify the backend webhook/reconciliation flow updates the frontend data.
+### Intelligence
+
+- historical overview and performance
+- deterministic opportunities, risks and recommendations
+- evidence quality / limitations
+- inventory trust settings
+- data-quality and freshness surfaces
 
 ## Application architecture
 
-Next.js route files stay thin. Business features own their UI and behavior.
+Route files remain thin; feature modules own UI, contracts, and business-facing behavior.
 
 ```text
 src/
-  app/                         # routing only
+  app/                    # routing / route boundaries
   modules/
-    auth/                      # login/signup UI + auth client
-    session/                   # authenticated user/store context
-    shell/                     # navigation, top bar, workspace chrome
-    shopify/                   # Shopify API contracts/client/hooks
-    overview/
-    inventory/
+    auth/
+    session/
+    shell/
+    shopify/
+    advertising/
+    ads/
+    analytics/
+    intelligence/
+    pixel/
+    integrations/
     products/
+    inventory/
     orders/
     locations/
-    integrations/
-    activity/
-    settings/
-    ads/                       # intentionally gated until Meta sync
-    recommendations/           # intentionally gated until intelligence layer
-    landing/                   # production marketing surface + landing analytics adapter
+    reports/
+    recommendations/
+    landing/
   shared/
-    components/ui/             # reusable product primitives
-    lib/                       # transport + formatting helpers
+    components/ui/
+    hooks/
+    lib/
 ```
 
-Feature components should depend on the shared Shopify client/contracts rather than constructing provider URLs or authorization headers themselves.
+Frontend modules consume stable backend business APIs rather than re-implementing provider logic in the browser.
+
+## Data boundaries
+
+The frontend must preserve backend truth boundaries:
+
+- Shopify orders/revenue/refunds/inventory are commerce truth.
+- Meta/TikTok conversions and ROAS remain provider-attributed claims.
+- shared/multi-product exposure never invents per-product spend allocation.
+- Stride Pixel behavior/attribution is observed first-party evidence, not commerce truth and not causal lift.
+- current-velocity inventory cover is not a forecast.
+- recommendations are deterministic/read-only in V1 and expose evidence, limitations and confidence.
 
 ## Landing analytics
 
-The marketing page records a small conversion vocabulary:
+The current conversion vocabulary includes events such as:
 
 - `landing_view`
 - `hero_install_click`
 - `hero_demo_click`
-- `hero_story_change`
-- `decision_runway_view`
-- `forecast_interaction`
-- `product_demo_review_click`
-- `integration_cta_click`
-- `footer_install_click`
+- `product_understanding_view`
+- `campaign_intelligence_view`
+- `creative_intelligence_view`
+- `pricing_view`
+- `pricing_cta_click`
 - `signup_started`
 - `shopify_connect_started`
 - `shopify_connected`
+- `meta_connect_started`
+- `meta_connected`
+- `first_insight_viewed`
+- `first_recommendation_viewed`
 
-The adapter is inert from a network perspective unless `NEXT_PUBLIC_ANALYTICS_ENDPOINT` is configured.
-
-## Data boundaries
-
-The frontend does not invent provider data.
-
-- Shopify pages show normalized Shopify facts from backend read models.
-- Untracked inventory is not silently treated as zero stock.
-- Meta pages do not pretend Meta is connected before provider sync exists.
-- Marketing examples that combine Shopify + Meta are explicitly labeled Preview.
-- SCALE / HOLD / REDUCE / PAUSE recommendations will consume evidence-backed combined data after the Meta mapping and intelligence layers are implemented.
+No network analytics call is made unless `NEXT_PUBLIC_ANALYTICS_ENDPOINT` is configured.
 
 ## Verification
 
-Run the same checks as CI:
+Before external-provider testing:
 
 ```bash
 npm run lint
 npm run typecheck
 npm run build
+npm run test:readiness
 ```
 
-Every pull request runs these checks on Node.js 22.
+For the full browser suite:
+
+```bash
+npm run test:e2e
+```
+
+Then follow `docs/INTENSIVE_TESTING_CHECKLIST.md` against the real backend/test-store environment. The backend production rollout order lives in `ShopifyBackend/docs/V1_PRODUCTION_ROLLOUT_RUNBOOK.md`.

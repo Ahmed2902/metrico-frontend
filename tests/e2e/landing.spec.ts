@@ -89,13 +89,19 @@ test("workspace preview starts with findings and allows evidence drilldown", asy
 test("commercial and auth paths remain available with Google sign-in", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("$49")).toBeVisible();
-  await expect(page.getByText("$149")).toBeVisible();
+  await expect(page.getByText("$99")).toBeVisible();
   await expect(page.getByText("STRIDE", { exact: true }).last()).toBeVisible();
 
   await page.goto("/signup");
   await expect(page.getByRole("link", { name: "Terms of Service" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Privacy Policy" })).toBeVisible();
   await expect(page.getByRole("button", { name: /continue with google/i })).toBeVisible();
+});
+
+test("contact page never publishes a guessed support mailbox", async ({ page }) => {
+  await page.goto("/contact");
+  await expect(page.getByText("Support email is not configured for this deployment.")).toBeVisible();
+  await expect(page.getByText("support@stride.app", { exact: true })).toHaveCount(0);
 });
 
 test("mobile navigation exposes conversion-critical sections", async ({ page, isMobile }) => {

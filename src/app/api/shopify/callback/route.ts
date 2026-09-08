@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
+import { API_BASE_URL } from "@/shared/lib/api-url";
 
 export function GET(request: NextRequest) {
-  const backendCallback = new URL("/v1/integrations/shopify/callback", API_URL);
+  const backendCallback = new URL("/v1/integrations/shopify/callback", API_BASE_URL);
 
   // Preserve Shopify's callback parameters exactly so the backend remains the
   // only place that verifies HMAC/state and exchanges the authorization code.

@@ -1,0 +1,54 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { getBillingState, type BillingState } from "@/modules/billing/billing.api";
+import { useSession } from "@/modules/session/SessionProvider";
+import { StatePanel } from "@/shared/components/ui/StatePanel";
+import { useApiResource } from "@/shared/hooks/useApiResource";
+
+export type BillingFeature = "VISITOR_JOURNEYS" | "ADVANCED_ATTRIBUTION";
+
+export function BillingFeatureGate({
+  feature,
+  children,
+}: {
+  feature: BillingFeature;
+  children: ReactNode;
+}) {
+  const { store } = useSession();
+  const storeId = store?.id ?? null;
+  const billing = useApiResource(
+    storeId ? `billing-gate:${storeId}:${feature}` : null,
+    () => getBillingState(storeId!),
+  );
+
+  if (!store) return null;
+  if (billing.loading || !billing.data) {
+    if (billing.error) {
+      return <StatePanel tone="error" eyebrow="PLAN ACCESS" title="Stride could not verify plan access." description={billing.error} action={<button className="secondary-button" type="button" onClick={() => void billing.reload()}>Retry</button>} />;
+    }
+    return <StatePanel eyebrow="PLAN ACCESS" title="Checking your Stride plan…" />;
+  }
+
+  if (!billing.data.accessActive) {
+    return <StatePanel tone="error" eyebrow="TRIAL ENDED" title="Choose a plan to continue." description="Your Stride trial or subscription is no longer active. Essentials is $49/month and Pro is $99/month." />;
+  }
+
+  if (!featureAllowed(billing.data, feature)) {
+    const title = feature === "VISITOR_JOURNEYS"
+      ? "Multi-session Visitor Journeys are a Pro feature."
+      : "Attribution Paths and Pixel-assisted mapping evidence are Pro features.";
+    const description = feature === "VISITOR_JOURNEYS"
+      ? "Essentials includes the Session Explorer and individual session detail. Pro connects those sessions into a pseudonymous visitor journey across visits."
+      : "Essentials includes source-level and exact-ad attribution where available. Pro adds aggregate paths and Pixel-assisted Product × Ads mapping evidence.";
+    return <StatePanel eyebrow="PRO" title={title} description={`${description} Upgrade to Pro for $99/month.`} />;
+  }
+
+  return children;
+}
+
+export function featureAllowed(billing: BillingState, feature: BillingFeature) {
+  return feature === "VISITOR_JOURNEYS"
+    ? billing.entitlements.visitorJourneys
+    : billing.entitlements.advancedAttribution;
+}

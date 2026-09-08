@@ -1,4 +1,5 @@
 import type { Page, Request } from "@playwright/test";
+import type { BillingState } from "@/modules/billing/billing.api";
 
 const API_ORIGIN = "http://localhost:3001";
 
@@ -32,9 +33,58 @@ export const testStore = {
   tiktokConnection: { status: "DISCONNECTED", lastSyncedAt: null },
 };
 
-// JWT-shaped fixture with exp=2100-01-01. Signature validity is irrelevant to
-// browser tests; the frontend only reads exp locally to decide whether a real
-// refresh request is necessary.
+export const testBillingState = {
+  status: "TRIALING",
+  provider: "INTERNAL",
+  selectedPlan: "ESSENTIALS",
+  effectivePlan: "PRO",
+  essentialsAdProvider: null,
+  trial: {
+    active: true,
+    startedAt: "2026-09-06T22:00:00.000Z",
+    endsAt: "2026-09-20T22:00:00.000Z",
+    days: 14,
+  },
+  accessActive: true,
+  currentPeriodEndsAt: null,
+  cancelAtEndOfCycle: false,
+  shopifyPlanHandle: null,
+  verification: {
+    source: "INTERNAL",
+    lastVerifiedAt: null,
+    stale: false,
+  },
+  plans: [
+    {
+      code: "ESSENTIALS",
+      name: "Essentials",
+      monthlyUsd: 49,
+      maxAdChannels: 1,
+      recommendationLimit: 10,
+      sessionExplorer: true,
+      visitorJourneys: false,
+      advancedAttribution: false,
+    },
+    {
+      code: "PRO",
+      name: "Pro",
+      monthlyUsd: 99,
+      maxAdChannels: null,
+      recommendationLimit: 50,
+      sessionExplorer: true,
+      visitorJourneys: true,
+      advancedAttribution: true,
+    },
+  ],
+  entitlements: {
+    maxAdChannels: null,
+    recommendationLimit: 50,
+    sessionExplorer: true,
+    visitorJourneys: true,
+    advancedAttribution: true,
+  },
+} satisfies BillingState;
+
 export const testAccessToken =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjQxMDI0NDQ4MDB9.test-signature";
 
@@ -54,8 +104,9 @@ export async function installApiMock(
 ) {
   await page.route(`${API_ORIGIN}/**`, async (route) => {
     const request = route.request();
+    const url = new URL(request.url());
     const key = keyFor(request);
-    const fallbackKey = `* ${new URL(request.url()).pathname}`;
+    const fallbackKey = `* ${url.pathname}`;
     const resolver = overrides[key] ?? overrides[fallbackKey];
 
     let response: MockApiResponse;
@@ -68,6 +119,8 @@ export async function installApiMock(
         status: 401,
         json: { message: "Invalid refresh session", code: "INVALID_SESSION" },
       };
+    } else if (request.method() === "GET" && /^\/v1\/stores\/[^/]+\/billing$/.test(url.pathname)) {
+      response = { json: testBillingState };
     } else {
       response = {
         status: 404,

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { formatChange, formatPercent } from "@/modules/analytics/analytics.formatters";
+import { getBillingState } from "@/modules/billing/billing.api";
 import { useSession } from "@/modules/session/SessionProvider";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { SourceBadge } from "@/shared/components/ui/SourceBadge";
@@ -36,6 +37,13 @@ export function AttributionScreen() {
 
   const pixel = store?.pixelInstallation ?? null;
   const installed = pixel?.status === "ACTIVE";
+  const billing = useApiResource(
+    storeId ? `billing:attribution:${storeId}` : null,
+    () => getBillingState(storeId!),
+  );
+  const advancedAllowed = Boolean(
+    billing.data?.accessActive && billing.data.entitlements.advancedAttribution,
+  );
 
   const sources = useApiResource<PixelAttributionList>(
     storeId && installed && tab === "SOURCES" ? `pixel-attribution-sources:${storeId}:${page}` : null,
@@ -46,11 +54,15 @@ export function AttributionScreen() {
     () => getPixelAttributionMetaAds(storeId!, { days: 30, page, limit: PAGE_SIZE }),
   );
   const paths = useApiResource<PixelAttributionPaths>(
-    storeId && installed && tab === "PATHS" ? `pixel-attribution-paths:${storeId}:${page}` : null,
+    storeId && installed && advancedAllowed && tab === "PATHS"
+      ? `pixel-attribution-paths:${storeId}:${page}`
+      : null,
     () => getPixelAttributionPaths(storeId!, { days: 30, page, limit: PAGE_SIZE }),
   );
   const mapping = useApiResource<PixelMappingEvidence>(
-    storeId && installed && tab === "MAPPING" ? `pixel-mapping-evidence:${storeId}:${targetType}:${page}` : null,
+    storeId && installed && advancedAllowed && tab === "MAPPING"
+      ? `pixel-mapping-evidence:${storeId}:${targetType}:${page}`
+      : null,
     () => getPixelMappingEvidence(storeId!, targetType, { days: 30, page, limit: PAGE_SIZE }),
   );
 
@@ -83,9 +95,12 @@ export function AttributionScreen() {
             <div className="inventory-filter-row px-4 py-3" aria-label="Attribution view">
               <button className={tab === "SOURCES" ? "filter-chip active" : "filter-chip"} type="button" onClick={() => changeTab("SOURCES")}>Sources</button>
               <button className={tab === "META_ADS" ? "filter-chip active" : "filter-chip"} type="button" onClick={() => changeTab("META_ADS")}>Exact Meta ads</button>
-              <button className={tab === "PATHS" ? "filter-chip active" : "filter-chip"} type="button" onClick={() => changeTab("PATHS")}>Paths</button>
-              <button className={tab === "MAPPING" ? "filter-chip active" : "filter-chip"} type="button" onClick={() => changeTab("MAPPING")}>Mapping evidence</button>
+              <button className={tab === "PATHS" ? "filter-chip active" : "filter-chip"} type="button" disabled={!advancedAllowed} title={!advancedAllowed ? "Pro feature" : undefined} onClick={() => changeTab("PATHS")}>Paths{advancedAllowed ? "" : " · Pro"}</button>
+              <button className={tab === "MAPPING" ? "filter-chip active" : "filter-chip"} type="button" disabled={!advancedAllowed} title={!advancedAllowed ? "Pro feature" : undefined} onClick={() => changeTab("MAPPING")}>Mapping evidence{advancedAllowed ? "" : " · Pro"}</button>
             </div>
+
+            {billing.error ? <StatePanel tone="error" eyebrow="PLAN ACCESS" title="Stride could not verify advanced attribution access." description={billing.error} action={<button className="secondary-button" type="button" onClick={() => void billing.reload()}>Retry plan status</button>} /> : null}
+            {billing.data && billing.data.accessActive && !advancedAllowed ? <StatePanel eyebrow="PRO" title="Attribution Paths and Pixel-assisted mapping evidence are available on Pro." description="Essentials keeps source-level and exact-ad attribution. Pro adds cross-session path analysis and Pixel-assisted Product × Ads mapping evidence." /> : null}
 
             {quality?.limitations.length ? <StatePanel tone={quality.state === "DEGRADED" ? "error" : "default"} eyebrow="ATTRIBUTION DATA QUALITY" title="This attribution view has active limitations." description={quality.limitations.map(titleCase).join(" · ")} /> : null}
 
@@ -112,6 +127,7 @@ export function AttributionScreen() {
   );
 
   function changeTab(next: AttributionTab) {
+    if ((next === "PATHS" || next === "MAPPING") && !advancedAllowed) return;
     setTab(next);
     setPage(1);
   }

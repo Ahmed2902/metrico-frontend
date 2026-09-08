@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 
 export const runtime = "edge";
-export const alt = "Stride AI commerce intelligence for paid growth";
+export const alt = "Stride historical commerce and advertising decision intelligence";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -33,12 +33,12 @@ export default function OpenGraphImage() {
           Know what deserves more.
         </div>
         <div style={{ maxWidth: 920, color: "rgba(255,255,255,.64)", fontSize: 27, lineHeight: 1.35 }}>
-          Stride AI understands your store, inventory, campaigns, and creatives together — then shows what should change next.
+          Shopify commerce truth and paid-media evidence, turned into explainable historical findings and investigation ideas.
         </div>
       </div>
 
       <div style={{ display: "flex", gap: 16, alignItems: "center", color: "rgba(255,255,255,.52)", fontSize: 18 }}>
-        <span>Shopify</span><span>•</span><span>Meta Ads</span><span>•</span><span>TikTok Ads</span><span>•</span><span>AI commerce intelligence</span>
+        <span>Shopify</span><span>•</span><span>Meta Ads</span><span>•</span><span>TikTok Ads</span><span>•</span><span>Decision intelligence</span>
       </div>
     </div>,
     size,
