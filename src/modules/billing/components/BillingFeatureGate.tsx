@@ -6,7 +6,7 @@ import { useSession } from "@/modules/session/SessionProvider";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 
-export type BillingFeature = "DEEP_JOURNEYS" | "ADVANCED_ATTRIBUTION";
+export type BillingFeature = "VISITOR_JOURNEYS" | "ADVANCED_ATTRIBUTION";
 
 export function BillingFeatureGate({
   feature,
@@ -31,14 +31,16 @@ export function BillingFeatureGate({
   }
 
   if (!billing.data.accessActive) {
-    return <StatePanel tone="error" eyebrow="TRIAL ENDED" title="Choose a plan to continue." description="Your 14-day Pro trial has ended. Essentials is $49/month and Pro is $99/month." />;
+    return <StatePanel tone="error" eyebrow="TRIAL ENDED" title="Choose a plan to continue." description="Your Stride trial or subscription is no longer active. Essentials is $49/month and Pro is $99/month." />;
   }
 
   if (!featureAllowed(billing.data, feature)) {
-    const title = feature === "DEEP_JOURNEYS" ? "Session and visitor journey exploration is a Pro feature." : "Advanced attribution evidence is a Pro feature.";
-    const description = feature === "DEEP_JOURNEYS"
-      ? "Essentials includes Stride Pixel behavioral analytics and source-level attribution. Pro adds retained session details and cross-session visitor journeys."
-      : "Essentials includes source-level attribution. Pro adds journey paths and Pixel-to-product mapping evidence for deeper cross-channel investigation.";
+    const title = feature === "VISITOR_JOURNEYS"
+      ? "Multi-session Visitor Journeys are a Pro feature."
+      : "Attribution Paths and Pixel-assisted mapping evidence are Pro features.";
+    const description = feature === "VISITOR_JOURNEYS"
+      ? "Essentials includes the Session Explorer and individual session detail. Pro connects those sessions into a pseudonymous visitor journey across visits."
+      : "Essentials includes source-level and exact-ad attribution where available. Pro adds aggregate paths and Pixel-assisted Product × Ads mapping evidence.";
     return <StatePanel eyebrow="PRO" title={title} description={`${description} Upgrade to Pro for $99/month.`} />;
   }
 
@@ -46,7 +48,7 @@ export function BillingFeatureGate({
 }
 
 export function featureAllowed(billing: BillingState, feature: BillingFeature) {
-  return feature === "DEEP_JOURNEYS"
-    ? billing.entitlements.deepJourneys
+  return feature === "VISITOR_JOURNEYS"
+    ? billing.entitlements.visitorJourneys
     : billing.entitlements.advancedAttribution;
 }
