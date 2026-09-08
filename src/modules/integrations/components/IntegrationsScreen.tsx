@@ -194,7 +194,7 @@ function BillingBanner({ billing }: { billing: BillingState }) {
       <div className="provider-detail-row">
         <div><span>Ad channels</span><strong>{billing.entitlements.maxAdChannels ?? "All supported"}</strong></div>
         <div><span>Recommendations</span><strong>Up to {billing.entitlements.recommendationLimit}</strong></div>
-        <div><span>History</span><strong>{billing.entitlements.historyDays} days</strong></div>
+        <div><span>Advanced attribution</span><strong>{billing.entitlements.advancedAttribution ? "Included" : "Pro"}</strong></div>
         <div><span>Deep journeys</span><strong>{billing.entitlements.deepJourneys ? "Included" : "Pro"}</strong></div>
       </div>
     </section>
