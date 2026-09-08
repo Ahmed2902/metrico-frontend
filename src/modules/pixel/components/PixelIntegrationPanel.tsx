@@ -10,6 +10,7 @@ import { errorMessage } from "@/shared/lib/error-message";
 import { relativeTime } from "@/shared/lib/format";
 import { getPixelStatus, installPixel } from "../pixel.api";
 import type { PixelInstallResult } from "../pixel.types";
+import { PixelOperationalHealthPanel } from "./PixelOperationalHealthPanel";
 
 export function PixelIntegrationPanel() {
   const { store, updatePixelInstallation } = useSession();
@@ -98,6 +99,8 @@ export function PixelIntegrationPanel() {
             <Link className="secondary-button" href="/app/attribution">Journey attribution</Link>
             <Link className="secondary-button" href="/app/behavior/sessions">Session explorer</Link>
           </div>
+
+          <PixelOperationalHealthPanel />
 
           {!canManage ? <StatePanel eyebrow="READ ONLY" title="Only store Owners/Admins can install or repair the Pixel." description="You can inspect status, behavior analytics, attribution evidence, and pseudonymous sessions with your current store access." /> : null}
         </>
