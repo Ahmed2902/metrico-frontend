@@ -7,5 +7,5 @@ export default async function PseudonymousVisitorJourneyPage({
   params: Promise<{ anonymousVisitorId: string }>;
 }) {
   const { anonymousVisitorId } = await params;
-  return <BillingFeatureGate feature="DEEP_JOURNEYS"><VisitorJourneyScreen anonymousVisitorId={anonymousVisitorId} /></BillingFeatureGate>;
+  return <BillingFeatureGate feature="VISITOR_JOURNEYS"><VisitorJourneyScreen anonymousVisitorId={anonymousVisitorId} /></BillingFeatureGate>;
 }
