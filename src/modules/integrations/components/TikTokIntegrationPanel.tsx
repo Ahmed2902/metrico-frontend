@@ -32,7 +32,13 @@ function describeTikTokError(error: unknown, fallback: string) {
   return suffix ? `${error.message} (${suffix})` : error.message;
 }
 
-export function TikTokIntegrationPanel({ oauthConnected = false }: { oauthConnected?: boolean }) {
+export function TikTokIntegrationPanel({
+  oauthConnected = false,
+  connectBlockedReason,
+}: {
+  oauthConnected?: boolean;
+  connectBlockedReason?: string | null;
+}) {
   const { store, reloadStores } = useSession();
   const canManage = store?.role === "OWNER" || store?.role === "ADMIN";
   const status = useStoreResource<TikTokStatus>(store ? "/integrations/tiktok/status" : null, oauthConnected ? 1 : 0);
@@ -69,7 +75,7 @@ export function TikTokIntegrationPanel({ oauthConnected = false }: { oauthConnec
   }
 
   async function connect() {
-    if (!store) return;
+    if (!store || connectBlockedReason) return;
     setBusy("connect");
     setError(null);
     try {
@@ -149,7 +155,8 @@ export function TikTokIntegrationPanel({ oauthConnected = false }: { oauthConnec
           <strong>Authorize TikTok Marketing API data.</strong>
           <p>Stride imports selected advertiser data and keeps every read scoped to the merchant&apos;s configured advertisers.</p>
           <p className="data-footnote compact">If TikTok rejects authorization, the error above now includes Stride&apos;s backend code and TikTok&apos;s provider code when available. The developer app must also have the exact configured redirect URL and advertiser read access.</p>
-          {canManage ? <button className="primary-button" type="button" disabled={busy !== null} onClick={() => void connect()}>{busy === "connect" ? "Opening TikTok…" : "Connect TikTok Ads"}</button> : <small>An owner or admin must connect providers.</small>}
+          {connectBlockedReason ? <StatePanel eyebrow="ESSENTIALS LIMIT" title="One advertising channel is already in use." description={connectBlockedReason} /> : null}
+          {canManage ? <button className="primary-button" type="button" disabled={busy !== null || Boolean(connectBlockedReason)} onClick={() => void connect()}>{connectBlockedReason ? "Pro required for another channel" : busy === "connect" ? "Opening TikTok…" : "Connect TikTok Ads"}</button> : <small>An owner or admin must connect providers.</small>}
         </div>
       ) : (
         <>
