@@ -128,86 +128,160 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
       <PageHeader
         eyebrow={oauthReturn.onboarding ? "Setup" : "Data sources"}
         title={oauthReturn.onboarding ? "Connect your data sources" : "Integrations"}
-        description="Connection health, sync controls, privacy operations, plan permissions, and provider setup for Shopify, Stride Pixel, Meta, and TikTok."
+        description="Connect each source once, then use this page to inspect health, sync data, repair access, and control what Stride can read."
         actions={connected ? <Link className="secondary-button" href="/app/overview">Open overview</Link> : undefined}
       />
 
-      {billing.loading ? <StatePanel eyebrow="PLAN" title="Reading trial and plan access…" /> : null}
-      {billing.error ? <StatePanel tone="error" eyebrow="PLAN" title="Plan access could not be verified." description={billing.error} action={<button className="secondary-button" onClick={() => void billing.reload()}>Retry plan status</button>} /> : null}
-      {billing.data ? <BillingBanner billing={billing.data} /> : null}
+      <div className="integration-notices">
+        {billing.loading ? <StatePanel eyebrow="PLAN" title="Reading trial and plan access…" /> : null}
+        {billing.error ? <StatePanel tone="error" eyebrow="PLAN" title="Plan access could not be verified." description={billing.error} action={<button className="secondary-button" onClick={() => void billing.reload()}>Retry plan status</button>} /> : null}
+        {billing.data ? <BillingBanner billing={billing.data} /> : null}
 
-      {oauthReturn.shopify ? <OAuthBanner provider="Shopify" detail={`${oauthReturn.shop ?? store?.myshopifyDomain ?? "Your store"} is authorized. Import commerce history before relying on analytics.`} /> : null}
-      {oauthReturn.meta ? <OAuthBanner provider="Meta Ads" detail="Authorization is complete. Select the ad accounts this store should use, then sync." /> : null}
-      {oauthReturn.tiktok ? <OAuthBanner provider="TikTok Ads" detail="Authorization is complete. Select the advertisers this store should use, then sync." /> : null}
-      {oauthReturn.metaError ? <StatePanel tone="error" eyebrow="META ADS" title="Meta was not connected." description={providerError("Meta", oauthReturn.metaError)} /> : null}
-      {oauthReturn.tiktokError ? <StatePanel tone="error" eyebrow="TIKTOK ADS" title="TikTok was not connected." description={providerError("TikTok", oauthReturn.tiktokError)} /> : null}
-      {oauthError ? <StatePanel tone="error" title="Stride could not reload the selected store." description={oauthError} /> : null}
-      {shopifyDisconnectError ? <StatePanel tone="error" eyebrow="SHOPIFY" title="Shopify could not be disconnected." description={shopifyDisconnectError} /> : null}
-      {shopifyDisconnectNotice ? <StatePanel eyebrow="SHOPIFY" title="Shopify disconnected." description={shopifyDisconnectNotice} /> : null}
+        {oauthReturn.shopify ? <OAuthBanner provider="Shopify" detail={`${oauthReturn.shop ?? store?.myshopifyDomain ?? "Your store"} is authorized. Sync commerce data before relying on analytics.`} /> : null}
+        {oauthReturn.meta ? <OAuthBanner provider="Meta Ads" detail="Authorization is complete. Select the ad accounts this store should use, then sync." /> : null}
+        {oauthReturn.tiktok ? <OAuthBanner provider="TikTok Ads" detail="Authorization is complete. Select the advertisers this store should use, then sync." /> : null}
+        {oauthReturn.metaError ? <StatePanel tone="error" eyebrow="META ADS" title="Meta was not connected." description={providerError("Meta", oauthReturn.metaError)} /> : null}
+        {oauthReturn.tiktokError ? <StatePanel tone="error" eyebrow="TIKTOK ADS" title="TikTok was not connected." description={providerError("TikTok", oauthReturn.tiktokError)} /> : null}
+        {oauthError ? <StatePanel tone="error" title="Stride could not reload the selected store." description={oauthError} /> : null}
+        {shopifyDisconnectError ? <StatePanel tone="error" eyebrow="SHOPIFY" title="Shopify could not be disconnected." description={shopifyDisconnectError} /> : null}
+        {shopifyDisconnectNotice ? <StatePanel eyebrow="SHOPIFY" title="Shopify disconnected." description={shopifyDisconnectNotice} /> : null}
+      </div>
 
-      {!store || !connected ? (
-        <ShopifyConnectPanel key={store ? `shopify-connect:${store.id}` : "shopify-connect:new"} defaultShop={oauthReturn.shop ?? store?.myshopifyDomain ?? ""} reconnect={Boolean(store?.shopifyConnection)} />
-      ) : null}
+      <div className="integration-provider-stack">
+        <ProviderZone
+          provider="shopify"
+          title="Shopify"
+          kicker="Commerce source"
+          description="Products, variants, inventory, locations, orders and refunds. Shopify remains Stride's commerce truth."
+          status={store?.shopifyConnection?.status ?? "NOT CONNECTED"}
+        >
+          {!store || !connected ? (
+            <ShopifyConnectPanel key={store ? `shopify-connect:${store.id}` : "shopify-connect:new"} defaultShop={oauthReturn.shop ?? store?.myshopifyDomain ?? ""} reconnect={Boolean(store?.shopifyConnection)} />
+          ) : null}
 
-      {store && connected && status.loading ? <StatePanel eyebrow="SHOPIFY" title="Reading connection health…" /> : null}
-      {store && connected && status.error ? <StatePanel tone="error" eyebrow="SHOPIFY" title="Connection health could not be loaded." description={status.error} action={<button className="secondary-button" onClick={() => void status.reload()}>Retry status</button>} /> : null}
+          {store && connected && status.loading ? <StatePanel eyebrow="SHOPIFY" title="Reading connection health…" /> : null}
+          {store && connected && status.error ? <StatePanel tone="error" eyebrow="SHOPIFY" title="Connection health could not be loaded." description={status.error} action={<button className="secondary-button" onClick={() => void status.reload()}>Retry status</button>} /> : null}
 
-      {store && connected && status.data ? (
-        <>
-          <section className="integration-provider-card shopify-provider-card">
-            <div className="provider-card-top">
-              <div className="provider-identity">
-                <div className="provider-logo provider-logo-shopify">S</div>
-                <div><span>Commerce truth</span><h2>Shopify</h2><p>{status.data.store.myshopifyDomain}</p></div>
-              </div>
-              <div>
-                <StatusBadge status={connection?.status ?? "DISCONNECTED"} />
-                {canManageShopify ? (
-                  <button className="secondary-button" type="button" disabled={disconnectingShopify} onClick={() => void disconnectShopify()}>
-                    {disconnectingShopify ? "Disconnecting…" : "Disconnect Shopify"}
-                  </button>
-                ) : null}
-              </div>
-            </div>
-            <div className="provider-stat-grid">
-              <div><span>Products</span><strong>{formatNumber(status.data.counts.products)}</strong></div>
-              <div><span>Variants</span><strong>{formatNumber(status.data.counts.variants)}</strong></div>
-              <div><span>Inventory</span><strong>{formatNumber(status.data.counts.inventoryLevels)}</strong></div>
-              <div><span>Locations</span><strong>{formatNumber(status.data.counts.locations)}</strong></div>
-              <div><span>Orders</span><strong>{formatNumber(status.data.counts.orders)}</strong></div>
-            </div>
-            <div className="provider-detail-row">
-              <div><span>API version</span><strong>{connection?.apiVersion ?? "—"}</strong></div>
-              <div><span>Installed</span><strong>{relativeTime(connection?.installedAt)}</strong></div>
-              <div><span>Last sync</span><strong>{relativeTime(connection?.lastSyncedAt)}</strong></div>
-              <div><span>Reconciled</span><strong>{relativeTime(connection?.lastReconciledAt)}</strong></div>
-            </div>
-            <details className="integration-scope-details">
-              <summary>Granted Shopify scopes <span>{connection?.scopes.length ?? 0}</span></summary>
-              <div>{connection?.scopes.map((scope) => <code key={scope}>{scope}</code>)}</div>
-            </details>
-          </section>
+          {store && connected && status.data ? (
+            <>
+              <section className="integration-provider-card shopify-provider-card">
+                <div className="provider-card-top">
+                  <div className="provider-identity">
+                    <div className="provider-logo provider-logo-shopify">S</div>
+                    <div><span>Connected store</span><h2>{status.data.store.name}</h2><p>{status.data.store.myshopifyDomain}</p></div>
+                  </div>
+                  <div className="provider-card-status-actions">
+                    <StatusBadge status={connection?.status ?? "DISCONNECTED"} />
+                    {canManageShopify ? (
+                      <button className="secondary-button" type="button" disabled={disconnectingShopify} onClick={() => void disconnectShopify()}>
+                        {disconnectingShopify ? "Disconnecting…" : "Disconnect"}
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+                <div className="provider-stat-grid">
+                  <div><span>Products</span><strong>{formatNumber(status.data.counts.products)}</strong></div>
+                  <div><span>Variants</span><strong>{formatNumber(status.data.counts.variants)}</strong></div>
+                  <div><span>Inventory</span><strong>{formatNumber(status.data.counts.inventoryLevels)}</strong></div>
+                  <div><span>Locations</span><strong>{formatNumber(status.data.counts.locations)}</strong></div>
+                  <div><span>Orders</span><strong>{formatNumber(status.data.counts.orders)}</strong></div>
+                </div>
+                <div className="provider-detail-row">
+                  <div><span>API version</span><strong>{connection?.apiVersion ?? "—"}</strong></div>
+                  <div><span>Installed</span><strong>{relativeTime(connection?.installedAt)}</strong></div>
+                  <div><span>Last sync</span><strong>{relativeTime(connection?.lastSyncedAt)}</strong></div>
+                  <div><span>Reconciled</span><strong>{relativeTime(connection?.lastReconciledAt)}</strong></div>
+                </div>
+                <details className="integration-scope-details">
+                  <summary>Granted Shopify scopes <span>{connection?.scopes.length ?? 0}</span></summary>
+                  <div>{connection?.scopes.map((scope) => <code key={scope}>{scope}</code>)}</div>
+                </details>
+              </section>
 
-          <ShopifyDataPipeline key={`shopify-pipeline:${store.id}`} status={status.data} reloadStatus={status.reload} />
-          <ShopifyPrivacyPanel key={`shopify-privacy:${store.id}`} />
+              <ShopifyDataPipeline key={`shopify-pipeline:${store.id}`} status={status.data} reloadStatus={status.reload} />
 
-          <section className="integration-data-links" aria-label="Imported Shopify surfaces">
-            <div><span>Imported data</span><strong>Explore Shopify surfaces</strong></div>
-            <nav>
-              <Link href="/app/products">Products</Link>
-              <Link href="/app/inventory">Inventory</Link>
-              <Link href="/app/orders">Orders</Link>
-              <Link href="/app/locations">Locations</Link>
-            </nav>
-          </section>
+              <section className="integration-data-links" aria-label="Imported Shopify surfaces">
+                <div><span>Imported data</span><strong>Open Shopify data</strong></div>
+                <nav>
+                  <Link href="/app/products">Products</Link>
+                  <Link href="/app/inventory">Inventory</Link>
+                  <Link href="/app/orders">Orders</Link>
+                  <Link href="/app/locations">Locations</Link>
+                </nav>
+              </section>
 
-          <PixelIntegrationPanel key={`pixel:${store.id}`} />
-        </>
-      ) : null}
+              <ShopifyPrivacyPanel key={`shopify-privacy:${store.id}`} />
+            </>
+          ) : null}
+        </ProviderZone>
 
-      {store ? <MetaIntegrationPanel key={`meta:${store.id}`} oauthConnected={oauthReturn.meta} connectBlockedReason={metaConnectBlocked} /> : null}
-      {store ? <TikTokIntegrationPanel key={`tiktok:${store.id}`} oauthConnected={oauthReturn.tiktok} connectBlockedReason={tiktokConnectBlocked} /> : null}
+        {store && connected && status.data ? (
+          <ProviderZone
+            provider="pixel"
+            title="Stride Pixel"
+            kicker="First-party observation"
+            description="Observed storefront sessions, journeys, checkout behavior and privacy-bounded attribution evidence."
+          >
+            <PixelIntegrationPanel key={`pixel:${store.id}`} />
+          </ProviderZone>
+        ) : null}
+
+        {store ? (
+          <ProviderZone
+            provider="meta"
+            title="Meta Ads"
+            kicker="Paid-media evidence"
+            description="Campaign, ad-set, ad and creative performance reported by Meta, kept distinct from Shopify commerce truth."
+            status={store.metaConnection?.status ?? "NOT CONNECTED"}
+          >
+            <MetaIntegrationPanel key={`meta:${store.id}`} oauthConnected={oauthReturn.meta} connectBlockedReason={metaConnectBlocked} />
+          </ProviderZone>
+        ) : null}
+
+        {store ? (
+          <ProviderZone
+            provider="tiktok"
+            title="TikTok Ads"
+            kicker="Paid-media evidence"
+            description="TikTok advertiser data and provider-attributed performance for stores that use TikTok as a paid channel."
+            status={store.tiktokConnection?.status ?? "NOT CONNECTED"}
+          >
+            <TikTokIntegrationPanel key={`tiktok:${store.id}`} oauthConnected={oauthReturn.tiktok} connectBlockedReason={tiktokConnectBlocked} />
+          </ProviderZone>
+        ) : null}
+      </div>
     </div>
+  );
+}
+
+function ProviderZone({
+  provider,
+  title,
+  kicker,
+  description,
+  status,
+  children,
+}: {
+  provider: "shopify" | "pixel" | "meta" | "tiktok";
+  title: string;
+  kicker: string;
+  description: string;
+  status?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className={`integration-provider-zone integration-provider-zone-${provider}`}>
+      <header className="integration-zone-header">
+        <div className="integration-zone-marker" aria-hidden="true" />
+        <div className="integration-zone-copy">
+          <span>{kicker}</span>
+          <h2>{title}</h2>
+          <p>{description}</p>
+        </div>
+        {status ? <StatusBadge status={status} /> : null}
+      </header>
+      <div className="integration-zone-body">{children}</div>
+    </section>
   );
 }
 
@@ -218,24 +292,18 @@ function BillingBanner({ billing }: { billing: BillingState }) {
   }
   const planName = billing.effectivePlan === "PRO" ? "Pro" : "Essentials";
   return (
-    <section className="integration-provider-card">
-      <div className="provider-card-top">
-        <div className="provider-identity">
-          <div className="provider-logo">P</div>
-          <div>
-            <span>{billing.trial.active ? "14-day trial" : "Current plan"}</span>
-            <h2>{billing.trial.active ? "Pro trial" : planName}</h2>
-            <p>{billing.trial.active ? `Full Pro access through ${trialEnd}. After the trial, your selected plan is ${billing.selectedPlan === "PRO" ? "Pro" : "Essentials"}.` : `${planName} plan permissions are enforced by the backend.`}</p>
-          </div>
-        </div>
-        <StatusBadge status={billing.status} tone={billing.trial.active ? "info" : undefined} />
+    <section className="integration-plan-banner">
+      <div>
+        <span>{billing.trial.active ? "Trial" : "Plan"}</span>
+        <strong>{billing.trial.active ? "Pro trial" : planName}</strong>
+        <p>{billing.trial.active ? `Full Pro access through ${trialEnd}.` : `${planName} permissions are enforced by the backend.`}</p>
       </div>
-      <div className="provider-detail-row">
-        <div><span>Ad channels</span><strong>{billing.entitlements.maxAdChannels ?? "All supported"}</strong></div>
-        <div><span>Recommendations</span><strong>Up to {billing.entitlements.recommendationLimit}</strong></div>
-        <div><span>Session Explorer</span><strong>{billing.entitlements.sessionExplorer ? "Included" : "Unavailable"}</strong></div>
-        <div><span>Visitor Journeys</span><strong>{billing.entitlements.visitorJourneys ? "Included" : "Pro"}</strong></div>
+      <div className="integration-plan-facts">
+        <span>{billing.entitlements.maxAdChannels ?? "All"} ad channels</span>
+        <span>{billing.entitlements.recommendationLimit} recommendations</span>
+        <span>{billing.entitlements.visitorJourneys ? "Visitor journeys" : "Session Explorer"}</span>
       </div>
+      <StatusBadge status={billing.status} tone={billing.trial.active ? "info" : undefined} />
     </section>
   );
 }
