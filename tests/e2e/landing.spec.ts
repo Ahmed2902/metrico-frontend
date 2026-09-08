@@ -98,6 +98,12 @@ test("commercial and auth paths remain available with Google sign-in", async ({ 
   await expect(page.getByRole("button", { name: /continue with google/i })).toBeVisible();
 });
 
+test("contact page never publishes a guessed support mailbox", async ({ page }) => {
+  await page.goto("/contact");
+  await expect(page.getByText("Support email is not configured for this deployment.")).toBeVisible();
+  await expect(page.getByText("support@stride.app", { exact: true })).toHaveCount(0);
+});
+
 test("mobile navigation exposes conversion-critical sections", async ({ page, isMobile }) => {
   test.skip(!isMobile, "mobile project only");
   await page.goto("/");
