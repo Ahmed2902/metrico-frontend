@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { PixelOperationalHealthPanel } from "@/modules/pixel/components/PixelOperationalHealthPanel";
 import { useSession } from "@/modules/session/SessionProvider";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
@@ -30,7 +31,7 @@ export function DataQualityScreen() {
       <PageHeader
         eyebrow="Settings · evidence health"
         title="Data Quality"
-        description="Stride exposes the facts that limit a conclusion instead of hiding them: connection state, history coverage, freshness, mapping coverage, cost coverage, currencies and inventory trust."
+        description="Stride exposes the facts that limit a conclusion instead of hiding them: connection state, history coverage, freshness, mapping coverage, cost coverage, currencies, inventory trust, and first-party Pixel operations."
         actions={<><Link className="secondary-button" href="/app/integrations">Integrations</Link><button className="secondary-button" onClick={() => void snapshot.reload()}>Refresh checks</button></>}
       />
 
@@ -74,6 +75,8 @@ export function DataQualityScreen() {
           </section>
         </>
       ) : null}
+
+      <PixelOperationalHealthPanel />
     </div>
   );
 }
