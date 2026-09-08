@@ -1,3 +1,4 @@
+import { BillingFeatureGate } from "@/modules/billing/components/BillingFeatureGate";
 import { SessionDetailScreen } from "@/modules/pixel/components/SessionDetailScreen";
 
 export default async function StorefrontSessionDetailPage({
@@ -6,5 +7,5 @@ export default async function StorefrontSessionDetailPage({
   params: Promise<{ sessionId: string }>;
 }) {
   const { sessionId } = await params;
-  return <SessionDetailScreen sessionId={sessionId} />;
+  return <BillingFeatureGate feature="DEEP_JOURNEYS"><SessionDetailScreen sessionId={sessionId} /></BillingFeatureGate>;
 }
