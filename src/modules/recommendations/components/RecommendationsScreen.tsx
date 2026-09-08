@@ -50,6 +50,9 @@ export function RecommendationsScreen() {
 
   if (!store) return null;
 
+  const access = snapshot.data?.recommendationAccess;
+  const limited = Boolean(access && access.totalComputed > access.returned);
+
   return (
     <div className="feature-page v1-recommendations-page">
       <PageHeader
@@ -68,6 +71,7 @@ export function RecommendationsScreen() {
 
       {snapshot.loading ? <StatePanel eyebrow="RECOMMENDATIONS" title="Evaluating current evidence…" /> : null}
       {snapshot.error ? <StatePanel tone="error" title="Recommendations could not be loaded." description={snapshot.error} action={<button className="secondary-button" onClick={() => void snapshot.reload()}>Retry</button>} /> : null}
+      {limited && access ? <StatePanel eyebrow="ESSENTIALS" title={`Showing the top ${access.returned} of ${access.totalComputed} current recommendations.`} description="Essentials prioritizes the 10 highest-value findings. Pro expands the current recommendation feed to 50 findings and adds deeper journey and attribution investigation." /> : null}
 
       {snapshot.data ? (
         <section className="v1-data-surface">
