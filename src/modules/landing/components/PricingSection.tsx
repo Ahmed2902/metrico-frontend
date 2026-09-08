@@ -3,33 +3,35 @@ import { Pill } from "./LandingPrimitives";
 
 const plans = [
   {
-    name: "Starter",
+    name: "Essentials",
     price: "$49",
-    note: "For growing Shopify stores that want clearer historical decisions before adding more spend.",
+    note: "For one Shopify brand that wants a focused decision layer around one paid acquisition channel.",
     featured: false,
     features: [
       "1 Shopify store",
-      "Meta advertising intelligence",
+      "1 ad channel — Meta or TikTok",
       "Shopify commerce + product analytics",
-      "Product-to-ad mapping",
-      "Optional trusted inventory intelligence",
-      "Campaign + creative evidence",
-      "Explainable deterministic recommendations",
+      "Stride Pixel behavioral analytics",
+      "Product × Ads mapping and evidence",
+      "Top 10 current recommendations",
+      "90-day analytics lookback",
+      "Core source-level attribution",
     ],
   },
   {
-    name: "Growth",
-    price: "$149",
-    note: "For teams scaling larger catalogs, more history, and more paid acquisition complexity.",
+    name: "Pro",
+    price: "$99",
+    note: "For brands running more than one paid channel and needing the complete evidence and investigation workspace.",
     featured: true,
     features: [
-      "Everything in Starter",
-      "Up to 3 Shopify stores",
-      "Multiple Meta ad accounts",
-      "Longer history + higher limits",
-      "More frequent intelligence refresh",
-      "Product × Ads decision views",
-      "Team access + priority support",
+      "Everything in Essentials",
+      "All supported ad channels",
+      "Up to 50 current recommendations",
+      "365-day analytics lookback",
+      "Session + visitor journey explorer",
+      "Attribution paths + mapping evidence",
+      "Deeper cross-channel investigation views",
+      "Future paid-channel integrations included as supported",
     ],
   },
 ] as const;
@@ -42,29 +44,29 @@ export function PricingSection() {
       <div className="mx-auto max-w-[1460px] px-6 lg:px-9">
         <div className="grid gap-10 lg:grid-cols-[0.72fr_1.28fr] lg:gap-20">
           <div>
-            <Pill className="mb-6">Pricing</Pill>
-            <h2 className="text-5xl font-bold tracking-[-0.06em] sm:text-6xl md:text-7xl lg:text-[76px] lg:leading-[0.95]">Start simple. Grow when you need more.</h2>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-zinc-400 md:text-xl">Both plans include the core Stride V1 decision workspace: Shopify business truth, Meta paid-media evidence, explicit data quality, and explainable recommendations.</p>
+            <Pill className="mb-6">14-day Pro trial</Pill>
+            <h2 className="text-5xl font-bold tracking-[-0.06em] sm:text-6xl md:text-7xl lg:text-[76px] lg:leading-[0.95]">Use the full product first. Choose the depth you need after.</h2>
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-zinc-400 md:text-xl">Every new store starts with 14 days of Pro access. No feature guessing during onboarding: connect Shopify, test your paid channels, inspect journeys and recommendations, then choose Essentials or Pro.</p>
           </div>
 
           <div className="grid gap-5 md:grid-cols-2">
             {plans.map((plan) => (
               <article key={plan.name} className={`flex flex-col rounded-[32px] border p-7 md:p-9 ${plan.featured ? "border-[#567565]/30 bg-[#00372e]" : "border-white/10 bg-white/[0.04]"}`}>
-                <div className="flex items-center justify-between gap-4"><h3 className="text-3xl font-semibold">{plan.name}</h3>{plan.featured ? <Pill tone="green">Best for scaling</Pill> : <Pill>Start here</Pill>}</div>
+                <div className="flex items-center justify-between gap-4"><h3 className="text-3xl font-semibold">{plan.name}</h3>{plan.featured ? <Pill tone="green">Full workspace</Pill> : <Pill>Focused setup</Pill>}</div>
                 <div className="mt-8"><strong className="text-6xl font-bold tracking-[-0.06em]">{plan.price}</strong><span className="ml-2 text-sm text-white/50">/ month</span></div>
                 <p className="mt-5 min-h-[78px] text-base leading-relaxed text-white/65">{plan.note}</p>
                 <ul className="mt-8 space-y-4 border-t border-white/10 pt-7">
                   {plan.features.map((feature) => <li key={feature} className="flex gap-3 text-sm text-white/75"><span className="mt-0.5 text-[#8fa89d]">✓</span><span>{feature}</span></li>)}
                 </ul>
                 <TrackedLink href="/signup" className="mt-9 inline-flex items-center justify-center gap-2 rounded-full bg-white px-6 py-3.5 text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:bg-zinc-100" style={darkText} event="pricing_cta_click" properties={{ plan: plan.name.toLowerCase() }}>
-                  <span style={darkText}>Get started</span><span style={darkText} aria-hidden="true">↗</span>
+                  <span style={darkText}>Start 14-day Pro trial</span><span style={darkText} aria-hidden="true">↗</span>
                 </TrackedLink>
               </article>
             ))}
           </div>
         </div>
 
-        <p className="mt-10 text-sm leading-relaxed text-zinc-600">Shopify and Meta define the V1 launch decision layer. TikTok can remain available as a secondary integration while V1 centers on historical Shopify + Meta intelligence.</p>
+        <p className="mt-10 text-sm leading-relaxed text-zinc-500">Both plans are for one Shopify store in V1. Essentials supports one paid channel; Pro supports every paid channel Stride currently supports and adds the deeper journey/attribution investigation surfaces.</p>
       </div>
     </section>
   );
