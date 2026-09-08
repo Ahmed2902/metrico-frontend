@@ -32,6 +32,32 @@ export const testStore = {
   tiktokConnection: { status: "DISCONNECTED", lastSyncedAt: null },
 };
 
+export const testBillingState = {
+  status: "TRIALING",
+  provider: "INTERNAL",
+  selectedPlan: "ESSENTIALS",
+  effectivePlan: "PRO",
+  trial: {
+    active: true,
+    startedAt: "2026-09-06T22:00:00.000Z",
+    endsAt: "2026-09-20T22:00:00.000Z",
+    days: 14,
+  },
+  accessActive: true,
+  currentPeriodEndsAt: null,
+  plans: [
+    { code: "ESSENTIALS", name: "Essentials", monthlyUsd: 49, maxAdChannels: 1, recommendationLimit: 10, historyDays: 90, deepJourneys: false, advancedAttribution: false },
+    { code: "PRO", name: "Pro", monthlyUsd: 99, maxAdChannels: null, recommendationLimit: 50, historyDays: 365, deepJourneys: true, advancedAttribution: true },
+  ],
+  entitlements: {
+    maxAdChannels: null,
+    recommendationLimit: 50,
+    historyDays: 365,
+    deepJourneys: true,
+    advancedAttribution: true,
+  },
+};
+
 // JWT-shaped fixture with exp=2100-01-01. Signature validity is irrelevant to
 // browser tests; the frontend only reads exp locally to decide whether a real
 // refresh request is necessary.
@@ -54,8 +80,9 @@ export async function installApiMock(
 ) {
   await page.route(`${API_ORIGIN}/**`, async (route) => {
     const request = route.request();
+    const url = new URL(request.url());
     const key = keyFor(request);
-    const fallbackKey = `* ${new URL(request.url()).pathname}`;
+    const fallbackKey = `* ${url.pathname}`;
     const resolver = overrides[key] ?? overrides[fallbackKey];
 
     let response: MockApiResponse;
@@ -68,6 +95,8 @@ export async function installApiMock(
         status: 401,
         json: { message: "Invalid refresh session", code: "INVALID_SESSION" },
       };
+    } else if (request.method() === "GET" && /^\/v1\/stores\/[^/]+\/billing$/.test(url.pathname)) {
+      response = { json: testBillingState };
     } else {
       response = {
         status: 404,
