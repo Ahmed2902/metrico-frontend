@@ -46,21 +46,17 @@ export const testBillingState = {
   accessActive: true,
   currentPeriodEndsAt: null,
   plans: [
-    { code: "ESSENTIALS", name: "Essentials", monthlyUsd: 49, maxAdChannels: 1, recommendationLimit: 10, historyDays: 90, deepJourneys: false, advancedAttribution: false },
-    { code: "PRO", name: "Pro", monthlyUsd: 99, maxAdChannels: null, recommendationLimit: 50, historyDays: 365, deepJourneys: true, advancedAttribution: true },
+    { code: "ESSENTIALS", name: "Essentials", monthlyUsd: 49, maxAdChannels: 1, recommendationLimit: 10, deepJourneys: false, advancedAttribution: false },
+    { code: "PRO", name: "Pro", monthlyUsd: 99, maxAdChannels: null, recommendationLimit: 50, deepJourneys: true, advancedAttribution: true },
   ],
   entitlements: {
     maxAdChannels: null,
     recommendationLimit: 50,
-    historyDays: 365,
     deepJourneys: true,
     advancedAttribution: true,
   },
 };
 
-// JWT-shaped fixture with exp=2100-01-01. Signature validity is irrelevant to
-// browser tests; the frontend only reads exp locally to decide whether a real
-// refresh request is necessary.
 export const testAccessToken =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjQxMDI0NDQ4MDB9.test-signature";
 
