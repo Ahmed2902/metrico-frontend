@@ -13,25 +13,26 @@ const plans = [
       "Shopify commerce + product analytics",
       "Campaign + creative evidence",
       "Stride Pixel behavioral analytics",
+      "Session Explorer + session detail",
       "Product × Ads mapping and evidence",
       "Top 10 current recommendations",
-      "Core source-level attribution",
+      "Source + exact-ad attribution where available",
     ],
   },
   {
     name: "Pro",
     price: "$99",
-    note: "For brands running more than one paid channel and needing the complete evidence and investigation workspace.",
+    note: "For brands running multiple paid channels and needing the complete cross-session investigation workspace.",
     featured: true,
     features: [
       "Everything in Essentials",
       "All supported ad channels",
       "Up to 50 current recommendations",
-      "Session + visitor journey explorer",
-      "Attribution paths + mapping evidence",
+      "Multi-session Visitor Journeys",
+      "Attribution Paths",
+      "Pixel-assisted Product × Ads mapping evidence",
       "Deeper cross-channel investigation views",
-      "Full recommendation investigation workflow",
-      "Future paid-channel integrations included as supported",
+      "Future paid-channel integrations as they become supported",
     ],
   },
 ] as const;
@@ -46,7 +47,7 @@ export function PricingSection() {
           <div>
             <Pill className="mb-6">14-day Pro trial</Pill>
             <h2 className="text-5xl font-bold tracking-[-0.06em] sm:text-6xl md:text-7xl lg:text-[76px] lg:leading-[0.95]">Use the full product first. Choose the depth you need after.</h2>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-zinc-400 md:text-xl">Every new store starts with 14 days of Pro access. No feature guessing during onboarding: connect Shopify, test your paid channels, inspect journeys and recommendations, then choose Essentials or Pro.</p>
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-zinc-400 md:text-xl">Every new store starts with 14 days of Pro access. Connect Shopify, test every supported paid channel, inspect sessions, journeys and recommendations, then choose Essentials or Pro.</p>
           </div>
 
           <div className="grid gap-5 md:grid-cols-2">
@@ -66,7 +67,7 @@ export function PricingSection() {
           </div>
         </div>
 
-        <p className="mt-10 text-sm leading-relaxed text-zinc-500">Both plans are for one Shopify store in V1. Essentials supports one paid channel; Pro supports every paid channel Stride currently supports and adds the deeper session, journey, and attribution investigation surfaces.</p>
+        <p className="mt-10 text-sm leading-relaxed text-zinc-500">Both plans support one Shopify store in V1. Essentials keeps one paid channel and the raw session evidence browser; Pro unlocks every supported paid channel plus cross-session journeys and advanced attribution investigation.</p>
       </div>
     </section>
   );
