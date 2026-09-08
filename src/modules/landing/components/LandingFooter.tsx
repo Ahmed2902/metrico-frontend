@@ -23,9 +23,9 @@ export function LandingFooter() {
     <footer id="cta" className="overflow-hidden bg-[#050705] text-white">
       <div className="mx-auto max-w-[1460px] px-6 pt-24 md:pt-32 lg:px-9">
         <div className="rounded-[38px] bg-[#00372e] p-8 md:p-12 lg:p-16">
-          <span className="text-sm font-semibold uppercase tracking-[0.14em] text-white/55">AI growth decisions, without the dashboard work</span>
-          <h2 className="mt-6 max-w-5xl text-5xl font-bold tracking-[-0.06em] sm:text-6xl md:text-7xl lg:text-[86px] lg:leading-[0.94]">Know what deserves more. Then go grow it.</h2>
-          <p className="mt-7 max-w-2xl text-lg leading-relaxed text-white/70 md:text-xl">Connect the store and ad channels once. Stride AI does the analysis, surfaces the next move, and keeps the evidence ready when you want to inspect it.</p>
+          <span className="text-sm font-semibold uppercase tracking-[0.14em] text-white/55">Historical decision intelligence, without another wall of charts</span>
+          <h2 className="mt-6 max-w-5xl text-5xl font-bold tracking-[-0.06em] sm:text-6xl md:text-7xl lg:text-[86px] lg:leading-[0.94]">Know what deserves investigation next.</h2>
+          <p className="mt-7 max-w-2xl text-lg leading-relaxed text-white/70 md:text-xl">Connect the store and paid-media evidence. Stride keeps each source explicit, surfaces the historical finding, and keeps the supporting evidence ready when you want to inspect it.</p>
           <div className="mt-9 flex flex-wrap gap-3">
             <TrackedLink
               className="inline-flex items-center gap-2 rounded-full bg-white px-8 py-4 text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:bg-zinc-100"
@@ -41,11 +41,11 @@ export function LandingFooter() {
         </div>
 
         <div className="grid gap-10 border-b border-white/10 py-14 md:grid-cols-[1.4fr_repeat(3,1fr)]">
-          <div><Brand href="#top" /><p className="mt-4 max-w-xs text-sm leading-relaxed text-zinc-500">AI commerce intelligence for paid growth.</p><small className="mt-3 block text-xs text-zinc-600">Shopify · Meta Ads · TikTok Ads</small></div>
+          <div><Brand href="#top" /><p className="mt-4 max-w-xs text-sm leading-relaxed text-zinc-500">Historical commerce and advertising decision intelligence.</p><small className="mt-3 block text-xs text-zinc-600">Shopify · Meta Ads · TikTok Ads</small></div>
           {footerGroups.map((group) => <div key={group.label}><strong className="text-sm font-semibold">{group.label}</strong><div className="mt-4 space-y-3">{group.links.map(([label, href]) => <a className="block text-sm text-zinc-500 transition-colors hover:text-white" href={href} key={href}>{label}</a>)}</div></div>)}
         </div>
 
-        <div className="flex flex-col gap-3 py-6 text-xs text-zinc-600 md:flex-row md:items-center md:justify-between"><span>© 2026 Stride</span><span>Stride AI recommends · You stay in control.</span></div>
+        <div className="flex flex-col gap-3 py-6 text-xs text-zinc-600 md:flex-row md:items-center md:justify-between"><span>© 2026 Stride</span><span>Stride surfaces evidence · You stay in control.</span></div>
       </div>
 
       <div className="relative mt-10 overflow-hidden border-t border-white/10 px-3 pt-14 md:pt-20" aria-label="Stride brand wordmark">
