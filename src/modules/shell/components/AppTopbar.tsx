@@ -25,9 +25,8 @@ export function AppTopbar() {
     setSyncError(null);
     try {
       await syncShopifyStore(store.id);
-      // /sync only returns after ShopifyConnection.lastSyncedAt is committed.
-      // Update the compact session copy locally instead of paying for another
-      // heavyweight /status request purely to repaint this timestamp.
+      // The compact topbar action is the routine/current-data refresh. Historical order imports
+      // are managed from Integrations so a normal refresh never restarts an expensive full backfill.
       markShopifySynced(store.id);
     } catch (error) {
       setSyncError(error instanceof Error ? error.message : "Sync failed");
@@ -53,9 +52,13 @@ export function AppTopbar() {
           <i />
           <span>{active ? `Shopify · ${relativeTime(store?.shopifyConnection?.lastSyncedAt)}` : "Shopify disconnected"}</span>
         </div>
-        {syncError ? <span className="topbar-error" title={syncError}>Sync needs attention</span> : null}
+        {syncError ? (
+          <Link className="topbar-error" href="/app/integrations" title={syncError}>
+            Sync failed · details
+          </Link>
+        ) : null}
         <button className="secondary-button topbar-sync" type="button" disabled={!active || syncing} onClick={() => void sync()}>
-          {syncing ? "Syncing…" : "Sync Shopify"}
+          {syncing ? "Syncing…" : "Sync data"}
         </button>
         <button
           className="theme-toggle"
