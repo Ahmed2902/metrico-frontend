@@ -19,7 +19,13 @@ import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { relativeTime } from "@/shared/lib/format";
 import { MetaTrackingPanel } from "./MetaTrackingPanel";
 
-export function MetaIntegrationPanel({ oauthConnected = false }: { oauthConnected?: boolean }) {
+export function MetaIntegrationPanel({
+  oauthConnected = false,
+  connectBlockedReason,
+}: {
+  oauthConnected?: boolean;
+  connectBlockedReason?: string | null;
+}) {
   const { store, reloadStores } = useSession();
   const canManage = store?.role === "OWNER" || store?.role === "ADMIN";
   const status = useStoreResource<MetaStatus>(store ? "/integrations/meta/status" : null, oauthConnected ? 1 : 0);
@@ -56,7 +62,7 @@ export function MetaIntegrationPanel({ oauthConnected = false }: { oauthConnecte
   }
 
   async function connect() {
-    if (!store) return;
+    if (!store || connectBlockedReason) return;
     setBusy("connect");
     setError(null);
     try {
@@ -138,7 +144,8 @@ export function MetaIntegrationPanel({ oauthConnected = false }: { oauthConnecte
           <span>Connect provider</span>
           <strong>Authorize Meta with read-only advertising access.</strong>
           <p>Stride can connect with ads_read for the core advertising workflow. Business/catalog permissions only become necessary when you choose those optional assets. ads_management remains optional and is requested separately only if you choose automatic tracking setup.</p>
-          {canManage ? <button className="primary-button" type="button" disabled={busy !== null} onClick={() => void connect()}>{busy === "connect" ? "Opening Meta…" : "Connect Meta Ads"}</button> : <small>An owner or admin must connect providers.</small>}
+          {connectBlockedReason ? <StatePanel eyebrow="ESSENTIALS LIMIT" title="One advertising channel is already in use." description={connectBlockedReason} /> : null}
+          {canManage ? <button className="primary-button" type="button" disabled={busy !== null || Boolean(connectBlockedReason)} onClick={() => void connect()}>{connectBlockedReason ? "Pro required for another channel" : busy === "connect" ? "Opening Meta…" : "Connect Meta Ads"}</button> : <small>An owner or admin must connect providers.</small>}
         </div>
       ) : (
         <>
