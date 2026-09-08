@@ -6,6 +6,7 @@ import { refreshAccessToken } from "@/modules/auth/auth.api";
 import { getBillingState, type BillingState } from "@/modules/billing/billing.api";
 import { PixelIntegrationPanel } from "@/modules/pixel/components/PixelIntegrationPanel";
 import { useSession } from "@/modules/session/SessionProvider";
+import { disconnectShopifyStore } from "@/modules/shopify/shopify.api";
 import { useShopifyResource } from "@/modules/shopify/hooks/useShopifyResource";
 import type { ShopifyStatus } from "@/modules/shopify/shopify.types";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
@@ -56,6 +57,9 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
   );
   const [oauthReady, setOauthReady] = useState(!hasOAuthReturn);
   const [oauthError, setOauthError] = useState<string | null>(null);
+  const [disconnectingShopify, setDisconnectingShopify] = useState(false);
+  const [shopifyDisconnectError, setShopifyDisconnectError] = useState<string | null>(null);
+  const [shopifyDisconnectNotice, setShopifyDisconnectNotice] = useState<string | null>(null);
   const handledOAuth = useRef(false);
 
   useEffect(() => {
@@ -86,12 +90,38 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
   const oneChannelPlan = billing.data?.entitlements.maxAdChannels === 1;
   const metaConnected = countsAsConnected(store?.metaConnection?.status);
   const tiktokConnected = countsAsConnected(store?.tiktokConnection?.status);
+  const canManageShopify = store?.role === "OWNER" || store?.role === "ADMIN";
   const metaConnectBlocked = oneChannelPlan && !metaConnected && tiktokConnected
     ? "Essentials includes one advertising channel and TikTok is already connected. Upgrade to Pro to connect Meta and TikTok at the same time."
     : null;
   const tiktokConnectBlocked = oneChannelPlan && !tiktokConnected && metaConnected
     ? "Essentials includes one advertising channel and Meta is already connected. Upgrade to Pro to connect Meta and TikTok at the same time."
     : null;
+
+  async function disconnectShopify() {
+    if (!store || !canManageShopify || disconnectingShopify) return;
+    const confirmed = window.confirm(
+      "Disconnect Shopify from Stride? This uninstalls the Shopify app, revokes its Shopify access, and disables the Stride Pixel for this store. Your already imported Stride data is not deleted by this action.",
+    );
+    if (!confirmed) return;
+
+    setDisconnectingShopify(true);
+    setShopifyDisconnectError(null);
+    setShopifyDisconnectNotice(null);
+    try {
+      const result = await disconnectShopifyStore(store.id);
+      await reloadStores(store.id);
+      setShopifyDisconnectNotice(
+        result.providerUninstalled
+          ? "Shopify was disconnected and the app installation was revoked. You can connect the store again below to test a fresh OAuth installation."
+          : "Stride stopped using this Shopify connection locally because the existing Shopify credential could not be used to uninstall the app. You can reconnect below with fresh authorization.",
+      );
+    } catch (error) {
+      setShopifyDisconnectError(error instanceof Error ? error.message : "Shopify could not be disconnected.");
+    } finally {
+      setDisconnectingShopify(false);
+    }
+  }
 
   return (
     <div className="feature-page integrations-page">
@@ -112,6 +142,8 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
       {oauthReturn.metaError ? <StatePanel tone="error" eyebrow="META ADS" title="Meta was not connected." description={providerError("Meta", oauthReturn.metaError)} /> : null}
       {oauthReturn.tiktokError ? <StatePanel tone="error" eyebrow="TIKTOK ADS" title="TikTok was not connected." description={providerError("TikTok", oauthReturn.tiktokError)} /> : null}
       {oauthError ? <StatePanel tone="error" title="Stride could not reload the selected store." description={oauthError} /> : null}
+      {shopifyDisconnectError ? <StatePanel tone="error" eyebrow="SHOPIFY" title="Shopify could not be disconnected." description={shopifyDisconnectError} /> : null}
+      {shopifyDisconnectNotice ? <StatePanel eyebrow="SHOPIFY" title="Shopify disconnected." description={shopifyDisconnectNotice} /> : null}
 
       {!store || !connected ? (
         <ShopifyConnectPanel key={store ? `shopify-connect:${store.id}` : "shopify-connect:new"} defaultShop={oauthReturn.shop ?? store?.myshopifyDomain ?? ""} reconnect={Boolean(store?.shopifyConnection)} />
@@ -128,7 +160,14 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
                 <div className="provider-logo provider-logo-shopify">S</div>
                 <div><span>Commerce truth</span><h2>Shopify</h2><p>{status.data.store.myshopifyDomain}</p></div>
               </div>
-              <StatusBadge status={connection?.status ?? "DISCONNECTED"} />
+              <div>
+                <StatusBadge status={connection?.status ?? "DISCONNECTED"} />
+                {canManageShopify ? (
+                  <button className="secondary-button" type="button" disabled={disconnectingShopify} onClick={() => void disconnectShopify()}>
+                    {disconnectingShopify ? "Disconnecting…" : "Disconnect Shopify"}
+                  </button>
+                ) : null}
+              </div>
             </div>
             <div className="provider-stat-grid">
               <div><span>Products</span><strong>{formatNumber(status.data.counts.products)}</strong></div>
@@ -194,8 +233,8 @@ function BillingBanner({ billing }: { billing: BillingState }) {
       <div className="provider-detail-row">
         <div><span>Ad channels</span><strong>{billing.entitlements.maxAdChannels ?? "All supported"}</strong></div>
         <div><span>Recommendations</span><strong>Up to {billing.entitlements.recommendationLimit}</strong></div>
-        <div><span>Advanced attribution</span><strong>{billing.entitlements.advancedAttribution ? "Included" : "Pro"}</strong></div>
-        <div><span>Deep journeys</span><strong>{billing.entitlements.deepJourneys ? "Included" : "Pro"}</strong></div>
+        <div><span>Session Explorer</span><strong>{billing.entitlements.sessionExplorer ? "Included" : "Unavailable"}</strong></div>
+        <div><span>Visitor Journeys</span><strong>{billing.entitlements.visitorJourneys ? "Included" : "Pro"}</strong></div>
       </div>
     </section>
   );
