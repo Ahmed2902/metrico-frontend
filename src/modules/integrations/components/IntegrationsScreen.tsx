@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { refreshAccessToken } from "@/modules/auth/auth.api";
+import { getBillingState, type BillingState } from "@/modules/billing/billing.api";
 import { PixelIntegrationPanel } from "@/modules/pixel/components/PixelIntegrationPanel";
 import { useSession } from "@/modules/session/SessionProvider";
 import { useShopifyResource } from "@/modules/shopify/hooks/useShopifyResource";
@@ -10,6 +11,7 @@ import type { ShopifyStatus } from "@/modules/shopify/shopify.types";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
+import { useApiResource } from "@/shared/hooks/useApiResource";
 import { trackProductEvent } from "@/shared/lib/analytics";
 import { formatNumber, relativeTime } from "@/shared/lib/format";
 import { MetaIntegrationPanel } from "./MetaIntegrationPanel";
@@ -71,6 +73,10 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
   }, [hasOAuthReturn, oauthReturn, reloadStores]);
 
   const status = useShopifyResource<ShopifyStatus>(oauthReady && store ? "/status" : null);
+  const billing = useApiResource(
+    oauthReady && store ? `billing:${store.id}` : null,
+    () => getBillingState(store!.id),
+  );
   const connected = store?.shopifyConnection?.status === "ACTIVE";
   const connection = status.data?.connection;
 
@@ -79,9 +85,13 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
       <PageHeader
         eyebrow={oauthReturn.onboarding ? "Setup" : "Data sources"}
         title={oauthReturn.onboarding ? "Connect your data sources" : "Integrations"}
-        description="Connection health, sync controls, privacy operations, and permissions for Shopify, Stride Pixel, Meta, and TikTok."
+        description="Connection health, sync controls, privacy operations, plan permissions, and provider setup for Shopify, Stride Pixel, Meta, and TikTok."
         actions={connected ? <Link className="secondary-button" href="/app/overview">Open overview</Link> : undefined}
       />
+
+      {billing.loading ? <StatePanel eyebrow="PLAN" title="Reading trial and plan access…" /> : null}
+      {billing.error ? <StatePanel tone="error" eyebrow="PLAN" title="Plan access could not be verified." description={billing.error} action={<button className="secondary-button" onClick={() => void billing.reload()}>Retry plan status</button>} /> : null}
+      {billing.data ? <BillingBanner billing={billing.data} /> : null}
 
       {oauthReturn.shopify ? <OAuthBanner provider="Shopify" detail={`${oauthReturn.shop ?? store?.myshopifyDomain ?? "Your store"} is authorized. Import commerce history before relying on analytics.`} /> : null}
       {oauthReturn.meta ? <OAuthBanner provider="Meta Ads" detail="Authorization is complete. Select the ad accounts this store should use, then sync." /> : null}
@@ -146,6 +156,35 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
       {store ? <MetaIntegrationPanel key={`meta:${store.id}`} oauthConnected={oauthReturn.meta} /> : null}
       {store ? <TikTokIntegrationPanel key={`tiktok:${store.id}`} oauthConnected={oauthReturn.tiktok} /> : null}
     </div>
+  );
+}
+
+function BillingBanner({ billing }: { billing: BillingState }) {
+  const trialEnd = new Date(billing.trial.endsAt).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+  if (!billing.accessActive) {
+    return <StatePanel tone="error" eyebrow="TRIAL ENDED" title="Choose a paid plan to continue paid features." description={`Your 14-day Pro trial ended on ${trialEnd}. Essentials is $49/month; Pro is $99/month.`} />;
+  }
+  const planName = billing.effectivePlan === "PRO" ? "Pro" : "Essentials";
+  return (
+    <section className="integration-provider-card">
+      <div className="provider-card-top">
+        <div className="provider-identity">
+          <div className="provider-logo">P</div>
+          <div>
+            <span>{billing.trial.active ? "14-day trial" : "Current plan"}</span>
+            <h2>{billing.trial.active ? "Pro trial" : planName}</h2>
+            <p>{billing.trial.active ? `Full Pro access through ${trialEnd}. After the trial, your selected plan is ${billing.selectedPlan === "PRO" ? "Pro" : "Essentials"}.` : `${planName} plan permissions are enforced by the backend.`}</p>
+          </div>
+        </div>
+        <StatusBadge status={billing.status} tone={billing.trial.active ? "info" : undefined} />
+      </div>
+      <div className="provider-detail-row">
+        <div><span>Ad channels</span><strong>{billing.entitlements.maxAdChannels ?? "All supported"}</strong></div>
+        <div><span>Recommendations</span><strong>Up to {billing.entitlements.recommendationLimit}</strong></div>
+        <div><span>History</span><strong>{billing.entitlements.historyDays} days</strong></div>
+        <div><span>Deep journeys</span><strong>{billing.entitlements.deepJourneys ? "Included" : "Pro"}</strong></div>
+      </div>
+    </section>
   );
 }
 
