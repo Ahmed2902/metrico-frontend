@@ -21,14 +21,12 @@ export type BillingState = {
     monthlyUsd: number;
     maxAdChannels: number | null;
     recommendationLimit: number;
-    historyDays: number;
     deepJourneys: boolean;
     advancedAttribution: boolean;
   }>;
   entitlements: {
     maxAdChannels: number | null;
     recommendationLimit: number;
-    historyDays: number;
     deepJourneys: boolean;
     advancedAttribution: boolean;
   };
