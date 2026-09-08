@@ -11,10 +11,10 @@ const plans = [
       "1 Shopify store",
       "1 ad channel — Meta or TikTok",
       "Shopify commerce + product analytics",
+      "Campaign + creative evidence",
       "Stride Pixel behavioral analytics",
       "Product × Ads mapping and evidence",
       "Top 10 current recommendations",
-      "90-day analytics lookback",
       "Core source-level attribution",
     ],
   },
@@ -27,10 +27,10 @@ const plans = [
       "Everything in Essentials",
       "All supported ad channels",
       "Up to 50 current recommendations",
-      "365-day analytics lookback",
       "Session + visitor journey explorer",
       "Attribution paths + mapping evidence",
       "Deeper cross-channel investigation views",
+      "Full recommendation investigation workflow",
       "Future paid-channel integrations included as supported",
     ],
   },
@@ -66,7 +66,7 @@ export function PricingSection() {
           </div>
         </div>
 
-        <p className="mt-10 text-sm leading-relaxed text-zinc-500">Both plans are for one Shopify store in V1. Essentials supports one paid channel; Pro supports every paid channel Stride currently supports and adds the deeper journey/attribution investigation surfaces.</p>
+        <p className="mt-10 text-sm leading-relaxed text-zinc-500">Both plans are for one Shopify store in V1. Essentials supports one paid channel; Pro supports every paid channel Stride currently supports and adds the deeper session, journey, and attribution investigation surfaces.</p>
       </div>
     </section>
   );
