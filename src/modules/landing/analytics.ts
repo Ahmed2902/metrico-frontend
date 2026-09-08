@@ -9,8 +9,6 @@ export type LandingEventName =
   | "decision_system_view"
   | "campaign_intelligence_view"
   | "creative_intelligence_view"
-  | "forecast_view"
-  | "forecast_interaction"
   | "product_workspace_view"
   | "product_demo_review_click"
   | "decision_outcomes_view"
