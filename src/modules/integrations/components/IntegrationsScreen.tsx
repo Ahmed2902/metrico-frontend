@@ -91,7 +91,7 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
       {oauthError ? <StatePanel tone="error" title="Stride could not reload the selected store." description={oauthError} /> : null}
 
       {!store || !connected ? (
-        <ShopifyConnectPanel defaultShop={oauthReturn.shop ?? store?.myshopifyDomain ?? ""} reconnect={Boolean(store?.shopifyConnection)} />
+        <ShopifyConnectPanel key={store ? `shopify-connect:${store.id}` : "shopify-connect:new"} defaultShop={oauthReturn.shop ?? store?.myshopifyDomain ?? ""} reconnect={Boolean(store?.shopifyConnection)} />
       ) : null}
 
       {store && connected && status.loading ? <StatePanel eyebrow="SHOPIFY" title="Reading connection health…" /> : null}
@@ -126,8 +126,8 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
             </details>
           </section>
 
-          <ShopifyDataPipeline status={status.data} reloadStatus={status.reload} />
-          <ShopifyPrivacyPanel />
+          <ShopifyDataPipeline key={`shopify-pipeline:${store.id}`} status={status.data} reloadStatus={status.reload} />
+          <ShopifyPrivacyPanel key={`shopify-privacy:${store.id}`} />
 
           <section className="integration-data-links" aria-label="Imported Shopify surfaces">
             <div><span>Imported data</span><strong>Explore Shopify surfaces</strong></div>
@@ -139,12 +139,12 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
             </nav>
           </section>
 
-          <PixelIntegrationPanel />
+          <PixelIntegrationPanel key={`pixel:${store.id}`} />
         </>
       ) : null}
 
-      {store ? <MetaIntegrationPanel oauthConnected={oauthReturn.meta} /> : null}
-      {store ? <TikTokIntegrationPanel oauthConnected={oauthReturn.tiktok} /> : null}
+      {store ? <MetaIntegrationPanel key={`meta:${store.id}`} oauthConnected={oauthReturn.meta} /> : null}
+      {store ? <TikTokIntegrationPanel key={`tiktok:${store.id}`} oauthConnected={oauthReturn.tiktok} /> : null}
     </div>
   );
 }
