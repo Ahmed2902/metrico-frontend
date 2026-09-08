@@ -44,7 +44,7 @@ Do not convert illustrative landing-page examples into claims of prediction. Any
 
 ## Google account authentication
 
-The frontend renders `Continue with Google` only when `NEXT_PUBLIC_GOOGLE_AUTH_URL` is configured. The button is account authentication, not a Google Ads integration claim.
+`Continue with Google` starts the backend-owned account OAuth flow at `/v1/auth/google/start`. The backend owns OAuth configuration, state, callback handling, account linking and session creation. The button is account authentication only; it must never be presented as Google Ads integration.
 
 ## Pricing contract
 
