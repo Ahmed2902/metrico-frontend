@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { RecommendationLifecycleState } from "@/modules/recommendations/recommendation-lifecycle";
 import { SourceBadge } from "@/shared/components/ui/SourceBadge";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { formatNumber, titleCase } from "@/shared/lib/format";
@@ -7,19 +8,22 @@ import type { IntelligenceRecommendation } from "../intelligence.types";
 
 export function RecommendationCard({
   recommendation,
-  lifecycleNote = "Review, dismiss and resolve status is not stored yet; this finding is recomputed from the latest evidence.",
+  lifecycleState = "OPEN",
+  onLifecycleChange,
 }: {
   recommendation: IntelligenceRecommendation;
-  lifecycleNote?: string;
+  lifecycleState?: RecommendationLifecycleState;
+  onLifecycleChange?: (next: RecommendationLifecycleState) => void;
 }) {
   const kind = recommendationKind(recommendation);
   const entityHref = recommendationHref(recommendation);
 
   return (
-    <article className="v1-recommendation-example">
+    <article className="v1-recommendation-example" data-lifecycle-state={lifecycleState}>
       <div className="v1-recommendation-example-head">
         <div>
           <StatusBadge status={recommendation.severity} tone={severityTone(recommendation.severity)} />
+          {lifecycleState !== "OPEN" ? <StatusBadge status={lifecycleState} tone="info" /> : null}
           <span>{kind} · {titleCase(recommendation.category)}</span>
           <strong>{recommendation.title}</strong>
         </div>
@@ -48,8 +52,18 @@ export function RecommendationCard({
       </details>
 
       <div className="v1-recommendation-example-actions">
-        {entityHref ? <Link href={entityHref}>Open entity evidence →</Link> : null}
-        <span className="text-xs opacity-70">{lifecycleNote}</span>
+        <div className="flex flex-wrap items-center gap-2">
+          {entityHref ? <Link href={entityHref}>Open entity evidence →</Link> : null}
+          {onLifecycleChange ? (
+            <>
+              {lifecycleState === "OPEN" ? <button className="secondary-button" type="button" onClick={() => onLifecycleChange("REVIEWED")}>Mark reviewed</button> : null}
+              {lifecycleState !== "RESOLVED" ? <button className="secondary-button" type="button" onClick={() => onLifecycleChange("RESOLVED")}>Resolve</button> : null}
+              {lifecycleState !== "DISMISSED" ? <button className="secondary-button" type="button" onClick={() => onLifecycleChange("DISMISSED")}>Dismiss</button> : null}
+              {lifecycleState !== "OPEN" ? <button className="text-action" type="button" onClick={() => onLifecycleChange("OPEN")}>Reopen</button> : null}
+            </>
+          ) : null}
+        </div>
+        <span className="text-xs opacity-70">Status is stored in this browser for this store and recommendation occurrence only.</span>
       </div>
     </article>
   );
