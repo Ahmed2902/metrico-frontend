@@ -56,12 +56,12 @@ test("recommendation lifecycle persists locally for the same store and occurrenc
   await page.goto("/app/recommendations");
   await expect(page.getByText("Creative efficiency deteriorated")).toBeVisible();
   await page.getByRole("button", { name: "Mark reviewed" }).click();
-  await expect(page.getByText("REVIEWED", { exact: true })).toBeVisible();
+  await expect(page.getByText("Reviewed", { exact: true })).toBeVisible();
 
   await page.reload();
-  await expect(page.getByText("REVIEWED", { exact: true })).toBeVisible();
+  await expect(page.getByText("Reviewed", { exact: true })).toBeVisible();
 
-  await page.getByRole("button", { name: "Dismiss" }).click();
+  await page.getByRole("button", { name: "Dismiss", exact: true }).click();
   await expect(page.getByText("Creative efficiency deteriorated")).toBeHidden();
   await page.getByRole("button", { name: /Dismissed · 1/ }).click();
   await expect(page.getByText("Creative efficiency deteriorated")).toBeVisible();
@@ -77,7 +77,7 @@ test("a new evidence window is a new recommendation occurrence", async ({ page }
   });
 
   await page.goto("/app/recommendations");
-  await page.getByRole("button", { name: "Dismiss" }).click();
+  await page.getByRole("button", { name: "Dismiss", exact: true }).click();
   current = {
     ...snapshot,
     evaluatedAt: "2026-09-15T12:00:00.000Z",
