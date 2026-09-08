@@ -21,11 +21,17 @@ export function ShopifyPrivacyPanel() {
     () => listShopifyPrivacyDataRequests(storeId!),
   );
   const detail = useApiResource(
-    selectedId && storeId && canManage ? `shopify-privacy-request:${storeId}:${selectedId}` : null,
+    expanded && selectedId && storeId && canManage ? `shopify-privacy-request:${storeId}:${selectedId}` : null,
     () => getShopifyPrivacyDataRequest(storeId!, selectedId!),
   );
 
   if (!store || !canManage) return null;
+
+  function toggleExpanded() {
+    const next = !expanded;
+    setExpanded(next);
+    if (!next) setSelectedId(null);
+  }
 
   return (
     <section className="integration-provider-card">
@@ -38,7 +44,7 @@ export function ShopifyPrivacyPanel() {
             <p>Owner/Admin access to completed Shopify customer data-request exports. Export bodies are fetched only when you explicitly open one.</p>
           </div>
         </div>
-        <button className="secondary-button" type="button" onClick={() => setExpanded((value) => !value)}>
+        <button className="secondary-button" type="button" onClick={toggleExpanded}>
           {expanded ? "Hide requests" : "Review requests"}
         </button>
       </div>
