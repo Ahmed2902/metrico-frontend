@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { errorMessage } from "@/shared/lib/error-message";
 
 type ResourceState<T> = {
+  key: string | null;
   data: T | null;
   loading: boolean;
   error: string | null;
@@ -43,6 +44,10 @@ function loadShared<T>(key: string, loader: () => Promise<T>): Promise<T> {
  * Initial/automatic loads use `fresh: false`; an explicit `reload()` uses
  * `fresh: true`. APIs that support a short analytical cache can therefore make
  * the Refresh button truly fresh without sacrificing cached navigation speed.
+ *
+ * Resource state is tagged with the key that produced it. When the key changes
+ * (for example, a merchant switches Stores), data from the previous key is hidden
+ * synchronously during render instead of remaining visible until the next effect.
  */
 export function useApiResource<T>(
   key: string | null,
@@ -52,6 +57,7 @@ export function useApiResource<T>(
   const loaderRef = useRef(loader);
   const requestVersion = useRef(0);
   const [state, setState] = useState<ResourceState<T>>({
+    key,
     data: null,
     loading: Boolean(key),
     error: null,
@@ -64,20 +70,24 @@ export function useApiResource<T>(
   const load = useCallback(async (fresh: boolean) => {
     const version = ++requestVersion.current;
     if (!key) {
-      setState({ data: null, loading: false, error: null });
+      setState({ key: null, data: null, loading: false, error: null });
       return;
     }
 
-    setState((current) => ({ ...current, loading: true, error: null }));
+    setState((current) =>
+      current.key === key
+        ? { ...current, loading: true, error: null }
+        : { key, data: null, loading: true, error: null },
+    );
     try {
       const requestKey = `${key}:${fresh ? "fresh" : "normal"}`;
       const data = await loadShared(requestKey, () => loaderRef.current({ fresh }));
       if (version === requestVersion.current) {
-        setState({ data, loading: false, error: null });
+        setState({ key, data, loading: false, error: null });
       }
     } catch (error) {
       if (version === requestVersion.current) {
-        setState({ data: null, loading: false, error: errorMessage(error) });
+        setState({ key, data: null, loading: false, error: errorMessage(error) });
       }
     }
   }, [key]);
@@ -86,12 +96,21 @@ export function useApiResource<T>(
 
   useEffect(() => {
     requestVersion.current += 1;
-    setState({ data: null, loading: Boolean(key), error: null });
+    setState({ key, data: null, loading: Boolean(key), error: null });
     void load(false);
     return () => {
       requestVersion.current += 1;
     };
   }, [key, refreshKey, load]);
 
-  return { ...state, reload };
+  const visibleState = state.key === key
+    ? state
+    : { key, data: null, loading: Boolean(key), error: null };
+
+  return {
+    data: visibleState.data,
+    loading: visibleState.loading,
+    error: visibleState.error,
+    reload,
+  };
 }
