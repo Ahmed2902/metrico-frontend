@@ -89,7 +89,7 @@ test("workspace preview starts with findings and allows evidence drilldown", asy
 test("commercial and auth paths remain available with Google sign-in", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("$49")).toBeVisible();
-  await expect(page.getByText("$149")).toBeVisible();
+  await expect(page.getByText("$99")).toBeVisible();
   await expect(page.getByText("STRIDE", { exact: true }).last()).toBeVisible();
 
   await page.goto("/signup");
