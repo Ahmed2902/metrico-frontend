@@ -45,6 +45,10 @@ function providerError(provider: "Meta" | "TikTok", code: string) {
   return `${messages[code] ?? `${provider} could not be connected.`} (${code})`;
 }
 
+function countsAsConnected(status: string | null | undefined) {
+  return status === "ACTIVE" || status === "REAUTH_REQUIRED";
+}
+
 export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuthReturn }) {
   const { store, reloadStores } = useSession();
   const hasOAuthReturn = Boolean(
@@ -79,6 +83,15 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
   );
   const connected = store?.shopifyConnection?.status === "ACTIVE";
   const connection = status.data?.connection;
+  const oneChannelPlan = billing.data?.entitlements.maxAdChannels === 1;
+  const metaConnected = countsAsConnected(store?.metaConnection?.status);
+  const tiktokConnected = countsAsConnected(store?.tiktokConnection?.status);
+  const metaConnectBlocked = oneChannelPlan && !metaConnected && tiktokConnected
+    ? "Essentials includes one advertising channel and TikTok is already connected. Upgrade to Pro to connect Meta and TikTok at the same time."
+    : null;
+  const tiktokConnectBlocked = oneChannelPlan && !tiktokConnected && metaConnected
+    ? "Essentials includes one advertising channel and Meta is already connected. Upgrade to Pro to connect Meta and TikTok at the same time."
+    : null;
 
   return (
     <div className="feature-page integrations-page">
@@ -153,8 +166,8 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
         </>
       ) : null}
 
-      {store ? <MetaIntegrationPanel key={`meta:${store.id}`} oauthConnected={oauthReturn.meta} /> : null}
-      {store ? <TikTokIntegrationPanel key={`tiktok:${store.id}`} oauthConnected={oauthReturn.tiktok} /> : null}
+      {store ? <MetaIntegrationPanel key={`meta:${store.id}`} oauthConnected={oauthReturn.meta} connectBlockedReason={metaConnectBlocked} /> : null}
+      {store ? <TikTokIntegrationPanel key={`tiktok:${store.id}`} oauthConnected={oauthReturn.tiktok} connectBlockedReason={tiktokConnectBlocked} /> : null}
     </div>
   );
 }
