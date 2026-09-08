@@ -217,7 +217,7 @@ test("switching stores clears privileged integration state before reading the ne
 
   await page.getByLabel("Selected store").selectOption(secondStore.id);
   await expect(page.getByLabel("Selected store")).toHaveValue(secondStore.id);
-  await expect(page.getByText(secondStore.myshopifyDomain)).toBeVisible();
+  await expect(page.getByRole("main").getByText(secondStore.myshopifyDomain, { exact: true })).toBeVisible();
   await expect(page.getByText("gid://shopify/Order/123", { exact: true })).toHaveCount(0);
   await expect(page.getByText("11111111-1111-4111-8111-111111111111")).toHaveCount(0);
   expect(wrongStoreDetailReads).toBe(0);
