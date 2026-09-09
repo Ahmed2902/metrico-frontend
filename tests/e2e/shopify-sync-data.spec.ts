@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
+import type { ShopifyStatus } from "@/modules/shopify/shopify.types";
 import { installApiMock, testSession, testStore } from "./helpers/mock-api";
 
-const baseShopifyStatus = {
+const baseShopifyStatus: ShopifyStatus = {
   store: {
     id: testStore.id,
     name: testStore.name,
@@ -63,7 +64,7 @@ const tiktokDisconnected = {
   catalogs: [],
 };
 
-function baseOverrides(shopifyStatus = baseShopifyStatus) {
+function baseOverrides(shopifyStatus: ShopifyStatus = baseShopifyStatus) {
   return {
     "POST /v1/auth/refresh": { json: testSession },
     "GET /v1/stores": { json: { stores: [testStore] } },
@@ -133,7 +134,7 @@ test("initial Sync data starts catalog and history work concurrently", async ({ 
 test("routine Sync data does not restart a completed full-history import", async ({ page }) => {
   let syncCalls = 0;
   let historyStarts = 0;
-  const readyStatus = {
+  const readyStatus: ShopifyStatus = {
     ...baseShopifyStatus,
     orderHistory: {
       id: "sync_history_done",
