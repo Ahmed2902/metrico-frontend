@@ -81,3 +81,29 @@ test("shared tables, badges and inputs cannot collapse back to micro UI", async 
   expect(inputMetrics.height).toBeGreaterThanOrEqual(38);
   expect(px(inputMetrics.fontSize)).toBeGreaterThanOrEqual(13);
 });
+
+test("readability pass does not leave a fixed desktop sidebar on mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installSignedInApiMock(page, {
+    "GET /v1/stores/store_test_1/analytics/dashboard": {
+      status: 503,
+      json: { message: "Analytics read model unavailable", code: "ANALYTICS_UNAVAILABLE" },
+    },
+  });
+
+  await page.goto("/app/overview");
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+
+  const sidebar = page.locator(".app-sidebar");
+  const shell = page.locator(".app-shell");
+  const sidebarMetrics = await sidebar.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    return { width: rect.width, position: getComputedStyle(element).position };
+  });
+  const shellDisplay = await shell.evaluate((element) => getComputedStyle(element).display);
+
+  expect(sidebarMetrics.width).toBeGreaterThanOrEqual(380);
+  expect(sidebarMetrics.width).toBeLessThanOrEqual(390);
+  expect(sidebarMetrics.position).toBe("relative");
+  expect(shellDisplay).toBe("block");
+});
