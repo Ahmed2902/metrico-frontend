@@ -364,6 +364,20 @@
   font-size: 12px !important;
 }
 
+/* Responsive shell invariants must win over the desktop readability width rules above. */
+@media (max-width: 900px) {
+  .stride-workspace.stride-workspace.app-shell {
+    display: block !important;
+    grid-template-columns: none !important;
+  }
+
+  .stride-workspace.stride-workspace .app-sidebar {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+  }
+}
+
 /* Touch targets may compact on mobile, never to unreadable sizes. */
 @media (max-width: 820px) {
   .stride-workspace.stride-workspace .sidebar-nav a,
