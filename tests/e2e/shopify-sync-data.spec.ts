@@ -175,7 +175,7 @@ test("routine Sync data does not restart a completed full-history import", async
   expect(historyStarts).toBe(0);
 });
 
-test("integration providers are visibly separated and topbar controls keep contrast in both themes", async ({ page }) => {
+test("integration providers are visibly separated and topbar controls keep contrast in both themes", async ({ page }, testInfo) => {
   await installApiMock(page, baseOverrides());
   await page.goto("/app/integrations");
 
@@ -187,27 +187,28 @@ test("integration providers are visibly separated and topbar controls keep contr
 
   const themeButton = page.getByRole("button", { name: /switch to light mode/i });
   const topbarSync = page.locator(".app-topbar .topbar-sync");
+  const mobile = testInfo.project.name.includes("mobile");
   await expect(themeButton).toBeVisible();
-  await expect(topbarSync).toBeVisible();
+  if (mobile) await expect(topbarSync).toBeHidden();
+  else await expect(topbarSync).toBeVisible();
 
-  const assertReadable = async () => {
-    for (const locator of [themeButton, topbarSync]) {
-      const visual = await locator.evaluate((element) => {
-        const style = getComputedStyle(element);
-        return { color: style.color, opacity: Number(style.opacity), visibility: style.visibility };
-      });
-      expect(visual.color).not.toBe("rgba(0, 0, 0, 0)");
-      expect(visual.opacity).toBeGreaterThan(0.5);
-      expect(visual.visibility).toBe("visible");
-    }
-  };
+  const readableControls = mobile ? [themeButton] : [themeButton, topbarSync];
+  for (const locator of readableControls) {
+    const visual = await locator.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { color: style.color, opacity: Number(style.opacity), visibility: style.visibility };
+    });
+    expect(visual.color).not.toBe("rgba(0, 0, 0, 0)");
+    expect(visual.opacity).toBeGreaterThan(0.5);
+    expect(visual.visibility).toBe("visible");
+  }
 
-  await assertReadable();
   await themeButton.click();
   const darkModeButton = page.getByRole("button", { name: /switch to dark mode/i });
   await expect(darkModeButton).toBeVisible();
 
-  for (const locator of [darkModeButton, topbarSync]) {
+  const darkReadableControls = mobile ? [darkModeButton] : [darkModeButton, topbarSync];
+  for (const locator of darkReadableControls) {
     const visual = await locator.evaluate((element) => {
       const style = getComputedStyle(element);
       return { color: style.color, opacity: Number(style.opacity), visibility: style.visibility };
