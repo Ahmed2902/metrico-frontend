@@ -104,3 +104,23 @@ test("topbar icon controls keep a readable hit target across themes", async ({ p
   expect(healthStyle.opacity).toBeGreaterThan(0.5);
   expect(healthStyle.visibility).toBe("visible");
 });
+
+test("mobile workspace keeps the horizontal sidebar full width", async ({ page }) => {
+  await page.setViewportSize({ width: 820, height: 900 });
+  await installSignedInApiMock(page, {
+    "GET /v1/stores/store_test_1/integrations": {
+      json: { integrations: { shopify: null, meta: null, tiktok: null } },
+    },
+  });
+
+  await page.goto("/app/settings");
+
+  const shell = page.locator(".stride-workspace.app-shell");
+  const sidebar = page.locator(".app-sidebar");
+  const sidebarBox = await box(sidebar);
+  const shellDisplay = await shell.evaluate((element) => getComputedStyle(element).display);
+
+  expect(shellDisplay).toBe("block");
+  expect(sidebarBox.width).toBeGreaterThanOrEqual(800);
+  expect(sidebarBox.width).toBeLessThanOrEqual(820);
+});
