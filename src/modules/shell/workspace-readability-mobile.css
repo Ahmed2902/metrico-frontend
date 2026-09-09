@@ -1,0 +1,27 @@
+/* Mobile guard for the transitional workspace readability system. */
+@media (max-width: 760px) {
+  .stride-workspace .app-sidebar {
+    position: relative !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    max-height: none !important;
+  }
+
+  .stride-workspace .sidebar-nav {
+    width: 100% !important;
+  }
+
+  .stride-workspace .app-workspace {
+    min-width: 0 !important;
+  }
+
+  .stride-workspace .app-topbar {
+    min-width: 0 !important;
+    padding-inline: 12px !important;
+  }
+
+  .stride-workspace .topbar-actions {
+    gap: 7px !important;
+  }
+}
