@@ -9,61 +9,63 @@
   background: var(--v1-panel);
 }
 .v1-recommendation-principles > div {
-  padding: 16px;
-  border-right: 1px solid var(--v1-line);
+  min-height:112px;
+  padding:16px;
+  border-right:1px solid var(--v1-line);
 }
-.v1-recommendation-principles > div:last-child { border-right: 0; }
-.v1-recommendation-principles span { display:block; color:var(--v1-muted-2); font-size:9px; text-transform:uppercase; letter-spacing:.09em; }
-.v1-recommendation-principles strong { display:block; margin-top:8px; color:var(--v1-text); font-size:12px; line-height:1.35; }
-.v1-recommendation-principles small { display:block; margin-top:5px; color:var(--v1-muted); font-size:9.5px; line-height:1.45; }
+.v1-recommendation-principles > div:last-child { border-right:0; }
+.v1-recommendation-principles span { display:block; color:var(--v1-muted-2); font-size:11.5px; line-height:1.35; }
+.v1-recommendation-principles strong { display:block; margin-top:8px; color:var(--v1-text); font-size:15px; line-height:1.35; }
+.v1-recommendation-principles small { display:block; margin-top:5px; color:var(--v1-muted); font-size:11.5px; line-height:1.45; }
 
 .v1-recommendation-example {
-  margin: 14px;
-  overflow: hidden;
-  border: 1px solid var(--v1-line);
-  border-radius: 10px;
-  background: var(--v1-panel-2);
+  margin:16px;
+  overflow:hidden;
+  border:1px solid var(--v1-line);
+  border-radius:11px;
+  background:var(--v1-panel-2);
 }
 .v1-recommendation-example-head {
-  min-height: 66px;
-  padding: 13px 15px;
+  min-height:72px;
+  padding:14px 16px;
   display:flex;
   align-items:center;
   justify-content:space-between;
   gap:14px;
   border-bottom:1px solid var(--v1-line);
 }
-.v1-recommendation-example-head > div { display:grid; grid-template-columns:auto auto; align-items:center; gap:6px 9px; }
-.v1-recommendation-example-head > div > strong { grid-column:1 / -1; color:var(--v1-text); font-size:14px; }
-.v1-recommendation-example-head > div > span:not(.status-badge) { color:var(--v1-muted); font-size:10px; }
+.v1-recommendation-example-head > div { display:grid; grid-template-columns:auto auto; align-items:center; gap:7px 10px; }
+.v1-recommendation-example-head > div > strong { grid-column:1 / -1; color:var(--v1-text); font-size:15px; line-height:1.35; }
+.v1-recommendation-example-head > div > span:not(.status-badge) { color:var(--v1-muted); font-size:11.5px; line-height:1.35; }
 .v1-recommendation-example-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
-.v1-recommendation-example-grid section { min-height:150px; padding:16px; border-right:1px solid var(--v1-line); border-bottom:1px solid var(--v1-line); }
+.v1-recommendation-example-grid section { min-height:166px; padding:18px; border-right:1px solid var(--v1-line); border-bottom:1px solid var(--v1-line); }
 .v1-recommendation-example-grid section:nth-child(2n) { border-right:0; }
 .v1-recommendation-example-grid section:nth-last-child(-n+2) { border-bottom:0; }
-.v1-recommendation-example-grid section > span { color:#72d1a6; font-size:9px; text-transform:uppercase; letter-spacing:.1em; }
+.v1-recommendation-example-grid section > span { color:#72d1a6; font-size:11.5px; font-weight:650; line-height:1.35; }
 .v1-recommendation-example-grid p,
-.v1-recommendation-example-grid li { color:var(--v1-muted); font-size:10.5px; line-height:1.55; }
-.v1-recommendation-example-grid p { margin:8px 0 0; }
-.v1-recommendation-example-grid ul { margin:8px 0 0; padding-left:16px; }
-.v1-recommendation-example-actions { min-height:56px; padding:10px 14px; display:flex; align-items:center; gap:8px; border-top:1px solid var(--v1-line); }
+.v1-recommendation-example-grid li { color:var(--v1-muted); font-size:12.5px; line-height:1.58; }
+.v1-recommendation-example-grid p { margin:9px 0 0; }
+.v1-recommendation-example-grid ul { margin:9px 0 0; padding-left:18px; }
+.v1-recommendation-example-actions { min-height:62px; padding:11px 15px; display:flex; align-items:center; gap:9px; border-top:1px solid var(--v1-line); }
 .v1-recommendation-example-actions button {
-  min-height:34px;
-  padding:0 11px;
+  min-height:38px;
+  padding:0 13px;
   border:1px solid var(--v1-line);
-  border-radius:7px;
+  border-radius:8px;
   background:rgba(255,255,255,.025);
   color:var(--v1-muted-2);
-  font-size:10px;
+  font-size:12px;
+  font-weight:620;
 }
-.v1-recommendation-example-actions a { margin-left:auto; color:#79d9ad; font-size:10.5px; }
+.v1-recommendation-example-actions a { margin-left:auto; color:#79d9ad; font-size:12px; font-weight:620; }
 
-@media (max-width: 1000px) {
+@media (max-width:1000px) {
   .v1-recommendation-principles { grid-template-columns:repeat(2,1fr); }
   .v1-recommendation-principles > div:nth-child(2) { border-right:0; }
   .v1-recommendation-principles > div:nth-child(-n+2) { border-bottom:1px solid var(--v1-line); }
 }
 
-@media (max-width: 700px) {
+@media (max-width:700px) {
   .v1-recommendation-principles,
   .v1-recommendation-example-grid { grid-template-columns:1fr; }
   .v1-recommendation-principles > div,
@@ -71,5 +73,5 @@
   .v1-recommendation-principles > div:last-child,
   .v1-recommendation-example-grid section:last-child { border-bottom:0; }
   .v1-recommendation-example-actions { align-items:stretch; flex-direction:column; }
-  .v1-recommendation-example-actions a { margin-left:0; padding:8px 0; }
+  .v1-recommendation-example-actions a { margin-left:0; padding:9px 0; }
 }
