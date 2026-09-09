@@ -2,12 +2,12 @@ import type { NavIconName } from "../navigation";
 
 export function NavIcon({ name }: { name: NavIconName }) {
   const common = {
-    width: 17,
-    height: 17,
+    width: 20,
+    height: 20,
     viewBox: "0 0 24 24",
     fill: "none",
     stroke: "currentColor",
-    strokeWidth: 1.7,
+    strokeWidth: 1.9,
     strokeLinecap: "round" as const,
     strokeLinejoin: "round" as const,
     "aria-hidden": true,
