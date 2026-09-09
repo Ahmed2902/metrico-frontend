@@ -54,8 +54,13 @@ export function AppTopbar() {
           <span>{active ? `Shopify · ${relativeTime(store?.shopifyConnection?.lastSyncedAt)}` : "Shopify disconnected"}</span>
         </div>
         {syncError ? (
-          <Link className="topbar-error" href="/app/integrations" title={syncError}>
-            Sync failed · details
+          <Link
+            className="topbar-error"
+            href="/app/integrations"
+            title="Open Integrations"
+            aria-label={`Shopify sync failed: ${syncError}. Open Integrations.`}
+          >
+            <span aria-hidden="true">Sync failed: {syncError}</span>
           </Link>
         ) : null}
         <button className="secondary-button topbar-sync" type="button" disabled={!active || syncing} onClick={() => void sync()}>
