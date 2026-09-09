@@ -7,6 +7,7 @@ import { syncShopifyStore } from "@/modules/shopify/shopify.api";
 import { relativeTime } from "@/shared/lib/format";
 import { useWorkspaceTheme } from "../workspace-theme";
 import { Brand } from "./Brand";
+import { ShellIcon } from "./ShellIcon";
 
 export function AppTopbar() {
   const { user, store, logout, markShopifySynced } = useSession();
@@ -63,7 +64,8 @@ export function AppTopbar() {
           </Link>
         ) : null}
         <button className="secondary-button topbar-sync" type="button" disabled={!active || syncing} onClick={() => void sync()}>
-          {syncing ? "Syncing…" : "Sync data"}
+          <ShellIcon name="refresh" size={17} />
+          <span>{syncing ? "Syncing…" : "Sync data"}</span>
         </button>
         <button
           className="theme-toggle"
@@ -72,11 +74,13 @@ export function AppTopbar() {
           aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
           title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
         >
-          <span className="theme-toggle-icon" aria-hidden="true">{theme === "dark" ? "☾" : "☀"}</span>
+          <span className="theme-toggle-icon" aria-hidden="true">
+            <ShellIcon name={theme === "dark" ? "moon" : "sun"} size={18} />
+          </span>
           <span className="theme-toggle-label">{theme === "dark" ? "Dark" : "Light"}</span>
         </button>
         <Link className="icon-button" href="/app/integrations" aria-label="Integration health" title="Integration health">
-          <span aria-hidden="true">↗</span>
+          <ShellIcon name="activity" size={19} />
         </Link>
         <div className="profile-menu">
           <button className="profile-avatar" type="button" title={user?.email ?? "Account"}>{initials}</button>
