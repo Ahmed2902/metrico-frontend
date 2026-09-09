@@ -1,0 +1,187 @@
+/*
+ * Transitional coverage for legacy authenticated-workspace components that still
+ * carry 7–9px typography from older visual passes. Remove as those components are
+ * migrated into the consolidated system tracked by #43.
+ */
+
+.stride-workspace small {
+  font-size: 10.5px !important;
+  line-height: 1.4 !important;
+}
+
+.stride-workspace label,
+.stride-workspace legend {
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+/* KPI families that predate the current V1 surfaces. */
+.stride-workspace :where(
+  .metric-card-label,
+  .analytics-kpi > span,
+  .stride-kpi-top,
+  .v1-creative-metrics span,
+  .v1-creative-metrics small,
+  .v1-evidence-state span,
+  .v1-evidence-state small,
+  .v1-provider-row span,
+  .v1-recent-orders span
+) {
+  font-size: 11.5px !important;
+  line-height: 1.35 !important;
+}
+
+.stride-workspace :where(
+  .metric-card small,
+  .analytics-kpi small,
+  .stride-kpi small
+) {
+  font-size: 10.5px !important;
+  line-height: 1.4 !important;
+}
+
+/* Compact operational lists had some of the smallest text in the app. */
+.stride-workspace :where(
+  .daily-demand-list span,
+  .daily-demand-list small,
+  .pipeline-health-list span,
+  .pipeline-health-list small,
+  .compact-order-meta,
+  .event-row small,
+  .channel-pulse-list span,
+  .channel-pulse-list small
+) {
+  font-size: 11.5px !important;
+  line-height: 1.4 !important;
+}
+
+.stride-workspace :where(
+  .daily-demand-list strong,
+  .pipeline-health-list strong,
+  .compact-order-top strong,
+  .event-row strong,
+  .channel-pulse-list strong
+) {
+  font-size: 13px !important;
+  line-height: 1.4 !important;
+}
+
+.stride-workspace :where(
+  .daily-demand-list > div,
+  .pipeline-health-list > div,
+  .compact-order-list > a,
+  .event-row,
+  .channel-pulse-list > div
+) {
+  min-height: 48px !important;
+}
+
+/* Empty / clear states should be readable at a glance, not decorative microcopy. */
+.stride-workspace .overview-clear-state strong {
+  font-size: 15px !important;
+  line-height: 1.35 !important;
+}
+
+.stride-workspace .overview-clear-state span {
+  font-size: 12px !important;
+  line-height: 1.5 !important;
+}
+
+/* Common Tailwind-like utility text used inside authenticated pages. */
+.stride-workspace .text-xs {
+  font-size: 11px !important;
+  line-height: 1.4 !important;
+}
+
+.stride-workspace .text-sm {
+  font-size: 13px !important;
+  line-height: 1.45 !important;
+}
+
+/* Icon-only and compact actions need a readable glyph and a usable hit target. */
+.stride-workspace :where(
+  .icon-action,
+  .table-action,
+  .row-icon-action,
+  .pagination-button,
+  .pager-button
+) {
+  width: 36px !important;
+  min-width: 36px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  display: inline-grid !important;
+  place-items: center !important;
+  border-radius: 9px !important;
+}
+
+.stride-workspace :where(
+  .icon-action,
+  .table-action,
+  .row-icon-action,
+  .pagination-button,
+  .pager-button
+) svg {
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px !important;
+  min-height: 18px !important;
+}
+
+/* Native check/radio affordances were visually tiny in dense mapping screens. */
+.stride-workspace input[type="checkbox"],
+.stride-workspace input[type="radio"] {
+  width: 17px !important;
+  min-width: 17px !important;
+  height: 17px !important;
+  min-height: 17px !important;
+}
+
+/* Details/summary controls are interactive controls too. */
+.stride-workspace details > summary {
+  min-height: 38px !important;
+  font-size: 12.5px !important;
+  line-height: 1.35 !important;
+  cursor: pointer;
+}
+
+/* Keep metadata readable without turning the whole UI into a low-density dashboard. */
+.stride-workspace :where(
+  .metadata-list dt,
+  .money-breakdown dt,
+  .settings-list dt,
+  .detail-label,
+  .stat-label,
+  .metric-label
+) {
+  font-size: 11.5px !important;
+  line-height: 1.4 !important;
+}
+
+.stride-workspace :where(
+  .metadata-list dd,
+  .money-breakdown dd,
+  .settings-list dd,
+  .detail-value,
+  .stat-value
+) {
+  font-size: 13px !important;
+  line-height: 1.4 !important;
+}
+
+@media (max-width: 760px) {
+  .stride-workspace small,
+  .stride-workspace .text-xs {
+    font-size: 10.5px !important;
+  }
+
+  .stride-workspace :where(
+    .metric-card-label,
+    .analytics-kpi > span,
+    .stride-kpi-top,
+    .daily-demand-list span,
+    .pipeline-health-list span
+  ) {
+    font-size: 11px !important;
+  }
+}
