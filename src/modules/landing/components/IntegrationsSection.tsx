@@ -15,13 +15,6 @@ const integrations = [
     headline: "Add provider-attributed paid-media evidence.",
     copy: "Campaigns, ad sets, ads, creatives, spend, delivery, and Meta-attributed actions remain explicitly labeled as provider evidence.",
   },
-  {
-    mark: "T",
-    name: "TikTok Ads",
-    label: "Secondary integration",
-    headline: "Keep the existing connection available without making it a V1 dependency.",
-    copy: "TikTok support can continue alongside the product, while Shopify + Meta define the launch decision-intelligence experience.",
-  },
 ] as const;
 
 export function IntegrationsSection() {
@@ -32,7 +25,7 @@ export function IntegrationsSection() {
           <div>
             <Pill className="mb-6">Evidence sources</Pill>
             <h2 className="text-5xl font-bold tracking-[-0.06em] sm:text-6xl md:text-7xl lg:text-[76px] lg:leading-[0.95]">Keep each source honest.</h2>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-zinc-400 md:text-xl">Stride connects the store and paid media without erasing the attribution boundary between them.</p>
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-zinc-400 md:text-xl">Stride connects Shopify and Meta without erasing the attribution boundary between commerce truth and provider evidence.</p>
           </div>
 
           <div className="grid gap-4">
@@ -53,7 +46,7 @@ export function IntegrationsSection() {
         <div className="mt-14 rounded-[28px] bg-[#00372e] p-7 md:p-9">
           <span className="text-xs font-semibold uppercase tracking-[0.14em] text-white/55">Stride V1</span>
           <strong className="mt-3 block text-2xl font-semibold md:text-3xl">Shopify business truth + Meta paid-media evidence + explicit Stride-derived findings.</strong>
-          <p className="mt-3 max-w-3xl text-base leading-relaxed text-white/70">Every number keeps its source. Cross-channel mappings keep their confidence. Missing history or optional permissions degrade the conclusion instead of breaking the core product.</p>
+          <p className="mt-3 max-w-3xl text-base leading-relaxed text-white/70">Every number keeps its source. Cross-source mappings keep their confidence. Missing history or optional permissions degrade the conclusion instead of breaking the core product.</p>
         </div>
       </div>
     </section>
