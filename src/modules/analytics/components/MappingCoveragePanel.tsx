@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { formatPercent } from "../analytics.formatters";
 import { formatMoney } from "@/shared/lib/format";
@@ -26,6 +27,7 @@ export function MappingCoveragePanel({
   const tone = normalized >= 0.85 ? "strong" : normalized >= 0.65 ? "watch" : "weak";
   const status = tone === "strong" ? "Strong coverage" : tone === "watch" ? "Coverage needs review" : "Large blind spot";
   const unexplainedShare = totalSpend > 0 ? unmappedSpend / totalSpend : 0;
+  const ringStyle = { "--mapping-angle": `${degrees}deg` } as CSSProperties;
 
   return (
     <section className={`v1-data-surface ${styles.root}`} aria-label="Product to ads mapping coverage">
@@ -44,7 +46,7 @@ export function MappingCoveragePanel({
         <div className={styles.scoreColumn}>
           <div
             className={`${styles.ring} ${styles[tone]}`}
-            style={{ "--mapping-angle": `${degrees}deg` } as React.CSSProperties}
+            style={ringStyle}
             role="img"
             aria-label={`${formatPercent(normalized)} of Meta spend is exactly mapped to Shopify products`}
           >
