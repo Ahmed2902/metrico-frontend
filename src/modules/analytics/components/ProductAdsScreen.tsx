@@ -10,6 +10,7 @@ import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatMoney, formatNumber } from "@/shared/lib/format";
 import { getProductAdsAnalytics } from "../analytics.api";
 import { formatChange, formatPercent, formatRatio } from "../analytics.formatters";
+import { MappingCoveragePanel } from "./MappingCoveragePanel";
 
 const PAGE_SIZE = 50;
 
@@ -55,6 +56,14 @@ export function ProductAdsScreen() {
             <div><span>Exact mapped spend</span><strong>{formatMoney(data.summary.current.exactMappedSpend, data.currency)}</strong><small>{formatPercent(data.summary.current.mappingCoverage)} coverage</small></div>
             <div><span>Unmapped / shared</span><strong>{formatMoney(data.summary.current.unmappedSpend, data.currency)}</strong><small>Never allocated by guess</small></div>
           </section>
+
+          <MappingCoveragePanel
+            coverage={data.summary.current.mappingCoverage}
+            exactMappedSpend={data.summary.current.exactMappedSpend}
+            unmappedSpend={data.summary.current.unmappedSpend}
+            totalSpend={data.summary.current.metaSpend}
+            currency={data.currency}
+          />
 
           {data.summary.current.excludedMetaSpend.length ? (
             <StatePanel
