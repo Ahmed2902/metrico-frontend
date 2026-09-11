@@ -72,6 +72,7 @@ function compactMoney(value: number, currency: string) {
 }
 
 function tickValues(scale: MonetaryScale) {
+  if (scale.min === scale.max) return [scale.max];
   return [0, 0.25, 0.5, 0.75, 1].map((ratio) => scale.max - scale.range * ratio);
 }
 
