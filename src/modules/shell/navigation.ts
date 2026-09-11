@@ -56,6 +56,7 @@ export const navGroups: NavGroup[] = [
       { label: "Decision Feed", href: "/app/intelligence", icon: "spark" },
       { label: "Product × Ads", href: "/app/intelligence/product-ads", icon: "matrix" },
       { label: "Storefront Behavior", href: "/app/behavior", icon: "analytics" },
+      { label: "Session Explorer", href: "/app/behavior/sessions", icon: "activity" },
       { label: "Journey Attribution", href: "/app/attribution", icon: "activity" },
     ],
   },
