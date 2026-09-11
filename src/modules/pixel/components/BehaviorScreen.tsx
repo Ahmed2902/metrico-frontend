@@ -18,7 +18,12 @@ import {
   getPixelBehaviorProducts,
 } from "../pixel.api";
 import { pixelLiveRange } from "../pixel-live-range";
-import type { PixelBehaviorDimension, PixelBehaviorDimensionItem, PixelBehaviorList } from "../pixel.types";
+import type {
+  PixelBehaviorDimension,
+  PixelBehaviorDimensionItem,
+  PixelBehaviorList,
+  PixelBehaviorMetrics,
+} from "../pixel.types";
 
 const PAGE_SIZE = 30;
 
@@ -171,7 +176,7 @@ function loadDimension(storeId: string, dimension: DimensionTab, page: number, r
   return getPixelBehaviorLandingPages(storeId, query);
 }
 
-function BehaviorFunnel({ current }: { current: NonNullable<ReturnType<typeof useBehaviorSnapshot>> }) {
+function BehaviorFunnel({ current }: { current: PixelBehaviorMetrics }) {
   const max = Math.max(1, current.sessions);
   const rows = [
     { label: "Sessions", value: current.sessions },
@@ -182,17 +187,6 @@ function BehaviorFunnel({ current }: { current: NonNullable<ReturnType<typeof us
   ];
 
   return <div className="behavior-funnel" role="img" aria-label="Observed session progression funnel">{rows.map((row) => <div className="behavior-funnel-row" key={row.label}><div><strong>{row.label}</strong><span>{formatNumber(row.value)}</span></div><div className="behavior-funnel-track"><i style={{ width: `${Math.max(row.value > 0 ? 6 : 0, Math.min(100, (row.value / max) * 100))}%` }} /></div></div>)}</div>;
-}
-
-function useBehaviorSnapshot() {
-  return null as unknown as {
-    sessions: number;
-    pageViews: number;
-    productViewSessions: number;
-    addToCartSessions: number;
-    checkoutStartSessions: number;
-    linkedPurchaseSessions: number;
-  };
 }
 
 function QualityMetric({ label, value, detail }: { label: string; value: number; detail: string }) {
