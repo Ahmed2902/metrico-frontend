@@ -95,9 +95,12 @@ const performance = {
   ],
 };
 
-function dashboard(performanceSection: { available: boolean; data: unknown }) {
+function dashboard(
+  performanceSection: { available: boolean; data: unknown },
+  overviewData: typeof overview = overview,
+) {
   return {
-    overview,
+    overview: overviewData,
     sections: {
       intelligence: {
         available: true,
@@ -113,10 +116,11 @@ function dashboard(performanceSection: { available: boolean; data: unknown }) {
 async function installOverviewMock(
   page: Parameters<typeof installSignedInApiMock>[0],
   performanceJson: unknown = performance,
+  overviewJson: typeof overview = overview,
 ) {
   await installSignedInApiMock(page, {
     "GET /v1/stores/store_test_1/analytics/dashboard": {
-      json: dashboard({ available: true, data: performanceJson }),
+      json: dashboard({ available: true, data: performanceJson }, overviewJson),
     },
   });
 }
@@ -136,13 +140,29 @@ test("overview renders dashboard-owned daily performance without another busines
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Revenue and paid spend over time" })).toBeVisible();
   await expect(page.getByRole("img", { name: /daily net order value and meta spend/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Revenue to contribution after ads" })).toBeVisible();
+  await expect(page.getByRole("img", { name: /revenue, costs, ad spend, and contribution after ads/i })).toBeVisible();
   await expect(page.getByText("$300.00").first()).toBeVisible();
   await expect(page.getByText("$60.00").first()).toBeVisible();
   await expect(page.getByText("5.00×").first()).toBeVisible();
   await expect(page.getByText(/shopify uses the merchant-local order date/i)).toBeVisible();
   await expect(page.getByText("Sep 2", { exact: true })).toBeVisible();
   await expect(page.getByText("Sep 4", { exact: true })).toBeVisible();
+  await expect(page.getByText("Ad spend share of revenue")).toBeVisible();
   expect(businessRequests).toEqual(["GET /v1/stores/store_test_1/analytics/dashboard"]);
+});
+
+test("performance points expose keyboard-accessible daily operating context", async ({ page }) => {
+  await installOverviewMock(page);
+  await page.goto("/app/overview");
+
+  const point = page.locator('circle[data-performance-date="2026-09-02"]');
+  await point.focus();
+
+  await expect(page.getByRole("status")).toContainText("Wed, Sep 2, 2026");
+  await expect(page.getByRole("status")).toContainText("$100.00");
+  await expect(page.getByRole("status")).toContainText("$20.00");
+  await expect(page.getByRole("status")).toContainText("MER 5.00×");
 });
 
 test("negative net order value stays inside the chart instead of rendering below the SVG", async ({ page }) => {
@@ -170,8 +190,31 @@ test("negative net order value stays inside the chart instead of rendering below
   const point = page.locator('circle[data-performance-date="2026-09-03"]');
   await expect(point).toBeVisible();
   const cy = Number(await point.getAttribute("cy"));
-  expect(cy).toBeGreaterThanOrEqual(16);
-  expect(cy).toBeLessThanOrEqual(204);
+  expect(cy).toBeGreaterThanOrEqual(18);
+  expect(cy).toBeLessThanOrEqual(266);
+});
+
+test("profitability bridge withholds contribution when product costs are incomplete", async ({ page }) => {
+  const incompleteOverview = {
+    ...overview,
+    profitability: {
+      ...overview.profitability,
+      current: {
+        ...overview.profitability.current,
+        cogs: null,
+        costCoverage: 0.42,
+        contributionBeforeAds: null,
+        contributionAfterAds: null,
+      },
+    },
+  };
+  await installOverviewMock(page, performance, incompleteOverview);
+
+  await page.goto("/app/overview");
+
+  await expect(page.getByText("Profitability is intentionally withheld.")).toBeVisible();
+  await expect(page.getByText(/will not manufacture a margin estimate/i)).toBeVisible();
+  await expect(page.getByText("42.0%")).toBeVisible();
 });
 
 test("a performance-series failure is isolated inside the dashboard response", async ({ page }) => {
