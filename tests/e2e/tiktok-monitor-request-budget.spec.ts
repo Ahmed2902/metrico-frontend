@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { installSignedInApiMock, testSession } from "./helpers/mock-api";
 
 const monitorPath = "/v1/stores/store_test_1/analytics/tiktok-monitor";
+const tiktokEnabled = process.env.NEXT_PUBLIC_ENABLE_TIKTOK === "true";
 
 function response(level: "campaigns" | "groups" | "ads") {
   return {
@@ -65,7 +66,18 @@ function response(level: "campaigns" | "groups" | "ads") {
   };
 }
 
+test("TikTok monitor is not a launch route while the feature is disabled", async ({ page }) => {
+  test.skip(tiktokEnabled, "Launch-disabled route test only");
+  await installSignedInApiMock(page);
+
+  const navigation = await page.goto("/app/ads/tiktok");
+  expect(navigation?.status()).toBe(404);
+  await expect(page.getByRole("heading", { name: "TikTok Ads monitor" })).toHaveCount(0);
+});
+
 test("TikTok monitor load, refresh and hierarchy switch each use one business request", async ({ page }) => {
+  test.skip(!tiktokEnabled, "TikTok provider testing is disabled for launch builds");
+
   let authRefreshCalls = 0;
   const calls: string[] = [];
 
@@ -98,6 +110,5 @@ test("TikTok monitor load, refresh and hierarchy switch each use one business re
   await expect(page.getByText("Test groups")).toBeVisible();
   expect(calls).toHaveLength(3);
 
-  // Hierarchy changes and data refreshes must not rotate auth while the access JWT is fresh.
   expect(authRefreshCalls).toBe(1);
 });

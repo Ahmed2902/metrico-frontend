@@ -9,6 +9,7 @@ import { useSession } from "@/modules/session/SessionProvider";
 import { disconnectShopifyStore } from "@/modules/shopify/shopify.api";
 import { useShopifyResource } from "@/modules/shopify/hooks/useShopifyResource";
 import type { ShopifyStatus } from "@/modules/shopify/shopify.types";
+import { launchFeatures } from "@/shared/config/features";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
@@ -52,8 +53,9 @@ function countsAsConnected(status: string | null | undefined) {
 
 export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuthReturn }) {
   const { store, reloadStores } = useSession();
+  const hasTikTokOAuthReturn = launchFeatures.tiktok && Boolean(oauthReturn.tiktok || oauthReturn.tiktokError);
   const hasOAuthReturn = Boolean(
-    oauthReturn.shopify || oauthReturn.meta || oauthReturn.tiktok || oauthReturn.metaError || oauthReturn.tiktokError,
+    oauthReturn.shopify || oauthReturn.meta || oauthReturn.metaError || hasTikTokOAuthReturn,
   );
   const [oauthReady, setOauthReady] = useState(!hasOAuthReturn);
   const [oauthError, setOauthError] = useState<string | null>(null);
@@ -89,9 +91,9 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
   const connection = status.data?.connection;
   const oneChannelPlan = billing.data?.entitlements.maxAdChannels === 1;
   const metaConnected = countsAsConnected(store?.metaConnection?.status);
-  const tiktokConnected = countsAsConnected(store?.tiktokConnection?.status);
+  const tiktokConnected = launchFeatures.tiktok && countsAsConnected(store?.tiktokConnection?.status);
   const canManageShopify = store?.role === "OWNER" || store?.role === "ADMIN";
-  const metaConnectBlocked = oneChannelPlan && !metaConnected && tiktokConnected
+  const metaConnectBlocked = launchFeatures.tiktok && oneChannelPlan && !metaConnected && tiktokConnected
     ? "Essentials includes one advertising channel and TikTok is already connected. Upgrade to Pro to connect Meta and TikTok at the same time."
     : null;
   const tiktokConnectBlocked = oneChannelPlan && !tiktokConnected && metaConnected
@@ -139,9 +141,9 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
 
         {oauthReturn.shopify ? <OAuthBanner provider="Shopify" detail={`${oauthReturn.shop ?? store?.myshopifyDomain ?? "Your store"} is authorized. Sync commerce data before relying on analytics.`} /> : null}
         {oauthReturn.meta ? <OAuthBanner provider="Meta Ads" detail="Authorization is complete. Select the ad accounts this store should use, then sync." /> : null}
-        {oauthReturn.tiktok ? <OAuthBanner provider="TikTok Ads" detail="Authorization is complete. Select the advertisers this store should use, then sync." /> : null}
+        {launchFeatures.tiktok && oauthReturn.tiktok ? <OAuthBanner provider="TikTok Ads" detail="Authorization is complete. Select the advertisers this store should use, then sync." /> : null}
         {oauthReturn.metaError ? <StatePanel tone="error" eyebrow="META ADS" title="Meta was not connected." description={providerError("Meta", oauthReturn.metaError)} /> : null}
-        {oauthReturn.tiktokError ? <StatePanel tone="error" eyebrow="TIKTOK ADS" title="TikTok was not connected." description={providerError("TikTok", oauthReturn.tiktokError)} /> : null}
+        {launchFeatures.tiktok && oauthReturn.tiktokError ? <StatePanel tone="error" eyebrow="TIKTOK ADS" title="TikTok was not connected." description={providerError("TikTok", oauthReturn.tiktokError)} /> : null}
         {oauthError ? <StatePanel tone="error" title="Stride could not reload the selected store." description={oauthError} /> : null}
         {shopifyDisconnectError ? <StatePanel tone="error" eyebrow="SHOPIFY" title="Shopify could not be disconnected." description={shopifyDisconnectError} /> : null}
         {shopifyDisconnectNotice ? <StatePanel eyebrow="SHOPIFY" title="Shopify disconnected." description={shopifyDisconnectNotice} /> : null}
@@ -238,7 +240,7 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
           </ProviderZone>
         ) : null}
 
-        {store ? (
+        {launchFeatures.tiktok && store ? (
           <ProviderZone
             provider="tiktok"
             title="TikTok Ads"
@@ -291,6 +293,9 @@ function BillingBanner({ billing }: { billing: BillingState }) {
     return <StatePanel tone="error" eyebrow="TRIAL ENDED" title="Choose a paid plan to continue paid features." description={`Your 14-day Pro trial ended on ${trialEnd}. Essentials is $49/month; Pro is $99/month.`} />;
   }
   const planName = billing.effectivePlan === "PRO" ? "Pro" : "Essentials";
+  const channelLabel = launchFeatures.tiktok
+    ? `${billing.entitlements.maxAdChannels ?? "All"} ad channels`
+    : "Meta Ads";
   return (
     <section className="integration-plan-banner">
       <div>
@@ -299,7 +304,7 @@ function BillingBanner({ billing }: { billing: BillingState }) {
         <p>{billing.trial.active ? `Full Pro access through ${trialEnd}.` : `${planName} permissions are enforced by the backend.`}</p>
       </div>
       <div className="integration-plan-facts">
-        <span>{billing.entitlements.maxAdChannels ?? "All"} ad channels</span>
+        <span>{channelLabel}</span>
         <span>{billing.entitlements.recommendationLimit} recommendations</span>
         <span>{billing.entitlements.visitorJourneys ? "Visitor journeys" : "Session Explorer"}</span>
       </div>

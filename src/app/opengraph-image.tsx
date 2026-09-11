@@ -38,7 +38,7 @@ export default function OpenGraphImage() {
       </div>
 
       <div style={{ display: "flex", gap: 16, alignItems: "center", color: "rgba(255,255,255,.52)", fontSize: 18 }}>
-        <span>Shopify</span><span>•</span><span>Meta Ads</span><span>•</span><span>TikTok Ads</span><span>•</span><span>Decision intelligence</span>
+        <span>Shopify</span><span>•</span><span>Meta Ads</span><span>•</span><span>Stride Pixel</span><span>•</span><span>Decision intelligence</span>
       </div>
     </div>,
     size,

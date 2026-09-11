@@ -1,7 +1,6 @@
 const platforms = [
   { mark: "S", name: "Shopify", detail: "Store, orders & inventory" },
   { mark: "M", name: "Meta Ads", detail: "Campaigns, ads & creatives" },
-  { mark: "T", name: "TikTok Ads", detail: "Campaigns, ads & creatives" },
 ] as const;
 
 export function PlatformProofBar() {
@@ -11,9 +10,9 @@ export function PlatformProofBar() {
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-xl">
             <p className="text-lg font-semibold tracking-tight text-white">Built around the systems already running your store.</p>
-            <p className="mt-1 text-sm text-zinc-500">Stride AI reads all three together instead of making you reconcile them by hand.</p>
+            <p className="mt-1 text-sm text-zinc-500">Stride keeps Shopify commerce truth and Meta advertising evidence distinct, then connects them where the evidence supports it.</p>
           </div>
-          <div className="grid flex-1 gap-3 sm:grid-cols-3 lg:max-w-4xl">
+          <div className="grid flex-1 gap-3 sm:grid-cols-2 lg:max-w-2xl">
             {platforms.map((platform) => (
               <div key={platform.name} className="group flex items-center gap-4 rounded-full border border-white/10 bg-white/[0.035] px-4 py-3 transition-all duration-200 hover:border-white/20 hover:bg-white/[0.06]">
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-sm font-black text-zinc-950">{platform.mark}</span>

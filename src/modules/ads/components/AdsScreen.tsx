@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { formatChange, formatPercent, formatRatio } from "@/modules/analytics/analytics.formatters";
 import { useSession } from "@/modules/session/SessionProvider";
+import { launchFeatures } from "@/shared/config/features";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { SourceBadge } from "@/shared/components/ui/SourceBadge";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
@@ -23,9 +24,7 @@ export function AdsScreen() {
 
   const report = analytics.data;
   const metaReady = Boolean(report?.connection.connected && report.connection.configured);
-  // The session already carries provider connection status. This secondary strip only needs to
-  // know whether TikTok is connected; detailed advertiser configuration belongs on Integrations.
-  const tiktokConnected = store.tiktokConnection?.status === "ACTIVE";
+  const tiktokConnected = launchFeatures.tiktok && store.tiktokConnection?.status === "ACTIVE";
   const preferredCurrency = report?.currencies.find((item) => item.currency === store.currencyCode) ?? report?.currencies[0] ?? null;
 
   return (
@@ -75,16 +74,25 @@ export function AdsScreen() {
                 {report.currencies.map((row) => <tr key={row.currency}><td><strong>{row.currency}</strong></td><td>{formatMoney(row.current.spend, row.currency)}</td><td>{formatChange(row.change.spend)}</td><td>{formatNumber(row.current.impressions)}</td><td>{formatNumber(row.current.clicks)}</td><td>{formatPercent(row.current.ctr)}</td><td>{formatNumber(row.current.purchases)}</td><td>{formatMoney(row.current.purchaseValue, row.currency)}</td><td>{formatRatio(row.current.providerRoas)}</td></tr>)}
               </tbody></table></div>
             </section>
-          ) : <StatePanel title="No Meta Insights in this window." description="Sync Meta Insights from Integrations, then refresh." />}
+          ) : (
+            <StatePanel
+              eyebrow="META CONNECTED"
+              title="No advertising evidence has arrived yet."
+              description={`The selected Meta account is connected, but Stride has no Insights rows for ${report.window.current.from} → ${report.window.current.to}. This is expected for an empty sandbox/account; sync again after campaigns have delivery data.`}
+              action={<Link className="secondary-button" href="/app/integrations">Review Meta connection</Link>}
+            />
+          )}
 
-          <section className="provider-compact-strip">
-            <div>
-              <span>TikTok</span>
-              <strong>{tiktokConnected ? "Connected as a secondary provider" : "Optional secondary provider"}</strong>
-              <small>Shopify + Meta remain the primary launch intelligence sources.</small>
-            </div>
-            <Link className="text-action" href={tiktokConnected ? "/app/ads/tiktok" : "/app/integrations"}>{tiktokConnected ? "Open TikTok →" : "Manage integrations →"}</Link>
-          </section>
+          {launchFeatures.tiktok ? (
+            <section className="provider-compact-strip">
+              <div>
+                <span>TikTok</span>
+                <strong>{tiktokConnected ? "Connected as a secondary provider" : "Optional secondary provider"}</strong>
+                <small>Shopify + Meta remain the primary launch intelligence sources.</small>
+              </div>
+              <Link className="text-action" href={tiktokConnected ? "/app/ads/tiktok" : "/app/integrations"}>{tiktokConnected ? "Open TikTok →" : "Manage integrations →"}</Link>
+            </section>
+          ) : null}
 
           <p className="data-footnote compact">Meta-attributed purchase value and ROAS remain provider evidence. Optional exact-tracking writes are merchant-initiated, previewed first, and limited to tracking parameters.</p>
         </>
