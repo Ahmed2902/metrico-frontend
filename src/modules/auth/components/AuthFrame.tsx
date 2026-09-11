@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Brand } from "@/modules/shell/components/Brand";
+import { launchFeatures } from "@/shared/config/features";
 
 export function AuthFrame({
   eyebrow,
@@ -70,7 +71,7 @@ export function AuthFrame({
                   </div>
                   <i />
                   <div>
-                    <small>Meta + TikTok</small>
+                    <small>{launchFeatures.tiktok ? "Meta + TikTok" : "Meta"}</small>
                     <strong>Paid-demand context</strong>
                   </div>
                 </div>
