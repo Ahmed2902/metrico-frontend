@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { AnalyticsKpi } from "@/modules/analytics/components/AnalyticsKpi";
 import { PerformanceTrendChart } from "@/modules/analytics/components/PerformanceTrendChart";
+import { ProfitabilityBridge } from "@/modules/analytics/components/ProfitabilityBridge";
 import { formatPercent, formatRatio } from "@/modules/analytics/analytics.formatters";
 import { useSession } from "@/modules/session/SessionProvider";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
@@ -92,6 +93,8 @@ export function OverviewScreen() {
       ) : (
         <StatePanel tone="error" title="The performance trend is temporarily unavailable." description="Core Overview metrics are still available. Refresh to retry the chart-ready performance series." action={<button className="secondary-button" onClick={() => void dashboard.reload()}>Retry trend</button>} />
       )}
+
+      <ProfitabilityBridge data={data.profitability.current} currency={data.currency} />
 
       <div className="v1-overview-grid">
         <section className="v1-data-surface v1-attention-surface">
