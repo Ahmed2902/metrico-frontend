@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSession } from "@/modules/session/SessionProvider";
 import type { IntegrationSummary } from "@/modules/advertising/advertising.types";
+import { launchFeatures } from "@/shared/config/features";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { SourceBadge } from "@/shared/components/ui/SourceBadge";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
@@ -70,7 +71,7 @@ export function SettingsScreen() {
             <div className="preference-grid">
               <div><span>Shopify</span><StatusBadge status={providerState?.shopify?.status ?? "NOT CONNECTED"} /><small>Products, inventory, orders, refunds, and store economics.</small></div>
               <div><span>Meta Ads</span><StatusBadge status={providerState?.meta?.status ?? "NOT CONNECTED"} /><small>{formatNumber(providerState?.meta?.adAccounts.length)} selected ad accounts · synced {relativeTime(providerState?.meta?.lastSyncedAt)}</small></div>
-              <div><span>TikTok</span><strong>Secondary provider</strong><small>Available alongside the Shopify + Meta launch intelligence path.</small></div>
+              {launchFeatures.tiktok ? <div><span>TikTok</span><StatusBadge status={providerState?.tiktok?.status ?? "NOT CONNECTED"} /><small>{formatNumber(providerState?.tiktok?.advertisers.length)} selected advertisers · synced {relativeTime(providerState?.tiktok?.lastSyncedAt)}</small></div> : null}
               <div><span>Attribution boundary</span><strong>Source-labelled</strong><small>Provider-attributed value never replaces Shopify commerce truth.</small></div>
             </div>
           )}
