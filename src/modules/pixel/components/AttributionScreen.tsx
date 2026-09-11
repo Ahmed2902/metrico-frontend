@@ -17,6 +17,7 @@ import {
   getPixelAttributionSources,
   getPixelMappingEvidence,
 } from "../pixel-attribution.api";
+import { pixelLiveRange } from "../pixel-live-range";
 import type {
   PixelAttributionList,
   PixelAttributionPaths,
@@ -37,6 +38,8 @@ export function AttributionScreen() {
 
   const pixel = store?.pixelInstallation ?? null;
   const installed = pixel?.status === "ACTIVE";
+  const range = pixelLiveRange(store?.ianaTimezone ?? "UTC", 30);
+  const rangeKey = `${range.from}:${range.to}`;
   const billing = useApiResource(
     storeId ? `billing:attribution:${storeId}` : null,
     () => getBillingState(storeId!),
@@ -46,24 +49,24 @@ export function AttributionScreen() {
   );
 
   const sources = useApiResource<PixelAttributionList>(
-    storeId && installed && tab === "SOURCES" ? `pixel-attribution-sources:${storeId}:${page}` : null,
-    () => getPixelAttributionSources(storeId!, { days: 30, page, limit: PAGE_SIZE }),
+    storeId && installed && tab === "SOURCES" ? `pixel-attribution-sources:${storeId}:${page}:${rangeKey}` : null,
+    () => getPixelAttributionSources(storeId!, { ...range, page, limit: PAGE_SIZE }),
   );
   const metaAds = useApiResource<PixelAttributionList>(
-    storeId && installed && tab === "META_ADS" ? `pixel-attribution-meta:${storeId}:${page}` : null,
-    () => getPixelAttributionMetaAds(storeId!, { days: 30, page, limit: PAGE_SIZE }),
+    storeId && installed && tab === "META_ADS" ? `pixel-attribution-meta:${storeId}:${page}:${rangeKey}` : null,
+    () => getPixelAttributionMetaAds(storeId!, { ...range, page, limit: PAGE_SIZE }),
   );
   const paths = useApiResource<PixelAttributionPaths>(
     storeId && installed && advancedAllowed && tab === "PATHS"
-      ? `pixel-attribution-paths:${storeId}:${page}`
+      ? `pixel-attribution-paths:${storeId}:${page}:${rangeKey}`
       : null,
-    () => getPixelAttributionPaths(storeId!, { days: 30, page, limit: PAGE_SIZE }),
+    () => getPixelAttributionPaths(storeId!, { ...range, page, limit: PAGE_SIZE }),
   );
   const mapping = useApiResource<PixelMappingEvidence>(
     storeId && installed && advancedAllowed && tab === "MAPPING"
-      ? `pixel-mapping-evidence:${storeId}:${targetType}:${page}`
+      ? `pixel-mapping-evidence:${storeId}:${targetType}:${page}:${rangeKey}`
       : null,
-    () => getPixelMappingEvidence(storeId!, targetType, { days: 30, page, limit: PAGE_SIZE }),
+    () => getPixelMappingEvidence(storeId!, targetType, { ...range, page, limit: PAGE_SIZE }),
   );
 
   if (!store) return null;
@@ -79,7 +82,7 @@ export function AttributionScreen() {
         eyebrow="First-party attribution evidence"
         title="Journey Attribution"
         description="Describe observed first-party touches before exact Shopify-linked purchases. First touch, last touch, assists and paths are descriptive journey evidence—not causal lift or incrementality."
-        actions={<><Link className="secondary-button" href="/app/behavior">Storefront behavior</Link><Link className="secondary-button" href="/app/ads/mappings">Mapping review</Link><button className="secondary-button" type="button" disabled={!installed} onClick={() => void active.reload()}>Refresh</button></>}
+        actions={<><Link className="primary-button" href="/app/behavior/sessions">Session explorer</Link><Link className="secondary-button" href="/app/behavior">Storefront behavior</Link><Link className="secondary-button" href="/app/ads/mappings">Mapping review</Link><button className="secondary-button" type="button" disabled={!installed} onClick={() => void active.reload()}>Refresh</button></>}
       />
 
       {!installed ? <StatePanel eyebrow="STRIDE PIXEL REQUIRED" title="Install Stride Pixel before using journey attribution." description={pixel?.lastError ?? "Attribution is built from first-party journey touches joined to exact non-test, non-cancelled Shopify orders."} action={<Link className="primary-button" href="/app/integrations">Open Pixel setup</Link>} /> : null}
@@ -87,7 +90,7 @@ export function AttributionScreen() {
       {installed ? (
         <>
           <section className="v1-context-bar">
-            <div className="v1-context-main"><SourceBadge source="STRIDE" label="First-party journey" /><strong>30-day retained journey evidence</strong><span>Last storefront event {relativeTime(pixel?.lastEventAt)}</span></div>
+            <div className="v1-context-main"><SourceBadge source="STRIDE" label="First-party journey" /><strong>Live 30-day retained journey evidence</strong><span>{range.from} → {range.to} · last storefront event {relativeTime(pixel?.lastEventAt)}</span></div>
             <div className="v1-context-caveat"><StatusBadge status={quality?.state ?? "LOADING"} tone={quality?.state === "READY" ? "good" : quality?.state === "DEGRADED" ? "warn" : "neutral"} /><span>Rollup {relativeTime(quality?.lastRolledUpAt)}</span></div>
           </section>
 
