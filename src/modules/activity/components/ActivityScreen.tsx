@@ -5,6 +5,7 @@ import { useSession } from "@/modules/session/SessionProvider";
 import type { IntegrationSummary, SyncRun } from "@/modules/advertising/advertising.types";
 import { useShopifyResource } from "@/modules/shopify/hooks/useShopifyResource";
 import type { OrdersResponse } from "@/modules/shopify/shopify.types";
+import { launchFeatures } from "@/shared/config/features";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
@@ -21,30 +22,34 @@ export function ActivityScreen() {
   if (!store) return null;
 
   const providerState = integrations.data?.integrations;
+  const visibleSyncRuns = (syncRuns.data?.syncRuns ?? []).filter((run) => launchFeatures.tiktok || run.provider !== "TIKTOK");
+  const providerDescription = launchFeatures.tiktok
+    ? "A merchant-readable trail of Shopify commerce plus Shopify, Meta, and TikTok synchronization work. Provider secrets and raw payloads stay in the backend."
+    : "A merchant-readable trail of Shopify commerce plus Shopify and Meta synchronization work. Provider secrets and raw payloads stay in the backend.";
 
   return (
     <div className="feature-page">
       <PageHeader
-        eyebrow="Monitoring · all providers"
+        eyebrow="Monitoring · launch providers"
         title="Activity"
-        description="A merchant-readable trail of Shopify commerce plus Shopify, Meta, and TikTok synchronization work. Provider secrets and raw payloads stay in the backend."
+        description={providerDescription}
         actions={<button className="secondary-button" onClick={() => { void orders.reload(); void integrations.reload(); void syncRuns.reload(); }}>Refresh activity</button>}
       />
 
       <section className="overview-health-row">
         <div><span>Shopify</span><StatusBadge status={providerState?.shopify?.status ?? "NOT CONNECTED"} /><small>Last sync {relativeTime(providerState?.shopify?.lastSyncedAt)}</small></div>
         <div><span>Meta Ads</span><StatusBadge status={providerState?.meta?.status ?? "NOT CONNECTED"} /><small>{formatNumber(providerState?.meta?.adAccounts.length)} selected accounts</small></div>
-        <div><span>TikTok Ads</span><StatusBadge status={providerState?.tiktok?.status ?? "NOT CONNECTED"} /><small>{formatNumber(providerState?.tiktok?.advertisers.length)} selected advertisers</small></div>
-        <div><span>Recent sync runs</span><strong>{formatNumber(syncRuns.data?.syncRuns.length)}</strong><small>Across every connected provider</small></div>
+        {launchFeatures.tiktok ? <div><span>TikTok Ads</span><StatusBadge status={providerState?.tiktok?.status ?? "NOT CONNECTED"} /><small>{formatNumber(providerState?.tiktok?.advertisers.length)} selected advertisers</small></div> : null}
+        <div><span>Recent sync runs</span><strong>{formatNumber(visibleSyncRuns.length)}</strong><small>Across launch-visible providers</small></div>
         <div><span>Recent orders</span><strong>{formatNumber(orders.data?.total)}</strong><small>Shopify commerce history</small></div>
       </section>
 
       <div className="activity-layout">
         <section className="surface-card activity-feed-card">
           <div className="surface-card-head"><div><span>Provider operations</span><h2>Sync and mapping runs</h2></div><Link className="text-action" href="/app/integrations">Manage providers →</Link></div>
-          {syncRuns.loading ? <div className="surface-loading">Loading provider activity…</div> : syncRuns.error ? <StatePanel tone="error" title="Provider activity is unavailable." description={syncRuns.error} /> : syncRuns.data?.syncRuns.length ? (
+          {syncRuns.loading ? <div className="surface-loading">Loading provider activity…</div> : syncRuns.error ? <StatePanel tone="error" title="Provider activity is unavailable." description={syncRuns.error} /> : visibleSyncRuns.length ? (
             <div className="event-feed">
-              {syncRuns.data.syncRuns.map((run) => (
+              {visibleSyncRuns.map((run) => (
                 <div className="event-row" key={run.id}>
                   <time>{relativeTime(run.finishedAt ?? run.startedAt)}</time>
                   <i className={run.status === "FAILED" ? "danger" : run.status === "SUCCEEDED" ? "good" : "warn"} />
@@ -65,7 +70,7 @@ export function ActivityScreen() {
             <div className="pipeline-health-list">
               <div><span>Shopify commerce</span><StatusBadge status={providerState?.shopify?.status ?? "NOT CONNECTED"} /><small>{relativeTime(providerState?.shopify?.lastSyncedAt)}</small></div>
               <div><span>Meta paid demand</span><StatusBadge status={providerState?.meta?.status ?? "NOT CONNECTED"} /><small>{providerState?.meta?.adAccounts.map((item) => item.name).join(", ") || "No selected account"}</small></div>
-              <div><span>TikTok paid demand</span><StatusBadge status={providerState?.tiktok?.status ?? "NOT CONNECTED"} /><small>{providerState?.tiktok?.advertisers.map((item) => item.name).join(", ") || "No selected advertiser"}</small></div>
+              {launchFeatures.tiktok ? <div><span>TikTok paid demand</span><StatusBadge status={providerState?.tiktok?.status ?? "NOT CONNECTED"} /><small>{providerState?.tiktok?.advertisers.map((item) => item.name).join(", ") || "No selected advertiser"}</small></div> : null}
               <div><span>Decision layer</span><strong>Read-only</strong><small>Sync activity never mutates campaign budgets.</small></div>
             </div>
           )}
