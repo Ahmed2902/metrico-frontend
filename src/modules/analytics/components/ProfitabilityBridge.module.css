@@ -1,0 +1,291 @@
+.root {
+  display: grid;
+  gap: 22px;
+  overflow: hidden;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.header > div:first-child {
+  min-width: 0;
+}
+
+.kicker,
+.headlineMetric span,
+.coverageCard span,
+.footer span {
+  color: var(--ws-text-muted);
+  font-size: 0.72rem;
+  font-weight: 680;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+
+.header h2 {
+  margin: 4px 0 0;
+  color: var(--ws-text);
+  font-size: clamp(1.06rem, 1.5vw, 1.28rem);
+  font-weight: 680;
+  letter-spacing: -0.02em;
+}
+
+.header p {
+  max-width: 760px;
+  margin: 7px 0 0;
+  color: var(--ws-text-muted);
+  font-size: 0.86rem;
+  line-height: 1.6;
+}
+
+.headlineMetric,
+.coverageCard {
+  flex: 0 0 auto;
+  min-width: 210px;
+  padding: 14px 16px;
+  border: 1px solid var(--ws-border);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--ws-surface-soft) 72%, transparent);
+}
+
+.headlineMetric strong,
+.coverageCard strong {
+  display: block;
+  margin-top: 6px;
+  color: var(--ws-text);
+  font-size: 1.25rem;
+  font-weight: 720;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+}
+
+.headlineMetric small,
+.coverageCard small {
+  display: block;
+  margin-top: 3px;
+  color: var(--ws-text-muted);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.bridge {
+  display: grid;
+  gap: 10px;
+  padding: 4px 0;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(190px, 0.8fr) minmax(260px, 2.15fr) minmax(110px, auto);
+  align-items: center;
+  gap: 18px;
+  min-height: 50px;
+}
+
+.rowLabel {
+  min-width: 0;
+}
+
+.rowLabel span {
+  display: block;
+  color: var(--ws-text-secondary);
+  font-size: 0.83rem;
+  font-weight: 650;
+}
+
+.rowLabel small {
+  display: block;
+  margin-top: 2px;
+  overflow: hidden;
+  color: var(--ws-text-faint);
+  font-size: 0.72rem;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.visualColumn {
+  min-width: 0;
+}
+
+.track {
+  position: relative;
+  height: 26px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--ws-border) 78%, transparent);
+  border-radius: 7px;
+  background:
+    linear-gradient(90deg, transparent 24.8%, color-mix(in srgb, var(--ws-border) 75%, transparent) 25%, transparent 25.2%, transparent 49.8%, color-mix(in srgb, var(--ws-border) 75%, transparent) 50%, transparent 50.2%, transparent 74.8%, color-mix(in srgb, var(--ws-border) 75%, transparent) 75%, transparent 75.2%),
+    color-mix(in srgb, var(--ws-control) 78%, transparent);
+}
+
+.bar {
+  height: 100%;
+  min-width: 4%;
+  border-radius: 6px;
+  transition: width 180ms ease;
+}
+
+.revenue {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ws-accent) 72%, var(--ws-surface)), var(--ws-accent));
+}
+
+.cost {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ws-warning) 52%, var(--ws-surface)), color-mix(in srgb, var(--ws-warning) 82%, var(--ws-text)));
+}
+
+.subtotal {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ws-info) 55%, var(--ws-surface)), var(--ws-info));
+}
+
+.result {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ws-success) 58%, var(--ws-surface)), var(--ws-success));
+}
+
+.negativeBar {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ws-danger) 52%, var(--ws-surface)), var(--ws-danger));
+}
+
+.row > strong {
+  justify-self: end;
+  color: var(--ws-text);
+  font-size: 0.88rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.negative {
+  color: var(--ws-danger) !important;
+}
+
+.footer {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 180px)) 1fr;
+  align-items: start;
+  gap: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ws-border);
+}
+
+.footer div {
+  display: grid;
+  gap: 4px;
+}
+
+.footer strong {
+  color: var(--ws-text-secondary);
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.footer p {
+  justify-self: end;
+  max-width: 520px;
+  margin: 0;
+  color: var(--ws-text-faint);
+  font-size: 0.72rem;
+  line-height: 1.5;
+  text-align: right;
+}
+
+.unavailable {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px;
+  border: 1px dashed var(--ws-border-strong);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ws-surface-soft) 70%, transparent);
+}
+
+.unavailableIcon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border-radius: 10px;
+  background: var(--ws-warning-soft);
+  color: var(--ws-warning);
+  font-size: 1rem;
+  font-weight: 760;
+}
+
+.unavailable strong {
+  color: var(--ws-text);
+  font-size: 0.9rem;
+}
+
+.unavailable p {
+  margin: 4px 0 0;
+  color: var(--ws-text-muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar {
+    transition: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .header {
+    flex-direction: column;
+  }
+
+  .headlineMetric,
+  .coverageCard {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .row {
+    grid-template-columns: minmax(150px, 0.9fr) minmax(180px, 1.7fr) minmax(100px, auto);
+    gap: 12px;
+  }
+
+  .footer {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .footer p {
+    grid-column: 1 / -1;
+    justify-self: start;
+    text-align: left;
+  }
+}
+
+@media (max-width: 640px) {
+  .row {
+    grid-template-columns: 1fr auto;
+    gap: 7px 12px;
+    padding: 4px 0;
+  }
+
+  .visualColumn {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .rowLabel small {
+    white-space: normal;
+  }
+
+  .row > strong {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .footer {
+    grid-template-columns: 1fr;
+  }
+
+  .footer p {
+    grid-column: auto;
+  }
+}
