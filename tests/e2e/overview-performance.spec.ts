@@ -97,7 +97,7 @@ const performance = {
 
 function dashboard(
   performanceSection: { available: boolean; data: unknown },
-  overviewData: typeof overview = overview,
+  overviewData: unknown = overview,
 ) {
   return {
     overview: overviewData,
@@ -116,7 +116,7 @@ function dashboard(
 async function installOverviewMock(
   page: Parameters<typeof installSignedInApiMock>[0],
   performanceJson: unknown = performance,
-  overviewJson: typeof overview = overview,
+  overviewJson: unknown = overview,
 ) {
   await installSignedInApiMock(page, {
     "GET /v1/stores/store_test_1/analytics/dashboard": {
