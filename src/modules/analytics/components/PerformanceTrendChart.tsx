@@ -109,7 +109,7 @@ export function PerformanceTrendChart({ data }: { data: PerformanceAnalytics }) 
   const totalOrders = data.summary.commerce.orders;
   const blendedMer = data.summary.blended.mer;
   const averageDailyOrders = data.points.length ? totalOrders / data.points.length : 0;
-  const activePointIndex = activeIndex ?? (data.points.length ? data.points.length - 1 : null);
+  const activePointIndex = activeIndex;
   const activePoint = activePointIndex == null ? null : data.points[activePointIndex] ?? null;
   const activePlot = activePointIndex == null ? null : plot[activePointIndex] ?? null;
   const xLabels = labelIndices(data.points.length);
