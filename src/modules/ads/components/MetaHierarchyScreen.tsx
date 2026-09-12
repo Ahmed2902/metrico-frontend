@@ -23,6 +23,8 @@ import type {
   AdSetAnalyticsList,
   CampaignAnalyticsList,
   CreativeAnalyticsList,
+  CreativeVideoRetention,
+  CreativeVideoRetentionStage,
   MetaAdAnalyticsEntity,
 } from "../ads-analytics.types";
 import { AdvertisingNav } from "./AdvertisingNav";
@@ -38,7 +40,7 @@ const levelMeta: Record<MetaHierarchyLevel, { title: string; description: string
   campaigns: { title: "Campaigns", description: "Spend, purchases, ROAS and delivery by Meta campaign." },
   adsets: { title: "Ad Sets", description: "Budget, optimization and delivery performance at ad-set level." },
   ads: { title: "Ads", description: "Ad-level spend, outcomes, creative context and mapped product scope." },
-  creatives: { title: "Creatives", description: "Creative performance and observed delivery changes over time." },
+  creatives: { title: "Creatives", description: "Creative performance, delivery changes and observed video-retention evidence." },
 };
 
 export function MetaHierarchyScreen({ level }: { level: MetaHierarchyLevel }) {
@@ -152,10 +154,55 @@ function AdTable({ data, needle }: { data: AdAnalyticsList; needle: string }) {
 function CreativeGrid({ data, needle }: { data: CreativeAnalyticsList; needle: string }) {
   const items = data.items.filter(({ entity }) => !needle || `${entity.name ?? ""} ${entity.title ?? ""} ${entity.body ?? ""}`.toLowerCase().includes(needle));
   if (!items.length) return <StatePanel title="No creatives match this page." />;
-  return <div className="v1-creative-grid">{items.map(({ entity, currency, current, change }) => {
+
+  return <div className="v1-creative-grid">{items.map(({ entity, currency, current, change, videoRetention }) => {
     const image = entity.thumbnailUrl ?? entity.imageUrl ?? undefined;
-    return <article className="v1-creative-card" key={entity.id}><div className="v1-creative-preview" style={image ? { backgroundImage: `url(${image})` } : undefined}>{!image ? <span>Meta creative</span> : null}</div><div className="v1-creative-body"><div className="v1-creative-title"><strong>{entity.title ?? entity.name ?? "Untitled creative"}</strong><SourceBadge source="META" /></div><p>{entity.body ?? "No primary text was returned for this creative."}</p><div className="v1-creative-metrics"><div><span>Spend</span><strong>{currency ? formatMoney(current.spend, currency) : "—"}</strong></div><div><span>CTR</span><strong>{formatPercent(current.ctr)}</strong></div><div><span>ROAS</span><strong>{formatRatio(current.providerRoas)}</strong></div></div><div className="v1-creative-foot"><span>{formatChange(change.spend)} spend vs prior</span><span>{titleCase(entity.callToActionType)}</span></div></div></article>;
+    return (
+      <article className="v1-creative-card" key={entity.id}>
+        <div className="v1-creative-preview" style={image ? { backgroundImage: `url(${image})` } : undefined}>{!image ? <span>Meta creative</span> : null}</div>
+        <div className="v1-creative-body">
+          <div className="v1-creative-title"><strong>{entity.title ?? entity.name ?? "Untitled creative"}</strong><SourceBadge source="META" /></div>
+          <p>{entity.body ?? "No primary text was returned for this creative."}</p>
+          <div className="v1-creative-metrics"><div><span>Spend</span><strong>{currency ? formatMoney(current.spend, currency) : "—"}</strong></div><div><span>CTR</span><strong>{formatPercent(current.ctr)}</strong></div><div><span>ROAS</span><strong>{formatRatio(current.providerRoas)}</strong></div></div>
+          <CreativeRetentionSummary entityIsVideo={Boolean(entity.videoId)} retention={videoRetention} />
+          <div className="v1-creative-foot"><span>{formatChange(change.spend)} spend vs prior</span><span>{titleCase(entity.callToActionType)}</span></div>
+          <Link className="row-action mt-3 inline-flex" href={`/app/ads/creatives/${entity.id}`}>{entity.videoId ? "Inspect retention ↗" : "Inspect creative ↗"}</Link>
+        </div>
+      </article>
+    );
   })}</div>;
+}
+
+function CreativeRetentionSummary({ entityIsVideo, retention }: { entityIsVideo: boolean; retention: CreativeVideoRetention | null }) {
+  if (!entityIsVideo || retention?.status === "NOT_VIDEO") {
+    return <div className="mt-4 rounded-xl border border-zinc-200 p-3 text-sm dark:border-zinc-800"><strong>Video retention</strong><span className="mt-1 block opacity-60">Not applicable to this creative format.</span></div>;
+  }
+
+  if (!retention) {
+    return <div className="mt-4 rounded-xl border border-zinc-200 p-3 text-sm dark:border-zinc-800"><strong>Video retention</strong><span className="mt-1 block opacity-60">Retention evidence unavailable until Meta video analytics are refreshed.</span></div>;
+  }
+
+  const current = retention.current;
+  return (
+    <div className="mt-4 rounded-xl border border-zinc-200 p-3 dark:border-zinc-800">
+      <div className="flex flex-wrap items-center justify-between gap-2"><strong className="text-sm">Video retention</strong><StatusBadge status={retention.status} tone={retentionStatusTone(retention.status)} /></div>
+      {current ? <div className="mt-3 grid grid-cols-3 gap-2 text-sm"><div><span className="block text-xs opacity-55">25% reached</span><strong>{formatPercent(current.rates.to25)}</strong></div><div><span className="block text-xs opacity-55">Completion</span><strong>{formatPercent(current.rates.completion)}</strong></div><div><span className="block text-xs opacity-55">Largest loss</span><strong>{retention.status === "READY" && current.largestDropStage ? retentionStageLabel(current.largestDropStage) : "No diagnosis"}</strong></div></div> : <p className="mt-2 text-sm opacity-60">No Meta video-retention metrics were returned in the current window.</p>}
+      <p className="mt-2 text-xs opacity-55">{retention.evidenceQuality} evidence · observed Meta quartiles, not semantic hook/body analysis.</p>
+    </div>
+  );
+}
+
+function retentionStageLabel(stage: CreativeVideoRetentionStage) {
+  if (stage === "START_TO_25") return "Start–25%";
+  if (stage === "P25_TO_50") return "25–50%";
+  if (stage === "P50_TO_75") return "50–75%";
+  return "75–100%";
+}
+
+function retentionStatusTone(status: CreativeVideoRetention["status"]) {
+  if (status === "READY") return "good" as const;
+  if (status === "INCONSISTENT_PROVIDER_DATA") return "danger" as const;
+  return "warn" as const;
 }
 
 function MetricCells({ currency, current }: { currency: string | null; current: { spend: number; purchases: number; providerRoas: number | null; ctr: number | null } }) {
