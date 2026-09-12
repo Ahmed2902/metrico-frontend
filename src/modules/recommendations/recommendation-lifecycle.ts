@@ -14,6 +14,10 @@ type LifecycleOverride = {
   baseUpdatedAt: string | null;
 };
 
+function scopedLifecycleKey(storeId: string | null, occurrenceKey: string) {
+  return `${storeId ?? "NO_STORE"}\u0000${occurrenceKey}`;
+}
+
 export function recommendationOccurrenceKey(recommendation: IntelligenceRecommendation) {
   if (recommendation.occurrenceKey) return recommendation.occurrenceKey;
   const entity = recommendation.entityId ?? recommendation.externalEntityId ?? recommendation.title;
@@ -34,12 +38,41 @@ export function useRecommendationLifecycle(
   const [overrides, setOverrides] = useState<Record<string, LifecycleOverride>>({});
   const [pending, setPending] = useState<Record<string, boolean>>({});
 
+  // Never let optimistic state from one Store bleed into another Store that happens to produce the
+  // same recommendation occurrence key. The scoped key already prevents a transient cross-store
+  // render; pruning keeps the in-memory state bounded after Store switches.
   useEffect(() => {
+    if (!storeId) {
+      setOverrides({});
+      setPending({});
+      return;
+    }
+
+    const prefix = `${storeId}\u0000`;
+    setOverrides((current) => {
+      const entries = Object.entries(current).filter(([key]) => key.startsWith(prefix));
+      if (entries.length === Object.keys(current).length) return current;
+      return Object.fromEntries(entries);
+    });
+    setPending((current) => {
+      const entries = Object.entries(current).filter(([key]) => key.startsWith(prefix));
+      if (entries.length === Object.keys(current).length) return current;
+      return Object.fromEntries(entries);
+    });
+  }, [storeId]);
+
+  // An optimistic override is temporary. Once a fresh snapshot either advances the authoritative
+  // lifecycle timestamp or catches up to the optimistic state, discard the override and trust the
+  // server again. This also recovers correctly when a PATCH commits but its response is lost.
+  useEffect(() => {
+    if (!storeId) return;
+
     setOverrides((current) => {
       let next: Record<string, LifecycleOverride> | null = null;
 
       for (const recommendation of recommendations) {
-        const key = recommendationOccurrenceKey(recommendation);
+        const occurrenceKey = recommendationOccurrenceKey(recommendation);
+        const key = scopedLifecycleKey(storeId, occurrenceKey);
         const override = current[key];
         if (!override) continue;
 
@@ -58,19 +91,23 @@ export function useRecommendationLifecycle(
 
       return next ?? current;
     });
-  }, [recommendations]);
+  }, [recommendations, storeId]);
 
   return useMemo(() => ({
     getState(recommendation: IntelligenceRecommendation): RecommendationLifecycleState {
-      const key = recommendationOccurrenceKey(recommendation);
+      const occurrenceKey = recommendationOccurrenceKey(recommendation);
+      const key = scopedLifecycleKey(storeId, occurrenceKey);
       return overrides[key]?.state ?? recommendation.lifecycleState ?? "OPEN";
     },
     isPending(recommendation: IntelligenceRecommendation) {
-      return Boolean(pending[recommendationOccurrenceKey(recommendation)]);
+      const occurrenceKey = recommendationOccurrenceKey(recommendation);
+      return Boolean(pending[scopedLifecycleKey(storeId, occurrenceKey)]);
     },
     async setState(recommendation: IntelligenceRecommendation, next: RecommendationLifecycleState) {
       if (!storeId) return;
-      const key = recommendationOccurrenceKey(recommendation);
+
+      const occurrenceKey = recommendationOccurrenceKey(recommendation);
+      const key = scopedLifecycleKey(storeId, occurrenceKey);
       const previousOverride = overrides[key];
       const previous = previousOverride?.state ?? recommendation.lifecycleState ?? "OPEN";
       const baseUpdatedAt =
@@ -82,7 +119,7 @@ export function useRecommendationLifecycle(
       }));
       setPending((current) => ({ ...current, [key]: true }));
       try {
-        const saved = await updateRecommendationLifecycle(storeId, key, next);
+        const saved = await updateRecommendationLifecycle(storeId, occurrenceKey, next);
         setOverrides((current) => ({
           ...current,
           [key]: { state: saved.state, baseUpdatedAt },
