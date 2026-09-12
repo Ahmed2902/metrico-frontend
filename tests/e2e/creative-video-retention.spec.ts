@@ -125,7 +125,7 @@ const window = {
   comparison: { from: "2026-07-15", to: "2026-08-13" },
 };
 
-test("creative list surfaces observed retention and links to the retention detail", async ({ page }) => {
+test("creative list surfaces observed retention, including video inferred from provider evidence", async ({ page }) => {
   await installSignedInApiMock(page, {
     "GET /v1/stores/store_test_1/integrations/meta/status": { json: metaStatus },
     "GET /v1/stores/store_test_1/analytics/creatives": {
@@ -133,7 +133,7 @@ test("creative list surfaces observed retention and links to the retention detai
         window,
         pagination: { page: 1, limit: 50, total: 1, totalPages: 1 },
         items: [{
-          entity: creativeEntity,
+          entity: { ...creativeEntity, videoId: null },
           currency: "USD",
           current: currentMetrics,
           comparison: comparisonMetrics,
@@ -182,7 +182,8 @@ test("creative detail shows retention funnel, point deltas, and truthful stage w
   await expect(page.getByText("How far viewers progressed")).toBeVisible();
   await expect(page.getByText("Where the audience thinned out")).toBeVisible();
   await expect(page.getByText(/Largest observed loss: 50% → 75%/)).toBeVisible();
-  await expect(page.getByText("+6.5 pp vs previous")).toBeVisible();
+  const completedRow = page.getByRole("row").filter({ has: page.getByText("Completed", { exact: true }) });
+  await expect(completedRow.getByText("+6.5 pp vs previous")).toBeVisible();
   await expect(page.getByText(/does not identify the semantic hook, body, proof or CTA/i)).toBeVisible();
   await expect(page.getByText(/hook performance/i)).toHaveCount(0);
 });
@@ -227,4 +228,42 @@ test("low-play video keeps raw evidence but refuses to name a drop-off stage", a
   await expect(page.getByText("No stage diagnosis")).toBeVisible();
   await expect(page.getByText(/waits for at least 100 video plays/i)).toBeVisible();
   await expect(page.getByText(/largest observed loss:/i)).toHaveCount(0);
+});
+
+test("nullable provider counts render as unavailable rather than observed zero", async ({ page }) => {
+  const partialRetention = {
+    ...retention,
+    current: {
+      ...retention.current,
+      watched95: null,
+      thruplays: null,
+      watched30Seconds: null,
+      rates: { ...retention.current.rates, to95: null },
+    },
+  };
+
+  await installSignedInApiMock(page, {
+    "GET /v1/stores/store_test_1/analytics/creatives/creative_internal_1": {
+      json: {
+        window,
+        entity: creativeEntity,
+        currency: "USD",
+        current: currentMetrics,
+        comparison: comparisonMetrics,
+        change: changes,
+        daily: [],
+        attributionSettings: [],
+        videoRetention: partialRetention,
+      },
+    },
+  });
+
+  await page.goto("/app/ads/creatives/creative_internal_1");
+
+  const thruPlayFact = page.getByText("ThruPlays", { exact: true }).locator("..");
+  const thirtySecondFact = page.getByText("30-second views", { exact: true }).locator("..");
+  await expect(thruPlayFact.getByText("—", { exact: true })).toBeVisible();
+  await expect(thirtySecondFact.getByText("—", { exact: true })).toBeVisible();
+  const ninetyFiveFunnel = page.getByText("95%", { exact: true }).first().locator("..");
+  await expect(ninetyFiveFunnel.getByText(/— · —/)).toBeVisible();
 });
