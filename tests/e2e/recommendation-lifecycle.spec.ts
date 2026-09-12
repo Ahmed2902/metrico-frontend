@@ -236,3 +236,67 @@ test("a refreshed snapshot supersedes an optimistic state changed in another ses
   await expect(page.getByText("Resolved", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /Resolved · 1/ })).toBeVisible();
 });
+
+test("a delayed older snapshot cannot roll back a newer lifecycle write", async ({ page }) => {
+  let lifecycleState = "OPEN";
+  let lifecycleUpdatedAt: string | null = null;
+  let snapshotReads = 0;
+  let releaseDelayedSnapshot!: () => void;
+  const delayedSnapshot = new Promise<void>((resolve) => {
+    releaseDelayedSnapshot = resolve;
+  });
+
+  await installSignedInApiMock(page, {
+    "GET /v1/stores/store_test_1/intelligence/snapshot": async () => {
+      snapshotReads += 1;
+      const capturedState = lifecycleState;
+      const capturedUpdatedAt = lifecycleUpdatedAt;
+
+      if (snapshotReads === 2) await delayedSnapshot;
+
+      return {
+        json: {
+          ...snapshot,
+          recommendations: [{
+            ...recommendation,
+            lifecycleState: capturedState,
+            lifecycleUpdatedAt: capturedUpdatedAt,
+          }],
+        },
+      };
+    },
+    "PATCH /v1/stores/store_test_1/intelligence/recommendations/lifecycle": (request) => {
+      const body = request.postDataJSON() as { occurrenceKey: string; state: string };
+      lifecycleState = body.state;
+      lifecycleUpdatedAt = body.state === "REVIEWED"
+        ? "2026-09-08T12:05:00.000Z"
+        : "2026-09-08T12:06:00.000Z";
+
+      return {
+        json: {
+          occurrenceKey: body.occurrenceKey,
+          state: body.state,
+          reviewedAt: body.state === "REVIEWED" ? lifecycleUpdatedAt : null,
+          dismissedAt: null,
+          resolvedAt: null,
+          reopenedAt: body.state === "OPEN" ? lifecycleUpdatedAt : null,
+          updatedAt: lifecycleUpdatedAt,
+        },
+      };
+    },
+  });
+
+  await page.goto("/app/recommendations");
+  await page.getByRole("button", { name: "Mark reviewed" }).click();
+  await expect(page.getByText("Reviewed", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Refresh evidence" }).click();
+  await expect.poll(() => snapshotReads).toBe(2);
+
+  await page.getByRole("button", { name: "Reopen" }).click();
+  await expect(page.getByText("Open", { exact: true })).toBeVisible();
+
+  releaseDelayedSnapshot();
+  await expect(page.getByText("Open", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Open · 1/ })).toBeVisible();
+});
