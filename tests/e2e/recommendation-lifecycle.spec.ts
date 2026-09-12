@@ -24,6 +24,13 @@ const recommendation = {
   comparisonEnd: "2026-09-01T00:00:00.000Z",
   evidence: { ctrDelta: -0.22 },
   priority: 0.504,
+  decisionAction: "TEST",
+  decisionConfidence: "HIGH",
+  decisionBasis: "DETERMINISTIC_RULE",
+  decisionMessage: "Prepare and test a replacement creative before the current fatigue symptoms worsen.",
+  occurrenceKey: "creative-fatigue:1:CREATIVE:creative_1:2026-09-01T00:00:00.000Z:2026-09-08T00:00:00.000Z",
+  lifecycleState: "OPEN",
+  lifecycleUpdatedAt: null,
 };
 
 const snapshot = {
@@ -48,13 +55,36 @@ const snapshot = {
   dataQuality: [],
 };
 
-test("recommendation lifecycle persists locally for the same store and occurrence", async ({ page }) => {
+test("recommendation lifecycle persists through the backend for the same store and occurrence", async ({ page }) => {
+  let lifecycleState = "OPEN";
   await installSignedInApiMock(page, {
-    "GET /v1/stores/store_test_1/intelligence/snapshot": { json: snapshot },
+    "GET /v1/stores/store_test_1/intelligence/snapshot": () => ({
+      json: {
+        ...snapshot,
+        recommendations: [{ ...recommendation, lifecycleState }],
+      },
+    }),
+    "PATCH /v1/stores/store_test_1/intelligence/recommendations/lifecycle": (request) => {
+      const body = request.postDataJSON() as { occurrenceKey: string; state: string };
+      lifecycleState = body.state;
+      return {
+        json: {
+          occurrenceKey: body.occurrenceKey,
+          state: body.state,
+          reviewedAt: body.state === "REVIEWED" ? "2026-09-08T12:01:00.000Z" : null,
+          dismissedAt: body.state === "DISMISSED" ? "2026-09-08T12:02:00.000Z" : null,
+          resolvedAt: body.state === "RESOLVED" ? "2026-09-08T12:03:00.000Z" : null,
+          reopenedAt: body.state === "OPEN" ? "2026-09-08T12:04:00.000Z" : null,
+          updatedAt: "2026-09-08T12:04:00.000Z",
+        },
+      };
+    },
   });
 
   await page.goto("/app/recommendations");
   await expect(page.getByText("Creative efficiency deteriorated")).toBeVisible();
+  await expect(page.getByText("High confidence", { exact: false })).toBeVisible();
+  await expect(page.getByText("Deterministic rule · no AI/ML", { exact: false })).toBeVisible();
   await page.getByRole("button", { name: "Mark reviewed" }).click();
   await expect(page.getByText("Reviewed", { exact: true })).toBeVisible();
 
@@ -71,9 +101,34 @@ test("recommendation lifecycle persists locally for the same store and occurrenc
 });
 
 test("a new evidence window is a new recommendation occurrence", async ({ page }) => {
+  const lifecycleByOccurrence = new Map<string, string>();
   let current = snapshot;
+
   await installSignedInApiMock(page, {
-    "GET /v1/stores/store_test_1/intelligence/snapshot": () => ({ json: current }),
+    "GET /v1/stores/store_test_1/intelligence/snapshot": () => ({
+      json: {
+        ...current,
+        recommendations: current.recommendations.map((item) => ({
+          ...item,
+          lifecycleState: lifecycleByOccurrence.get(item.occurrenceKey) ?? "OPEN",
+        })),
+      },
+    }),
+    "PATCH /v1/stores/store_test_1/intelligence/recommendations/lifecycle": (request) => {
+      const body = request.postDataJSON() as { occurrenceKey: string; state: string };
+      lifecycleByOccurrence.set(body.occurrenceKey, body.state);
+      return {
+        json: {
+          occurrenceKey: body.occurrenceKey,
+          state: body.state,
+          reviewedAt: null,
+          dismissedAt: body.state === "DISMISSED" ? "2026-09-08T12:02:00.000Z" : null,
+          resolvedAt: null,
+          reopenedAt: body.state === "OPEN" ? "2026-09-08T12:04:00.000Z" : null,
+          updatedAt: "2026-09-08T12:04:00.000Z",
+        },
+      };
+    },
   });
 
   await page.goto("/app/recommendations");
@@ -85,6 +140,9 @@ test("a new evidence window is a new recommendation occurrence", async ({ page }
       ...recommendation,
       observationStart: "2026-09-08T00:00:00.000Z",
       observationEnd: "2026-09-15T00:00:00.000Z",
+      occurrenceKey: "creative-fatigue:1:CREATIVE:creative_1:2026-09-08T00:00:00.000Z:2026-09-15T00:00:00.000Z",
+      lifecycleState: "OPEN",
+      lifecycleUpdatedAt: null,
     }],
   };
 
