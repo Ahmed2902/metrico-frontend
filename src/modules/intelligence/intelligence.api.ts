@@ -3,6 +3,8 @@ import type {
   IntelligenceSettings,
   IntelligenceSnapshot,
   InventoryIntelligenceMode,
+  RecommendationLifecycleRecord,
+  RecommendationLifecycleState,
 } from "./intelligence.types";
 
 export function getIntelligenceSnapshot(storeId: string, options: { fresh?: boolean } = {}) {
@@ -23,4 +25,20 @@ export function updateInventoryIntelligenceMode(
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ mode }),
   });
+}
+
+export function updateRecommendationLifecycle(
+  storeId: string,
+  occurrenceKey: string,
+  state: RecommendationLifecycleState,
+) {
+  return storeApi<RecommendationLifecycleRecord>(
+    storeId,
+    "/intelligence/recommendations/lifecycle",
+    {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ occurrenceKey, state }),
+    },
+  );
 }
