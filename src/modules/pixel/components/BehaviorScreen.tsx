@@ -186,7 +186,7 @@ function BehaviorFunnel({ current }: { current: PixelBehaviorMetrics }) {
     { label: "Linked purchase", value: current.linkedPurchaseSessions },
   ];
 
-  return <div className="behavior-funnel" role="img" aria-label="Observed session progression funnel">{rows.map((row) => <div className="behavior-funnel-row" key={row.label}><div><strong>{row.label}</strong><span>{formatNumber(row.value)}</span></div><div className="behavior-funnel-track"><i style={{ width: `${Math.max(row.value > 0 ? 6 : 0, Math.min(100, (row.value / max) * 100))}%` }} /></div></div>)}</div>;
+  return <div className="behavior-funnel">{rows.map((row) => <div className="behavior-funnel-row" key={row.label}><div><strong>{row.label}</strong><span>{formatNumber(row.value)}</span></div><div className="behavior-funnel-track" aria-hidden="true"><i style={{ width: `${Math.max(row.value > 0 ? 6 : 0, Math.min(100, (row.value / max) * 100))}%` }} /></div></div>)}</div>;
 }
 
 function QualityMetric({ label, value, detail }: { label: string; value: number; detail: string }) {
