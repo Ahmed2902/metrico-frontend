@@ -1,6 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  apiResourceCacheEpoch,
+  peekApiResource,
+  readApiResource,
+  writeApiResource,
+} from "@/shared/lib/api-resource-cache";
 import { errorMessage } from "@/shared/lib/error-message";
 
 type ResourceState<T> = {
@@ -10,28 +16,13 @@ type ResourceState<T> = {
   error: string | null;
 };
 
-type CompletedResource<T> = {
-  data: T;
-  updatedAt: number;
-};
-
-type CompletedResourceSnapshot<T> = {
-  data: T;
-  stale: boolean;
-};
-
 export type ResourceLoadOptions = {
   /** Explicit user refresh/retry. Analytical APIs may use this to bypass a short read cache. */
   fresh: boolean;
 };
 
 const MAX_SHARED_IN_FLIGHT = 200;
-const MAX_COMPLETED_RESOURCES = 250;
-const RESOURCE_STALE_TIME_MS = 30_000;
-const RESOURCE_CACHE_TIME_MS = 5 * 60_000;
 const sharedInFlight = new Map<string, Promise<unknown>>();
-const completedResources = new Map<string, CompletedResource<unknown>>();
-let cacheEpoch = 0;
 
 function loadShared<T>(key: string, loader: () => Promise<T>): Promise<T> {
   const existing = sharedInFlight.get(key) as Promise<T> | undefined;
@@ -46,58 +37,6 @@ function loadShared<T>(key: string, loader: () => Promise<T>): Promise<T> {
   });
   sharedInFlight.set(key, request);
   return request;
-}
-
-function snapshotCompletedResource<T>(key: string): CompletedResourceSnapshot<T> | null {
-  const entry = completedResources.get(key) as CompletedResource<T> | undefined;
-  if (!entry) return null;
-
-  const ageMs = Date.now() - entry.updatedAt;
-  if (ageMs > RESOURCE_CACHE_TIME_MS) return null;
-  return {
-    data: entry.data,
-    stale: ageMs > RESOURCE_STALE_TIME_MS,
-  };
-}
-
-function readCompletedResource<T>(key: string): CompletedResourceSnapshot<T> | null {
-  const snapshot = snapshotCompletedResource<T>(key);
-  const entry = completedResources.get(key);
-  if (!snapshot) {
-    if (entry && Date.now() - entry.updatedAt > RESOURCE_CACHE_TIME_MS) {
-      completedResources.delete(key);
-    }
-    return null;
-  }
-
-  // Refresh insertion order so the bounded cache behaves as a simple LRU.
-  if (entry) {
-    completedResources.delete(key);
-    completedResources.set(key, entry);
-  }
-  return snapshot;
-}
-
-function writeCompletedResource<T>(key: string, data: T) {
-  completedResources.delete(key);
-  completedResources.set(key, { data, updatedAt: Date.now() });
-
-  while (completedResources.size > MAX_COMPLETED_RESOURCES) {
-    const oldestKey = completedResources.keys().next().value as string | undefined;
-    if (!oldestKey) break;
-    completedResources.delete(oldestKey);
-  }
-}
-
-/**
- * Drop all completed and in-flight read state at an authentication boundary.
- * The epoch prevents a request started by the previous session from repopulating
- * the completed-response cache after logout.
- */
-export function clearApiResourceCache() {
-  cacheEpoch += 1;
-  completedResources.clear();
-  sharedInFlight.clear();
 }
 
 /**
@@ -127,11 +66,14 @@ export function useApiResource<T>(
   const requestVersion = useRef(0);
   const previousRefreshKey = useRef(refreshKey);
   const [state, setState] = useState<ResourceState<T>>(() => {
-    const cached = key ? snapshotCompletedResource<T>(key) : null;
+    const cached = key ? peekApiResource<T>(key) : null;
     return {
       key,
       data: cached?.data ?? null,
-      loading: Boolean(key && (!cached || cached.stale)),
+      // Cached content should stay visible while stale data revalidates in the
+      // background. `loading` means the screen has no usable data yet or the
+      // merchant explicitly requested a refresh.
+      loading: Boolean(key && !cached),
       error: null,
     };
   });
@@ -148,9 +90,9 @@ export function useApiResource<T>(
     }
 
     if (!fresh) {
-      const cached = readCompletedResource<T>(key);
+      const cached = readApiResource<T>(key);
       if (cached) {
-        setState({ key, data: cached.data, loading: cached.stale, error: null });
+        setState({ key, data: cached.data, loading: false, error: null });
         if (!cached.stale) return;
       } else {
         setState((current) =>
@@ -167,12 +109,12 @@ export function useApiResource<T>(
       );
     }
 
-    const requestEpoch = cacheEpoch;
+    const requestEpoch = apiResourceCacheEpoch();
     try {
       const requestKey = `${key}:${fresh ? "fresh" : "normal"}`;
       const data = await loadShared(requestKey, () => loaderRef.current({ fresh }));
-      if (requestEpoch === cacheEpoch && version === requestVersion.current) {
-        writeCompletedResource(key, data);
+      if (requestEpoch === apiResourceCacheEpoch() && version === requestVersion.current) {
+        writeApiResource(key, data);
       }
       if (version === requestVersion.current) {
         setState({ key, data, loading: false, error: null });
@@ -201,11 +143,11 @@ export function useApiResource<T>(
     };
   }, [key, refreshKey, load]);
 
-  const visibleCached = state.key === key || !key ? null : snapshotCompletedResource<T>(key);
+  const visibleCached = state.key === key || !key ? null : peekApiResource<T>(key);
   const visibleState = state.key === key
     ? state
     : visibleCached
-      ? { key, data: visibleCached.data, loading: visibleCached.stale, error: null }
+      ? { key, data: visibleCached.data, loading: false, error: null }
       : { key, data: null, loading: Boolean(key), error: null };
 
   return {
