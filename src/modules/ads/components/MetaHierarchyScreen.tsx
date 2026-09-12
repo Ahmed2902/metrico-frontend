@@ -157,6 +157,7 @@ function CreativeGrid({ data, needle }: { data: CreativeAnalyticsList; needle: s
 
   return <div className="v1-creative-grid">{items.map(({ entity, currency, current, change, videoRetention }) => {
     const image = entity.thumbnailUrl ?? entity.imageUrl ?? undefined;
+    const isVideo = Boolean(entity.videoId) || Boolean(videoRetention && videoRetention.status !== "NOT_VIDEO");
     return (
       <article className="v1-creative-card" key={entity.id}>
         <div className="v1-creative-preview" style={image ? { backgroundImage: `url(${image})` } : undefined}>{!image ? <span>Meta creative</span> : null}</div>
@@ -164,9 +165,9 @@ function CreativeGrid({ data, needle }: { data: CreativeAnalyticsList; needle: s
           <div className="v1-creative-title"><strong>{entity.title ?? entity.name ?? "Untitled creative"}</strong><SourceBadge source="META" /></div>
           <p>{entity.body ?? "No primary text was returned for this creative."}</p>
           <div className="v1-creative-metrics"><div><span>Spend</span><strong>{currency ? formatMoney(current.spend, currency) : "—"}</strong></div><div><span>CTR</span><strong>{formatPercent(current.ctr)}</strong></div><div><span>ROAS</span><strong>{formatRatio(current.providerRoas)}</strong></div></div>
-          <CreativeRetentionSummary entityIsVideo={Boolean(entity.videoId)} retention={videoRetention} />
+          <CreativeRetentionSummary entityIsVideo={isVideo} retention={videoRetention} />
           <div className="v1-creative-foot"><span>{formatChange(change.spend)} spend vs prior</span><span>{titleCase(entity.callToActionType)}</span></div>
-          <Link className="row-action mt-3 inline-flex" href={`/app/ads/creatives/${entity.id}`}>{entity.videoId ? "Inspect retention ↗" : "Inspect creative ↗"}</Link>
+          <Link className="row-action mt-3 inline-flex" href={`/app/ads/creatives/${entity.id}`}>{isVideo ? "Inspect retention ↗" : "Inspect creative ↗"}</Link>
         </div>
       </article>
     );
