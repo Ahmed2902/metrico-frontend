@@ -150,3 +150,37 @@ test("a new evidence window is a new recommendation occurrence", async ({ page }
   await expect(page.getByText("Creative efficiency deteriorated")).toBeVisible();
   await expect(page.getByRole("button", { name: "Mark reviewed" })).toBeVisible();
 });
+
+test("authoritative lifecycle state wins when a PATCH response is lost", async ({ page }) => {
+  let lifecycleState = "OPEN";
+  let lifecycleUpdatedAt: string | null = null;
+
+  await installSignedInApiMock(page, {
+    "GET /v1/stores/store_test_1/intelligence/snapshot": () => ({
+      json: {
+        ...snapshot,
+        recommendations: [{
+          ...recommendation,
+          lifecycleState,
+          lifecycleUpdatedAt,
+        }],
+      },
+    }),
+    "PATCH /v1/stores/store_test_1/intelligence/recommendations/lifecycle": (request) => {
+      const body = request.postDataJSON() as { occurrenceKey: string; state: string };
+      lifecycleState = body.state;
+      lifecycleUpdatedAt = "2026-09-08T12:05:00.000Z";
+
+      return {
+        status: 503,
+        json: { message: "Response lost after persistence", code: "TEST_RESPONSE_LOST" },
+      };
+    },
+  });
+
+  await page.goto("/app/recommendations");
+  await page.getByRole("button", { name: "Mark reviewed" }).click();
+
+  await expect(page.getByText("Reviewed", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Reviewed · 1/ })).toBeVisible();
+});
