@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { RecommendationCard } from "@/modules/intelligence/components/RecommendationCard";
 import { getIntelligenceSnapshot } from "@/modules/intelligence/intelligence.api";
 import type { IntelligenceRecommendation } from "@/modules/intelligence/intelligence.types";
@@ -29,6 +29,8 @@ const filters: Array<{ value: LifecycleFilter; label: string }> = [
 export function RecommendationsScreen() {
   const { store } = useSession();
   const storeId = store?.id ?? null;
+  const activeStoreIdRef = useRef(storeId);
+  activeStoreIdRef.current = storeId;
   const [filter, setFilter] = useState<LifecycleFilter>("ACTIVE");
   const [lifecycleError, setLifecycleError] = useState<string | null>(null);
   const snapshot = useApiResource(
@@ -64,10 +66,18 @@ export function RecommendationsScreen() {
     recommendation: IntelligenceRecommendation,
     next: RecommendationLifecycleState,
   ) {
+    const mutationStoreId = storeId;
+    if (!mutationStoreId) return;
+
     setLifecycleError(null);
     try {
       await lifecycle.setState(recommendation, next);
     } catch (error) {
+      // A Store switch invalidates this mutation's UI side effects. In particular, never let a
+      // failed request from Store A trigger Store A's captured reload after Store B is active;
+      // that stale reload would compete with B's in-flight snapshot request.
+      if (activeStoreIdRef.current !== mutationStoreId) return;
+
       setLifecycleError(errorMessage(error, "Recommendation workflow state could not be saved."));
       // The write may have committed even if its response was lost. Refreshing makes the backend
       // authoritative again, and the lifecycle hook clears any stale optimistic override.
