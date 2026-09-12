@@ -37,7 +37,10 @@ export function RecommendationsScreen() {
     storeId ? `recommendations:${storeId}` : null,
     ({ fresh }) => getIntelligenceSnapshot(storeId!, { fresh }),
   );
-  const recommendations = snapshot.data?.recommendations ?? [];
+  const recommendations = useMemo(
+    () => snapshot.data?.recommendations ?? [],
+    [snapshot.data?.recommendations],
+  );
   const lifecycle = useRecommendationLifecycle(storeId, recommendations);
 
   useEffect(() => {
