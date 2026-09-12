@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { installSignedInApiMock } from "./helpers/mock-api";
 
 const recommendation = {
-  ruleId: "creative-fatigue",
+  ruleId: "creative_fatigue_symptoms",
   ruleVersion: "1",
   category: "CREATIVE_FATIGUE",
   severity: "HIGH",
@@ -28,7 +28,7 @@ const recommendation = {
   decisionConfidence: "HIGH",
   decisionBasis: "DETERMINISTIC_RULE",
   decisionMessage: "Prepare and test a replacement creative before the current fatigue symptoms worsen.",
-  occurrenceKey: "creative-fatigue:1:CREATIVE:creative_1:2026-09-01T00:00:00.000Z:2026-09-08T00:00:00.000Z",
+  occurrenceKey: "creative_fatigue_symptoms:1:CREATIVE:creative_1:2026-09-01T00:00:00.000Z:2026-09-08T00:00:00.000Z",
   lifecycleState: "OPEN",
   lifecycleUpdatedAt: null,
 };
@@ -83,6 +83,7 @@ test("recommendation lifecycle persists through the backend for the same store a
 
   await page.goto("/app/recommendations");
   await expect(page.getByText("Creative efficiency deteriorated")).toBeVisible();
+  await expect(page.getByText("Test", { exact: true })).toBeVisible();
   await expect(page.getByText("High confidence", { exact: false })).toBeVisible();
   await expect(page.getByText("Deterministic rule · no AI/ML", { exact: false })).toBeVisible();
   await page.getByRole("button", { name: "Mark reviewed" }).click();
@@ -140,7 +141,7 @@ test("a new evidence window is a new recommendation occurrence", async ({ page }
       ...recommendation,
       observationStart: "2026-09-08T00:00:00.000Z",
       observationEnd: "2026-09-15T00:00:00.000Z",
-      occurrenceKey: "creative-fatigue:1:CREATIVE:creative_1:2026-09-08T00:00:00.000Z:2026-09-15T00:00:00.000Z",
+      occurrenceKey: "creative_fatigue_symptoms:1:CREATIVE:creative_1:2026-09-08T00:00:00.000Z:2026-09-15T00:00:00.000Z",
       lifecycleState: "OPEN",
       lifecycleUpdatedAt: null,
     }],
