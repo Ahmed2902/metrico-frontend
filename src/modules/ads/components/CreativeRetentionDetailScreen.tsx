@@ -52,6 +52,7 @@ export function CreativeRetentionDetailScreen({ creativeId }: { creativeId: stri
   const retention = data.videoRetention;
   const title = data.entity.title ?? data.entity.name ?? "Untitled creative";
   const preview = data.entity.thumbnailUrl ?? data.entity.imageUrl ?? undefined;
+  const hasVideoEvidence = Boolean(retention && retention.status !== "NOT_VIDEO");
 
   return (
     <div className="feature-page v1-meta-hierarchy">
@@ -76,7 +77,7 @@ export function CreativeRetentionDetailScreen({ creativeId }: { creativeId: stri
             <div className="min-h-44 rounded-2xl border border-zinc-200 bg-zinc-50 bg-cover bg-center dark:border-zinc-800 dark:bg-zinc-900" style={preview ? { backgroundImage: `url(${preview})` } : undefined}>{!preview ? <div className="flex min-h-44 items-center justify-center text-sm opacity-60">No preview returned</div> : null}</div>
             <div className="space-y-4">
               <div><span className="text-xs uppercase tracking-[0.16em] opacity-55">Primary text</span><p className="mt-1 text-sm leading-6 opacity-80">{data.entity.body ?? "No primary text was returned for this creative."}</p></div>
-              <div className="grid gap-3 sm:grid-cols-2"><EvidenceFact label="Format" value={data.entity.videoId ? "Video" : "Non-video"} /><EvidenceFact label="CTA" value={titleCase(data.entity.callToActionType)} /><EvidenceFact label="Video ID" value={data.entity.videoId ?? "Not applicable"} /><EvidenceFact label="Destination" value={data.entity.linkUrl ?? "No link returned"} /></div>
+              <div className="grid gap-3 sm:grid-cols-2"><EvidenceFact label="Format" value={data.entity.videoId || hasVideoEvidence ? "Video" : "Non-video"} /><EvidenceFact label="CTA" value={titleCase(data.entity.callToActionType)} /><EvidenceFact label="Video ID" value={data.entity.videoId ?? (hasVideoEvidence ? "Dynamic / asset-feed video" : "Not applicable")} /><EvidenceFact label="Destination" value={data.entity.linkUrl ?? "No link returned"} /></div>
             </div>
           </div>
         </section>
@@ -130,7 +131,7 @@ function VideoRetentionSurface({ retention }: { retention: CreativeVideoRetentio
       {current ? (
         <>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <RetentionKpi label="Video plays" value={formatNumber(current.plays)} detail={`Diagnosis floor ${formatNumber(retention.minimumDiagnosticPlays)}`} />
+            <RetentionKpi label="Video plays" value={formatNullableCount(current.plays)} detail={`Diagnosis floor ${formatNumber(retention.minimumDiagnosticPlays)}`} />
             <RetentionKpi label="Reached 25%" value={formatPercent(current.rates.to25)} detail={formatPointChange(retention.change.to25RatePoints)} />
             <RetentionKpi label="Completion" value={formatPercent(current.rates.completion)} detail={formatPointChange(retention.change.completionRatePoints)} />
             <RetentionKpi label="Average watch time" value={formatSeconds(current.averageTimeWatchedSeconds)} detail={formatSecondsChange(retention.change.averageTimeWatchedSeconds)} />
@@ -169,8 +170,8 @@ function VideoRetentionSurface({ retention }: { retention: CreativeVideoRetentio
           </div>
 
           <div className="mt-6 grid gap-3 sm:grid-cols-3">
-            <EvidenceFact label="ThruPlays" value={formatNumber(current.thruplays)} />
-            <EvidenceFact label="30-second views" value={formatNumber(current.watched30Seconds)} />
+            <EvidenceFact label="ThruPlays" value={formatNullableCount(current.thruplays)} />
+            <EvidenceFact label="30-second views" value={formatNullableCount(current.watched30Seconds)} />
             <EvidenceFact label="95% reached" value={formatPercent(current.rates.to95)} />
           </div>
         </>
@@ -184,14 +185,14 @@ function VideoRetentionSurface({ retention }: { retention: CreativeVideoRetentio
 
 function RetentionFunnel({ period }: { period: CreativeVideoRetentionPeriod }) {
   const stages = [
-    { label: "Plays", count: period.plays, rate: period.plays && period.plays > 0 ? 1 : null },
+    { label: "Plays", count: period.plays, rate: period.plays != null && period.plays > 0 ? 1 : null },
     { label: "25%", count: period.watched25, rate: period.rates.to25 },
     { label: "50%", count: period.watched50, rate: period.rates.to50 },
     { label: "75%", count: period.watched75, rate: period.rates.to75 },
     { label: "95%", count: period.watched95, rate: period.rates.to95 },
     { label: "100%", count: period.watched100, rate: period.rates.completion },
   ];
-  return <div className="space-y-3">{stages.map((stage) => <div key={stage.label}><div className="mb-1 flex items-center justify-between gap-3 text-sm"><span>{stage.label}</span><strong>{formatNumber(stage.count)} · {formatPercent(stage.rate)}</strong></div><div className="h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800"><div className="h-full rounded-full bg-current opacity-70" style={{ width: `${Math.max(0, Math.min(100, (stage.rate ?? 0) * 100))}%` }} /></div></div>)}</div>;
+  return <div className="space-y-3">{stages.map((stage) => <div key={stage.label}><div className="mb-1 flex items-center justify-between gap-3 text-sm"><span>{stage.label}</span><strong>{formatNullableCount(stage.count)} · {formatPercent(stage.rate)}</strong></div><div className="h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800"><div className="h-full rounded-full bg-current opacity-70" style={{ width: `${Math.max(0, Math.min(100, (stage.rate ?? 0) * 100))}%` }} /></div></div>)}</div>;
 }
 
 function TransitionRow({ stage, rate, largest }: { stage: CreativeVideoRetentionStage; rate: number | null; largest: boolean }) {
@@ -221,6 +222,10 @@ function formatPointChange(value: number | null) {
   if (value == null || !Number.isFinite(value)) return "No comparison";
   const points = value * 100;
   return `${points > 0 ? "+" : ""}${points.toFixed(1)} pp vs previous`;
+}
+
+function formatNullableCount(value: number | null | undefined) {
+  return value == null || !Number.isFinite(value) ? "—" : formatNumber(value);
 }
 
 function formatSeconds(value: number | null | undefined) {
