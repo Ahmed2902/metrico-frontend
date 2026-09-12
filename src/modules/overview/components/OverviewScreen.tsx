@@ -88,8 +88,16 @@ export function OverviewScreen() {
         <div className="overview-command-signals">
           <SignalCard label="Blended MER" value={formatRatio(data.blended.current.mer)} detail="Shopify value ÷ same-currency Meta spend" />
           <SignalCard label="Contribution after ads" value={data.profitability.current.contributionAfterAds == null ? "Unavailable" : formatMoney(data.profitability.current.contributionAfterAds, data.currency)} detail={`${formatPercent(data.profitability.current.costCoverage)} unit-cost coverage`} />
-          <SignalCard label="Priority findings" value={formatNumber(criticalOrHigh)} detail={criticalOrHigh ? "High / critical findings need review" : "No urgent deterministic findings"} />
-          <SignalCard label="Pixel sessions" value={behavior ? formatNumber(behavior.sessions) : pixelInstalled ? "Loading" : "Not active"} detail={behavior ? `${formatNumber(behavior.productViewSessions)} product-view sessions` : "Live first-party storefront evidence"} />
+          <SignalCard
+            label="Priority findings"
+            value={intelligence.available ? formatNumber(criticalOrHigh) : "Unavailable"}
+            detail={!intelligence.available ? "Decision intelligence could not be loaded" : criticalOrHigh ? "High / critical findings need review" : "No urgent deterministic findings"}
+          />
+          <SignalCard
+            label="Pixel sessions"
+            value={behavior ? formatNumber(behavior.sessions) : pixelBehavior.error ? "Unavailable" : pixelInstalled ? "Loading" : "Not active"}
+            detail={behavior ? `${formatNumber(behavior.productViewSessions)} product-view sessions` : pixelBehavior.error ? "Live storefront analytics could not be loaded" : "Live first-party storefront evidence"}
+          />
         </div>
       </section>
 
@@ -148,7 +156,15 @@ export function OverviewScreen() {
           <div className="v1-data-toolbar"><div><span>Commerce</span><h2>Recent orders</h2></div><Link className="text-action" href="/app/orders">All orders →</Link></div>
           <div className="v1-recent-orders">{!recentOrders.available ? <StatePanel tone="error" title="Recent orders could not be loaded." description="The rest of the dashboard is still available." /> : recentOrders.data.length ? recentOrders.data.slice(0, 6).map((order) => <Link href={`/app/orders/${order.id}`} key={order.id}><div><strong>{order.name}</strong><span>{relativeTime(order.processedAt ?? order.shopifyCreatedAt)}</span></div><div><strong>{formatMoney(order.currentTotalAmount, order.currencyCode)}</strong><span>{order.currentQuantity} units</span></div></Link>) : <div className="surface-loading">No imported orders yet.</div>}</div>
         </section>
-        <aside className="v1-data-surface overview-shortcuts"><div className="v1-data-toolbar"><div><span>Explore</span><h2>Go deeper</h2></div></div><div className="overview-shortcut-grid"><Link href="/app/behavior"><strong>Storefront behavior</strong><span>Live funnel, products and landing pages →</span></Link><Link href="/app/behavior/sessions"><strong>Session explorer</strong><span>Inspect event timelines and visitor journeys →</span></Link><Link href="/app/attribution"><strong>Journey attribution</strong><span>Sources, paths and mapping evidence →</span></Link><Link href="/app/intelligence/product-ads"><strong>Product × Ads</strong><span>Commerce and paid-media evidence together →</span></Link></div></aside>
+        <aside className="v1-data-surface overview-shortcuts">
+          <div className="v1-data-toolbar"><div><span>Explore</span><h2>Go deeper</h2></div></div>
+          <div className="overview-shortcut-grid">
+            <Link href="/app/behavior"><strong>Storefront behavior</strong><span>Live funnel, products and landing pages →</span></Link>
+            <Link href="/app/behavior/sessions"><strong>Session explorer</strong><span>Inspect event timelines and visitor journeys →</span></Link>
+            <Link href="/app/attribution"><strong>Journey attribution</strong><span>Sources, paths and mapping evidence →</span></Link>
+            <Link href="/app/intelligence/product-ads"><strong>Product × Ads</strong><span>Commerce and paid-media evidence together →</span></Link>
+          </div>
+        </aside>
       </div>
 
       <section className="v1-source-footer"><div><span>Sources</span><strong>Metrics keep their original provenance.</strong><small>{data.methodology.profitLabel.replaceAll("_", " ").toLowerCase()}</small></div><SourceLegend /></section>
@@ -167,7 +183,7 @@ function PulseMetric({ label, value }: { label: string; value: number }) {
 function MiniFunnel({ sessions, productViews, carts, checkouts }: { sessions: number; productViews: number; carts: number; checkouts: number }) {
   const max = Math.max(1, sessions);
   const rows = [{ label: "Sessions", value: sessions }, { label: "Product view", value: productViews }, { label: "Add to cart", value: carts }, { label: "Checkout", value: checkouts }];
-  return <div className="overview-mini-funnel" aria-label="Live storefront funnel">{rows.map((row) => <div key={row.label}><span>{row.label}</span><div><i style={{ width: `${Math.max(row.value > 0 ? 7 : 0, Math.min(100, row.value / max * 100))}%` }} /></div><strong>{formatNumber(row.value)}</strong></div>)}</div>;
+  return <div className="overview-mini-funnel" aria-label="Live storefront funnel">{rows.map((row) => <div key={row.label}><span>{row.label}</span><div aria-hidden="true"><i style={{ width: `${Math.max(row.value > 0 ? 7 : 0, Math.min(100, row.value / max * 100))}%` }} /></div><strong>{formatNumber(row.value)}</strong></div>)}</div>;
 }
 
 function OverviewSkeleton() {
