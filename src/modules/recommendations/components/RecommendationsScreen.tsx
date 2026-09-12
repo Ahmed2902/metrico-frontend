@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { RecommendationCard } from "@/modules/intelligence/components/RecommendationCard";
 import { getIntelligenceSnapshot } from "@/modules/intelligence/intelligence.api";
 import type { IntelligenceRecommendation } from "@/modules/intelligence/intelligence.types";
@@ -37,6 +37,10 @@ export function RecommendationsScreen() {
   );
   const recommendations = snapshot.data?.recommendations ?? [];
   const lifecycle = useRecommendationLifecycle(storeId, recommendations);
+
+  useEffect(() => {
+    setLifecycleError(null);
+  }, [storeId]);
 
   const counts = useMemo(() => {
     const next: Record<RecommendationLifecycleState, number> = { OPEN: 0, REVIEWED: 0, RESOLVED: 0, DISMISSED: 0 };
