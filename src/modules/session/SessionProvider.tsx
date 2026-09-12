@@ -24,7 +24,7 @@ import {
   onAccessTokenInvalidated,
   setAccessToken,
 } from "@/modules/auth/auth.store";
-import { clearApiResourceCache } from "@/shared/hooks/useApiResource";
+import { clearApiResourceCache } from "@/shared/lib/api-resource-cache";
 import { api } from "@/shared/lib/api";
 import type { SessionPixelInstallation, SessionStore } from "./session.types";
 
