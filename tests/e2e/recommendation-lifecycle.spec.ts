@@ -188,4 +188,50 @@ test("authoritative lifecycle state wins when a PATCH response is lost", async (
   await expect.poll(() => snapshotReads).toBeGreaterThanOrEqual(2);
   await expect(page.getByText("Reviewed", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /Reviewed · 1/ })).toBeVisible();
+  await expect(page.getByText("Workflow state could not be saved.", { exact: true })).toBeVisible();
+});
+
+test("a refreshed snapshot supersedes an optimistic state changed in another session", async ({ page }) => {
+  let lifecycleState = "OPEN";
+  let lifecycleUpdatedAt: string | null = null;
+
+  await installSignedInApiMock(page, {
+    "GET /v1/stores/store_test_1/intelligence/snapshot": () => ({
+      json: {
+        ...snapshot,
+        recommendations: [{
+          ...recommendation,
+          lifecycleState,
+          lifecycleUpdatedAt,
+        }],
+      },
+    }),
+    "PATCH /v1/stores/store_test_1/intelligence/recommendations/lifecycle": (request) => {
+      const body = request.postDataJSON() as { occurrenceKey: string; state: string };
+      lifecycleState = body.state;
+      lifecycleUpdatedAt = "2026-09-08T12:05:00.000Z";
+      return {
+        json: {
+          occurrenceKey: body.occurrenceKey,
+          state: body.state,
+          reviewedAt: body.state === "REVIEWED" ? lifecycleUpdatedAt : null,
+          dismissedAt: null,
+          resolvedAt: null,
+          reopenedAt: null,
+          updatedAt: lifecycleUpdatedAt,
+        },
+      };
+    },
+  });
+
+  await page.goto("/app/recommendations");
+  await page.getByRole("button", { name: "Mark reviewed" }).click();
+  await expect(page.getByText("Reviewed", { exact: true })).toBeVisible();
+
+  lifecycleState = "RESOLVED";
+  lifecycleUpdatedAt = "2026-09-08T12:10:00.000Z";
+  await page.getByRole("button", { name: "Refresh evidence" }).click();
+
+  await expect(page.getByText("Resolved", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Resolved · 1/ })).toBeVisible();
 });
