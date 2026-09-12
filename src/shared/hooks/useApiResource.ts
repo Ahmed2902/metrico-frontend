@@ -15,6 +15,11 @@ type CompletedResource<T> = {
   updatedAt: number;
 };
 
+type CompletedResourceSnapshot<T> = {
+  data: T;
+  stale: boolean;
+};
+
 export type ResourceLoadOptions = {
   /** Explicit user refresh/retry. Analytical APIs may use this to bypass a short read cache. */
   fresh: boolean;
@@ -43,23 +48,34 @@ function loadShared<T>(key: string, loader: () => Promise<T>): Promise<T> {
   return request;
 }
 
-function readCompletedResource<T>(key: string) {
+function snapshotCompletedResource<T>(key: string): CompletedResourceSnapshot<T> | null {
   const entry = completedResources.get(key) as CompletedResource<T> | undefined;
   if (!entry) return null;
 
   const ageMs = Date.now() - entry.updatedAt;
-  if (ageMs > RESOURCE_CACHE_TIME_MS) {
-    completedResources.delete(key);
-    return null;
-  }
-
-  // Refresh insertion order so the bounded cache behaves as a simple LRU.
-  completedResources.delete(key);
-  completedResources.set(key, entry as CompletedResource<unknown>);
+  if (ageMs > RESOURCE_CACHE_TIME_MS) return null;
   return {
     data: entry.data,
     stale: ageMs > RESOURCE_STALE_TIME_MS,
   };
+}
+
+function readCompletedResource<T>(key: string): CompletedResourceSnapshot<T> | null {
+  const snapshot = snapshotCompletedResource<T>(key);
+  const entry = completedResources.get(key);
+  if (!snapshot) {
+    if (entry && Date.now() - entry.updatedAt > RESOURCE_CACHE_TIME_MS) {
+      completedResources.delete(key);
+    }
+    return null;
+  }
+
+  // Refresh insertion order so the bounded cache behaves as a simple LRU.
+  if (entry) {
+    completedResources.delete(key);
+    completedResources.set(key, entry);
+  }
+  return snapshot;
 }
 
 function writeCompletedResource<T>(key: string, data: T) {
@@ -110,13 +126,15 @@ export function useApiResource<T>(
   const loaderRef = useRef(loader);
   const requestVersion = useRef(0);
   const previousRefreshKey = useRef(refreshKey);
-  const initialCached = key ? readCompletedResource<T>(key) : null;
-  const [state, setState] = useState<ResourceState<T>>(() => ({
-    key,
-    data: initialCached?.data ?? null,
-    loading: Boolean(key && (!initialCached || initialCached.stale)),
-    error: null,
-  }));
+  const [state, setState] = useState<ResourceState<T>>(() => {
+    const cached = key ? snapshotCompletedResource<T>(key) : null;
+    return {
+      key,
+      data: cached?.data ?? null,
+      loading: Boolean(key && (!cached || cached.stale)),
+      error: null,
+    };
+  });
 
   useEffect(() => {
     loaderRef.current = loader;
@@ -153,7 +171,9 @@ export function useApiResource<T>(
     try {
       const requestKey = `${key}:${fresh ? "fresh" : "normal"}`;
       const data = await loadShared(requestKey, () => loaderRef.current({ fresh }));
-      if (requestEpoch === cacheEpoch) writeCompletedResource(key, data);
+      if (requestEpoch === cacheEpoch && version === requestVersion.current) {
+        writeCompletedResource(key, data);
+      }
       if (version === requestVersion.current) {
         setState({ key, data, loading: false, error: null });
       }
@@ -181,7 +201,7 @@ export function useApiResource<T>(
     };
   }, [key, refreshKey, load]);
 
-  const visibleCached = state.key === key || !key ? null : readCompletedResource<T>(key);
+  const visibleCached = state.key === key || !key ? null : snapshotCompletedResource<T>(key);
   const visibleState = state.key === key
     ? state
     : visibleCached
