@@ -28,13 +28,13 @@ export function RecommendationsScreen() {
   const { store } = useSession();
   const storeId = store?.id ?? null;
   const [filter, setFilter] = useState<LifecycleFilter>("ACTIVE");
-  const lifecycle = useRecommendationLifecycle(storeId);
   const snapshot = useApiResource(
     storeId ? `recommendations:${storeId}` : null,
     ({ fresh }) => getIntelligenceSnapshot(storeId!, { fresh }),
   );
-
   const recommendations = snapshot.data?.recommendations ?? [];
+  const lifecycle = useRecommendationLifecycle(storeId, recommendations);
+
   const counts = useMemo(() => {
     const next: Record<RecommendationLifecycleState, number> = { OPEN: 0, REVIEWED: 0, RESOLVED: 0, DISMISSED: 0 };
     for (const recommendation of recommendations) next[lifecycle.getState(recommendation)] += 1;
