@@ -4,6 +4,7 @@ import {
   invalidateAccessToken,
   isAccessTokenFresh,
 } from "@/modules/auth/auth.store";
+import { clearApiResourceCache } from "./api-resource-cache";
 import { ApiRequestError, sendRequest } from "./api-core";
 
 const inFlightGets = new Map<string, Promise<unknown>>();
@@ -61,7 +62,19 @@ export function api<T>(
   const method = (init.method ?? "GET").toUpperCase();
   const canCoalesce = method === "GET" && init.body === undefined && init.signal === undefined;
 
-  if (!canCoalesce) return execute<T>(path, init, retryOnUnauthorized);
+  if (!canCoalesce) {
+    return execute<T>(path, init, retryOnUnauthorized).then((result) => {
+      // A successful business mutation may change any analytical/read-model
+      // surface. Invalidate the short client read cache at the commit boundary
+      // rather than serving an old completed response after navigation. Auth
+      // refresh/login/logout use auth.api/sendRequest directly and do not create
+      // periodic cache flushes here.
+      if (method !== "GET" && method !== "HEAD" && method !== "OPTIONS") {
+        clearApiResourceCache();
+      }
+      return result;
+    });
+  }
 
   const key = `${getAccessToken() ?? "anon"}\n${path}`;
   const existing = inFlightGets.get(key) as Promise<T> | undefined;
