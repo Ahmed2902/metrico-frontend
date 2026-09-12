@@ -4,11 +4,11 @@ import { SourceBadge } from "@/shared/components/ui/SourceBadge";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { formatNumber, titleCase } from "@/shared/lib/format";
 import { recommendationKind, severityTone } from "../intelligence.selectors";
-import type { IntelligenceRecommendation } from "../intelligence.types";
+import type { DecisionAction, IntelligenceRecommendation } from "../intelligence.types";
 
 export function RecommendationCard({
   recommendation,
-  lifecycleState = "OPEN",
+  lifecycleState,
   lifecyclePending = false,
   onLifecycleChange,
 }: {
@@ -19,14 +19,21 @@ export function RecommendationCard({
 }) {
   const kind = recommendationKind(recommendation);
   const entityHref = recommendationHref(recommendation);
+  const resolvedLifecycleState = lifecycleState ?? recommendation.lifecycleState ?? "OPEN";
+  // Keep the shared card safe during a staggered backend/frontend rollout: if an older backend is
+  // briefly serving the pre-decision contract, render the conservative existing investigation copy
+  // instead of crashing the entire Intelligence workspace on an undefined status value.
+  const decisionAction = recommendation.decisionAction ?? "INVESTIGATE";
+  const decisionMessage = recommendation.decisionMessage ?? recommendation.suggestedAction;
+  const decisionConfidence = recommendation.decisionConfidence ?? recommendation.evidenceQuality;
 
   return (
-    <article className="v1-recommendation-example" data-lifecycle-state={lifecycleState}>
+    <article className="v1-recommendation-example" data-lifecycle-state={resolvedLifecycleState}>
       <div className="v1-recommendation-example-head">
         <div>
-          <StatusBadge status={recommendation.decisionAction} tone="info" />
+          <StatusBadge status={decisionAction} tone={decisionTone(decisionAction)} />
           <StatusBadge status={recommendation.severity} tone={severityTone(recommendation.severity)} />
-          {lifecycleState !== "OPEN" ? <StatusBadge status={lifecycleState} tone="info" /> : null}
+          {resolvedLifecycleState !== "OPEN" ? <StatusBadge status={resolvedLifecycleState} tone="info" /> : null}
           <span>{kind} · {titleCase(recommendation.category)}</span>
           <strong>{recommendation.title}</strong>
         </div>
@@ -35,8 +42,8 @@ export function RecommendationCard({
 
       <div className="v1-recommendation-example-grid">
         <section><span>What happened</span><p>{recommendation.summary}</p></section>
-        <section><span>What to do</span><p>{recommendation.decisionMessage}</p></section>
-        <section><span>Confidence</span><p><strong>{titleCase(recommendation.decisionConfidence)} confidence</strong> · {percent(recommendation.confidenceScore)} score · {titleCase(recommendation.evidenceQuality)} evidence · {titleCase(recommendation.attributionPrecision)}</p></section>
+        <section><span>What to do</span><p>{decisionMessage}</p></section>
+        <section><span>Confidence</span><p><strong>{titleCase(decisionConfidence)} confidence</strong> · {percent(recommendation.confidenceScore)} score · {titleCase(recommendation.evidenceQuality)} evidence · {titleCase(recommendation.attributionPrecision)}</p></section>
         <section><span>Decision basis</span><p>Deterministic rule · no AI/ML · {recommendation.ruleId} · v{recommendation.ruleVersion} · priority {recommendation.priority.toFixed(2)}</p></section>
       </div>
 
@@ -59,10 +66,10 @@ export function RecommendationCard({
           {entityHref ? <Link href={entityHref}>Open entity evidence →</Link> : null}
           {onLifecycleChange ? (
             <>
-              {lifecycleState === "OPEN" ? <button className="secondary-button" type="button" disabled={lifecyclePending} onClick={() => void onLifecycleChange("REVIEWED")}>Mark reviewed</button> : null}
-              {lifecycleState !== "RESOLVED" ? <button className="secondary-button" type="button" disabled={lifecyclePending} onClick={() => void onLifecycleChange("RESOLVED")}>Resolve</button> : null}
-              {lifecycleState !== "DISMISSED" ? <button className="secondary-button" type="button" disabled={lifecyclePending} onClick={() => void onLifecycleChange("DISMISSED")}>Dismiss</button> : null}
-              {lifecycleState !== "OPEN" ? <button className="text-action" type="button" disabled={lifecyclePending} onClick={() => void onLifecycleChange("OPEN")}>Reopen</button> : null}
+              {resolvedLifecycleState === "OPEN" ? <button className="secondary-button" type="button" disabled={lifecyclePending} onClick={() => void onLifecycleChange("REVIEWED")}>Mark reviewed</button> : null}
+              {resolvedLifecycleState !== "RESOLVED" ? <button className="secondary-button" type="button" disabled={lifecyclePending} onClick={() => void onLifecycleChange("RESOLVED")}>Resolve</button> : null}
+              {resolvedLifecycleState !== "DISMISSED" ? <button className="secondary-button" type="button" disabled={lifecyclePending} onClick={() => void onLifecycleChange("DISMISSED")}>Dismiss</button> : null}
+              {resolvedLifecycleState !== "OPEN" ? <button className="text-action" type="button" disabled={lifecyclePending} onClick={() => void onLifecycleChange("OPEN")}>Reopen</button> : null}
             </>
           ) : null}
         </div>
@@ -76,6 +83,14 @@ function sourceFor(recommendation: IntelligenceRecommendation) {
   if (recommendation.attributionPrecision === "META_PROVIDER") return "META" as const;
   if (recommendation.attributionPrecision === "EXACT_PRODUCT") return "MAPPED" as const;
   return "STRIDE" as const;
+}
+
+function decisionTone(action: DecisionAction | "INVESTIGATE") {
+  if (action === "SCALE") return "good" as const;
+  if (action === "PAUSE" || action === "REDUCE") return "danger" as const;
+  if (action === "HOLD") return "warn" as const;
+  if (action === "TEST") return "info" as const;
+  return "neutral" as const;
 }
 
 function EvidenceRows({ evidence }: { evidence: Record<string, unknown> }) {
