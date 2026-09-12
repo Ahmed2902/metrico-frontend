@@ -8,14 +8,31 @@ export type CompletedResourceSnapshot<T> = {
   stale: boolean;
 };
 
+const MAX_SHARED_IN_FLIGHT = 200;
 const MAX_COMPLETED_RESOURCES = 250;
 const RESOURCE_STALE_TIME_MS = 30_000;
 const RESOURCE_CACHE_TIME_MS = 5 * 60_000;
+const sharedInFlight = new Map<string, Promise<unknown>>();
 const completedResources = new Map<string, CompletedResource<unknown>>();
 let cacheEpoch = 0;
 
 export function apiResourceCacheEpoch() {
   return cacheEpoch;
+}
+
+export function loadSharedApiResource<T>(key: string, loader: () => Promise<T>): Promise<T> {
+  const existing = sharedInFlight.get(key) as Promise<T> | undefined;
+  if (existing) return existing;
+
+  // Request coalescing is an optimization only. If a pathological number of
+  // distinct resource keys are already active, avoid retaining an unbounded map.
+  if (sharedInFlight.size >= MAX_SHARED_IN_FLIGHT) return loader();
+
+  const request = loader().finally(() => {
+    if (sharedInFlight.get(key) === request) sharedInFlight.delete(key);
+  });
+  sharedInFlight.set(key, request);
+  return request;
 }
 
 export function peekApiResource<T>(key: string): CompletedResourceSnapshot<T> | null {
@@ -60,11 +77,14 @@ export function writeApiResource<T>(key: string, data: T) {
 }
 
 /**
- * Invalidate all completed reads and advance the generation. Advancing the
- * generation ensures requests that started before a mutation/auth boundary
- * cannot repopulate this cache when their older response eventually arrives.
+ * Invalidate all read state and advance the generation. Advancing the generation
+ * ensures requests that started before a mutation/auth boundary cannot repopulate
+ * this cache when their older response eventually arrives. Clearing in-flight
+ * coalescing also prevents a new authenticated session from adopting a promise
+ * created by the previous session for the same logical resource key.
  */
 export function clearApiResourceCache() {
   cacheEpoch += 1;
   completedResources.clear();
+  sharedInFlight.clear();
 }
