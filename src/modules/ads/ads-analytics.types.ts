@@ -97,16 +97,76 @@ export type MetaCreativeAnalyticsEntity = {
   urlTags?: string | null;
 };
 
+export type CreativeVideoRetentionStatus =
+  | "READY"
+  | "INSUFFICIENT_PLAYS"
+  | "NO_VIDEO_DATA"
+  | "NOT_VIDEO"
+  | "INCONSISTENT_PROVIDER_DATA";
+
+export type CreativeVideoRetentionStage =
+  | "START_TO_25"
+  | "P25_TO_50"
+  | "P50_TO_75"
+  | "P75_TO_100";
+
+export type CreativeVideoRetentionPeriod = {
+  plays: number | null;
+  watched25: number | null;
+  watched50: number | null;
+  watched75: number | null;
+  watched95: number | null;
+  watched100: number | null;
+  thruplays: number | null;
+  watched30Seconds: number | null;
+  averageTimeWatchedSeconds: number | null;
+  rates: {
+    to25: number | null;
+    to50: number | null;
+    to75: number | null;
+    to95: number | null;
+    completion: number | null;
+  };
+  transitions: {
+    startTo25: number | null;
+    p25To50: number | null;
+    p50To75: number | null;
+    p75To100: number | null;
+  };
+  largestDropStage: CreativeVideoRetentionStage | null;
+  largestDropRate: number | null;
+};
+
+export type CreativeVideoRetention = {
+  source: "META_VIDEO_INSIGHTS";
+  status: CreativeVideoRetentionStatus;
+  evidenceQuality: "LOW" | "MEDIUM" | "HIGH";
+  minimumDiagnosticPlays: number;
+  current: CreativeVideoRetentionPeriod | null;
+  comparison: CreativeVideoRetentionPeriod | null;
+  change: {
+    to25RatePoints: number | null;
+    to50RatePoints: number | null;
+    to75RatePoints: number | null;
+    completionRatePoints: number | null;
+    averageTimeWatchedSeconds: number | null;
+  };
+  limitations: Array<{ code: string; message: string }>;
+  interpretation: string;
+};
+
+export type MetaAnalyticsItem<TEntity> = {
+  entity: TEntity;
+  currency: string | null;
+  current: MetaMetrics;
+  comparison: MetaMetrics;
+  change: MetricChanges<MetaMetrics>;
+};
+
 export type MetaAnalyticsList<TEntity> = {
   window: AnalyticsWindow;
   pagination: Pagination;
-  items: Array<{
-    entity: TEntity;
-    currency: string | null;
-    current: MetaMetrics;
-    comparison: MetaMetrics;
-    change: MetricChanges<MetaMetrics>;
-  }>;
+  items: Array<MetaAnalyticsItem<TEntity>>;
 };
 
 export type MetaAnalyticsDetail<TEntity> = {
@@ -123,12 +183,18 @@ export type MetaAnalyticsDetail<TEntity> = {
 export type CampaignAnalyticsList = MetaAnalyticsList<MetaCampaignAnalyticsEntity>;
 export type AdSetAnalyticsList = MetaAnalyticsList<MetaAdSetAnalyticsEntity>;
 export type AdAnalyticsList = MetaAnalyticsList<MetaAdAnalyticsEntity>;
-export type CreativeAnalyticsList = MetaAnalyticsList<MetaCreativeAnalyticsEntity>;
+export type CreativeAnalyticsList = Omit<MetaAnalyticsList<MetaCreativeAnalyticsEntity>, "items"> & {
+  items: Array<MetaAnalyticsItem<MetaCreativeAnalyticsEntity> & {
+    videoRetention: CreativeVideoRetention | null;
+  }>;
+};
 
 export type CampaignAnalyticsDetail = MetaAnalyticsDetail<MetaCampaignAnalyticsEntity>;
 export type AdSetAnalyticsDetail = MetaAnalyticsDetail<MetaAdSetAnalyticsEntity>;
 export type AdAnalyticsDetail = MetaAnalyticsDetail<MetaAdAnalyticsEntity>;
-export type CreativeAnalyticsDetail = MetaAnalyticsDetail<MetaCreativeAnalyticsEntity>;
+export type CreativeAnalyticsDetail = MetaAnalyticsDetail<MetaCreativeAnalyticsEntity> & {
+  videoRetention: CreativeVideoRetention | null;
+};
 
 export type AdExposureScopeType =
   | "PRODUCT"
