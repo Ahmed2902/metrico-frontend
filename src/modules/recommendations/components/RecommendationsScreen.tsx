@@ -58,14 +58,14 @@ export function RecommendationsScreen() {
       <PageHeader
         eyebrow="Intelligence · recommendations"
         title="Recommendations"
-        description="Recommendations are computed from deterministic rules and historical evidence. Review state is stored locally in this browser; Stride still never changes ad budgets or delivery automatically."
+        description="Recommendations are calculated from deterministic rules and historical evidence. Workflow state is saved to the store and Stride never changes ad budgets or delivery automatically."
         actions={<><Link className="secondary-button" href="/app/intelligence">Decision feed</Link><button className="secondary-button" type="button" onClick={() => void snapshot.reload()}>Refresh evidence</button></>}
       />
 
       <section className="v1-recommendation-principles">
-        <div><span>Source</span><strong>Versioned deterministic rules</strong><small>Deterministic, auditable rules; no predictive model is used here.</small></div>
-        <div><span>Evidence</span><strong>Current + comparison periods</strong><small>Observed deltas, mapping, economics and quality.</small></div>
-        <div><span>Workflow</span><strong>Review · resolve · dismiss</strong><small>Stored per store and recommendation occurrence in this browser.</small></div>
+        <div><span>Source</span><strong>Versioned deterministic rules</strong><small>No AI or ML model is used for V1 recommendations.</small></div>
+        <div><span>Evidence</span><strong>Current + comparison periods</strong><small>Observed deltas, mapping, economics and quality determine confidence.</small></div>
+        <div><span>Workflow</span><strong>Review · resolve · dismiss</strong><small>Persisted per store and recommendation occurrence across sessions.</small></div>
         <div><span>Ad changes</span><strong>No automatic budget changes</strong><small>Recommendations remain merchant-controlled and advisory.</small></div>
       </section>
 
@@ -95,10 +95,11 @@ export function RecommendationsScreen() {
                 <div className="grid gap-4 p-4">
                   {visibleRecommendations.map((recommendation) => (
                     <RecommendationCard
-                      key={`${recommendation.ruleId}:${recommendation.ruleVersion}:${recommendation.entityId ?? recommendation.externalEntityId ?? recommendation.title}:${recommendation.observationStart}:${recommendation.observationEnd}`}
+                      key={recommendation.occurrenceKey}
                       recommendation={recommendation}
                       lifecycleState={lifecycle.getState(recommendation)}
-                      onLifecycleChange={(next) => lifecycle.setState(recommendation, next)}
+                      lifecyclePending={lifecycle.isPending(recommendation)}
+                      onLifecycleChange={(next) => lifecycle.setState(recommendation, next).catch(() => void snapshot.reload())}
                     />
                   ))}
                 </div>
