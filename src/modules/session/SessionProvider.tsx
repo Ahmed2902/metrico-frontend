@@ -24,6 +24,7 @@ import {
   onAccessTokenInvalidated,
   setAccessToken,
 } from "@/modules/auth/auth.store";
+import { clearApiResourceCache } from "@/shared/hooks/useApiResource";
 import { api } from "@/shared/lib/api";
 import type { SessionPixelInstallation, SessionStore } from "./session.types";
 
@@ -154,6 +155,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   );
 
   useEffect(() => onAccessTokenInvalidated(() => {
+    clearApiResourceCache();
     setUser(null);
     setStores([]);
     setSelectedStoreId(null);
@@ -186,6 +188,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         }
       } catch {
         setAccessToken(null);
+        clearApiResourceCache();
         if (active) {
           setUser(null);
           setStores([]);
@@ -206,6 +209,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       setError(null);
       try {
         const session = await loginRequest(email, password);
+        clearApiResourceCache();
         setUser(session.user);
 
         try {
@@ -239,6 +243,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     try {
       await logoutRequest();
     } finally {
+      clearApiResourceCache();
       setUser(null);
       setStores([]);
       setSelectedStoreId(null);
