@@ -88,9 +88,13 @@ export function useRecommendationLifecycle(
   }, [storeId]);
 
   // An optimistic override is temporary, but only an authoritative snapshot that is known to be
-  // current enough may replace it. Successful PATCH responses establish a timestamp floor so a
-  // delayed snapshot from an earlier refresh cannot roll back a newer lifecycle write. While a
-  // mutation is in flight, snapshots never reconcile that occurrence at all.
+  // current enough may replace it. A successful PATCH response establishes a timestamp floor:
+  // even a snapshot with the same lifecycle state must reach that exact write (or a newer one)
+  // before the override is removed. This prevents an older same-state snapshot from exposing an
+  // intermediate stale snapshot afterwards. For an unconfirmed write, a matching state or a
+  // timestamp that advanced beyond the baseline is sufficient because the response may have been
+  // lost after the backend committed it. While a mutation is in flight, snapshots never reconcile
+  // that occurrence at all.
   useEffect(() => {
     if (!storeId) return;
 
@@ -105,19 +109,14 @@ export function useRecommendationLifecycle(
 
         const authoritativeUpdatedAt = recommendation.lifecycleUpdatedAt ?? null;
         const authoritativeState = recommendation.lifecycleState ?? "OPEN";
-        const authoritativeSnapshotCaughtUp = authoritativeState === override.state;
-        const authoritativeSnapshotReachedConfirmedWrite = override.confirmedUpdatedAt
+        const mayReconcile = override.confirmedUpdatedAt
           ? timestampAtLeast(authoritativeUpdatedAt, override.confirmedUpdatedAt)
-          : false;
-        const authoritativeSnapshotAdvancedPastBaseline = !override.confirmedUpdatedAt
-          ? timestampAdvanced(authoritativeUpdatedAt, override.baseUpdatedAt)
-          : false;
+          : (
+              authoritativeState === override.state
+              || timestampAdvanced(authoritativeUpdatedAt, override.baseUpdatedAt)
+            );
 
-        if (
-          authoritativeSnapshotCaughtUp
-          || authoritativeSnapshotReachedConfirmedWrite
-          || authoritativeSnapshotAdvancedPastBaseline
-        ) {
+        if (mayReconcile) {
           next ??= { ...current };
           delete next[key];
         }
