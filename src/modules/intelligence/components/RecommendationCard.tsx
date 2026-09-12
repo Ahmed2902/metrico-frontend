@@ -9,11 +9,13 @@ import type { IntelligenceRecommendation } from "../intelligence.types";
 export function RecommendationCard({
   recommendation,
   lifecycleState = "OPEN",
+  lifecyclePending = false,
   onLifecycleChange,
 }: {
   recommendation: IntelligenceRecommendation;
   lifecycleState?: RecommendationLifecycleState;
-  onLifecycleChange?: (next: RecommendationLifecycleState) => void;
+  lifecyclePending?: boolean;
+  onLifecycleChange?: (next: RecommendationLifecycleState) => void | Promise<void>;
 }) {
   const kind = recommendationKind(recommendation);
   const entityHref = recommendationHref(recommendation);
@@ -22,6 +24,7 @@ export function RecommendationCard({
     <article className="v1-recommendation-example" data-lifecycle-state={lifecycleState}>
       <div className="v1-recommendation-example-head">
         <div>
+          <StatusBadge status={recommendation.decisionAction} tone="info" />
           <StatusBadge status={recommendation.severity} tone={severityTone(recommendation.severity)} />
           {lifecycleState !== "OPEN" ? <StatusBadge status={lifecycleState} tone="info" /> : null}
           <span>{kind} · {titleCase(recommendation.category)}</span>
@@ -32,9 +35,9 @@ export function RecommendationCard({
 
       <div className="v1-recommendation-example-grid">
         <section><span>What happened</span><p>{recommendation.summary}</p></section>
-        <section><span>Suggested investigation</span><p>{recommendation.suggestedAction}</p></section>
-        <section><span>Evidence quality</span><p>{recommendation.evidenceQuality} · {titleCase(recommendation.attributionPrecision)} · confidence {percent(recommendation.confidenceScore)}</p></section>
-        <section><span>Rule</span><p>{recommendation.ruleId} · v{recommendation.ruleVersion} · priority {recommendation.priority.toFixed(2)}</p></section>
+        <section><span>What to do</span><p>{recommendation.decisionMessage}</p></section>
+        <section><span>Confidence</span><p><strong>{titleCase(recommendation.decisionConfidence)} confidence</strong> · {percent(recommendation.confidenceScore)} score · {titleCase(recommendation.evidenceQuality)} evidence · {titleCase(recommendation.attributionPrecision)}</p></section>
+        <section><span>Decision basis</span><p>Deterministic rule · no AI/ML · {recommendation.ruleId} · v{recommendation.ruleVersion} · priority {recommendation.priority.toFixed(2)}</p></section>
       </div>
 
       {recommendation.limitations.length ? (
@@ -56,14 +59,14 @@ export function RecommendationCard({
           {entityHref ? <Link href={entityHref}>Open entity evidence →</Link> : null}
           {onLifecycleChange ? (
             <>
-              {lifecycleState === "OPEN" ? <button className="secondary-button" type="button" onClick={() => onLifecycleChange("REVIEWED")}>Mark reviewed</button> : null}
-              {lifecycleState !== "RESOLVED" ? <button className="secondary-button" type="button" onClick={() => onLifecycleChange("RESOLVED")}>Resolve</button> : null}
-              {lifecycleState !== "DISMISSED" ? <button className="secondary-button" type="button" onClick={() => onLifecycleChange("DISMISSED")}>Dismiss</button> : null}
-              {lifecycleState !== "OPEN" ? <button className="text-action" type="button" onClick={() => onLifecycleChange("OPEN")}>Reopen</button> : null}
+              {lifecycleState === "OPEN" ? <button className="secondary-button" type="button" disabled={lifecyclePending} onClick={() => void onLifecycleChange("REVIEWED")}>Mark reviewed</button> : null}
+              {lifecycleState !== "RESOLVED" ? <button className="secondary-button" type="button" disabled={lifecyclePending} onClick={() => void onLifecycleChange("RESOLVED")}>Resolve</button> : null}
+              {lifecycleState !== "DISMISSED" ? <button className="secondary-button" type="button" disabled={lifecyclePending} onClick={() => void onLifecycleChange("DISMISSED")}>Dismiss</button> : null}
+              {lifecycleState !== "OPEN" ? <button className="text-action" type="button" disabled={lifecyclePending} onClick={() => void onLifecycleChange("OPEN")}>Reopen</button> : null}
             </>
           ) : null}
         </div>
-        <span className="text-xs opacity-70">Status is stored in this browser for this store and recommendation occurrence only.</span>
+        <span className="text-xs opacity-70">{lifecyclePending ? "Saving workflow state…" : "Workflow state is saved to this store and shared across sessions."}</span>
       </div>
     </article>
   );
