@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { RecommendationCard } from "@/modules/intelligence/components/RecommendationCard";
 import { getIntelligenceSnapshot } from "@/modules/intelligence/intelligence.api";
+import type { IntelligenceRecommendation } from "@/modules/intelligence/intelligence.types";
 import type { RecommendationLifecycleState } from "@/modules/recommendations/recommendation-lifecycle";
 import { useRecommendationLifecycle } from "@/modules/recommendations/recommendation-lifecycle";
 import { useSession } from "@/modules/session/SessionProvider";
@@ -11,6 +12,7 @@ import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
+import { errorMessage } from "@/shared/lib/error-message";
 import { formatNumber, relativeTime } from "@/shared/lib/format";
 
 type LifecycleFilter = "ACTIVE" | RecommendationLifecycleState | "ALL";
@@ -28,6 +30,7 @@ export function RecommendationsScreen() {
   const { store } = useSession();
   const storeId = store?.id ?? null;
   const [filter, setFilter] = useState<LifecycleFilter>("ACTIVE");
+  const [lifecycleError, setLifecycleError] = useState<string | null>(null);
   const snapshot = useApiResource(
     storeId ? `recommendations:${storeId}` : null,
     ({ fresh }) => getIntelligenceSnapshot(storeId!, { fresh }),
@@ -53,6 +56,21 @@ export function RecommendationsScreen() {
   const access = snapshot.data?.recommendationAccess;
   const limited = Boolean(access && access.totalComputed > access.returned);
 
+  async function changeLifecycle(
+    recommendation: IntelligenceRecommendation,
+    next: RecommendationLifecycleState,
+  ) {
+    setLifecycleError(null);
+    try {
+      await lifecycle.setState(recommendation, next);
+    } catch (error) {
+      setLifecycleError(errorMessage(error, "Recommendation workflow state could not be saved."));
+      // The write may have committed even if its response was lost. Refreshing makes the backend
+      // authoritative again, and the lifecycle hook clears any stale optimistic override.
+      await snapshot.reload();
+    }
+  }
+
   return (
     <div className="feature-page v1-recommendations-page">
       <PageHeader
@@ -71,6 +89,7 @@ export function RecommendationsScreen() {
 
       {snapshot.loading ? <StatePanel eyebrow="RECOMMENDATIONS" title="Evaluating current evidence…" /> : null}
       {snapshot.error ? <StatePanel tone="error" title="Recommendations could not be loaded." description={snapshot.error} action={<button className="secondary-button" onClick={() => void snapshot.reload()}>Retry</button>} /> : null}
+      {lifecycleError ? <StatePanel tone="error" title="Workflow state could not be saved." description={lifecycleError} action={<button className="secondary-button" type="button" onClick={() => setLifecycleError(null)}>Dismiss</button>} /> : null}
       {limited && access ? <StatePanel eyebrow="ESSENTIALS" title={`Showing the top ${access.returned} of ${access.totalComputed} current recommendations.`} description="Essentials prioritizes the 10 highest-value findings. Pro expands the current recommendation feed to 50 findings and adds deeper journey and attribution investigation." /> : null}
 
       {snapshot.data ? (
@@ -95,11 +114,11 @@ export function RecommendationsScreen() {
                 <div className="grid gap-4 p-4">
                   {visibleRecommendations.map((recommendation) => (
                     <RecommendationCard
-                      key={recommendation.occurrenceKey}
+                      key={recommendation.occurrenceKey ?? `${recommendation.ruleId}:${recommendation.entityId ?? recommendation.externalEntityId ?? recommendation.title}:${recommendation.observationStart}:${recommendation.observationEnd}`}
                       recommendation={recommendation}
                       lifecycleState={lifecycle.getState(recommendation)}
                       lifecyclePending={lifecycle.isPending(recommendation)}
-                      onLifecycleChange={(next) => lifecycle.setState(recommendation, next).catch(() => void snapshot.reload())}
+                      onLifecycleChange={(next) => changeLifecycle(recommendation, next)}
                     />
                   ))}
                 </div>
