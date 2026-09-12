@@ -62,6 +62,8 @@ export function useRecommendationLifecycle(
   const [overrides, setOverrides] = useState<Record<string, LifecycleOverride>>({});
   const [pending, setPending] = useState<Record<string, boolean>>({});
   const activeStoreIdRef = useRef(storeId);
+  const mutationSequenceRef = useRef(0);
+  const latestMutationByKeyRef = useRef<Record<string, number>>({});
   activeStoreIdRef.current = storeId;
 
   // Never let optimistic state from one Store bleed into another Store that happens to produce the
@@ -142,6 +144,12 @@ export function useRecommendationLifecycle(
       const mutationStoreId = storeId;
       const occurrenceKey = recommendationOccurrenceKey(recommendation);
       const key = scopedLifecycleKey(mutationStoreId, occurrenceKey);
+      const mutationToken = ++mutationSequenceRef.current;
+      latestMutationByKeyRef.current[key] = mutationToken;
+      const isCurrentMutation = () => (
+        activeStoreIdRef.current === mutationStoreId
+        && latestMutationByKeyRef.current[key] === mutationToken
+      );
       const previousOverride = overrides[key];
       const previous = previousOverride?.state ?? recommendation.lifecycleState ?? "OPEN";
       const previousConfirmedUpdatedAt = previousOverride?.confirmedUpdatedAt ?? null;
@@ -162,7 +170,7 @@ export function useRecommendationLifecycle(
       setPending((current) => ({ ...current, [key]: true }));
       try {
         const saved = await updateRecommendationLifecycle(mutationStoreId, occurrenceKey, next);
-        if (activeStoreIdRef.current !== mutationStoreId) return;
+        if (!isCurrentMutation()) return;
 
         setOverrides((current) => ({
           ...current,
@@ -173,23 +181,29 @@ export function useRecommendationLifecycle(
           },
         }));
       } catch (error) {
-        if (activeStoreIdRef.current === mutationStoreId) {
-          setOverrides((current) => ({
-            ...current,
-            [key]: {
-              state: previous,
-              baseUpdatedAt,
-              confirmedUpdatedAt: previousConfirmedUpdatedAt,
-            },
-          }));
-        }
+        // A superseded request is no longer authoritative for either UI state or error handling.
+        // This matters when a merchant leaves Store A, returns, and starts a newer write before
+        // the original request completes.
+        if (!isCurrentMutation()) return;
+
+        setOverrides((current) => ({
+          ...current,
+          [key]: {
+            state: previous,
+            baseUpdatedAt,
+            confirmedUpdatedAt: previousConfirmedUpdatedAt,
+          },
+        }));
         throw error;
       } finally {
-        setPending((current) => {
-          const nextPending = { ...current };
-          delete nextPending[key];
-          return nextPending;
-        });
+        // An older request must never clear the pending flag belonging to a newer mutation.
+        if (latestMutationByKeyRef.current[key] === mutationToken) {
+          setPending((current) => {
+            const nextPending = { ...current };
+            delete nextPending[key];
+            return nextPending;
+          });
+        }
       }
     },
   }), [overrides, pending, storeId]);
