@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   apiResourceCacheEpoch,
+  loadSharedApiResource,
   peekApiResource,
   readApiResource,
   writeApiResource,
@@ -20,24 +21,6 @@ export type ResourceLoadOptions = {
   /** Explicit user refresh/retry. Analytical APIs may use this to bypass a short read cache. */
   fresh: boolean;
 };
-
-const MAX_SHARED_IN_FLIGHT = 200;
-const sharedInFlight = new Map<string, Promise<unknown>>();
-
-function loadShared<T>(key: string, loader: () => Promise<T>): Promise<T> {
-  const existing = sharedInFlight.get(key) as Promise<T> | undefined;
-  if (existing) return existing;
-
-  // Request coalescing is an optimization only. If a pathological number of
-  // distinct resource keys are already active, avoid retaining an unbounded map.
-  if (sharedInFlight.size >= MAX_SHARED_IN_FLIGHT) return loader();
-
-  const request = loader().finally(() => {
-    if (sharedInFlight.get(key) === request) sharedInFlight.delete(key);
-  });
-  sharedInFlight.set(key, request);
-  return request;
-}
 
 /**
  * Generic async read hook for domain API functions.
@@ -112,7 +95,7 @@ export function useApiResource<T>(
     const requestEpoch = apiResourceCacheEpoch();
     try {
       const requestKey = `${key}:${fresh ? "fresh" : "normal"}`;
-      const data = await loadShared(requestKey, () => loaderRef.current({ fresh }));
+      const data = await loadSharedApiResource(requestKey, () => loaderRef.current({ fresh }));
       if (requestEpoch === apiResourceCacheEpoch() && version === requestVersion.current) {
         writeApiResource(key, data);
       }
