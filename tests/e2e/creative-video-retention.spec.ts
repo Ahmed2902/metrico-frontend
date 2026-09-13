@@ -224,7 +224,7 @@ test("low-play video keeps raw evidence but refuses to name a drop-off stage", a
 
   await page.goto("/app/ads/creatives/creative_internal_1");
 
-  await expect(page.getByText("INSUFFICIENT_PLAYS")).toBeVisible();
+  await expect(page.getByText("Insufficient Plays", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("No stage diagnosis")).toBeVisible();
   await expect(page.getByText(/waits for at least 100 video plays/i)).toBeVisible();
   await expect(page.getByText(/largest observed loss:/i)).toHaveCount(0);
