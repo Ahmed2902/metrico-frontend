@@ -294,9 +294,10 @@ test("a delayed older snapshot cannot roll back a newer lifecycle write", async 
   await expect.poll(() => snapshotReads).toBe(2);
 
   await page.getByRole("button", { name: "Reopen" }).click();
-  await expect(page.getByText("Open", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Open · 1/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mark reviewed" })).toBeVisible();
 
   releaseDelayedSnapshot();
-  await expect(page.getByText("Open", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /Open · 1/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mark reviewed" })).toBeVisible();
 });
