@@ -24,8 +24,9 @@ test("scenario lab renders the current deterministic recommendation actions in t
     await expect(page.getByText(title, { exact: true })).toBeVisible();
   }
 
-  await expect(page.getByText("Reduce", { exact: true })).toHaveCount(2);
-  await expect(page.getByText("Hold", { exact: true })).toHaveCount(3);
+  // Each action also appears once in the action-summary grid above the recommendation cards.
+  await expect(page.getByText("Reduce", { exact: true })).toHaveCount(3);
+  await expect(page.getByText("Hold", { exact: true })).toHaveCount(4);
   await expect(page.getByText("Test", { exact: true })).toHaveCount(3);
   await expect(page.getByText("Investigate", { exact: true })).toHaveCount(2);
   await expect(page.getByText("Scale", { exact: true })).toHaveCount(1);
