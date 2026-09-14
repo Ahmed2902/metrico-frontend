@@ -36,4 +36,16 @@ test("scenario lab renders the current deterministic recommendation actions in t
   await expect(page.getByText("Medium confidence", { exact: false }).first()).toBeVisible();
   await expect(page.getByText("Deterministic rule · no AI/ML", { exact: false }).first()).toBeVisible();
   await expect(page.getByText("SHARED_SPEND_NOT_ALLOCATED", { exact: false })).toBeVisible();
+
+  // Scenario cards reuse the production card renderer but must not expose fake entity navigation or
+  // claim that synthetic lifecycle state is persisted to a merchant store.
+  await expect(page.getByText("Synthetic scenario only · no merchant workflow state is written.")).toHaveCount(
+    expectedCards.length,
+  );
+  await expect(page.getByText("Open entity evidence →")).toHaveCount(0);
+  await expect(page.getByText("Workflow state is saved to this store and shared across sessions.")).toHaveCount(0);
+
+  await page.getByText("View detailed evidence").first().click();
+  await expect(page.getByText("Previous spend", { exact: true })).toBeVisible();
+  await expect(page.getByText("Current ROAS", { exact: true })).toBeVisible();
 });
