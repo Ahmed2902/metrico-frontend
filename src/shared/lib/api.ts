@@ -20,6 +20,21 @@ export type ApiOptions = {
   invalidateResourceCache?: boolean;
 };
 
+/**
+ * Clear every client-side read/coalescing layer at one correctness boundary.
+ *
+ * `useApiResource` has its own completed/shared-in-flight cache, while this
+ * transport layer coalesces identical GETs by access-token + path. Both must be
+ * invalidated together after a committed mutation or auth-session change. If
+ * only the resource layer is cleared, a newly mounted screen can adopt an old
+ * pre-mutation transport promise and incorrectly cache its stale response as
+ * fresh in the new resource-cache epoch.
+ */
+export function clearApiClientReadState() {
+  inFlightGets.clear();
+  clearApiResourceCache();
+}
+
 async function refreshForRequest() {
   try {
     return await refreshAccessToken();
@@ -27,6 +42,7 @@ async function refreshForRequest() {
     // Only the refresh endpoint returning 401 proves the browser refresh
     // session is no longer valid. Network/5xx failures remain retryable.
     if (refreshError instanceof ApiRequestError && refreshError.status === 401) {
+      clearApiClientReadState();
       invalidateAccessToken();
     }
     throw refreshError;
@@ -76,18 +92,17 @@ export function api<T>(
   if (!canCoalesce) {
     return execute<T>(path, init, retryOnUnauthorized).then((result) => {
       // A successful business mutation may change any analytical/read-model
-      // surface. Invalidate the short client read cache at the commit boundary
-      // rather than serving an old completed response after navigation. Auth
-      // refresh/login/logout use auth.api/sendRequest directly and do not create
-      // periodic cache flushes here. Semantically read-only POST endpoints may
-      // explicitly opt out so previews do not destroy navigation cache warmth.
+      // surface. Invalidate both completed resources and pending GET coalescing
+      // at the commit boundary, so no post-mutation caller can adopt a promise
+      // that started before the mutation. Semantically read-only POST endpoints
+      // may explicitly opt out so previews do not destroy navigation warmth.
       if (
         invalidateResourceCache &&
         method !== "GET" &&
         method !== "HEAD" &&
         method !== "OPTIONS"
       ) {
-        clearApiResourceCache();
+        clearApiClientReadState();
       }
       return result;
     });
