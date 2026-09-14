@@ -17,7 +17,13 @@ import {
   getPixelBehaviorOverview,
   getPixelBehaviorProducts,
 } from "../pixel.api";
-import type { PixelBehaviorDimension, PixelBehaviorDimensionItem, PixelBehaviorList } from "../pixel.types";
+import { pixelLiveRange } from "../pixel-live-range";
+import type {
+  PixelBehaviorDimension,
+  PixelBehaviorDimensionItem,
+  PixelBehaviorList,
+  PixelBehaviorMetrics,
+} from "../pixel.types";
 
 const PAGE_SIZE = 30;
 
@@ -32,13 +38,15 @@ export function BehaviorScreen() {
 
   const pixel = store?.pixelInstallation ?? null;
   const installed = pixel?.status === "ACTIVE";
+  const range = pixelLiveRange(store?.ianaTimezone ?? "UTC", 30);
+  const rangeKey = `${range.from}:${range.to}`;
   const overview = useApiResource(
-    storeId && installed ? `pixel-behavior-overview:${storeId}` : null,
-    () => getPixelBehaviorOverview(storeId!, { days: 30 }),
+    storeId && installed ? `pixel-behavior-overview:${storeId}:${rangeKey}` : null,
+    () => getPixelBehaviorOverview(storeId!, range),
   );
   const list = useApiResource<PixelBehaviorList>(
-    storeId && installed ? `pixel-behavior:${storeId}:${dimension}:${page}` : null,
-    () => loadDimension(storeId!, dimension, page),
+    storeId && installed ? `pixel-behavior:${storeId}:${dimension}:${page}:${rangeKey}` : null,
+    () => loadDimension(storeId!, dimension, page, range),
   );
 
   if (!store) return null;
@@ -50,12 +58,12 @@ export function BehaviorScreen() {
   const items = (list.data?.items ?? []).filter((item) => dimensionLabel(item, dimension).toLowerCase().includes(needle));
 
   return (
-    <div className="feature-page v1-meta-hierarchy">
+    <div className="feature-page v1-meta-hierarchy behavior-live-page">
       <PageHeader
         eyebrow="First-party storefront evidence"
         title="Storefront Behavior"
-        description="Observed Shopify storefront sessions, product interaction and linked purchase evidence from Stride Pixel. This workspace describes behavior; it does not claim a channel or page caused a purchase."
-        actions={<><Link className="secondary-button" href="/app/integrations">Pixel setup</Link><button className="secondary-button" type="button" disabled={!installed} onClick={() => void Promise.all([overview.reload(), list.reload()])}>Refresh</button></>}
+        description="Live observed Shopify storefront sessions, product interaction and checkout progression from Stride Pixel."
+        actions={<><Link className="primary-button" href="/app/behavior/sessions">Session explorer</Link><Link className="secondary-button" href="/app/attribution">Journey attribution</Link><Link className="secondary-button" href="/app/integrations">Pixel setup</Link><button className="secondary-button" type="button" disabled={!installed} onClick={() => void Promise.all([overview.reload(), list.reload()])}>Refresh</button></>}
       />
 
       {!installed ? (
@@ -69,11 +77,11 @@ export function BehaviorScreen() {
 
       {installed ? (
         <>
-          <section className="v1-context-bar">
+          <section className="v1-context-bar behavior-live-bar">
             <div className="v1-context-main">
               <SourceBadge source="STRIDE" label="Pixel observed" />
-              <strong>30-day observed behavior</strong>
-              <span>Last storefront event {relativeTime(pixel?.lastEventAt)}</span>
+              <strong>Live 30-day behavior · includes today</strong>
+              <span>{range.from} → {range.to} · last storefront event {relativeTime(pixel?.lastEventAt)}</span>
             </div>
             <div className="v1-context-caveat">
               <StatusBadge status={quality?.state ?? "LOADING"} tone={quality?.state === "READY" ? "good" : quality?.state === "DEGRADED" ? "warn" : "neutral"} />
@@ -86,7 +94,7 @@ export function BehaviorScreen() {
 
           {current ? (
             <>
-              <section className="v1-kpi-grid">
+              <section className="v1-kpi-grid behavior-kpi-grid">
                 <AnalyticsKpi source="STRIDE" sourceLabel="Pixel observed" label="Sessions" value={formatNumber(current.sessions)} change={report?.change.sessions} detail={`${formatNumber(current.pageViews)} page views`} />
                 <AnalyticsKpi source="STRIDE" sourceLabel="Pixel observed" label="Product view rate" value={formatPercent(current.productViewRate)} change={report?.change.productViewRate} detail={`${formatNumber(current.productViewSessions)} sessions viewed a product`} />
                 <AnalyticsKpi source="STRIDE" sourceLabel="Pixel observed" label="View → cart" value={formatPercent(current.viewToCartRate)} change={report?.change.viewToCartRate} detail={`${formatNumber(current.addToCartSessions)} sessions added to cart`} />
@@ -94,25 +102,20 @@ export function BehaviorScreen() {
                 <AnalyticsKpi source="SHOPIFY" label="Linked purchases" value={formatNumber(current.linkedPurchaseSessions)} change={report?.change.linkedPurchaseSessions} detail={`${formatPercent(current.linkedPurchaseRate)} of observed sessions`} />
               </section>
 
-              <div className="v1-overview-grid">
-                <section className="v1-data-surface">
-                  <div className="v1-data-toolbar"><div><span>Observed funnel</span><h2>Session progression</h2></div><SourceBadge source="STRIDE" label="Pixel observed" /></div>
-                  <div className="v1-evidence-list">
-                    <FunnelRow label="Sessions" value={current.sessions} detail="Observed sessions" />
-                    <FunnelRow label="Product views" value={current.productViewSessions} detail={`${formatPercent(current.productViewRate)} of sessions`} />
-                    <FunnelRow label="Add to cart" value={current.addToCartSessions} detail={`${formatPercent(current.viewToCartRate)} of product-view sessions`} />
-                    <FunnelRow label="Checkout started" value={current.checkoutStartSessions} detail={`${formatPercent(current.checkoutStartRate)} of sessions`} />
-                    <FunnelRow label="Linked purchase" value={current.linkedPurchaseSessions} detail={`${formatPercent(current.checkoutToPurchaseRate)} of checkout-start sessions`} />
-                  </div>
+              <div className="behavior-visual-grid">
+                <section className="v1-data-surface behavior-funnel-card">
+                  <div className="v1-data-toolbar"><div><span>Observed funnel</span><h2>Session progression</h2></div><SourceBadge source="STRIDE" label="Live Pixel" /></div>
+                  <BehaviorFunnel current={current} />
+                  <div className="behavior-card-actions"><Link className="text-action" href="/app/behavior/sessions">Inspect individual sessions →</Link></div>
                 </section>
 
-                <aside className="v1-data-surface">
+                <aside className="v1-data-surface behavior-quality-card">
                   <div className="v1-data-toolbar"><div><span>Identity resolution</span><h2>Evidence quality</h2></div><StatusBadge status={quality?.state ?? "UNKNOWN"} /></div>
-                  <div className="v1-evidence-list">
-                    <FunnelRow label="Exact" value={current.exactResolutionSessions} detail="Resolved to current Shopify identity" />
-                    <FunnelRow label="Partial" value={current.partialResolutionSessions} detail="Some product identity resolved" />
-                    <FunnelRow label="Unresolved" value={current.unresolvedResolutionSessions} detail="No deterministic current identity" />
-                    <FunnelRow label="Conflict" value={current.conflictResolutionSessions} detail="Conflicting identity evidence retained" />
+                  <div className="behavior-quality-grid">
+                    <QualityMetric label="Exact" value={current.exactResolutionSessions} detail="Resolved to current Shopify identity" />
+                    <QualityMetric label="Partial" value={current.partialResolutionSessions} detail="Some product identity resolved" />
+                    <QualityMetric label="Unresolved" value={current.unresolvedResolutionSessions} detail="Retained without deterministic identity" />
+                    <QualityMetric label="Conflict" value={current.conflictResolutionSessions} detail="Conflicting evidence retained" />
                   </div>
                 </aside>
               </div>
@@ -166,11 +169,28 @@ export function BehaviorScreen() {
   }
 }
 
-function loadDimension(storeId: string, dimension: DimensionTab, page: number) {
-  const query = { days: 30, page, limit: PAGE_SIZE };
+function loadDimension(storeId: string, dimension: DimensionTab, page: number, range: ReturnType<typeof pixelLiveRange>) {
+  const query = { ...range, page, limit: PAGE_SIZE };
   if (dimension === "PRODUCT") return getPixelBehaviorProducts(storeId, query);
   if (dimension === "COLLECTION") return getPixelBehaviorCollections(storeId, query);
   return getPixelBehaviorLandingPages(storeId, query);
+}
+
+function BehaviorFunnel({ current }: { current: PixelBehaviorMetrics }) {
+  const max = Math.max(1, current.sessions);
+  const rows = [
+    { label: "Sessions", value: current.sessions },
+    { label: "Product views", value: current.productViewSessions },
+    { label: "Add to cart", value: current.addToCartSessions },
+    { label: "Checkout started", value: current.checkoutStartSessions },
+    { label: "Linked purchase", value: current.linkedPurchaseSessions },
+  ];
+
+  return <div className="behavior-funnel">{rows.map((row) => <div className="behavior-funnel-row" key={row.label}><div><strong>{row.label}</strong><span>{formatNumber(row.value)}</span></div><div className="behavior-funnel-track" aria-hidden="true"><i style={{ width: `${Math.max(row.value > 0 ? 6 : 0, Math.min(100, (row.value / max) * 100))}%` }} /></div></div>)}</div>;
+}
+
+function QualityMetric({ label, value, detail }: { label: string; value: number; detail: string }) {
+  return <div className="behavior-quality-metric"><span>{label}</span><strong>{formatNumber(value)}</strong><small>{detail}</small></div>;
 }
 
 function DimensionTable({ dimension, items }: { dimension: DimensionTab; items: PixelBehaviorDimensionItem[] }) {
@@ -199,10 +219,6 @@ function DimensionTable({ dimension, items }: { dimension: DimensionTab; items: 
       </table>
     </div>
   );
-}
-
-function FunnelRow({ label, value, detail }: { label: string; value: number; detail: string }) {
-  return <div><strong>{label}</strong><span>{formatNumber(value)} · {detail}</span></div>;
 }
 
 function dimensionTitle(dimension: PixelBehaviorDimension) {

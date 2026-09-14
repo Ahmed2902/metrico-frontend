@@ -1,0 +1,402 @@
+/* Stride dashboard v2: stronger hierarchy, visual analytics, and direct evidence navigation. */
+
+.stride-workspace .overview-v2,
+.stride-workspace .behavior-live-page {
+  gap: 18px !important;
+}
+
+.stride-workspace .overview-command-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(360px, .85fr);
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--ws-border);
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 12% 0%, color-mix(in srgb, var(--ws-accent) 13%, transparent), transparent 34%),
+    linear-gradient(145deg, color-mix(in srgb, var(--ws-surface-raised) 92%, transparent), var(--ws-surface));
+}
+
+.stride-workspace .overview-command-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 6px 8px;
+}
+
+.stride-workspace .overview-command-eyebrow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--ws-text-muted);
+  font-size: 12px;
+}
+
+.stride-workspace .overview-command-eyebrow span:nth-of-type(1) {
+  color: var(--ws-text);
+  font-weight: 650;
+}
+
+.stride-workspace .overview-command-value {
+  display: grid;
+  gap: 7px;
+}
+
+.stride-workspace .overview-command-value > span,
+.stride-workspace .overview-signal-card > span,
+.stride-workspace .overview-pulse-metrics span,
+.stride-workspace .behavior-quality-metric > span {
+  color: var(--ws-text-muted);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.stride-workspace .overview-command-value > strong {
+  color: var(--ws-text);
+  font-size: clamp(36px, 4vw, 58px);
+  font-weight: 720;
+  letter-spacing: -.045em;
+  line-height: .98;
+}
+
+.stride-workspace .overview-command-value > small {
+  color: var(--ws-text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.stride-workspace .overview-command-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.stride-workspace .overview-command-actions :is(a, button) {
+  min-height: 42px;
+}
+
+.stride-workspace .overview-command-signals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.stride-workspace .overview-signal-card {
+  display: grid;
+  align-content: space-between;
+  min-height: 132px;
+  padding: 15px;
+  border: 1px solid color-mix(in srgb, var(--ws-border) 92%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ws-surface) 82%, transparent);
+}
+
+.stride-workspace .overview-signal-card strong {
+  align-self: end;
+  color: var(--ws-text);
+  font-size: 24px;
+  font-weight: 690;
+  letter-spacing: -.025em;
+}
+
+.stride-workspace .overview-signal-card small {
+  color: var(--ws-text-muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.stride-workspace .overview-range-strip {
+  margin: 0 !important;
+  border-radius: 12px !important;
+}
+
+.stride-workspace .overview-kpi-grid,
+.stride-workspace .behavior-kpi-grid {
+  gap: 10px !important;
+}
+
+.stride-workspace .overview-evidence-grid,
+.stride-workspace .behavior-visual-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(320px, .7fr);
+  gap: 14px;
+}
+
+.stride-workspace .overview-storefront-pulse,
+.stride-workspace .overview-attention-card,
+.stride-workspace .behavior-funnel-card,
+.stride-workspace .behavior-quality-card {
+  min-width: 0;
+  border-radius: 14px !important;
+  overflow: hidden;
+}
+
+.stride-workspace .overview-pulse-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0 16px 16px;
+  overflow: hidden;
+  border: 1px solid var(--ws-border);
+  border-radius: 10px;
+  background: var(--ws-border);
+}
+
+.stride-workspace .overview-pulse-metrics > div {
+  display: grid;
+  gap: 7px;
+  padding: 13px;
+  background: var(--ws-surface-soft);
+}
+
+.stride-workspace .overview-pulse-metrics strong {
+  color: var(--ws-text);
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.stride-workspace .overview-mini-funnel {
+  display: grid;
+  gap: 10px;
+  padding: 4px 16px 18px;
+}
+
+.stride-workspace .overview-mini-funnel > div {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
+}
+
+.stride-workspace .overview-mini-funnel span {
+  color: var(--ws-text-secondary);
+  font-size: 12px;
+}
+
+.stride-workspace .overview-mini-funnel > div > div,
+.stride-workspace .behavior-funnel-track {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ws-border) 72%, transparent);
+}
+
+.stride-workspace .overview-mini-funnel i,
+.stride-workspace .behavior-funnel-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--ws-accent), color-mix(in srgb, var(--ws-accent) 58%, var(--ws-info)));
+}
+
+.stride-workspace .overview-mini-funnel strong {
+  color: var(--ws-text);
+  font-size: 12px;
+  text-align: right;
+}
+
+.stride-workspace .overview-pulse-footer,
+.stride-workspace .behavior-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--ws-border);
+  color: var(--ws-text-muted);
+  font-size: 11px;
+}
+
+.stride-workspace .overview-pulse-footer a,
+.stride-workspace .behavior-card-actions a {
+  color: var(--ws-accent);
+  font-weight: 650;
+}
+
+.stride-workspace .overview-health-grid {
+  align-items: start;
+}
+
+.stride-workspace .overview-source-card .v1-provider-row {
+  min-height: 70px;
+}
+
+.stride-workspace .overview-shortcuts {
+  overflow: hidden;
+}
+
+.stride-workspace .overview-shortcut-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0 16px 16px;
+}
+
+.stride-workspace .overview-shortcut-grid a {
+  display: grid;
+  min-height: 92px;
+  gap: 6px;
+  align-content: center;
+  padding: 14px;
+  border: 1px solid var(--ws-border);
+  border-radius: 10px;
+  background: var(--ws-surface-soft);
+  transition: border-color 150ms ease, transform 150ms ease, background 150ms ease;
+}
+
+.stride-workspace .overview-shortcut-grid a:hover {
+  transform: translateY(-1px);
+  border-color: var(--ws-border-strong);
+  background: var(--ws-hover);
+}
+
+.stride-workspace .overview-shortcut-grid strong {
+  color: var(--ws-text);
+  font-size: 13px;
+}
+
+.stride-workspace .overview-shortcut-grid span {
+  color: var(--ws-text-muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.stride-workspace .behavior-live-bar {
+  position: relative;
+  overflow: hidden;
+}
+
+.stride-workspace .behavior-live-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--ws-accent);
+}
+
+.stride-workspace .behavior-funnel {
+  display: grid;
+  gap: 14px;
+  padding: 8px 18px 20px;
+}
+
+.stride-workspace .behavior-funnel-row {
+  display: grid;
+  gap: 7px;
+}
+
+.stride-workspace .behavior-funnel-row > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.stride-workspace .behavior-funnel-row strong {
+  color: var(--ws-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.stride-workspace .behavior-funnel-row span {
+  color: var(--ws-text);
+  font-size: 12px;
+  font-weight: 680;
+}
+
+.stride-workspace .behavior-funnel-track {
+  height: 10px;
+}
+
+.stride-workspace .behavior-quality-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0 16px 16px;
+}
+
+.stride-workspace .behavior-quality-metric {
+  display: grid;
+  min-height: 116px;
+  gap: 7px;
+  align-content: center;
+  padding: 13px;
+  border: 1px solid var(--ws-border);
+  border-radius: 10px;
+  background: var(--ws-surface-soft);
+}
+
+.stride-workspace .behavior-quality-metric strong {
+  color: var(--ws-text);
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.stride-workspace .behavior-quality-metric small {
+  color: var(--ws-text-muted);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+@media (max-width: 1180px) {
+  .stride-workspace .overview-command-hero,
+  .stride-workspace .overview-evidence-grid,
+  .stride-workspace .behavior-visual-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .stride-workspace .overview-command-signals {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .stride-workspace .overview-command-signals,
+  .stride-workspace .overview-pulse-metrics,
+  .stride-workspace .overview-shortcut-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stride-workspace .overview-pulse-metrics {
+    gap: 1px;
+  }
+}
+
+@media (max-width: 640px) {
+  .stride-workspace .overview-command-hero {
+    padding: 12px;
+    border-radius: 12px;
+  }
+
+  .stride-workspace .overview-command-value > strong {
+    font-size: 36px;
+  }
+
+  .stride-workspace .overview-command-signals,
+  .stride-workspace .overview-pulse-metrics,
+  .stride-workspace .behavior-quality-grid,
+  .stride-workspace .overview-shortcut-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .stride-workspace .overview-mini-funnel > div {
+    grid-template-columns: 90px minmax(0, 1fr) 36px;
+  }
+
+  .stride-workspace .overview-pulse-footer,
+  .stride-workspace .behavior-card-actions {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stride-workspace .overview-shortcut-grid a {
+    transition: none;
+  }
+}
