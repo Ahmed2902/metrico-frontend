@@ -1,0 +1,38 @@
+import { expect, test } from "@playwright/test";
+import { installSignedInApiMock } from "./helpers/mock-api";
+
+const expectedCards = [
+  "Spend increased while efficiency deteriorated",
+  "Efficiency softened after budget expansion",
+  "Creative is showing fatigue symptoms",
+  "Strong commerce product has relatively low paid exposure",
+  "Paid exposure is high relative to commerce contribution",
+  "Provider ROAS looks healthy but contribution is negative",
+  "Paid spend is pushing a low-stock product",
+  "Shared ad exposes at least one low-stock product",
+];
+
+test("scenario lab renders the current deterministic recommendation actions in the UI", async ({ page }) => {
+  await installSignedInApiMock(page);
+  await page.goto("/app/intelligence/scenarios");
+
+  await expect(page.getByRole("heading", { name: "Decision Engine Scenario Lab" })).toBeVisible();
+  await expect(page.getByText("Synthetic Test Data", { exact: true })).toBeVisible();
+  await expect(page.getByText("SCALE and PAUSE intentionally remain at zero in V1.")).toBeVisible();
+
+  for (const title of expectedCards) {
+    await expect(page.getByText(title, { exact: true })).toBeVisible();
+  }
+
+  await expect(page.getByText("Reduce", { exact: true })).toHaveCount(2);
+  await expect(page.getByText("Hold", { exact: true })).toHaveCount(3);
+  await expect(page.getByText("Test", { exact: true })).toHaveCount(3);
+  await expect(page.getByText("Investigate", { exact: true })).toHaveCount(2);
+  await expect(page.getByText("Scale", { exact: true })).toHaveCount(1);
+  await expect(page.getByText("Pause", { exact: true })).toHaveCount(1);
+
+  await expect(page.getByText("High confidence", { exact: false }).first()).toBeVisible();
+  await expect(page.getByText("Medium confidence", { exact: false }).first()).toBeVisible();
+  await expect(page.getByText("Deterministic rule · no AI/ML", { exact: false }).first()).toBeVisible();
+  await expect(page.getByText("SHARED_SPEND_NOT_ALLOCATED", { exact: false })).toBeVisible();
+});
