@@ -19,9 +19,20 @@ export function applyMetaTracking(
   storeId: string,
   input: { adIds?: string[]; dryRun?: boolean },
 ) {
-  return providerStoreApi<MetaTrackingApplyResult>(storeId, "meta", "/tracking/apply", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(input),
-  });
+  return providerStoreApi<MetaTrackingApplyResult>(
+    storeId,
+    "meta",
+    "/tracking/apply",
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(input),
+    },
+    {
+      // The provider endpoint deliberately uses POST for both preview and apply.
+      // A dry run cannot mutate Meta or Stride read models, so clearing the
+      // completed analytical cache would only reintroduce tab-navigation lag.
+      invalidateResourceCache: input.dryRun !== true,
+    },
+  );
 }

@@ -24,7 +24,7 @@ import {
   onAccessTokenInvalidated,
   setAccessToken,
 } from "@/modules/auth/auth.store";
-import { api } from "@/shared/lib/api";
+import { api, clearApiClientReadState } from "@/shared/lib/api";
 import type { SessionPixelInstallation, SessionStore } from "./session.types";
 
 const SELECTED_STORE_KEY = "stride-store-id";
@@ -154,6 +154,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   );
 
   useEffect(() => onAccessTokenInvalidated(() => {
+    clearApiClientReadState();
     setUser(null);
     setStores([]);
     setSelectedStoreId(null);
@@ -186,6 +187,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         }
       } catch {
         setAccessToken(null);
+        clearApiClientReadState();
         if (active) {
           setUser(null);
           setStores([]);
@@ -206,6 +208,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       setError(null);
       try {
         const session = await loginRequest(email, password);
+        clearApiClientReadState();
         setUser(session.user);
 
         try {
@@ -239,6 +242,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     try {
       await logoutRequest();
     } finally {
+      clearApiClientReadState();
       setUser(null);
       setStores([]);
       setSelectedStoreId(null);

@@ -1,10 +1,16 @@
-import { api } from "@/shared/lib/api";
+import { api, type ApiOptions } from "@/shared/lib/api";
 import type { MetaAssets, MetaStatus, TikTokAssets, TikTokStatus } from "./advertising.types";
 
 export type AdvertisingProvider = "meta" | "tiktok";
 
-export function providerStoreApi<T>(storeId: string, provider: AdvertisingProvider, path: string, init?: RequestInit) {
-  return api<T>(`/v1/stores/${storeId}/integrations/${provider}${path}`, init);
+export function providerStoreApi<T>(
+  storeId: string,
+  provider: AdvertisingProvider,
+  path: string,
+  init?: RequestInit,
+  options?: ApiOptions,
+) {
+  return api<T>(`/v1/stores/${storeId}/integrations/${provider}${path}`, init, options);
 }
 
 export async function beginProviderInstall(storeId: string, provider: AdvertisingProvider) {
