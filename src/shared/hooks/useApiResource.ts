@@ -93,24 +93,40 @@ export function useApiResource<T>(
     }
 
     const requestEpoch = apiResourceCacheEpoch();
+    const restartAfterInvalidation = () => {
+      // A successful mutation/auth boundary can invalidate this request while it is in flight.
+      // Existing mounted consumers must not accept that pre-boundary result *or* remain stuck on
+      // it; start a new read in the current epoch only if this is still the active request/key.
+      if (version === requestVersion.current) {
+        void load(false);
+      }
+    };
+
     try {
       const requestKey = `${key}:${fresh ? "fresh" : "normal"}`;
       const data = await loadSharedApiResource(requestKey, () => loaderRef.current({ fresh }));
-      if (requestEpoch === apiResourceCacheEpoch() && version === requestVersion.current) {
-        writeApiResource(key, data);
+
+      if (requestEpoch !== apiResourceCacheEpoch()) {
+        restartAfterInvalidation();
+        return;
       }
-      if (version === requestVersion.current) {
-        setState({ key, data, loading: false, error: null });
-      }
+      if (version !== requestVersion.current) return;
+
+      writeApiResource(key, data);
+      setState({ key, data, loading: false, error: null });
     } catch (error) {
-      if (version === requestVersion.current) {
-        const message = errorMessage(error);
-        setState((current) =>
-          current.key === key && current.data !== null
-            ? { ...current, loading: false, error: message }
-            : { key, data: null, loading: false, error: message },
-        );
+      if (requestEpoch !== apiResourceCacheEpoch()) {
+        restartAfterInvalidation();
+        return;
       }
+      if (version !== requestVersion.current) return;
+
+      const message = errorMessage(error);
+      setState((current) =>
+        current.key === key && current.data !== null
+          ? { ...current, loading: false, error: message }
+          : { key, data: null, loading: false, error: message },
+      );
     }
   }, [key]);
 
