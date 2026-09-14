@@ -60,7 +60,7 @@ export function IntelligenceScenarioScreen() {
         <div>
           <span>Production behavior</span>
           <strong>Read only</strong>
-          <small>No ad account mutation from this page</small>
+          <small>No ad account mutation or lifecycle writes</small>
         </div>
       </section>
 
@@ -99,7 +99,11 @@ export function IntelligenceScenarioScreen() {
 
         <div className="grid gap-3 p-3">
           {recommendations.map((item) => (
-            <RecommendationCard key={item.occurrenceKey} recommendation={item} />
+            <RecommendationCard
+              key={item.occurrenceKey}
+              recommendation={item}
+              scenarioMode
+            />
           ))}
         </div>
       </section>
