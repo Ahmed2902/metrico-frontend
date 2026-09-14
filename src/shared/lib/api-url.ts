@@ -1,21 +1,34 @@
-const configuredApiUrl = process.env.NEXT_PUBLIC_API_URL?.trim();
+function resolveApiBaseUrl() {
+  const configuredApiUrl = process.env.NEXT_PUBLIC_API_URL?.trim();
 
-if (!configuredApiUrl) {
-  throw new Error("NEXT_PUBLIC_API_URL is required. Configure the deployed Stride backend origin.");
+  if (!configuredApiUrl) {
+    throw new Error("NEXT_PUBLIC_API_URL is required. Configure the deployed Stride backend origin.");
+  }
+
+  let parsedApiUrl: URL;
+  try {
+    parsedApiUrl = new URL(configuredApiUrl);
+  } catch {
+    throw new Error("NEXT_PUBLIC_API_URL must be a valid absolute URL.");
+  }
+
+  const isGitHubActions = process.env.GITHUB_ACTIONS === "true";
+  if (
+    process.env.NODE_ENV === "production" &&
+    !isGitHubActions &&
+    ["localhost", "127.0.0.1", "::1"].includes(parsedApiUrl.hostname.toLowerCase())
+  ) {
+    throw new Error("NEXT_PUBLIC_API_URL must not point to localhost in production.");
+  }
+
+  return parsedApiUrl.toString().replace(/\/$/, "");
 }
 
-const parsedApiUrl = new URL(configuredApiUrl);
-const isGitHubActions = process.env.GITHUB_ACTIONS === "true";
-if (
-  process.env.NODE_ENV === "production" &&
-  !isGitHubActions &&
-  ["localhost", "127.0.0.1", "::1"].includes(parsedApiUrl.hostname.toLowerCase())
-) {
-  throw new Error("NEXT_PUBLIC_API_URL must not point to localhost in production.");
+export function apiBaseUrl() {
+  return resolveApiBaseUrl();
 }
-
-export const API_BASE_URL = parsedApiUrl.toString().replace(/\/$/, "");
 
 export function apiUrl(path: string) {
-  return `${API_BASE_URL}${path.startsWith("/") ? path : `/${path}`}`;
+  const baseUrl = resolveApiBaseUrl();
+  return `${baseUrl}${path.startsWith("/") ? path : `/${path}`}`;
 }

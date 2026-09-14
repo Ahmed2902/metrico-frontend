@@ -27,6 +27,16 @@ export type RecommendationAttributionPrecision =
   | "STORE"
   | "UNKNOWN";
 
+export type DecisionAction =
+  | "SCALE"
+  | "HOLD"
+  | "REDUCE"
+  | "PAUSE"
+  | "TEST"
+  | "INVESTIGATE";
+export type DecisionConfidence = "LOW" | "MEDIUM" | "HIGH";
+export type RecommendationLifecycleState = "OPEN" | "REVIEWED" | "DISMISSED" | "RESOLVED";
+
 export type DataQualityStatus = "HEALTHY" | "WARNING" | "BLOCKED";
 
 export type RecommendationLimitation = {
@@ -58,6 +68,23 @@ export type IntelligenceRecommendation = {
   evidence: Record<string, unknown>;
   blockers?: Record<string, unknown>;
   priority: number;
+  decisionAction: DecisionAction;
+  decisionConfidence: DecisionConfidence;
+  decisionBasis: "DETERMINISTIC_RULE";
+  decisionMessage: string;
+  occurrenceKey: string;
+  lifecycleState: RecommendationLifecycleState;
+  lifecycleUpdatedAt: string | null;
+};
+
+export type RecommendationLifecycleRecord = {
+  occurrenceKey: string;
+  state: RecommendationLifecycleState;
+  reviewedAt: string | null;
+  dismissedAt: string | null;
+  resolvedAt: string | null;
+  reopenedAt: string | null;
+  updatedAt: string;
 };
 
 export type DataQualityEvidence = {
