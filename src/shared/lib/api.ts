@@ -10,6 +10,16 @@ import { ApiRequestError, sendRequest } from "./api-core";
 const inFlightGets = new Map<string, Promise<unknown>>();
 const PROACTIVE_REFRESH_WINDOW_MS = 15_000;
 
+export type ApiOptions = {
+  retryOnUnauthorized?: boolean;
+  /**
+   * Successful non-GET requests clear completed analytical reads by default.
+   * Set this to false only for endpoints that are semantically read-only even
+   * when their transport method is POST (for example provider dry-run previews).
+   */
+  invalidateResourceCache?: boolean;
+};
+
 async function refreshForRequest() {
   try {
     return await refreshAccessToken();
@@ -56,9 +66,10 @@ async function execute<T>(path: string, init: RequestInit, retryOnUnauthorized: 
 export function api<T>(
   path: string,
   init: RequestInit = {},
-  options: { retryOnUnauthorized?: boolean } = {},
+  options: ApiOptions = {},
 ): Promise<T> {
   const retryOnUnauthorized = options.retryOnUnauthorized !== false;
+  const invalidateResourceCache = options.invalidateResourceCache !== false;
   const method = (init.method ?? "GET").toUpperCase();
   const canCoalesce = method === "GET" && init.body === undefined && init.signal === undefined;
 
@@ -68,8 +79,14 @@ export function api<T>(
       // surface. Invalidate the short client read cache at the commit boundary
       // rather than serving an old completed response after navigation. Auth
       // refresh/login/logout use auth.api/sendRequest directly and do not create
-      // periodic cache flushes here.
-      if (method !== "GET" && method !== "HEAD" && method !== "OPTIONS") {
+      // periodic cache flushes here. Semantically read-only POST endpoints may
+      // explicitly opt out so previews do not destroy navigation cache warmth.
+      if (
+        invalidateResourceCache &&
+        method !== "GET" &&
+        method !== "HEAD" &&
+        method !== "OPTIONS"
+      ) {
         clearApiResourceCache();
       }
       return result;
