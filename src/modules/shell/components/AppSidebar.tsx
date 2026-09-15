@@ -94,6 +94,7 @@ function HealthRow({ label, active, detail }: { label: string; active: boolean; 
 
 function primaryActiveHref(pathname: string) {
   if (pathname === "/app/mappings" || pathname.startsWith("/app/ads/mappings")) return "/app/mappings";
+  if (pathname.startsWith("/app/intelligence/product-ads")) return "/app/products";
   if (pathname.startsWith("/app/intelligence")) return "/app/intelligence";
   if (pathname.startsWith("/app/ads")) return "/app/ads";
   if (pathname.startsWith("/app/products") || pathname.startsWith("/app/collections") || pathname.startsWith("/app/inventory")) return "/app/products";
