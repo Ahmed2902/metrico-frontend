@@ -60,7 +60,7 @@ export function AppTopbar() {
           <span>{syncing ? "Syncing…" : "Sync"}</span>
         </button>
         <button
-          className="stride-v2-icon-button"
+          className="theme-toggle stride-v2-icon-button"
           type="button"
           onClick={toggleTheme}
           aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
