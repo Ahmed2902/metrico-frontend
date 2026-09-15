@@ -7,7 +7,6 @@ const items = [
   { label: "All decisions", href: "/app/intelligence" },
   { label: "Opportunities", href: "/app/intelligence/opportunities" },
   { label: "Risks", href: "/app/intelligence/risks" },
-  { label: "Product × Ads", href: "/app/intelligence/product-ads" },
 ] as const;
 
 export function IntelligenceNav() {
