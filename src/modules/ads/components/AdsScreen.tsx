@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { formatChange, formatPercent, formatRatio } from "@/modules/analytics/analytics.formatters";
 import { useSession } from "@/modules/session/SessionProvider";
+import { launchFeatures } from "@/shared/config/features";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { useApiResource } from "@/shared/hooks/useApiResource";
@@ -22,6 +23,7 @@ export function AdsScreen() {
 
   const report = analytics.data;
   const metaReady = Boolean(report?.connection.connected && report.connection.configured);
+  const tiktokConnected = launchFeatures.tiktok && store.tiktokConnection?.status === "ACTIVE";
   const preferredCurrency = report?.currencies.find((item) => item.currency === store.currencyCode) ?? report?.currencies[0] ?? null;
 
   return (
@@ -32,6 +34,7 @@ export function AdsScreen() {
         description="Understand where Meta spend is going, how delivery is changing, and which campaigns, ads and creatives deserve attention."
         actions={<>
           <Link className="secondary-button" href="/app/mappings">Review mappings</Link>
+          {launchFeatures.tiktok ? <Link className="secondary-button" href={tiktokConnected ? "/app/ads/tiktok" : "/app/integrations"}>{tiktokConnected ? "TikTok monitor" : "Connect TikTok"}</Link> : null}
           <Link className="secondary-button" href="/app/integrations">Connection</Link>
           <button className="secondary-button" type="button" disabled={!metaReady || analytics.loading} onClick={() => void analytics.reload()}>Refresh</button>
         </>}
@@ -97,6 +100,17 @@ export function AdsScreen() {
               action={<Link className="secondary-button" href="/app/integrations">Review Meta connection</Link>}
             />
           )}
+
+          {launchFeatures.tiktok ? (
+            <section className="provider-compact-strip">
+              <div>
+                <span>TikTok</span>
+                <strong>{tiktokConnected ? "Connected as a secondary provider" : "Optional secondary provider"}</strong>
+                <small>Shopify + Meta remain the primary V1 intelligence sources.</small>
+              </div>
+              <Link className="text-action" href={tiktokConnected ? "/app/ads/tiktok" : "/app/integrations"}>{tiktokConnected ? "Open TikTok monitor →" : "Manage integrations →"}</Link>
+            </section>
+          ) : null}
 
           <p className="data-footnote compact">Meta-attributed purchase value and ROAS remain provider evidence. Stride keeps provider truth separate from Shopify order truth and first-party Pixel attribution.</p>
         </>
