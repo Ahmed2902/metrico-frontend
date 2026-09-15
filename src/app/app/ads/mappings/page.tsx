@@ -1,5 +1,5 @@
-import { MetaMappingReviewScreen } from "@/modules/ads/components/MetaMappingReviewScreen";
+import { redirect } from "next/navigation";
 
 export default function MetaMappingReviewPage() {
-  return <MetaMappingReviewScreen />;
+  redirect("/app/mappings");
 }
