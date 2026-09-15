@@ -111,13 +111,38 @@ function EvidenceRows({ evidence }: { evidence: Record<string, unknown> }) {
   );
 }
 
+const evidenceTokenLabels: Record<string, string> = {
+  cogs: "COGS",
+  cpa: "CPA",
+  cpm: "CPM",
+  ctr: "CTR",
+  id: "ID",
+  ids: "IDs",
+  meta: "Meta",
+  roas: "ROAS",
+  shopify: "Shopify",
+  sku: "SKU",
+  url: "URL",
+  urls: "URLs",
+};
+
 function humanizeEvidenceKey(key: string) {
-  return key
+  const words = key
     .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
     .replace(/[_-]+/g, " ")
     .replace(/\s+/g, " ")
     .trim()
-    .replace(/^./, (character) => character.toUpperCase());
+    .toLowerCase()
+    .split(" ")
+    .filter(Boolean);
+
+  return words
+    .map((word, index) => {
+      const knownLabel = evidenceTokenLabels[word];
+      if (knownLabel) return knownLabel;
+      return index === 0 ? `${word.charAt(0).toUpperCase()}${word.slice(1)}` : word;
+    })
+    .join(" ");
 }
 
 function displayValue(value: unknown): string {
