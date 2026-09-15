@@ -137,3 +137,5 @@ Do not remove a legacy route merely to simplify navigation; hide it from permane
 ## Validation checkpoint
 
 PR validation must pass lint, TypeScript, the production Next build, and the synthetic intelligence scenario UI before this workspace is considered mergeable.
+
+The final checkpoint should run against the complete canonical-route migration, including Storefront subviews, Product subviews, legacy alias redirects, Integrations, and Settings framing.
