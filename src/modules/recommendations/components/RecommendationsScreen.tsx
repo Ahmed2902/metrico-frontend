@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { IntelligenceNav } from "@/modules/intelligence/components/IntelligenceNav";
 import { RecommendationCard } from "@/modules/intelligence/components/RecommendationCard";
 import { getIntelligenceSnapshot } from "@/modules/intelligence/intelligence.api";
 import type { IntelligenceRecommendation } from "@/modules/intelligence/intelligence.types";
@@ -64,6 +65,8 @@ export function RecommendationsScreen() {
 
   const access = snapshot.data?.recommendationAccess;
   const limited = Boolean(access && access.totalComputed > access.returned);
+  const activeCount = counts.OPEN + counts.REVIEWED;
+  const highPriority = recommendations.filter((item) => item.severity === "HIGH" || item.severity === "CRITICAL").length;
 
   async function changeLifecycle(
     recommendation: IntelligenceRecommendation,
@@ -76,14 +79,8 @@ export function RecommendationsScreen() {
     try {
       await lifecycle.setState(recommendation, next);
     } catch (error) {
-      // A Store switch invalidates this mutation's UI side effects. In particular, never let a
-      // failed request from Store A trigger Store A's captured reload after Store B is active;
-      // that stale reload would compete with B's in-flight snapshot request.
       if (activeStoreIdRef.current !== mutationStoreId) return;
-
-      setLifecycleError(errorMessage(error, "Recommendation workflow state could not be saved."));
-      // The write may have committed even if its response was lost. Refreshing makes the backend
-      // authoritative again, and the lifecycle hook clears any stale optimistic override.
+      setLifecycleError(errorMessage(error, "Decision workflow state could not be saved."));
       await snapshot.reload();
     }
   }
@@ -91,61 +88,86 @@ export function RecommendationsScreen() {
   return (
     <div className="feature-page v1-recommendations-page">
       <PageHeader
-        eyebrow="Intelligence · recommendations"
-        title="Recommendations"
-        description="Recommendations are calculated from deterministic rules and historical evidence. Workflow state is saved to the store and Stride never changes ad budgets or delivery automatically."
-        actions={<><Link className="secondary-button" href="/app/intelligence">Decision feed</Link><button className="secondary-button" type="button" onClick={() => void snapshot.reload()}>Refresh evidence</button></>}
+        eyebrow="Intelligence"
+        title="Decisions"
+        description="A merchant-controlled inbox of deterministic findings: what changed, why it matters, how confident Stride is, and what to do next."
+        actions={<>
+          <Link className="secondary-button" href="/app/settings/data-quality">Data quality</Link>
+          <button className="secondary-button" type="button" onClick={() => void snapshot.reload()}>Refresh evidence</button>
+        </>}
       />
 
-      <section className="v1-recommendation-principles">
-        <div><span>Source</span><strong>Versioned deterministic rules</strong><small>No AI or ML model is used for V1 recommendations.</small></div>
-        <div><span>Evidence</span><strong>Current + comparison periods</strong><small>Observed deltas, mapping, economics and quality determine confidence.</small></div>
-        <div><span>Workflow</span><strong>Review · resolve · dismiss</strong><small>Persisted per store and recommendation occurrence across sessions.</small></div>
-        <div><span>Ad changes</span><strong>No automatic budget changes</strong><small>Recommendations remain merchant-controlled and advisory.</small></div>
-      </section>
+      <IntelligenceNav />
 
-      {snapshot.loading ? <StatePanel eyebrow="RECOMMENDATIONS" title="Evaluating current evidence…" /> : null}
-      {snapshot.error ? <StatePanel tone="error" title="Recommendations could not be loaded." description={snapshot.error} action={<button className="secondary-button" onClick={() => void snapshot.reload()}>Retry</button>} /> : null}
+      {snapshot.loading && !snapshot.data ? <StatePanel eyebrow="DECISIONS" title="Evaluating current evidence…" /> : null}
+      {snapshot.error ? <StatePanel tone="error" title="Decisions could not be loaded." description={snapshot.error} action={<button className="secondary-button" onClick={() => void snapshot.reload()}>Retry</button>} /> : null}
       {lifecycleError ? <StatePanel tone="error" title="Workflow state could not be saved." description={lifecycleError} action={<button className="secondary-button" type="button" onClick={() => setLifecycleError(null)}>Dismiss</button>} /> : null}
-      {limited && access ? <StatePanel eyebrow="ESSENTIALS" title={`Showing the top ${access.returned} of ${access.totalComputed} current recommendations.`} description="Essentials prioritizes the 10 highest-value findings. Pro expands the current recommendation feed to 50 findings and adds deeper journey and attribution investigation." /> : null}
+      {limited && access ? <StatePanel eyebrow="ESSENTIALS" title={`Showing the top ${access.returned} of ${access.totalComputed} current findings.`} description="The feed remains prioritized by impact, confidence and urgency. Upgrade limits change depth, not the meaning of a decision." /> : null}
 
       {snapshot.data ? (
-        <section className="v1-data-surface">
-          <div className="v1-data-toolbar">
-            <div>
-              <span>Computed {relativeTime(snapshot.data.evaluatedAt)}</span>
-              <h2>{formatNumber(recommendations.length)} current recommendations</h2>
-            </div>
-            <StatusBadge status={`${counts.OPEN + counts.REVIEWED} ACTIVE`} tone="info" />
-          </div>
+        <>
+          <section className="stride-v2-decision-summary">
+            <div><span>Active findings</span><strong>{formatNumber(activeCount)}</strong><small>{formatNumber(counts.OPEN)} open · {formatNumber(counts.REVIEWED)} reviewed</small></div>
+            <div><span>High priority</span><strong>{formatNumber(highPriority)}</strong><small>High / critical current findings</small></div>
+            <div><span>Mapping coverage</span><strong>{percent(snapshot.data.evidence.mappingCoverage)}</strong><small>Exact Product × Ads evidence</small></div>
+            <div><span>Cost coverage</span><strong>{percent(snapshot.data.evidence.costCoverage)}</strong><small>Available unit-cost coverage</small></div>
+          </section>
 
-          {recommendations.length ? (
-            <>
-              <div className="flex flex-wrap gap-2 border-b border-[var(--ws-border)] p-4" aria-label="Recommendation status filters">
-                {filters.map((item) => {
-                  const count = item.value === "ALL" ? recommendations.length : item.value === "ACTIVE" ? counts.OPEN + counts.REVIEWED : counts[item.value];
-                  return <button key={item.value} className={filter === item.value ? "primary-button" : "secondary-button"} type="button" onClick={() => setFilter(item.value)}>{item.label} · {count}</button>;
-                })}
+          <section className="v1-data-surface">
+            <div className="v1-data-toolbar">
+              <div>
+                <span>Evaluated {relativeTime(snapshot.data.evaluatedAt)} · {snapshot.data.windows.decision.from} → {snapshot.data.windows.decision.to}</span>
+                <h2>{formatNumber(recommendations.length)} current findings</h2>
               </div>
-              {visibleRecommendations.length ? (
-                <div className="grid gap-4 p-4">
-                  {visibleRecommendations.map((recommendation) => (
-                    <RecommendationCard
-                      key={recommendation.occurrenceKey ?? `${recommendation.ruleId}:${recommendation.entityId ?? recommendation.externalEntityId ?? recommendation.title}:${recommendation.observationStart}:${recommendation.observationEnd}`}
-                      recommendation={recommendation}
-                      lifecycleState={lifecycle.getState(recommendation)}
-                      lifecyclePending={lifecycle.isPending(recommendation)}
-                      onLifecycleChange={(next) => changeLifecycle(recommendation, next)}
-                    />
-                  ))}
+              <StatusBadge status={`${activeCount} ACTIVE`} tone={activeCount ? "info" : "good"} />
+            </div>
+
+            {recommendations.length ? (
+              <>
+                <div className="inventory-filter-row" aria-label="Decision status filters">
+                  {filters.map((item) => {
+                    const count = item.value === "ALL"
+                      ? recommendations.length
+                      : item.value === "ACTIVE"
+                        ? activeCount
+                        : counts[item.value];
+                    return (
+                      <button
+                        key={item.value}
+                        className={filter === item.value ? "filter-chip active" : "filter-chip"}
+                        type="button"
+                        onClick={() => setFilter(item.value)}
+                      >
+                        {item.label} · {count}
+                      </button>
+                    );
+                  })}
                 </div>
-              ) : <StatePanel title={`No ${filter.toLowerCase()} recommendations.`} description="Change the status filter to review other recommendation states." />}
-            </>
-          ) : (
-            <StatePanel title="No recommendation rules fired in the current evidence window." description="Check Data Quality if you expected findings but the available evidence is limited." action={<Link className="secondary-button" href="/app/settings/data-quality">Open Data Quality</Link>} />
-          )}
-        </section>
+
+                {visibleRecommendations.length ? (
+                  <div className="stride-v2-decision-list p-3">
+                    {visibleRecommendations.map((recommendation) => (
+                      <RecommendationCard
+                        key={recommendation.occurrenceKey ?? `${recommendation.ruleId}:${recommendation.entityId ?? recommendation.externalEntityId ?? recommendation.title}:${recommendation.observationStart}:${recommendation.observationEnd}`}
+                        recommendation={recommendation}
+                        lifecycleState={lifecycle.getState(recommendation)}
+                        lifecyclePending={lifecycle.isPending(recommendation)}
+                        onLifecycleChange={(next) => changeLifecycle(recommendation, next)}
+                      />
+                    ))}
+                  </div>
+                ) : <StatePanel title={`No ${filter.toLowerCase()} decisions.`} description="Change the workflow filter to review another state." />}
+              </>
+            ) : (
+              <StatePanel title="Nothing needs action in the current evidence window." description="No deterministic rule crossed its current threshold. Data Quality remains the place to inspect missing or weak evidence." action={<Link className="secondary-button" href="/app/settings/data-quality">Open Data Quality</Link>} />
+            )}
+          </section>
+        </>
       ) : null}
     </div>
   );
+}
+
+function percent(value: number) {
+  return `${(value * 100).toFixed(0)}%`;
 }
