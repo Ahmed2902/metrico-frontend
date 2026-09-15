@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "@/modules/session/SessionProvider";
 import { relativeTime } from "@/shared/lib/format";
-import { allNavItems, navGroups, primaryNav, supportNav, utilityNav } from "../navigation";
+import { primaryNav, utilityNav, type NavItem } from "../navigation";
 import { useWorkspaceTheme } from "../workspace-theme";
 import { Brand } from "./Brand";
 import { NavIcon } from "./NavIcon";
@@ -15,19 +15,17 @@ export function AppSidebar() {
   const { theme } = useWorkspaceTheme();
   const shopifyActive = store?.shopifyConnection?.status === "ACTIVE";
   const metaActive = store?.metaConnection?.status === "ACTIVE";
-  const activeHref = allNavItems()
-    .filter((item) => pathname === item.href || pathname.startsWith(`${item.href}/`))
-    .sort((left, right) => right.href.length - left.href.length)[0]?.href;
+  const pixelActive = store?.pixelInstallation?.status === "ACTIVE";
+  const activeHref = primaryActiveHref(pathname);
 
   return (
-    <aside className="app-sidebar v1-sidebar">
-      <div className="sidebar-brand-row">
+    <aside className="app-sidebar stride-v2-sidebar">
+      <div className="stride-v2-sidebar-brand">
         <Brand href="/app/overview" tone={theme === "dark" ? "light" : "dark"} />
-        <span className="sidebar-product-chip">V1</span>
       </div>
 
-      <div className="store-card">
-        <div className="store-card-label">Workspace</div>
+      <div className="stride-v2-store-switcher">
+        <span>Store</span>
         {store ? (
           <>
             <select
@@ -39,82 +37,68 @@ export function AppSidebar() {
                 <option key={item.id} value={item.id}>{item.name}</option>
               ))}
             </select>
-            <span>{store.myshopifyDomain}</span>
+            <small>{store.myshopifyDomain}</small>
           </>
         ) : (
-          <>
-            <strong>No Shopify store</strong>
-            <Link href="/app/integrations">Connect a store →</Link>
-          </>
+          <Link href="/app/integrations">Connect Shopify →</Link>
         )}
       </div>
 
-      <nav className="sidebar-nav" aria-label="Application navigation">
-        <div className="sidebar-nav-group sidebar-nav-primary">
-          <div>
-            {primaryNav.map((item) => (
-              <NavLink key={item.href} item={item} active={activeHref === item.href} />
-            ))}
-          </div>
-        </div>
-
-        {navGroups.map((group) => (
-          <div className="sidebar-nav-group" key={group.label}>
-            <span className="sidebar-nav-label">{group.label}</span>
-            <div>
-              {group.items.map((item) => (
-                <NavLink key={item.href} item={item} active={activeHref === item.href} />
-              ))}
-            </div>
-          </div>
-        ))}
-
-        <div className="sidebar-nav-group">
-          <span className="sidebar-nav-label">Workspace</span>
-          <div>
-            {utilityNav.map((item) => (
-              <NavLink key={item.href} item={item} active={activeHref === item.href} />
-            ))}
-          </div>
-        </div>
-      </nav>
-
-      <div className="sidebar-health v1-data-health">
-        <div className="sidebar-health-title-row">
-          <div className="sidebar-health-title">Launch data</div>
-          <Link href="/app/settings/data-quality">Quality →</Link>
-        </div>
-        <div className="sidebar-health-row">
-          <span><i className={shopifyActive ? "health-dot good" : "health-dot"} /> Shopify</span>
-          <strong>{shopifyActive ? "Business truth" : "Offline"}</strong>
-        </div>
-        <div className="sidebar-health-row">
-          <span><i className={metaActive ? "health-dot good" : "health-dot"} /> Meta Ads</span>
-          <strong>{metaActive ? "Paid evidence" : "Not connected"}</strong>
-        </div>
-        <div className="sidebar-health-meta">
-          Shopify synced · {relativeTime(store?.shopifyConnection?.lastSyncedAt)}
-        </div>
-      </div>
-
-      <details className="sidebar-support">
-        <summary>Operational routes</summary>
-        <div>
-          {supportNav.map((item) => (
+      <nav className="stride-v2-nav" aria-label="Application navigation">
+        <span className="stride-v2-nav-label">Workspace</span>
+        <div className="stride-v2-nav-list">
+          {primaryNav.map((item) => (
             <NavLink key={item.href} item={item} active={activeHref === item.href} />
           ))}
         </div>
-      </details>
+
+        <span className="stride-v2-nav-label stride-v2-nav-label-system">System</span>
+        <div className="stride-v2-nav-list">
+          {utilityNav.map((item) => (
+            <NavLink key={item.href} item={item} active={activeHref === item.href} />
+          ))}
+        </div>
+      </nav>
+
+      <div className="stride-v2-sidebar-footer">
+        <div className="stride-v2-health-head">
+          <span>Data health</span>
+          <Link href="/app/settings/data-quality">Details</Link>
+        </div>
+        <HealthRow label="Shopify" active={shopifyActive} detail={shopifyActive ? relativeTime(store?.shopifyConnection?.lastSyncedAt) : "Offline"} />
+        <HealthRow label="Meta" active={metaActive} detail={metaActive ? "Connected" : "Not connected"} />
+        <HealthRow label="Pixel" active={pixelActive} detail={pixelActive ? relativeTime(store?.pixelInstallation?.lastEventAt) : "Not active"} />
+      </div>
     </aside>
   );
 }
 
-function NavLink({ item, active }: { item: ReturnType<typeof allNavItems>[number]; active: boolean }) {
+function NavLink({ item, active }: { item: NavItem; active: boolean }) {
   return (
-    <Link className={active ? "active" : ""} href={item.href}>
+    <Link className={active ? "stride-v2-nav-item active" : "stride-v2-nav-item"} href={item.href}>
       <NavIcon name={item.icon} />
       <span>{item.label}</span>
       {item.meta ? <small>{item.meta}</small> : null}
     </Link>
   );
+}
+
+function HealthRow({ label, active, detail }: { label: string; active: boolean; detail: string }) {
+  return (
+    <div className="stride-v2-health-row">
+      <span><i className={active ? "stride-v2-health-dot active" : "stride-v2-health-dot"} />{label}</span>
+      <small>{detail}</small>
+    </div>
+  );
+}
+
+function primaryActiveHref(pathname: string) {
+  if (pathname === "/app/mappings" || pathname.startsWith("/app/ads/mappings")) return "/app/mappings";
+  if (pathname.startsWith("/app/intelligence")) return "/app/intelligence";
+  if (pathname.startsWith("/app/ads")) return "/app/ads";
+  if (pathname.startsWith("/app/products") || pathname.startsWith("/app/collections") || pathname.startsWith("/app/inventory")) return "/app/products";
+  if (pathname.startsWith("/app/behavior") || pathname.startsWith("/app/attribution")) return "/app/behavior";
+  if (pathname.startsWith("/app/integrations")) return "/app/integrations";
+  if (pathname.startsWith("/app/settings")) return "/app/settings";
+  return "/app/overview";
 }
