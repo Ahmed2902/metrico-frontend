@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { MetaMappingAdReviewBoundary } from "@/modules/ads/components/MetaMappingAdReviewBoundary";
-import { MetaMappingQueueScreen } from "@/modules/ads/components/MetaMappingQueueScreen";
+import { MetaMappingQueueBoundary } from "@/modules/ads/components/MetaMappingQueueBoundary";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 
 export default async function MappingsPage({
@@ -25,7 +25,7 @@ export default async function MappingsPage({
           <Link className="secondary-button" href="/app/intelligence/product-ads">Product × Ads</Link>
         </>}
       />
-      <MetaMappingQueueScreen />
+      <MetaMappingQueueBoundary />
     </div>
   );
 }
