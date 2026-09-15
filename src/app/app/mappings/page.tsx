@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { MetaMappingAdReviewScreen } from "@/modules/ads/components/MetaMappingAdReviewScreen";
-import { MetaMappingReviewScreen } from "@/modules/ads/components/MetaMappingReviewScreen";
+import { MetaMappingQueueScreen } from "@/modules/ads/components/MetaMappingQueueScreen";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 
 export default async function MappingsPage({
@@ -15,7 +15,7 @@ export default async function MappingsPage({
   if (adId?.trim()) return <MetaMappingAdReviewScreen adId={adId.trim()} />;
 
   return (
-    <div className="grid gap-5 [&>.feature-page>.page-header]:hidden">
+    <div className="grid gap-5">
       <PageHeader
         eyebrow="Commerce × paid media"
         title="Mappings"
@@ -25,7 +25,7 @@ export default async function MappingsPage({
           <Link className="secondary-button" href="/app/intelligence/product-ads">Product × Ads</Link>
         </>}
       />
-      <MetaMappingReviewScreen />
+      <MetaMappingQueueScreen />
     </div>
   );
 }
