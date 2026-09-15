@@ -4,7 +4,7 @@ import { PageHeader } from "@/shared/components/ui/PageHeader";
 
 export default function MappingsPage() {
   return (
-    <div className="stride-v2-mappings-entry">
+    <div className="grid gap-5 [&>.feature-page>.page-header]:hidden">
       <PageHeader
         eyebrow="Commerce × paid media"
         title="Mappings"
