@@ -6,7 +6,6 @@ import { getProductAnalytics } from "@/modules/analytics/analytics.api";
 import { formatChange, formatPercent } from "@/modules/analytics/analytics.formatters";
 import { useSession } from "@/modules/session/SessionProvider";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
-import { SourceBadge } from "@/shared/components/ui/SourceBadge";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
@@ -39,11 +38,21 @@ export function ProductsScreen() {
   return (
     <div className="feature-page">
       <PageHeader
-        eyebrow="Commerce"
+        eyebrow="Commerce intelligence"
         title="Products"
-        description="Revenue, orders, contribution, costs and inventory by product for the last 30 days."
-        actions={<><Link className="secondary-button" href="/app/intelligence/product-ads">Product × Ads</Link><button className="secondary-button" type="button" onClick={() => void products.reload()}>Refresh</button></>}
+        description="Understand product economics, inventory context and paid exposure without turning Stride into another Shopify admin."
+        actions={<>
+          <Link className="secondary-button" href="/app/mappings">Review ad mappings</Link>
+          <button className="secondary-button" type="button" onClick={() => void products.reload()}>Refresh</button>
+        </>}
       />
+
+      <nav className="analytics-subnav" aria-label="Product workspace views">
+        <Link className="active" href="/app/products">Products</Link>
+        <Link href="/app/collections">Shopify collections</Link>
+        <Link href="/app/inventory">Inventory</Link>
+        <Link href="/app/intelligence/product-ads">Product × Ads</Link>
+      </nav>
 
       {products.loading ? <StatePanel title="Loading product analytics…" /> : null}
       {products.error ? <StatePanel tone="error" title="Product analytics could not be loaded." description={products.error} action={<button className="secondary-button" onClick={() => void products.reload()}>Retry</button>} /> : null}
@@ -51,7 +60,7 @@ export function ProductsScreen() {
       {products.data ? (
         <>
           <section className="v1-context-bar">
-            <div className="v1-context-main"><SourceBadge source="SHOPIFY" /><strong>{products.data.window.current.from} → {products.data.window.current.to}</strong><span>{products.data.methodology.replaceAll("_", " ").toLowerCase()}</span></div>
+            <div className="v1-context-main"><strong>{products.data.window.current.from} → {products.data.window.current.to}</strong><span>Shopify commerce truth · {products.data.methodology.replaceAll("_", " ").toLowerCase()}</span></div>
             <div className="v1-context-caveat"><span>Previous</span><strong>{products.data.window.comparison.from} → {products.data.window.comparison.to}</strong></div>
           </section>
 
@@ -66,10 +75,11 @@ export function ProductsScreen() {
             <span className="filter-result-count">{formatNumber(items.length)} shown · {formatNumber(products.data.pagination.total)} total</span>
           </section>
 
-          <section className="surface-card table-surface">
+          <section className="v1-data-surface">
+            <div className="v1-data-toolbar"><div><span>Shopify products</span><h2>Economics and inventory</h2></div><Link className="text-action" href="/app/intelligence/product-ads">Paid exposure →</Link></div>
             {items.length ? (
               <div className="table-wrap">
-                <table className="premium-table products-table">
+                <table>
                   <thead><tr><th>Product</th><th>Status</th><th>Net revenue</th><th>Orders</th><th>Net units</th><th>Contribution</th><th>Cost coverage</th><th>Inventory</th><th>Revenue change</th><th /></tr></thead>
                   <tbody>{items.map((item) => (
                     <tr key={item.product.id}>
@@ -82,7 +92,7 @@ export function ProductsScreen() {
                       <td>{formatPercent(item.current.costCoverage)}</td>
                       <td>{item.product.tracksInventory === false ? <StatusBadge status="UNTRACKED" tone="neutral" /> : formatNumber(item.product.totalInventory)}</td>
                       <td>{formatChange(item.change.netProductRevenue)}</td>
-                      <td><Link className="row-action" href={`/app/products/${item.product.id}`}>Open ↗</Link></td>
+                      <td><Link className="row-action" href={`/app/products/${item.product.id}`}>Open →</Link></td>
                     </tr>
                   ))}</tbody>
                 </table>
