@@ -65,6 +65,7 @@ export function OverviewScreen() {
   const recommendations = intelligence.available ? intelligence.data.recommendations : [];
   const highPriority = intelligence.available ? intelligence.data.highPriorityCount : 0;
   const behavior = pixelBehavior.data?.current;
+  const pixelUnavailable = pixelInstalled && Boolean(pixelBehavior.error);
   const inventoryItems = inventory.available ? inventory.data.items.slice(0, 5) : [];
 
   return (
@@ -106,6 +107,16 @@ export function OverviewScreen() {
           <HomeSignal label="Priority findings" value={intelligence.available ? formatNumber(highPriority) : "Unavailable"} detail={highPriority ? "High / critical findings need review" : "No urgent deterministic findings"} />
         </div>
       </section>
+
+      {pixelUnavailable ? (
+        <StatePanel
+          tone="error"
+          eyebrow="STOREFRONT EVIDENCE"
+          title="Stride Pixel analytics are temporarily unavailable."
+          description={pixelBehavior.error ?? "The Pixel installation is active, but its current behavior summary could not be loaded. Stride is not treating missing storefront evidence as healthy data."}
+          action={<button className="secondary-button" type="button" onClick={() => void pixelBehavior.reload()}>Retry Pixel analytics</button>}
+        />
+      ) : null}
 
       {performance.available ? <PerformanceTrendChart data={performance.data} /> : <StatePanel title="Performance trend is temporarily unavailable." description="Core metrics are still available. Refresh to retry the chart series." action={<button className="secondary-button" onClick={() => void dashboard.reload()}>Retry trend</button>} />}
 
@@ -154,10 +165,10 @@ export function OverviewScreen() {
               meta={data.availability.meta.connected ? relativeTime(data.availability.meta.lastInsightsSyncedAt) : "—"}
             />
             <HealthItem
-              tone={pixelInstalled ? "good" : "warn"}
+              tone={pixelInstalled && !pixelUnavailable ? "good" : "warn"}
               title="Stride Pixel"
-              detail={pixelInstalled ? `${behavior ? formatNumber(behavior.sessions) : "—"} recent sessions` : "Not active"}
-              meta={pixelInstalled ? relativeTime(store.pixelInstallation?.lastEventAt) : "—"}
+              detail={!pixelInstalled ? "Not active" : pixelUnavailable ? "Analytics unavailable" : `${behavior ? formatNumber(behavior.sessions) : "Loading"} recent sessions`}
+              meta={!pixelInstalled ? "—" : pixelUnavailable ? "Needs retry" : relativeTime(store.pixelInstallation?.lastEventAt)}
             />
             <HealthItem
               tone={data.availability.inventoryMode === "TRUSTED" ? "good" : "warn"}
@@ -196,6 +207,16 @@ export function OverviewScreen() {
         ) : (
           <StatePanel title="No inventory rows yet." description="Inventory-aware decisions will appear after Shopify inventory is available." />
         )}
+      </section>
+
+      <section className="v1-context-bar" aria-label="Secondary workspace tools">
+        <div className="v1-context-main"><strong>More workspace tools</strong><span>Operational detail stays available without crowding the primary navigation.</span></div>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Link className="secondary-button" href="/app/customers">Customers</Link>
+          <Link className="secondary-button" href="/app/orders">Orders</Link>
+          <Link className="secondary-button" href="/app/reports">Reports</Link>
+          <Link className="secondary-button" href="/app/activity">Activity</Link>
+        </div>
       </section>
 
       {data.profitability.excludedMetaCurrencies.length ? (
