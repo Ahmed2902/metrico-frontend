@@ -44,6 +44,7 @@ export function AdExposureDetailScreen({ adId }: { adId: string }) {
   const data = exposure.data;
   const creative = data.ad.creative;
   const scopeDescription = describeScope(data.scope.type);
+  const mappingHref = `/app/mappings?ad=${encodeURIComponent(data.ad.metaAdId)}`;
 
   return (
     <div className="feature-page v1-meta-hierarchy">
@@ -51,7 +52,7 @@ export function AdExposureDetailScreen({ adId }: { adId: string }) {
         eyebrow="Advertising · scope-aware ad evidence"
         title={data.ad.name}
         description="Meta ad-level delivery beside deterministic Shopify target relationships. Shared or ambiguous spend stays at ad level instead of being divided between products."
-        actions={<><Link className="secondary-button" href="/app/ads/ads">Back to ads</Link><button className="secondary-button" type="button" onClick={() => void exposure.reload()}>Refresh</button></>}
+        actions={<><Link className="primary-button" href={mappingHref}>Review mapping</Link><Link className="secondary-button" href="/app/ads/ads">Back to ads</Link><button className="secondary-button" type="button" onClick={() => void exposure.reload()}>Refresh</button></>}
       />
 
       <section className="v1-context-bar">
@@ -124,7 +125,7 @@ export function AdExposureDetailScreen({ adId }: { adId: string }) {
               ))}</tbody>
             </table>
           </div>
-        ) : <StatePanel title="No deterministic Shopify product target is attached to this ad." description="This is expected for store-level, unresolved, or some collection-level exposure. Stride leaves the provider spend unallocated." />}
+        ) : <StatePanel title="No deterministic Shopify product target is attached to this ad." description="This is expected for store-level, unresolved, or some collection-level exposure. Stride leaves the provider spend unallocated." action={<Link className="primary-button" href={mappingHref}>Set Shopify target</Link>} />}
       </section>
 
       {data.targets.collections.length ? (

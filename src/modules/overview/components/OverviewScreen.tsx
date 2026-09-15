@@ -104,7 +104,11 @@ export function OverviewScreen() {
           <HomeSignal label="Blended MER" value={formatRatio(data.blended.current.mer)} detail="Shopify order value ÷ same-currency Meta spend" />
           <HomeSignal label="Contribution after ads" value={data.profitability.current.contributionAfterAds == null ? "Unavailable" : formatMoney(data.profitability.current.contributionAfterAds, data.currency)} detail="Based on currently covered unit costs" />
           <HomeSignal label="Meta spend" value={metaCurrency ? formatMoney(metaCurrency.current.spend, metaCurrency.currency) : "No data"} detail={metaCurrency ? `${formatNumber(metaCurrency.current.impressions)} impressions` : "Connect/sync Meta to add paid evidence"} />
-          <HomeSignal label="Priority findings" value={intelligence.available ? formatNumber(highPriority) : "Unavailable"} detail={highPriority ? "High / critical findings need review" : "No urgent deterministic findings"} />
+          <HomeSignal
+            label="Priority findings"
+            value={intelligence.available ? formatNumber(highPriority) : "Unavailable"}
+            detail={!intelligence.available ? "Decision intelligence could not be evaluated" : highPriority ? "High / critical findings need review" : "No urgent deterministic findings"}
+          />
         </div>
       </section>
 

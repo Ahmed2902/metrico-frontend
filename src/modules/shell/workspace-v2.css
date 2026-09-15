@@ -16,7 +16,7 @@
   --v2-border-strong: #35353a;
   --v2-text: #fafafa;
   --v2-text-secondary: #a1a1aa;
-  --v2-text-muted: #71717a;
+  --v2-text-muted: #85858f;
   --v2-accent: #6366f1;
   --v2-accent-strong: #818cf8;
   --v2-accent-soft: rgba(99, 102, 241, 0.14);
@@ -293,8 +293,10 @@ html[data-stride-theme="light"] .stride-v2 {
 
 .stride-v2-icon-button,
 .stride-v2-profile-avatar {
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  min-height: 38px;
   display: inline-flex;
   align-items: center;
   justify-content: center;

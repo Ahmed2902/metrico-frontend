@@ -2,6 +2,7 @@ import { providerStoreApi } from "./advertising.api";
 import type {
   MetaConfirmMappingResult,
   MetaManualProductMappingInput,
+  MetaMappingAd,
   MetaMappingList,
   MetaMappingSuggestions,
   MetaMappingSummary,
@@ -14,6 +15,14 @@ export function getMetaMappingSummary(storeId: string) {
 export function getMetaAdMappings(storeId: string, page = 1, limit = 50) {
   const params = new URLSearchParams({ page: String(page), limit: String(limit) });
   return providerStoreApi<MetaMappingList>(storeId, "meta", `/mappings/ads?${params.toString()}`);
+}
+
+export function getMetaAdMapping(storeId: string, adId: string) {
+  return providerStoreApi<MetaMappingAd>(
+    storeId,
+    "meta",
+    `/mappings/ads/${encodeURIComponent(adId)}`,
+  );
 }
 
 export function getMetaAdMappingSuggestions(storeId: string, adId: string) {
