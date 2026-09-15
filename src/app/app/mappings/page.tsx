@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { MetaMappingAdReviewScreen } from "@/modules/ads/components/MetaMappingAdReviewScreen";
+import { MetaMappingAdReviewBoundary } from "@/modules/ads/components/MetaMappingAdReviewBoundary";
 import { MetaMappingQueueScreen } from "@/modules/ads/components/MetaMappingQueueScreen";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 
@@ -12,7 +12,7 @@ export default async function MappingsPage({
   const rawAdId = query.ad;
   const adId = Array.isArray(rawAdId) ? rawAdId[0] : rawAdId;
 
-  if (adId?.trim()) return <MetaMappingAdReviewScreen adId={adId.trim()} />;
+  if (adId?.trim()) return <MetaMappingAdReviewBoundary adId={adId.trim()} />;
 
   return (
     <div className="grid gap-5">
