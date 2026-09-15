@@ -11,14 +11,16 @@ export function RecommendationCard({
   lifecycleState,
   lifecyclePending = false,
   onLifecycleChange,
+  scenarioMode = false,
 }: {
   recommendation: IntelligenceRecommendation;
   lifecycleState?: RecommendationLifecycleState;
   lifecyclePending?: boolean;
   onLifecycleChange?: (next: RecommendationLifecycleState) => void | Promise<void>;
+  scenarioMode?: boolean;
 }) {
   const kind = recommendationKind(recommendation);
-  const entityHref = recommendationHref(recommendation);
+  const entityHref = scenarioMode ? null : recommendationHref(recommendation);
   const resolvedLifecycleState = lifecycleState ?? recommendation.lifecycleState ?? "OPEN";
   // Keep the shared card safe during a staggered backend/frontend rollout: if an older backend is
   // briefly serving the pre-decision contract, render the conservative existing investigation copy
@@ -33,7 +35,7 @@ export function RecommendationCard({
         <div>
           <StatusBadge status={decisionAction} tone={decisionTone(decisionAction)} />
           <StatusBadge status={recommendation.severity} tone={severityTone(recommendation.severity)} />
-          {resolvedLifecycleState !== "OPEN" ? <StatusBadge status={resolvedLifecycleState} tone="info" /> : null}
+          {!scenarioMode && resolvedLifecycleState !== "OPEN" ? <StatusBadge status={resolvedLifecycleState} tone="info" /> : null}
           <span>{kind} · {titleCase(recommendation.category)}</span>
           <strong>{recommendation.title}</strong>
         </div>
@@ -64,7 +66,7 @@ export function RecommendationCard({
       <div className="v1-recommendation-example-actions">
         <div className="flex flex-wrap items-center gap-2">
           {entityHref ? <Link href={entityHref}>Open entity evidence →</Link> : null}
-          {onLifecycleChange ? (
+          {!scenarioMode && onLifecycleChange ? (
             <>
               {resolvedLifecycleState === "OPEN" ? <button className="secondary-button" type="button" disabled={lifecyclePending} onClick={() => void onLifecycleChange("REVIEWED")}>Mark reviewed</button> : null}
               {resolvedLifecycleState !== "RESOLVED" ? <button className="secondary-button" type="button" disabled={lifecyclePending} onClick={() => void onLifecycleChange("RESOLVED")}>Resolve</button> : null}
@@ -73,7 +75,13 @@ export function RecommendationCard({
             </>
           ) : null}
         </div>
-        <span className="text-xs opacity-70">{lifecyclePending ? "Saving workflow state…" : "Workflow state is saved to this store and shared across sessions."}</span>
+        <span className="text-xs opacity-70">
+          {scenarioMode
+            ? "Synthetic scenario only · no merchant workflow state is written."
+            : lifecyclePending
+              ? "Saving workflow state…"
+              : "Workflow state is saved to this store and shared across sessions."}
+        </span>
       </div>
     </article>
   );
@@ -98,9 +106,43 @@ function EvidenceRows({ evidence }: { evidence: Record<string, unknown> }) {
   if (!rows.length) return <p className="mt-2 text-sm opacity-70">No additional evidence fields were returned.</p>;
   return (
     <dl className="mt-3 grid gap-2 sm:grid-cols-2">
-      {rows.map(([key, value]) => <div key={key}><dt className="text-xs uppercase opacity-60">{titleCase(key)}</dt><dd className="text-sm font-medium">{displayValue(value)}</dd></div>)}
+      {rows.map(([key, value]) => <div key={key}><dt className="text-xs uppercase opacity-60">{humanizeEvidenceKey(key)}</dt><dd className="text-sm font-medium">{displayValue(value)}</dd></div>)}
     </dl>
   );
+}
+
+const evidenceTokenLabels: Record<string, string> = {
+  cogs: "COGS",
+  cpa: "CPA",
+  cpm: "CPM",
+  ctr: "CTR",
+  id: "ID",
+  ids: "IDs",
+  meta: "Meta",
+  roas: "ROAS",
+  shopify: "Shopify",
+  sku: "SKU",
+  url: "URL",
+  urls: "URLs",
+};
+
+function humanizeEvidenceKey(key: string) {
+  const words = key
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/[_-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase()
+    .split(" ")
+    .filter(Boolean);
+
+  return words
+    .map((word, index) => {
+      const knownLabel = evidenceTokenLabels[word];
+      if (knownLabel) return knownLabel;
+      return index === 0 ? `${word.charAt(0).toUpperCase()}${word.slice(1)}` : word;
+    })
+    .join(" ");
 }
 
 function displayValue(value: unknown): string {

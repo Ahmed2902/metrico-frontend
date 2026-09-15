@@ -29,3 +29,7 @@ jobs:
         run: npm run typecheck
       - name: Build
         run: npm run build
+      - name: Install Chromium for scenario UI verification
+        run: npx playwright install --with-deps chromium
+      - name: Verify intelligence scenario UI
+        run: npm run test:intelligence-scenario-ui
