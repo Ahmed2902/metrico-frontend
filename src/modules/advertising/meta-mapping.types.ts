@@ -46,7 +46,6 @@ export type MetaProductMapping = {
 
 export type MetaCollectionMapping = {
   id: string;
-  metaAdId: string;
   collectionId: string;
   source: string;
   confidence: number;
