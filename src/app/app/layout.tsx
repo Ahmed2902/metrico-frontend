@@ -20,6 +20,9 @@ import "@/modules/shell/workspace-integrations-v2.css";
 import "@/modules/shell/workspace-skymetrics-refinement.css";
 import "@/modules/shell/workspace-dashboard-v2.css";
 import "@/modules/shell/workspace-accessibility.css";
+// v2 is deliberately last while secondary routes are migrated. New workspace work belongs here;
+// legacy layers above are compatibility-only and should be removed route-by-route rather than extended.
+import "@/modules/shell/workspace-v2.css";
 import { AppShell } from "@/modules/shell/AppShell";
 
 const themeBootstrap = `
