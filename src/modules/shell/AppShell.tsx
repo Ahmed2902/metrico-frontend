@@ -29,7 +29,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <WorkspaceThemeProvider>
       <WorkspaceGate>
-        <div className="stride-workspace app-shell">
+        <div className="stride-workspace stride-v2 app-shell">
           <AppSidebar />
           <div className="app-workspace">
             <AppTopbar />
