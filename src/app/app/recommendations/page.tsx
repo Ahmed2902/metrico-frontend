@@ -1,5 +1,5 @@
-import { RecommendationsScreen } from "@/modules/recommendations/components/RecommendationsScreen";
+import { redirect } from "next/navigation";
 
 export default function RecommendationsPage() {
-  return <RecommendationsScreen />;
+  redirect("/app/intelligence");
 }
