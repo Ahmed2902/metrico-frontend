@@ -242,6 +242,16 @@ test("workspace theme persists across navigation and reload", async ({ page }) =
   await expect(page.getByRole("button", { name: "Switch to dark mode" })).toBeVisible();
 });
 
+test("legacy workspace aliases redirect to canonical V2 routes", async ({ page }) => {
+  await installSignedInApiMock(page);
+
+  await page.goto("/app/recommendations");
+  await expect(page).toHaveURL(/\/app\/intelligence$/);
+
+  await page.goto("/app/ads/mappings");
+  await expect(page).toHaveURL(/\/app\/mappings$/);
+});
+
 test("critical workspace routes degrade to controlled UI states when backend reads fail", async ({ page, isMobile }) => {
   test.skip(isMobile, "desktop route-matrix preflight; mobile behavior is covered by focused specs");
   test.slow();
@@ -267,7 +277,6 @@ test("critical workspace routes degrade to controlled UI states when backend rea
     "/app/intelligence/opportunities",
     "/app/intelligence/risks",
     "/app/intelligence/product-ads",
-    "/app/recommendations",
     "/app/behavior",
     "/app/behavior/sessions",
     "/app/attribution",
