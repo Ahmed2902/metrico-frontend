@@ -133,3 +133,7 @@ Secondary routes can keep legacy component internals while the V2 shell is rolle
 - compatibility with both workspace themes.
 
 Do not remove a legacy route merely to simplify navigation; hide it from permanent navigation first, preserve deep links, and migrate or redirect deliberately.
+
+## Validation checkpoint
+
+PR validation must pass lint, TypeScript, the production Next build, and the synthetic intelligence scenario UI before this workspace is considered mergeable.
