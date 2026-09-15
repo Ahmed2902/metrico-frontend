@@ -6,7 +6,6 @@ import { AnalyticsKpi } from "@/modules/analytics/components/AnalyticsKpi";
 import { formatChange, formatPercent } from "@/modules/analytics/analytics.formatters";
 import { useSession } from "@/modules/session/SessionProvider";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
-import { SourceBadge } from "@/shared/components/ui/SourceBadge";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
@@ -58,19 +57,28 @@ export function BehaviorScreen() {
   const items = (list.data?.items ?? []).filter((item) => dimensionLabel(item, dimension).toLowerCase().includes(needle));
 
   return (
-    <div className="feature-page v1-meta-hierarchy behavior-live-page">
+    <div className="feature-page behavior-live-page">
       <PageHeader
-        eyebrow="First-party storefront evidence"
-        title="Storefront Behavior"
-        description="Live observed Shopify storefront sessions, product interaction and checkout progression from Stride Pixel."
-        actions={<><Link className="primary-button" href="/app/behavior/sessions">Session explorer</Link><Link className="secondary-button" href="/app/attribution">Journey attribution</Link><Link className="secondary-button" href="/app/integrations">Pixel setup</Link><button className="secondary-button" type="button" disabled={!installed} onClick={() => void Promise.all([overview.reload(), list.reload()])}>Refresh</button></>}
+        eyebrow="First-party evidence"
+        title="Storefront"
+        description="Observed customer behavior from Stride Pixel: how shoppers move from landing pages to products, carts, checkout and linked Shopify purchases."
+        actions={<>
+          <Link className="secondary-button" href="/app/integrations">Pixel setup</Link>
+          <button className="secondary-button" type="button" disabled={!installed} onClick={() => void Promise.all([overview.reload(), list.reload()])}>Refresh</button>
+        </>}
       />
+
+      <nav className="analytics-subnav" aria-label="Storefront views">
+        <Link className="active" href="/app/behavior">Overview</Link>
+        <Link href="/app/behavior/sessions">Sessions</Link>
+        <Link href="/app/attribution">Attribution</Link>
+      </nav>
 
       {!installed ? (
         <StatePanel
           eyebrow="STRIDE PIXEL REQUIRED"
           title={!pixel ? "Install Stride Pixel to collect first-party storefront behavior." : `Stride Pixel is ${titleCase(pixel.status)}.`}
-          description={pixel?.lastError ?? "Behavior analytics become available after the Shopify Web Pixel is active and eligible customer events have been materialized."}
+          description={pixel?.lastError ?? "Storefront intelligence becomes available after the Shopify Web Pixel is active and eligible customer events have been materialized."}
           action={<Link className="primary-button" href="/app/integrations">Open Pixel setup</Link>}
         />
       ) : null}
@@ -79,7 +87,6 @@ export function BehaviorScreen() {
         <>
           <section className="v1-context-bar behavior-live-bar">
             <div className="v1-context-main">
-              <SourceBadge source="STRIDE" label="Pixel observed" />
               <strong>Live 30-day behavior · includes today</strong>
               <span>{range.from} → {range.to} · last storefront event {relativeTime(pixel?.lastEventAt)}</span>
             </div>
@@ -89,7 +96,7 @@ export function BehaviorScreen() {
             </div>
           </section>
 
-          {overview.error ? <StatePanel tone="error" title="Behavior overview could not be loaded." description={overview.error} action={<button className="secondary-button" type="button" onClick={() => void overview.reload()}>Retry overview</button>} /> : null}
+          {overview.error ? <StatePanel tone="error" title="Storefront overview could not be loaded." description={overview.error} action={<button className="secondary-button" type="button" onClick={() => void overview.reload()}>Retry overview</button>} /> : null}
           {overview.loading && !report ? <div className="v1-table-skeleton"><i /><i /><i /><i /><i /></div> : null}
 
           {current ? (
@@ -104,9 +111,8 @@ export function BehaviorScreen() {
 
               <div className="behavior-visual-grid">
                 <section className="v1-data-surface behavior-funnel-card">
-                  <div className="v1-data-toolbar"><div><span>Observed funnel</span><h2>Session progression</h2></div><SourceBadge source="STRIDE" label="Live Pixel" /></div>
+                  <div className="v1-data-toolbar"><div><span>Observed funnel</span><h2>Session progression</h2></div><Link className="text-action" href="/app/behavior/sessions">Inspect sessions →</Link></div>
                   <BehaviorFunnel current={current} />
-                  <div className="behavior-card-actions"><Link className="text-action" href="/app/behavior/sessions">Inspect individual sessions →</Link></div>
                 </section>
 
                 <aside className="v1-data-surface behavior-quality-card">
@@ -126,7 +132,7 @@ export function BehaviorScreen() {
             <StatePanel
               tone={quality.state === "DEGRADED" ? "error" : "default"}
               eyebrow="DATA QUALITY"
-              title="Behavior analytics have active limitations."
+              title="Storefront evidence has active limitations."
               description={quality.limitations.map(titleCase).join(" · ")}
             />
           ) : null}
@@ -137,7 +143,7 @@ export function BehaviorScreen() {
               <label className="v1-search"><span aria-hidden="true">⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={`Search ${dimensionTitle(dimension).toLowerCase()}`} /></label>
             </div>
 
-            <div className="inventory-filter-row px-4 py-3" aria-label="Behavior dimension">
+            <div className="inventory-filter-row" aria-label="Behavior dimension">
               <button className={dimension === "PRODUCT" ? "filter-chip active" : "filter-chip"} type="button" onClick={() => changeDimension("PRODUCT")}>Products</button>
               <button className={dimension === "COLLECTION" ? "filter-chip active" : "filter-chip"} type="button" onClick={() => changeDimension("COLLECTION")}>Collections</button>
               <button className={dimension === "LANDING_PAGE" ? "filter-chip active" : "filter-chip"} type="button" onClick={() => changeDimension("LANDING_PAGE")}>Landing pages</button>
@@ -152,10 +158,7 @@ export function BehaviorScreen() {
           </section>
 
           {report ? (
-            <section className="v1-source-footer">
-              <div><span>Methodology</span><strong>{report.methodology.interpretation}</strong><small>{report.methodology.purchaseTruth}</small></div>
-              <div className="flex flex-wrap gap-2"><SourceBadge source="STRIDE" label="Pixel observed" /><SourceBadge source="SHOPIFY" /></div>
-            </section>
+            <p className="data-footnote compact">{report.methodology.interpretation} {report.methodology.purchaseTruth}</p>
           ) : null}
         </>
       ) : null}
@@ -196,14 +199,14 @@ function QualityMetric({ label, value, detail }: { label: string; value: number;
 function DimensionTable({ dimension, items }: { dimension: DimensionTab; items: PixelBehaviorDimensionItem[] }) {
   return (
     <div className="table-wrap">
-      <table className="v1-analytics-table">
+      <table>
         <thead><tr><th>{dimension === "PRODUCT" ? "Product" : dimension === "COLLECTION" ? "Collection" : "Landing page"}</th><th>Sessions</th><th>Views</th><th>Add-to-cart sessions</th><th>View → cart</th><th>Checkout starts</th><th>Linked purchases</th><th>Purchase rate</th><th>vs prior sessions</th><th /></tr></thead>
         <tbody>{items.map((item) => {
           const label = dimensionLabel(item, dimension);
           const href = dimension === "PRODUCT" && item.product ? `/app/products/${item.product.id}` : null;
           return (
             <tr key={item.dimensionKey}>
-              <td><div className="v1-table-primary"><strong>{label}</strong><span>{dimensionIdentity(item, dimension)}</span></div></td>
+              <td><div className="table-primary"><strong>{label}</strong><span>{dimensionIdentity(item, dimension)}</span></div></td>
               <td>{formatNumber(item.current.sessions)}</td>
               <td>{formatNumber(dimension === "COLLECTION" ? item.current.collectionViews : dimension === "LANDING_PAGE" ? item.current.pageViews : item.current.productViews)}</td>
               <td>{formatNumber(item.current.addToCartSessions)}</td>
@@ -212,7 +215,7 @@ function DimensionTable({ dimension, items }: { dimension: DimensionTab; items: 
               <td>{formatNumber(item.current.linkedPurchaseSessions)}</td>
               <td>{formatPercent(item.current.linkedPurchaseRate)}</td>
               <td>{formatChange(item.change.sessions)}</td>
-              <td>{href ? <Link className="row-action" href={href}>Open ↗</Link> : ""}</td>
+              <td>{href ? <Link className="row-action" href={href}>Open →</Link> : ""}</td>
             </tr>
           );
         })}</tbody>
