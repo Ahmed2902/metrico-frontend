@@ -39,7 +39,7 @@ export function MappingCoveragePanel({
             Only exact or merchant-confirmed product mappings count as covered. Shared, ambiguous, or unmapped exposure stays visible as a blind spot instead of being allocated by guess.
           </p>
         </div>
-        <Link className="secondary-button" href="/app/ads/mappings">Review mappings</Link>
+        <Link className="secondary-button" href="/app/mappings">Review mappings</Link>
       </div>
 
       <div className={styles.body}>
