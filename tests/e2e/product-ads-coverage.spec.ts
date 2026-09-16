@@ -63,5 +63,5 @@ test("Product × Ads makes mapping uncertainty visible instead of hiding it in t
   await expect(page.getByText("20.0% of same-currency spend remains unmapped or shared.")).toBeVisible();
   await expect(page.getByText("$800.00").first()).toBeVisible();
   await expect(page.getByText("$200.00").first()).toBeVisible();
-  await expect(page.getByRole("link", { name: "Review mappings" })).toHaveAttribute("href", "/app/ads/mappings");
+  await expect(page.getByRole("link", { name: "Review mappings" })).toHaveAttribute("href", "/app/mappings");
 });

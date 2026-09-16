@@ -1,0 +1,148 @@
+/*
+ * Temporary V2 migration reset.
+ *
+ * Legacy workspace layers still contain shell-level `!important` declarations.
+ * V2 is imported last, but normal declarations cannot override those rules.
+ * Keep these overrides limited to shell geometry/controls and delete this file
+ * once the legacy shell styles are removed from the application layout.
+ */
+
+.stride-workspace.stride-v2.app-shell {
+  display: block !important;
+  grid-template-columns: none !important;
+  min-height: 100vh !important;
+  background: var(--v2-bg) !important;
+  color: var(--v2-text) !important;
+}
+
+.stride-v2 .stride-v2-sidebar {
+  position: fixed !important;
+  inset: 0 auto 0 0 !important;
+  top: 0 !important;
+  z-index: 40 !important;
+  width: var(--v2-sidebar-width) !important;
+  height: 100vh !important;
+  margin-top: 0 !important;
+  padding: 18px 14px 14px !important;
+  overflow-y: auto !important;
+  background: var(--v2-sidebar) !important;
+  border-right: 1px solid var(--v2-border) !important;
+  box-shadow: none !important;
+}
+
+.stride-v2 .app-workspace {
+  min-width: 0 !important;
+  min-height: 100vh !important;
+  margin-left: var(--v2-sidebar-width) !important;
+  padding-top: 0 !important;
+  background: var(--v2-bg) !important;
+}
+
+.stride-v2 .stride-v2-topbar {
+  position: sticky !important;
+  inset: auto !important;
+  top: 0 !important;
+  z-index: 30 !important;
+  width: auto !important;
+  height: auto !important;
+  min-height: var(--v2-topbar-height) !important;
+  display: flex !important;
+  grid-template-columns: none !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 20px !important;
+  padding: 0 36px !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--v2-border) !important;
+  background: color-mix(in srgb, var(--v2-bg) 92%, transparent) !important;
+  color: var(--v2-text) !important;
+  box-shadow: none !important;
+  backdrop-filter: blur(14px) !important;
+}
+
+.stride-v2 .stride-v2-topbar .secondary-button {
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 0 13px !important;
+  border: 1px solid var(--v2-border) !important;
+  border-radius: 8px !important;
+  background: var(--v2-surface) !important;
+  color: var(--v2-text-secondary) !important;
+  font-size: 12.5px !important;
+  font-weight: 650 !important;
+  box-shadow: none !important;
+}
+
+.stride-v2 .stride-v2-topbar .stride-v2-icon-button,
+.stride-v2 .stride-v2-topbar .stride-v2-profile-avatar {
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  min-height: 38px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 1px solid var(--v2-border) !important;
+  background: var(--v2-surface) !important;
+  color: var(--v2-text-secondary) !important;
+  box-shadow: none !important;
+}
+
+.stride-v2 .stride-v2-topbar .stride-v2-icon-button {
+  border-radius: 8px !important;
+}
+
+.stride-v2 .stride-v2-topbar .stride-v2-profile-avatar {
+  border-radius: 50% !important;
+  background: var(--v2-accent-soft) !important;
+  color: var(--v2-accent-strong) !important;
+}
+
+.stride-v2 .profile-popover {
+  background: var(--v2-surface-raised) !important;
+  border: 1px solid var(--v2-border) !important;
+  box-shadow: var(--v2-shadow) !important;
+}
+
+.stride-v2 .app-content {
+  width: 100% !important;
+  max-width: 1560px !important;
+  margin: 0 auto !important;
+  padding: 32px 36px 72px !important;
+  background: var(--v2-bg) !important;
+}
+
+@media (max-width: 820px) {
+  .stride-workspace.stride-v2.app-shell {
+    display: block !important;
+  }
+
+  .stride-v2 .stride-v2-sidebar {
+    position: static !important;
+    inset: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    margin-top: 0 !important;
+    border-right: 0 !important;
+    border-bottom: 1px solid var(--v2-border) !important;
+  }
+
+  .stride-v2 .app-workspace {
+    margin-left: 0 !important;
+  }
+
+  .stride-v2 .stride-v2-topbar {
+    padding: 0 18px !important;
+  }
+
+  .stride-v2 .app-content {
+    padding: 24px 18px 48px !important;
+  }
+}
+
+@media (max-width: 560px) {
+  .stride-v2 .stride-v2-topbar {
+    min-height: 58px !important;
+  }
+}

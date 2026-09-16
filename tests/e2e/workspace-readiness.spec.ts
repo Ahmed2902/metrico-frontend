@@ -90,8 +90,8 @@ test("analytics provider failures render a retryable state instead of a blank wo
 
   await page.goto("/app/overview");
 
-  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
-  await expect(page.getByText("The analytics dashboard is unavailable.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
+  await expect(page.getByText("Home could not be loaded.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
 });
 
@@ -196,7 +196,7 @@ test("a temporary refresh outage does not falsely sign the merchant out", async 
   await page.goto("/app/overview");
 
   await expect(page).toHaveURL(/\/app\/overview$/);
-  await expect(page.getByText("The analytics dashboard is unavailable.")).toBeVisible();
+  await expect(page.getByText("Home could not be loaded.")).toBeVisible();
   expect(refreshCalls).toBe(2);
 });
 
@@ -221,7 +221,7 @@ test("a protected endpoint that remains 401 after successful refresh does not cl
   await page.goto("/app/overview");
 
   await expect(page).toHaveURL(/\/app\/overview$/);
-  await expect(page.getByText("The analytics dashboard is unavailable.")).toBeVisible();
+  await expect(page.getByText("Home could not be loaded.")).toBeVisible();
   expect(refreshCalls).toBe(2);
   expect(dashboardCalls).toBe(2);
 });
@@ -240,6 +240,16 @@ test("workspace theme persists across navigation and reload", async ({ page }) =
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-stride-theme", "light");
   await expect(page.getByRole("button", { name: "Switch to dark mode" })).toBeVisible();
+});
+
+test("legacy workspace aliases redirect to canonical V2 routes", async ({ page }) => {
+  await installSignedInApiMock(page);
+
+  await page.goto("/app/recommendations");
+  await expect(page).toHaveURL(/\/app\/intelligence$/);
+
+  await page.goto("/app/ads/mappings");
+  await expect(page).toHaveURL(/\/app\/mappings$/);
 });
 
 test("critical workspace routes degrade to controlled UI states when backend reads fail", async ({ page, isMobile }) => {
@@ -262,12 +272,11 @@ test("critical workspace routes degrade to controlled UI states when backend rea
     "/app/ads/ad-sets",
     "/app/ads/ads",
     "/app/ads/creatives",
-    "/app/ads/mappings",
+    "/app/mappings",
     "/app/intelligence",
     "/app/intelligence/opportunities",
     "/app/intelligence/risks",
     "/app/intelligence/product-ads",
-    "/app/recommendations",
     "/app/behavior",
     "/app/behavior/sessions",
     "/app/attribution",

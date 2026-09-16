@@ -30,47 +30,34 @@ export type NavGroup = {
   items: NavItem[];
 };
 
+// The primary navigation is intentionally job-oriented. Secondary resources such as orders,
+// customers, collections, inventory, sessions, and attribution still exist as contextual routes,
+// but they no longer compete for permanent sidebar attention.
 export const primaryNav: NavItem[] = [
-  { label: "Overview", href: "/app/overview", icon: "overview" },
+  { label: "Home", href: "/app/overview", icon: "overview" },
+  { label: "Decisions", href: "/app/intelligence", icon: "spark" },
+  { label: "Advertising", href: "/app/ads", icon: "ads" },
+  { label: "Products", href: "/app/products", icon: "products" },
+  { label: "Mappings", href: "/app/mappings", icon: "matrix" },
+  { label: "Storefront", href: "/app/behavior", icon: "analytics" },
 ];
 
-export const navGroups: NavGroup[] = [
-  {
-    label: "Commerce",
-    items: [
-      { label: "Products", href: "/app/products", icon: "products" },
-      { label: "Collections", href: "/app/collections", icon: "collections" },
-      { label: "Inventory", href: "/app/inventory", icon: "inventory" },
-      { label: "Customers", href: "/app/customers", icon: "customers" },
-    ],
-  },
-  {
-    label: "Paid media",
-    items: [
-      { label: "Advertising", href: "/app/ads", icon: "ads" },
-    ],
-  },
-  {
-    label: "Intelligence",
-    items: [
-      { label: "Decision Feed", href: "/app/intelligence", icon: "spark" },
-      { label: "Product × Ads", href: "/app/intelligence/product-ads", icon: "matrix" },
-      { label: "Storefront Behavior", href: "/app/behavior", icon: "analytics" },
-      { label: "Session Explorer", href: "/app/behavior/sessions", icon: "activity" },
-      { label: "Journey Attribution", href: "/app/attribution", icon: "activity" },
-    ],
-  },
-];
+export const navGroups: NavGroup[] = [];
 
 export const utilityNav: NavItem[] = [
-  { label: "Reports", href: "/app/reports", icon: "reports" },
   { label: "Integrations", href: "/app/integrations", icon: "integrations" },
   { label: "Settings", href: "/app/settings", icon: "settings" },
 ];
 
+// These routes remain available from contextual links and detail screens. They are intentionally
+// absent from the primary sidebar so Stride presents the merchant's jobs instead of its data model.
 export const supportNav: NavItem[] = [
+  { label: "Collections", href: "/app/collections", icon: "collections" },
+  { label: "Inventory", href: "/app/inventory", icon: "inventory" },
+  { label: "Customers", href: "/app/customers", icon: "customers" },
   { label: "Orders", href: "/app/orders", icon: "orders" },
   { label: "Locations", href: "/app/locations", icon: "locations" },
+  { label: "Reports", href: "/app/reports", icon: "reports" },
   { label: "Activity", href: "/app/activity", icon: "activity" },
 ];
 

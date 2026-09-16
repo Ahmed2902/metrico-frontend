@@ -4,10 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const items = [
-  { label: "Decision Feed", href: "/app/intelligence" },
+  { label: "All decisions", href: "/app/intelligence" },
   { label: "Opportunities", href: "/app/intelligence/opportunities" },
   { label: "Risks", href: "/app/intelligence/risks" },
-  { label: "Product × Ads", href: "/app/intelligence/product-ads" },
 ] as const;
 
 export function IntelligenceNav() {
@@ -18,7 +17,7 @@ export function IntelligenceNav() {
     .sort((a, b) => b.href.length - a.href.length)[0]?.href ?? "/app/intelligence";
 
   return (
-    <nav className="analytics-subnav" aria-label="Intelligence views">
+    <nav className="analytics-subnav" aria-label="Decision views">
       {items.map((item) => (
         <Link key={item.href} className={activeHref === item.href ? "active" : ""} href={item.href}>
           {item.label}

@@ -6,7 +6,6 @@ import { useSession } from "@/modules/session/SessionProvider";
 import { syncShopifyStore } from "@/modules/shopify/shopify.api";
 import { relativeTime } from "@/shared/lib/format";
 import { useWorkspaceTheme } from "../workspace-theme";
-import { Brand } from "./Brand";
 import { ShellIcon } from "./ShellIcon";
 
 export function AppTopbar() {
@@ -26,8 +25,6 @@ export function AppTopbar() {
     setSyncError(null);
     try {
       await syncShopifyStore(store.id);
-      // The compact topbar action is the routine/current-data refresh. Historical order imports
-      // are managed from Integrations so a normal refresh never restarts an expensive full backfill.
       markShopifySynced(store.id);
     } catch (error) {
       setSyncError(error instanceof Error ? error.message : "Sync failed");
@@ -37,57 +34,47 @@ export function AppTopbar() {
   }
 
   return (
-    <header className="app-topbar">
-      <div className="topbar-brand-zone">
-        <Brand href="/app/overview" tone="light" />
-        <span className="topbar-product-name">Intelligence</span>
+    <header className="app-topbar stride-v2-topbar">
+      <div className="stride-v2-topbar-context">
+        <span>{store?.name ?? "Stride workspace"}</span>
+        <small>
+          {active
+            ? `Shopify synced ${relativeTime(store?.shopifyConnection?.lastSyncedAt)}`
+            : "Connect Shopify to establish business truth"}
+        </small>
       </div>
 
-      <div className="topbar-store-context">
-        <span>Workspace</span>
-        <strong>{store?.name ?? "Connect Shopify to begin"}</strong>
-      </div>
-
-      <div className="topbar-actions">
-        <div className={`freshness-chip${active ? " good" : ""}`}>
-          <i />
-          <span>{active ? `Shopify · ${relativeTime(store?.shopifyConnection?.lastSyncedAt)}` : "Shopify disconnected"}</span>
-        </div>
+      <div className="stride-v2-topbar-actions">
         {syncError ? (
-          <Link
-            className="topbar-error"
-            href="/app/integrations"
-            title="Open Integrations"
-            aria-label={`Shopify sync failed: ${syncError}. Open Integrations.`}
-          >
-            <span aria-hidden="true">Sync failed: {syncError}</span>
+          <Link className="stride-v2-sync-error" href="/app/integrations" title={syncError}>
+            Sync needs attention
           </Link>
         ) : null}
-        <button className="secondary-button topbar-sync" type="button" disabled={!active || syncing} onClick={() => void sync()}>
-          <ShellIcon name="refresh" size={17} />
-          <span>{syncing ? "Syncing…" : "Sync data"}</span>
+        <button
+          className="secondary-button stride-v2-sync-button"
+          type="button"
+          disabled={!active || syncing}
+          onClick={() => void sync()}
+        >
+          <ShellIcon name="refresh" size={16} />
+          <span>{syncing ? "Syncing…" : "Sync"}</span>
         </button>
         <button
-          className="theme-toggle"
+          className="theme-toggle stride-v2-icon-button"
           type="button"
           onClick={toggleTheme}
           aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
           title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
         >
-          <span className="theme-toggle-icon" aria-hidden="true">
-            <ShellIcon name={theme === "dark" ? "moon" : "sun"} size={18} />
-          </span>
-          <span className="theme-toggle-label">{theme === "dark" ? "Dark" : "Light"}</span>
+          <ShellIcon name={theme === "dark" ? "moon" : "sun"} size={18} />
         </button>
-        <Link className="icon-button" href="/app/integrations" aria-label="Integration health" title="Integration health">
-          <ShellIcon name="activity" size={19} />
-        </Link>
-        <div className="profile-menu">
-          <button className="profile-avatar" type="button" title={user?.email ?? "Account"}>{initials}</button>
-          <div className="profile-popover">
+        <div className="profile-menu stride-v2-profile-menu">
+          <button className="profile-avatar stride-v2-profile-avatar" type="button" title={user?.email ?? "Account"}>{initials}</button>
+          <div className="profile-popover stride-v2-profile-popover">
             <strong>{user?.name || "Merchant account"}</strong>
             <span>{user?.email}</span>
-            <Link href="/">Back to Stride</Link>
+            <Link href="/app/integrations">Integrations</Link>
+            <Link href="/app/settings">Settings</Link>
             <button type="button" onClick={() => void logout()}>Sign out</button>
           </div>
         </div>
