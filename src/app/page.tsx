@@ -1,6 +1,7 @@
 import { LandingNav } from "@/modules/landing/components/LandingNav";
 import { LandingHero } from "@/modules/landing/components/LandingHero";
 import { PlatformProofBar } from "@/modules/landing/components/PlatformProofBar";
+import { InteractiveProductDemo } from "@/modules/landing/components/InteractiveProductDemo";
 import { AIIntelligenceSection } from "@/modules/landing/components/AIIntelligenceSection";
 import { ValueProps } from "@/modules/landing/components/ValueProps";
 import { CampaignIntelligence } from "@/modules/landing/components/CampaignIntelligence";
@@ -31,8 +32,8 @@ const softwareApplicationSchema = {
     "Read-only recommendations by default",
   ],
   offers: [
-    { "@type": "Offer", name: "Starter", price: "49", priceCurrency: "USD" },
-    { "@type": "Offer", name: "Growth", price: "149", priceCurrency: "USD" },
+    { "@type": "Offer", name: "Essentials", price: "49", priceCurrency: "USD" },
+    { "@type": "Offer", name: "Pro", price: "99", priceCurrency: "USD" },
   ],
 };
 
@@ -44,6 +45,7 @@ export default function HomePage() {
       <LandingNav />
       <LandingHero />
       <PlatformProofBar />
+      <InteractiveProductDemo />
       <AIIntelligenceSection />
       <ValueProps />
       <CampaignIntelligence />
