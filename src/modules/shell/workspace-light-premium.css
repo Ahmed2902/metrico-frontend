@@ -1,0 +1,299 @@
+/*
+ * Premium light workspace
+ *
+ * Imported last. It keeps the existing component structure and dark-mode escape hatch, while
+ * making the default merchant experience calm, editorial and analytics-first.
+ */
+
+html[data-stride-theme="light"] .stride-v2 {
+  --v2-bg: #f5f5f2;
+  --v2-sidebar: #fbfbf9;
+  --v2-surface: #ffffff;
+  --v2-surface-raised: #fafaf8;
+  --v2-surface-hover: #f1f1ee;
+  --v2-border: #e3e3de;
+  --v2-border-strong: #d2d2cc;
+  --v2-text: #11110f;
+  --v2-text-secondary: #555550;
+  --v2-text-muted: #7d7d76;
+  --v2-accent: #11110f;
+  --v2-accent-strong: #11110f;
+  --v2-accent-soft: #ededE8;
+  --v2-green: #168044;
+  --v2-green-soft: #edf8f0;
+  --v2-amber: #9a6700;
+  --v2-amber-soft: #fff7df;
+  --v2-red: #b42318;
+  --v2-red-soft: #fff0ee;
+  --v2-blue: #315ea8;
+  --v2-blue-soft: #eef4ff;
+  --v2-radius: 16px;
+  --v2-radius-sm: 10px;
+  --v2-shadow: 0 14px 38px rgba(24, 24, 20, 0.06);
+  background: var(--v2-bg);
+}
+
+html[data-stride-theme="light"] body,
+html[data-stride-theme="light"] .stride-theme,
+html[data-stride-theme="light"] .stride-workspace,
+html[data-stride-theme="light"] .app-workspace,
+html[data-stride-theme="light"] .app-content {
+  background: var(--v2-bg);
+  color: var(--v2-text);
+}
+
+html[data-stride-theme="light"] .stride-v2 .app-content {
+  max-width: 1500px;
+  padding: 38px 44px 80px;
+}
+
+html[data-stride-theme="light"] .stride-v2 .stride-v2-sidebar {
+  border-right-color: var(--v2-border);
+  background: var(--v2-sidebar);
+  box-shadow: none;
+}
+
+html[data-stride-theme="light"] .stride-v2-store-switcher {
+  border-color: var(--v2-border);
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(17, 17, 15, 0.03);
+}
+
+html[data-stride-theme="light"] .stride-v2-nav-item {
+  min-height: 42px;
+  color: #54544f;
+  font-weight: 590;
+}
+
+html[data-stride-theme="light"] .stride-v2-nav-item:hover {
+  background: #f0f0ec;
+  color: #11110f;
+}
+
+html[data-stride-theme="light"] .stride-v2-nav-item.active {
+  border-color: transparent;
+  background: #eaeae5;
+  color: #11110f;
+}
+
+html[data-stride-theme="light"] .stride-v2-nav-item.active svg {
+  color: #11110f;
+}
+
+.stride-v2-nav-group {
+  min-width: 0;
+}
+
+.stride-v2-nav-chevron {
+  margin-left: auto;
+  color: var(--v2-text-muted);
+  font-size: 15px;
+  line-height: 1;
+}
+
+.stride-v2-nav-children {
+  display: grid;
+  gap: 2px;
+  margin: 3px 0 8px 30px;
+  padding-left: 12px;
+  border-left: 1px solid var(--v2-border);
+}
+
+.stride-v2-nav-child {
+  display: flex;
+  align-items: center;
+  min-height: 31px;
+  padding: 0 8px;
+  border-radius: 7px;
+  color: var(--v2-text-muted);
+  font-size: 12.5px;
+  font-weight: 560;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.stride-v2-nav-child:hover,
+.stride-v2-nav-child.active {
+  background: var(--v2-surface-hover);
+  color: var(--v2-text);
+}
+
+.stride-v2-nav-child.active {
+  font-weight: 680;
+}
+
+html[data-stride-theme="light"] .stride-v2 .stride-v2-topbar,
+html[data-stride-theme="light"] .stride-v2 .app-topbar {
+  border-bottom-color: var(--v2-border);
+  background: rgba(251, 251, 249, 0.9);
+  backdrop-filter: blur(16px);
+}
+
+html[data-stride-theme="light"] .feature-page {
+  color: var(--v2-text);
+}
+
+html[data-stride-theme="light"] .page-header,
+html[data-stride-theme="light"] .v1-page-header {
+  margin-bottom: 30px;
+}
+
+html[data-stride-theme="light"] .page-header h1,
+html[data-stride-theme="light"] .v1-page-header h1,
+html[data-stride-theme="light"] .feature-page h1,
+html[data-stride-theme="light"] .feature-page h2,
+html[data-stride-theme="light"] .feature-page h3 {
+  color: #11110f;
+  letter-spacing: -0.025em;
+}
+
+html[data-stride-theme="light"] .page-header p,
+html[data-stride-theme="light"] .v1-page-header p,
+html[data-stride-theme="light"] .feature-page p,
+html[data-stride-theme="light"] .feature-page small {
+  color: var(--v2-text-secondary);
+}
+
+html[data-stride-theme="light"] .primary-button {
+  border: 1px solid #11110f;
+  background: #11110f;
+  color: #ffffff;
+  box-shadow: none;
+}
+
+html[data-stride-theme="light"] .primary-button:hover {
+  background: #2a2a26;
+  color: #ffffff;
+}
+
+html[data-stride-theme="light"] .secondary-button {
+  border-color: var(--v2-border-strong);
+  background: #ffffff;
+  color: #22221f;
+  box-shadow: none;
+}
+
+html[data-stride-theme="light"] .secondary-button:hover {
+  border-color: #bdbdb6;
+  background: #f7f7f4;
+  color: #11110f;
+}
+
+html[data-stride-theme="light"] :is(
+  .v1-data-surface,
+  .analytics-panel,
+  .stride-v2-home-attention,
+  .stride-v2-home-health,
+  .stride-v2-home-products,
+  .mapping-panel,
+  .workspace-card,
+  .premium-card
+) {
+  border-color: var(--v2-border);
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(17, 17, 15, 0.02), 0 12px 30px rgba(17, 17, 15, 0.035);
+}
+
+html[data-stride-theme="light"] :is(.v1-context-bar, .workspace-notice) {
+  border-color: var(--v2-border);
+  background: #eeeee9;
+  color: #242420;
+}
+
+html[data-stride-theme="light"] :is(.v1-kpi-grid, .analytics-kpi-grid) > *,
+html[data-stride-theme="light"] .analytics-kpi {
+  border-color: var(--v2-border);
+  background: #ffffff;
+  box-shadow: none;
+}
+
+html[data-stride-theme="light"] .stride-v2-home-hero {
+  border: 1px solid var(--v2-border);
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: var(--v2-shadow);
+}
+
+html[data-stride-theme="light"] .stride-v2-home-primary,
+html[data-stride-theme="light"] .stride-v2-home-signal-panel {
+  background: transparent;
+}
+
+html[data-stride-theme="light"] .stride-v2-home-value strong {
+  color: #11110f;
+}
+
+html[data-stride-theme="light"] .stride-v2-home-signal {
+  border-color: var(--v2-border);
+  background: #f8f8f5;
+}
+
+html[data-stride-theme="light"] table {
+  color: #22221f;
+}
+
+html[data-stride-theme="light"] thead th {
+  border-color: var(--v2-border);
+  background: #f7f7f4;
+  color: #6b6b64;
+}
+
+html[data-stride-theme="light"] tbody td {
+  border-color: #ecece7;
+  background: #ffffff;
+}
+
+html[data-stride-theme="light"] tbody tr:hover td {
+  background: #fafaf7;
+}
+
+html[data-stride-theme="light"] .analytics-tabs,
+html[data-stride-theme="light"] .analytics-subnav {
+  border-color: var(--v2-border);
+  background: transparent;
+}
+
+html[data-stride-theme="light"] :is(.analytics-tabs, .analytics-subnav) a {
+  color: var(--v2-text-secondary);
+}
+
+html[data-stride-theme="light"] :is(.analytics-tabs, .analytics-subnav) a.active {
+  border-color: #11110f;
+  background: #11110f;
+  color: #ffffff;
+}
+
+html[data-stride-theme="light"] .status-badge,
+html[data-stride-theme="light"] .source-badge {
+  box-shadow: none;
+}
+
+html[data-stride-theme="light"] input,
+html[data-stride-theme="light"] select,
+html[data-stride-theme="light"] textarea {
+  border-color: var(--v2-border-strong);
+  background: #ffffff;
+  color: #11110f;
+}
+
+html[data-stride-theme="light"] input::placeholder,
+html[data-stride-theme="light"] textarea::placeholder {
+  color: #9a9a92;
+}
+
+html[data-stride-theme="light"] .behavior-funnel-track {
+  background: #ecece7;
+}
+
+html[data-stride-theme="light"] .behavior-funnel-track i {
+  background: #1f1f1c;
+}
+
+html[data-stride-theme="light"] .stride-v2-sidebar-footer {
+  border-top-color: var(--v2-border);
+}
+
+@media (max-width: 1100px) {
+  html[data-stride-theme="light"] .stride-v2 .app-content {
+    padding: 28px 24px 64px;
+  }
+}
