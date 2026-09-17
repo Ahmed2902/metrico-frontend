@@ -9,6 +9,7 @@ concurrency:
 
 jobs:
   verify:
+    # This job is the mandatory automated V1 release gate; provider-dashboard smoke tests remain manual.
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
