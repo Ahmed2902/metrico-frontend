@@ -95,10 +95,11 @@ test("commercial and auth paths remain available with the canonical launch plans
   await expect(page.getByText("$149", { exact: true })).toHaveCount(0);
   await expect(page.getByText("STRIDE", { exact: true }).last()).toBeVisible();
 
-  const schemaText = await page.locator('script[type="application/ld+json"]').textContent();
-  expect(schemaText).not.toBeNull();
-  const schema = JSON.parse(schemaText!);
-  expect(schema.offers).toEqual([
+  const schemaTexts = await page.locator('script[type="application/ld+json"]').allTextContents();
+  const schemas = schemaTexts.map((schemaText) => JSON.parse(schemaText));
+  const softwareSchema = schemas.find((schema) => schema["@type"] === "SoftwareApplication");
+  expect(softwareSchema).toBeDefined();
+  expect(softwareSchema.offers).toEqual([
     { "@type": "Offer", name: "Essentials", price: "49", priceCurrency: "USD" },
     { "@type": "Offer", name: "Pro", price: "99", priceCurrency: "USD" },
   ]);
