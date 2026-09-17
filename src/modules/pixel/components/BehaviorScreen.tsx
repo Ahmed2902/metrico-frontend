@@ -53,15 +53,16 @@ export function BehaviorScreen() {
   const report = overview.data;
   const quality = report?.dataQuality ?? list.data?.dataQuality;
   const current = report?.current;
+  const comparison = report?.comparison;
   const needle = query.trim().toLowerCase();
   const items = (list.data?.items ?? []).filter((item) => dimensionLabel(item, dimension).toLowerCase().includes(needle));
 
   return (
     <div className="feature-page behavior-live-page">
       <PageHeader
-        eyebrow="First-party evidence"
+        eyebrow="First-party intelligence"
         title="Storefront"
-        description="Observed customer behavior from Stride Pixel: how shoppers move from landing pages to products, carts, checkout and linked Shopify purchases."
+        description="Understand where shoppers progress, where they abandon, and which products or landing pages deserve investigation."
         actions={<>
           <Link className="secondary-button" href="/app/integrations">Pixel setup</Link>
           <button className="secondary-button" type="button" disabled={!installed} onClick={() => void Promise.all([overview.reload(), list.reload()])}>Refresh</button>
@@ -99,32 +100,44 @@ export function BehaviorScreen() {
           {overview.error ? <StatePanel tone="error" title="Storefront overview could not be loaded." description={overview.error} action={<button className="secondary-button" type="button" onClick={() => void overview.reload()}>Retry overview</button>} /> : null}
           {overview.loading && !report ? <div className="v1-table-skeleton"><i /><i /><i /><i /><i /></div> : null}
 
-          {current ? (
+          {current && comparison ? (
             <>
               <section className="v1-kpi-grid behavior-kpi-grid">
                 <AnalyticsKpi source="STRIDE" sourceLabel="Pixel observed" label="Sessions" value={formatNumber(current.sessions)} change={report?.change.sessions} detail={`${formatNumber(current.pageViews)} page views`} />
-                <AnalyticsKpi source="STRIDE" sourceLabel="Pixel observed" label="Product view rate" value={formatPercent(current.productViewRate)} change={report?.change.productViewRate} detail={`${formatNumber(current.productViewSessions)} sessions viewed a product`} />
                 <AnalyticsKpi source="STRIDE" sourceLabel="Pixel observed" label="View → cart" value={formatPercent(current.viewToCartRate)} change={report?.change.viewToCartRate} detail={`${formatNumber(current.addToCartSessions)} sessions added to cart`} />
-                <AnalyticsKpi source="STRIDE" sourceLabel="Pixel observed" label="Checkout starts" value={formatNumber(current.checkoutStartSessions)} change={report?.change.checkoutStartSessions} detail={formatPercent(current.checkoutStartRate)} />
-                <AnalyticsKpi source="SHOPIFY" label="Linked purchases" value={formatNumber(current.linkedPurchaseSessions)} change={report?.change.linkedPurchaseSessions} detail={`${formatPercent(current.linkedPurchaseRate)} of observed sessions`} />
+                <AnalyticsKpi source="STRIDE" sourceLabel="Observed overlap" label="Cart abandonment" value={formatPercent(abandonment(current.cartViewToPurchaseRate))} detail={`${formatNumber(current.cartViewPurchaseSessions)} of ${formatNumber(current.cartViewSessions)} cart-view sessions purchased`} />
+                <AnalyticsKpi source="STRIDE" sourceLabel="Pixel observed" label="Checkout abandonment" value={formatPercent(checkoutAbandonment(current))} detail={`${formatNumber(current.checkoutCompletedSessions)} of ${formatNumber(current.checkoutStartSessions)} checkout starts completed`} />
+                <AnalyticsKpi source="SHOPIFY" label="Linked purchase rate" value={formatPercent(current.linkedPurchaseRate)} change={report?.change.linkedPurchaseRate} detail={`${formatNumber(current.linkedPurchaseSessions)} valid linked purchases`} />
               </section>
 
-              <div className="behavior-visual-grid">
+              <div className="behavior-visual-grid behavior-understanding-grid">
                 <section className="v1-data-surface behavior-funnel-card">
-                  <div className="v1-data-toolbar"><div><span>Observed funnel</span><h2>Session progression</h2></div><Link className="text-action" href="/app/behavior/sessions">Inspect sessions →</Link></div>
+                  <div className="v1-data-toolbar"><div><span>Observed funnel</span><h2>Where shoppers progress</h2></div><Link className="text-action" href="/app/behavior/sessions">Inspect sessions →</Link></div>
                   <BehaviorFunnel current={current} />
                 </section>
 
-                <aside className="v1-data-surface behavior-quality-card">
-                  <div className="v1-data-toolbar"><div><span>Identity resolution</span><h2>Evidence quality</h2></div><StatusBadge status={quality?.state ?? "UNKNOWN"} /></div>
-                  <div className="behavior-quality-grid">
-                    <QualityMetric label="Exact" value={current.exactResolutionSessions} detail="Resolved to current Shopify identity" />
-                    <QualityMetric label="Partial" value={current.partialResolutionSessions} detail="Some product identity resolved" />
-                    <QualityMetric label="Unresolved" value={current.unresolvedResolutionSessions} detail="Retained without deterministic identity" />
-                    <QualityMetric label="Conflict" value={current.conflictResolutionSessions} detail="Conflicting evidence retained" />
+                <aside className="v1-data-surface behavior-insight-card">
+                  <div className="v1-data-toolbar"><div><span>Funnel health</span><h2>What changed</h2></div><span className="behavior-period-label">vs previous 30 days</span></div>
+                  <div className="behavior-signal-list">
+                    <FunnelSignal label="Product view rate" current={current.productViewRate} comparison={comparison.productViewRate} />
+                    <FunnelSignal label="View → cart" current={current.viewToCartRate} comparison={comparison.viewToCartRate} />
+                    <FunnelSignal label="Cart → checkout" current={current.cartViewToCheckoutRate} comparison={comparison.cartViewToCheckoutRate} />
+                    <FunnelSignal label="Cart abandonment" current={abandonment(current.cartViewToPurchaseRate)} comparison={abandonment(comparison.cartViewToPurchaseRate)} inverse />
+                    <FunnelSignal label="Checkout abandonment" current={checkoutAbandonment(current)} comparison={checkoutAbandonment(comparison)} inverse />
+                    <FunnelSignal label="Linked purchase rate" current={current.linkedPurchaseRate} comparison={comparison.linkedPurchaseRate} />
                   </div>
                 </aside>
               </div>
+
+              <section className="v1-data-surface behavior-quality-card behavior-quality-wide">
+                <div className="v1-data-toolbar"><div><span>Identity resolution</span><h2>Evidence quality</h2></div><StatusBadge status={quality?.state ?? "UNKNOWN"} /></div>
+                <div className="behavior-quality-grid">
+                  <QualityMetric label="Exact" value={current.exactResolutionSessions} detail="Resolved to current Shopify identity" />
+                  <QualityMetric label="Partial" value={current.partialResolutionSessions} detail="Some product identity resolved" />
+                  <QualityMetric label="Unresolved" value={current.unresolvedResolutionSessions} detail="Retained without deterministic identity" />
+                  <QualityMetric label="Conflict" value={current.conflictResolutionSessions} detail="Conflicting evidence retained" />
+                </div>
+              </section>
             </>
           ) : null}
 
@@ -158,7 +171,7 @@ export function BehaviorScreen() {
           </section>
 
           {report ? (
-            <p className="data-footnote compact">{report.methodology.interpretation} {report.methodology.purchaseTruth}</p>
+            <p className="data-footnote compact">{report.methodology.interpretation} {report.methodology.purchaseTruth} {report.methodology.cartViewFunnel}</p>
           ) : null}
         </>
       ) : null}
@@ -177,6 +190,42 @@ function loadDimension(storeId: string, dimension: DimensionTab, page: number, r
   if (dimension === "PRODUCT") return getPixelBehaviorProducts(storeId, query);
   if (dimension === "COLLECTION") return getPixelBehaviorCollections(storeId, query);
   return getPixelBehaviorLandingPages(storeId, query);
+}
+
+function abandonment(rate: number | null) {
+  return rate === null ? null : Math.max(0, Math.min(1, 1 - rate));
+}
+
+function checkoutCompletion(metrics: PixelBehaviorMetrics) {
+  return metrics.checkoutStartSessions > 0
+    ? Math.max(0, Math.min(1, metrics.checkoutCompletedSessions / metrics.checkoutStartSessions))
+    : null;
+}
+
+function checkoutAbandonment(metrics: PixelBehaviorMetrics) {
+  return abandonment(checkoutCompletion(metrics));
+}
+
+function pointDelta(current: number | null, comparison: number | null) {
+  return current === null || comparison === null ? null : current - comparison;
+}
+
+function formatPointDelta(value: number | null) {
+  if (value === null) return "No comparison";
+  const points = value * 100;
+  return `${points > 0 ? "+" : ""}${points.toFixed(1)}pp`;
+}
+
+function FunnelSignal({ label, current, comparison, inverse = false }: { label: string; current: number | null; comparison: number | null; inverse?: boolean }) {
+  const delta = pointDelta(current, comparison);
+  const deteriorated = delta !== null && (inverse ? delta > 0 : delta < 0);
+  const improved = delta !== null && (inverse ? delta < 0 : delta > 0);
+  return (
+    <div className="behavior-signal-row">
+      <div><span>{label}</span><strong>{formatPercent(current)}</strong></div>
+      <small className={deteriorated ? "bad" : improved ? "good" : ""}>{formatPointDelta(delta)}</small>
+    </div>
+  );
 }
 
 function BehaviorFunnel({ current }: { current: PixelBehaviorMetrics }) {
