@@ -48,14 +48,19 @@ export function AppSidebar() {
         <span className="stride-v2-nav-label">Workspace</span>
         <div className="stride-v2-nav-list">
           {primaryNav.map((item) => (
-            <NavLink key={item.href} item={item} active={activeHref === item.href} />
+            <NavLink
+              key={item.href}
+              item={item}
+              pathname={pathname}
+              active={activeHref === item.href}
+            />
           ))}
         </div>
 
         <span className="stride-v2-nav-label stride-v2-nav-label-system">System</span>
         <div className="stride-v2-nav-list">
           {utilityNav.map((item) => (
-            <NavLink key={item.href} item={item} active={activeHref === item.href} />
+            <NavLink key={item.href} item={item} pathname={pathname} active={activeHref === item.href} />
           ))}
         </div>
       </nav>
@@ -73,13 +78,32 @@ export function AppSidebar() {
   );
 }
 
-function NavLink({ item, active }: { item: NavItem; active: boolean }) {
+function NavLink({ item, active, pathname }: { item: NavItem; active: boolean; pathname: string }) {
   return (
-    <Link className={active ? "stride-v2-nav-item active" : "stride-v2-nav-item"} href={item.href}>
-      <NavIcon name={item.icon} />
-      <span>{item.label}</span>
-      {item.meta ? <small>{item.meta}</small> : null}
-    </Link>
+    <div className={active && item.children?.length ? "stride-v2-nav-group active" : "stride-v2-nav-group"}>
+      <Link className={active ? "stride-v2-nav-item active" : "stride-v2-nav-item"} href={item.href}>
+        <NavIcon name={item.icon} />
+        <span>{item.label}</span>
+        {item.meta ? <small>{item.meta}</small> : null}
+        {item.children?.length ? <span className="stride-v2-nav-chevron" aria-hidden="true">⌄</span> : null}
+      </Link>
+      {active && item.children?.length ? (
+        <div className="stride-v2-nav-children">
+          {item.children.map((child) => {
+            const childActive = pathname === child.href || (child.href !== item.href && pathname.startsWith(`${child.href}/`));
+            return (
+              <Link
+                className={childActive ? "stride-v2-nav-child active" : "stride-v2-nav-child"}
+                href={child.href}
+                key={child.href}
+              >
+                {child.label}
+              </Link>
+            );
+          })}
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -93,6 +117,7 @@ function HealthRow({ label, active, detail }: { label: string; active: boolean; 
 }
 
 function primaryActiveHref(pathname: string) {
+  if (pathname.startsWith("/app/analytics") || pathname.startsWith("/app/reports") || pathname.startsWith("/app/customers")) return "/app/analytics";
   if (pathname === "/app/mappings" || pathname.startsWith("/app/ads/mappings")) return "/app/mappings";
   if (pathname.startsWith("/app/intelligence/product-ads")) return "/app/products";
   if (pathname.startsWith("/app/intelligence")) return "/app/intelligence";
