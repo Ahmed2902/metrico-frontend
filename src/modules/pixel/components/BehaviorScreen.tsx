@@ -59,9 +59,9 @@ export function BehaviorScreen() {
   return (
     <div className="feature-page behavior-live-page">
       <PageHeader
-        eyebrow="First-party evidence"
+        eyebrow="First-party intelligence"
         title="Storefront"
-        description="Observed customer behavior from Stride Pixel: how shoppers move from landing pages to products, carts, checkout and linked Shopify purchases."
+        description="Understand where shoppers progress, where they abandon, and which products or landing pages are losing conversion momentum."
         actions={<>
           <Link className="secondary-button" href="/app/integrations">Pixel setup</Link>
           <button className="secondary-button" type="button" disabled={!installed} onClick={() => void Promise.all([overview.reload(), list.reload()])}>Refresh</button>
@@ -105,7 +105,8 @@ export function BehaviorScreen() {
                 <AnalyticsKpi source="STRIDE" sourceLabel="Pixel observed" label="Sessions" value={formatNumber(current.sessions)} change={report?.change.sessions} detail={`${formatNumber(current.pageViews)} page views`} />
                 <AnalyticsKpi source="STRIDE" sourceLabel="Pixel observed" label="Product view rate" value={formatPercent(current.productViewRate)} change={report?.change.productViewRate} detail={`${formatNumber(current.productViewSessions)} sessions viewed a product`} />
                 <AnalyticsKpi source="STRIDE" sourceLabel="Pixel observed" label="View → cart" value={formatPercent(current.viewToCartRate)} change={report?.change.viewToCartRate} detail={`${formatNumber(current.addToCartSessions)} sessions added to cart`} />
-                <AnalyticsKpi source="STRIDE" sourceLabel="Pixel observed" label="Checkout starts" value={formatNumber(current.checkoutStartSessions)} change={report?.change.checkoutStartSessions} detail={formatPercent(current.checkoutStartRate)} />
+                <AnalyticsKpi source="STRIDE" sourceLabel="Pixel observed" label="Cart abandonment" value={formatPercent(abandonment(current.cartViewToPurchaseRate))} change={null} detail={`${formatNumber(current.cartViewPurchaseSessions)} of ${formatNumber(current.cartViewSessions)} cart-view sessions purchased`} />
+                <AnalyticsKpi source="STRIDE" sourceLabel="Pixel observed" label="Checkout abandonment" value={formatPercent(checkoutAbandonment(current))} change={null} detail={`${formatNumber(current.checkoutCompletedSessions)} of ${formatNumber(current.checkoutStartSessions)} observed checkouts completed`} />
                 <AnalyticsKpi source="SHOPIFY" label="Linked purchases" value={formatNumber(current.linkedPurchaseSessions)} change={report?.change.linkedPurchaseSessions} detail={`${formatPercent(current.linkedPurchaseRate)} of observed sessions`} />
               </section>
 
@@ -125,6 +126,8 @@ export function BehaviorScreen() {
                   </div>
                 </aside>
               </div>
+
+              {report ? <FunnelDiagnosis current={current} comparison={report.comparison} /> : null}
             </>
           ) : null}
 
@@ -158,7 +161,7 @@ export function BehaviorScreen() {
           </section>
 
           {report ? (
-            <p className="data-footnote compact">{report.methodology.interpretation} {report.methodology.purchaseTruth}</p>
+            <p className="data-footnote compact">{report.methodology.interpretation} {report.methodology.purchaseTruth} {report.methodology.cartViewFunnel}</p>
           ) : null}
         </>
       ) : null}
@@ -190,6 +193,64 @@ function BehaviorFunnel({ current }: { current: PixelBehaviorMetrics }) {
   ];
 
   return <div className="behavior-funnel">{rows.map((row) => <div className="behavior-funnel-row" key={row.label}><div><strong>{row.label}</strong><span>{formatNumber(row.value)}</span></div><div className="behavior-funnel-track" aria-hidden="true"><i style={{ width: `${Math.max(row.value > 0 ? 6 : 0, Math.min(100, (row.value / max) * 100))}%` }} /></div></div>)}</div>;
+}
+
+function FunnelDiagnosis({ current, comparison }: { current: PixelBehaviorMetrics; comparison: PixelBehaviorMetrics }) {
+  const currentCartAbandonment = abandonment(current.cartViewToPurchaseRate);
+  const previousCartAbandonment = abandonment(comparison.cartViewToPurchaseRate);
+  const currentCheckoutAbandonment = checkoutAbandonment(current);
+  const previousCheckoutAbandonment = checkoutAbandonment(comparison);
+  const stages = [
+    { label: "View → cart", current: current.viewToCartRate, previous: comparison.viewToCartRate },
+    { label: "Cart → checkout", current: current.cartViewToCheckoutRate, previous: comparison.cartViewToCheckoutRate },
+    { label: "Cart → purchase", current: current.cartViewToPurchaseRate, previous: comparison.cartViewToPurchaseRate },
+    { label: "Checkout completion", current: checkoutCompletion(current), previous: checkoutCompletion(comparison) },
+  ].filter((item) => item.current !== null);
+  const largestLeak = [...stages].sort((a, b) => (a.current ?? 1) - (b.current ?? 1))[0] ?? null;
+
+  return (
+    <section className="v1-data-surface">
+      <div className="v1-data-toolbar"><div><span>Interpretation</span><h2>Where conversion is leaking</h2></div><Link className="text-action" href="/app/intelligence">Open decisions →</Link></div>
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <DiagnosisMetric label="Cart abandonment" value={formatPercent(currentCartAbandonment)} change={pointChange(currentCartAbandonment, previousCartAbandonment)} detail="Cart-view sessions without a linked Shopify purchase" />
+        <DiagnosisMetric label="Checkout abandonment" value={formatPercent(currentCheckoutAbandonment)} change={pointChange(currentCheckoutAbandonment, previousCheckoutAbandonment)} detail="Observed checkout starts without a Pixel checkout completion" />
+        <DiagnosisMetric label="Largest funnel leak" value={largestLeak?.label ?? "—"} change={largestLeak ? pointChange(largestLeak.current, largestLeak.previous) : null} detail={largestLeak ? `${formatPercent(largestLeak.current)} stage completion` : "Not enough observed behavior"} inverseChange />
+        <DiagnosisMetric label="Session → purchase" value={formatPercent(current.linkedPurchaseRate)} change={pointChange(current.linkedPurchaseRate, comparison.linkedPurchaseRate)} detail="Exact Shopify-linked purchase sessions" inverseChange />
+      </div>
+    </section>
+  );
+}
+
+function DiagnosisMetric({ label, value, change, detail, inverseChange = false }: { label: string; value: string; change: number | null; detail: string; inverseChange?: boolean }) {
+  const worsening = change !== null && (inverseChange ? change < 0 : change > 0);
+  return (
+    <div className="rounded-xl border border-[var(--v2-border)] bg-[var(--v2-surface-soft)] p-4">
+      <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--v2-text-muted)]">{label}</span>
+      <div className="mt-2 flex items-baseline justify-between gap-3"><strong className="text-xl text-[var(--v2-text)]">{value}</strong>{change === null ? null : <small className={worsening ? "font-semibold text-red-600" : "font-semibold text-emerald-700"}>{formatPointChange(change)}</small>}</div>
+      <small className="mt-2 block leading-5 text-[var(--v2-text-muted)]">{detail}</small>
+    </div>
+  );
+}
+
+function abandonment(rate: number | null) {
+  return rate === null ? null : Math.max(0, Math.min(1, 1 - rate));
+}
+
+function checkoutCompletion(metrics: PixelBehaviorMetrics) {
+  return metrics.checkoutStartSessions > 0 ? metrics.checkoutCompletedSessions / metrics.checkoutStartSessions : null;
+}
+
+function checkoutAbandonment(metrics: PixelBehaviorMetrics) {
+  return abandonment(checkoutCompletion(metrics));
+}
+
+function pointChange(current: number | null, comparison: number | null) {
+  return current === null || comparison === null ? null : current - comparison;
+}
+
+function formatPointChange(value: number) {
+  const points = value * 100;
+  return `${points > 0 ? "+" : ""}${points.toFixed(1)}pp`;
 }
 
 function QualityMetric({ label, value, detail }: { label: string; value: number; detail: string }) {
