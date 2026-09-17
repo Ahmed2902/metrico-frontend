@@ -2,21 +2,32 @@ export type InventoryIntelligenceMode = "DISABLED" | "TRUSTED" | "UNRELIABLE";
 
 export type RecommendationCategory =
   | "CAMPAIGN_EFFICIENCY"
+  | "ADSET_EFFICIENCY"
+  | "AD_EFFICIENCY"
   | "CREATIVE_FATIGUE"
+  | "VIDEO_RETENTION"
   | "UNDEREXPOSED_PRODUCT"
   | "PAID_COMMERCE_MISMATCH"
   | "MARGIN_TRAP"
-  | "INVENTORY_SPEND_CONFLICT";
+  | "INVENTORY_SPEND_CONFLICT"
+  | "INVENTORY_RISK"
+  | "STOREFRONT_FUNNEL"
+  | "PRODUCT_CONVERSION"
+  | "LANDING_PAGE_QUALITY"
+  | "COMMERCE_HEALTH"
+  | "MAPPING_HEALTH";
 
 export type RecommendationSeverity = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 export type RecommendationEntityType =
+  | "STORE"
   | "CAMPAIGN"
   | "AD_SET"
   | "AD"
   | "CREATIVE"
   | "PRODUCT"
   | "VARIANT"
-  | "COLLECTION";
+  | "COLLECTION"
+  | "LANDING_PAGE";
 
 export type RecommendationEvidenceQuality = "HIGH" | "MEDIUM" | "LOW";
 export type RecommendationAttributionPrecision =
@@ -25,6 +36,8 @@ export type RecommendationAttributionPrecision =
   | "SHARED_MULTI_PRODUCT"
   | "COLLECTION"
   | "STORE"
+  | "FIRST_PARTY_OBSERVED"
+  | "SHOPIFY_COMMERCE"
   | "UNKNOWN";
 
 export type DecisionAction =
@@ -104,11 +117,14 @@ export type IntelligenceSnapshot = {
   };
   evidence: {
     campaigns: number;
+    ads?: number;
     creatives: number;
     products: number;
     sharedExposures: number;
+    storefrontDimensions?: number;
     metaRows: number;
     commerceRows: number;
+    storefrontRows?: number;
     shopifyCommerceUsable: boolean;
     mappingCoverage: number;
     costCoverage: number;
