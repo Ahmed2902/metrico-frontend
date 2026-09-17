@@ -25,6 +25,7 @@ import "@/modules/shell/workspace-accessibility.css";
 // reset below is imported last only to neutralize legacy shell geometry until those imports go away.
 import "@/modules/shell/workspace-v2.css";
 import "@/modules/shell/workspace-v2-legacy-reset.css";
+import "@/modules/shell/workspace-light-premium.css";
 import { AppShell } from "@/modules/shell/AppShell";
 
 const themeBootstrap = `
@@ -32,7 +33,7 @@ const themeBootstrap = `
   try {
     var key = "stride-workspace-theme";
     var saved = window.localStorage.getItem(key);
-    var theme = saved === "light" || saved === "dark" ? saved : "dark";
+    var theme = saved === "light" || saved === "dark" ? saved : "light";
     window.localStorage.setItem(key, theme);
 
     var root = document.documentElement;
@@ -48,9 +49,9 @@ const themeBootstrap = `
       document.body.classList.toggle("stride-light", !isDark);
     }
   } catch (_) {
-    document.documentElement.dataset.strideTheme = "dark";
-    document.documentElement.classList.add("stride-dark");
-    document.documentElement.style.colorScheme = "dark";
+    document.documentElement.dataset.strideTheme = "light";
+    document.documentElement.classList.add("stride-light");
+    document.documentElement.style.colorScheme = "light";
   }
 })();`;
 
