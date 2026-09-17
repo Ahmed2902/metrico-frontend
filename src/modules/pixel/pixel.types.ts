@@ -95,6 +95,38 @@ export type PixelBehaviorMethodology = {
   landingPagePrivacy?: string | null;
 };
 
+export type PixelFunnelDropStage =
+  | "SESSION_TO_PRODUCT"
+  | "PRODUCT_TO_CART"
+  | "CART_VIEW_TO_CHECKOUT"
+  | "CHECKOUT_TO_PURCHASE";
+
+export type PixelBehaviorUnderstandingMetrics = {
+  cartAbandonmentRate: number | null;
+  checkoutCompletionRate: number | null;
+  checkoutAbandonmentRate: number | null;
+  largestFunnelDropStage: PixelFunnelDropStage | null;
+  largestFunnelDropRate: number | null;
+  checkoutStartPurchaseSessions: number;
+};
+
+export type PixelBehaviorUnderstanding = {
+  current: PixelBehaviorUnderstandingMetrics;
+  comparison: PixelBehaviorUnderstandingMetrics;
+  changePoints: {
+    cartAbandonmentRate: number | null;
+    checkoutCompletionRate: number | null;
+    checkoutAbandonmentRate: number | null;
+    largestFunnelDropRate: number | null;
+  };
+  methodology: {
+    cartAbandonment: string;
+    checkoutAbandonment: string;
+    largestFunnelDrop: string;
+    interpretation: string;
+  };
+};
+
 export type PixelBehaviorOverview = {
   window: PixelAnalyticsWindow;
   current: PixelBehaviorMetrics;
@@ -102,6 +134,7 @@ export type PixelBehaviorOverview = {
   change: Partial<Record<keyof PixelBehaviorMetrics, number | null>>;
   dataQuality: PixelBehaviorDataQuality;
   methodology: PixelBehaviorMethodology;
+  understanding?: PixelBehaviorUnderstanding;
 };
 
 export type PixelBehaviorDimension = "PRODUCT" | "COLLECTION" | "LANDING_PAGE";
