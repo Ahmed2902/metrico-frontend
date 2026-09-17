@@ -35,13 +35,18 @@ export function ReportsScreen() {
   return (
     <div className="feature-page v1-meta-hierarchy">
       <PageHeader
-        eyebrow="30-day brief"
-        title="Reports"
-        description="Commerce, paid-media, profitability, and decision evidence in one historical brief."
-        actions={<><Link className="secondary-button" href="/app/overview">Overview</Link><Link className="secondary-button" href="/app/intelligence">Decision feed</Link><button className="secondary-button" type="button" disabled={report.loading} onClick={() => void report.reload()}>Refresh</button></>}
+        eyebrow="30-day business brief"
+        title="Business brief"
+        description="A fixed current-vs-previous 30-day summary of commerce, paid media, contribution, priority decisions, and evidence health. This is not a saved or scheduled report builder."
+        actions={<><Link className="secondary-button" href="/app/analytics">Analytics</Link><Link className="secondary-button" href="/app/intelligence">Decision feed</Link><button className="secondary-button" type="button" disabled={report.loading} onClick={() => void report.reload()}>Refresh brief</button></>}
       />
 
-      {report.error ? <StatePanel tone="error" title="Historical report could not be loaded." description={report.error} action={<button className="secondary-button" type="button" onClick={() => void report.reload()}>Retry report</button>} /> : null}
+      <section className="v1-context-bar">
+        <div className="v1-context-main"><strong>What this brief answers</strong><span>What changed · what the economics look like · what deserves attention · whether the evidence is trustworthy</span></div>
+        <div className="v1-context-caveat"><span>Current 30 days</span><span>vs previous 30 days</span></div>
+      </section>
+
+      {report.error ? <StatePanel tone="error" title="Business brief could not be loaded." description={report.error} action={<button className="secondary-button" type="button" onClick={() => void report.reload()}>Retry brief</button>} /> : null}
       {report.loading && !report.data ? <div className="v1-table-skeleton"><i /><i /><i /><i /><i /></div> : null}
       {intelligenceSection && !intelligenceSection.available ? <StatePanel tone="error" title="Decision evidence could not be loaded." description="Historical analytics remain available. Open the decision feed to retry the full intelligence snapshot." /> : null}
 
@@ -108,7 +113,8 @@ export function ReportsScreen() {
               <div className="v1-data-toolbar"><div><span>Evidence</span><h2>Data quality</h2></div><StatusBadge status={blockedQuality.length ? "BLOCKED" : warningQuality.length ? "WARNING" : "HEALTHY"} tone={blockedQuality.length ? "danger" : warningQuality.length ? "warn" : "good"} /></div>
               <div className="v1-evidence-list">
                 <div><strong>Shopify commerce</strong><span>{snapshot.evidence.shopifyCommerceUsable ? "Usable" : "Blocked"} · {formatNumber(snapshot.evidence.commerceRows)} rows</span></div>
-                <div><strong>Meta evidence</strong><span>{formatNumber(snapshot.evidence.metaRows)} rows · {formatNumber(snapshot.evidence.campaigns)} campaigns · {formatNumber(snapshot.evidence.creatives)} creatives</span></div>
+                <div><strong>Meta evidence</strong><span>{formatNumber(snapshot.evidence.metaRows)} rows · {formatNumber(snapshot.evidence.campaigns)} campaigns · {formatNumber(snapshot.evidence.ads ?? 0)} ads · {formatNumber(snapshot.evidence.creatives)} creatives</span></div>
+                <div><strong>Storefront evidence</strong><span>{formatNumber(snapshot.evidence.storefrontRows ?? 0)} rolled-up rows · {formatNumber(snapshot.evidence.storefrontDimensions ?? 0)} analyzed dimensions</span></div>
                 <div><strong>Product mapping coverage</strong><span>{formatPercent(snapshot.evidence.mappingCoverage)}</span></div>
                 <div><strong>Cost coverage</strong><span>{formatPercent(snapshot.evidence.costCoverage)}</span></div>
                 <div><strong>Shared exposures</strong><span>{formatNumber(snapshot.evidence.sharedExposures)} retained without client allocation</span></div>
@@ -119,7 +125,7 @@ export function ReportsScreen() {
         </>
       ) : null}
 
-      {(data || snapshot) ? <section className="v1-source-footer"><div><span>Interpretation</span><strong>Historical, source-labelled evidence</strong><small>Provider attribution stays provider attribution. Derived profitability stays dependent on compatible currency and cost coverage. No forecast is implied.</small></div><SourceLegend /></section> : null}
+      {(data || snapshot) ? <section className="v1-source-footer"><div><span>Interpretation</span><strong>Historical, source-labelled evidence</strong><small>Provider attribution stays provider attribution. Derived profitability stays dependent on compatible currency and cost coverage. Storefront behavior is observational. No forecast or causal claim is implied.</small></div><SourceLegend /></section> : null}
     </div>
   );
 }
