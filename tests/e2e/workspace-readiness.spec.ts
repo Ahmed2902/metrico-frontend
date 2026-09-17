@@ -233,13 +233,13 @@ test("workspace theme persists across navigation and reload", async ({ page }) =
   });
 
   await page.goto("/app/overview");
-  await expect(page.locator("html")).toHaveAttribute("data-stride-theme", "dark");
-  await page.getByRole("button", { name: "Switch to light mode" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-stride-theme", "light");
+  await page.getByRole("button", { name: "Switch to dark mode" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-stride-theme", "dark");
 
   await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("data-stride-theme", "light");
-  await expect(page.getByRole("button", { name: "Switch to dark mode" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-stride-theme", "dark");
+  await expect(page.getByRole("button", { name: "Switch to light mode" })).toBeVisible();
 });
 
 test("legacy workspace aliases redirect to canonical V2 routes", async ({ page }) => {
