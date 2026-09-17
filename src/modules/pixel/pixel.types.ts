@@ -110,6 +110,7 @@ export type PixelBehaviorUnderstandingMetrics = {
   checkoutStartPurchaseSessions: number;
 };
 
+/** Backend-owned deterministic interpretation; the browser must not redefine these semantics. */
 export type PixelBehaviorUnderstanding = {
   current: PixelBehaviorUnderstandingMetrics;
   comparison: PixelBehaviorUnderstandingMetrics;
