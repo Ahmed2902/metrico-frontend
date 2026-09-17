@@ -25,7 +25,7 @@ function isTheme(value: string | null | undefined): value is WorkspaceTheme {
 }
 
 function resolveInitialTheme(): WorkspaceTheme {
-  if (typeof window === "undefined") return "dark";
+  if (typeof window === "undefined") return "light";
 
   const fromDocument = document.documentElement.dataset.strideTheme;
   if (isTheme(fromDocument)) return fromDocument;
@@ -33,7 +33,7 @@ function resolveInitialTheme(): WorkspaceTheme {
   const stored = window.localStorage.getItem(STORAGE_KEY);
   if (isTheme(stored)) return stored;
 
-  return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  return "light";
 }
 
 function applyDocumentTheme(theme: WorkspaceTheme) {
