@@ -38,6 +38,7 @@ export type NavGroup = {
 
 // Keep the primary navigation job-oriented, but expose the most useful secondary views under the
 // active job so merchants do not have to rediscover routes from contextual links on every screen.
+// Child links are intentionally contextual rather than a second permanent navigation rail.
 export const primaryNav: NavItem[] = [
   { label: "Home", href: "/app/overview", icon: "overview" },
   { label: "Decisions", href: "/app/intelligence", icon: "spark" },
