@@ -30,9 +30,9 @@ import { AppShell } from "@/modules/shell/AppShell";
 const themeBootstrap = `
 (function () {
   try {
-    var key = "stride-workspace-theme";
+    var key = "stride-workspace-theme-v2";
     var saved = window.localStorage.getItem(key);
-    var theme = saved === "light" || saved === "dark" ? saved : "dark";
+    var theme = saved === "light" || saved === "dark" ? saved : "light";
     window.localStorage.setItem(key, theme);
 
     var root = document.documentElement;
@@ -48,9 +48,9 @@ const themeBootstrap = `
       document.body.classList.toggle("stride-light", !isDark);
     }
   } catch (_) {
-    document.documentElement.dataset.strideTheme = "dark";
-    document.documentElement.classList.add("stride-dark");
-    document.documentElement.style.colorScheme = "dark";
+    document.documentElement.dataset.strideTheme = "light";
+    document.documentElement.classList.add("stride-light");
+    document.documentElement.style.colorScheme = "light";
   }
 })();`;
 
