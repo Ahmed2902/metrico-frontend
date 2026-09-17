@@ -22,6 +22,8 @@ import type {
   PixelBehaviorDimensionItem,
   PixelBehaviorList,
   PixelBehaviorMetrics,
+  PixelBehaviorUnderstanding,
+  PixelFunnelDropStage,
 } from "../pixel.types";
 
 const PAGE_SIZE = 30;
@@ -53,6 +55,7 @@ export function BehaviorScreen() {
   const report = overview.data;
   const quality = report?.dataQuality ?? list.data?.dataQuality;
   const current = report?.current;
+  const understanding = report?.understanding;
   const needle = query.trim().toLowerCase();
   const items = (list.data?.items ?? []).filter((item) => dimensionLabel(item, dimension).toLowerCase().includes(needle));
 
@@ -105,8 +108,8 @@ export function BehaviorScreen() {
                 <AnalyticsKpi source="STRIDE" sourceLabel="Pixel observed" label="Sessions" value={formatNumber(current.sessions)} change={report?.change.sessions} detail={`${formatNumber(current.pageViews)} page views`} />
                 <AnalyticsKpi source="STRIDE" sourceLabel="Pixel observed" label="Product view rate" value={formatPercent(current.productViewRate)} change={report?.change.productViewRate} detail={`${formatNumber(current.productViewSessions)} sessions viewed a product`} />
                 <AnalyticsKpi source="STRIDE" sourceLabel="Pixel observed" label="View → cart" value={formatPercent(current.viewToCartRate)} change={report?.change.viewToCartRate} detail={`${formatNumber(current.addToCartSessions)} sessions added to cart`} />
-                <AnalyticsKpi source="STRIDE" sourceLabel="Pixel observed" label="Cart abandonment" value={formatPercent(abandonment(current.cartViewToPurchaseRate))} change={null} detail={`${formatNumber(current.cartViewPurchaseSessions)} of ${formatNumber(current.cartViewSessions)} cart-view sessions purchased`} />
-                <AnalyticsKpi source="STRIDE" sourceLabel="Pixel observed" label="Checkout abandonment" value={formatPercent(checkoutAbandonment(current))} change={null} detail={`${formatNumber(current.checkoutCompletedSessions)} of ${formatNumber(current.checkoutStartSessions)} observed checkouts completed`} />
+                <AnalyticsKpi source="STRIDE" sourceLabel="Pixel + Shopify" label="Cart abandonment" value={formatPercent(understanding?.current.cartAbandonmentRate ?? null)} change={null} detail={understanding ? `${formatNumber(Math.max(0, current.cartViewSessions - current.cartViewPurchaseSessions))} of ${formatNumber(current.cartViewSessions)} cart-view sessions did not reach a linked purchase` : "Backend interpretation unavailable"} />
+                <AnalyticsKpi source="STRIDE" sourceLabel="Pixel + Shopify" label="Checkout abandonment" value={formatPercent(understanding?.current.checkoutAbandonmentRate ?? null)} change={null} detail={understanding ? `${formatNumber(Math.max(0, current.checkoutStartSessions - understanding.current.checkoutStartPurchaseSessions))} of ${formatNumber(current.checkoutStartSessions)} checkout-start sessions did not reach a linked valid Shopify purchase` : "Backend interpretation unavailable"} />
                 <AnalyticsKpi source="SHOPIFY" label="Linked purchases" value={formatNumber(current.linkedPurchaseSessions)} change={report?.change.linkedPurchaseSessions} detail={`${formatPercent(current.linkedPurchaseRate)} of observed sessions`} />
               </section>
 
@@ -127,7 +130,7 @@ export function BehaviorScreen() {
                 </aside>
               </div>
 
-              {report ? <FunnelDiagnosis current={current} comparison={report.comparison} /> : null}
+              {report ? <FunnelDiagnosis current={current} comparison={report.comparison} understanding={understanding} /> : null}
             </>
           ) : null}
 
@@ -161,7 +164,10 @@ export function BehaviorScreen() {
           </section>
 
           {report ? (
-            <p className="data-footnote compact">{report.methodology.interpretation} {report.methodology.purchaseTruth} {report.methodology.cartViewFunnel}</p>
+            <p className="data-footnote compact">
+              {report.methodology.interpretation} {report.methodology.purchaseTruth} {report.methodology.cartViewFunnel}
+              {understanding ? ` ${understanding.methodology.checkoutAbandonment} ${understanding.methodology.interpretation}` : ""}
+            </p>
           ) : null}
         </>
       ) : null}
@@ -195,27 +201,28 @@ function BehaviorFunnel({ current }: { current: PixelBehaviorMetrics }) {
   return <div className="behavior-funnel">{rows.map((row) => <div className="behavior-funnel-row" key={row.label}><div><strong>{row.label}</strong><span>{formatNumber(row.value)}</span></div><div className="behavior-funnel-track" aria-hidden="true"><i style={{ width: `${Math.max(row.value > 0 ? 6 : 0, Math.min(100, (row.value / max) * 100))}%` }} /></div></div>)}</div>;
 }
 
-function FunnelDiagnosis({ current, comparison }: { current: PixelBehaviorMetrics; comparison: PixelBehaviorMetrics }) {
-  const currentCartAbandonment = abandonment(current.cartViewToPurchaseRate);
-  const previousCartAbandonment = abandonment(comparison.cartViewToPurchaseRate);
-  const currentCheckoutAbandonment = checkoutAbandonment(current);
-  const previousCheckoutAbandonment = checkoutAbandonment(comparison);
-  const stages = [
-    { label: "View → cart", current: current.viewToCartRate, previous: comparison.viewToCartRate },
-    { label: "Cart → checkout", current: current.cartViewToCheckoutRate, previous: comparison.cartViewToCheckoutRate },
-    { label: "Cart → purchase", current: current.cartViewToPurchaseRate, previous: comparison.cartViewToPurchaseRate },
-    { label: "Checkout completion", current: checkoutCompletion(current), previous: checkoutCompletion(comparison) },
-  ].filter((item) => item.current !== null);
-  const largestLeak = [...stages].sort((a, b) => (a.current ?? 1) - (b.current ?? 1))[0] ?? null;
+function FunnelDiagnosis({ current, comparison, understanding }: { current: PixelBehaviorMetrics; comparison: PixelBehaviorMetrics; understanding?: PixelBehaviorUnderstanding }) {
+  if (!understanding) {
+    return (
+      <StatePanel
+        eyebrow="BACKEND UNDERSTANDING"
+        title="Funnel interpretation is not available yet."
+        description="Stride keeps abandonment and leak semantics in the backend so this screen does not invent a second definition in the browser."
+      />
+    );
+  }
+
+  const leakStage = understanding.current.largestFunnelDropStage;
+  const leakRate = understanding.current.largestFunnelDropRate;
 
   return (
     <section className="v1-data-surface">
       <div className="v1-data-toolbar"><div><span>Interpretation</span><h2>Where conversion is leaking</h2></div><Link className="text-action" href="/app/intelligence">Open decisions →</Link></div>
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-        <DiagnosisMetric label="Cart abandonment" value={formatPercent(currentCartAbandonment)} change={pointChange(currentCartAbandonment, previousCartAbandonment)} detail="Cart-view sessions without a linked Shopify purchase" />
-        <DiagnosisMetric label="Checkout abandonment" value={formatPercent(currentCheckoutAbandonment)} change={pointChange(currentCheckoutAbandonment, previousCheckoutAbandonment)} detail="Observed checkout starts without a Pixel checkout completion" />
-        <DiagnosisMetric label="Largest funnel leak" value={largestLeak?.label ?? "—"} change={largestLeak ? pointChange(largestLeak.current, largestLeak.previous) : null} detail={largestLeak ? `${formatPercent(largestLeak.current)} stage completion` : "Not enough observed behavior"} inverseChange />
-        <DiagnosisMetric label="Session → purchase" value={formatPercent(current.linkedPurchaseRate)} change={pointChange(current.linkedPurchaseRate, comparison.linkedPurchaseRate)} detail="Exact Shopify-linked purchase sessions" inverseChange />
+        <DiagnosisMetric label="Cart abandonment" value={formatPercent(understanding.current.cartAbandonmentRate)} change={understanding.changePoints.cartAbandonmentRate} detail="Cart-view sessions without a linked Shopify purchase" />
+        <DiagnosisMetric label="Checkout abandonment" value={formatPercent(understanding.current.checkoutAbandonmentRate)} change={understanding.changePoints.checkoutAbandonmentRate} detail="Checkout starts without a same-session linked valid Shopify purchase" />
+        <DiagnosisMetric label="Largest funnel leak" value={funnelDropStageLabel(leakStage)} change={understanding.changePoints.largestFunnelDropRate} detail={leakRate === null ? "Not enough valid stage evidence" : `${formatPercent(leakRate)} observed stage drop`} />
+        <DiagnosisMetric label="Session → purchase" value={formatPercent(current.linkedPurchaseRate)} change={pointChange(current.linkedPurchaseRate, comparison.linkedPurchaseRate)} detail="Shopify-linked purchase sessions" inverseChange />
       </div>
     </section>
   );
@@ -232,16 +239,12 @@ function DiagnosisMetric({ label, value, change, detail, inverseChange = false }
   );
 }
 
-function abandonment(rate: number | null) {
-  return rate === null ? null : Math.max(0, Math.min(1, 1 - rate));
-}
-
-function checkoutCompletion(metrics: PixelBehaviorMetrics) {
-  return metrics.checkoutStartSessions > 0 ? metrics.checkoutCompletedSessions / metrics.checkoutStartSessions : null;
-}
-
-function checkoutAbandonment(metrics: PixelBehaviorMetrics) {
-  return abandonment(checkoutCompletion(metrics));
+function funnelDropStageLabel(stage: PixelFunnelDropStage | null) {
+  if (stage === "SESSION_TO_PRODUCT") return "Session → product";
+  if (stage === "PRODUCT_TO_CART") return "Product → cart";
+  if (stage === "CART_TO_CHECKOUT") return "Cart → checkout";
+  if (stage === "CHECKOUT_TO_PURCHASE") return "Checkout → purchase";
+  return "—";
 }
 
 function pointChange(current: number | null, comparison: number | null) {
