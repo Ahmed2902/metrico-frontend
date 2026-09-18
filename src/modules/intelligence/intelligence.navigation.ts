@@ -14,7 +14,7 @@ export function recommendationEntityLabel(recommendation: IntelligenceRecommenda
 export function recommendationHref(recommendation: IntelligenceRecommendation) {
   if (!recommendation.entityId) {
     if (recommendation.entityType === "STORE" || recommendation.entityType === "LANDING_PAGE") {
-      return "/app/storefront";
+      return "/app/behavior";
     }
     return null;
   }
@@ -25,6 +25,6 @@ export function recommendationHref(recommendation: IntelligenceRecommendation) {
   if (recommendation.entityType === "AD") return `/app/ads/ads/${recommendation.entityId}`;
   if (recommendation.entityType === "CREATIVE") return `/app/ads/creatives/${recommendation.entityId}`;
   if (recommendation.entityType === "COLLECTION") return `/app/collections/${recommendation.entityId}`;
-  if (recommendation.entityType === "STORE" || recommendation.entityType === "LANDING_PAGE") return "/app/storefront";
+  if (recommendation.entityType === "STORE" || recommendation.entityType === "LANDING_PAGE") return "/app/behavior";
   return null;
 }
