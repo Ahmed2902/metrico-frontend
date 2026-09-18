@@ -9,8 +9,9 @@ concurrency:
 
 jobs:
   verify:
+    # This job is the mandatory automated V1 release gate; provider-dashboard smoke tests remain manual.
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
       NEXT_PUBLIC_API_URL: http://localhost:3001
       NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
@@ -21,15 +22,16 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Lint
         run: npm run lint
       - name: Typecheck
         run: npm run typecheck
       - name: Build
         run: npm run build
-      - name: Install Chromium for focused UI verification
+      - name: Install Chromium for release readiness
         run: npx playwright install --with-deps chromium
-      - name: Verify intelligence, mapping, analytics, and billing workflows
-        run: npx playwright test tests/e2e/intelligence-scenario-lab.spec.ts tests/e2e/mappings-workflow.spec.ts tests/e2e/analytics-read-model.spec.ts tests/e2e/settings-billing.spec.ts --project=chromium
+      - name: Run release readiness suite
+        run: npm run test:readiness

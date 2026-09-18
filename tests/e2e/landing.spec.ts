@@ -86,11 +86,23 @@ test("workspace preview starts with findings and allows evidence drilldown", asy
   await expect(page.getByText(/why stride flagged it/i).first()).toBeVisible();
 });
 
-test("commercial and auth paths remain available with Google sign-in", async ({ page }) => {
+test("commercial and auth paths remain available with the canonical launch plans", async ({ page }) => {
   await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Essentials", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Pro", exact: true })).toBeVisible();
   await expect(page.getByText("$49")).toBeVisible();
   await expect(page.getByText("$99")).toBeVisible();
+  await expect(page.getByText("$149", { exact: true })).toHaveCount(0);
   await expect(page.getByText("STRIDE", { exact: true }).last()).toBeVisible();
+
+  const schemaTexts = await page.locator('script[type="application/ld+json"]').allTextContents();
+  const schemas = schemaTexts.map((schemaText) => JSON.parse(schemaText));
+  const softwareSchema = schemas.find((schema) => schema["@type"] === "SoftwareApplication");
+  expect(softwareSchema).toBeDefined();
+  expect(softwareSchema.offers).toEqual([
+    { "@type": "Offer", name: "Essentials", price: "49", priceCurrency: "USD" },
+    { "@type": "Offer", name: "Pro", price: "99", priceCurrency: "USD" },
+  ]);
 
   await page.goto("/signup");
   await expect(page.getByRole("link", { name: "Terms of Service" })).toBeVisible();

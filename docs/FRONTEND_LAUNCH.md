@@ -48,12 +48,15 @@ Do not convert illustrative landing-page examples into claims of prediction. Any
 
 ## Pricing contract
 
-The landing page currently publishes:
+The launch pricing contract is:
 
-- Starter — $49/month
-- Growth — $149/month
+- Essentials — $49/month
+- Pro — $99/month
+- every new store starts with a 14-day Pro trial
+- Essentials supports one active advertising channel and up to 10 current recommendations
+- Pro unlocks multiple advertising channels, Visitor Journeys, advanced attribution and up to 50 current recommendations
 
-Before paid launch, billing, entitlements, store/account limits, refresh frequency and support promises must match the public plan copy exactly.
+The landing page, structured metadata, frontend billing gates, backend billing catalog and Shopify hosted pricing configuration must use these same plan names, prices and entitlements before paid launch.
 
 ## Conversion funnel
 

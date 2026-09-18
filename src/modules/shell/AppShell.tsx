@@ -12,6 +12,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { user, store, error, reloadStores, clearError } = useSession();
   const [retryingStores, setRetryingStores] = useState(false);
   const shopifyActive = store?.shopifyConnection?.status === "ACTIVE";
+  const storeDiscoveryFailed = Boolean(user && error && !store);
 
   async function retryStores() {
     if (retryingStores) return;
@@ -34,7 +35,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="app-workspace">
             <AppTopbar />
             <main className="app-content">
-              {user && error && !store ? (
+              {storeDiscoveryFailed ? (
                 <div className="workspace-notice workspace-notice-warn" role="alert">
                   <div>
                     <span>Workspace discovery</span>
@@ -61,7 +62,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <Link className="secondary-button" href="/app/integrations">Open integrations</Link>
                 </div>
               ) : null}
-              {children}
+              {/* A failed store-discovery read is unknown state, not a genuinely empty account.
+                  Suppress store-dependent children until retry succeeds so they cannot render
+                  misleading Connect Shopify / zero-data states underneath the discovery error. */}
+              {storeDiscoveryFailed ? null : children}
             </main>
           </div>
         </div>

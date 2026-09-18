@@ -9,7 +9,7 @@ function signedInOverrides(onRefresh: () => void) {
     },
     "GET /v1/stores": { json: { stores: [testStore] } },
     "GET /v1/stores/store_test_1/status": { json: {} },
-    "GET /v1/stores/store_test_1/analytics/overview": {
+    "GET /v1/stores/store_test_1/analytics/dashboard": {
       status: 503,
       json: { message: "Analytics unavailable in auth perf fixture", code: "ANALYTICS_UNAVAILABLE" },
     },
@@ -23,11 +23,11 @@ test("browser reload reuses a fresh tab access session without rotating refresh 
   }));
 
   await page.goto("/app/overview");
-  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
   expect(refreshCalls).toBe(1);
 
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
 
   // sessionStorage keeps only the short-lived access session, so F5 does not
   // rotate the PostgreSQL-backed refresh session while the JWT is still fresh.
@@ -51,8 +51,8 @@ test("two tabs share one refresh rotation instead of racing the HttpOnly cookie"
     secondPage.goto("/app/overview"),
   ]);
   await Promise.all([
-    expect(page.getByRole("heading", { name: "Overview" })).toBeVisible(),
-    expect(secondPage.getByRole("heading", { name: "Overview" })).toBeVisible(),
+    expect(page.getByRole("heading", { name: "Home" })).toBeVisible(),
+    expect(secondPage.getByRole("heading", { name: "Home" })).toBeVisible(),
   ]);
 
   // Web Locks serialize refresh and the peer-session handshake lets the waiter
