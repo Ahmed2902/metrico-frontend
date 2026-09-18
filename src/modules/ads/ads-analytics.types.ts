@@ -108,7 +108,8 @@ export type CreativeVideoRetentionStage =
   | "START_TO_25"
   | "P25_TO_50"
   | "P50_TO_75"
-  | "P75_TO_100";
+  | "P75_TO_95"
+  | "P95_TO_100";
 
 export type CreativeVideoRetentionPeriod = {
   plays: number | null;
@@ -131,7 +132,8 @@ export type CreativeVideoRetentionPeriod = {
     startTo25: number | null;
     p25To50: number | null;
     p50To75: number | null;
-    p75To100: number | null;
+    p75To95: number | null;
+    p95To100: number | null;
   };
   largestDropStage: CreativeVideoRetentionStage | null;
   largestDropRate: number | null;
