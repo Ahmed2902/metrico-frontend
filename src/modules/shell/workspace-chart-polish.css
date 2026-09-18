@@ -60,6 +60,65 @@
   min-width: 0;
 }
 
+/* Meta preview URLs are provider-owned and can expire. The component supplies fallbacks;
+ * these rules make actual <img> previews fit every advertising card/table consistently. */
+.stride-workspace .v1-creative-preview {
+  position: relative;
+  overflow: hidden;
+  background: var(--ws-surface-soft);
+}
+
+.stride-workspace .v1-creative-preview > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: inherit;
+  object-fit: cover;
+  object-position: center;
+}
+
+.stride-workspace .v1-creative-preview-empty {
+  display: flex;
+  min-height: 150px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 12px;
+  text-align: center;
+  color: var(--ws-text-muted);
+}
+
+.stride-workspace .v1-creative-preview-empty small {
+  color: var(--ws-text-faint);
+  font-size: 10px;
+}
+
+.stride-workspace .v1-creative-preview.v1-creative-thumb {
+  width: 42px;
+  min-width: 42px;
+  height: 42px;
+  min-height: 42px;
+  border-radius: 8px;
+  border: 1px solid var(--ws-border);
+}
+
+.stride-workspace .v1-creative-preview.v1-creative-thumb.v1-creative-preview-empty {
+  padding: 0;
+  font-size: 0;
+}
+
+.stride-workspace .v1-creative-preview.v1-creative-thumb.v1-creative-preview-empty::after {
+  content: "M";
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ws-text-muted);
+}
+
+.stride-workspace .v1-creative-preview.v1-creative-thumb.v1-creative-preview-empty > * {
+  display: none;
+}
+
 @media (max-width: 720px) {
   .stride-workspace .analytics-chart-wrap {
     padding-inline: 10px !important;
