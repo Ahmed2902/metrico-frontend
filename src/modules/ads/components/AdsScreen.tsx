@@ -96,7 +96,7 @@ export function AdsScreen() {
             <StatePanel
               eyebrow="META CONNECTED"
               title="No delivery evidence has arrived yet."
-              description={`The selected Meta account is connected, but Stride has no Insights rows for ${report.window.current.from} → ${report.window.current.to}. This is expected for an empty sandbox or new account.`}
+              description={`The selected Meta account is connected, but Stride has no Insights rows for ${report.window.current.from} → ${report.window.current.to}. This is expected for a new or currently inactive account.`}
               action={<Link className="secondary-button" href="/app/integrations">Review Meta connection</Link>}
             />
           )}
