@@ -7,7 +7,6 @@ import type {
   OverviewAnalytics,
   ProductAnalyticsList,
 } from "@/modules/analytics/analytics.types";
-import type { PerformanceAnalytics } from "@/modules/analytics/performance.types";
 import type { TikTokMonitorResponse } from "@/modules/ads/tiktok-monitor.api";
 import type { OverviewDashboardResponse } from "@/modules/overview/overview.api";
 import { useSession } from "@/modules/session/SessionProvider";

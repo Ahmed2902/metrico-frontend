@@ -33,6 +33,7 @@ test("Settings exposes subscription state and delegates plan setup to the billin
 
   await page.goto("/app/settings");
 
+  await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toHaveCount(1);
   await expect(page.getByRole("heading", { name: "Stride subscription" })).toBeVisible();
   await expect(page.getByText("Pro", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Pre-launch internal trial", { exact: true })).toBeVisible();
@@ -80,6 +81,7 @@ test("Settings shows the Shopify-managed action for a verified Shopify subscript
 
   await page.goto("/app/settings");
 
+  await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toHaveCount(1);
   await expect(page.getByRole("heading", { name: "Stride subscription" })).toBeVisible();
   await expect(page.getByText("Shopify App Pricing", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Manage plan in Shopify" })).toBeVisible();

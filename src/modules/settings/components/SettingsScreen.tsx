@@ -26,7 +26,18 @@ export function SettingsScreen() {
   const [billingActionMessage, setBillingActionMessage] = useState<string | null>(null);
   const [billingActionError, setBillingActionError] = useState<string | null>(null);
 
-  if (!store) return <div className="feature-page"><StatePanel title="No store is selected." /></div>;
+  if (!store) {
+    return (
+      <div className="feature-page v1-settings-page">
+        <PageHeader
+          eyebrow="Workspace"
+          title="Settings"
+          description="Store configuration, evidence readiness, subscription state, and decision boundaries."
+        />
+        <StatePanel title="No store is selected." />
+      </div>
+    );
+  }
 
   const activeStoreId = store.id;
   const providerState = integrations.data?.integrations;
