@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 type CreativePreviewProps = {
   thumbnailUrl?: string | null;
@@ -14,7 +14,13 @@ export function CreativePreview({ thumbnailUrl, imageUrl, alt, className = "" }:
     () => [...new Set([thumbnailUrl, imageUrl].filter((value): value is string => Boolean(value)))],
     [thumbnailUrl, imageUrl],
   );
+  const candidateKey = candidates.join("\u0000");
   const [candidateIndex, setCandidateIndex] = useState(0);
+
+  useEffect(() => {
+    setCandidateIndex(0);
+  }, [candidateKey]);
+
   const source = candidates[candidateIndex] ?? null;
 
   if (!source) {
