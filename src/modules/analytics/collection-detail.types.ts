@@ -11,6 +11,12 @@ export type CollectionAnalyticsDetail = {
     productCount: number;
   };
   membershipSnapshot: "CURRENT";
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
   products: Array<{
     position: number | null;
     id: string;
