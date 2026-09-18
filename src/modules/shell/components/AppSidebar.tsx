@@ -11,7 +11,7 @@ import { NavIcon } from "./NavIcon";
 
 export function AppSidebar() {
   const pathname = usePathname();
-  const { stores, store, selectStore } = useSession();
+  const { stores, store, error, selectStore } = useSession();
   const { theme } = useWorkspaceTheme();
   const shopifyActive = store?.shopifyConnection?.status === "ACTIVE";
   const metaActive = store?.metaConnection?.status === "ACTIVE";
@@ -40,7 +40,7 @@ export function AppSidebar() {
             <small>{store.myshopifyDomain}</small>
           </>
         ) : (
-          <Link href="/app/integrations">Connect Shopify →</Link>
+          <small>{error ? "Store unavailable" : "No store connected"}</small>
         )}
       </div>
 
