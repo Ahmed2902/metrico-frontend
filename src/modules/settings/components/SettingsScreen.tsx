@@ -1,30 +1,61 @@
 "use client";
 
 import Link from "next/link";
-import { useSession } from "@/modules/session/SessionProvider";
+import { useState } from "react";
 import type { IntegrationSummary } from "@/modules/advertising/advertising.types";
-import { launchFeatures } from "@/shared/config/features";
+import { getBillingPortal, getBillingState } from "@/modules/billing/billing.api";
+import { useSession } from "@/modules/session/SessionProvider";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { SourceBadge } from "@/shared/components/ui/SourceBadge";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
-import { formatNumber, relativeTime } from "@/shared/lib/format";
+import { launchFeatures } from "@/shared/config/features";
+import { useApiResource } from "@/shared/hooks/useApiResource";
 import { useStoreResource } from "@/shared/hooks/useStoreResource";
+import { errorMessage } from "@/shared/lib/error-message";
+import { formatNumber, relativeTime } from "@/shared/lib/format";
 
 export function SettingsScreen() {
   const { user, store } = useSession();
   const integrations = useStoreResource<{ integrations: IntegrationSummary }>(store ? "/integrations" : null);
+  const billing = useApiResource(
+    store ? `settings-billing:${store.id}` : null,
+    ({ fresh }) => getBillingState(store!.id, { fresh }),
+  );
+  const [billingActionLoading, setBillingActionLoading] = useState(false);
+  const [billingActionMessage, setBillingActionMessage] = useState<string | null>(null);
+  const [billingActionError, setBillingActionError] = useState<string | null>(null);
 
   if (!store) return <div className="feature-page"><StatePanel title="No store is selected." /></div>;
 
+  const activeStoreId = store.id;
   const providerState = integrations.data?.integrations;
+  const canManageBilling = store.role === "OWNER" || store.role === "ADMIN";
+
+  async function openBillingPortal() {
+    setBillingActionLoading(true);
+    setBillingActionMessage(null);
+    setBillingActionError(null);
+    try {
+      const portal = await getBillingPortal(activeStoreId);
+      if (portal.url) {
+        window.location.assign(portal.url);
+        return;
+      }
+      setBillingActionMessage(portal.message);
+    } catch (error) {
+      setBillingActionError(errorMessage(error));
+    } finally {
+      setBillingActionLoading(false);
+    }
+  }
 
   return (
     <div className="feature-page v1-settings-page">
       <PageHeader
         eyebrow="Workspace"
         title="Settings"
-        description="Store configuration, evidence readiness, and decision boundaries."
+        description="Store configuration, evidence readiness, subscription state, and decision boundaries."
         actions={<Link className="secondary-button" href="/app/integrations">Manage integrations</Link>}
       />
 
@@ -44,6 +75,45 @@ export function SettingsScreen() {
       </section>
 
       <div className="settings-grid">
+        <section className="surface-card settings-card settings-wide-card">
+          <div className="surface-card-head">
+            <div><span>Plan & billing</span><h2>Stride subscription</h2></div>
+            {billing.data ? <StatusBadge status={billing.data.status} tone={billingTone(billing.data.status)} /> : null}
+          </div>
+
+          {billing.loading && !billing.data ? <StatePanel title="Loading subscription state…" /> : null}
+          {billing.error && !billing.data ? <StatePanel tone="error" title="Subscription state could not be loaded." description={billing.error} action={<button className="secondary-button" type="button" onClick={() => void billing.reload()}>Retry</button>} /> : null}
+
+          {billing.data ? (
+            <>
+              <dl className="settings-list">
+                <div><dt>Effective plan</dt><dd>{planName(billing.data.effectivePlan, billing.data.plans)}</dd></div>
+                <div><dt>Selected plan</dt><dd>{planName(billing.data.selectedPlan, billing.data.plans)}</dd></div>
+                <div><dt>Billing provider</dt><dd>{billing.data.provider === "SHOPIFY" ? "Shopify App Pricing" : "Pre-launch internal trial"}</dd></div>
+                <div><dt>Access</dt><dd>{billing.data.accessActive ? "Active" : "Inactive"}</dd></div>
+                <div><dt>Trial</dt><dd>{billing.data.trial.active ? `Active · ends ${relativeTime(billing.data.trial.endsAt)}` : "Not active"}</dd></div>
+                <div><dt>Billing cycle</dt><dd>{billing.data.currentPeriodEndsAt ? `Ends ${relativeTime(billing.data.currentPeriodEndsAt)}` : "—"}</dd></div>
+                <div><dt>Provider verification</dt><dd>{billing.data.verification.source === "SHOPIFY_PARTNER_API" ? `Shopify · ${billing.data.verification.stale ? "stale" : "verified"} ${billing.data.verification.lastVerifiedAt ? relativeTime(billing.data.verification.lastVerifiedAt) : ""}`.trim() : "Internal"}</dd></div>
+              </dl>
+
+              <div className="preference-grid">
+                <div><span>Ad channels</span><strong>{billing.data.entitlements.maxAdChannels == null ? "Unlimited" : formatNumber(billing.data.entitlements.maxAdChannels)}</strong><small>{billing.data.effectivePlan === "ESSENTIALS" ? "Essentials uses one connected advertising channel." : "Pro can use all supported connected advertising channels."}</small></div>
+                <div><span>Decision feed</span><strong>{formatNumber(billing.data.entitlements.recommendationLimit)}</strong><small>Maximum active recommendations exposed by the current plan.</small></div>
+                <div><span>Visitor journeys</span><strong>{billing.data.entitlements.visitorJourneys ? "Included" : "Upgrade required"}</strong><small>Cross-session pseudonymous journey analysis.</small></div>
+                <div><span>Advanced attribution</span><strong>{billing.data.entitlements.advancedAttribution ? "Included" : "Upgrade required"}</strong><small>Path and mapping-evidence analysis remains source-labelled and observational.</small></div>
+              </div>
+
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <button className="secondary-button" type="button" disabled={billing.loading} onClick={() => void billing.reload()}>{billing.loading ? "Refreshing…" : "Refresh billing"}</button>
+                {canManageBilling ? <button className="primary-button" type="button" disabled={billingActionLoading} onClick={() => void openBillingPortal()}>{billingActionLoading ? "Opening…" : billing.data.provider === "SHOPIFY" ? "Manage plan in Shopify" : "Open plan setup"}</button> : <span className="data-footnote compact">Only a store owner or admin can manage the subscription.</span>}
+              </div>
+              {billingActionMessage ? <p className="data-footnote compact" role="status">{billingActionMessage}</p> : null}
+              {billingActionError ? <p className="data-footnote compact" role="alert">{billingActionError}</p> : null}
+              {billing.data.cancelAtEndOfCycle ? <p className="data-footnote compact">Shopify reports that this subscription will cancel at the end of the current billing cycle.</p> : null}
+            </>
+          ) : null}
+        </section>
+
         <section className="surface-card settings-card">
           <div className="surface-card-head"><div><span>Commerce</span><h2>Shopify store</h2></div><SourceBadge source="SHOPIFY" /></div>
           <dl className="settings-list">
@@ -89,4 +159,15 @@ export function SettingsScreen() {
       </div>
     </div>
   );
+}
+
+function planName(code: string, plans: Array<{ code: string; name: string }>) {
+  return plans.find((plan) => plan.code === code)?.name ?? code;
+}
+
+function billingTone(status: string) {
+  if (status === "ACTIVE" || status === "TRIALING") return "good" as const;
+  if (status === "PAST_DUE") return "warn" as const;
+  if (status === "CANCELED" || status === "EXPIRED") return "danger" as const;
+  return "neutral" as const;
 }

@@ -81,7 +81,7 @@ test("topbar icon controls keep a readable hit target across themes", async ({ p
   await page.goto("/app/settings");
 
   const health = page.getByRole("link", { name: "Integration health" });
-  const theme = page.getByRole("button", { name: /switch to light mode/i });
+  const theme = page.getByRole("button", { name: /switch to dark mode/i });
   const avatar = page.locator(".profile-avatar");
 
   for (const locator of [health, theme, avatar]) {
@@ -92,9 +92,9 @@ test("topbar icon controls keep a readable hit target across themes", async ({ p
   }
 
   await theme.click();
-  const darkTheme = page.getByRole("button", { name: /switch to dark mode/i });
-  await expect(darkTheme).toBeVisible();
-  expect((await box(darkTheme)).height).toBeGreaterThanOrEqual(36);
+  const lightTheme = page.getByRole("button", { name: /switch to light mode/i });
+  await expect(lightTheme).toBeVisible();
+  expect((await box(lightTheme)).height).toBeGreaterThanOrEqual(36);
 
   const healthStyle = await health.evaluate((element) => {
     const style = getComputedStyle(element);

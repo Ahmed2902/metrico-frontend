@@ -185,7 +185,7 @@ test("integration providers are visibly separated and topbar controls keep contr
   await expect(providerStack.locator(".integration-provider-zone-meta")).toBeVisible();
   await expect(providerStack.locator(".integration-provider-zone-tiktok")).toBeVisible();
 
-  const themeButton = page.getByRole("button", { name: /switch to light mode/i });
+  const themeButton = page.getByRole("button", { name: /switch to dark mode/i });
   const topbarSync = page.locator(".app-topbar .topbar-sync");
   const mobile = testInfo.project.name.includes("mobile");
   await expect(themeButton).toBeVisible();
@@ -204,10 +204,10 @@ test("integration providers are visibly separated and topbar controls keep contr
   }
 
   await themeButton.click();
-  const darkModeButton = page.getByRole("button", { name: /switch to dark mode/i });
-  await expect(darkModeButton).toBeVisible();
+  const lightModeButton = page.getByRole("button", { name: /switch to light mode/i });
+  await expect(lightModeButton).toBeVisible();
 
-  const darkReadableControls = mobile ? [darkModeButton] : [darkModeButton, topbarSync];
+  const darkReadableControls = mobile ? [lightModeButton] : [lightModeButton, topbarSync];
   for (const locator of darkReadableControls) {
     const visual = await locator.evaluate((element) => {
       const style = getComputedStyle(element);

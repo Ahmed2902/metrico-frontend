@@ -49,19 +49,26 @@ export type PixelBehaviorMetrics = {
   searches: number;
   addToCartEvents: number;
   removeFromCartEvents: number;
+  cartViews: number;
   productViewSessions: number;
   collectionViewSessions: number;
   searchSessions: number;
   addToCartSessions: number;
+  cartViewSessions: number;
+  cartViewCheckoutSessions: number;
+  cartViewPurchaseSessions: number;
   checkoutStartSessions: number;
   checkoutCompletedSessions: number;
   linkedPurchaseSessions: number;
   productViewRate: number | null;
   addToCartRate: number | null;
+  cartViewRate: number | null;
   viewToCartRate: number | null;
+  cartViewToCheckoutRate: number | null;
   checkoutStartRate: number | null;
   linkedPurchaseRate: number | null;
   cartToPurchaseRate: number | null;
+  cartViewToPurchaseRate: number | null;
   checkoutToPurchaseRate: number | null;
   averageSessionToPurchaseMs: number | null;
   exactResolutionSessions: number;
@@ -82,9 +89,43 @@ export type PixelBehaviorMethodology = {
   source: string;
   sessionCohort: string;
   purchaseTruth: string;
+  cartViewFunnel?: string;
   interpretation: string;
   collectionInterpretation?: string | null;
   landingPagePrivacy?: string | null;
+};
+
+export type PixelFunnelDropStage =
+  | "SESSION_TO_PRODUCT"
+  | "PRODUCT_TO_CART"
+  | "CART_TO_CHECKOUT"
+  | "CHECKOUT_TO_PURCHASE";
+
+export type PixelBehaviorUnderstandingMetrics = {
+  cartAbandonmentRate: number | null;
+  checkoutCompletionRate: number | null;
+  checkoutAbandonmentRate: number | null;
+  largestFunnelDropStage: PixelFunnelDropStage | null;
+  largestFunnelDropRate: number | null;
+  checkoutStartPurchaseSessions: number;
+};
+
+/** Backend-owned deterministic interpretation; the browser must not redefine these semantics. */
+export type PixelBehaviorUnderstanding = {
+  current: PixelBehaviorUnderstandingMetrics;
+  comparison: PixelBehaviorUnderstandingMetrics;
+  changePoints: {
+    cartAbandonmentRate: number | null;
+    checkoutCompletionRate: number | null;
+    checkoutAbandonmentRate: number | null;
+    largestFunnelDropRate: number | null;
+  };
+  methodology: {
+    cartAbandonment: string;
+    checkoutAbandonment: string;
+    largestFunnelDrop: string;
+    interpretation: string;
+  };
 };
 
 export type PixelBehaviorOverview = {
@@ -94,6 +135,7 @@ export type PixelBehaviorOverview = {
   change: Partial<Record<keyof PixelBehaviorMetrics, number | null>>;
   dataQuality: PixelBehaviorDataQuality;
   methodology: PixelBehaviorMethodology;
+  understanding?: PixelBehaviorUnderstanding;
 };
 
 export type PixelBehaviorDimension = "PRODUCT" | "COLLECTION" | "LANDING_PAGE";

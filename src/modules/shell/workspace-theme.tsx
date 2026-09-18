@@ -17,7 +17,10 @@ type WorkspaceThemeContextValue = {
   toggleTheme: () => void;
 };
 
-const STORAGE_KEY = "stride-workspace-theme";
+// V2 intentionally starts merchants in the light workspace. A versioned key prevents the old
+// dark-default preference from carrying forward into the redesigned workspace while preserving
+// explicit theme choices from this release onward.
+const STORAGE_KEY = "stride-workspace-theme-v2";
 const WorkspaceThemeContext = createContext<WorkspaceThemeContextValue | null>(null);
 
 function isTheme(value: string | null | undefined): value is WorkspaceTheme {
@@ -25,7 +28,7 @@ function isTheme(value: string | null | undefined): value is WorkspaceTheme {
 }
 
 function resolveInitialTheme(): WorkspaceTheme {
-  if (typeof window === "undefined") return "dark";
+  if (typeof window === "undefined") return "light";
 
   const fromDocument = document.documentElement.dataset.strideTheme;
   if (isTheme(fromDocument)) return fromDocument;
@@ -33,7 +36,7 @@ function resolveInitialTheme(): WorkspaceTheme {
   const stored = window.localStorage.getItem(STORAGE_KEY);
   if (isTheme(stored)) return stored;
 
-  return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  return "light";
 }
 
 function applyDocumentTheme(theme: WorkspaceTheme) {

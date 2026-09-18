@@ -47,9 +47,29 @@ export function AppSidebar() {
       <nav className="stride-v2-nav" aria-label="Application navigation">
         <span className="stride-v2-nav-label">Workspace</span>
         <div className="stride-v2-nav-list">
-          {primaryNav.map((item) => (
-            <NavLink key={item.href} item={item} active={activeHref === item.href} />
-          ))}
+          {primaryNav.map((item) => {
+            const active = activeHref === item.href;
+            return (
+              <div key={item.href}>
+                <NavLink item={item} active={active} />
+                {active && item.children?.length ? (
+                  <div className="ml-9 grid gap-0.5 border-l border-[var(--v2-border)] pb-1 pl-3 pt-1">
+                    {item.children.map((child) => (
+                      <Link
+                        className={childActive(pathname, child.href)
+                          ? "rounded-md bg-[var(--v2-surface-hover)] px-2 py-1.5 text-[11.5px] font-semibold text-[var(--v2-text)]"
+                          : "rounded-md px-2 py-1.5 text-[11.5px] font-medium text-[var(--v2-text-muted)] transition-colors hover:bg-[var(--v2-surface-hover)] hover:text-[var(--v2-text)]"}
+                        href={child.href}
+                        key={child.href}
+                      >
+                        {child.label}
+                      </Link>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
         </div>
 
         <span className="stride-v2-nav-label stride-v2-nav-label-system">System</span>
@@ -92,10 +112,19 @@ function HealthRow({ label, active, detail }: { label: string; active: boolean; 
   );
 }
 
+function childActive(pathname: string, href: string) {
+  if (href === "/app/analytics") return pathname === href;
+  if (href === "/app/ads") return pathname === href || pathname === "/app/ads/meta" || pathname === "/app/ads/tiktok";
+  if (href === "/app/products") return pathname === href || /^\/app\/products\/[^/]+$/.test(pathname);
+  if (href === "/app/behavior") return pathname === href;
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
 function primaryActiveHref(pathname: string) {
   if (pathname === "/app/mappings" || pathname.startsWith("/app/ads/mappings")) return "/app/mappings";
   if (pathname.startsWith("/app/intelligence/product-ads")) return "/app/products";
   if (pathname.startsWith("/app/intelligence")) return "/app/intelligence";
+  if (pathname.startsWith("/app/analytics") || pathname.startsWith("/app/customers") || pathname.startsWith("/app/reports")) return "/app/analytics";
   if (pathname.startsWith("/app/ads")) return "/app/ads";
   if (pathname.startsWith("/app/products") || pathname.startsWith("/app/collections") || pathname.startsWith("/app/inventory")) return "/app/products";
   if (pathname.startsWith("/app/behavior") || pathname.startsWith("/app/attribution")) return "/app/behavior";
