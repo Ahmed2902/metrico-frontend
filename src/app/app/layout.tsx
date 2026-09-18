@@ -25,6 +25,7 @@ import "@/modules/shell/workspace-accessibility.css";
 // reset below is imported last only to neutralize legacy shell geometry until those imports go away.
 import "@/modules/shell/workspace-v2.css";
 import "@/modules/shell/workspace-v2-legacy-reset.css";
+import "@/modules/shell/workspace-chart-polish.css";
 import { AppShell } from "@/modules/shell/AppShell";
 
 const themeBootstrap = `
