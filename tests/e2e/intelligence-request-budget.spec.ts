@@ -48,7 +48,7 @@ test("Intelligence load and Refresh each use one business request and Refresh by
   });
 
   await page.goto("/app/intelligence");
-  await expect(page.getByRole("heading", { name: "Decision Feed" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Decisions" })).toBeVisible();
   await expect.poll(() => snapshotCalls).toBe(1);
 
   expect(authRefreshCalls).toBe(1);
@@ -57,7 +57,7 @@ test("Intelligence load and Refresh each use one business request and Refresh by
     "GET /v1/stores/store_test_1/intelligence/snapshot",
   ]);
 
-  await page.getByRole("button", { name: "Refresh" }).click();
+  await page.getByRole("button", { name: "Refresh evidence" }).click();
   await expect.poll(() => snapshotCalls).toBe(2);
 
   // Manual refresh is a data action, not an auth action. It bypasses the
