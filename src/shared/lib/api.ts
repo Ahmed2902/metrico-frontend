@@ -74,6 +74,17 @@ async function execute<T>(path: string, init: RequestInit, retryOnUnauthorized: 
       throw error;
     }
 
+    // Another concurrent protected request may already have proved the refresh
+    // session invalid and cleared the access token. Do not rotate the same dead
+    // refresh cookie again. Conversely, if another request successfully rotated
+    // the session while this request was in flight, reuse that newer access token
+    // instead of performing another refresh.
+    const currentToken = getAccessToken();
+    if (!currentToken) throw error;
+    if (currentToken !== token && isAccessTokenFresh(currentToken, 0)) {
+      return sendRequest<T>(path, init, currentToken);
+    }
+
     const refreshed = await refreshForRequest();
     return sendRequest<T>(path, init, refreshed.accessToken);
   }

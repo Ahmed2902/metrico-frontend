@@ -1,7 +1,7 @@
 import type { Page, Request } from "@playwright/test";
 import type { BillingState } from "@/modules/billing/billing.api";
 
-const API_ORIGIN = "http://localhost:3001";
+const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL?.trim() || "http://localhost:3001").replace(/\/$/, "");
 
 export type MockApiResponse = {
   status?: number;

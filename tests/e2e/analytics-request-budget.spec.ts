@@ -203,7 +203,7 @@ test("Advertising load and Refresh each spend exactly one business API request",
 
   await page.goto("/app/ads");
   await expect(page.getByRole("heading", { name: "Advertising" })).toBeVisible();
-  await expect(page.getByText("No Meta Insights in this window.")).toBeVisible();
+  await expect(page.getByText("No delivery evidence has arrived yet.")).toBeVisible();
 
   expect(authRefreshCalls).toBe(1);
   expect(advertisingCalls).toBe(1);

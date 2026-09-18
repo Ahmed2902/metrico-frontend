@@ -13,8 +13,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
-      NEXT_PUBLIC_API_URL: http://localhost:3001
+      NEXT_PUBLIC_API_URL: https://api.stride.test
       NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+      ENABLE_INTELLIGENCE_SCENARIO_UI: "true"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
