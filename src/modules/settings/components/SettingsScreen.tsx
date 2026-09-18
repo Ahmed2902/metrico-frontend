@@ -28,6 +28,7 @@ export function SettingsScreen() {
 
   if (!store) return <div className="feature-page"><StatePanel title="No store is selected." /></div>;
 
+  const activeStoreId = store.id;
   const providerState = integrations.data?.integrations;
   const canManageBilling = store.role === "OWNER" || store.role === "ADMIN";
 
@@ -36,7 +37,7 @@ export function SettingsScreen() {
     setBillingActionMessage(null);
     setBillingActionError(null);
     try {
-      const portal = await getBillingPortal(store.id);
+      const portal = await getBillingPortal(activeStoreId);
       if (portal.url) {
         window.location.assign(portal.url);
         return;
