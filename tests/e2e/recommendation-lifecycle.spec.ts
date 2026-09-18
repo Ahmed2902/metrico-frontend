@@ -233,8 +233,11 @@ test("a refreshed snapshot supersedes an optimistic state changed in another ses
   lifecycleUpdatedAt = "2026-09-08T12:10:00.000Z";
   await page.getByRole("button", { name: "Refresh evidence" }).click();
 
-  await expect(page.getByText("Resolved", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /Resolved · 1/ })).toBeVisible();
+  await expect(page.getByText(recommendation.title, { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: /Resolved · 1/ }).click();
+  await expect(page.getByText("Resolved", { exact: true })).toBeVisible();
+  await expect(page.getByText(recommendation.title, { exact: true })).toBeVisible();
 });
 
 test("a delayed older snapshot cannot roll back a newer lifecycle write", async ({ page }) => {
