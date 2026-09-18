@@ -28,6 +28,7 @@ import type {
   MetaAdAnalyticsEntity,
 } from "../ads-analytics.types";
 import { AdvertisingNav } from "./AdvertisingNav";
+import { CreativePreview } from "./CreativePreview";
 
 type MetaHierarchyLevel = "campaigns" | "adsets" | "ads" | "creatives";
 type LevelData =
@@ -46,15 +47,19 @@ const levelMeta: Record<MetaHierarchyLevel, { title: string; description: string
 export function MetaHierarchyScreen({ level }: { level: MetaHierarchyLevel }) {
   const { store } = useSession();
   const storeId = store?.id ?? null;
+  const locallyConnected = store?.metaConnection?.status === "ACTIVE";
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState("");
   const status = useApiResource<MetaStatus>(
     storeId ? `meta-status:${storeId}` : null,
     () => getMetaStatus(storeId!),
   );
-  const ready = Boolean(status.data?.connected && status.data.configured);
+
+  // Do not serialize every analytics request behind the Meta status endpoint. The session already
+  // carries connection state, so status and analytical data can load concurrently.
+  const canLoadAnalytics = Boolean(storeId && (locallyConnected || status.data?.connected));
   const analytics = useApiResource<LevelData>(
-    storeId && ready ? `meta-analytics:${storeId}:${level}:${page}` : null,
+    canLoadAnalytics ? `meta-analytics:${storeId}:${level}:${page}` : null,
     async () => {
       const listQuery = { days: 30, page, limit: 50 };
       if (level === "campaigns") return { level, response: await getCampaignAnalytics(storeId!, listQuery) };
@@ -66,24 +71,17 @@ export function MetaHierarchyScreen({ level }: { level: MetaHierarchyLevel }) {
 
   const meta = levelMeta[level];
   const needle = query.trim().toLowerCase();
-
   if (!store) return null;
 
-  if (status.loading && !status.data) {
+  const providerReady = status.data
+    ? Boolean(status.data.connected && status.data.configured)
+    : locallyConnected;
+
+  if (!providerReady && status.loading && !status.data) {
     return <div className="feature-page v1-meta-hierarchy"><PageHeader eyebrow="Advertising · Meta" title={meta.title} description="Loading Meta connection…" /><AdvertisingNav /><div className="v1-table-skeleton"><i /><i /><i /><i /><i /></div></div>;
   }
 
-  if (status.error) {
-    return (
-      <div className="feature-page v1-meta-hierarchy">
-        <PageHeader eyebrow="Advertising · Meta" title={meta.title} description={meta.description} />
-        <AdvertisingNav />
-        <StatePanel tone="error" title="Meta connection status could not be loaded." description={status.error} action={<button className="secondary-button" type="button" onClick={() => void status.reload()}>Retry connection status</button>} />
-      </div>
-    );
-  }
-
-  if (!ready) {
+  if (!providerReady && status.data) {
     return (
       <div className="feature-page v1-meta-hierarchy">
         <PageHeader eyebrow="Advertising · Meta" title={meta.title} description={meta.description} />
@@ -94,17 +92,19 @@ export function MetaHierarchyScreen({ level }: { level: MetaHierarchyLevel }) {
   }
 
   const response = analytics.data?.response;
-
   return (
     <div className="feature-page v1-meta-hierarchy">
       <PageHeader
         eyebrow="Advertising · Meta"
         title={meta.title}
         description={meta.description}
-        actions={<button className="secondary-button" type="button" onClick={() => void analytics.reload()}>Refresh</button>}
+        actions={<button className="secondary-button" type="button" disabled={analytics.loading} onClick={() => void Promise.all([analytics.reload(), status.reload()])}>{analytics.loading ? "Refreshing…" : "Refresh"}</button>}
       />
-
       <AdvertisingNav />
+
+      {status.error && locallyConnected ? (
+        <div className="analytics-note">Meta status refresh failed, but cached connection state is active. Analytics data below is loaded independently.</div>
+      ) : null}
 
       {response ? (
         <section className="v1-context-bar">
@@ -120,7 +120,7 @@ export function MetaHierarchyScreen({ level }: { level: MetaHierarchyLevel }) {
         </div>
 
         {analytics.error ? <StatePanel tone="error" title={`${meta.title} could not be loaded.`} description={analytics.error} action={<button className="secondary-button" onClick={() => void analytics.reload()}>Retry</button>} />
-          : analytics.loading ? <div className="v1-table-skeleton"><i /><i /><i /><i /><i /></div>
+          : analytics.loading && !analytics.data ? <div className="v1-table-skeleton"><i /><i /><i /><i /><i /></div>
           : analytics.data?.level === "campaigns" ? <CampaignTable data={analytics.data.response} needle={needle} />
           : analytics.data?.level === "adsets" ? <AdSetTable data={analytics.data.response} needle={needle} />
           : analytics.data?.level === "ads" ? <AdTable data={analytics.data.response} needle={needle} />
@@ -136,13 +136,13 @@ export function MetaHierarchyScreen({ level }: { level: MetaHierarchyLevel }) {
 function CampaignTable({ data, needle }: { data: CampaignAnalyticsList; needle: string }) {
   const items = data.items.filter(({ entity }) => !needle || `${entity.name} ${entity.objective ?? ""}`.toLowerCase().includes(needle));
   if (!items.length) return <StatePanel title="No campaigns match this page." />;
-  return <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Campaign</th><th>Status</th><th>Objective</th><th>Budget</th><th>Spend</th><th>Purchases</th><th>ROAS</th><th>CTR</th><th>Spend change</th></tr></thead><tbody>{items.map(({ entity, currency, current, change }) => <tr key={entity.id}><td><div className="v1-table-primary"><strong>{entity.name}</strong><span>{entity.metaCampaignId}</span></div></td><td><StatusBadge status={entity.effectiveStatus ?? entity.configuredStatus ?? "UNKNOWN"} /></td><td>{titleCase(entity.objective)}</td><td>{minorMoney(entity.dailyBudgetMinor ?? entity.lifetimeBudgetMinor, currency)}</td><MetricCells currency={currency} current={current} /><td>{formatChange(change.spend)}</td></tr>)}</tbody></table></div>;
+  return <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Campaign</th><th>Status</th><th>Objective</th><th>Budget</th><th>Spend</th><th>Purchases</th><th>ROAS</th><th>CTR</th><th>Spend change</th><th /></tr></thead><tbody>{items.map(({ entity, currency, current, change }) => <tr key={entity.id}><td><div className="v1-table-primary"><strong>{entity.name}</strong><span>{entity.metaCampaignId}</span></div></td><td><StatusBadge status={entity.effectiveStatus ?? entity.configuredStatus ?? "UNKNOWN"} /></td><td>{titleCase(entity.objective)}</td><td>{minorMoney(entity.dailyBudgetMinor ?? entity.lifetimeBudgetMinor, currency)}</td><MetricCells currency={currency} current={current} /><td>{formatChange(change.spend)}</td><td><Link className="row-action" href={`/app/ads/campaigns/${entity.id}`}>Inspect ↗</Link></td></tr>)}</tbody></table></div>;
 }
 
 function AdSetTable({ data, needle }: { data: AdSetAnalyticsList; needle: string }) {
   const items = data.items.filter(({ entity }) => !needle || `${entity.name} ${entity.campaign.name} ${entity.optimizationGoal ?? ""}`.toLowerCase().includes(needle));
   if (!items.length) return <StatePanel title="No ad sets match this page." />;
-  return <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Ad set</th><th>Status</th><th>Campaign</th><th>Optimization</th><th>Budget</th><th>Spend</th><th>Purchases</th><th>ROAS</th><th>CTR</th><th>Spend change</th></tr></thead><tbody>{items.map(({ entity, currency, current, change }) => <tr key={entity.id}><td><div className="v1-table-primary"><strong>{entity.name}</strong><span>{entity.metaAdSetId}</span></div></td><td><StatusBadge status={entity.effectiveStatus ?? entity.configuredStatus ?? "UNKNOWN"} /></td><td>{entity.campaign.name}</td><td><div className="v1-table-primary"><strong>{titleCase(entity.optimizationGoal)}</strong><span>{titleCase(entity.billingEvent)}</span></div></td><td>{minorMoney(entity.dailyBudgetMinor ?? entity.lifetimeBudgetMinor, currency)}</td><MetricCells currency={currency} current={current} /><td>{formatChange(change.spend)}</td></tr>)}</tbody></table></div>;
+  return <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Ad set</th><th>Status</th><th>Campaign</th><th>Optimization</th><th>Budget</th><th>Spend</th><th>Purchases</th><th>ROAS</th><th>CTR</th><th>Spend change</th><th /></tr></thead><tbody>{items.map(({ entity, currency, current, change }) => <tr key={entity.id}><td><div className="v1-table-primary"><strong>{entity.name}</strong><span>{entity.metaAdSetId}</span></div></td><td><StatusBadge status={entity.effectiveStatus ?? entity.configuredStatus ?? "UNKNOWN"} /></td><td>{entity.campaign.name}</td><td><div className="v1-table-primary"><strong>{titleCase(entity.optimizationGoal)}</strong><span>{titleCase(entity.billingEvent)}</span></div></td><td>{minorMoney(entity.dailyBudgetMinor ?? entity.lifetimeBudgetMinor, currency)}</td><MetricCells currency={currency} current={current} /><td>{formatChange(change.spend)}</td><td><Link className="row-action" href={`/app/ads/ad-sets/${entity.id}`}>Inspect ↗</Link></td></tr>)}</tbody></table></div>;
 }
 
 function AdTable({ data, needle }: { data: AdAnalyticsList; needle: string }) {
@@ -156,13 +156,13 @@ function CreativeGrid({ data, needle }: { data: CreativeAnalyticsList; needle: s
   if (!items.length) return <StatePanel title="No creatives match this page." />;
 
   return <div className="v1-creative-grid">{items.map(({ entity, currency, current, change, videoRetention }) => {
-    const image = entity.thumbnailUrl ?? entity.imageUrl ?? undefined;
     const isVideo = Boolean(entity.videoId) || Boolean(videoRetention && videoRetention.status !== "NOT_VIDEO");
+    const title = entity.title ?? entity.name ?? "Untitled creative";
     return (
       <article className="v1-creative-card" key={entity.id}>
-        <div className="v1-creative-preview" style={image ? { backgroundImage: `url(${image})` } : undefined}>{!image ? <span>Meta creative</span> : null}</div>
+        <CreativePreview thumbnailUrl={entity.thumbnailUrl} imageUrl={entity.imageUrl} alt={title} />
         <div className="v1-creative-body">
-          <div className="v1-creative-title"><strong>{entity.title ?? entity.name ?? "Untitled creative"}</strong><SourceBadge source="META" /></div>
+          <div className="v1-creative-title"><strong>{title}</strong><SourceBadge source="META" /></div>
           <p>{entity.body ?? "No primary text was returned for this creative."}</p>
           <div className="v1-creative-metrics"><div><span>Spend</span><strong>{currency ? formatMoney(current.spend, currency) : "—"}</strong></div><div><span>CTR</span><strong>{formatPercent(current.ctr)}</strong></div><div><span>ROAS</span><strong>{formatRatio(current.providerRoas)}</strong></div></div>
           <CreativeRetentionSummary entityIsVideo={isVideo} retention={videoRetention} />
@@ -178,17 +178,15 @@ function CreativeRetentionSummary({ entityIsVideo, retention }: { entityIsVideo:
   if (!entityIsVideo || retention?.status === "NOT_VIDEO") {
     return <div className="mt-4 rounded-xl border border-zinc-200 p-3 text-sm dark:border-zinc-800"><strong>Video retention</strong><span className="mt-1 block opacity-60">Not applicable to this creative format.</span></div>;
   }
-
   if (!retention) {
     return <div className="mt-4 rounded-xl border border-zinc-200 p-3 text-sm dark:border-zinc-800"><strong>Video retention</strong><span className="mt-1 block opacity-60">Retention evidence unavailable until Meta video analytics are refreshed.</span></div>;
   }
-
   const current = retention.current;
   return (
     <div className="mt-4 rounded-xl border border-zinc-200 p-3 dark:border-zinc-800">
       <div className="flex flex-wrap items-center justify-between gap-2"><strong className="text-sm">Video retention</strong><StatusBadge status={retention.status} tone={retentionStatusTone(retention.status)} /></div>
       {current ? <div className="mt-3 grid grid-cols-3 gap-2 text-sm"><div><span className="block text-xs opacity-55">25% reached</span><strong>{formatPercent(current.rates.to25)}</strong></div><div><span className="block text-xs opacity-55">Completion</span><strong>{formatPercent(current.rates.completion)}</strong></div><div><span className="block text-xs opacity-55">Largest loss</span><strong>{retention.status === "READY" && current.largestDropStage ? retentionStageLabel(current.largestDropStage) : "No diagnosis"}</strong></div></div> : <p className="mt-2 text-sm opacity-60">No Meta video-retention metrics were returned in the current window.</p>}
-      <p className="mt-2 text-xs opacity-55">{retention.evidenceQuality} evidence · observed Meta quartiles, not semantic hook/body analysis.</p>
+      <p className="mt-2 text-xs opacity-55">{retention.evidenceQuality} evidence · observed Meta checkpoints, not semantic hook/body analysis.</p>
     </div>
   );
 }
@@ -197,7 +195,8 @@ function retentionStageLabel(stage: CreativeVideoRetentionStage) {
   if (stage === "START_TO_25") return "Start–25%";
   if (stage === "P25_TO_50") return "25–50%";
   if (stage === "P50_TO_75") return "50–75%";
-  return "75–100%";
+  if (stage === "P75_TO_95") return "75–95%";
+  return "95–100%";
 }
 
 function retentionStatusTone(status: CreativeVideoRetention["status"]) {
@@ -211,8 +210,7 @@ function MetricCells({ currency, current }: { currency: string | null; current: 
 }
 
 function AdCell({ ad }: { ad: MetaAdAnalyticsEntity }) {
-  const image = ad.creative?.thumbnailUrl ?? undefined;
-  return <div className="v1-creative-cell"><div className="v1-creative-thumb" style={image ? { backgroundImage: `url(${image})` } : undefined}>{!image ? "M" : null}</div><div className="v1-table-primary"><strong>{ad.name}</strong><span>{ad.creative?.title ?? ad.metaAdId}</span></div></div>;
+  return <div className="v1-creative-cell"><CreativePreview thumbnailUrl={ad.creative?.thumbnailUrl} imageUrl={ad.creative?.imageUrl} alt={ad.creative?.title ?? ad.name} className="v1-creative-thumb" /><div className="v1-table-primary"><strong>{ad.name}</strong><span>{ad.creative?.title ?? ad.metaAdId}</span></div></div>;
 }
 
 function minorMoney(value: string | number | null | undefined, currency: string | null | undefined) {
