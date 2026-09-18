@@ -4,10 +4,16 @@ import type {
   ShopifyCollectionCreateResponse,
 } from "./collection-detail.types";
 
-export function getCollectionAnalyticsDetail(storeId: string, collectionId: string) {
+export function getCollectionAnalyticsDetail(
+  storeId: string,
+  collectionId: string,
+  page = 1,
+  limit = 50,
+) {
+  const query = new URLSearchParams({ page: String(page), limit: String(limit) });
   return storeApi<CollectionAnalyticsDetail>(
     storeId,
-    `/analytics/collections/${encodeURIComponent(collectionId)}`,
+    `/analytics/collections/${encodeURIComponent(collectionId)}?${query.toString()}`,
   );
 }
 
