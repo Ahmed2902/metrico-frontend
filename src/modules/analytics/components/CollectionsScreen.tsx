@@ -1,6 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { FormEvent, useMemo, useState } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { SourceBadge } from "@/shared/components/ui/SourceBadge";
@@ -9,14 +11,20 @@ import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatMoney, formatNumber } from "@/shared/lib/format";
 import { getCollectionAnalytics } from "../analytics.api";
 import { formatChange } from "../analytics.formatters";
+import { createShopifyCollection } from "../collection-detail.api";
 
 const PAGE_SIZE = 50;
 
 export function CollectionsScreen() {
   const { store } = useSession();
+  const router = useRouter();
   const storeId = store?.id ?? null;
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [title, setTitle] = useState("");
+  const [createPending, setCreatePending] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
   const resource = useApiResource(
     storeId ? `collection-analytics:${storeId}:${page}` : null,
     () => getCollectionAnalytics(storeId!, { days: 30, page, limit: PAGE_SIZE }),
@@ -29,17 +37,48 @@ export function CollectionsScreen() {
 
   if (!store) return null;
   const data = resource.data;
+  const canManage = store.role === "OWNER" || store.role === "ADMIN";
+
+  async function submitCollection(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const cleanTitle = title.trim();
+    if (!storeId || !canManage || !cleanTitle || createPending) return;
+    setCreatePending(true);
+    setCreateError(null);
+    try {
+      const created = await createShopifyCollection(storeId, cleanTitle);
+      setTitle("");
+      setCreating(false);
+      await resource.reload();
+      router.push(`/app/collections/${created.collection.id}`);
+    } catch (error) {
+      setCreateError(error instanceof Error ? error.message : "Collection could not be created.");
+    } finally {
+      setCreatePending(false);
+    }
+  }
 
   return (
     <div className="feature-page">
       <PageHeader
         eyebrow="Commerce"
         title="Collections"
-        description="Shopify collection performance using the current collection membership snapshot."
-        actions={<button className="secondary-button" type="button" onClick={() => void resource.reload()}>Refresh</button>}
+        description="Shopify collection performance using the current collection membership snapshot. Open a collection to inspect every synchronized member."
+        actions={<div className="flex flex-wrap gap-2">{canManage ? <button className="primary-button" type="button" onClick={() => { setCreating((value) => !value); setCreateError(null); }}>{creating ? "Cancel" : "Create collection"}</button> : null}<button className="secondary-button" type="button" onClick={() => void resource.reload()}>Refresh</button></div>}
       />
 
-      {resource.loading ? <StatePanel title="Loading collection performance…" /> : null}
+      {creating ? (
+        <section className="v1-data-surface p-4">
+          <form className="flex flex-wrap items-end gap-3" onSubmit={submitCollection}>
+            <label className="min-w-[260px] flex-1"><span className="mb-1 block text-xs font-semibold uppercase tracking-wide opacity-60">New Shopify collection</span><input className="w-full rounded-xl border border-[var(--ws-border)] bg-transparent px-3 py-2" autoFocus maxLength={255} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Collection title" /></label>
+            <button className="primary-button" type="submit" disabled={createPending || !title.trim()}>{createPending ? "Creating in Shopify…" : "Create in Shopify"}</button>
+          </form>
+          <p className="mt-2 text-sm opacity-65">This creates the collection in Shopify and then synchronizes it into Stride. Existing installations may need one Shopify reconnect to approve the new collection-management permission.</p>
+          {createError ? <div className="mt-3"><StatePanel tone="error" title="Collection could not be created." description={createError} action={createError.toLowerCase().includes("write_products") || createError.toLowerCase().includes("reconnect") ? <Link className="secondary-button" href="/app/integrations">Reconnect Shopify</Link> : undefined} /></div> : null}
+        </section>
+      ) : null}
+
+      {resource.loading && !resource.data ? <StatePanel title="Loading collection performance…" /> : null}
       {resource.error ? <StatePanel tone="error" title="Collection analytics could not be loaded." description={resource.error} action={<button className="secondary-button" onClick={() => void resource.reload()}>Retry</button>} /> : null}
 
       {data ? (
@@ -56,8 +95,8 @@ export function CollectionsScreen() {
             </div>
 
             {items.length ? (
-              <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Collection</th><th>Products</th><th>Net revenue</th><th>Orders</th><th>Net units</th><th>Refunds</th><th>Revenue change</th><th>Order change</th></tr></thead><tbody>
-                {items.map((item) => <tr key={item.collection.id}><td><div className="v1-table-primary"><strong>{item.collection.title}</strong><span>{item.collection.handle ?? item.collection.shopifyCollectionId}</span></div></td><td>{formatNumber(item.collection.productCount)}</td><td>{formatMoney(item.current.netProductRevenue, data.currency)}</td><td>{formatNumber(item.current.orderCount)}</td><td>{formatNumber(item.current.netUnits)}</td><td>{formatMoney(item.current.refunds, data.currency)}</td><td>{formatChange(item.change.netProductRevenue)}</td><td>{formatChange(item.change.orderCount)}</td></tr>)}
+              <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Collection</th><th>Products</th><th>Net revenue</th><th>Orders</th><th>Net units</th><th>Refunds</th><th>Revenue change</th><th>Order change</th><th /></tr></thead><tbody>
+                {items.map((item) => <tr key={item.collection.id}><td><div className="v1-table-primary"><Link href={`/app/collections/${item.collection.id}`}><strong>{item.collection.title}</strong></Link><span>{item.collection.handle ?? item.collection.shopifyCollectionId}</span></div></td><td>{formatNumber(item.collection.productCount)}</td><td>{formatMoney(item.current.netProductRevenue, data.currency)}</td><td>{formatNumber(item.current.orderCount)}</td><td>{formatNumber(item.current.netUnits)}</td><td>{formatMoney(item.current.refunds, data.currency)}</td><td>{formatChange(item.change.netProductRevenue)}</td><td>{formatChange(item.change.orderCount)}</td><td><Link className="row-action" href={`/app/collections/${item.collection.id}`}>Inspect ↗</Link></td></tr>)}
               </tbody></table></div>
             ) : <StatePanel title="No collections match this page." description="Search applies to the currently loaded analytics page." />}
 
