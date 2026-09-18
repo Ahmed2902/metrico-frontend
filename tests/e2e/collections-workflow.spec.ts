@@ -102,12 +102,12 @@ test("collection list opens exact membership and product drill-down", async ({ p
 
   await page.goto("/app/collections");
 
-  await expect(page.getByRole("heading", { name: "Collections" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Collections", exact: true, level: 1 })).toBeVisible();
   await expect(page.getByRole("link", { name: "Inspect ↗" })).toHaveAttribute("href", "/app/collections/collection-1");
   await page.getByRole("link", { name: "Fall winners" }).click();
 
   await expect(page).toHaveURL(/\/app\/collections\/collection-1$/);
-  await expect(page.getByRole("heading", { name: "Fall winners" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Fall winners", exact: true, level: 1 })).toBeVisible();
   await expect(page.getByText("Classic hoodie", { exact: true })).toBeVisible();
   await expect(page.getByText("Everyday tee", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Inspect product ↗" }).first()).toHaveAttribute("href", "/app/products/product-1");
@@ -166,6 +166,6 @@ test("owner creates a real Shopify collection and lands on its Stride detail", a
 
   await expect.poll(() => submittedTitle).toBe("Paid social winners");
   await expect(page).toHaveURL(/\/app\/collections\/collection-new$/);
-  await expect(page.getByRole("heading", { name: "Paid social winners" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Paid social winners", exact: true, level: 1 })).toBeVisible();
   await expect(page.getByText("Classic hoodie", { exact: true })).toBeVisible();
 });
