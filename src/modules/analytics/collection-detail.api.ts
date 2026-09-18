@@ -1,0 +1,24 @@
+import { storeApi } from "@/shared/lib/store-api";
+import type {
+  CollectionAnalyticsDetail,
+  ShopifyCollectionCreateResponse,
+} from "./collection-detail.types";
+
+export function getCollectionAnalyticsDetail(storeId: string, collectionId: string) {
+  return storeApi<CollectionAnalyticsDetail>(
+    storeId,
+    `/analytics/collections/${encodeURIComponent(collectionId)}`,
+  );
+}
+
+export function createShopifyCollection(storeId: string, title: string) {
+  return storeApi<ShopifyCollectionCreateResponse>(
+    storeId,
+    "/shopify/collections",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title }),
+    },
+  );
+}
