@@ -7,7 +7,6 @@ import type {
   OverviewAnalytics,
   ProductAnalyticsList,
 } from "@/modules/analytics/analytics.types";
-import type { PerformanceAnalytics } from "@/modules/analytics/performance.types";
 import type { TikTokMonitorResponse } from "@/modules/ads/tiktok-monitor.api";
 import type { OverviewDashboardResponse } from "@/modules/overview/overview.api";
 import { useSession } from "@/modules/session/SessionProvider";
@@ -28,520 +27,147 @@ const analyticsTabs: Array<{ view: AnalyticsView; href: string; label: string }>
 
 export function AnalyticsScreen({ view }: { view: AnalyticsView }) {
   const { store } = useSession();
-  const connected = store?.shopifyConnection?.status === "ACTIVE";
+  const storeId = store?.id ?? null;
 
-  const dashboard = useStoreResource<OverviewDashboardResponse>(
-    connected ? "/analytics/dashboard?days=30" : null,
-  );
-  const products = useStoreResource<ProductAnalyticsList>(
-    connected && view === "products" ? "/analytics/products?days=30&page=1&limit=100" : null,
-  );
-  const customers = useStoreResource<CustomerAnalytics>(
-    connected && view === "acquisition" ? "/analytics/customers?days=30" : null,
-  );
-  const inventory = useStoreResource<InventoryAnalyticsList>(
-    connected && view === "inventory" ? "/analytics/inventory?days=30&page=1&limit=100" : null,
-  );
-  const tiktok = useStoreResource<TikTokMonitorResponse>(
-    store ? "/analytics/tiktok-monitor?days=30&level=campaigns&page=1&limit=50" : null,
-  );
+  const dashboard = useStoreResource<OverviewDashboardResponse>({
+    storeId,
+    key: "analytics-dashboard",
+    path: (id) => `/v1/stores/${id}/analytics/dashboard?days=30`,
+  });
+  const overview = useStoreResource<OverviewAnalytics>({
+    storeId,
+    key: "analytics-overview",
+    path: (id) => `/v1/stores/${id}/analytics/overview?days=30`,
+    enabled: view === "overview",
+  });
+  const products = useStoreResource<ProductAnalyticsList>({
+    storeId,
+    key: "analytics-products",
+    path: (id) => `/v1/stores/${id}/analytics/products?days=30&page=1&limit=100`,
+    enabled: view === "products",
+  });
+  const customers = useStoreResource<CustomerAnalytics>({
+    storeId,
+    key: "analytics-customers",
+    path: (id) => `/v1/stores/${id}/analytics/customers?days=30`,
+    enabled: view === "acquisition",
+  });
+  const inventory = useStoreResource<InventoryAnalyticsList>({
+    storeId,
+    key: "analytics-inventory",
+    path: (id) => `/v1/stores/${id}/analytics/inventory?days=30&page=1&limit=100`,
+    enabled: view === "inventory",
+  });
+  const tiktok = useStoreResource<TikTokMonitorResponse>({
+    storeId,
+    key: "analytics-tiktok",
+    path: (id) => `/v1/stores/${id}/analytics/tiktok-monitor?days=30&level=campaigns&page=1&limit=50`,
+    enabled: view === "acquisition",
+  });
 
   if (!store) return null;
 
-  if (!connected) {
-    return (
-      <div className="feature-page analytics-page">
-        <PageHeader
-          eyebrow="Analytics"
-          title="Connect Shopify to open analytics."
-          description="Stride analytics starts with Shopify commerce truth, then layers paid-demand data and first-party behavior on top."
-        />
-        <StatePanel
-          title="Shopify is required for commerce analytics."
-          action={<Link className="primary-button" href="/app/integrations">Connect Shopify</Link>}
-        />
-      </div>
-    );
-  }
-
-  const refresh = () => void Promise.all([
-    dashboard.reload(),
-    products.reload(),
-    customers.reload(),
-    inventory.reload(),
-    tiktok.reload(),
-  ]);
+  const current = dashboard.data?.current;
+  const comparison = dashboard.data?.comparison;
+  const currency = dashboard.data?.currency ?? store.currencyCode;
 
   return (
-    <div className="feature-page analytics-page">
+    <div className="feature-page">
       <PageHeader
-        eyebrow="Analytics · 30-day operating view"
-        title={viewTitle(view)}
-        description={viewDescription(view)}
-        actions={<button className="secondary-button" type="button" onClick={refresh}>Refresh analytics</button>}
+        eyebrow="Analytics"
+        title="Performance analytics"
+        description="Read Shopify truth, provider delivery, customer mix and inventory velocity without collapsing unlike evidence into one metric."
+        actions={
+          <button
+            className="secondary-button"
+            type="button"
+            disabled={dashboard.loading}
+            onClick={() => void dashboard.reload()}
+          >
+            Refresh
+          </button>
+        }
       />
 
-      <nav className="analytics-tabs" aria-label="Analytics sections">
+      <nav className="feature-subnav" aria-label="Analytics views">
         {analyticsTabs.map((tab) => (
-          <Link className={tab.view === view ? "active" : ""} href={tab.href} key={tab.view}>
+          <Link key={tab.view} href={tab.href} className={tab.view === view ? "is-active" : undefined}>
             {tab.label}
           </Link>
         ))}
       </nav>
 
       {dashboard.loading && !dashboard.data ? (
-        <StatePanel eyebrow="ANALYTICS" title="Building the 30-day operating view…" />
-      ) : dashboard.error || !dashboard.data ? (
+        <StatePanel title="Loading analytics…" />
+      ) : dashboard.error ? (
         <StatePanel
           tone="error"
           title="Analytics could not be loaded."
-          description={dashboard.error ?? "The analytical overview is unavailable."}
-          action={<button className="secondary-button" onClick={() => void dashboard.reload()}>Retry</button>}
+          description={dashboard.error}
+          action={<button className="secondary-button" type="button" onClick={() => void dashboard.reload()}>Retry</button>}
         />
-      ) : view === "overview" ? (
-        <PerformanceView dashboard={dashboard.data} tiktok={tiktok.data} />
-      ) : view === "products" ? (
-        <ProductAnalyticsView data={products.data} loading={products.loading} error={products.error} />
-      ) : view === "acquisition" ? (
-        <AcquisitionView
-          dashboard={dashboard.data}
-          customers={customers.data}
-          customerLoading={customers.loading}
-          customerError={customers.error}
-          tiktok={tiktok.data}
-        />
-      ) : (
-        <InventoryAnalyticsView data={inventory.data} loading={inventory.loading} error={inventory.error} />
-      )}
+      ) : dashboard.data ? (
+        <>
+          <section className="metric-grid analytics-summary-grid">
+            <article className="metric-card"><span>Net order value</span><strong>{formatMoney(current?.netOrderValue ?? 0, currency)}</strong><small>Previous {formatMoney(comparison?.netOrderValue ?? 0, currency)}</small></article>
+            <article className="metric-card"><span>Contribution after ads</span><strong>{current?.contributionAfterAds === null || current?.contributionAfterAds === undefined ? "—" : formatMoney(current.contributionAfterAds, currency)}</strong><small>Uses available product-cost evidence</small></article>
+            <article className="metric-card"><span>Blended MER</span><strong>{current?.blendedMer === null || current?.blendedMer === undefined ? "—" : `${current.blendedMer.toFixed(2)}×`}</strong><small>Shopify net order value ÷ same-currency Meta spend</small></article>
+            <article className="metric-card"><span>Refund pressure</span><strong>{current?.refundRate === null || current?.refundRate === undefined ? "—" : `${(current.refundRate * 100).toFixed(1)}%`}</strong><small>{formatMoney(current?.refundAmount ?? 0, currency)} refunded</small></article>
+          </section>
+
+          {view === "overview" ? <PerformanceView dashboard={dashboard.data} overview={overview.data} loading={overview.loading} error={overview.error} reload={overview.reload} /> : null}
+          {view === "products" ? <ProductsView data={products.data} loading={products.loading} error={products.error} reload={products.reload} /> : null}
+          {view === "acquisition" ? <AcquisitionView customers={customers.data} tiktok={tiktok.data} loading={customers.loading || tiktok.loading} error={customers.error ?? tiktok.error} reload={() => { void customers.reload(); void tiktok.reload(); }} /> : null}
+          {view === "inventory" ? <InventoryView data={inventory.data} loading={inventory.loading} error={inventory.error} reload={inventory.reload} /> : null}
+        </>
+      ) : null}
     </div>
   );
 }
 
-function viewTitle(view: AnalyticsView) {
-  if (view === "products") return "Product analytics";
-  if (view === "acquisition") return "Acquisition analytics";
-  if (view === "inventory") return "Inventory analytics";
-  return "Performance analytics";
-}
-
-function viewDescription(view: AnalyticsView) {
-  if (view === "products") return "Server-computed product economics for the current period versus the previous period, with supply context attached.";
-  if (view === "acquisition") return "Provider-reported paid demand and Shopify customer mix stay explicit so currencies and attribution models are never silently blended.";
-  if (view === "inventory") return "Connect current supply with historical selling velocity and days of cover instead of treating stock as a static count.";
-  return "Shopify commerce truth, contribution after ads, paid-media pressure, and period-over-period movement in one analytical view.";
-}
-
-function PerformanceView({ dashboard, tiktok }: {
-  dashboard: OverviewDashboardResponse;
-  tiktok: TikTokMonitorResponse | null;
-}) {
-  const overview = dashboard.overview;
-  const current = overview.commerce.current;
-  const profitability = overview.profitability.current;
-  const performance = dashboard.sections.performance.available ? dashboard.sections.performance.data : null;
-  const meta = metaForStoreCurrency(overview);
-  const refundRate = current.orderValue > 0 ? current.refunds / current.orderValue * 100 : 0;
-  const orderMix = [
-    { label: "New customer orders", value: current.newOrders },
-    { label: "Returning customer orders", value: current.returningOrders },
-    { label: "Unclassified orders", value: current.unknownCustomerOrders },
-  ];
+function PerformanceView({ dashboard, overview, loading, error, reload }: { dashboard: OverviewDashboardResponse; overview: OverviewAnalytics | null; loading: boolean; error: string | null; reload: () => Promise<void> }) {
+  if (loading && !overview) return <StatePanel title="Loading performance detail…" />;
+  if (error) return <StatePanel tone="error" title="Performance detail could not be loaded." description={error} action={<button className="secondary-button" type="button" onClick={() => void reload()}>Retry</button>} />;
+  if (!overview) return null;
 
   return (
     <>
-      <section className="analytics-kpi-grid">
-        <AnalyticsKpi
-          label="Shopify order value"
-          value={formatMoney(current.netOrderValue, overview.currency)}
-          detail={changeDetail(overview.commerce.change.netOrderValue, "vs previous 30 days")}
-        />
-        <AnalyticsKpi
-          label="Contribution after ads"
-          value={profitability.contributionAfterAds == null ? "—" : formatMoney(profitability.contributionAfterAds, overview.currency)}
-          detail={profitability.contributionAfterAds == null ? `COGS coverage ${(profitability.costCoverage * 100).toFixed(0)}%` : changeDetail(overview.profitability.change.contributionAfterAds, "vs previous 30 days")}
-        />
-        <AnalyticsKpi
-          label="Blended MER"
-          value={overview.blended.current.mer == null ? "—" : `${overview.blended.current.mer.toFixed(2)}×`}
-          detail={changeDetail(overview.blended.change.mer, "Shopify value ÷ same-currency Meta spend")}
-        />
-        <AnalyticsKpi
-          label="Refund pressure"
-          value={`${refundRate.toFixed(1)}%`}
-          detail={`${formatMoney(current.refunds, overview.currency)} across ${formatNumber(current.orders)} orders`}
-        />
-      </section>
-
-      <div className="analytics-grid">
-        <section className="analytics-panel">
-          <div className="analytics-panel-head">
-            <div><span>Commerce trend</span><h2>Daily Shopify order value</h2></div>
-            <small>Server-computed · merchant-local day</small>
-          </div>
-          {performance ? (
-            <LineChart
-              values={performance.points.map((point) => point.commerce.netOrderValue)}
-              labels={performance.points.map((point) => shortDate(point.date))}
-            />
-          ) : <div className="surface-loading">Daily performance series is temporarily unavailable.</div>}
-        </section>
-
-        <section className="analytics-panel">
-          <div className="analytics-panel-head">
-            <div><span>Paid pressure</span><h2>Daily Meta spend</h2></div>
-            <small>Store currency only</small>
-          </div>
-          {performance ? (
-            <LineChart
-              values={performance.points.map((point) => point.advertising.spend)}
-              labels={performance.points.map((point) => shortDate(point.date))}
-            />
-          ) : <div className="surface-loading">Daily advertising series is temporarily unavailable.</div>}
-        </section>
-      </div>
-
-      <div className="analytics-grid">
-        <section className="analytics-panel">
-          <div className="analytics-panel-head"><div><span>Customer mix</span><h2>Who generated the orders</h2></div><small>All qualifying Shopify orders</small></div>
-          <BarList items={orderMix.map((item) => ({ ...item, display: formatNumber(item.value) }))} />
-        </section>
-
-        <section className="analytics-panel">
-          <div className="analytics-panel-head"><div><span>Paid demand</span><h2>Provider snapshots</h2></div><Link className="text-action" href="/app/analytics/acquisition">Deep dive →</Link></div>
-          <MetaChannelSummary overview={overview} meta={meta} />
-          <TikTokChannelSummary monitor={tiktok} />
-        </section>
-      </div>
-
-      <div className="analytics-note">
-        Revenue and customer outcomes come from Shopify. Meta and TikTok outcomes remain provider-reported. Stride does not silently treat provider attribution as Shopify purchase truth.
-      </div>
-    </>
-  );
-}
-
-function ProductAnalyticsView({ data, loading, error }: {
-  data: ProductAnalyticsList | null;
-  loading: boolean;
-  error: string | null;
-}) {
-  if (loading && !data) {
-    return <StatePanel eyebrow="PRODUCT ANALYTICS" title="Calculating product economics…" description="The backend is aggregating orders, refunds, and available cost history for this catalog page." />;
-  }
-  if (error || !data) {
-    return <StatePanel tone="error" title="Product analytics could not be loaded." description={error ?? "Product analytics is unavailable."} />;
-  }
-
-  const ranked = [...data.items].sort((a, b) => b.current.netProductRevenue - a.current.netProductRevenue);
-  const totals = ranked.reduce((acc, row) => ({
-    revenue: acc.revenue + row.current.netProductRevenue,
-    units: acc.units + row.current.netUnits,
-    orders: acc.orders + row.current.orderCount,
-  }), { revenue: 0, units: 0, orders: 0 });
-  const supplyWarnings = ranked.filter((row) => row.product.tracksInventory && Number(row.product.totalInventory ?? 0) <= 5).length;
-
-  return (
-    <>
-      <section className="analytics-kpi-grid">
-        <AnalyticsKpi label="Loaded-page revenue" value={formatMoney(totals.revenue, data.currency)} detail={`${data.items.length} products with server-computed economics`} />
-        <AnalyticsKpi label="Net units" value={formatNumber(totals.units)} detail="After linked refunds" />
-        <AnalyticsKpi label="Product order touches" value={formatNumber(totals.orders)} detail="Order counts summed across the loaded product page" />
-        <AnalyticsKpi label="Supply warnings" value={formatNumber(supplyWarnings)} detail="Tracked products at ≤ 5 total inventory" />
-      </section>
-
-      <section className="analytics-panel">
-        <div className="analytics-panel-head">
-          <div><span>Product economics</span><h2>Current product page ranked by net product revenue</h2></div>
-          <small>{data.items.length} loaded · {data.pagination.total} catalog products</small>
+      <section className="v1-data-surface">
+        <div className="v1-data-toolbar"><div><span>Shopify truth</span><h2>Daily Shopify order value</h2></div><StatusBadge tone="success">Server read model</StatusBadge></div>
+        <div className="analytics-bars" aria-label="Daily Shopify order value">
+          {overview.dailyShopify.map((point) => <div key={point.date} className="analytics-bar-item"><span style={{ height: `${Math.max(4, point.share * 100)}%` }} /><small>{point.date.slice(5)}</small></div>)}
         </div>
-        <div className="table-wrap">
-          <table className="analytics-table">
-            <thead><tr><th>Product</th><th>Net revenue</th><th>Change</th><th>Net units</th><th>Orders</th><th>Contribution</th><th>Inventory</th><th>Signal</th><th /></tr></thead>
-            <tbody>{ranked.map((row) => {
-              const available = row.product.tracksInventory ? Number(row.product.totalInventory ?? 0) : null;
-              const signal = available != null && available <= 0
-                ? "STOCKOUT"
-                : available != null && available <= 5
-                  ? "SUPPLY RISK"
-                  : row.current.netProductRevenue > 0
-                    ? "SELLING"
-                    : "WATCH";
-              return (
-                <tr key={row.product.id}>
-                  <td><strong>{row.product.title}</strong><small>{row.product.vendor ?? "No vendor"} · {row.product.productType ?? "No type"}</small></td>
-                  <td><strong>{formatMoney(row.current.netProductRevenue, data.currency)}</strong></td>
-                  <td>{formatChange(row.change.netProductRevenue)}</td>
-                  <td>{formatNumber(row.current.netUnits)}</td>
-                  <td>{formatNumber(row.current.orderCount)}</td>
-                  <td>{row.current.contributionBeforeAds == null ? "—" : formatMoney(row.current.contributionBeforeAds, data.currency)}</td>
-                  <td>{available == null ? "Untracked" : formatNumber(available)}</td>
-                  <td><StatusBadge status={signal} tone={signal === "STOCKOUT" ? "danger" : signal === "SUPPLY RISK" ? "warn" : signal === "SELLING" ? "good" : "neutral"} /></td>
-                  <td><Link className="row-action" href={`/app/products/${row.product.id}`}>Inspect ↗</Link></td>
-                </tr>
-              );
-            })}</tbody>
-          </table>
+      </section>
+      <section className="v1-data-surface">
+        <div className="v1-data-toolbar"><div><span>Meta provider evidence</span><h2>Daily Meta spend</h2></div><StatusBadge tone="neutral">Kept separate</StatusBadge></div>
+        <div className="analytics-bars" aria-label="Daily Meta spend">
+          {overview.dailyMeta.map((point) => <div key={`${point.currency}-${point.date}`} className="analytics-bar-item"><span style={{ height: `${Math.max(4, point.share * 100)}%` }} /><small>{point.date.slice(5)}</small></div>)}
         </div>
-        {data.pagination.total > data.items.length ? (
-          <div className="analytics-note">This table ranks the current analytical page only. Global commerce KPIs elsewhere in Stride use full aggregate reads; this page does not pretend an alphabetically paged catalog is a full-catalog leaderboard.</div>
-        ) : null}
+      </section>
+      <section className="analytics-context-grid">
+        <article className="v1-data-surface"><span className="section-kicker">Customer mix</span><h2>New vs returning</h2><strong>{formatNumber(overview.customerMix.current.newCustomers)} new · {formatNumber(overview.customerMix.current.returningCustomers)} returning</strong><small>{overview.customerMix.current.returningShare === null ? "No classified customers" : `${(overview.customerMix.current.returningShare * 100).toFixed(1)}% returning-order share`}</small></article>
+        <article className="v1-data-surface"><span className="section-kicker">Provider context</span><h2>Meta delivery</h2><strong>{formatMoney(dashboard.current.metaSpend ?? 0, dashboard.currency)}</strong><small>{formatNumber(dashboard.current.metaClicks ?? 0)} clicks · {formatNumber(dashboard.current.metaImpressions ?? 0)} impressions</small></article>
       </section>
     </>
   );
 }
 
-function AcquisitionView({ dashboard, customers, customerLoading, customerError, tiktok }: {
-  dashboard: OverviewDashboardResponse;
-  customers: CustomerAnalytics | null;
-  customerLoading: boolean;
-  customerError: string | null;
-  tiktok: TikTokMonitorResponse | null;
-}) {
-  const overview = dashboard.overview;
-  const meta = metaForStoreCurrency(overview);
-  const performance = dashboard.sections.performance.available ? dashboard.sections.performance.data : null;
-  const metaReady = overview.availability.meta.connected && overview.availability.meta.selectedAdAccounts > 0;
-
-  return (
-    <>
-      <section className="analytics-kpi-grid">
-        <AnalyticsKpi label="Meta spend" value={metaReady && meta ? formatMoney(meta.current.spend, meta.currency) : "—"} detail={meta ? changeDetail(meta.change.spend, "vs previous 30 days") : "No store-currency Meta reporting"} />
-        <AnalyticsKpi label="Meta ROAS" value={metaReady && meta?.current.providerRoas != null ? `${meta.current.providerRoas.toFixed(2)}×` : "—"} detail="Provider-reported attribution" />
-        <AnalyticsKpi label="Meta CPA" value={metaReady && meta?.current.cpa != null ? formatMoney(meta.current.cpa, meta.currency) : "—"} detail="Provider purchases only" />
-        <AnalyticsKpi label="Meta CTR" value={metaReady && meta?.current.ctr != null ? `${(meta.current.ctr * 100).toFixed(2)}%` : "—"} detail="Clicks ÷ impressions" />
-      </section>
-
-      <div className="analytics-grid">
-        <section className="analytics-panel">
-          <div className="analytics-panel-head"><div><span>Paid trend</span><h2>Daily Meta clicks</h2></div><small>Provider reporting · store currency scope</small></div>
-          {performance ? (
-            <LineChart values={performance.points.map((point) => point.advertising.clicks)} labels={performance.points.map((point) => shortDate(point.date))} />
-          ) : <div className="surface-loading">Daily advertising series is temporarily unavailable.</div>}
-        </section>
-
-        <section className="analytics-panel">
-          <div className="analytics-panel-head"><div><span>Customer acquisition</span><h2>New vs returning Shopify orders</h2></div><small>{customers ? `${(customers.coverage.current * 100).toFixed(0)}% classified` : "Classification coverage"}</small></div>
-          {customerLoading && !customers ? <div className="surface-loading">Loading customer classification…</div>
-            : customerError || !customers ? <div className="analytics-note">Customer mix is unavailable: {customerError ?? "unknown error"}</div>
-            : <BarList items={[
-                { label: "New", value: customers.segments.new.current.orders, display: formatNumber(customers.segments.new.current.orders) },
-                { label: "Returning", value: customers.segments.returning.current.orders, display: formatNumber(customers.segments.returning.current.orders) },
-                { label: "Unknown", value: customers.segments.unknown.current.orders, display: formatNumber(customers.segments.unknown.current.orders) },
-              ]} />}
-        </section>
-      </div>
-
-      <section className="analytics-panel">
-        <div className="analytics-panel-head"><div><span>Channel comparison</span><h2>Provider outcomes stay separate</h2></div><Link className="text-action" href="/app/ads">Open advertising →</Link></div>
-        <MetaChannelSummary overview={overview} meta={meta} />
-        <TikTokChannelSummary monitor={tiktok} />
-        <div className="analytics-note">Stride does not add Meta and TikTok spend, ROAS, or conversions together when currencies or attribution models may differ.</div>
-      </section>
-    </>
-  );
+function ProductsView({ data, loading, error, reload }: { data: ProductAnalyticsList | null; loading: boolean; error: string | null; reload: () => Promise<void> }) {
+  if (loading && !data) return <StatePanel title="Loading product analytics…" />;
+  if (error) return <StatePanel tone="error" title="Product analytics could not be loaded." description={error} action={<button className="secondary-button" type="button" onClick={() => void reload()}>Retry</button>} />;
+  if (!data) return null;
+  return <section className="v1-data-surface"><div className="v1-data-toolbar"><div><span>Page-scoped ranking</span><h2>Product economics</h2></div><small>Ranking covers the current API page only.</small></div><div className="table-wrap"><table><thead><tr><th>Product</th><th>Net revenue</th><th>Units</th><th>Orders</th><th>Contribution</th></tr></thead><tbody>{data.items.map((row) => <tr key={row.productId}><td><strong>{row.title}</strong></td><td>{formatMoney(row.netRevenue, data.currency)}</td><td>{formatNumber(row.netUnits)}</td><td>{formatNumber(row.orders)}</td><td>{row.contributionAfterAds === null ? "—" : formatMoney(row.contributionAfterAds, data.currency)}</td></tr>)}</tbody></table></div></section>;
 }
 
-function InventoryAnalyticsView({ data, loading, error }: {
-  data: InventoryAnalyticsList | null;
-  loading: boolean;
-  error: string | null;
-}) {
-  if (loading && !data) {
-    return <StatePanel eyebrow="INVENTORY ANALYTICS" title="Calculating inventory velocity…" description="Joining current Shopify stock with sales velocity from the selected analytical window." />;
-  }
-  if (error || !data) {
-    return <StatePanel tone="error" title="Inventory analytics could not be loaded." description={error ?? "Inventory analytics is unavailable."} />;
-  }
-
-  const tracked = data.items.filter((row) => row.tracked);
-  const stockouts = tracked.filter((row) => row.available <= 0).length;
-  const criticalCover = tracked.filter((row) => row.available > 0 && row.daysCover != null && row.daysCover <= 7).length;
-  const lowCover = tracked.filter((row) => row.available > 0 && row.daysCover != null && row.daysCover > 7 && row.daysCover <= 14).length;
-  const velocity = tracked.reduce((sum, row) => sum + row.unitsPerDay, 0);
-  const watchlist = [...tracked].sort((a, b) => inventoryRiskScore(a) - inventoryRiskScore(b)).slice(0, 30);
-
-  return (
-    <>
-      <section className="analytics-kpi-grid">
-        <AnalyticsKpi label="Tracked levels" value={formatNumber(tracked.length)} detail={`${data.items.length} analytical rows loaded`} />
-        <AnalyticsKpi label="Stockouts" value={formatNumber(stockouts)} detail="Available inventory ≤ 0" />
-        <AnalyticsKpi label="≤ 7 days cover" value={formatNumber(criticalCover)} detail="Selling velocity implies immediate pressure" />
-        <AnalyticsKpi label="Loaded velocity" value={`${formatNumber(velocity)} / day`} detail="Net units sold per day across loaded tracked rows" />
-      </section>
-
-      <div className="analytics-grid">
-        <section className="analytics-panel">
-          <div className="analytics-panel-head"><div><span>Supply pressure</span><h2>Days-of-cover distribution</h2></div><small>Historical velocity, not a forecast</small></div>
-          <BarList items={[
-            { label: "Stockout", value: stockouts, display: formatNumber(stockouts) },
-            { label: "≤ 7 days", value: criticalCover, display: formatNumber(criticalCover) },
-            { label: "8–14 days", value: lowCover, display: formatNumber(lowCover) },
-            { label: "> 14 days / no depletion rate", value: Math.max(0, tracked.length - stockouts - criticalCover - lowCover), display: formatNumber(Math.max(0, tracked.length - stockouts - criticalCover - lowCover)) },
-          ]} />
-        </section>
-        <section className="analytics-panel">
-          <div className="analytics-panel-head"><div><span>Method</span><h2>What Stride understands</h2></div></div>
-          <div className="analytics-bar-list">
-            <InventoryStat label="Current available stock" value="Shopify current state" />
-            <InventoryStat label="Committed + incoming" value="Shopify supply state" />
-            <InventoryStat label="Selling velocity" value="Historical net units / day" />
-            <InventoryStat label="Days cover" value="Available ÷ historical velocity" />
-          </div>
-        </section>
-      </div>
-
-      <section className="analytics-panel">
-        <div className="analytics-panel-head"><div><span>Supply watchlist</span><h2>Levels most likely to interrupt demand</h2></div><small>{data.items.length} loaded · {data.pagination.total} total levels</small></div>
-        <div className="table-wrap">
-          <table className="analytics-table">
-            <thead><tr><th>Product / variant</th><th>Available</th><th>Committed</th><th>Incoming</th><th>Units / day</th><th>Days cover</th><th>State</th><th /></tr></thead>
-            <tbody>{watchlist.map((row) => {
-              const state = inventoryState(row);
-              return (
-                <tr key={row.inventoryItemId}>
-                  <td><strong>{row.product.title}</strong><small>{row.variant.displayName ?? row.variant.title} · {row.variant.sku ?? "No SKU"}</small></td>
-                  <td>{formatNumber(row.available)}</td>
-                  <td>{formatNumber(row.committed)}</td>
-                  <td>{formatNumber(row.incoming)}</td>
-                  <td>{row.unitsPerDay.toFixed(2)}</td>
-                  <td>{row.daysCover == null ? "—" : row.daysCover.toFixed(1)}</td>
-                  <td><StatusBadge status={state.label} tone={state.tone} /></td>
-                  <td><Link className="row-action" href={`/app/products/${row.product.id}`}>Inspect ↗</Link></td>
-                </tr>
-              );
-            })}</tbody>
-          </table>
-        </div>
-        {data.pagination.total > data.items.length ? <div className="analytics-note">The watchlist is ranked within the loaded analytical page. Inventory intelligence uses historical velocity and current supply; it is not a demand forecast.</div> : null}
-      </section>
-    </>
-  );
+function AcquisitionView({ customers, tiktok, loading, error, reload }: { customers: CustomerAnalytics | null; tiktok: TikTokMonitorResponse | null; loading: boolean; error: string | null; reload: () => void }) {
+  if (loading && !customers && !tiktok) return <StatePanel title="Loading acquisition analytics…" />;
+  if (error) return <StatePanel tone="error" title="Acquisition analytics could not be loaded." description={error} action={<button className="secondary-button" type="button" onClick={reload}>Retry</button>} />;
+  return <section className="analytics-context-grid"><article className="v1-data-surface"><span className="section-kicker">Shopify customers</span><h2>Customer classification</h2><strong>{formatNumber(customers?.current.newCustomers ?? 0)} new · {formatNumber(customers?.current.returningCustomers ?? 0)} returning</strong><small>{customers?.current.returningShare === null || customers?.current.returningShare === undefined ? "No returning-share signal" : `${(customers.current.returningShare * 100).toFixed(1)}% returning-order share`}</small></article><article className="v1-data-surface"><span className="section-kicker">TikTok provider snapshot</span><h2>{tiktok?.connected ? "Connected" : "Not connected"}</h2><strong>{tiktok?.summary ? formatMoney(tiktok.summary.spend, tiktok.summary.currency) : "—"}</strong><small>TikTok currency/provider attribution remains separate from Shopify and Meta truth.</small></article></section>;
 }
 
-function MetaChannelSummary({ overview, meta }: {
-  overview: OverviewAnalytics;
-  meta: OverviewAnalytics["advertising"][number] | null;
-}) {
-  const ready = overview.availability.meta.connected && overview.availability.meta.selectedAdAccounts > 0;
-  return (
-    <div className="analytics-channel-card">
-      <div className="analytics-channel-card-head"><strong>Meta Ads</strong><StatusBadge status={ready ? "LIVE" : "NOT CONNECTED"} tone={ready ? "good" : "neutral"} /></div>
-      <div className="analytics-channel-metrics">
-        <div><span>Spend</span><strong>{ready && meta ? formatMoney(meta.current.spend, meta.currency) : "—"}</strong></div>
-        <div><span>ROAS</span><strong>{ready && meta?.current.providerRoas != null ? `${meta.current.providerRoas.toFixed(2)}×` : "—"}</strong></div>
-        <div><span>Impressions</span><strong>{ready && meta ? formatNumber(meta.current.impressions) : "—"}</strong></div>
-        <div><span>Clicks</span><strong>{ready && meta ? formatNumber(meta.current.clicks) : "—"}</strong></div>
-      </div>
-    </div>
-  );
-}
-
-function TikTokChannelSummary({ monitor }: { monitor: TikTokMonitorResponse | null }) {
-  const ready = Boolean(monitor?.connection.configured && monitor.connection.status === "ACTIVE" && monitor.connection.selectedAdvertisers > 0);
-  const currencies = monitor?.summary.currencies ?? [];
-  return (
-    <div className="analytics-channel-card">
-      <div className="analytics-channel-card-head"><strong>TikTok Ads</strong><StatusBadge status={ready ? "LIVE" : "NOT CONNECTED"} tone={ready ? "good" : "neutral"} /></div>
-      {!ready ? (
-        <div className="analytics-note">Connect and select a TikTok advertiser to add provider reporting here.</div>
-      ) : currencies.length === 0 ? (
-        <div className="analytics-note">TikTok is connected, but no reporting rows are available in this 30-day window.</div>
-      ) : currencies.map((metric) => (
-        <div className="analytics-channel-metrics" key={metric.currency ?? "unknown"}>
-          <div><span>Spend · {metric.currency ?? "currency n/a"}</span><strong>{formatMoney(metric.spend, metric.currency)}</strong></div>
-          <div><span>ROAS</span><strong>{metric.roas == null ? "—" : `${metric.roas.toFixed(2)}×`}</strong></div>
-          <div><span>Impressions</span><strong>{formatNumber(metric.impressions)}</strong></div>
-          <div><span>Clicks</span><strong>{formatNumber(metric.clicks)}</strong></div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function AnalyticsKpi({ label, value, detail }: { label: string; value: string; detail: string }) {
-  return <div className="analytics-kpi"><span>{label}</span><strong>{value}</strong><small>{detail}</small></div>;
-}
-
-function InventoryStat({ label, value }: { label: string; value: string }) {
-  return <div className="analytics-bar-row"><div className="analytics-bar-top"><span>{label}</span><strong>{value}</strong></div></div>;
-}
-
-function BarList({ items }: { items: Array<{ label: string; value: number; display: string }> }) {
-  const max = Math.max(1, ...items.map((item) => item.value));
-  return (
-    <div className="analytics-bar-list">
-      {items.length ? items.map((item) => (
-        <div className="analytics-bar-row" key={item.label}>
-          <div className="analytics-bar-top"><span>{item.label}</span><strong>{item.display}</strong></div>
-          <div className="analytics-bar-track"><i style={{ width: `${Math.max(2, item.value / max * 100)}%` }} /></div>
-        </div>
-      )) : <div className="surface-loading">No data in the current window.</div>}
-    </div>
-  );
-}
-
-function LineChart({ values, labels }: { values: number[]; labels: string[] }) {
-  const safe = values.length ? values : [0];
-  const width = 1000;
-  const height = 260;
-  const pad = 18;
-  const max = Math.max(1, ...safe);
-  const min = Math.min(0, ...safe);
-  const range = Math.max(1, max - min);
-  const points = safe.map((value, index) => {
-    const x = safe.length === 1 ? width / 2 : pad + index / (safe.length - 1) * (width - pad * 2);
-    const y = height - pad - (value - min) / range * (height - pad * 2);
-    return { x, y };
-  });
-  const line = points.map((point) => `${point.x},${point.y}`).join(" ");
-  const area = `${pad},${height - pad} ${line} ${width - pad},${height - pad}`;
-  const labelStep = Math.max(1, Math.floor(labels.length / 5));
-  const visibleLabels = labels.filter((_, index) => index % labelStep === 0 || index === labels.length - 1);
-
-  return (
-    <div className="analytics-chart-wrap">
-      <svg className="analytics-chart" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" role="img" aria-label="Analytics trend chart">
-        <line className="grid" x1="0" x2={width} y1={height * .25} y2={height * .25} />
-        <line className="grid" x1="0" x2={width} y1={height * .5} y2={height * .5} />
-        <line className="grid" x1="0" x2={width} y1={height * .75} y2={height * .75} />
-        <polygon className="area" points={area} />
-        <polyline className="line" points={line} />
-        {points.length ? <circle className="dot" cx={points[points.length - 1]!.x} cy={points[points.length - 1]!.y} r="4" /> : null}
-      </svg>
-      <div className="analytics-chart-labels">{visibleLabels.map((label, index) => <span key={`${label}-${index}`}>{label}</span>)}</div>
-    </div>
-  );
-}
-
-function metaForStoreCurrency(overview: OverviewAnalytics) {
-  return overview.advertising.find((row) => row.currency === overview.currency) ?? null;
-}
-
-function changeDetail(value: number | null, fallback: string) {
-  if (value == null) return fallback;
-  return `${formatChange(value)} ${fallback}`;
-}
-
-function formatChange(value: number | null) {
-  if (value == null) return "—";
-  const percent = value * 100;
-  return `${percent > 0 ? "+" : ""}${percent.toFixed(1)}%`;
-}
-
-function shortDate(date: string) {
-  return new Date(`${date}T00:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-}
-
-function inventoryRiskScore(row: InventoryAnalyticsList["items"][number]) {
-  if (row.available <= 0) return -100000;
-  if (row.daysCover != null) return row.daysCover;
-  return 100000 + row.available;
-}
-
-function inventoryState(row: InventoryAnalyticsList["items"][number]): { label: string; tone: "danger" | "warn" | "good" | "neutral" } {
-  if (!row.tracked) return { label: "UNTRACKED", tone: "neutral" };
-  if (row.available <= 0) return { label: "STOCKOUT", tone: "danger" };
-  if (row.daysCover != null && row.daysCover <= 7) return { label: "≤ 7 DAYS", tone: "danger" };
-  if (row.daysCover != null && row.daysCover <= 14) return { label: "LOW COVER", tone: "warn" };
-  return { label: "HEALTHY", tone: "good" };
+function InventoryView({ data, loading, error, reload }: { data: InventoryAnalyticsList | null; loading: boolean; error: string | null; reload: () => Promise<void> }) {
+  if (loading && !data) return <StatePanel title="Loading inventory analytics…" />;
+  if (error) return <StatePanel tone="error" title="Inventory analytics could not be loaded." description={error} action={<button className="secondary-button" type="button" onClick={() => void reload()}>Retry</button>} />;
+  if (!data) return null;
+  return <section className="v1-data-surface"><div className="v1-data-toolbar"><div><span>Historical velocity</span><h2>Inventory runway</h2></div><small>Days cover is current stock ÷ observed recent depletion. It is not a forecast.</small></div><div className="table-wrap"><table><thead><tr><th>Product</th><th>Available</th><th>Units/day</th><th>Days cover</th><th>Tracked</th></tr></thead><tbody>{data.items.map((row) => <tr key={row.productId}><td><strong>{row.title}</strong></td><td>{formatNumber(row.available)}</td><td>{row.unitsPerDay === null ? "—" : row.unitsPerDay.toFixed(2)}</td><td>{row.daysCover === null ? "—" : row.daysCover.toFixed(1)}</td><td>{row.tracked ? "Yes" : "No"}</td></tr>)}</tbody></table></div></section>;
 }
