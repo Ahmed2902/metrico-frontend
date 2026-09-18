@@ -76,3 +76,33 @@ test("decision feed identifies the exact campaign and deep-links to its evidence
     "/app/ads/campaigns/campaign-internal-1",
   );
 });
+
+test("storefront findings point to the existing behavior workspace", async ({ page }) => {
+  const storeRecommendation = {
+    ...campaignRecommendation,
+    ruleId: "storefront_funnel_leak",
+    category: "STOREFRONT_BEHAVIOR",
+    entityType: "STORE",
+    entityId: null,
+    externalEntityId: null,
+    entityName: null,
+    title: "Checkout abandonment increased",
+    summary: "Observed checkout abandonment increased in the current period.",
+    attributionPrecision: "FIRST_PARTY_OBSERVED",
+    occurrenceKey: "storefront_funnel_leak:2:STORE:store:2026-09-11T00:00:00.000Z:2026-09-17T00:00:00.000Z",
+  };
+
+  await installSignedInApiMock(page, {
+    "GET /v1/stores/store_test_1/intelligence/snapshot": {
+      json: {
+        ...snapshot,
+        recommendationAccess: { ...snapshot.recommendationAccess, returned: 1, totalComputed: 1 },
+        recommendations: [storeRecommendation],
+      },
+    },
+  });
+
+  await page.goto("/app/recommendations");
+  await expect(page.getByRole("link", { name: "Store-wide finding", exact: true })).toHaveAttribute("href", "/app/behavior");
+  await expect(page.getByRole("link", { name: "Inspect Store-wide finding →", exact: true })).toHaveAttribute("href", "/app/behavior");
+});
