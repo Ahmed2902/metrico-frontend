@@ -31,5 +31,5 @@ jobs:
         run: npm run build
       - name: Install Chromium for focused UI verification
         run: npx playwright install --with-deps chromium
-      - name: Verify intelligence, mapping, and analytics workflows
-        run: npx playwright test tests/e2e/intelligence-scenario-lab.spec.ts tests/e2e/mappings-workflow.spec.ts tests/e2e/analytics-read-model.spec.ts --project=chromium
+      - name: Verify intelligence, mapping, analytics, and billing workflows
+        run: npx playwright test tests/e2e/intelligence-scenario-lab.spec.ts tests/e2e/mappings-workflow.spec.ts tests/e2e/analytics-read-model.spec.ts tests/e2e/settings-billing.spec.ts --project=chromium
