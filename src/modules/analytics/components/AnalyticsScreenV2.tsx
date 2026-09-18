@@ -17,6 +17,25 @@ import { formatMoney, formatNumber } from "@/shared/lib/format";
 import { useStoreResource } from "@/shared/hooks/useStoreResource";
 
 type AnalyticsView = "overview" | "products" | "acquisition" | "inventory";
+type ProductAnalyticsRow = ProductAnalyticsList["items"][number];
+type ProductLeaderboardAnalytics = {
+  window: ProductAnalyticsList["window"];
+  currency: string;
+  methodology: string;
+  ranking: {
+    scope: "STORE_WIDE_WINDOW_ACTIVITY";
+    metric: "NET_PRODUCT_REVENUE";
+    limit: number;
+    windowActiveProducts: number;
+    catalogProducts: number;
+  };
+  totals: {
+    current: ProductAnalyticsRow["current"];
+    comparison: ProductAnalyticsRow["comparison"];
+    change: ProductAnalyticsRow["change"];
+  };
+  items: Array<ProductAnalyticsRow & { rank: number }>;
+};
 
 const analyticsTabs: Array<{ view: AnalyticsView; href: string; label: string }> = [
   { view: "overview", href: "/app/analytics", label: "Performance" },
@@ -32,8 +51,8 @@ export function AnalyticsScreen({ view }: { view: AnalyticsView }) {
   const dashboard = useStoreResource<OverviewDashboardResponse>(
     connected ? "/analytics/dashboard?days=30" : null,
   );
-  const products = useStoreResource<ProductAnalyticsList>(
-    connected && view === "products" ? "/analytics/products?days=30&page=1&limit=100" : null,
+  const products = useStoreResource<ProductLeaderboardAnalytics>(
+    connected && view === "products" ? "/analytics/products/leaderboard?days=30&limit=100" : null,
   );
   const customers = useStoreResource<CustomerAnalytics>(
     connected && view === "acquisition" ? "/analytics/customers?days=30" : null,
@@ -124,7 +143,7 @@ function viewTitle(view: AnalyticsView) {
 }
 
 function viewDescription(view: AnalyticsView) {
-  if (view === "products") return "Server-computed product economics for the current period versus the previous period, with supply context attached.";
+  if (view === "products") return "Store-wide product economics ranked by net product revenue, with current supply context attached.";
   if (view === "acquisition") return "Provider-reported paid demand and Shopify customer mix stay explicit so currencies and attribution models are never silently blended.";
   if (view === "inventory") return "Connect current supply with historical selling velocity and days of cover instead of treating stock as a static count.";
   return "Shopify commerce truth, contribution after ads, paid-media pressure, and period-over-period movement in one analytical view.";
@@ -220,42 +239,38 @@ function PerformanceView({ dashboard, tiktok }: {
 }
 
 function ProductAnalyticsView({ data, loading, error }: {
-  data: ProductAnalyticsList | null;
+  data: ProductLeaderboardAnalytics | null;
   loading: boolean;
   error: string | null;
 }) {
   if (loading && !data) {
-    return <StatePanel eyebrow="PRODUCT ANALYTICS" title="Calculating product economics…" description="The backend is aggregating orders, refunds, and available cost history for this catalog page." />;
+    return <StatePanel eyebrow="PRODUCT ANALYTICS" title="Calculating store-wide product economics…" description="The backend is aggregating product order cohorts across the full analytical window before ranking the top products." />;
   }
   if (error || !data) {
     return <StatePanel tone="error" title="Product analytics could not be loaded." description={error ?? "Product analytics is unavailable."} />;
   }
 
-  const ranked = [...data.items].sort((a, b) => b.current.netProductRevenue - a.current.netProductRevenue);
-  const totals = ranked.reduce((acc, row) => ({
-    revenue: acc.revenue + row.current.netProductRevenue,
-    units: acc.units + row.current.netUnits,
-    orders: acc.orders + row.current.orderCount,
-  }), { revenue: 0, units: 0, orders: 0 });
+  const ranked = data.items;
+  const totals = data.totals.current;
   const supplyWarnings = ranked.filter((row) => row.product.tracksInventory && Number(row.product.totalInventory ?? 0) <= 5).length;
 
   return (
     <>
       <section className="analytics-kpi-grid">
-        <AnalyticsKpi label="Loaded-page revenue" value={formatMoney(totals.revenue, data.currency)} detail={`${data.items.length} products with server-computed economics`} />
-        <AnalyticsKpi label="Net units" value={formatNumber(totals.units)} detail="After linked refunds" />
-        <AnalyticsKpi label="Product order touches" value={formatNumber(totals.orders)} detail="Order counts summed across the loaded product page" />
-        <AnalyticsKpi label="Supply warnings" value={formatNumber(supplyWarnings)} detail="Tracked products at ≤ 5 total inventory" />
+        <AnalyticsKpi label="Store-wide product revenue" value={formatMoney(totals.netProductRevenue, data.currency)} detail={changeDetail(data.totals.change.netProductRevenue, "vs previous 30 days")} />
+        <AnalyticsKpi label="Store-wide net units" value={formatNumber(totals.netUnits)} detail={changeDetail(data.totals.change.netUnits, "after linked refunds")} />
+        <AnalyticsKpi label="Product order touches" value={formatNumber(totals.orderCount)} detail="Summed across store-wide product aggregates" />
+        <AnalyticsKpi label="Top-ranked supply warnings" value={formatNumber(supplyWarnings)} detail={`Within ${ranked.length} displayed products`} />
       </section>
 
       <section className="analytics-panel">
         <div className="analytics-panel-head">
-          <div><span>Product economics</span><h2>Current product page ranked by net product revenue</h2></div>
-          <small>{data.items.length} loaded · {data.pagination.total} catalog products</small>
+          <div><span>Product economics</span><h2>Store-wide products ranked by net product revenue</h2></div>
+          <small>{ranked.length} shown · {data.ranking.windowActiveProducts} with window activity · {data.ranking.catalogProducts} catalog products</small>
         </div>
         <div className="table-wrap">
           <table className="analytics-table">
-            <thead><tr><th>Product</th><th>Net revenue</th><th>Change</th><th>Net units</th><th>Orders</th><th>Contribution</th><th>Inventory</th><th>Signal</th><th /></tr></thead>
+            <thead><tr><th>Rank</th><th>Product</th><th>Net revenue</th><th>Change</th><th>Net units</th><th>Orders</th><th>Contribution</th><th>Inventory</th><th>Signal</th><th /></tr></thead>
             <tbody>{ranked.map((row) => {
               const available = row.product.tracksInventory ? Number(row.product.totalInventory ?? 0) : null;
               const signal = available != null && available <= 0
@@ -267,6 +282,7 @@ function ProductAnalyticsView({ data, loading, error }: {
                     : "WATCH";
               return (
                 <tr key={row.product.id}>
+                  <td><strong>#{row.rank}</strong></td>
                   <td><strong>{row.product.title}</strong><small>{row.product.vendor ?? "No vendor"} · {row.product.productType ?? "No type"}</small></td>
                   <td><strong>{formatMoney(row.current.netProductRevenue, data.currency)}</strong></td>
                   <td>{formatChange(row.change.netProductRevenue)}</td>
@@ -281,8 +297,8 @@ function ProductAnalyticsView({ data, loading, error }: {
             })}</tbody>
           </table>
         </div>
-        {data.pagination.total > data.items.length ? (
-          <div className="analytics-note">This table ranks the current analytical page only. Global commerce KPIs elsewhere in Stride use full aggregate reads; this page does not pretend an alphabetically paged catalog is a full-catalog leaderboard.</div>
+        {data.ranking.windowActiveProducts > ranked.length ? (
+          <div className="analytics-note">Showing the top {ranked.length} products by current net product revenue. KPI totals above remain store-wide across all current catalog products with activity in either analytical window.</div>
         ) : null}
       </section>
     </>

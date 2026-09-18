@@ -43,7 +43,7 @@ const dashboard = {
       commerce: "SHOPIFY_CURRENT_ORDER_VALUE_BY_ORDER_COHORT",
       productEconomics: "SHOPIFY_PRODUCT_ORDER_COHORT_NET_OF_LINKED_REFUNDS",
       advertising: "META_PROVIDER_ATTRIBUTION_GROUPED_BY_CURRENCY",
-      blendedMer: "SHOPIFY_CURRENT_ORDER_VALUE_DIVIDED_BY_SAME_CURRENCY_META_SPEND",
+      blendedMer: "SHOPIFY_ORDER_VALUE_DIVIDED_BY_META_SPEND",
       profitLabel: "CONTRIBUTION_AFTER_ADS_NOT_NET_PROFIT",
     },
     commerce: { current: commerce, comparison: commerce, change: zeroChange },
@@ -158,13 +158,26 @@ const productMetrics = {
   costCoverage: 1,
   contributionBeforeAds: 3_500,
 };
+const productChange = Object.fromEntries(Object.keys(productMetrics).map((key) => [key, 0]));
 
 const products = {
   window: dashboard.overview.window,
   currency: "USD",
   methodology: "SHOPIFY_PRODUCT_ORDER_COHORT_NET_OF_LINKED_REFUNDS",
-  pagination: { page: 1, limit: 100, total: 1, totalPages: 1 },
+  ranking: {
+    scope: "STORE_WIDE_WINDOW_ACTIVITY",
+    metric: "NET_PRODUCT_REVENUE",
+    limit: 100,
+    windowActiveProducts: 3,
+    catalogProducts: 4,
+  },
+  totals: {
+    current: productMetrics,
+    comparison: productMetrics,
+    change: productChange,
+  },
   items: [{
+    rank: 1,
     product: {
       id: "product_1",
       shopifyProductId: "gid://shopify/Product/1",
@@ -178,13 +191,14 @@ const products = {
     },
     current: productMetrics,
     comparison: productMetrics,
-    change: Object.fromEntries(Object.keys(productMetrics).map((key) => [key, 0])),
+    change: productChange,
   }],
 };
 
 test("analytics uses backend analytical read models instead of capped Shopify browser samples", async ({ page }) => {
   let dashboardCalls = 0;
   let productAnalyticsCalls = 0;
+  let pageScopedProductCalls = 0;
   let legacyShopifyCalls = 0;
 
   await installSignedInApiMock(page, {
@@ -193,9 +207,13 @@ test("analytics uses backend analytical read models instead of capped Shopify br
       return { json: dashboard };
     },
     "GET /v1/stores/store_test_1/analytics/tiktok-monitor": { json: tiktokMonitor },
-    "GET /v1/stores/store_test_1/analytics/products": () => {
+    "GET /v1/stores/store_test_1/analytics/products/leaderboard": () => {
       productAnalyticsCalls += 1;
       return { json: products };
+    },
+    "GET /v1/stores/store_test_1/analytics/products": () => {
+      pageScopedProductCalls += 1;
+      return { status: 500, json: { message: "page-scoped analytics should not power the leaderboard" } };
     },
     "GET /v1/stores/store_test_1/integrations/shopify/summary": () => {
       legacyShopifyCalls += 1;
@@ -224,7 +242,10 @@ test("analytics uses backend analytical read models instead of capped Shopify br
 
   await page.locator(".analytics-tabs").getByRole("link", { name: "Products", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Product analytics" })).toBeVisible();
+  await expect(page.getByText("Store-wide products ranked by net product revenue", { exact: true })).toBeVisible();
   await expect(page.getByText("Server Product", { exact: true })).toBeVisible();
+  await expect(page.getByText("Store-wide product revenue", { exact: true })).toBeVisible();
   expect(productAnalyticsCalls).toBe(1);
+  expect(pageScopedProductCalls).toBe(0);
   expect(legacyShopifyCalls).toBe(0);
 });
