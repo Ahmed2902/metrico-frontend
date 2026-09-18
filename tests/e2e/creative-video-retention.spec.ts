@@ -158,7 +158,7 @@ test("creative list surfaces observed retention, including video inferred from p
 
   await page.goto("/app/ads/creatives");
 
-  await expect(page.getByRole("heading", { name: "Creatives" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Creatives", exact: true, level: 1 })).toBeVisible();
   await expect(page.getByText("Video retention")).toBeVisible();
   await expect(page.getByText("76.0%")).toBeVisible();
   await expect(page.getByText("24.0%")).toBeVisible();
@@ -189,8 +189,8 @@ test("creative detail keeps the 95% checkpoint in stage diagnosis", async ({ pag
 
   await page.goto("/app/ads/creatives/creative_internal_1");
 
-  await expect(page.getByRole("heading", { name: "See the product in action" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Video retention" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "See the product in action", exact: true, level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Video retention", exact: true })).toBeVisible();
   await expect(page.getByText("How far viewers progressed")).toBeVisible();
   await expect(page.getByText("Where the audience thinned out")).toBeVisible();
   await expect(page.getByText("75% → 95%", { exact: true })).toBeVisible();
@@ -198,7 +198,7 @@ test("creative detail keeps the 95% checkpoint in stage diagnosis", async ({ pag
   await expect(page.getByText(/Largest observed loss: 50% → 75%/)).toBeVisible();
   const completedRow = page.getByRole("row").filter({ has: page.getByText("Completed 100%", { exact: true }) });
   await expect(completedRow.getByText("+6.5 pp vs previous")).toBeVisible();
-  await expect(page.getByText(/does not identify the semantic hook, body, proof or CTA/i)).toBeVisible();
+  await expect(page.getByText(/do not identify the semantic hook, body, proof or CTA/i)).toBeVisible();
   await expect(page.getByText(/75% → 100%/i)).toHaveCount(0);
 });
 
