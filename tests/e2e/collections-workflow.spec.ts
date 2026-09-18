@@ -62,6 +62,7 @@ function detailResponse(id = "collection-1", title = "Fall winners") {
       productCount: 2,
     },
     membershipSnapshot: "CURRENT",
+    pagination: { page: 1, limit: 50, total: 2, totalPages: 1 },
     products: [
       {
         position: 1,
@@ -110,6 +111,29 @@ test("collection list opens exact membership and product drill-down", async ({ p
   await expect(page.getByText("Classic hoodie", { exact: true })).toBeVisible();
   await expect(page.getByText("Everyday tee", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Inspect product ↗" }).first()).toHaveAttribute("href", "/app/products/product-1");
+});
+
+test("collection membership pages request only the selected slice", async ({ page }) => {
+  let requestedPage = 0;
+  await installSignedInApiMock(page, {
+    "GET /v1/stores/store_test_1/analytics/collections/collection-1": (request) => {
+      requestedPage = Number(new URL(request.url()).searchParams.get("page") ?? 1);
+      return {
+        json: {
+          ...detailResponse(),
+          collection: { ...detailResponse().collection, productCount: 51 },
+          pagination: { page: requestedPage, limit: 50, total: 51, totalPages: 2 },
+          products: requestedPage === 1 ? detailResponse().products : [{ ...detailResponse().products[0], id: "product-51", title: "Page two product", position: 51 }],
+        },
+      };
+    },
+  });
+
+  await page.goto("/app/collections/collection-1");
+  await expect(page.getByText("Page 1 of 2", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect.poll(() => requestedPage).toBe(2);
+  await expect(page.getByText("Page two product", { exact: true })).toBeVisible();
 });
 
 test("owner creates a real Shopify collection and lands on its Stride detail", async ({ page }) => {
