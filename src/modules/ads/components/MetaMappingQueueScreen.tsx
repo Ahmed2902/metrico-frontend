@@ -14,6 +14,7 @@ import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatNumber, titleCase } from "@/shared/lib/format";
+import { CreativePreview } from "./CreativePreview";
 
 const PAGE_SIZE = 50;
 type ReviewFilter = "ALL" | "NEEDS_REVIEW" | "CONFIRMED" | "UNKNOWN";
@@ -122,10 +123,9 @@ function MappingTable({ rows }: { rows: MetaMappingAd[] }) {
           const confirmed = mappingConfirmed(ad);
           const labels = mappingTargetLabels(ad);
           const sources = mappingSources(ad);
-          const image = ad.creative?.thumbnailUrl ?? undefined;
           return (
             <tr key={ad.metaAdId}>
-              <td><div className="v1-creative-cell"><div className="v1-creative-thumb" style={image ? { backgroundImage: `url(${image})` } : undefined}>{!image ? "M" : null}</div><div className="v1-table-primary"><strong>{ad.name}</strong><span>{ad.creative?.title ?? ad.metaAdId}</span></div></div></td>
+              <td><div className="v1-creative-cell"><CreativePreview className="v1-creative-thumb" thumbnailUrl={ad.creative?.thumbnailUrl} imageUrl={ad.creative?.imageUrl} alt={ad.creative?.title ?? ad.name} /><div className="v1-table-primary"><strong>{ad.name}</strong><span>{ad.creative?.title ?? ad.metaAdId}</span></div></div></td>
               <td><StatusBadge status={ad.targetScope} tone={scopeTone(ad.targetScope)} /></td>
               <td>{formatPercent(ad.targetScopeConfidence)}</td>
               <td><div className="v1-table-primary"><strong>{labels[0] ?? scopeFallback(ad.targetScope)}</strong><span>{labels.length > 1 ? `+${labels.length - 1} more targets` : mappingTargetDetail(ad)}</span></div></td>
