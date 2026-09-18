@@ -81,6 +81,16 @@ export function MetaHierarchyScreen({ level }: { level: MetaHierarchyLevel }) {
     return <div className="feature-page v1-meta-hierarchy"><PageHeader eyebrow="Advertising · Meta" title={meta.title} description="Loading Meta connection…" /><AdvertisingNav /><div className="v1-table-skeleton"><i /><i /><i /><i /><i /></div></div>;
   }
 
+  if (!providerReady && status.error && !status.data) {
+    return (
+      <div className="feature-page v1-meta-hierarchy">
+        <PageHeader eyebrow="Advertising · Meta" title={meta.title} description={meta.description} />
+        <AdvertisingNav />
+        <StatePanel tone="error" title="Meta connection status could not be loaded." description={status.error} action={<button className="secondary-button" type="button" onClick={() => void status.reload()}>Retry Meta status</button>} />
+      </div>
+    );
+  }
+
   if (!providerReady && status.data) {
     return (
       <div className="feature-page v1-meta-hierarchy">
