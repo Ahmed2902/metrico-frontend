@@ -26,7 +26,6 @@ export function RecommendationCard({
   const resolvedLifecycleState = lifecycleState ?? recommendation.lifecycleState ?? "OPEN";
   const decisionAction = recommendation.decisionAction ?? "INVESTIGATE";
   const decisionMessage = recommendation.decisionMessage ?? recommendation.suggestedAction;
-  const decisionConfidence = recommendation.decisionConfidence ?? recommendation.evidenceQuality;
 
   return (
     <article className="v1-recommendation-example" data-lifecycle-state={resolvedLifecycleState}>
@@ -48,21 +47,19 @@ export function RecommendationCard({
       <div className="v1-recommendation-example-grid">
         <section><span>What happened</span><p>{recommendation.summary}</p></section>
         <section><span>What to do</span><p>{decisionMessage}</p></section>
-        <section><span>Confidence</span><p><strong>{titleCase(decisionConfidence)} confidence</strong> · {percent(recommendation.confidenceScore)} score · {titleCase(recommendation.evidenceQuality)} evidence · {titleCase(recommendation.attributionPrecision)}</p></section>
-        <section><span>Decision basis</span><p>Deterministic rule · no AI/ML · {recommendation.ruleId} · v{recommendation.ruleVersion} · priority {recommendation.priority.toFixed(2)}</p></section>
       </div>
 
       {recommendation.limitations.length ? (
         <div className="px-5 pb-4">
           <span className="text-xs font-semibold uppercase tracking-wide">Limitations</span>
           <ul className="mt-2 grid gap-1 text-sm">
-            {recommendation.limitations.map((limitation) => <li key={limitation.code}><strong>{limitation.code}:</strong> {limitation.message}</li>)}
+            {recommendation.limitations.map((limitation) => <li key={limitation.code}><strong>{humanizeEvidenceKey(limitation.code)}:</strong> {limitation.message}</li>)}
           </ul>
         </div>
       ) : null}
 
       <details className="mx-5 mb-4 rounded-xl border border-[var(--ws-border)] p-3">
-        <summary className="cursor-pointer text-sm font-semibold">View detailed evidence</summary>
+        <summary className="cursor-pointer text-sm font-semibold">View evidence</summary>
         <EvidenceRows evidence={recommendation.evidence} />
       </details>
 
@@ -106,10 +103,15 @@ function decisionTone(action: DecisionAction | "INVESTIGATE") {
 
 function EvidenceRows({ evidence }: { evidence: Record<string, unknown> }) {
   const rows = Object.entries(evidence).slice(0, 18);
-  if (!rows.length) return <p className="mt-2 text-sm opacity-70">No additional evidence fields were returned.</p>;
+  if (!rows.length) return <p className="mt-2 text-sm opacity-70">No additional evidence was returned.</p>;
   return (
     <dl className="mt-3 grid gap-2 sm:grid-cols-2">
-      {rows.map(([key, value]) => <div key={key}><dt className="text-xs uppercase opacity-60">{humanizeEvidenceKey(key)}</dt><dd className="text-sm font-medium">{displayValue(value)}</dd></div>)}
+      {rows.map(([key, value]) => (
+        <div key={key} className="rounded-lg border border-[var(--ws-border)] px-3 py-2">
+          <dt className="text-xs uppercase opacity-60">{humanizeEvidenceKey(key)}</dt>
+          <dd className="mt-1 text-sm font-medium">{displayValue(value)}</dd>
+        </div>
+      ))}
     </dl>
   );
 }
@@ -150,13 +152,21 @@ function humanizeEvidenceKey(key: string) {
 
 function displayValue(value: unknown): string {
   if (value === null || value === undefined) return "Unavailable";
-  if (typeof value === "number") return Number.isInteger(value) ? formatNumber(value) : value.toFixed(2);
+  if (typeof value === "number") return Number.isInteger(value) ? formatNumber(value) : formatNumber(Number(value.toFixed(2)));
   if (typeof value === "boolean") return value ? "Yes" : "No";
-  if (typeof value === "string") return value;
-  if (Array.isArray(value)) return value.map((item) => displayValue(item)).join(", ");
-  return JSON.stringify(value);
+  if (typeof value === "string") return enumLikeValue(value) ? titleCase(value) : value;
+  if (Array.isArray(value)) return value.length ? value.map((item) => displayValue(item)).join(", ") : "None";
+  if (typeof value === "object") {
+    const entries = Object.entries(value as Record<string, unknown>);
+    if (!entries.length) return "None";
+    return entries
+      .slice(0, 8)
+      .map(([key, nested]) => `${humanizeEvidenceKey(key)}: ${displayValue(nested)}`)
+      .join(" · ");
+  }
+  return String(value);
 }
 
-function percent(value: number) {
-  return `${(value * 100).toFixed(0)}%`;
+function enumLikeValue(value: string) {
+  return /^[A-Z0-9_ -]+$/.test(value) && /[_ ]/.test(value);
 }
