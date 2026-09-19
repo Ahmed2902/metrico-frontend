@@ -17,14 +17,18 @@ export function getCollectionAnalyticsDetail(
   );
 }
 
-export function createShopifyCollection(storeId: string, title: string) {
+export function createShopifyCollection(
+  storeId: string,
+  title: string,
+  productIds: string[] = [],
+) {
   return storeApi<ShopifyCollectionCreateResponse>(
     storeId,
     "/shopify/collections",
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title }),
+      body: JSON.stringify({ title, productIds }),
     },
   );
 }
