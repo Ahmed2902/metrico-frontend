@@ -1,0 +1,119 @@
+.root {
+  position: relative;
+  min-width: 0;
+  width: 100%;
+  padding: 8px 4px 0;
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 250px;
+  overflow: visible;
+  touch-action: pan-y;
+}
+
+.grid,
+.line,
+.crosshair,
+.activePoint {
+  vector-effect: non-scaling-stroke;
+}
+
+.grid {
+  stroke: var(--ws-grid, rgba(115, 120, 118, .18));
+  stroke-width: 1;
+}
+
+.yLabel,
+.xLabel {
+  fill: var(--ws-text-faint, #727975);
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.area {
+  fill: url(#stride-chart-fill);
+  pointer-events: none;
+}
+
+.areaStart {
+  stop-color: var(--ws-accent, #168a5b);
+  stop-opacity: .13;
+}
+
+.areaEnd {
+  stop-color: var(--ws-accent, #168a5b);
+  stop-opacity: 0;
+}
+
+.line {
+  fill: none;
+  stroke: var(--ws-accent, #168a5b);
+  stroke-width: 2.35;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.crosshair {
+  stroke: var(--ws-text-faint, #727975);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+  opacity: .62;
+}
+
+.activePoint {
+  fill: var(--ws-accent, #168a5b);
+  stroke: var(--ws-surface, #fff);
+  stroke-width: 2.5;
+}
+
+.tooltip {
+  position: absolute;
+  top: 18px;
+  z-index: 5;
+  display: grid;
+  gap: 2px;
+  min-width: 138px;
+  max-width: 220px;
+  padding: 10px 12px;
+  border: 1px solid var(--ws-border-strong, rgba(0,0,0,.18));
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--ws-surface-raised, #fff) 96%, transparent);
+  box-shadow: 0 12px 32px rgba(17, 24, 20, .12);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.tooltip span {
+  color: var(--ws-text-muted, #717873);
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.tooltip strong {
+  color: var(--ws-text, #111713);
+  font-size: 15px;
+  font-weight: 760;
+}
+
+.tooltip small {
+  color: var(--ws-text-faint, #7b817d);
+  font-size: 9.5px;
+}
+
+.empty {
+  display: grid;
+  place-items: center;
+  min-height: 230px;
+  color: var(--ws-text-muted, #717873);
+  font-size: 13px;
+}
+
+@media (max-width: 720px) {
+  .chart { min-height: 220px; }
+  .tooltip { min-width: 118px; padding: 8px 10px; }
+  .yLabel, .xLabel { font-size: 9px; }
+}
