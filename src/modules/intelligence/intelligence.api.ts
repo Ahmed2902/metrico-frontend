@@ -18,12 +18,16 @@ export function getIntelligenceSettings(storeId: string) {
 
 export function updateInventoryIntelligenceMode(
   storeId: string,
-  mode: InventoryIntelligenceMode,
+  input: {
+    mode: InventoryIntelligenceMode;
+    restockLeadDays: number;
+    lowStockThreshold: number;
+  },
 ) {
   return storeApi<IntelligenceSettings>(storeId, "/intelligence/settings/inventory", {
     method: "PATCH",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ mode }),
+    body: JSON.stringify(input),
   });
 }
 
