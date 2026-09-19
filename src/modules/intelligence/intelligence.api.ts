@@ -3,6 +3,7 @@ import type {
   IntelligenceSettings,
   IntelligenceSnapshot,
   InventoryIntelligenceMode,
+  InventoryPlanningSettings,
   RecommendationLifecycleRecord,
   RecommendationLifecycleState,
 } from "./intelligence.types";
@@ -24,6 +25,21 @@ export function updateInventoryIntelligenceMode(
     method: "PATCH",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ mode }),
+  });
+}
+
+export function getInventoryPlanningSettings(storeId: string) {
+  return storeApi<InventoryPlanningSettings>(storeId, "/intelligence/settings/inventory-planning");
+}
+
+export function updateInventoryPlanningSettings(
+  storeId: string,
+  input: { restockLeadTimeDays: number; lowStockThreshold: number },
+) {
+  return storeApi<InventoryPlanningSettings>(storeId, "/intelligence/settings/inventory-planning", {
+    method: "PATCH",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(input),
   });
 }
 
