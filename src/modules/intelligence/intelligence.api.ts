@@ -16,15 +16,23 @@ export function getIntelligenceSettings(storeId: string) {
   return storeApi<IntelligenceSettings>(storeId, "/intelligence/settings");
 }
 
-export function updateInventoryIntelligenceMode(
+export function updateInventoryIntelligenceSettings(
   storeId: string,
-  mode: InventoryIntelligenceMode,
+  input: {
+    mode?: InventoryIntelligenceMode;
+    restockLeadTimeDays?: number;
+    lowStockThreshold?: number;
+  },
 ) {
   return storeApi<IntelligenceSettings>(storeId, "/intelligence/settings/inventory", {
     method: "PATCH",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ mode }),
+    body: JSON.stringify(input),
   });
+}
+
+export function updateInventoryIntelligenceMode(storeId: string, mode: InventoryIntelligenceMode) {
+  return updateInventoryIntelligenceSettings(storeId, { mode });
 }
 
 export function updateRecommendationLifecycle(
@@ -32,13 +40,9 @@ export function updateRecommendationLifecycle(
   occurrenceKey: string,
   state: RecommendationLifecycleState,
 ) {
-  return storeApi<RecommendationLifecycleRecord>(
-    storeId,
-    "/intelligence/recommendations/lifecycle",
-    {
-      method: "PATCH",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ occurrenceKey, state }),
-    },
-  );
+  return storeApi<RecommendationLifecycleRecord>(storeId, "/intelligence/recommendations/lifecycle", {
+    method: "PATCH",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ occurrenceKey, state }),
+  });
 }
