@@ -12,6 +12,8 @@ export type PixelStatus = {
   createdAt?: string;
   updatedAt?: string;
   collectorUrl: string | null;
+  storefrontReachable?: boolean;
+  collectorWarning?: string | null;
   requiredShopifyScopes: readonly string[];
 };
 
@@ -118,59 +120,5 @@ export type PixelBehaviorUnderstanding = {
     cartAbandonmentRate: number | null;
     checkoutCompletionRate: number | null;
     checkoutAbandonmentRate: number | null;
-    largestFunnelDropRate: number | null;
   };
-  methodology: {
-    cartAbandonment: string;
-    checkoutAbandonment: string;
-    largestFunnelDrop: string;
-    interpretation: string;
-  };
-};
-
-export type PixelBehaviorOverview = {
-  window: PixelAnalyticsWindow;
-  current: PixelBehaviorMetrics;
-  comparison: PixelBehaviorMetrics;
-  change: Partial<Record<keyof PixelBehaviorMetrics, number | null>>;
-  dataQuality: PixelBehaviorDataQuality;
-  methodology: PixelBehaviorMethodology;
-  understanding?: PixelBehaviorUnderstanding;
-};
-
-export type PixelBehaviorDimension = "PRODUCT" | "COLLECTION" | "LANDING_PAGE";
-
-export type PixelBehaviorDimensionItem = {
-  dimensionKey: string;
-  product: {
-    id: string;
-    shopifyProductId: string;
-    title: string;
-    handle?: string | null;
-    status?: string;
-    imageUrl?: string | null;
-  } | null;
-  collection: {
-    id: string;
-    shopifyCollectionId: string;
-    title: string;
-    handle?: string | null;
-    imageUrl?: string | null;
-  } | null;
-  productExternalId: string | null;
-  variantExternalId: string | null;
-  collectionExternalId: string | null;
-  landingPageUrl: string | null;
-  current: PixelBehaviorMetrics;
-  comparison: PixelBehaviorMetrics;
-  change: Partial<Record<keyof PixelBehaviorMetrics, number | null>>;
-};
-
-export type PixelBehaviorList = {
-  window: PixelAnalyticsWindow;
-  dimension: PixelBehaviorDimension;
-  items: PixelBehaviorDimensionItem[];
-  pagination: { page: number; limit: number; total: number };
-  dataQuality: PixelBehaviorDataQuality;
-  methodology: PixelBehaviorMethodology;
 };
