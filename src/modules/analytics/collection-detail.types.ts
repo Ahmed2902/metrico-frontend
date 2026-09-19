@@ -38,5 +38,6 @@ export type ShopifyCollectionCreateResponse = {
     shopifyCollectionId: string;
     title: string;
     handle: string | null;
+    productCount: number;
   };
 };
