@@ -15,12 +15,14 @@ import { formatMoney, formatNumber, relativeTime, titleCase } from "@/shared/lib
 import {
   getAdAnalytics,
   getAdSetAnalytics,
+  getAdvertisingAnalytics,
   getCampaignAnalytics,
   getCreativeAnalytics,
 } from "../ads-analytics.api";
 import type {
   AdAnalyticsList,
   AdSetAnalyticsList,
+  AdvertisingAnalyticsOverview,
   CampaignAnalyticsList,
   CreativeAnalyticsList,
   CreativeVideoRetention,
@@ -31,14 +33,16 @@ import { AdvertisingNav } from "./AdvertisingNav";
 import { CreativePreview } from "./CreativePreview";
 
 type MetaHierarchyLevel = "campaigns" | "adsets" | "ads" | "creatives";
+type RangeDays = 7 | 14 | 30 | 90;
 type LevelData =
   | { level: "campaigns"; response: CampaignAnalyticsList }
   | { level: "adsets"; response: AdSetAnalyticsList }
   | { level: "ads"; response: AdAnalyticsList }
   | { level: "creatives"; response: CreativeAnalyticsList };
 
+const rangeOptions: RangeDays[] = [7, 14, 30, 90];
 const levelMeta: Record<MetaHierarchyLevel, { title: string; description: string }> = {
-  campaigns: { title: "Campaigns", description: "Spend, purchases, ROAS and delivery by Meta campaign." },
+  campaigns: { title: "Campaigns", description: "Meta-style campaign reporting with delivery, cost, efficiency and period comparison in one workspace." },
   adsets: { title: "Ad Sets", description: "Budget, optimization and delivery performance at ad-set level." },
   ads: { title: "Ads", description: "Ad-level spend, outcomes, creative context and mapped product scope." },
   creatives: { title: "Creatives", description: "Creative performance, delivery changes and observed video-retention evidence." },
@@ -50,23 +54,26 @@ export function MetaHierarchyScreen({ level }: { level: MetaHierarchyLevel }) {
   const locallyConnected = store?.metaConnection?.status === "ACTIVE";
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState("");
+  const [days, setDays] = useState<RangeDays>(30);
   const status = useApiResource<MetaStatus>(
     storeId ? `meta-status:${storeId}` : null,
     () => getMetaStatus(storeId!),
   );
 
-  // Do not serialize every analytics request behind the Meta status endpoint. The session already
-  // carries connection state, so status and analytical data can load concurrently.
   const canLoadAnalytics = Boolean(storeId && (locallyConnected || status.data?.connected));
   const analytics = useApiResource<LevelData>(
-    canLoadAnalytics ? `meta-analytics:${storeId}:${level}:${page}` : null,
+    canLoadAnalytics ? `meta-analytics:${storeId}:${level}:${page}:${days}` : null,
     async () => {
-      const listQuery = { days: 30, page, limit: 50 };
+      const listQuery = { days, page, limit: 50 };
       if (level === "campaigns") return { level, response: await getCampaignAnalytics(storeId!, listQuery) };
       if (level === "adsets") return { level, response: await getAdSetAnalytics(storeId!, listQuery) };
       if (level === "ads") return { level, response: await getAdAnalytics(storeId!, listQuery) };
       return { level, response: await getCreativeAnalytics(storeId!, listQuery) };
     },
+  );
+  const overview = useApiResource<AdvertisingAnalyticsOverview>(
+    canLoadAnalytics && level === "campaigns" ? `meta-campaign-overview:${storeId}:${days}` : null,
+    () => getAdvertisingAnalytics(storeId!, { days }),
   );
 
   const meta = levelMeta[level];
@@ -102,15 +109,25 @@ export function MetaHierarchyScreen({ level }: { level: MetaHierarchyLevel }) {
   }
 
   const response = analytics.data?.response;
+  function changeDays(next: RangeDays) {
+    setDays(next);
+    setPage(1);
+  }
+
   return (
     <div className="feature-page v1-meta-hierarchy">
       <PageHeader
         eyebrow="Advertising · Meta"
         title={meta.title}
         description={meta.description}
-        actions={<button className="secondary-button" type="button" disabled={analytics.loading} onClick={() => void Promise.all([analytics.reload(), status.reload()])}>{analytics.loading ? "Refreshing…" : "Refresh"}</button>}
+        actions={<button className="secondary-button" type="button" disabled={analytics.loading} onClick={() => void Promise.all([analytics.reload(), overview.reload(), status.reload()])}>{analytics.loading ? "Refreshing…" : "Refresh"}</button>}
       />
       <AdvertisingNav />
+
+      <div className="v1-range-picker" aria-label="Advertising reporting period">
+        <div><span>Reporting window</span><strong>Last {days} days</strong></div>
+        <div className="v1-range-options">{rangeOptions.map((option) => <button className={days === option ? "active" : ""} type="button" key={option} onClick={() => changeDays(option)}>{option}d</button>)}</div>
+      </div>
 
       {status.error && locallyConnected ? (
         <div className="analytics-note">Meta status refresh failed, but cached connection state is active. Analytics data below is loaded independently.</div>
@@ -123,10 +140,12 @@ export function MetaHierarchyScreen({ level }: { level: MetaHierarchyLevel }) {
         </section>
       ) : null}
 
+      {level === "campaigns" ? <CampaignDashboard data={overview.data} loading={overview.loading} error={overview.error} /> : null}
+
       <section className="v1-data-surface">
         <div className="v1-data-toolbar">
           <div><span>Meta</span><h2>{meta.title}</h2></div>
-          <label className="v1-search"><span aria-hidden="true">⌕</span><input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Search this page" /></label>
+          <label className="v1-search"><span aria-hidden="true">⌕</span><input aria-label={`Search ${meta.title.toLowerCase()} on this page`} value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Search this page" /></label>
         </div>
 
         {analytics.error ? <StatePanel tone="error" title={`${meta.title} could not be loaded.`} description={analytics.error} action={<button className="secondary-button" onClick={() => void analytics.reload()}>Retry</button>} />
@@ -143,10 +162,38 @@ export function MetaHierarchyScreen({ level }: { level: MetaHierarchyLevel }) {
   );
 }
 
+function CampaignDashboard({ data, loading, error }: { data: AdvertisingAnalyticsOverview | null; loading: boolean; error: string | null }) {
+  if (loading && !data) return <div className="v1-kpi-grid"><div className="v1-table-skeleton"><i /><i /><i /></div></div>;
+  if (error || !data) return <div className="analytics-note">Campaign summary is unavailable: {error ?? "No overview returned."}</div>;
+  if (!data.currencies.length) return <StatePanel title="No Meta delivery in this reporting window." description="Campaign structure can still appear below, but Meta returned no spend or delivery metrics for the selected period." />;
+
+  return (
+    <>
+      {data.currencies.map((row) => (
+        <section className="v1-kpi-grid" key={row.currency} aria-label={`Campaign overview ${row.currency}`}>
+          <CampaignKpi label="Spend" value={formatMoney(row.current.spend, row.currency)} detail={`${formatChange(row.change.spend)} vs previous`} />
+          <CampaignKpi label="Impressions" value={formatNumber(row.current.impressions)} detail={`${formatChange(row.change.impressions)} vs previous`} />
+          <CampaignKpi label="Clicks" value={formatNumber(row.current.clicks)} detail={`${formatChange(row.change.clicks)} vs previous`} />
+          <CampaignKpi label="Purchases" value={formatNumber(row.current.purchases)} detail="Meta-attributed" />
+          <CampaignKpi label="ROAS" value={formatRatio(row.current.providerRoas)} detail={`${formatChange(row.change.providerRoas)} vs previous`} />
+          <CampaignKpi label="CPA" value={row.current.cpa == null ? "—" : formatMoney(row.current.cpa, row.currency)} detail="Spend ÷ Meta purchases" />
+          <CampaignKpi label="CTR" value={formatPercent(row.current.ctr)} detail="Clicks ÷ impressions" />
+          <CampaignKpi label="CPM" value={row.current.cpm == null ? "—" : formatMoney(row.current.cpm, row.currency)} detail={`${row.current.averageDailyFrequency == null ? "—" : row.current.averageDailyFrequency.toFixed(2)} avg frequency`} />
+        </section>
+      ))}
+      <div className="analytics-note">{formatNumber(data.entityCounts.campaigns)} campaigns · {formatNumber(data.entityCounts.ads)} ads · provider attribution settings: {data.attributionSettings.join(", ") || "not returned"}.</div>
+    </>
+  );
+}
+
+function CampaignKpi({ label, value, detail }: { label: string; value: string; detail: string }) {
+  return <div className="analytics-kpi"><span>{label}</span><strong>{value}</strong><small>{detail}</small></div>;
+}
+
 function CampaignTable({ data, needle }: { data: CampaignAnalyticsList; needle: string }) {
   const items = data.items.filter(({ entity }) => !needle || `${entity.name} ${entity.objective ?? ""}`.toLowerCase().includes(needle));
   if (!items.length) return <StatePanel title="No campaigns match this page." />;
-  return <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Campaign</th><th>Status</th><th>Objective</th><th>Budget</th><th>Spend</th><th>Purchases</th><th>ROAS</th><th>CTR</th><th>Spend change</th><th /></tr></thead><tbody>{items.map(({ entity, currency, current, change }) => <tr key={entity.id}><td><div className="v1-table-primary"><strong>{entity.name}</strong><span>{entity.metaCampaignId}</span></div></td><td><StatusBadge status={entity.effectiveStatus ?? entity.configuredStatus ?? "UNKNOWN"} /></td><td>{titleCase(entity.objective)}</td><td>{minorMoney(entity.dailyBudgetMinor ?? entity.lifetimeBudgetMinor, currency)}</td><MetricCells currency={currency} current={current} /><td>{formatChange(change.spend)}</td><td><Link className="row-action" href={`/app/ads/campaigns/${entity.id}`}>Inspect ↗</Link></td></tr>)}</tbody></table></div>;
+  return <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Campaign</th><th>Status</th><th>Objective</th><th>Budget</th><th>Spend</th><th>Impressions</th><th>Clicks</th><th>Purchases</th><th>ROAS</th><th>CPA</th><th>CTR</th><th>CPM</th><th>Spend change</th><th /></tr></thead><tbody>{items.map(({ entity, currency, current, change }) => <tr key={entity.id}><td><div className="v1-table-primary"><strong>{entity.name}</strong><span>{entity.metaCampaignId}</span></div></td><td><StatusBadge status={entity.effectiveStatus ?? entity.configuredStatus ?? "UNKNOWN"} /></td><td>{titleCase(entity.objective)}</td><td>{minorMoney(entity.dailyBudgetMinor ?? entity.lifetimeBudgetMinor, currency)}</td><td>{currency ? formatMoney(current.spend, currency) : "—"}</td><td>{formatNumber(current.impressions)}</td><td>{formatNumber(current.clicks)}</td><td>{formatNumber(current.purchases)}</td><td>{formatRatio(current.providerRoas)}</td><td>{currency && current.cpa != null ? formatMoney(current.cpa, currency) : "—"}</td><td>{formatPercent(current.ctr)}</td><td>{currency && current.cpm != null ? formatMoney(current.cpm, currency) : "—"}</td><td>{formatChange(change.spend)}</td><td><Link className="row-action" href={`/app/ads/campaigns/${entity.id}`}>Inspect ↗</Link></td></tr>)}</tbody></table></div>;
 }
 
 function AdSetTable({ data, needle }: { data: AdSetAnalyticsList; needle: string }) {
