@@ -41,22 +41,12 @@ export type RecommendationAttributionPrecision =
   | "SHOPIFY_COMMERCE"
   | "UNKNOWN";
 
-export type DecisionAction =
-  | "SCALE"
-  | "HOLD"
-  | "REDUCE"
-  | "PAUSE"
-  | "TEST"
-  | "INVESTIGATE";
+export type DecisionAction = "SCALE" | "HOLD" | "REDUCE" | "PAUSE" | "TEST" | "INVESTIGATE";
 export type DecisionConfidence = "LOW" | "MEDIUM" | "HIGH";
 export type RecommendationLifecycleState = "OPEN" | "REVIEWED" | "DISMISSED" | "RESOLVED";
-
 export type DataQualityStatus = "HEALTHY" | "WARNING" | "BLOCKED";
 
-export type RecommendationLimitation = {
-  code: string;
-  message: string;
-};
+export type RecommendationLimitation = { code: string; message: string };
 
 export type IntelligenceRecommendation = {
   ruleId: string;
@@ -142,7 +132,8 @@ export type IntelligenceSnapshot = {
 };
 
 export type IntelligenceSettings = {
-  id: string;
   inventoryIntelligenceMode: InventoryIntelligenceMode;
+  inventoryRestockLeadDays: number;
+  inventoryLowStockThreshold: number;
   inventoryReviewedAt: string | null;
 };
