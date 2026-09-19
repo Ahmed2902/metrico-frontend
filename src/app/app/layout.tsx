@@ -26,6 +26,7 @@ import "@/modules/shell/workspace-accessibility.css";
 import "@/modules/shell/workspace-v2.css";
 import "@/modules/shell/workspace-v2-legacy-reset.css";
 import "@/modules/shell/workspace-chart-polish.css";
+import "@/modules/shell/workspace-typography-final.css";
 import { AppShell } from "@/modules/shell/AppShell";
 
 const themeBootstrap = `
