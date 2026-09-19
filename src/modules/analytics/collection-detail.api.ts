@@ -28,3 +28,19 @@ export function createShopifyCollection(storeId: string, title: string) {
     },
   );
 }
+
+export function addProductsToShopifyCollection(
+  storeId: string,
+  collectionId: string,
+  productIds: string[],
+) {
+  return storeApi<{ added: number }>(
+    storeId,
+    `/shopify/collections/${encodeURIComponent(collectionId)}/products`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ productIds }),
+    },
+  );
+}
