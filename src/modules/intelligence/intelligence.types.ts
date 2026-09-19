@@ -145,4 +145,6 @@ export type IntelligenceSettings = {
   id: string;
   inventoryIntelligenceMode: InventoryIntelligenceMode;
   inventoryReviewedAt: string | null;
+  restockLeadDays: number;
+  lowStockThreshold: number;
 };
