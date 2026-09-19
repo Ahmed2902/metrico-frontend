@@ -3,6 +3,7 @@ import type { RecommendationLifecycleState } from "@/modules/recommendations/rec
 import { SourceBadge } from "@/shared/components/ui/SourceBadge";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { formatNumber, titleCase } from "@/shared/lib/format";
+import { recommendationEntityLabel, recommendationHref } from "../intelligence.navigation";
 import { recommendationKind, severityTone } from "../intelligence.selectors";
 import type { DecisionAction, IntelligenceRecommendation } from "../intelligence.types";
 
@@ -21,10 +22,8 @@ export function RecommendationCard({
 }) {
   const kind = recommendationKind(recommendation);
   const entityHref = scenarioMode ? null : recommendationHref(recommendation);
+  const entityLabel = recommendationEntityLabel(recommendation);
   const resolvedLifecycleState = lifecycleState ?? recommendation.lifecycleState ?? "OPEN";
-  // Keep the shared card safe during a staggered backend/frontend rollout: if an older backend is
-  // briefly serving the pre-decision contract, render the conservative existing investigation copy
-  // instead of crashing the entire Intelligence workspace on an undefined status value.
   const decisionAction = recommendation.decisionAction ?? "INVESTIGATE";
   const decisionMessage = recommendation.decisionMessage ?? recommendation.suggestedAction;
   const decisionConfidence = recommendation.decisionConfidence ?? recommendation.evidenceQuality;
@@ -38,6 +37,10 @@ export function RecommendationCard({
           {!scenarioMode && resolvedLifecycleState !== "OPEN" ? <StatusBadge status={resolvedLifecycleState} tone="info" /> : null}
           <span>{kind} · {titleCase(recommendation.category)}</span>
           <strong>{recommendation.title}</strong>
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-sm opacity-70">
+            <span>{titleCase(recommendation.entityType)}:</span>
+            {entityHref ? <Link className="font-semibold underline-offset-2 hover:underline" href={entityHref}>{entityLabel}</Link> : <b>{entityLabel}</b>}
+          </div>
         </div>
         <SourceBadge source={sourceFor(recommendation)} />
       </div>
@@ -65,7 +68,7 @@ export function RecommendationCard({
 
       <div className="v1-recommendation-example-actions">
         <div className="flex flex-wrap items-center gap-2">
-          {entityHref ? <Link href={entityHref}>Open entity evidence →</Link> : null}
+          {entityHref ? <Link href={entityHref}>Inspect {entityLabel} →</Link> : null}
           {!scenarioMode && onLifecycleChange ? (
             <>
               {resolvedLifecycleState === "OPEN" ? <button className="secondary-button" type="button" disabled={lifecyclePending} onClick={() => void onLifecycleChange("REVIEWED")}>Mark reviewed</button> : null}
@@ -156,14 +159,4 @@ function displayValue(value: unknown): string {
 
 function percent(value: number) {
   return `${(value * 100).toFixed(0)}%`;
-}
-
-function recommendationHref(recommendation: IntelligenceRecommendation) {
-  if (recommendation.entityType === "PRODUCT" && recommendation.entityId) return `/app/products/${recommendation.entityId}`;
-  if (recommendation.entityType === "CAMPAIGN") return "/app/ads/campaigns";
-  if (recommendation.entityType === "AD_SET") return "/app/ads/ad-sets";
-  if (recommendation.entityType === "AD") return "/app/ads/ads";
-  if (recommendation.entityType === "CREATIVE") return "/app/ads/creatives";
-  if (recommendation.entityType === "COLLECTION") return "/app/collections";
-  return null;
 }

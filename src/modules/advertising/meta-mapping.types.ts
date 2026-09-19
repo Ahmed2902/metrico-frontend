@@ -70,6 +70,7 @@ export type MetaMappingAd = {
   effectiveStatus: string | null;
   creative: {
     thumbnailUrl: string | null;
+    imageUrl?: string | null;
     title: string | null;
     productSetId: string | null;
   } | null;

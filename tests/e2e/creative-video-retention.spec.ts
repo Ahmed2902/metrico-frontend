@@ -74,7 +74,13 @@ const retention = {
     watched30Seconds: 1_800,
     averageTimeWatchedSeconds: 13.8,
     rates: { to25: 0.76, to50: 0.59, to75: 0.31, to95: 0.255, completion: 0.24 },
-    transitions: { startTo25: 0.76, p25To50: 0.7763157895, p50To75: 0.5254237288, p75To100: 0.7741935484 },
+    transitions: {
+      startTo25: 0.76,
+      p25To50: 0.7763157895,
+      p50To75: 0.5254237288,
+      p75To95: 0.8225806452,
+      p95To100: 0.9411764706,
+    },
     largestDropStage: "P50_TO_75",
     largestDropRate: 0.4745762712,
   },
@@ -89,7 +95,13 @@ const retention = {
     watched30Seconds: 1_200,
     averageTimeWatchedSeconds: 11.2,
     rates: { to25: 0.7, to50: 0.5, to75: 0.25, to95: 0.1875, completion: 0.175 },
-    transitions: { startTo25: 0.7, p25To50: 0.7142857143, p50To75: 0.5, p75To100: 0.7 },
+    transitions: {
+      startTo25: 0.7,
+      p25To50: 0.7142857143,
+      p50To75: 0.5,
+      p75To95: 0.75,
+      p95To100: 0.9333333333,
+    },
     largestDropStage: "P50_TO_75",
     largestDropRate: 0.5,
   },
@@ -146,19 +158,19 @@ test("creative list surfaces observed retention, including video inferred from p
 
   await page.goto("/app/ads/creatives");
 
-  await expect(page.getByRole("heading", { name: "Creatives" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Creatives", exact: true, level: 1 })).toBeVisible();
   await expect(page.getByText("Video retention")).toBeVisible();
   await expect(page.getByText("76.0%")).toBeVisible();
   await expect(page.getByText("24.0%")).toBeVisible();
   await expect(page.getByText("50–75%")).toBeVisible();
-  await expect(page.getByText(/observed Meta quartiles, not semantic hook\/body analysis/i)).toBeVisible();
+  await expect(page.getByText(/observed Meta checkpoints, not semantic hook\/body analysis/i)).toBeVisible();
   await expect(page.getByRole("link", { name: "Inspect retention ↗" })).toHaveAttribute(
     "href",
     "/app/ads/creatives/creative_internal_1",
   );
 });
 
-test("creative detail shows retention funnel, point deltas, and truthful stage wording", async ({ page }) => {
+test("creative detail keeps the 95% checkpoint in stage diagnosis", async ({ page }) => {
   await installSignedInApiMock(page, {
     "GET /v1/stores/store_test_1/analytics/creatives/creative_internal_1": {
       json: {
@@ -177,15 +189,57 @@ test("creative detail shows retention funnel, point deltas, and truthful stage w
 
   await page.goto("/app/ads/creatives/creative_internal_1");
 
-  await expect(page.getByRole("heading", { name: "See the product in action" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Video retention" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "See the product in action", exact: true, level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Video retention", exact: true })).toBeVisible();
   await expect(page.getByText("How far viewers progressed")).toBeVisible();
   await expect(page.getByText("Where the audience thinned out")).toBeVisible();
+  await expect(page.getByText("75% → 95%", { exact: true })).toBeVisible();
+  await expect(page.getByText("95% → 100%", { exact: true })).toBeVisible();
   await expect(page.getByText(/Largest observed loss: 50% → 75%/)).toBeVisible();
-  const completedRow = page.getByRole("row").filter({ has: page.getByText("Completed", { exact: true }) });
+  const completedRow = page.getByRole("row").filter({ has: page.getByText("Completed 100%", { exact: true }) });
   await expect(completedRow.getByText("+6.5 pp vs previous")).toBeVisible();
-  await expect(page.getByText(/does not identify the semantic hook, body, proof or CTA/i)).toBeVisible();
-  await expect(page.getByText(/hook performance/i)).toHaveCount(0);
+  await expect(page.getByText(/do not identify the semantic hook, body, proof or CTA/i)).toBeVisible();
+  await expect(page.getByText(/75% → 100%/i)).toHaveCount(0);
+});
+
+test("non-video creative never receives video-retention interpretation copy", async ({ page }) => {
+  await installSignedInApiMock(page, {
+    "GET /v1/stores/store_test_1/analytics/creatives/creative_internal_1": {
+      json: {
+        window,
+        entity: { ...creativeEntity, videoId: null },
+        currency: "USD",
+        current: currentMetrics,
+        comparison: comparisonMetrics,
+        change: changes,
+        daily: [],
+        attributionSettings: [],
+        videoRetention: {
+          source: "META_VIDEO_INSIGHTS",
+          status: "NOT_VIDEO",
+          evidenceQuality: "LOW",
+          minimumDiagnosticPlays: 100,
+          current: null,
+          comparison: null,
+          change: {
+            to25RatePoints: null,
+            to50RatePoints: null,
+            to75RatePoints: null,
+            completionRatePoints: null,
+            averageTimeWatchedSeconds: null,
+          },
+          limitations: [{ code: "NOT_VIDEO", message: "Video retention applies only to video creatives." }],
+          interpretation: "Not applicable to this creative format.",
+        },
+      },
+    },
+  });
+
+  await page.goto("/app/ads/creatives/creative_internal_1");
+
+  await expect(page.getByText("Not applicable to this creative.")).toBeVisible();
+  await expect(page.getByText(/limits interpretation to provider delivery evidence/i)).toBeVisible();
+  await expect(page.getByText(/Retention checkpoints describe where viewers stopped/i)).toHaveCount(0);
 });
 
 test("low-play video keeps raw evidence but refuses to name a drop-off stage", async ({ page }) => {
@@ -239,6 +293,7 @@ test("nullable provider counts render as unavailable rather than observed zero",
       thruplays: null,
       watched30Seconds: null,
       rates: { ...retention.current.rates, to95: null },
+      transitions: { ...retention.current.transitions, p75To95: null, p95To100: null },
     },
   };
 

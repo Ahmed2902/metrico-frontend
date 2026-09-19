@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { AnalyticsKpi } from "@/modules/analytics/components/AnalyticsKpi";
 import { formatChange, formatPercent, formatRatio } from "@/modules/analytics/analytics.formatters";
+import { recommendationEntityLabel, recommendationHref } from "@/modules/intelligence/intelligence.navigation";
 import type { IntelligenceRecommendation, RecommendationSeverity } from "@/modules/intelligence/intelligence.types";
 import { useSession } from "@/modules/session/SessionProvider";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
@@ -106,7 +107,7 @@ export function ReportsScreen() {
           <div className="v1-overview-grid">
             <section className="v1-data-surface">
               <div className="v1-data-toolbar"><div><span>Decision feed</span><h2>Priority findings</h2></div><Link className="row-action" href="/app/intelligence">Open feed ↗</Link></div>
-              {recommendations.length ? <div className="v1-evidence-list">{recommendations.slice(0, 8).map((item) => <RecommendationRow item={item} key={`${item.ruleId}:${item.entityId ?? item.externalEntityId ?? item.title}`} />)}</div> : <StatePanel title="No active findings." description="No deterministic rule crossed its threshold in the current evidence window." />}
+              {recommendations.length ? <div className="v1-evidence-list">{recommendations.slice(0, 8).map((item) => <RecommendationRow item={item} key={item.occurrenceKey ?? `${item.ruleId}:${item.entityId ?? item.externalEntityId ?? item.title}`} />)}</div> : <StatePanel title="No active findings." description="No deterministic rule crossed its threshold in the current evidence window." />}
             </section>
 
             <aside className="v1-data-surface">
@@ -135,7 +136,9 @@ function ReportRow({ label, value, change }: { label: string; value: string; cha
 }
 
 function RecommendationRow({ item }: { item: IntelligenceRecommendation }) {
-  return <div><div className="flex items-center justify-between gap-3"><strong>{item.title}</strong><StatusBadge status={item.severity} tone={severityTone(item.severity)} /></div><span>{item.summary}</span><small>{titleCase(item.category)} · {formatPercent(item.confidenceScore)} confidence · {titleCase(item.attributionPrecision)}</small></div>;
+  const href = recommendationHref(item);
+  const entity = recommendationEntityLabel(item);
+  return <div><div className="flex items-start justify-between gap-3"><div><strong>{item.title}</strong><span className="mt-1 block font-semibold">{titleCase(item.entityType)} · {entity}</span></div><StatusBadge status={item.severity} tone={severityTone(item.severity)} /></div><span>{item.summary}</span><small>{titleCase(item.category)} · {formatPercent(item.confidenceScore)} confidence · {titleCase(item.attributionPrecision)}</small>{href ? <Link className="row-action mt-2 inline-flex" href={href}>Inspect {entity} ↗</Link> : null}</div>;
 }
 
 function severityTone(severity: RecommendationSeverity) {

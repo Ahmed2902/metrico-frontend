@@ -15,7 +15,8 @@ export type RecommendationCategory =
   | "PRODUCT_CONVERSION"
   | "LANDING_PAGE_QUALITY"
   | "COMMERCE_HEALTH"
-  | "MAPPING_HEALTH";
+  | "MAPPING_HEALTH"
+  | "ATTRIBUTION_HEALTH";
 
 export type RecommendationSeverity = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 export type RecommendationEntityType =
@@ -65,6 +66,7 @@ export type IntelligenceRecommendation = {
   entityType: RecommendationEntityType;
   entityId: string | null;
   externalEntityId: string | null;
+  entityName?: string | null;
   title: string;
   summary: string;
   suggestedAction: string;
