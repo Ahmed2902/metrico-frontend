@@ -8,38 +8,20 @@
 .stride-workspace h1,
 .stride-workspace h2,
 .stride-workspace h3,
-.stride-workspace strong {
-  letter-spacing: -0.018em;
-}
+.stride-workspace strong { letter-spacing: -0.018em; }
 
 .stride-workspace .page-header h1 { font-size: clamp(29px, 3vw, 38px) !important; line-height: 1.08 !important; font-weight: 720 !important; }
 .stride-workspace .page-header p { font-size: 14px !important; line-height: 1.55 !important; }
 .stride-workspace .v1-data-toolbar > div > span,
 .stride-workspace .v1-source-footer span,
 .stride-workspace .v1-recommendation-example-grid section > span,
-.stride-workspace [class*="eyebrow"] {
-  color: var(--ws-text-muted) !important;
-  font-size: 11px !important;
-  font-weight: 720 !important;
-  letter-spacing: .055em !important;
-}
+.stride-workspace [class*="eyebrow"] { color: var(--ws-text-muted) !important; font-size: 11px !important; font-weight: 720 !important; letter-spacing: .055em !important; }
 .stride-workspace .v1-data-toolbar h2 { font-size: 17px !important; font-weight: 720 !important; }
 
 /* Decision cards: three merchant-facing concepts only; internal rule metadata stays out of UI. */
-.stride-workspace .v1-recommendation-example-grid-merchant {
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.15fr) minmax(220px, .7fr) !important;
-}
-.stride-workspace .v1-recommendation-example-grid-merchant section {
-  min-height: 120px !important;
-  padding: 18px 20px !important;
-  overflow: hidden;
-}
-.stride-workspace .v1-recommendation-example-grid-merchant section p {
-  margin-top: 7px;
-  font-size: 14px !important;
-  line-height: 1.55 !important;
-  overflow-wrap: anywhere;
-}
+.stride-workspace .v1-recommendation-example-grid-merchant { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.15fr) minmax(220px, .7fr) !important; }
+.stride-workspace .v1-recommendation-example-grid-merchant section { min-height: 120px !important; padding: 18px 20px !important; overflow: hidden; }
+.stride-workspace .v1-recommendation-example-grid-merchant section p { margin-top: 7px; font-size: 14px !important; line-height: 1.55 !important; overflow-wrap: anywhere; }
 .stride-workspace .v1-recommendation-example-grid-merchant section p small { display:block; margin-top:7px; color:var(--ws-text-muted); font-size:12px; }
 .stride-workspace .v1-recommendation-entity { grid-column: 1 / -1; color: var(--ws-text-secondary); font-size: 13px; font-weight: 650; }
 .stride-workspace .v1-recommendation-limitations { padding: 15px 20px; border-top: 1px solid var(--ws-border); }
@@ -55,6 +37,24 @@
 .stride-workspace .v1-merchant-evidence-metric span { color:var(--ws-text-muted); font-size:10.5px; font-weight:650; text-transform:uppercase; letter-spacing:.045em; }
 .stride-workspace .v1-merchant-evidence-metric strong { color:var(--ws-text); font-size:13px; line-height:1.35; overflow-wrap:anywhere; }
 .stride-workspace .v1-merchant-evidence-wide { grid-column:span 2; }
+
+/* Systemly-style analytics chart: quiet grid, visible numeric axis, precise hover. */
+.stride-workspace .systemly-chart-shell { padding: 10px 14px 13px; border-top: 1px solid var(--ws-border); background: linear-gradient(180deg, color-mix(in srgb, var(--ws-surface-soft) 46%, transparent), var(--ws-surface) 45%); }
+.stride-workspace .systemly-chart-stage { position: relative; min-height: 300px; }
+.stride-workspace .systemly-chart-svg { display:block; width:100%; height:300px; overflow:visible; touch-action:pan-y; }
+.stride-workspace .systemly-chart-grid { stroke:var(--ws-grid); stroke-width:1; opacity:.64; vector-effect:non-scaling-stroke; }
+.stride-workspace .systemly-chart-y-label { fill:var(--ws-text-muted); font-size:10.5px; font-weight:650; font-variant-numeric:tabular-nums; }
+.stride-workspace .systemly-chart-gradient-start { stop-color:var(--ws-accent); stop-opacity:.10; }
+.stride-workspace .systemly-chart-gradient-end { stop-color:var(--ws-accent); stop-opacity:0; }
+.stride-workspace .systemly-chart-line { fill:none; stroke:var(--ws-accent); stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
+.stride-workspace .systemly-chart-crosshair { stroke:var(--ws-text-faint); stroke-width:1; stroke-dasharray:3 4; opacity:.75; vector-effect:non-scaling-stroke; pointer-events:none; }
+.stride-workspace .systemly-chart-point { fill:var(--ws-surface); stroke:var(--ws-accent); stroke-width:2.5; vector-effect:non-scaling-stroke; pointer-events:none; }
+.stride-workspace .systemly-chart-hit { fill:transparent; stroke:transparent; cursor:crosshair; outline:none; }
+.stride-workspace .systemly-chart-hit:focus-visible { stroke:var(--ws-accent); stroke-width:1.5; vector-effect:non-scaling-stroke; }
+.stride-workspace .systemly-chart-tooltip { position:absolute; top:16px; z-index:5; min-width:116px; max-width:220px; display:grid; gap:3px; padding:9px 11px; transform:translateX(-50%); border:1px solid var(--ws-border-strong); border-radius:9px; background:color-mix(in srgb,var(--ws-surface-raised) 97%,transparent); box-shadow:var(--ws-shadow-strong); pointer-events:none; }
+.stride-workspace .systemly-chart-tooltip span { color:var(--ws-text-muted); font-size:10.5px; }
+.stride-workspace .systemly-chart-tooltip strong { color:var(--ws-text); font-size:13px; font-variant-numeric:tabular-nums; }
+.stride-workspace .systemly-chart-x-axis { display:flex; justify-content:space-between; gap:8px; padding:4px 22px 0 68px; color:var(--ws-text-muted); font-size:10.5px; font-variant-numeric:tabular-nums; }
 
 /* Meta reporting controls and summary cards. */
 .stride-workspace .meta-report-controls { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px 14px; border:1px solid var(--ws-border); border-radius:12px; background:var(--ws-surface); }
@@ -85,6 +85,44 @@
 .stride-workspace .retention-explainer { margin:0 0 15px; padding:12px 14px; border-radius:10px; background:var(--ws-surface-soft); color:var(--ws-text-secondary); font-size:13px; line-height:1.5; }
 .stride-workspace .retention-section-kicker { color:var(--ws-text-secondary) !important; font-size:12px !important; font-weight:750 !important; letter-spacing:.045em !important; }
 
+/* Inventory planning settings. */
+.stride-workspace .inventory-setting-field { display:grid; gap:6px; padding:16px; border:1px solid var(--ws-border); border-radius:12px; background:var(--ws-surface-soft); }
+.stride-workspace .inventory-setting-field > span { color:var(--ws-text-muted); font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; }
+.stride-workspace .inventory-setting-field > strong { font-size:15px; }
+.stride-workspace .inventory-setting-field input { width:100%; min-height:42px; margin-top:5px; padding:0 12px; border:1px solid var(--ws-border-strong); border-radius:9px; background:var(--ws-surface); color:var(--ws-text); font:inherit; font-size:15px; font-weight:650; }
+.stride-workspace .inventory-setting-field small { color:var(--ws-text-muted); font-size:12px; line-height:1.45; }
+
+/* Collection creation: title + product membership in one merchant task. */
+.stride-workspace .collection-create-surface form { display:grid; gap:0; }
+.stride-workspace .collection-create-header { display:grid; grid-template-columns:minmax(0,1fr) 150px; gap:18px; align-items:end; padding:18px; border-bottom:1px solid var(--ws-border); }
+.stride-workspace .collection-create-header label { display:grid; gap:6px; }
+.stride-workspace .collection-create-header label > span,
+.stride-workspace .collection-create-header > div > span { color:var(--ws-text-muted); font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; }
+.stride-workspace .collection-create-header input { min-height:42px; padding:0 12px; border:1px solid var(--ws-border-strong); border-radius:9px; background:var(--ws-surface); color:var(--ws-text); font:inherit; font-weight:650; }
+.stride-workspace .collection-create-header > div { display:grid; gap:4px; padding:10px 12px; border:1px solid var(--ws-border); border-radius:9px; }
+.stride-workspace .collection-create-header > div strong { font-size:20px; }
+.stride-workspace .collection-product-picker { padding:18px; }
+.stride-workspace .collection-product-picker-head { display:flex; align-items:flex-end; justify-content:space-between; gap:14px; margin-bottom:12px; }
+.stride-workspace .collection-product-picker-head > div { display:grid; gap:3px; }
+.stride-workspace .collection-product-picker-head > div strong { font-size:15px; }
+.stride-workspace .collection-product-picker-head > div span { color:var(--ws-text-muted); font-size:12px; }
+.stride-workspace .collection-product-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; max-height:420px; overflow:auto; padding:2px; }
+.stride-workspace .collection-product-list label { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:10px; padding:11px 12px; border:1px solid var(--ws-border); border-radius:9px; cursor:pointer; background:var(--ws-surface); }
+.stride-workspace .collection-product-list label:hover,
+.stride-workspace .collection-product-list label.selected { border-color:color-mix(in srgb,var(--ws-accent) 45%,var(--ws-border)); background:color-mix(in srgb,var(--ws-accent) 6%,var(--ws-surface)); }
+.stride-workspace .collection-product-list input { width:16px; height:16px; accent-color:var(--ws-accent); }
+.stride-workspace .collection-product-list label > span { display:grid; gap:2px; min-width:0; }
+.stride-workspace .collection-product-list label strong { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:13px; }
+.stride-workspace .collection-product-list label small { color:var(--ws-text-muted); font-size:11px; }
+.stride-workspace .collection-product-list label em { color:var(--ws-text-muted); font-size:11px; font-style:normal; font-weight:650; }
+.stride-workspace .collection-create-footer { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:14px 18px; border-top:1px solid var(--ws-border); background:var(--ws-surface-soft); }
+.stride-workspace .collection-create-footer p { max-width:760px; margin:0; color:var(--ws-text-muted); font-size:12px; line-height:1.45; }
+
+/* Pixel diagnostics should make a broken collector path obvious. */
+.stride-workspace .pixel-test-guide { display:flex; flex-wrap:wrap; gap:8px 14px; padding:12px 14px; border:1px solid var(--ws-border); border-radius:10px; background:var(--ws-surface-soft); font-size:12px; }
+.stride-workspace .pixel-test-guide strong { width:100%; font-size:13px; }
+.stride-workspace .pixel-test-guide span { color:var(--ws-text-secondary); }
+
 /* Resilient creative preview should be an obvious state, not an accidental blank image. */
 .stride-workspace .v1-creative-preview-empty { display:grid; place-content:center; gap:4px; min-height:120px; padding:14px; text-align:center; background:linear-gradient(145deg,var(--ws-surface-soft),var(--ws-surface)); color:var(--ws-text-muted); }
 .stride-workspace .v1-creative-preview-empty span { font-size:12px; font-weight:700; }
@@ -102,4 +140,9 @@
   .stride-workspace .v1-recommendation-example-grid-merchant { grid-template-columns:1fr !important; }
   .stride-workspace .v1-recommendation-example-grid-merchant section:last-child { grid-column:auto; }
   .stride-workspace .v1-merchant-evidence-facts { grid-template-columns:1fr 1fr; }
+  .stride-workspace .systemly-chart-x-axis { padding-left:58px; }
+  .stride-workspace .collection-create-header { grid-template-columns:1fr; }
+  .stride-workspace .collection-product-picker-head,
+  .stride-workspace .collection-create-footer { align-items:stretch; flex-direction:column; }
+  .stride-workspace .collection-product-list { grid-template-columns:1fr; }
 }
