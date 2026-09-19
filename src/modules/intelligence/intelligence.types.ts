@@ -1,5 +1,11 @@
 export type InventoryIntelligenceMode = "DISABLED" | "TRUSTED" | "UNRELIABLE";
 
+export type InventoryPlanningSettings = {
+  restockLeadTimeDays: number;
+  lowStockThreshold: number;
+  reviewedAt: string | null;
+};
+
 export type RecommendationCategory =
   | "CAMPAIGN_EFFICIENCY"
   | "ADSET_EFFICIENCY"
