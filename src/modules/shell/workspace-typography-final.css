@@ -1,0 +1,72 @@
+/* Final authenticated-workspace typography layer.
+ * Prefer modern variable system faces available on current Windows/macOS without adding a remote font dependency.
+ */
+.stride-workspace {
+  --stride-ui-font: "Segoe UI Variable Text", "Segoe UI Variable", Aptos, "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --stride-display-font: "Segoe UI Variable Display", "Segoe UI Variable", Aptos Display, "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--stride-ui-font) !important;
+  font-size: 14px;
+  line-height: 1.48;
+  font-feature-settings: "kern" 1, "liga" 1, "tnum" 1;
+  text-rendering: optimizeLegibility;
+}
+
+.stride-workspace :where(button, input, select, textarea, table, summary) {
+  font-family: var(--stride-ui-font) !important;
+}
+
+.stride-workspace :where(h1, h2, h3, h4, .page-title, .analytics-kpi > strong) {
+  font-family: var(--stride-display-font) !important;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.stride-workspace h1 {
+  font-weight: 720 !important;
+  line-height: 1.08 !important;
+}
+
+.stride-workspace h2 {
+  font-weight: 690 !important;
+  line-height: 1.18 !important;
+}
+
+.stride-workspace h3,
+.stride-workspace h4 {
+  font-weight: 660 !important;
+}
+
+/* Tiny uppercase labels were too faint in the QA build. They remain secondary, but readable. */
+.stride-workspace :where(.analytics-panel-head span, .v1-data-toolbar > div > span, .v1-context-main > span, .data-footnote) {
+  letter-spacing: .035em !important;
+}
+
+.stride-workspace .analytics-panel-head > div > span,
+.stride-workspace .v1-data-toolbar > div > span {
+  color: var(--ws-text-muted) !important;
+  font-size: 12px !important;
+  font-weight: 650 !important;
+  opacity: 1 !important;
+  text-transform: none !important;
+}
+
+.stride-workspace .analytics-panel-head h2,
+.stride-workspace .v1-data-toolbar h2 {
+  margin-top: 3px !important;
+  font-size: 18px !important;
+  color: var(--ws-text) !important;
+}
+
+.stride-workspace :where(.analytics-table, .v1-analytics-table) {
+  font-size: 13px !important;
+}
+
+.stride-workspace :where(.analytics-table th, .v1-analytics-table th) {
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: .035em !important;
+}
+
+.stride-workspace :where(.analytics-table td, .v1-analytics-table td) {
+  line-height: 1.45 !important;
+}
