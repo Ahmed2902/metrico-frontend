@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { RecommendationLifecycleState } from "@/modules/recommendations/recommendation-lifecycle";
 import { SourceBadge } from "@/shared/components/ui/SourceBadge";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
-import { formatNumber, titleCase } from "@/shared/lib/format";
+import { formatMoney, formatNumber, titleCase } from "@/shared/lib/format";
 import { recommendationEntityLabel, recommendationHref } from "../intelligence.navigation";
 import { recommendationKind, severityTone } from "../intelligence.selectors";
 import type { DecisionAction, IntelligenceRecommendation } from "../intelligence.types";
@@ -37,9 +37,9 @@ export function RecommendationCard({
           {!scenarioMode && resolvedLifecycleState !== "OPEN" ? <StatusBadge status={resolvedLifecycleState} tone="info" /> : null}
           <span>{kind} · {titleCase(recommendation.category)}</span>
           <strong>{recommendation.title}</strong>
-          <div className="mt-1 flex flex-wrap items-center gap-2 text-sm opacity-70">
-            <span>{titleCase(recommendation.entityType)}:</span>
-            {entityHref ? <Link className="font-semibold underline-offset-2 hover:underline" href={entityHref}>{entityLabel}</Link> : <b>{entityLabel}</b>}
+          <div className="v1-decision-entity">
+            <span>{titleCase(recommendation.entityType)}</span>
+            {entityHref ? <Link href={entityHref}>{entityLabel}</Link> : <b>{entityLabel}</b>}
           </div>
         </div>
         <SourceBadge source={sourceFor(recommendation)} />
@@ -48,22 +48,21 @@ export function RecommendationCard({
       <div className="v1-recommendation-example-grid">
         <section><span>What happened</span><p>{recommendation.summary}</p></section>
         <section><span>What to do</span><p>{decisionMessage}</p></section>
-        <section><span>Confidence</span><p><strong>{titleCase(decisionConfidence)} confidence</strong> · {percent(recommendation.confidenceScore)} score · {titleCase(recommendation.evidenceQuality)} evidence · {titleCase(recommendation.attributionPrecision)}</p></section>
-        <section><span>Decision basis</span><p>Deterministic rule · no AI/ML · {recommendation.ruleId} · v{recommendation.ruleVersion} · priority {recommendation.priority.toFixed(2)}</p></section>
+        <section><span>Confidence</span><p><strong>{titleCase(decisionConfidence)} confidence</strong><br />{titleCase(recommendation.evidenceQuality)} evidence · {humanAttribution(recommendation.attributionPrecision)}</p></section>
       </div>
 
       {recommendation.limitations.length ? (
-        <div className="px-5 pb-4">
-          <span className="text-xs font-semibold uppercase tracking-wide">Limitations</span>
-          <ul className="mt-2 grid gap-1 text-sm">
-            {recommendation.limitations.map((limitation) => <li key={limitation.code}><strong>{limitation.code}:</strong> {limitation.message}</li>)}
+        <div className="v1-decision-limitations">
+          <strong>Keep in mind</strong>
+          <ul>
+            {recommendation.limitations.map((limitation) => <li key={limitation.code}>{limitation.message}</li>)}
           </ul>
         </div>
       ) : null}
 
-      <details className="mx-5 mb-4 rounded-xl border border-[var(--ws-border)] p-3">
-        <summary className="cursor-pointer text-sm font-semibold">View detailed evidence</summary>
-        <EvidenceRows evidence={recommendation.evidence} />
+      <details className="v1-decision-evidence">
+        <summary>View supporting evidence</summary>
+        <EvidencePanel evidence={recommendation.evidence} />
       </details>
 
       <div className="v1-recommendation-example-actions">
@@ -90,6 +89,125 @@ export function RecommendationCard({
   );
 }
 
+function EvidencePanel({ evidence }: { evidence: Record<string, unknown> }) {
+  const currency = typeof evidence.currency === "string" ? evidence.currency : null;
+  const groups = Object.entries(evidence).filter(([key]) => !["source", "currency", "interpretation", "inventoryInterpretation"].includes(key));
+  if (!groups.length) return <p className="v1-evidence-empty">No additional evidence is available.</p>;
+
+  return (
+    <div className="v1-evidence-friendly">
+      {typeof evidence.source === "string" ? <div className="v1-evidence-source"><span>Evidence source</span><strong>{humanSource(evidence.source)}</strong></div> : null}
+      {groups.map(([key, value]) => (
+        <EvidenceGroup key={key} label={humanizeEvidenceKey(key)} value={value} currency={currency} path={key} />
+      ))}
+    </div>
+  );
+}
+
+function EvidenceGroup({ label, value, currency, path }: { label: string; value: unknown; currency: string | null; path: string }) {
+  if (isPlainObject(value)) {
+    const entries = Object.entries(value);
+    return (
+      <section className="v1-evidence-group">
+        <h4>{friendlyGroupTitle(label)}</h4>
+        <div className="v1-evidence-metric-grid">
+          {entries.map(([key, nested]) => (
+            isPlainObject(nested) || Array.isArray(nested)
+              ? <EvidenceGroup key={key} label={humanizeEvidenceKey(key)} value={nested} currency={currency} path={`${path}.${key}`} />
+              : <EvidenceMetric key={key} label={humanizeEvidenceKey(key)} value={nested} currency={currency} metricKey={key} change={path.toLowerCase().includes("change")} />
+          ))}
+        </div>
+      </section>
+    );
+  }
+
+  if (Array.isArray(value)) {
+    return (
+      <section className="v1-evidence-group">
+        <h4>{label}</h4>
+        <div className="v1-evidence-list-friendly">
+          {value.map((item, index) => isPlainObject(item)
+            ? <div className="v1-evidence-object" key={index}>{Object.entries(item).map(([key, nested]) => <EvidenceMetric key={key} label={humanizeEvidenceKey(key)} value={nested} currency={currency} metricKey={key} />)}</div>
+            : <span key={index}>{formatEvidenceValue(path, item, currency)}</span>)}
+        </div>
+      </section>
+    );
+  }
+
+  return <EvidenceMetric label={label} value={value} currency={currency} metricKey={path} />;
+}
+
+function EvidenceMetric({ label, value, currency, metricKey, change = false }: { label: string; value: unknown; currency: string | null; metricKey: string; change?: boolean }) {
+  return <div className="v1-evidence-metric"><span>{label}</span><strong>{formatEvidenceValue(metricKey, value, currency, change)}</strong></div>;
+}
+
+function formatEvidenceValue(key: string, value: unknown, currency: string | null, change = false): string {
+  if (value === null || value === undefined) return "Not available";
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (typeof value === "string") return humanSource(value);
+  if (typeof value !== "number" || !Number.isFinite(value)) return String(value);
+
+  const token = key.toLowerCase();
+  if (token.includes("roas")) return `${value.toFixed(2)}×`;
+  if (token.includes("day")) return `${value.toFixed(value >= 10 ? 0 : 1)} days`;
+  if (token.includes("frequency")) return value.toFixed(2);
+  if (token.includes("rate") || token.includes("share") || token.includes("coverage") || token === "ctr" || token.includes("confidence") || change) {
+    const points = value * 100;
+    return `${points > 0 && change ? "+" : ""}${points.toFixed(1)}%`;
+  }
+  if (currency && ["spend", "revenue", "value", "cpa", "cpc", "cpm", "contribution", "refund", "discount"].some((part) => token.includes(part))) {
+    return formatMoney(value, currency);
+  }
+  return Number.isInteger(value) ? formatNumber(value) : value.toFixed(2);
+}
+
+function friendlyGroupTitle(label: string) {
+  const lower = label.toLowerCase();
+  if (lower === "current") return "Current period";
+  if (lower === "comparison") return "Previous period";
+  if (lower === "changes") return "Change vs previous";
+  return label;
+}
+
+function humanSource(value: string) {
+  const normalized = value.replace(/_/g, " ").trim();
+  if (!normalized) return "Not available";
+  if (/^https?:\/\//i.test(value)) return value;
+  return normalized.toLowerCase().replace(/\b\w/g, (character) => character.toUpperCase());
+}
+
+function humanAttribution(value: string) {
+  if (value === "META_PROVIDER") return "Meta provider data";
+  if (value === "EXACT_PRODUCT") return "Mapped product evidence";
+  if (value === "SHOPIFY_COMMERCE") return "Shopify commerce data";
+  if (value === "FIRST_PARTY_OBSERVED") return "Stride first-party behavior";
+  if (value === "COLLECTION") return "Collection-level evidence";
+  if (value === "SHARED_MULTI_PRODUCT") return "Shared multi-product evidence";
+  return titleCase(value);
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+const evidenceTokenLabels: Record<string, string> = {
+  cogs: "COGS", cpa: "CPA", cpm: "CPM", ctr: "CTR", cpc: "CPC", id: "ID", ids: "IDs",
+  meta: "Meta", roas: "ROAS", shopify: "Shopify", sku: "SKU", url: "URL", urls: "URLs",
+};
+
+function humanizeEvidenceKey(key: string) {
+  return key
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/[_-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase()
+    .split(" ")
+    .filter(Boolean)
+    .map((word, index) => evidenceTokenLabels[word] ?? (index === 0 ? `${word.charAt(0).toUpperCase()}${word.slice(1)}` : word))
+    .join(" ");
+}
+
 function sourceFor(recommendation: IntelligenceRecommendation) {
   if (recommendation.attributionPrecision === "META_PROVIDER") return "META" as const;
   if (recommendation.attributionPrecision === "EXACT_PRODUCT") return "MAPPED" as const;
@@ -102,61 +220,4 @@ function decisionTone(action: DecisionAction | "INVESTIGATE") {
   if (action === "HOLD") return "warn" as const;
   if (action === "TEST") return "info" as const;
   return "neutral" as const;
-}
-
-function EvidenceRows({ evidence }: { evidence: Record<string, unknown> }) {
-  const rows = Object.entries(evidence).slice(0, 18);
-  if (!rows.length) return <p className="mt-2 text-sm opacity-70">No additional evidence fields were returned.</p>;
-  return (
-    <dl className="mt-3 grid gap-2 sm:grid-cols-2">
-      {rows.map(([key, value]) => <div key={key}><dt className="text-xs uppercase opacity-60">{humanizeEvidenceKey(key)}</dt><dd className="text-sm font-medium">{displayValue(value)}</dd></div>)}
-    </dl>
-  );
-}
-
-const evidenceTokenLabels: Record<string, string> = {
-  cogs: "COGS",
-  cpa: "CPA",
-  cpm: "CPM",
-  ctr: "CTR",
-  id: "ID",
-  ids: "IDs",
-  meta: "Meta",
-  roas: "ROAS",
-  shopify: "Shopify",
-  sku: "SKU",
-  url: "URL",
-  urls: "URLs",
-};
-
-function humanizeEvidenceKey(key: string) {
-  const words = key
-    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-    .replace(/[_-]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .toLowerCase()
-    .split(" ")
-    .filter(Boolean);
-
-  return words
-    .map((word, index) => {
-      const knownLabel = evidenceTokenLabels[word];
-      if (knownLabel) return knownLabel;
-      return index === 0 ? `${word.charAt(0).toUpperCase()}${word.slice(1)}` : word;
-    })
-    .join(" ");
-}
-
-function displayValue(value: unknown): string {
-  if (value === null || value === undefined) return "Unavailable";
-  if (typeof value === "number") return Number.isInteger(value) ? formatNumber(value) : value.toFixed(2);
-  if (typeof value === "boolean") return value ? "Yes" : "No";
-  if (typeof value === "string") return value;
-  if (Array.isArray(value)) return value.map((item) => displayValue(item)).join(", ");
-  return JSON.stringify(value);
-}
-
-function percent(value: number) {
-  return `${(value * 100).toFixed(0)}%`;
 }
