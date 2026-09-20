@@ -48,9 +48,10 @@ test("scenario lab renders the current deterministic recommendation actions in t
   await expect(page.getByText("Open entity evidence →")).toHaveCount(0);
   await expect(page.getByText("Workflow state is saved to this store and shared across sessions.")).toHaveCount(0);
 
-  await recommendationCards.getByText("Why Stride flagged this", { exact: true }).first().click();
-  await expect(page.getByText("Evidence translated", { exact: true })).toBeVisible();
-  await expect(page.getByText("Previous spend", { exact: true })).toBeVisible();
-  await expect(page.getByText("Current ROAS", { exact: true })).toBeVisible();
-  await expect(page.getByText("Previous CTR", { exact: true })).toBeVisible();
+  const firstCard = recommendationCards.first();
+  await firstCard.getByText("Why Stride flagged this", { exact: true }).click();
+  await expect(firstCard.getByText("Evidence translated", { exact: true })).toBeVisible();
+  await expect(firstCard.getByText("Previous spend", { exact: true })).toBeVisible();
+  await expect(firstCard.getByText("Current ROAS", { exact: true })).toBeVisible();
+  await expect(firstCard.getByText("Previous CTR", { exact: true })).toBeVisible();
 });
