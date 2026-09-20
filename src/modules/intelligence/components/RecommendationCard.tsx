@@ -174,13 +174,11 @@ function ComparativeEvidence({
     metricRow("purchaseValue", "Attributed purchase value", "money", "Purchase value attributed by Meta", current, comparison, changes),
   ].filter((row): row is EvidenceMetric => row !== null);
 
-  const summary = comparativeSummary(changes);
-
   return (
     <div className="border-t border-[var(--ws-border)]">
       <div className="bg-[var(--ws-selected)] px-4 py-4">
         <span className="text-xs font-semibold uppercase tracking-wide opacity-55">In plain English</span>
-        <p className="mt-1 text-base font-semibold leading-6">{summary}</p>
+        <p className="mt-1 text-base font-semibold leading-6">{comparativeSummary(changes)}</p>
         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs opacity-65">
           <span>Current: {formatWindow(observationStart, observationEnd)}</span>
           {comparisonStart && comparisonEnd ? <span>Previous: {formatWindow(comparisonStart, comparisonEnd)}</span> : null}
@@ -266,8 +264,7 @@ function metricRow(
 function ChangeValue({ value, metric }: { value: number | null; metric: string }) {
   if (value === null) return <span className="text-sm opacity-55">—</span>;
   const direction = value > 0 ? "↑" : value < 0 ? "↓" : "→";
-  const tone = changeTone(metric, value);
-  return <strong className={`text-sm ${tone}`}>{direction} {formatPercent(Math.abs(value), false)}</strong>;
+  return <strong className={`text-sm ${changeTone(metric, value)}`}>{direction} {formatPercent(Math.abs(value))}</strong>;
 }
 
 function changeTone(metric: string, value: number) {
@@ -289,26 +286,22 @@ function comparativeSummary(changes: Record<string, unknown>) {
   const cpm = numberValue(changes.cpm);
   const parts: string[] = [];
 
-  if (spend !== null) parts.push(`Spend ${directionWord(spend)} ${formatPercent(Math.abs(spend), false)}`);
-  if (roas !== null) parts.push(`ROAS ${directionWord(roas)} ${formatPercent(Math.abs(roas), false)}`);
-  if (cpa !== null) parts.push(`CPA ${directionWord(cpa)} ${formatPercent(Math.abs(cpa), false)}`);
-  if (parts.length < 3 && ctr !== null) parts.push(`CTR ${directionWord(ctr)} ${formatPercent(Math.abs(ctr), false)}`);
-  if (parts.length < 3 && cpm !== null) parts.push(`CPM ${directionWord(cpm)} ${formatPercent(Math.abs(cpm), false)}`);
+  if (spend !== null) parts.push(`Spend ${directionWord(spend)} ${formatPercent(Math.abs(spend))}`);
+  if (roas !== null) parts.push(`ROAS ${directionWord(roas)} ${formatPercent(Math.abs(roas))}`);
+  if (cpa !== null) parts.push(`CPA ${directionWord(cpa)} ${formatPercent(Math.abs(cpa))}`);
+  if (parts.length < 3 && ctr !== null) parts.push(`CTR ${directionWord(ctr)} ${formatPercent(Math.abs(ctr))}`);
+  if (parts.length < 3 && cpm !== null) parts.push(`CPM ${directionWord(cpm)} ${formatPercent(Math.abs(cpm))}`);
 
   if (!parts.length) return "The current period moved enough versus the previous period to trigger this recommendation.";
   if (parts.length === 1) return `${parts[0]} versus the previous period.`;
-  if (parts.length === 2) return `${parts[0]} while ${lowercaseFirst(parts[1]!)} versus the previous period.`;
-  return `${parts[0]}, ${lowercaseFirst(parts[1]!)}, and ${lowercaseFirst(parts[2]!)} versus the previous period.`;
+  if (parts.length === 2) return `${parts[0]} while ${parts[1]} versus the previous period.`;
+  return `${parts[0]}, ${parts[1]}, and ${parts[2]} versus the previous period.`;
 }
 
 function directionWord(value: number) {
   if (value > 0) return "increased";
   if (value < 0) return "fell";
   return "was unchanged";
-}
-
-function lowercaseFirst(value: string) {
-  return `${value.charAt(0).toLowerCase()}${value.slice(1)}`;
 }
 
 function formatMetric(value: number, type: MetricType, currency: string) {
@@ -318,8 +311,8 @@ function formatMetric(value: number, type: MetricType, currency: string) {
   return formatNumber(Number(value.toFixed(2)));
 }
 
-function formatPercent(value: number, fraction = true) {
-  const percent = fraction ? value * 100 : value * 100;
+function formatPercent(value: number) {
+  const percent = value * 100;
   const rounded = Math.abs(percent) >= 100 ? Math.round(percent) : Number(percent.toFixed(1));
   return `${formatNumber(rounded)}%`;
 }
@@ -412,7 +405,7 @@ function displayValue(key: string, value: unknown, currency: string): string {
 
 function percentageEvidenceKey(key: string) {
   const normalized = key.toLowerCase();
-  return normalized === "ctr" || /(share|coverage|confidence)$/.test(normalized);
+  return normalized === "ctr" || normalized === "ctrdelta" || normalized.includes("pct") || /(share|coverage|confidence)$/.test(normalized);
 }
 
 function ratioEvidenceKey(key: string) {
