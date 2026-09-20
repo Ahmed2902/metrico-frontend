@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { SourceBadge } from "@/shared/components/ui/SourceBadge";
