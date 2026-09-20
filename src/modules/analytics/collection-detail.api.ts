@@ -4,6 +4,8 @@ import type {
   ShopifyCollectionCreateResponse,
 } from "./collection-detail.types";
 
+const shopifyIntegrationBase = "/integrations/shopify";
+
 export function getCollectionAnalyticsDetail(
   storeId: string,
   collectionId: string,
@@ -20,7 +22,7 @@ export function getCollectionAnalyticsDetail(
 export function createShopifyCollection(storeId: string, title: string) {
   return storeApi<ShopifyCollectionCreateResponse>(
     storeId,
-    "/shopify/collections",
+    `${shopifyIntegrationBase}/collections`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -36,7 +38,7 @@ export function addProductsToShopifyCollection(
 ) {
   return storeApi<{ added: number }>(
     storeId,
-    `/shopify/collections/${encodeURIComponent(collectionId)}/products`,
+    `${shopifyIntegrationBase}/collections/${encodeURIComponent(collectionId)}/products`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
