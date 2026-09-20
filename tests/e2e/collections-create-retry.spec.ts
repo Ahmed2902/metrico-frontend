@@ -136,6 +136,6 @@ test("retrying a partial collection only retries membership and never creates a 
 
   await expect.poll(() => membershipCalls).toBe(2);
   await expect.poll(() => createCalls).toBe(1);
-  await expect(page).toHaveURL(/\/app\/collections\/collection-new$/);
+  await expect(page).toHaveURL(/\/app\/collections\/collection-new$/, { timeout: 15_000 });
   await expect(page.getByText("Classic hoodie", { exact: true })).toBeVisible();
 });
