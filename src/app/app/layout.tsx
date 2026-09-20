@@ -20,12 +20,12 @@ import "@/modules/shell/workspace-integrations-v2.css";
 import "@/modules/shell/workspace-skymetrics-refinement.css";
 import "@/modules/shell/workspace-dashboard-v2.css";
 import "@/modules/shell/workspace-accessibility.css";
-// V2 is the forward design layer. Legacy files above remain compatibility-only while secondary
-// routes migrate. Some of those old layers use shell-level !important declarations, so the small
-// reset below is imported last only to neutralize legacy shell geometry until those imports go away.
+// V2 is the compatibility bridge while old route-specific styles are removed.
 import "@/modules/shell/workspace-v2.css";
 import "@/modules/shell/workspace-v2-legacy-reset.css";
 import "@/modules/shell/workspace-chart-polish.css";
+// V3 is the canonical merchant-facing analytics layer and must remain last.
+import "@/modules/shell/workspace-v3.css";
 import { AppShell } from "@/modules/shell/AppShell";
 
 const themeBootstrap = `
