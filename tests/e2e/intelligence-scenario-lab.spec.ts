@@ -33,10 +33,12 @@ test("scenario lab renders the current deterministic recommendation actions in t
   await expect(page.getByText("Pause", { exact: true })).toHaveCount(1);
 
   // Recommendation cards intentionally hide internal scoring/rule metadata from merchants.
-  await expect(page.getByText("Confidence", { exact: true })).toHaveCount(0);
-  await expect(page.getByText("Decision basis", { exact: true })).toHaveCount(0);
-  await expect(page.getByText("Deterministic rule · no AI/ML", { exact: false })).toHaveCount(0);
-  await expect(page.getByText("Shared spend not allocated", { exact: false })).toBeVisible();
+  const recommendationCards = page.locator("article.v1-recommendation-example");
+  await expect(recommendationCards).toHaveCount(expectedCards.length);
+  await expect(recommendationCards.getByText("Confidence", { exact: true })).toHaveCount(0);
+  await expect(recommendationCards.getByText("Decision basis", { exact: true })).toHaveCount(0);
+  await expect(recommendationCards.getByText("Deterministic rule · no AI/ML", { exact: false })).toHaveCount(0);
+  await expect(recommendationCards.getByText("Shared spend not allocated", { exact: false })).toBeVisible();
 
   // Scenario cards reuse the production card renderer but must not expose fake entity navigation or
   // claim that synthetic lifecycle state is persisted to a merchant store.
