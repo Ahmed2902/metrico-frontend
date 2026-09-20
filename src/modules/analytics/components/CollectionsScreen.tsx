@@ -113,8 +113,8 @@ export function CollectionsScreen() {
         const collectionId = partialCollection.id;
         setTitle("");
         closeCreator();
-        await resource.reload();
         router.push(`/app/collections/${collectionId}`);
+        void resource.reload();
         return;
       }
 
@@ -128,19 +128,19 @@ export function CollectionsScreen() {
             selectedProductIds,
           );
         } catch (error) {
-          await resource.reload();
           setPartialCollection({ id: created.collection.id, title: created.collection.title });
           setCreateError(
             `The collection was created in Shopify, but the selected products could not be added. ${error instanceof Error ? error.message : "Retry the product membership or open the collection."}`,
           );
+          void resource.reload();
           return;
         }
       }
 
       setTitle("");
       closeCreator();
-      await resource.reload();
       router.push(`/app/collections/${created.collection.id}`);
+      void resource.reload();
     } catch (error) {
       setCreateError(error instanceof Error ? error.message : "Collection could not be created.");
     } finally {
