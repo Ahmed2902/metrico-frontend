@@ -43,3 +43,17 @@
   background: var(--v3-surface-soft) !important;
   border-radius: 11px !important;
 }
+
+/* The legacy shell switches to a stacked layout below 900px. Because V3 is
+ * imported last, restore the mobile shell width here so the store switcher and
+ * horizontal nav never get trapped in the tablet 210px sidebar width. */
+@media (max-width: 899px) {
+  .stride-workspace.app-shell {
+    grid-template-columns: 1fr !important;
+  }
+
+  .stride-workspace .app-sidebar {
+    width: 100% !important;
+    max-width: none !important;
+  }
+}
