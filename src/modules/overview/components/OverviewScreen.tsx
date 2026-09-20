@@ -1,11 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { PerformanceTrendChart } from "@/modules/analytics/components/PerformanceTrendChart";
-import { formatRatio } from "@/modules/analytics/analytics.formatters";
+import { formatPercent, formatRatio } from "@/modules/analytics/analytics.formatters";
 import { getPixelBehaviorOverview } from "@/modules/pixel/pixel.api";
 import { pixelLiveRange } from "@/modules/pixel/pixel-live-range";
 import { useSession } from "@/modules/session/SessionProvider";
+import { ChartCard } from "@/shared/components/analytics/ChartCard";
+import { FunnelSteps } from "@/shared/components/analytics/FunnelSteps";
+import { MetricCard } from "@/shared/components/analytics/MetricCard";
+import { RankedBars } from "@/shared/components/analytics/RankedBars";
+import { SimpleLineChart } from "@/shared/components/analytics/SimpleLineChart";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
@@ -30,35 +34,21 @@ export function OverviewScreen() {
   if (!store) return null;
 
   if (dashboard.loading && !dashboard.data) {
-    return (
-      <div className="feature-page stride-v2-home">
-        <PageHeader eyebrow="Workspace" title="Home" description="Loading the signals that matter right now." />
-        <StatePanel title="Building your operating picture…" description="Commerce, paid media, inventory and storefront evidence are loading together." />
-      </div>
-    );
+    return <div className="feature-page"><PageHeader eyebrow="Workspace" title="Home" description="Loading the signals that matter right now." /><StatePanel title="Building your operating picture…" description="Commerce, paid media, inventory and storefront evidence are loading together." /></div>;
   }
 
   if (dashboard.error || !dashboard.data) {
-    return (
-      <div className="feature-page stride-v2-home">
-        <PageHeader eyebrow="Workspace" title="Home" description="Your business pulse and the decisions that need attention." />
-        <StatePanel tone="error" title="Home could not be loaded." description={dashboard.error ?? "No dashboard was returned."} action={<button className="secondary-button" onClick={() => void dashboard.reload()}>Retry</button>} />
-      </div>
-    );
+    return <div className="feature-page"><PageHeader eyebrow="Workspace" title="Home" description="Your business pulse and the decisions that need attention." /><StatePanel tone="error" title="Home could not be loaded." description={dashboard.error ?? "No dashboard was returned."} action={<button className="secondary-button" onClick={() => void dashboard.reload()}>Retry</button>} /></div>;
   }
 
   const data = dashboard.data.overview;
   if (!data.availability.shopify.connected) {
-    return (
-      <div className="feature-page stride-v2-home">
-        <PageHeader eyebrow="Workspace" title="Home" description="Connect Shopify first so Stride can establish business truth." />
-        <StatePanel eyebrow="SHOPIFY REQUIRED" title="Connect Shopify to begin." description="Products, orders, refunds, inventory and costs establish the commerce source of truth." action={<Link className="primary-button" href="/app/integrations">Connect Shopify</Link>} />
-      </div>
-    );
+    return <div className="feature-page"><PageHeader eyebrow="Workspace" title="Home" description="Connect Shopify first so Stride can establish business truth." /><StatePanel eyebrow="SHOPIFY REQUIRED" title="Connect Shopify to begin." description="Products, orders, refunds, inventory and costs establish the commerce source of truth." action={<Link className="primary-button" href="/app/integrations">Connect Shopify</Link>} /></div>;
   }
 
   const current = data.commerce.current;
-  const metaCurrency = data.advertising.find((item) => item.currency === data.currency) ?? null;
+  const commerceChange = data.commerce.change;
+  const metaCurrency = data.advertising.find((item) => item.currency === data.currency) ?? data.advertising[0] ?? null;
   const intelligence = dashboard.data.sections.intelligence;
   const inventory = dashboard.data.sections.inventory;
   const performance = dashboard.data.sections.performance;
@@ -66,174 +56,121 @@ export function OverviewScreen() {
   const highPriority = intelligence.available ? intelligence.data.highPriorityCount : 0;
   const behavior = pixelBehavior.data?.current;
   const pixelUnavailable = pixelInstalled && Boolean(pixelBehavior.error);
-  const inventoryItems = inventory.available ? inventory.data.items.slice(0, 5) : [];
+  const inventoryItems = inventory.available
+    ? [...inventory.data.items].sort((a, b) => (a.daysCover ?? Number.POSITIVE_INFINITY) - (b.daysCover ?? Number.POSITIVE_INFINITY)).slice(0, 6)
+    : [];
+  const points = performance.available ? performance.data.points : [];
+  const revenueTrend = points.map((point) => point.commerce.netOrderValue);
+  const spendTrend = points.map((point) => point.advertising.spend);
+  const orderTrend = points.map((point) => point.commerce.orders);
+  const merTrend = points.map((point) => point.blended.mer ?? 0);
+  const pixelChange = pixelBehavior.data?.change;
 
   return (
-    <div className="feature-page stride-v2-home">
+    <div className="feature-page v3-home">
       <PageHeader
         eyebrow="Workspace"
         title="Home"
-        description="A focused view of business performance, paid-media pressure and what deserves your attention next."
+        description="Business performance, paid efficiency, storefront conversion and supply pressure — compared with the previous period."
         actions={<>
           <button className="secondary-button" type="button" disabled={dashboard.loading} onClick={() => void Promise.all([dashboard.reload(), pixelBehavior.reload()])}>Refresh</button>
           <Link className="primary-button" href="/app/intelligence">Review decisions</Link>
         </>}
       />
 
-      <section className="stride-v2-home-hero">
-        <div className="stride-v2-home-primary">
-          <div className="stride-v2-home-kicker">
-            <i />
-            <span>{store.name}</span>
-            <span>·</span>
-            <span>Shopify synced {relativeTime(data.availability.shopify.lastStoreSyncedAt)}</span>
-          </div>
-          <div className="stride-v2-home-value">
-            <span>Net order value · current window</span>
-            <strong>{formatMoney(current.netOrderValue, data.currency)}</strong>
-            <small>{formatNumber(current.orders)} orders · {formatNumber(current.units)} units · {data.window.current.from} → {data.window.current.to}</small>
-          </div>
-          <div className="stride-v2-home-actions">
-            <Link className="primary-button" href="/app/intelligence">Open decisions</Link>
-            <Link className="secondary-button" href="/app/ads">Advertising</Link>
-            <Link className="secondary-button" href="/app/products">Products</Link>
-          </div>
+      <section className="v3-home-summary">
+        <div>
+          <span>{store.name} · current 30-day window</span>
+          <strong>{data.window.current.from} → {data.window.current.to}</strong>
+          <small>Shopify synced {relativeTime(data.availability.shopify.lastStoreSyncedAt)} · Meta {data.availability.meta.connected ? `synced ${relativeTime(data.availability.meta.lastInsightsSyncedAt)}` : "not connected"}</small>
         </div>
-
-        <div className="stride-v2-home-signal-panel">
-          <HomeSignal label="Blended MER" value={formatRatio(data.blended.current.mer)} detail="Shopify order value ÷ same-currency Meta spend" />
-          <HomeSignal label="Contribution after ads" value={data.profitability.current.contributionAfterAds == null ? "Unavailable" : formatMoney(data.profitability.current.contributionAfterAds, data.currency)} detail="Based on currently covered unit costs" />
-          <HomeSignal label="Meta spend" value={metaCurrency ? formatMoney(metaCurrency.current.spend, metaCurrency.currency) : "No data"} detail={metaCurrency ? `${formatNumber(metaCurrency.current.impressions)} impressions` : "Connect/sync Meta to add paid evidence"} />
-          <HomeSignal
-            label="Priority findings"
-            value={intelligence.available ? formatNumber(highPriority) : "Unavailable"}
-            detail={!intelligence.available ? "Decision intelligence could not be evaluated" : highPriority ? "High / critical findings need review" : "No urgent deterministic findings"}
-          />
+        <div className="flex flex-wrap gap-2">
+          <Link className="secondary-button" href="/app/analytics">Analytics</Link>
+          <Link className="secondary-button" href="/app/ads">Advertising</Link>
+          <Link className="secondary-button" href="/app/inventory">Inventory</Link>
         </div>
       </section>
 
-      {pixelUnavailable ? (
-        <StatePanel
-          tone="error"
-          eyebrow="STOREFRONT EVIDENCE"
-          title="Stride Pixel analytics are temporarily unavailable."
-          description={pixelBehavior.error ?? "The Pixel installation is active, but its current behavior summary could not be loaded. Stride is not treating missing storefront evidence as healthy data."}
-          action={<button className="secondary-button" type="button" onClick={() => void pixelBehavior.reload()}>Retry Pixel analytics</button>}
-        />
-      ) : null}
+      <section className="v3-metric-grid v3-grid-6" aria-label="Business performance summary">
+        <MetricCard label="Net revenue" value={formatMoney(current.netOrderValue, data.currency)} change={commerceChange.netOrderValue} tone="commerce" points={revenueTrend} detail={`${formatNumber(current.orders)} orders`} />
+        <MetricCard label="Contribution after ads" value={data.profitability.current.contributionAfterAds == null ? "Unavailable" : formatMoney(data.profitability.current.contributionAfterAds, data.currency)} change={data.profitability.change.contributionAfterAds} tone="profit" detail={`${Math.round(data.profitability.current.costCoverage * 100)}% cost coverage`} />
+        <MetricCard label="Orders" value={formatNumber(current.orders)} change={commerceChange.orders} tone="info" points={orderTrend} detail={`${formatNumber(current.units)} units sold`} />
+        <MetricCard label="Blended MER" value={formatRatio(data.blended.current.mer)} change={data.blended.change.mer} tone="profit" points={merTrend} detail="Shopify value ÷ same-currency Meta spend" />
+        <MetricCard label="Meta spend" value={metaCurrency ? formatMoney(metaCurrency.current.spend, metaCurrency.currency) : "No data"} change={metaCurrency?.change.spend} inverseChange tone="paid" points={spendTrend} detail={metaCurrency ? `${formatNumber(metaCurrency.current.impressions)} impressions` : "Connect Meta to add paid evidence"} />
+        <MetricCard label="Storefront conversion" value={behavior ? formatPercent(behavior.linkedPurchaseRate) : pixelInstalled ? "Loading" : "Pixel off"} change={pixelChange?.linkedPurchaseRate} tone="commerce" detail={behavior ? `${formatNumber(behavior.linkedPurchaseSessions)} linked purchase sessions` : "First-party observed sessions"} />
+      </section>
 
-      {performance.available ? <PerformanceTrendChart data={performance.data} /> : <StatePanel title="Performance trend is temporarily unavailable." description="Core metrics are still available. Refresh to retry the chart series." action={<button className="secondary-button" onClick={() => void dashboard.reload()}>Retry trend</button>} />}
+      {pixelUnavailable ? <StatePanel tone="error" eyebrow="STOREFRONT EVIDENCE" title="Stride Pixel analytics are temporarily unavailable." description={pixelBehavior.error ?? "The Pixel is active, but current behavior analytics could not be loaded."} action={<button className="secondary-button" type="button" onClick={() => void pixelBehavior.reload()}>Retry Pixel analytics</button>} /> : null}
 
-      <div className="stride-v2-home-grid">
-        <section className="stride-v2-home-attention">
-          <div className="stride-v2-section-head">
-            <div><span>Priority</span><h2>What needs attention</h2></div>
-            <Link className="text-action" href="/app/intelligence">Open all decisions →</Link>
-          </div>
-          {!intelligence.available ? (
-            <StatePanel tone="error" title="Decision intelligence is unavailable." description="Commerce analytics are still available; retry from Decisions." />
-          ) : recommendations.length ? (
-            <div className="stride-v2-attention-list">
+      <div className="v3-dashboard-grid">
+        <ChartCard eyebrow="Performance" title="Revenue and paid spend" description="Daily Shopify net order value and same-currency Meta spend. These lines share a currency, not an attribution model." action={<Link className="text-action" href="/app/analytics">Open analytics →</Link>}>
+          {performance.available ? (
+            <SimpleLineChart
+              labels={points.map((point) => point.date)}
+              series={[
+                { key: "revenue", label: "Net revenue", values: revenueTrend, tone: "commerce" },
+                { key: "spend", label: "Meta spend", values: spendTrend, tone: "paid" },
+              ]}
+              yLabel={data.currency}
+            />
+          ) : <div className="v3-chart-empty">Performance trend is temporarily unavailable.</div>}
+        </ChartCard>
+
+        <ChartCard eyebrow="Storefront" title="Conversion funnel" description="Observed first-party sessions from Stride Pixel." action={<Link className="text-action" href="/app/behavior">Open Storefront →</Link>}>
+          {behavior ? (
+            <FunnelSteps steps={[
+              { label: "Sessions", value: behavior.sessions },
+              { label: "Product viewed", value: behavior.productViewSessions },
+              { label: "Added to cart", value: behavior.addToCartSessions },
+              { label: "Checkout started", value: behavior.checkoutStartSessions },
+              { label: "Purchased", value: behavior.linkedPurchaseSessions },
+            ]} />
+          ) : <div className="v3-chart-empty">{pixelInstalled ? "Loading first-party funnel…" : "Activate Stride Pixel to see the storefront funnel."}</div>}
+        </ChartCard>
+      </div>
+
+      <div className="v3-dashboard-grid">
+        <ChartCard eyebrow="Priority" title="What needs attention" description={highPriority ? `${formatNumber(highPriority)} high-priority finding${highPriority === 1 ? "" : "s"} currently need review.` : "Stride surfaces the most important deterministic findings here."} action={<Link className="text-action" href="/app/intelligence">Open all decisions →</Link>}>
+          {!intelligence.available ? <StatePanel tone="error" title="Decision intelligence is unavailable." description="Commerce analytics remain available; retry from Decisions." /> : recommendations.length ? (
+            <div className="v3-attention-list">
               {recommendations.slice(0, 5).map((item) => (
-                <Link className="stride-v2-attention-row" href="/app/intelligence" key={`${item.ruleId}:${item.entityId ?? item.title}`}>
+                <Link className="v3-attention-row" href="/app/intelligence" key={`${item.ruleId}:${item.entityId ?? item.title}`}>
                   <span>{titleCase(item.category)}</span>
-                  <div>
-                    <strong>{item.title}</strong>
-                    <small>{item.decisionMessage ?? item.suggestedAction}</small>
-                  </div>
+                  <div><strong>{item.title}</strong><small>{item.decisionMessage ?? item.suggestedAction}</small></div>
                   <StatusBadge status={item.decisionAction ?? item.severity} tone={item.severity === "CRITICAL" || item.severity === "HIGH" ? "danger" : item.severity === "MEDIUM" ? "warn" : "neutral"} />
                 </Link>
               ))}
             </div>
-          ) : (
-            <StatePanel title="Nothing urgent right now." description="No current deterministic rule crossed a high-priority threshold." />
-          )}
-        </section>
+          ) : <StatePanel title="Nothing urgent right now." description="No current deterministic rule crossed a high-priority threshold." />}
+        </ChartCard>
 
-        <aside className="stride-v2-home-health">
-          <div className="stride-v2-section-head">
-            <div><span>Trust</span><h2>Data health</h2></div>
-            <Link className="text-action" href="/app/settings/data-quality">Details →</Link>
-          </div>
-          <div className="stride-v2-health-stack">
-            <HealthItem
-              tone={data.availability.shopify.orderHistory.syncReady ? "good" : "warn"}
-              title="Shopify"
-              detail={data.availability.shopify.orderHistory.syncReady ? "Business truth ready" : "Order history needs attention"}
-              meta={relativeTime(data.availability.shopify.lastStoreSyncedAt)}
-            />
-            <HealthItem
-              tone={data.availability.meta.connected ? "good" : "warn"}
-              title="Meta Ads"
-              detail={data.availability.meta.connected ? `${data.availability.meta.selectedAdAccounts} selected account${data.availability.meta.selectedAdAccounts === 1 ? "" : "s"}` : "Not connected"}
-              meta={data.availability.meta.connected ? relativeTime(data.availability.meta.lastInsightsSyncedAt) : "—"}
-            />
-            <HealthItem
-              tone={pixelInstalled && !pixelUnavailable ? "good" : "warn"}
-              title="Stride Pixel"
-              detail={!pixelInstalled ? "Not active" : pixelUnavailable ? "Analytics unavailable" : `${behavior ? formatNumber(behavior.sessions) : "Loading"} recent sessions`}
-              meta={!pixelInstalled ? "—" : pixelUnavailable ? "Needs retry" : relativeTime(store.pixelInstallation?.lastEventAt)}
-            />
-            <HealthItem
-              tone={data.availability.inventoryMode === "TRUSTED" ? "good" : "warn"}
-              title="Inventory"
-              detail={data.availability.inventoryMode === "TRUSTED" ? "Trusted for decisions" : "Visible, not trusted for rules"}
-              meta={titleCase(data.availability.inventoryMode)}
-            />
-          </div>
-        </aside>
+        <ChartCard eyebrow="Supply" title="Products closest to stock pressure" description="Lowest observed days of cover among the inventory rows currently available." action={<Link className="text-action" href="/app/inventory">Open inventory →</Link>}>
+          {inventory.available ? (
+            <RankedBars items={inventoryItems.map((row) => ({
+              label: row.product.title,
+              value: row.daysCover == null ? 0 : Math.max(0, 30 - Math.min(30, row.daysCover)),
+              displayValue: row.daysCover == null ? "No velocity" : `${row.daysCover.toFixed(1)}d cover`,
+              meta: `${formatNumber(row.available)} available · ${row.unitsPerDay.toFixed(2)}/day`,
+              tone: row.daysCover != null && row.daysCover <= 7 ? "danger" : row.daysCover != null && row.daysCover <= 14 ? "warning" : "commerce",
+            }))} empty="No inventory rows are available yet." />
+          ) : <div className="v3-chart-empty">Inventory context is unavailable.</div>}
+        </ChartCard>
       </div>
 
-      <section className="stride-v2-home-products">
-        <div className="stride-v2-section-head">
-          <div><span>Products</span><h2>Supply context worth watching</h2></div>
-          <Link className="text-action" href="/app/products">Open products →</Link>
+      <ChartCard eyebrow="Trust" title="Data health" description="Stride keeps data reliability visible so a business change is not confused with a sync problem." action={<Link className="text-action" href="/app/settings/data-quality">Open data health →</Link>}>
+        <div className="v3-health-grid">
+          <HealthItem tone={data.availability.shopify.orderHistory.syncReady ? "good" : "warn"} title="Shopify" detail={data.availability.shopify.orderHistory.syncReady ? "Business truth ready" : "Order history needs attention"} meta={relativeTime(data.availability.shopify.lastStoreSyncedAt)} />
+          <HealthItem tone={data.availability.meta.connected ? "good" : "warn"} title="Meta Ads" detail={data.availability.meta.connected ? `${data.availability.meta.selectedAdAccounts} selected account${data.availability.meta.selectedAdAccounts === 1 ? "" : "s"}` : "Not connected"} meta={data.availability.meta.connected ? relativeTime(data.availability.meta.lastInsightsSyncedAt) : "—"} />
+          <HealthItem tone={pixelInstalled && !pixelUnavailable ? "good" : "warn"} title="Stride Pixel" detail={!pixelInstalled ? "Not active" : pixelUnavailable ? "Analytics unavailable" : `${behavior ? formatNumber(behavior.sessions) : "Loading"} recent sessions`} meta={!pixelInstalled ? "—" : pixelUnavailable ? "Needs retry" : relativeTime(store.pixelInstallation?.lastEventAt)} />
+          <HealthItem tone={data.availability.inventoryMode === "TRUSTED" ? "good" : "warn"} title="Inventory" detail={data.availability.inventoryMode === "TRUSTED" ? "Trusted for decisions" : "Visible, not trusted for rules"} meta={titleCase(data.availability.inventoryMode)} />
         </div>
-        {!inventory.available ? (
-          <StatePanel title="Inventory context is unavailable." description="Products and decisions remain available." />
-        ) : inventoryItems.length ? (
-          <div className="table-wrap">
-            <table>
-              <thead><tr><th>Product / variant</th><th>Available</th><th>30d units</th><th>Velocity</th><th>Days cover</th></tr></thead>
-              <tbody>
-                {inventoryItems.map((row) => (
-                  <tr key={row.inventoryItemId}>
-                    <td><div className="table-primary"><strong>{row.product.title}</strong><span>{row.variant.displayName ?? row.variant.title}</span></div></td>
-                    <td>{formatNumber(row.available)}</td>
-                    <td>{formatNumber(row.unitsSoldInWindow)}</td>
-                    <td>{row.unitsPerDay.toFixed(2)}/day</td>
-                    <td>{row.daysCover == null ? "Not used" : `${row.daysCover.toFixed(1)}d`}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <StatePanel title="No inventory rows yet." description="Inventory-aware decisions will appear after Shopify inventory is available." />
-        )}
-      </section>
+      </ChartCard>
 
-      <section className="v1-context-bar" aria-label="Secondary workspace tools">
-        <div className="v1-context-main"><strong>More workspace tools</strong><span>Operational detail stays available without crowding the primary navigation.</span></div>
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <Link className="secondary-button" href="/app/customers">Customers</Link>
-          <Link className="secondary-button" href="/app/orders">Orders</Link>
-          <Link className="secondary-button" href="/app/reports">Reports</Link>
-          <Link className="secondary-button" href="/app/activity">Activity</Link>
-        </div>
-      </section>
-
-      {data.profitability.excludedMetaCurrencies.length ? (
-        <StatePanel eyebrow="CURRENCY ISOLATION" title="Some Meta currencies are excluded from blended economics." description={`Excluded currencies: ${data.profitability.excludedMetaCurrencies.join(", ")}. Stride does not silently convert or combine them.`} />
-      ) : null}
+      {data.profitability.excludedMetaCurrencies.length ? <StatePanel eyebrow="CURRENCY ISOLATION" title="Some Meta currencies are excluded from blended economics." description={`Excluded currencies: ${data.profitability.excludedMetaCurrencies.join(", ")}. Stride does not silently convert or combine them.`} /> : null}
     </div>
   );
 }
 
-function HomeSignal({ label, value, detail }: { label: string; value: string; detail: string }) {
-  return <div className="stride-v2-home-signal"><span>{label}</span><strong>{value}</strong><small>{detail}</small></div>;
-}
-
 function HealthItem({ tone, title, detail, meta }: { tone: "good" | "warn"; title: string; detail: string; meta: string }) {
-  return <div className={`stride-v2-health-item ${tone}`}><i /><div><strong>{title}</strong><small>{detail}</small></div><span>{meta}</span></div>;
+  return <div className={`v3-health-item ${tone}`}><i /><div><strong>{title}</strong><small>{detail}</small></div><span>{meta}</span></div>;
 }
