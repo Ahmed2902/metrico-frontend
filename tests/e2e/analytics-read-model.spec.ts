@@ -195,8 +195,9 @@ const products = {
   }],
 };
 
-test("analytics uses backend analytical read models instead of capped Shopify browser samples", async ({ page }) => {
+test("analytics uses backend analytical read models without cross-view request fan-out", async ({ page }) => {
   let dashboardCalls = 0;
+  let tiktokCalls = 0;
   let productAnalyticsCalls = 0;
   let pageScopedProductCalls = 0;
   let legacyShopifyCalls = 0;
@@ -206,7 +207,10 @@ test("analytics uses backend analytical read models instead of capped Shopify br
       dashboardCalls += 1;
       return { json: dashboard };
     },
-    "GET /v1/stores/store_test_1/analytics/tiktok-monitor": { json: tiktokMonitor },
+    "GET /v1/stores/store_test_1/analytics/tiktok-monitor": () => {
+      tiktokCalls += 1;
+      return { json: tiktokMonitor };
+    },
     "GET /v1/stores/store_test_1/analytics/products/leaderboard": () => {
       productAnalyticsCalls += 1;
       return { json: products };
@@ -238,6 +242,7 @@ test("analytics uses backend analytical read models instead of capped Shopify br
   await expect(page.getByText("Daily Shopify order value", { exact: true })).toBeVisible();
   await expect(page.getByText("4.00×", { exact: true })).toBeVisible();
   expect(dashboardCalls).toBe(1);
+  expect(tiktokCalls).toBe(1);
   expect(legacyShopifyCalls).toBe(0);
 
   await page.locator(".analytics-tabs").getByRole("link", { name: "Products", exact: true }).click();
@@ -247,5 +252,7 @@ test("analytics uses backend analytical read models instead of capped Shopify br
   await expect(page.getByText("Store-wide product revenue", { exact: true })).toBeVisible();
   expect(productAnalyticsCalls).toBe(1);
   expect(pageScopedProductCalls).toBe(0);
+  expect(dashboardCalls).toBe(1);
+  expect(tiktokCalls).toBe(1);
   expect(legacyShopifyCalls).toBe(0);
 });
