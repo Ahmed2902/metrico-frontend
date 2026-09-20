@@ -2,10 +2,14 @@
 
 import Link from "next/link";
 import { PerformanceTrendChart } from "@/modules/analytics/components/PerformanceTrendChart";
-import { formatRatio } from "@/modules/analytics/analytics.formatters";
+import { formatPercent, formatRatio } from "@/modules/analytics/analytics.formatters";
 import { getPixelBehaviorOverview } from "@/modules/pixel/pixel.api";
 import { pixelLiveRange } from "@/modules/pixel/pixel-live-range";
 import { useSession } from "@/modules/session/SessionProvider";
+import { ChartCard } from "@/shared/components/analytics/ChartCard";
+import { ComparisonBars } from "@/shared/components/analytics/ComparisonBars";
+import { KpiCard } from "@/shared/components/analytics/KpiCard";
+import { RankedBars } from "@/shared/components/analytics/RankedBars";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
@@ -58,58 +62,79 @@ export function OverviewScreen() {
   }
 
   const current = data.commerce.current;
-  const metaCurrency = data.advertising.find((item) => item.currency === data.currency) ?? null;
+  const metaCurrency = data.advertising.find((item) => item.currency === data.currency) ?? data.advertising[0] ?? null;
   const intelligence = dashboard.data.sections.intelligence;
   const inventory = dashboard.data.sections.inventory;
   const performance = dashboard.data.sections.performance;
   const recommendations = intelligence.available ? intelligence.data.recommendations : [];
   const highPriority = intelligence.available ? intelligence.data.highPriorityCount : 0;
-  const behavior = pixelBehavior.data?.current;
+  const behaviorReport = pixelBehavior.data;
+  const behavior = behaviorReport?.current;
   const pixelUnavailable = pixelInstalled && Boolean(pixelBehavior.error);
-  const inventoryItems = inventory.available ? inventory.data.items.slice(0, 5) : [];
+  const inventoryItems = inventory.available ? inventory.data.items.slice(0, 7) : [];
+  const revenueTrend = performance.available ? performance.data.points.map((point) => point.commerce.netOrderValue) : [];
+  const orderTrend = performance.available ? performance.data.points.map((point) => point.commerce.orders) : [];
+  const spendTrend = performance.available ? performance.data.points.map((point) => point.advertising.spend) : [];
 
   return (
     <div className="feature-page stride-v2-home">
       <PageHeader
         eyebrow="Workspace"
         title="Home"
-        description="A focused view of business performance, paid-media pressure and what deserves your attention next."
+        description="The business pulse, period-over-period movement, and the decisions that deserve attention now."
         actions={<>
+          <span className="text-xs opacity-60">Shopify synced {relativeTime(data.availability.shopify.lastStoreSyncedAt)}</span>
           <button className="secondary-button" type="button" disabled={dashboard.loading} onClick={() => void Promise.all([dashboard.reload(), pixelBehavior.reload()])}>Refresh</button>
           <Link className="primary-button" href="/app/intelligence">Review decisions</Link>
         </>}
       />
 
-      <section className="stride-v2-home-hero">
-        <div className="stride-v2-home-primary">
-          <div className="stride-v2-home-kicker">
-            <i />
-            <span>{store.name}</span>
-            <span>·</span>
-            <span>Shopify synced {relativeTime(data.availability.shopify.lastStoreSyncedAt)}</span>
-          </div>
-          <div className="stride-v2-home-value">
-            <span>Net order value · current window</span>
-            <strong>{formatMoney(current.netOrderValue, data.currency)}</strong>
-            <small>{formatNumber(current.orders)} orders · {formatNumber(current.units)} units · {data.window.current.from} → {data.window.current.to}</small>
-          </div>
-          <div className="stride-v2-home-actions">
-            <Link className="primary-button" href="/app/intelligence">Open decisions</Link>
-            <Link className="secondary-button" href="/app/ads">Advertising</Link>
-            <Link className="secondary-button" href="/app/products">Products</Link>
-          </div>
-        </div>
-
-        <div className="stride-v2-home-signal-panel">
-          <HomeSignal label="Blended MER" value={formatRatio(data.blended.current.mer)} detail="Shopify order value ÷ same-currency Meta spend" />
-          <HomeSignal label="Contribution after ads" value={data.profitability.current.contributionAfterAds == null ? "Unavailable" : formatMoney(data.profitability.current.contributionAfterAds, data.currency)} detail="Based on currently covered unit costs" />
-          <HomeSignal label="Meta spend" value={metaCurrency ? formatMoney(metaCurrency.current.spend, metaCurrency.currency) : "No data"} detail={metaCurrency ? `${formatNumber(metaCurrency.current.impressions)} impressions` : "Connect/sync Meta to add paid evidence"} />
-          <HomeSignal
-            label="Priority findings"
-            value={intelligence.available ? formatNumber(highPriority) : "Unavailable"}
-            detail={!intelligence.available ? "Decision intelligence could not be evaluated" : highPriority ? "High / critical findings need review" : "No urgent deterministic findings"}
-          />
-        </div>
+      <section className="stride-kpi-grid" aria-label="Business performance summary">
+        <KpiCard
+          label="Net revenue"
+          value={formatMoney(current.netOrderValue, data.currency)}
+          change={data.commerce.change.netOrderValue}
+          detail={`${formatNumber(current.orders)} orders`}
+          sparkline={revenueTrend}
+          tone="teal"
+        />
+        <KpiCard
+          label="Contribution after ads"
+          value={data.profitability.current.contributionAfterAds == null ? "Unavailable" : formatMoney(data.profitability.current.contributionAfterAds, data.currency)}
+          change={data.profitability.change.contributionAfterAds}
+          detail={`${Math.round(data.profitability.current.costCoverage * 100)}% cost coverage`}
+          tone="blue"
+        />
+        <KpiCard
+          label="Orders"
+          value={formatNumber(current.orders)}
+          change={data.commerce.change.orders}
+          detail={`${formatNumber(current.units)} units sold`}
+          sparkline={orderTrend}
+          tone="purple"
+        />
+        <KpiCard
+          label="Average order value"
+          value={current.aov == null ? "—" : formatMoney(current.aov, data.currency)}
+          change={data.commerce.change.aov}
+          detail="Shopify order value"
+          tone="amber"
+        />
+        <KpiCard
+          label="Blended MER"
+          value={formatRatio(data.blended.current.mer)}
+          change={data.blended.change.mer}
+          detail="Shopify value ÷ same-currency Meta spend"
+          tone="teal"
+        />
+        <KpiCard
+          label={pixelInstalled ? "Store conversion" : "Meta spend"}
+          value={pixelInstalled ? formatPercent(behavior?.linkedPurchaseRate ?? null) : metaCurrency ? formatMoney(metaCurrency.current.spend, metaCurrency.currency) : "No data"}
+          change={pixelInstalled ? behaviorReport?.change.linkedPurchaseRate ?? null : metaCurrency?.change.spend ?? null}
+          detail={pixelInstalled ? `${formatNumber(behavior?.sessions ?? 0)} observed sessions` : metaCurrency ? `${formatNumber(metaCurrency.current.impressions)} impressions` : "Connect Meta for paid evidence"}
+          sparkline={!pixelInstalled ? spendTrend : undefined}
+          tone="rose"
+        />
       </section>
 
       {pixelUnavailable ? (
@@ -122,12 +147,27 @@ export function OverviewScreen() {
         />
       ) : null}
 
-      {performance.available ? <PerformanceTrendChart data={performance.data} /> : <StatePanel title="Performance trend is temporarily unavailable." description="Core metrics are still available. Refresh to retry the chart series." action={<button className="secondary-button" onClick={() => void dashboard.reload()}>Retry trend</button>} />}
+      <div className="stride-chart-grid">
+        <div>{performance.available ? <PerformanceTrendChart data={performance.data} /> : <StatePanel title="Performance trend is temporarily unavailable." description="Core metrics are still available. Refresh to retry the chart series." action={<button className="secondary-button" onClick={() => void dashboard.reload()}>Retry trend</button>} />}</div>
+        <ChartCard
+          eyebrow="Period comparison"
+          title="What moved"
+          description="Current period against the immediately preceding window."
+          action={<Link className="text-action" href="/app/analytics">Explore analytics →</Link>}
+        >
+          <ComparisonBars items={[
+            { label: "Net revenue", current: current.netOrderValue, previous: data.commerce.comparison.netOrderValue, currentLabel: formatMoney(current.netOrderValue, data.currency), previousLabel: formatMoney(data.commerce.comparison.netOrderValue, data.currency), tone: "teal" },
+            { label: "Orders", current: current.orders, previous: data.commerce.comparison.orders, currentLabel: formatNumber(current.orders), previousLabel: formatNumber(data.commerce.comparison.orders), tone: "blue" },
+            { label: "Meta spend", current: metaCurrency?.current.spend ?? 0, previous: metaCurrency?.comparison.spend ?? 0, currentLabel: metaCurrency ? formatMoney(metaCurrency.current.spend, metaCurrency.currency) : "—", previousLabel: metaCurrency ? formatMoney(metaCurrency.comparison.spend, metaCurrency.currency) : "—", tone: "purple" },
+            { label: "Refunds", current: current.refunds, previous: data.commerce.comparison.refunds, currentLabel: formatMoney(current.refunds, data.currency), previousLabel: formatMoney(data.commerce.comparison.refunds, data.currency), tone: "rose" },
+          ]} />
+        </ChartCard>
+      </div>
 
       <div className="stride-v2-home-grid">
         <section className="stride-v2-home-attention">
           <div className="stride-v2-section-head">
-            <div><span>Priority</span><h2>What needs attention</h2></div>
+            <div><span>{highPriority ? `${highPriority} high-priority finding${highPriority === 1 ? "" : "s"}` : "Priority"}</span><h2>What needs attention</h2></div>
             <Link className="text-action" href="/app/intelligence">Open all decisions →</Link>
           </div>
           {!intelligence.available ? (
@@ -139,7 +179,8 @@ export function OverviewScreen() {
                   <span>{titleCase(item.category)}</span>
                   <div>
                     <strong>{item.title}</strong>
-                    <small>{item.decisionMessage ?? item.suggestedAction}</small>
+                    <small>{item.summary}</small>
+                    <small><b>Next:</b> {item.decisionMessage ?? item.suggestedAction}</small>
                   </div>
                   <StatusBadge status={item.decisionAction ?? item.severity} tone={item.severity === "CRITICAL" || item.severity === "HIGH" ? "danger" : item.severity === "MEDIUM" ? "warn" : "neutral"} />
                 </Link>
@@ -156,70 +197,48 @@ export function OverviewScreen() {
             <Link className="text-action" href="/app/settings/data-quality">Details →</Link>
           </div>
           <div className="stride-v2-health-stack">
-            <HealthItem
-              tone={data.availability.shopify.orderHistory.syncReady ? "good" : "warn"}
-              title="Shopify"
-              detail={data.availability.shopify.orderHistory.syncReady ? "Business truth ready" : "Order history needs attention"}
-              meta={relativeTime(data.availability.shopify.lastStoreSyncedAt)}
-            />
-            <HealthItem
-              tone={data.availability.meta.connected ? "good" : "warn"}
-              title="Meta Ads"
-              detail={data.availability.meta.connected ? `${data.availability.meta.selectedAdAccounts} selected account${data.availability.meta.selectedAdAccounts === 1 ? "" : "s"}` : "Not connected"}
-              meta={data.availability.meta.connected ? relativeTime(data.availability.meta.lastInsightsSyncedAt) : "—"}
-            />
-            <HealthItem
-              tone={pixelInstalled && !pixelUnavailable ? "good" : "warn"}
-              title="Stride Pixel"
-              detail={!pixelInstalled ? "Not active" : pixelUnavailable ? "Analytics unavailable" : `${behavior ? formatNumber(behavior.sessions) : "Loading"} recent sessions`}
-              meta={!pixelInstalled ? "—" : pixelUnavailable ? "Needs retry" : relativeTime(store.pixelInstallation?.lastEventAt)}
-            />
-            <HealthItem
-              tone={data.availability.inventoryMode === "TRUSTED" ? "good" : "warn"}
-              title="Inventory"
-              detail={data.availability.inventoryMode === "TRUSTED" ? "Trusted for decisions" : "Visible, not trusted for rules"}
-              meta={titleCase(data.availability.inventoryMode)}
-            />
+            <HealthItem tone={data.availability.shopify.orderHistory.syncReady ? "good" : "warn"} title="Shopify" detail={data.availability.shopify.orderHistory.syncReady ? "Business truth ready" : "Order history needs attention"} meta={relativeTime(data.availability.shopify.lastStoreSyncedAt)} />
+            <HealthItem tone={data.availability.meta.connected ? "good" : "warn"} title="Meta Ads" detail={data.availability.meta.connected ? `${data.availability.meta.selectedAdAccounts} selected account${data.availability.meta.selectedAdAccounts === 1 ? "" : "s"}` : "Not connected"} meta={data.availability.meta.connected ? relativeTime(data.availability.meta.lastInsightsSyncedAt) : "—"} />
+            <HealthItem tone={pixelInstalled && !pixelUnavailable ? "good" : "warn"} title="Stride Pixel" detail={!pixelInstalled ? "Not active" : pixelUnavailable ? "Analytics unavailable" : `${behavior ? formatNumber(behavior.sessions) : "Loading"} recent sessions`} meta={!pixelInstalled ? "—" : pixelUnavailable ? "Needs retry" : relativeTime(store.pixelInstallation?.lastEventAt)} />
+            <HealthItem tone={data.availability.inventoryMode === "TRUSTED" ? "good" : "warn"} title="Inventory" detail={data.availability.inventoryMode === "TRUSTED" ? "Trusted for decisions" : "Visible, not trusted for rules"} meta={titleCase(data.availability.inventoryMode)} />
           </div>
         </aside>
       </div>
 
-      <section className="stride-v2-home-products">
-        <div className="stride-v2-section-head">
-          <div><span>Products</span><h2>Supply context worth watching</h2></div>
-          <Link className="text-action" href="/app/products">Open products →</Link>
-        </div>
-        {!inventory.available ? (
-          <StatePanel title="Inventory context is unavailable." description="Products and decisions remain available." />
-        ) : inventoryItems.length ? (
-          <div className="table-wrap">
-            <table>
-              <thead><tr><th>Product / variant</th><th>Available</th><th>30d units</th><th>Velocity</th><th>Days cover</th></tr></thead>
-              <tbody>
-                {inventoryItems.map((row) => (
-                  <tr key={row.inventoryItemId}>
-                    <td><div className="table-primary"><strong>{row.product.title}</strong><span>{row.variant.displayName ?? row.variant.title}</span></div></td>
-                    <td>{formatNumber(row.available)}</td>
-                    <td>{formatNumber(row.unitsSoldInWindow)}</td>
-                    <td>{row.unitsPerDay.toFixed(2)}/day</td>
-                    <td>{row.daysCover == null ? "Not used" : `${row.daysCover.toFixed(1)}d`}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <StatePanel title="No inventory rows yet." description="Inventory-aware decisions will appear after Shopify inventory is available." />
-        )}
-      </section>
+      <div className="stride-chart-grid-even stride-chart-grid">
+        <ChartCard eyebrow="Supply" title="Inventory pressure" description="Products with the least available cover among the rows Stride can currently evaluate." action={<Link className="text-action" href="/app/inventory">Open inventory →</Link>}>
+          {!inventory.available ? <p className="stride-chart-empty">Inventory context is unavailable.</p> : (
+            <RankedBars items={inventoryItems
+              .slice()
+              .sort((a, b) => (a.daysCover ?? Number.MAX_SAFE_INTEGER) - (b.daysCover ?? Number.MAX_SAFE_INTEGER))
+              .map((row) => ({
+                label: row.product.title,
+                value: row.unitsPerDay > 0 ? Math.max(0, 45 - (row.daysCover ?? 45)) : 0,
+                displayValue: row.daysCover == null ? "No velocity" : `${row.daysCover.toFixed(1)}d cover`,
+                detail: `${formatNumber(row.available)} available · ${row.unitsPerDay.toFixed(2)}/day`,
+                tone: row.daysCover != null && row.daysCover < 7 ? "rose" : row.daysCover != null && row.daysCover < 14 ? "amber" : "teal",
+              }))} />
+          )}
+        </ChartCard>
+
+        <ChartCard eyebrow="Paid media" title="Advertising pulse" description="Provider evidence kept separate from Shopify commerce truth." action={<Link className="text-action" href="/app/ads">Open advertising →</Link>}>
+          {metaCurrency ? (
+            <ComparisonBars items={[
+              { label: "Spend", current: metaCurrency.current.spend, previous: metaCurrency.comparison.spend, currentLabel: formatMoney(metaCurrency.current.spend, metaCurrency.currency), previousLabel: formatMoney(metaCurrency.comparison.spend, metaCurrency.currency), tone: "purple" },
+              { label: "Purchase value", current: metaCurrency.current.purchaseValue, previous: metaCurrency.comparison.purchaseValue, currentLabel: formatMoney(metaCurrency.current.purchaseValue, metaCurrency.currency), previousLabel: formatMoney(metaCurrency.comparison.purchaseValue, metaCurrency.currency), tone: "teal" },
+              { label: "Clicks", current: metaCurrency.current.clicks, previous: metaCurrency.comparison.clicks, currentLabel: formatNumber(metaCurrency.current.clicks), previousLabel: formatNumber(metaCurrency.comparison.clicks), tone: "blue" },
+            ]} />
+          ) : <p className="stride-chart-empty">No same-currency Meta evidence is available.</p>}
+        </ChartCard>
+      </div>
 
       <section className="v1-context-bar" aria-label="Secondary workspace tools">
-        <div className="v1-context-main"><strong>More workspace tools</strong><span>Operational detail stays available without crowding the primary navigation.</span></div>
+        <div className="v1-context-main"><strong>{store.name}</strong><span>{data.window.current.from} → {data.window.current.to} · compare {data.window.comparison.from} → {data.window.comparison.to}</span></div>
         <div className="flex flex-wrap items-center justify-end gap-2">
+          <Link className="secondary-button" href="/app/products">Products</Link>
+          <Link className="secondary-button" href="/app/collections">Collections</Link>
           <Link className="secondary-button" href="/app/customers">Customers</Link>
           <Link className="secondary-button" href="/app/orders">Orders</Link>
-          <Link className="secondary-button" href="/app/reports">Reports</Link>
-          <Link className="secondary-button" href="/app/activity">Activity</Link>
         </div>
       </section>
 
@@ -228,10 +247,6 @@ export function OverviewScreen() {
       ) : null}
     </div>
   );
-}
-
-function HomeSignal({ label, value, detail }: { label: string; value: string; detail: string }) {
-  return <div className="stride-v2-home-signal"><span>{label}</span><strong>{value}</strong><small>{detail}</small></div>;
 }
 
 function HealthItem({ tone, title, detail, meta }: { tone: "good" | "warn"; title: string; detail: string; meta: string }) {
