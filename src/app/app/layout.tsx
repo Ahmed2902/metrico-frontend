@@ -27,6 +27,7 @@ import "@/modules/shell/workspace-chart-polish.css";
 // secondary/detail routes while the whole product moves onto the same V3 primitives.
 import "@/modules/shell/workspace-v3.css";
 import "@/modules/shell/workspace-v3-compat.css";
+import "@/modules/shell/workspace-v3-nav.css";
 import { AppShell } from "@/modules/shell/AppShell";
 
 const themeBootstrap = `
