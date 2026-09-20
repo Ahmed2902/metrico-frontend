@@ -20,19 +20,19 @@ function dashboardFixture() {
       commerce: {
         current: { orders: 20, units: 24, netOrderValue: 2_000 },
         comparison: { orders: 18, units: 22, netOrderValue: 1_800 },
-        change: { orders: 0.111, units: 0.091, netOrderValue: 0.111 },
+        change: { orders: 0.111 as number | null, units: 0.091 as number | null, netOrderValue: 0.111 as number | null },
       },
       profitability: {
         current: { contributionAfterAds: 700, costCoverage: 1, adSpend: 300 },
         comparison: { contributionAfterAds: 630, costCoverage: 1, adSpend: 270 },
-        change: { contributionAfterAds: 0.111, costCoverage: 0, adSpend: 0.111 },
+        change: { contributionAfterAds: 0.111 as number | null, costCoverage: 0 as number | null, adSpend: 0.111 as number | null },
         excludedMetaCurrencies: [],
       },
       advertising: [],
       blended: {
         current: { mer: 6.67, metaSpend: 300 },
         comparison: { mer: 6.67, metaSpend: 270 },
-        change: { mer: 0, metaSpend: 0.111 },
+        change: { mer: 0 as number | null, metaSpend: 0.111 as number | null },
       },
       availability: {
         shopify: {
