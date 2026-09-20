@@ -20,6 +20,7 @@ export function buildVerifiedMerchantBrief(input: BriefInput): MerchantBrief {
   let headline = brief.headline;
   let attention = brief.attention;
   let positives = brief.positives;
+  let actions = brief.actions;
 
   if (
     contributionChange != null
@@ -44,6 +45,17 @@ export function buildVerifiedMerchantBrief(input: BriefInput): MerchantBrief {
       ...attention.filter((item) => item.id !== "decision-engine-unavailable"),
     ];
 
+    if (!actions.length) {
+      actions = [{
+        id: "action-decision-engine-unavailable",
+        priority: 0,
+        title: "Restore decision intelligence before treating the store as all-clear",
+        body: "The decision engine did not return evidence for this brief, so Stride will not infer that no action is needed.",
+        href: "/app/intelligence",
+        actionLabel: "Open decisions",
+      }];
+    }
+
     if (/stable/i.test(headline)) {
       headline = "Business metrics are readable, but decision intelligence is temporarily unavailable";
     }
@@ -54,6 +66,7 @@ export function buildVerifiedMerchantBrief(input: BriefInput): MerchantBrief {
     headline,
     attention,
     positives,
+    actions,
   };
 }
 
