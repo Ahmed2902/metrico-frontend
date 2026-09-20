@@ -581,6 +581,7 @@ function pixelSource(pixel: PixelBehaviorOverview | null | undefined, state: Pix
 }
 
 function briefHeadline(revenueChange: number | null, contributionChange: number | null, recommendationCount: number, inventoryRiskCount: number) {
+  if (revenueChange == null && contributionChange == null) return "Current results are available, but the comparison period is not ready yet";
   if ((revenueChange ?? 0) > HIGH_CHANGE && (contributionChange ?? 0) < -HIGH_CHANGE) return "Revenue is growing, but the economics underneath it weakened";
   if ((revenueChange ?? 0) < -HIGH_CHANGE) return "Revenue weakened versus the previous period";
   if ((contributionChange ?? 0) > HIGH_CHANGE && (revenueChange ?? 0) > 0) return "Growth and post-ad economics both improved";
