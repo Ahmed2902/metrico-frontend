@@ -26,6 +26,7 @@ import "@/modules/shell/workspace-chart-polish.css";
 // V3 is imported last on purpose. The previous files remain as compatibility coverage for
 // secondary/detail routes while the whole product moves onto the same V3 primitives.
 import "@/modules/shell/workspace-v3.css";
+import "@/modules/shell/workspace-v3-compat.css";
 import { AppShell } from "@/modules/shell/AppShell";
 
 const themeBootstrap = `
