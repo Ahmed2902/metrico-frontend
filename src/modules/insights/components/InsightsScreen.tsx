@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useMemo, useState } from "react";
+import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { getPixelBehaviorOverview } from "@/modules/pixel/pixel.api";
 import { pixelLiveRange } from "@/modules/pixel/pixel-live-range";
 import { useSession } from "@/modules/session/SessionProvider";
@@ -13,6 +13,7 @@ import {
   answerStrideQuestion,
   buildMerchantBrief,
   type MerchantInsight,
+  type PixelEvidenceState,
   type StrideAnswer,
 } from "../insights.engine";
 
@@ -43,10 +44,33 @@ export function InsightsScreen() {
   const [askedQuestion, setAskedQuestion] = useState<string | null>(null);
   const [answer, setAnswer] = useState<StrideAnswer | null>(null);
 
+  const pixelState: PixelEvidenceState = !pixelInstalled
+    ? "inactive"
+    : pixel.data
+      ? "ready"
+      : pixel.error
+        ? "error"
+        : "loading";
+
   const brief = useMemo(() => {
     if (!dashboard.data) return null;
-    return buildMerchantBrief({ dashboard: dashboard.data, pixel: pixel.data ?? null });
-  }, [dashboard.data, pixel.data]);
+    return buildMerchantBrief({
+      dashboard: dashboard.data,
+      pixel: pixel.data ?? null,
+      pixelState,
+      pixelError: pixel.error,
+    });
+  }, [dashboard.data, pixel.data, pixel.error, pixelState]);
+
+  useEffect(() => {
+    if (!askedQuestion || !dashboard.data) return;
+    setAnswer(answerStrideQuestion(askedQuestion, {
+      dashboard: dashboard.data,
+      pixel: pixel.data ?? null,
+      pixelState,
+      pixelError: pixel.error,
+    }));
+  }, [askedQuestion, dashboard.data, pixel.data, pixel.error, pixelState]);
 
   if (!store) return null;
 
@@ -78,7 +102,12 @@ export function InsightsScreen() {
     if (!clean) return;
     setAskedQuestion(clean);
     setQuestion(clean);
-    setAnswer(answerStrideQuestion(clean, { dashboard: dashboard.data!, pixel: pixel.data ?? null }));
+    setAnswer(answerStrideQuestion(clean, {
+      dashboard: dashboard.data!,
+      pixel: pixel.data ?? null,
+      pixelState,
+      pixelError: pixel.error,
+    }));
   };
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -137,7 +166,7 @@ export function InsightsScreen() {
           <BriefSection
             eyebrow="Needs attention"
             title="The issues worth looking at first"
-            description="Decision-engine findings, economics pressure, inventory risk and evidence-quality warnings are prioritized here."
+            description="Decision-engine findings, economics pressure, trusted inventory risk and evidence-quality warnings are prioritized here."
             items={brief.attention}
             empty="No urgent issue is currently surfaced from the evidence available to this brief."
           />
