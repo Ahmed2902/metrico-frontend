@@ -40,6 +40,7 @@ export type NavGroup = {
 // Product navigation. Detail routes still live under contextual sub-navigation inside each page.
 export const primaryNav: NavItem[] = [
   { label: "Home", href: "/app/overview", icon: "overview" },
+  { label: "Insights", href: "/app/insights", icon: "spark", meta: "NEW" },
   { label: "Decisions", href: "/app/intelligence", icon: "spark" },
   {
     label: "Analytics",
@@ -92,7 +93,7 @@ export const supportNav: NavItem[] = [
   { label: "Customers", href: "/app/customers", icon: "customers" },
   { label: "Orders", href: "/app/orders", icon: "orders" },
   { label: "Locations", href: "/app/locations", icon: "locations" },
-  { label: "Business brief", href: "/app/reports", icon: "reports" },
+  { label: "Historical reports", href: "/app/reports", icon: "reports" },
   { label: "Activity", href: "/app/activity", icon: "activity" },
 ];
 
