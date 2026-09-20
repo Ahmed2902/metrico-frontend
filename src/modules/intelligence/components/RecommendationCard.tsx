@@ -106,7 +106,7 @@ function EvidencePanel({ recommendation }: { recommendation: IntelligenceRecomme
   const current = asRecord(evidence.current);
   const comparison = asRecord(evidence.comparison);
   const changes = asRecord(evidence.changes);
-  const currency = typeof evidence.currency === "string" ? evidence.currency : "USD";
+  const currency = typeof evidence.currency === "string" && evidence.currency.trim() ? evidence.currency : null;
 
   if (current && comparison) {
     return (
@@ -151,7 +151,7 @@ function ComparativeEvidence({
   current: Record<string, unknown>;
   comparison: Record<string, unknown>;
   changes: Record<string, unknown>;
-  currency: string;
+  currency: string | null;
   spendShare: number | null;
   source: string | null;
   observationStart: string;
@@ -173,6 +173,8 @@ function ComparativeEvidence({
     metricRow("purchases", "Attributed purchases", "number", "Purchases attributed by Meta", current, comparison, changes),
     metricRow("purchaseValue", "Attributed purchase value", "money", "Purchase value attributed by Meta", current, comparison, changes),
   ].filter((row): row is EvidenceMetric => row !== null);
+
+  const hasAttributedPurchases = numberValue(current.purchases) !== null || numberValue(comparison.purchases) !== null;
 
   return (
     <div className="border-t border-[var(--ws-border)]">
@@ -218,10 +220,18 @@ function ComparativeEvidence({
           </details>
         ) : null}
 
-        <p className="mt-3 text-xs opacity-55">
-          {source ? `${humanizeEvidenceKey(source)} · ` : ""}
-          Percentage changes compare the current period with the immediately preceding comparison period. ROAS is shown as a multiple, CTR as a percentage, and CPA/CPM in {currency}.
-        </p>
+        <div className="mt-3 grid gap-1 text-xs opacity-55">
+          <p>
+            {source ? `${humanizeEvidenceKey(source)} · ` : ""}
+            Percentage changes compare the current period with the immediately preceding comparison period. ROAS is shown as a multiple and CTR as a percentage.
+          </p>
+          <p>
+            {currency
+              ? `Spend, CPA, CPM and purchase value are shown in ${currency}.`
+              : "The evidence source did not provide a currency, so Stride does not assume one for monetary values."}
+          </p>
+          {hasAttributedPurchases ? <p>Meta-attributed purchases can be fractional because they are provider attribution values, not literal Shopify order counts.</p> : null}
+        </div>
       </div>
     </div>
   );
@@ -304,8 +314,8 @@ function directionWord(value: number) {
   return "was unchanged";
 }
 
-function formatMetric(value: number, type: MetricType, currency: string) {
-  if (type === "money") return formatMoney(value, currency);
+function formatMetric(value: number, type: MetricType, currency: string | null) {
+  if (type === "money") return currency ? formatMoney(value, currency) : formatNumber(Number(value.toFixed(2)));
   if (type === "ratio") return `${formatNumber(Number(value.toFixed(2)))}×`;
   if (type === "percent") return formatPercent(value);
   return formatNumber(Number(value.toFixed(2)));
@@ -330,7 +340,7 @@ function shortDate(value: string) {
   return `${months[monthIndex]} ${Number(day)}, ${year}`;
 }
 
-function EvidenceRows({ evidence, currency }: { evidence: Record<string, unknown>; currency: string }) {
+function EvidenceRows({ evidence, currency }: { evidence: Record<string, unknown>; currency: string | null }) {
   const rows = Object.entries(evidence).slice(0, 18);
   if (!rows.length) return <p className="mt-2 text-sm opacity-70">No additional evidence was returned.</p>;
   return (
@@ -379,12 +389,16 @@ function humanizeEvidenceKey(key: string) {
     .join(" ");
 }
 
-function displayValue(key: string, value: unknown, currency: string): string {
+function displayValue(key: string, value: unknown, currency: string | null): string {
   if (value === null || value === undefined) return "Unavailable";
   if (typeof value === "number") {
     if (percentageEvidenceKey(key)) return formatPercent(value);
     if (ratioEvidenceKey(key)) return `${formatNumber(Number(value.toFixed(2)))}×`;
-    if (moneyEvidenceKey(key)) return formatMoney(value, currency);
+    if (moneyEvidenceKey(key)) {
+      return currency
+        ? formatMoney(value, currency)
+        : `${formatNumber(Number(value.toFixed(2)))} · currency not provided`;
+    }
     if (key.toLowerCase().includes("dayscover")) return `${formatNumber(Number(value.toFixed(1)))} days`;
     if (key.toLowerCase().includes("unitsperday")) return `${formatNumber(Number(value.toFixed(2)))}/day`;
     return Number.isInteger(value) ? formatNumber(value) : formatNumber(Number(value.toFixed(2)));
