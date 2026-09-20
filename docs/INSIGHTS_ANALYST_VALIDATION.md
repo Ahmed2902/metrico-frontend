@@ -72,4 +72,4 @@ Release-readiness tests cover:
 - unknown-question fallback behavior
 - decision title scoping where the same title appears more than once on the page
 
-The final PR gate runs these trust regressions inside the normal release-readiness suite alongside lint, typecheck, and the production build.
+The final PR gate runs these trust regressions inside the normal release-readiness suite alongside lint, typecheck, and the production build. Because this PR is stacked on the V3 refactor, the final validation is rerun whenever the refactor base changes so the combined merchant experience is verified together.
