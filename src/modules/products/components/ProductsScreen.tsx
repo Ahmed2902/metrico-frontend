@@ -5,6 +5,8 @@ import { useMemo, useState } from "react";
 import { getProductAnalytics } from "@/modules/analytics/analytics.api";
 import { formatChange, formatPercent } from "@/modules/analytics/analytics.formatters";
 import { useSession } from "@/modules/session/SessionProvider";
+import { ChartCard } from "@/shared/components/analytics/ChartCard";
+import { RankedBars } from "@/shared/components/analytics/RankedBars";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
@@ -33,6 +35,9 @@ export function ProductsScreen() {
     });
   }, [products.data?.items, query, status]);
 
+  const topRevenue = useMemo(() => (products.data?.items ?? []).slice().sort((a, b) => b.current.netProductRevenue - a.current.netProductRevenue).slice(0, 7), [products.data?.items]);
+  const biggestMovers = useMemo(() => (products.data?.items ?? []).filter((item) => item.change.netProductRevenue != null).slice().sort((a, b) => Math.abs(b.change.netProductRevenue ?? 0) - Math.abs(a.change.netProductRevenue ?? 0)).slice(0, 7), [products.data?.items]);
+
   if (!store) return null;
 
   return (
@@ -40,16 +45,16 @@ export function ProductsScreen() {
       <PageHeader
         eyebrow="Commerce intelligence"
         title="Products"
-        description="Understand product economics, inventory context and paid exposure without turning Stride into another Shopify admin."
+        description="See which products drive commerce, which are accelerating or weakening, and where inventory context deserves attention."
         actions={<>
-          <Link className="secondary-button" href="/app/mappings">Review ad mappings</Link>
+          <Link className="secondary-button" href="/app/mappings">Ad mappings</Link>
           <button className="secondary-button" type="button" onClick={() => void products.reload()}>Refresh</button>
         </>}
       />
 
       <nav className="analytics-subnav" aria-label="Product workspace views">
         <Link className="active" href="/app/products">Products</Link>
-        <Link href="/app/collections">Shopify collections</Link>
+        <Link href="/app/collections">Collections</Link>
         <Link href="/app/inventory">Inventory</Link>
         <Link href="/app/intelligence/product-ads">Product × Ads</Link>
       </nav>
@@ -60,9 +65,36 @@ export function ProductsScreen() {
       {products.data ? (
         <>
           <section className="v1-context-bar">
-            <div className="v1-context-main"><strong>{products.data.window.current.from} → {products.data.window.current.to}</strong><span>Shopify commerce truth · {products.data.methodology.replaceAll("_", " ").toLowerCase()}</span></div>
-            <div className="v1-context-caveat"><span>Previous</span><strong>{products.data.window.comparison.from} → {products.data.window.comparison.to}</strong></div>
+            <div className="v1-context-main"><strong>{products.data.window.current.from} → {products.data.window.current.to}</strong><span>Shopify commerce truth · {formatNumber(products.data.pagination.total)} synced products</span></div>
+            <div className="v1-context-caveat"><span>Compare</span><strong>{products.data.window.comparison.from} → {products.data.window.comparison.to}</strong></div>
           </section>
+
+          <div className="stride-chart-grid-even stride-chart-grid">
+            <ChartCard eyebrow="Current page ranking" title="Top products by net revenue" description="Revenue contribution among the currently loaded backend page; open a product for full daily detail.">
+              <RankedBars items={topRevenue.map((item, index) => ({
+                label: item.product.title,
+                value: item.current.netProductRevenue,
+                displayValue: formatMoney(item.current.netProductRevenue, products.data!.currency),
+                detail: `${formatNumber(item.current.netUnits)} net units · ${formatNumber(item.current.orderCount)} orders`,
+                tone: (["teal", "blue", "purple", "amber"] as const)[index % 4],
+              }))} />
+            </ChartCard>
+
+            <ChartCard eyebrow="Period movement" title="Products moving the most" description="Largest absolute revenue changes on this backend page, with direction made explicit.">
+              <div className="stride-ranked-bars">
+                {biggestMovers.map((item) => {
+                  const change = item.change.netProductRevenue ?? 0;
+                  return (
+                    <Link key={item.product.id} href={`/app/products/${item.product.id}`} className="stride-ranked-row rounded-xl border border-[var(--v3-border)] p-3 hover:bg-[var(--v3-surface-subtle)]">
+                      <div className="stride-ranked-meta"><span>{item.product.title}</span><strong className={change >= 0 ? "text-emerald-700" : "text-rose-600"}>{change >= 0 ? "↑" : "↓"} {Math.abs(change * 100).toFixed(Math.abs(change) >= 1 ? 0 : 1)}%</strong></div>
+                      <small>{formatMoney(item.current.netProductRevenue, products.data!.currency)} now · was {formatMoney(item.comparison.netProductRevenue, products.data!.currency)}</small>
+                    </Link>
+                  );
+                })}
+                {!biggestMovers.length ? <p className="stride-chart-empty">No comparable product movement is available on this page.</p> : null}
+              </div>
+            </ChartCard>
+          </div>
 
           <section className="filter-bar">
             <div className="filter-search"><span aria-hidden="true">⌕</span><input aria-label="Search products on this page" placeholder="Search this page" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} /></div>
