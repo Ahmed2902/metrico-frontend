@@ -84,8 +84,9 @@ test("recommendation lifecycle persists through the backend for the same store a
   await page.goto("/app/recommendations");
   await expect(page.getByText("Creative efficiency deteriorated")).toBeVisible();
   await expect(page.getByText("Test", { exact: true })).toBeVisible();
-  await expect(page.getByText("High confidence", { exact: false })).toBeVisible();
-  await expect(page.getByText("Deterministic rule · no AI/ML", { exact: false })).toBeVisible();
+  const card = page.locator("article.v1-recommendation-example").filter({ hasText: recommendation.title });
+  await expect(card.getByText("Confidence", { exact: true })).toHaveCount(0);
+  await expect(card.getByText("Decision basis", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Mark reviewed" }).click();
   await expect(page.getByText("Reviewed", { exact: true })).toBeVisible();
 
