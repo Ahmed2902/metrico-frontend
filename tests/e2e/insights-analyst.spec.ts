@@ -246,7 +246,8 @@ test("Insights explains verified business movement in merchant language", async 
   await expect(page.getByRole("heading", { name: "Revenue is growing, but the economics underneath it weakened" })).toBeVisible();
   await expect(page.getByText(/Net revenue increased 25\.0% to \$12,500\.00/)).toBeVisible();
   await expect(page.getByText(/Revenue grew, but contribution after ads fell 20\.0%/)).toBeVisible();
-  await expect(page.getByText("Campaign efficiency weakened while spend increased", { exact: true })).toBeVisible();
+  const decisionFinding = page.locator(".v3-insight-row").filter({ hasText: "Campaign efficiency weakened while spend increased" }).first();
+  await expect(decisionFinding).toBeVisible();
   await expect(page.getByText(/Hero Product · Default.*6\.0d/)).toBeVisible();
   await expect(page.getByText(/Hero Product · Large.*10\.0d/)).toBeVisible();
   await expect(page.getByText("2 inventory variants inside a 14-day stock window", { exact: true })).toBeVisible();
