@@ -47,9 +47,11 @@ const analyticsTabs: Array<{ view: AnalyticsView; href: string; label: string }>
 export function AnalyticsScreen({ view }: { view: AnalyticsView }) {
   const { store } = useSession();
   const connected = store?.shopifyConnection?.status === "ACTIVE";
+  const needsDashboard = connected && (view === "overview" || view === "acquisition");
+  const needsTikTok = connected && (view === "overview" || view === "acquisition");
 
   const dashboard = useStoreResource<OverviewDashboardResponse>(
-    connected ? "/analytics/dashboard?days=30" : null,
+    needsDashboard ? "/analytics/dashboard?days=30" : null,
   );
   const products = useStoreResource<ProductLeaderboardAnalytics>(
     connected && view === "products" ? "/analytics/products/leaderboard?days=30&limit=100" : null,
@@ -61,7 +63,7 @@ export function AnalyticsScreen({ view }: { view: AnalyticsView }) {
     connected && view === "inventory" ? "/analytics/inventory?days=30&page=1&limit=100" : null,
   );
   const tiktok = useStoreResource<TikTokMonitorResponse>(
-    store ? "/analytics/tiktok-monitor?days=30&level=campaigns&page=1&limit=50" : null,
+    needsTikTok ? "/analytics/tiktok-monitor?days=30&level=campaigns&page=1&limit=50" : null,
   );
 
   if (!store) return null;
@@ -82,13 +84,27 @@ export function AnalyticsScreen({ view }: { view: AnalyticsView }) {
     );
   }
 
-  const refresh = () => void Promise.all([
-    dashboard.reload(),
-    products.reload(),
-    customers.reload(),
-    inventory.reload(),
-    tiktok.reload(),
-  ]);
+  const refresh = () => {
+    const requests = view === "overview"
+      ? [dashboard.reload(), tiktok.reload()]
+      : view === "products"
+        ? [products.reload()]
+        : view === "acquisition"
+          ? [dashboard.reload(), customers.reload(), tiktok.reload()]
+          : [inventory.reload()];
+    void Promise.all(requests);
+  };
+
+  const dashboardState = dashboard.loading && !dashboard.data ? (
+    <StatePanel eyebrow="ANALYTICS" title="Building the 30-day operating view…" />
+  ) : dashboard.error || !dashboard.data ? (
+    <StatePanel
+      tone="error"
+      title="Analytics could not be loaded."
+      description={dashboard.error ?? "The analytical overview is unavailable."}
+      action={<button className="secondary-button" onClick={() => void dashboard.reload()}>Retry</button>}
+    />
+  ) : null;
 
   return (
     <div className="feature-page analytics-page">
@@ -107,27 +123,20 @@ export function AnalyticsScreen({ view }: { view: AnalyticsView }) {
         ))}
       </nav>
 
-      {dashboard.loading && !dashboard.data ? (
-        <StatePanel eyebrow="ANALYTICS" title="Building the 30-day operating view…" />
-      ) : dashboard.error || !dashboard.data ? (
-        <StatePanel
-          tone="error"
-          title="Analytics could not be loaded."
-          description={dashboard.error ?? "The analytical overview is unavailable."}
-          action={<button className="secondary-button" onClick={() => void dashboard.reload()}>Retry</button>}
-        />
-      ) : view === "overview" ? (
-        <PerformanceView dashboard={dashboard.data} tiktok={tiktok.data} />
+      {view === "overview" ? (
+        dashboardState ?? <PerformanceView dashboard={dashboard.data!} tiktok={tiktok.data} />
       ) : view === "products" ? (
         <ProductAnalyticsView data={products.data} loading={products.loading} error={products.error} />
       ) : view === "acquisition" ? (
-        <AcquisitionView
-          dashboard={dashboard.data}
-          customers={customers.data}
-          customerLoading={customers.loading}
-          customerError={customers.error}
-          tiktok={tiktok.data}
-        />
+        dashboardState ?? (
+          <AcquisitionView
+            dashboard={dashboard.data!}
+            customers={customers.data}
+            customerLoading={customers.loading}
+            customerError={customers.error}
+            tiktok={tiktok.data}
+          />
+        )
       ) : (
         <InventoryAnalyticsView data={inventory.data} loading={inventory.loading} error={inventory.error} />
       )}
