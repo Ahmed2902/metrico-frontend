@@ -11,6 +11,9 @@ The Insights experience is explanation-first, but it must remain grounded in exi
 5. Multi-currency paid evidence stays isolated unless a defined conversion method exists.
 6. V1 explanations are deterministic. An LLM is not required to calculate or infer facts.
 7. Ask Stride may explain verified facts, but it must explicitly say when the requested fact cannot be established from current evidence.
+8. Cached Pixel evidence cannot produce current merchant conclusions after a failed refresh; the error state wins until fresh evidence is ready again.
+9. An unavailable decision engine can never be interpreted as an empty recommendation set or an all-clear.
+10. A material decline in contribution after ads must remain visible in the headline even when revenue itself is flat.
 
 ## Merchant UX contract
 
@@ -45,7 +48,7 @@ Ask Stride V1 intentionally uses deterministic intent routing rather than a gene
 - revenue / orders
 - data quality / trust
 
-Unknown questions receive a transparent fallback explaining the business areas Stride can currently answer instead of inventing an answer.
+Unknown questions receive a transparent fallback explaining the business areas Stride can currently answer instead of inventing an answer. Data-quality questions explain Shopify readiness, Meta connection scope, Pixel state, and inventory trust separately rather than compressing them into a single confidence claim.
 
 ## Regression expectations
 
@@ -58,7 +61,11 @@ Release-readiness tests cover:
 - trusted inventory risk translation
 - Pixel funnel explanation when available
 - Pixel unavailable / error wording
+- cached Pixel conclusions/actions removed after a refresh failure
 - same-currency advertising isolation
 - deterministic Ask Stride answers
+- decision-engine outage never becoming an all-clear
+- standalone negative contribution-after-ads headline
+- deterministic data-quality / trust answers
 - unknown-question fallback behavior
 - decision title scoping where the same title appears more than once on the page
