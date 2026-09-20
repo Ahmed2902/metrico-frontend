@@ -10,12 +10,14 @@ import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { getOverviewDashboard } from "@/modules/overview/overview.api";
 import {
-  answerStrideQuestion,
-  buildMerchantBrief,
   type MerchantInsight,
   type PixelEvidenceState,
   type StrideAnswer,
 } from "../insights.engine";
+import {
+  answerVerifiedStrideQuestion,
+  buildVerifiedMerchantBrief,
+} from "../insights.guardrails";
 
 const PRESET_QUESTIONS = [
   "What should I fix first?",
@@ -24,6 +26,7 @@ const PRESET_QUESTIONS = [
   "Is inventory at risk?",
   "How is my storefront converting?",
   "How are my post-ad economics?",
+  "Can I trust my data?",
 ];
 
 export function InsightsScreen() {
@@ -54,12 +57,12 @@ export function InsightsScreen() {
 
   const brief = useMemo(() => {
     if (!dashboard.data || !dashboard.data.overview.availability.shopify.connected) return null;
-    return buildMerchantBrief({ dashboard: dashboard.data, pixel: pixel.data ?? null, pixelState, pixelError: pixel.error });
+    return buildVerifiedMerchantBrief({ dashboard: dashboard.data, pixel: pixel.data ?? null, pixelState, pixelError: pixel.error });
   }, [dashboard.data, pixel.data, pixel.error, pixelState]);
 
   useEffect(() => {
     if (!askedQuestion || !dashboard.data || !dashboard.data.overview.availability.shopify.connected) return;
-    setAnswer(answerStrideQuestion(askedQuestion, {
+    setAnswer(answerVerifiedStrideQuestion(askedQuestion, {
       dashboard: dashboard.data,
       pixel: pixel.data ?? null,
       pixelState,
@@ -90,7 +93,7 @@ export function InsightsScreen() {
     if (!clean) return;
     setAskedQuestion(clean);
     setQuestion(clean);
-    setAnswer(answerStrideQuestion(clean, { dashboard: dashboard.data!, pixel: pixel.data ?? null, pixelState, pixelError: pixel.error }));
+    setAnswer(answerVerifiedStrideQuestion(clean, { dashboard: dashboard.data!, pixel: pixel.data ?? null, pixelState, pixelError: pixel.error }));
   };
 
   const submit = (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); ask(question); };
@@ -120,7 +123,7 @@ export function InsightsScreen() {
         <aside className="v3-ask-stride" aria-label="Ask Stride">
           <div className="v3-ask-stride-head"><div className="v3-ask-orb">S</div><div><span>Ask Stride</span><strong>Ask about your store</strong><small>Grounded in the same verified evidence above.</small></div></div>
           <div className="v3-ask-presets" aria-label="Suggested questions">{PRESET_QUESTIONS.map((preset) => <button type="button" key={preset} onClick={() => ask(preset)}>{preset}</button>)}</div>
-          <div className="v3-ask-conversation" aria-live="polite">{!answer ? <div className="v3-ask-welcome"><strong>Try asking:</strong><p>“Why did my profit fall even though revenue went up?” or “What should I fix first?”</p><small>V1 uses deterministic question routing. It explains Stride&apos;s verified metrics; it does not invent missing business facts.</small></div> : <><div className="v3-chat-message v3-chat-user"><span>You</span><p>{askedQuestion}</p></div><div className="v3-chat-message v3-chat-stride"><span>Stride</span><h3>{answer.title}</h3><p>{answer.answer}</p>{answer.details.length ? <ul>{answer.details.map((detail) => <li key={detail}>{detail}</li>)}</ul> : null}{answer.caveat ? <div className="v3-ask-caveat"><strong>Important context</strong><p>{answer.caveat}</p></div> : null}<div className="v3-ask-sources"><span>Based on</span>{answer.sources.map((source) => <b key={source}>{source}</b>)}</div>{answer.actions.length ? <div className="v3-ask-actions">{answer.actions.map((action) => <Link href={action.href} key={`${action.href}:${action.label}`}>{action.label} →</Link>)}</div> : null}</div></>}</div>
+          <div className="v3-ask-conversation" aria-live="polite">{!answer ? <div className="v3-ask-welcome"><strong>Try asking:</strong><p>“Why did my profit fall even though revenue went up?” or “What should I fix first?”</p><small>V1 uses deterministic question routing. It explains Stride&apos;s verified metrics; it does not invent missing business facts.</small></div> : <><div className="v3-chat-message v3-chat-user"><span>You</span><p>{askedQuestion}</p></div><div className="v3-chat-message v3-chat-stride"><span>Stride</span><h3>{answer.title}</h3><p>{answer.answer}</p>{answer.details.length ? <ul>{answer.details.map((detail) => <li key={detail}>{detail}</li>)}</ul> : null}{answer.caveat ? <div className="v3-ask-caveat"><strong>Important context</strong><p>{answer.caveat}</p></div> : null}{answer.sources.length ? <div className="v3-ask-sources"><span>Based on</span>{answer.sources.map((source) => <b key={source}>{source}</b>)}</div> : null}{answer.actions.length ? <div className="v3-ask-actions">{answer.actions.map((action) => <Link href={action.href} key={`${action.href}:${action.label}`}>{action.label} →</Link>)}</div> : null}</div></>}</div>
           <form className="v3-ask-form" onSubmit={submit}><label htmlFor="ask-stride-input">Ask a question about this store</label><div><input id="ask-stride-input" value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Why did efficiency get worse?" autoComplete="off" /><button type="submit" disabled={!question.trim()}>Ask</button></div></form>
         </aside>
       </div>
