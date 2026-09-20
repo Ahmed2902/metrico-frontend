@@ -147,7 +147,7 @@ test("failed Pixel refresh removes cached storefront conclusions and actions fro
 
   await page.goto("/app/insights");
   await expect(page.getByText("Largest funnel drop: product view → add to cart", { exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Inspect funnel →" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Inspect funnel →" }).first()).toBeVisible();
 
   await page.getByRole("button", { name: "Refresh brief" }).click();
 
