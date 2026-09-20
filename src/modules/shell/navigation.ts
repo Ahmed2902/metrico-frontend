@@ -36,25 +36,22 @@ export type NavGroup = {
   items: NavItem[];
 };
 
-// Keep the primary navigation job-oriented, but expose the most useful secondary views under the
-// active job so merchants do not have to rediscover routes from contextual links on every screen.
-// Child links are intentionally contextual rather than a second permanent navigation rail.
+// V3 keeps the merchant's recurring jobs visible. Deep analytical routes stay contextual children,
+// but Collections and Inventory are first-class because merchants repeatedly move between product,
+// supply and paid-media decisions.
 export const primaryNav: NavItem[] = [
-  { label: "Home", href: "/app/overview", icon: "overview" },
-  { label: "Decisions", href: "/app/intelligence", icon: "spark" },
   {
-    label: "Analytics",
-    href: "/app/analytics",
-    icon: "analytics",
+    label: "Home",
+    href: "/app/overview",
+    icon: "overview",
     children: [
+      { label: "Overview", href: "/app/overview" },
       { label: "Performance", href: "/app/analytics" },
-      { label: "Products", href: "/app/analytics/products" },
       { label: "Acquisition", href: "/app/analytics/acquisition" },
-      { label: "Inventory", href: "/app/analytics/inventory" },
       { label: "Customers", href: "/app/customers" },
-      { label: "Business brief", href: "/app/reports" },
     ],
   },
+  { label: "Decisions", href: "/app/intelligence", icon: "spark" },
   {
     label: "Advertising",
     href: "/app/ads",
@@ -65,6 +62,7 @@ export const primaryNav: NavItem[] = [
       { label: "Ad sets", href: "/app/ads/ad-sets" },
       { label: "Ads", href: "/app/ads/ads" },
       { label: "Creatives", href: "/app/ads/creatives" },
+      { label: "Product mappings", href: "/app/mappings" },
     ],
   },
   {
@@ -74,11 +72,11 @@ export const primaryNav: NavItem[] = [
     children: [
       { label: "Catalog", href: "/app/products" },
       { label: "Product × Ads", href: "/app/intelligence/product-ads" },
-      { label: "Inventory", href: "/app/inventory" },
-      { label: "Collections", href: "/app/collections" },
+      { label: "Product analytics", href: "/app/analytics/products" },
     ],
   },
-  { label: "Mappings", href: "/app/mappings", icon: "matrix" },
+  { label: "Collections", href: "/app/collections", icon: "collections" },
+  { label: "Inventory", href: "/app/inventory", icon: "inventory" },
   {
     label: "Storefront",
     href: "/app/behavior",
@@ -99,8 +97,6 @@ export const utilityNav: NavItem[] = [
 ];
 
 export const supportNav: NavItem[] = [
-  { label: "Collections", href: "/app/collections", icon: "collections" },
-  { label: "Inventory", href: "/app/inventory", icon: "inventory" },
   { label: "Customers", href: "/app/customers", icon: "customers" },
   { label: "Orders", href: "/app/orders", icon: "orders" },
   { label: "Locations", href: "/app/locations", icon: "locations" },
