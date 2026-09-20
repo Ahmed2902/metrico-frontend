@@ -91,11 +91,33 @@ export function CollectionsScreen() {
     event.preventDefault();
     const cleanTitle = title.trim();
     if (!storeId || !canManage || !cleanTitle || createPending) return;
+    if (partialCollection && selectedProductIds.length === 0) {
+      setCreateError("Select at least one product to retry the membership update, or open the collection and manage it there.");
+      return;
+    }
+
     setCreatePending(true);
     setCreateError(null);
-    setPartialCollection(null);
 
     try {
+      if (partialCollection) {
+        try {
+          await addProductsToShopifyCollection(storeId, partialCollection.id, selectedProductIds);
+        } catch (error) {
+          setCreateError(
+            `The collection already exists in Shopify, but the selected products still could not be added. ${error instanceof Error ? error.message : "Try again or open the collection to manage membership."}`,
+          );
+          return;
+        }
+
+        const collectionId = partialCollection.id;
+        setTitle("");
+        closeCreator();
+        await resource.reload();
+        router.push(`/app/collections/${collectionId}`);
+        return;
+      }
+
       const created = await createShopifyCollection(storeId, cleanTitle);
 
       if (selectedProductIds.length > 0) {
@@ -109,7 +131,7 @@ export function CollectionsScreen() {
           await resource.reload();
           setPartialCollection({ id: created.collection.id, title: created.collection.title });
           setCreateError(
-            `The collection was created in Shopify, but the selected products could not be added. ${error instanceof Error ? error.message : "Open the collection and retry the product selection."}`,
+            `The collection was created in Shopify, but the selected products could not be added. ${error instanceof Error ? error.message : "Retry the product membership or open the collection."}`,
           );
           return;
         }
@@ -162,19 +184,26 @@ export function CollectionsScreen() {
           <form onSubmit={submitCollection}>
             <div className="border-b border-[var(--ws-border)] p-5">
               <div className="max-w-2xl">
-                <span className="text-xs font-semibold uppercase tracking-wide opacity-60">New Shopify collection</span>
-                <h2 className="mt-1 text-lg font-semibold">Name the collection and choose its products</h2>
+                <span className="text-xs font-semibold uppercase tracking-wide opacity-60">
+                  {partialCollection ? "Shopify collection created" : "New Shopify collection"}
+                </span>
+                <h2 className="mt-1 text-lg font-semibold">
+                  {partialCollection ? "Finish adding the selected products" : "Name the collection and choose its products"}
+                </h2>
                 <p className="mt-1 text-sm opacity-65">
-                  One submit creates the collection in Shopify, adds the products you selected, and then opens it in Stride.
+                  {partialCollection
+                    ? `${partialCollection.title} already exists in Shopify. Retrying here only updates its product membership; it will not create another collection.`
+                    : "One submit creates the collection in Shopify, adds the products you selected, and then opens it in Stride."}
                 </p>
               </div>
               <label className="mt-4 block max-w-xl">
                 <span className="mb-1 block text-xs font-semibold uppercase tracking-wide opacity-60">Collection name</span>
                 <input
-                  className="w-full rounded-xl border border-[var(--ws-border)] bg-transparent px-3 py-2.5"
-                  autoFocus
+                  className="w-full rounded-xl border border-[var(--ws-border)] bg-transparent px-3 py-2.5 disabled:cursor-not-allowed disabled:opacity-60"
+                  autoFocus={!partialCollection}
                   maxLength={255}
                   value={title}
+                  disabled={Boolean(partialCollection)}
                   onChange={(event) => setTitle(event.target.value)}
                   placeholder="e.g. Paid social winners"
                 />
@@ -235,7 +264,7 @@ export function CollectionsScreen() {
                       return (
                         <label
                           key={product.id}
-                          className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition ${selected ? "border-[var(--ws-accent)] bg-[var(--ws-accent-soft)]" : "border-[var(--ws-border)] hover:bg-[var(--ws-surface-muted)]"}`}
+                          className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition ${selected ? "border-[var(--ws-accent)] bg-[var(--ws-accent-soft)]" : "border-[var(--ws-border)] hover:bg-[var(--ws-hover)]"}`}
                         >
                           <input
                             type="checkbox"
@@ -294,16 +323,24 @@ export function CollectionsScreen() {
               ) : null}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--ws-border)] bg-[var(--ws-surface-muted)] px-5 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--ws-border)] bg-[var(--ws-selected)] px-5 py-4">
               <p className="text-sm opacity-65">
-                {selectedProductIds.length
-                  ? `${formatNumber(selectedProductIds.length)} product${selectedProductIds.length === 1 ? "" : "s"} will be added immediately after creation.`
-                  : "You can create an empty collection or select products above."}
+                {partialCollection
+                  ? `${partialCollection.title} is already created. Retry will only add the ${formatNumber(selectedProductIds.length)} selected product${selectedProductIds.length === 1 ? "" : "s"}.`
+                  : selectedProductIds.length
+                    ? `${formatNumber(selectedProductIds.length)} product${selectedProductIds.length === 1 ? "" : "s"} will be added immediately after creation.`
+                    : "You can create an empty collection or select products above."}
               </p>
               <div className="flex gap-2">
                 <button className="secondary-button" type="button" onClick={closeCreator} disabled={createPending}>Cancel</button>
-                <button className="primary-button" type="submit" disabled={createPending || !title.trim()}>
-                  {createPending ? "Creating collection…" : "Create collection"}
+                <button
+                  className="primary-button"
+                  type="submit"
+                  disabled={createPending || !title.trim() || (Boolean(partialCollection) && selectedProductIds.length === 0)}
+                >
+                  {createPending
+                    ? partialCollection ? "Adding products…" : "Creating collection…"
+                    : partialCollection ? "Retry adding products" : "Create collection"}
                 </button>
               </div>
             </div>
@@ -313,7 +350,7 @@ export function CollectionsScreen() {
             <div className="border-t border-[var(--ws-border)] p-4">
               <StatePanel
                 tone="error"
-                title={partialCollection ? "Collection created, but products need attention." : "Collection could not be created."}
+                title={partialCollection ? "Collection exists, but products need attention." : "Collection could not be created."}
                 description={createError}
                 action={
                   partialCollection ? (
