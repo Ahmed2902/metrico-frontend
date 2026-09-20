@@ -69,3 +69,5 @@ Release-readiness tests cover:
 - deterministic data-quality / trust answers
 - unknown-question fallback behavior
 - decision title scoping where the same title appears more than once on the page
+
+The final PR gate runs these trust regressions inside the normal release-readiness suite alongside lint, typecheck, and the production build.
