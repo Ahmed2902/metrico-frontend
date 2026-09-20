@@ -48,7 +48,7 @@ export function OverviewScreen() {
 
   const current = data.commerce.current;
   const commerceChange = data.commerce.change;
-  const metaCurrency = data.advertising.find((item) => item.currency === data.currency) ?? data.advertising[0] ?? null;
+  const metaCurrency = data.advertising.find((item) => item.currency === data.currency) ?? null;
   const intelligence = dashboard.data.sections.intelligence;
   const inventory = dashboard.data.sections.inventory;
   const performance = dashboard.data.sections.performance;
@@ -96,7 +96,7 @@ export function OverviewScreen() {
         <MetricCard label="Contribution after ads" value={data.profitability.current.contributionAfterAds == null ? "Unavailable" : formatMoney(data.profitability.current.contributionAfterAds, data.currency)} change={data.profitability.change.contributionAfterAds} tone="profit" detail={`${Math.round(data.profitability.current.costCoverage * 100)}% cost coverage`} />
         <MetricCard label="Orders" value={formatNumber(current.orders)} change={commerceChange.orders} tone="info" points={orderTrend} detail={`${formatNumber(current.units)} units sold`} />
         <MetricCard label="Blended MER" value={formatRatio(data.blended.current.mer)} change={data.blended.change.mer} tone="profit" points={merTrend} detail="Shopify value ÷ same-currency Meta spend" />
-        <MetricCard label="Meta spend" value={metaCurrency ? formatMoney(metaCurrency.current.spend, metaCurrency.currency) : "No data"} change={metaCurrency?.change.spend} inverseChange tone="paid" points={spendTrend} detail={metaCurrency ? `${formatNumber(metaCurrency.current.impressions)} impressions` : "Connect Meta to add paid evidence"} />
+        <MetricCard label="Meta spend" value={metaCurrency ? formatMoney(metaCurrency.current.spend, metaCurrency.currency) : "No same-currency data"} change={metaCurrency?.change.spend} inverseChange tone="paid" points={metaCurrency ? spendTrend : undefined} detail={metaCurrency ? `${formatNumber(metaCurrency.current.impressions)} impressions` : `${data.currency} spend is not available; foreign currencies stay isolated`} />
         <MetricCard label="Storefront conversion" value={behavior ? formatPercent(behavior.linkedPurchaseRate) : pixelInstalled ? "Loading" : "Pixel off"} change={pixelChange?.linkedPurchaseRate} tone="commerce" detail={behavior ? `${formatNumber(behavior.linkedPurchaseSessions)} linked purchase sessions` : "First-party observed sessions"} />
       </section>
 
