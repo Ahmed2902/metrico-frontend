@@ -46,14 +46,14 @@ export function InsightsScreen() {
 
   const pixelState: PixelEvidenceState = !pixelInstalled
     ? "inactive"
-    : pixel.data
-      ? "ready"
-      : pixel.error
-        ? "error"
+    : pixel.error
+      ? "error"
+      : pixel.data
+        ? "ready"
         : "loading";
 
   const brief = useMemo(() => {
-    if (!dashboard.data) return null;
+    if (!dashboard.data || !dashboard.data.overview.availability.shopify.connected) return null;
     return buildMerchantBrief({
       dashboard: dashboard.data,
       pixel: pixel.data ?? null,
@@ -63,7 +63,7 @@ export function InsightsScreen() {
   }, [dashboard.data, pixel.data, pixel.error, pixelState]);
 
   useEffect(() => {
-    if (!askedQuestion || !dashboard.data) return;
+    if (!askedQuestion || !dashboard.data || !dashboard.data.overview.availability.shopify.connected) return;
     setAnswer(answerStrideQuestion(askedQuestion, {
       dashboard: dashboard.data,
       pixel: pixel.data ?? null,
@@ -83,7 +83,7 @@ export function InsightsScreen() {
     );
   }
 
-  if (dashboard.error || !dashboard.data || !brief) {
+  if (dashboard.error || !dashboard.data) {
     return (
       <div className="feature-page v3-insights-page">
         <PageHeader eyebrow="Merchant analyst" title="Insights" description="Plain-English explanations grounded in Stride data." />
@@ -93,6 +93,29 @@ export function InsightsScreen() {
           description={dashboard.error ?? "The business dashboard did not return enough evidence to generate the brief."}
           action={<button className="secondary-button" type="button" onClick={() => void dashboard.reload()}>Retry</button>}
         />
+      </div>
+    );
+  }
+
+  if (!dashboard.data.overview.availability.shopify.connected) {
+    return (
+      <div className="feature-page v3-insights-page">
+        <PageHeader eyebrow="Merchant analyst" title="Insights" description="Plain-English explanations grounded in verified Stride data." />
+        <StatePanel
+          eyebrow="SHOPIFY REQUIRED"
+          title="Connect Shopify before Stride explains the business."
+          description="Insights will not turn placeholder or disconnected commerce values into merchant conclusions. Shopify orders, refunds and product economics establish the commerce source of truth first."
+          action={<Link className="primary-button" href="/app/integrations">Connect Shopify</Link>}
+        />
+      </div>
+    );
+  }
+
+  if (!brief) {
+    return (
+      <div className="feature-page v3-insights-page">
+        <PageHeader eyebrow="Merchant analyst" title="Insights" description="Plain-English explanations grounded in Stride data." />
+        <StatePanel tone="error" title="Insights could not be built." description="The current verified evidence was not sufficient to generate the brief." />
       </div>
     );
   }
