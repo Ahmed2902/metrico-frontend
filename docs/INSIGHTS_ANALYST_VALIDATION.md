@@ -1,0 +1,64 @@
+# Stride Insights / Analyst validation contract
+
+The Insights experience is explanation-first, but it must remain grounded in existing verified Stride read models.
+
+## Non-negotiable rules
+
+1. Shopify commerce remains the source of truth for orders, refunds, revenue and product economics.
+2. Meta purchases / ROAS remain provider-attributed evidence and are never presented as Shopify order truth.
+3. Storefront behavior comes from Stride Pixel and is observational first-party evidence.
+4. Inventory advice is only actionable when inventory intelligence is trusted.
+5. Multi-currency paid evidence stays isolated unless a defined conversion method exists.
+6. V1 explanations are deterministic. An LLM is not required to calculate or infer facts.
+7. Ask Stride may explain verified facts, but it must explicitly say when the requested fact cannot be established from current evidence.
+
+## Merchant UX contract
+
+A merchant should be able to answer these questions without reading raw JSON or analyst-oriented metric dumps:
+
+- What changed?
+- What needs attention?
+- What is going well?
+- What should I do next?
+- What evidence is this based on?
+
+The default brief therefore follows this order:
+
+1. concise headline and business summary
+2. verified period-over-period changes
+3. prioritized problems
+4. positive signals
+5. ordered next actions
+6. evidence / trust state
+7. Ask Stride follow-up questions
+
+## Ask Stride V1
+
+Ask Stride V1 intentionally uses deterministic intent routing rather than a generative model. Supported question families include:
+
+- priority / what should I fix first
+- general business performance
+- advertising efficiency
+- profitability / post-ad economics
+- inventory / stock risk
+- storefront conversion / abandonment
+- revenue / orders
+- data quality / trust
+
+Unknown questions receive a transparent fallback explaining the business areas Stride can currently answer instead of inventing an answer.
+
+## Regression expectations
+
+Release-readiness tests cover:
+
+- Insights navigation and page hierarchy
+- headline and summary generation
+- positive and negative period comparisons
+- priority decision translation
+- trusted inventory risk translation
+- Pixel funnel explanation when available
+- Pixel unavailable / error wording
+- same-currency advertising isolation
+- deterministic Ask Stride answers
+- unknown-question fallback behavior
+- decision title scoping where the same title appears more than once on the page
