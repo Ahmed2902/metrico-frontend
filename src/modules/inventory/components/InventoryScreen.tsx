@@ -35,9 +35,10 @@ export function InventoryScreen() {
     storeId ? `inventory-planning:${storeId}` : null,
     () => getInventoryPlanningSettings(storeId!),
   );
+  const planningReady = Boolean(planning.data);
   const lowStockThreshold = planning.data?.inventoryLowStockThreshold ?? DEFAULT_LOW_STOCK_THRESHOLD;
   const restockLeadTimeDays = planning.data?.inventoryRestockLeadTimeDays ?? DEFAULT_RESTOCK_LEAD_TIME_DAYS;
-  const summary = useShopifyResource<ShopifySummary>(connected ? `/summary?lowStockBelow=${lowStockThreshold}` : null);
+  const summary = useShopifyResource<ShopifySummary>(connected && planningReady ? `/summary?lowStockBelow=${lowStockThreshold}` : null);
   const locations = useShopifyResource<LocationRow[]>(connected ? "/locations" : null);
 
   const rows = useMemo(() => {
@@ -46,14 +47,14 @@ export function InventoryScreen() {
       const locationLevel = locationId ? row.locations.find((level) => level.location.id === locationId) : null;
       const available = locationLevel?.available ?? row.available;
       if (mode === "out" && (!row.tracked || available > 0)) return false;
-      if (mode === "low" && (!row.tracked || available > lowStockThreshold)) return false;
+      if (mode === "low" && (!planningReady || !row.tracked || available > lowStockThreshold)) return false;
       if (tracking === "tracked" && !row.tracked) return false;
       if (tracking === "untracked" && row.tracked) return false;
       if (locationId && !locationLevel) return false;
       if (!needle) return true;
       return `${row.product.title} ${row.variant.title} ${row.variant.displayName ?? ""} ${row.variant.sku ?? ""}`.toLowerCase().includes(needle);
     });
-  }, [inventory.data?.items, locationId, lowStockThreshold, mode, query, tracking]);
+  }, [inventory.data?.items, locationId, lowStockThreshold, mode, planningReady, query, tracking]);
 
   if (!connected) {
     return <div className="feature-page"><PageHeader eyebrow="Supply" title="Inventory" description="Current Shopify supply state with optional deterministic observed-velocity context." /><StatePanel title="Connect Shopify to load inventory." action={<Link className="primary-button" href="/app/integrations">Connect Shopify</Link>} /></div>;
@@ -72,7 +73,9 @@ export function InventoryScreen() {
         actions={<><Link className="secondary-button" href="/app/settings/inventory">Inventory Intelligence</Link><button className="secondary-button" type="button" onClick={() => void Promise.all([inventory.reload(), planning.reload(), summary.reload()])}>Refresh</button></>}
       />
 
-      {summaryData ? (
+      {planning.error ? <StatePanel tone="error" eyebrow="PLANNING SETTINGS" title="Inventory planning settings could not be loaded." description="Restock guidance and merchant-threshold low-stock interpretation are paused until the configured settings are available." action={<button className="secondary-button" type="button" onClick={() => void planning.reload()}>Retry planning settings</button>} /> : null}
+
+      {summaryData && planningReady ? (
         <section className="inventory-kpi-grid" aria-label="Store-wide inventory status summary">
           <InventoryKpi label="Sold out" value={summaryData.inventory.outOfStockLevels} detail="tracked levels · store-wide" tone="danger" />
           <InventoryKpi label="Low stock" value={summaryData.inventory.lowStockLevels} detail={`≤ ${lowStockThreshold} · your threshold`} tone="warn" />
@@ -85,7 +88,7 @@ export function InventoryScreen() {
       {analytics ? (
         <div className="v1-inventory-trust-banner">
           <strong>Inventory Intelligence: {titleCase(analytics.inventoryMode)}</strong>
-          <span>{analytics.inventoryMode === "TRUSTED" ? `Observed velocity and deterministic days cover are enabled. Restock lead time is ${restockLeadTimeDays} days and low stock is ≤ ${lowStockThreshold} units.` : analytics.inventoryMode === "UNRELIABLE" ? "Stock is visible but intentionally excluded from inventory-aware recommendations." : "Stock is diagnostic only until the merchant explicitly marks it trusted."}</span>
+          <span>{analytics.inventoryMode === "TRUSTED" ? planningReady ? `Observed velocity and deterministic days cover are enabled. Restock lead time is ${restockLeadTimeDays} days and low stock is ≤ ${lowStockThreshold} units.` : "Observed velocity is available, but restock guidance is paused until planning settings load." : analytics.inventoryMode === "UNRELIABLE" ? "Stock is visible but intentionally excluded from inventory-aware recommendations." : "Stock is diagnostic only until the merchant explicitly marks it trusted."}</span>
           <Link href="/app/settings/inventory">Change setting →</Link>
         </div>
       ) : null}
@@ -100,7 +103,7 @@ export function InventoryScreen() {
         <div className="inventory-filter-row" aria-label="Inventory filters">
           <span className="filter-label">Stock</span>
           <button className={mode === "all" ? "filter-chip active" : "filter-chip"} type="button" onClick={() => setMode("all")}>All</button>
-          <button className={mode === "low" ? "filter-chip active warn" : "filter-chip"} type="button" onClick={() => setMode("low")}>Low stock ≤ {lowStockThreshold}</button>
+          <button className={mode === "low" ? "filter-chip active warn" : "filter-chip"} type="button" disabled={!planningReady} onClick={() => setMode("low")}>{planningReady ? `Low stock ≤ ${lowStockThreshold}` : "Low stock unavailable"}</button>
           <button className={mode === "out" ? "filter-chip active danger" : "filter-chip"} type="button" onClick={() => setMode("out")}>Sold out</button>
           <span className="filter-divider" />
           <span className="filter-label">Tracking</span>
@@ -124,12 +127,12 @@ export function InventoryScreen() {
                 const onHand = locationLevel?.onHand ?? row.onHand;
                 const incoming = locationLevel?.incoming ?? row.incoming;
                 const committed = locationLevel?.committed ?? row.committed;
-                const state = !row.tracked ? "UNTRACKED" : available <= 0 ? "SOLD OUT" : available <= lowStockThreshold ? "LOW STOCK" : "HEALTHY";
-                const plan = restockPlan(row.available, row.unitsPerDay, row.daysCover, analytics?.inventoryMode === "TRUSTED", restockLeadTimeDays, lowStockThreshold);
+                const state = !row.tracked ? "UNTRACKED" : available <= 0 ? "SOLD OUT" : planningReady && available <= lowStockThreshold ? "LOW STOCK" : "HEALTHY";
+                const plan = restockPlan(row.available, row.unitsPerDay, row.tracked, analytics?.inventoryMode === "TRUSTED", planningReady, restockLeadTimeDays, lowStockThreshold);
                 return (
                   <tr key={row.inventoryItemId}>
                     <td><div className="product-cell inventory-product-cell"><div className="product-avatar inventory-product-avatar">{row.product.title.slice(0, 1).toUpperCase()}</div><div className="table-primary"><strong>{row.product.title}</strong><span>{row.variant.displayName ?? row.variant.title} · {row.variant.sku ?? "No SKU"}</span></div></div></td>
-                    <td><StatusBadge status={state} tone={!row.tracked ? "neutral" : available <= 0 ? "danger" : available <= lowStockThreshold ? "warn" : "good"} /></td>
+                    <td><StatusBadge status={state} tone={!row.tracked ? "neutral" : available <= 0 ? "danger" : planningReady && available <= lowStockThreshold ? "warn" : "good"} /></td>
                     <td className="numeric-cell"><strong>{row.tracked ? formatNumber(available) : "—"}</strong></td>
                     <td className="numeric-cell">{row.tracked ? formatNumber(onHand) : "—"}</td>
                     <td className="numeric-cell">{row.tracked ? formatNumber(incoming) : "—"}</td>
@@ -149,19 +152,20 @@ export function InventoryScreen() {
         {analytics ? <Pagination page={analytics.pagination.page} totalPages={analytics.pagination.totalPages} total={analytics.pagination.total} onPage={setPage} /> : null}
       </section>
 
-      <div className="data-footnote"><strong>Method:</strong> reorder point = observed units/day × {restockLeadTimeDays} restock days + {lowStockThreshold} safety units. Days cover and reorder timing use current observed velocity only; they are deterministic planning context, not a demand forecast.</div>
+      <div className="data-footnote"><strong>Method:</strong> {planningReady ? `reorder point = observed units/day × ${restockLeadTimeDays} restock days + ${lowStockThreshold} safety units.` : "Restock planning is paused until merchant planning settings are available."} Days cover and reorder timing use current observed velocity only; they are deterministic planning context, not a demand forecast.</div>
     </div>
   );
 }
 
-function restockPlan(available: number, unitsPerDay: number, daysCover: number | null, trusted: boolean, leadTimeDays: number, lowStockThreshold: number) {
+function restockPlan(available: number, unitsPerDay: number, tracked: boolean, trusted: boolean, settingsReady: boolean, leadTimeDays: number, lowStockThreshold: number) {
+  if (!tracked) return { label: "Planning unavailable", detail: "Shopify does not track inventory for this variant." };
+  if (!settingsReady) return { label: "Planning unavailable", detail: "Load merchant planning settings before calculating a reorder point." };
   if (!trusted) return { label: "Planning off", detail: "Mark inventory trusted to use lead-time planning." };
   if (unitsPerDay <= 0) return { label: available <= lowStockThreshold ? "Low stock" : "No velocity", detail: `Threshold ${lowStockThreshold} units · no observed depletion.` };
   const reorderPoint = Math.ceil(unitsPerDay * leadTimeDays + lowStockThreshold);
-  if (available <= lowStockThreshold) return { label: "Restock now", detail: `Below ${lowStockThreshold}-unit buffer · reorder point ${formatNumber(reorderPoint)}.` };
-  if (available <= reorderPoint || (daysCover != null && daysCover <= leadTimeDays)) return { label: "Restock now", detail: `Lead-time demand reaches current stock · reorder point ${formatNumber(reorderPoint)}.` };
-  const daysUntilOrder = daysCover == null ? null : Math.max(0, Math.floor(daysCover - leadTimeDays));
-  return { label: daysUntilOrder == null ? "Monitor" : `Order in ~${daysUntilOrder}d`, detail: `Reorder point ${formatNumber(reorderPoint)} units.` };
+  if (available <= reorderPoint) return { label: "Restock now", detail: `Current stock is at or below the ${formatNumber(reorderPoint)}-unit reorder point.` };
+  const daysUntilOrder = Math.max(0, Math.floor((available - reorderPoint) / unitsPerDay));
+  return { label: `Order in ~${daysUntilOrder}d`, detail: `Reorder point ${formatNumber(reorderPoint)} units.` };
 }
 
 function InventoryKpi({ label, value, detail, tone }: { label: string; value: number; detail: string; tone: "danger" | "warn" | "good" | "info" | "neutral" }) {
