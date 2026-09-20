@@ -1,7 +1,9 @@
+import type { IntelligenceRecommendation } from "@/modules/intelligence/intelligence.types";
 import type { OverviewDashboardResponse } from "@/modules/overview/overview.api";
 import type { PixelBehaviorOverview } from "@/modules/pixel/pixel.types";
 
 export type InsightTone = "positive" | "warning" | "danger" | "info" | "neutral";
+export type PixelEvidenceState = "inactive" | "loading" | "error" | "ready";
 
 export type MerchantInsight = {
   id: string;
@@ -48,76 +50,63 @@ export type StrideAnswer = {
   caveat?: string;
 };
 
-type BriefInput = {
+export type BriefInput = {
   dashboard: OverviewDashboardResponse;
   pixel?: PixelBehaviorOverview | null;
+  pixelState?: PixelEvidenceState;
+  pixelError?: string | null;
 };
 
 const HIGH_CHANGE = 0.05;
 const FLAT_CHANGE = 0.015;
 
-export function buildMerchantBrief({ dashboard, pixel }: BriefInput): MerchantBrief {
+type InventoryRow = Extract<OverviewDashboardResponse["sections"]["inventory"], { available: true }>["data"]["items"][number];
+
+export function buildMerchantBrief(input: BriefInput): MerchantBrief {
+  const { dashboard, pixel } = input;
   const overview = dashboard.overview;
   const intelligence = dashboard.sections.intelligence;
   const inventory = dashboard.sections.inventory;
-  const commerce = overview.commerce;
-  const profitability = overview.profitability;
-  const meta = overview.advertising.find((row) => row.currency === overview.currency) ?? null;
   const recommendations = intelligence.available ? intelligence.data.recommendations : [];
   const inventoryRows = inventory.available ? inventory.data.items : [];
-  const inventoryRisk = inventoryRows
-    .filter((row) => row.daysCover != null && row.daysCover <= 14)
-    .sort((a, b) => (a.daysCover ?? Number.POSITIVE_INFINITY) - (b.daysCover ?? Number.POSITIVE_INFINITY));
+  const diagnosticInventoryRisk = lowCoverRows(inventoryRows);
+  const inventoryTrusted = overview.availability.inventoryMode === "TRUSTED";
+  const inventoryRisk = inventoryTrusted ? diagnosticInventoryRisk : [];
+  const meta = overview.advertising.find((row) => row.currency === overview.currency) ?? null;
+  const revenueChange = overview.commerce.change.netOrderValue;
+  const contributionChange = overview.profitability.change.contributionAfterAds;
 
-  const revenueChange = commerce.change.netOrderValue;
-  const contributionChange = profitability.change.contributionAfterAds;
-  const merChange = overview.blended.change.mer;
+  const summaryParts = [
+    revenueChange == null
+      ? `Net revenue is ${money(overview.commerce.current.netOrderValue, overview.currency)} for the current period.`
+      : `Net revenue ${movementWord(revenueChange)} ${formatChangeMagnitude(revenueChange)} to ${money(overview.commerce.current.netOrderValue, overview.currency)}.`,
+  ];
 
-  const summaryParts: string[] = [];
-
-  if (revenueChange != null) {
-    summaryParts.push(
-      `Net revenue ${movementWord(revenueChange)} ${formatChangeMagnitude(revenueChange)} to ${money(commerce.current.netOrderValue, overview.currency)}.`,
-    );
-  } else {
-    summaryParts.push(`Net revenue is ${money(commerce.current.netOrderValue, overview.currency)} for the current period.`);
-  }
-
-  if (profitability.current.contributionAfterAds != null && contributionChange != null) {
-    if ((revenueChange ?? 0) > HIGH_CHANGE && contributionChange < -HIGH_CHANGE) {
-      summaryParts.push(
-        `Revenue grew, but contribution after ads fell ${formatChangeMagnitude(contributionChange)}, so the extra sales did not translate into healthier post-ad economics.`,
-      );
-    } else {
-      summaryParts.push(
-        `Contribution after ads ${movementWord(contributionChange)} ${formatChangeMagnitude(contributionChange)} to ${money(profitability.current.contributionAfterAds, overview.currency)}.`,
-      );
-    }
-  } else if (profitability.current.contributionAfterAds == null) {
+  if (overview.profitability.current.contributionAfterAds == null) {
     summaryParts.push("Contribution after ads is unavailable because product-cost coverage is not complete enough to calculate it safely.");
+  } else if ((revenueChange ?? 0) > HIGH_CHANGE && (contributionChange ?? 0) < -HIGH_CHANGE) {
+    summaryParts.push(`Revenue grew, but contribution after ads fell ${formatChangeMagnitude(contributionChange)}, so the extra sales did not translate into healthier post-ad economics.`);
+  } else if (contributionChange != null) {
+    summaryParts.push(`Contribution after ads ${movementWord(contributionChange)} ${formatChangeMagnitude(contributionChange)} to ${money(overview.profitability.current.contributionAfterAds, overview.currency)}.`);
   }
 
   if (intelligence.available && intelligence.data.highPriorityCount > 0) {
-    summaryParts.push(
-      `Stride has ${intelligence.data.highPriorityCount} high-priority decision${intelligence.data.highPriorityCount === 1 ? "" : "s"} waiting for review.`,
-    );
+    summaryParts.push(`Stride has ${intelligence.data.highPriorityCount} high-priority decision${intelligence.data.highPriorityCount === 1 ? "" : "s"} waiting for review.`);
   }
 
-  const changes: MerchantInsight[] = [];
-  changes.push({
-    id: "commerce",
-    tone: toneForChange(revenueChange),
-    title: revenueChange == null ? "Commerce performance" : `Revenue ${movementWord(revenueChange)} ${formatChangeMagnitude(revenueChange)}`,
-    body: `${money(commerce.current.netOrderValue, overview.currency)} from ${integer(commerce.current.orders)} orders and ${integer(commerce.current.units)} units in the current window.`,
-    href: "/app/analytics",
-    actionLabel: "Open analytics",
-  });
+  const changes: MerchantInsight[] = [
+    {
+      id: "commerce",
+      tone: toneForChange(revenueChange),
+      title: revenueChange == null ? "Commerce performance" : `Revenue ${movementWord(revenueChange)} ${formatChangeMagnitude(revenueChange)}`,
+      body: `${money(overview.commerce.current.netOrderValue, overview.currency)} from ${integer(overview.commerce.current.orders)} orders and ${integer(overview.commerce.current.units)} units in the current window.`,
+      href: "/app/analytics",
+      actionLabel: "Open analytics",
+    },
+  ];
 
   if (meta) {
-    const roasChange = meta.change.providerRoas;
-    const spendChange = meta.change.spend;
-    const cpaChange = meta.change.cpa;
-    const signal = advertisingSignal(meta.current.providerRoas, roasChange, spendChange, cpaChange);
+    const signal = advertisingSignal(meta.current.providerRoas, meta.change.providerRoas, meta.change.spend, meta.change.cpa);
     changes.push({
       id: "advertising",
       tone: signal.tone,
@@ -138,13 +127,11 @@ export function buildMerchantBrief({ dashboard, pixel }: BriefInput): MerchantBr
   }
 
   if (pixel) {
-    const conversion = pixel.current.linkedPurchaseRate;
-    const conversionChange = pixel.change.linkedPurchaseRate ?? null;
     const understanding = pixel.understanding?.current;
     changes.push({
       id: "storefront",
-      tone: toneForChange(conversionChange),
-      title: `Storefront conversion ${conversion == null ? "is still forming" : `is ${percent(conversion)}`}`,
+      tone: toneForChange(pixel.change.linkedPurchaseRate ?? null),
+      title: `Storefront conversion ${pixel.current.linkedPurchaseRate == null ? "is still forming" : `is ${percent(pixel.current.linkedPurchaseRate)}`}`,
       body: storefrontSummary(pixel),
       href: "/app/behavior",
       actionLabel: "Open storefront",
@@ -162,33 +149,41 @@ export function buildMerchantBrief({ dashboard, pixel }: BriefInput): MerchantBr
   }
 
   if (inventory.available) {
-    changes.push({
-      id: "inventory",
-      tone: inventoryRisk.length ? "warning" : "positive",
-      title: inventoryRisk.length
-        ? `${inventoryRisk.length} product${inventoryRisk.length === 1 ? "" : "s"} inside a 14-day stock window`
-        : "No tracked products are inside the 14-day stock window",
-      body: inventoryRisk.length
-        ? `${inventoryRisk.slice(0, 3).map((row) => `${row.product.title} (${row.daysCover?.toFixed(1)}d)`).join(", ")}${inventoryRisk.length > 3 ? ` and ${inventoryRisk.length - 3} more` : ""}.`
-        : "Current tracked inventory has more than 14 days of observed cover, or no usable sales velocity is available.",
-      href: "/app/inventory",
-      actionLabel: "Open inventory",
-    });
+    if (inventoryTrusted) {
+      changes.push({
+        id: "inventory",
+        tone: inventoryRisk.length ? "warning" : "positive",
+        title: inventoryRisk.length
+          ? `${inventoryRisk.length} inventory variant${inventoryRisk.length === 1 ? "" : "s"} inside a 14-day stock window`
+          : "No trusted inventory variants are inside the 14-day stock window",
+        body: inventoryRisk.length
+          ? `${inventoryRisk.slice(0, 3).map((row) => `${variantLabel(row)} (${row.daysCover?.toFixed(1)}d)`).join(", ")}${inventoryRisk.length > 3 ? ` and ${inventoryRisk.length - 3} more` : ""}.`
+          : "Current trusted inventory has more than 14 days of observed cover, or no usable sales velocity is available.",
+        href: "/app/inventory",
+        actionLabel: "Open inventory",
+      });
+    } else if (diagnosticInventoryRisk.length) {
+      changes.push({
+        id: "inventory-diagnostic",
+        tone: "neutral",
+        title: `${diagnosticInventoryRisk.length} low-cover variant${diagnosticInventoryRisk.length === 1 ? "" : "s"} are visible diagnostically`,
+        body: `Inventory mode is ${overview.availability.inventoryMode.toLowerCase()}. Stride will show the low-cover rows, but it will not turn them into restock recommendations until inventory is trusted.`,
+        href: "/app/settings/inventory",
+        actionLabel: "Review inventory trust",
+      });
+    }
   }
 
-  const attention: MerchantInsight[] = [];
-  for (const recommendation of recommendations.slice(0, 4)) {
-    attention.push({
-      id: `decision:${recommendation.ruleId}:${recommendation.entityId ?? recommendation.title}`,
-      tone: recommendation.severity === "CRITICAL" ? "danger" : recommendation.severity === "HIGH" ? "danger" : recommendation.severity === "MEDIUM" ? "warning" : "info",
-      title: recommendation.title,
-      body: recommendation.decisionMessage ?? recommendation.suggestedAction,
-      href: "/app/intelligence",
-      actionLabel: "Review decision",
-    });
-  }
+  const attention: MerchantInsight[] = recommendations.slice(0, 4).map((recommendation) => ({
+    id: `decision:${recommendation.ruleId}:${recommendation.entityId ?? recommendation.title}`,
+    tone: recommendation.severity === "CRITICAL" || recommendation.severity === "HIGH" ? "danger" : recommendation.severity === "MEDIUM" ? "warning" : "info",
+    title: recommendation.title,
+    body: recommendation.decisionMessage ?? recommendation.suggestedAction,
+    href: "/app/intelligence",
+    actionLabel: "Review decision",
+  }));
 
-  if (contributionChange != null && contributionChange < -HIGH_CHANGE && profitability.current.contributionAfterAds != null) {
+  if (contributionChange != null && contributionChange < -HIGH_CHANGE && overview.profitability.current.contributionAfterAds != null) {
     attention.push({
       id: "contribution-pressure",
       tone: "danger",
@@ -204,7 +199,7 @@ export function buildMerchantBrief({ dashboard, pixel }: BriefInput): MerchantBr
     attention.push({
       id: "stock-pressure",
       tone: first.daysCover != null && first.daysCover <= 7 ? "danger" : "warning",
-      title: `${first.product.title} is closest to stock pressure`,
+      title: `${variantLabel(first)} is closest to stock pressure`,
       body: `${integer(first.available)} units available at ${first.unitsPerDay.toFixed(2)} observed units/day, or about ${first.daysCover?.toFixed(1)} days of cover.`,
       href: "/app/inventory",
       actionLabel: "Review stock",
@@ -228,32 +223,32 @@ export function buildMerchantBrief({ dashboard, pixel }: BriefInput): MerchantBr
       id: "positive-revenue",
       tone: "positive",
       title: `Revenue improved ${formatChangeMagnitude(revenueChange)}`,
-      body: `Current net revenue is ${money(commerce.current.netOrderValue, overview.currency)} versus ${money(commerce.comparison.netOrderValue, overview.currency)} in the previous window.`,
+      body: `Current net revenue is ${money(overview.commerce.current.netOrderValue, overview.currency)} versus ${money(overview.commerce.comparison.netOrderValue, overview.currency)} in the previous window.`,
       href: "/app/analytics",
       actionLabel: "See performance",
     });
   }
-  if (contributionChange != null && contributionChange > HIGH_CHANGE && profitability.current.contributionAfterAds != null) {
+  if (contributionChange != null && contributionChange > HIGH_CHANGE && overview.profitability.current.contributionAfterAds != null) {
     positives.push({
       id: "positive-contribution",
       tone: "positive",
       title: `Contribution after ads improved ${formatChangeMagnitude(contributionChange)}`,
-      body: `Current contribution after ads is ${money(profitability.current.contributionAfterAds, overview.currency)} with ${percent(profitability.current.costCoverage)} product-cost coverage.`,
+      body: `Current contribution after ads is ${money(overview.profitability.current.contributionAfterAds, overview.currency)} with ${percent(overview.profitability.current.costCoverage)} product-cost coverage.`,
       href: "/app/analytics",
       actionLabel: "Inspect economics",
     });
   }
-  if (merChange != null && merChange > HIGH_CHANGE && overview.blended.current.mer != null) {
+  if ((overview.blended.change.mer ?? 0) > HIGH_CHANGE && overview.blended.current.mer != null) {
     positives.push({
       id: "positive-mer",
       tone: "positive",
-      title: `Blended MER improved ${formatChangeMagnitude(merChange)}`,
+      title: `Blended MER improved ${formatChangeMagnitude(overview.blended.change.mer)}`,
       body: `Shopify net order value is now ${ratio(overview.blended.current.mer)} the same-currency Meta spend in the current period.`,
       href: "/app/analytics",
       actionLabel: "Inspect blended performance",
     });
   }
-  if (pixel?.change.linkedPurchaseRate != null && pixel.change.linkedPurchaseRate > HIGH_CHANGE) {
+  if ((pixel?.change.linkedPurchaseRate ?? 0) > HIGH_CHANGE && pixel) {
     positives.push({
       id: "positive-conversion",
       tone: "positive",
@@ -268,14 +263,13 @@ export function buildMerchantBrief({ dashboard, pixel }: BriefInput): MerchantBr
       id: "positive-no-urgent",
       tone: "positive",
       title: "No urgent deterministic issue is currently surfaced",
-      body: "Stride has not found a high-priority decision or obvious stock/data-quality warning in the evidence available to this brief.",
+      body: "Stride has not found a high-priority decision or trusted stock/data-quality warning in the evidence available to this brief.",
       href: "/app/intelligence",
       actionLabel: "Review all decisions",
     });
   }
 
-  const actions = buildActions(recommendations, inventoryRisk, pixel, contributionChange);
-
+  const pixelState = resolvedPixelState(input);
   const sources: InsightSource[] = [
     {
       label: "Shopify commerce",
@@ -291,19 +285,13 @@ export function buildMerchantBrief({ dashboard, pixel }: BriefInput): MerchantBr
         ? `${overview.availability.meta.selectedAdAccounts} selected account${overview.availability.meta.selectedAdAccounts === 1 ? "" : "s"}; provider attribution stays separate from Shopify truth.`
         : "Meta is not connected, so paid-media explanations are limited.",
     },
-    {
-      label: "Stride Pixel",
-      state: pixel ? (pixel.dataQuality.state === "READY" ? "ready" : "warning") : "unavailable",
-      detail: pixel
-        ? `First-party storefront evidence is ${pixel.dataQuality.state.toLowerCase().replace("_", " ")}.`
-        : "No first-party storefront evidence was included in this brief.",
-    },
+    pixelSource(pixel, pixelState, input.pixelError),
     {
       label: "Inventory",
-      state: overview.availability.inventoryMode === "TRUSTED" ? "ready" : "warning",
-      detail: overview.availability.inventoryMode === "TRUSTED"
+      state: inventoryTrusted ? "ready" : "warning",
+      detail: inventoryTrusted
         ? "Shopify inventory is trusted for deterministic stock-risk decisions."
-        : "Inventory is visible but not currently trusted for decision rules.",
+        : `Inventory is ${overview.availability.inventoryMode.toLowerCase()} and remains diagnostic only; it cannot create restock actions.`,
     },
   ];
 
@@ -314,49 +302,43 @@ export function buildMerchantBrief({ dashboard, pixel }: BriefInput): MerchantBr
     changes,
     attention,
     positives: positives.slice(0, 4),
-    actions,
+    actions: buildActions(recommendations, inventoryRisk, pixel, contributionChange),
     sources,
   };
 }
 
 export function answerStrideQuestion(question: string, input: BriefInput): StrideAnswer {
-  const normalized = question.trim().toLowerCase();
-  const topic = classifyQuestion(normalized);
+  const topic = classifyQuestion(question.trim().toLowerCase());
   const { dashboard, pixel } = input;
   const overview = dashboard.overview;
   const intelligence = dashboard.sections.intelligence;
   const inventory = dashboard.sections.inventory;
-  const meta = overview.advertising.find((row) => row.currency === overview.currency) ?? null;
   const recommendations = intelligence.available ? intelligence.data.recommendations : [];
-  const inventoryRows = inventory.available ? inventory.data.items : [];
-  const riskRows = inventoryRows.filter((row) => row.daysCover != null && row.daysCover <= 14).sort((a, b) => (a.daysCover ?? 9999) - (b.daysCover ?? 9999));
+  const meta = overview.advertising.find((row) => row.currency === overview.currency) ?? null;
+  const inventoryTrusted = overview.availability.inventoryMode === "TRUSTED";
+  const diagnosticRisk = inventory.available ? lowCoverRows(inventory.data.items) : [];
+  const riskRows = inventoryTrusted ? diagnosticRisk : [];
 
   if (topic === "economics") {
     const contribution = overview.profitability.current.contributionAfterAds;
-    const change = overview.profitability.change.contributionAfterAds;
+    const contributionChange = overview.profitability.change.contributionAfterAds;
     const revenueChange = overview.commerce.change.netOrderValue;
-    const details: string[] = [
-      `Net revenue is ${money(overview.commerce.current.netOrderValue, overview.currency)} (${changePhrase(revenueChange)} versus the previous period).`,
-    ];
-    if (contribution == null) {
-      details.push(`Contribution after ads cannot be calculated safely because product-cost coverage is ${percent(overview.profitability.current.costCoverage)}.`);
-    } else {
-      details.push(`Contribution after ads is ${money(contribution, overview.currency)} (${changePhrase(change)} versus the previous period).`);
-    }
-    details.push(`Same-currency Meta spend included in blended economics is ${money(overview.blended.current.metaSpend, overview.currency)}.`);
     return {
       topic,
       title: "Your post-ad economics",
       answer: contribution == null
         ? "Stride can explain revenue and ad pressure, but it cannot make a reliable profit-style conclusion until product-cost coverage is stronger."
-        : (revenueChange ?? 0) > HIGH_CHANGE && (change ?? 0) < -HIGH_CHANGE
+        : (revenueChange ?? 0) > HIGH_CHANGE && (contributionChange ?? 0) < -HIGH_CHANGE
           ? "Revenue increased, but contribution after ads decreased. That means topline growth did not translate into healthier post-ad economics in this period."
-          : `Contribution after ads ${movementWord(change)} ${formatChangeMagnitude(change)} while revenue ${movementWord(revenueChange)} ${formatChangeMagnitude(revenueChange)}.`,
-      details,
-      actions: [
-        { label: "Open analytics", href: "/app/analytics" },
-        { label: "Review decisions", href: "/app/intelligence" },
+          : `Contribution after ads ${movementWord(contributionChange)} ${formatChangeMagnitude(contributionChange)} while revenue ${movementWord(revenueChange)} ${formatChangeMagnitude(revenueChange)}.`,
+      details: [
+        `Net revenue is ${money(overview.commerce.current.netOrderValue, overview.currency)} (${changePhrase(revenueChange)} versus the previous period).`,
+        contribution == null
+          ? `Contribution after ads cannot be calculated safely because product-cost coverage is ${percent(overview.profitability.current.costCoverage)}.`
+          : `Contribution after ads is ${money(contribution, overview.currency)} (${changePhrase(contributionChange)} versus the previous period).`,
+        `Same-currency Meta spend included in blended economics is ${money(overview.blended.current.metaSpend, overview.currency)}.`,
       ],
+      actions: [{ label: "Open analytics", href: "/app/analytics" }, { label: "Review decisions", href: "/app/intelligence" }],
       sources: ["Shopify orders/refunds", "Product cost coverage", "Same-currency Meta spend"],
       caveat: "Stride labels this as contribution after ads rather than accounting profit. Taxes, operating expenses and unmodeled costs are not silently inferred.",
     };
@@ -375,12 +357,6 @@ export function answerStrideQuestion(question: string, input: BriefInput): Strid
         sources: ["Meta provider connection state"],
       };
     }
-    const details = [
-      `Spend is ${money(meta.current.spend, meta.currency)} (${changePhrase(meta.change.spend)}).`,
-      `Provider ROAS is ${ratio(meta.current.providerRoas)} (${changePhrase(meta.change.providerRoas)}).`,
-      `CPA is ${meta.current.cpa == null ? "unavailable" : money(meta.current.cpa, meta.currency)} (${changePhrase(meta.change.cpa)}).`,
-      `CTR is ${percent(meta.current.ctr)} and CPM is ${meta.current.cpm == null ? "unavailable" : money(meta.current.cpm, meta.currency)}.`,
-    ];
     const weakEfficiency = (meta.change.spend ?? 0) > HIGH_CHANGE && (meta.change.providerRoas ?? 0) < -HIGH_CHANGE;
     return {
       topic,
@@ -388,7 +364,12 @@ export function answerStrideQuestion(question: string, input: BriefInput): Strid
       answer: weakEfficiency
         ? `Meta spend increased ${formatChangeMagnitude(meta.change.spend)}, while provider ROAS fell ${formatChangeMagnitude(meta.change.providerRoas)}. That is the clearest paid-efficiency warning in the current period.`
         : `Meta spend is ${money(meta.current.spend, meta.currency)} with ${ratio(meta.current.providerRoas)} provider ROAS. ${advertisingSignal(meta.current.providerRoas, meta.change.providerRoas, meta.change.spend, meta.change.cpa).body}`,
-      details,
+      details: [
+        `Spend is ${money(meta.current.spend, meta.currency)} (${changePhrase(meta.change.spend)}).`,
+        `Provider ROAS is ${ratio(meta.current.providerRoas)} (${changePhrase(meta.change.providerRoas)}).`,
+        `CPA is ${meta.current.cpa == null ? "unavailable" : money(meta.current.cpa, meta.currency)} (${changePhrase(meta.change.cpa)}).`,
+        `CTR is ${percent(meta.current.ctr)} and CPM is ${meta.current.cpm == null ? "unavailable" : money(meta.current.cpm, meta.currency)}.`,
+      ],
       actions: [{ label: "Open advertising", href: "/app/ads" }, { label: "Review decisions", href: "/app/intelligence" }],
       sources: ["Meta provider attribution", "Selected Meta accounts"],
       caveat: "Meta-attributed purchases and ROAS are provider evidence, not Shopify order truth. Metric movement can identify where efficiency changed, but does not prove the underlying cause by itself.",
@@ -406,22 +387,55 @@ export function answerStrideQuestion(question: string, input: BriefInput): Strid
         sources: ["Shopify inventory"],
       };
     }
+    if (!inventoryTrusted) {
+      return {
+        topic,
+        title: "Inventory is visible, but not trusted for decisions",
+        answer: diagnosticRisk.length
+          ? `Stride can see ${diagnosticRisk.length} low-cover variant${diagnosticRisk.length === 1 ? "" : "s"}, but inventory mode is ${overview.availability.inventoryMode.toLowerCase()}, so it will not recommend restocking from those rows.`
+          : `Inventory mode is ${overview.availability.inventoryMode.toLowerCase()}, so Stride is keeping stock data diagnostic instead of turning it into actions.`,
+        details: diagnosticRisk.slice(0, 5).map((row) => `${variantLabel(row)}: ${row.daysCover?.toFixed(1)} days cover, ${integer(row.available)} available.`),
+        actions: [{ label: "Review inventory trust", href: "/app/settings/inventory" }, { label: "Open inventory", href: "/app/inventory" }],
+        sources: ["Shopify inventory diagnostic view"],
+        caveat: "No restock action is generated until the merchant explicitly marks inventory trusted.",
+      };
+    }
     const nearest = riskRows[0];
     return {
       topic,
-      title: riskRows.length ? `${riskRows.length} product${riskRows.length === 1 ? "" : "s"} need stock attention` : "No immediate tracked stock pressure",
+      title: riskRows.length ? `${riskRows.length} inventory variant${riskRows.length === 1 ? "" : "s"} need stock attention` : "No immediate trusted stock pressure",
       answer: nearest
-        ? `${nearest.product.title} is the closest tracked item to stock pressure at about ${nearest.daysCover?.toFixed(1)} days of cover, based on ${nearest.unitsPerDay.toFixed(2)} observed units/day.`
-        : "No tracked inventory row with usable velocity is currently inside a 14-day cover window.",
-      details: riskRows.slice(0, 5).map((row) => `${row.product.title}: ${row.daysCover?.toFixed(1)} days cover, ${integer(row.available)} available, ${row.unitsPerDay.toFixed(2)} observed units/day.`),
+        ? `${variantLabel(nearest)} is the closest tracked variant to stock pressure at about ${nearest.daysCover?.toFixed(1)} days of cover, based on ${nearest.unitsPerDay.toFixed(2)} observed units/day.`
+        : "No trusted inventory row with usable velocity is currently inside a 14-day cover window.",
+      details: riskRows.slice(0, 5).map((row) => `${variantLabel(row)}: ${row.daysCover?.toFixed(1)} days cover, ${integer(row.available)} available, ${row.unitsPerDay.toFixed(2)} observed units/day.`),
       actions: [{ label: "Open inventory", href: "/app/inventory" }],
       sources: ["Shopify inventory", "Observed sales velocity"],
-      caveat: overview.availability.inventoryMode === "TRUSTED" ? undefined : "Inventory is not currently marked trusted for automated decision rules, so treat this as visibility rather than a trusted decision signal.",
     };
   }
 
   if (topic === "storefront") {
-    if (!pixel) {
+    const state = resolvedPixelState(input);
+    if (state === "loading") {
+      return {
+        topic,
+        title: "Storefront evidence is still loading",
+        answer: "Stride Pixel is active, but the current behavior read has not finished yet. I will update this explanation when the evidence arrives.",
+        details: [],
+        actions: [{ label: "Open Storefront", href: "/app/behavior" }],
+        sources: ["Stride Pixel request in progress"],
+      };
+    }
+    if (state === "error") {
+      return {
+        topic,
+        title: "Storefront evidence could not be loaded",
+        answer: input.pixelError ?? "Stride Pixel is active, but its current behavior evidence failed to load. This is a data-access problem, not evidence that the Pixel is inactive.",
+        details: [],
+        actions: [{ label: "Open Storefront", href: "/app/behavior" }, { label: "Review data health", href: "/app/settings/data-quality" }],
+        sources: ["Stride Pixel connection state"],
+      };
+    }
+    if (!pixel || state === "inactive") {
       return {
         topic,
         title: "Storefront behavior is not available in this brief",
@@ -467,15 +481,12 @@ export function answerStrideQuestion(question: string, input: BriefInput): Strid
   }
 
   if (topic === "performance") {
-    const revenueChange = overview.commerce.change.netOrderValue;
-    const orderChange = overview.commerce.change.orders;
-    const merChange = overview.blended.change.mer;
     return {
       topic,
       title: "Business performance summary",
-      answer: `Net revenue is ${money(overview.commerce.current.netOrderValue, overview.currency)}, ${changePhrase(revenueChange)} versus the previous period. Orders are ${integer(overview.commerce.current.orders)}, ${changePhrase(orderChange)}.`,
+      answer: `Net revenue is ${money(overview.commerce.current.netOrderValue, overview.currency)}, ${changePhrase(overview.commerce.change.netOrderValue)} versus the previous period. Orders are ${integer(overview.commerce.current.orders)}, ${changePhrase(overview.commerce.change.orders)}.`,
       details: [
-        `Blended MER is ${ratio(overview.blended.current.mer)} (${changePhrase(merChange)}).`,
+        `Blended MER is ${ratio(overview.blended.current.mer)} (${changePhrase(overview.blended.change.mer)}).`,
         `Contribution after ads is ${overview.profitability.current.contributionAfterAds == null ? "unavailable" : money(overview.profitability.current.contributionAfterAds, overview.currency)} (${changePhrase(overview.profitability.change.contributionAfterAds)}).`,
       ],
       actions: [{ label: "Open analytics", href: "/app/analytics" }, { label: "Open Home", href: "/app/overview" }],
@@ -495,38 +506,30 @@ export function answerStrideQuestion(question: string, input: BriefInput): Strid
 }
 
 function buildActions(
-  recommendations: OverviewDashboardResponse["sections"]["intelligence"] extends infer _T ? Array<{
-    title: string;
-    suggestedAction: string;
-    decisionMessage?: string | null;
-  }> : never,
-  inventoryRisk: Array<{ product: { title: string }; daysCover: number | null }>,
+  recommendations: IntelligenceRecommendation[],
+  inventoryRisk: InventoryRow[],
   pixel: PixelBehaviorOverview | null | undefined,
   contributionChange: number | null,
 ): MerchantAction[] {
-  const actions: MerchantAction[] = [];
-  recommendations.slice(0, 3).forEach((recommendation, index) => {
-    actions.push({
-      id: `recommendation-${index}`,
-      priority: index + 1,
-      title: recommendation.title,
-      body: recommendation.decisionMessage ?? recommendation.suggestedAction,
-      href: "/app/intelligence",
-      actionLabel: "Review decision",
-    });
-  });
+  const actions: MerchantAction[] = recommendations.slice(0, 3).map((recommendation, index) => ({
+    id: `recommendation-${index}`,
+    priority: index + 1,
+    title: recommendation.title,
+    body: recommendation.decisionMessage ?? recommendation.suggestedAction,
+    href: "/app/intelligence",
+    actionLabel: "Review decision",
+  }));
 
   if (inventoryRisk.length) {
     actions.push({
       id: "action-inventory",
       priority: 20,
-      title: `Review ${inventoryRisk[0].product.title} before stock pressure gets worse`,
+      title: `Review ${variantLabel(inventoryRisk[0])} before stock pressure gets worse`,
       body: `It has about ${inventoryRisk[0].daysCover?.toFixed(1)} days of observed cover remaining.`,
       href: "/app/inventory",
       actionLabel: "Review inventory",
     });
   }
-
   if (pixel?.understanding?.current.largestFunnelDropStage) {
     actions.push({
       id: "action-funnel",
@@ -537,7 +540,6 @@ function buildActions(
       actionLabel: "Inspect funnel",
     });
   }
-
   if (contributionChange != null && contributionChange < -HIGH_CHANGE) {
     actions.push({
       id: "action-economics",
@@ -548,8 +550,34 @@ function buildActions(
       actionLabel: "Inspect economics",
     });
   }
-
   return actions.sort((a, b) => a.priority - b.priority).slice(0, 6);
+}
+
+function lowCoverRows(rows: InventoryRow[]) {
+  return rows
+    .filter((row) => row.daysCover != null && row.daysCover <= 14)
+    .sort((a, b) => (a.daysCover ?? Number.POSITIVE_INFINITY) - (b.daysCover ?? Number.POSITIVE_INFINITY));
+}
+
+function variantLabel(row: InventoryRow) {
+  return `${row.product.title} · ${row.variant.displayName ?? row.variant.title}`;
+}
+
+function resolvedPixelState(input: BriefInput): PixelEvidenceState {
+  if (input.pixelState) return input.pixelState;
+  if (input.pixel) return "ready";
+  return "inactive";
+}
+
+function pixelSource(pixel: PixelBehaviorOverview | null | undefined, state: PixelEvidenceState, error?: string | null): InsightSource {
+  if (state === "loading") return { label: "Stride Pixel", state: "warning", detail: "First-party storefront evidence is still loading." };
+  if (state === "error") return { label: "Stride Pixel", state: "warning", detail: error ?? "First-party storefront evidence could not be loaded." };
+  if (!pixel || state === "inactive") return { label: "Stride Pixel", state: "unavailable", detail: "No active first-party storefront evidence was included in this brief." };
+  return {
+    label: "Stride Pixel",
+    state: pixel.dataQuality.state === "READY" ? "ready" : "warning",
+    detail: `First-party storefront evidence is ${pixel.dataQuality.state.toLowerCase().replace("_", " ")}.`,
+  };
 }
 
 function briefHeadline(revenueChange: number | null, contributionChange: number | null, recommendationCount: number, inventoryRiskCount: number) {
@@ -557,7 +585,7 @@ function briefHeadline(revenueChange: number | null, contributionChange: number 
   if ((revenueChange ?? 0) < -HIGH_CHANGE) return "Revenue weakened versus the previous period";
   if ((contributionChange ?? 0) > HIGH_CHANGE && (revenueChange ?? 0) > 0) return "Growth and post-ad economics both improved";
   if (recommendationCount > 0) return "The business is stable enough to read, but Stride found decisions worth attention";
-  if (inventoryRiskCount > 0) return "Performance is readable, with supply pressure emerging in inventory";
+  if (inventoryRiskCount > 0) return "Performance is readable, with trusted supply pressure emerging in inventory";
   return "Your current business picture is stable across the evidence Stride can verify";
 }
 
@@ -570,29 +598,20 @@ function advertisingSignal(currentRoas: number | null, roasChange: number | null
     };
   }
   if ((roasChange ?? 0) > HIGH_CHANGE) {
-    return {
-      tone: "positive" as const,
-      title: `Provider ROAS improved ${formatChangeMagnitude(roasChange)}`,
-      body: `The current provider return is ${ratio(currentRoas)}.`,
-    };
+    return { tone: "positive" as const, title: `Provider ROAS improved ${formatChangeMagnitude(roasChange)}`, body: `The current provider return is ${ratio(currentRoas)}.` };
   }
-  return {
-    tone: "info" as const,
-    title: "Paid-media efficiency is broadly stable",
-    body: `Provider ROAS movement is ${changePhrase(roasChange)} versus the previous period.`,
-  };
+  return { tone: "info" as const, title: "Paid-media efficiency is broadly stable", body: `Provider ROAS movement is ${changePhrase(roasChange)} versus the previous period.` };
 }
 
 function storefrontSummary(pixel: PixelBehaviorOverview) {
-  const current = pixel.current;
   const understanding = pixel.understanding?.current;
-  const conversionText = current.linkedPurchaseRate == null
+  const conversionText = pixel.current.linkedPurchaseRate == null
     ? "Purchase conversion is not yet measurable from the observed cohort."
-    : `${percent(current.linkedPurchaseRate)} of observed sessions linked to a Shopify purchase.`;
+    : `${percent(pixel.current.linkedPurchaseRate)} of observed sessions linked to a Shopify purchase.`;
   if (understanding?.largestFunnelDropStage && understanding.largestFunnelDropRate != null) {
     return `${conversionText} The largest measured drop is ${funnelStageLabel(understanding.largestFunnelDropStage)} at ${percent(understanding.largestFunnelDropRate)}.`;
   }
-  return `${conversionText} ${integer(current.sessions)} sessions are included in the current observed cohort.`;
+  return `${conversionText} ${integer(pixel.current.sessions)} sessions are included in the current observed cohort.`;
 }
 
 function classifyQuestion(question: string): StrideAnswer["topic"] {
@@ -600,7 +619,7 @@ function classifyQuestion(question: string): StrideAnswer["topic"] {
   if (/ads|advert|meta|campaign|roas|cpa|ctr|cpm|spend|creative/.test(question)) return "advertising";
   if (/inventory|stock|restock|reorder|sku|sold out|out of stock/.test(question)) return "inventory";
   if (/conversion|checkout|cart|storefront|pixel|funnel|abandon|session/.test(question)) return "storefront";
-  if (/what should|what do i|fix first|priority|prioritize|action|do next|focus on/.test(question)) return "priority";
+  if (/what should|what do i|fix first|focus on first|priority|prioritize|action|do next/.test(question)) return "priority";
   if (/revenue|sales|orders|performance|doing|business/.test(question)) return "performance";
   return "general";
 }
@@ -624,8 +643,7 @@ function changePhrase(change: number | null | undefined) {
 
 function formatChangeMagnitude(change: number | null | undefined) {
   if (change == null) return "an unknown amount";
-  const value = Math.abs(change * 100);
-  return `${value.toFixed(value >= 100 ? 0 : value >= 10 ? 1 : 1)}%`;
+  return `${Math.abs(change * 100).toFixed(1)}%`;
 }
 
 function money(value: number, currency: string) {
