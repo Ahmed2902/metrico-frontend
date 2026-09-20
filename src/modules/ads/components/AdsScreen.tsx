@@ -78,7 +78,7 @@ export function AdsScreen() {
               {preferredCurrency ? <FunnelSteps steps={[
                 { label: "Impressions", value: preferredCurrency.current.impressions },
                 { label: "Clicks", value: preferredCurrency.current.clicks, rate: preferredCurrency.current.ctr },
-                { label: "Attributed purchases", value: Math.round(preferredCurrency.current.purchases), rate: preferredCurrency.current.impressions > 0 ? preferredCurrency.current.purchases / preferredCurrency.current.impressions : null },
+                { label: "Attributed purchases", value: preferredCurrency.current.purchases, rate: preferredCurrency.current.impressions > 0 ? preferredCurrency.current.purchases / preferredCurrency.current.impressions : null },
               ]} /> : <div className="v3-chart-empty">No provider delivery evidence arrived in this window.</div>}
             </ChartCard>
 
