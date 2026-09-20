@@ -48,7 +48,7 @@ test("scenario lab renders the current deterministic recommendation actions in t
   await expect(page.getByText("Open entity evidence →")).toHaveCount(0);
   await expect(page.getByText("Workflow state is saved to this store and shared across sessions.")).toHaveCount(0);
 
-  await page.getByText("View detailed evidence").first().click();
+  await recommendationCards.getByText("View evidence", { exact: true }).first().click();
   await expect(page.getByText("Previous spend", { exact: true })).toBeVisible();
   await expect(page.getByText("Current ROAS", { exact: true })).toBeVisible();
 });
