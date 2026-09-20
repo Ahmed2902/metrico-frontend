@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { installSignedInApiMock } from "./helpers/mock-api";
+import { installSignedInApiMock, testStore } from "./helpers/mock-api";
 
 const currentMeta = {
   spend: 562.18,
@@ -125,20 +125,113 @@ const dashboard = {
       available: true,
       data: {
         inventoryMode: "TRUSTED",
-        items: [{
-          inventoryItemId: "inventory_1",
-          product: { id: "product_1", title: "Hero Product" },
-          variant: { id: "variant_1", title: "Default", displayName: "Default" },
-          available: 6,
-          incoming: 0,
-          unitsSoldInWindow: 30,
-          unitsPerDay: 1,
-          daysCover: 6,
-        }],
+        items: [
+          {
+            inventoryItemId: "inventory_1",
+            product: { id: "product_1", title: "Hero Product" },
+            variant: { id: "variant_1", title: "Default", displayName: "Default" },
+            available: 6,
+            incoming: 0,
+            unitsSoldInWindow: 30,
+            unitsPerDay: 1,
+            daysCover: 6,
+          },
+          {
+            inventoryItemId: "inventory_2",
+            product: { id: "product_1", title: "Hero Product" },
+            variant: { id: "variant_2", title: "Large", displayName: "Large" },
+            available: 10,
+            incoming: 0,
+            unitsSoldInWindow: 30,
+            unitsPerDay: 1,
+            daysCover: 10,
+          },
+        ],
       },
     },
     recentOrders: { available: false, data: null },
     performance: { available: false, data: null },
+  },
+};
+
+const pixelOverview = {
+  window: {
+    days: 30,
+    current: { fromDate: "2026-08-22", toDate: "2026-09-20", metaFrom: "", metaTo: "", instantFrom: "", instantTo: "" },
+    comparison: { fromDate: "2026-07-23", toDate: "2026-08-21", metaFrom: "", metaTo: "", instantFrom: "", instantTo: "" },
+  },
+  current: {
+    sessions: 1000,
+    pageViews: 2500,
+    productViews: 1400,
+    collectionViews: 200,
+    searches: 80,
+    addToCartEvents: 180,
+    removeFromCartEvents: 20,
+    cartViews: 150,
+    productViewSessions: 700,
+    collectionViewSessions: 130,
+    searchSessions: 60,
+    addToCartSessions: 180,
+    cartViewSessions: 150,
+    cartViewCheckoutSessions: 90,
+    cartViewPurchaseSessions: 35,
+    checkoutStartSessions: 100,
+    checkoutCompletedSessions: 42,
+    linkedPurchaseSessions: 40,
+    productViewRate: 0.7,
+    addToCartRate: 0.18,
+    cartViewRate: 0.15,
+    viewToCartRate: 0.257,
+    cartViewToCheckoutRate: 0.6,
+    checkoutStartRate: 0.1,
+    linkedPurchaseRate: 0.04,
+    cartToPurchaseRate: 0.222,
+    cartViewToPurchaseRate: 0.233,
+    checkoutToPurchaseRate: 0.4,
+    averageSessionToPurchaseMs: 120000,
+    exactResolutionSessions: 850,
+    partialResolutionSessions: 100,
+    unresolvedResolutionSessions: 45,
+    conflictResolutionSessions: 5,
+  },
+  comparison: {
+    sessions: 900,
+    linkedPurchaseSessions: 32,
+    linkedPurchaseRate: 0.0356,
+  },
+  change: { linkedPurchaseRate: 0.124 },
+  dataQuality: { state: "READY", limitations: [] },
+  methodology: { source: "STRIDE_PIXEL", sessionCohort: "CURRENT", purchaseTruth: "SHOPIFY_LINKED", interpretation: "Observed first-party session funnel." },
+  understanding: {
+    current: {
+      cartAbandonmentRate: 0.767,
+      checkoutCompletionRate: 0.4,
+      checkoutAbandonmentRate: 0.6,
+      largestFunnelDropStage: "PRODUCT_TO_CART",
+      largestFunnelDropRate: 0.743,
+      checkoutStartPurchaseSessions: 40,
+    },
+    comparison: {
+      cartAbandonmentRate: 0.75,
+      checkoutCompletionRate: 0.38,
+      checkoutAbandonmentRate: 0.62,
+      largestFunnelDropStage: "PRODUCT_TO_CART",
+      largestFunnelDropRate: 0.72,
+      checkoutStartPurchaseSessions: 32,
+    },
+    changePoints: {
+      cartAbandonmentRate: 0.017,
+      checkoutCompletionRate: 0.02,
+      checkoutAbandonmentRate: -0.02,
+      largestFunnelDropRate: 0.023,
+    },
+    methodology: {
+      cartAbandonment: "Observed cart-view sessions without linked purchase.",
+      checkoutAbandonment: "Observed checkout starts without linked purchase.",
+      largestFunnelDrop: "Largest observed stage drop.",
+      interpretation: "Observed behavior does not prove cause.",
+    },
   },
 };
 
@@ -154,7 +247,9 @@ test("Insights explains verified business movement in merchant language", async 
   await expect(page.getByText(/Net revenue increased 25\.0% to \$12,500\.00/)).toBeVisible();
   await expect(page.getByText(/Revenue grew, but contribution after ads fell 20\.0%/)).toBeVisible();
   await expect(page.getByText("Campaign efficiency weakened while spend increased", { exact: true })).toBeVisible();
-  await expect(page.getByText(/Hero Product.*6\.0d/)).toBeVisible();
+  await expect(page.getByText(/Hero Product · Default.*6\.0d/)).toBeVisible();
+  await expect(page.getByText(/Hero Product · Large.*10\.0d/)).toBeVisible();
+  await expect(page.getByText("2 inventory variants inside a 14-day stock window", { exact: true })).toBeVisible();
   await expect(page.getByText("Facts calculated by Stride", { exact: true })).toBeVisible();
   await expect(page.getByText("No LLM required for V1", { exact: true })).toBeVisible();
 });
@@ -190,6 +285,86 @@ test("Ask Stride answers typed priority questions from deterministic decisions",
   await expect(chat.getByRole("heading", { name: "Start with: Campaign efficiency weakened while spend increased" })).toBeVisible();
   await expect(chat).toContainText("highest-ranked deterministic recommendation");
   await expect(chat.getByRole("link", { name: "Review decision →" })).toBeVisible();
+});
+
+test("untrusted inventory stays diagnostic and never becomes a restock recommendation", async ({ page }) => {
+  const untrusted = structuredClone(dashboard);
+  untrusted.overview.availability.inventoryMode = "UNRELIABLE";
+  untrusted.sections.inventory.data.inventoryMode = "UNRELIABLE";
+
+  await installSignedInApiMock(page, {
+    "GET /v1/stores/store_test_1/analytics/dashboard": { json: untrusted },
+  });
+
+  await page.goto("/app/insights");
+  await expect(page.getByText("2 low-cover variants are visible diagnostically", { exact: true })).toBeVisible();
+  await expect(page.getByText(/will not turn them into restock recommendations/)).toBeVisible();
+
+  await page.getByRole("button", { name: "Is inventory at risk?" }).click();
+  const chat = page.locator(".v3-chat-stride");
+  await expect(chat.getByRole("heading", { name: "Inventory is visible, but not trusted for decisions" })).toBeVisible();
+  await expect(chat).toContainText("will not recommend restocking");
+  await expect(chat).toContainText("No restock action is generated until the merchant explicitly marks inventory trusted.");
+});
+
+test("Ask Stride updates a storefront answer when active Pixel evidence finishes loading", async ({ page }) => {
+  let releasePixel!: () => void;
+  const pixelGate = new Promise<void>((resolve) => { releasePixel = resolve; });
+  const storeWithPixel = {
+    ...testStore,
+    pixelInstallation: {
+      status: "ACTIVE",
+      lastEventAt: "2026-09-20T09:00:00.000Z",
+    },
+  };
+
+  await installSignedInApiMock(page, {
+    "GET /v1/stores": { json: { stores: [storeWithPixel] } },
+    "GET /v1/stores/store_test_1/analytics/dashboard": { json: dashboard },
+    "GET /v1/stores/store_test_1/pixel/analytics/overview": async () => {
+      await pixelGate;
+      return { json: pixelOverview };
+    },
+  });
+
+  await page.goto("/app/insights");
+  await page.getByRole("button", { name: "How is my storefront converting?" }).click();
+
+  const chat = page.locator(".v3-chat-stride");
+  await expect(chat.getByRole("heading", { name: "Storefront evidence is still loading" })).toBeVisible();
+  await expect(chat).not.toContainText("Activate and collect Stride Pixel evidence");
+
+  releasePixel();
+
+  await expect(chat.getByRole("heading", { name: "The largest observed funnel drop is product view → add to cart" })).toBeVisible();
+  await expect(chat).toContainText("4.00% of observed sessions linked to a Shopify purchase");
+  await expect(chat).toContainText("does not prove why");
+});
+
+test("active Pixel load failures are reported as data errors rather than inactive setup", async ({ page }) => {
+  const storeWithPixel = {
+    ...testStore,
+    pixelInstallation: {
+      status: "ACTIVE",
+      lastEventAt: "2026-09-20T09:00:00.000Z",
+    },
+  };
+
+  await installSignedInApiMock(page, {
+    "GET /v1/stores": { json: { stores: [storeWithPixel] } },
+    "GET /v1/stores/store_test_1/analytics/dashboard": { json: dashboard },
+    "GET /v1/stores/store_test_1/pixel/analytics/overview": {
+      status: 503,
+      json: { message: "Pixel analytics temporarily unavailable", code: "PIXEL_ANALYTICS_UNAVAILABLE" },
+    },
+  });
+
+  await page.goto("/app/insights");
+  await page.getByRole("button", { name: "How is my storefront converting?" }).click();
+
+  const chat = page.locator(".v3-chat-stride");
+  await expect(chat.getByRole("heading", { name: "Storefront evidence could not be loaded" })).toBeVisible();
+  await expect(chat).not.toContainText("Activate and collect Stride Pixel evidence");
 });
 
 test("Insights appears as a first-class workspace destination", async ({ page }) => {
