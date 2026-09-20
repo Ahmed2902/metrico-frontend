@@ -14,6 +14,7 @@ The Insights experience is explanation-first, but it must remain grounded in exi
 8. Cached Pixel evidence cannot produce current merchant conclusions after a failed refresh; the error state wins until fresh evidence is ready again.
 9. An unavailable decision engine can never be interpreted as an empty recommendation set or an all-clear.
 10. A material decline in contribution after ads must remain visible in the headline even when revenue itself is flat.
+11. Provider/API errors may be normalized into merchant-safe wording, but the affected source must stay visibly degraded and stale evidence must not be reused as a current conclusion.
 
 ## Merchant UX contract
 
@@ -62,6 +63,7 @@ Release-readiness tests cover:
 - Pixel funnel explanation when available
 - Pixel unavailable / error wording
 - cached Pixel conclusions/actions removed after a refresh failure
+- normalized Pixel error state remains visible to the merchant
 - same-currency advertising isolation
 - deterministic Ask Stride answers
 - decision-engine outage never becoming an all-clear
