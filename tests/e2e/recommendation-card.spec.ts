@@ -49,37 +49,9 @@ test("decision cards hide internal scoring and translate comparison evidence for
             source: "META_PROVIDER_ATTRIBUTION",
             currency: "USD",
             spendShare: 0.22,
-            current: {
-              spend: 562.18,
-              impressions: 43335,
-              reach: null,
-              clicks: 913,
-              purchases: 23.42,
-              purchaseValue: 1288.32,
-              roas: 2.29,
-              cpa: 24,
-              ctr: 0.0211,
-              cpm: 12.97,
-            },
-            comparison: {
-              spend: 434.3,
-              impressions: 41530,
-              reach: null,
-              clicks: 1539,
-              purchases: 73.73,
-              purchaseValue: 5460.48,
-              roas: 12.57,
-              cpa: 5.89,
-              ctr: 0.0371,
-              cpm: 10.46,
-            },
-            changes: {
-              spend: 0.29,
-              roas: -0.82,
-              cpa: 3.07,
-              ctr: -0.43,
-              cpm: 0.24,
-            },
+            current: { spend: 562.18, impressions: 43335, reach: null, clicks: 913, purchases: 23.42, purchaseValue: 1288.32, roas: 2.29, cpa: 24, ctr: 0.0211, cpm: 12.97 },
+            comparison: { spend: 434.3, impressions: 41530, reach: null, clicks: 1539, purchases: 73.73, purchaseValue: 5460.48, roas: 12.57, cpa: 5.89, ctr: 0.0371, cpm: 10.46 },
+            changes: { spend: 0.29, roas: -0.82, cpa: 3.07, ctr: -0.43, cpm: 0.24 },
           },
           priority: 0.504,
           decisionAction: "REDUCE",
@@ -108,6 +80,7 @@ test("decision cards hide internal scoring and translate comparison evidence for
   await expect(card.getByText("Previous", { exact: true })).toBeVisible();
   await expect(card.getByText("Change", { exact: true })).toBeVisible();
   await expect(card.getByText("ROAS", { exact: true })).toBeVisible();
+  await expect(card.getByText("Meta-attributed revenue per $1 spent", { exact: true })).toBeVisible();
   await expect(card.getByText("CTR", { exact: true })).toBeVisible();
   await expect(card.getByText("CPA", { exact: true })).toBeVisible();
   await expect(card.getByText("CPM", { exact: true })).toBeVisible();
