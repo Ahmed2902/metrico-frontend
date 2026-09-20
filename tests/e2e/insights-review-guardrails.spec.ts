@@ -151,7 +151,8 @@ test("failed Pixel refresh removes cached storefront conclusions and actions fro
 
   await page.getByRole("button", { name: "Refresh brief" }).click();
 
-  await expect(page.getByText("Pixel analytics temporarily unavailable", { exact: true })).toBeVisible();
+  const pixelSource = page.locator(".v3-insights-source").filter({ hasText: "Stride Pixel" });
+  await expect(pixelSource).toContainText(/could not be loaded/i);
   await expect(page.getByText("Largest funnel drop: product view → add to cart", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Inspect funnel →" })).toHaveCount(0);
   await expect(page.getByText(/Observed storefront conversion improved/)).toHaveCount(0);
