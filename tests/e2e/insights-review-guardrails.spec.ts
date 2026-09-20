@@ -158,8 +158,8 @@ test("failed Pixel refresh removes cached storefront conclusions and actions fro
 });
 
 test("decision-engine outage is surfaced instead of an all-clear", async ({ page }) => {
-  const dashboard: any = dashboardFixture();
-  dashboard.sections.intelligence = { available: false, data: null };
+  const dashboard = dashboardFixture();
+  Object.assign(dashboard.sections, { intelligence: { available: false as const, data: null } });
 
   await installSignedInApiMock(page, {
     "GET /v1/stores/store_test_1/analytics/dashboard": { json: dashboard },
