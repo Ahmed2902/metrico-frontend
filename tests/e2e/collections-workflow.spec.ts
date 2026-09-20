@@ -17,6 +17,63 @@ const emptyMetrics = {
   netProductRevenue: 0,
 };
 
+const productMetrics = {
+  ...emptyMetrics,
+  cogs: null,
+  costCoverage: 0,
+  contributionBeforeAds: null,
+};
+
+const productChange = {
+  orderCount: null,
+  soldUnits: null,
+  refundedUnits: null,
+  netUnits: null,
+  productRevenue: null,
+  refunds: null,
+  netProductRevenue: null,
+  cogs: null,
+  costCoverage: null,
+  contributionBeforeAds: null,
+};
+
+const productListResponse = {
+  window,
+  currency: "USD",
+  methodology: "SHOPIFY_ORDER_COHORT",
+  pagination: { page: 1, limit: 50, total: 2, totalPages: 1 },
+  items: [
+    {
+      product: {
+        id: "product-1",
+        shopifyProductId: "gid://shopify/Product/1",
+        title: "Classic hoodie",
+        status: "ACTIVE",
+        vendor: "Stride Test",
+        productType: "Hoodie",
+        totalInventory: 12,
+      },
+      current: productMetrics,
+      comparison: productMetrics,
+      change: productChange,
+    },
+    {
+      product: {
+        id: "product-2",
+        shopifyProductId: "gid://shopify/Product/2",
+        title: "Everyday tee",
+        status: "ACTIVE",
+        vendor: "Stride Test",
+        productType: "T-shirt",
+        totalInventory: 3,
+      },
+      current: productMetrics,
+      comparison: productMetrics,
+      change: productChange,
+    },
+  ],
+};
+
 const listResponse = {
   window,
   currency: "USD",
@@ -136,11 +193,13 @@ test("collection membership pages request only the selected slice", async ({ pag
   await expect(page.getByText("Page two product", { exact: true })).toBeVisible();
 });
 
-test("owner creates a real Shopify collection and lands on its Stride detail", async ({ page }) => {
+test("owner creates a Shopify collection with selected products through the mounted integration routes", async ({ page }) => {
   let submittedTitle: unknown = null;
+  let submittedProductIds: unknown = null;
   await installSignedInApiMock(page, {
     "GET /v1/stores/store_test_1/analytics/collections": { json: listResponse },
-    "POST /v1/stores/store_test_1/shopify/collections": async (request) => {
+    "GET /v1/stores/store_test_1/analytics/products": { json: productListResponse },
+    "POST /v1/stores/store_test_1/integrations/shopify/collections": async (request) => {
       submittedTitle = request.postDataJSON()?.title;
       return {
         status: 201,
@@ -154,17 +213,25 @@ test("owner creates a real Shopify collection and lands on its Stride detail", a
         },
       };
     },
+    "POST /v1/stores/store_test_1/integrations/shopify/collections/collection-new/products": async (request) => {
+      submittedProductIds = request.postDataJSON()?.productIds;
+      return { status: 200, json: { added: 1 } };
+    },
     "GET /v1/stores/store_test_1/analytics/collections/collection-new": {
       json: detailResponse("collection-new", "Paid social winners"),
     },
   });
 
   await page.goto("/app/collections");
-  await page.getByRole("button", { name: "Create collection" }).click();
-  await page.getByPlaceholder("Collection title").fill("Paid social winners");
-  await page.getByRole("button", { name: "Create in Shopify" }).click();
+  await page.getByRole("button", { name: "Create collection" }).first().click();
+  await page.getByPlaceholder("e.g. Paid social winners").fill("Paid social winners");
+  await expect(page.getByText("Choose products for this collection", { exact: true })).toBeVisible();
+  await page.getByRole("checkbox", { name: "Select Classic hoodie" }).check();
+  await expect(page.getByText("1 selected", { exact: true })).toBeVisible();
+  await page.locator("form").getByRole("button", { name: "Create collection" }).click();
 
   await expect.poll(() => submittedTitle).toBe("Paid social winners");
+  await expect.poll(() => submittedProductIds).toEqual(["product-1"]);
   await expect(page).toHaveURL(/\/app\/collections\/collection-new$/);
   await expect(page.getByRole("heading", { name: "Paid social winners", exact: true, level: 1 })).toBeVisible();
   await expect(page.getByText("Classic hoodie", { exact: true })).toBeVisible();
