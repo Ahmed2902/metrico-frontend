@@ -25,6 +25,8 @@ import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatMoney, formatNumber, relativeTime, titleCase } from "@/shared/lib/format";
 import { getOverviewDashboard } from "../overview.api";
 
+const AD_PLATFORM_SOURCES = new Set(["META", "GOOGLE", "TIKTOK"]);
+
 export function OverviewScreen() {
   const { store } = useSession();
   const storeId = store?.id ?? null;
@@ -117,16 +119,20 @@ export function OverviewScreen() {
   ];
 
   const acquisitionItems = acquisitionSection?.available
-    ? acquisitionSection.data.items.map((item) => ({
-        label: sourceLabel(item.source),
-        value: item.current.touchedSessions,
-        displayValue: formatNumber(item.current.touchedSessions),
-        meta: `${formatNumber(item.current.linkedPurchaseSessions)} linked purchases · ${item.current.touchToPurchaseRate == null ? "—" : formatPercent(item.current.touchToPurchaseRate)} conversion`,
-        tone: sourceTone(item.source),
-      }))
+    ? acquisitionSection.data.items
+        .filter((item) => item.source != null && AD_PLATFORM_SOURCES.has(item.source))
+        .sort((left, right) => right.current.touchedSessions - left.current.touchedSessions)
+        .map((item) => ({
+          label: sourceLabel(item.source),
+          value: item.current.touchedSessions,
+          displayValue: formatNumber(item.current.touchedSessions),
+          meta: `${formatNumber(item.current.linkedPurchaseSessions)} linked purchases · ${item.current.touchToPurchaseRate == null ? "—" : formatPercent(item.current.touchToPurchaseRate)} conversion`,
+          tone: sourceTone(item.source),
+        }))
     : [];
 
   const customerAnalytics = customerSection?.available ? customerSection.data : null;
+  const contributionAvailable = Boolean(metaCurrency) && data.profitability.current.contributionAfterAds != null;
 
   return (
     <div className="feature-page v3-home home-overview-dense">
@@ -156,7 +162,7 @@ export function OverviewScreen() {
 
       <section className="v3-metric-grid home-kpi-grid" aria-label="Business performance summary">
         <MetricCard label="Net revenue" value={formatMoney(current.netOrderValue, data.currency)} change={commerceChange.netOrderValue} tone="commerce" points={revenueTrend} detail={`${formatNumber(current.orders)} orders`} />
-        <MetricCard label="Contribution after ads" value={data.profitability.current.contributionAfterAds == null ? "Unavailable" : formatMoney(data.profitability.current.contributionAfterAds, data.currency)} change={data.profitability.change.contributionAfterAds} tone="profit" detail={`${Math.round(data.profitability.current.costCoverage * 100)}% cost coverage`} />
+        <MetricCard label="Contribution after ads" value={contributionAvailable ? formatMoney(data.profitability.current.contributionAfterAds, data.currency) : "Unavailable"} change={metaCurrency ? data.profitability.change.contributionAfterAds : null} tone="profit" detail={metaCurrency ? `${Math.round(data.profitability.current.costCoverage * 100)}% cost coverage` : `No ${data.currency} Meta spend; ad-adjusted contribution is not calculated`} />
         <MetricCard label="Orders" value={formatNumber(current.orders)} change={commerceChange.orders} tone="info" points={orderTrend} detail="Completed Shopify orders" />
         <MetricCard label="Units sold" value={formatNumber(current.units)} change={commerceChange.units} tone="commerce" points={unitTrend} detail={`${current.orders ? (current.units / current.orders).toFixed(2) : "0.00"} units / order`} />
         <MetricCard label="Avg. order value" value={current.aov == null ? "—" : formatMoney(current.aov, data.currency)} change={commerceChange.aov} tone="profit" detail="Net order value ÷ orders" />
@@ -216,10 +222,10 @@ export function OverviewScreen() {
       </div>
 
       <div className="v3-dashboard-grid v3-equal home-context-grid">
-        <ChartCard eyebrow="Acquisition" title="Sessions by source" description="First-party touched sessions, linked purchases and observed conversion. Stride does not estimate source-level revenue." action={<Link className="text-action" href="/app/attribution">Open attribution →</Link>}>
+        <ChartCard eyebrow="Acquisition" title="Sessions by ad platform" description="First-party sessions with an observed Meta, Google or TikTok ad-platform touch. Multi-touch sessions can appear under more than one platform." action={<Link className="text-action" href="/app/attribution">Open attribution →</Link>}>
           {acquisitionSection?.available ? (
-            <RankedBars items={acquisitionItems} empty="No source-level Pixel evidence is available for this period." />
-          ) : <div className="v3-chart-empty">{pixelInstalled ? "Acquisition-source evidence is temporarily unavailable." : "Activate Stride Pixel to see session sources."}</div>}
+            <RankedBars items={acquisitionItems} empty="No supported ad-platform sessions were observed in this period." />
+          ) : <div className="v3-chart-empty">{pixelInstalled ? "Ad-platform session evidence is temporarily unavailable." : "Activate Stride Pixel to see sessions from ad platforms."}</div>}
         </ChartCard>
 
         <ChartCard eyebrow="Customers" title="New vs returning order mix" description="Shopify customer-order classification for the selected period. This is order mix, not a unique-customer count." action={<Link className="text-action" href="/app/analytics/acquisition">Open acquisition →</Link>}>
@@ -310,10 +316,6 @@ function sourceLabel(source: string | null) {
     case "META": return "Meta";
     case "GOOGLE": return "Google";
     case "TIKTOK": return "TikTok";
-    case "DIRECT": return "Direct";
-    case "UTM": return "UTM campaign";
-    case "REFERRER": return "Referral";
-    case "UNKNOWN": return "Unknown";
     default: return source ? titleCase(source) : "Unknown";
   }
 }
@@ -321,8 +323,6 @@ function sourceLabel(source: string | null) {
 function sourceTone(source: string | null): "commerce" | "paid" | "profit" | "warning" | "danger" | "info" {
   if (source === "META" || source === "TIKTOK") return "paid";
   if (source === "GOOGLE") return "commerce";
-  if (source === "DIRECT") return "profit";
-  if (source === "UNKNOWN") return "warning";
   return "info";
 }
 
