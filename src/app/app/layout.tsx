@@ -29,6 +29,9 @@ import "@/modules/shell/workspace-v3.css";
 import "@/modules/shell/workspace-v3-compat.css";
 import "@/modules/shell/workspace-v3-nav.css";
 import "@/modules/shell/workspace-insights.css";
+// UI overhaul rules intentionally come last so page migrations can converge on a
+// smaller set of shared interaction patterns without rewriting compatibility CSS.
+import "@/modules/shell/workspace-ui-overhaul.css";
 import { AppShell } from "@/modules/shell/AppShell";
 
 const themeBootstrap = `
