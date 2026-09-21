@@ -25,6 +25,10 @@ export type ShopifySyncStatusResult = {
   breakdown?: Record<string, number | boolean>;
 };
 
+const SHOPIFY_SYNC_TERMINAL_STATUSES = new Set(["SUCCEEDED", "FAILED", "PARTIAL"]);
+const DEFAULT_SYNC_POLL_INTERVAL_MS = 1_000;
+const DEFAULT_SYNC_TIMEOUT_MS = 120_000;
+
 export function shopifyStoreApi<T>(storeId: string, path: string, init: RequestInit = {}) {
   return api<T>(`/v1/stores/${storeId}/integrations/shopify${path}`, init);
 }
@@ -46,6 +50,41 @@ export function syncShopifyStore(storeId: string) {
 
 export function getShopifySync(storeId: string, syncRunId: string) {
   return shopifyStoreApi<ShopifySyncStatusResult>(storeId, `/sync/${syncRunId}`);
+}
+
+export function isTerminalShopifySyncStatus(status: string) {
+  return SHOPIFY_SYNC_TERMINAL_STATUSES.has(status.toUpperCase());
+}
+
+export async function waitForShopifySync(
+  storeId: string,
+  accepted: ShopifySyncStatusResult,
+  options: {
+    pollIntervalMs?: number;
+    timeoutMs?: number;
+    onStatus?: (result: ShopifySyncStatusResult) => void;
+  } = {},
+) {
+  const pollIntervalMs = options.pollIntervalMs ?? DEFAULT_SYNC_POLL_INTERVAL_MS;
+  const timeoutMs = options.timeoutMs ?? DEFAULT_SYNC_TIMEOUT_MS;
+  const startedAt = Date.now();
+  let result = accepted;
+  options.onStatus?.(result);
+
+  while (!isTerminalShopifySyncStatus(result.status)) {
+    if (Date.now() - startedAt >= timeoutMs) {
+      throw new Error("Shopify sync is still running. Check Integrations for its final status.");
+    }
+    await new Promise<void>((resolve) => globalThis.setTimeout(resolve, pollIntervalMs));
+    result = await getShopifySync(storeId, accepted.syncRunId);
+    options.onStatus?.(result);
+  }
+
+  if (result.status.toUpperCase() === "FAILED") {
+    throw new Error(result.lastError || "Shopify sync failed. Open Integrations to review the sync error.");
+  }
+
+  return result;
 }
 
 export function getShopifyProductSales(storeId: string, productId: string, days = 30) {
