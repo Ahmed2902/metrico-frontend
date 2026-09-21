@@ -13,6 +13,13 @@ export type ShopifyDisconnectResult = {
   providerUninstalled: boolean;
 };
 
+export type ShopifySyncStatusResult = ShopifySyncResult & {
+  deduplicated?: boolean;
+  startedAt?: string | null;
+  finishedAt?: string | null;
+  lastError?: string | null;
+};
+
 export function shopifyStoreApi<T>(storeId: string, path: string, init: RequestInit = {}) {
   return api<T>(`/v1/stores/${storeId}/integrations/shopify${path}`, init);
 }
@@ -29,11 +36,11 @@ export function disconnectShopifyStore(storeId: string) {
 }
 
 export function syncShopifyStore(storeId: string) {
-  return shopifyStoreApi<ShopifySyncResult>(storeId, "/sync", { method: "POST" });
+  return shopifyStoreApi<ShopifySyncStatusResult>(storeId, "/sync", { method: "POST" });
 }
 
 export function getShopifySync(storeId: string, syncRunId: string) {
-  return shopifyStoreApi<ShopifySyncResult>(storeId, `/sync/${syncRunId}`);
+  return shopifyStoreApi<ShopifySyncStatusResult>(storeId, `/sync/${syncRunId}`);
 }
 
 export function getShopifyProductSales(storeId: string, productId: string, days = 30) {
