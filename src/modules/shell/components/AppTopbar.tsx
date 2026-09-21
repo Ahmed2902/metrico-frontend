@@ -47,11 +47,15 @@ export function AppTopbar() {
         result = await getShopifySync(store.id, accepted.syncRunId);
       }
 
-      if (result.status.toUpperCase() === "FAILED") {
-        throw new Error("Shopify sync failed. Open Integrations to review the sync error.");
+      const terminalStatus = result.status.toUpperCase();
+      if (terminalStatus === "FAILED") {
+        throw new Error(result.lastError || "Shopify sync failed. Open Integrations to review the sync error.");
       }
 
-      markShopifySynced(store.id);
+      markShopifySynced(store.id, result.finishedAt ?? undefined);
+      if (terminalStatus === "PARTIAL") {
+        setSyncError(result.lastError || "Shopify sync completed with warnings. Open Integrations to review what needs attention.");
+      }
     } catch (error) {
       setSyncError(error instanceof Error ? error.message : "Sync failed");
     } finally {
