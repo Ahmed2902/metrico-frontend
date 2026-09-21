@@ -28,6 +28,7 @@ import "@/modules/shell/workspace-chart-polish.css";
 import "@/modules/shell/workspace-v3.css";
 import "@/modules/shell/workspace-v3-compat.css";
 import "@/modules/shell/workspace-v3-nav.css";
+import "@/modules/shell/workspace-insights.css";
 import { AppShell } from "@/modules/shell/AppShell";
 
 const themeBootstrap = `

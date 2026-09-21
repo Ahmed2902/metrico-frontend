@@ -121,6 +121,7 @@ function childActive(pathname: string, href: string) {
 }
 
 function primaryActiveHref(pathname: string) {
+  if (pathname.startsWith("/app/insights")) return "/app/insights";
   if (pathname === "/app/mappings" || pathname.startsWith("/app/ads/mappings")) return "/app/mappings";
   if (pathname.startsWith("/app/intelligence/product-ads")) return "/app/products";
   if (pathname.startsWith("/app/intelligence")) return "/app/intelligence";
