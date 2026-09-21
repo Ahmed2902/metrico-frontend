@@ -119,13 +119,14 @@ test("Home period selector reloads the complete dashboard range and updates rang
   await expect(page.getByText(/AOV \$98\.00/)).toBeVisible();
   await expect.poll(() => requestedDays).toEqual([30]);
 
+  const summary = page.locator(".v3-home-summary");
   await page.getByLabel("Analytics period").selectOption("7");
   await expect.poll(() => requestedDays).toEqual([30, 7]);
   await expect(page.getByText("Period 7 Hero", { exact: true })).toBeVisible();
-  await expect(page.getByText("Last 7 days", { exact: true })).toBeVisible();
+  await expect(summary).toContainText("Last 7 days");
 
   await page.getByLabel("Analytics period").selectOption("90");
   await expect.poll(() => requestedDays).toEqual([30, 7, 90]);
   await expect(page.getByText("Period 90 Hero", { exact: true })).toBeVisible();
-  await expect(page.getByText("Last 90 days", { exact: true })).toBeVisible();
+  await expect(summary).toContainText("Last 90 days");
 });
