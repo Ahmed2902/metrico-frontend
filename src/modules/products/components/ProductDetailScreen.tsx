@@ -89,7 +89,7 @@ export function ProductDetailScreen({ productId }: { productId: string }) {
           <table className="premium-table">
             <thead><tr><th>Variant</th><th>SKU</th><th>Net sales</th><th>Units sold</th><th>Price</th><th>Inventory</th><th>Availability</th></tr></thead>
             <tbody>{item.variants.map((variant) => {
-              const sold = variantSales.get(variant.id) ?? (sales.data?.variants ?? []).find((row) => row.variantTitle === variant.title || (row.sku && row.sku === variant.sku));
+              const sold = variantSales.get(variant.id);
               return (
                 <tr key={variant.id}>
                   <td><div className="table-primary"><strong>{variant.displayName ?? variant.title}</strong><span>{variant.sku ?? "No SKU"}</span></div></td>
