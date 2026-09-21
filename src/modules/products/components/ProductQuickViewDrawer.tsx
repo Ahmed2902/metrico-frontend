@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { getProductAnalyticsDetail } from "@/modules/analytics/analytics.api";
 import { formatPercent } from "@/modules/analytics/analytics.formatters";
 import { useSession } from "@/modules/session/SessionProvider";
@@ -11,9 +11,21 @@ import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatMoney, formatNumber } from "@/shared/lib/format";
 
+const FOCUSABLE_SELECTOR = [
+  "a[href]",
+  "button:not([disabled])",
+  "input:not([disabled])",
+  "select:not([disabled])",
+  "textarea:not([disabled])",
+  "[tabindex]:not([tabindex='-1'])",
+].join(",");
+
 export function ProductQuickViewDrawer({ productId, onClose }: { productId: string | null; onClose(): void }) {
   const { store } = useSession();
   const storeId = store?.id ?? null;
+  const dialogRef = useRef<HTMLElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const onCloseRef = useRef(onClose);
   const analytics = useApiResource(
     storeId && productId ? `product-quick-analytics:${storeId}:${productId}` : null,
     () => getProductAnalyticsDetail(storeId!, productId!, { days: 30 }),
@@ -24,18 +36,51 @@ export function ProductQuickViewDrawer({ productId, onClose }: { productId: stri
   );
 
   useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
     if (!productId) return;
     const previousOverflow = document.body.style.overflow;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     document.body.style.overflow = "hidden";
+
+    const focusDialog = window.requestAnimationFrame(() => closeButtonRef.current?.focus());
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+      if (event.key !== "Tab" || !dialogRef.current) return;
+
+      const focusable = [...dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)]
+        .filter((element) => !element.hasAttribute("disabled") && element.tabIndex !== -1);
+      if (focusable.length === 0) {
+        event.preventDefault();
+        dialogRef.current.focus();
+        return;
+      }
+
+      const first = focusable[0]!;
+      const last = focusable.at(-1)!;
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
+
     window.addEventListener("keydown", onKeyDown);
     return () => {
+      window.cancelAnimationFrame(focusDialog);
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", onKeyDown);
+      if (previousFocus?.isConnected) previousFocus.focus();
     };
-  }, [onClose, productId]);
+  }, [productId]);
 
   if (!productId || !store) return null;
 
@@ -46,14 +91,21 @@ export function ProductQuickViewDrawer({ productId, onClose }: { productId: stri
   return (
     <>
       <button className="stride-detail-drawer-backdrop" type="button" aria-label="Close product details" onClick={onClose} />
-      <aside className="stride-detail-drawer" role="dialog" aria-modal="true" aria-label={item ? `${item.title} details` : "Product details"}>
+      <aside
+        className="stride-detail-drawer"
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="product-quick-view-title"
+        tabIndex={-1}
+      >
         <header className="stride-detail-drawer-header">
           <div>
             <span className="drawer-eyebrow">Product quick view</span>
-            <h2>{item?.title ?? "Loading product…"}</h2>
+            <h2 id="product-quick-view-title">{item?.title ?? "Loading product…"}</h2>
             <p>{item ? [item.vendor, item.productType].filter(Boolean).join(" · ") || "Shopify product" : "Sales, inventory and variant context"}</p>
           </div>
-          <button className="drawer-close-button" type="button" onClick={onClose} aria-label="Close product details">×</button>
+          <button ref={closeButtonRef} className="drawer-close-button" type="button" onClick={onClose} aria-label="Close product details">×</button>
         </header>
 
         <div className="stride-detail-drawer-body">
@@ -82,7 +134,7 @@ export function ProductQuickViewDrawer({ productId, onClose }: { productId: stri
                 {sales.error ? <StatePanel tone="error" title="Variant sales could not be loaded." description={sales.error} /> : null}
                 <div className="drawer-variant-list">
                   {item.variants.map((variant) => {
-                    const variantSales = salesByVariant.get(variant.id) ?? (sales.data?.variants ?? []).find((row) => row.variantTitle === variant.title || (row.sku && row.sku === variant.sku));
+                    const variantSales = salesByVariant.get(variant.id);
                     return (
                       <article className="drawer-variant-row" key={variant.id}>
                         <div className="drawer-variant-title">
