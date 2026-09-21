@@ -4,7 +4,6 @@ import type {
   ShopifyBackfillStart,
   ShopifyBackfillStatus,
   ShopifyInstallResponse,
-  ShopifySyncResult,
 } from "./shopify.types";
 
 export type ShopifyDisconnectResult = {
@@ -13,11 +12,17 @@ export type ShopifyDisconnectResult = {
   providerUninstalled: boolean;
 };
 
-export type ShopifySyncStatusResult = ShopifySyncResult & {
+export type ShopifySyncStatusResult = {
+  syncRunId: string;
+  status: string;
+  resourceType: string;
   deduplicated?: boolean;
+  recordsRead?: number;
+  recordsWritten?: number;
   startedAt?: string | null;
   finishedAt?: string | null;
   lastError?: string | null;
+  breakdown?: Record<string, number | boolean>;
 };
 
 export function shopifyStoreApi<T>(storeId: string, path: string, init: RequestInit = {}) {
