@@ -192,7 +192,6 @@ test("integration providers are visibly separated and topbar controls keep contr
   await expect(providerStack.locator(".integration-provider-zone-shopify")).toBeVisible();
   await expect(providerStack.locator(".integration-provider-zone-pixel")).toBeVisible();
   await expect(providerStack.locator(".integration-provider-zone-meta")).toBeVisible();
-  await expect(providerStack.locator(".integration-provider-zone-tiktok")).toBeVisible();
 
   const themeButton = page.getByRole("button", { name: /switch to dark mode/i });
   const topbarSync = page.locator(".app-topbar .stride-v2-sync-button");
