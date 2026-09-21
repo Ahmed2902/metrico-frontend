@@ -121,7 +121,7 @@ test("product rows open a side drawer with variant sales and inventory without e
   });
 
   await page.goto("/app/products");
-  await expect(page.getByRole("heading", { name: "Products" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Products", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Quick view →" }).click();
 
   const drawer = page.getByRole("dialog", { name: "Classic Black Hoodie details" });
