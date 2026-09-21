@@ -48,9 +48,9 @@ export function SessionsScreen() {
   return (
     <div className="feature-page">
       <PageHeader
-        eyebrow="Storefront · first-party evidence"
+        eyebrow="Storefront"
         title="Sessions"
-        description="Inspect pseudonymous storefront sessions, source touches, Shopify entity resolution and checkout/order-link state without treating browser identifiers as customer identity."
+        description="Inspect observed storefront visits, traffic sources, product activity and checkout progress without exposing customer identity."
         actions={<button className="secondary-button" type="button" disabled={!installed} onClick={() => void sessions.reload()}>Refresh</button>}
       />
 
@@ -65,20 +65,20 @@ export function SessionsScreen() {
       {installed ? (
         <>
           <section className="v1-context-bar">
-            <div className="v1-context-main"><strong>Pseudonymous session evidence</strong><span>Filter by source or checkout completion without joining to customer identity.</span></div>
-            <div className="v1-context-caveat"><span>Observed sequence only · no causal attribution implied</span></div>
+            <div className="v1-context-main"><strong>Observed storefront sessions</strong><span>Filter by traffic source or checkout completion.</span></div>
+            <div className="v1-context-caveat"><span>Observed sequence only · not a causal attribution claim</span></div>
           </section>
 
           <section className="v1-data-surface">
             <div className="v1-data-toolbar">
-              <div><span>Storefront sessions</span><h2>Observed storefront activity</h2></div>
+              <div><span>Storefront sessions</span><h2>Visitor activity</h2></div>
               <label className="v1-search"><span aria-hidden="true">⌕</span><input aria-label="Search sessions on this page" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Search this page" /></label>
             </div>
 
             <div className="inventory-filter-row" aria-label="Session filters">
-              <span className="filter-label">Source</span>
+              <span className="filter-label">Traffic source</span>
               <button className={source === "ALL" ? "filter-chip active" : "filter-chip"} type="button" onClick={() => changeSource("ALL")}>All</button>
-              {SOURCES.map((value) => <button className={source === value ? "filter-chip active" : "filter-chip"} type="button" key={value} onClick={() => changeSource(value)}>{titleCase(value)}</button>)}
+              {SOURCES.map((value) => <button className={source === value ? "filter-chip active" : "filter-chip"} type="button" key={value} onClick={() => changeSource(value)}>{sourceLabel(value)}</button>)}
               <span className="filter-divider" />
               <span className="filter-label">Checkout</span>
               <button className={checkout === "ALL" ? "filter-chip active" : "filter-chip"} type="button" onClick={() => changeCheckout("ALL")}>All</button>
@@ -89,7 +89,7 @@ export function SessionsScreen() {
             {sessions.error ? <StatePanel tone="error" title="Pixel sessions could not be loaded." description={sessions.error} action={<button className="secondary-button" type="button" onClick={() => void sessions.reload()}>Retry</button>} />
               : sessions.loading ? <div className="v1-table-skeleton"><i /><i /><i /><i /><i /></div>
               : rows.length ? <SessionTable rows={rows} />
-              : <StatePanel title="No sessions match this page." description={query ? "Search applies only to the currently loaded page. Source and checkout filters are applied by the server." : "No first-party sessions match the selected source/checkout filters yet."} />}
+              : <StatePanel title="No sessions match this page." description={query ? "Search applies only to the currently loaded page. Traffic-source and checkout filters are applied by the server." : "No first-party sessions match the selected filters yet."} />}
 
             {sessions.data ? <div className="flex items-center justify-between gap-3 px-4 py-3"><span className="text-sm opacity-70">{formatNumber(rows.length)} shown · {formatNumber(sessions.data.pagination.total)} sessions · page {page} of {totalPages}</span><div className="flex gap-2"><button className="secondary-button" type="button" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>Previous</button><button className="secondary-button" type="button" disabled={page >= totalPages} onClick={() => setPage((value) => value + 1)}>Next</button></div></div> : null}
           </section>
@@ -110,14 +110,15 @@ export function SessionsScreen() {
 }
 
 function SessionTable({ rows }: { rows: PixelJourneySession[] }) {
-  return <div className="table-wrap"><table><thead><tr><th>Started</th><th>Source path</th><th>Activity</th><th>Products</th><th>Checkout</th><th>Order link</th><th>Identity quality</th><th>Visitor</th><th /></tr></thead><tbody>{rows.map((session) => {
+  return <div className="table-wrap"><table><thead><tr><th>Started</th><th>Traffic path</th><th>Activity</th><th>Products</th><th>Checkout</th><th>Order link</th><th>Data quality</th><th>Visitor</th><th /></tr></thead><tbody>{rows.map((session) => {
     const sources = sessionSources(session);
     const exactTouches = session.touches.filter((touch) => touch.metaResolutionStatus === "EXACT").length;
+    const firstProduct = session.products[0];
     return <tr key={session.id}>
       <td><div className="table-primary"><strong>{formatDateTime(session.startedAt)}</strong><span>{formatDuration(session.startedAt, session.endedAt)} · {formatNumber(session.eventCount)} events</span></div></td>
-      <td><div className="table-primary"><strong>{sources.map(titleCase).join(" → ") || "Unknown"}</strong><span>{session.touches.length} touch{session.touches.length === 1 ? "" : "es"}{exactTouches ? ` · ${exactTouches} exact Meta` : ""}</span></div></td>
+      <td><div className="table-primary"><strong>{sources.map(sourceLabel).join(" → ") || "Unknown"}</strong><span>{session.touches.length} touch{session.touches.length === 1 ? "" : "es"}{exactTouches ? ` · ${exactTouches} exact Meta` : ""}</span></div></td>
       <td><div className="table-primary"><strong>{formatNumber(session.pageViewCount)} pages · {formatNumber(session.productViewCount)} product views</strong><span>{formatNumber(session.addToCartCount)} add to cart · {formatNumber(session.searchCount)} searches</span></div></td>
-      <td>{session.products.length ? <div className="table-primary"><strong>{session.products[0]?.product?.title ?? session.products[0]?.shopifyProductExternalId ?? "Observed product"}</strong><span>{session.products.length > 1 ? `+${session.products.length - 1} more` : titleCase(session.products[0]?.resolutionStatus)}</span></div> : "—"}</td>
+      <td>{session.products.length ? <div className="table-primary"><strong>{firstProduct?.product?.title ?? "Unmatched product"}</strong><span>{session.products.length > 1 ? `+${session.products.length - 1} more` : firstProduct?.product ? titleCase(firstProduct.resolutionStatus) : "Could not match to Shopify product"}</span></div> : "—"}</td>
       <td><StatusBadge status={session.checkoutCompletedAt ? "COMPLETED" : session.checkoutStartedAt ? "STARTED" : "NONE"} tone={session.checkoutCompletedAt ? "good" : session.checkoutStartedAt ? "warn" : "neutral"} /></td>
       <td><StatusBadge status={session.orderLinkStatus} tone={session.orderLinkStatus === "LINKED" ? "good" : session.orderLinkStatus === "PENDING" ? "warn" : "neutral"} /></td>
       <td>{session.dataQualityFlags.length ? <StatusBadge status={`${session.dataQualityFlags.length} FLAG${session.dataQualityFlags.length === 1 ? "" : "S"}`} tone="warn" /> : <StatusBadge status="CLEAN" tone="good" />}</td>
@@ -125,6 +126,12 @@ function SessionTable({ rows }: { rows: PixelJourneySession[] }) {
       <td><Link className="row-action" href={`/app/behavior/sessions/${session.id}`}>Inspect →</Link></td>
     </tr>;
   })}</tbody></table></div>;
+}
+
+function sourceLabel(source: PixelJourneySource) {
+  if (source === "REFERRER") return "Referring site";
+  if (source === "UTM") return "Campaign link";
+  return titleCase(source);
 }
 
 function sessionSources(session: PixelJourneySession) {
