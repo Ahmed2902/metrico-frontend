@@ -39,22 +39,22 @@ export function ProductAdsScreen() {
   return (
     <div className="feature-page">
       <PageHeader
-        eyebrow="Intelligence · cross-channel"
+        eyebrow="Cross-channel"
         title="Product × Ads"
-        description="Shopify product outcomes beside exact mapped Meta exposure. Shared or ambiguous ads stay excluded from product-level spend instead of being divided or guessed."
+        description="See Shopify product results beside Meta spend that is mapped to those products. Shared or ambiguous ads stay separate instead of being guessed."
         actions={<><Link className="secondary-button" href="/app/settings/data-quality">Data quality</Link><button className="secondary-button" type="button" onClick={() => void resource.reload()}>Refresh</button></>}
       />
 
-      {resource.loading ? <StatePanel eyebrow="PRODUCT × ADS" title="Joining Shopify outcomes with exact Meta mappings…" /> : null}
+      {resource.loading ? <StatePanel eyebrow="PRODUCT × ADS" title="Joining Shopify results with mapped Meta spend…" /> : null}
       {resource.error ? <StatePanel tone="error" title="Product × Ads could not be loaded." description={resource.error} action={<button className="secondary-button" onClick={() => void resource.reload()}>Retry</button>} /> : null}
 
       {data ? (
         <>
           <section className="v1-hierarchy-summary">
-            <div><span>Shopify product revenue</span><strong>{formatMoney(data.summary.current.netProductRevenue, data.currency)}</strong><small>{formatChange(data.summary.change.netProductRevenue)} vs comparison</small></div>
-            <div><span>Meta spend</span><strong>{formatMoney(data.summary.current.metaSpend, data.currency)}</strong><small>{formatChange(data.summary.change.metaSpend)} vs comparison</small></div>
-            <div><span>Exact mapped spend</span><strong>{formatMoney(data.summary.current.exactMappedSpend, data.currency)}</strong><small>{formatPercent(data.summary.current.mappingCoverage)} coverage</small></div>
-            <div><span>Unmapped / shared</span><strong>{formatMoney(data.summary.current.unmappedSpend, data.currency)}</strong><small>Never allocated by guess</small></div>
+            <div><span>Shopify product revenue</span><strong>{formatMoney(data.summary.current.netProductRevenue, data.currency)}</strong><small>{formatChange(data.summary.change.netProductRevenue)} vs prior period</small></div>
+            <div><span>Meta spend</span><strong>{formatMoney(data.summary.current.metaSpend, data.currency)}</strong><small>{formatChange(data.summary.change.metaSpend)} vs prior period</small></div>
+            <div><span>Mapped to products</span><strong>{formatMoney(data.summary.current.exactMappedSpend, data.currency)}</strong><small>{formatPercent(data.summary.current.mappingCoverage)} of same-currency spend</small></div>
+            <div><span>Unmapped / shared</span><strong>{formatMoney(data.summary.current.unmappedSpend, data.currency)}</strong><small>Kept separate instead of guessed</small></div>
           </section>
 
           <MappingCoveragePanel
@@ -67,22 +67,22 @@ export function ProductAdsScreen() {
 
           {data.summary.current.excludedMetaSpend.length ? (
             <StatePanel
-              eyebrow="CURRENCY ISOLATION"
-              title="Some Meta spend is excluded from Shopify comparisons."
-              description={data.summary.current.excludedMetaSpend.map((item) => `${item.currency} ${item.spend.toLocaleString()}`).join(" · ")}
+              eyebrow="DIFFERENT-CURRENCY SPEND"
+              title={`Some Meta spend is reported outside ${data.currency}.`}
+              description={`${data.summary.current.excludedMetaSpend.map((item) => `${item.currency} ${item.spend.toLocaleString()}`).join(" · ")} is shown separately and is not included in this ${data.currency} Shopify comparison.`}
             />
           ) : null}
 
           <section className="v1-data-surface">
             <div className="v1-data-toolbar">
-              <div><span>30-day current period</span><h2>Exact product exposure</h2></div>
-              <label className="v1-search"><span aria-hidden="true">⌕</span><input aria-label="Search Product Ads on this page" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Search this page" /></label>
+              <div><span>Last 30 days</span><h2>Products with mapped ad spend</h2></div>
+              <label className="v1-search"><span aria-hidden="true">⌕</span><input aria-label="Search Product Ads on this page" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Search products" /></label>
             </div>
 
             {items.length ? (
               <div className="table-wrap">
                 <table className="v1-analytics-table">
-                  <thead><tr><th>Product</th><th>Mapping</th><th>Shopify revenue</th><th>Contribution after ads</th><th>Mapped Meta spend</th><th>Meta provider value</th><th>Provider ROAS</th><th>Revenue share</th><th>Spend share</th><th /></tr></thead>
+                  <thead><tr><th>Product</th><th>Mapping status</th><th>Shopify revenue</th><th>Contribution after ads</th><th>Mapped Meta spend</th><th>Meta purchase value</th><th>Meta ROAS</th><th>Revenue share</th><th>Spend share</th><th /></tr></thead>
                   <tbody>
                     {items.map((item) => (
                       <tr key={item.product.id}>
@@ -95,19 +95,19 @@ export function ProductAdsScreen() {
                         <td>{formatRatio(item.current.advertising.providerRoas)}</td>
                         <td>{formatPercent(item.current.derived.revenueShare)}</td>
                         <td>{formatPercent(item.current.derived.mappedSpendShare)}</td>
-                        <td><Link className="row-action" href={`/app/intelligence/product-ads/${item.product.id}`}>Inspect ↗</Link></td>
+                        <td><Link className="row-action" href={`/app/intelligence/product-ads/${item.product.id}`}>View details ↗</Link></td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-            ) : <StatePanel title="No exact Product × Ads rows match this page." description={query ? "Search applies to the currently loaded analytics page." : "Products can still have shared collection or multi-product exposure. Stride does not fabricate an exact product spend allocation for those ads."} />}
+            ) : <StatePanel title="No mapped Product × Ads rows match this page." description={query ? "Search applies to the currently loaded analytics page." : "Products can still have shared collection or multi-product exposure. Stride keeps that spend separate until it can be tied to one product with enough evidence."} />}
 
             <Pagination page={data.pagination.page} totalPages={data.pagination.totalPages} total={data.pagination.total} onPage={setPage} />
           </section>
 
           <section className="v1-source-footer">
-            <div><span>Mapping policy</span><strong>Exact single-product evidence only.</strong><small>Automatic threshold {formatPercent(data.mappingPolicy.minimumAutomaticConfidence)} · merchant-confirmed mappings override automatic evidence.</small></div>
+            <div><span>Mapping policy</span><strong>Only spend tied to one product is used in product-level economics.</strong><small>Automatic threshold {formatPercent(data.mappingPolicy.minimumAutomaticConfidence)} · merchant-confirmed mappings override automatic evidence.</small></div>
             <div className="flex flex-wrap gap-2"><SourceBadge source="SHOPIFY" /><SourceBadge source="META" /><SourceBadge source="MAPPED" /></div>
           </section>
         </>
@@ -121,10 +121,10 @@ function MetricWithChange({ value, change, source }: { value: string; change: nu
 }
 
 function mappingLabel(mapping: { merchantConfirmed: boolean; confidence: number; mappedAdCount: number }) {
-  if (mapping.merchantConfirmed) return "Manual confirmed";
-  if (mapping.mappedAdCount === 0) return "No exact mapping";
-  if (mapping.confidence >= 0.85) return "High confidence";
-  if (mapping.confidence >= 0.7) return "Medium confidence";
+  if (mapping.merchantConfirmed) return "Merchant confirmed";
+  if (mapping.mappedAdCount === 0) return "Not mapped";
+  if (mapping.confidence >= 0.85) return "Strong match";
+  if (mapping.confidence >= 0.7) return "Likely match";
   return "Needs review";
 }
 
