@@ -84,6 +84,211 @@
   text-underline-offset: 3px;
 }
 
+/* Home overview ---------------------------------------------------------- */
+.stride-workspace .analytics-period-control {
+  position: relative;
+  z-index: 12;
+}
+
+.stride-workspace .analytics-period-select-wrap {
+  display: inline-flex;
+}
+
+.stride-workspace .analytics-period-select-wrap select {
+  min-width: 148px;
+  min-height: 35px;
+  padding: 7px 34px 7px 11px;
+  border: 1px solid var(--v3-border);
+  border-radius: 9px;
+  background: var(--v3-surface);
+  color: var(--v3-text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 720;
+  cursor: pointer;
+}
+
+.stride-workspace .analytics-custom-range {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: min(360px, calc(100vw - 28px));
+  padding: 14px;
+  border: 1px solid var(--v3-border-strong);
+  border-radius: 12px;
+  background: var(--v3-surface);
+  box-shadow: 0 20px 60px rgb(0 0 0 / .24);
+}
+
+.stride-workspace .analytics-custom-range label {
+  display: grid;
+  gap: 5px;
+}
+
+.stride-workspace .analytics-custom-range label > span,
+.stride-workspace .analytics-custom-range > small {
+  color: var(--v3-text-3);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.stride-workspace .analytics-custom-range input {
+  min-width: 0;
+  padding: 8px 9px;
+  border: 1px solid var(--v3-border);
+  border-radius: 8px;
+  background: var(--v3-surface-soft);
+  color: var(--v3-text);
+  color-scheme: dark;
+  font: inherit;
+  font-size: 12px;
+}
+
+.stride-workspace[data-theme="light"] .analytics-custom-range input {
+  color-scheme: light;
+}
+
+.stride-workspace .analytics-custom-range > small {
+  align-self: center;
+}
+
+.stride-workspace .analytics-custom-range > div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 7px;
+}
+
+.stride-workspace .home-overview-dense {
+  gap: 12px;
+}
+
+.stride-workspace .home-summary-compact {
+  min-height: 0;
+  padding-block: 10px;
+}
+
+.stride-workspace .home-kpi-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.stride-workspace .home-kpi-grid .v3-metric-card {
+  min-height: 118px;
+  padding: 13px 14px;
+}
+
+.stride-workspace .home-decisions-compact .v3-chart-card-body {
+  padding-top: 4px;
+}
+
+.stride-workspace .home-primary-grid {
+  grid-template-columns: minmax(0, 1.6fr) minmax(320px, .9fr);
+  gap: 10px;
+}
+
+.stride-workspace .home-context-grid {
+  gap: 10px;
+}
+
+.stride-workspace .home-funnel-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.stride-workspace .home-funnel-summary > div {
+  display: grid;
+  gap: 3px;
+  padding: 10px 11px;
+  border: 1px solid var(--v3-border);
+  border-radius: 9px;
+  background: var(--v3-surface-soft);
+}
+
+.stride-workspace .home-funnel-summary span,
+.stride-workspace .home-funnel-summary small {
+  color: var(--v3-text-3);
+  font-size: 10px;
+}
+
+.stride-workspace .home-funnel-summary strong {
+  color: var(--v3-text);
+  font-size: 20px;
+  letter-spacing: -.035em;
+  font-variant-numeric: tabular-nums;
+}
+
+.stride-workspace .home-customer-segments {
+  display: grid;
+  gap: 8px;
+}
+
+.stride-workspace .home-customer-segment {
+  display: grid;
+  grid-template-columns: minmax(145px, 1.35fr) repeat(3, minmax(90px, .7fr));
+  gap: 8px;
+  align-items: center;
+  padding: 11px 12px;
+  border: 1px solid var(--v3-border);
+  border-radius: 9px;
+  background: var(--v3-surface-soft);
+}
+
+.stride-workspace .home-customer-segment > div {
+  min-width: 0;
+}
+
+.stride-workspace .home-customer-segment span,
+.stride-workspace .home-customer-segment small {
+  display: block;
+  color: var(--v3-text-3);
+  font-size: 9px;
+}
+
+.stride-workspace .home-customer-segment strong {
+  display: block;
+  margin-top: 3px;
+  overflow: hidden;
+  color: var(--v3-text);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stride-workspace .home-customer-segment > div:first-child strong {
+  font-size: 18px;
+}
+
+.stride-workspace .home-customer-coverage {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 2px 0;
+  color: var(--v3-text-3);
+  font-size: 10px;
+}
+
+.stride-workspace .home-customer-coverage strong {
+  color: var(--v3-text-2);
+  font-size: 11px;
+}
+
+.stride-workspace .home-data-health-card .v3-chart-card-body {
+  padding-block: 8px 12px;
+}
+
+.stride-workspace .home-health-row {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+
 /* Storefront funnel ------------------------------------------------------ */
 .stride-workspace .behavior-kpi-grid-seven {
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -397,7 +602,25 @@
   padding-top: 4px;
 }
 
+@media (min-width: 1500px) {
+  .stride-workspace .home-kpi-grid {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 1180px) {
+  .stride-workspace .home-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stride-workspace .home-primary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .stride-workspace .home-health-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .stride-workspace .behavior-kpi-grid-seven {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -411,6 +634,34 @@
   .stride-workspace .currency-switcher {
     width: 100%;
     overflow-x: auto;
+  }
+
+  .stride-workspace .analytics-period-control,
+  .stride-workspace .analytics-period-select-wrap,
+  .stride-workspace .analytics-period-select-wrap select {
+    width: 100%;
+  }
+
+  .stride-workspace .analytics-custom-range {
+    position: fixed;
+    top: 72px;
+    right: 14px;
+    left: 14px;
+    width: auto;
+  }
+
+  .stride-workspace .home-kpi-grid,
+  .stride-workspace .home-health-row {
+    grid-template-columns: 1fr;
+  }
+
+  .stride-workspace .home-funnel-summary,
+  .stride-workspace .analytics-custom-range {
+    grid-template-columns: 1fr;
+  }
+
+  .stride-workspace .home-customer-segment {
+    grid-template-columns: 1fr 1fr;
   }
 
   .stride-workspace .behavior-kpi-grid-seven {
