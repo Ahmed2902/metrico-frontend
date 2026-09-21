@@ -1,10 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { formatPercent, formatRatio } from "@/modules/analytics/analytics.formatters";
 import { getPixelBehaviorOverview } from "@/modules/pixel/pixel.api";
 import { pixelLiveRange } from "@/modules/pixel/pixel-live-range";
 import { useSession } from "@/modules/session/SessionProvider";
+import {
+  AnalyticsPeriodSelect,
+  analyticsPeriodLabel,
+  type AnalyticsPeriodDays,
+} from "@/shared/components/analytics/AnalyticsPeriodSelect";
 import { ChartCard } from "@/shared/components/analytics/ChartCard";
 import { FunnelSteps } from "@/shared/components/analytics/FunnelSteps";
 import { MetricCard } from "@/shared/components/analytics/MetricCard";
@@ -20,12 +26,13 @@ import { getOverviewDashboard } from "../overview.api";
 export function OverviewScreen() {
   const { store } = useSession();
   const storeId = store?.id ?? null;
+  const [periodDays, setPeriodDays] = useState<AnalyticsPeriodDays>(30);
   const dashboard = useApiResource(
-    storeId ? `analytics-dashboard:${storeId}` : null,
-    ({ fresh }) => getOverviewDashboard(storeId!, { fresh }),
+    storeId ? `analytics-dashboard:${storeId}:${periodDays}` : null,
+    ({ fresh }) => getOverviewDashboard(storeId!, { fresh, days: periodDays }),
   );
   const pixelInstalled = store?.pixelInstallation?.status === "ACTIVE";
-  const liveRange = pixelLiveRange(store?.ianaTimezone ?? "UTC", 30);
+  const liveRange = pixelLiveRange(store?.ianaTimezone ?? "UTC", periodDays);
   const pixelBehavior = useApiResource(
     storeId && pixelInstalled ? `overview-pixel:${storeId}:${liveRange.from}:${liveRange.to}` : null,
     () => getPixelBehaviorOverview(storeId!, liveRange),
@@ -52,19 +59,48 @@ export function OverviewScreen() {
   const intelligence = dashboard.data.sections.intelligence;
   const inventory = dashboard.data.sections.inventory;
   const performance = dashboard.data.sections.performance;
+  const topProductsSection = dashboard.data.sections.topProducts;
   const recommendations = intelligence.available ? intelligence.data.recommendations : [];
   const highPriority = intelligence.available ? intelligence.data.highPriorityCount : 0;
   const behavior = pixelBehavior.data?.current;
+  const behaviorUnderstanding = pixelBehavior.data?.understanding?.current;
   const pixelUnavailable = pixelInstalled && Boolean(pixelBehavior.error);
   const inventoryItems = inventory.available
     ? [...inventory.data.items].sort((a, b) => (a.daysCover ?? Number.POSITIVE_INFINITY) - (b.daysCover ?? Number.POSITIVE_INFINITY)).slice(0, 6)
     : [];
+  const topProducts = topProductsSection?.available ? topProductsSection.data : [];
   const points = performance.available ? performance.data.points : [];
   const revenueTrend = points.map((point) => point.commerce.netOrderValue);
+  const refundTrend = points.map((point) => point.commerce.refunds);
   const spendTrend = points.map((point) => point.advertising.spend);
   const orderTrend = points.map((point) => point.commerce.orders);
   const merTrend = points.map((point) => point.blended.mer ?? 0);
   const pixelChange = pixelBehavior.data?.change;
+  const knownCustomerOrders = current.newOrders + current.returningOrders;
+  const customerOrderTotal = knownCustomerOrders + current.unknownCustomerOrders;
+  const customerOrderMix = [
+    {
+      label: "New customer orders",
+      value: current.newOrders,
+      displayValue: percentageOf(current.newOrders, customerOrderTotal),
+      meta: `${formatNumber(current.newOrders)} orders`,
+      tone: "commerce" as const,
+    },
+    {
+      label: "Returning customer orders",
+      value: current.returningOrders,
+      displayValue: percentageOf(current.returningOrders, customerOrderTotal),
+      meta: `${formatNumber(current.returningOrders)} orders`,
+      tone: "profit" as const,
+    },
+    ...(current.unknownCustomerOrders > 0 ? [{
+      label: "Unclassified orders",
+      value: current.unknownCustomerOrders,
+      displayValue: percentageOf(current.unknownCustomerOrders, customerOrderTotal),
+      meta: `${formatNumber(current.unknownCustomerOrders)} orders`,
+      tone: "warning" as const,
+    }] : []),
+  ];
 
   return (
     <div className="feature-page v3-home">
@@ -73,6 +109,7 @@ export function OverviewScreen() {
         title="Home"
         description="See what changed, what needs attention, and where to act across sales, ads, storefront conversion and inventory."
         actions={<>
+          <AnalyticsPeriodSelect value={periodDays} disabled={dashboard.loading} onChange={setPeriodDays} />
           <button className="secondary-button" type="button" disabled={dashboard.loading} onClick={() => void Promise.all([dashboard.reload(), pixelBehavior.reload()])}>Refresh</button>
           <Link className="primary-button" href="/app/intelligence">Review decisions</Link>
         </>}
@@ -80,7 +117,7 @@ export function OverviewScreen() {
 
       <section className="v3-home-summary">
         <div>
-          <span>{store.name} · last 30 days</span>
+          <span>{store.name} · {analyticsPeriodLabel(periodDays)}</span>
           <strong>{data.window.current.from} → {data.window.current.to}</strong>
           <small>Shopify synced {relativeTime(data.availability.shopify.lastStoreSyncedAt)} · Meta {data.availability.meta.connected ? `synced ${relativeTime(data.availability.meta.lastInsightsSyncedAt)}` : "not connected"}</small>
         </div>
@@ -94,15 +131,15 @@ export function OverviewScreen() {
       <section className="v3-metric-grid v3-grid-6" aria-label="Business performance summary">
         <MetricCard label="Net revenue" value={formatMoney(current.netOrderValue, data.currency)} change={commerceChange.netOrderValue} tone="commerce" points={revenueTrend} detail={`${formatNumber(current.orders)} orders`} />
         <MetricCard label="Contribution after ads" value={data.profitability.current.contributionAfterAds == null ? "Unavailable" : formatMoney(data.profitability.current.contributionAfterAds, data.currency)} change={data.profitability.change.contributionAfterAds} tone="profit" detail={`${Math.round(data.profitability.current.costCoverage * 100)}% cost coverage`} />
-        <MetricCard label="Orders" value={formatNumber(current.orders)} change={commerceChange.orders} tone="info" points={orderTrend} detail={`${formatNumber(current.units)} units sold`} />
+        <MetricCard label="Orders" value={formatNumber(current.orders)} change={commerceChange.orders} tone="info" points={orderTrend} detail={`${formatNumber(current.units)} units · AOV ${current.aov == null ? "—" : formatMoney(current.aov, data.currency)}`} />
         <MetricCard label="Blended MER" value={formatRatio(data.blended.current.mer)} change={data.blended.change.mer} tone="profit" points={merTrend} detail="Shopify value ÷ same-currency Meta spend" />
         <MetricCard label="Meta spend" value={metaCurrency ? formatMoney(metaCurrency.current.spend, metaCurrency.currency) : "No same-currency data"} change={metaCurrency?.change.spend} inverseChange tone="paid" points={metaCurrency ? spendTrend : undefined} detail={metaCurrency ? `${formatNumber(metaCurrency.current.impressions)} impressions` : `${data.currency} spend is not available; other currencies are shown separately`} />
-        <MetricCard label="Storefront conversion" value={behavior ? formatPercent(behavior.linkedPurchaseRate) : pixelInstalled ? "Loading" : "Pixel off"} change={pixelChange?.linkedPurchaseRate} tone="commerce" detail={behavior ? `${formatNumber(behavior.linkedPurchaseSessions)} linked purchase sessions` : "First-party observed sessions"} />
+        <MetricCard label="Storefront conversion" value={behavior ? formatPercent(behavior.linkedPurchaseRate) : pixelInstalled ? "Loading" : "Pixel off"} change={pixelChange?.linkedPurchaseRate} tone="commerce" detail={behavior ? `${formatNumber(behavior.linkedPurchaseSessions)} linked purchase sessions${behaviorUnderstanding?.checkoutAbandonmentRate == null ? "" : ` · ${formatPercent(behaviorUnderstanding.checkoutAbandonmentRate)} checkout abandonment`}` : "First-party observed sessions"} />
       </section>
 
       {pixelUnavailable ? <StatePanel tone="error" eyebrow="STOREFRONT DATA" title="Stride Pixel analytics are temporarily unavailable." description={pixelBehavior.error ?? "The Pixel is active, but current behavior analytics could not be loaded."} action={<button className="secondary-button" type="button" onClick={() => void pixelBehavior.reload()}>Retry Pixel analytics</button>} /> : null}
 
-      <ChartCard className="home-decisions-card" eyebrow="Decisions" title="What needs attention" description={highPriority ? `${formatNumber(highPriority)} high-priority finding${highPriority === 1 ? "" : "s"} currently need review.` : "Stride surfaces the most important deterministic findings here."} action={<Link className="text-action" href="/app/intelligence">Open all decisions →</Link>}>
+      <ChartCard className="home-decisions-card" eyebrow="Decisions" title="What needs attention" description={highPriority ? `${formatNumber(highPriority)} high-priority finding${highPriority === 1 ? "" : "s"} currently need review. Decisions keep their rule-specific evidence windows when you change the dashboard period.` : "Stride surfaces the most important current deterministic findings here. Decision rules keep their own validated evidence windows."} action={<Link className="text-action" href="/app/intelligence">Open all decisions →</Link>}>
         {!intelligence.available ? <StatePanel tone="error" title="Decision intelligence is unavailable." description="Commerce analytics remain available; retry from Decisions." /> : recommendations.length ? (
           <div className="v3-attention-list home-decision-list">
             {recommendations.slice(0, 5).map((item) => (
@@ -117,12 +154,13 @@ export function OverviewScreen() {
       </ChartCard>
 
       <div className="v3-dashboard-grid">
-        <ChartCard eyebrow="Performance" title="Revenue and paid spend" description="Daily Shopify net order value and same-currency Meta spend. They share a currency, not an attribution model." action={<Link className="text-action" href="/app/analytics">Open analytics →</Link>}>
+        <ChartCard eyebrow="Performance" title="Revenue, refunds & paid spend" description="Daily Shopify net order value, linked refunds and same-currency Meta spend. They share a currency, not an attribution model." action={<Link className="text-action" href="/app/analytics">Open analytics →</Link>}>
           {performance.available ? (
             <SimpleLineChart
               labels={points.map((point) => point.date)}
               series={[
                 { key: "revenue", label: "Net revenue", values: revenueTrend, tone: "commerce" },
+                { key: "refunds", label: "Refunds", values: refundTrend, tone: "danger" },
                 { key: "spend", label: "Meta spend", values: spendTrend, tone: "paid" },
               ]}
               yLabel={data.currency}
@@ -143,8 +181,26 @@ export function OverviewScreen() {
         </ChartCard>
       </div>
 
+      <div className="v3-dashboard-grid v3-equal">
+        <ChartCard eyebrow="Products" title="Top products by net revenue" description={`The strongest Shopify products inside the selected ${periodDays}-day window.`} action={<Link className="text-action" href="/app/analytics/products">Open product analytics →</Link>}>
+          {topProductsSection?.available ? (
+            <RankedBars items={topProducts.map((row) => ({
+              label: row.product.title,
+              value: row.netRevenue,
+              displayValue: formatMoney(row.netRevenue, data.currency),
+              meta: `${formatNumber(row.netUnits)} net units · ${formatNumber(row.orderCount)} orders`,
+              tone: "commerce",
+            }))} empty="No product revenue is available for this period." />
+          ) : <div className="v3-chart-empty">Top-product summary is temporarily unavailable.</div>}
+        </ChartCard>
+
+        <ChartCard eyebrow="Customers" title="New vs returning order mix" description="Shopify customer-order classification for the selected period. This is order mix, not a unique-customer count." action={<Link className="text-action" href="/app/analytics/acquisition">Open acquisition →</Link>}>
+          <RankedBars items={customerOrderMix} empty="No customer-classified orders are available for this period." />
+        </ChartCard>
+      </div>
+
       <div className="v3-dashboard-grid">
-        <ChartCard eyebrow="Inventory" title="Products closest to stock pressure" description="Lowest observed days of cover among the inventory rows currently available." action={<Link className="text-action" href="/app/inventory">Open inventory →</Link>}>
+        <ChartCard eyebrow="Inventory" title="Products closest to stock pressure" description={`Lowest observed days of cover using selling velocity from the selected ${periodDays}-day window.`} action={<Link className="text-action" href="/app/inventory">Open inventory →</Link>}>
           {inventory.available ? (
             <RankedBars items={inventoryItems.map((row) => ({
               label: row.product.title,
@@ -169,6 +225,10 @@ export function OverviewScreen() {
       {data.profitability.excludedMetaCurrencies.length ? <StatePanel eyebrow="SEPARATE CURRENCY REPORTING" title="Some Meta spend is reported in another currency." description={`${data.profitability.excludedMetaCurrencies.join(", ")} spend is kept separate from ${data.currency} economics so Stride does not distort the totals with an implicit conversion.`} /> : null}
     </div>
   );
+}
+
+function percentageOf(value: number, total: number) {
+  return total > 0 ? `${((value / total) * 100).toFixed(1)}%` : "—";
 }
 
 function HealthItem({ tone, title, detail, meta }: { tone: "good" | "warn"; title: string; detail: string; meta: string }) {
