@@ -12,7 +12,7 @@ import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { errorMessage } from "@/shared/lib/error-message";
-import { formatNumber, titleCase } from "@/shared/lib/format";
+import { formatNumber } from "@/shared/lib/format";
 
 const MAX_APPLY_BATCH = 50;
 
@@ -124,11 +124,11 @@ export function MetaTrackingPanel() {
     <div className="mt-6 grid gap-4">
       <section className="v1-data-surface">
         <div className="v1-data-toolbar">
-          <div><span>Exact paid-touch identity</span><h3>Stride tracking coverage</h3></div>
-          <StatusBadge status={data ? `${data.coverage.exactPercent}% EXACT` : "CHECKING"} tone={data?.coverage.exactPercent === 100 ? "good" : data?.coverage.exactPercent ? "warn" : "neutral"} />
+          <div><span>Ad identity</span><h3>Stride tracking coverage</h3></div>
+          <StatusBadge status={data ? `${data.coverage.exactPercent}% INSTALLED` : "CHECKING"} tone={data?.coverage.exactPercent === 100 ? "good" : data?.coverage.exactPercent ? "warn" : "neutral"} />
         </div>
 
-        {audit.loading && !data ? <div className="surface-loading">Auditing synced Meta ads…</div> : null}
+        {audit.loading && !data ? <div className="surface-loading">Checking synced Meta ads…</div> : null}
         {audit.error ? <StatePanel tone="error" title="Meta tracking coverage could not be loaded." description={audit.error} action={<button className="secondary-button" type="button" onClick={() => void audit.reload()}>Retry audit</button>} /> : null}
         {mutationError ? <StatePanel tone="error" title="Tracking setup was not changed." description={mutationError} /> : null}
         {notice ? <div className="oauth-success-banner"><div className="oauth-success-icon">✓</div><div><span>Meta tracking</span><strong>{notice}</strong></div></div> : null}
@@ -137,18 +137,18 @@ export function MetaTrackingPanel() {
           <>
             <div className="provider-stat-grid">
               <div><span>Synced ads</span><strong>{formatNumber(data.coverage.total)}</strong></div>
-              <div><span>Exact</span><strong>{formatNumber(data.coverage.exact)}</strong></div>
-              <div><span>Partial</span><strong>{formatNumber(data.coverage.partial)}</strong></div>
-              <div><span>Missing</span><strong>{formatNumber(data.coverage.missing)}</strong></div>
-              <div><span>Automatic permission</span><strong>{data.managementPermissionGranted ? "Granted" : "Not requested"}</strong></div>
+              <div><span>Installed</span><strong>{formatNumber(data.coverage.exact)}</strong></div>
+              <div><span>Partially installed</span><strong>{formatNumber(data.coverage.partial)}</strong></div>
+              <div><span>Not installed</span><strong>{formatNumber(data.coverage.missing)}</strong></div>
+              <div><span>Automatic setup permission</span><strong>{data.managementPermissionGranted ? "Granted" : "Not requested"}</strong></div>
             </div>
 
             <div className="mt-5 rounded-2xl border border-zinc-200/80 p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <span className="text-xs font-semibold uppercase tracking-[0.14em] opacity-60">Manual setup · always available</span>
-                  <strong className="mt-1 block text-sm">Add these URL parameters in Meta Ads Manager.</strong>
-                  <p className="mt-1 max-w-3xl text-sm opacity-70">{data.manualConfiguration.note}</p>
+                  <strong className="mt-1 block text-sm">Add the Stride identifiers in Meta Ads Manager.</strong>
+                  <p className="mt-1 max-w-3xl text-sm opacity-70">Existing UTM parameters can stay. These additional Stride IDs let storefront touches resolve back to the exact campaign, ad set and ad.</p>
                 </div>
                 <button className="secondary-button" type="button" onClick={() => void copyTemplate()}>{copied ? "Copied" : "Copy template"}</button>
               </div>
@@ -159,20 +159,20 @@ export function MetaTrackingPanel() {
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <span className="text-xs font-semibold uppercase tracking-[0.14em] opacity-60">Automatic setup · optional</span>
-                  <strong className="mt-1 block text-sm">Tracking parameters only</strong>
-                  <p className="mt-1 max-w-3xl text-sm opacity-70">Stride never changes budgets, bids, targeting, schedules, or delivery status here. Supported creatives may be cloned and assigned, which can trigger normal Meta review.</p>
+                  <strong className="mt-1 block text-sm">Install Stride tracking on supported ads</strong>
+                  <p className="mt-1 max-w-3xl text-sm opacity-70">Stride only adds tracking parameters here. It does not change budgets, bids, targeting, schedules or delivery status. Some creative formats must still be configured manually.</p>
                 </div>
                 {!data.managementPermissionGranted ? (
-                  <button className="secondary-button" type="button" disabled={busy !== null} onClick={() => void requestPermission()}>{busy === "permission" ? "Opening Meta…" : "Authorize ads_management"}</button>
+                  <button className="secondary-button" type="button" disabled={busy !== null} onClick={() => void requestPermission()}>{busy === "permission" ? "Opening Meta…" : "Authorize automatic setup"}</button>
                 ) : (
-                  <StatusBadge status="ADS MANAGEMENT GRANTED" tone="good" />
+                  <StatusBadge status="AUTOMATIC SETUP READY" tone="good" />
                 )}
               </div>
 
               {data.managementPermissionGranted ? (
                 <div className="mt-4 flex flex-wrap items-center gap-3">
                   <button className="secondary-button" type="button" disabled={busy !== null || targetAds.length === 0} onClick={() => void previewAutomaticSetup()}>{busy === "preview" ? "Building preview…" : `Preview ${targetAds.length} eligible ad${targetAds.length === 1 ? "" : "s"}`}</button>
-                  <span className="text-xs opacity-65">Automatic batches are capped at {MAX_APPLY_BATCH}; unsupported dynamic creatives remain manual.</span>
+                  <span className="text-xs opacity-65">Automatic batches are capped at {MAX_APPLY_BATCH}; unsupported formats remain manual.</span>
                 </div>
               ) : null}
             </div>
@@ -182,11 +182,11 @@ export function MetaTrackingPanel() {
 
       {data?.ads.length ? (
         <section className="v1-data-surface">
-          <div className="v1-data-toolbar"><div><span>Per-ad evidence</span><h3>Tracking audit</h3></div><span className="text-sm opacity-65">Current synced creative URL tags</span></div>
+          <div className="v1-data-toolbar"><div><span>Per-ad setup</span><h3>Tracking audit</h3></div><span className="text-sm opacity-65">Existing URL parameters are preserved</span></div>
           <div className="table-wrap">
             <table className="v1-analytics-table">
-              <thead><tr><th>Ad</th><th>Tracking</th><th>Automatic setup</th><th>Current URL tags</th></tr></thead>
-              <tbody>{data.ads.map((ad) => <tr key={ad.metaAdId}><td><div className="v1-table-primary"><strong>{ad.name}</strong><span>{ad.metaAdId}</span></div></td><td><StatusBadge status={ad.trackingStatus} tone={ad.trackingStatus === "EXACT" ? "good" : ad.trackingStatus === "PARTIAL" ? "warn" : "danger"} /></td><td>{ad.automaticSupported ? <StatusBadge status="SUPPORTED" tone="good" /> : <div className="v1-table-primary"><strong>Manual</strong><span>{titleCase(ad.automaticSkipReason)}</span></div>}</td><td className="max-w-[30rem]"><code className="block truncate text-xs">{ad.currentUrlTags ?? "None"}</code></td></tr>)}</tbody>
+              <thead><tr><th>Ad</th><th>Stride tracking</th><th>Setup method</th><th>Existing URL parameters</th></tr></thead>
+              <tbody>{data.ads.map((ad) => <tr key={ad.metaAdId}><td><div className="v1-table-primary"><strong>{ad.name}</strong><span>{ad.metaAdId}</span></div></td><td><StatusBadge status={trackingStatusLabel(ad.trackingStatus)} tone={ad.trackingStatus === "EXACT" ? "good" : ad.trackingStatus === "PARTIAL" ? "warn" : "danger"} /></td><td>{ad.automaticSupported ? <StatusBadge status="AUTO-FIX AVAILABLE" tone="good" /> : <div className="v1-table-primary"><strong>Manual setup required</strong><span>{automaticSkipReason(ad.automaticSkipReason)}</span></div>}</td><td className="max-w-[30rem]"><div className="v1-table-primary"><strong>{ad.currentUrlTags ? "Parameters detected" : "No URL parameters"}</strong><span className="truncate">{ad.currentUrlTags ?? "Add the Stride template in Meta Ads Manager"}</span></div></td></tr>)}</tbody>
             </table>
           </div>
         </section>
@@ -194,17 +194,30 @@ export function MetaTrackingPanel() {
 
       {preview ? (
         <section className="v1-data-surface">
-          <div className="v1-data-toolbar"><div><span>Dry run · no Meta writes yet</span><h3>Automatic setup preview</h3></div><StatusBadge status="PREVIEW ONLY" tone="info" /></div>
+          <div className="v1-data-toolbar"><div><span>Preview · no Meta writes yet</span><h3>Automatic tracking setup</h3></div><StatusBadge status="PREVIEW ONLY" tone="info" /></div>
           <div className="v1-evidence-list">
-            <div><strong>{formatNumber(preview.result.results.filter((item) => item.status === "PLANNED").length)} planned</strong><span>Supported ads where Stride would preserve existing URL tags and add exact provider-ID parameters.</span></div>
-            <div><strong>{formatNumber(preview.result.results.filter((item) => item.status === "MANUAL_REQUIRED").length)} manual</strong><span>Unsupported creative shapes are intentionally not rebuilt automatically.</span></div>
-            <div><strong>{formatNumber(preview.result.results.filter((item) => item.status === "SKIPPED").length)} skipped</strong><span>Already configured ads remain untouched.</span></div>
-            {preview.result.results.some((item) => item.status === "FAILED") ? <div><strong>{formatNumber(preview.result.results.filter((item) => item.status === "FAILED").length)} failed</strong><span>These ads will not be changed; inspect the returned failure before applying the remaining previewed batch.</span></div> : null}
+            <div><strong>{formatNumber(preview.result.results.filter((item) => item.status === "PLANNED").length)} ready</strong><span>Supported ads where Stride would preserve existing URL parameters and add exact Meta IDs.</span></div>
+            <div><strong>{formatNumber(preview.result.results.filter((item) => item.status === "MANUAL_REQUIRED").length)} manual</strong><span>These creative formats cannot be changed automatically.</span></div>
+            <div><strong>{formatNumber(preview.result.results.filter((item) => item.status === "SKIPPED").length)} already installed</strong><span>Ads that already have the full Stride tracking template remain untouched.</span></div>
+            {preview.result.results.some((item) => item.status === "FAILED") ? <div><strong>{formatNumber(preview.result.results.filter((item) => item.status === "FAILED").length)} failed</strong><span>These ads will not be changed; inspect the failure before applying the remaining batch.</span></div> : null}
           </div>
-          <label className="mt-4 flex items-start gap-3 rounded-xl border border-zinc-200/80 p-4 text-sm"><input className="mt-1" type="checkbox" checked={reviewAccepted} onChange={(event) => setReviewAccepted(event.target.checked)} /><span><strong className="block">I understand Meta may review ads after a creative assignment.</strong><span className="opacity-70">Apply uses exactly the {preview.adIds.length} ad{preview.adIds.length === 1 ? "" : "s"} included in this dry run. Only tracking parameters are changed; provider delivery configuration is not.</span></span></label>
+          <label className="mt-4 flex items-start gap-3 rounded-xl border border-zinc-200/80 p-4 text-sm"><input className="mt-1" type="checkbox" checked={reviewAccepted} onChange={(event) => setReviewAccepted(event.target.checked)} /><span><strong className="block">I understand Meta may review ads after a creative assignment.</strong><span className="opacity-70">Apply uses exactly the {preview.adIds.length} ad{preview.adIds.length === 1 ? "" : "s"} included in this preview. Only tracking parameters are changed.</span></span></label>
           <div className="mt-4 flex flex-wrap gap-3"><button className="primary-button" type="button" disabled={!reviewAccepted || busy !== null} onClick={() => void applyPreview()}>{busy === "apply" ? "Applying tracking…" : "Apply previewed tracking changes"}</button><button className="secondary-button" type="button" disabled={busy !== null} onClick={() => { setPreview(null); setReviewAccepted(false); }}>Cancel preview</button></div>
         </section>
       ) : null}
     </div>
   );
+}
+
+function trackingStatusLabel(status: string) {
+  if (status === "EXACT") return "INSTALLED";
+  if (status === "PARTIAL") return "PARTIALLY INSTALLED";
+  return "NOT INSTALLED";
+}
+
+function automaticSkipReason(reason: string | null) {
+  if (reason === "DYNAMIC_CREATIVE") return "Dynamic creative requires manual setup";
+  if (reason === "CREATIVE_MISSING") return "Creative data is missing from the synced ad";
+  if (reason === "UNSUPPORTED_CREATIVE_SHAPE") return "This creative format requires manual setup";
+  return "Automatic setup is unavailable for this ad";
 }
