@@ -149,11 +149,11 @@ export function CollectionsScreen() {
   }
 
   return (
-    <div className="feature-page">
+    <div className="feature-page collections-page">
       <PageHeader
         eyebrow="Commerce"
         title="Collections"
-        description="Shopify collection performance using the current collection membership snapshot. Open a collection to inspect every synchronized member."
+        description="Compare Shopify collection sales and product counts in one clean workspace. Open a collection for its synchronized members and performance detail."
         actions={(
           <div className="flex flex-wrap gap-2">
             {canManage ? (
@@ -179,8 +179,15 @@ export function CollectionsScreen() {
         )}
       />
 
+      <nav className="analytics-subnav" aria-label="Commerce workspace views">
+        <Link href="/app/products">Products</Link>
+        <Link className="active" href="/app/collections">Collections</Link>
+        <Link href="/app/inventory">Inventory</Link>
+        <Link href="/app/intelligence/product-ads">Product × Ads</Link>
+      </nav>
+
       {creating ? (
-        <section className="v1-data-surface overflow-hidden">
+        <section className="v1-data-surface overflow-hidden collection-creator">
           <form onSubmit={submitCollection}>
             <div className="border-b border-[var(--ws-border)] p-5">
               <div className="max-w-2xl">
@@ -373,26 +380,26 @@ export function CollectionsScreen() {
       {data ? (
         <>
           <section className="v1-context-bar">
-            <div className="v1-context-main"><SourceBadge source="SHOPIFY" /><strong>{data.window.current.from} → {data.window.current.to}</strong><span>Historical order performance</span></div>
-            <div className="v1-context-caveat"><span>Membership</span><strong>{data.membershipSnapshot}</strong></div>
+            <div className="v1-context-main"><SourceBadge source="SHOPIFY" /><strong>{data.window.current.from} → {data.window.current.to}</strong><span>Last 30 days</span></div>
+            <div className="v1-context-caveat"><span>Collection membership</span><strong>Current Shopify snapshot</strong></div>
           </section>
 
-          <section className="v1-data-surface">
+          <section className="v1-data-surface collections-table-card">
             <div className="v1-data-toolbar">
-              <div><span>Shopify</span><h2>{formatNumber(data.pagination.total)} collections</h2></div>
-              <label className="v1-search"><span aria-hidden="true">⌕</span><input aria-label="Search collections on this page" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Search this page" /></label>
+              <div><span>Shopify collections</span><h2>{formatNumber(data.pagination.total)} collections</h2></div>
+              <label className="v1-search"><span aria-hidden="true">⌕</span><input aria-label="Search collections on this page" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Search collections" /></label>
             </div>
 
             {items.length ? (
               <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Collection</th><th>Products</th><th>Net revenue</th><th>Orders</th><th>Net units</th><th>Refunds</th><th>Revenue change</th><th>Order change</th><th /></tr></thead><tbody>
-                {items.map((item) => <tr key={item.collection.id}><td><div className="v1-table-primary"><Link href={`/app/collections/${item.collection.id}`}><strong>{item.collection.title}</strong></Link><span>{item.collection.handle ?? item.collection.shopifyCollectionId}</span></div></td><td>{formatNumber(item.collection.productCount)}</td><td>{formatMoney(item.current.netProductRevenue, data.currency)}</td><td>{formatNumber(item.current.orderCount)}</td><td>{formatNumber(item.current.netUnits)}</td><td>{formatMoney(item.current.refunds, data.currency)}</td><td>{formatChange(item.change.netProductRevenue)}</td><td>{formatChange(item.change.orderCount)}</td><td><Link className="row-action" href={`/app/collections/${item.collection.id}`}>Inspect ↗</Link></td></tr>)}
+                {items.map((item) => <tr key={item.collection.id}><td><div className="product-cell"><div className="product-avatar">{item.collection.title.slice(0, 1).toUpperCase()}</div><div className="v1-table-primary"><Link href={`/app/collections/${item.collection.id}`}><strong>{item.collection.title}</strong></Link><span>{item.collection.handle ? `/${item.collection.handle}` : "Shopify collection"}</span></div></div></td><td>{formatNumber(item.collection.productCount)}</td><td>{formatMoney(item.current.netProductRevenue, data.currency)}</td><td>{formatNumber(item.current.orderCount)}</td><td>{formatNumber(item.current.netUnits)}</td><td>{formatMoney(item.current.refunds, data.currency)}</td><td>{formatChange(item.change.netProductRevenue)}</td><td>{formatChange(item.change.orderCount)}</td><td><Link className="row-action" href={`/app/collections/${item.collection.id}`}>Open →</Link></td></tr>)}
               </tbody></table></div>
             ) : <StatePanel title="No collections match this page." description="Search applies to the currently loaded analytics page." />}
 
             <Pagination page={data.pagination.page} totalPages={data.pagination.totalPages} total={data.pagination.total} onPage={setPage} />
           </section>
 
-          <p className="data-footnote compact">Historical metrics use the current collection membership snapshot. Product moves between collections are not backfilled as historical membership unless Shopify provides that fact. Methodology: {data.methodology.replaceAll("_", " ").toLowerCase()}.</p>
+          <p className="data-footnote compact">Historical sales use the collection membership Shopify reports today. If products move between collections, Stride does not pretend the current membership was always true.</p>
         </>
       ) : null}
     </div>
