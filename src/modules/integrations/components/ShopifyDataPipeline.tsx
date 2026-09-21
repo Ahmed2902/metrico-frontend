@@ -5,9 +5,10 @@ import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useSession } from "@/modules/session/SessionProvider";
 import {
   getShopifyOrderBackfill,
-  getShopifySync,
+  isTerminalShopifySyncStatus,
   startShopifyOrderBackfill,
   syncShopifyStore,
+  waitForShopifySync,
   type ShopifySyncStatusResult,
 } from "@/modules/shopify/shopify.api";
 import type {
@@ -17,36 +18,12 @@ import type {
 } from "@/modules/shopify/shopify.types";
 import { formatNumber, relativeTime } from "@/shared/lib/format";
 
-const CATALOG_SYNC_POLL_MS = 1200;
-const CATALOG_SYNC_TIMEOUT_MS = 120_000;
-const CATALOG_TERMINAL_STATUSES = new Set(["SUCCEEDED", "FAILED", "PARTIAL"]);
-
 function terminal(status: string) {
   return !["RUNNING", "PENDING"].includes(status.toUpperCase());
 }
 
 function requestMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
-}
-
-function wait(ms: number) {
-  return new Promise((resolve) => window.setTimeout(resolve, ms));
-}
-
-async function waitForCatalogSync(storeId: string, accepted: ShopifySyncStatusResult) {
-  const startedAt = Date.now();
-  let result = accepted;
-  while (!CATALOG_TERMINAL_STATUSES.has(result.status.toUpperCase())) {
-    if (Date.now() - startedAt >= CATALOG_SYNC_TIMEOUT_MS) {
-      throw new Error("Catalog sync is still running. Its final status will remain visible on this page.");
-    }
-    await wait(CATALOG_SYNC_POLL_MS);
-    result = await getShopifySync(storeId, accepted.syncRunId);
-  }
-  if (result.status.toUpperCase() === "FAILED") {
-    throw new Error(result.lastError || "Catalog + inventory sync failed");
-  }
-  return result;
 }
 
 export function ShopifyDataPipeline({
@@ -109,10 +86,11 @@ export function ShopifyDataPipeline({
 
   function applyCatalogResult(result: ShopifySyncStatusResult) {
     setSyncResult(result);
-    if (store && ["SUCCEEDED", "PARTIAL"].includes(result.status.toUpperCase())) {
+    const terminalStatus = result.status.toUpperCase();
+    if (store && terminalStatus === "SUCCEEDED") {
       markShopifySynced(store.id, result.finishedAt ?? undefined);
     }
-    if (result.status.toUpperCase() === "PARTIAL") {
+    if (terminalStatus === "PARTIAL") {
       setError(result.lastError || "Catalog + inventory sync completed with warnings.");
     }
   }
@@ -124,7 +102,7 @@ export function ShopifyDataPipeline({
     try {
       const accepted = await syncShopifyStore(store.id);
       setSyncResult(accepted);
-      const result = await waitForCatalogSync(store.id, accepted);
+      const result = await waitForShopifySync(store.id, accepted, { onStatus: setSyncResult });
       applyCatalogResult(result);
       await reloadStatus();
     } catch (requestError) {
@@ -158,7 +136,7 @@ export function ShopifyDataPipeline({
     const importHistory = !historySucceeded && !backfillId;
     const catalogPromise = syncShopifyStore(store.id).then(async (accepted) => {
       setSyncResult(accepted);
-      return waitForCatalogSync(store.id, accepted);
+      return waitForShopifySync(store.id, accepted, { onStatus: setSyncResult });
     });
     const historyPromise = importHistory ? startShopifyOrderBackfill(store.id) : null;
 
@@ -206,8 +184,10 @@ export function ShopifyDataPipeline({
       {
         label: "Catalog + inventory",
         state: syncing && syncResult ? syncResult.status : hasInitialSync ? "SUCCEEDED" : "PENDING",
-        detail: syncResult && CATALOG_TERMINAL_STATUSES.has(syncResult.status.toUpperCase())
-          ? `${formatNumber(syncResult.recordsWritten)} records written`
+        detail: syncResult && isTerminalShopifySyncStatus(syncResult.status)
+          ? syncResult.status.toUpperCase() === "PARTIAL"
+            ? `${formatNumber(syncResult.recordsWritten)} records written · completed with warnings`
+            : `${formatNumber(syncResult.recordsWritten)} records written`
           : syncing
             ? syncResult?.status.toUpperCase() === "PENDING" ? "Queued for sync" : "Sync in progress"
             : hasInitialSync
