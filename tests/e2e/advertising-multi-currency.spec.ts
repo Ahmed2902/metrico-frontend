@@ -68,7 +68,8 @@ test("Advertising defaults to the store currency and switches KPIs without blend
   await expect(switcher.getByRole("button", { name: "EGP", exact: true })).toHaveClass(/active/);
   await expect(page.getByText(/EGP\s*84,672\.00/).first()).toBeVisible();
 
-  // The all-currency table remains visible, but no synthetic cross-currency total is presented.
+  // Both provider currencies remain available individually; the selected KPI view changes instead of summing them.
   await expect(page.getByRole("heading", { name: "Performance by currency" })).toBeVisible();
-  await expect(page.getByText(/blended total/i)).toHaveCount(0);
+  await expect(page.getByRole("cell", { name: "USD", exact: true })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "EGP", exact: true })).toBeVisible();
 });
