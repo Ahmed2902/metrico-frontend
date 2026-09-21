@@ -31,6 +31,10 @@ export function syncShopifyStore(storeId: string) {
   return shopifyStoreApi<ShopifySyncResult>(storeId, "/sync", { method: "POST" });
 }
 
+export function getShopifySync(storeId: string, syncRunId: string) {
+  return shopifyStoreApi<ShopifySyncResult>(storeId, `/sync/${syncRunId}`);
+}
+
 export function startShopifyOrderBackfill(storeId: string) {
   return shopifyStoreApi<ShopifyBackfillStart>(storeId, "/orders/backfill", {
     method: "POST",
