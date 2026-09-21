@@ -125,7 +125,7 @@ test("V3 Home prioritizes comparisons, charts, decisions and merchant trust", as
   await expect(page.getByText("Campaign efficiency weakened", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Products closest to stock pressure" })).toBeVisible();
   await expect(page.getByText("Hero Product", { exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Data health" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Can Stride trust the inputs?" })).toBeVisible();
 });
 
 test("V3 primary navigation exposes Collections and Inventory as first-class merchant jobs", async ({ page }) => {
