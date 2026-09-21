@@ -235,9 +235,10 @@ test("V3 Home prioritizes comparisons, charts, decisions and merchant trust", as
   await expect(page.getByRole("heading", { name: "Conversion funnel" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "What needs attention" })).toBeVisible();
   await expect(page.getByText("Campaign efficiency weakened", { exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Sessions by source" })).toBeVisible();
-  await expect(page.getByText("Meta", { exact: true })).toBeVisible();
-  await expect(page.getByText("4,200", { exact: true })).toBeVisible();
+  const sourceCard = page.locator(".v3-chart-card").filter({ has: page.getByRole("heading", { name: "Sessions by source" }) });
+  await expect(sourceCard).toBeVisible();
+  await expect(sourceCard.getByText("Meta", { exact: true })).toBeVisible();
+  await expect(sourceCard.getByText("4,200", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "New vs returning order mix" })).toBeVisible();
   await expect(page.getByText("$8,100.00", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Top products by net revenue" })).toBeVisible();
