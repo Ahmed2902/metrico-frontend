@@ -160,7 +160,7 @@ test("collection list opens exact membership and product drill-down", async ({ p
   await page.goto("/app/collections");
 
   await expect(page.getByRole("heading", { name: "Collections", exact: true, level: 1 })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Inspect ↗" })).toHaveAttribute("href", "/app/collections/collection-1");
+  await expect(page.getByRole("link", { name: "Open →" })).toHaveAttribute("href", "/app/collections/collection-1");
   await page.getByRole("link", { name: "Fall winners" }).click();
 
   await expect(page).toHaveURL(/\/app\/collections\/collection-1$/);
