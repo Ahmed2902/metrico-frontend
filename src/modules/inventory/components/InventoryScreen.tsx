@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { getInventoryAnalytics } from "@/modules/analytics/analytics.api";
 import { getInventoryPlanningSettings } from "@/modules/intelligence/intelligence.api";
+import { ProductQuickViewDrawer } from "@/modules/products/components/ProductQuickViewDrawer";
 import { useSession } from "@/modules/session/SessionProvider";
 import { useShopifyResource } from "@/modules/shopify/hooks/useShopifyResource";
 import type { LocationRow, ShopifySummary } from "@/modules/shopify/shopify.types";
@@ -26,6 +27,7 @@ export function InventoryScreen() {
   const [mode, setMode] = useState<"all" | "low" | "out">("all");
   const [tracking, setTracking] = useState<"all" | "tracked" | "untracked">("all");
   const [locationId, setLocationId] = useState("");
+  const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
 
   const inventory = useApiResource(
     storeId ? `inventory-analytics:${storeId}:${page}` : null,
@@ -57,7 +59,7 @@ export function InventoryScreen() {
   }, [inventory.data?.items, locationId, lowStockThreshold, mode, planningReady, query, tracking]);
 
   if (!connected) {
-    return <div className="feature-page"><PageHeader eyebrow="Supply" title="Inventory" description="Current Shopify supply state with optional deterministic observed-velocity context." /><StatePanel title="Connect Shopify to load inventory." action={<Link className="primary-button" href="/app/integrations">Connect Shopify</Link>} /></div>;
+    return <div className="feature-page"><PageHeader eyebrow="Inventory" title="Inventory" description="Know what is sold out, what is running low, and when current sales velocity suggests reordering." /><StatePanel title="Connect Shopify to load inventory." action={<Link className="primary-button" href="/app/integrations">Connect Shopify</Link>} /></div>;
   }
 
   const summaryData = summary.data;
@@ -67,13 +69,13 @@ export function InventoryScreen() {
   return (
     <div className="feature-page inventory-page">
       <PageHeader
-        eyebrow="Shopify · inventory analytics"
+        eyebrow="Inventory"
         title="Inventory"
-        description="Current Shopify quantities plus observed 30-day depletion velocity, merchant low-stock threshold, and replenishment lead-time planning."
-        actions={<><Link className="secondary-button" href="/app/settings/inventory">Inventory Intelligence</Link><button className="secondary-button" type="button" onClick={() => void Promise.all([inventory.reload(), planning.reload(), summary.reload()])}>Refresh</button></>}
+        description="Current Shopify stock, incoming units and observed sales velocity with clear reorder context."
+        actions={<><Link className="secondary-button" href="/app/settings/inventory">Inventory settings</Link><button className="secondary-button" type="button" onClick={() => void Promise.all([inventory.reload(), planning.reload(), summary.reload()])}>Refresh</button></>}
       />
 
-      {planning.error ? <StatePanel tone="error" eyebrow="PLANNING SETTINGS" title="Inventory planning settings could not be loaded." description="Restock guidance and merchant-threshold low-stock interpretation are paused until the configured settings are available." action={<button className="secondary-button" type="button" onClick={() => void planning.reload()}>Retry planning settings</button>} /> : null}
+      {planning.error ? <StatePanel tone="error" eyebrow="PLANNING SETTINGS" title="Inventory planning settings could not be loaded." description="Restock guidance and low-stock interpretation are paused until your configured settings are available." action={<button className="secondary-button" type="button" onClick={() => void planning.reload()}>Retry planning settings</button>} /> : null}
 
       {summaryData && planningReady ? (
         <section className="inventory-kpi-grid" aria-label="Store-wide inventory status summary">
@@ -87,8 +89,8 @@ export function InventoryScreen() {
 
       {analytics ? (
         <div className="v1-inventory-trust-banner">
-          <strong>Inventory Intelligence: {titleCase(analytics.inventoryMode)}</strong>
-          <span>{analytics.inventoryMode === "TRUSTED" ? planningReady ? `Observed velocity and deterministic days cover are enabled. Restock lead time is ${restockLeadTimeDays} days and low stock is ≤ ${lowStockThreshold} units.` : "Observed velocity is available, but restock guidance is paused until planning settings load." : analytics.inventoryMode === "UNRELIABLE" ? "Stock is visible but intentionally excluded from inventory-aware recommendations." : "Stock is diagnostic only until the merchant explicitly marks it trusted."}</span>
+          <strong>Inventory intelligence: {titleCase(analytics.inventoryMode)}</strong>
+          <span>{analytics.inventoryMode === "TRUSTED" ? planningReady ? `Observed velocity and days cover are enabled. Restock lead time is ${restockLeadTimeDays} days and low stock is ≤ ${lowStockThreshold} units.` : "Observed velocity is available, but restock guidance is paused until planning settings load." : analytics.inventoryMode === "UNRELIABLE" ? "Stock is visible but excluded from inventory-aware recommendations." : "Stock is diagnostic only until inventory is marked trusted."}</span>
           <Link href="/app/settings/inventory">Change setting →</Link>
         </div>
       ) : null}
@@ -114,13 +116,13 @@ export function InventoryScreen() {
         </div>
       </section>
 
-      {selectedLocation ? <StatePanel eyebrow="LOCATION VIEW" title={`Showing quantities for ${selectedLocation.name}.`} description="Available, on-hand, incoming, committed and stock-state filters use this location. Replenishment planning remains store-wide because the current commerce read model does not attribute order velocity to an inventory location." /> : null}
+      {selectedLocation ? <StatePanel eyebrow="LOCATION VIEW" title={`Showing quantities for ${selectedLocation.name}.`} description="Stock columns and filters use this location. Replenishment planning remains store-wide because the current sales model does not attribute order velocity to an inventory location." /> : null}
 
       <section className="surface-card table-surface inventory-data-card">
-        {inventory.loading ? <div className="surface-loading">Loading Shopify inventory analytics…</div> : inventory.error ? <StatePanel tone="error" title="Inventory analytics could not be loaded." description={inventory.error} action={<button className="secondary-button" onClick={() => void inventory.reload()}>Retry</button>} /> : rows.length ? (
+        {inventory.loading ? <div className="surface-loading">Loading Shopify inventory…</div> : inventory.error ? <StatePanel tone="error" title="Inventory could not be loaded." description={inventory.error} action={<button className="secondary-button" onClick={() => void inventory.reload()}>Retry</button>} /> : rows.length ? (
           <div className="table-wrap">
             <table className="premium-table inventory-table">
-              <thead><tr><th>Product / variant</th><th>Status</th><th>{selectedLocation ? "Location available" : "Available"}</th><th>{selectedLocation ? "Location on hand" : "On hand"}</th><th>{selectedLocation ? "Location incoming" : "Incoming"}</th><th>{selectedLocation ? "Location committed" : "Committed"}</th><th>{selectedLocation ? "Store 30d units" : "30d units"}</th><th>{selectedLocation ? "Store velocity" : "Observed velocity"}</th><th>{selectedLocation ? "Store days cover" : "Days cover"}</th><th>Restock plan</th><th>Locations</th><th /></tr></thead>
+              <thead><tr><th>Product / variant</th><th>Status</th><th>{selectedLocation ? "Location available" : "Available"}</th><th>{selectedLocation ? "Location on hand" : "On hand"}</th><th>{selectedLocation ? "Location incoming" : "Incoming"}</th><th>{selectedLocation ? "Location committed" : "Committed"}</th><th>{selectedLocation ? "Store 30d units" : "30d units"}</th><th>{selectedLocation ? "Store velocity" : "Sales velocity"}</th><th>{selectedLocation ? "Store days cover" : "Days cover"}</th><th>Restock plan</th><th>Locations</th><th /></tr></thead>
               <tbody>{rows.map((row) => {
                 const locationLevel = selectedLocation ? row.locations.find((level) => level.location.id === selectedLocation.id) ?? null : null;
                 const available = locationLevel?.available ?? row.available;
@@ -131,7 +133,7 @@ export function InventoryScreen() {
                 const plan = restockPlan(row.available, row.unitsPerDay, row.tracked, analytics?.inventoryMode === "TRUSTED", planningReady, restockLeadTimeDays, lowStockThreshold);
                 return (
                   <tr key={row.inventoryItemId}>
-                    <td><div className="product-cell inventory-product-cell"><div className="product-avatar inventory-product-avatar">{row.product.title.slice(0, 1).toUpperCase()}</div><div className="table-primary"><strong>{row.product.title}</strong><span>{row.variant.displayName ?? row.variant.title} · {row.variant.sku ?? "No SKU"}</span></div></div></td>
+                    <td><button className="product-row-button" type="button" onClick={() => setSelectedProductId(row.product.id)}><div className="product-cell inventory-product-cell"><div className="product-avatar inventory-product-avatar">{row.product.title.slice(0, 1).toUpperCase()}</div><div className="table-primary"><strong>{row.product.title}</strong><span>{row.variant.displayName ?? row.variant.title} · {row.variant.sku ?? "No SKU"}</span></div></div></button></td>
                     <td><StatusBadge status={state} tone={!row.tracked ? "neutral" : available <= 0 ? "danger" : planningReady && available <= lowStockThreshold ? "warn" : "good"} /></td>
                     <td className="numeric-cell"><strong>{row.tracked ? formatNumber(available) : "—"}</strong></td>
                     <td className="numeric-cell">{row.tracked ? formatNumber(onHand) : "—"}</td>
@@ -142,24 +144,26 @@ export function InventoryScreen() {
                     <td>{row.daysCover == null ? "Not used" : `${row.daysCover.toFixed(1)} days`}</td>
                     <td><div className="table-primary"><strong>{plan.label}</strong><span>{plan.detail}</span></div></td>
                     <td>{selectedLocation ? locationLevel?.location.name ?? "—" : row.locations.length ? row.locations.map((level) => level.location.name).join(", ") : "—"}</td>
-                    <td><Link className="row-action" href={`/app/products/${row.product.id}`}>Open ↗</Link></td>
+                    <td><button className="row-action" type="button" onClick={() => setSelectedProductId(row.product.id)}>Quick view →</button></td>
                   </tr>
                 );
               })}</tbody>
             </table>
           </div>
-        ) : <StatePanel title="No inventory items match these filters." description="Filters apply to the current backend page; clear them or move through the catalog." />}
+        ) : <StatePanel title="No inventory items match these filters." description="Clear a filter or move through the catalog to see more inventory." />}
         {analytics ? <Pagination page={analytics.pagination.page} totalPages={analytics.pagination.totalPages} total={analytics.pagination.total} onPage={setPage} /> : null}
       </section>
 
-      <div className="data-footnote"><strong>Method:</strong> {planningReady ? `reorder point = observed units/day × ${restockLeadTimeDays} restock days + ${lowStockThreshold} safety units.` : "Restock planning is paused until merchant planning settings are available."} Days cover and reorder timing use current observed velocity only; they are deterministic planning context, not a demand forecast.</div>
+      <div className="data-footnote"><strong>Method:</strong> {planningReady ? `reorder point = observed units/day × ${restockLeadTimeDays} restock days + ${lowStockThreshold} safety units.` : "Restock planning is paused until your planning settings are available."} Days cover and reorder timing use current observed velocity only; they are planning context, not a demand forecast.</div>
+
+      <ProductQuickViewDrawer productId={selectedProductId} onClose={() => setSelectedProductId(null)} />
     </div>
   );
 }
 
 function restockPlan(available: number, unitsPerDay: number, tracked: boolean, trusted: boolean, settingsReady: boolean, leadTimeDays: number, lowStockThreshold: number) {
   if (!tracked) return { label: "Planning unavailable", detail: "Shopify does not track inventory for this variant." };
-  if (!settingsReady) return { label: "Planning unavailable", detail: "Load merchant planning settings before calculating a reorder point." };
+  if (!settingsReady) return { label: "Planning unavailable", detail: "Load planning settings before calculating a reorder point." };
   if (!trusted) return { label: "Planning off", detail: "Mark inventory trusted to use lead-time planning." };
   if (unitsPerDay <= 0) return { label: available <= lowStockThreshold ? "Low stock" : "No velocity", detail: `Threshold ${lowStockThreshold} units · no observed depletion.` };
   const reorderPoint = Math.ceil(unitsPerDay * leadTimeDays + lowStockThreshold);
