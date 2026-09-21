@@ -27,8 +27,16 @@ export function disconnectShopifyStore(storeId: string) {
   return shopifyStoreApi<ShopifyDisconnectResult>(storeId, "/disconnect", { method: "POST" });
 }
 
+/**
+ * Enqueues an asynchronous catalog + inventory sync. HTTP 202 only means the
+ * run was accepted; callers must inspect the returned syncRunId until terminal.
+ */
 export function syncShopifyStore(storeId: string) {
   return shopifyStoreApi<ShopifySyncResult>(storeId, "/sync", { method: "POST" });
+}
+
+export function getShopifySync(storeId: string, syncRunId: string) {
+  return shopifyStoreApi<ShopifySyncResult>(storeId, `/sync/${syncRunId}`);
 }
 
 export function startShopifyOrderBackfill(storeId: string) {
