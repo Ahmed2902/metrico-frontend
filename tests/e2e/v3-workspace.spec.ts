@@ -1,8 +1,49 @@
 import { expect, test } from "@playwright/test";
 import { installSignedInApiMock } from "./helpers/mock-api";
 
-const commerce = { orders: 90, units: 130, netOrderValue: 12_500 };
+const commerce = {
+  orders: 90,
+  units: 130,
+  orderValue: 13_000,
+  refunds: 500,
+  netOrderValue: 12_500,
+  discounts: 300,
+  aov: 138.89,
+  newOrders: 60,
+  returningOrders: 25,
+  unknownCustomerOrders: 5,
+};
+const comparisonCommerce = {
+  orders: 80,
+  units: 112,
+  orderValue: 10_400,
+  refunds: 400,
+  netOrderValue: 10_000,
+  discounts: 240,
+  aov: 125,
+  newOrders: 50,
+  returningOrders: 25,
+  unknownCustomerOrders: 5,
+};
+const commerceChange = {
+  orders: 0.125,
+  units: 0.161,
+  orderValue: 0.25,
+  refunds: 0.25,
+  netOrderValue: 0.25,
+  discounts: 0.25,
+  aov: 0.111,
+  newOrders: 0.2,
+  returningOrders: 0,
+  unknownCustomerOrders: 0,
+};
 const meta = { spend: 2_500, impressions: 100_000 };
+
+const customerSegment = (current: typeof commerce, comparison: typeof commerce, change: typeof commerceChange) => ({
+  current,
+  comparison,
+  change,
+});
 
 const dashboard = {
   overview: {
@@ -14,8 +55,8 @@ const dashboard = {
     currency: "USD",
     commerce: {
       current: commerce,
-      comparison: { orders: 80, units: 112, netOrderValue: 10_000 },
-      change: { orders: 0.125, units: 0.161, netOrderValue: 0.25 },
+      comparison: comparisonCommerce,
+      change: commerceChange,
     },
     profitability: {
       current: { contributionAfterAds: 5_000, costCoverage: 0.95 },
@@ -87,9 +128,75 @@ const dashboard = {
       available: true,
       data: {
         points: [
-          { date: "2026-09-18", commerce: { netOrderValue: 380, orders: 28 }, advertising: { spend: 80 }, blended: { mer: 4.75 } },
-          { date: "2026-09-19", commerce: { netOrderValue: 450, orders: 31 }, advertising: { spend: 90 }, blended: { mer: 5 } },
-          { date: "2026-09-20", commerce: { netOrderValue: 520, orders: 35 }, advertising: { spend: 105 }, blended: { mer: 4.95 } },
+          { date: "2026-09-18", commerce: { netOrderValue: 380, refunds: 12, orders: 28, units: 39 }, advertising: { spend: 80 }, blended: { mer: 4.75 } },
+          { date: "2026-09-19", commerce: { netOrderValue: 450, refunds: 8, orders: 31, units: 45 }, advertising: { spend: 90 }, blended: { mer: 5 } },
+          { date: "2026-09-20", commerce: { netOrderValue: 520, refunds: 10, orders: 35, units: 51 }, advertising: { spend: 105 }, blended: { mer: 4.95 } },
+        ],
+      },
+    },
+    topProducts: {
+      available: true,
+      data: [
+        { product: { id: "product_1", title: "Hero Product" }, orderCount: 40, netUnits: 52, netRevenue: 6_800 },
+        { product: { id: "product_2", title: "Runner-up Product" }, orderCount: 22, netUnits: 28, netRevenue: 3_400 },
+      ],
+    },
+    customers: {
+      available: true,
+      data: {
+        window: {
+          days: 30,
+          current: { from: "2026-08-22", to: "2026-09-20" },
+          comparison: { from: "2026-07-23", to: "2026-08-21" },
+        },
+        currency: "USD",
+        methodology: "SHOPIFY_CUSTOMER_ORDER_CLASSIFICATION",
+        coverage: { current: 85 / 90, comparison: 75 / 80 },
+        total: customerSegment(commerce, comparisonCommerce, commerceChange),
+        segments: {
+          new: customerSegment(
+            { ...commerce, orders: 60, units: 84, netOrderValue: 8_100, aov: 135 },
+            { ...comparisonCommerce, orders: 50, units: 70, netOrderValue: 6_400, aov: 128 },
+            { ...commerceChange, orders: 0.2, units: 0.2, netOrderValue: 0.266, aov: 0.055 },
+          ),
+          returning: customerSegment(
+            { ...commerce, orders: 25, units: 40, netOrderValue: 3_900, aov: 156 },
+            { ...comparisonCommerce, orders: 25, units: 37, netOrderValue: 3_200, aov: 128 },
+            { ...commerceChange, orders: 0, units: 0.081, netOrderValue: 0.219, aov: 0.219 },
+          ),
+          unknown: customerSegment(
+            { ...commerce, orders: 5, units: 6, netOrderValue: 500, aov: 100 },
+            { ...comparisonCommerce, orders: 5, units: 5, netOrderValue: 400, aov: 80 },
+            { ...commerceChange, orders: 0, units: 0.2, netOrderValue: 0.25, aov: 0.25 },
+          ),
+        },
+      },
+    },
+    acquisitionSources: {
+      available: true,
+      data: {
+        items: [
+          {
+            dimensionKey: "source:META",
+            source: "META",
+            current: { touchedSessions: 4_200, linkedPurchaseSessions: 180, touchToPurchaseRate: 0.0429 },
+            comparison: { touchedSessions: 3_800, linkedPurchaseSessions: 150, touchToPurchaseRate: 0.0395 },
+            change: {},
+          },
+          {
+            dimensionKey: "source:GOOGLE",
+            source: "GOOGLE",
+            current: { touchedSessions: 2_100, linkedPurchaseSessions: 110, touchToPurchaseRate: 0.0524 },
+            comparison: { touchedSessions: 1_900, linkedPurchaseSessions: 98, touchToPurchaseRate: 0.0516 },
+            change: {},
+          },
+          {
+            dimensionKey: "source:DIRECT",
+            source: "DIRECT",
+            current: { touchedSessions: 1_300, linkedPurchaseSessions: 82, touchToPurchaseRate: 0.0631 },
+            comparison: { touchedSessions: 1_200, linkedPurchaseSessions: 70, touchToPurchaseRate: 0.0583 },
+            change: {},
+          },
         ],
       },
     },
@@ -104,7 +211,7 @@ test("V3 Home prioritizes comparisons, charts, decisions and merchant trust", as
   await page.goto("/app/overview");
 
   await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
-  await expect(page.locator(".v3-metric-card")).toHaveCount(6);
+  await expect(page.locator(".v3-metric-card")).toHaveCount(8);
 
   const revenueCard = page.locator(".v3-metric-card").filter({
     has: page.getByText("Net revenue", { exact: true }),
@@ -112,20 +219,57 @@ test("V3 Home prioritizes comparisons, charts, decisions and merchant trust", as
   await expect(revenueCard).toContainText("$12,500.00");
   await expect(revenueCard).toContainText("↑ 25.0%");
 
+  const unitsCard = page.locator(".v3-metric-card").filter({ has: page.getByText("Units sold", { exact: true }) });
+  await expect(unitsCard).toContainText("130");
+  const aovCard = page.locator(".v3-metric-card").filter({ has: page.getByText("Avg. order value", { exact: true }) });
+  await expect(aovCard).toContainText("$138.89");
+
   const spendCard = page.locator(".v3-metric-card").filter({
     has: page.getByText("Meta spend", { exact: true }),
   });
   await expect(spendCard).toContainText("↑ 25.0%");
   await expect(spendCard.locator(".v3-delta-bad")).toBeVisible();
 
-  await expect(page.getByRole("heading", { name: "Revenue and paid spend" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Revenue, refunds & paid spend" })).toBeVisible();
   await expect(page.locator(".v3-line-chart")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Conversion funnel" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "What needs attention" })).toBeVisible();
   await expect(page.getByText("Campaign efficiency weakened", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sessions by source" })).toBeVisible();
+  await expect(page.getByText("Meta", { exact: true })).toBeVisible();
+  await expect(page.getByText("4,200", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "New vs returning order mix" })).toBeVisible();
+  await expect(page.getByText("$8,100.00", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Top products by net revenue" })).toBeVisible();
+  await expect(page.getByText("Runner-up Product", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Products closest to stock pressure" })).toBeVisible();
-  await expect(page.getByText("Hero Product", { exact: true })).toBeVisible();
+  await expect(page.getByText("Hero Product", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Can Stride trust the inputs?" })).toBeVisible();
+});
+
+test("Home date picker requests presets and explicit custom ranges", async ({ page }) => {
+  const requests: URL[] = [];
+  await installSignedInApiMock(page, {
+    "GET /v1/stores/store_test_1/analytics/dashboard": (request) => {
+      requests.push(new URL(request.url()));
+      return { json: dashboard };
+    },
+  });
+
+  await page.goto("/app/overview");
+  await expect.poll(() => requests.length).toBeGreaterThan(0);
+
+  const period = page.getByLabel("Analytics period");
+  await period.selectOption("LAST_14");
+  await expect.poll(() => requests.at(-1)?.searchParams.get("days")).toBe("14");
+
+  await period.selectOption("CUSTOM");
+  await page.getByLabel("Custom analytics date range").getByLabel("From").fill("2026-08-01");
+  await page.getByLabel("Custom analytics date range").getByLabel("To").fill("2026-08-14");
+  await page.getByRole("button", { name: "Apply" }).click();
+
+  await expect.poll(() => requests.at(-1)?.searchParams.get("from")).toBe("2026-08-01");
+  expect(requests.at(-1)?.searchParams.get("to")).toBe("2026-08-14");
 });
 
 test("V3 primary navigation exposes Collections and Inventory as first-class merchant jobs", async ({ page }) => {
