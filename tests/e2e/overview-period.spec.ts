@@ -114,18 +114,20 @@ test("Home period selector reloads the complete dashboard range and updates rang
 
   await page.goto("/app/overview");
   await expect(page.getByRole("heading", { name: "Home", exact: true })).toBeVisible();
-  await expect(page.getByLabel("Analytics period")).toHaveValue("30");
+  const period = page.getByLabel("Analytics period");
+  await expect(period).toHaveValue("LAST_30");
   await expect(page.getByText("Period 30 Hero", { exact: true })).toBeVisible();
-  await expect(page.getByText(/AOV \$98\.00/)).toBeVisible();
+  const aovCard = page.locator(".v3-metric-card").filter({ has: page.getByText("Avg. order value", { exact: true }) });
+  await expect(aovCard).toContainText("$98.00");
   await expect.poll(() => requestedDays).toEqual([30]);
 
   const summary = page.locator(".v3-home-summary");
-  await page.getByLabel("Analytics period").selectOption("7");
+  await period.selectOption("LAST_7");
   await expect.poll(() => requestedDays).toEqual([30, 7]);
   await expect(page.getByText("Period 7 Hero", { exact: true })).toBeVisible();
   await expect(summary).toContainText("Last 7 days");
 
-  await page.getByLabel("Analytics period").selectOption("90");
+  await period.selectOption("LAST_90");
   await expect.poll(() => requestedDays).toEqual([30, 7, 90]);
   await expect(page.getByText("Period 90 Hero", { exact: true })).toBeVisible();
   await expect(summary).toContainText("Last 90 days");
