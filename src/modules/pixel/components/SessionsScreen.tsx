@@ -48,9 +48,9 @@ export function SessionsScreen() {
   return (
     <div className="feature-page">
       <PageHeader
-        eyebrow="Storefront · first-party evidence"
+        eyebrow="Storefront"
         title="Sessions"
-        description="Inspect pseudonymous storefront sessions, source touches, Shopify entity resolution and checkout/order-link state without treating browser identifiers as customer identity."
+        description="Inspect anonymous storefront journeys, traffic sources, product activity and checkout progress."
         actions={<button className="secondary-button" type="button" disabled={!installed} onClick={() => void sessions.reload()}>Refresh</button>}
       />
 
@@ -60,25 +60,25 @@ export function SessionsScreen() {
         <Link href="/app/attribution">Attribution</Link>
       </nav>
 
-      {!installed ? <StatePanel eyebrow="STRIDE PIXEL REQUIRED" title="Install Stride Pixel before exploring sessions." description={pixel?.lastError ?? "Sessions are built from retained storefront events after the Pixel is active."} action={<Link className="primary-button" href="/app/integrations">Open Pixel setup</Link>} /> : null}
+      {!installed ? <StatePanel eyebrow="STRIDE PIXEL REQUIRED" title="Install Stride Pixel before exploring sessions." description={pixel?.lastError ?? "Sessions appear after the Pixel is active and storefront events arrive."} action={<Link className="primary-button" href="/app/integrations">Open Pixel setup</Link>} /> : null}
 
       {installed ? (
         <>
           <section className="v1-context-bar">
-            <div className="v1-context-main"><strong>Pseudonymous session evidence</strong><span>Filter by source or checkout completion without joining to customer identity.</span></div>
-            <div className="v1-context-caveat"><span>Observed sequence only · no causal attribution implied</span></div>
+            <div className="v1-context-main"><strong>Anonymous storefront journeys</strong><span>Filter by traffic source or checkout completion. Customer identity is not required.</span></div>
+            <div className="v1-context-caveat"><span>Observed journey · not a claim of causation</span></div>
           </section>
 
           <section className="v1-data-surface">
             <div className="v1-data-toolbar">
-              <div><span>Storefront sessions</span><h2>Observed storefront activity</h2></div>
+              <div><span>Storefront sessions</span><h2>Observed customer journeys</h2></div>
               <label className="v1-search"><span aria-hidden="true">⌕</span><input aria-label="Search sessions on this page" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Search this page" /></label>
             </div>
 
             <div className="inventory-filter-row" aria-label="Session filters">
-              <span className="filter-label">Source</span>
+              <span className="filter-label">Traffic source</span>
               <button className={source === "ALL" ? "filter-chip active" : "filter-chip"} type="button" onClick={() => changeSource("ALL")}>All</button>
-              {SOURCES.map((value) => <button className={source === value ? "filter-chip active" : "filter-chip"} type="button" key={value} onClick={() => changeSource(value)}>{titleCase(value)}</button>)}
+              {SOURCES.map((value) => <button className={source === value ? "filter-chip active" : "filter-chip"} type="button" key={value} onClick={() => changeSource(value)}>{sourceLabel(value)}</button>)}
               <span className="filter-divider" />
               <span className="filter-label">Checkout</span>
               <button className={checkout === "ALL" ? "filter-chip active" : "filter-chip"} type="button" onClick={() => changeCheckout("ALL")}>All</button>
@@ -110,14 +110,15 @@ export function SessionsScreen() {
 }
 
 function SessionTable({ rows }: { rows: PixelJourneySession[] }) {
-  return <div className="table-wrap"><table><thead><tr><th>Started</th><th>Source path</th><th>Activity</th><th>Products</th><th>Checkout</th><th>Order link</th><th>Identity quality</th><th>Visitor</th><th /></tr></thead><tbody>{rows.map((session) => {
+  return <div className="table-wrap"><table><thead><tr><th>Started</th><th>Traffic path</th><th>Activity</th><th>Products</th><th>Checkout</th><th>Order link</th><th>Data quality</th><th>Visitor</th><th /></tr></thead><tbody>{rows.map((session) => {
     const sources = sessionSources(session);
     const exactTouches = session.touches.filter((touch) => touch.metaResolutionStatus === "EXACT").length;
+    const firstProduct = session.products[0];
     return <tr key={session.id}>
       <td><div className="table-primary"><strong>{formatDateTime(session.startedAt)}</strong><span>{formatDuration(session.startedAt, session.endedAt)} · {formatNumber(session.eventCount)} events</span></div></td>
-      <td><div className="table-primary"><strong>{sources.map(titleCase).join(" → ") || "Unknown"}</strong><span>{session.touches.length} touch{session.touches.length === 1 ? "" : "es"}{exactTouches ? ` · ${exactTouches} exact Meta` : ""}</span></div></td>
+      <td><div className="table-primary"><strong>{sources.map(sourceLabel).join(" → ") || "Unknown"}</strong><span>{session.touches.length} touch{session.touches.length === 1 ? "" : "es"}{exactTouches ? ` · ${exactTouches} exact Meta` : ""}</span></div></td>
       <td><div className="table-primary"><strong>{formatNumber(session.pageViewCount)} pages · {formatNumber(session.productViewCount)} product views</strong><span>{formatNumber(session.addToCartCount)} add to cart · {formatNumber(session.searchCount)} searches</span></div></td>
-      <td>{session.products.length ? <div className="table-primary"><strong>{session.products[0]?.product?.title ?? session.products[0]?.shopifyProductExternalId ?? "Observed product"}</strong><span>{session.products.length > 1 ? `+${session.products.length - 1} more` : titleCase(session.products[0]?.resolutionStatus)}</span></div> : "—"}</td>
+      <td>{session.products.length ? <div className="table-primary"><strong>{firstProduct?.product?.title ?? "Couldn’t match to a Shopify product"}</strong><span>{session.products.length > 1 ? `+${session.products.length - 1} more` : firstProduct?.variant?.title ?? titleCase(firstProduct?.resolutionStatus)}</span></div> : "—"}</td>
       <td><StatusBadge status={session.checkoutCompletedAt ? "COMPLETED" : session.checkoutStartedAt ? "STARTED" : "NONE"} tone={session.checkoutCompletedAt ? "good" : session.checkoutStartedAt ? "warn" : "neutral"} /></td>
       <td><StatusBadge status={session.orderLinkStatus} tone={session.orderLinkStatus === "LINKED" ? "good" : session.orderLinkStatus === "PENDING" ? "warn" : "neutral"} /></td>
       <td>{session.dataQualityFlags.length ? <StatusBadge status={`${session.dataQualityFlags.length} FLAG${session.dataQualityFlags.length === 1 ? "" : "S"}`} tone="warn" /> : <StatusBadge status="CLEAN" tone="good" />}</td>
@@ -125,6 +126,15 @@ function SessionTable({ rows }: { rows: PixelJourneySession[] }) {
       <td><Link className="row-action" href={`/app/behavior/sessions/${session.id}`}>Inspect →</Link></td>
     </tr>;
   })}</tbody></table></div>;
+}
+
+function sourceLabel(source: PixelJourneySource | string | undefined) {
+  if (!source) return "Unknown";
+  if (source === "REFERRER") return "Referring site";
+  if (source === "UTM") return "Tagged link";
+  if (source === "DIRECT") return "Direct";
+  if (source === "UNKNOWN") return "Unknown";
+  return titleCase(source);
 }
 
 function sessionSources(session: PixelJourneySession) {
@@ -140,7 +150,7 @@ function sessionSearchText(session: PixelJourneySession) {
     session.anonymousVisitorId,
     session.landingPageUrl,
     session.shopifyOrderExternalId,
-    ...session.touches.flatMap((touch) => [touch.source, touch.metaAdExternalId, touch.metaAd?.name, touch.utmCampaign]),
+    ...session.touches.flatMap((touch) => [touch.source, touch.metaAdExternalId, touch.metaAd?.name, touch.utmCampaign, touch.referrerUrl]),
     ...session.products.flatMap((product) => [product.shopifyProductExternalId, product.shopifyVariantExternalId, product.product?.title, product.variant?.title, product.variant?.sku]),
     ...session.collections.flatMap((collection) => [collection.shopifyCollectionExternalId, collection.collection?.title]),
   ].filter(Boolean).join(" ").toLowerCase();
