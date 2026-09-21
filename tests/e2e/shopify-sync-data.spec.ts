@@ -76,9 +76,10 @@ function baseOverrides(shopifyStatus: ShopifyStatus = baseShopifyStatus) {
   } as const;
 }
 
-test("initial Sync data starts catalog and history work concurrently", async ({ page }) => {
+test("initial Sync data starts catalog and history concurrently and waits for catalog completion", async ({ page }) => {
   let syncStarted = false;
   let historyStarted = false;
+  let syncPolls = 0;
 
   await installApiMock(page, {
     ...baseOverrides(),
@@ -87,14 +88,20 @@ test("initial Sync data starts catalog and history work concurrently", async ({ 
       const deadline = Date.now() + 1_000;
       while (!historyStarted && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 10));
       return {
+        status: 202,
         json: {
           syncRunId: "sync_catalog_1",
-          status: "SUCCEEDED",
+          status: "PENDING",
           resourceType: "CatalogInventory",
-          recordsRead: 36,
-          recordsWritten: 36,
+          deduplicated: false,
         },
       };
+    },
+    "GET /v1/stores/store_test_1/integrations/shopify/sync/sync_catalog_1": () => {
+      syncPolls += 1;
+      return syncPolls < 2
+        ? { json: { syncRunId: "sync_catalog_1", status: "RUNNING", resourceType: "CatalogInventory", recordsRead: 12, recordsWritten: 8, startedAt: "2026-09-09T00:00:00.000Z", finishedAt: null, lastError: null } }
+        : { json: { syncRunId: "sync_catalog_1", status: "SUCCEEDED", resourceType: "CatalogInventory", recordsRead: 36, recordsWritten: 36, startedAt: "2026-09-09T00:00:00.000Z", finishedAt: "2026-09-09T00:00:02.000Z", lastError: null } };
     },
     "POST /v1/stores/store_test_1/integrations/shopify/orders/backfill": () => {
       historyStarted = true;
@@ -128,7 +135,8 @@ test("initial Sync data starts catalog and history work concurrently", async ({ 
 
   await expect.poll(() => syncStarted).toBe(true);
   await expect.poll(() => historyStarted).toBe(true);
-  await expect(shopifyZone.getByText(/records written|historical orders are still importing/i).first()).toBeVisible();
+  await expect.poll(() => syncPolls).toBeGreaterThanOrEqual(2);
+  await expect(shopifyZone.getByText(/36 records written|historical orders are still importing/i).first()).toBeVisible();
 });
 
 test("routine Sync data does not restart a completed full-history import", async ({ page }) => {
@@ -158,6 +166,7 @@ test("routine Sync data does not restart a completed full-history import", async
           resourceType: "CatalogInventory",
           recordsRead: 36,
           recordsWritten: 36,
+          finishedAt: "2026-09-09T00:00:02.000Z",
         },
       };
     },
@@ -186,7 +195,7 @@ test("integration providers are visibly separated and topbar controls keep contr
   await expect(providerStack.locator(".integration-provider-zone-tiktok")).toBeVisible();
 
   const themeButton = page.getByRole("button", { name: /switch to dark mode/i });
-  const topbarSync = page.locator(".app-topbar .topbar-sync");
+  const topbarSync = page.locator(".app-topbar .stride-v2-sync-button");
   const mobile = testInfo.project.name.includes("mobile");
   await expect(themeButton).toBeVisible();
   if (mobile) await expect(topbarSync).toBeHidden();
