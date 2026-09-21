@@ -1,0 +1,59 @@
+.stride-workspace .stride-v2-nav-item {
+  min-height: 36px !important;
+  padding: 8px 10px !important;
+  border: 1px solid transparent !important;
+  border-radius: 9px !important;
+  color: var(--v3-text-2) !important;
+  background: transparent !important;
+  font-size: 13px !important;
+  font-weight: 580 !important;
+  box-shadow: none !important;
+}
+
+.stride-workspace .stride-v2-nav-item:hover {
+  color: var(--v3-text) !important;
+  background: var(--v3-surface-muted) !important;
+}
+
+.stride-workspace .stride-v2-nav-item.active {
+  color: var(--v3-text) !important;
+  background: color-mix(in srgb, var(--v3-accent-soft) 82%, var(--v3-surface)) !important;
+  border-color: color-mix(in srgb, var(--v3-accent) 16%, var(--v3-border)) !important;
+  font-weight: 690 !important;
+}
+
+.stride-workspace .stride-v2-nav-item.active svg {
+  color: var(--v3-accent) !important;
+}
+
+.stride-workspace .stride-v2-nav-label {
+  color: var(--v3-text-4) !important;
+  font-size: 9px !important;
+  letter-spacing: .1em !important;
+}
+
+.stride-workspace .stride-v2-store-switcher {
+  border-color: var(--v3-border) !important;
+  background: var(--v3-surface-soft) !important;
+  border-radius: 10px !important;
+}
+
+.stride-workspace .stride-v2-sidebar-footer {
+  border-color: var(--v3-border) !important;
+  background: var(--v3-surface-soft) !important;
+  border-radius: 11px !important;
+}
+
+/* The legacy shell switches to a stacked layout below 900px. Because V3 is
+ * imported last, restore the mobile shell width here so the store switcher and
+ * horizontal nav never get trapped in the tablet 210px sidebar width. */
+@media (max-width: 899px) {
+  .stride-workspace.app-shell {
+    grid-template-columns: 1fr !important;
+  }
+
+  .stride-workspace .app-sidebar {
+    width: 100% !important;
+    max-width: none !important;
+  }
+}

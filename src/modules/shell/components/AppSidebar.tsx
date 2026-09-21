@@ -126,7 +126,9 @@ function primaryActiveHref(pathname: string) {
   if (pathname.startsWith("/app/intelligence")) return "/app/intelligence";
   if (pathname.startsWith("/app/analytics") || pathname.startsWith("/app/customers") || pathname.startsWith("/app/reports")) return "/app/analytics";
   if (pathname.startsWith("/app/ads")) return "/app/ads";
-  if (pathname.startsWith("/app/products") || pathname.startsWith("/app/collections") || pathname.startsWith("/app/inventory")) return "/app/products";
+  if (pathname.startsWith("/app/collections")) return "/app/collections";
+  if (pathname.startsWith("/app/inventory")) return "/app/inventory";
+  if (pathname.startsWith("/app/products")) return "/app/products";
   if (pathname.startsWith("/app/behavior") || pathname.startsWith("/app/attribution")) return "/app/behavior";
   if (pathname.startsWith("/app/integrations")) return "/app/integrations";
   if (pathname.startsWith("/app/settings")) return "/app/settings";

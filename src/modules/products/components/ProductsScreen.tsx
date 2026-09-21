@@ -5,6 +5,9 @@ import { useMemo, useState } from "react";
 import { getProductAnalytics } from "@/modules/analytics/analytics.api";
 import { formatChange, formatPercent } from "@/modules/analytics/analytics.formatters";
 import { useSession } from "@/modules/session/SessionProvider";
+import { ChartCard } from "@/shared/components/analytics/ChartCard";
+import { MetricCard } from "@/shared/components/analytics/MetricCard";
+import { RankedBars } from "@/shared/components/analytics/RankedBars";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
@@ -35,75 +38,65 @@ export function ProductsScreen() {
 
   if (!store) return null;
 
+  const data = products.data;
+  const loadedItems = data?.items ?? [];
+  const pageRevenue = loadedItems.reduce((sum, item) => sum + item.current.netProductRevenue, 0);
+  const previousPageRevenue = loadedItems.reduce((sum, item) => sum + item.comparison.netProductRevenue, 0);
+  const pageRevenueChange = previousPageRevenue === 0 ? null : (pageRevenue - previousPageRevenue) / previousPageRevenue;
+  const topRevenue = [...loadedItems].sort((a, b) => b.current.netProductRevenue - a.current.netProductRevenue).slice(0, 6);
+  const trackedCount = loadedItems.filter((item) => item.product.tracksInventory !== false).length;
+  const averageCostCoverage = loadedItems.length ? loadedItems.reduce((sum, item) => sum + item.current.costCoverage, 0) / loadedItems.length : 0;
+  const strongestMover = [...loadedItems].filter((item) => item.change.netProductRevenue != null).sort((a, b) => (b.change.netProductRevenue ?? 0) - (a.change.netProductRevenue ?? 0))[0] ?? null;
+
   return (
     <div className="feature-page">
-      <PageHeader
-        eyebrow="Commerce intelligence"
-        title="Products"
-        description="Understand product economics, inventory context and paid exposure without turning Stride into another Shopify admin."
-        actions={<>
-          <Link className="secondary-button" href="/app/mappings">Review ad mappings</Link>
-          <button className="secondary-button" type="button" onClick={() => void products.reload()}>Refresh</button>
-        </>}
-      />
+      <PageHeader eyebrow="Commerce intelligence" title="Products" description="Product economics, period comparisons and inventory context in one merchant-facing workspace." actions={<><Link className="secondary-button" href="/app/mappings">Review ad mappings</Link><button className="secondary-button" type="button" onClick={() => void products.reload()}>Refresh</button></>} />
 
-      <nav className="analytics-subnav" aria-label="Product workspace views">
-        <Link className="active" href="/app/products">Products</Link>
-        <Link href="/app/collections">Shopify collections</Link>
-        <Link href="/app/inventory">Inventory</Link>
-        <Link href="/app/intelligence/product-ads">Product × Ads</Link>
-      </nav>
+      <nav className="analytics-subnav" aria-label="Product workspace views"><Link className="active" href="/app/products">Products</Link><Link href="/app/collections">Collections</Link><Link href="/app/inventory">Inventory</Link><Link href="/app/intelligence/product-ads">Product × Ads</Link></nav>
 
-      {products.loading ? <StatePanel title="Loading product analytics…" /> : null}
+      {products.loading && !data ? <StatePanel title="Loading product analytics…" /> : null}
       {products.error ? <StatePanel tone="error" title="Product analytics could not be loaded." description={products.error} action={<button className="secondary-button" onClick={() => void products.reload()}>Retry</button>} /> : null}
 
-      {products.data ? (
+      {data ? (
         <>
-          <section className="v1-context-bar">
-            <div className="v1-context-main"><strong>{products.data.window.current.from} → {products.data.window.current.to}</strong><span>Shopify commerce truth · {products.data.methodology.replaceAll("_", " ").toLowerCase()}</span></div>
-            <div className="v1-context-caveat"><span>Previous</span><strong>{products.data.window.comparison.from} → {products.data.window.comparison.to}</strong></div>
+          <section className="v3-home-summary"><div><span>Shopify product analytics · current 30 days</span><strong>{data.window.current.from} → {data.window.current.to}</strong><small>Compared with {data.window.comparison.from} → {data.window.comparison.to}</small></div><div className="flex gap-2"><Link className="secondary-button" href="/app/inventory">Inventory</Link><Link className="primary-button" href="/app/intelligence/product-ads">Product × Ads</Link></div></section>
+
+          <section className="v3-metric-grid v3-grid-5" aria-label="Product workspace summary">
+            <MetricCard label="Products" value={formatNumber(data.pagination.total)} tone="info" detail={`${formatNumber(loadedItems.length)} loaded on this page`} />
+            <MetricCard label="Loaded-page net revenue" value={formatMoney(pageRevenue, data.currency)} change={pageRevenueChange} tone="commerce" detail="Sum of products loaded on this page" />
+            <MetricCard label="Top product" value={topRevenue[0] ? formatMoney(topRevenue[0].current.netProductRevenue, data.currency) : "—"} change={topRevenue[0]?.change.netProductRevenue} tone="profit" detail={topRevenue[0]?.product.title ?? "No product revenue"} />
+            <MetricCard label="Cost coverage" value={formatPercent(averageCostCoverage)} tone="profit" detail="Average across loaded products" />
+            <MetricCard label="Inventory tracked" value={`${trackedCount}/${loadedItems.length || 0}`} tone="warning" detail={strongestMover ? `Fastest revenue mover: ${strongestMover.product.title}` : "Current page"} />
           </section>
 
-          <section className="filter-bar">
-            <div className="filter-search"><span aria-hidden="true">⌕</span><input aria-label="Search products on this page" placeholder="Search this page" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} /></div>
-            <select aria-label="Product status on this page" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}>
-              <option value="">All statuses on this page</option>
-              <option value="ACTIVE">Active</option>
-              <option value="DRAFT">Draft</option>
-              <option value="ARCHIVED">Archived</option>
-            </select>
-            <span className="filter-result-count">{formatNumber(items.length)} shown · {formatNumber(products.data.pagination.total)} total</span>
-          </section>
-
-          <section className="v1-data-surface">
-            <div className="v1-data-toolbar"><div><span>Shopify products</span><h2>Economics and inventory</h2></div><Link className="text-action" href="/app/intelligence/product-ads">Paid exposure →</Link></div>
-            {items.length ? (
-              <div className="table-wrap">
-                <table>
-                  <thead><tr><th>Product</th><th>Status</th><th>Net revenue</th><th>Orders</th><th>Net units</th><th>Contribution</th><th>Cost coverage</th><th>Inventory</th><th>Revenue change</th><th /></tr></thead>
-                  <tbody>{items.map((item) => (
-                    <tr key={item.product.id}>
-                      <td><div className="product-cell"><div className="product-avatar">{item.product.title.slice(0, 1).toUpperCase()}</div><div className="table-primary"><strong>{item.product.title}</strong><span>{item.product.vendor ?? "No vendor"}{item.product.productType ? ` · ${item.product.productType}` : ""}</span></div></div></td>
-                      <td><StatusBadge status={item.product.status} /></td>
-                      <td><div className="table-primary"><strong>{formatMoney(item.current.netProductRevenue, products.data!.currency)}</strong><span>{formatMoney(item.current.refunds, products.data!.currency)} refunds</span></div></td>
-                      <td>{formatNumber(item.current.orderCount)}</td>
-                      <td>{formatNumber(item.current.netUnits)}</td>
-                      <td>{item.current.contributionBeforeAds == null ? "Unavailable" : formatMoney(item.current.contributionBeforeAds, products.data!.currency)}</td>
-                      <td>{formatPercent(item.current.costCoverage)}</td>
-                      <td>{item.product.tracksInventory === false ? <StatusBadge status="UNTRACKED" tone="neutral" /> : formatNumber(item.product.totalInventory)}</td>
-                      <td>{formatChange(item.change.netProductRevenue)}</td>
-                      <td><Link className="row-action" href={`/app/products/${item.product.id}`}>Open →</Link></td>
-                    </tr>
-                  ))}</tbody>
-                </table>
+          <div className="v3-dashboard-grid">
+            <ChartCard eyebrow="Ranking" title="Top products by net revenue" description="Current-period Shopify revenue among products loaded on this page." action={<Link className="text-action" href="/app/analytics/products">Deep product analytics →</Link>}>
+              <RankedBars items={topRevenue.map((item) => ({ label: item.product.title, value: item.current.netProductRevenue, displayValue: formatMoney(item.current.netProductRevenue, data.currency), meta: item.change.netProductRevenue == null ? "No comparison" : `${formatChange(item.change.netProductRevenue)} vs previous`, tone: item.change.netProductRevenue != null && item.change.netProductRevenue < 0 ? "danger" : "commerce" }))} />
+            </ChartCard>
+            <ChartCard eyebrow="Context" title="How to read this workspace" description="Product rankings use Shopify commerce truth. Paid exposure remains separate until you open Product × Ads.">
+              <div className="v3-health-grid">
+                <Health label="Commerce" value="Shopify" detail="order and refund truth" tone="good" />
+                <Health label="Costs" value={formatPercent(averageCostCoverage)} detail="loaded-page coverage" tone={averageCostCoverage >= 0.8 ? "good" : "warn"} />
+                <Health label="Inventory" value={formatNumber(trackedCount)} detail="tracked loaded products" tone={trackedCount ? "good" : "warn"} />
+                <Health label="Paid mapping" value="Separate" detail="open Product × Ads" tone="warn" />
               </div>
-            ) : <StatePanel title="No products match this page." description="Search and status filters apply to the currently loaded analytics page." />}
-            <Pagination page={products.data.pagination.page} totalPages={products.data.pagination.totalPages} total={products.data.pagination.total} onPage={setPage} />
+            </ChartCard>
+          </div>
+
+          <section className="filter-bar"><div className="filter-search"><span aria-hidden="true">⌕</span><input aria-label="Search products on this page" placeholder="Search this page" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} /></div><select aria-label="Product status on this page" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}><option value="">All statuses on this page</option><option value="ACTIVE">Active</option><option value="DRAFT">Draft</option><option value="ARCHIVED">Archived</option></select><span className="filter-result-count">{formatNumber(items.length)} shown · {formatNumber(data.pagination.total)} total</span></section>
+
+          <section className="v1-data-surface"><div className="v1-data-toolbar"><div><span>Shopify products</span><h2>Economics and inventory</h2></div><Link className="text-action" href="/app/intelligence/product-ads">Paid exposure →</Link></div>
+            {items.length ? <div className="table-wrap"><table><thead><tr><th>Product</th><th>Status</th><th>Net revenue</th><th>Orders</th><th>Net units</th><th>Contribution</th><th>Cost coverage</th><th>Inventory</th><th>Revenue change</th><th /></tr></thead><tbody>{items.map((item) => <tr key={item.product.id}><td><div className="product-cell"><div className="product-avatar">{item.product.title.slice(0, 1).toUpperCase()}</div><div className="table-primary"><strong>{item.product.title}</strong><span>{item.product.vendor ?? "No vendor"}{item.product.productType ? ` · ${item.product.productType}` : ""}</span></div></div></td><td><StatusBadge status={item.product.status} /></td><td><div className="table-primary"><strong>{formatMoney(item.current.netProductRevenue, data.currency)}</strong><span>{formatMoney(item.current.refunds, data.currency)} refunds</span></div></td><td>{formatNumber(item.current.orderCount)}</td><td>{formatNumber(item.current.netUnits)}</td><td>{item.current.contributionBeforeAds == null ? "Unavailable" : formatMoney(item.current.contributionBeforeAds, data.currency)}</td><td>{formatPercent(item.current.costCoverage)}</td><td>{item.product.tracksInventory === false ? <StatusBadge status="UNTRACKED" tone="neutral" /> : formatNumber(item.product.totalInventory)}</td><td>{formatChange(item.change.netProductRevenue)}</td><td><Link className="row-action" href={`/app/products/${item.product.id}`}>Open →</Link></td></tr>)}</tbody></table></div> : <StatePanel title="No products match this page." description="Search and status filters apply to the currently loaded analytics page." />}
+            <Pagination page={data.pagination.page} totalPages={data.pagination.totalPages} total={data.pagination.total} onPage={setPage} />
           </section>
         </>
       ) : null}
     </div>
   );
+}
+
+function Health({ label, value, detail, tone }: { label: string; value: string; detail: string; tone: "good" | "warn" }) {
+  return <div className={`v3-health-item ${tone}`}><i /><div><strong>{label}</strong><small>{detail}</small></div><span>{value}</span></div>;
 }
 
 function Pagination({ page, totalPages, total, onPage }: { page: number; totalPages: number; total: number; onPage(page: number): void }) {
