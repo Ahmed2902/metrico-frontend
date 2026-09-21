@@ -48,6 +48,17 @@ export type OverviewDashboardResponse = {
           }>;
         }
       | { available: false; data: null };
+    topProducts?:
+      | {
+          available: true;
+          data: Array<{
+            product: { id: string; title: string };
+            orderCount: number;
+            netUnits: number;
+            netRevenue: number;
+          }>;
+        }
+      | { available: false; data: null };
     performance:
       | { available: true; data: PerformanceAnalytics }
       | { available: false; data: null };
@@ -56,9 +67,9 @@ export type OverviewDashboardResponse = {
 
 export function getOverviewDashboard(
   storeId: string,
-  options: { fresh?: boolean } = {},
+  options: { fresh?: boolean; days?: number } = {},
 ) {
-  const query = new URLSearchParams({ days: "30" });
+  const query = new URLSearchParams({ days: String(options.days ?? 30) });
   if (options.fresh) query.set("fresh", "true");
   return storeApi<OverviewDashboardResponse>(
     storeId,
