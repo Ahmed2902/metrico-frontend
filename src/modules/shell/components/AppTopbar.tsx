@@ -3,18 +3,10 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
-import { getShopifySync, syncShopifyStore } from "@/modules/shopify/shopify.api";
+import { syncShopifyStore, waitForShopifySync } from "@/modules/shopify/shopify.api";
 import { relativeTime } from "@/shared/lib/format";
 import { useWorkspaceTheme } from "../workspace-theme";
 import { ShellIcon } from "./ShellIcon";
-
-const SYNC_POLL_INTERVAL_MS = 1000;
-const SYNC_POLL_TIMEOUT_MS = 120_000;
-const TERMINAL_SYNC_STATUSES = new Set(["SUCCEEDED", "FAILED", "PARTIAL"]);
-
-function wait(ms: number) {
-  return new Promise((resolve) => window.setTimeout(resolve, ms));
-}
 
 export function AppTopbar() {
   const { user, store, logout, markShopifySynced } = useSession();
@@ -35,25 +27,17 @@ export function AppTopbar() {
     setSyncError(null);
     try {
       const accepted = await syncShopifyStore(store.id);
-      const startedAt = Date.now();
-      let result = accepted;
-
-      while (!TERMINAL_SYNC_STATUSES.has(result.status.toUpperCase())) {
-        if (Date.now() - startedAt >= SYNC_POLL_TIMEOUT_MS) {
-          throw new Error("Shopify sync is still running. Check Integrations for its final status.");
-        }
-        setSyncStage("running");
-        await wait(SYNC_POLL_INTERVAL_MS);
-        result = await getShopifySync(store.id, accepted.syncRunId);
-      }
-
+      const result = await waitForShopifySync(store.id, accepted, {
+        onStatus: (status) => {
+          if (status.status.toUpperCase() === "PENDING") setSyncStage("queued");
+          else if (!["SUCCEEDED", "FAILED", "PARTIAL"].includes(status.status.toUpperCase())) setSyncStage("running");
+        },
+      });
       const terminalStatus = result.status.toUpperCase();
-      if (terminalStatus === "FAILED") {
-        throw new Error(result.lastError || "Shopify sync failed. Open Integrations to review the sync error.");
-      }
 
-      markShopifySynced(store.id, result.finishedAt ?? undefined);
-      if (terminalStatus === "PARTIAL") {
+      if (terminalStatus === "SUCCEEDED") {
+        markShopifySynced(store.id, result.finishedAt ?? undefined);
+      } else if (terminalStatus === "PARTIAL") {
         setSyncError(result.lastError || "Shopify sync completed with warnings. Open Integrations to review what needs attention.");
       }
     } catch (error) {
@@ -75,9 +59,11 @@ export function AppTopbar() {
             ? "Shopify sync queued"
             : syncStage === "running"
               ? "Shopify sync in progress"
-              : active
-                ? `Shopify synced ${relativeTime(store?.shopifyConnection?.lastSyncedAt)}`
-                : "Connect Shopify to establish business truth"}
+              : syncError
+                ? "Shopify sync needs attention"
+                : active
+                  ? `Shopify synced ${relativeTime(store?.shopifyConnection?.lastSyncedAt)}`
+                  : "Connect Shopify to establish business truth"}
         </small>
       </div>
 
