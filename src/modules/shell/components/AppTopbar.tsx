@@ -3,15 +3,22 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
-import { syncShopifyStore } from "@/modules/shopify/shopify.api";
+import { getShopifySync, syncShopifyStore } from "@/modules/shopify/shopify.api";
 import { relativeTime } from "@/shared/lib/format";
 import { useWorkspaceTheme } from "../workspace-theme";
 import { ShellIcon } from "./ShellIcon";
+
+const TERMINAL_SYNC_STATUSES = new Set(["SUCCEEDED", "FAILED", "PARTIAL", "CANCELLED"]);
+
+function wait(ms: number) {
+  return new Promise<void>((resolve) => window.setTimeout(resolve, ms));
+}
 
 export function AppTopbar() {
   const { user, store, logout, markShopifySynced } = useSession();
   const { theme, toggleTheme } = useWorkspaceTheme();
   const [syncing, setSyncing] = useState(false);
+  const [syncStage, setSyncStage] = useState<"QUEUED" | "RUNNING" | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
   const active = store?.shopifyConnection?.status === "ACTIVE";
   const initials =
@@ -22,16 +29,35 @@ export function AppTopbar() {
   async function sync() {
     if (!store || !active || syncing) return;
     setSyncing(true);
+    setSyncStage("QUEUED");
     setSyncError(null);
+
     try {
-      await syncShopifyStore(store.id);
+      const accepted = await syncShopifyStore(store.id);
+      const deadline = Date.now() + 120_000;
+      let latest = accepted;
+
+      while (!TERMINAL_SYNC_STATUSES.has(latest.status.toUpperCase())) {
+        if (Date.now() >= deadline) throw new Error("Shopify sync is still running. Check Integrations for status.");
+        setSyncStage(latest.status.toUpperCase() === "RUNNING" ? "RUNNING" : "QUEUED");
+        await wait(1500);
+        latest = await getShopifySync(store.id, accepted.syncRunId);
+      }
+
+      if (latest.status.toUpperCase() !== "SUCCEEDED") {
+        throw new Error(latest.lastError || `Shopify sync finished with status ${latest.status}`);
+      }
+
       markShopifySynced(store.id);
     } catch (error) {
       setSyncError(error instanceof Error ? error.message : "Sync failed");
     } finally {
+      setSyncStage(null);
       setSyncing(false);
     }
   }
+
+  const syncLabel = syncStage === "QUEUED" ? "Queued…" : syncStage === "RUNNING" ? "Syncing…" : "Sync";
 
   return (
     <header className="app-topbar stride-v2-topbar">
@@ -57,7 +83,7 @@ export function AppTopbar() {
           onClick={() => void sync()}
         >
           <ShellIcon name="refresh" size={16} />
-          <span>{syncing ? "Syncing…" : "Sync"}</span>
+          <span>{syncLabel}</span>
         </button>
         <button
           className="theme-toggle stride-v2-icon-button"
