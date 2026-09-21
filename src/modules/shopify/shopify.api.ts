@@ -1,5 +1,6 @@
 import { api } from "@/shared/lib/api";
 import type {
+  ProductSales,
   ShopifyBackfillStart,
   ShopifyBackfillStatus,
   ShopifyInstallResponse,
@@ -33,6 +34,11 @@ export function syncShopifyStore(storeId: string) {
 
 export function getShopifySync(storeId: string, syncRunId: string) {
   return shopifyStoreApi<ShopifySyncResult>(storeId, `/sync/${syncRunId}`);
+}
+
+export function getShopifyProductSales(storeId: string, productId: string, days = 30) {
+  const params = new URLSearchParams({ days: String(days) });
+  return shopifyStoreApi<ProductSales>(storeId, `/products/${encodeURIComponent(productId)}/sales?${params.toString()}`);
 }
 
 export function startShopifyOrderBackfill(storeId: string) {
