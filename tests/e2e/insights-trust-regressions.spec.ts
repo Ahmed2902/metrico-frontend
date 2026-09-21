@@ -161,15 +161,14 @@ test("a failed Pixel refresh overrides cached storefront evidence", async ({ pag
   });
 
   await page.goto("/app/insights");
-  await page.getByRole("button", { name: "How is my storefront converting?" }).click();
-  const chat = page.locator(".v3-chat-stride");
-  await expect(chat.getByRole("heading", { name: "The largest observed funnel drop is product view → add to cart" })).toBeVisible();
+  await expect(page.getByText("Largest funnel drop: product view → add to cart", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Refresh brief" }).click();
 
-  await expect(chat.getByRole("heading", { name: "Storefront evidence could not be loaded" })).toBeVisible();
-  await expect(chat).toContainText("Pixel analytics temporarily unavailable");
-  await expect(chat).not.toContainText("Activate and collect Stride Pixel evidence");
+  const pixelSource = page.locator(".v3-insights-source").filter({ hasText: "Stride Pixel" });
+  await expect(pixelSource).toContainText(/temporarily unavailable/i);
+  await expect(page.getByText("Largest funnel drop: product view → add to cart", { exact: true })).toHaveCount(0);
+  await expect(page.getByText(/Observed storefront conversion improved/)).toHaveCount(0);
 });
 
 test("missing comparison data is never described as stable performance", async ({ page }) => {
