@@ -23,12 +23,14 @@ import "@/modules/shell/workspace-accessibility.css";
 import "@/modules/shell/workspace-v2.css";
 import "@/modules/shell/workspace-v2-legacy-reset.css";
 import "@/modules/shell/workspace-chart-polish.css";
-// V3 is imported last on purpose. The previous files remain as compatibility coverage for
-// secondary/detail routes while the whole product moves onto the same V3 primitives.
+// V3 is imported late on purpose. Older files remain as compatibility coverage for
+// secondary/detail routes while the workspace converges on the same primitives.
 import "@/modules/shell/workspace-v3.css";
 import "@/modules/shell/workspace-v3-compat.css";
 import "@/modules/shell/workspace-v3-nav.css";
 import "@/modules/shell/workspace-insights.css";
+// Merchant polish is the final visual authority for shared workspace surfaces.
+import "@/modules/shell/workspace-merchant-polish.css";
 import { AppShell } from "@/modules/shell/AppShell";
 
 const themeBootstrap = `
