@@ -32,6 +32,7 @@ Stride does not manufacture metrics merely to fill a visual slot:
 - Location-level inventory views do not pretend store-wide sales velocity is location-attributed demand. The UI explicitly keeps that limitation visible.
 - Cross-channel daily trend is store-scoped. When one Meta account is selected, account-scoped KPIs/campaigns remain available but the store-level daily cross-channel chart is hidden rather than mislabeled as account-specific.
 - Provider-attributed purchases/value remain Meta evidence; Shopify orders/refunds remain commerce truth. Product-level economics only include spend when mapping evidence ties it to one product.
+- The campaign list contract currently supports date range, account scope, and pagination, but not a server-side currency filter. The multi-currency Advertising overview therefore does not download multiple campaign pages and filter them in the browser. It asks the merchant to narrow to a single-currency account scope or open the complete paginated Campaigns workspace. A currency-scoped preview should only return when the backend exposes and freezes that filter contract.
 
 ## Final gate
 
