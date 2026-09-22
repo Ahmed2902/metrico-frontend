@@ -310,8 +310,8 @@ test("V3 Home never substitutes a foreign Meta currency into store-currency econ
 
   await page.goto("/app/overview");
   const spendCard = page.locator(".v3-metric-card").filter({ has: page.getByText("Meta spend", { exact: true }) });
-  await expect(spendCard).toContainText("No same-currency data");
-  await expect(spendCard).toContainText("USD spend is not available");
+  await expect(spendCard).toContainText("Unavailable");
+  await expect(spendCard).toContainText("USD Meta spend evidence is unavailable");
   await expect(spendCard).not.toContainText("€");
   const contributionCard = page.locator(".v3-metric-card").filter({ has: page.getByText("Contribution after ads", { exact: true }) });
   await expect(contributionCard).toContainText("Unavailable");
