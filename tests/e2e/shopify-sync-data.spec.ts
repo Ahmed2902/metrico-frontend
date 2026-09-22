@@ -229,10 +229,10 @@ test("PARTIAL catalog refresh remains an attention state instead of masquerading
 
   await expect(shopifyZone.getByRole("heading", { name: "The latest Shopify catalog sync needs attention." })).toBeVisible();
   const catalogStep = shopifyZone.locator(".pipeline-step").filter({ hasText: "Catalog + inventory" });
-  await expect(catalogStep).toContainText("PARTIAL");
+  await expect(catalogStep).toContainText("Partial");
   await expect(catalogStep).toContainText("31 records written · completed with warnings");
-  await expect(shopifyZone.locator(".pipeline-card-head")).toContainText("PARTIAL");
-  await expect(shopifyZone.locator(".pipeline-card-head")).not.toContainText("READY");
+  await expect(shopifyZone.locator(".pipeline-card-head")).toContainText("Partial");
+  await expect(shopifyZone.locator(".pipeline-card-head")).not.toContainText("Ready");
   await expect(shopifyZone.getByText("One inventory page failed.", { exact: true })).toBeVisible();
 });
 
