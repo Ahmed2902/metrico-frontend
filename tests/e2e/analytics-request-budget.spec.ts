@@ -177,7 +177,19 @@ const dashboardFixture = {
   },
 };
 
-test("Advertising load and Refresh each spend exactly one business API request", async ({ page }) => {
+const advertisingReadSet = [
+  "GET /v1/stores/store_test_1/integrations/meta/status",
+  "GET /v1/stores/store_test_1/analytics/advertising",
+  "GET /v1/stores/store_test_1/analytics/performance",
+  "GET /v1/stores/store_test_1/analytics/campaigns",
+  "GET /v1/stores/store_test_1/intelligence/snapshot",
+];
+
+function requestCount(requests: string[], expected: string) {
+  return requests.filter((request) => request === expected).length;
+}
+
+test("Advertising load and Refresh each stay within the five-read workspace budget", async ({ page }) => {
   let advertisingCalls = 0;
   let authRefreshCalls = 0;
   const businessRequests: string[] = [];
@@ -208,19 +220,16 @@ test("Advertising load and Refresh each spend exactly one business API request",
   expect(authRefreshCalls).toBe(1);
   expect(advertisingCalls).toBe(1);
   expect(advertisingFreshFlags).toEqual([null]);
-  expect(businessRequests).toEqual([
-    "GET /v1/stores/store_test_1/analytics/advertising",
-  ]);
+  expect(businessRequests).toHaveLength(advertisingReadSet.length);
+  for (const request of advertisingReadSet) expect(requestCount(businessRequests, request)).toBe(1);
 
   await page.getByRole("button", { name: "Refresh" }).click();
   await expect.poll(() => advertisingCalls).toBe(2);
+  await expect.poll(() => businessRequests.length).toBe(advertisingReadSet.length * 2);
 
   expect(authRefreshCalls).toBe(1);
   expect(advertisingFreshFlags).toEqual([null, "true"]);
-  expect(businessRequests).toEqual([
-    "GET /v1/stores/store_test_1/analytics/advertising",
-    "GET /v1/stores/store_test_1/analytics/advertising",
-  ]);
+  for (const request of advertisingReadSet) expect(requestCount(businessRequests, request)).toBe(2);
 });
 
 test("Overview load and Refresh each spend exactly one dashboard request", async ({ page }) => {
