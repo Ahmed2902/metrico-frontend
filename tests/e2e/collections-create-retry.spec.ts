@@ -90,7 +90,7 @@ const detailResponse = {
   }],
 };
 
-test("retrying a partial collection only retries membership and never creates a duplicate", async ({ page }) => {
+test("retrying a partial collection only retries product membership and never creates a duplicate", async ({ page }) => {
   let createCalls = 0;
   let membershipCalls = 0;
 
@@ -128,7 +128,7 @@ test("retrying a partial collection only retries membership and never creates a 
   await page.locator("form").getByRole("button", { name: "Create collection" }).click();
 
   await expect(page.getByText("Collection exists, but products need attention.", { exact: true })).toBeVisible();
-  await expect(page.getByText(/already exists in Shopify.*will not create another collection/i)).toBeVisible();
+  await expect(page.getByText(/collection was created in Shopify, but the selected products could not be added/i)).toBeVisible();
   await expect.poll(() => createCalls).toBe(1);
   await expect.poll(() => membershipCalls).toBe(1);
 
