@@ -6,6 +6,7 @@ import {
 } from "./analytics.query";
 import type { CollectionPerformanceDetail } from "./collection-performance.types";
 import type { PerformanceAnalytics } from "./performance.types";
+import type { ProductInventoryHistory } from "./product-inventory-history.types";
 import type {
   AnalyticsListQuery,
   AnalyticsRange,
@@ -44,6 +45,13 @@ export function getProductAnalyticsDetail(storeId: string, productId: string, qu
   return storeApi<ProductAnalyticsDetail>(
     storeId,
     analyticsRangePath(`${base}/products/${encodeURIComponent(productId)}`, query),
+  );
+}
+
+export function getProductInventoryHistory(storeId: string, productId: string, query: AnalyticsRange = {}) {
+  return storeApi<ProductInventoryHistory>(
+    storeId,
+    analyticsRangePath(`${base}/products/${encodeURIComponent(productId)}/inventory-history`, query),
   );
 }
 
