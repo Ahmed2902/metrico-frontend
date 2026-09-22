@@ -4,6 +4,7 @@ import {
   analyticsRangePath,
   type AnalyticsReadOptions,
 } from "./analytics.query";
+import type { CollectionPerformanceDetail } from "./collection-performance.types";
 import type { PerformanceAnalytics } from "./performance.types";
 import type {
   AnalyticsListQuery,
@@ -48,6 +49,13 @@ export function getProductAnalyticsDetail(storeId: string, productId: string, qu
 
 export function getCollectionAnalytics(storeId: string, query: AnalyticsListQuery = {}) {
   return storeApi<CollectionAnalyticsList>(storeId, analyticsListPath(`${base}/collections`, query));
+}
+
+export function getCollectionPerformance(storeId: string, collectionId: string, query: AnalyticsRange = {}) {
+  return storeApi<CollectionPerformanceDetail>(
+    storeId,
+    analyticsRangePath(`${base}/collections/${encodeURIComponent(collectionId)}/performance`, query),
+  );
 }
 
 export function getCustomerAnalytics(storeId: string, query: AnalyticsRange = {}) {
