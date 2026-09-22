@@ -3,6 +3,13 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
+import {
+  AnalyticsPeriodSelect,
+  analyticsPeriodLabel,
+  analyticsPeriodPreset,
+  analyticsPeriodRangeKey,
+  type AnalyticsPeriodSelection,
+} from "@/shared/components/analytics/AnalyticsPeriodSelect";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { SourceBadge } from "@/shared/components/ui/SourceBadge";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
@@ -11,17 +18,22 @@ import { formatMoney, formatNumber } from "@/shared/lib/format";
 import { getProductAdsAnalytics } from "../analytics.api";
 import { formatChange, formatPercent, formatRatio } from "../analytics.formatters";
 import { MappingCoveragePanel } from "./MappingCoveragePanel";
+import { ProductAdsQuickViewDrawer } from "./ProductAdsQuickViewDrawer";
 
 const PAGE_SIZE = 50;
 
 export function ProductAdsScreen() {
   const { store } = useSession();
   const storeId = store?.id ?? null;
+  const timeZone = store?.ianaTimezone ?? "UTC";
+  const [period, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodPreset("LAST_30", timeZone));
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState("");
+  const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
+  const periodKey = analyticsPeriodRangeKey(period);
   const resource = useApiResource(
-    storeId ? `product-ads:${storeId}:${page}` : null,
-    () => getProductAdsAnalytics(storeId!, { days: 30, page, limit: PAGE_SIZE }),
+    storeId ? `product-ads:${storeId}:${periodKey}:${page}` : null,
+    () => getProductAdsAnalytics(storeId!, { ...period.range, page, limit: PAGE_SIZE }),
   );
 
   const items = useMemo(() => {
@@ -35,6 +47,7 @@ export function ProductAdsScreen() {
   if (!store) return null;
 
   const data = resource.data;
+  const periodLabel = analyticsPeriodLabel(period);
 
   return (
     <div className="feature-page">
@@ -42,10 +55,10 @@ export function ProductAdsScreen() {
         eyebrow="Cross-channel"
         title="Product × Ads"
         description="See Shopify product results beside Meta spend that is mapped to those products. Shared or ambiguous ads stay separate instead of being guessed."
-        actions={<><Link className="secondary-button" href="/app/settings/data-quality">Data quality</Link><button className="secondary-button" type="button" onClick={() => void resource.reload()}>Refresh</button></>}
+        actions={<><AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={resource.loading} onChange={(next) => { setPeriod(next); setPage(1); }} /><Link className="secondary-button" href="/app/settings/data-quality">Data quality</Link><button className="secondary-button" type="button" onClick={() => void resource.reload()}>Refresh</button></>}
       />
 
-      {resource.loading ? <StatePanel eyebrow="PRODUCT × ADS" title="Joining Shopify results with mapped Meta spend…" /> : null}
+      {resource.loading && !data ? <StatePanel eyebrow="PRODUCT × ADS" title="Joining Shopify results with mapped Meta spend…" /> : null}
       {resource.error ? <StatePanel tone="error" title="Product × Ads could not be loaded." description={resource.error} action={<button className="secondary-button" onClick={() => void resource.reload()}>Retry</button>} /> : null}
 
       {data ? (
@@ -75,7 +88,7 @@ export function ProductAdsScreen() {
 
           <section className="v1-data-surface">
             <div className="v1-data-toolbar">
-              <div><span>Last 30 days</span><h2>Products with mapped ad spend</h2></div>
+              <div><span>{periodLabel}</span><h2>Products with mapped ad spend</h2></div>
               <label className="v1-search"><span aria-hidden="true">⌕</span><input aria-label="Search Product Ads on this page" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search this page" /></label>
             </div>
 
@@ -86,7 +99,7 @@ export function ProductAdsScreen() {
                   <tbody>
                     {items.map((item) => (
                       <tr key={item.product.id}>
-                        <td><div className="v1-table-primary"><strong>{item.product.title}</strong><span>{item.product.status}</span></div></td>
+                        <td><button className="product-row-button" type="button" onClick={() => setSelectedProductId(item.product.id)}><div className="v1-table-primary"><strong>{item.product.title}</strong><span>{item.product.status}</span></div></button></td>
                         <td><div className="v1-table-primary"><strong>{mappingLabel(item.mapping)}</strong><span>{formatPercent(item.mapping.confidence)} confidence · {formatNumber(item.mapping.mappedAdCount)} ads</span></div></td>
                         <td><MetricWithChange value={formatMoney(item.current.commerce.netProductRevenue, data.currency)} change={item.change.commerce.netProductRevenue} source="SHOPIFY" /></td>
                         <td>{item.current.derived.contributionAfterAds == null ? "Unavailable" : formatMoney(item.current.derived.contributionAfterAds, data.currency)}</td>
@@ -95,7 +108,7 @@ export function ProductAdsScreen() {
                         <td>{formatRatio(item.current.advertising.providerRoas)}</td>
                         <td>{formatPercent(item.current.derived.revenueShare)}</td>
                         <td>{formatPercent(item.current.derived.mappedSpendShare)}</td>
-                        <td><Link className="row-action" href={`/app/intelligence/product-ads/${item.product.id}`}>View details ↗</Link></td>
+                        <td><div className="flex items-center gap-2"><button className="row-action" type="button" onClick={() => setSelectedProductId(item.product.id)}>Quick view →</button><Link className="row-action" href={`/app/intelligence/product-ads/${item.product.id}`}>Full detail ↗</Link></div></td>
                       </tr>
                     ))}
                   </tbody>
@@ -112,6 +125,8 @@ export function ProductAdsScreen() {
           </section>
         </>
       ) : null}
+
+      <ProductAdsQuickViewDrawer productId={selectedProductId} onClose={() => setSelectedProductId(null)} />
     </div>
   );
 }
