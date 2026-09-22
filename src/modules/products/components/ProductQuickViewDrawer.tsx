@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef } from "react";
 import { getProductAdsAnalyticsDetail, getProductAnalyticsDetail, getProductInventoryHistory } from "@/modules/analytics/analytics.api";
+import type { AnalyticsRange } from "@/modules/analytics/analytics.types";
 import { formatPercent, formatRatio } from "@/modules/analytics/analytics.formatters";
 import { getIntelligenceSnapshot } from "@/modules/intelligence/intelligence.api";
 import { getPixelBehaviorProduct, getPixelBehaviorProductSources } from "@/modules/pixel/pixel.api";
@@ -24,35 +25,37 @@ const FOCUSABLE_SELECTOR = [
   "[tabindex]:not([tabindex='-1'])",
 ].join(",");
 
-export function ProductQuickViewDrawer({ productId, onClose }: { productId: string | null; onClose(): void }) {
+export function ProductQuickViewDrawer({ productId, range, onClose }: { productId: string | null; range: AnalyticsRange; onClose(): void }) {
   const { store } = useSession();
   const storeId = store?.id ?? null;
   const dialogRef = useRef<HTMLElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const onCloseRef = useRef(onClose);
+  const rangeKey = `${range.from ?? ""}:${range.to ?? ""}:${range.days ?? ""}`;
+  const salesDays = analyticsRangeDays(range);
   const analytics = useApiResource(
-    storeId && productId ? `product-quick-analytics:${storeId}:${productId}` : null,
-    () => getProductAnalyticsDetail(storeId!, productId!, { days: 30 }),
+    storeId && productId ? `product-quick-analytics:${storeId}:${productId}:${rangeKey}` : null,
+    () => getProductAnalyticsDetail(storeId!, productId!, range),
   );
   const sales = useApiResource(
-    storeId && productId ? `product-quick-sales:${storeId}:${productId}` : null,
-    () => getShopifyProductSales(storeId!, productId!, 30),
+    storeId && productId ? `product-quick-sales:${storeId}:${productId}:${salesDays}` : null,
+    () => getShopifyProductSales(storeId!, productId!, salesDays),
   );
   const inventoryHistory = useApiResource(
-    storeId && productId ? `product-quick-inventory-history:${storeId}:${productId}` : null,
-    () => getProductInventoryHistory(storeId!, productId!, { days: 30 }),
+    storeId && productId ? `product-quick-inventory-history:${storeId}:${productId}:${rangeKey}` : null,
+    () => getProductInventoryHistory(storeId!, productId!, range),
   );
   const behavior = useApiResource(
-    storeId && productId && store?.pixelInstallation?.status === "ACTIVE" ? `product-quick-behavior:${storeId}:${productId}` : null,
-    () => getPixelBehaviorProduct(storeId!, productId!, { days: 30 }),
+    storeId && productId && store?.pixelInstallation?.status === "ACTIVE" ? `product-quick-behavior:${storeId}:${productId}:${rangeKey}` : null,
+    () => getPixelBehaviorProduct(storeId!, productId!, range),
   );
   const sources = useApiResource(
-    storeId && productId && store?.pixelInstallation?.status === "ACTIVE" ? `product-quick-sources:${storeId}:${productId}` : null,
-    () => getPixelBehaviorProductSources(storeId!, productId!, { days: 30 }),
+    storeId && productId && store?.pixelInstallation?.status === "ACTIVE" ? `product-quick-sources:${storeId}:${productId}:${rangeKey}` : null,
+    () => getPixelBehaviorProductSources(storeId!, productId!, range),
   );
   const productAds = useApiResource(
-    storeId && productId && store?.metaConnection?.status === "ACTIVE" ? `product-quick-ads:${storeId}:${productId}` : null,
-    () => getProductAdsAnalyticsDetail(storeId!, productId!, { days: 30 }),
+    storeId && productId && store?.metaConnection?.status === "ACTIVE" ? `product-quick-ads:${storeId}:${productId}:${rangeKey}` : null,
+    () => getProductAdsAnalyticsDetail(storeId!, productId!, range),
   );
   const intelligence = useApiResource(
     storeId && productId ? `product-quick-decisions:${storeId}:${productId}` : null,
@@ -117,6 +120,7 @@ export function ProductQuickViewDrawer({ productId, onClose }: { productId: stri
   const salesByVariant = new Map((sales.data?.variants ?? []).filter((row) => row.variantId).map((row) => [row.variantId!, row]));
   const behaviorCurrent = behavior.data?.current;
   const adsCurrent = productAds.data?.current;
+  const periodLabel = data ? `${data.window.current.from} → ${data.window.current.to}` : "Selected period";
 
   return (
     <>
@@ -160,17 +164,17 @@ export function ProductQuickViewDrawer({ productId, onClose }: { productId: stri
               </section>
 
               <section className="drawer-section">
-                <div className="drawer-section-head"><div><span>Sales trend</span><h3>Shopify net revenue</h3></div><small>Last 30 days</small></div>
+                <div className="drawer-section-head"><div><span>Sales trend</span><h3>Shopify net revenue</h3></div><small>{periodLabel}</small></div>
                 {data.daily.length ? <SimpleLineChart labels={data.daily.map((point) => point.date)} series={[{ key: "revenue", label: "Net revenue", values: data.daily.map((point) => point.netProductRevenue), tone: "commerce" }]} yLabel={data.currency} /> : <p className="drawer-muted-copy">No daily product revenue was returned for this period.</p>}
               </section>
 
               <section className="drawer-section">
-                <div className="drawer-section-head"><div><span>Stock history</span><h3>Observed available inventory</h3></div><small>Latest snapshot per variant/location/day</small></div>
-                {inventoryHistory.error ? <StatePanel tone="error" title="Stock history could not be loaded." description={inventoryHistory.error} /> : inventoryHistory.data?.points.length ? <SimpleLineChart labels={inventoryHistory.data.points.map((point) => point.date)} series={[{ key: "available", label: "Available", values: inventoryHistory.data.points.map((point) => point.available), tone: "info" }, { key: "onHand", label: "On hand", values: inventoryHistory.data.points.map((point) => point.onHand), tone: "commerce" }]} yLabel="units" /> : <p className="drawer-muted-copy">{inventoryHistory.loading ? "Loading observed stock snapshots…" : "No inventory snapshots were captured for this product in the last 30 days."}</p>}
+                <div className="drawer-section-head"><div><span>Stock history</span><h3>Observed available inventory</h3></div><small>{periodLabel}</small></div>
+                {inventoryHistory.error ? <StatePanel tone="error" title="Stock history could not be loaded." description={inventoryHistory.error} /> : inventoryHistory.data?.points.length ? <SimpleLineChart labels={inventoryHistory.data.points.map((point) => point.date)} series={[{ key: "available", label: "Available", values: inventoryHistory.data.points.map((point) => point.available), tone: "info" }, { key: "onHand", label: "On hand", values: inventoryHistory.data.points.map((point) => point.onHand), tone: "commerce" }]} yLabel="units" /> : <p className="drawer-muted-copy">{inventoryHistory.loading ? "Loading observed stock snapshots…" : "No inventory snapshots were captured for this product in the selected period."}</p>}
               </section>
 
               <section className="drawer-section">
-                <div className="drawer-section-head"><div><span>Variants</span><h3>Sales and inventory</h3></div><small>Last 30 days</small></div>
+                <div className="drawer-section-head"><div><span>Variants</span><h3>Sales and inventory</h3></div><small>{periodLabel}</small></div>
                 {sales.error ? <StatePanel tone="error" title="Variant sales could not be loaded." description={sales.error} /> : null}
                 <div className="drawer-variant-list">
                   {item.variants.map((variant) => {
@@ -233,6 +237,16 @@ export function ProductQuickViewDrawer({ productId, onClose }: { productId: stri
       </aside>
     </>
   );
+}
+
+function analyticsRangeDays(range: AnalyticsRange) {
+  if (range.days && range.days > 0) return range.days;
+  if (range.from && range.to) {
+    const from = Date.parse(`${range.from}T00:00:00Z`);
+    const to = Date.parse(`${range.to}T00:00:00Z`);
+    if (Number.isFinite(from) && Number.isFinite(to) && to >= from) return Math.max(1, Math.floor((to - from) / 86_400_000) + 1);
+  }
+  return 30;
 }
 
 function DrawerKpi({ label, value, detail }: { label: string; value: string; detail: string }) {
