@@ -50,9 +50,37 @@ const report = {
   ],
 };
 
+const metaStatus = {
+  connected: true,
+  status: "ACTIVE",
+  configured: true,
+  connection: {
+    id: "meta_connection_1",
+    metaUserId: "meta_user_1",
+    metaBusinessId: null,
+    scopes: ["ads_read"],
+    apiVersion: "v24.0",
+    tokenExpiresAt: null,
+    lastSyncedAt: "2026-09-20T12:00:00.000Z",
+  },
+  adAccounts: [
+    { metaAccountId: "act_usd", name: "US Account", status: "ACTIVE", currency: "USD" },
+    { metaAccountId: "act_egp", name: "Egypt Account", status: "ACTIVE", currency: "EGP" },
+  ],
+  catalogs: [],
+};
+
+const emptyCampaigns = {
+  window: report.window,
+  pagination: { page: 1, limit: 8, total: 0, totalPages: 0 },
+  items: [],
+};
+
 test("Advertising defaults to the store currency and switches KPIs without blending currencies", async ({ page }) => {
   await installSignedInApiMock(page, {
     "GET /v1/stores/store_test_1/analytics/advertising": { json: report },
+    "GET /v1/stores/store_test_1/integrations/meta/status": { json: metaStatus },
+    "GET /v1/stores/store_test_1/analytics/campaigns": { json: emptyCampaigns },
   });
 
   await page.goto("/app/ads");
@@ -68,8 +96,39 @@ test("Advertising defaults to the store currency and switches KPIs without blend
   await expect(switcher.getByRole("button", { name: "EGP", exact: true })).toHaveClass(/active/);
   await expect(page.getByText(/EGP\s*84,672\.00/).first()).toBeVisible();
 
-  // Both provider currencies remain available individually; the selected KPI view changes instead of summing them.
   await expect(page.getByRole("heading", { name: "Performance by currency" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "USD", exact: true })).toBeVisible();
   await expect(page.getByRole("cell", { name: "EGP", exact: true })).toBeVisible();
+});
+
+test("Advertising scopes KPI and campaign requests to one selected Meta account", async ({ page }) => {
+  const advertisingRequests: URL[] = [];
+  const campaignRequests: URL[] = [];
+  await installSignedInApiMock(page, {
+    "GET /v1/stores/store_test_1/integrations/meta/status": { json: metaStatus },
+    "GET /v1/stores/store_test_1/analytics/advertising": (request) => {
+      const url = new URL(request.url());
+      advertisingRequests.push(url);
+      if (url.searchParams.get("accountId") === "act_egp") {
+        return { json: { ...report, selectedAdAccounts: 1, entityCounts: { campaigns: 2, ads: 8 }, currencies: [{ currency: "EGP", current: egp, comparison: egp, change: zeroChange }] } };
+      }
+      return { json: report };
+    },
+    "GET /v1/stores/store_test_1/analytics/campaigns": (request) => {
+      campaignRequests.push(new URL(request.url()));
+      return { json: emptyCampaigns };
+    },
+  });
+
+  await page.goto("/app/ads");
+  const account = page.getByLabel("Meta account scope");
+  await expect(account).toBeVisible();
+  await account.selectOption("act_egp");
+
+  await expect.poll(() => advertisingRequests.at(-1)?.searchParams.get("accountId")).toBe("act_egp");
+  await expect.poll(() => campaignRequests.at(-1)?.searchParams.get("accountId")).toBe("act_egp");
+  await expect(page.getByText(/Egypt Account/).first()).toBeVisible();
+  await expect(page.getByText(/EGP\s*84,672\.00/).first()).toBeVisible();
+  await expect(page.getByText("1 account in this view", { exact: false })).toBeVisible();
+  await expect(page.getByText("Switch to All selected accounts to view the store-level daily cross-channel trend.", { exact: true })).toBeVisible();
 });
