@@ -170,3 +170,28 @@ test("product drawer never guesses variant sales from a matching title or SKU", 
   await expect(smallRow).not.toContainText("$9,999.00");
   await expect(smallRow).not.toContainText("99");
 });
+
+test("product drawer keeps variant sales on the selected explicit date range", async ({ page }) => {
+  const salesRequests: URL[] = [];
+  await installSignedInApiMock(page, {
+    ...productMocks(),
+    "GET /v1/stores/store_test_1/integrations/shopify/products/product_1/sales": (request) => {
+      salesRequests.push(new URL(request.url()));
+      return { json: productSales };
+    },
+  });
+
+  await page.goto("/app/products");
+  const period = page.getByLabel("Analytics period");
+  await period.selectOption("CUSTOM");
+  const customRange = page.getByLabel("Custom analytics date range");
+  await customRange.getByLabel("From").fill("2026-07-01");
+  await customRange.getByLabel("To").fill("2026-07-15");
+  await page.getByRole("button", { name: "Apply" }).click();
+
+  await page.getByRole("button", { name: "Quick view →" }).click();
+  await expect(page.getByRole("dialog", { name: "Classic Black Hoodie" })).toBeVisible();
+  await expect.poll(() => salesRequests.at(-1)?.searchParams.get("from")).toBe("2026-07-01");
+  expect(salesRequests.at(-1)?.searchParams.get("to")).toBe("2026-07-15");
+  expect(salesRequests.at(-1)?.searchParams.get("days")).toBeNull();
+});
