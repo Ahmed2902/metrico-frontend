@@ -184,6 +184,58 @@ test("routine Sync data does not restart a completed full-history import", async
   expect(historyStarts).toBe(0);
 });
 
+test("PARTIAL catalog refresh remains an attention state instead of masquerading as a successful sync", async ({ page }) => {
+  const readyStatus: ShopifyStatus = {
+    ...baseShopifyStatus,
+    orderHistory: {
+      id: "sync_history_done",
+      status: "SUCCEEDED",
+      recordsRead: 7,
+      recordsWritten: 7,
+      startedAt: "2026-09-08T23:00:00.000Z",
+      finishedAt: "2026-09-08T23:01:00.000Z",
+      lastError: null,
+    },
+  };
+
+  await installApiMock(page, {
+    ...baseOverrides(readyStatus),
+    "POST /v1/stores/store_test_1/integrations/shopify/sync": {
+      status: 202,
+      json: {
+        syncRunId: "sync_catalog_partial",
+        status: "PENDING",
+        resourceType: "CatalogInventory",
+        deduplicated: false,
+      },
+    },
+    "GET /v1/stores/store_test_1/integrations/shopify/sync/sync_catalog_partial": {
+      json: {
+        syncRunId: "sync_catalog_partial",
+        status: "PARTIAL",
+        resourceType: "CatalogInventory",
+        recordsRead: 36,
+        recordsWritten: 31,
+        startedAt: "2026-09-09T00:00:00.000Z",
+        finishedAt: "2026-09-09T00:00:02.000Z",
+        lastError: "One inventory page failed.",
+      },
+    },
+  });
+
+  await page.goto("/app/integrations");
+  const shopifyZone = page.locator(".integration-provider-zone-shopify");
+  await shopifyZone.getByRole("button", { name: "Sync data", exact: true }).click();
+
+  await expect(shopifyZone.getByRole("heading", { name: "The latest Shopify catalog sync needs attention." })).toBeVisible();
+  const catalogStep = shopifyZone.locator(".pipeline-step").filter({ hasText: "Catalog + inventory" });
+  await expect(catalogStep).toContainText("PARTIAL");
+  await expect(catalogStep).toContainText("31 records written · completed with warnings");
+  await expect(shopifyZone.locator(".pipeline-card-head")).toContainText("PARTIAL");
+  await expect(shopifyZone.locator(".pipeline-card-head")).not.toContainText("READY");
+  await expect(shopifyZone.getByText("One inventory page failed.", { exact: true })).toBeVisible();
+});
+
 test("integration providers are visibly separated and topbar controls keep contrast in both themes", async ({ page }, testInfo) => {
   await installApiMock(page, baseOverrides());
   await page.goto("/app/integrations");
