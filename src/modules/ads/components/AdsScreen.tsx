@@ -24,7 +24,7 @@ import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { launchFeatures } from "@/shared/config/features";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatMoney, formatNumber, relativeTime, titleCase } from "@/shared/lib/format";
-import { getAdvertisingAnalytics, getCampaignAnalytics } from "../ads-analytics.api";
+import { getAdvertisingAnalytics, getCampaignAnalyticsPreview } from "../ads-analytics.api";
 import { AdvertisingNav } from "./AdvertisingNav";
 
 const CAMPAIGN_LIMIT = 8;
@@ -51,13 +51,16 @@ export function AdsScreen() {
     storeId ? `advertising-analytics:${storeId}:${periodKey}:${accountKey}` : null,
     ({ fresh }) => getAdvertisingAnalytics(storeId!, { ...range, accountId }, { fresh }),
   );
+  const report = analytics.data;
+  const defaultCurrency = report?.currencies.find((item) => item.currency === store?.currencyCode)?.currency ?? report?.currencies[0]?.currency ?? null;
+  const activeCurrency = selectedCurrency && report?.currencies.some((item) => item.currency === selectedCurrency) ? selectedCurrency : defaultCurrency;
   const performance = useApiResource(
     storeId && !accountId ? `advertising-performance:${storeId}:${periodKey}` : null,
     () => getPerformanceAnalytics(storeId!, range),
   );
   const campaigns = useApiResource(
-    storeId ? `advertising-campaigns:${storeId}:${periodKey}:${accountKey}` : null,
-    () => getCampaignAnalytics(storeId!, { ...range, accountId, page: 1, limit: CAMPAIGN_LIMIT }),
+    storeId && activeCurrency ? `advertising-campaigns:${storeId}:${periodKey}:${accountKey}:${activeCurrency}` : null,
+    () => getCampaignAnalyticsPreview(storeId!, { ...range, accountId }, activeCurrency!, CAMPAIGN_LIMIT),
   );
   const intelligence = useApiResource(
     storeId ? `advertising-decisions:${storeId}` : null,
@@ -66,17 +69,12 @@ export function AdsScreen() {
 
   if (!store) return null;
 
-  const report = analytics.data;
   const metaReady = Boolean(report?.connection.connected && report.connection.configured);
   const tiktokConnected = launchFeatures.tiktok && store.tiktokConnection?.status === "ACTIVE";
   const selectedAccount = accountId ? metaStatus.data?.adAccounts.find((account) => account.metaAccountId === accountId) ?? null : null;
   const accountScopeLabel = selectedAccount ? selectedAccount.name : accountId ? "Selected Meta account" : "All selected Meta accounts";
-  const defaultCurrency = report?.currencies.find((item) => item.currency === store.currencyCode)?.currency ?? report?.currencies[0]?.currency ?? null;
-  const activeCurrency = selectedCurrency && report?.currencies.some((item) => item.currency === selectedCurrency) ? selectedCurrency : defaultCurrency;
   const preferredCurrency = report?.currencies.find((item) => item.currency === activeCurrency) ?? null;
-  const campaignItems = (campaigns.data?.items ?? [])
-    .filter((item) => !activeCurrency || item.currency === activeCurrency)
-    .slice(0, CAMPAIGN_LIMIT);
+  const campaignItems = campaigns.data ?? [];
   const advertisingDecisions = (intelligence.data?.recommendations ?? []).filter((item) =>
     ["CAMPAIGN_EFFICIENCY", "ADSET_EFFICIENCY", "AD_EFFICIENCY", "CREATIVE_FATIGUE", "VIDEO_RETENTION", "PAID_COMMERCE_MISMATCH", "INVENTORY_SPEND_CONFLICT", "MAPPING_HEALTH", "ATTRIBUTION_HEALTH"].includes(item.category),
   ).slice(0, 4);
@@ -191,7 +189,7 @@ export function AdsScreen() {
               <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Campaign</th><th>Status</th><th>Spend</th><th>Meta ROAS</th><th>Purchases</th><th>CTR</th><th>CPA</th><th>Change</th><th /></tr></thead><tbody>
                 {campaignItems.map((item) => <tr key={item.entity.id}><td><div className="v1-table-primary"><strong>{item.entity.name}</strong><span>{item.entity.objective ? titleCase(item.entity.objective) : "Meta campaign"}</span></div></td><td><StatusBadge status={item.entity.effectiveStatus ?? item.entity.configuredStatus ?? "UNKNOWN"} /></td><td>{formatMoney(item.current.spend, item.currency ?? activeCurrency ?? store.currencyCode)}</td><td>{formatRatio(item.current.providerRoas)}</td><td>{formatNumber(item.current.purchases)}</td><td>{formatPercent(item.current.ctr)}</td><td>{item.current.cpa == null ? "—" : formatMoney(item.current.cpa, item.currency ?? activeCurrency ?? store.currencyCode)}</td><td>{formatChange(item.change.providerRoas)}</td><td><Link className="row-action" href={`/app/ads/campaigns/${item.entity.id}`}>Inspect →</Link></td></tr>)}
               </tbody></table></div>
-            ) : <StatePanel title="No campaigns match this account, currency and period." description={campaigns.loading ? "Loading campaign performance…" : "Change the Meta account or currency scope to inspect another part of the selected advertising portfolio."} />}
+            ) : <StatePanel title="No campaigns match this account, currency and period." description={campaigns.loading ? "Loading campaign performance…" : "Stride checked the selected Meta account scope across all campaign pages for this currency. Change the account or currency scope to inspect another part of the portfolio."} />}
           </section>
 
           <div className="v3-dashboard-grid">
@@ -214,9 +212,7 @@ export function AdsScreen() {
             </ChartCard>
           </div>
 
-          {report.currencies.length > 1 ? <StatePanel eyebrow="SEPARATE CURRENCY REPORTING" title="Meta is reporting more than one currency." description="Stride keeps each currency separate so spend and ROAS are never distorted by a blended total. Use the currency switcher above to change the KPI and campaign view." /> : null}
-
-          {report.currencies.length ? (
+          {report.currencies.length > 1 ? (
             <section className="v1-data-surface">
               <div className="v1-data-toolbar"><div><span>{accountScopeLabel}</span><h2>Performance by currency</h2></div><Link className="text-action" href="/app/intelligence">Review decisions →</Link></div>
               <div className="table-wrap"><table><thead><tr><th>Currency</th><th>Spend</th><th>Change</th><th>Impressions</th><th>Clicks</th><th>CTR</th><th>Purchases</th><th>Meta value</th><th>ROAS</th></tr></thead><tbody>
