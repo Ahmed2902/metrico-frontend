@@ -221,6 +221,7 @@ export type OverviewAnalytics = {
     current: ProfitabilityMetrics;
     comparison: ProfitabilityMetrics;
     change: MetricChanges<ProfitabilityMetrics>;
+    sameCurrencyAdSpendAvailable: boolean;
     excludedMetaCurrencies: string[];
   };
   advertising: Array<{
@@ -233,6 +234,7 @@ export type OverviewAnalytics = {
     current: { mer: number | null; metaSpend: number };
     comparison: { mer: number | null; metaSpend: number };
     change: { mer: number | null; metaSpend: number | null };
+    sameCurrencySpendAvailable: boolean;
   };
   availability: {
     shopify: {
