@@ -56,6 +56,9 @@ export function MetaTrackingPanel() {
   }
 
   const data = audit.data;
+  const manualRemaining = data?.ads.filter((ad) => ad.trackingStatus !== "EXACT" && !ad.automaticSupported).length ?? 0;
+  const installed = data?.coverage.exact ?? 0;
+  const total = data?.coverage.total ?? 0;
 
   async function copyTemplate() {
     if (!data) return;
@@ -122,6 +125,14 @@ export function MetaTrackingPanel() {
 
   return (
     <div className="mt-6 grid gap-4">
+      <section className="meta-tracking-workflow" aria-label="Meta tracking setup workflow">
+        <WorkflowStep number="1" title="Audit" detail={data ? `${formatNumber(total)} synced ads checked` : "Check synced ads"} state={data ? "done" : "active"} />
+        <WorkflowStep number="2" title="Review" detail={data ? `${formatNumber(total - installed)} need attention` : "Review coverage"} state={data ? (total - installed > 0 ? "active" : "done") : "pending"} />
+        <WorkflowStep number="3" title="Auto-fix supported" detail={data ? `${formatNumber(targetAds.length)} eligible now` : "Optional"} state={data && targetAds.length > 0 ? (data.managementPermissionGranted ? "active" : "pending") : data ? "done" : "pending"} />
+        <WorkflowStep number="4" title="Manual remaining" detail={data ? `${formatNumber(manualRemaining)} manual ad${manualRemaining === 1 ? "" : "s"}` : "Unsupported formats"} state={data && manualRemaining > 0 ? "active" : data ? "done" : "pending"} />
+        <WorkflowStep number="5" title="Re-sync Meta" detail={notice ? "Sync after the applied changes" : "Refresh hierarchy after changes"} state={notice ? "active" : total > 0 && installed === total ? "active" : "pending"} />
+      </section>
+
       <section className="v1-data-surface">
         <div className="v1-data-toolbar">
           <div><span>Ad identity</span><h3>Stride tracking coverage</h3></div>
@@ -207,6 +218,10 @@ export function MetaTrackingPanel() {
       ) : null}
     </div>
   );
+}
+
+function WorkflowStep({ number, title, detail, state }: { number: string; title: string; detail: string; state: "done" | "active" | "pending" }) {
+  return <div className={`meta-tracking-workflow-step ${state}`}><span className="meta-tracking-workflow-number">{state === "done" ? "✓" : number}</span><div><strong>{title}</strong><small>{detail}</small></div></div>;
 }
 
 function trackingStatusLabel(status: string) {
