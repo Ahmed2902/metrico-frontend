@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { getPerformanceAnalytics } from "@/modules/analytics/analytics.api";
 import { formatChange, formatPercent, formatRatio } from "@/modules/analytics/analytics.formatters";
 import { getMetaStatus } from "@/modules/advertising/advertising.api";
@@ -74,12 +74,12 @@ export function AdsScreen() {
   const defaultCurrency = report?.currencies.find((item) => item.currency === store.currencyCode)?.currency ?? report?.currencies[0]?.currency ?? null;
   const activeCurrency = selectedCurrency && report?.currencies.some((item) => item.currency === selectedCurrency) ? selectedCurrency : defaultCurrency;
   const preferredCurrency = report?.currencies.find((item) => item.currency === activeCurrency) ?? null;
-  const campaignItems = useMemo(() => (campaigns.data?.items ?? [])
+  const campaignItems = (campaigns.data?.items ?? [])
     .filter((item) => !activeCurrency || item.currency === activeCurrency)
-    .slice(0, CAMPAIGN_LIMIT), [activeCurrency, campaigns.data?.items]);
-  const advertisingDecisions = useMemo(() => (intelligence.data?.recommendations ?? []).filter((item) =>
+    .slice(0, CAMPAIGN_LIMIT);
+  const advertisingDecisions = (intelligence.data?.recommendations ?? []).filter((item) =>
     ["CAMPAIGN_EFFICIENCY", "ADSET_EFFICIENCY", "AD_EFFICIENCY", "CREATIVE_FATIGUE", "VIDEO_RETENTION", "PAID_COMMERCE_MISMATCH", "INVENTORY_SPEND_CONFLICT", "MAPPING_HEALTH", "ATTRIBUTION_HEALTH"].includes(item.category),
-  ).slice(0, 4), [intelligence.data?.recommendations]);
+  ).slice(0, 4);
   const selectedPeriodLabel = analyticsPeriodLabel(period);
   const trendAvailable = !accountId && activeCurrency === store.currencyCode && performance.data?.currency === store.currencyCode;
   const trendPoints = trendAvailable ? performance.data?.points ?? [] : [];
