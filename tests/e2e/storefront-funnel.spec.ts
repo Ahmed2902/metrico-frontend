@@ -132,7 +132,7 @@ test("Storefront presents a merchant funnel and hides raw Shopify IDs from produ
   await page.goto("/app/behavior");
 
   await expect(page.getByRole("heading", { name: "Storefront", exact: true })).toBeVisible();
-  const funnel = page.getByRole("img", { name: "Storefront sessions funnel" });
+  const funnel = page.getByRole("group", { name: "Storefront sessions funnel" });
   await expect(funnel).toBeVisible();
   await expect(funnel.getByText("Sessions", { exact: true })).toBeVisible();
   await expect(funnel.getByText("Viewed product", { exact: true })).toBeVisible();
