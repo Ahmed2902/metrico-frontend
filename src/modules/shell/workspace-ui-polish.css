@@ -9,6 +9,15 @@
   --stride-row-height: 46px;
 }
 
+/* Date controls follow the actual theme classes set by workspace-theme/bootstrap. */
+.stride-dark .stride-workspace .analytics-custom-range input {
+  color-scheme: dark;
+}
+
+.stride-light .stride-workspace .analytics-custom-range input {
+  color-scheme: light;
+}
+
 /* Reduce the "every block is a card" feeling. */
 .stride-workspace .v3-metric-card,
 .stride-workspace .v3-chart-card,
