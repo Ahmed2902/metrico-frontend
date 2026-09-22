@@ -2,12 +2,15 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
 import { relativeTime } from "@/shared/lib/format";
-import { primaryNav, utilityNav, type NavItem } from "../navigation";
+import { navGroups, primaryNav, utilityNav, type NavItem } from "../navigation";
 import { useWorkspaceTheme } from "../workspace-theme";
 import { Brand } from "./Brand";
 import { NavIcon } from "./NavIcon";
+
+const WORKSPACE_GROUP = { label: "Workspace", items: primaryNav } as const;
 
 export function AppSidebar() {
   const pathname = usePathname();
@@ -17,6 +20,18 @@ export function AppSidebar() {
   const metaActive = store?.metaConnection?.status === "ACTIVE";
   const pixelActive = store?.pixelInstallation?.status === "ACTIVE";
   const activeHref = primaryActiveHref(pathname);
+  const groups = [WORKSPACE_GROUP, ...navGroups];
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(groups.map((group) => [group.label, true])),
+  );
+
+  useEffect(() => {
+    const activeGroup = groups.find((group) => group.items.some((item) => item.href === activeHref));
+    if (!activeGroup) return;
+    setExpandedGroups((current) => current[activeGroup.label]
+      ? current
+      : { ...current, [activeGroup.label]: true });
+  }, [activeHref]);
 
   return (
     <aside className="app-sidebar stride-v2-sidebar">
@@ -45,32 +60,50 @@ export function AppSidebar() {
       </div>
 
       <nav className="stride-v2-nav" aria-label="Application navigation">
-        <span className="stride-v2-nav-label">Workspace</span>
-        <div className="stride-v2-nav-list">
-          {primaryNav.map((item) => {
-            const active = activeHref === item.href;
-            return (
-              <div key={item.href}>
-                <NavLink item={item} active={active} />
-                {active && item.children?.length ? (
-                  <div className="ml-9 grid gap-0.5 border-l border-[var(--v2-border)] pb-1 pl-3 pt-1">
-                    {item.children.map((child) => (
-                      <Link
-                        className={childActive(pathname, child.href)
-                          ? "rounded-md bg-[var(--v2-surface-hover)] px-2 py-1.5 text-[11.5px] font-semibold text-[var(--v2-text)]"
-                          : "rounded-md px-2 py-1.5 text-[11.5px] font-medium text-[var(--v2-text-muted)] transition-colors hover:bg-[var(--v2-surface-hover)] hover:text-[var(--v2-text)]"}
-                        href={child.href}
-                        key={child.href}
-                      >
-                        {child.label}
-                      </Link>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-            );
-          })}
-        </div>
+        {groups.map((group) => {
+          const expanded = expandedGroups[group.label] !== false;
+          const active = group.items.some((item) => item.href === activeHref);
+          return (
+            <section className={active ? "stride-nav-group active" : "stride-nav-group"} key={group.label}>
+              <button
+                className="stride-v2-nav-label stride-nav-group-toggle"
+                type="button"
+                aria-expanded={expanded}
+                onClick={() => setExpandedGroups((current) => ({ ...current, [group.label]: !expanded }))}
+              >
+                <span>{group.label}</span>
+                <span className="stride-nav-group-chevron" aria-hidden="true">{expanded ? "−" : "+"}</span>
+              </button>
+              {expanded ? (
+                <div className="stride-v2-nav-list">
+                  {group.items.map((item) => {
+                    const itemActive = activeHref === item.href;
+                    return (
+                      <div key={item.href}>
+                        <NavLink item={item} active={itemActive} />
+                        {itemActive && item.children?.length ? (
+                          <div className="ml-9 grid gap-0.5 border-l border-[var(--v2-border)] pb-1 pl-3 pt-1">
+                            {item.children.map((child) => (
+                              <Link
+                                className={childActive(pathname, child.href)
+                                  ? "rounded-md bg-[var(--v2-surface-hover)] px-2 py-1.5 text-[11.5px] font-semibold text-[var(--v2-text)]"
+                                  : "rounded-md px-2 py-1.5 text-[11.5px] font-medium text-[var(--v2-text-muted)] transition-colors hover:bg-[var(--v2-surface-hover)] hover:text-[var(--v2-text)]"}
+                                href={child.href}
+                                key={child.href}
+                              >
+                                {child.label}
+                              </Link>
+                            ))}
+                          </div>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : null}
+            </section>
+          );
+        })}
 
         <span className="stride-v2-nav-label stride-v2-nav-label-system">System</span>
         <div className="stride-v2-nav-list">
@@ -123,7 +156,7 @@ function childActive(pathname: string, href: string) {
 function primaryActiveHref(pathname: string) {
   if (pathname.startsWith("/app/insights")) return "/app/insights";
   if (pathname === "/app/mappings" || pathname.startsWith("/app/ads/mappings")) return "/app/mappings";
-  if (pathname.startsWith("/app/intelligence/product-ads")) return "/app/products";
+  if (pathname.startsWith("/app/intelligence/product-ads")) return "/app/intelligence/product-ads";
   if (pathname.startsWith("/app/intelligence")) return "/app/intelligence";
   if (pathname.startsWith("/app/analytics") || pathname.startsWith("/app/customers") || pathname.startsWith("/app/reports")) return "/app/analytics";
   if (pathname.startsWith("/app/ads")) return "/app/ads";
