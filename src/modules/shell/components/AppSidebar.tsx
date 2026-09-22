@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
 import { relativeTime } from "@/shared/lib/format";
 import { navGroups, primaryNav, utilityNav, type NavItem } from "../navigation";
@@ -24,14 +24,6 @@ export function AppSidebar() {
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(groups.map((group) => [group.label, true])),
   );
-
-  useEffect(() => {
-    const activeGroup = groups.find((group) => group.items.some((item) => item.href === activeHref));
-    if (!activeGroup) return;
-    setExpandedGroups((current) => current[activeGroup.label]
-      ? current
-      : { ...current, [activeGroup.label]: true });
-  }, [activeHref]);
 
   return (
     <aside className="app-sidebar stride-v2-sidebar">
@@ -61,8 +53,8 @@ export function AppSidebar() {
 
       <nav className="stride-v2-nav" aria-label="Application navigation">
         {groups.map((group) => {
-          const expanded = expandedGroups[group.label] !== false;
           const active = group.items.some((item) => item.href === activeHref);
+          const expanded = active || expandedGroups[group.label] !== false;
           return (
             <section className={active ? "stride-nav-group active" : "stride-nav-group"} key={group.label}>
               <button
