@@ -129,7 +129,10 @@ export function OverviewScreen() {
     : [];
 
   const customerAnalytics = customerSection?.available ? customerSection.data : null;
-  const contributionAvailable = Boolean(metaCurrency) && data.profitability.current.contributionAfterAds != null;
+  const sameCurrencyAdSpendAvailable = data.profitability.sameCurrencyAdSpendAvailable;
+  const sameCurrencyMetaAvailable = sameCurrencyAdSpendAvailable && Boolean(metaCurrency);
+  const contributionAvailable = sameCurrencyAdSpendAvailable && data.profitability.current.contributionAfterAds != null;
+  const merAvailable = data.blended.sameCurrencySpendAvailable;
 
   return (
     <div className="feature-page v3-home home-overview-dense">
@@ -159,12 +162,12 @@ export function OverviewScreen() {
 
       <section className="v3-metric-grid home-kpi-grid" aria-label="Business performance summary">
         <MetricCard label="Net revenue" value={formatMoney(current.netOrderValue, data.currency)} change={commerceChange.netOrderValue} tone="commerce" points={revenueTrend} detail={`${formatNumber(current.orders)} orders`} />
-        <MetricCard label="Contribution after ads" value={contributionAvailable ? formatMoney(data.profitability.current.contributionAfterAds, data.currency) : "Unavailable"} change={metaCurrency ? data.profitability.change.contributionAfterAds : null} tone="profit" detail={metaCurrency ? `${Math.round(data.profitability.current.costCoverage * 100)}% cost coverage` : `No ${data.currency} Meta spend; ad-adjusted contribution is not calculated`} />
+        <MetricCard label="Contribution after ads" value={contributionAvailable ? formatMoney(data.profitability.current.contributionAfterAds, data.currency) : "Unavailable"} change={contributionAvailable ? data.profitability.change.contributionAfterAds : null} tone="profit" detail={sameCurrencyAdSpendAvailable ? `${Math.round(data.profitability.current.costCoverage * 100)}% cost coverage` : `${data.currency} Meta spend evidence is unavailable; ad-adjusted contribution is not calculated`} />
         <MetricCard label="Orders" value={formatNumber(current.orders)} change={commerceChange.orders} tone="info" points={orderTrend} detail="Completed Shopify orders" />
         <MetricCard label="Units sold" value={formatNumber(current.units)} change={commerceChange.units} tone="commerce" points={unitTrend} detail={`${current.orders ? (current.units / current.orders).toFixed(2) : "0.00"} units / order`} />
         <MetricCard label="Avg. order value" value={current.aov == null ? "—" : formatMoney(current.aov, data.currency)} change={commerceChange.aov} tone="profit" detail="Net order value ÷ orders" />
-        <MetricCard label="Meta spend" value={metaCurrency ? formatMoney(metaCurrency.current.spend, metaCurrency.currency) : "No same-currency data"} change={metaCurrency?.change.spend} inverseChange tone="paid" points={metaCurrency ? spendTrend : undefined} detail={metaCurrency ? `${formatNumber(metaCurrency.current.impressions)} impressions` : `${data.currency} spend is not available; other currencies remain separate`} />
-        <MetricCard label="Blended MER" value={formatRatio(data.blended.current.mer)} change={data.blended.change.mer} tone="profit" points={merTrend} detail="Shopify value ÷ same-currency Meta spend" />
+        <MetricCard label="Meta spend" value={sameCurrencyMetaAvailable && metaCurrency ? formatMoney(metaCurrency.current.spend, metaCurrency.currency) : "Unavailable"} change={sameCurrencyMetaAvailable && metaCurrency ? metaCurrency.change.spend : null} inverseChange tone="paid" points={sameCurrencyMetaAvailable ? spendTrend : undefined} detail={sameCurrencyMetaAvailable && metaCurrency ? `${formatNumber(metaCurrency.current.impressions)} impressions` : `${data.currency} Meta spend evidence is unavailable; other currencies remain separate`} />
+        <MetricCard label="Blended MER" value={merAvailable ? formatRatio(data.blended.current.mer) : "Unavailable"} change={merAvailable ? data.blended.change.mer : null} tone="profit" points={merAvailable ? merTrend : undefined} detail={merAvailable ? "Shopify value ÷ same-currency Meta spend" : `Requires ${data.currency} Meta spend evidence`} />
         <MetricCard label="Checkout abandonment" value={behaviorUnderstanding?.checkoutAbandonmentRate == null ? pixelInstalled ? "Loading" : "Pixel off" : formatPercent(behaviorUnderstanding.checkoutAbandonmentRate)} tone={behaviorUnderstanding?.checkoutAbandonmentRate != null && behaviorUnderstanding.checkoutAbandonmentRate >= 0.7 ? "warning" : "commerce"} detail={pixelChangePoints?.checkoutAbandonmentRate == null ? "Observed checkout starts without linked purchase" : `${formatPointChange(pixelChangePoints.checkoutAbandonmentRate)} vs previous · lower is better`} />
       </section>
 
@@ -192,7 +195,7 @@ export function OverviewScreen() {
               series={[
                 { key: "revenue", label: "Net revenue", values: revenueTrend, tone: "commerce" },
                 { key: "refunds", label: "Refunds", values: refundTrend, tone: "danger" },
-                { key: "spend", label: "Meta spend", values: spendTrend, tone: "paid" },
+                ...(sameCurrencyAdSpendAvailable ? [{ key: "spend", label: "Meta spend", values: spendTrend, tone: "paid" as const }] : []),
               ]}
               yLabel={data.currency}
             />
