@@ -92,6 +92,7 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
   const oneChannelPlan = billing.data?.entitlements.maxAdChannels === 1;
   const metaConnected = countsAsConnected(store?.metaConnection?.status);
   const tiktokConnected = launchFeatures.tiktok && countsAsConnected(store?.tiktokConnection?.status);
+  const pixelActive = store?.pixelInstallation?.status === "ACTIVE";
   const canManageShopify = store?.role === "OWNER" || store?.role === "ADMIN";
   const metaConnectBlocked = launchFeatures.tiktok && oneChannelPlan && !metaConnected && tiktokConnected
     ? "Essentials includes one advertising channel and TikTok is already connected. Upgrade to Pro to connect Meta and TikTok at the same time."
@@ -149,8 +150,46 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
         {shopifyDisconnectNotice ? <StatePanel eyebrow="SHOPIFY" title="Shopify disconnected." description={shopifyDisconnectNotice} /> : null}
       </div>
 
+      {store ? (
+        <section className="integration-control-center" aria-label="Connection control center">
+          <ControlItem
+            label="Shopify"
+            status={store.shopifyConnection?.status ?? "NOT CONNECTED"}
+            detail={connected ? `Last sync ${relativeTime(connection?.lastSyncedAt ?? store.shopifyConnection?.lastSyncedAt)}` : "Commerce source unavailable"}
+            health={connected ? "Commerce truth connected" : "Connect Shopify first"}
+            href="#shopify-integration"
+            action={connected ? "Review sync" : "Connect"}
+          />
+          <ControlItem
+            label="Stride Pixel"
+            status={store.pixelInstallation?.status ?? "NOT INSTALLED"}
+            detail={pixelActive ? `Last event ${relativeTime(store.pixelInstallation?.lastEventAt)}` : store.pixelInstallation?.lastError ?? "No first-party events yet"}
+            health={pixelActive ? "Receiving first-party behavior" : connected ? "Install or repair Pixel" : "Requires Shopify"}
+            href="#pixel-integration"
+            action={pixelActive ? "Review health" : "Set up"}
+          />
+          <ControlItem
+            label="Meta Ads"
+            status={store.metaConnection?.status ?? "NOT CONNECTED"}
+            detail={metaConnected ? `Last sync ${relativeTime(store.metaConnection?.lastSyncedAt)}` : "Paid-media source unavailable"}
+            health={store.metaConnection?.status === "REAUTH_REQUIRED" ? "Reauthorization required" : metaConnected ? "Connected" : "Connect Meta"}
+            href="#meta-integration"
+            action={metaConnected ? "Review tracking" : "Connect"}
+          />
+          {launchFeatures.tiktok ? <ControlItem
+            label="TikTok Ads"
+            status={store.tiktokConnection?.status ?? "NOT CONNECTED"}
+            detail={tiktokConnected ? `Last sync ${relativeTime(store.tiktokConnection?.lastSyncedAt)}` : "Optional paid channel"}
+            health={store.tiktokConnection?.status === "REAUTH_REQUIRED" ? "Reauthorization required" : tiktokConnected ? "Connected" : "Optional"}
+            href="#tiktok-integration"
+            action={tiktokConnected ? "Review" : "Connect"}
+          /> : null}
+        </section>
+      ) : null}
+
       <div className="integration-provider-stack">
         <ProviderZone
+          id="shopify-integration"
           provider="shopify"
           title="Shopify"
           kicker="Commerce source"
@@ -174,11 +213,7 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
                   </div>
                   <div className="provider-card-status-actions">
                     <StatusBadge status={connection?.status ?? "DISCONNECTED"} />
-                    {canManageShopify ? (
-                      <button className="secondary-button" type="button" disabled={disconnectingShopify} onClick={() => void disconnectShopify()}>
-                        {disconnectingShopify ? "Disconnecting…" : "Disconnect"}
-                      </button>
-                    ) : null}
+                    {canManageShopify ? <button className="secondary-button" type="button" disabled={disconnectingShopify} onClick={() => void disconnectShopify()}>{disconnectingShopify ? "Disconnecting…" : "Disconnect"}</button> : null}
                   </div>
                 </div>
                 <div className="provider-stat-grid">
@@ -194,23 +229,12 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
                   <div><span>Last sync</span><strong>{relativeTime(connection?.lastSyncedAt)}</strong></div>
                   <div><span>Reconciled</span><strong>{relativeTime(connection?.lastReconciledAt)}</strong></div>
                 </div>
-                <details className="integration-scope-details">
-                  <summary>Granted Shopify scopes <span>{connection?.scopes.length ?? 0}</span></summary>
-                  <div>{connection?.scopes.map((scope) => <code key={scope}>{scope}</code>)}</div>
-                </details>
+                <details className="integration-scope-details"><summary>Granted Shopify scopes <span>{connection?.scopes.length ?? 0}</span></summary><div>{connection?.scopes.map((scope) => <code key={scope}>{scope}</code>)}</div></details>
               </section>
 
               <ShopifyDataPipeline key={`shopify-pipeline:${store.id}`} status={status.data} reloadStatus={status.reload} />
 
-              <section className="integration-data-links" aria-label="Imported Shopify surfaces">
-                <div><span>Imported data</span><strong>Open Shopify data</strong></div>
-                <nav>
-                  <Link href="/app/products">Products</Link>
-                  <Link href="/app/inventory">Inventory</Link>
-                  <Link href="/app/orders">Orders</Link>
-                  <Link href="/app/locations">Locations</Link>
-                </nav>
-              </section>
+              <section className="integration-data-links" aria-label="Imported Shopify surfaces"><div><span>Imported data</span><strong>Open Shopify data</strong></div><nav><Link href="/app/products">Products</Link><Link href="/app/inventory">Inventory</Link><Link href="/app/orders">Orders</Link><Link href="/app/locations">Locations</Link></nav></section>
 
               <ShopifyPrivacyPanel key={`shopify-privacy:${store.id}`} />
             </>
@@ -218,36 +242,19 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
         </ProviderZone>
 
         {store && connected && status.data ? (
-          <ProviderZone
-            provider="pixel"
-            title="Stride Pixel"
-            kicker="First-party observation"
-            description="Observed storefront sessions, journeys, checkout behavior and privacy-bounded attribution evidence."
-          >
+          <ProviderZone id="pixel-integration" provider="pixel" title="Stride Pixel" kicker="First-party observation" description="Observed storefront sessions, journeys, checkout behavior and privacy-bounded attribution evidence." status={store.pixelInstallation?.status ?? "NOT INSTALLED"}>
             <PixelIntegrationPanel key={`pixel:${store.id}`} />
           </ProviderZone>
         ) : null}
 
         {store ? (
-          <ProviderZone
-            provider="meta"
-            title="Meta Ads"
-            kicker="Paid-media evidence"
-            description="Campaign, ad-set, ad and creative performance reported by Meta, kept distinct from Shopify commerce truth."
-            status={store.metaConnection?.status ?? "NOT CONNECTED"}
-          >
+          <ProviderZone id="meta-integration" provider="meta" title="Meta Ads" kicker="Paid-media evidence" description="Campaign, ad-set, ad and creative performance reported by Meta, kept distinct from Shopify commerce truth." status={store.metaConnection?.status ?? "NOT CONNECTED"}>
             <MetaIntegrationPanel key={`meta:${store.id}`} oauthConnected={oauthReturn.meta} connectBlockedReason={metaConnectBlocked} />
           </ProviderZone>
         ) : null}
 
         {launchFeatures.tiktok && store ? (
-          <ProviderZone
-            provider="tiktok"
-            title="TikTok Ads"
-            kicker="Paid-media evidence"
-            description="TikTok advertiser data and provider-attributed performance for stores that use TikTok as a paid channel."
-            status={store.tiktokConnection?.status ?? "NOT CONNECTED"}
-          >
+          <ProviderZone id="tiktok-integration" provider="tiktok" title="TikTok Ads" kicker="Paid-media evidence" description="TikTok advertiser data and provider-attributed performance for stores that use TikTok as a paid channel." status={store.tiktokConnection?.status ?? "NOT CONNECTED"}>
             <TikTokIntegrationPanel key={`tiktok:${store.id}`} oauthConnected={oauthReturn.tiktok} connectBlockedReason={tiktokConnectBlocked} />
           </ProviderZone>
         ) : null}
@@ -256,35 +263,13 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
   );
 }
 
-function ProviderZone({
-  provider,
-  title,
-  kicker,
-  description,
-  status,
-  children,
-}: {
-  provider: "shopify" | "pixel" | "meta" | "tiktok";
-  title: string;
-  kicker: string;
-  description: string;
-  status?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className={`integration-provider-zone integration-provider-zone-${provider}`}>
-      <header className="integration-zone-header">
-        <div className="integration-zone-marker" aria-hidden="true" />
-        <div className="integration-zone-copy">
-          <span>{kicker}</span>
-          <h2>{title}</h2>
-          <p>{description}</p>
-        </div>
-        {status ? <StatusBadge status={status} /> : null}
-      </header>
-      <div className="integration-zone-body">{children}</div>
-    </section>
-  );
+function ControlItem({ label, status, detail, health, href, action }: { label: string; status: string; detail: string; health: string; href: string; action: string }) {
+  const tone = status === "ACTIVE" ? "good" : status === "REAUTH_REQUIRED" || status === "ERROR" ? "warn" : "neutral";
+  return <article className="integration-control-item"><span>{label}</span><StatusBadge status={status} tone={tone} /><strong>{health}</strong><small>{detail}</small><a className="text-action" href={href}>{action} →</a></article>;
+}
+
+function ProviderZone({ id, provider, title, kicker, description, status, children }: { id: string; provider: "shopify" | "pixel" | "meta" | "tiktok"; title: string; kicker: string; description: string; status?: string; children: React.ReactNode }) {
+  return <section id={id} className={`integration-provider-zone integration-provider-zone-${provider}`}><header className="integration-zone-header"><div className="integration-zone-marker" aria-hidden="true" /><div className="integration-zone-copy"><span>{kicker}</span><h2>{title}</h2><p>{description}</p></div>{status ? <StatusBadge status={status} /> : null}</header><div className="integration-zone-body">{children}</div></section>;
 }
 
 function BillingBanner({ billing }: { billing: BillingState }) {
@@ -293,24 +278,8 @@ function BillingBanner({ billing }: { billing: BillingState }) {
     return <StatePanel tone="error" eyebrow="TRIAL ENDED" title="Choose a paid plan to continue paid features." description={`Your 14-day Pro trial ended on ${trialEnd}. Essentials is $49/month; Pro is $99/month.`} />;
   }
   const planName = billing.effectivePlan === "PRO" ? "Pro" : "Essentials";
-  const channelLabel = launchFeatures.tiktok
-    ? `${billing.entitlements.maxAdChannels ?? "All"} ad channels`
-    : "Meta Ads";
-  return (
-    <section className="integration-plan-banner">
-      <div>
-        <span>{billing.trial.active ? "Trial" : "Plan"}</span>
-        <strong>{billing.trial.active ? "Pro trial" : planName}</strong>
-        <p>{billing.trial.active ? `Full Pro access through ${trialEnd}.` : `${planName} permissions are enforced by the backend.`}</p>
-      </div>
-      <div className="integration-plan-facts">
-        <span>{channelLabel}</span>
-        <span>{billing.entitlements.recommendationLimit} recommendations</span>
-        <span>{billing.entitlements.visitorJourneys ? "Visitor journeys" : "Session Explorer"}</span>
-      </div>
-      <StatusBadge status={billing.status} tone={billing.trial.active ? "info" : undefined} />
-    </section>
-  );
+  const channelLabel = launchFeatures.tiktok ? `${billing.entitlements.maxAdChannels ?? "All"} ad channels` : "Meta Ads";
+  return <section className="integration-plan-banner"><div><span>{billing.trial.active ? "Trial" : "Plan"}</span><strong>{billing.trial.active ? "Pro trial" : planName}</strong><p>{billing.trial.active ? `Full Pro access through ${trialEnd}.` : `${planName} permissions are enforced by the backend.`}</p></div><div className="integration-plan-facts"><span>{channelLabel}</span><span>{billing.entitlements.recommendationLimit} recommendations</span><span>{billing.entitlements.visitorJourneys ? "Visitor journeys" : "Session Explorer"}</span></div><StatusBadge status={billing.status} tone={billing.trial.active ? "info" : undefined} /></section>;
 }
 
 function OAuthBanner({ provider, detail }: { provider: string; detail: string }) {
