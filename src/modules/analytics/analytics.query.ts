@@ -5,33 +5,38 @@ export type AnalyticsReadOptions = {
   fresh?: boolean;
 };
 
+type AccountScopedRange = AnalyticsRange & { accountId?: string };
+type AccountScopedList = AnalyticsListQuery & { accountId?: string };
+
 export function analyticsRangePath(
   path: string,
-  query: AnalyticsRange = {},
+  query: AccountScopedRange = {},
   options: AnalyticsReadOptions = {},
 ) {
   return withQuery(path, {
     days: query.days,
     from: query.from,
     to: query.to,
+    accountId: query.accountId,
     fresh: options.fresh ? "true" : undefined,
   });
 }
 
-export function analyticsListPath(path: string, query: AnalyticsListQuery = {}) {
+export function analyticsListPath(path: string, query: AccountScopedList = {}) {
   return withQuery(path, {
     days: query.days,
     from: query.from,
     to: query.to,
+    accountId: query.accountId,
     page: query.page,
     limit: query.limit,
   });
 }
 
-export function analyticsRangeKey(query: AnalyticsRange = {}) {
-  return `${query.from ?? "auto"}:${query.to ?? "auto"}:${query.days ?? 30}`;
+export function analyticsRangeKey(query: AccountScopedRange = {}) {
+  return `${query.from ?? "auto"}:${query.to ?? "auto"}:${query.days ?? 30}:${query.accountId ?? "all-accounts"}`;
 }
 
-export function analyticsListKey(query: AnalyticsListQuery = {}) {
+export function analyticsListKey(query: AccountScopedList = {}) {
   return `${analyticsRangeKey(query)}:${query.page ?? 1}:${query.limit ?? 50}`;
 }
