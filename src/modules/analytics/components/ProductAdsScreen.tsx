@@ -76,7 +76,7 @@ export function ProductAdsScreen() {
           <section className="v1-data-surface">
             <div className="v1-data-toolbar">
               <div><span>Last 30 days</span><h2>Products with mapped ad spend</h2></div>
-              <label className="v1-search"><span aria-hidden="true">⌕</span><input aria-label="Search Product Ads on this page" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Search products" /></label>
+              <label className="v1-search"><span aria-hidden="true">⌕</span><input aria-label="Search Product Ads on this page" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search this page" /></label>
             </div>
 
             {items.length ? (
