@@ -126,7 +126,7 @@ export function ProductAdsScreen() {
         </>
       ) : null}
 
-      <ProductAdsQuickViewDrawer productId={selectedProductId} onClose={() => setSelectedProductId(null)} />
+      <ProductAdsQuickViewDrawer productId={selectedProductId} range={period.range} onClose={() => setSelectedProductId(null)} />
     </div>
   );
 }
