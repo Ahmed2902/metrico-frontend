@@ -2,6 +2,7 @@ import { analyticsListPath, analyticsRangePath } from "@/modules/analytics/analy
 import type { AnalyticsListQuery, AnalyticsRange } from "@/modules/analytics/analytics.types";
 import { storeApi } from "@/shared/lib/store-api";
 import type {
+  PixelBehaviorBatch,
   PixelBehaviorDetail,
   PixelBehaviorList,
   PixelBehaviorOverview,
@@ -33,6 +34,13 @@ export function getPixelBehaviorProducts(storeId: string, query: AnalyticsListQu
   );
 }
 
+export function getPixelBehaviorProductsBatch(storeId: string, productIds: string[], query: AnalyticsRange = {}) {
+  return storeApi<PixelBehaviorBatch>(
+    storeId,
+    withIds(analyticsRangePath(`${base}/analytics/products/batch`, query), productIds),
+  );
+}
+
 export function getPixelBehaviorProduct(storeId: string, productId: string, query: AnalyticsRange = {}) {
   return storeApi<PixelBehaviorDetail>(
     storeId,
@@ -44,6 +52,13 @@ export function getPixelBehaviorCollections(storeId: string, query: AnalyticsLis
   return storeApi<PixelBehaviorList>(
     storeId,
     analyticsListPath(`${base}/analytics/collections`, query),
+  );
+}
+
+export function getPixelBehaviorCollectionsBatch(storeId: string, collectionIds: string[], query: AnalyticsRange = {}) {
+  return storeApi<PixelBehaviorBatch>(
+    storeId,
+    withIds(analyticsRangePath(`${base}/analytics/collections/batch`, query), collectionIds),
   );
 }
 
@@ -59,4 +74,9 @@ export function getPixelBehaviorLandingPages(storeId: string, query: AnalyticsLi
     storeId,
     analyticsListPath(`${base}/analytics/landing-pages`, query),
   );
+}
+
+function withIds(path: string, ids: string[]) {
+  const separator = path.includes("?") ? "&" : "?";
+  return `${path}${separator}ids=${encodeURIComponent(ids.join(","))}`;
 }
