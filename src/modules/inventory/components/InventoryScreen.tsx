@@ -123,10 +123,14 @@ export function InventoryScreen() {
 
   function exportCurrentPage() {
     if (!analytics) return;
-    const header = ["Product", "Variant", "SKU", "State", "On hand", "Available", "Incoming", "Estimated stockout", "Units sold", "Units/day", "Days cover", "Reorder suggestion"];
+    const header = ["Product", "Variant", "SKU", "State", "Location scope", "On hand", "Available", "Incoming", "Estimated stockout", "Units sold", "Units/day", "Days cover", "Reorder suggestion"];
     const values = rows.map((row) => {
+      const locationLevel = selectedLocation ? row.locations.find((level) => level.location.id === selectedLocation.id) ?? null : null;
+      const onHand = locationLevel?.onHand ?? row.onHand;
+      const available = locationLevel?.available ?? row.available;
+      const incoming = locationLevel?.incoming ?? row.incoming;
       const plan = restockPlan(row.available, row.unitsPerDay, row.tracked, Boolean(trusted), planningReady, restockLeadTimeDays, lowStockThreshold);
-      return [row.product.title, row.variant.displayName ?? row.variant.title, row.variant.sku ?? "", stateLabel(stateById.get(row.inventoryItemId) ?? "UNTRACKED"), row.onHand, row.available, row.incoming, estimatedStockout(row, Boolean(trusted)), row.unitsSoldInWindow, row.unitsPerDay, row.daysCover ?? "", `${plan.label}: ${plan.detail}`];
+      return [row.product.title, row.variant.displayName ?? row.variant.title, row.variant.sku ?? "", stateLabel(stateById.get(row.inventoryItemId) ?? "UNTRACKED"), selectedLocation?.name ?? "All locations", onHand, available, incoming, estimatedStockout(row, Boolean(trusted)), row.unitsSoldInWindow, row.unitsPerDay, row.daysCover ?? "", `${plan.label}: ${plan.detail}`];
     });
     const csv = [header, ...values].map((line) => line.map(csvCell).join(",")).join("\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
@@ -223,7 +227,7 @@ export function InventoryScreen() {
 
       <div className="data-footnote"><strong>Method:</strong> {planningReady ? `reorder point = observed units/day × ${restockLeadTimeDays} restock days + ${lowStockThreshold} safety units.` : "Restock planning is paused until your planning settings are available."} Stockout timing is a straight-line depletion estimate from observed velocity, not a demand forecast. “Dead stock” means tracked stock with zero observed sales in the selected window. “Overstocked” means more than {OVERSTOCK_DAYS_COVER} days cover at current observed velocity.</div>
 
-      <ProductQuickViewDrawer productId={selectedProductId} onClose={() => setSelectedProductId(null)} />
+      <ProductQuickViewDrawer productId={selectedProductId} range={period.range} onClose={() => setSelectedProductId(null)} />
     </div>
   );
 }
