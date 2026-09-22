@@ -181,7 +181,6 @@ const advertisingReadSet = [
   "GET /v1/stores/store_test_1/integrations/meta/status",
   "GET /v1/stores/store_test_1/analytics/advertising",
   "GET /v1/stores/store_test_1/analytics/performance",
-  "GET /v1/stores/store_test_1/analytics/campaigns",
   "GET /v1/stores/store_test_1/intelligence/snapshot",
 ];
 
@@ -189,7 +188,7 @@ function requestCount(requests: string[], expected: string) {
   return requests.filter((request) => request === expected).length;
 }
 
-test("Advertising load and Refresh each stay within the five-read workspace budget", async ({ page }) => {
+test("Advertising empty-data load and Refresh each stay within the four-read workspace budget", async ({ page }) => {
   let advertisingCalls = 0;
   let authRefreshCalls = 0;
   const businessRequests: string[] = [];
