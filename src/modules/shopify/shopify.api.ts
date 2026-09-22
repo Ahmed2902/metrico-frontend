@@ -25,6 +25,12 @@ export type ShopifySyncStatusResult = {
   breakdown?: Record<string, number | boolean>;
 };
 
+export type ShopifyProductSalesRange = {
+  days?: number;
+  from?: string;
+  to?: string;
+};
+
 const SHOPIFY_SYNC_TERMINAL_STATUSES = new Set(["SUCCEEDED", "FAILED", "PARTIAL"]);
 const DEFAULT_SYNC_POLL_INTERVAL_MS = 1_000;
 const DEFAULT_SYNC_TIMEOUT_MS = 120_000;
@@ -87,8 +93,20 @@ export async function waitForShopifySync(
   return result;
 }
 
-export function getShopifyProductSales(storeId: string, productId: string, days = 30) {
-  const params = new URLSearchParams({ days: String(days) });
+export function getShopifyProductSales(
+  storeId: string,
+  productId: string,
+  range: number | ShopifyProductSalesRange = 30,
+) {
+  const params = new URLSearchParams();
+  if (typeof range === "number") {
+    params.set("days", String(range));
+  } else if (range.from && range.to) {
+    params.set("from", range.from);
+    params.set("to", range.to);
+  } else {
+    params.set("days", String(range.days ?? 30));
+  }
   return shopifyStoreApi<ProductSales>(storeId, `/products/${encodeURIComponent(productId)}/sales?${params.toString()}`);
 }
 
