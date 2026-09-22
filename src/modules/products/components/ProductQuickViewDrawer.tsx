@@ -32,14 +32,13 @@ export function ProductQuickViewDrawer({ productId, range, onClose }: { productI
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const onCloseRef = useRef(onClose);
   const rangeKey = `${range.from ?? ""}:${range.to ?? ""}:${range.days ?? ""}`;
-  const salesDays = analyticsRangeDays(range);
   const analytics = useApiResource(
     storeId && productId ? `product-quick-analytics:${storeId}:${productId}:${rangeKey}` : null,
     () => getProductAnalyticsDetail(storeId!, productId!, range),
   );
   const sales = useApiResource(
-    storeId && productId ? `product-quick-sales:${storeId}:${productId}:${salesDays}` : null,
-    () => getShopifyProductSales(storeId!, productId!, salesDays),
+    storeId && productId ? `product-quick-sales:${storeId}:${productId}:${rangeKey}` : null,
+    () => getShopifyProductSales(storeId!, productId!, range),
   );
   const inventoryHistory = useApiResource(
     storeId && productId ? `product-quick-inventory-history:${storeId}:${productId}:${rangeKey}` : null,
@@ -237,16 +236,6 @@ export function ProductQuickViewDrawer({ productId, range, onClose }: { productI
       </aside>
     </>
   );
-}
-
-function analyticsRangeDays(range: AnalyticsRange) {
-  if (range.days && range.days > 0) return range.days;
-  if (range.from && range.to) {
-    const from = Date.parse(`${range.from}T00:00:00Z`);
-    const to = Date.parse(`${range.to}T00:00:00Z`);
-    if (Number.isFinite(from) && Number.isFinite(to) && to >= from) return Math.max(1, Math.floor((to - from) / 86_400_000) + 1);
-  }
-  return 30;
 }
 
 function DrawerKpi({ label, value, detail }: { label: string; value: string; detail: string }) {
