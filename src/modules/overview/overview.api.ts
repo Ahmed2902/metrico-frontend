@@ -5,12 +5,23 @@ import type {
 } from "@/modules/analytics/analytics.types";
 import type { PerformanceAnalytics } from "@/modules/analytics/performance.types";
 import type { IntelligenceRecommendation } from "@/modules/intelligence/intelligence.types";
-import type { PixelAttributionList } from "@/modules/pixel/pixel-attribution.types";
 import { storeApi } from "@/shared/lib/store-api";
 
 type DashboardSection<T> =
   | { available: true; data: T }
   | { available: false; data: null };
+
+export type DashboardAdPlatform = "FACEBOOK" | "INSTAGRAM" | "META" | "GOOGLE" | "TIKTOK";
+
+export type DashboardAdPlatformSessions = {
+  methodology: "FIRST_TOUCH_PAID_PLATFORM";
+  items: Array<{
+    platform: DashboardAdPlatform;
+    currentSessions: number;
+    comparisonSessions: number;
+    change: number | null;
+  }>;
+};
 
 export type OverviewDashboardResponse = {
   overview: OverviewAnalytics;
@@ -50,7 +61,7 @@ export type OverviewDashboardResponse = {
     }>>;
     performance: DashboardSection<PerformanceAnalytics>;
     customers?: DashboardSection<CustomerAnalytics>;
-    acquisitionSources?: DashboardSection<PixelAttributionList>;
+    acquisitionSources?: DashboardSection<DashboardAdPlatformSessions>;
   };
 };
 
