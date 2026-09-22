@@ -67,7 +67,7 @@ export function ProductsScreen() {
   const trackedCount = loadedItems.filter((item) => item.product.tracksInventory !== false).length;
   const averageCostCoverage = loadedItems.length ? loadedItems.reduce((sum, item) => sum + item.current.costCoverage, 0) / loadedItems.length : 0;
   const strongestMover = [...loadedItems].filter((item) => item.change.netProductRevenue != null).sort((a, b) => (b.change.netProductRevenue ?? 0) - (a.change.netProductRevenue ?? 0))[0] ?? null;
-  const observedSessions = [...behaviorByProduct.values()].reduce((sum, item) => sum + item.current.sessions, 0);
+  const productSessionTouches = [...behaviorByProduct.values()].reduce((sum, item) => sum + item.current.sessions, 0);
   const periodLabel = analyticsPeriodLabel(period);
 
   return (
@@ -86,7 +86,7 @@ export function ProductsScreen() {
           <section className="v3-metric-grid v3-grid-5" aria-label="Product workspace summary">
             <MetricCard label="Products" value={formatNumber(data.pagination.total)} tone="info" detail={`${formatNumber(loadedItems.length)} loaded on this page`} />
             <MetricCard label="Page net revenue" value={formatMoney(pageRevenue, data.currency)} change={pageRevenueChange} tone="commerce" detail="Products loaded on this page" />
-            <MetricCard label="Observed sessions" value={store.pixelInstallation?.status === "ACTIVE" ? behavior.loading ? "…" : formatNumber(observedSessions) : "Unavailable"} tone="info" detail="Exact product behavior on this page" />
+            <MetricCard label="Product-session touches" value={store.pixelInstallation?.status === "ACTIVE" ? behavior.loading ? "…" : formatNumber(productSessionTouches) : "Unavailable"} tone="info" detail="Non-unique sum across loaded products" />
             <MetricCard label="Cost coverage" value={formatPercent(averageCostCoverage)} tone="profit" detail="Average across loaded products" />
             <MetricCard label="Inventory tracked" value={`${trackedCount}/${loadedItems.length || 0}`} tone="warning" detail={strongestMover ? `Fastest mover: ${strongestMover.product.title}` : "Current page"} />
           </section>
@@ -119,7 +119,7 @@ export function ProductsScreen() {
         </>
       ) : null}
 
-      <ProductQuickViewDrawer productId={selectedProductId} onClose={() => setSelectedProductId(null)} />
+      <ProductQuickViewDrawer productId={selectedProductId} range={period.range} onClose={() => setSelectedProductId(null)} />
     </div>
   );
 }
