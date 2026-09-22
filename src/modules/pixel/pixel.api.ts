@@ -2,6 +2,7 @@ import { analyticsListPath, analyticsRangePath } from "@/modules/analytics/analy
 import type { AnalyticsListQuery, AnalyticsRange } from "@/modules/analytics/analytics.types";
 import { storeApi } from "@/shared/lib/store-api";
 import type {
+  PixelBehaviorDetail,
   PixelBehaviorList,
   PixelBehaviorOverview,
   PixelInstallResult,
@@ -32,10 +33,24 @@ export function getPixelBehaviorProducts(storeId: string, query: AnalyticsListQu
   );
 }
 
+export function getPixelBehaviorProduct(storeId: string, productId: string, query: AnalyticsRange = {}) {
+  return storeApi<PixelBehaviorDetail>(
+    storeId,
+    analyticsRangePath(`${base}/analytics/products/${encodeURIComponent(productId)}`, query),
+  );
+}
+
 export function getPixelBehaviorCollections(storeId: string, query: AnalyticsListQuery = {}) {
   return storeApi<PixelBehaviorList>(
     storeId,
     analyticsListPath(`${base}/analytics/collections`, query),
+  );
+}
+
+export function getPixelBehaviorCollection(storeId: string, collectionId: string, query: AnalyticsRange = {}) {
+  return storeApi<PixelBehaviorDetail>(
+    storeId,
+    analyticsRangePath(`${base}/analytics/collections/${encodeURIComponent(collectionId)}`, query),
   );
 }
 
