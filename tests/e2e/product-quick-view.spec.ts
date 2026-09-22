@@ -113,19 +113,26 @@ const productSales = {
   daily: [],
 };
 
-test("product rows open a side drawer with variant sales and inventory without exposing Shopify IDs", async ({ page }) => {
-  await installSignedInApiMock(page, {
+function productMocks(sales = productSales) {
+  return {
     "GET /v1/stores/store_test_1/analytics/products": { json: productList },
     "GET /v1/stores/store_test_1/analytics/products/product_1": { json: productDetail },
-    "GET /v1/stores/store_test_1/integrations/shopify/products/product_1/sales": { json: productSales },
-  });
+    "GET /v1/stores/store_test_1/integrations/shopify/products/product_1/sales": { json: sales },
+  };
+}
+
+test("product rows open a side drawer with exact variant sales and restore focus on close", async ({ page }) => {
+  await installSignedInApiMock(page, productMocks());
 
   await page.goto("/app/products");
   await expect(page.getByRole("heading", { name: "Products", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Quick view →" }).click();
+  const opener = page.getByRole("button", { name: "Quick view →" });
+  await opener.focus();
+  await opener.click();
 
   const drawer = page.getByRole("dialog", { name: "Classic Black Hoodie details" });
   await expect(drawer).toBeVisible();
+  await expect(drawer.getByRole("button", { name: "Close product details" })).toBeFocused();
   await expect(drawer.getByRole("heading", { name: "Classic Black Hoodie" })).toBeVisible();
   await expect(drawer.getByText("Black / Small", { exact: true })).toBeVisible();
   await expect(drawer.getByText("HOOD-BLK-S", { exact: true })).toBeVisible();
@@ -136,4 +143,30 @@ test("product rows open a side drawer with variant sales and inventory without e
 
   await page.keyboard.press("Escape");
   await expect(drawer).toHaveCount(0);
+  await expect(opener).toBeFocused();
+});
+
+test("product drawer never guesses variant sales from a matching title or SKU", async ({ page }) => {
+  const mismatchedSales = {
+    ...productSales,
+    variants: [{
+      ...productSales.variants[0],
+      variantId: "different_variant_id",
+      variantTitle: "Small",
+      sku: "HOOD-BLK-S",
+      netSales: "9999",
+      currentUnits: 99,
+    }],
+  };
+  await installSignedInApiMock(page, productMocks(mismatchedSales));
+
+  await page.goto("/app/products");
+  await page.getByRole("button", { name: "Quick view →" }).click();
+  const drawer = page.getByRole("dialog", { name: "Classic Black Hoodie details" });
+  await expect(drawer).toBeVisible();
+
+  const smallRow = drawer.locator(".drawer-variant-row").filter({ hasText: "Black / Small" });
+  await expect(smallRow).toContainText("—");
+  await expect(smallRow).not.toContainText("$9,999.00");
+  await expect(smallRow).not.toContainText("99");
 });
