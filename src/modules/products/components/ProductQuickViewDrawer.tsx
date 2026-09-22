@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef } from "react";
-import { getProductAdsAnalyticsDetail, getProductAnalyticsDetail } from "@/modules/analytics/analytics.api";
+import { getProductAdsAnalyticsDetail, getProductAnalyticsDetail, getProductInventoryHistory } from "@/modules/analytics/analytics.api";
 import { formatPercent, formatRatio } from "@/modules/analytics/analytics.formatters";
 import { getIntelligenceSnapshot } from "@/modules/intelligence/intelligence.api";
 import { getPixelBehaviorProduct, getPixelBehaviorProductSources } from "@/modules/pixel/pixel.api";
@@ -37,6 +37,10 @@ export function ProductQuickViewDrawer({ productId, onClose }: { productId: stri
   const sales = useApiResource(
     storeId && productId ? `product-quick-sales:${storeId}:${productId}` : null,
     () => getShopifyProductSales(storeId!, productId!, 30),
+  );
+  const inventoryHistory = useApiResource(
+    storeId && productId ? `product-quick-inventory-history:${storeId}:${productId}` : null,
+    () => getProductInventoryHistory(storeId!, productId!, { days: 30 }),
   );
   const behavior = useApiResource(
     storeId && productId && store?.pixelInstallation?.status === "ACTIVE" ? `product-quick-behavior:${storeId}:${productId}` : null,
@@ -158,6 +162,11 @@ export function ProductQuickViewDrawer({ productId, onClose }: { productId: stri
               <section className="drawer-section">
                 <div className="drawer-section-head"><div><span>Sales trend</span><h3>Shopify net revenue</h3></div><small>Last 30 days</small></div>
                 {data.daily.length ? <SimpleLineChart labels={data.daily.map((point) => point.date)} series={[{ key: "revenue", label: "Net revenue", values: data.daily.map((point) => point.netProductRevenue), tone: "commerce" }]} yLabel={data.currency} /> : <p className="drawer-muted-copy">No daily product revenue was returned for this period.</p>}
+              </section>
+
+              <section className="drawer-section">
+                <div className="drawer-section-head"><div><span>Stock history</span><h3>Observed available inventory</h3></div><small>Latest snapshot per variant/location/day</small></div>
+                {inventoryHistory.error ? <StatePanel tone="error" title="Stock history could not be loaded." description={inventoryHistory.error} /> : inventoryHistory.data?.points.length ? <SimpleLineChart labels={inventoryHistory.data.points.map((point) => point.date)} series={[{ key: "available", label: "Available", values: inventoryHistory.data.points.map((point) => point.available), tone: "info" }, { key: "onHand", label: "On hand", values: inventoryHistory.data.points.map((point) => point.onHand), tone: "commerce" }]} yLabel="units" /> : <p className="drawer-muted-copy">{inventoryHistory.loading ? "Loading observed stock snapshots…" : "No inventory snapshots were captured for this product in the last 30 days."}</p>}
               </section>
 
               <section className="drawer-section">
