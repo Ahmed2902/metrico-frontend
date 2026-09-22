@@ -200,7 +200,7 @@ function BehaviorFunnel({ current }: { current: PixelBehaviorMetrics }) {
   const base = Math.max(1, stages[0].value);
 
   return (
-    <div className="behavior-flow-funnel" role="img" aria-label="Storefront sessions funnel">
+    <div className="behavior-flow-funnel" role="group" aria-label="Storefront sessions funnel">
       {stages.map((stage, index) => {
         const totalRate = Math.max(0, Math.min(1, stage.value / base));
         const previous = index === 0 ? stage.value : stages[index - 1].value;
