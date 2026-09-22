@@ -5,9 +5,10 @@ import { useEffect, useMemo, useRef } from "react";
 import { getProductAdsAnalyticsDetail, getProductAnalyticsDetail } from "@/modules/analytics/analytics.api";
 import { formatPercent, formatRatio } from "@/modules/analytics/analytics.formatters";
 import { getIntelligenceSnapshot } from "@/modules/intelligence/intelligence.api";
-import { getPixelBehaviorProduct } from "@/modules/pixel/pixel.api";
+import { getPixelBehaviorProduct, getPixelBehaviorProductSources } from "@/modules/pixel/pixel.api";
 import { useSession } from "@/modules/session/SessionProvider";
 import { getShopifyProductSales } from "@/modules/shopify/shopify.api";
+import { RankedBars } from "@/shared/components/analytics/RankedBars";
 import { SimpleLineChart } from "@/shared/components/analytics/SimpleLineChart";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
@@ -40,6 +41,10 @@ export function ProductQuickViewDrawer({ productId, onClose }: { productId: stri
   const behavior = useApiResource(
     storeId && productId && store?.pixelInstallation?.status === "ACTIVE" ? `product-quick-behavior:${storeId}:${productId}` : null,
     () => getPixelBehaviorProduct(storeId!, productId!, { days: 30 }),
+  );
+  const sources = useApiResource(
+    storeId && productId && store?.pixelInstallation?.status === "ACTIVE" ? `product-quick-sources:${storeId}:${productId}` : null,
+    () => getPixelBehaviorProductSources(storeId!, productId!, { days: 30 }),
   );
   const productAds = useApiResource(
     storeId && productId && store?.metaConnection?.status === "ACTIVE" ? `product-quick-ads:${storeId}:${productId}` : null,
@@ -163,10 +168,7 @@ export function ProductQuickViewDrawer({ productId, onClose }: { productId: stri
                     const variantSales = salesByVariant.get(variant.id);
                     return (
                       <article className="drawer-variant-row" key={variant.id}>
-                        <div className="drawer-variant-title">
-                          <strong>{variant.displayName ?? variant.title}</strong>
-                          <span>{variant.sku ?? "No SKU"}</span>
-                        </div>
+                        <div className="drawer-variant-title"><strong>{variant.displayName ?? variant.title}</strong><span>{variant.sku ?? "No SKU"}</span></div>
                         <div><span>Sales</span><strong>{variantSales ? formatMoney(variantSales.netSales, sales.data?.currencyCode ?? data.currency) : sales.loading ? "…" : "—"}</strong></div>
                         <div><span>Units</span><strong>{variantSales ? formatNumber(variantSales.currentUnits) : sales.loading ? "…" : "—"}</strong></div>
                         <div><span>Inventory</span><strong>{item.tracksInventory ? formatNumber(variant.inventoryQuantity) : "—"}</strong></div>
@@ -186,6 +188,11 @@ export function ProductQuickViewDrawer({ productId, onClose }: { productId: stri
                     <DrawerKpi label="Purchased" value={formatNumber(behaviorCurrent.linkedPurchaseSessions)} detail={`${formatPercent(behaviorCurrent.linkedPurchaseRate)} session conversion`} />
                   </div>
                 ) : <p className="drawer-muted-copy">{behavior.loading ? "Loading exact product behavior…" : "No exact product behavior is available for this product."}</p>}
+              </section>
+
+              <section className="drawer-section">
+                <div className="drawer-section-head"><div><span>Demand source</span><h3>First-touch traffic into this product</h3></div><Link className="text-action" href="/app/attribution">Attribution →</Link></div>
+                {sources.error ? <StatePanel tone="error" title="Product traffic sources could not be loaded." description={sources.error} /> : sources.data?.items.length ? <RankedBars items={sources.data.items.slice(0, 7).map((source) => ({ label: sourceLabel(source.source), value: source.sessions, displayValue: formatNumber(source.sessions), meta: "observed sessions", tone: source.source === "FACEBOOK" || source.source === "INSTAGRAM" || source.source === "META" ? "paid" : "info" }))} /> : <p className="drawer-muted-copy">{sources.loading ? "Loading traffic sources…" : "No observed first-touch source breakdown is available."}</p>}
               </section>
 
               <section className="drawer-section">
@@ -210,10 +217,7 @@ export function ProductQuickViewDrawer({ productId, onClose }: { productId: stri
 
               {item.collections.length ? <section className="drawer-section"><div className="drawer-section-head"><div><span>Collections</span><h3>Current Shopify membership</h3></div></div><div className="flex flex-wrap gap-2">{item.collections.map((collection) => <Link className="secondary-button" href={`/app/collections/${collection.id}`} key={collection.id}>{collection.title}</Link>)}</div></section> : null}
 
-              <div className="drawer-footer-actions">
-                <Link className="secondary-button" href={`/app/intelligence/product-ads/${productId}`}>Product × Ads</Link>
-                <Link className="primary-button" href={`/app/products/${productId}`}>Open full product</Link>
-              </div>
+              <div className="drawer-footer-actions"><Link className="secondary-button" href={`/app/intelligence/product-ads/${productId}`}>Product × Ads</Link><Link className="primary-button" href={`/app/products/${productId}`}>Open full product</Link></div>
             </>
           ) : null}
         </div>
@@ -224,4 +228,13 @@ export function ProductQuickViewDrawer({ productId, onClose }: { productId: stri
 
 function DrawerKpi({ label, value, detail }: { label: string; value: string; detail: string }) {
   return <div className="drawer-kpi"><span>{label}</span><strong>{value}</strong><small>{detail}</small></div>;
+}
+
+function sourceLabel(source: string) {
+  if (source === "FACEBOOK") return "Facebook";
+  if (source === "INSTAGRAM") return "Instagram";
+  if (source === "META") return "Meta (surface unknown)";
+  if (source === "REFERRER") return "Referring site";
+  if (source === "UTM") return "Campaign link";
+  return titleCase(source);
 }
