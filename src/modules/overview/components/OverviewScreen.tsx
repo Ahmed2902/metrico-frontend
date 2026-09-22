@@ -25,8 +25,6 @@ import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatMoney, formatNumber, relativeTime, titleCase } from "@/shared/lib/format";
 import { getOverviewDashboard } from "../overview.api";
 
-const AD_PLATFORM_SOURCES = new Set(["META", "GOOGLE", "TIKTOK"]);
-
 export function OverviewScreen() {
   const { store } = useSession();
   const storeId = store?.id ?? null;
@@ -119,16 +117,15 @@ export function OverviewScreen() {
   ];
 
   const acquisitionItems = acquisitionSection?.available
-    ? acquisitionSection.data.items
-        .filter((item) => item.source != null && AD_PLATFORM_SOURCES.has(item.source))
-        .sort((left, right) => right.current.touchedSessions - left.current.touchedSessions)
-        .map((item) => ({
-          label: sourceLabel(item.source),
-          value: item.current.touchedSessions,
-          displayValue: formatNumber(item.current.touchedSessions),
-          meta: `${formatNumber(item.current.linkedPurchaseSessions)} linked purchases · ${item.current.touchToPurchaseRate == null ? "—" : formatPercent(item.current.touchToPurchaseRate)} conversion`,
-          tone: sourceTone(item.source),
-        }))
+    ? acquisitionSection.data.items.map((item) => ({
+        label: sourceLabel(item.platform),
+        value: item.currentSessions,
+        displayValue: formatNumber(item.currentSessions),
+        meta: item.change == null
+          ? `${formatNumber(item.comparisonSessions)} sessions in previous period`
+          : `${formatRelativeChange(item.change)} vs previous`,
+        tone: sourceTone(item.platform),
+      }))
     : [];
 
   const customerAnalytics = customerSection?.available ? customerSection.data : null;
@@ -222,10 +219,10 @@ export function OverviewScreen() {
       </div>
 
       <div className="v3-dashboard-grid v3-equal home-context-grid">
-        <ChartCard eyebrow="Acquisition" title="Sessions by ad platform" description="First-party sessions with an observed Meta, Google or TikTok ad-platform touch. Multi-touch sessions can appear under more than one platform." action={<Link className="text-action" href="/app/attribution">Open attribution →</Link>}>
+        <ChartCard eyebrow="Acquisition" title="Paid sessions by platform" description="Each first-party session is counted once from its first paid-platform touch. Meta is split into Facebook or Instagram only when UTM/referrer evidence identifies the surface; otherwise it stays Meta." action={<Link className="text-action" href="/app/attribution">Open attribution →</Link>}>
           {acquisitionSection?.available ? (
-            <RankedBars items={acquisitionItems} empty="No supported ad-platform sessions were observed in this period." />
-          ) : <div className="v3-chart-empty">{pixelInstalled ? "Ad-platform session evidence is temporarily unavailable." : "Activate Stride Pixel to see sessions from ad platforms."}</div>}
+            <RankedBars items={acquisitionItems} empty="No supported paid-platform sessions were observed in this period." />
+          ) : <div className="v3-chart-empty">{pixelInstalled ? "Paid-platform session evidence is temporarily unavailable." : "Activate Stride Pixel to see sessions from ad platforms."}</div>}
         </ChartCard>
 
         <ChartCard eyebrow="Customers" title="New vs returning order mix" description="Shopify customer-order classification for the selected period. This is order mix, not a unique-customer count." action={<Link className="text-action" href="/app/analytics/acquisition">Open acquisition →</Link>}>
@@ -311,17 +308,19 @@ function formatRelativeChange(value: number) {
   return `${percent > 0 ? "+" : ""}${percent.toFixed(1)}%`;
 }
 
-function sourceLabel(source: string | null) {
+function sourceLabel(source: string) {
   switch (source) {
-    case "META": return "Meta";
+    case "FACEBOOK": return "Facebook";
+    case "INSTAGRAM": return "Instagram";
+    case "META": return "Meta (surface unknown)";
     case "GOOGLE": return "Google";
     case "TIKTOK": return "TikTok";
-    default: return source ? titleCase(source) : "Unknown";
+    default: return titleCase(source);
   }
 }
 
-function sourceTone(source: string | null): "commerce" | "paid" | "profit" | "warning" | "danger" | "info" {
-  if (source === "META" || source === "TIKTOK") return "paid";
+function sourceTone(source: string): "commerce" | "paid" | "profit" | "warning" | "danger" | "info" {
+  if (source === "FACEBOOK" || source === "INSTAGRAM" || source === "META" || source === "TIKTOK") return "paid";
   if (source === "GOOGLE") return "commerce";
   return "info";
 }
