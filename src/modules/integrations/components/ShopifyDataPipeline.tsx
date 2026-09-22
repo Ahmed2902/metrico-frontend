@@ -26,6 +26,10 @@ function requestMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
 }
 
+function catalogDisplayStatus(status: string) {
+  return status.toUpperCase() === "PENDING" ? "QUEUED" : status.toUpperCase();
+}
+
 export function ShopifyDataPipeline({
   status,
   reloadStatus,
@@ -47,6 +51,9 @@ export function ShopifyDataPipeline({
   const hasInitialSync = Boolean(status.connection?.lastSyncedAt);
   const historySucceeded = status.orderHistory?.status === "SUCCEEDED" || backfill?.status === "SUCCEEDED";
   const ready = hasInitialSync && historySucceeded;
+  const latestCatalogStatus = syncResult?.status.toUpperCase() ?? null;
+  const latestCatalogDisplayStatus = syncResult ? catalogDisplayStatus(syncResult.status) : null;
+  const catalogNeedsAttention = latestCatalogStatus === "PARTIAL" || latestCatalogStatus === "FAILED";
 
   useEffect(() => {
     if (!store || !backfillId) return;
@@ -183,7 +190,7 @@ export function ShopifyDataPipeline({
       },
       {
         label: "Catalog + inventory",
-        state: syncing && syncResult ? syncResult.status : hasInitialSync ? "SUCCEEDED" : "PENDING",
+        state: latestCatalogDisplayStatus ?? (hasInitialSync ? "SUCCEEDED" : "PENDING"),
         detail: syncResult && isTerminalShopifySyncStatus(syncResult.status)
           ? syncResult.status.toUpperCase() === "PARTIAL"
             ? `${formatNumber(syncResult.recordsWritten)} records written · completed with warnings`
@@ -209,21 +216,38 @@ export function ShopifyDataPipeline({
         detail: ready ? "Shopify operating data is available" : "Complete the data pipeline",
       },
     ],
-    [backfill, hasInitialSync, ready, status, syncResult, syncing],
+    [backfill, hasInitialSync, latestCatalogDisplayStatus, ready, status, syncResult, syncing],
   );
+
+  const pipelineStatus = catalogNeedsAttention
+    ? latestCatalogDisplayStatus ?? "PARTIAL"
+    : syncing
+      ? latestCatalogDisplayStatus ?? "RUNNING"
+      : ready
+        ? "READY"
+        : "SETUP";
+  const pipelineTone = latestCatalogStatus === "FAILED"
+    ? "danger"
+    : catalogNeedsAttention
+      ? "warn"
+      : syncing
+        ? "info"
+        : ready
+          ? "good"
+          : "warn";
 
   return (
     <section className="pipeline-card">
       <div className="pipeline-card-head">
         <div>
           <span>Shopify data</span>
-          <h3>{ready ? "Your Shopify data is ready." : "Sync the data Stride needs to analyze your store."}</h3>
+          <h3>{catalogNeedsAttention ? "The latest Shopify catalog sync needs attention." : ready ? "Your Shopify data is ready." : "Sync the data Stride needs to analyze your store."}</h3>
           <p>
             Sync data refreshes catalog and inventory. During first setup it also starts the independent order/refund
             history import, so neither provider job blocks the other.
           </p>
         </div>
-        <StatusBadge status={ready ? "READY" : backfillId || syncing ? "IMPORTING" : "SETUP"} tone={ready ? "good" : backfillId || syncing ? "info" : "warn"} />
+        <StatusBadge status={pipelineStatus} tone={pipelineTone} />
       </div>
 
       <div className="pipeline-steps">
