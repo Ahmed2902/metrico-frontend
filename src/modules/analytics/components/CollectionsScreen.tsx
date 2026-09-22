@@ -387,7 +387,7 @@ export function CollectionsScreen() {
           <section className="v1-data-surface collections-table-card">
             <div className="v1-data-toolbar">
               <div><span>Shopify collections</span><h2>{formatNumber(data.pagination.total)} collections</h2></div>
-              <label className="v1-search"><span aria-hidden="true">⌕</span><input aria-label="Search collections on this page" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Search collections" /></label>
+              <label className="v1-search"><span aria-hidden="true">⌕</span><input aria-label="Search collections on this page" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search this page" /></label>
             </div>
 
             {items.length ? (
