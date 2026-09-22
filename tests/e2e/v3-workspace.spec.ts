@@ -62,6 +62,7 @@ const dashboard = {
       current: { contributionAfterAds: 5_000, costCoverage: 0.95 },
       comparison: { contributionAfterAds: 3_900, costCoverage: 0.9 },
       change: { contributionAfterAds: 0.282 },
+      sameCurrencyAdSpendAvailable: true,
       excludedMetaCurrencies: [],
     },
     advertising: [{
@@ -74,6 +75,7 @@ const dashboard = {
       current: { mer: 5, metaSpend: 2_500 },
       comparison: { mer: 5, metaSpend: 2_000 },
       change: { mer: 0, metaSpend: 0.25 },
+      sameCurrencySpendAvailable: true,
     },
     availability: {
       shopify: {
@@ -175,28 +177,12 @@ const dashboard = {
     acquisitionSources: {
       available: true,
       data: {
+        methodology: "FIRST_TOUCH_PAID_PLATFORM",
         items: [
-          {
-            dimensionKey: "source:META",
-            source: "META",
-            current: { touchedSessions: 4_200, linkedPurchaseSessions: 180, touchToPurchaseRate: 0.0429 },
-            comparison: { touchedSessions: 3_800, linkedPurchaseSessions: 150, touchToPurchaseRate: 0.0395 },
-            change: {},
-          },
-          {
-            dimensionKey: "source:GOOGLE",
-            source: "GOOGLE",
-            current: { touchedSessions: 2_100, linkedPurchaseSessions: 110, touchToPurchaseRate: 0.0524 },
-            comparison: { touchedSessions: 1_900, linkedPurchaseSessions: 98, touchToPurchaseRate: 0.0516 },
-            change: {},
-          },
-          {
-            dimensionKey: "source:DIRECT",
-            source: "DIRECT",
-            current: { touchedSessions: 1_300, linkedPurchaseSessions: 82, touchToPurchaseRate: 0.0631 },
-            comparison: { touchedSessions: 1_200, linkedPurchaseSessions: 70, touchToPurchaseRate: 0.0583 },
-            change: {},
-          },
+          { platform: "FACEBOOK", currentSessions: 2_600, comparisonSessions: 2_200, change: 0.1818 },
+          { platform: "GOOGLE", currentSessions: 2_100, comparisonSessions: 1_900, change: 0.1053 },
+          { platform: "INSTAGRAM", currentSessions: 1_600, comparisonSessions: 1_500, change: 0.0667 },
+          { platform: "META", currentSessions: 300, comparisonSessions: 250, change: 0.2 },
         ],
       },
     },
@@ -235,10 +221,13 @@ test("V3 Home prioritizes comparisons, charts, decisions and merchant trust", as
   await expect(page.getByRole("heading", { name: "Conversion funnel" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "What needs attention" })).toBeVisible();
   await expect(page.getByText("Campaign efficiency weakened", { exact: true })).toBeVisible();
-  const sourceCard = page.locator(".v3-chart-card").filter({ has: page.getByRole("heading", { name: "Sessions by source" }) });
+  const sourceCard = page.locator(".v3-chart-card").filter({ has: page.getByRole("heading", { name: "Paid sessions by platform" }) });
   await expect(sourceCard).toBeVisible();
-  await expect(sourceCard.getByText("Meta", { exact: true })).toBeVisible();
-  await expect(sourceCard.getByText("4,200", { exact: true })).toBeVisible();
+  await expect(sourceCard.getByText("Facebook", { exact: true })).toBeVisible();
+  await expect(sourceCard.getByText("2,600", { exact: true })).toBeVisible();
+  await expect(sourceCard.getByText("Instagram", { exact: true })).toBeVisible();
+  await expect(sourceCard.getByText("1,600", { exact: true })).toBeVisible();
+  await expect(sourceCard.getByText("Meta (surface unknown)", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "New vs returning order mix" })).toBeVisible();
   await expect(page.getByText("$8,100.00", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Top products by net revenue" })).toBeVisible();
@@ -306,6 +295,14 @@ test("V3 Home never substitutes a foreign Meta currency into store-currency econ
     comparison: { spend: 1_700, impressions: 82_000 },
     change: { spend: 0.118 },
   }];
+  foreignCurrencyDashboard.overview.profitability.current.contributionAfterAds = null as never;
+  foreignCurrencyDashboard.overview.profitability.comparison.contributionAfterAds = null as never;
+  foreignCurrencyDashboard.overview.profitability.change.contributionAfterAds = null as never;
+  foreignCurrencyDashboard.overview.profitability.sameCurrencyAdSpendAvailable = false;
+  foreignCurrencyDashboard.overview.blended.current.mer = null as never;
+  foreignCurrencyDashboard.overview.blended.comparison.mer = null as never;
+  foreignCurrencyDashboard.overview.blended.change.mer = null as never;
+  foreignCurrencyDashboard.overview.blended.sameCurrencySpendAvailable = false;
 
   await installSignedInApiMock(page, {
     "GET /v1/stores/store_test_1/analytics/dashboard": { json: foreignCurrencyDashboard },
@@ -316,6 +313,9 @@ test("V3 Home never substitutes a foreign Meta currency into store-currency econ
   await expect(spendCard).toContainText("No same-currency data");
   await expect(spendCard).toContainText("USD spend is not available");
   await expect(spendCard).not.toContainText("€");
+  const contributionCard = page.locator(".v3-metric-card").filter({ has: page.getByText("Contribution after ads", { exact: true }) });
+  await expect(contributionCard).toContainText("Unavailable");
+  await expect(contributionCard).toContainText("ad-adjusted contribution is not calculated");
 });
 
 test("V3 advertising preserves fractional Meta attributed purchases", async ({ page }) => {
