@@ -1,15 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
-import { getProductAnalyticsDetail } from "@/modules/analytics/analytics.api";
-import { formatPercent } from "@/modules/analytics/analytics.formatters";
+import { useEffect, useMemo, useRef } from "react";
+import { getProductAdsAnalyticsDetail, getProductAnalyticsDetail } from "@/modules/analytics/analytics.api";
+import { formatPercent, formatRatio } from "@/modules/analytics/analytics.formatters";
+import { getIntelligenceSnapshot } from "@/modules/intelligence/intelligence.api";
+import { getPixelBehaviorProduct } from "@/modules/pixel/pixel.api";
 import { useSession } from "@/modules/session/SessionProvider";
 import { getShopifyProductSales } from "@/modules/shopify/shopify.api";
+import { SimpleLineChart } from "@/shared/components/analytics/SimpleLineChart";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
-import { formatMoney, formatNumber } from "@/shared/lib/format";
+import { formatMoney, formatNumber, titleCase } from "@/shared/lib/format";
 
 const FOCUSABLE_SELECTOR = [
   "a[href]",
@@ -33,6 +36,18 @@ export function ProductQuickViewDrawer({ productId, onClose }: { productId: stri
   const sales = useApiResource(
     storeId && productId ? `product-quick-sales:${storeId}:${productId}` : null,
     () => getShopifyProductSales(storeId!, productId!, 30),
+  );
+  const behavior = useApiResource(
+    storeId && productId && store?.pixelInstallation?.status === "ACTIVE" ? `product-quick-behavior:${storeId}:${productId}` : null,
+    () => getPixelBehaviorProduct(storeId!, productId!, { days: 30 }),
+  );
+  const productAds = useApiResource(
+    storeId && productId && store?.metaConnection?.status === "ACTIVE" ? `product-quick-ads:${storeId}:${productId}` : null,
+    () => getProductAdsAnalyticsDetail(storeId!, productId!, { days: 30 }),
+  );
+  const intelligence = useApiResource(
+    storeId && productId ? `product-quick-decisions:${storeId}:${productId}` : null,
+    () => getIntelligenceSnapshot(storeId!),
   );
 
   useEffect(() => {
@@ -82,11 +97,17 @@ export function ProductQuickViewDrawer({ productId, onClose }: { productId: stri
     };
   }, [productId]);
 
+  const decisions = useMemo(() => (intelligence.data?.recommendations ?? [])
+    .filter((item) => item.entityType === "PRODUCT" && item.entityId === productId)
+    .slice(0, 3), [intelligence.data?.recommendations, productId]);
+
   if (!productId || !store) return null;
 
   const data = analytics.data;
   const item = data?.product;
   const salesByVariant = new Map((sales.data?.variants ?? []).filter((row) => row.variantId).map((row) => [row.variantId!, row]));
+  const behaviorCurrent = behavior.data?.current;
+  const adsCurrent = productAds.data?.current;
 
   return (
     <>
@@ -103,7 +124,7 @@ export function ProductQuickViewDrawer({ productId, onClose }: { productId: stri
           <div>
             <span className="drawer-eyebrow">Product quick view</span>
             <h2 id="product-quick-view-title">{item?.title ?? "Loading product…"}</h2>
-            <p>{item ? [item.vendor, item.productType].filter(Boolean).join(" · ") || "Shopify product" : "Sales, inventory and variant context"}</p>
+            <p>{item ? [item.vendor, item.productType].filter(Boolean).join(" · ") || "Shopify product" : "Sales, storefront, inventory and paid-media context"}</p>
           </div>
           <button ref={closeButtonRef} className="drawer-close-button" type="button" onClick={onClose} aria-label="Close product details">×</button>
         </header>
@@ -124,9 +145,14 @@ export function ProductQuickViewDrawer({ productId, onClose }: { productId: stri
 
               <section className="drawer-kpi-grid">
                 <DrawerKpi label="Net revenue" value={formatMoney(data.current.netProductRevenue, data.currency)} detail={`${formatNumber(data.current.orderCount)} orders`} />
-                <DrawerKpi label="Net units" value={formatNumber(data.current.netUnits)} detail={`${formatMoney(data.current.refunds, data.currency)} refunded`} />
-                <DrawerKpi label="Contribution" value={data.current.contributionBeforeAds == null ? "Unavailable" : formatMoney(data.current.contributionBeforeAds, data.currency)} detail={`${formatPercent(data.current.costCoverage)} cost coverage`} />
-                <DrawerKpi label="Inventory" value={item.tracksInventory ? formatNumber(item.totalInventory) : "Untracked"} detail="Current Shopify quantity" />
+                <DrawerKpi label="Storefront sessions" value={behaviorCurrent ? formatNumber(behaviorCurrent.sessions) : behavior.loading ? "…" : "Unavailable"} detail={behaviorCurrent ? `${formatNumber(behaviorCurrent.productViewSessions)} product-view sessions` : "Requires active Stride Pixel"} />
+                <DrawerKpi label="Conversion" value={behaviorCurrent ? formatPercent(behaviorCurrent.linkedPurchaseRate) : behavior.loading ? "…" : "Unavailable"} detail={behaviorCurrent ? `${formatPercent(behaviorCurrent.addToCartRate)} add-to-cart rate` : "Observed first-party sessions"} />
+                <DrawerKpi label="Mapped ad spend" value={adsCurrent ? formatMoney(adsCurrent.advertising.spend, productAds.data?.currency ?? data.currency) : productAds.loading ? "…" : "Unavailable"} detail={adsCurrent ? `${formatRatio(adsCurrent.advertising.providerRoas)} Meta ROAS` : "Requires exact product mappings"} />
+              </section>
+
+              <section className="drawer-section">
+                <div className="drawer-section-head"><div><span>Sales trend</span><h3>Shopify net revenue</h3></div><small>Last 30 days</small></div>
+                {data.daily.length ? <SimpleLineChart labels={data.daily.map((point) => point.date)} series={[{ key: "revenue", label: "Net revenue", values: data.daily.map((point) => point.netProductRevenue), tone: "commerce" }]} yLabel={data.currency} /> : <p className="drawer-muted-copy">No daily product revenue was returned for this period.</p>}
               </section>
 
               <section className="drawer-section">
@@ -151,10 +177,38 @@ export function ProductQuickViewDrawer({ productId, onClose }: { productId: stri
               </section>
 
               <section className="drawer-section">
-                <div className="drawer-section-head"><div><span>Storefront rates</span><h3>Conversion context</h3></div></div>
-                <p className="drawer-muted-copy">Product-specific Pixel conversion rates stay on Storefront until Stride has an exact product-scoped behavior endpoint. The drawer does not guess rates from unrelated traffic.</p>
-                <Link className="secondary-button" href="/app/behavior">Open Storefront</Link>
+                <div className="drawer-section-head"><div><span>Storefront</span><h3>Observed conversion</h3></div><Link className="text-action" href="/app/behavior">Storefront →</Link></div>
+                {behavior.error ? <StatePanel tone="error" title="Product storefront behavior could not be loaded." description={behavior.error} /> : behaviorCurrent ? (
+                  <div className="drawer-kpi-grid">
+                    <DrawerKpi label="Product views" value={formatNumber(behaviorCurrent.productViewSessions)} detail={`${formatPercent(behaviorCurrent.productViewRate)} of observed sessions`} />
+                    <DrawerKpi label="Added to cart" value={formatNumber(behaviorCurrent.addToCartSessions)} detail={`${formatPercent(behaviorCurrent.viewToCartRate)} of product viewers`} />
+                    <DrawerKpi label="Checkout" value={formatNumber(behaviorCurrent.checkoutStartSessions)} detail={`${formatPercent(behaviorCurrent.checkoutStartRate)} of sessions`} />
+                    <DrawerKpi label="Purchased" value={formatNumber(behaviorCurrent.linkedPurchaseSessions)} detail={`${formatPercent(behaviorCurrent.linkedPurchaseRate)} session conversion`} />
+                  </div>
+                ) : <p className="drawer-muted-copy">{behavior.loading ? "Loading exact product behavior…" : "No exact product behavior is available for this product."}</p>}
               </section>
+
+              <section className="drawer-section">
+                <div className="drawer-section-head"><div><span>Paid media</span><h3>Mapped Meta exposure</h3></div><Link className="text-action" href={`/app/intelligence/product-ads/${productId}`}>Product × Ads →</Link></div>
+                {productAds.error ? <StatePanel tone="error" title="Mapped ad evidence could not be loaded." description={productAds.error} /> : productAds.data ? (
+                  <>
+                    <div className="drawer-kpi-grid">
+                      <DrawerKpi label="Spend" value={formatMoney(productAds.data.current.advertising.spend, productAds.data.currency)} detail={`${formatNumber(productAds.data.mapping.mappedAdCount)} mapped ads`} />
+                      <DrawerKpi label="Meta value" value={formatMoney(productAds.data.current.advertising.purchaseValue, productAds.data.currency)} detail="Provider attributed" />
+                      <DrawerKpi label="Meta ROAS" value={formatRatio(productAds.data.current.advertising.providerRoas)} detail={`${formatPercent(productAds.data.mapping.confidence)} mapping confidence`} />
+                      <DrawerKpi label="After ads" value={productAds.data.current.derived.contributionAfterAds == null ? "Unavailable" : formatMoney(productAds.data.current.derived.contributionAfterAds, productAds.data.currency)} detail="Contribution, not net profit" />
+                    </div>
+                    {productAds.data.mappings.length ? <div className="drawer-mapped-list">{productAds.data.mappings.slice(0, 4).map((mapping) => <article className="drawer-mapped-row" key={mapping.ad.id}><div><strong>{mapping.ad.name}</strong><span>{mapping.variants.length ? mapping.variants.map((variant) => variant.title).join(", ") : "Product-level"}</span></div><div><strong>{formatPercent(mapping.confidence)}</strong><span>{mapping.merchantConfirmed ? "Merchant confirmed" : mapping.sources.map(titleCase).join(", ") || "Automatic evidence"}</span></div></article>)}</div> : null}
+                  </>
+                ) : <p className="drawer-muted-copy">{productAds.loading ? "Loading mapped ad evidence…" : "No exact mapped Meta evidence is available."}</p>}
+              </section>
+
+              <section className="drawer-section">
+                <div className="drawer-section-head"><div><span>Decisions</span><h3>What needs action</h3></div><Link className="text-action" href="/app/intelligence">All decisions →</Link></div>
+                {intelligence.error ? <StatePanel tone="error" title="Product decisions could not be loaded." description={intelligence.error} /> : decisions.length ? <div className="v3-attention-list">{decisions.map((decision) => <Link className="v3-attention-row" href="/app/intelligence" key={decision.occurrenceKey}><span>{titleCase(decision.category)}</span><div><strong>{decision.title}</strong><small>{decision.decisionMessage}</small></div><StatusBadge status={decision.decisionAction} tone={decision.severity === "HIGH" || decision.severity === "CRITICAL" ? "danger" : decision.severity === "MEDIUM" ? "warn" : "neutral"} /></Link>)}</div> : <p className="drawer-muted-copy">{intelligence.loading ? "Checking current decisions…" : "No current product-specific decision is open."}</p>}
+              </section>
+
+              {item.collections.length ? <section className="drawer-section"><div className="drawer-section-head"><div><span>Collections</span><h3>Current Shopify membership</h3></div></div><div className="flex flex-wrap gap-2">{item.collections.map((collection) => <Link className="secondary-button" href={`/app/collections/${collection.id}`} key={collection.id}>{collection.title}</Link>)}</div></section> : null}
 
               <div className="drawer-footer-actions">
                 <Link className="secondary-button" href={`/app/intelligence/product-ads/${productId}`}>Product × Ads</Link>
