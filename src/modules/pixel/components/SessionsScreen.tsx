@@ -9,12 +9,13 @@ import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatDateTime, formatNumber, titleCase } from "@/shared/lib/format";
 import { getPixelSessions } from "../pixel-journey.api";
-import type { PixelJourneySession, PixelJourneySource } from "../pixel-journey.types";
+import type { PixelJourneySession, PixelJourneySource, PixelSessionTouch } from "../pixel-journey.types";
 
 const PAGE_SIZE = 50;
 const SOURCES: PixelJourneySource[] = ["META", "GOOGLE", "TIKTOK", "UTM", "REFERRER", "DIRECT", "UNKNOWN"];
 
 type CheckoutFilter = "ALL" | "COMPLETED" | "NOT_COMPLETED";
+type SessionDisplaySource = PixelJourneySource | "FACEBOOK" | "INSTAGRAM";
 
 export function SessionsScreen() {
   const { store } = useSession();
@@ -78,7 +79,7 @@ export function SessionsScreen() {
             <div className="inventory-filter-row" aria-label="Session filters">
               <span className="filter-label">Traffic source</span>
               <button className={source === "ALL" ? "filter-chip active" : "filter-chip"} type="button" onClick={() => changeSource("ALL")}>All</button>
-              {SOURCES.map((value) => <button className={source === value ? "filter-chip active" : "filter-chip"} type="button" key={value} onClick={() => changeSource(value)}>{sourceLabel(value)}</button>)}
+              {SOURCES.map((value) => <button className={source === value ? "filter-chip active" : "filter-chip"} type="button" key={value} onClick={() => changeSource(value)}>{filterSourceLabel(value)}</button>)}
               <span className="filter-divider" />
               <span className="filter-label">Checkout</span>
               <button className={checkout === "ALL" ? "filter-chip active" : "filter-chip"} type="button" onClick={() => changeCheckout("ALL")}>All</button>
@@ -128,16 +129,47 @@ function SessionTable({ rows }: { rows: PixelJourneySession[] }) {
   })}</tbody></table></div>;
 }
 
-function sourceLabel(source: PixelJourneySource) {
+function filterSourceLabel(source: PixelJourneySource) {
+  if (source === "META") return "Meta (all surfaces)";
+  return sourceLabel(source);
+}
+
+function sourceLabel(source: SessionDisplaySource) {
+  if (source === "FACEBOOK") return "Facebook";
+  if (source === "INSTAGRAM") return "Instagram";
+  if (source === "META") return "Meta (surface unknown)";
   if (source === "REFERRER") return "Referring site";
   if (source === "UTM") return "Campaign link";
   return titleCase(source);
 }
 
 function sessionSources(session: PixelJourneySession) {
-  const values: PixelJourneySource[] = [];
-  for (const touch of session.touches) if (values.at(-1) !== touch.source) values.push(touch.source);
+  const values: SessionDisplaySource[] = [];
+  for (const touch of session.touches) {
+    const source = displayTouchSource(touch);
+    if (values.at(-1) !== source) values.push(source);
+  }
   return values;
+}
+
+function displayTouchSource(touch: PixelSessionTouch): SessionDisplaySource {
+  const utmSource = touch.utmSource?.trim().toLowerCase() ?? "";
+  const utmMedium = touch.utmMedium?.trim().toLowerCase() ?? "";
+  const referrer = touch.referrerUrl?.trim().toLowerCase() ?? "";
+  const instagram = utmSource === "instagram" || utmSource === "ig" || utmSource === "instagram.com" || referrer.includes("instagram.com");
+  const facebook = utmSource === "facebook" || utmSource === "fb" || utmSource === "facebook.com" || utmSource === "fb.com" || referrer.includes("facebook.com") || referrer.includes("fb.com");
+
+  if (touch.source === "META") {
+    if (instagram) return "INSTAGRAM";
+    if (facebook) return "FACEBOOK";
+    return "META";
+  }
+
+  const paidUtm = touch.source === "UTM" && (utmMedium === "cpc" || utmMedium === "ppc" || utmMedium === "paid_social" || utmMedium === "paid-social" || utmMedium === "paidsocial" || utmMedium.includes("paid"));
+  if (paidUtm && instagram) return "INSTAGRAM";
+  if (paidUtm && facebook) return "FACEBOOK";
+
+  return touch.source;
 }
 
 function sessionSearchText(session: PixelJourneySession) {
@@ -147,7 +179,7 @@ function sessionSearchText(session: PixelJourneySession) {
     session.anonymousVisitorId,
     session.landingPageUrl,
     session.shopifyOrderExternalId,
-    ...session.touches.flatMap((touch) => [touch.source, touch.metaAdExternalId, touch.metaAd?.name, touch.utmCampaign]),
+    ...session.touches.flatMap((touch) => [touch.source, sourceLabel(displayTouchSource(touch)), touch.referrerUrl, touch.utmSource, touch.metaAdExternalId, touch.metaAd?.name, touch.utmCampaign]),
     ...session.products.flatMap((product) => [product.shopifyProductExternalId, product.shopifyVariantExternalId, product.product?.title, product.variant?.title, product.variant?.sku]),
     ...session.collections.flatMap((collection) => [collection.shopifyCollectionExternalId, collection.collection?.title]),
   ].filter(Boolean).join(" ").toLowerCase();
