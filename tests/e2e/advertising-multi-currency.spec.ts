@@ -77,10 +77,14 @@ const emptyCampaigns = {
 };
 
 test("Advertising defaults to the store currency and switches KPIs without blending currencies", async ({ page }) => {
+  let campaignCalls = 0;
   await installSignedInApiMock(page, {
     "GET /v1/stores/store_test_1/analytics/advertising": { json: report },
     "GET /v1/stores/store_test_1/integrations/meta/status": { json: metaStatus },
-    "GET /v1/stores/store_test_1/analytics/campaigns": { json: emptyCampaigns },
+    "GET /v1/stores/store_test_1/analytics/campaigns": () => {
+      campaignCalls += 1;
+      return { json: emptyCampaigns };
+    },
   });
 
   await page.goto("/app/ads");
@@ -90,11 +94,14 @@ test("Advertising defaults to the store currency and switches KPIs without blend
   await expect(switcher).toBeVisible();
   await expect(switcher.getByRole("button", { name: "USD", exact: true })).toHaveClass(/active/);
   await expect(page.getByText("$9,340.80", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("Meta is reporting more than one currency.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Multiple Meta currencies are active", { exact: true })).toBeVisible();
+  await expect(page.getByText("Select one Meta account to preview campaigns here.", { exact: true })).toBeVisible();
+  expect(campaignCalls).toBe(0);
 
   await switcher.getByRole("button", { name: "EGP", exact: true }).click();
   await expect(switcher.getByRole("button", { name: "EGP", exact: true })).toHaveClass(/active/);
   await expect(page.getByText(/EGP\s*84,672\.00/).first()).toBeVisible();
+  expect(campaignCalls).toBe(0);
 
   await expect(page.getByRole("heading", { name: "Performance by currency" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "USD", exact: true })).toBeVisible();
