@@ -11,6 +11,7 @@ import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatMoney, formatNumber, titleCase } from "@/shared/lib/format";
 import { getProductAdsAnalyticsDetail, getProductAnalyticsDetail } from "../analytics.api";
 import { formatPercent, formatRatio } from "../analytics.formatters";
+import type { AnalyticsRange } from "../analytics.types";
 
 const FOCUSABLE_SELECTOR = [
   "a[href]",
@@ -21,19 +22,20 @@ const FOCUSABLE_SELECTOR = [
   "[tabindex]:not([tabindex='-1'])",
 ].join(",");
 
-export function ProductAdsQuickViewDrawer({ productId, onClose }: { productId: string | null; onClose(): void }) {
+export function ProductAdsQuickViewDrawer({ productId, range, onClose }: { productId: string | null; range: AnalyticsRange; onClose(): void }) {
   const { store } = useSession();
   const storeId = store?.id ?? null;
   const dialogRef = useRef<HTMLElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const onCloseRef = useRef(onClose);
+  const rangeKey = `${range.from ?? ""}:${range.to ?? ""}:${range.days ?? ""}`;
   const ads = useApiResource(
-    storeId && productId ? `product-ads-quick:${storeId}:${productId}` : null,
-    () => getProductAdsAnalyticsDetail(storeId!, productId!, { days: 30 }),
+    storeId && productId ? `product-ads-quick:${storeId}:${productId}:${rangeKey}` : null,
+    () => getProductAdsAnalyticsDetail(storeId!, productId!, range),
   );
   const product = useApiResource(
-    storeId && productId ? `product-ads-product:${storeId}:${productId}` : null,
-    () => getProductAnalyticsDetail(storeId!, productId!, { days: 30 }),
+    storeId && productId ? `product-ads-product:${storeId}:${productId}:${rangeKey}` : null,
+    () => getProductAnalyticsDetail(storeId!, productId!, range),
   );
   const intelligence = useApiResource(
     storeId && productId ? `product-ads-decisions:${storeId}:${productId}` : null,
@@ -91,6 +93,7 @@ export function ProductAdsQuickViewDrawer({ productId, onClose }: { productId: s
   const data = ads.data;
   const productData = product.data;
   const title = data?.product.title ?? productData?.product.title ?? "Product details";
+  const periodLabel = data ? `${data.window.current.from} → ${data.window.current.to}` : "Selected period";
 
   return (
     <>
@@ -134,7 +137,7 @@ export function ProductAdsQuickViewDrawer({ productId, onClose }: { productId: s
               </section>
 
               <section className="drawer-section">
-                <div className="drawer-section-head"><div><span>Sales trend</span><h3>Shopify net product revenue</h3></div><small>Last 30 days</small></div>
+                <div className="drawer-section-head"><div><span>Sales trend</span><h3>Shopify net product revenue</h3></div><small>{periodLabel}</small></div>
                 {productData?.daily.length ? (
                   <SimpleLineChart
                     labels={productData.daily.map((point) => point.date)}
