@@ -130,7 +130,7 @@ test("product rows open a side drawer with exact variant sales and restore focus
   await opener.focus();
   await opener.click();
 
-  const drawer = page.getByRole("dialog", { name: "Classic Black Hoodie details" });
+  const drawer = page.getByRole("dialog", { name: "Classic Black Hoodie" });
   await expect(drawer).toBeVisible();
   await expect(drawer.getByRole("button", { name: "Close product details" })).toBeFocused();
   await expect(drawer.getByRole("heading", { name: "Classic Black Hoodie" })).toBeVisible();
@@ -162,7 +162,7 @@ test("product drawer never guesses variant sales from a matching title or SKU", 
 
   await page.goto("/app/products");
   await page.getByRole("button", { name: "Quick view →" }).click();
-  const drawer = page.getByRole("dialog", { name: "Classic Black Hoodie details" });
+  const drawer = page.getByRole("dialog", { name: "Classic Black Hoodie" });
   await expect(drawer).toBeVisible();
 
   const smallRow = drawer.locator(".drawer-variant-row").filter({ hasText: "Black / Small" });
