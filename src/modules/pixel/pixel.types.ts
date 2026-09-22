@@ -174,3 +174,14 @@ export type PixelBehaviorList = {
   dataQuality: PixelBehaviorDataQuality;
   methodology: PixelBehaviorMethodology;
 };
+
+export type PixelBehaviorDetail = {
+  window: PixelAnalyticsWindow;
+  dimension: "PRODUCT" | "COLLECTION";
+  entityId: string;
+  current: PixelBehaviorMetrics;
+  comparison: PixelBehaviorMetrics;
+  change: Partial<Record<keyof PixelBehaviorMetrics, number | null>>;
+  dataQuality: PixelBehaviorDataQuality;
+  methodology: PixelBehaviorMethodology;
+};
