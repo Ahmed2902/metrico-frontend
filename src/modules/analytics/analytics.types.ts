@@ -147,6 +147,7 @@ export type CollectionAnalyticsList = {
       title: string;
       handle: string | null;
       imageUrl: string | null;
+      sortOrder?: string | null;
       productCount: number;
     };
     current: Pick<ProductMetrics, "orderCount" | "soldUnits" | "refundedUnits" | "netUnits" | "productRevenue" | "refunds" | "netProductRevenue">;
