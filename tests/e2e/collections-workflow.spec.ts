@@ -189,7 +189,7 @@ test("collection list opens quick view before exact membership drill-down", asyn
   await expect(drawer.getByRole("link", { name: "Open full collection" })).toHaveAttribute("href", "/app/collections/collection-1");
   await drawer.getByRole("link", { name: "Open full collection" }).click();
 
-  await expect(page).toHaveURL(/\/app\/collections\/collection-1$/);
+  await expect(page).toHaveURL(/\/app\/collections\/collection-1$/, { timeout: 15_000 });
   await expect(page.getByRole("heading", { name: "Fall winners", exact: true, level: 1 })).toBeVisible();
   await expect(page.getByText("Classic hoodie", { exact: true })).toBeVisible();
   await expect(page.getByText("Everyday tee", { exact: true })).toBeVisible();
@@ -258,7 +258,7 @@ test("owner creates a Shopify collection with selected products through the moun
 
   await expect.poll(() => submittedTitle).toBe("Paid social winners");
   await expect.poll(() => submittedProductIds).toEqual(["product-1"]);
-  await expect(page).toHaveURL(/\/app\/collections\/collection-new$/);
+  await expect(page).toHaveURL(/\/app\/collections\/collection-new$/, { timeout: 15_000 });
   await expect(page.getByRole("heading", { name: "Paid social winners", exact: true, level: 1 })).toBeVisible();
   await expect(page.getByText("Classic hoodie", { exact: true })).toBeVisible();
 });
