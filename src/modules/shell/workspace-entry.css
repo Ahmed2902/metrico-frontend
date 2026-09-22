@@ -1,0 +1,41 @@
+/*
+ * Single workspace stylesheet entry point.
+ *
+ * The product still contains legacy compatibility layers while V3 screens are being migrated.
+ * Keep their cascade order explicit here instead of scattering 30 global imports through the
+ * Next layout. New visual work should extend an existing V3/overhaul layer rather than add another
+ * global override file.
+ */
+@import "./workspace.css";
+@import "./workspace-shopify.css";
+@import "./workspace-pro.css";
+@import "./workspace-monitor.css";
+@import "./workspace-skymetrics.css";
+@import "./workspace-intelligence-v2.css";
+@import "./workspace-intelligence-details.css";
+@import "./workspace-systemly-theme.css";
+@import "./workspace-systemly-legacy-coverage.css";
+@import "./workspace-systemly-states.css";
+@import "./workspace-v1.css";
+@import "./workspace-v1-intelligence.css";
+@import "./workspace-skymetrics-product.css";
+@import "./workspace-skymetrics-v1.css";
+@import "./workspace-integration-final.css";
+@import "./workspace-premium.css";
+@import "./workspace-premium-components.css";
+@import "./workspace-premium-responsive.css";
+@import "./workspace-integrations-v2.css";
+@import "./workspace-skymetrics-refinement.css";
+@import "./workspace-dashboard-v2.css";
+@import "./workspace-accessibility.css";
+@import "./workspace-v2.css";
+@import "./workspace-v2-legacy-reset.css";
+@import "./workspace-chart-polish.css";
+
+/* V3 and current merchant-workspace layers intentionally win the compatibility cascade. */
+@import "./workspace-v3.css";
+@import "./workspace-v3-compat.css";
+@import "./workspace-v3-nav.css";
+@import "./workspace-insights.css";
+@import "./workspace-ui-overhaul.css";
+@import "./workspace-ui-polish.css";
