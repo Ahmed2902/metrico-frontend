@@ -19,8 +19,9 @@ import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatMoney, formatNumber, titleCase } from "@/shared/lib/format";
+import { AdsScreen } from "./AdsScreen";
 import { AdvertisingNav } from "./AdvertisingNav";
-import { AdvertisingProviderScope, advertisingProviderFromQuery } from "./AdvertisingProviderScope";
+import { advertisingProviderFromQuery } from "./AdvertisingProviderScope";
 
 export function ProviderNeutralAdsScreen() {
   const searchParams = useSearchParams();
@@ -35,11 +36,12 @@ export function ProviderNeutralAdsScreen() {
   const [period, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodPreset("LAST_30", timeZone));
   const request = { ...period.range, provider, accountId, currency };
   const overview = useApiResource(
-    storeId ? `unified-advertising:${storeId}:${unifiedRangeKey(request)}` : null,
+    storeId && provider !== "META" ? `unified-advertising:${storeId}:${unifiedRangeKey(request)}` : null,
     ({ fresh }) => getUnifiedAdvertisingOverview(storeId!, request, { fresh }),
   );
 
   if (!store) return null;
+  if (provider === "META") return <AdsScreen />;
 
   function setScope(name: "accountId" | "currency", value: string) {
     const params = new URLSearchParams(searchParams.toString());
@@ -54,7 +56,7 @@ export function ProviderNeutralAdsScreen() {
   const currencies = [...new Set(selectedEvidence.map((item) => item.currency).filter((value): value is string => Boolean(value)))];
   const commerceNetRevenue = numeric(data?.commerce.current.netOrderValue);
   const economics = data?.blendedEconomics.current;
-  const errorTitle = provider === "META" ? "Meta analytics could not be loaded." : `${providerLabel(provider)} advertising could not be loaded.`;
+  const errorTitle = `${providerLabel(provider)} advertising could not be loaded.`;
 
   return (
     <div className="feature-page">
@@ -65,7 +67,6 @@ export function ProviderNeutralAdsScreen() {
         actions={<><AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={overview.loading} onChange={setPeriod} /><Link className="secondary-button" href="/app/settings/data-quality">Data quality</Link><button className="secondary-button" type="button" disabled={overview.loading} onClick={() => void overview.reload()}>{overview.loading ? "Refreshing…" : "Refresh"}</button></>}
       />
       <AdvertisingNav />
-      <AdvertisingProviderScope provider={provider} />
 
       <section className="v3-home-summary" aria-label="Advertising filters">
         <div><span>Scope</span><strong>{analyticsPeriodLabel(period)}</strong><small>Canonical provider/account/currency/date filters are enforced by the backend.</small></div>
@@ -102,7 +103,7 @@ export function ProviderNeutralAdsScreen() {
             {selectedEvidence.length ? <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Provider</th><th>Currency</th><th>Spend</th><th>Impressions</th><th>Clicks</th><th>CTR</th><th>CPC</th><th>CPM</th><th>Conversions</th><th>Attributed value</th><th>Provider ROAS</th><th>Reach</th></tr></thead><tbody>{selectedEvidence.map((row, index) => <EvidenceRow key={`${row.provider}:${row.currency ?? "unknown"}:${index}`} row={row} />)}</tbody></table></div> : <StatePanel title="No provider evidence exists for this scope and range." description="A connected provider can still have no delivery in the selected period. Missing evidence is not displayed as zero." />}
           </section>
 
-          <section className="v3-health-grid" aria-label="Selected advertising accounts">
+          <section className="v3-health-grid" aria-label="Selected paid-media account health">
             {data.accounts.map((account) => <div className="v3-health-item" key={account.id}><span>{providerLabel(account.provider)}</span><strong>{account.name}</strong><small>{account.currency ?? "Currency unknown"} · {account.providerEntityId}</small></div>)}
             {!data.accounts.length ? <div className="v3-health-item"><span>Accounts</span><strong>None selected</strong><small>Choose provider accounts in Integrations.</small></div> : null}
           </section>
