@@ -41,7 +41,7 @@ export function UnifiedRecommendationCard({
           <div className="mt-1 flex flex-wrap items-center gap-2 text-sm opacity-70">
             <span>{titleCase(recommendation.entityType)}:</span>
             {href ? <Link className="font-semibold underline-offset-2 hover:underline" href={href}>{entityLabel}</Link> : <b>{entityLabel}</b>}
-            {provider ? <span>· {providerLabel(provider)}</span> : null}
+            {provider ? <><span aria-hidden="true">·</span><span>{providerLabel(provider)}</span></> : null}
           </div>
         </div>
         <SourceBadge source={sourceFor(recommendation)} />
