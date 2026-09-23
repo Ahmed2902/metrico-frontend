@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { AdvertisingProviderScope, advertisingProviderFromQuery } from "@/modules/ads/components/AdvertisingProviderScope";
 import { getUnifiedAdvertisingOverview, getUnifiedDecisions, unifiedRangeKey } from "@/modules/analytics/analytics.api";
+import type { IntelligenceRecommendation, RecommendationLifecycleState } from "@/modules/intelligence/intelligence.types";
+import { useRecommendationLifecycle } from "@/modules/recommendations/recommendation-lifecycle";
 import { useSession } from "@/modules/session/SessionProvider";
 import {
   AnalyticsPeriodSelect,
@@ -15,6 +17,7 @@ import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
+import { errorMessage } from "@/shared/lib/error-message";
 import { formatNumber, relativeTime } from "@/shared/lib/format";
 import { recommendationsForView, type IntelligenceView } from "../intelligence.selectors";
 import { IntelligenceNav } from "./IntelligenceNav";
@@ -23,7 +26,7 @@ import { UnifiedRecommendationCard } from "./UnifiedRecommendationCard";
 const viewCopy: Record<IntelligenceView, { eyebrow: string; title: string; description: string }> = {
   all: {
     eyebrow: "Intelligence",
-    title: "Decision Feed",
+    title: "Decisions",
     description: "Cross-provider deterministic findings from Shopify, paid media, mappings, inventory and first-party storefront evidence.",
   },
   opportunities: {
@@ -47,8 +50,11 @@ export function IntelligenceScreen({ view = "all" }: { view?: IntelligenceView }
   const currency = searchParams.get("currency")?.toUpperCase() || undefined;
   const { store } = useSession();
   const storeId = store?.id ?? null;
+  const activeStoreIdRef = useRef(storeId);
+  activeStoreIdRef.current = storeId;
   const timeZone = store?.ianaTimezone ?? "UTC";
   const [period, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodPreset("LAST_30", timeZone));
+  const [lifecycleError, setLifecycleError] = useState<string | null>(null);
   const request = { ...period.range, provider, accountId, currency };
   const catalogRequest = { ...period.range, provider };
   const snapshot = useApiResource(
@@ -59,9 +65,11 @@ export function IntelligenceScreen({ view = "all" }: { view?: IntelligenceView }
     storeId ? `unified-advertising:${storeId}:${unifiedRangeKey(catalogRequest)}` : null,
     () => getUnifiedAdvertisingOverview(storeId!, catalogRequest),
   );
+  const recommendations = useMemo(() => snapshot.data?.recommendations ?? [], [snapshot.data?.recommendations]);
+  const lifecycle = useRecommendationLifecycle(storeId, recommendations);
   const items = useMemo(
-    () => recommendationsForView(snapshot.data?.recommendations ?? [], view),
-    [snapshot.data?.recommendations, view],
+    () => recommendationsForView(recommendations, view),
+    [recommendations, view],
   );
   const copy = viewCopy[view];
 
@@ -74,6 +82,19 @@ export function IntelligenceScreen({ view = "all" }: { view?: IntelligenceView }
     router.replace(params.toString() ? `${pathname}?${params.toString()}` : pathname, { scroll: false });
   }
 
+  async function changeLifecycle(recommendation: IntelligenceRecommendation, next: RecommendationLifecycleState) {
+    const mutationStoreId = storeId;
+    if (!mutationStoreId) return;
+    setLifecycleError(null);
+    try {
+      await lifecycle.setState(recommendation, next);
+    } catch (error) {
+      if (activeStoreIdRef.current !== mutationStoreId) return;
+      setLifecycleError(errorMessage(error, "Decision workflow state could not be saved."));
+      await snapshot.reload();
+    }
+  }
+
   const currencies = [...new Set(scopeCatalog.data?.providerEvidence.map((entry) => entry.currency).filter((value): value is string => Boolean(value)) ?? [])];
 
   return (
@@ -82,7 +103,7 @@ export function IntelligenceScreen({ view = "all" }: { view?: IntelligenceView }
         eyebrow={copy.eyebrow}
         title={copy.title}
         description={copy.description}
-        actions={<><AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={snapshot.loading} onChange={setPeriod} /><button className="secondary-button" type="button" onClick={() => void snapshot.reload()}>Refresh</button></>}
+        actions={<><AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={snapshot.loading} onChange={setPeriod} /><button className="secondary-button" type="button" onClick={() => void snapshot.reload()}>Refresh evidence</button></>}
       />
 
       <IntelligenceNav />
@@ -98,6 +119,7 @@ export function IntelligenceScreen({ view = "all" }: { view?: IntelligenceView }
 
       {snapshot.loading && !snapshot.data ? <StatePanel eyebrow="STRIDE" title="Loading current cross-provider findings…" /> : null}
       {snapshot.error ? <StatePanel tone="error" eyebrow="INTELLIGENCE" title="Unified decisions could not be loaded." description={snapshot.error} action={<button className="secondary-button" onClick={() => void snapshot.reload()}>Retry</button>} /> : null}
+      {lifecycleError ? <StatePanel tone="error" eyebrow="WORKFLOW" title="Workflow state could not be saved." description={lifecycleError} action={<button className="secondary-button" type="button" onClick={() => setLifecycleError(null)}>Dismiss</button>} /> : null}
 
       {snapshot.data ? (
         <>
@@ -118,7 +140,13 @@ export function IntelligenceScreen({ view = "all" }: { view?: IntelligenceView }
 
             {items.length ? (
               <div className="grid gap-3 p-3">
-                {items.map((recommendation) => <UnifiedRecommendationCard key={`${recommendation.ruleId}:${recommendation.entityId ?? recommendation.externalEntityId ?? recommendation.title}`} recommendation={recommendation} />)}
+                {items.map((recommendation) => <UnifiedRecommendationCard
+                  key={recommendation.occurrenceKey || `${recommendation.ruleId}:${recommendation.entityId ?? recommendation.externalEntityId ?? recommendation.title}`}
+                  recommendation={recommendation}
+                  lifecycleState={lifecycle.getState(recommendation)}
+                  lifecyclePending={lifecycle.isPending(recommendation)}
+                  onLifecycleChange={(next) => changeLifecycle(recommendation, next)}
+                />)}
               </div>
             ) : (
               <StatePanel title="Nothing matches this view right now." description="No eligible deterministic finding crossed the current rule thresholds for this provider/account/currency/date scope." />
