@@ -85,9 +85,9 @@ export const navGroups: NavGroup[] = [
         children: [
           { label: "Overview", href: "/app/ads" },
           { label: "Campaigns", href: "/app/ads/campaigns" },
-          { label: "Ad sets", href: "/app/ads/ad-sets" },
+          { label: "Groups", href: "/app/ads/groups" },
           { label: "Ads", href: "/app/ads/ads" },
-          { label: "Creatives", href: "/app/ads/creatives" },
+          { label: "Creatives / Assets", href: "/app/ads/creatives" },
         ],
       },
       { label: "Product × Ads", href: "/app/intelligence/product-ads", icon: "matrix" },
@@ -98,6 +98,7 @@ export const navGroups: NavGroup[] = [
 
 export const utilityNav: NavItem[] = [
   { label: "Integrations", href: "/app/integrations", icon: "integrations" },
+  { label: "Data quality", href: "/app/settings/data-quality", icon: "quality" },
   { label: "Settings", href: "/app/settings", icon: "settings" },
 ];
 
