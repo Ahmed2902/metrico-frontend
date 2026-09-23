@@ -23,6 +23,17 @@ import { recommendationsForView, type IntelligenceView } from "../intelligence.s
 import { IntelligenceNav } from "./IntelligenceNav";
 import { UnifiedRecommendationCard } from "./UnifiedRecommendationCard";
 
+type LifecycleFilter = "ACTIVE" | RecommendationLifecycleState | "ALL";
+
+const lifecycleFilters: Array<{ value: LifecycleFilter; label: string }> = [
+  { value: "ACTIVE", label: "Active" },
+  { value: "OPEN", label: "Open" },
+  { value: "REVIEWED", label: "Reviewed" },
+  { value: "RESOLVED", label: "Resolved" },
+  { value: "DISMISSED", label: "Dismissed" },
+  { value: "ALL", label: "All" },
+];
+
 const viewCopy: Record<IntelligenceView, { eyebrow: string; title: string; description: string }> = {
   all: {
     eyebrow: "Intelligence",
@@ -54,6 +65,7 @@ export function IntelligenceScreen({ view = "all" }: { view?: IntelligenceView }
   activeStoreIdRef.current = storeId;
   const timeZone = store?.ianaTimezone ?? "UTC";
   const [period, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodPreset("LAST_30", timeZone));
+  const [lifecycleFilter, setLifecycleFilter] = useState<LifecycleFilter>("ACTIVE");
   const [lifecycleError, setLifecycleError] = useState<string | null>(null);
   const request = { ...period.range, provider, accountId, currency };
   const catalogRequest = { ...period.range, provider };
@@ -67,10 +79,21 @@ export function IntelligenceScreen({ view = "all" }: { view?: IntelligenceView }
   );
   const recommendations = useMemo(() => snapshot.data?.recommendations ?? [], [snapshot.data?.recommendations]);
   const lifecycle = useRecommendationLifecycle(storeId, recommendations);
-  const items = useMemo(
+  const viewItems = useMemo(
     () => recommendationsForView(recommendations, view),
     [recommendations, view],
   );
+  const lifecycleCounts = useMemo(() => {
+    const counts: Record<RecommendationLifecycleState, number> = { OPEN: 0, REVIEWED: 0, RESOLVED: 0, DISMISSED: 0 };
+    for (const recommendation of viewItems) counts[lifecycle.getState(recommendation)] += 1;
+    return counts;
+  }, [lifecycle, viewItems]);
+  const items = useMemo(() => viewItems.filter((recommendation) => {
+    const state = lifecycle.getState(recommendation);
+    if (lifecycleFilter === "ALL") return true;
+    if (lifecycleFilter === "ACTIVE") return state === "OPEN" || state === "REVIEWED";
+    return state === lifecycleFilter;
+  }), [lifecycle, lifecycleFilter, viewItems]);
   const copy = viewCopy[view];
 
   if (!store) return null;
@@ -96,6 +119,7 @@ export function IntelligenceScreen({ view = "all" }: { view?: IntelligenceView }
   }
 
   const currencies = [...new Set(scopeCatalog.data?.providerEvidence.map((entry) => entry.currency).filter((value): value is string => Boolean(value)) ?? [])];
+  const activeCount = lifecycleCounts.OPEN + lifecycleCounts.REVIEWED;
 
   return (
     <div className="feature-page v1-recommendations-page">
@@ -134,20 +158,32 @@ export function IntelligenceScreen({ view = "all" }: { view?: IntelligenceView }
 
           <section className="v1-data-surface">
             <div className="v1-data-toolbar">
-              <div><span>Findings</span><h2>{items.length ? `${formatNumber(items.length)} findings` : "No findings"}</h2></div>
+              <div><span>Findings</span><h2>{formatNumber(items.length)} shown · {formatNumber(activeCount)} active</h2></div>
               <div className="flex items-center gap-2"><StatusBadge status={snapshot.data.dataQuality.confidence} tone={snapshot.data.dataQuality.confidence === "HIGH" ? "good" : snapshot.data.dataQuality.confidence === "MEDIUM" ? "warn" : "danger"} /><Link className="text-action" href="/app/settings/data-quality">Data quality →</Link></div>
             </div>
 
-            {items.length ? (
-              <div className="grid gap-3 p-3">
-                {items.map((recommendation) => <UnifiedRecommendationCard
-                  key={recommendation.occurrenceKey || `${recommendation.ruleId}:${recommendation.entityId ?? recommendation.externalEntityId ?? recommendation.title}`}
-                  recommendation={recommendation}
-                  lifecycleState={lifecycle.getState(recommendation)}
-                  lifecyclePending={lifecycle.isPending(recommendation)}
-                  onLifecycleChange={(next) => changeLifecycle(recommendation, next)}
-                />)}
-              </div>
+            {viewItems.length ? (
+              <>
+                <div className="inventory-filter-row" aria-label="Decision status filters">
+                  {lifecycleFilters.map((filter) => {
+                    const count = filter.value === "ALL"
+                      ? viewItems.length
+                      : filter.value === "ACTIVE"
+                        ? activeCount
+                        : lifecycleCounts[filter.value];
+                    return <button key={filter.value} className={lifecycleFilter === filter.value ? "filter-chip active" : "filter-chip"} type="button" onClick={() => setLifecycleFilter(filter.value)}>{filter.label} · {count}</button>;
+                  })}
+                </div>
+                {items.length ? <div className="grid gap-3 p-3">
+                  {items.map((recommendation) => <UnifiedRecommendationCard
+                    key={recommendation.occurrenceKey || `${recommendation.ruleId}:${recommendation.entityId ?? recommendation.externalEntityId ?? recommendation.title}`}
+                    recommendation={recommendation}
+                    lifecycleState={lifecycle.getState(recommendation)}
+                    lifecyclePending={lifecycle.isPending(recommendation)}
+                    onLifecycleChange={(next) => changeLifecycle(recommendation, next)}
+                  />)}
+                </div> : <StatePanel title={`No ${lifecycleFilter.toLowerCase()} findings in this view.`} description="Change the workflow filter to review another lifecycle state." />}
+              </>
             ) : (
               <StatePanel title="Nothing matches this view right now." description="No eligible deterministic finding crossed the current rule thresholds for this provider/account/currency/date scope." />
             )}
