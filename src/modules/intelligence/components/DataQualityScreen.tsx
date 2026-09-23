@@ -32,13 +32,14 @@ export function DataQualityScreen() {
   const timeZone = store?.ianaTimezone ?? "UTC";
   const [period, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodPreset("LAST_30", timeZone));
   const request = { ...period.range, provider, accountId, currency };
+  const catalogRequest = { ...period.range, provider };
   const quality = useApiResource(
     storeId ? `unified-data-quality:${storeId}:${unifiedRangeKey(request)}` : null,
     ({ fresh }) => getUnifiedDataQuality(storeId!, request, { fresh }),
   );
   const scopeCatalog = useApiResource(
-    storeId ? `unified-data-quality-scope:${storeId}:${unifiedRangeKey({ ...period.range, provider })}` : null,
-    () => getUnifiedAdvertisingOverview(storeId!, { ...period.range, provider }),
+    storeId ? `unified-advertising:${storeId}:${unifiedRangeKey(catalogRequest)}` : null,
+    () => getUnifiedAdvertisingOverview(storeId!, catalogRequest),
   );
 
   if (!store) return null;
