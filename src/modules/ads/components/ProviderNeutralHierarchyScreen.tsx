@@ -18,7 +18,8 @@ import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatMoney, formatNumber, titleCase } from "@/shared/lib/format";
 import { AdvertisingNav } from "./AdvertisingNav";
-import { advertisingProviderFromQuery } from "./AdvertisingProviderScope";
+import { AdvertisingProviderScope, advertisingProviderFromQuery } from "./AdvertisingProviderScope";
+import { MetaHierarchyScreen } from "./MetaHierarchyScreen";
 
 export type ProviderNeutralHierarchyLevel = "campaigns" | "groups" | "ads" | "assets";
 
@@ -27,6 +28,13 @@ const copy: Record<ProviderNeutralHierarchyLevel, { title: string; description: 
   groups: { title: "Groups", description: "Meta Ad Sets, TikTok/Google Ad Groups, and Google Performance Max Asset Groups without flattening their semantic differences.", endpoint: "groups" },
   ads: { title: "Ads", description: "Provider Ad entities only where the provider structure exposes a truthful Ad level. Performance Max Ads are never fabricated.", endpoint: "ads" },
   assets: { title: "Creatives / Assets", description: "Creative or asset identity and evidence only where the provider exposes a supported normalized capability.", endpoint: "creatives" },
+};
+
+const metaLevel: Record<ProviderNeutralHierarchyLevel, "campaigns" | "adsets" | "ads" | "creatives"> = {
+  campaigns: "campaigns",
+  groups: "adsets",
+  ads: "ads",
+  assets: "creatives",
 };
 
 const DEFAULT_LIMIT = 50;
@@ -48,15 +56,24 @@ export function ProviderNeutralHierarchyScreen({ level }: { level: ProviderNeutr
   const request = { ...period.range, provider, accountId, currency, page, limit };
   const catalogRequest = { ...period.range, provider };
   const resource = useApiResource(
-    storeId ? `unified-${scope.endpoint}:${storeId}:${unifiedListKey(request)}` : null,
+    storeId && provider !== "META" ? `unified-${scope.endpoint}:${storeId}:${unifiedListKey(request)}` : null,
     ({ fresh }) => getUnifiedPaidEntities(storeId!, scope.endpoint, request, { fresh }),
   );
   const scopeCatalog = useApiResource(
-    storeId ? `unified-advertising:${storeId}:${unifiedRangeKey(catalogRequest)}` : null,
+    storeId && provider !== "META" ? `unified-advertising:${storeId}:${unifiedRangeKey(catalogRequest)}` : null,
     () => getUnifiedAdvertisingOverview(storeId!, catalogRequest),
   );
 
   useEffect(() => setPage(1), [provider, accountId, currency, period]);
+
+  if (provider === "META") {
+    return (
+      <>
+        <AdvertisingProviderScope provider={provider} />
+        <MetaHierarchyScreen level={metaLevel[level]} />
+      </>
+    );
+  }
 
   if (!store) return null;
 
@@ -80,6 +97,7 @@ export function ProviderNeutralHierarchyScreen({ level }: { level: ProviderNeutr
         actions={<><AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={resource.loading} onChange={setPeriod} /><Link className="secondary-button" href="/app/integrations">Manage integrations</Link><button className="secondary-button" type="button" disabled={resource.loading} onClick={() => void resource.reload()}>{resource.loading ? "Refreshing…" : "Refresh"}</button></>}
       />
       <AdvertisingNav />
+      <AdvertisingProviderScope provider={provider} />
 
       <section className="v3-home-summary" aria-label={`${scope.title} filters`}>
         <div><span>Backend-paginated hierarchy</span><strong>{scope.title}</strong><small>No client-side bulk pagination or provider-data merging.</small></div>
