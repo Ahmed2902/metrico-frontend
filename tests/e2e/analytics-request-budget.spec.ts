@@ -3,20 +3,6 @@ import { installSignedInApiMock, testSession } from "./helpers/mock-api";
 
 const storePrefix = "/v1/stores/store_test_1/";
 
-const advertisingOverview = {
-  window: {
-    days: 30,
-    current: { from: "2026-08-08", to: "2026-09-06" },
-    comparison: { from: "2026-07-09", to: "2026-08-07" },
-  },
-  connection: { connected: true, status: "ACTIVE", configured: true },
-  selectedAdAccounts: 1,
-  entityCounts: { campaigns: 4, ads: 18 },
-  lastInsightsSyncedAt: "2026-09-06T22:00:00.000Z",
-  attributionSettings: ["7d_click_1d_view"],
-  currencies: [],
-};
-
 const commerceCurrent = {
   orders: 2,
   units: 3,
@@ -30,248 +16,131 @@ const commerceCurrent = {
   unknownCustomerOrders: 0,
 };
 
-const commerceComparison = {
-  ...commerceCurrent,
-  orders: 1,
-  units: 2,
-  orderValue: 100,
-  netOrderValue: 100,
-  aov: 100,
-  returningOrders: 0,
-};
-
-const overviewFixture = {
-  window: {
-    days: 30,
-    current: { from: "2026-08-08", to: "2026-09-06" },
-    comparison: { from: "2026-07-09", to: "2026-08-07" },
-  },
-  currency: "USD",
-  methodology: {
-    commerce: "SHOPIFY_CURRENT_ORDER_VALUE_BY_ORDER_COHORT",
-    productEconomics: "SHOPIFY_PRODUCT_ORDER_COHORT_NET_OF_LINKED_REFUNDS",
-    advertising: "META_PROVIDER_ATTRIBUTION_GROUPED_BY_CURRENCY",
-    blendedMer: "SHOPIFY_CURRENT_ORDER_VALUE_DIVIDED_BY_SAME_CURRENCY_META_SPEND",
-    profitLabel: "CONTRIBUTION_AFTER_ADS_NOT_NET_PROFIT",
-  },
-  commerce: {
-    current: commerceCurrent,
-    comparison: commerceComparison,
-    change: Object.fromEntries(Object.keys(commerceCurrent).map((key) => [key, 0])),
-  },
-  profitability: {
-    current: {
-      netProductRevenue: 120,
-      cogs: 60,
-      costCoverage: 1,
-      contributionBeforeAds: 60,
-      adSpend: 20,
-      contributionAfterAds: 40,
-    },
-    comparison: {
-      netProductRevenue: 100,
-      cogs: 50,
-      costCoverage: 1,
-      contributionBeforeAds: 50,
-      adSpend: 20,
-      contributionAfterAds: 30,
-    },
-    change: {
-      netProductRevenue: 0.2,
-      cogs: 0.2,
-      costCoverage: 0,
-      contributionBeforeAds: 0.2,
-      adSpend: 0,
-      contributionAfterAds: 1 / 3,
-    },
-    excludedMetaCurrencies: [],
-  },
-  advertising: [],
-  blended: {
-    current: { mer: 6, metaSpend: 20 },
-    comparison: { mer: 5, metaSpend: 20 },
-    change: { mer: 0.2, metaSpend: 0 },
-  },
-  availability: {
-    shopify: {
-      connected: true,
-      lastSyncedAt: "2026-09-06T22:00:00.000Z",
-      lastStoreSyncedAt: "2026-09-06T22:00:00.000Z",
-      fullOrderHistoryAuthorized: true,
-      fullOrderHistory: true,
-      orderHistory: {
-        authorization: "ALL_ORDERS",
-        syncReady: true,
-        latestAttemptStatus: "SUCCEEDED",
-        recordsRead: 100,
-        recordsWritten: 100,
-        finishedAt: "2026-09-06T22:00:00.000Z",
-        fullCoverageVerified: false,
-      },
-    },
-    meta: {
-      connected: true,
-      selectedAdAccounts: 1,
-      lastInsightsSyncedAt: "2026-09-06T22:00:00.000Z",
-    },
-    inventoryMode: "DISABLED",
-  },
-};
-
-const performanceFixture = {
-  window: overviewFixture.window,
-  methodology: {
-    commerceDate: "SHOPIFY_ORDER_DATE_IN_MERCHANT_TIMEZONE",
-    advertisingDate: "META_PROVIDER_REPORT_DATE",
-    currency: "PERFORMANCE_ADVERTISING_FILTERED_TO_STORE_CURRENCY",
-    mer: "SHOPIFY_CURRENT_ORDER_VALUE_DIVIDED_BY_SAME_CURRENCY_META_SPEND",
-  },
-  granularity: "DAY",
-  currency: "USD",
-  advertisingCurrencyScope: "STORE_CURRENCY_ONLY",
-  excludedMetaCurrencies: [],
-  alignment: "SHOPIFY_MERCHANT_LOCAL_DATE_WITH_META_PROVIDER_REPORT_DATE",
-  summary: {
-    commerce: commerceCurrent,
-    advertising: {
-      spend: 20,
-      impressions: 0,
-      clicks: 0,
-      purchases: 0,
-      purchaseValue: 0,
-      providerRoas: null,
-      cpa: null,
-      ctr: null,
-      cpc: null,
-      cpm: null,
-      averageDailyFrequency: null,
-    },
-    blended: { mer: 6 },
-  },
-  points: [],
-};
+const commerceComparison = { ...commerceCurrent, orders: 1, units: 2, orderValue: 100, netOrderValue: 100, aov: 100, returningOrders: 0 };
+const analyticsWindow = { days: 30, current: { from: "2026-08-25", to: "2026-09-23" }, comparison: { from: "2026-07-26", to: "2026-08-24" } };
 
 const dashboardFixture = {
-  overview: overviewFixture,
+  overview: {
+    window: analyticsWindow,
+    currency: "USD",
+    methodology: {},
+    commerce: { current: commerceCurrent, comparison: commerceComparison, change: Object.fromEntries(Object.keys(commerceCurrent).map((key) => [key, 0])) },
+    profitability: { current: { netProductRevenue: 120, cogs: 60, costCoverage: 1, contributionBeforeAds: 60, adSpend: 20, contributionAfterAds: 40 }, comparison: { netProductRevenue: 100, cogs: 50, costCoverage: 1, contributionBeforeAds: 50, adSpend: 20, contributionAfterAds: 30 }, change: { netProductRevenue: 0.2, cogs: 0.2, costCoverage: 0, contributionBeforeAds: 0.2, adSpend: 0, contributionAfterAds: 1 / 3 }, excludedMetaCurrencies: [] },
+    advertising: [],
+    blended: { current: { mer: null, metaSpend: 0 }, comparison: { mer: null, metaSpend: 0 }, change: { mer: null, metaSpend: null } },
+    availability: { shopify: { connected: true, lastSyncedAt: "2026-09-23T07:00:00.000Z", lastStoreSyncedAt: "2026-09-23T07:00:00.000Z", fullOrderHistoryAuthorized: true, fullOrderHistory: true, orderHistory: { authorization: "ALL_ORDERS", syncReady: true, latestAttemptStatus: "SUCCEEDED", recordsRead: 100, recordsWritten: 100, finishedAt: "2026-09-23T07:00:00.000Z", fullCoverageVerified: true } }, meta: { connected: true, selectedAdAccounts: 1, lastInsightsSyncedAt: "2026-09-23T07:00:00.000Z" }, inventoryMode: "DISABLED" },
+  },
   sections: {
-    intelligence: {
-      available: true,
-      data: {
-        evaluatedAt: "2026-09-07T12:00:00.000Z",
-        recommendations: [],
-        highPriorityCount: 0,
-      },
-    },
-    inventory: {
-      available: true,
-      data: { inventoryMode: "DISABLED", items: [] },
-    },
-    recentOrders: {
-      available: true,
-      data: [],
-    },
-    performance: {
-      available: true,
-      data: performanceFixture,
-    },
+    intelligence: { available: true, data: { evaluatedAt: "2026-09-23T07:00:00.000Z", recommendations: [], highPriorityCount: 0 } },
+    inventory: { available: true, data: { inventoryMode: "DISABLED", items: [] } },
+    recentOrders: { available: true, data: [] },
+    performance: { available: true, data: { points: [] } },
   },
 };
 
-const advertisingReadSet = [
-  "GET /v1/stores/store_test_1/integrations/meta/status",
-  "GET /v1/stores/store_test_1/analytics/advertising",
-  "GET /v1/stores/store_test_1/analytics/performance",
-  "GET /v1/stores/store_test_1/intelligence/snapshot",
-];
+const unifiedOverview = {
+  schemaVersion: "2.0",
+  truthModel: { commerce: "SHOPIFY", paidMedia: "PROVIDER_REPORTED_ATTRIBUTION", storefront: "STRIDE_PIXEL_FIRST_PARTY_OBSERVED", intelligence: "STRIDE_DETERMINISTIC_RULES" },
+  filters: { provider: "META", accountId: null, currency: null },
+  window: analyticsWindow,
+  accounts: [],
+  counts: { accounts: 0, campaigns: 0, groups: 0, ads: 0, creatives: 0 },
+  providerEvidence: [],
+  accountEvidence: [],
+  commerce: { current: { netOrderValue: 120 }, comparison: { netOrderValue: 100 }, change: { netOrderValue: 0.2 } },
+  blendedEconomics: { currency: "USD", current: { compatiblePaidSpend: null, mer: null, adSpendRatio: null, contributionBeforeAdvertising: 60, contributionAfterAdvertising: null, evidenceAvailable: false, missingAccountIds: [] }, comparison: { compatiblePaidSpend: null, mer: null, adSpendRatio: null, contributionBeforeAdvertising: 50, contributionAfterAdvertising: null, evidenceAvailable: false, missingAccountIds: [] }, change: { compatiblePaidSpend: null, mer: null, adSpendRatio: null, contributionBeforeAdvertising: 0.2, contributionAfterAdvertising: null }, limitations: ["No selected paid-media evidence."] },
+  dataQuality: { confidence: "LOW", items: [{ code: "PROVIDER_NOT_SELECTED", status: "BLOCKED", surface: "PAID_MEDIA", message: "No provider account is selected." }] },
+  capabilities: { reach: { available: false, reason: "Period reach is unavailable." }, providerAttribution: { canSumAsUniqueRevenue: false, reason: "Provider conversion value is not Shopify revenue." } },
+  methodology: { missingEvidence: "Missing is not zero." },
+};
+
+const unifiedDecisions = {
+  schemaVersion: "2.0",
+  generatedAt: "2026-09-23T07:00:00.000Z",
+  truthModel: unifiedOverview.truthModel,
+  filters: { provider: "ALL", accountId: null, currency: null },
+  window: analyticsWindow,
+  recommendations: [],
+  confidenceModel: { type: "DETERMINISTIC_ENUM", levels: ["LOW", "MEDIUM", "HIGH"], criteria: { LOW: "limited", MEDIUM: "usable", HIGH: "sufficient" }, rankingCompatibilityWeights: { LOW: 0.35, MEDIUM: 0.65, HIGH: 0.9 }, weightsAreProbabilities: false },
+  dataQuality: { confidence: "LOW", items: [] },
+  evaluationBounds: { campaigns: 100, groups: 100, ads: 100, products: 100, truncated: false },
+  limitations: [],
+};
 
 function requestCount(requests: string[], expected: string) {
   return requests.filter((request) => request === expected).length;
 }
 
-test("Advertising empty-data load and Refresh each stay within the four-read workspace budget", async ({ page }) => {
+test("Advertising load and Refresh each issue one unified overview read", async ({ page }) => {
   let advertisingCalls = 0;
   let authRefreshCalls = 0;
   const businessRequests: string[] = [];
-  const advertisingFreshFlags: Array<string | null> = [];
-
+  const freshFlags: Array<string | null> = [];
   page.on("request", (request) => {
     const url = new URL(request.url());
     if (!url.pathname.startsWith(storePrefix)) return;
     businessRequests.push(`${request.method()} ${url.pathname}`);
   });
-
   await installSignedInApiMock(page, {
-    "POST /v1/auth/refresh": () => {
-      authRefreshCalls += 1;
-      return { json: testSession };
-    },
-    "GET /v1/stores/store_test_1/analytics/advertising": (request) => {
+    "POST /v1/auth/refresh": () => { authRefreshCalls += 1; return { json: testSession }; },
+    "GET /v1/stores/store_test_1/analytics/advertising/unified": (request) => {
       advertisingCalls += 1;
-      advertisingFreshFlags.push(new URL(request.url()).searchParams.get("fresh"));
-      return { json: advertisingOverview };
+      freshFlags.push(new URL(request.url()).searchParams.get("fresh"));
+      return { json: unifiedOverview };
     },
   });
 
   await page.goto("/app/ads");
-  await expect(page.getByRole("heading", { name: "Meta performance" })).toBeVisible();
-  await expect(page.getByText("No delivery data has arrived yet.")).toBeVisible();
-
+  await expect(page.getByRole("heading", { name: "Paid-media overview" })).toBeVisible();
+  await expect(page.getByText("No provider evidence exists for this scope and range.")).toBeVisible();
   expect(authRefreshCalls).toBe(1);
   expect(advertisingCalls).toBe(1);
-  expect(advertisingFreshFlags).toEqual([null]);
-  expect(businessRequests).toHaveLength(advertisingReadSet.length);
-  for (const request of advertisingReadSet) expect(requestCount(businessRequests, request)).toBe(1);
+  expect(freshFlags).toEqual([null]);
+  expect(businessRequests).toEqual(["GET /v1/stores/store_test_1/analytics/advertising/unified"]);
 
   await page.getByRole("button", { name: "Refresh" }).click();
   await expect.poll(() => advertisingCalls).toBe(2);
-  await expect.poll(() => businessRequests.length).toBe(advertisingReadSet.length * 2);
-
   expect(authRefreshCalls).toBe(1);
-  expect(advertisingFreshFlags).toEqual([null, "true"]);
-  for (const request of advertisingReadSet) expect(requestCount(businessRequests, request)).toBe(2);
+  expect(freshFlags).toEqual([null, "true"]);
+  expect(requestCount(businessRequests, "GET /v1/stores/store_test_1/analytics/advertising/unified")).toBe(2);
 });
 
-test("Overview load and Refresh each spend exactly one dashboard request", async ({ page }) => {
+test("Home load and Refresh each issue exactly dashboard, unified economics and unified decisions reads", async ({ page }) => {
   let dashboardCalls = 0;
+  let homeCalls = 0;
+  let decisionCalls = 0;
   let authRefreshCalls = 0;
-  const freshFlags: Array<string | null> = [];
   const businessRequests: string[] = [];
-
   page.on("request", (request) => {
     const url = new URL(request.url());
     if (!url.pathname.startsWith(storePrefix)) return;
     businessRequests.push(`${request.method()} ${url.pathname}`);
   });
-
   await installSignedInApiMock(page, {
-    "POST /v1/auth/refresh": () => {
-      authRefreshCalls += 1;
-      return { json: testSession };
-    },
-    "GET /v1/stores/store_test_1/analytics/dashboard": (request) => {
-      dashboardCalls += 1;
-      freshFlags.push(new URL(request.url()).searchParams.get("fresh"));
-      return { json: dashboardFixture };
-    },
+    "POST /v1/auth/refresh": () => { authRefreshCalls += 1; return { json: testSession }; },
+    "GET /v1/stores/store_test_1/analytics/dashboard": () => { dashboardCalls += 1; return { json: dashboardFixture }; },
+    "GET /v1/stores/store_test_1/analytics/unified/home": () => { homeCalls += 1; return { json: { ...unifiedOverview, filters: { provider: "ALL", accountId: null, currency: null } } }; },
+    "GET /v1/stores/store_test_1/analytics/unified/decisions": () => { decisionCalls += 1; return { json: unifiedDecisions }; },
   });
 
   await page.goto("/app/overview");
-  await expect(page.getByText("Net order value").first()).toBeVisible();
+  await expect(page.getByText("Net revenue", { exact: true }).first()).toBeVisible();
   await expect.poll(() => dashboardCalls).toBe(1);
-
+  expect(homeCalls).toBe(1);
+  expect(decisionCalls).toBe(1);
   expect(authRefreshCalls).toBe(1);
-  expect(freshFlags).toEqual([null]);
   expect(businessRequests).toEqual([
     "GET /v1/stores/store_test_1/analytics/dashboard",
+    "GET /v1/stores/store_test_1/analytics/unified/home",
+    "GET /v1/stores/store_test_1/analytics/unified/decisions",
   ]);
 
   await page.getByRole("button", { name: "Refresh" }).click();
   await expect.poll(() => dashboardCalls).toBe(2);
-
+  await expect.poll(() => homeCalls).toBe(2);
+  await expect.poll(() => decisionCalls).toBe(2);
   expect(authRefreshCalls).toBe(1);
-  expect(freshFlags).toEqual([null, "true"]);
-  expect(businessRequests).toEqual([
-    "GET /v1/stores/store_test_1/analytics/dashboard",
-    "GET /v1/stores/store_test_1/analytics/dashboard",
-  ]);
+  expect(requestCount(businessRequests, "GET /v1/stores/store_test_1/analytics/dashboard")).toBe(2);
+  expect(requestCount(businessRequests, "GET /v1/stores/store_test_1/analytics/unified/home")).toBe(2);
+  expect(requestCount(businessRequests, "GET /v1/stores/store_test_1/analytics/unified/decisions")).toBe(2);
 });
