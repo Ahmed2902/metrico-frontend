@@ -41,7 +41,7 @@ const dashboardFixture = {
 const unifiedOverview = {
   schemaVersion: "2.0",
   truthModel: { commerce: "SHOPIFY", paidMedia: "PROVIDER_REPORTED_ATTRIBUTION", storefront: "STRIDE_PIXEL_FIRST_PARTY_OBSERVED", intelligence: "STRIDE_DETERMINISTIC_RULES" },
-  filters: { provider: "META", accountId: null, currency: null },
+  filters: { provider: "ALL", accountId: null, currency: null },
   window: analyticsWindow,
   accounts: [],
   counts: { accounts: 0, campaigns: 0, groups: 0, ads: 0, creatives: 0 },
@@ -90,7 +90,7 @@ test("Advertising load and Refresh each issue one unified overview read", async 
     },
   });
 
-  await page.goto("/app/ads");
+  await page.goto("/app/ads?provider=ALL");
   await expect(page.getByRole("heading", { name: "Paid-media overview" })).toBeVisible();
   await expect(page.getByText("No provider evidence exists for this scope and range.")).toBeVisible();
   expect(authRefreshCalls).toBe(1);
