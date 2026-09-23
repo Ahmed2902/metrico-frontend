@@ -1,0 +1,54 @@
+"use client";
+
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+
+export type AdvertisingProviderFilter = "ALL" | "META" | "TIKTOK" | "GOOGLE_ADS";
+
+const providers: Array<{ value: AdvertisingProviderFilter; label: string }> = [
+  { value: "ALL", label: "All" },
+  { value: "META", label: "Meta" },
+  { value: "TIKTOK", label: "TikTok" },
+  { value: "GOOGLE_ADS", label: "Google" },
+];
+
+export function advertisingProviderFromQuery(value: string | null): AdvertisingProviderFilter {
+  return value === "ALL" || value === "TIKTOK" || value === "GOOGLE_ADS" ? value : "META";
+}
+
+export function AdvertisingProviderScope({ provider }: { provider: AdvertisingProviderFilter }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  function selectProvider(next: AdvertisingProviderFilter) {
+    const params = new URLSearchParams(searchParams.toString());
+    if (next === "META") params.delete("provider");
+    else params.set("provider", next);
+    params.delete("accountId");
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  }
+
+  return (
+    <section className="v3-home-summary" aria-label="Advertising provider scope">
+      <div>
+        <span>Provider scope</span>
+        <strong>{providers.find((item) => item.value === provider)?.label ?? "Meta"}</strong>
+        <small>Provider attribution stays separate from Shopify commerce truth.</small>
+      </div>
+      <div className="currency-switcher" role="group" aria-label="Advertising provider">
+        {providers.map((item) => (
+          <button
+            key={item.value}
+            type="button"
+            className={provider === item.value ? "active" : ""}
+            aria-pressed={provider === item.value}
+            onClick={() => selectProvider(item.value)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
