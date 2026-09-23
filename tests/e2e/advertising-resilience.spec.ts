@@ -6,7 +6,7 @@ const window = { days: 30, current: { from: "2026-08-25", to: "2026-09-23" }, co
 const overview = {
   schemaVersion: "2.0",
   truthModel: { commerce: "SHOPIFY", paidMedia: "PROVIDER_REPORTED_ATTRIBUTION", storefront: "STRIDE_PIXEL_FIRST_PARTY_OBSERVED", intelligence: "STRIDE_DETERMINISTIC_RULES" },
-  filters: { provider: "META", accountId: null, currency: null },
+  filters: { provider: "ALL", accountId: null, currency: null },
   window,
   accounts: [account], counts: { accounts: 1 }, providerEvidence: [], accountEvidence: [],
   commerce: { current: { netOrderValue: 0 }, comparison: { netOrderValue: 0 }, change: { netOrderValue: null } },
@@ -19,7 +19,7 @@ function creativeList(name: string) {
   const metrics = { evidenceAvailable: true, sourceRows: 1, spend: 100, impressions: 10_000, clicks: 200, ctr: 0.02, cpc: 0.5, cpm: 10, providerConversions: 8, providerConversionValue: 320, providerRoas: 3.2 };
   const change = { spend: 0.1, impressions: 0, clicks: 0, ctr: 0, cpc: 0, cpm: 0, providerConversions: 0, providerConversionValue: 0, providerRoas: 0 };
   return {
-    schemaVersion: "2.0", entityKind: "CREATIVE", filters: { provider: "META", accountId: null, currency: null }, window, attributionMeaning: "Provider reported", pagination: { page: 1, limit: 50, total: 1, totalPages: 1 }, capabilities: { groupVocabulary: "GROUP", groupKinds: ["AD_SET"], providerSpecificCreativeEvidence: true, pmaxFakeAdsCreated: false },
+    schemaVersion: "2.0", entityKind: "CREATIVE", filters: { provider: "ALL", accountId: null, currency: null }, window, attributionMeaning: "Provider reported", pagination: { page: 1, limit: 50, total: 1, totalPages: 1 }, capabilities: { groupVocabulary: "GROUP", groupKinds: ["AD_SET"], providerSpecificCreativeEvidence: true, pmaxFakeAdsCreated: false },
     items: [{ entity: { id: "creative-1", providerEntityId: "meta-creative-1", kind: "CREATIVE", name, status: null, effectiveStatus: null, account, metadata: { thumbnailUrl: "https://example.test/creative.jpg", callToActionType: "SHOP_NOW" } }, currency: "USD", current: metrics, comparison: metrics, change, intelligence: { confidence: "HIGH", signals: [], limitations: [] } }],
   };
 }
@@ -29,7 +29,7 @@ test("unified hierarchy exposes a retryable error instead of masquerading as dis
     "GET /v1/stores/store_test_1/analytics/advertising/unified": { json: overview },
     "GET /v1/stores/store_test_1/analytics/advertising/unified/campaigns": { status: 503, json: { message: "Unified campaign read unavailable", code: "ANALYTICS_UNAVAILABLE" } },
   });
-  await page.goto("/app/ads/campaigns?provider=META");
+  await page.goto("/app/ads/campaigns?provider=ALL");
   await expect(page.getByText("Campaigns could not be loaded.", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
   await expect(page.getByText(/disconnected/i)).toHaveCount(0);
@@ -45,7 +45,7 @@ test("creative workspace recovers in place after a transient unified read failur
       return { json: creativeList("Creative A") };
     },
   });
-  await page.goto("/app/ads/creatives?provider=META");
+  await page.goto("/app/ads/creatives?provider=ALL");
   await expect(page.getByText("Creatives / Assets could not be loaded.")).toBeVisible();
   await page.getByRole("button", { name: "Retry" }).click();
   await expect.poll(() => reads).toBe(2);
