@@ -1,5 +1,5 @@
-import { RecommendationsScreen } from "@/modules/recommendations/components/RecommendationsScreen";
+import { IntelligenceScreen } from "@/modules/intelligence/components/IntelligenceScreen";
 
 export default function IntelligenceFeedPage() {
-  return <RecommendationsScreen />;
+  return <IntelligenceScreen view="all" />;
 }
