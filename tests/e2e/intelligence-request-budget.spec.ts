@@ -1,30 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { installSignedInApiMock, testSession } from "./helpers/mock-api";
+import { unifiedDecisionResponse, unifiedOverviewFixture } from "./helpers/unified-intelligence";
 
-const snapshotFixture = {
-  evaluatedAt: "2026-09-07T12:00:00.000Z",
-  windows: {
-    decision: { from: "2026-09-01", to: "2026-09-07" },
-    comparison: { from: "2026-08-25", to: "2026-08-31" },
-    product: { from: "2026-08-11", to: "2026-09-07" },
-  },
-  evidence: {
-    campaigns: 0,
-    creatives: 0,
-    products: 0,
-    sharedExposures: 0,
-    metaRows: 0,
-    commerceRows: 0,
-    shopifyCommerceUsable: true,
-    mappingCoverage: 0,
-    costCoverage: 0,
-  },
-  recommendations: [],
-  dataQuality: [],
-};
-
-test("Intelligence load and Refresh each use one business request and Refresh bypasses cache", async ({ page }) => {
-  let snapshotCalls = 0;
+test("Intelligence load dedupes scope reads and Refresh only refreshes unified decisions", async ({ page }) => {
+  let decisionCalls = 0;
+  let overviewCalls = 0;
   let authRefreshCalls = 0;
   const freshFlags: Array<string | null> = [];
   const businessRequests: string[] = [];
@@ -40,32 +20,36 @@ test("Intelligence load and Refresh each use one business request and Refresh by
       authRefreshCalls += 1;
       return { json: testSession };
     },
-    "GET /v1/stores/store_test_1/intelligence/snapshot": (request) => {
-      snapshotCalls += 1;
+    "GET /v1/stores/store_test_1/analytics/advertising/unified": () => {
+      overviewCalls += 1;
+      return { json: unifiedOverviewFixture };
+    },
+    "GET /v1/stores/store_test_1/analytics/unified/decisions": (request) => {
+      decisionCalls += 1;
       freshFlags.push(new URL(request.url()).searchParams.get("fresh"));
-      return { json: snapshotFixture };
+      return { json: unifiedDecisionResponse([]) };
     },
   });
 
   await page.goto("/app/intelligence");
   await expect(page.getByRole("heading", { name: "Decisions" })).toBeVisible();
-  await expect.poll(() => snapshotCalls).toBe(1);
+  await expect.poll(() => decisionCalls).toBe(1);
+  await expect.poll(() => overviewCalls).toBe(1);
 
   expect(authRefreshCalls).toBe(1);
   expect(freshFlags).toEqual([null]);
-  expect(businessRequests).toEqual([
-    "GET /v1/stores/store_test_1/intelligence/snapshot",
-  ]);
+  expect(businessRequests).toEqual(expect.arrayContaining([
+    "GET /v1/stores/store_test_1/analytics/unified/decisions",
+    "GET /v1/stores/store_test_1/analytics/advertising/unified",
+  ]));
+  expect(businessRequests).toHaveLength(2);
 
   await page.getByRole("button", { name: "Refresh evidence" }).click();
-  await expect.poll(() => snapshotCalls).toBe(2);
+  await expect.poll(() => decisionCalls).toBe(2);
 
-  // Manual refresh is a data action, not an auth action. It bypasses the
-  // short server-side snapshot cache without rotating the refresh session.
   expect(authRefreshCalls).toBe(1);
+  expect(overviewCalls).toBe(1);
   expect(freshFlags).toEqual([null, "true"]);
-  expect(businessRequests).toEqual([
-    "GET /v1/stores/store_test_1/intelligence/snapshot",
-    "GET /v1/stores/store_test_1/intelligence/snapshot",
-  ]);
+  expect(businessRequests.filter((value) => value.endsWith("/analytics/unified/decisions"))).toHaveLength(2);
+  expect(businessRequests.filter((value) => value.endsWith("/analytics/advertising/unified"))).toHaveLength(1);
 });
