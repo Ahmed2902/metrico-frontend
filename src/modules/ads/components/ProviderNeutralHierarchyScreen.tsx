@@ -52,7 +52,7 @@ export function ProviderNeutralHierarchyScreen({ level }: { level: ProviderNeutr
     ({ fresh }) => getUnifiedPaidEntities(storeId!, scope.endpoint, request, { fresh }),
   );
   const scopeCatalog = useApiResource(
-    storeId ? `unified-advertising-catalog:${storeId}:${unifiedRangeKey(catalogRequest)}` : null,
+    storeId ? `unified-advertising:${storeId}:${unifiedRangeKey(catalogRequest)}` : null,
     () => getUnifiedAdvertisingOverview(storeId!, catalogRequest),
   );
 
