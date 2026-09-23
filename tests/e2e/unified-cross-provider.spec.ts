@@ -205,7 +205,7 @@ const quality = {
   methodology: { confidence: "Deterministic evidence quality.", missingEvidence: "Missing evidence is never treated as zero.", attribution: "Provider attribution stays provider-reported evidence; Shopify remains commerce truth." },
 };
 
-test("Advertising supports All/Meta/TikTok/Google filters, mixed currency and unavailable reach", async ({ page }) => {
+test("Advertising supports All/TikTok/Google unified filters while Meta keeps the stabilized compatibility view", async ({ page }) => {
   const requests: URL[] = [];
   await installSignedInApiMock(page, {
     "GET /v1/stores/store_test_1/analytics/advertising/unified": (request) => {
@@ -225,7 +225,11 @@ test("Advertising supports All/Meta/TikTok/Google filters, mixed currency and un
   await page.getByLabel("Advertising account").selectOption(accounts[0]!.id);
   await expect.poll(() => requests.at(-1)?.searchParams.get("accountId")).toBe(accounts[0]!.id);
 
-  for (const provider of ["META", "TIKTOK", "GOOGLE_ADS"] as const) {
+  const readsBeforeMeta = requests.length;
+  await page.goto("/app/ads?provider=META");
+  await expect.poll(() => requests.length).toBe(readsBeforeMeta);
+
+  for (const provider of ["TIKTOK", "GOOGLE_ADS"] as const) {
     await page.goto(`/app/ads?provider=${provider}`);
     await expect.poll(() => requests.at(-1)?.searchParams.get("provider")).toBe(provider);
   }
@@ -298,9 +302,11 @@ test("Decisions renders deterministic LOW/MEDIUM/HIGH confidence and lifecycle s
   await expect(page.getByText("Evidence quality, not probability.")).toBeVisible();
   await expect(page.getByText("LOW evidence finding")).toBeVisible();
   await expect(page.getByText("MEDIUM evidence finding")).toBeVisible();
+  await expect(page.getByText("HIGH evidence finding")).toHaveCount(0);
+  await page.getByRole("button", { name: "All · 3" }).click();
   await expect(page.getByText("HIGH evidence finding")).toBeVisible();
-  await expect(page.getByText("REVIEWED", { exact: true })).toBeVisible();
-  await expect(page.getByText("RESOLVED", { exact: true })).toBeVisible();
+  await expect(page.locator('article[data-lifecycle-state="REVIEWED"]')).toBeVisible();
+  await expect(page.locator('article[data-lifecycle-state="RESOLVED"]')).toBeVisible();
   await expect(page.getByText(/85% confidence|90% confidence/)).toHaveCount(0);
 });
 
