@@ -155,6 +155,8 @@ The mandatory `test:readiness` suite includes:
 
 Every merge candidate must be validated on its exact frontend head with lint, TypeScript, optimized Next.js build, full release-readiness Playwright, and the dedicated mobile navigation test. Vercel deployment-rate-limit failures are tracked separately from application build correctness.
 
+This document change is the deliberate final quality-gate commit for the frozen #130 integration. It contains no contract-semantic change; its purpose is to ensure the complete integrated frontend head receives a non-skipped exact-head CI run after the full changed-file audit.
+
 ## Merge rule
 
 Do not merge this PR. Ahmed controls merge ordering after exact-head frontend CI, independent review, and authenticated visual acceptance. A Vercel deployment-rate-limit status is tracked separately from code/build correctness and must not be reported as an application build failure.
