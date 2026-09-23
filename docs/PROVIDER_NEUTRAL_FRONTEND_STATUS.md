@@ -151,6 +151,10 @@ The mandatory `test:readiness` suite includes:
 - preserved Meta fractional attributed conversions and video-retention behavior
 - keyboard/mobile/theme and existing #75 readiness coverage
 
+## Validation rule
+
+Every merge candidate must be validated on its exact frontend head with lint, TypeScript, optimized Next.js build, full release-readiness Playwright, and the dedicated mobile navigation test. Vercel deployment-rate-limit failures are tracked separately from application build correctness.
+
 ## Merge rule
 
 Do not merge this PR. Ahmed controls merge ordering after exact-head frontend CI, independent review, and authenticated visual acceptance. A Vercel deployment-rate-limit status is tracked separately from code/build correctness and must not be reported as an application build failure.
