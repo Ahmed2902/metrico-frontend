@@ -18,7 +18,8 @@ import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatMoney, formatNumber, titleCase } from "@/shared/lib/format";
 import { AdvertisingNav } from "./AdvertisingNav";
-import { AdvertisingProviderScope, advertisingProviderFromQuery } from "./AdvertisingProviderScope";
+import { advertisingProviderFromQuery } from "./AdvertisingProviderScope";
+import { MetaHierarchyScreen } from "./MetaHierarchyScreen";
 
 export type ProviderNeutralHierarchyLevel = "campaigns" | "groups" | "ads" | "assets";
 
@@ -48,17 +49,18 @@ export function ProviderNeutralHierarchyScreen({ level }: { level: ProviderNeutr
   const request = { ...period.range, provider, accountId, currency, page, limit };
   const catalogRequest = { ...period.range, provider };
   const resource = useApiResource(
-    storeId ? `unified-${scope.endpoint}:${storeId}:${unifiedListKey(request)}` : null,
+    storeId && provider !== "META" ? `unified-${scope.endpoint}:${storeId}:${unifiedListKey(request)}` : null,
     ({ fresh }) => getUnifiedPaidEntities(storeId!, scope.endpoint, request, { fresh }),
   );
   const scopeCatalog = useApiResource(
-    storeId ? `unified-advertising:${storeId}:${unifiedRangeKey(catalogRequest)}` : null,
+    storeId && provider !== "META" ? `unified-advertising:${storeId}:${unifiedRangeKey(catalogRequest)}` : null,
     () => getUnifiedAdvertisingOverview(storeId!, catalogRequest),
   );
 
   useEffect(() => setPage(1), [provider, accountId, currency, period]);
 
   if (!store) return null;
+  if (provider === "META") return <MetaHierarchyScreen level={metaLevel(level)} />;
 
   function setScope(name: "accountId" | "currency", value: string) {
     const params = new URLSearchParams(searchParams.toString());
@@ -80,7 +82,6 @@ export function ProviderNeutralHierarchyScreen({ level }: { level: ProviderNeutr
         actions={<><AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={resource.loading} onChange={setPeriod} /><Link className="secondary-button" href="/app/integrations">Manage integrations</Link><button className="secondary-button" type="button" disabled={resource.loading} onClick={() => void resource.reload()}>{resource.loading ? "Refreshing…" : "Refresh"}</button></>}
       />
       <AdvertisingNav />
-      <AdvertisingProviderScope provider={provider} />
 
       <section className="v3-home-summary" aria-label={`${scope.title} filters`}>
         <div><span>Backend-paginated hierarchy</span><strong>{scope.title}</strong><small>No client-side bulk pagination or provider-data merging.</small></div>
@@ -111,11 +112,16 @@ export function ProviderNeutralHierarchyScreen({ level }: { level: ProviderNeutr
   );
 }
 
+function metaLevel(level: ProviderNeutralHierarchyLevel): "campaigns" | "adsets" | "ads" | "creatives" {
+  if (level === "groups") return "adsets";
+  if (level === "assets") return "creatives";
+  return level;
+}
+
 function EntityRow({ item, level }: { item: UnifiedPaidEntityItem; level: ProviderNeutralHierarchyLevel }) {
   const entity = item.entity;
   const groupKind = typeof entity.metadata.groupKind === "string" ? entity.metadata.groupKind : null;
   const currency = item.currency;
-  const detailHref = metaDetailHref(item, level);
   return <tr>
     <td><div className="v1-table-primary"><strong>{entity.name}</strong><span>{level === "groups" ? groupLabel(entity.account.provider, groupKind) : entity.providerEntityId}</span></div></td>
     <td><div className="v1-table-primary"><strong>{providerLabel(entity.account.provider)}</strong><span>{entity.account.name} · {currency ?? "currency unknown"}</span></div></td>
@@ -129,7 +135,7 @@ function EntityRow({ item, level }: { item: UnifiedPaidEntityItem; level: Provid
     <td>{formatRatio(item.current.providerRoas)}</td>
     <td><StatusBadge status={item.intelligence.confidence} tone={item.intelligence.confidence === "HIGH" ? "good" : item.intelligence.confidence === "MEDIUM" ? "warn" : "neutral"} /></td>
     <td>{item.intelligence.signals.length ? <div className="v1-table-primary"><strong>{item.intelligence.signals[0]?.conclusion}</strong><span>{item.intelligence.signals.slice(1).map((signal) => titleCase(signal.code)).join(" · ")}</span></div> : item.intelligence.limitations.length ? titleCase(item.intelligence.limitations[0]!) : "No flagged deterioration"}</td>
-    <td>{detailHref ? <Link className="row-action" href={detailHref}>{level === "assets" ? "Inspect retention ↗" : "Open detail ↗"}</Link> : <span className="data-footnote compact">Shared view</span>}</td>
+    <td><span className="data-footnote compact">Shared view</span></td>
   </tr>;
 }
 
@@ -168,15 +174,6 @@ function emptyExplanation(level: ProviderNeutralHierarchyLevel, provider: string
   if (level === "ads" && provider === "GOOGLE_ADS") return "This can be normal for Performance Max because Asset Groups do not receive fabricated Ad rows.";
   if (level === "assets") return "The selected provider may not expose equivalent normalized creative or asset evidence. Unsupported capability remains unavailable.";
   return "No canonical rows match the selected provider/account/currency scope.";
-}
-
-function metaDetailHref(item: UnifiedPaidEntityItem, level: ProviderNeutralHierarchyLevel) {
-  if (item.entity.account.provider !== "META") return null;
-  if (level === "campaigns") return `/app/ads/campaigns/${item.entity.id}`;
-  if (level === "groups") return `/app/ads/ad-sets/${item.entity.id}`;
-  if (level === "ads") return `/app/ads/ads/${item.entity.id}`;
-  if (level === "assets") return `/app/ads/creatives/${item.entity.id}`;
-  return null;
 }
 
 function Pagination({ page, totalPages, total, loading, onPage }: { page: number; totalPages: number; total: number; loading: boolean; onPage(page: number): void }) {
