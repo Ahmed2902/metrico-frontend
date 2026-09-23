@@ -231,7 +231,7 @@ export function GoogleAdsIntegrationPanel({
               <strong>Authorize Google Ads with read-only Stride workflows.</strong>
               <p>Google Ads uses a separate OAuth grant from ordinary Google sign-in. Stride never exposes provider tokens to the browser.</p>
               {connectBlockedReason ? <StatePanel eyebrow="ESSENTIALS LIMIT" title="One advertising provider is already in use." description={connectBlockedReason} /> : null}
-              {canManage ? <button className="primary-button" type="button" disabled={busy !== null || Boolean(connectBlockedReason)} onClick={() => void connect()}>{connectBlockedReason ? "Pro required for another channel" : busy === "connect" ? "Opening Google…" : "Connect Google Ads"}</button> : <small>An owner or admin must connect providers.</small>}
+              {canManage ? <button className="primary-button" type="button" disabled={busy !== null || Boolean(connectBlockedReason)} onClick={() => void connect()}>{connectBlockedReason ? "Pro required for another channel" : busy === "connect" ? "Opening Google…" : "Connect Google Ads"}</button> : <small>Owner or admin access is required to connect Google Ads.</small>}
             </div>
           ) : null}
 
