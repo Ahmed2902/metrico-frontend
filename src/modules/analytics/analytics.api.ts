@@ -1,4 +1,5 @@
 import { storeApi } from "@/shared/lib/store-api";
+import { withQuery } from "@/shared/lib/query";
 import {
   analyticsListPath,
   analyticsRangePath,
@@ -19,8 +20,52 @@ import type {
   ProductAnalyticsDetail,
   ProductAnalyticsList,
 } from "./analytics.types";
+import type {
+  UnifiedAnalyticsListQuery,
+  UnifiedAnalyticsRange,
+  UnifiedDataQualityResponse,
+  UnifiedDecisionResponse,
+  UnifiedOverview,
+  UnifiedPaidEntityList,
+  UnifiedProductAdsDetail,
+  UnifiedProductAdsList,
+} from "./unified-analytics.types";
 
 const base = "/analytics";
+
+function unifiedRangePath(path: string, query: UnifiedAnalyticsRange = {}, options: AnalyticsReadOptions = {}) {
+  return withQuery(path, {
+    provider: query.provider,
+    accountId: query.accountId,
+    currency: query.currency,
+    days: query.days,
+    from: query.from,
+    to: query.to,
+    fresh: options.fresh ? "true" : undefined,
+  });
+}
+
+function unifiedListPath(path: string, query: UnifiedAnalyticsListQuery = {}, options: AnalyticsReadOptions = {}) {
+  return withQuery(path, {
+    provider: query.provider,
+    accountId: query.accountId,
+    currency: query.currency,
+    days: query.days,
+    from: query.from,
+    to: query.to,
+    page: query.page,
+    limit: query.limit,
+    fresh: options.fresh ? "true" : undefined,
+  });
+}
+
+export function unifiedRangeKey(query: UnifiedAnalyticsRange = {}) {
+  return `${query.provider ?? "ALL"}:${query.accountId ?? "all-accounts"}:${query.currency ?? "all-currencies"}:${query.from ?? "auto"}:${query.to ?? "auto"}:${query.days ?? 30}`;
+}
+
+export function unifiedListKey(query: UnifiedAnalyticsListQuery = {}) {
+  return `${unifiedRangeKey(query)}:${query.page ?? 1}:${query.limit ?? 50}`;
+}
 
 export function getOverviewAnalytics(
   storeId: string,
@@ -82,5 +127,81 @@ export function getProductAdsAnalyticsDetail(storeId: string, productId: string,
   return storeApi<ProductAdsDetail>(
     storeId,
     analyticsRangePath(`${base}/product-ads/${encodeURIComponent(productId)}`, query),
+  );
+}
+
+export function getUnifiedAdvertisingOverview(
+  storeId: string,
+  query: UnifiedAnalyticsRange = {},
+  options: AnalyticsReadOptions = {},
+) {
+  return storeApi<UnifiedOverview>(
+    storeId,
+    unifiedRangePath(`${base}/advertising/unified`, query, options),
+  );
+}
+
+export function getUnifiedPaidEntities(
+  storeId: string,
+  kind: "campaigns" | "groups" | "ads" | "creatives",
+  query: UnifiedAnalyticsListQuery = {},
+  options: AnalyticsReadOptions = {},
+) {
+  return storeApi<UnifiedPaidEntityList>(
+    storeId,
+    unifiedListPath(`${base}/advertising/unified/${kind}`, query, options),
+  );
+}
+
+export function getUnifiedProductAds(
+  storeId: string,
+  query: UnifiedAnalyticsListQuery = {},
+  options: AnalyticsReadOptions = {},
+) {
+  return storeApi<UnifiedProductAdsList>(
+    storeId,
+    unifiedListPath(`${base}/product-ads/unified`, query, options),
+  );
+}
+
+export function getUnifiedProductAdsDetail(
+  storeId: string,
+  productId: string,
+  query: UnifiedAnalyticsRange = {},
+  options: AnalyticsReadOptions = {},
+) {
+  return storeApi<UnifiedProductAdsDetail>(
+    storeId,
+    unifiedRangePath(`${base}/product-ads/unified/${encodeURIComponent(productId)}`, query, options),
+  );
+}
+
+export function getUnifiedHome(
+  storeId: string,
+  query: UnifiedAnalyticsRange = {},
+  options: AnalyticsReadOptions = {},
+) {
+  return storeApi<UnifiedOverview>(storeId, unifiedRangePath(`${base}/unified/home`, query, options));
+}
+
+export function getUnifiedDecisions(
+  storeId: string,
+  query: UnifiedAnalyticsRange = {},
+  options: AnalyticsReadOptions = {},
+) {
+  return storeApi<UnifiedDecisionResponse>(
+    storeId,
+    unifiedRangePath(`${base}/unified/decisions`, query, options),
+  );
+}
+
+export function getUnifiedDataQuality(
+  storeId: string,
+  query: UnifiedAnalyticsRange = {},
+  options: AnalyticsReadOptions = {},
+) {
+  return storeApi<UnifiedDataQualityResponse>(
+    storeId,
+    unifiedRangePath(`${base}/unified/data-quality`, query, options),
   );
 }
