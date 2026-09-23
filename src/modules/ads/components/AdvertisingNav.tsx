@@ -19,6 +19,8 @@ const items: readonly AdvertisingNavItem[] = [
   { label: "Product × Ads", href: "/app/intelligence/product-ads" },
 ];
 
+const scopeQueryKeys = ["provider", "accountId", "currency"] as const;
+
 function matchesPath(pathname: string, item: AdvertisingNavItem) {
   if (pathname === item.href || pathname.startsWith(`${item.href}/`)) return true;
   return item.aliases?.some((alias) => pathname === alias || pathname.startsWith(`${alias}/`)) ?? false;
@@ -33,12 +35,10 @@ export function AdvertisingNav() {
     .sort((a, b) => b.href.length - a.href.length)[0]?.href ?? "/app/ads";
 
   const preservedParams = new URLSearchParams();
-  const providerParam = searchParams.get("provider");
-  const accountId = searchParams.get("accountId");
-  const currency = searchParams.get("currency");
-  if (providerParam) preservedParams.set("provider", providerParam);
-  if (accountId) preservedParams.set("accountId", accountId);
-  if (currency) preservedParams.set("currency", currency);
+  for (const key of scopeQueryKeys) {
+    const value = searchParams.get(key);
+    if (value) preservedParams.set(key, value);
+  }
   const preservedQuery = preservedParams.toString();
 
   return (
