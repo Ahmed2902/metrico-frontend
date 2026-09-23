@@ -1,101 +1,174 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { getGoogleAdsStatus, getTikTokStatus } from "@/modules/advertising/advertising.api";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { getUnifiedPaidEntities, unifiedListKey } from "@/modules/analytics/analytics.api";
+import { formatChange, formatPercent, formatRatio } from "@/modules/analytics/analytics.formatters";
+import type { UnifiedPaidEntityItem } from "@/modules/analytics/unified-analytics.types";
 import { useSession } from "@/modules/session/SessionProvider";
+import {
+  AnalyticsPeriodSelect,
+  analyticsPeriodPreset,
+  type AnalyticsPeriodSelection,
+} from "@/shared/components/analytics/AnalyticsPeriodSelect";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
-import { launchFeatures } from "@/shared/config/features";
+import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
+import { formatMoney, formatNumber, titleCase } from "@/shared/lib/format";
 import { AdvertisingNav } from "./AdvertisingNav";
 import { AdvertisingProviderScope, advertisingProviderFromQuery } from "./AdvertisingProviderScope";
-import { MetaHierarchyScreen } from "./MetaHierarchyScreen";
 
 export type ProviderNeutralHierarchyLevel = "campaigns" | "groups" | "ads" | "assets";
 
-const copy: Record<ProviderNeutralHierarchyLevel, { title: string; description: string }> = {
-  campaigns: { title: "Campaigns", description: "Provider campaigns with account, currency, delivery, attribution, and comparison context." },
-  groups: { title: "Groups", description: "Ad Sets, Ad Groups, and Performance Max Asset Groups in one provider-aware workspace." },
-  ads: { title: "Ads", description: "Provider ad entities where the campaign type exposes a truthful Ad level." },
-  assets: { title: "Creatives / Assets", description: "Creative or asset evidence only where the provider exposes stable, supported capability." },
+const copy: Record<ProviderNeutralHierarchyLevel, { title: string; description: string; endpoint: "campaigns" | "groups" | "ads" | "creatives" }> = {
+  campaigns: { title: "Campaigns", description: "Provider campaigns with account, currency, delivery, attribution, comparison and deterministic evidence quality.", endpoint: "campaigns" },
+  groups: { title: "Groups", description: "Meta Ad Sets, TikTok/Google Ad Groups, and Google Performance Max Asset Groups without flattening their semantic differences.", endpoint: "groups" },
+  ads: { title: "Ads", description: "Provider Ad entities only where the provider structure exposes a truthful Ad level. Performance Max Ads are never fabricated.", endpoint: "ads" },
+  assets: { title: "Creatives / Assets", description: "Creative or asset identity and evidence only where the provider exposes a supported normalized capability.", endpoint: "creatives" },
 };
 
-const metaLevel: Record<ProviderNeutralHierarchyLevel, "campaigns" | "adsets" | "ads" | "creatives"> = {
-  campaigns: "campaigns",
-  groups: "adsets",
-  ads: "ads",
-  assets: "creatives",
-};
+const DEFAULT_LIMIT = 50;
 
 export function ProviderNeutralHierarchyScreen({ level }: { level: ProviderNeutralHierarchyLevel }) {
   const searchParams = useSearchParams();
+  const pathname = usePathname();
+  const router = useRouter();
   const provider = advertisingProviderFromQuery(searchParams.get("provider"));
+  const accountId = searchParams.get("accountId") ?? undefined;
+  const currency = searchParams.get("currency")?.toUpperCase() || undefined;
   const { store } = useSession();
   const storeId = store?.id ?? null;
-  const googleStatus = useApiResource(
-    storeId && provider === "GOOGLE_ADS" ? `google-ads-status:${storeId}` : null,
-    () => getGoogleAdsStatus(storeId!),
-  );
-  const tiktokStatus = useApiResource(
-    storeId && launchFeatures.tiktok && provider === "TIKTOK" ? `tiktok-status:${storeId}` : null,
-    () => getTikTokStatus(storeId!),
+  const timeZone = store?.ianaTimezone ?? "UTC";
+  const [period, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodPreset("LAST_30", timeZone));
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(DEFAULT_LIMIT);
+  const scope = copy[level];
+  const request = { ...period.range, provider, accountId, currency, page, limit };
+  const resource = useApiResource(
+    storeId ? `unified-${scope.endpoint}:${storeId}:${unifiedListKey(request)}` : null,
+    ({ fresh }) => getUnifiedPaidEntities(storeId!, scope.endpoint, request, { fresh }),
   );
 
-  if (provider === "META") {
-    return (
-      <>
-        <AdvertisingProviderScope provider={provider} />
-        <MetaHierarchyScreen level={metaLevel[level]} />
-      </>
-    );
-  }
+  useEffect(() => setPage(1), [provider, accountId, currency, period]);
 
   if (!store) return null;
-  const scope = copy[level];
+
+  function setScope(name: "accountId" | "currency", value: string) {
+    const params = new URLSearchParams(searchParams.toString());
+    if (value) params.set(name, value);
+    else params.delete(name);
+    router.replace(params.toString() ? `${pathname}?${params.toString()}` : pathname, { scroll: false });
+  }
+
+  const data = resource.data;
+  const accountOptions = uniqueAccounts(data?.items ?? []);
+  const currencyOptions = uniqueCurrencies(data?.items ?? [], currency);
 
   return (
     <div className="feature-page">
-      <PageHeader eyebrow="Advertising" title={scope.title} description={scope.description} actions={<Link className="secondary-button" href="/app/integrations">Manage integrations</Link>} />
+      <PageHeader
+        eyebrow="Advertising"
+        title={scope.title}
+        description={scope.description}
+        actions={<><AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={resource.loading} onChange={setPeriod} /><Link className="secondary-button" href="/app/integrations">Manage integrations</Link><button className="secondary-button" type="button" disabled={resource.loading} onClick={() => void resource.reload()}>{resource.loading ? "Refreshing…" : "Refresh"}</button></>}
+      />
       <AdvertisingNav />
       <AdvertisingProviderScope provider={provider} />
 
-      {provider === "ALL" ? (
-        <StatePanel eyebrow="PROVIDER SCOPE" title={`Choose a provider to inspect ${scope.title.toLowerCase()}.`} description="The frozen #129 HTTP API does not yet expose one paginated cross-provider hierarchy endpoint. Stride will not merge provider rows in the browser or fetch entire datasets just to simulate one." />
-      ) : null}
+      <section className="v3-home-summary" aria-label={`${scope.title} filters`}>
+        <div><span>Backend-paginated hierarchy</span><strong>{scope.title}</strong><small>No client-side bulk pagination or provider-data merging.</small></div>
+        <div className="flex flex-wrap gap-2">
+          <label className="v1-search"><span>Account</span><select aria-label={`${scope.title} account`} value={accountId ?? ""} onChange={(event) => setScope("accountId", event.target.value)}><option value="">All selected accounts</option>{accountOptions.map((account) => <option key={account.id} value={account.id}>{account.name} · {providerLabel(account.provider)}</option>)}</select></label>
+          <label className="v1-search"><span>Currency</span><select aria-label={`${scope.title} currency`} value={currency ?? ""} onChange={(event) => setScope("currency", event.target.value)}><option value="">All currencies</option>{currencyOptions.map((code) => <option key={code} value={code}>{code}</option>)}</select></label>
+          <label className="v1-search"><span>Rows</span><select aria-label={`${scope.title} page size`} value={limit} onChange={(event) => { setLimit(Number(event.target.value)); setPage(1); }}><option value={25}>25</option><option value={50}>50</option><option value={100}>100</option></select></label>
+        </div>
+      </section>
 
-      {provider === "TIKTOK" ? (
-        tiktokStatus.loading ? <StatePanel eyebrow="TIKTOK" title="Reading TikTok connection…" />
-          : tiktokStatus.error ? <StatePanel tone="error" eyebrow="TIKTOK" title="TikTok status could not be loaded." description={tiktokStatus.error} />
-            : tiktokStatus.data?.status !== "ACTIVE" ? <StatePanel eyebrow="TIKTOK" title="TikTok Ads is not ready for this workspace." description="Connect TikTok and select advertiser accounts first." action={<Link className="primary-button" href="/app/integrations#tiktok-integration">Review TikTok integration</Link>} />
-              : level === "assets" ? <StatePanel eyebrow="TIKTOK CAPABILITY" title="TikTok creative analytics are not exposed yet." description="The provider-neutral backend explicitly marks TikTok creative-level normalized analytics unsupported. Stride does not manufacture creative rows or asset performance." />
-                : <StatePanel eyebrow="TIKTOK HTTP READ" title={`${scope.title} are canonical in the backend, but the shared frontend read endpoint is not frozen yet.`} description="PR #128 completed TikTok canonical runtime reads internally. PR #129 still does not expose that provider-neutral hierarchy through the public analytics HTTP routes, so this screen waits rather than adding a client-side data fork." action={<Link className="secondary-button" href="/app/ads/tiktok">Open current TikTok monitor</Link>} />
-      ) : null}
+      {resource.loading && !data ? <StatePanel eyebrow="PAID MEDIA" title={`Loading ${scope.title.toLowerCase()}…`} /> : null}
+      {resource.error ? <StatePanel tone="error" eyebrow="PAID MEDIA" title={`${scope.title} could not be loaded.`} description={resource.error} action={<button className="secondary-button" type="button" onClick={() => void resource.reload()}>Retry</button>} /> : null}
 
-      {provider === "GOOGLE_ADS" ? (
-        googleStatus.loading ? <StatePanel eyebrow="GOOGLE ADS" title="Reading Google Ads connection…" />
-          : googleStatus.error ? <StatePanel tone="error" eyebrow="GOOGLE ADS" title="Google Ads status could not be loaded." description={googleStatus.error} />
-            : googleStatus.data?.status !== "ACTIVE" ? <StatePanel eyebrow="GOOGLE ADS" title="Google Ads is not ready for this workspace." description="Connect Google Ads, select client accounts, and complete a sync first." action={<Link className="primary-button" href="/app/integrations#google-ads-integration">Review Google Ads integration</Link>} />
-              : <GoogleHierarchyLimitation level={level} />
+      {data ? (
+        <>
+          {level === "groups" ? <StatePanel eyebrow="GROUP SEMANTICS" title="Group keeps provider-native meaning." description="Meta rows are Ad Sets; TikTok and standard Google rows are Ad Groups; Google Performance Max rows are Asset Groups. Stride keeps the backend groupKind visible instead of flattening them." /> : null}
+          {level === "ads" && provider === "GOOGLE_ADS" ? <StatePanel eyebrow="PERFORMANCE MAX" title="Performance Max has no fabricated Ad layer." description="If a Google campaign is represented by Asset Groups without normal Ad entities, this table remains empty for that branch rather than synthesizing Ads." /> : null}
+          {level === "assets" ? <StatePanel eyebrow="CAPABILITY BOUNDARY" title="Creative and asset evidence is provider-specific." description="Stable identity does not imply equivalent delivery metrics. Unsupported provider creative/asset evidence remains unavailable." /> : null}
+
+          <section className="v1-data-surface">
+            <div className="v1-data-toolbar"><div><span>{data.window.current.from} → {data.window.current.to}</span><h2>{formatNumber(data.pagination.total)} {scope.title.toLowerCase()}</h2></div><span className="data-footnote compact">Provider attribution ≠ Shopify revenue</span></div>
+            {data.items.length ? <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>{entityHeading(level)}</th><th>Provider / account</th><th>Status</th><th>Spend</th><th>Impressions</th><th>Clicks</th><th>CTR</th><th>CPC</th><th>Conversions</th><th>Provider ROAS</th><th>Confidence</th><th>Signals</th></tr></thead><tbody>{data.items.map((item) => <EntityRow key={item.entity.id} item={item} level={level} />)}</tbody></table></div> : <StatePanel title={`No ${scope.title.toLowerCase()} exist for this scope and range.`} description={emptyExplanation(level, provider)} />}
+            <Pagination page={data.pagination.page} totalPages={data.pagination.totalPages} total={data.pagination.total} loading={resource.loading} onPage={setPage} />
+          </section>
+        </>
       ) : null}
     </div>
   );
 }
 
-function GoogleHierarchyLimitation({ level }: { level: ProviderNeutralHierarchyLevel }) {
-  const levelSpecific = level === "groups"
-    ? "Google groups include normal Ad Groups and Performance Max Asset Groups. Asset Groups must remain visibly distinct from normal Ad Groups."
-    : level === "ads"
-      ? "Standard Google campaigns can expose Ads, but Performance Max does not have a normal Ad entity and must never receive fabricated rows."
-      : level === "assets"
-        ? "Stable Google assets can exist without normalized asset-level delivery metrics, and PMax asset relationships are many-to-many."
-        : "Google campaigns are already projected into canonical AdvertisingCampaign rows.";
-  return (
-    <StatePanel
-      eyebrow="GOOGLE ADS HTTP READ"
-      title="Synced Google hierarchy exists, but #129 does not expose the shared paginated frontend read yet."
-      description={`${levelSpecific} The UI therefore keeps this workspace truthful and does not query private schema details or build an alternate Google-only dashboard.`}
-      action={<Link className="secondary-button" href="/app/integrations#google-ads-integration">Review Google sync</Link>}
-    />
-  );
+function EntityRow({ item, level }: { item: UnifiedPaidEntityItem; level: ProviderNeutralHierarchyLevel }) {
+  const entity = item.entity;
+  const groupKind = typeof entity.metadata.groupKind === "string" ? entity.metadata.groupKind : null;
+  const currency = item.currency;
+  return <tr>
+    <td><div className="v1-table-primary"><strong>{entity.name}</strong><span>{level === "groups" ? groupLabel(entity.account.provider, groupKind) : entity.providerEntityId}</span></div></td>
+    <td><div className="v1-table-primary"><strong>{providerLabel(entity.account.provider)}</strong><span>{entity.account.name} · {currency ?? "currency unknown"}</span></div></td>
+    <td><StatusBadge status={entity.effectiveStatus ?? entity.status ?? "UNKNOWN"} /></td>
+    <td>{currency && item.current.spend != null ? <Metric value={formatMoney(item.current.spend, currency)} change={item.change.spend} /> : "Unavailable"}</td>
+    <td>{nullableNumber(item.current.impressions)}</td>
+    <td>{nullableNumber(item.current.clicks)}</td>
+    <td>{item.current.ctr == null ? "Unavailable" : <Metric value={formatPercent(item.current.ctr)} change={item.change.ctr} />}</td>
+    <td>{currency && item.current.cpc != null ? formatMoney(item.current.cpc, currency) : "Unavailable"}</td>
+    <td>{nullableNumber(item.current.providerConversions)}</td>
+    <td>{formatRatio(item.current.providerRoas)}</td>
+    <td><StatusBadge status={item.intelligence.confidence} tone={item.intelligence.confidence === "HIGH" ? "good" : item.intelligence.confidence === "MEDIUM" ? "warn" : "neutral"} /></td>
+    <td>{item.intelligence.signals.length ? <div className="v1-table-primary"><strong>{item.intelligence.signals[0]?.conclusion}</strong><span>{item.intelligence.signals.slice(1).map((signal) => titleCase(signal.code)).join(" · ")}</span></div> : item.intelligence.limitations.length ? titleCase(item.intelligence.limitations[0]!) : "No flagged deterioration"}</td>
+  </tr>;
+}
+
+function Metric({ value, change }: { value: string; change: number | null }) {
+  return <div className="v1-table-primary"><strong>{value}</strong><span>{formatChange(change)} vs prior</span></div>;
+}
+
+function uniqueAccounts(items: UnifiedPaidEntityItem[]) {
+  const map = new Map<string, UnifiedPaidEntityItem["entity"]["account"]>();
+  for (const item of items) map.set(item.entity.account.id, item.entity.account);
+  return [...map.values()];
+}
+
+function uniqueCurrencies(items: UnifiedPaidEntityItem[], selected?: string) {
+  const values = [...new Set(items.map((item) => item.currency).filter((value): value is string => Boolean(value)))];
+  return selected && !values.includes(selected) ? [selected, ...values] : values;
+}
+
+function entityHeading(level: ProviderNeutralHierarchyLevel) {
+  if (level === "assets") return "Creative / Asset";
+  if (level === "groups") return "Group";
+  return titleCase(level.slice(0, -1));
+}
+
+function groupLabel(provider: string, kind: string | null) {
+  if (provider === "META" || kind === "AD_SET") return "Ad Set";
+  if (provider === "GOOGLE_ADS" && kind === "ASSET_GROUP") return "Asset Group · Performance Max";
+  return "Ad Group";
+}
+
+function providerLabel(provider: string) {
+  if (provider === "GOOGLE_ADS") return "Google Ads";
+  if (provider === "TIKTOK") return "TikTok";
+  return "Meta";
+}
+
+function nullableNumber(value: number | null) {
+  return value == null ? "Unavailable" : formatNumber(value);
+}
+
+function emptyExplanation(level: ProviderNeutralHierarchyLevel, provider: string) {
+  if (level === "ads" && provider === "GOOGLE_ADS") return "This can be normal for Performance Max because Asset Groups do not receive fabricated Ad rows.";
+  if (level === "assets") return "The selected provider may not expose equivalent normalized creative or asset evidence. Unsupported capability remains unavailable.";
+  return "No canonical rows match the selected provider/account/currency scope.";
+}
+
+function Pagination({ page, totalPages, total, loading, onPage }: { page: number; totalPages: number; total: number; loading: boolean; onPage(page: number): void }) {
+  return <div className="flex items-center justify-between gap-3 px-4 py-3"><span className="text-sm opacity-70">{formatNumber(total)} rows · page {page} of {Math.max(totalPages, 1)}</span><div className="flex gap-2"><button className="secondary-button" type="button" disabled={loading || page <= 1} onClick={() => onPage(page - 1)}>Previous</button><button className="secondary-button" type="button" disabled={loading || page >= totalPages} onClick={() => onPage(page + 1)}>Next</button></div></div>;
 }
