@@ -1,141 +1,64 @@
 import { expect, test } from "@playwright/test";
 import { installSignedInApiMock } from "./helpers/mock-api";
 
-function metrics(spend: number, purchaseValue: number, purchases: number, impressions: number, clicks: number) {
+const usdAccount = { id: "11111111-1111-4111-8111-111111111111", provider: "META", providerEntityId: "act_usd", name: "US Account", currency: "USD" };
+const egpAccount = { id: "22222222-2222-4222-8222-222222222222", provider: "GOOGLE_ADS", providerEntityId: "google_egp", name: "Egypt Account", currency: "EGP" };
+const window = { days: 30, current: { from: "2026-08-25", to: "2026-09-23" }, comparison: { from: "2026-07-26", to: "2026-08-24" } };
+const change = { spend: 0, impressions: 0, clicks: 0, ctr: 0, cpc: 0, cpm: 0, providerConversions: 0, providerConversionValue: 0, providerRoas: 0, reach: null };
+
+function metrics(spend: number, impressions: number) {
+  return { evidenceAvailable: true, sourceRows: 1, spend, impressions, clicks: 100, ctr: 100 / impressions, cpc: spend / 100, cpm: spend / impressions * 1000, providerConversions: 10, providerConversionValue: spend * 4, providerRoas: 4, reach: null, latestSyncedAt: "2026-09-23T07:00:00.000Z" };
+}
+
+function overview(currency: string | null = null, accountId: string | null = null) {
+  const providerEvidence = [
+    { provider: "META", currency: "USD", accountIds: [usdAccount.id], current: metrics(100, 10_000), comparison: metrics(90, 9_000), change, absoluteChange: change },
+    { provider: "GOOGLE_ADS", currency: "EGP", accountIds: [egpAccount.id], current: metrics(8_000, 20_000), comparison: metrics(7_000, 18_000), change, absoluteChange: change },
+  ].filter((row) => (!currency || row.currency === currency) && (!accountId || row.accountIds.includes(accountId)));
   return {
-    spend,
-    impressions,
-    clicks,
-    purchases,
-    purchaseValue,
-    providerRoas: spend ? purchaseValue / spend : null,
-    cpa: purchases ? spend / purchases : null,
-    ctr: impressions ? clicks / impressions : null,
-    cpc: clicks ? spend / clicks : null,
-    cpm: impressions ? (spend / impressions) * 1000 : null,
-    averageDailyFrequency: null,
+    schemaVersion: "2.0",
+    truthModel: { commerce: "SHOPIFY", paidMedia: "PROVIDER_REPORTED_ATTRIBUTION", storefront: "STRIDE_PIXEL_FIRST_PARTY_OBSERVED", intelligence: "STRIDE_DETERMINISTIC_RULES" },
+    filters: { provider: "ALL", accountId, currency },
+    window,
+    accounts: [usdAccount, egpAccount],
+    counts: { accounts: 2, campaigns: 2, groups: 2, ads: 2, creatives: 2 },
+    providerEvidence,
+    accountEvidence: [],
+    commerce: { current: { netOrderValue: 1000 }, comparison: { netOrderValue: 900 }, change: { netOrderValue: 0.111 } },
+    blendedEconomics: { currency: "USD", current: { compatiblePaidSpend: 100, mer: 10, adSpendRatio: 0.1, contributionBeforeAdvertising: 500, contributionAfterAdvertising: 400, evidenceAvailable: true, missingAccountIds: [], excludedCurrencyAccountIds: [egpAccount.id] }, comparison: { compatiblePaidSpend: 90, mer: 10, adSpendRatio: 0.1, contributionBeforeAdvertising: 450, contributionAfterAdvertising: 360, evidenceAvailable: true, missingAccountIds: [], excludedCurrencyAccountIds: [egpAccount.id] }, change: { compatiblePaidSpend: 0.111, mer: 0, adSpendRatio: 0, contributionBeforeAdvertising: 0.111, contributionAfterAdvertising: 0.111 }, limitations: ["EGP provider evidence is kept separate from USD Shopify economics."] },
+    dataQuality: { confidence: "MEDIUM", items: [{ code: "CURRENCY_MISMATCH", status: "WARNING", surface: "PAID_MEDIA", message: "EGP evidence remains separate from USD economics.", provider: "GOOGLE_ADS", accountId: egpAccount.id }] },
+    capabilities: { reach: { available: false, reason: "Period reach is unavailable." }, providerAttribution: { canSumAsUniqueRevenue: false, reason: "Provider attribution can overlap." } },
+    methodology: {},
   };
 }
 
-const usd = metrics(9340.8, 114038.4, 1505.28, 891088, 33206);
-const egp = metrics(84672, 524160, 456.96, 251341, 10485);
-const zeroChange = {
-  spend: 0,
-  impressions: 0,
-  clicks: 0,
-  purchases: 0,
-  purchaseValue: 0,
-  providerRoas: 0,
-  cpa: 0,
-  ctr: 0,
-  cpc: 0,
-  cpm: 0,
-  averageDailyFrequency: null,
-};
-
-const report = {
-  window: {
-    days: 30,
-    current: { from: "2026-08-22", to: "2026-09-20" },
-    comparison: { from: "2026-07-23", to: "2026-08-21" },
-  },
-  connection: { connected: true, status: "ACTIVE", configured: true },
-  selectedAdAccounts: 2,
-  entityCounts: { campaigns: 6, ads: 24 },
-  lastInsightsSyncedAt: "2026-09-20T12:00:00.000Z",
-  attributionSettings: ["7d_click_1d_view"],
-  currencies: [
-    { currency: "USD", current: usd, comparison: usd, change: zeroChange },
-    { currency: "EGP", current: egp, comparison: egp, change: zeroChange },
-  ],
-};
-
-const metaStatus = {
-  connected: true,
-  status: "ACTIVE",
-  configured: true,
-  connection: {
-    id: "meta_connection_1",
-    metaUserId: "meta_user_1",
-    metaBusinessId: null,
-    scopes: ["ads_read"],
-    apiVersion: "v24.0",
-    tokenExpiresAt: null,
-    lastSyncedAt: "2026-09-20T12:00:00.000Z",
-  },
-  adAccounts: [
-    { metaAccountId: "act_usd", name: "US Account", status: "ACTIVE", currency: "USD" },
-    { metaAccountId: "act_egp", name: "Egypt Account", status: "ACTIVE", currency: "EGP" },
-  ],
-  catalogs: [],
-};
-
-const emptyCampaigns = {
-  window: report.window,
-  pagination: { page: 1, limit: 8, total: 0, totalPages: 0 },
-  items: [],
-};
-
-test("Advertising defaults to the store currency and switches KPIs without blending currencies", async ({ page }) => {
-  let campaignCalls = 0;
+test("Advertising keeps mixed provider currencies separate and never silently converts them", async ({ page }) => {
   await installSignedInApiMock(page, {
-    "GET /v1/stores/store_test_1/analytics/advertising": { json: report },
-    "GET /v1/stores/store_test_1/integrations/meta/status": { json: metaStatus },
-    "GET /v1/stores/store_test_1/analytics/campaigns": () => {
-      campaignCalls += 1;
-      return { json: emptyCampaigns };
-    },
+    "GET /v1/stores/store_test_1/analytics/advertising/unified": { json: overview() },
   });
-
-  await page.goto("/app/ads");
-  await expect(page.getByRole("heading", { name: "Meta performance" })).toBeVisible();
-
-  const switcher = page.getByLabel("Advertising currency");
-  await expect(switcher).toBeVisible();
-  await expect(switcher.getByRole("button", { name: "USD", exact: true })).toHaveClass(/active/);
-  await expect(page.getByText("$9,340.80", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("Multiple Meta currencies are active", { exact: true })).toBeVisible();
-  await expect(page.getByText("Select one Meta account to preview campaigns here.", { exact: true })).toBeVisible();
-  expect(campaignCalls).toBe(0);
-
-  await switcher.getByRole("button", { name: "EGP", exact: true }).click();
-  await expect(switcher.getByRole("button", { name: "EGP", exact: true })).toHaveClass(/active/);
-  await expect(page.getByText(/EGP\s*84,672\.00/).first()).toBeVisible();
-  expect(campaignCalls).toBe(0);
-
-  await expect(page.getByRole("heading", { name: "Performance by currency" })).toBeVisible();
+  await page.goto("/app/ads?provider=ALL");
   await expect(page.getByRole("cell", { name: "USD", exact: true })).toBeVisible();
   await expect(page.getByRole("cell", { name: "EGP", exact: true })).toBeVisible();
+  await expect(page.getByText("$100.00", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText(/EGP\s*8,000\.00/).first()).toBeVisible();
+  await expect(page.getByText("EGP evidence remains separate from USD economics.")).toBeVisible();
+  await expect(page.getByText("$8,000.00", { exact: true })).toHaveCount(0);
 });
 
-test("Advertising scopes KPI and campaign requests to one selected Meta account", async ({ page }) => {
-  const advertisingRequests: URL[] = [];
-  const campaignRequests: URL[] = [];
+test("Advertising forwards account and currency scope to the unified backend", async ({ page }) => {
+  const requests: URL[] = [];
   await installSignedInApiMock(page, {
-    "GET /v1/stores/store_test_1/integrations/meta/status": { json: metaStatus },
-    "GET /v1/stores/store_test_1/analytics/advertising": (request) => {
+    "GET /v1/stores/store_test_1/analytics/advertising/unified": (request) => {
       const url = new URL(request.url());
-      advertisingRequests.push(url);
-      if (url.searchParams.get("accountId") === "act_egp") {
-        return { json: { ...report, selectedAdAccounts: 1, entityCounts: { campaigns: 2, ads: 8 }, currencies: [{ currency: "EGP", current: egp, comparison: egp, change: zeroChange }] } };
-      }
-      return { json: report };
-    },
-    "GET /v1/stores/store_test_1/analytics/campaigns": (request) => {
-      campaignRequests.push(new URL(request.url()));
-      return { json: emptyCampaigns };
+      requests.push(url);
+      return { json: overview(url.searchParams.get("currency"), url.searchParams.get("accountId")) };
     },
   });
-
-  await page.goto("/app/ads");
-  const account = page.getByLabel("Meta account scope");
-  await expect(account).toBeVisible();
-  await account.selectOption("act_egp");
-
-  await expect.poll(() => advertisingRequests.at(-1)?.searchParams.get("accountId")).toBe("act_egp");
-  await expect.poll(() => campaignRequests.at(-1)?.searchParams.get("accountId")).toBe("act_egp");
-  await expect(page.getByText(/Egypt Account/).first()).toBeVisible();
-  await expect(page.getByText(/EGP\s*84,672\.00/).first()).toBeVisible();
-  await expect(page.getByText("1 account in this view", { exact: false })).toBeVisible();
-  await expect(page.getByText("Switch to All selected accounts to view the store-level daily cross-channel trend.", { exact: true })).toBeVisible();
+  await page.goto("/app/ads?provider=ALL");
+  await page.getByLabel("Advertising account").selectOption(egpAccount.id);
+  await expect.poll(() => requests.at(-1)?.searchParams.get("accountId")).toBe(egpAccount.id);
+  await page.getByLabel("Advertising currency").selectOption("EGP");
+  await expect.poll(() => requests.at(-1)?.searchParams.get("currency")).toBe("EGP");
+  await expect(page.getByRole("cell", { name: "EGP", exact: true })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "USD", exact: true })).toHaveCount(0);
 });
