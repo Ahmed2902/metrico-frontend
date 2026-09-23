@@ -102,7 +102,8 @@ export function OverviewScreen() {
   const contributionAvailable = Boolean(economics?.evidenceAvailable && economics.contributionAfterAdvertising != null);
   const paidCurrency = unified?.blendedEconomics.currency ?? data.currency;
   const paidLimitations = unified?.dataQuality.items.filter((item) => item.status !== "HEALTHY") ?? [];
-  const primaryPaidLimitation = paidLimitations[0]?.message ?? "Missing or unknown-currency evidence is not treated as zero";
+  const missingEvidencePrinciple = "Missing or unknown-currency evidence is not treated as zero";
+  const primaryPaidLimitation = paidLimitations[0]?.message ? `${paidLimitations[0].message} ${missingEvidencePrinciple}` : missingEvidencePrinciple;
   const providerDistribution = (unified?.providerEvidence ?? [])
     .filter((entry) => entry.current.spend != null && entry.currency)
     .map((entry) => ({
