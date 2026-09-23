@@ -1,6 +1,6 @@
 # Provider-neutral frontend integration status
 
-This phase extends frontend PR #75 without replacing its approved UI direction or its stabilization fixes.
+Frontend PR #75 extends the approved Stride workspace direction without replacing its stabilization fixes.
 
 ## Frozen backend targets
 
@@ -16,148 +16,71 @@ The frontend consumes the documented `/v1/stores/:storeId/analytics` unified rou
 
 ## Provider integration
 
-Google Ads management remains on the frozen #129 contract:
+Google Ads management remains on the frozen #129 contract: separate Google Ads OAuth, reauthorization state, MCC/client customer discovery, explicit client-account selection, historical/incremental sync, last-successful-sync versus partial/failed state, disconnect, canonical hierarchy persistence, and the documented Performance Max capability limits.
 
-- separate Google Ads OAuth
-- connection status and reauthorization state
-- MCC/client customer discovery and hierarchy context
-- explicit client-account selection
-- historical and incremental sync
-- last-successful-sync versus latest partial/failed state
-- disconnect
-- canonical Campaign / Group / Ad / Asset persistence
-- `AD_GROUP` and `ASSET_GROUP` capability metadata
-- Performance Max without fabricated Ad entities
-- stable Google assets without invented asset-level delivery metrics
-- deterministic normal-ad final-URL mapping
-- shared/unmapped PMax and Shopping spend until truthful product-level evidence exists
-
-The existing Integrations workspace keeps those states visible and preserves the backend callback compatibility route `/settings/integrations` → `/app/integrations`.
+The existing Integrations workspace preserves the backend callback compatibility route `/settings/integrations` → `/app/integrations`. Performance Max never receives fabricated Ad rows or invented asset-level delivery metrics.
 
 ## Unified Advertising
 
 `GET /analytics/advertising/unified` powers All / Meta / TikTok / Google overview reads with provider/account/currency/date scope. The UI displays spend, impressions, clicks, CTR, CPC, CPM, provider conversions, provider-attributed value, provider ROAS, comparison evidence, Shopify commerce truth, blended economics, capabilities, data quality, and methodology without relabelling provider attribution as Shopify revenue.
 
-All four provider scopes now use the same frozen #130 overview contract. The earlier Meta-only overview remains available in the codebase for legacy/detail compatibility but is no longer the top-level provider=META data path.
+Period reach remains unavailable where the backend capability says unavailable; null is never rendered as zero. Mixed/incomplete currency evidence follows backend availability semantics.
 
-Period reach remains unavailable where the backend capability says unavailable; null is never rendered as zero.
+The shared Advertising navigation preserves provider/account/currency scope when moving between overview, hierarchy, and Product × Ads. Provider changes still clear incompatible account scope through the provider selector.
 
 ## Unified hierarchy
 
-The provider-neutral paginated contracts are used for All / Meta / TikTok / Google:
+The backend-paginated contracts are used for All / Meta / TikTok / Google:
 
 - `/advertising/unified/campaigns`
 - `/advertising/unified/groups`
 - `/advertising/unified/ads`
 - `/advertising/unified/creatives`
 
-No client-side bulk pagination is used.
-
-Merchant-facing group semantics remain provider-native:
-
-- Meta: Ad Set
-- TikTok: Ad Group
-- Google standard: Ad Group
-- Google Performance Max: Asset Group
-
-Performance Max never receives synthetic Ad rows. Unsupported creative/asset evidence remains unavailable rather than being normalized into false parity. Existing Meta-specific detail routes can still serve richer drill-downs where those legacy detail contracts remain useful; the shared list workspaces themselves are #130-backed.
+No client-side bulk pagination is used. Merchant-facing group semantics remain provider-native: Meta Ad Set, TikTok Ad Group, Google Ad Group, and Google Performance Max Asset Group. Performance Max never receives synthetic Ad rows. Unsupported creative/asset evidence remains unavailable rather than being normalized into false parity.
 
 ## Product × Ads
 
-`/product-ads/unified` and `/product-ads/unified/:productId` drive the Product × Ads workspace.
+`/product-ads/unified` and `/product-ads/unified/:productId` drive the Product × Ads workspace. The frontend consumes backend-owned Shopify economics, exact mapped spend by provider, compatible exact mapped spend, shared/ambiguous/unmapped spend, mapping evidence, Pixel evidence, inventory evidence, contribution after advertising, deterministic confidence, and limitations.
 
-The frontend consumes backend-owned truth for:
-
-- Shopify economics
-- exact mapped spend by provider
-- compatible exact mapped spend
-- shared spend
-- ambiguous spend
-- unmapped spend
-- canonical mapping evidence
-- Pixel evidence
-- inventory evidence
-- contribution after advertising
-- deterministic confidence
-- explicit limitations
-
-Shared, ambiguous, PMax, and Shopping spend is never guessed onto products. Contribution-after-ads is not recalculated in React.
-
-Provider/account/currency/date scope is preserved through quick views and full-detail links, including explicit custom `from` / `to` ranges.
+Shared, ambiguous, PMax, and Shopping spend is never guessed onto products. Contribution-after-ads is not recalculated in React. Provider/account/currency/date scope is preserved through quick views and full-detail links, including explicit custom `from` / `to` ranges.
 
 ## Home
 
-`GET /analytics/unified/home` supersedes legacy Meta-only paid-media economics on Home.
+`GET /analytics/unified/home` supersedes legacy Meta-only paid-media economics on Home. Shopify dashboard reads remain the commerce source for the existing business-performance presentation; the unified contract owns compatible paid spend, blended MER, contribution after advertising, provider distribution, and paid-media limitations. Pixel remains the first-party storefront observation source.
 
-Home continues to answer:
-
-1. What happened?
-2. What changed?
-3. What needs attention?
-4. Where should the merchant investigate?
-
-Compatible paid spend, blended MER, contribution after advertising, provider distribution, and relevant limitations come directly from the unified backend contract. Missing or incompatible evidence renders as unavailable rather than zero. Legacy dashboard reads remain only for commerce/storefront/inventory presentation that the unified paid-media contract does not replace.
+Missing or incompatible paid evidence renders unavailable rather than zero, and provider-attributed conversion value is never presented as Shopify revenue.
 
 ## Decisions
 
-`GET /analytics/unified/decisions` powers the main Decision Feed and the Opportunities/Risks views.
+`GET /analytics/unified/decisions` powers Decisions, Opportunities, and Risks. Unified recommendation cards render conclusion, category, severity, suggested action, current/comparison evidence, deterministic confidence, evidence quality, limitations, affected entity/provider, and persisted lifecycle state.
 
-Unified recommendation cards render:
-
-- conclusion
-- category
-- severity
-- suggested action
-- current evidence
-- comparison evidence
-- deterministic confidence
-- evidence quality
-- limitations
-- affected provider/entity
-- lifecycle state
-
-The existing merchant lifecycle workflow remains available on the unified feed: Open, Reviewed, Resolved and Dismissed filtering plus Mark reviewed, Resolve, Dismiss and Reopen mutations continue to use the persisted store-scoped lifecycle endpoint. Optimistic state remains guarded against stale snapshots and store switches.
-
-`LOW`, `MEDIUM`, and `HIGH` are displayed as deterministic evidence-rubric values, never as probability percentages. Provider-reported evidence is labelled as provider attribution instead of being forced through legacy Meta-specific fields.
+The existing merchant workflow remains Open / Reviewed / Resolved / Dismissed with store-scoped persistence. `LOW`, `MEDIUM`, and `HIGH` are deterministic evidence-rubric values, never probability percentages.
 
 ## Data Quality
 
-`GET /analytics/unified/data-quality` is the single Data Quality audit surface and powers explicit provider/account/sync/currency/Pixel/Shopify-history/mapping/PMax/sample/bounded-audit limitations.
-
-The pre-#130 standalone Google Data Quality panel is no longer rendered beneath the unified audit, avoiding duplicate provider-health requests and duplicate warnings. Where a repair surface exists, the UI links directly to Integrations, Advertising, Product × Ads, Storefront, or the relevant settings surface. Missing evidence is not collapsed into generic zero-data states.
+`GET /analytics/unified/data-quality` is the primary cross-provider audit surface for provider/account/sync/currency/Pixel/Shopify-history/mapping/PMax/sample/bounded-audit limitations. Repair actions link to Integrations, Advertising, Product × Ads, Storefront, or the relevant settings surface where possible. The separate Pixel operational-health panel remains available to owner/admin users because it exposes worker/backlog operational metrics that the unified quality response intentionally summarizes rather than returning in full.
 
 ## Performance and accessibility
 
 - Unified list reads remain backend-paginated.
-- Provider/account/currency/date scope participates in cache keys.
-- Repeated unified scope-catalog reads use the same `unified-advertising` request key so in-flight/cache reuse works across hierarchy, Product × Ads, Decisions, and Data Quality.
-- The Data Quality route renders one unified audit rather than a second provider-specific audit.
-- Google integration does not add a duplicate polling loop because the frozen backend sync contract returns terminal sync results.
+- Provider/account/currency/date scope participates in resource cache keys.
+- Scope-catalog reads use the shared `unified-advertising` resource key for request cache/in-flight reuse.
+- There is no client-side all-page provider hierarchy download/filter workaround.
+- Google integration adds no duplicate sync polling loop.
 - Stabilized drawer focus trapping, Escape handling, body-scroll lock, and opener focus restoration remain intact.
-- The shared Advertising navigation keeps one provider selector across all provider scopes.
-- Account-health and account-select accessible labels are distinct so form controls have unique accessible names.
-- Missing provider delivery evidence such as impressions remains unavailable; Home no longer substitutes zero into provider-distribution copy when the backend returns null.
+- Advertising navigation exposes `aria-current` on the active view and keeps one provider selector across providers.
+- Missing delivery evidence remains unavailable instead of becoming zero.
 
 ## Test coverage
 
-The mandatory `test:readiness` suite includes:
-
-- Google Ads integration and account selection
-- unified Advertising All / Meta / TikTok / Google provider/account/currency/range and unavailable reach states
-- provider-native hierarchy semantics including Meta Ad Sets, TikTok/Google Ad Groups, PMax Asset Groups and no fake PMax Ads
-- Product × Ads exact/shared/ambiguous/unmapped/multi-provider/date-scope behavior
-- unified Home same-currency and unavailable-evidence economics
-- unified Decisions evidence/confidence/lifecycle behavior
-- unified Data Quality limitation and repair states
-- custom-range Product × Ads detail-scope regression coverage
-- preserved Meta fractional attributed conversions and video-retention behavior on detail surfaces
-- keyboard/mobile/theme and existing #75 readiness coverage
+The mandatory `test:readiness` suite includes Google Ads integration; unified Advertising All/Meta/TikTok/Google filtering and unavailable reach; provider-native hierarchy semantics and no fake PMax Ads; Product × Ads exact/shared/ambiguous/unmapped/multi-provider/date-scope behavior; unified Home same-currency and unavailable-evidence economics; unified Decisions confidence/lifecycle behavior; unified Data Quality limitation/repair states; and the existing #75 keyboard/mobile/theme/regression coverage.
 
 ## Validation rule
 
-Every merge candidate must be validated on its exact frontend head with lint, TypeScript, optimized Next.js build, full release-readiness Playwright, and the dedicated mobile navigation test. Vercel deployment-rate-limit failures are tracked separately from application build correctness.
+Every merge candidate must pass lint, TypeScript, optimized Next.js build, full release-readiness Playwright, and the dedicated mobile-navigation test on its exact frontend head. Vercel deployment-rate-limit failures are tracked separately from application build correctness.
 
-A previous concurrent gate exposed stale Meta-only top-level assertions plus a real lifecycle-workflow regression. The lifecycle workflow and missing-evidence semantics have been restored on the unified feed, and legacy regression tests are being reconciled to exercise the same guarantees through the frozen #130 endpoints. This commit intentionally runs an intermediate exact-head gate before the final review gate.
+The final reconciliation found and corrected two real frontend issues: shared Advertising navigation was dropping account/currency scope when moving between views, and the concurrent Home cutover referenced non-existent frontend abstractions instead of preserving the proven Shopify dashboard/Pixel contracts around the unified paid-media economics endpoint.
 
 ## Merge rule
 
