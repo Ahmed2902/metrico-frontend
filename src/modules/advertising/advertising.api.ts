@@ -1,5 +1,4 @@
 import { api, type ApiOptions } from "@/shared/lib/api";
-import { withQuery } from "@/shared/lib/query";
 import type { MetaAssets, MetaStatus, TikTokAssets, TikTokStatus } from "./advertising.types";
 import type {
   GoogleAdsCustomers,
@@ -7,12 +6,6 @@ import type {
   GoogleAdsSyncMode,
   GoogleAdsSyncResult,
 } from "./google-ads.types";
-import type {
-  UnifiedAdvertisingListQuery,
-  UnifiedAdvertisingOverview,
-  UnifiedAdvertisingQuery,
-  UnifiedPaidEntityList,
-} from "./unified-advertising.types";
 
 export type AdvertisingProvider = "meta" | "tiktok";
 
@@ -132,47 +125,4 @@ export function syncProviderCatalogs(storeId: string, provider: AdvertisingProvi
 
 export function resolveProviderMappings(storeId: string, provider: AdvertisingProvider) {
   return providerStoreApi(storeId, provider, "/mappings/resolve", { method: "POST" });
-}
-
-function unifiedQuery(query: UnifiedAdvertisingListQuery = {}) {
-  return {
-    provider: query.provider,
-    accountId: query.accountId,
-    currency: query.currency,
-    days: query.days,
-    from: query.from,
-    to: query.to,
-    page: query.page,
-    limit: query.limit,
-  };
-}
-
-function unifiedAnalyticsApi<T>(storeId: string, path: string, query: UnifiedAdvertisingListQuery = {}, options?: ApiOptions) {
-  return api<T>(
-    withQuery(`/v1/stores/${storeId}/analytics${path}`, unifiedQuery(query)),
-    undefined,
-    options,
-  );
-}
-
-export function getUnifiedAdvertisingOverview(
-  storeId: string,
-  query: UnifiedAdvertisingQuery = {},
-  options?: ApiOptions,
-) {
-  return unifiedAnalyticsApi<UnifiedAdvertisingOverview>(storeId, "/advertising/unified", query, options);
-}
-
-export function getUnifiedPaidEntities(
-  storeId: string,
-  level: "campaigns" | "groups" | "ads" | "creatives",
-  query: UnifiedAdvertisingListQuery = {},
-  options?: ApiOptions,
-) {
-  return unifiedAnalyticsApi<UnifiedPaidEntityList>(
-    storeId,
-    `/advertising/unified/${level}`,
-    query,
-    options,
-  );
 }
