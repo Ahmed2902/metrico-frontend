@@ -15,10 +15,10 @@ import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
-import { formatNumber, relativeTime, titleCase } from "@/shared/lib/format";
+import { formatNumber, relativeTime } from "@/shared/lib/format";
 import { recommendationsForView, type IntelligenceView } from "../intelligence.selectors";
 import { IntelligenceNav } from "./IntelligenceNav";
-import { RecommendationCard } from "./RecommendationCard";
+import { UnifiedRecommendationCard } from "./UnifiedRecommendationCard";
 
 const viewCopy: Record<IntelligenceView, { eyebrow: string; title: string; description: string }> = {
   all: {
@@ -50,13 +50,14 @@ export function IntelligenceScreen({ view = "all" }: { view?: IntelligenceView }
   const timeZone = store?.ianaTimezone ?? "UTC";
   const [period, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodPreset("LAST_30", timeZone));
   const request = { ...period.range, provider, accountId, currency };
+  const catalogRequest = { ...period.range, provider };
   const snapshot = useApiResource(
     storeId ? `unified-decisions:${storeId}:${unifiedRangeKey(request)}` : null,
     ({ fresh }) => getUnifiedDecisions(storeId!, request, { fresh }),
   );
   const scopeCatalog = useApiResource(
-    storeId ? `unified-decisions-scope:${storeId}:${unifiedRangeKey({ ...period.range, provider })}` : null,
-    () => getUnifiedAdvertisingOverview(storeId!, { ...period.range, provider }),
+    storeId ? `unified-advertising:${storeId}:${unifiedRangeKey(catalogRequest)}` : null,
+    () => getUnifiedAdvertisingOverview(storeId!, catalogRequest),
   );
   const items = useMemo(
     () => recommendationsForView(snapshot.data?.recommendations ?? [], view),
@@ -117,7 +118,7 @@ export function IntelligenceScreen({ view = "all" }: { view?: IntelligenceView }
 
             {items.length ? (
               <div className="grid gap-3 p-3">
-                {items.map((recommendation) => <RecommendationCard key={`${recommendation.ruleId}:${recommendation.entityId ?? recommendation.externalEntityId ?? recommendation.title}`} recommendation={recommendation} />)}
+                {items.map((recommendation) => <UnifiedRecommendationCard key={`${recommendation.ruleId}:${recommendation.entityId ?? recommendation.externalEntityId ?? recommendation.title}`} recommendation={recommendation} />)}
               </div>
             ) : (
               <StatePanel title="Nothing matches this view right now." description="No eligible deterministic finding crossed the current rule thresholds for this provider/account/currency/date scope." />
