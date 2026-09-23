@@ -19,7 +19,6 @@ import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatMoney, formatNumber, titleCase } from "@/shared/lib/format";
 import { AdvertisingNav } from "./AdvertisingNav";
 import { advertisingProviderFromQuery } from "./AdvertisingProviderScope";
-import { MetaHierarchyScreen } from "./MetaHierarchyScreen";
 
 export type ProviderNeutralHierarchyLevel = "campaigns" | "groups" | "ads" | "assets";
 
@@ -49,18 +48,17 @@ export function ProviderNeutralHierarchyScreen({ level }: { level: ProviderNeutr
   const request = { ...period.range, provider, accountId, currency, page, limit };
   const catalogRequest = { ...period.range, provider };
   const resource = useApiResource(
-    storeId && provider !== "META" ? `unified-${scope.endpoint}:${storeId}:${unifiedListKey(request)}` : null,
+    storeId ? `unified-${scope.endpoint}:${storeId}:${unifiedListKey(request)}` : null,
     ({ fresh }) => getUnifiedPaidEntities(storeId!, scope.endpoint, request, { fresh }),
   );
   const scopeCatalog = useApiResource(
-    storeId && provider !== "META" ? `unified-advertising:${storeId}:${unifiedRangeKey(catalogRequest)}` : null,
+    storeId ? `unified-advertising:${storeId}:${unifiedRangeKey(catalogRequest)}` : null,
     () => getUnifiedAdvertisingOverview(storeId!, catalogRequest),
   );
 
   useEffect(() => setPage(1), [provider, accountId, currency, period]);
 
   if (!store) return null;
-  if (provider === "META") return <MetaHierarchyScreen level={metaLevel(level)} />;
 
   function setScope(name: "accountId" | "currency", value: string) {
     const params = new URLSearchParams(searchParams.toString());
@@ -110,12 +108,6 @@ export function ProviderNeutralHierarchyScreen({ level }: { level: ProviderNeutr
       ) : null}
     </div>
   );
-}
-
-function metaLevel(level: ProviderNeutralHierarchyLevel): "campaigns" | "adsets" | "ads" | "creatives" {
-  if (level === "groups") return "adsets";
-  if (level === "assets") return "creatives";
-  return level;
 }
 
 function EntityRow({ item, level }: { item: UnifiedPaidEntityItem; level: ProviderNeutralHierarchyLevel }) {
