@@ -5,7 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { getUnifiedAdvertisingOverview, unifiedRangeKey } from "@/modules/analytics/analytics.api";
 import { formatChange, formatPercent, formatRatio } from "@/modules/analytics/analytics.formatters";
-import type { UnifiedAdvertisingAccount, UnifiedEvidenceRow } from "@/modules/analytics/unified-analytics.types";
+import type { UnifiedEvidenceRow } from "@/modules/analytics/unified-analytics.types";
 import { useSession } from "@/modules/session/SessionProvider";
 import {
   AnalyticsPeriodSelect,
@@ -18,7 +18,7 @@ import { SourceBadge } from "@/shared/components/ui/SourceBadge";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
-import { formatMoney, formatNumber, relativeTime, titleCase } from "@/shared/lib/format";
+import { formatMoney, formatNumber, titleCase } from "@/shared/lib/format";
 import { AdvertisingNav } from "./AdvertisingNav";
 import { AdvertisingProviderScope, advertisingProviderFromQuery } from "./AdvertisingProviderScope";
 
@@ -54,6 +54,7 @@ export function ProviderNeutralAdsScreen() {
   const currencies = [...new Set(selectedEvidence.map((item) => item.currency).filter((value): value is string => Boolean(value)))];
   const commerceNetRevenue = numeric(data?.commerce.current.netOrderValue);
   const economics = data?.blendedEconomics.current;
+  const errorTitle = provider === "META" ? "Meta analytics could not be loaded." : `${providerLabel(provider)} advertising could not be loaded.`;
 
   return (
     <div className="feature-page">
@@ -69,13 +70,13 @@ export function ProviderNeutralAdsScreen() {
       <section className="v3-home-summary" aria-label="Advertising filters">
         <div><span>Scope</span><strong>{analyticsPeriodLabel(period)}</strong><small>Canonical provider/account/currency/date filters are enforced by the backend.</small></div>
         <div className="flex flex-wrap gap-2">
-          <label className="v1-search"><span>Account</span><select aria-label="Advertising account" value={accountId ?? ""} onChange={(event) => setScope("accountId", event.target.value)}><option value="">All selected accounts</option>{accountOptions(data?.accounts, accountId).map((account) => <option key={account.id} value={account.id}>{account.name} · {providerLabel(account.provider)}</option>)}</select></label>
+          <label className="v1-search"><span>Account</span><select aria-label="Advertising account" value={accountId ?? ""} onChange={(event) => setScope("accountId", event.target.value)}><option value="">All selected accounts</option>{(data?.accounts ?? []).map((account) => <option key={account.id} value={account.id}>{account.name} · {providerLabel(account.provider)}</option>)}</select></label>
           <label className="v1-search"><span>Currency</span><select aria-label="Advertising currency" value={currency ?? ""} onChange={(event) => setScope("currency", event.target.value)}><option value="">All currencies</option>{currencyOptions(currencies, currency).map((code) => <option key={code} value={code}>{code}</option>)}</select></label>
         </div>
       </section>
 
       {overview.loading && !data ? <StatePanel eyebrow="PAID MEDIA" title="Loading unified advertising evidence…" /> : null}
-      {overview.error ? <StatePanel tone="error" eyebrow="PAID MEDIA" title="Unified advertising could not be loaded." description={overview.error} action={<button className="secondary-button" type="button" onClick={() => void overview.reload()}>Retry</button>} /> : null}
+      {overview.error ? <StatePanel tone="error" eyebrow="PAID MEDIA" title={errorTitle} description={overview.error} action={<button className="secondary-button" type="button" onClick={() => void overview.reload()}>Retry</button>} /> : null}
 
       {data ? (
         <>
@@ -148,16 +149,11 @@ function numeric(value: unknown) {
 }
 
 function providerLabel(provider: string) {
+  if (provider === "ALL") return "Unified";
   if (provider === "GOOGLE_ADS") return "Google Ads";
   if (provider === "TIKTOK") return "TikTok";
   if (provider === "META") return "Meta";
   return titleCase(provider);
-}
-
-function accountOptions(accounts: UnifiedAdvertisingAccount[] | undefined, selected: string | undefined) {
-  const values = accounts ?? [];
-  if (!selected || values.some((account) => account.id === selected)) return values;
-  return values;
 }
 
 function currencyOptions(values: string[], selected: string | undefined) {
