@@ -48,7 +48,7 @@ export function ProductAdsQuickViewDrawer({ productId, range, provider, accountI
     () => getProductAnalyticsDetail(storeId!, productId!, range),
   );
   const intelligence = useApiResource(
-    storeId && productId ? `unified-product-ads-decisions:${storeId}:${productId}:${rangeKey}` : null,
+    storeId && productId ? `unified-decisions:${storeId}:${rangeKey}` : null,
     () => getUnifiedDecisions(storeId!, request),
   );
 
@@ -104,6 +104,7 @@ export function ProductAdsQuickViewDrawer({ productId, range, provider, accountI
   const productData = product.data;
   const title = data?.product.title ?? productData?.product.title ?? "Product details";
   const periodLabel = data ? `${data.window.current.from} → ${data.window.current.to}` : "Selected period";
+  const detailHref = productAdsDetailHref(productId, range, provider, accountId, currency);
 
   return (
     <>
@@ -173,7 +174,7 @@ export function ProductAdsQuickViewDrawer({ productId, range, provider, accountI
 
               <div className="drawer-footer-actions">
                 <Link className="secondary-button" href={`/app/products/${productId}`}>Open product</Link>
-                <Link className="primary-button" href={`/app/intelligence/product-ads/${productId}`}>Open full Product × Ads</Link>
+                <Link className="primary-button" href={detailHref}>Open full Product × Ads</Link>
               </div>
             </>
           ) : null}
@@ -203,4 +204,18 @@ function mappingStatus(mapping: { merchantConfirmed: boolean; confidence: number
   if (mapping.confidence >= 0.85) return "STRONG MATCH";
   if (mapping.confidence >= 0.7) return "USABLE MATCH";
   return "REVIEW";
+}
+
+function productAdsDetailHref(productId: string, range: AnalyticsRange, provider: UnifiedAdvertisingProvider, accountId?: string, currency?: string) {
+  const params = new URLSearchParams();
+  params.set("provider", provider);
+  if (accountId) params.set("accountId", accountId);
+  if (currency) params.set("currency", currency);
+  if (range.from && range.to) {
+    params.set("from", range.from);
+    params.set("to", range.to);
+  } else if (range.days) {
+    params.set("days", String(range.days));
+  }
+  return `/app/intelligence/product-ads/${productId}?${params.toString()}`;
 }
