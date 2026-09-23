@@ -10,7 +10,7 @@ The frozen Google Ads contract supports:
 
 - separate Google Ads OAuth
 - connection status and reauthorization state
-- MCC/client customer discovery
+- MCC/client customer discovery and hierarchy context
 - explicit client-account selection
 - historical and incremental sync
 - last-successful-sync versus latest partial/failed state
@@ -34,13 +34,16 @@ The frozen Google Ads contract supports:
 - Data Quality now surfaces Google disconnection, missing account selection, reauthorization, partial/failed sync, unavailable reach/asset metrics, and PMax allocation limitations.
 - Advertising has one provider selector for All / Meta / TikTok / Google.
 - Campaigns, Groups, Ads, and Creatives / Assets use one provider-aware route shell.
-- The existing Meta screens remain the exact stabilized PR #75 implementation when Meta is selected.
-- The old `/app/ads/ad-sets` route remains compatible while the primary merchant label is now Groups.
+- The main sidebar and Advertising sub-navigation use the shared Groups / Creatives & Assets vocabulary while preserving the legacy `/app/ads/ad-sets` route.
+- The existing Meta screens remain the stabilized PR #75 implementation when Meta is selected.
 - Provider selection is preserved through Advertising navigation.
+- Shared resource keys reuse Stride's request dedupe/cache for repeated provider status and billing reads; no bulk client-side provider scans were added.
 
 ## Deliberately not fabricated
 
 PR #129 does **not** expose the internal provider-neutral paid-media registry as a frozen public HTTP overview/list/detail API. The public analytics HTTP routes are still Meta-shaped, and the current Product × Ads HTTP workspace still resolves selected Meta account IDs and Meta rows.
+
+A follow-up backend PR #130 appeared during this frontend pass and began adding `/analytics/advertising/unified` and `/analytics/product-ads/unified`. At the point this frontend gate was finalized, #130 was still draft/in progress, had not published its promised frozen frontend contract documentation, and its first deliberate exact-head CI had failed. Later intermediate #130 heads had no exact-head check yet. This frontend therefore does not bind production UI behavior to that moving contract.
 
 Therefore this frontend does not:
 
@@ -51,10 +54,10 @@ Therefore this frontend does not:
 - invent Google asset-level delivery metrics
 - sum provider-attributed conversion value and call it revenue
 - convert unavailable reach to zero
-- claim Product × Ads is multi-provider before the backend public contract is actually multi-provider
+- claim Product × Ads is multi-provider before the backend public contract is actually frozen and green
 - independently calculate cross-provider MER or contribution economics in React
 
-For All, TikTok, and Google hierarchy states, the UI currently exposes provider health/capability truth and explains the missing shared HTTP read boundary. Once the backend unified intelligence/provider-read branch freezes its public contract, these shells can consume it without another navigation or visual-system rewrite.
+For All, TikTok, and Google hierarchy states, the UI currently exposes provider health/capability truth and explains the missing shared HTTP read boundary. Once #130 (or its successor) freezes and validates its public contracts, these shells can consume them without another navigation or visual-system rewrite.
 
 ## Test coverage added
 
@@ -67,6 +70,8 @@ For All, TikTok, and Google hierarchy states, the UI currently exposes provider 
 - incremental sync request mode
 - partial sync as an attention state
 - disconnect
+
+The first full frontend gate after this implementation passed lint, TypeScript, optimized Next.js build, and 112 Playwright cases. One legacy permission assertion failed because the new Google panel added a second copy of an existing generic member-only permission sentence; the UI copy was de-duplicated rather than weakening that guardrail before the final exact-head rerun.
 
 ## Merge rule
 
