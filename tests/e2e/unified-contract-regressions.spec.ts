@@ -133,14 +133,15 @@ test("unified Decisions renders provider-neutral current/comparison evidence wit
   });
 
   await page.goto("/app/intelligence?provider=ALL");
-  await expect(page.getByText("Provider efficiency deteriorated", { exact: true })).toBeVisible();
+  const decisionCard = page.locator("article.v1-recommendation-example").filter({ hasText: "Provider efficiency deteriorated" });
+  await expect(decisionCard.getByText("Provider efficiency deteriorated", { exact: true })).toBeVisible();
   await expect(page.getByText("Provider attributed", { exact: true })).toBeVisible();
-  await page.getByText("Why Stride flagged this", { exact: true }).click();
-  await expect(page.getByText("Current evidence", { exact: true })).toBeVisible();
-  await expect(page.getByText("Comparison evidence", { exact: true })).toBeVisible();
-  await expect(page.getByText("Provider ROAS", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("Provider conversions", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("Google Ads", { exact: true })).toBeVisible();
-  await expect(page.getByText("HIGH", { exact: true })).toBeVisible();
+  await decisionCard.getByText("Why Stride flagged this", { exact: true }).click();
+  await expect(decisionCard.getByText("Current evidence", { exact: true })).toBeVisible();
+  await expect(decisionCard.getByText("Comparison evidence", { exact: true })).toBeVisible();
+  await expect(decisionCard.getByText("Provider ROAS", { exact: true }).first()).toBeVisible();
+  await expect(decisionCard.getByText("Provider conversions", { exact: true }).first()).toBeVisible();
+  await expect(decisionCard.getByText("Google Ads", { exact: true })).toBeVisible();
+  await expect(decisionCard.getByText("HIGH", { exact: true }).first()).toBeVisible();
   await expect(page.getByText(/85% confidence|90% confidence|Meta-attributed purchases|tracked Meta spend/)).toHaveCount(0);
 });
