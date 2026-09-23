@@ -92,5 +92,5 @@ test("Home renders unavailable when required paid-media evidence is missing inst
   await expect(paidSpend).toContainText("Unavailable");
   await expect(mer).toContainText("Unavailable");
   await expect(contribution).toContainText("Unavailable");
-  await expect(page.getByText("Google Ads evidence is missing for the selected period.")).toBeVisible();
+  await expect(page.getByText("Google Ads evidence is missing for the selected period.")).toHaveCount(2);
 });
