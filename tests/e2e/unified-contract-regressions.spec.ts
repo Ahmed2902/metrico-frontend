@@ -135,6 +135,7 @@ test("unified Decisions renders provider-neutral current/comparison evidence wit
   await page.goto("/app/intelligence?provider=ALL");
   await expect(page.getByText("Provider efficiency deteriorated", { exact: true })).toBeVisible();
   await expect(page.getByText("Provider attributed", { exact: true })).toBeVisible();
+  await page.getByText("Why Stride flagged this", { exact: true }).click();
   await expect(page.getByText("Current evidence", { exact: true })).toBeVisible();
   await expect(page.getByText("Comparison evidence", { exact: true })).toBeVisible();
   await expect(page.getByText("Provider ROAS", { exact: true }).first()).toBeVisible();
