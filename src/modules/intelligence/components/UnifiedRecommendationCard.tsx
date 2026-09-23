@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { RecommendationLifecycleState } from "@/modules/intelligence/intelligence.types";
 import { SourceBadge } from "@/shared/components/ui/SourceBadge";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { formatMoney, formatNumber, titleCase } from "@/shared/lib/format";
@@ -6,7 +7,17 @@ import { recommendationEntityLabel, recommendationHref } from "../intelligence.n
 import { severityTone } from "../intelligence.selectors";
 import type { IntelligenceRecommendation } from "../intelligence.types";
 
-export function UnifiedRecommendationCard({ recommendation }: { recommendation: IntelligenceRecommendation }) {
+export function UnifiedRecommendationCard({
+  recommendation,
+  lifecycleState,
+  lifecyclePending = false,
+  onLifecycleChange,
+}: {
+  recommendation: IntelligenceRecommendation;
+  lifecycleState?: RecommendationLifecycleState;
+  lifecyclePending?: boolean;
+  onLifecycleChange?: (next: RecommendationLifecycleState) => void | Promise<void>;
+}) {
   const href = recommendationHref(recommendation);
   const entityLabel = recommendationEntityLabel(recommendation);
   const provider = providerFromEvidence(recommendation.evidence);
@@ -14,16 +25,17 @@ export function UnifiedRecommendationCard({ recommendation }: { recommendation: 
   const comparison = record(recommendation.evidence.comparison);
   const signal = record(recommendation.evidence.signal);
   const currency = stringValue(recommendation.evidence.currency);
+  const resolvedLifecycleState = lifecycleState ?? recommendation.lifecycleState ?? "OPEN";
 
   return (
-    <article className="v1-recommendation-example" data-lifecycle-state={recommendation.lifecycleState}>
+    <article className="v1-recommendation-example" data-lifecycle-state={resolvedLifecycleState}>
       <div className="v1-recommendation-example-head">
         <div>
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <StatusBadge status={recommendation.decisionAction} tone={decisionTone(recommendation.decisionAction)} />
             <StatusBadge status={recommendation.severity} tone={severityTone(recommendation.severity)} />
             <StatusBadge status={recommendation.decisionConfidence} tone={confidenceTone(recommendation.decisionConfidence)} />
-            {recommendation.lifecycleState !== "OPEN" ? <StatusBadge status={recommendation.lifecycleState} tone="info" /> : null}
+            {resolvedLifecycleState !== "OPEN" ? <StatusBadge status={resolvedLifecycleState} tone="info" /> : null}
           </div>
           <span>{titleCase(recommendation.category)}</span>
           <strong>{recommendation.title}</strong>
@@ -41,16 +53,14 @@ export function UnifiedRecommendationCard({ recommendation }: { recommendation: 
         <section><span>Suggested action</span><p>{recommendation.decisionMessage || recommendation.suggestedAction}</p></section>
       </div>
 
-      <div className="grid gap-3 px-5 pb-4 lg:grid-cols-2">
-        <EvidenceBlock title="Current evidence" evidence={current} currency={currency} />
-        <EvidenceBlock title="Comparison evidence" evidence={comparison} currency={currency} />
-      </div>
-
-      {signal && Object.keys(signal).length ? (
-        <div className="px-5 pb-4">
-          <EvidenceBlock title="Deterministic signal" evidence={signal} currency={currency} />
+      <details className="mx-5 mb-4 overflow-hidden rounded-xl border border-[var(--ws-border)]">
+        <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Why Stride flagged this</summary>
+        <div className="grid gap-3 border-t border-[var(--ws-border)] p-4 lg:grid-cols-2">
+          <EvidenceBlock title="Current evidence" evidence={current} currency={currency} />
+          <EvidenceBlock title="Comparison evidence" evidence={comparison} currency={currency} />
+          {signal && Object.keys(signal).length ? <EvidenceBlock title="Deterministic signal" evidence={signal} currency={currency} /> : null}
         </div>
-      ) : null}
+      </details>
 
       <div className="grid gap-3 px-5 pb-4 sm:grid-cols-2">
         <div className="rounded-xl border border-[var(--ws-border)] px-3 py-3">
@@ -60,7 +70,7 @@ export function UnifiedRecommendationCard({ recommendation }: { recommendation: 
         </div>
         <div className="rounded-xl border border-[var(--ws-border)] px-3 py-3">
           <span className="text-xs font-semibold uppercase tracking-wide opacity-55">Lifecycle</span>
-          <strong className="mt-1 block">{titleCase(recommendation.lifecycleState)}</strong>
+          <strong className="mt-1 block">{titleCase(resolvedLifecycleState)}</strong>
           <small className="mt-1 block opacity-65">Updated {recommendation.lifecycleUpdatedAt ? formatDate(recommendation.lifecycleUpdatedAt) : "with this evaluation"}.</small>
         </div>
       </div>
@@ -77,9 +87,17 @@ export function UnifiedRecommendationCard({ recommendation }: { recommendation: 
       <div className="v1-recommendation-example-actions">
         <div className="flex flex-wrap items-center gap-2">
           {href ? <Link href={href}>Inspect {entityLabel} →</Link> : null}
+          {onLifecycleChange ? (
+            <>
+              {resolvedLifecycleState === "OPEN" ? <button className="secondary-button" type="button" disabled={lifecyclePending} onClick={() => void onLifecycleChange("REVIEWED")}>Mark reviewed</button> : null}
+              {resolvedLifecycleState !== "RESOLVED" ? <button className="secondary-button" type="button" disabled={lifecyclePending} onClick={() => void onLifecycleChange("RESOLVED")}>Resolve</button> : null}
+              {resolvedLifecycleState !== "DISMISSED" ? <button className="secondary-button" type="button" disabled={lifecyclePending} onClick={() => void onLifecycleChange("DISMISSED")}>Dismiss</button> : null}
+              {resolvedLifecycleState !== "OPEN" ? <button className="text-action" type="button" disabled={lifecyclePending} onClick={() => void onLifecycleChange("OPEN")}>Reopen</button> : null}
+            </>
+          ) : null}
           <Link href="/app/settings/data-quality">Review data quality →</Link>
         </div>
-        <span className="text-xs opacity-70">Provider attribution is evidence; Shopify remains commerce truth.</span>
+        <span className="text-xs opacity-70">{lifecyclePending ? "Saving workflow state…" : "Workflow state is saved to this store and shared across sessions."}</span>
       </div>
     </article>
   );
