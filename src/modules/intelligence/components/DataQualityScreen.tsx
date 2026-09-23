@@ -1,77 +1,119 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
+import { AdvertisingProviderScope, advertisingProviderFromQuery } from "@/modules/ads/components/AdvertisingProviderScope";
+import { getUnifiedAdvertisingOverview, getUnifiedDataQuality, unifiedRangeKey } from "@/modules/analytics/analytics.api";
+import type { UnifiedQualityItem } from "@/modules/analytics/unified-analytics.types";
 import { PixelOperationalHealthPanel } from "@/modules/pixel/components/PixelOperationalHealthPanel";
 import { useSession } from "@/modules/session/SessionProvider";
+import {
+  AnalyticsPeriodSelect,
+  analyticsPeriodPreset,
+  type AnalyticsPeriodSelection,
+} from "@/shared/components/analytics/AnalyticsPeriodSelect";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
-import { formatNumber, relativeTime, titleCase } from "@/shared/lib/format";
-import { getIntelligenceSnapshot } from "../intelligence.api";
+import { formatNumber, titleCase } from "@/shared/lib/format";
 import { dataQualityTone } from "../intelligence.selectors";
 
 export function DataQualityScreen() {
+  const searchParams = useSearchParams();
+  const pathname = usePathname();
+  const router = useRouter();
+  const provider = advertisingProviderFromQuery(searchParams.get("provider"));
+  const accountId = searchParams.get("accountId") ?? undefined;
+  const currency = searchParams.get("currency")?.toUpperCase() || undefined;
   const { store } = useSession();
   const storeId = store?.id ?? null;
-  const snapshot = useApiResource(
-    storeId ? `data-quality:${storeId}` : null,
-    ({ fresh }) => getIntelligenceSnapshot(storeId!, { fresh }),
+  const timeZone = store?.ianaTimezone ?? "UTC";
+  const [period, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodPreset("LAST_30", timeZone));
+  const request = { ...period.range, provider, accountId, currency };
+  const quality = useApiResource(
+    storeId ? `unified-data-quality:${storeId}:${unifiedRangeKey(request)}` : null,
+    ({ fresh }) => getUnifiedDataQuality(storeId!, request, { fresh }),
+  );
+  const scopeCatalog = useApiResource(
+    storeId ? `unified-data-quality-scope:${storeId}:${unifiedRangeKey({ ...period.range, provider })}` : null,
+    () => getUnifiedAdvertisingOverview(storeId!, { ...period.range, provider }),
   );
 
   if (!store) return null;
 
-  const findings = snapshot.data?.dataQuality ?? [];
+  function setScope(name: "accountId" | "currency", value: string) {
+    const params = new URLSearchParams(searchParams.toString());
+    if (value) params.set(name, value);
+    else params.delete(name);
+    router.replace(params.toString() ? `${pathname}?${params.toString()}` : pathname, { scroll: false });
+  }
+
+  const findings = quality.data?.items ?? [];
   const blocked = findings.filter((item) => item.status === "BLOCKED").length;
   const warnings = findings.filter((item) => item.status === "WARNING").length;
   const healthy = findings.filter((item) => item.status === "HEALTHY").length;
+  const currencies = [...new Set(scopeCatalog.data?.providerEvidence.map((entry) => entry.currency).filter((value): value is string => Boolean(value)) ?? [])];
 
   return (
     <div className="feature-page">
       <PageHeader
         eyebrow="Settings · evidence health"
         title="Data Quality"
-        description="Stride exposes the facts that limit a conclusion instead of hiding them: connection state, history coverage, freshness, mapping coverage, cost coverage, currencies, inventory trust, and first-party Pixel operations."
-        actions={<><Link className="secondary-button" href="/app/integrations">Integrations</Link><button className="secondary-button" onClick={() => void snapshot.reload()}>Refresh checks</button></>}
+        description="Explicit cross-source limitations for provider connections, account scope, sync health, currencies, mapping, Shopify history, Pixel operations and bounded evidence audits."
+        actions={<><AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={quality.loading} onChange={setPeriod} /><Link className="secondary-button" href="/app/integrations">Integrations</Link><button className="secondary-button" type="button" onClick={() => void quality.reload()}>Refresh checks</button></>}
       />
+      <AdvertisingProviderScope provider={provider} />
 
-      {snapshot.loading ? <StatePanel eyebrow="DATA QUALITY" title="Checking evidence health…" /> : null}
-      {snapshot.error ? <StatePanel tone="error" title="Data-quality checks could not be loaded." description={snapshot.error} action={<button className="secondary-button" onClick={() => void snapshot.reload()}>Retry</button>} /> : null}
+      <section className="v3-home-summary" aria-label="Data quality scope">
+        <div><span>Evidence scope</span><strong>{providerLabel(provider)}</strong><small>Missing evidence remains missing; the backend never replaces it with zero.</small></div>
+        <div className="flex flex-wrap gap-2">
+          <label className="v1-search"><span>Account</span><select aria-label="Data quality account" value={accountId ?? ""} onChange={(event) => setScope("accountId", event.target.value)}><option value="">All selected accounts</option>{(scopeCatalog.data?.accounts ?? []).map((account) => <option key={account.id} value={account.id}>{account.name} · {providerLabel(account.provider)}</option>)}</select></label>
+          <label className="v1-search"><span>Currency</span><select aria-label="Data quality currency" value={currency ?? ""} onChange={(event) => setScope("currency", event.target.value)}><option value="">All currencies</option>{currencyOptions(currencies, currency).map((code) => <option key={code} value={code}>{code}</option>)}</select></label>
+        </div>
+      </section>
 
-      {snapshot.data ? (
+      {quality.loading && !quality.data ? <StatePanel eyebrow="DATA QUALITY" title="Checking unified evidence health…" /> : null}
+      {quality.error ? <StatePanel tone="error" title="Data-quality checks could not be loaded." description={quality.error} action={<button className="secondary-button" onClick={() => void quality.reload()}>Retry</button>} /> : null}
+
+      {quality.data ? (
         <>
           <section className="v1-hierarchy-summary">
+            <div><span>Overall confidence</span><strong>{quality.data.confidence}</strong><small>Deterministic evidence rubric</small></div>
             <div><span>Blocked</span><strong>{formatNumber(blocked)}</strong></div>
             <div><span>Warnings</span><strong>{formatNumber(warnings)}</strong></div>
             <div><span>Healthy</span><strong>{formatNumber(healthy)}</strong></div>
-            <div><span>Evaluated</span><strong>{relativeTime(snapshot.data.evaluatedAt)}</strong><small>Current deterministic rules</small></div>
           </section>
+
+          {quality.data.evaluationBounds.truncated ? <StatePanel tone="warning" eyebrow="BOUNDED AUDIT" title="Entity-level quality inspection was truncated." description={`The backend intentionally audits at most ${formatNumber(quality.data.evaluationBounds.maxPerEntityType)} rows per entity type and reports this warning instead of implying exhaustive coverage.`} /> : null}
 
           <section className="v1-data-surface">
             <div className="v1-data-toolbar"><div><span>Truth boundaries</span><h2>Evidence checks</h2></div><StatusBadge status={blocked ? "BLOCKED" : warnings ? "ATTENTION" : "HEALTHY"} tone={blocked ? "danger" : warnings ? "warn" : "good"} /></div>
-            <div className="table-wrap">
+            {findings.length ? <div className="table-wrap">
               <table className="v1-analytics-table">
-                <thead><tr><th>Status</th><th>Surface</th><th>Check</th><th>Explanation</th><th>Metrics</th></tr></thead>
+                <thead><tr><th>Status</th><th>Surface</th><th>Check</th><th>Explanation</th><th>Metrics</th><th>Repair</th></tr></thead>
                 <tbody>
-                  {findings.map((finding) => (
-                    <tr key={finding.code}>
+                  {findings.map((finding, index) => (
+                    <tr key={`${finding.code}:${finding.provider ?? "all"}:${finding.accountId ?? index}`}>
                       <td><StatusBadge status={finding.status} tone={dataQualityTone(finding.status)} /></td>
-                      <td>{titleCase(finding.surface)}</td>
+                      <td><div className="v1-table-primary"><strong>{titleCase(finding.surface)}</strong><span>{finding.provider ? providerLabel(finding.provider) : "Cross-source"}</span></div></td>
                       <td><strong>{titleCase(finding.code)}</strong></td>
                       <td>{finding.message}</td>
                       <td>{metricSummary(finding.metrics)}</td>
+                      <td><RepairAction finding={finding} /></td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </div>
+            </div> : <StatePanel title="No data-quality findings were returned." description="For this selected scope, the backend did not report a blocking, warning, or explicit capability item." />}
           </section>
 
           <section className="v1-recommendation-principles">
-            <div><span>Shopify commerce</span><strong>{snapshot.data.evidence.shopifyCommerceUsable ? "Usable" : "Limited"}</strong><small>{formatNumber(snapshot.data.evidence.commerceRows)} commerce rows</small></div>
-            <div><span>Meta evidence</span><strong>{formatNumber(snapshot.data.evidence.metaRows)} rows</strong><small>{formatNumber(snapshot.data.evidence.campaigns)} campaigns · {formatNumber(snapshot.data.evidence.creatives)} creatives</small></div>
-            <div><span>Product mapping</span><strong>{percent(snapshot.data.evidence.mappingCoverage)}</strong><small>Exact mapped spend coverage</small></div>
-            <div><span>Unit cost</span><strong>{percent(snapshot.data.evidence.costCoverage)}</strong><small>Contribution conclusions depend on coverage</small></div>
+            <div><span>Missing evidence</span><strong>Never zero-filled</strong><small>{quality.data.methodology.missingEvidence}</small></div>
+            <div><span>Attribution</span><strong>Source-labelled</strong><small>{quality.data.methodology.attribution}</small></div>
+            <div><span>Confidence</span><strong>LOW / MEDIUM / HIGH</strong><small>{quality.data.methodology.confidence}</small></div>
+            <div><span>Audit bound</span><strong>{formatNumber(quality.data.evaluationBounds.maxPerEntityType)}</strong><small>Rows per inspected entity type</small></div>
           </section>
         </>
       ) : null}
@@ -79,6 +121,20 @@ export function DataQualityScreen() {
       <PixelOperationalHealthPanel />
     </div>
   );
+}
+
+function RepairAction({ finding }: { finding: UnifiedQualityItem }) {
+  const target = repairTarget(finding.code);
+  return target ? <Link className="row-action" href={target.href}>{target.label} →</Link> : <span className="data-footnote compact">Review evidence</span>;
+}
+
+function repairTarget(code: string) {
+  if (code.includes("PROVIDER") || code.includes("ACCOUNT") || code.includes("SYNC")) return { href: "/app/integrations", label: "Integrations" };
+  if (code.includes("PIXEL")) return { href: "/app/behavior", label: "Storefront" };
+  if (code.includes("MAPPING") || code.includes("PMAX")) return { href: "/app/intelligence/product-ads", label: "Product × Ads" };
+  if (code.includes("COMMERCE_HISTORY")) return { href: "/app/integrations", label: "Shopify sync" };
+  if (code.includes("CURRENCY") || code.includes("PAID_MEDIA")) return { href: "/app/ads", label: "Advertising" };
+  return null;
 }
 
 function metricSummary(metrics?: Record<string, unknown>) {
@@ -94,9 +150,17 @@ function primitive(value: unknown) {
   if (typeof value === "number") return Number.isInteger(value) ? formatNumber(value) : value.toFixed(2);
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (typeof value === "string") return value;
+  if (Array.isArray(value)) return value.length ? value.join(", ") : "None";
   return "Available";
 }
 
-function percent(value: number) {
-  return `${(value * 100).toFixed(0)}%`;
+function providerLabel(provider: string) {
+  if (provider === "ALL") return "All providers";
+  if (provider === "GOOGLE_ADS") return "Google Ads";
+  if (provider === "TIKTOK") return "TikTok";
+  return "Meta";
+}
+
+function currencyOptions(values: string[], selected?: string) {
+  return selected && !values.includes(selected) ? [selected, ...values] : values;
 }
