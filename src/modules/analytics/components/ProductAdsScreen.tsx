@@ -9,7 +9,6 @@ import {
   AnalyticsPeriodSelect,
   analyticsPeriodLabel,
   analyticsPeriodPreset,
-  analyticsPeriodRangeKey,
   type AnalyticsPeriodSelection,
 } from "@/shared/components/analytics/AnalyticsPeriodSelect";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
@@ -20,6 +19,8 @@ import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatMoney, formatNumber, titleCase } from "@/shared/lib/format";
 import { getUnifiedAdvertisingOverview, getUnifiedProductAds, unifiedListKey, unifiedRangeKey } from "../analytics.api";
 import { formatChange, formatPercent } from "../analytics.formatters";
+import type { AnalyticsRange } from "../analytics.types";
+import type { UnifiedAdvertisingProvider } from "../unified-analytics.types";
 import { ProductAdsQuickViewDrawer } from "./ProductAdsQuickViewDrawer";
 
 const PAGE_SIZE = 50;
@@ -38,7 +39,6 @@ export function ProductAdsScreen() {
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState("");
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
-  const periodKey = analyticsPeriodRangeKey(period);
   const listRequest = { ...period.range, provider, accountId, currency, page, limit: PAGE_SIZE };
   const catalogRequest = { ...period.range, provider };
   const resource = useApiResource(
@@ -46,7 +46,7 @@ export function ProductAdsScreen() {
     ({ fresh }) => getUnifiedProductAds(storeId!, listRequest, { fresh }),
   );
   const scopeCatalog = useApiResource(
-    storeId ? `unified-product-ads-scope:${storeId}:${unifiedRangeKey(catalogRequest)}` : null,
+    storeId ? `unified-advertising:${storeId}:${unifiedRangeKey(catalogRequest)}` : null,
     () => getUnifiedAdvertisingOverview(storeId!, catalogRequest),
   );
 
@@ -129,7 +129,7 @@ export function ProductAdsScreen() {
                         <td><div className="v1-table-primary"><strong>{titleCase(item.current.inventory.state)}</strong><span>{item.current.inventory.available == null ? "Availability unavailable" : `${formatNumber(item.current.inventory.available)} available`}</span></div></td>
                         <td>{item.current.storefront.available ? <StatusBadge status="OBSERVED" tone="good" /> : <StatusBadge status="UNAVAILABLE" />}</td>
                         <td><StatusBadge status={item.current.intelligence.confidence} tone={item.current.intelligence.confidence === "HIGH" ? "good" : item.current.intelligence.confidence === "MEDIUM" ? "warn" : "neutral"} /></td>
-                        <td><div className="flex items-center gap-2"><button className="row-action" type="button" onClick={() => setSelectedProductId(item.product.id)}>Quick view →</button><Link className="row-action" href={`/app/intelligence/product-ads/${item.product.id}?${searchParams.toString()}`}>Full detail ↗</Link></div></td>
+                        <td><div className="flex items-center gap-2"><button className="row-action" type="button" onClick={() => setSelectedProductId(item.product.id)}>Quick view →</button><Link className="row-action" href={productAdsDetailHref(item.product.id, period.range, provider, accountId, currency)}>Full detail ↗</Link></div></td>
                       </tr>
                     ))}
                   </tbody>
@@ -176,6 +176,20 @@ function providerLabel(provider: string) {
 
 function currencyOptions(values: string[], selected?: string) {
   return selected && !values.includes(selected) ? [selected, ...values] : values;
+}
+
+function productAdsDetailHref(productId: string, range: AnalyticsRange, provider: UnifiedAdvertisingProvider, accountId?: string, currency?: string) {
+  const params = new URLSearchParams();
+  params.set("provider", provider);
+  if (accountId) params.set("accountId", accountId);
+  if (currency) params.set("currency", currency);
+  if (range.from && range.to) {
+    params.set("from", range.from);
+    params.set("to", range.to);
+  } else if (range.days) {
+    params.set("days", String(range.days));
+  }
+  return `/app/intelligence/product-ads/${productId}?${params.toString()}`;
 }
 
 function Pagination({ page, totalPages, total, onPage }: { page: number; totalPages: number; total: number; onPage(page: number): void }) {
