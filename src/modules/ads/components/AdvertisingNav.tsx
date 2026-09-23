@@ -45,9 +45,10 @@ export function AdvertisingNav() {
     <>
       <nav className="analytics-subnav" aria-label="Advertising views">
         {items.map((item) => {
+          const active = activeHref === item.href;
           const href = preservedQuery ? `${item.href}?${preservedQuery}` : item.href;
           return (
-            <Link key={item.href} className={activeHref === item.href ? "active" : ""} href={href}>
+            <Link key={item.href} className={active ? "active" : ""} aria-current={active ? "page" : undefined} href={href}>
               {item.label}
             </Link>
           );
