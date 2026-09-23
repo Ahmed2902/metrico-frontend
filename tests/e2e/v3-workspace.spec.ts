@@ -189,9 +189,83 @@ const dashboard = {
   },
 };
 
+function unifiedHome(available = true) {
+  return {
+    schemaVersion: "2.0",
+    truthModel: { commerce: "SHOPIFY", paidMedia: "PROVIDER_REPORTED_ATTRIBUTION", storefront: "STRIDE_PIXEL_FIRST_PARTY_OBSERVED", intelligence: "STRIDE_DETERMINISTIC_RULES" },
+    filters: { provider: "ALL", accountId: null, currency: null },
+    window: dashboard.overview.window,
+    accounts: [{ id: "11111111-1111-4111-8111-111111111111", provider: "META", providerEntityId: "act_1", name: "Meta Main", currency: "USD" }],
+    counts: { accounts: 1 },
+    providerEvidence: [{
+      provider: "META",
+      currency: "USD",
+      accountIds: ["11111111-1111-4111-8111-111111111111"],
+      current: { evidenceAvailable: available, sourceRows: available ? 1 : 0, spend: available ? 2_500 : null, impressions: available ? 100_000 : null, clicks: available ? 2_000 : null, ctr: available ? 0.02 : null, cpc: available ? 1.25 : null, cpm: available ? 25 : null, providerConversions: available ? 23.42 : null, providerConversionValue: available ? 5_500 : null, providerRoas: available ? 2.2 : null, reach: null },
+      comparison: { evidenceAvailable: true, sourceRows: 1, spend: 2_000, impressions: 90_000, clicks: 1_800, ctr: 0.02, cpc: 1.111, cpm: 22.22, providerConversions: 20, providerConversionValue: 5_000, providerRoas: 2.5, reach: null },
+      change: { spend: 0.25, impressions: 0.111, clicks: 0.111, ctr: 0, cpc: 0.125, cpm: 0.125, providerConversions: 0.171, providerConversionValue: 0.1, providerRoas: -0.12, reach: null },
+      absoluteChange: {},
+    }],
+    accountEvidence: [],
+    commerce: { current: { netOrderValue: 12_500 }, comparison: { netOrderValue: 10_000 }, change: { netOrderValue: 0.25 } },
+    blendedEconomics: {
+      currency: "USD",
+      current: { compatiblePaidSpend: available ? 2_500 : null, mer: available ? 5 : null, adSpendRatio: available ? 0.2 : null, contributionBeforeAdvertising: 7_500, contributionAfterAdvertising: available ? 5_000 : null, evidenceAvailable: available, missingAccountIds: available ? [] : ["11111111-1111-4111-8111-111111111111"] },
+      comparison: { compatiblePaidSpend: 2_000, mer: 5, adSpendRatio: 0.2, contributionBeforeAdvertising: 5_900, contributionAfterAdvertising: 3_900, evidenceAvailable: true, missingAccountIds: [] },
+      change: { compatiblePaidSpend: available ? 0.25 : null, mer: available ? 0 : null, adSpendRatio: available ? 0 : null, contributionBeforeAdvertising: 0.271, contributionAfterAdvertising: available ? 0.282 : null },
+      limitations: available ? [] : ["Required selected-account paid-media evidence is incomplete."],
+    },
+    dataQuality: { confidence: available ? "HIGH" : "LOW", items: available ? [] : [{ code: "CURRENCY_MISMATCH", status: "BLOCKED", surface: "PAID_MEDIA", message: "USD paid-media evidence is unavailable for the selected scope.", provider: "META", accountId: "11111111-1111-4111-8111-111111111111" }] },
+    capabilities: { reach: { available: false, reason: "Period reach is unavailable." }, providerAttribution: { canSumAsUniqueRevenue: false, reason: "Provider attribution is not Shopify revenue." } },
+    methodology: {},
+  };
+}
+
+const unifiedDecisions = {
+  schemaVersion: "2.0",
+  generatedAt: "2026-09-20T09:00:00.000Z",
+  truthModel: { commerce: "SHOPIFY", paidMedia: "PROVIDER_REPORTED_ATTRIBUTION", storefront: "STRIDE_PIXEL_FIRST_PARTY_OBSERVED", intelligence: "STRIDE_DETERMINISTIC_RULES" },
+  filters: { provider: "ALL", accountId: null, currency: null },
+  window: dashboard.overview.window,
+  recommendations: [{
+    ruleId: "campaign_efficiency_deterioration",
+    ruleVersion: "1",
+    category: "CAMPAIGN_EFFICIENCY",
+    severity: "HIGH",
+    entityType: "CAMPAIGN",
+    entityId: "campaign_1",
+    externalEntityId: "provider_campaign_1",
+    entityName: "Campaign 1",
+    title: "Campaign efficiency weakened",
+    summary: "Provider efficiency weakened.",
+    suggestedAction: "Review the campaign.",
+    impactScore: 0.8,
+    confidenceScore: 0.8,
+    urgencyScore: 0.8,
+    evidenceQuality: "HIGH",
+    attributionPrecision: "PROVIDER_REPORTED",
+    limitations: [],
+    evidence: { provider: "META", current: { spend: 2_500, providerRoas: 2.2 }, comparison: { spend: 2_000, providerRoas: 2.5 } },
+    priority: 0.8,
+    decisionAction: "REDUCE",
+    decisionConfidence: "HIGH",
+    decisionBasis: "DETERMINISTIC_RULE",
+    decisionMessage: "Cap further spend while you investigate.",
+    occurrenceKey: "campaign_efficiency_deterioration:campaign_1",
+    lifecycleState: "OPEN",
+    lifecycleUpdatedAt: "2026-09-20T09:00:00.000Z",
+  }],
+  confidenceModel: { type: "DETERMINISTIC_ENUM", levels: ["LOW", "MEDIUM", "HIGH"], criteria: { LOW: "limited", MEDIUM: "usable", HIGH: "sufficient" }, rankingCompatibilityWeights: { LOW: 0.35, MEDIUM: 0.65, HIGH: 0.9 }, weightsAreProbabilities: false },
+  dataQuality: { confidence: "HIGH", items: [] },
+  evaluationBounds: { campaigns: 100, groups: 100, ads: 100, products: 100, truncated: false },
+  limitations: [],
+};
+
 test("V3 Home prioritizes comparisons, charts, decisions and merchant trust", async ({ page }) => {
   await installSignedInApiMock(page, {
     "GET /v1/stores/store_test_1/analytics/dashboard": { json: dashboard },
+    "GET /v1/stores/store_test_1/analytics/unified/home": { json: unifiedHome(true) },
+    "GET /v1/stores/store_test_1/analytics/unified/decisions": { json: unifiedDecisions },
   });
 
   await page.goto("/app/overview");
@@ -211,13 +285,15 @@ test("V3 Home prioritizes comparisons, charts, decisions and merchant trust", as
   await expect(aovCard).toContainText("$138.89");
 
   const spendCard = page.locator(".v3-metric-card").filter({
-    has: page.getByText("Meta spend", { exact: true }),
+    has: page.getByText("Paid spend", { exact: true }),
   });
+  await expect(spendCard).toContainText("$2,500.00");
   await expect(spendCard).toContainText("↑ 25.0%");
   await expect(spendCard.locator(".v3-delta-bad")).toBeVisible();
 
-  await expect(page.getByRole("heading", { name: "Revenue, refunds & paid spend" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Revenue & refunds" })).toBeVisible();
   await expect(page.locator(".v3-line-chart")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Provider distribution" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Conversion funnel" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "What needs attention" })).toBeVisible();
   await expect(page.getByText("Campaign efficiency weakened", { exact: true })).toBeVisible();
@@ -287,7 +363,7 @@ test("V3 mobile shell keeps the stacked sidebar full width", async ({ page }) =>
   expect(sidebarBox!.width).toBeGreaterThanOrEqual(380);
 });
 
-test("V3 Home never substitutes a foreign Meta currency into store-currency economics", async ({ page }) => {
+test("V3 Home fails closed when same-currency paid-media evidence is unavailable", async ({ page }) => {
   const foreignCurrencyDashboard = structuredClone(dashboard);
   foreignCurrencyDashboard.overview.advertising = [{
     currency: "EUR",
@@ -295,27 +371,21 @@ test("V3 Home never substitutes a foreign Meta currency into store-currency econ
     comparison: { spend: 1_700, impressions: 82_000 },
     change: { spend: 0.118 },
   }];
-  foreignCurrencyDashboard.overview.profitability.current.contributionAfterAds = null as never;
-  foreignCurrencyDashboard.overview.profitability.comparison.contributionAfterAds = null as never;
-  foreignCurrencyDashboard.overview.profitability.change.contributionAfterAds = null as never;
-  foreignCurrencyDashboard.overview.profitability.sameCurrencyAdSpendAvailable = false;
-  foreignCurrencyDashboard.overview.blended.current.mer = null as never;
-  foreignCurrencyDashboard.overview.blended.comparison.mer = null as never;
-  foreignCurrencyDashboard.overview.blended.change.mer = null as never;
-  foreignCurrencyDashboard.overview.blended.sameCurrencySpendAvailable = false;
 
   await installSignedInApiMock(page, {
     "GET /v1/stores/store_test_1/analytics/dashboard": { json: foreignCurrencyDashboard },
+    "GET /v1/stores/store_test_1/analytics/unified/home": { json: unifiedHome(false) },
+    "GET /v1/stores/store_test_1/analytics/unified/decisions": { json: { ...unifiedDecisions, dataQuality: { confidence: "LOW", items: [] } } },
   });
 
   await page.goto("/app/overview");
-  const spendCard = page.locator(".v3-metric-card").filter({ has: page.getByText("Meta spend", { exact: true }) });
+  const spendCard = page.locator(".v3-metric-card").filter({ has: page.getByText("Paid spend", { exact: true }) });
   await expect(spendCard).toContainText("Unavailable");
-  await expect(spendCard).toContainText("USD Meta spend evidence is unavailable");
+  await expect(spendCard).toContainText("Missing or unknown-currency evidence is not treated as zero");
   await expect(spendCard).not.toContainText("€");
-  const contributionCard = page.locator(".v3-metric-card").filter({ has: page.getByText("Contribution after ads", { exact: true }) });
+  const contributionCard = page.locator(".v3-metric-card").filter({ has: page.getByText("Contribution after advertising", { exact: true }) });
   await expect(contributionCard).toContainText("Unavailable");
-  await expect(contributionCard).toContainText("ad-adjusted contribution is not calculated");
+  await expect(contributionCard).toContainText("Unavailable when required paid-media or cost evidence is incomplete");
 });
 
 test("V3 advertising preserves fractional Meta attributed purchases", async ({ page }) => {
