@@ -116,6 +116,8 @@ Unified recommendation cards render:
 - affected provider/entity
 - lifecycle state
 
+The existing merchant lifecycle workflow remains available on the unified feed: Open, Reviewed, Resolved and Dismissed filtering plus Mark reviewed, Resolve, Dismiss and Reopen mutations continue to use the persisted store-scoped lifecycle endpoint. Optimistic state remains guarded against stale snapshots and store switches.
+
 `LOW`, `MEDIUM`, and `HIGH` are displayed as deterministic evidence-rubric values, never as probability percentages. Provider-reported evidence is labelled as provider attribution instead of being forced through legacy Meta-specific fields.
 
 ## Data Quality
@@ -134,6 +136,7 @@ The pre-#130 standalone Google Data Quality panel is no longer rendered beneath 
 - Stabilized drawer focus trapping, Escape handling, body-scroll lock, and opener focus restoration remain intact.
 - The shared Advertising navigation keeps one provider selector across all provider scopes.
 - Account-health and account-select accessible labels are distinct so form controls have unique accessible names.
+- Missing provider delivery evidence such as impressions remains unavailable; Home no longer substitutes zero into provider-distribution copy when the backend returns null.
 
 ## Test coverage
 
@@ -154,7 +157,7 @@ The mandatory `test:readiness` suite includes:
 
 Every merge candidate must be validated on its exact frontend head with lint, TypeScript, optimized Next.js build, full release-readiness Playwright, and the dedicated mobile navigation test. Vercel deployment-rate-limit failures are tracked separately from application build correctness.
 
-This document change is the deliberate final quality-gate commit for the frozen #130 integration. It follows the changed-file review and the final removal of duplicate Data Quality work plus the Meta overview/hierarchy cutover to the unified contracts.
+A previous concurrent gate exposed stale Meta-only top-level assertions plus a real lifecycle-workflow regression. The lifecycle workflow and missing-evidence semantics have been restored on the unified feed, and legacy regression tests are being reconciled to exercise the same guarantees through the frozen #130 endpoints. This commit intentionally runs an intermediate exact-head gate before the final review gate.
 
 ## Merge rule
 
