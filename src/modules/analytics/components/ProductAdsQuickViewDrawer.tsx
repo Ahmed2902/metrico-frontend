@@ -2,16 +2,16 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef } from "react";
-import { getIntelligenceSnapshot } from "@/modules/intelligence/intelligence.api";
 import { useSession } from "@/modules/session/SessionProvider";
 import { SimpleLineChart } from "@/shared/components/analytics/SimpleLineChart";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatMoney, formatNumber, titleCase } from "@/shared/lib/format";
-import { getProductAdsAnalyticsDetail, getProductAnalyticsDetail } from "../analytics.api";
-import { formatPercent, formatRatio } from "../analytics.formatters";
+import { getProductAnalyticsDetail, getUnifiedDecisions, getUnifiedProductAdsDetail, unifiedRangeKey } from "../analytics.api";
+import { formatPercent } from "../analytics.formatters";
 import type { AnalyticsRange } from "../analytics.types";
+import type { UnifiedAdvertisingProvider } from "../unified-analytics.types";
 
 const FOCUSABLE_SELECTOR = [
   "a[href]",
@@ -22,24 +22,34 @@ const FOCUSABLE_SELECTOR = [
   "[tabindex]:not([tabindex='-1'])",
 ].join(",");
 
-export function ProductAdsQuickViewDrawer({ productId, range, onClose }: { productId: string | null; range: AnalyticsRange; onClose(): void }) {
+type Props = {
+  productId: string | null;
+  range: AnalyticsRange;
+  provider: UnifiedAdvertisingProvider;
+  accountId?: string;
+  currency?: string;
+  onClose(): void;
+};
+
+export function ProductAdsQuickViewDrawer({ productId, range, provider, accountId, currency, onClose }: Props) {
   const { store } = useSession();
   const storeId = store?.id ?? null;
   const dialogRef = useRef<HTMLElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const onCloseRef = useRef(onClose);
-  const rangeKey = `${range.from ?? ""}:${range.to ?? ""}:${range.days ?? ""}`;
+  const request = { ...range, provider, accountId, currency };
+  const rangeKey = unifiedRangeKey(request);
   const ads = useApiResource(
-    storeId && productId ? `product-ads-quick:${storeId}:${productId}:${rangeKey}` : null,
-    () => getProductAdsAnalyticsDetail(storeId!, productId!, range),
+    storeId && productId ? `unified-product-ads-quick:${storeId}:${productId}:${rangeKey}` : null,
+    () => getUnifiedProductAdsDetail(storeId!, productId!, request),
   );
   const product = useApiResource(
     storeId && productId ? `product-ads-product:${storeId}:${productId}:${rangeKey}` : null,
     () => getProductAnalyticsDetail(storeId!, productId!, range),
   );
   const intelligence = useApiResource(
-    storeId && productId ? `product-ads-decisions:${storeId}:${productId}` : null,
-    () => getIntelligenceSnapshot(storeId!),
+    storeId && productId ? `unified-product-ads-decisions:${storeId}:${productId}:${rangeKey}` : null,
+    () => getUnifiedDecisions(storeId!, request),
   );
 
   useEffect(() => {
@@ -98,25 +108,18 @@ export function ProductAdsQuickViewDrawer({ productId, range, onClose }: { produ
   return (
     <>
       <button className="stride-detail-drawer-backdrop" type="button" aria-label="Close Product Ads details" onClick={onClose} />
-      <aside
-        className="stride-detail-drawer"
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="product-ads-quick-title"
-        tabIndex={-1}
-      >
+      <aside className="stride-detail-drawer" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="product-ads-quick-title" tabIndex={-1}>
         <header className="stride-detail-drawer-header">
           <div>
             <span className="drawer-eyebrow">Product × Ads</span>
             <h2 id="product-ads-quick-title">{title}</h2>
-            <p>Shopify performance, mapped Meta spend, inventory context and current decisions.</p>
+            <p>Shopify economics, exact provider mappings, Pixel observation, inventory context and deterministic decisions.</p>
           </div>
           <button ref={closeButtonRef} className="drawer-close-button" type="button" onClick={onClose} aria-label="Close Product Ads details">×</button>
         </header>
 
         <div className="stride-detail-drawer-body">
-          {ads.loading && !data ? <StatePanel title="Loading cross-channel product evidence…" /> : null}
+          {ads.loading && !data ? <StatePanel title="Loading unified product evidence…" /> : null}
           {ads.error ? <StatePanel tone="error" title="Product × Ads details could not be loaded." description={ads.error} action={<button className="secondary-button" type="button" onClick={() => void ads.reload()}>Retry</button>} /> : null}
 
           {data ? (
@@ -124,66 +127,48 @@ export function ProductAdsQuickViewDrawer({ productId, range, onClose }: { produ
               <section className="drawer-product-heading">
                 <div className="drawer-product-avatar">{data.product.title.slice(0, 1).toUpperCase()}</div>
                 <div>
-                  <div className="flex flex-wrap items-center gap-2"><strong>{data.product.title}</strong><StatusBadge status={mappingStatus(data.mapping)} tone={data.mapping.merchantConfirmed || data.mapping.confidence >= 0.85 ? "good" : data.mapping.mappedAdCount ? "warn" : "neutral"} /></div>
-                  <span>{formatPercent(data.mapping.confidence)} mapping confidence · {formatNumber(data.mapping.mappedAdCount)} mapped ad{data.mapping.mappedAdCount === 1 ? "" : "s"}</span>
+                  <div className="flex flex-wrap items-center gap-2"><strong>{data.product.title}</strong><StatusBadge status={mappingStatus(data.mapping)} tone={data.mapping.merchantConfirmed || data.mapping.confidence >= 0.85 ? "good" : data.mapping.exactMappedAdCount ? "warn" : "neutral"} /></div>
+                  <span>{formatPercent(data.mapping.confidence)} mapping confidence · {formatNumber(data.mapping.exactMappedAdCount)} exact mapped ad{data.mapping.exactMappedAdCount === 1 ? "" : "s"}</span>
                 </div>
               </section>
 
               <section className="drawer-kpi-grid">
-                <DrawerKpi label="Shopify revenue" value={formatMoney(data.current.commerce.netProductRevenue, data.currency)} detail={`${formatNumber(data.current.commerce.netUnits)} net units`} />
-                <DrawerKpi label="Mapped Meta spend" value={formatMoney(data.current.advertising.spend, data.currency)} detail={`${formatNumber(data.current.advertising.clicks)} clicks`} />
-                <DrawerKpi label="Meta ROAS" value={formatRatio(data.current.advertising.providerRoas)} detail={`${formatNumber(data.current.advertising.purchases)} Meta-attributed purchases`} />
-                <DrawerKpi label="Contribution after ads" value={data.current.derived.contributionAfterAds == null ? "Unavailable" : formatMoney(data.current.derived.contributionAfterAds, data.currency)} detail="Shopify contribution minus exact mapped spend" />
+                <DrawerKpi label="Shopify revenue" value={nullableMoney(data.current.commerce.netProductRevenue, data.currency)} detail={data.current.commerce.netUnits == null ? "Units unavailable" : `${formatNumber(data.current.commerce.netUnits)} net units`} />
+                <DrawerKpi label="Exact mapped spend" value={nullableMoney(data.current.advertising.spend, data.currency)} detail={data.current.advertising.clicks == null ? "Clicks unavailable" : `${formatNumber(data.current.advertising.clicks)} provider clicks`} />
+                <DrawerKpi label="Providers" value={data.current.advertising.byProvider.length ? String(data.current.advertising.byProvider.length) : "0"} detail={data.current.advertising.byProvider.map((entry) => providerLabel(entry.provider)).join(", ") || "No exact provider spend"} />
+                <DrawerKpi label="Contribution after ads" value={nullableMoney(data.current.intelligence.contributionAfterAds, data.currency)} detail="Backend: Shopify contribution before ads minus exact mapped same-currency spend" />
+              </section>
+
+              {data.current.intelligence.limitations.length ? <StatePanel tone="warning" eyebrow="LIMITATIONS" title="Some product conclusions are constrained." description={data.current.intelligence.limitations.map(titleCase).join(" · ")} /> : null}
+
+              <section className="drawer-section">
+                <div className="drawer-section-head"><div><span>Paid-media split</span><h3>Exact mapped spend by provider</h3></div><small>{periodLabel}</small></div>
+                {data.current.advertising.byProvider.length ? <div className="drawer-mapped-list">{data.current.advertising.byProvider.map((entry) => <article className="drawer-mapped-row" key={entry.provider}><div><strong>{providerLabel(entry.provider)}</strong><span>{formatNumber(entry.impressions)} impressions · {formatNumber(entry.clicks)} clicks</span></div><div><strong>{formatMoney(entry.spend, data.currency)}</strong><span>{entry.providerConversionValue == null ? "Attributed value unavailable" : `${formatMoney(entry.providerConversionValue, data.currency)} provider-attributed value`}</span></div></article>)}</div> : <p className="drawer-muted-copy">No exact mapped provider spend is available for this product and scope.</p>}
+              </section>
+
+              <section className="drawer-section">
+                <div className="drawer-section-head"><div><span>Mapping evidence</span><h3>Canonical product allocation</h3></div><small>{formatNumber(data.mapping.evidence.length)} evidence rows</small></div>
+                {data.mapping.evidence.length ? <div className="drawer-mapped-list">{data.mapping.evidence.slice(0, 8).map((mapping, index) => <article className="drawer-mapped-row" key={`${mapping.ad.id}:${mapping.source}:${index}`}><div><strong>{mapping.ad.name}</strong><span>{providerLabel(mapping.provider)} · {titleCase(mapping.mappingType)} · {mapping.group?.kind ? titleCase(mapping.group.kind) : "No group"}</span></div><div><strong>{formatPercent(mapping.confidence)}</strong><span>{mapping.merchantConfirmed ? "Merchant confirmed" : titleCase(mapping.source)}</span></div></article>)}</div> : <p className="drawer-muted-copy">No exact canonical mapping evidence was returned. Shared or ambiguous exposure remains outside direct product economics.</p>}
+              </section>
+
+              <section className="drawer-section">
+                <div className="drawer-section-head"><div><span>Storefront & inventory</span><h3>Observed context</h3></div></div>
+                <div className="drawer-kpi-grid">
+                  <DrawerKpi label="Pixel" value={data.current.storefront.available ? "Observed" : "Unavailable"} detail={data.current.storefront.available ? "First-party observation, not causal proof" : "No usable storefront evidence"} />
+                  <DrawerKpi label="Inventory" value={titleCase(data.current.inventory.state)} detail={data.current.inventory.available == null ? "Availability unavailable" : `${formatNumber(data.current.inventory.available)} available`} />
+                  <DrawerKpi label="Days cover" value={data.current.inventory.daysCover == null ? "Unavailable" : data.current.inventory.daysCover.toFixed(1)} detail="Uses trusted inventory only" />
+                  <DrawerKpi label="Confidence" value={data.current.intelligence.confidence} detail="Deterministic evidence rubric, not a probability" />
+                </div>
               </section>
 
               <section className="drawer-section">
                 <div className="drawer-section-head"><div><span>Sales trend</span><h3>Shopify net product revenue</h3></div><small>{periodLabel}</small></div>
-                {productData?.daily.length ? (
-                  <SimpleLineChart
-                    labels={productData.daily.map((point) => point.date)}
-                    series={[{ key: "revenue", label: "Net revenue", values: productData.daily.map((point) => point.netProductRevenue), tone: "commerce" }]}
-                    yLabel={productData.currency}
-                  />
-                ) : <p className="drawer-muted-copy">{product.loading ? "Loading product trend…" : "No daily Shopify product revenue was returned for this period."}</p>}
-              </section>
-
-              <section className="drawer-section">
-                <div className="drawer-section-head"><div><span>Variants</span><h3>Current inventory</h3></div><small>{productData?.product.variants.length ?? 0} variants</small></div>
-                {productData ? (
-                  <div className="drawer-variant-list">
-                    {productData.product.variants.map((variant) => (
-                      <article className="drawer-variant-row" key={variant.id}>
-                        <div className="drawer-variant-title"><strong>{variant.displayName ?? variant.title}</strong><span>{variant.sku ?? "No SKU"}</span></div>
-                        <div><span>Price</span><strong>{formatMoney(variant.price, productData.currency)}</strong></div>
-                        <div><span>Inventory</span><strong>{productData.product.tracksInventory ? formatNumber(variant.inventoryQuantity) : "—"}</strong></div>
-                        <div><span>Availability</span><strong>{variant.availableForSale ? "Available" : "Unavailable"}</strong></div>
-                      </article>
-                    ))}
-                  </div>
-                ) : <p className="drawer-muted-copy">{product.loading ? "Loading variants…" : "Variant context is unavailable."}</p>}
-              </section>
-
-              <section className="drawer-section">
-                <div className="drawer-section-head"><div><span>Mapped ads</span><h3>Spend Stride can tie to this product</h3></div><small>{formatNumber(data.mappings.length)} active mappings</small></div>
-                {data.mappings.length ? (
-                  <div className="drawer-mapped-list">
-                    {data.mappings.slice(0, 6).map((mapping) => (
-                      <article className="drawer-mapped-row" key={mapping.ad.id}>
-                        <div><strong>{mapping.ad.name}</strong><span>{mapping.variants.length ? mapping.variants.map((variant) => variant.title).join(", ") : "Product-level"}</span></div>
-                        <div><strong>{formatPercent(mapping.confidence)}</strong><span>{mapping.merchantConfirmed ? "Merchant confirmed" : mapping.sources.map(titleCase).join(", ") || "Automatic evidence"}</span></div>
-                      </article>
-                    ))}
-                  </div>
-                ) : <p className="drawer-muted-copy">No active exact mappings were returned. Shared or ambiguous exposure stays outside product economics.</p>}
+                {productData?.daily.length ? <SimpleLineChart labels={productData.daily.map((point) => point.date)} series={[{ key: "revenue", label: "Net revenue", values: productData.daily.map((point) => point.netProductRevenue), tone: "commerce" }]} yLabel={productData.currency} /> : <p className="drawer-muted-copy">{product.loading ? "Loading product trend…" : "No daily Shopify product revenue was returned for this period."}</p>}
               </section>
 
               <section className="drawer-section">
                 <div className="drawer-section-head"><div><span>Decisions</span><h3>What needs action</h3></div><Link className="text-action" href="/app/intelligence">All decisions →</Link></div>
-                {intelligence.error ? <StatePanel tone="error" title="Product decisions could not be loaded." description={intelligence.error} /> : decisions.length ? (
-                  <div className="v3-attention-list">
-                    {decisions.map((item) => <Link className="v3-attention-row" href="/app/intelligence" key={item.occurrenceKey}><span>{titleCase(item.category)}</span><div><strong>{item.title}</strong><small>{item.decisionMessage}</small></div><StatusBadge status={item.decisionAction} tone={item.severity === "HIGH" || item.severity === "CRITICAL" ? "danger" : item.severity === "MEDIUM" ? "warn" : "neutral"} /></Link>)}
-                  </div>
-                ) : <p className="drawer-muted-copy">{intelligence.loading ? "Checking current decisions…" : "No current product-specific decision is open for this product."}</p>}
+                {intelligence.error ? <StatePanel tone="error" title="Product decisions could not be loaded." description={intelligence.error} /> : decisions.length ? <div className="v3-attention-list">{decisions.map((item) => <Link className="v3-attention-row" href="/app/intelligence" key={item.occurrenceKey}><span>{titleCase(item.category)}</span><div><strong>{item.title}</strong><small>{item.decisionMessage ?? item.suggestedAction}</small></div><StatusBadge status={item.decisionConfidence} tone={item.severity === "HIGH" || item.severity === "CRITICAL" ? "danger" : item.severity === "MEDIUM" ? "warn" : "neutral"} /></Link>)}</div> : <p className="drawer-muted-copy">{intelligence.loading ? "Checking current decisions…" : "No current product-specific decision is open for this product."}</p>}
               </section>
 
               <div className="drawer-footer-actions">
@@ -202,10 +187,20 @@ function DrawerKpi({ label, value, detail }: { label: string; value: string; det
   return <div className="drawer-kpi"><span>{label}</span><strong>{value}</strong><small>{detail}</small></div>;
 }
 
-function mappingStatus(mapping: { merchantConfirmed: boolean; confidence: number; mappedAdCount: number }) {
+function nullableMoney(value: number | null, currency: string) {
+  return value == null ? "Unavailable" : formatMoney(value, currency);
+}
+
+function providerLabel(provider: string) {
+  if (provider === "GOOGLE_ADS") return "Google Ads";
+  if (provider === "TIKTOK") return "TikTok";
+  return "Meta";
+}
+
+function mappingStatus(mapping: { merchantConfirmed: boolean; confidence: number; exactMappedAdCount: number }) {
   if (mapping.merchantConfirmed) return "CONFIRMED";
-  if (mapping.mappedAdCount === 0) return "NOT MAPPED";
+  if (mapping.exactMappedAdCount === 0) return "NOT EXACTLY MAPPED";
   if (mapping.confidence >= 0.85) return "STRONG MATCH";
-  if (mapping.confidence >= 0.7) return "LIKELY MATCH";
+  if (mapping.confidence >= 0.7) return "USABLE MATCH";
   return "REVIEW";
 }
