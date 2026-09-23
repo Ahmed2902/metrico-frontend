@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { getUnifiedHome, unifiedRangeKey } from "@/modules/analytics/analytics.api";
-import { formatChange, formatPercent, formatRatio } from "@/modules/analytics/analytics.formatters";
+import { formatPercent, formatRatio } from "@/modules/analytics/analytics.formatters";
 import { getPixelBehaviorOverview } from "@/modules/pixel/pixel.api";
 import { pixelCompletedRange } from "@/modules/pixel/pixel-live-range";
 import { useSession } from "@/modules/session/SessionProvider";
@@ -128,7 +128,7 @@ export function OverviewScreen() {
 
       <section className="v1-data-surface">
         <div className="v1-data-toolbar"><div><span>Products</span><h2>Top Shopify products</h2></div><Link className="text-action" href="/app/products">Open Products →</Link></div>
-        {topProducts.length ? <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Product</th><th>Net revenue</th><th>Orders</th><th>Units</th><th>Change</th></tr></thead><tbody>{topProducts.map((product) => <tr key={product.productId}><td><Link href={`/app/products/${product.productId}`}><strong>{product.title}</strong></Link></td><td>{formatMoney(product.current.netRevenue, data.currency)}</td><td>{formatNumber(product.current.orders)}</td><td>{formatNumber(product.current.units)}</td><td>{formatChange(product.change.netRevenue)}</td></tr>)}</tbody></table></div> : <StatePanel title="No product performance data for this range." />}
+        {topProducts.length ? <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Product</th><th>Net revenue</th><th>Orders</th><th>Units</th></tr></thead><tbody>{topProducts.map((product) => <tr key={product.product.id}><td><Link href={`/app/products/${product.product.id}`}><strong>{product.product.title}</strong></Link></td><td>{formatMoney(product.netRevenue, data.currency)}</td><td>{formatNumber(product.orderCount)}</td><td>{formatNumber(product.netUnits)}</td></tr>)}</tbody></table></div> : <StatePanel title="No product performance data for this range." />}
       </section>
 
       <ChartCard eyebrow="Attention" title="What needs attention" description="Unified backend limitations remain explicit instead of being collapsed into generic no-data states." action={<Link className="text-action" href="/app/settings/data-quality">Open Data Quality →</Link>}>
