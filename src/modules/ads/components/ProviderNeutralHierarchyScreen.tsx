@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { getUnifiedPaidEntities, unifiedListKey } from "@/modules/analytics/analytics.api";
+import { getUnifiedAdvertisingOverview, getUnifiedPaidEntities, unifiedListKey, unifiedRangeKey } from "@/modules/analytics/analytics.api";
 import { formatChange, formatPercent, formatRatio } from "@/modules/analytics/analytics.formatters";
 import type { UnifiedPaidEntityItem } from "@/modules/analytics/unified-analytics.types";
 import { useSession } from "@/modules/session/SessionProvider";
@@ -46,9 +46,14 @@ export function ProviderNeutralHierarchyScreen({ level }: { level: ProviderNeutr
   const [limit, setLimit] = useState(DEFAULT_LIMIT);
   const scope = copy[level];
   const request = { ...period.range, provider, accountId, currency, page, limit };
+  const catalogRequest = { ...period.range, provider };
   const resource = useApiResource(
     storeId ? `unified-${scope.endpoint}:${storeId}:${unifiedListKey(request)}` : null,
     ({ fresh }) => getUnifiedPaidEntities(storeId!, scope.endpoint, request, { fresh }),
+  );
+  const scopeCatalog = useApiResource(
+    storeId ? `unified-advertising-catalog:${storeId}:${unifiedRangeKey(catalogRequest)}` : null,
+    () => getUnifiedAdvertisingOverview(storeId!, catalogRequest),
   );
 
   useEffect(() => setPage(1), [provider, accountId, currency, period]);
@@ -63,8 +68,8 @@ export function ProviderNeutralHierarchyScreen({ level }: { level: ProviderNeutr
   }
 
   const data = resource.data;
-  const accountOptions = uniqueAccounts(data?.items ?? []);
-  const currencyOptions = uniqueCurrencies(data?.items ?? [], currency);
+  const accountOptions = scopeCatalog.data?.accounts ?? [];
+  const currencyOptions = uniqueCurrencies(scopeCatalog.data?.providerEvidence.map((entry) => entry.currency) ?? [], currency);
 
   return (
     <div className="feature-page">
@@ -130,15 +135,9 @@ function Metric({ value, change }: { value: string; change: number | null }) {
   return <div className="v1-table-primary"><strong>{value}</strong><span>{formatChange(change)} vs prior</span></div>;
 }
 
-function uniqueAccounts(items: UnifiedPaidEntityItem[]) {
-  const map = new Map<string, UnifiedPaidEntityItem["entity"]["account"]>();
-  for (const item of items) map.set(item.entity.account.id, item.entity.account);
-  return [...map.values()];
-}
-
-function uniqueCurrencies(items: UnifiedPaidEntityItem[], selected?: string) {
-  const values = [...new Set(items.map((item) => item.currency).filter((value): value is string => Boolean(value)))];
-  return selected && !values.includes(selected) ? [selected, ...values] : values;
+function uniqueCurrencies(values: Array<string | null>, selected?: string) {
+  const currencies = [...new Set(values.filter((value): value is string => Boolean(value)))];
+  return selected && !currencies.includes(selected) ? [selected, ...currencies] : currencies;
 }
 
 function entityHeading(level: ProviderNeutralHierarchyLevel) {
