@@ -102,7 +102,7 @@ export function ProviderNeutralHierarchyScreen({ level }: { level: ProviderNeutr
 
           <section className="v1-data-surface">
             <div className="v1-data-toolbar"><div><span>{data.window.current.from} → {data.window.current.to}</span><h2>{formatNumber(data.pagination.total)} {scope.title.toLowerCase()}</h2></div><span className="data-footnote compact">Provider attribution ≠ Shopify revenue</span></div>
-            {data.items.length ? <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>{entityHeading(level)}</th><th>Provider / account</th><th>Status</th><th>Spend</th><th>Impressions</th><th>Clicks</th><th>CTR</th><th>CPC</th><th>Conversions</th><th>Provider ROAS</th><th>Confidence</th><th>Signals</th></tr></thead><tbody>{data.items.map((item) => <EntityRow key={item.entity.id} item={item} level={level} />)}</tbody></table></div> : <StatePanel title={`No ${scope.title.toLowerCase()} exist for this scope and range.`} description={emptyExplanation(level, provider)} />}
+            {data.items.length ? <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>{entityHeading(level)}</th><th>Provider / account</th><th>Status</th><th>Spend</th><th>Impressions</th><th>Clicks</th><th>CTR</th><th>CPC</th><th>Conversions</th><th>Provider ROAS</th><th>Confidence</th><th>Signals</th><th /></tr></thead><tbody>{data.items.map((item) => <EntityRow key={item.entity.id} item={item} level={level} />)}</tbody></table></div> : <StatePanel title={`No ${scope.title.toLowerCase()} exist for this scope and range.`} description={emptyExplanation(level, provider)} />}
             <Pagination page={data.pagination.page} totalPages={data.pagination.totalPages} total={data.pagination.total} loading={resource.loading} onPage={setPage} />
           </section>
         </>
@@ -115,6 +115,7 @@ function EntityRow({ item, level }: { item: UnifiedPaidEntityItem; level: Provid
   const entity = item.entity;
   const groupKind = typeof entity.metadata.groupKind === "string" ? entity.metadata.groupKind : null;
   const currency = item.currency;
+  const detailHref = metaDetailHref(item, level);
   return <tr>
     <td><div className="v1-table-primary"><strong>{entity.name}</strong><span>{level === "groups" ? groupLabel(entity.account.provider, groupKind) : entity.providerEntityId}</span></div></td>
     <td><div className="v1-table-primary"><strong>{providerLabel(entity.account.provider)}</strong><span>{entity.account.name} · {currency ?? "currency unknown"}</span></div></td>
@@ -128,6 +129,7 @@ function EntityRow({ item, level }: { item: UnifiedPaidEntityItem; level: Provid
     <td>{formatRatio(item.current.providerRoas)}</td>
     <td><StatusBadge status={item.intelligence.confidence} tone={item.intelligence.confidence === "HIGH" ? "good" : item.intelligence.confidence === "MEDIUM" ? "warn" : "neutral"} /></td>
     <td>{item.intelligence.signals.length ? <div className="v1-table-primary"><strong>{item.intelligence.signals[0]?.conclusion}</strong><span>{item.intelligence.signals.slice(1).map((signal) => titleCase(signal.code)).join(" · ")}</span></div> : item.intelligence.limitations.length ? titleCase(item.intelligence.limitations[0]!) : "No flagged deterioration"}</td>
+    <td>{detailHref ? <Link className="row-action" href={detailHref}>{level === "assets" ? "Inspect retention ↗" : "Open detail ↗"}</Link> : <span className="data-footnote compact">Shared view</span>}</td>
   </tr>;
 }
 
@@ -166,6 +168,15 @@ function emptyExplanation(level: ProviderNeutralHierarchyLevel, provider: string
   if (level === "ads" && provider === "GOOGLE_ADS") return "This can be normal for Performance Max because Asset Groups do not receive fabricated Ad rows.";
   if (level === "assets") return "The selected provider may not expose equivalent normalized creative or asset evidence. Unsupported capability remains unavailable.";
   return "No canonical rows match the selected provider/account/currency scope.";
+}
+
+function metaDetailHref(item: UnifiedPaidEntityItem, level: ProviderNeutralHierarchyLevel) {
+  if (item.entity.account.provider !== "META") return null;
+  if (level === "campaigns") return `/app/ads/campaigns/${item.entity.id}`;
+  if (level === "groups") return `/app/ads/ad-sets/${item.entity.id}`;
+  if (level === "ads") return `/app/ads/ads/${item.entity.id}`;
+  if (level === "assets") return `/app/ads/creatives/${item.entity.id}`;
+  return null;
 }
 
 function Pagination({ page, totalPages, total, loading, onPage }: { page: number; totalPages: number; total: number; loading: boolean; onPage(page: number): void }) {
