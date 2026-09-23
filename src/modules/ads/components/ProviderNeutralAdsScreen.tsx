@@ -19,7 +19,6 @@ import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatMoney, formatNumber, titleCase } from "@/shared/lib/format";
-import { AdsScreen } from "./AdsScreen";
 import { AdvertisingNav } from "./AdvertisingNav";
 import { advertisingProviderFromQuery } from "./AdvertisingProviderScope";
 
@@ -36,12 +35,11 @@ export function ProviderNeutralAdsScreen() {
   const [period, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodPreset("LAST_30", timeZone));
   const request = { ...period.range, provider, accountId, currency };
   const overview = useApiResource(
-    storeId && provider !== "META" ? `unified-advertising:${storeId}:${unifiedRangeKey(request)}` : null,
+    storeId ? `unified-advertising:${storeId}:${unifiedRangeKey(request)}` : null,
     ({ fresh }) => getUnifiedAdvertisingOverview(storeId!, request, { fresh }),
   );
 
   if (!store) return null;
-  if (provider === "META") return <AdsScreen />;
 
   function setScope(name: "accountId" | "currency", value: string) {
     const params = new URLSearchParams(searchParams.toString());
