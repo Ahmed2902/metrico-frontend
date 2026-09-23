@@ -34,8 +34,7 @@ export function UnifiedRecommendationCard({
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <StatusBadge status={recommendation.decisionAction} tone={decisionTone(recommendation.decisionAction)} />
             <StatusBadge status={recommendation.severity} tone={severityTone(recommendation.severity)} />
-            <StatusBadge status={recommendation.decisionConfidence} tone={confidenceTone(recommendation.decisionConfidence)} />
-            {resolvedLifecycleState !== "OPEN" ? <StatusBadge status={resolvedLifecycleState} tone="info" /> : null}
+            <StatusBadge status={`CONFIDENCE_${recommendation.decisionConfidence}`} tone={confidenceTone(recommendation.decisionConfidence)} />
           </div>
           <span>{titleCase(recommendation.category)}</span>
           <strong>{recommendation.title}</strong>
@@ -143,6 +142,7 @@ function EvidenceBlock({ title, evidence, currency }: { title: string; evidence:
 
 function evidenceLabel(key: string) {
   const labels: Record<string, string> = {
+    netProductRevenue: "Net Product Revenue",
     providerRoas: "Provider ROAS",
     providerConversions: "Provider conversions",
     providerConversionValue: "Provider-attributed value",
@@ -159,7 +159,7 @@ function evidenceValue(key: string, value: unknown, currency: string | null): st
   if (value === null || value === undefined) return "Unavailable";
   if (typeof value === "number") {
     const lower = key.toLowerCase();
-    if (lower === "ctr" || lower.includes("rate") || lower.includes("share") || lower.includes("coverage")) return `${formatNumber(Number((value * 100).toFixed(1)))}%`;
+    if (lower === "ctr" || lower.includes("rate") || lower.includes("share") || lower.includes("coverage") || lower.includes("confidence")) return `${formatNumber(Number((value * 100).toFixed(1)))}%`;
     if (lower.includes("roas")) return `${formatNumber(Number(value.toFixed(2)))}×`;
     if (["spend", "value", "revenue", "contribution", "cpc", "cpm"].some((token) => lower.includes(token))) return currency ? formatMoney(value, currency) : `${formatNumber(Number(value.toFixed(2)))} · currency unavailable`;
     return Number.isInteger(value) ? formatNumber(value) : formatNumber(Number(value.toFixed(2)));
