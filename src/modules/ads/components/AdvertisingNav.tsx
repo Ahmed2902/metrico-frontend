@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import { AdvertisingProviderScope, advertisingProviderFromQuery } from "./AdvertisingProviderScope";
 
 type AdvertisingNavItem = {
   label: string;
@@ -27,23 +28,27 @@ function matchesPath(pathname: string, item: AdvertisingNavItem) {
 export function AdvertisingNav() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const provider = searchParams.get("provider");
+  const providerParam = searchParams.get("provider");
+  const provider = advertisingProviderFromQuery(providerParam);
   const activeHref = items
     .filter((item) => matchesPath(pathname, item))
     .sort((a, b) => b.href.length - a.href.length)[0]?.href ?? "/app/ads";
 
   return (
-    <nav className="analytics-subnav" aria-label="Advertising views">
-      {items.map((item) => {
-        const href = provider && item.preserveProvider !== false
-          ? `${item.href}?provider=${encodeURIComponent(provider)}`
-          : item.href;
-        return (
-          <Link key={item.href} className={activeHref === item.href ? "active" : ""} href={href}>
-            {item.label}
-          </Link>
-        );
-      })}
-    </nav>
+    <>
+      <nav className="analytics-subnav" aria-label="Advertising views">
+        {items.map((item) => {
+          const href = providerParam && item.preserveProvider !== false
+            ? `${item.href}?provider=${encodeURIComponent(providerParam)}`
+            : item.href;
+          return (
+            <Link key={item.href} className={activeHref === item.href ? "active" : ""} href={href}>
+              {item.label}
+            </Link>
+          );
+        })}
+      </nav>
+      <AdvertisingProviderScope provider={provider} />
+    </>
   );
 }
