@@ -105,6 +105,7 @@ export function ProductAdsQuickViewDrawer({ productId, range, provider, accountI
   const title = data?.product.title ?? productData?.product.title ?? "Product details";
   const periodLabel = data ? `${data.window.current.from} → ${data.window.current.to}` : "Selected period";
   const detailHref = productAdsDetailHref(productId, range, provider, accountId, currency);
+  const paidScopeUnavailable = data?.mapping.limitations.includes("NO_SELECTED_ADVERTISING_ACCOUNT") ?? false;
 
   return (
     <>
@@ -128,15 +129,15 @@ export function ProductAdsQuickViewDrawer({ productId, range, provider, accountI
               <section className="drawer-product-heading">
                 <div className="drawer-product-avatar">{data.product.title.slice(0, 1).toUpperCase()}</div>
                 <div>
-                  <div className="flex flex-wrap items-center gap-2"><strong>{data.product.title}</strong><StatusBadge status={mappingStatus(data.mapping)} tone={data.mapping.merchantConfirmed || data.mapping.confidence >= 0.85 ? "good" : data.mapping.exactMappedAdCount ? "warn" : "neutral"} /></div>
-                  <span>{formatPercent(data.mapping.confidence)} mapping confidence · {formatNumber(data.mapping.exactMappedAdCount)} exact mapped ad{data.mapping.exactMappedAdCount === 1 ? "" : "s"}</span>
+                  <div className="flex flex-wrap items-center gap-2"><strong>{data.product.title}</strong><StatusBadge status={mappingStatus(data.mapping)} tone={data.mapping.merchantConfirmed || (!paidScopeUnavailable && data.mapping.confidence >= 0.85) ? "good" : !paidScopeUnavailable && data.mapping.exactMappedAdCount ? "warn" : "neutral"} /></div>
+                  <span>{paidScopeUnavailable ? "Paid-media mapping unavailable" : `${formatPercent(data.mapping.confidence)} mapping confidence · ${formatNumber(data.mapping.exactMappedAdCount)} exact mapped ad${data.mapping.exactMappedAdCount === 1 ? "" : "s"}`}</span>
                 </div>
               </section>
 
               <section className="drawer-kpi-grid">
                 <DrawerKpi label="Shopify revenue" value={nullableMoney(data.current.commerce.netProductRevenue, data.currency)} detail={data.current.commerce.netUnits == null ? "Units unavailable" : `${formatNumber(data.current.commerce.netUnits)} net units`} />
                 <DrawerKpi label="Exact mapped spend" value={nullableMoney(data.current.advertising.spend, data.currency)} detail={data.current.advertising.clicks == null ? "Clicks unavailable" : `${formatNumber(data.current.advertising.clicks)} provider clicks`} />
-                <DrawerKpi label="Providers" value={data.current.advertising.byProvider.length ? String(data.current.advertising.byProvider.length) : "0"} detail={data.current.advertising.byProvider.map((entry) => providerLabel(entry.provider)).join(", ") || "No exact provider spend"} />
+                <DrawerKpi label="Providers" value={data.current.advertising.evidenceAvailable ? String(data.current.advertising.byProvider.length) : "Unavailable"} detail={data.current.advertising.evidenceAvailable ? data.current.advertising.byProvider.map((entry) => providerLabel(entry.provider)).join(", ") || "No exact provider spend" : "Paid-media evidence unavailable"} />
                 <DrawerKpi label="Contribution after ads" value={nullableMoney(data.current.intelligence.contributionAfterAds, data.currency)} detail="Backend: Shopify contribution before ads minus exact mapped same-currency spend" />
               </section>
 
@@ -144,12 +145,12 @@ export function ProductAdsQuickViewDrawer({ productId, range, provider, accountI
 
               <section className="drawer-section">
                 <div className="drawer-section-head"><div><span>Paid-media split</span><h3>Exact mapped spend by provider</h3></div><small>{periodLabel}</small></div>
-                {data.current.advertising.byProvider.length ? <div className="drawer-mapped-list">{data.current.advertising.byProvider.map((entry) => <article className="drawer-mapped-row" key={entry.provider}><div><strong>{providerLabel(entry.provider)}</strong><span>{formatNumber(entry.impressions)} impressions · {formatNumber(entry.clicks)} clicks</span></div><div><strong>{formatMoney(entry.spend, data.currency)}</strong><span>{entry.providerConversionValue == null ? "Attributed value unavailable" : `${formatMoney(entry.providerConversionValue, data.currency)} provider-attributed value`}</span></div></article>)}</div> : <p className="drawer-muted-copy">No exact mapped provider spend is available for this product and scope.</p>}
+                {data.current.advertising.byProvider.length ? <div className="drawer-mapped-list">{data.current.advertising.byProvider.map((entry) => <article className="drawer-mapped-row" key={entry.provider}><div><strong>{providerLabel(entry.provider)}</strong><span>{formatNumber(entry.impressions)} impressions · {formatNumber(entry.clicks)} clicks</span></div><div><strong>{formatMoney(entry.spend, data.currency)}</strong><span>{entry.providerConversionValue == null ? "Attributed value unavailable" : `${formatMoney(entry.providerConversionValue, data.currency)} provider-attributed value`}</span></div></article>)}</div> : <p className="drawer-muted-copy">{data.current.advertising.evidenceAvailable ? "No exact mapped provider spend is available for this product and scope." : "Paid-media evidence is unavailable for this product and scope. Shopify evidence remains valid without inventing provider spend."}</p>}
               </section>
 
               <section className="drawer-section">
-                <div className="drawer-section-head"><div><span>Mapping evidence</span><h3>Canonical product allocation</h3></div><small>{formatNumber(data.mapping.evidence.length)} evidence rows</small></div>
-                {data.mapping.evidence.length ? <div className="drawer-mapped-list">{data.mapping.evidence.slice(0, 8).map((mapping, index) => <article className="drawer-mapped-row" key={`${mapping.ad.id}:${mapping.source}:${index}`}><div><strong>{mapping.ad.name}</strong><span>{providerLabel(mapping.provider)} · {titleCase(mapping.mappingType)} · {mapping.group?.kind ? titleCase(mapping.group.kind) : "No group"}</span></div><div><strong>{formatPercent(mapping.confidence)}</strong><span>{mapping.merchantConfirmed ? "Merchant confirmed" : titleCase(mapping.source)}</span></div></article>)}</div> : <p className="drawer-muted-copy">No exact canonical mapping evidence was returned. Shared or ambiguous exposure remains outside direct product economics.</p>}
+                <div className="drawer-section-head"><div><span>Mapping evidence</span><h3>Canonical product allocation</h3></div><small>{paidScopeUnavailable ? "Unavailable" : `${formatNumber(data.mapping.evidence.length)} evidence rows`}</small></div>
+                {data.mapping.evidence.length ? <div className="drawer-mapped-list">{data.mapping.evidence.slice(0, 8).map((mapping, index) => <article className="drawer-mapped-row" key={`${mapping.ad.id}:${mapping.source}:${index}`}><div><strong>{mapping.ad.name}</strong><span>{providerLabel(mapping.provider)} · {titleCase(mapping.mappingType)} · {mapping.group?.kind ? titleCase(mapping.group.kind) : "No group"}</span></div><div><strong>{formatPercent(mapping.confidence)}</strong><span>{mapping.merchantConfirmed ? "Merchant confirmed" : titleCase(mapping.source)}</span></div></article>)}</div> : <p className="drawer-muted-copy">{paidScopeUnavailable ? "Paid-media mapping evidence is unavailable because no advertising account is selected for this scope." : "No exact canonical mapping evidence was returned. Shared or ambiguous exposure remains outside direct product economics."}</p>}
               </section>
 
               <section className="drawer-section">
@@ -198,7 +199,8 @@ function providerLabel(provider: string) {
   return "Meta";
 }
 
-function mappingStatus(mapping: { merchantConfirmed: boolean; confidence: number; exactMappedAdCount: number }) {
+function mappingStatus(mapping: { merchantConfirmed: boolean; confidence: number; exactMappedAdCount: number; limitations?: string[] }) {
+  if (mapping.limitations?.includes("NO_SELECTED_ADVERTISING_ACCOUNT")) return "UNAVAILABLE";
   if (mapping.merchantConfirmed) return "CONFIRMED";
   if (mapping.exactMappedAdCount === 0) return "NOT EXACTLY MAPPED";
   if (mapping.confidence >= 0.85) return "STRONG MATCH";
