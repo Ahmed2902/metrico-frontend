@@ -61,7 +61,7 @@ export function AppSidebar() {
                 className="stride-v2-nav-label stride-nav-group-toggle"
                 type="button"
                 aria-expanded={expanded}
-                onClick={() => setExpandedGroups((current) => ({ ...current, [group.label]: !expanded }))
+                onClick={() => setExpandedGroups((current) => ({ ...current, [group.label]: !expanded }))}
               >
                 <span>{group.label}</span>
                 <span className="stride-nav-group-chevron" aria-hidden="true">{expanded ? "−" : "+"}</span>
