@@ -87,7 +87,8 @@ export function MetaEntityQuickViewDrawer({
   const response = data?.response;
   const title = response?.entity.name ?? "Meta details";
   const providerId = response ? entityProviderId(data!) : null;
-  const detailHref = `/app/ads/${target.level}/${target.id}`;
+  const routeLevel = target.level === "adsets" ? "ad-sets" : target.level;
+  const detailHref = `/app/ads/${routeLevel}/${target.id}`;
 
   return (
     <>
