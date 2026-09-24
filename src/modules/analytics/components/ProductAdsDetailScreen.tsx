@@ -49,7 +49,7 @@ export function ProductAdsDetailScreen({ productId }: { productId: string }) {
       {data ? (
         <>
           <section className="v1-context-bar">
-            <div className="v1-context-main"><SourceBadge source="MAPPED" /><strong>{mappingLabel(data.mapping)}</strong><span>{formatPercent(data.mapping.confidence)} confidence · {formatNumber(data.mapping.exactMappedAdCount)} exact mapped ads</span></div>
+            <div className="v1-context-main"><SourceBadge source="MAPPED" /><strong>{mappingLabel(data.mapping)}</strong><span>{data.mapping.limitations.includes("NO_SELECTED_ADVERTISING_ACCOUNT") ? "Paid-media mapping unavailable" : `${formatPercent(data.mapping.confidence)} confidence`} · {formatNumber(data.mapping.exactMappedAdCount)} exact mapped ads</span></div>
             <div className="v1-context-caveat"><span>Window</span><strong>{data.window.current.from} → {data.window.current.to}</strong></div>
           </section>
 
@@ -75,7 +75,7 @@ export function ProductAdsDetailScreen({ productId }: { productId: string }) {
             </section>
 
             <section className="v1-data-surface">
-              <div className="v1-data-toolbar"><div><span>Provider-reported attribution</span><h2>Exact paid evidence</h2></div><StatusBadge status={data.current.intelligence.confidence} tone={data.current.intelligence.confidence === "HIGH" ? "good" : data.current.intelligence.confidence === "MEDIUM" ? "warn" : "neutral"} /></div>
+              <div className="v1-data-toolbar"><div><span>Provider-reported attribution</span><h2>Exact paid evidence</h2></div><StatusBadge status={data.current.advertising.evidenceAvailable ? data.current.intelligence.confidence : "UNAVAILABLE"} tone={data.current.advertising.evidenceAvailable ? data.current.intelligence.confidence === "HIGH" ? "good" : data.current.intelligence.confidence === "MEDIUM" ? "warn" : "neutral" : "neutral"} /></div>
               <div className="provider-stat-grid">
                 <Stat label="Spend" value={nullableMoney(data.current.advertising.spend, data.currency)} />
                 <Stat label="Impressions" value={nullableNumber(data.current.advertising.impressions)} />
@@ -83,24 +83,24 @@ export function ProductAdsDetailScreen({ productId }: { productId: string }) {
                 <Stat label="Provider conversions" value={nullableNumber(data.current.advertising.providerConversions)} />
                 <Stat label="Provider-attributed value" value={nullableMoney(data.current.advertising.providerConversionValue, data.currency)} />
               </div>
-              <p className="data-footnote compact">Provider conversion value is attribution evidence. It is not relabeled or summed as Shopify revenue.</p>
+              <p className="data-footnote compact">{data.current.advertising.evidenceAvailable ? "Provider conversion value is attribution evidence. It is not relabeled or summed as Shopify revenue." : "Paid-media evidence is unavailable for this product and scope. Missing evidence is not presented as zero."}</p>
             </section>
           </div>
 
           <section className="v1-data-surface">
             <div className="v1-data-toolbar"><div><span>Provider split</span><h2>Exact mapped spend by provider</h2></div></div>
-            {data.current.advertising.byProvider.length ? <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Provider</th><th>Spend</th><th>Impressions</th><th>Clicks</th><th>Conversions</th><th>Attributed value</th></tr></thead><tbody>{data.current.advertising.byProvider.map((entry) => <tr key={entry.provider}><td><strong>{providerLabel(entry.provider)}</strong></td><td>{formatMoney(entry.spend, data.currency)}</td><td>{formatNumber(entry.impressions)}</td><td>{formatNumber(entry.clicks)}</td><td>{nullableNumber(entry.providerConversions)}</td><td>{nullableMoney(entry.providerConversionValue, data.currency)}</td></tr>)}</tbody></table></div> : <StatePanel title="No exact provider spend is available for this product." description="Shared, ambiguous or unmapped provider spend is intentionally not allocated here." />}
+            {data.current.advertising.byProvider.length ? <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Provider</th><th>Spend</th><th>Impressions</th><th>Clicks</th><th>Conversions</th><th>Attributed value</th></tr></thead><tbody>{data.current.advertising.byProvider.map((entry) => <tr key={entry.provider}><td><strong>{providerLabel(entry.provider)}</strong></td><td>{formatMoney(entry.spend, data.currency)}</td><td>{formatNumber(entry.impressions)}</td><td>{formatNumber(entry.clicks)}</td><td>{nullableNumber(entry.providerConversions)}</td><td>{nullableMoney(entry.providerConversionValue, data.currency)}</td></tr>)}</tbody></table></div> : <StatePanel title={data.current.advertising.evidenceAvailable ? "No exact provider spend is available for this product." : "Paid-media evidence is unavailable for this product."} description={data.current.advertising.evidenceAvailable ? "Shared, ambiguous or unmapped provider spend is intentionally not allocated here." : "Shopify commerce can still be authoritative without a selected advertising account. Stride does not fabricate provider spend or mappings."} />}
           </section>
 
           <section className="v1-data-surface">
-            <div className="v1-data-toolbar"><div><span>Canonical mapping evidence</span><h2>Exact / shared / ambiguous evidence</h2></div><StatusBadge status={data.mapping.merchantConfirmed ? "MERCHANT CONFIRMED" : "DETERMINISTIC"} tone={data.mapping.merchantConfirmed ? "good" : "info"} /></div>
-            {data.mapping.evidence.length ? <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Provider</th><th>Ad</th><th>Campaign / group</th><th>Type</th><th>Confidence</th><th>Source</th><th>Confirmation</th></tr></thead><tbody>{data.mapping.evidence.map((mapping, index) => <tr key={`${mapping.ad.id}:${mapping.source}:${index}`}><td>{providerLabel(mapping.provider)}</td><td><div className="v1-table-primary"><strong>{mapping.ad.name}</strong><span>{mapping.ad.providerEntityId}</span></div></td><td><div className="v1-table-primary"><strong>{mapping.campaign?.name ?? "—"}</strong><span>{mapping.group ? `${groupLabel(mapping.provider, mapping.group.kind)} · ${mapping.group.name}` : "No group"}</span></div></td><td>{titleCase(mapping.mappingType)}</td><td>{formatPercent(mapping.confidence)}</td><td>{titleCase(mapping.source)}</td><td><StatusBadge status={mapping.merchantConfirmed ? "CONFIRMED" : "AUTOMATIC"} tone={mapping.merchantConfirmed ? "good" : "neutral"} /></td></tr>)}</tbody></table></div> : <StatePanel title="No canonical mapping evidence was returned." description="Historical provider data can exist without defensible product allocation; Stride keeps that spend out of direct product economics." />}
+            <div className="v1-data-toolbar"><div><span>Canonical mapping evidence</span><h2>Exact / shared / ambiguous evidence</h2></div><StatusBadge status={data.mapping.merchantConfirmed ? "MERCHANT CONFIRMED" : data.mapping.limitations.includes("NO_SELECTED_ADVERTISING_ACCOUNT") ? "UNAVAILABLE" : "DETERMINISTIC"} tone={data.mapping.merchantConfirmed ? "good" : "neutral"} /></div>
+            {data.mapping.evidence.length ? <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Provider</th><th>Ad</th><th>Campaign / group</th><th>Type</th><th>Confidence</th><th>Source</th><th>Confirmation</th></tr></thead><tbody>{data.mapping.evidence.map((mapping, index) => <tr key={`${mapping.ad.id}:${mapping.source}:${index}`}><td>{providerLabel(mapping.provider)}</td><td><div className="v1-table-primary"><strong>{mapping.ad.name}</strong><span>{mapping.ad.providerEntityId}</span></div></td><td><div className="v1-table-primary"><strong>{mapping.campaign?.name ?? "—"}</strong><span>{mapping.group ? `${groupLabel(mapping.provider, mapping.group.kind)} · ${mapping.group.name}` : "No group"}</span></div></td><td>{titleCase(mapping.mappingType)}</td><td>{formatPercent(mapping.confidence)}</td><td>{titleCase(mapping.source)}</td><td><StatusBadge status={mapping.merchantConfirmed ? "CONFIRMED" : "AUTOMATIC"} tone={mapping.merchantConfirmed ? "good" : "neutral"} /></td></tr>)}</tbody></table></div> : <StatePanel title={data.mapping.limitations.includes("NO_SELECTED_ADVERTISING_ACCOUNT") ? "Paid-media mapping evidence is unavailable." : "No canonical mapping evidence was returned."} description={data.mapping.limitations.includes("NO_SELECTED_ADVERTISING_ACCOUNT") ? "No selected advertising account is available for this scope. Shopify product evidence remains valid without inventing a provider or mapping." : "Historical provider data can exist without defensible product allocation; Stride keeps that spend out of direct product economics."} />}
           </section>
 
           <div className="v1-overview-grid">
             <section className="v1-data-surface">
               <div className="v1-data-toolbar"><div><span>Stride Pixel</span><h2>Observed storefront evidence</h2></div><StatusBadge status={data.current.storefront.available ? "OBSERVED" : "UNAVAILABLE"} tone={data.current.storefront.available ? "good" : "neutral"} /></div>
-              {data.current.storefront.available && data.current.storefront.metrics ? <div className="provider-stat-grid">{Object.entries(data.current.storefront.metrics).slice(0, 8).map(([key, value]) => <Stat key={key} label={titleCase(key)} value={typeof value === "number" ? value < 1 && value > 0 ? formatPercent(value) : formatNumber(value) : "Unavailable"} />)}</div> : <StatePanel title="Pixel product evidence is unavailable." description="Product economics still use Shopify and canonical paid-media evidence; missing Pixel observations are not replaced with zero." />}
+              {data.current.storefront.available && data.current.storefront.metrics ? <div className="provider-stat-grid">{Object.entries(data.current.storefront.metrics).slice(0, 8).map(([key, value]) => <Stat key={key} label={storefrontMetricLabel(key)} value={storefrontMetricValue(key, value)} />)}</div> : <StatePanel title="Pixel product evidence is unavailable." description="Product economics still use Shopify and canonical paid-media evidence; missing Pixel observations are not replaced with zero." />}
             </section>
 
             <section className="v1-data-surface">
@@ -135,6 +135,15 @@ function nullableNumber(value: number | null) {
   return value == null ? "Unavailable" : formatNumber(value);
 }
 
+function storefrontMetricLabel(key: string) {
+  return titleCase(key.replace(/([a-z0-9])([A-Z])/g, "$1_$2"));
+}
+
+function storefrontMetricValue(key: string, value: unknown) {
+  if (typeof value !== "number") return "Unavailable";
+  return key.toLowerCase().includes("rate") ? formatPercent(value) : formatNumber(value);
+}
+
 function providerLabel(provider: string) {
   if (provider === "GOOGLE_ADS") return "Google Ads";
   if (provider === "TIKTOK") return "TikTok";
@@ -147,8 +156,9 @@ function groupLabel(provider: string, kind: string) {
   return "Ad Group";
 }
 
-function mappingLabel(mapping: { merchantConfirmed: boolean; exactMappedAdCount: number }) {
+function mappingLabel(mapping: { merchantConfirmed: boolean; exactMappedAdCount: number; limitations: string[] }) {
   if (mapping.merchantConfirmed) return "Merchant-confirmed exact mapping";
+  if (mapping.limitations.includes("NO_SELECTED_ADVERTISING_ACCOUNT")) return "Paid-media mapping unavailable";
   if (mapping.exactMappedAdCount === 0) return "No exact mapping";
   return `Deterministic exact mapping · ${mapping.exactMappedAdCount} ad${mapping.exactMappedAdCount === 1 ? "" : "s"}`;
 }
