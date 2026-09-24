@@ -186,6 +186,7 @@ export function IntelligenceScreen({ view = "all" }: { view?: IntelligenceView }
                     recommendation={recommendation}
                     lifecycleState={lifecycle.getState(recommendation)}
                     lifecyclePending={lifecycle.isPending(recommendation)}
+                    navigationScope={request}
                     onLifecycleChange={(next) => changeLifecycle(recommendation, next)}
                   />)}
                 </div> : <StatePanel title={`No ${lifecycleFilter.toLowerCase()} findings in this view.`} description="Change the workflow filter to review another lifecycle state." />}
