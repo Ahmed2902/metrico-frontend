@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef } from "react";
-import { getProductAdsAnalyticsDetail, getProductAnalyticsDetail, getProductInventoryHistory } from "@/modules/analytics/analytics.api";
+import { getProductAnalyticsDetail, getProductInventoryHistory, getUnifiedProductAdsDetail } from "@/modules/analytics/analytics.api";
 import type { AnalyticsRange } from "@/modules/analytics/analytics.types";
-import { formatPercent, formatRatio } from "@/modules/analytics/analytics.formatters";
+import { formatPercent } from "@/modules/analytics/analytics.formatters";
 import { getIntelligenceSnapshot } from "@/modules/intelligence/intelligence.api";
 import { getPixelBehaviorProduct, getPixelBehaviorProductSources } from "@/modules/pixel/pixel.api";
 import { useSession } from "@/modules/session/SessionProvider";
@@ -53,8 +53,8 @@ export function ProductQuickViewDrawer({ productId, range, onClose }: { productI
     () => getPixelBehaviorProductSources(storeId!, productId!, range),
   );
   const productAds = useApiResource(
-    storeId && productId && store?.metaConnection?.status === "ACTIVE" ? `product-quick-ads:${storeId}:${productId}:${rangeKey}` : null,
-    () => getProductAdsAnalyticsDetail(storeId!, productId!, range),
+    storeId && productId ? `product-quick-unified-ads:${storeId}:${productId}:ALL:${rangeKey}` : null,
+    () => getUnifiedProductAdsDetail(storeId!, productId!, { ...range, provider: "ALL" }),
   );
   const intelligence = useApiResource(
     storeId && productId ? `product-quick-decisions:${storeId}:${productId}` : null,
@@ -118,7 +118,10 @@ export function ProductQuickViewDrawer({ productId, range, onClose }: { productI
   const item = data?.product;
   const salesByVariant = new Map((sales.data?.variants ?? []).filter((row) => row.variantId).map((row) => [row.variantId!, row]));
   const behaviorCurrent = behavior.data?.current;
-  const adsCurrent = productAds.data?.current;
+  const paidCurrent = productAds.data?.current.advertising;
+  const paidAvailable = Boolean(paidCurrent?.evidenceAvailable);
+  const paidCurrency = productAds.data?.currency ?? data?.currency ?? store.currencyCode;
+  const productAdsHref = scopedProductAdsHref(productId, range);
   const periodLabel = data ? `${data.window.current.from} → ${data.window.current.to}` : "Selected period";
 
   return (
@@ -159,7 +162,11 @@ export function ProductQuickViewDrawer({ productId, range, onClose }: { productI
                 <DrawerKpi label="Net revenue" value={formatMoney(data.current.netProductRevenue, data.currency)} detail={`${formatNumber(data.current.orderCount)} orders`} />
                 <DrawerKpi label="Storefront sessions" value={behaviorCurrent ? formatNumber(behaviorCurrent.sessions) : behavior.loading ? "…" : "Unavailable"} detail={behaviorCurrent ? `${formatNumber(behaviorCurrent.productViewSessions)} product-view sessions` : "Requires active Stride Pixel"} />
                 <DrawerKpi label="Conversion" value={behaviorCurrent ? formatPercent(behaviorCurrent.linkedPurchaseRate) : behavior.loading ? "…" : "Unavailable"} detail={behaviorCurrent ? `${formatPercent(behaviorCurrent.addToCartRate)} add-to-cart rate` : "Observed first-party sessions"} />
-                <DrawerKpi label="Mapped ad spend" value={adsCurrent ? formatMoney(adsCurrent.advertising.spend, productAds.data?.currency ?? data.currency) : productAds.loading ? "…" : "Unavailable"} detail={adsCurrent ? `${formatRatio(adsCurrent.advertising.providerRoas)} Meta ROAS` : "Requires exact product mappings"} />
+                <DrawerKpi
+                  label="Mapped ad spend"
+                  value={productAds.loading ? "…" : paidAvailable && paidCurrent?.spend != null ? formatMoney(paidCurrent.spend, paidCurrency) : "Unavailable"}
+                  detail={paidAvailable ? `${formatNumber(productAds.data?.mapping.exactMappedAdCount ?? 0)} exact mapped ads · ${providerSummary(paidCurrent?.byProvider ?? [])}` : productAds.data?.current.intelligence.limitations[0] ?? "Paid-media evidence unavailable"}
+                />
               </section>
 
               <section className="drawer-section">
@@ -208,18 +215,28 @@ export function ProductQuickViewDrawer({ productId, range, onClose }: { productI
               </section>
 
               <section className="drawer-section">
-                <div className="drawer-section-head"><div><span>Paid media</span><h3>Mapped Meta exposure</h3></div><Link className="text-action" href={`/app/intelligence/product-ads/${productId}`}>Product × Ads →</Link></div>
+                <div className="drawer-section-head"><div><span>Paid media</span><h3>Mapped paid-media exposure</h3></div><Link className="text-action" href={productAdsHref}>Product × Ads →</Link></div>
                 {productAds.error ? <StatePanel tone="error" title="Mapped ad evidence could not be loaded." description={productAds.error} /> : productAds.data ? (
                   <>
                     <div className="drawer-kpi-grid">
-                      <DrawerKpi label="Spend" value={formatMoney(productAds.data.current.advertising.spend, productAds.data.currency)} detail={`${formatNumber(productAds.data.mapping.mappedAdCount)} mapped ads`} />
-                      <DrawerKpi label="Meta value" value={formatMoney(productAds.data.current.advertising.purchaseValue, productAds.data.currency)} detail="Provider attributed" />
-                      <DrawerKpi label="Meta ROAS" value={formatRatio(productAds.data.current.advertising.providerRoas)} detail={`${formatPercent(productAds.data.mapping.confidence)} mapping confidence`} />
-                      <DrawerKpi label="After ads" value={productAds.data.current.derived.contributionAfterAds == null ? "Unavailable" : formatMoney(productAds.data.current.derived.contributionAfterAds, productAds.data.currency)} detail="Contribution, not net profit" />
+                      <DrawerKpi label="Spend" value={paidAvailable && paidCurrent?.spend != null ? formatMoney(paidCurrent.spend, productAds.data.currency) : "Unavailable"} detail={paidAvailable ? `${formatNumber(productAds.data.mapping.exactMappedAdCount)} exact mapped ads` : "Paid-media evidence unavailable"} />
+                      <DrawerKpi label="Provider value" value={paidAvailable && paidCurrent?.providerConversionValue != null ? formatMoney(paidCurrent.providerConversionValue, productAds.data.currency) : "Unavailable"} detail="Provider-attributed evidence, not Shopify revenue" />
+                      <DrawerKpi label="Mapping confidence" value={formatPercent(productAds.data.mapping.confidence)} detail={`${providerSummary(paidCurrent?.byProvider ?? [])} · deterministic mapping evidence`} />
+                      <DrawerKpi label="After ads" value={productAds.data.current.intelligence.contributionAfterAds == null ? "Unavailable" : formatMoney(productAds.data.current.intelligence.contributionAfterAds, productAds.data.currency)} detail="Backend-calculated contribution, not net profit" />
                     </div>
-                    {productAds.data.mappings.length ? <div className="drawer-mapped-list">{productAds.data.mappings.slice(0, 4).map((mapping) => <article className="drawer-mapped-row" key={mapping.ad.id}><div><strong>{mapping.ad.name}</strong><span>{mapping.variants.length ? mapping.variants.map((variant) => variant.title).join(", ") : "Product-level"}</span></div><div><strong>{formatPercent(mapping.confidence)}</strong><span>{mapping.merchantConfirmed ? "Merchant confirmed" : mapping.sources.map(titleCase).join(", ") || "Automatic evidence"}</span></div></article>)}</div> : null}
+                    {productAds.data.mapping.evidence.length ? (
+                      <div className="drawer-mapped-list">
+                        {productAds.data.mapping.evidence.slice(0, 4).map((mapping) => (
+                          <article className="drawer-mapped-row" key={`${mapping.provider}:${mapping.account.id}:${mapping.ad.id}`}>
+                            <div><strong>{mapping.ad.name}</strong><span>{providerLabel(mapping.provider)} · {mapping.account.name}</span></div>
+                            <div><strong>{formatPercent(mapping.confidence)}</strong><span>{mapping.merchantConfirmed ? "Merchant confirmed" : `${titleCase(mapping.source)} · ${titleCase(mapping.mappingType)}`}</span></div>
+                          </article>
+                        ))}
+                      </div>
+                    ) : null}
+                    {productAds.data.mapping.limitations.length ? <p className="drawer-muted-copy">{productAds.data.mapping.limitations.join(" · ")}</p> : null}
                   </>
-                ) : <p className="drawer-muted-copy">{productAds.loading ? "Loading mapped ad evidence…" : "No exact mapped Meta evidence is available."}</p>}
+                ) : <p className="drawer-muted-copy">{productAds.loading ? "Loading mapped ad evidence…" : "No exact mapped paid-media evidence is available."}</p>}
               </section>
 
               <section className="drawer-section">
@@ -229,7 +246,7 @@ export function ProductQuickViewDrawer({ productId, range, onClose }: { productI
 
               {item.collections.length ? <section className="drawer-section"><div className="drawer-section-head"><div><span>Collections</span><h3>Current Shopify membership</h3></div></div><div className="flex flex-wrap gap-2">{item.collections.map((collection) => <Link className="secondary-button" href={`/app/collections/${collection.id}`} key={collection.id}>{collection.title}</Link>)}</div></section> : null}
 
-              <div className="drawer-footer-actions"><Link className="secondary-button" href={`/app/intelligence/product-ads/${productId}`}>Product × Ads</Link><Link className="primary-button" href={`/app/products/${productId}`}>Open full product</Link></div>
+              <div className="drawer-footer-actions"><Link className="secondary-button" href={productAdsHref}>Product × Ads</Link><Link className="primary-button" href={`/app/products/${productId}`}>Open full product</Link></div>
             </>
           ) : null}
         </div>
@@ -249,4 +266,26 @@ function sourceLabel(source: string) {
   if (source === "REFERRER") return "Referring site";
   if (source === "UTM") return "Campaign link";
   return titleCase(source);
+}
+
+function providerLabel(provider: string) {
+  if (provider === "GOOGLE_ADS") return "Google Ads";
+  if (provider === "TIKTOK") return "TikTok";
+  return "Meta";
+}
+
+function providerSummary(rows: Array<{ provider: string }>) {
+  const providers = [...new Set(rows.map((row) => providerLabel(row.provider)))];
+  return providers.length ? providers.join(" + ") : "No provider evidence";
+}
+
+function scopedProductAdsHref(productId: string, range: AnalyticsRange) {
+  const params = new URLSearchParams({ provider: "ALL" });
+  if (range.from && range.to) {
+    params.set("from", range.from);
+    params.set("to", range.to);
+  } else if (range.days != null) {
+    params.set("days", String(range.days));
+  }
+  return `/app/intelligence/product-ads/${productId}?${params.toString()}`;
 }
