@@ -13,7 +13,7 @@ export type IntegrationsOAuthReturn = ProviderOAuthReturn & {
 };
 
 export function IntegrationsWorkspace({ oauthReturn }: { oauthReturn: IntegrationsOAuthReturn }) {
-  const { reloadStores } = useSession();
+  const { store, reloadStores } = useSession();
   const hasGoogleOAuthReturn = Boolean(oauthReturn.googleAds || oauthReturn.googleAdsError);
   const handledGoogleOAuth = useRef(false);
   const [googleOauthReady, setGoogleOauthReady] = useState(!hasGoogleOAuthReturn);
@@ -67,6 +67,7 @@ export function IntegrationsWorkspace({ oauthReturn }: { oauthReturn: Integratio
       <div className="feature-page integrations-page integrations-provider-extension">
         <div className="integration-provider-stack">
           <GoogleAdsIntegrationPanel
+            key={store?.id ?? "no-store"}
             oauthConnected={oauthReturn.googleAds}
             oauthError={oauthReturn.googleAdsError}
           />
