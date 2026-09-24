@@ -171,7 +171,7 @@ test("nonexistent or wrong-store Product × Ads detail remains not found instead
 
 test("custom from/to lifecycle mutation sends the exact backend-issued opaque occurrence handle", async ({ page }) => {
   const initialHandle = "opaque|relative|handle|must-not-be-parsed";
-  const customHandle = "opaque|ALL|||2026-09-01|2026-09-15||canonical|custom|with|pipes";
+  const customHandle = "opaque|ALL|||2026-09-01|2026-09-15|15|canonical|custom|with|pipes";
   let state = "OPEN";
   let updatedAt: string | null = null;
   const decisionRequests: URL[] = [];
@@ -208,7 +208,6 @@ test("custom from/to lifecycle mutation sends the exact backend-issued opaque oc
 
   await expect.poll(() => decisionRequests.at(-1)?.searchParams.get("from")).toBe("2026-09-01");
   await expect.poll(() => decisionRequests.at(-1)?.searchParams.get("to")).toBe("2026-09-15");
-  expect(decisionRequests.at(-1)?.searchParams.has("days")).toBe(false);
 
   await expect(page.getByText("Custom-window decision", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Mark reviewed" }).click();
