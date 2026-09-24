@@ -18,7 +18,7 @@ import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatMoney, formatNumber, titleCase } from "@/shared/lib/format";
 import { AdvertisingNav } from "./AdvertisingNav";
-import { AdvertisingProviderScope, advertisingProviderFromQuery } from "./AdvertisingProviderScope";
+import { advertisingProviderFromQuery } from "./AdvertisingProviderScope";
 import { MetaHierarchyScreen } from "./MetaHierarchyScreen";
 
 export type ProviderNeutralHierarchyLevel = "campaigns" | "groups" | "ads" | "assets";
@@ -55,25 +55,19 @@ export function ProviderNeutralHierarchyScreen({ level }: { level: ProviderNeutr
   const scope = copy[level];
   const request = { ...period.range, provider, accountId, currency, page, limit };
   const catalogRequest = { ...period.range, provider };
+  const useMetaCompatibility = provider === "META" && !accountId && !currency;
   const resource = useApiResource(
-    storeId && provider !== "META" ? `unified-${scope.endpoint}:${storeId}:${unifiedListKey(request)}` : null,
+    storeId && !useMetaCompatibility ? `unified-${scope.endpoint}:${storeId}:${unifiedListKey(request)}` : null,
     ({ fresh }) => getUnifiedPaidEntities(storeId!, scope.endpoint, request, { fresh }),
   );
   const scopeCatalog = useApiResource(
-    storeId && provider !== "META" ? `unified-advertising:${storeId}:${unifiedRangeKey(catalogRequest)}` : null,
+    storeId && !useMetaCompatibility ? `unified-advertising:${storeId}:${unifiedRangeKey(catalogRequest)}` : null,
     () => getUnifiedAdvertisingOverview(storeId!, catalogRequest),
   );
 
   useEffect(() => setPage(1), [provider, accountId, currency, period]);
 
-  if (provider === "META") {
-    return (
-      <>
-        <AdvertisingProviderScope provider={provider} />
-        <MetaHierarchyScreen level={metaLevel[level]} />
-      </>
-    );
-  }
+  if (useMetaCompatibility) return <MetaHierarchyScreen level={metaLevel[level]} />;
 
   if (!store) return null;
 
@@ -97,7 +91,6 @@ export function ProviderNeutralHierarchyScreen({ level }: { level: ProviderNeutr
         actions={<><AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={resource.loading} onChange={setPeriod} /><Link className="secondary-button" href="/app/integrations">Manage integrations</Link><button className="secondary-button" type="button" disabled={resource.loading} onClick={() => void resource.reload()}>{resource.loading ? "Refreshing…" : "Refresh"}</button></>}
       />
       <AdvertisingNav />
-      <AdvertisingProviderScope provider={provider} />
 
       <section className="v3-home-summary" aria-label={`${scope.title} filters`}>
         <div><span>Backend-paginated hierarchy</span><strong>{scope.title}</strong><small>No client-side bulk pagination or provider-data merging.</small></div>
