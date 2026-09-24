@@ -223,9 +223,9 @@ test("a delayed older snapshot cannot roll back a newer lifecycle write", async 
   await page.getByRole("button", { name: "Mark reviewed" }).click();
   await expect(page.getByText("Reviewed", { exact: true })).toBeVisible();
 
-  void page.getByRole("button", { name: "Refresh evidence" }).click();
+  // A successful lifecycle write now automatically starts the authoritative refresh. Hold that
+  // older REVIEWED snapshot in flight, then issue a newer OPEN write before releasing it.
   await expect.poll(() => snapshotReads).toBe(2);
-
   await page.getByRole("button", { name: "Reopen" }).click();
   await expect(page.getByRole("button", { name: /Open · 1/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Mark reviewed" })).toBeVisible();
