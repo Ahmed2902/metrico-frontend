@@ -21,7 +21,7 @@ import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatMoney, formatNumber, titleCase } from "@/shared/lib/format";
 import { AdsScreen } from "./AdsScreen";
 import { AdvertisingNav } from "./AdvertisingNav";
-import { AdvertisingProviderScope, advertisingProviderFromQuery } from "./AdvertisingProviderScope";
+import { advertisingProviderFromQuery } from "./AdvertisingProviderScope";
 
 export function ProviderNeutralAdsScreen() {
   const searchParams = useSearchParams();
@@ -35,19 +35,13 @@ export function ProviderNeutralAdsScreen() {
   const timeZone = store?.ianaTimezone ?? "UTC";
   const [period, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodPreset("LAST_30", timeZone));
   const request = { ...period.range, provider, accountId, currency };
+  const useMetaCompatibility = provider === "META" && !accountId && !currency;
   const overview = useApiResource(
-    storeId && provider !== "META" ? `unified-advertising:${storeId}:${unifiedRangeKey(request)}` : null,
+    storeId && !useMetaCompatibility ? `unified-advertising:${storeId}:${unifiedRangeKey(request)}` : null,
     ({ fresh }) => getUnifiedAdvertisingOverview(storeId!, request, { fresh }),
   );
 
-  if (provider === "META") {
-    return (
-      <>
-        <AdvertisingProviderScope provider={provider} />
-        <AdsScreen />
-      </>
-    );
-  }
+  if (useMetaCompatibility) return <AdsScreen />;
 
   if (!store) return null;
 
@@ -75,7 +69,6 @@ export function ProviderNeutralAdsScreen() {
         actions={<><AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={overview.loading} onChange={setPeriod} /><Link className="secondary-button" href="/app/settings/data-quality">Data quality</Link><button className="secondary-button" type="button" disabled={overview.loading} onClick={() => void overview.reload()}>{overview.loading ? "Refreshing…" : "Refresh"}</button></>}
       />
       <AdvertisingNav />
-      <AdvertisingProviderScope provider={provider} />
 
       <section className="v3-home-summary" aria-label="Advertising filters">
         <div><span>Scope</span><strong>{analyticsPeriodLabel(period)}</strong><small>Canonical provider/account/currency/date filters are enforced by the backend.</small></div>
