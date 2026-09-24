@@ -3,7 +3,7 @@ import type { RecommendationLifecycleState } from "@/modules/intelligence/intell
 import { SourceBadge } from "@/shared/components/ui/SourceBadge";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { formatMoney, formatNumber, titleCase } from "@/shared/lib/format";
-import { recommendationEntityLabel, recommendationHref } from "../intelligence.navigation";
+import { recommendationEntityLabel, recommendationHref, type RecommendationNavigationScope } from "../intelligence.navigation";
 import { severityTone } from "../intelligence.selectors";
 import type { IntelligenceRecommendation } from "../intelligence.types";
 
@@ -11,14 +11,16 @@ export function UnifiedRecommendationCard({
   recommendation,
   lifecycleState,
   lifecyclePending = false,
+  navigationScope,
   onLifecycleChange,
 }: {
   recommendation: IntelligenceRecommendation;
   lifecycleState?: RecommendationLifecycleState;
   lifecyclePending?: boolean;
+  navigationScope?: RecommendationNavigationScope;
   onLifecycleChange?: (next: RecommendationLifecycleState) => void | Promise<void>;
 }) {
-  const href = recommendationHref(recommendation);
+  const href = recommendationHref(recommendation, navigationScope);
   const entityLabel = recommendationEntityLabel(recommendation);
   const provider = providerFromEvidence(recommendation.evidence);
   const current = record(recommendation.evidence.current);
