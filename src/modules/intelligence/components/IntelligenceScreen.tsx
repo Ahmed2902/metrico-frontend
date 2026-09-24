@@ -111,6 +111,12 @@ export function IntelligenceScreen({ view = "all" }: { view?: IntelligenceView }
     setLifecycleError(null);
     try {
       await lifecycle.setState(recommendation, next);
+      if (activeStoreIdRef.current !== mutationStoreId) return;
+      // The backend invalidates its decision caches after lifecycle writes. Reload this exact
+      // provider/account/currency/date scope immediately so workflow counts and card state reconcile
+      // without a page refresh; the lifecycle hook also clears the frontend resource-cache epoch so
+      // a later Home mount cannot reuse the pre-mutation decision response.
+      await snapshot.reload();
     } catch (error) {
       if (activeStoreIdRef.current !== mutationStoreId) return;
       setLifecycleError(errorMessage(error, "Decision workflow state could not be saved."));
@@ -176,7 +182,7 @@ export function IntelligenceScreen({ view = "all" }: { view?: IntelligenceView }
                 </div>
                 {items.length ? <div className="grid gap-3 p-3">
                   {items.map((recommendation) => <UnifiedRecommendationCard
-                    key={recommendation.occurrenceKey || `${recommendation.ruleId}:${recommendation.entityId ?? recommendation.externalEntityId ?? recommendation.title}`}
+                    key={recommendation.occurrenceKey}
                     recommendation={recommendation}
                     lifecycleState={lifecycle.getState(recommendation)}
                     lifecyclePending={lifecycle.isPending(recommendation)}
