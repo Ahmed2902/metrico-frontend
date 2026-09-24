@@ -71,6 +71,7 @@ export function ProductAdsScreen() {
   const data = resource.data;
   const periodLabel = analyticsPeriodLabel(period);
   const summary = data?.summary.current;
+  const paidSummaryAvailable = Boolean(summary?.evidenceAvailable);
   const accounts = scopeCatalog.data?.accounts ?? [];
   const currencies = [...new Set(scopeCatalog.data?.providerEvidence.map((entry) => entry.currency).filter((value): value is string => Boolean(value)) ?? [])];
 
@@ -99,13 +100,13 @@ export function ProductAdsScreen() {
         <>
           <section className="v1-hierarchy-summary">
             <div><span>Compatible paid spend</span><strong>{summary?.compatiblePaidSpend == null ? "Unavailable" : formatMoney(summary.compatiblePaidSpend, data.currency)}</strong><small>{summary?.evidenceAvailable ? formatChange(data.summary.change.compatiblePaidSpend) + " vs prior" : "Missing/unknown-currency evidence blocks total accounting"}</small></div>
-            <div><span>Exact mapped spend</span><strong>{formatMoney(summary?.exactMappedSpend ?? 0, data.currency)}</strong><small>{summary?.mappingCoverage == null ? "Coverage unavailable" : `${formatPercent(summary.mappingCoverage)} of compatible spend`}</small></div>
-            <div><span>Shared spend</span><strong>{formatMoney(summary?.sharedSpend ?? 0, data.currency)}</strong><small>Never distributed across products</small></div>
-            <div><span>Unmapped spend</span><strong>{summary?.unmappedSpend == null ? "Unavailable" : formatMoney(summary.unmappedSpend, data.currency)}</strong><small>{formatMoney(summary?.ambiguousObservedSpend ?? 0, data.currency)} observed as ambiguous mapping evidence</small></div>
+            <div><span>Exact mapped spend</span><strong>{paidSummaryAvailable ? formatMoney(summary?.exactMappedSpend ?? 0, data.currency) : "Unavailable"}</strong><small>{paidSummaryAvailable && summary?.mappingCoverage != null ? `${formatPercent(summary.mappingCoverage)} of compatible spend` : "Coverage unavailable"}</small></div>
+            <div><span>Shared spend</span><strong>{paidSummaryAvailable ? formatMoney(summary?.sharedSpend ?? 0, data.currency) : "Unavailable"}</strong><small>{paidSummaryAvailable ? "Never distributed across products" : "Paid-media evidence unavailable"}</small></div>
+            <div><span>Unmapped spend</span><strong>{paidSummaryAvailable && summary?.unmappedSpend != null ? formatMoney(summary.unmappedSpend, data.currency) : "Unavailable"}</strong><small>{paidSummaryAvailable ? `${formatMoney(summary?.ambiguousObservedSpend ?? 0, data.currency)} observed as ambiguous mapping evidence` : "Ambiguous/unmapped totals unavailable without paid-media evidence"}</small></div>
           </section>
 
           {data.summary.limitations.length ? <StatePanel eyebrow="ALLOCATION LIMITS" title="Shared and unsupported spend remains outside direct product economics." description={data.summary.limitations.join(" · ")} /> : null}
-          {data.dataQuality && !data.dataQuality.totalAccountingAvailable ? <StatePanel tone="warning" eyebrow="CURRENCY" title="Total Product × Ads accounting is unavailable." description="At least one selected advertising account has unknown currency. Product rows with defensible exact same-currency mapping can still be shown, but total accounting fails closed." /> : null}
+          {data.dataQuality && !data.dataQuality.totalAccountingAvailable ? <StatePanel tone="warning" eyebrow="CURRENCY" title="Total Product × Ads accounting is unavailable." description="At least one selected advertising account has unknown currency or required paid-media evidence is unavailable. Shopify product rows can still be shown, but paid-media total accounting fails closed." /> : null}
 
           <section className="v1-data-surface">
             <div className="v1-data-toolbar">
@@ -118,24 +119,27 @@ export function ProductAdsScreen() {
                 <table className="v1-analytics-table">
                   <thead><tr><th>Product</th><th>Mapping</th><th>Shopify revenue</th><th>Contribution after ads</th><th>Exact mapped spend</th><th>Providers</th><th>Inventory</th><th>Pixel</th><th>Confidence</th><th /></tr></thead>
                   <tbody>
-                    {items.map((item) => (
+                    {items.map((item) => {
+                      const noSelectedAccount = item.mapping.limitations.includes("NO_SELECTED_ADVERTISING_ACCOUNT");
+                      return (
                       <tr key={item.product.id}>
                         <td><button className="product-row-button" type="button" onClick={() => setSelectedProductId(item.product.id)}><div className="v1-table-primary"><strong>{item.product.title}</strong><span>{item.product.status}</span></div></button></td>
-                        <td><div className="v1-table-primary"><strong>{mappingLabel(item.mapping)}</strong><span>{formatPercent(item.mapping.confidence)} mapping confidence · {formatNumber(item.mapping.exactMappedAdCount)} exact ads</span></div></td>
+                        <td><div className="v1-table-primary"><strong>{mappingLabel(item.mapping)}</strong><span>{noSelectedAccount ? "Paid-media mapping unavailable" : `${formatPercent(item.mapping.confidence)} mapping confidence`} · {formatNumber(item.mapping.exactMappedAdCount)} exact ads</span></div></td>
                         <td><MetricWithChange value={nullableMoney(item.current.commerce.netProductRevenue, data.currency)} change={item.change.commerce.netProductRevenue} source="SHOPIFY" /></td>
                         <td>{item.current.intelligence.contributionAfterAds == null ? "Unavailable" : formatMoney(item.current.intelligence.contributionAfterAds, data.currency)}</td>
                         <td><MetricWithChange value={nullableMoney(item.current.advertising.spend, data.currency)} change={item.change.advertising.spend} source="MAPPED" /></td>
-                        <td>{item.current.advertising.byProvider.length ? item.current.advertising.byProvider.map((entry) => `${providerLabel(entry.provider)} ${formatMoney(entry.spend, data.currency)}`).join(" · ") : "No exact provider spend"}</td>
+                        <td>{item.current.advertising.evidenceAvailable ? item.current.advertising.byProvider.length ? item.current.advertising.byProvider.map((entry) => `${providerLabel(entry.provider)} ${formatMoney(entry.spend, data.currency)}`).join(" · ") : "No exact provider spend" : "Paid-media evidence unavailable"}</td>
                         <td><div className="v1-table-primary"><strong>{titleCase(item.current.inventory.state)}</strong><span>{item.current.inventory.available == null ? "Availability unavailable" : `${formatNumber(item.current.inventory.available)} available`}</span></div></td>
                         <td>{item.current.storefront.available ? <StatusBadge status="OBSERVED" tone="good" /> : <StatusBadge status="UNAVAILABLE" />}</td>
                         <td><StatusBadge status={item.current.intelligence.confidence} tone={item.current.intelligence.confidence === "HIGH" ? "good" : item.current.intelligence.confidence === "MEDIUM" ? "warn" : "neutral"} /></td>
                         <td><div className="flex items-center gap-2"><button className="row-action" type="button" onClick={() => setSelectedProductId(item.product.id)}>Quick view →</button><Link className="row-action" href={productAdsDetailHref(item.product.id, period.range, provider, accountId, currency)}>Full detail ↗</Link></div></td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
-            ) : <StatePanel title="No Product × Ads rows match this scope." description={query ? "Search applies only to the current backend-paginated page." : "Shared, ambiguous, unmapped and unsupported PMax spend remains visible in summary accounting but is not guessed onto individual products."} />}
+            ) : <StatePanel title="No Product × Ads rows match this scope." description={query ? "Search applies only to the current backend-paginated page." : "Shopify commerce candidates can still appear without paid-media evidence. Shared, ambiguous, unmapped and unsupported PMax spend is never guessed onto individual products."} />}
 
             <Pagination page={data.pagination.page} totalPages={data.pagination.totalPages} total={data.pagination.total} onPage={setPage} />
           </section>
