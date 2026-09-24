@@ -61,7 +61,7 @@ export function AppSidebar() {
                 className="stride-v2-nav-label stride-nav-group-toggle"
                 type="button"
                 aria-expanded={expanded}
-                onClick={() => setExpandedGroups((current) => ({ ...current, [group.label]: !expanded }))}
+                onClick={() => setExpandedGroups((current) => ({ ...current, [group.label]: !expanded }))
               >
                 <span>{group.label}</span>
                 <span className="stride-nav-group-chevron" aria-hidden="true">{expanded ? "−" : "+"}</span>
@@ -157,6 +157,7 @@ function primaryActiveHref(pathname: string) {
   if (pathname.startsWith("/app/products")) return "/app/products";
   if (pathname.startsWith("/app/behavior") || pathname.startsWith("/app/attribution")) return "/app/behavior";
   if (pathname.startsWith("/app/integrations")) return "/app/integrations";
+  if (pathname.startsWith("/app/settings/data-quality")) return "/app/settings/data-quality";
   if (pathname.startsWith("/app/settings")) return "/app/settings";
   return "/app/overview";
 }
