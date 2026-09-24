@@ -24,7 +24,7 @@ export function StorefrontSourcePreview() {
   return (
     <section className="v1-data-surface storefront-source-preview">
       <div className="v1-data-toolbar">
-        <div><span>Traffic sources</span><h2>Where observed storefront sessions begin</h2></div>
+        <div><span>Traffic sources</span><h2>Sources that touched observed storefront sessions</h2></div>
         <Link className="text-action" href="/app/attribution">Full attribution →</Link>
       </div>
       {source.error ? <StatePanel tone="error" title="Traffic-source evidence could not be loaded." description={source.error} action={<button className="secondary-button" type="button" onClick={() => void source.reload()}>Retry</button>} /> : source.data?.items.length ? (
@@ -33,10 +33,10 @@ export function StorefrontSourcePreview() {
             label: sourceLabel(item.source ?? item.dimensionKey),
             value: item.current.touchedSessions,
             displayValue: formatNumber(item.current.touchedSessions),
-            meta: item.current.linkedPurchaseSessions ? `${formatNumber(item.current.linkedPurchaseSessions)} linked purchases` : "observed sessions",
+            meta: item.current.linkedPurchaseSessions ? `${formatNumber(item.current.linkedPurchaseSessions)} linked purchases` : "touched sessions · overlaps possible",
             tone: item.source === "META" ? "paid" : "info",
           }))} />
-          <p className="data-footnote compact">First-touch/source evidence is descriptive. Meta remains combined here when the persisted attribution source does not identify Facebook vs Instagram; individual Sessions split the surface only when UTM/referrer evidence supports it.</p>
+          <p className="data-footnote compact">Source-touch evidence is descriptive and non-unique across sources: one observed session can contribute to multiple source bars. Meta remains combined here when the persisted attribution source does not identify Facebook vs Instagram; individual Sessions split the surface only when UTM/referrer evidence supports it.</p>
         </div>
       ) : <StatePanel title={source.loading ? "Loading traffic sources…" : "No traffic-source evidence yet."} description="Sources appear after Stride Pixel has observed and rolled up storefront sessions." />}
     </section>
