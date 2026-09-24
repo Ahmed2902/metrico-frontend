@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { installSignedInApiMock } from "./helpers/mock-api";
 import { unifiedDecisionResponse, unifiedOverviewFixture, unifiedRecommendationFixture } from "./helpers/unified-intelligence";
 
-test("decision feed identifies the exact Meta campaign and deep-links to its evidence", async ({ page }) => {
+test("decision feed identifies the exact Meta campaign and deep-links to its evidence with the active scope", async ({ page }) => {
   const campaignRecommendation = unifiedRecommendationFixture({
     ruleId: "campaign_efficiency_deterioration",
     category: "CAMPAIGN_EFFICIENCY",
@@ -23,11 +23,11 @@ test("decision feed identifies the exact Meta campaign and deep-links to its evi
   await expect(page.getByText("Campaign efficiency weakened while spend increased", { exact: true })).toBeVisible();
   const entityLink = page.getByRole("link", { name: "Prospecting · Cairo · September", exact: true });
   await expect(entityLink).toBeVisible();
-  await expect(entityLink).toHaveAttribute("href", "/app/ads/campaigns/campaign-internal-1");
-  await expect(page.getByRole("link", { name: "Inspect Prospecting · Cairo · September →", exact: true })).toHaveAttribute("href", "/app/ads/campaigns/campaign-internal-1");
+  await expect(entityLink).toHaveAttribute("href", "/app/ads/campaigns/campaign-internal-1?days=30&provider=META");
+  await expect(page.getByRole("link", { name: "Inspect Prospecting · Cairo · September →", exact: true })).toHaveAttribute("href", "/app/ads/campaigns/campaign-internal-1?days=30&provider=META");
 });
 
-test("storefront findings point to the existing behavior workspace", async ({ page }) => {
+test("storefront findings preserve the active date scope when opening behavior", async ({ page }) => {
   const storeRecommendation = unifiedRecommendationFixture({
     ruleId: "storefront_funnel_leak",
     category: "STOREFRONT_FUNNEL",
@@ -48,6 +48,6 @@ test("storefront findings point to the existing behavior workspace", async ({ pa
   });
 
   await page.goto("/app/recommendations");
-  await expect(page.getByRole("link", { name: "Store-wide finding", exact: true })).toHaveAttribute("href", "/app/behavior");
-  await expect(page.getByRole("link", { name: "Inspect Store-wide finding →", exact: true })).toHaveAttribute("href", "/app/behavior");
+  await expect(page.getByRole("link", { name: "Store-wide finding", exact: true })).toHaveAttribute("href", "/app/behavior?days=30");
+  await expect(page.getByRole("link", { name: "Inspect Store-wide finding →", exact: true })).toHaveAttribute("href", "/app/behavior?days=30");
 });
