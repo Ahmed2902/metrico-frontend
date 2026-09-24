@@ -114,7 +114,7 @@ export function OverviewScreen() {
       tone: "paid" as const,
     }));
   const activeProviderCount = new Set(unified?.accounts.map((account) => account.provider) ?? []).size;
-  const recommendations = decisions.data?.recommendations ?? [];
+  const recommendations = (decisions.data?.recommendations ?? []).filter((item) => item.lifecycleState === "OPEN" || item.lifecycleState === "REVIEWED");
 
   const knownCustomerOrders = current.newOrders + current.returningOrders;
   const customerOrderTotal = knownCustomerOrders + current.unknownCustomerOrders;
@@ -202,14 +202,14 @@ export function OverviewScreen() {
         {decisions.error ? <StatePanel tone="error" title="Decision intelligence is unavailable." description={decisions.error} action={<button className="secondary-button" type="button" onClick={() => void decisions.reload()}>Retry decisions</button>} /> : recommendations.length ? (
           <div className="v3-attention-list home-decision-list">
             {recommendations.slice(0, 5).map((item) => (
-              <Link className="v3-attention-row" href="/app/intelligence" key={item.occurrenceKey || `${item.ruleId}:${item.entityId ?? item.title}`}>
+              <Link className="v3-attention-row" href="/app/intelligence" key={item.occurrenceKey}>
                 <span>{titleCase(item.category)}</span>
                 <div><strong>{item.title}</strong><small>{item.decisionMessage ?? item.suggestedAction}</small></div>
                 <StatusBadge status={item.decisionAction} tone={item.severity === "CRITICAL" || item.severity === "HIGH" ? "danger" : item.severity === "MEDIUM" ? "warn" : "neutral"} />
               </Link>
             ))}
           </div>
-        ) : decisions.loading ? <StatePanel title="Loading current decisions…" /> : <StatePanel title="Nothing urgent right now." description="No current deterministic finding crossed a backend rule threshold." />}
+        ) : decisions.loading ? <StatePanel title="Loading current decisions…" /> : <StatePanel title="Nothing urgent right now." description="No current active deterministic finding crossed a backend rule threshold." />}
       </ChartCard>
 
       <div className="v3-dashboard-grid home-primary-grid">
