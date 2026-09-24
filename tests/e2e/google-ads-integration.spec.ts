@@ -118,10 +118,10 @@ test("Google Ads customer selection excludes managers and partial sync stays an 
 
   await page.getByRole("checkbox", { name: "Select account: Growth Ads" }).check();
   await page.getByRole("button", { name: "Save Google Ads selection" }).click();
-  expect(configureBody).toEqual({ customerIds: ["1111111111", "2222222222"] });
+  await expect.poll(() => configureBody).toEqual({ customerIds: ["1111111111", "2222222222"] });
 
   await page.getByRole("button", { name: "Sync recent 35 days" }).click();
-  expect(syncBody).toEqual({ mode: "INCREMENTAL" });
+  await expect.poll(() => syncBody).toEqual({ mode: "INCREMENTAL" });
   await expect(page.getByText("Google Ads sync finished with warnings.", { exact: false })).toBeVisible();
   await expect(page.getByText("Google Ads sync completed partially.", { exact: true })).toBeVisible();
   await expect(page.getByText("5", { exact: true }).last()).toBeVisible();
