@@ -133,6 +133,7 @@ export function OverviewScreen() {
   const activeProviderCount = new Set(unified?.accounts.map((account) => account.provider) ?? []).size;
   const recommendations = (decisions.data?.recommendations ?? []).filter((item) => item.lifecycleState === "OPEN" || item.lifecycleState === "REVIEWED");
   const decisionsHref = scopedDecisionsHref(period.range);
+  const storefrontHref = scopedStorefrontHref(pixelRange);
 
   const knownCustomerOrders = current.newOrders + current.returningOrders;
   const customerOrderTotal = knownCustomerOrders + current.unknownCustomerOrders;
@@ -249,7 +250,7 @@ export function OverviewScreen() {
         </ChartCard>
       </div>
 
-      <ChartCard eyebrow="Storefront" title="Conversion funnel" description="Observed first-party sessions from Stride Pixel." action={<Link className="text-action" href="/app/behavior">Open Storefront →</Link>}>
+      <ChartCard eyebrow="Storefront" title="Conversion funnel" description="Observed first-party sessions from Stride Pixel." action={<Link className="text-action" href={storefrontHref}>Open Storefront →</Link>}>
         {behavior ? (
           <>
             <div className="home-funnel-summary">
@@ -388,6 +389,17 @@ function scopedDecisionsHref(range: AnalyticsPeriodSelection["range"]) {
     params.set("days", String(range.days));
   }
   return `/app/intelligence?${params.toString()}`;
+}
+
+function scopedStorefrontHref(range: AnalyticsPeriodSelection["range"]) {
+  const params = new URLSearchParams();
+  if (range.from && range.to) {
+    params.set("from", range.from);
+    params.set("to", range.to);
+  }
+  if (range.days != null) params.set("days", String(range.days));
+  const query = params.toString();
+  return query ? `/app/behavior?${query}` : "/app/behavior";
 }
 
 function CustomerSegment({
