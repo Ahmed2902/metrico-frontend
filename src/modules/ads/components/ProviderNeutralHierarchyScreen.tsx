@@ -10,6 +10,7 @@ import { useSession } from "@/modules/session/SessionProvider";
 import {
   AnalyticsPeriodSelect,
   analyticsPeriodFromSearchParams,
+  applyAnalyticsPeriodToParams,
   type AnalyticsPeriodSelection,
 } from "@/shared/components/analytics/AnalyticsPeriodSelect";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
@@ -68,15 +69,26 @@ export function ProviderNeutralHierarchyScreen({ level }: { level: ProviderNeutr
 
   useEffect(() => setPage(1), [provider, accountId, currency, period]);
 
-  if (useMetaCompatibility) return <MetaHierarchyScreen level={metaLevel[level]} />;
+  if (useMetaCompatibility) return <MetaHierarchyScreen key={storeId ?? "no-store"} level={metaLevel[level]} />;
 
   if (!store) return null;
+
+  function replaceParams(params: URLSearchParams) {
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  }
+
+  function changePeriod(next: AnalyticsPeriodSelection) {
+    setPeriod(next);
+    setPage(1);
+    replaceParams(applyAnalyticsPeriodToParams(new URLSearchParams(searchParams.toString()), next));
+  }
 
   function setScope(name: "accountId" | "currency", value: string) {
     const params = new URLSearchParams(searchParams.toString());
     if (value) params.set(name, value);
     else params.delete(name);
-    router.replace(params.toString() ? `${pathname}?${params.toString()}` : pathname, { scroll: false });
+    replaceParams(params);
   }
 
   const data = resource.data;
@@ -89,7 +101,7 @@ export function ProviderNeutralHierarchyScreen({ level }: { level: ProviderNeutr
         eyebrow="Advertising"
         title={scope.title}
         description={scope.description}
-        actions={<><AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={resource.loading} onChange={setPeriod} /><Link className="secondary-button" href="/app/integrations">Manage integrations</Link><button className="secondary-button" type="button" disabled={resource.loading} onClick={() => void resource.reload()}>{resource.loading ? "Refreshing…" : "Refresh"}</button></>}
+        actions={<><AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={resource.loading} onChange={changePeriod} /><Link className="secondary-button" href="/app/integrations">Manage integrations</Link><button className="secondary-button" type="button" disabled={resource.loading} onClick={() => void resource.reload()}>{resource.loading ? "Refreshing…" : "Refresh"}</button></>}
       />
       <AdvertisingNav />
 
