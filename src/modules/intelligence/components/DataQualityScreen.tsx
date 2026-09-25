@@ -21,6 +21,21 @@ import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatNumber, titleCase } from "@/shared/lib/format";
 import { dataQualityTone } from "../intelligence.selectors";
 
+type RepairScope = {
+  provider: string;
+  accountId?: string;
+  currency?: string;
+  days?: number;
+  from?: string;
+  to?: string;
+};
+
+type RepairTarget = {
+  href: string;
+  label: string;
+  scope: "NONE" | "DATE" | "PAID_MEDIA";
+};
+
 export function DataQualityScreen() {
   const searchParams = useSearchParams();
   const pathname = usePathname();
@@ -113,7 +128,7 @@ export function DataQualityScreen() {
                       <td><strong>{titleCase(finding.code)}</strong></td>
                       <td>{finding.message}</td>
                       <td>{metricSummary(finding.metrics)}</td>
-                      <td><RepairAction finding={finding} /></td>
+                      <td><RepairAction finding={finding} scope={request} /></td>
                     </tr>
                   ))}
                 </tbody>
@@ -135,18 +150,38 @@ export function DataQualityScreen() {
   );
 }
 
-function RepairAction({ finding }: { finding: UnifiedQualityItem }) {
+function RepairAction({ finding, scope }: { finding: UnifiedQualityItem; scope: RepairScope }) {
   const target = repairTarget(finding.code);
-  return target ? <Link className="row-action" href={target.href}>{target.label} →</Link> : <span className="data-footnote compact">Review evidence</span>;
+  if (!target) return <span className="data-footnote compact">Review evidence</span>;
+  const href = repairHref(target, finding, scope);
+  return <Link className="row-action" href={href}>{target.label} →</Link>;
 }
 
-function repairTarget(code: string) {
-  if (code.includes("PROVIDER") || code.includes("ACCOUNT") || code.includes("SYNC")) return { href: "/app/integrations", label: "Integrations" };
-  if (code.includes("PIXEL")) return { href: "/app/behavior", label: "Storefront" };
-  if (code.includes("MAPPING") || code.includes("PMAX")) return { href: "/app/intelligence/product-ads", label: "Product × Ads" };
-  if (code.includes("COMMERCE_HISTORY")) return { href: "/app/integrations", label: "Shopify sync" };
-  if (code.includes("CURRENCY") || code.includes("PAID_MEDIA")) return { href: "/app/ads", label: "Advertising" };
+function repairTarget(code: string): RepairTarget | null {
+  if (code.includes("PROVIDER") || code.includes("ACCOUNT") || code.includes("SYNC")) return { href: "/app/integrations", label: "Integrations", scope: "NONE" };
+  if (code.includes("PIXEL")) return { href: "/app/behavior", label: "Storefront", scope: "DATE" };
+  if (code.includes("MAPPING") || code.includes("PMAX")) return { href: "/app/intelligence/product-ads", label: "Product × Ads", scope: "PAID_MEDIA" };
+  if (code.includes("COMMERCE_HISTORY")) return { href: "/app/integrations", label: "Shopify sync", scope: "NONE" };
+  if (code.includes("CURRENCY") || code.includes("PAID_MEDIA")) return { href: "/app/ads", label: "Advertising", scope: "PAID_MEDIA" };
   return null;
+}
+
+function repairHref(target: RepairTarget, finding: UnifiedQualityItem, scope: RepairScope) {
+  if (target.scope === "NONE") return target.href;
+  const params = new URLSearchParams();
+  if (target.scope === "PAID_MEDIA") {
+    params.set("provider", finding.provider ?? scope.provider);
+    const scopedAccountId = finding.accountId ?? scope.accountId;
+    if (scopedAccountId) params.set("accountId", scopedAccountId);
+    if (scope.currency) params.set("currency", scope.currency);
+  }
+  if (scope.from && scope.to) {
+    params.set("from", scope.from);
+    params.set("to", scope.to);
+  }
+  if (scope.days != null) params.set("days", String(scope.days));
+  const query = params.toString();
+  return query ? `${target.href}?${query}` : target.href;
 }
 
 function metricSummary(metrics?: Record<string, unknown>) {
