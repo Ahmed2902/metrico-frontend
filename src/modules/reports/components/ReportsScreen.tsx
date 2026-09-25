@@ -32,6 +32,7 @@ export function ReportsScreen() {
   const blockedQuality = snapshot?.dataQuality.filter((item) => item.status === "BLOCKED") ?? [];
   const warningQuality = snapshot?.dataQuality.filter((item) => item.status === "WARNING") ?? [];
   const primaryAdvertising = data?.advertising.find((item) => item.currency === data.currency) ?? null;
+  const sameCurrencySpendAvailable = data?.profitability.sameCurrencyAdSpendAvailable ?? false;
 
   return (
     <div className="feature-page v1-meta-hierarchy">
@@ -61,8 +62,8 @@ export function ReportsScreen() {
           <section className="v1-kpi-grid">
             <AnalyticsKpi source="SHOPIFY" label="Net order value" value={formatMoney(data.commerce.current.netOrderValue, data.currency)} change={data.commerce.change.netOrderValue} detail={`${formatNumber(data.commerce.current.orders)} orders`} />
             <AnalyticsKpi source="SHOPIFY" label="Orders" value={formatNumber(data.commerce.current.orders)} change={data.commerce.change.orders} detail={`${formatMoney(data.commerce.current.aov, data.currency)} AOV · ${formatNumber(data.commerce.current.units)} units`} />
-            <AnalyticsKpi source="META" label="Compatible Meta spend" value={formatMoney(data.profitability.current.adSpend, data.currency)} change={data.profitability.change.adSpend} detail={primaryAdvertising ? `${formatNumber(primaryAdvertising.current.purchases)} provider-attributed purchases` : "No same-currency Meta row"} />
-            <AnalyticsKpi source="STRIDE" label="Contribution after ads" value={data.profitability.current.contributionAfterAds == null ? "—" : formatMoney(data.profitability.current.contributionAfterAds, data.currency)} change={data.profitability.change.contributionAfterAds} detail={data.profitability.current.contributionAfterAds == null ? "Cost or currency evidence incomplete" : `${formatPercent(data.profitability.current.costCoverage)} cost coverage`} />
+            <AnalyticsKpi source="META" label="Compatible Meta spend" value={sameCurrencySpendAvailable ? formatMoney(data.profitability.current.adSpend, data.currency) : "Unavailable"} change={sameCurrencySpendAvailable ? data.profitability.change.adSpend : null} detail={primaryAdvertising ? `${formatNumber(primaryAdvertising.current.purchases)} provider-attributed purchases` : `No ${data.currency} Meta spend row`} />
+            <AnalyticsKpi source="STRIDE" label="Contribution after ads" value={data.profitability.current.contributionAfterAds == null ? "—" : formatMoney(data.profitability.current.contributionAfterAds, data.currency)} change={data.profitability.change.contributionAfterAds} detail={data.profitability.current.contributionAfterAds == null ? "Cost or same-currency ad-spend evidence incomplete" : `${formatPercent(data.profitability.current.costCoverage)} cost coverage`} />
           </section>
 
           <div className="v1-overview-grid">
@@ -89,7 +90,7 @@ export function ReportsScreen() {
               <div><strong>Net product revenue</strong><span>{formatMoney(data.profitability.current.netProductRevenue, data.currency)}</span></div>
               <div><strong>COGS</strong><span>{data.profitability.current.cogs == null ? "Unavailable" : formatMoney(data.profitability.current.cogs, data.currency)} · {formatPercent(data.profitability.current.costCoverage)} coverage</span></div>
               <div><strong>Contribution before ads</strong><span>{data.profitability.current.contributionBeforeAds == null ? "Unavailable" : formatMoney(data.profitability.current.contributionBeforeAds, data.currency)}</span></div>
-              <div><strong>Same-currency ad spend</strong><span>{formatMoney(data.profitability.current.adSpend, data.currency)}</span></div>
+              <div><strong>Same-currency ad spend</strong><span>{sameCurrencySpendAvailable ? formatMoney(data.profitability.current.adSpend, data.currency) : "Unavailable"}</span></div>
               <div><strong>Contribution after ads</strong><span>{data.profitability.current.contributionAfterAds == null ? "Unavailable" : formatMoney(data.profitability.current.contributionAfterAds, data.currency)}</span></div>
               <div><strong>Excluded provider currencies</strong><span>{data.profitability.excludedMetaCurrencies.join(", ") || "None"}</span></div>
             </div>

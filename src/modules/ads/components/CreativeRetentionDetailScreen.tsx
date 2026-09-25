@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { formatPercent, formatRatio } from "@/modules/analytics/analytics.formatters";
 import { AnalyticsKpi } from "@/modules/analytics/components/AnalyticsKpi";
 import { useSession } from "@/modules/session/SessionProvider";
@@ -16,16 +17,21 @@ import type {
   CreativeVideoRetentionPeriod,
   CreativeVideoRetentionStage,
 } from "../ads-analytics.types";
+import { advertisingDetailHref, advertisingRangeFromSearchParams } from "../advertising-range";
 import { AdvertisingNav } from "./AdvertisingNav";
 import { CreativePreview } from "./CreativePreview";
 
 export function CreativeRetentionDetailScreen({ creativeId }: { creativeId: string }) {
+  const searchParams = useSearchParams();
   const { store } = useSession();
   const storeId = store?.id ?? null;
+  const range = advertisingRangeFromSearchParams(searchParams);
+  const rangeKey = `${range.from ?? ""}:${range.to ?? ""}:${range.days ?? ""}:${range.accountId ?? "all"}`;
   const creative = useApiResource(
-    storeId ? `creative-analytics-detail:${storeId}:${creativeId}` : null,
-    () => getCreativeAnalyticsDetail(storeId!, creativeId, { days: 30 }),
+    storeId ? `creative-analytics-detail:${storeId}:${creativeId}:${rangeKey}` : null,
+    () => getCreativeAnalyticsDetail(storeId!, creativeId, range),
   );
+  const listHref = advertisingDetailHref("/app/ads/creatives", range, range.accountId);
 
   if (!store) return null;
 
@@ -42,7 +48,7 @@ export function CreativeRetentionDetailScreen({ creativeId }: { creativeId: stri
   if (creative.error || !creative.data) {
     return (
       <div className="feature-page v1-meta-hierarchy">
-        <PageHeader eyebrow="Advertising · creative" title="Creative evidence" description="Observed Meta creative delivery evidence." actions={<Link className="secondary-button" href="/app/ads/creatives">Back to creatives</Link>} />
+        <PageHeader eyebrow="Advertising · creative" title="Creative evidence" description="Observed Meta creative delivery evidence." actions={<Link className="secondary-button" href={listHref}>Back to creatives</Link>} />
         <AdvertisingNav />
         <StatePanel tone="error" title="Creative analytics could not be loaded." description={creative.error ?? "No creative analytics response was returned."} action={<button className="secondary-button" type="button" onClick={() => void creative.reload()}>Retry</button>} />
       </div>
@@ -61,7 +67,7 @@ export function CreativeRetentionDetailScreen({ creativeId }: { creativeId: stri
         eyebrow="Advertising · creative"
         title={title}
         description={isVideo ? "Meta delivery performance plus observed video-retention checkpoints. Retention is descriptive and does not identify semantic hook, body or CTA quality." : "Meta delivery performance for this non-video creative. Video-retention diagnostics are intentionally not applied."}
-        actions={<><Link className="secondary-button" href="/app/ads/creatives">Back to creatives</Link><button className="secondary-button" type="button" onClick={() => void creative.reload()}>Refresh</button></>}
+        actions={<><Link className="secondary-button" href={listHref}>Back to creatives</Link><button className="secondary-button" type="button" onClick={() => void creative.reload()}>Refresh</button></>}
       />
 
       <AdvertisingNav />

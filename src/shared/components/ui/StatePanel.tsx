@@ -11,7 +11,7 @@ export function StatePanel({
   title: ReactNode;
   description?: ReactNode;
   action?: ReactNode;
-  tone?: "default" | "error" | "success";
+  tone?: "default" | "warning" | "error" | "success";
 }) {
   return (
     <div className={`state-panel state-panel-${tone}`}>

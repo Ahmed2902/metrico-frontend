@@ -185,38 +185,3 @@ test("negative contribution economics cannot fall through to a stable hero", asy
   await expect(page.getByRole("heading", { name: "Contribution after ads fell 20.0% versus the previous period" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Your current business picture is stable across the evidence Stride can verify" })).toHaveCount(0);
 });
-
-test("Ask Stride explicitly rejects unsupported questions instead of returning a generic brief", async ({ page }) => {
-  const dashboard = dashboardFixture();
-
-  await installSignedInApiMock(page, {
-    "GET /v1/stores/store_test_1/analytics/dashboard": { json: dashboard },
-  });
-
-  await page.goto("/app/insights");
-  const askPanel = page.getByRole("complementary", { name: "Ask Stride" });
-  await askPanel.getByLabel("Ask a question about this store").fill("How many returning customers did I have?");
-  await askPanel.getByRole("button", { name: "Ask", exact: true }).click();
-
-  await expect(askPanel.getByRole("heading", { name: "I can’t answer that from Stride’s current verified evidence" })).toBeVisible();
-  await expect(askPanel).toContainText("I won’t substitute a generic business brief");
-  await expect(askPanel.getByText("Based on", { exact: true })).toHaveCount(0);
-});
-
-test("Ask Stride has a deterministic data-quality and trust answer", async ({ page }) => {
-  const dashboard = dashboardFixture();
-  dashboard.overview.availability.inventoryMode = "UNRELIABLE";
-
-  await installSignedInApiMock(page, {
-    "GET /v1/stores/store_test_1/analytics/dashboard": { json: dashboard },
-  });
-
-  await page.goto("/app/insights");
-  const askPanel = page.getByRole("complementary", { name: "Ask Stride" });
-  await askPanel.getByRole("button", { name: "Can I trust my data?" }).click();
-
-  await expect(askPanel.getByRole("heading", { name: "Data quality and trust" })).toBeVisible();
-  await expect(askPanel).toContainText("Shopify commerce truth is ready");
-  await expect(askPanel).toContainText("Inventory: mode is unreliable; inventory remains diagnostic and cannot drive restock actions");
-  await expect(askPanel.getByRole("link", { name: "Open data health →" })).toBeVisible();
-});

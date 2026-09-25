@@ -6,6 +6,7 @@ import type {
   IntelligenceRecommendation,
   RecommendationLifecycleState,
 } from "@/modules/intelligence/intelligence.types";
+import { clearApiResourceCache } from "@/shared/lib/api-resource-cache";
 
 export type { RecommendationLifecycleState } from "@/modules/intelligence/intelligence.types";
 
@@ -42,17 +43,10 @@ function timestampAdvanced(value: string | null, baseline: string | null) {
   return value !== baseline;
 }
 
+// Backend-issued unified occurrence keys are public scoped mutation handles. They intentionally
+// encode backend-owned scope/version details and must stay completely opaque to the client.
 export function recommendationOccurrenceKey(recommendation: IntelligenceRecommendation) {
-  if (recommendation.occurrenceKey) return recommendation.occurrenceKey;
-  const entity = recommendation.entityId ?? recommendation.externalEntityId ?? recommendation.title;
-  return [
-    recommendation.ruleId,
-    recommendation.ruleVersion,
-    recommendation.entityType,
-    entity,
-    recommendation.observationStart,
-    recommendation.observationEnd,
-  ].join(":");
+  return recommendation.occurrenceKey;
 }
 
 export function useRecommendationLifecycle(
@@ -180,6 +174,11 @@ export function useRecommendationLifecycle(
             confirmedUpdatedAt: saved.updatedAt,
           },
         }));
+
+        // Lifecycle is a mutation boundary for every decision surface. The backend invalidates its
+        // own decision caches; clear the matching frontend read cache epoch as well so a later Home
+        // or Decisions mount cannot reuse a pre-mutation response.
+        clearApiResourceCache();
       } catch (error) {
         // A superseded request is no longer authoritative for either UI state or error handling.
         // This matters when a merchant leaves Store A, returns, and starts a newer write before

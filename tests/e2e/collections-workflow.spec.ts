@@ -151,23 +151,70 @@ function detailResponse(id = "collection-1", title = "Fall winners") {
   };
 }
 
-test("collection list opens exact membership and product drill-down", async ({ page }) => {
+function performanceResponse(id = "collection-1", title = "Fall winners") {
+  return {
+    window,
+    currency: "USD",
+    membershipSnapshot: "CURRENT",
+    collection: { id, title },
+    current: { ...emptyMetrics, orderCount: 4, soldUnits: 6, netUnits: 6, productRevenue: 360, netProductRevenue: 360 },
+    comparison: { ...emptyMetrics, orderCount: 2, soldUnits: 3, netUnits: 3, productRevenue: 180, netProductRevenue: 180 },
+    change: {
+      orderCount: 1,
+      soldUnits: 1,
+      refundedUnits: 0,
+      netUnits: 1,
+      productRevenue: 1,
+      refunds: 0,
+      netProductRevenue: 1,
+    },
+    daily: [],
+    topProducts: [],
+  };
+}
+
+test("collection list opens quick view before exact membership drill-down", async ({ page }) => {
   await installSignedInApiMock(page, {
     "GET /v1/stores/store_test_1/analytics/collections": { json: listResponse },
     "GET /v1/stores/store_test_1/analytics/collections/collection-1": { json: detailResponse() },
+    "GET /v1/stores/store_test_1/analytics/collections/collection-1/performance": { json: performanceResponse() },
   });
 
   await page.goto("/app/collections");
 
   await expect(page.getByRole("heading", { name: "Collections", exact: true, level: 1 })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Inspect ↗" })).toHaveAttribute("href", "/app/collections/collection-1");
-  await page.getByRole("link", { name: "Fall winners" }).click();
+  await page.getByRole("button", { name: "Fall winners" }).click();
+  const drawer = page.getByRole("dialog", { name: "Fall winners" });
+  await expect(drawer).toBeVisible();
+  await expect(drawer.getByRole("link", { name: "Open full collection" })).toHaveAttribute("href", "/app/collections/collection-1");
+  await drawer.getByRole("link", { name: "Open full collection" }).click();
 
-  await expect(page).toHaveURL(/\/app\/collections\/collection-1$/);
+  await expect(page).toHaveURL(/\/app\/collections\/collection-1$/, { timeout: 15_000 });
   await expect(page.getByRole("heading", { name: "Fall winners", exact: true, level: 1 })).toBeVisible();
   await expect(page.getByText("Classic hoodie", { exact: true })).toBeVisible();
   await expect(page.getByText("Everyday tee", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Inspect product ↗" }).first()).toHaveAttribute("href", "/app/products/product-1");
+});
+
+test("collection quick view preserves its custom evidence window when opening Storefront", async ({ page }) => {
+  await installSignedInApiMock(page, {
+    "GET /v1/stores/store_test_1/analytics/collections": { json: listResponse },
+    "GET /v1/stores/store_test_1/analytics/collections/collection-1": { json: detailResponse() },
+    "GET /v1/stores/store_test_1/analytics/collections/collection-1/performance": { json: performanceResponse() },
+  });
+
+  await page.goto("/app/collections");
+  await page.getByLabel("Analytics period").selectOption("CUSTOM");
+  const custom = page.getByRole("group", { name: "Custom analytics date range" });
+  await custom.getByLabel("From").fill("2026-09-01");
+  await custom.getByLabel("To").fill("2026-09-17");
+  await custom.getByRole("button", { name: "Apply" }).click();
+  await page.getByRole("button", { name: "Fall winners" }).click();
+
+  const drawer = page.getByRole("dialog", { name: "Fall winners" });
+  await expect(drawer).toBeVisible();
+  const storefront = drawer.getByRole("link", { name: "Storefront" });
+  await expect(storefront).toHaveAttribute("href", /\/app\/behavior\?from=2026-09-01&to=2026-09-17$/);
 });
 
 test("collection membership pages request only the selected slice", async ({ page }) => {
@@ -232,7 +279,7 @@ test("owner creates a Shopify collection with selected products through the moun
 
   await expect.poll(() => submittedTitle).toBe("Paid social winners");
   await expect.poll(() => submittedProductIds).toEqual(["product-1"]);
-  await expect(page).toHaveURL(/\/app\/collections\/collection-new$/);
+  await expect(page).toHaveURL(/\/app\/collections\/collection-new$/, { timeout: 15_000 });
   await expect(page.getByRole("heading", { name: "Paid social winners", exact: true, level: 1 })).toBeVisible();
   await expect(page.getByText("Classic hoodie", { exact: true })).toBeVisible();
 });

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { AnalyticsKpi } from "@/modules/analytics/components/AnalyticsKpi";
 import { formatPercent, formatRatio } from "@/modules/analytics/analytics.formatters";
 import { useSession } from "@/modules/session/SessionProvider";
@@ -12,14 +13,19 @@ import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatMoney, formatNumber, titleCase } from "@/shared/lib/format";
 import { getAdExposureAnalyticsDetail } from "../ads-analytics.api";
 import type { AdExposureScopeType } from "../ads-analytics.types";
+import { advertisingDetailHref, advertisingRangeFromSearchParams } from "../advertising-range";
 
 export function AdExposureDetailScreen({ adId }: { adId: string }) {
+  const searchParams = useSearchParams();
   const { store } = useSession();
   const storeId = store?.id ?? null;
+  const range = advertisingRangeFromSearchParams(searchParams);
+  const rangeKey = `${range.from ?? ""}:${range.to ?? ""}:${range.days ?? ""}:${range.accountId ?? "all"}`;
   const exposure = useApiResource(
-    storeId ? `ad-exposure:${storeId}:${adId}` : null,
-    () => getAdExposureAnalyticsDetail(storeId!, adId, { days: 30 }),
+    storeId ? `ad-exposure:${storeId}:${adId}:${rangeKey}` : null,
+    () => getAdExposureAnalyticsDetail(storeId!, adId, range),
   );
+  const listHref = advertisingDetailHref("/app/ads/ads", range, range.accountId);
 
   if (!store) return null;
 
@@ -35,7 +41,7 @@ export function AdExposureDetailScreen({ adId }: { adId: string }) {
   if (exposure.error || !exposure.data) {
     return (
       <div className="feature-page v1-meta-hierarchy">
-        <PageHeader eyebrow="Advertising · ad exposure" title="Ad exposure" description="Scope-aware Meta and Shopify evidence." actions={<Link className="secondary-button" href="/app/ads/ads">Back to ads</Link>} />
+        <PageHeader eyebrow="Advertising · ad exposure" title="Ad exposure" description="Scope-aware Meta and Shopify evidence." actions={<Link className="secondary-button" href={listHref}>Back to ads</Link>} />
         <StatePanel tone="error" title="Ad exposure could not be loaded." description={exposure.error ?? "No ad exposure response was returned."} action={<button className="secondary-button" type="button" onClick={() => void exposure.reload()}>Retry</button>} />
       </div>
     );
@@ -52,7 +58,7 @@ export function AdExposureDetailScreen({ adId }: { adId: string }) {
         eyebrow="Advertising · scope-aware ad evidence"
         title={data.ad.name}
         description="Meta ad-level delivery beside deterministic Shopify target relationships. Shared or ambiguous spend stays at ad level instead of being divided between products."
-        actions={<><Link className="primary-button" href={mappingHref}>Review mapping</Link><Link className="secondary-button" href="/app/ads/ads">Back to ads</Link><button className="secondary-button" type="button" onClick={() => void exposure.reload()}>Refresh</button></>}
+        actions={<><Link className="primary-button" href={mappingHref}>Review mapping</Link><Link className="secondary-button" href={listHref}>Back to ads</Link><button className="secondary-button" type="button" onClick={() => void exposure.reload()}>Refresh</button></>}
       />
 
       <section className="v1-context-bar">

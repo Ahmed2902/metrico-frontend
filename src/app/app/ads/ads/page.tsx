@@ -1,5 +1,5 @@
-import { MetaHierarchyScreen } from "@/modules/ads/components/MetaHierarchyScreen";
+import { ProviderNeutralHierarchyScreen } from "@/modules/ads/components/ProviderNeutralHierarchyScreen";
 
 export default function AdsListPage() {
-  return <MetaHierarchyScreen level="ads" />;
+  return <ProviderNeutralHierarchyScreen level="ads" />;
 }

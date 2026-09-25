@@ -1,5 +1,11 @@
 import { api, type ApiOptions } from "@/shared/lib/api";
 import type { MetaAssets, MetaStatus, TikTokAssets, TikTokStatus } from "./advertising.types";
+import type {
+  GoogleAdsCustomers,
+  GoogleAdsStatus,
+  GoogleAdsSyncMode,
+  GoogleAdsSyncResult,
+} from "./google-ads.types";
 
 export type AdvertisingProvider = "meta" | "tiktok";
 
@@ -15,6 +21,42 @@ export function providerStoreApi<T>(
 
 export async function beginProviderInstall(storeId: string, provider: AdvertisingProvider) {
   return providerStoreApi<{ authorizationUrl: string }>(storeId, provider, "/install", { method: "POST" });
+}
+
+function googleAdsStoreApi<T>(storeId: string, path: string, init?: RequestInit, options?: ApiOptions) {
+  return api<T>(`/v1/stores/${storeId}/integrations/google-ads${path}`, init, options);
+}
+
+export function beginGoogleAdsInstall(storeId: string) {
+  return googleAdsStoreApi<{ authorizationUrl: string }>(storeId, "/install", { method: "POST" });
+}
+
+export function getGoogleAdsStatus(storeId: string) {
+  return googleAdsStoreApi<GoogleAdsStatus>(storeId, "/status");
+}
+
+export function getGoogleAdsCustomers(storeId: string) {
+  return googleAdsStoreApi<GoogleAdsCustomers>(storeId, "/customers");
+}
+
+export function configureGoogleAds(storeId: string, customerIds: string[]) {
+  return googleAdsStoreApi<GoogleAdsStatus>(storeId, "/configure", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ customerIds }),
+  });
+}
+
+export function syncGoogleAds(storeId: string, mode: GoogleAdsSyncMode) {
+  return googleAdsStoreApi<GoogleAdsSyncResult>(storeId, "/sync", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ mode }),
+  });
+}
+
+export function disconnectGoogleAds(storeId: string) {
+  return googleAdsStoreApi<GoogleAdsStatus>(storeId, "/disconnect", { method: "POST" });
 }
 
 export function getMetaStatus(storeId: string) {

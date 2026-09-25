@@ -1,0 +1,437 @@
+/* Final merchant-workspace polish for the UI/UX overhaul.
+ * Keep this file intentionally small and visual-only. Page-specific behavior stays in components.
+ */
+
+.stride-workspace {
+  --stride-radius-sm: 8px;
+  --stride-radius-md: 11px;
+  --stride-radius-lg: 14px;
+  --stride-row-height: 46px;
+}
+
+/* Date controls follow the actual theme classes set by workspace-theme/bootstrap. */
+.stride-dark .stride-workspace .analytics-custom-range input {
+  color-scheme: dark;
+}
+
+.stride-light .stride-workspace .analytics-custom-range input {
+  color-scheme: light;
+}
+
+/* Reduce the "every block is a card" feeling. */
+.stride-workspace .v3-metric-card,
+.stride-workspace .v3-chart-card,
+.stride-workspace .v1-data-surface,
+.stride-workspace .surface-card,
+.stride-workspace .table-surface,
+.stride-workspace .inventory-toolbar,
+.stride-workspace .inventory-kpi,
+.stride-workspace .pipeline-card,
+.stride-workspace .integration-provider-zone {
+  border-color: color-mix(in srgb, var(--v3-border) 82%, transparent) !important;
+  border-radius: var(--stride-radius-md) !important;
+  box-shadow: none !important;
+}
+
+.stride-light .stride-workspace .v3-metric-card,
+.stride-light .stride-workspace .v3-chart-card,
+.stride-light .stride-workspace .v1-data-surface,
+.stride-light .stride-workspace .surface-card,
+.stride-light .stride-workspace .table-surface {
+  background: #fff !important;
+}
+
+.stride-dark .stride-workspace .v3-metric-card,
+.stride-dark .stride-workspace .v3-chart-card,
+.stride-dark .stride-workspace .v1-data-surface,
+.stride-dark .stride-workspace .surface-card,
+.stride-dark .stride-workspace .table-surface {
+  background: color-mix(in srgb, var(--v3-surface) 94%, #000) !important;
+}
+
+/* Metric cards should read as a quiet summary, not six competing widgets. */
+.stride-workspace .v3-metric-card {
+  min-height: 118px;
+  padding: 14px 15px !important;
+}
+
+.stride-workspace .v3-metric-card::after {
+  display: none !important;
+}
+
+.stride-workspace .v3-metric-dot {
+  width: 6px !important;
+  height: 6px !important;
+  box-shadow: none !important;
+}
+
+.stride-workspace .v3-metric-value {
+  font-size: clamp(22px, 1.75vw, 28px) !important;
+  letter-spacing: -.035em !important;
+}
+
+.stride-workspace .v3-metric-label,
+.stride-workspace .v1-data-toolbar > div > span,
+.stride-workspace .surface-card-head > div > span,
+.stride-workspace .v3-chart-head > div > span {
+  letter-spacing: .045em !important;
+  text-transform: uppercase;
+}
+
+/* Clear section hierarchy. */
+.stride-workspace .v3-chart-head,
+.stride-workspace .v1-data-toolbar,
+.stride-workspace .surface-card-head {
+  padding: 15px 16px !important;
+}
+
+.stride-workspace .v3-chart-head h2,
+.stride-workspace .v1-data-toolbar h2,
+.stride-workspace .surface-card-head h2 {
+  font-size: 16px !important;
+  line-height: 1.25 !important;
+  letter-spacing: -.02em !important;
+}
+
+.stride-workspace .v3-chart-head p,
+.stride-workspace .v1-data-toolbar p,
+.stride-workspace .surface-card-head p {
+  max-width: 720px;
+  font-size: 12px !important;
+  line-height: 1.5 !important;
+}
+
+/* Table-first workspaces: compact, scannable rows with one divider. */
+.stride-workspace .table-wrap {
+  border-radius: 0 0 var(--stride-radius-md) var(--stride-radius-md);
+}
+
+.stride-workspace table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.stride-workspace table thead th {
+  height: 37px;
+  padding: 9px 12px !important;
+  border-bottom: 1px solid var(--v3-border) !important;
+  background: color-mix(in srgb, var(--v3-surface-soft) 86%, var(--v3-surface)) !important;
+  color: var(--v3-text-3) !important;
+  font-size: 10px !important;
+  font-weight: 720 !important;
+  letter-spacing: .045em !important;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.stride-workspace table tbody td {
+  min-height: var(--stride-row-height);
+  padding: 10px 12px !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--v3-border) 72%, transparent) !important;
+  vertical-align: middle;
+  font-size: 12px;
+}
+
+.stride-workspace table tbody tr:last-child td {
+  border-bottom: 0 !important;
+}
+
+.stride-workspace table tbody tr:hover td {
+  background: color-mix(in srgb, var(--v3-surface-muted) 58%, transparent) !important;
+}
+
+.stride-workspace .table-primary strong,
+.stride-workspace .v1-table-primary strong {
+  font-size: 12px;
+  font-weight: 670 !important;
+}
+
+.stride-workspace .table-primary span,
+.stride-workspace .v1-table-primary span {
+  margin-top: 3px;
+  font-size: 10.5px !important;
+}
+
+.stride-workspace .row-action {
+  border: 0;
+  background: transparent;
+  color: var(--v3-accent) !important;
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.stride-workspace .row-action:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Consistent toolbars and filters inspired by merchant admin products. */
+.stride-workspace .filter-bar,
+.stride-workspace .inventory-toolbar,
+.stride-workspace .operating-toolbar {
+  gap: 8px !important;
+  padding: 10px !important;
+  background: var(--v3-surface) !important;
+}
+
+.stride-workspace .operating-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid var(--v3-border);
+  border-radius: var(--stride-radius-md);
+}
+
+.stride-workspace .operating-toolbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+.stride-workspace .filter-search,
+.stride-workspace .v1-search {
+  min-height: 34px;
+}
+
+.stride-workspace .filter-chip {
+  min-height: 30px;
+  padding: 6px 10px !important;
+  border-radius: 8px !important;
+  font-size: 11px !important;
+}
+
+.stride-workspace .filter-chip.active {
+  box-shadow: inset 0 0 0 1px var(--v3-border-strong) !important;
+}
+
+.stride-workspace .secondary-button,
+.stride-workspace .primary-button {
+  min-height: 34px !important;
+  border-radius: 8px !important;
+  font-size: 12px !important;
+}
+
+/* Grouped navigation keeps merchant jobs scannable without hiding the active area. */
+.stride-workspace .stride-nav-group {
+  display: grid;
+  gap: 3px;
+  margin-bottom: 5px;
+}
+
+.stride-workspace .stride-nav-group-toggle {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 8px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--v2-text-muted);
+  text-align: left;
+  cursor: pointer;
+}
+
+.stride-workspace .stride-nav-group.active .stride-nav-group-toggle {
+  color: var(--v2-text);
+}
+
+.stride-workspace .stride-nav-group-toggle:hover {
+  color: var(--v2-text);
+}
+
+.stride-workspace .stride-nav-group-chevron {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--v2-text-muted);
+  font-size: 13px;
+  line-height: 1;
+}
+
+.stride-workspace .stride-nav-group-toggle:hover .stride-nav-group-chevron {
+  background: var(--v2-surface-hover);
+}
+
+/* Home: make decisions visually important without turning them into a warning banner. */
+.stride-workspace .home-decisions-card {
+  border-left: 3px solid color-mix(in srgb, var(--v3-accent) 72%, var(--v3-border)) !important;
+}
+
+.stride-workspace .home-decision-list .v3-attention-row {
+  min-height: 54px;
+}
+
+/* Inventory summary should feel like one dashboard strip. */
+.stride-workspace .inventory-kpi-grid {
+  gap: 8px !important;
+}
+
+.stride-workspace .inventory-kpi {
+  min-height: 94px;
+  padding: 12px 14px !important;
+}
+
+/* Provider setup reads like a control center rather than nested diagnostic cards. */
+.stride-workspace .integration-provider-zone {
+  overflow: hidden;
+}
+
+.stride-workspace .integration-zone-header {
+  padding: 16px 18px !important;
+}
+
+.stride-workspace .integration-zone-copy p {
+  max-width: 760px;
+  line-height: 1.5;
+}
+
+.stride-workspace .integration-control-center {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  overflow: hidden;
+  border: 1px solid var(--v3-border);
+  border-radius: var(--stride-radius-md);
+  background: var(--v3-surface);
+}
+
+.stride-workspace .integration-control-item {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  padding: 14px 15px;
+  border-right: 1px solid var(--v3-border);
+}
+
+.stride-workspace .integration-control-item:last-child {
+  border-right: 0;
+}
+
+.stride-workspace .integration-control-item > span,
+.stride-workspace .integration-control-item > small {
+  color: var(--v3-text-3);
+  font-size: 10px;
+}
+
+.stride-workspace .integration-control-item > strong {
+  overflow: hidden;
+  color: var(--v3-text);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Small reusable disclosure for table columns and export controls. */
+.stride-workspace .table-options {
+  position: relative;
+}
+
+.stride-workspace .table-options > summary {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  padding: 7px 11px;
+  border: 1px solid var(--v3-border);
+  border-radius: 8px;
+  background: var(--v3-surface);
+  color: var(--v3-text-2);
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+}
+
+.stride-workspace .table-options > summary::-webkit-details-marker {
+  display: none;
+}
+
+.stride-workspace .table-options-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  display: grid;
+  min-width: 190px;
+  gap: 7px;
+  padding: 10px;
+  border: 1px solid var(--v3-border-strong);
+  border-radius: 10px;
+  background: var(--v3-surface);
+  box-shadow: 0 16px 40px rgb(0 0 0 / .18);
+}
+
+.stride-workspace .table-options-menu label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--v3-text-2);
+  font-size: 11px;
+}
+
+/* Dark mode: less blue-gray glow, more neutral contrast. */
+.stride-dark .stride-workspace {
+  --v3-canvas: #0b0e12;
+  --v3-sidebar: #0f141b;
+  --v3-surface: #141a22;
+  --v3-surface-soft: #171e27;
+  --v3-surface-muted: #1b242f;
+  --v3-border: #26303b;
+  --v3-border-strong: #35414e;
+}
+
+@media (max-width: 1100px) {
+  .stride-workspace .v3-metric-grid.v3-grid-6,
+  .stride-workspace .v3-metric-grid.v3-grid-5 {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+
+  .stride-workspace .integration-control-center {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stride-workspace .integration-control-item:nth-child(2) {
+    border-right: 0;
+  }
+
+  .stride-workspace .integration-control-item:nth-child(-n+2) {
+    border-bottom: 1px solid var(--v3-border);
+  }
+}
+
+@media (max-width: 720px) {
+  .stride-workspace .v3-metric-grid.v3-grid-6,
+  .stride-workspace .v3-metric-grid.v3-grid-5,
+  .stride-workspace .v3-metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .stride-workspace .app-content {
+    padding-inline: 14px !important;
+  }
+
+  .stride-workspace .integration-control-center {
+    grid-template-columns: 1fr;
+  }
+
+  .stride-workspace .integration-control-item,
+  .stride-workspace .integration-control-item:nth-child(2) {
+    border-right: 0;
+    border-bottom: 1px solid var(--v3-border);
+  }
+
+  .stride-workspace .integration-control-item:last-child {
+    border-bottom: 0;
+  }
+
+  .stride-workspace .operating-toolbar {
+    align-items: stretch;
+  }
+
+  .stride-workspace .operating-toolbar-group {
+    width: 100%;
+  }
+}

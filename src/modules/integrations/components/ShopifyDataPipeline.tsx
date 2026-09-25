@@ -5,14 +5,16 @@ import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useSession } from "@/modules/session/SessionProvider";
 import {
   getShopifyOrderBackfill,
+  isTerminalShopifySyncStatus,
   startShopifyOrderBackfill,
   syncShopifyStore,
+  waitForShopifySync,
+  type ShopifySyncStatusResult,
 } from "@/modules/shopify/shopify.api";
 import type {
   ShopifyBackfillStart,
   ShopifyBackfillStatus,
   ShopifyStatus,
-  ShopifySyncResult,
 } from "@/modules/shopify/shopify.types";
 import { formatNumber, relativeTime } from "@/shared/lib/format";
 
@@ -24,6 +26,10 @@ function requestMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
 }
 
+function catalogDisplayStatus(status: string) {
+  return status.toUpperCase() === "PENDING" ? "QUEUED" : status.toUpperCase();
+}
+
 export function ShopifyDataPipeline({
   status,
   reloadStatus,
@@ -31,9 +37,9 @@ export function ShopifyDataPipeline({
   status: ShopifyStatus;
   reloadStatus: () => Promise<void>;
 }) {
-  const { store } = useSession();
+  const { store, markShopifySynced } = useSession();
   const [syncing, setSyncing] = useState(false);
-  const [syncResult, setSyncResult] = useState<ShopifySyncResult | null>(null);
+  const [syncResult, setSyncResult] = useState<ShopifySyncStatusResult | null>(null);
   const [backfill, setBackfill] = useState<ShopifyBackfillStatus | null>(null);
   const [backfillId, setBackfillId] = useState<string | null>(
     status.orderHistory?.status === "RUNNING" ? status.orderHistory.id ?? null : null,
@@ -45,6 +51,9 @@ export function ShopifyDataPipeline({
   const hasInitialSync = Boolean(status.connection?.lastSyncedAt);
   const historySucceeded = status.orderHistory?.status === "SUCCEEDED" || backfill?.status === "SUCCEEDED";
   const ready = hasInitialSync && historySucceeded;
+  const latestCatalogStatus = syncResult?.status.toUpperCase() ?? null;
+  const latestCatalogDisplayStatus = syncResult ? catalogDisplayStatus(syncResult.status) : null;
+  const catalogNeedsAttention = latestCatalogStatus === "PARTIAL" || latestCatalogStatus === "FAILED";
 
   useEffect(() => {
     if (!store || !backfillId) return;
@@ -82,16 +91,30 @@ export function ShopifyDataPipeline({
     setBackfillId(result.syncRunId);
   }
 
+  function applyCatalogResult(result: ShopifySyncStatusResult) {
+    setSyncResult(result);
+    const terminalStatus = result.status.toUpperCase();
+    if (store && terminalStatus === "SUCCEEDED") {
+      markShopifySynced(store.id, result.finishedAt ?? undefined);
+    }
+    if (terminalStatus === "PARTIAL") {
+      setError(result.lastError || "Catalog + inventory sync completed with warnings.");
+    }
+  }
+
   async function runCatalogSync() {
     if (!store || syncing) return;
     setSyncing(true);
     setError(null);
     try {
-      const result = await syncShopifyStore(store.id);
-      setSyncResult(result);
+      const accepted = await syncShopifyStore(store.id);
+      setSyncResult(accepted);
+      const result = await waitForShopifySync(store.id, accepted, { onStatus: setSyncResult });
+      applyCatalogResult(result);
       await reloadStatus();
     } catch (requestError) {
       setError(`Catalog + inventory: ${requestMessage(requestError, "Shopify sync failed")}`);
+      await reloadStatus().catch(() => undefined);
     } finally {
       setSyncing(false);
     }
@@ -114,12 +137,14 @@ export function ShopifyDataPipeline({
     setSyncing(true);
     setError(null);
 
-    // Catalog/inventory and Shopify Bulk Operations are independent provider jobs. Start them
-    // together during initial setup instead of serially waiting for the catalog request. Once
-    // historical commerce has completed, normal Sync data clicks do not re-run the expensive
-    // full-history Bulk Operation; merchants can explicitly request that from Advanced actions.
+    // Catalog/inventory and Shopify Bulk Operations are independent provider jobs. Start both
+    // during first setup, then wait for the catalog job's actual terminal state instead of
+    // treating the HTTP 202 queue acknowledgement as a completed sync.
     const importHistory = !historySucceeded && !backfillId;
-    const catalogPromise = syncShopifyStore(store.id);
+    const catalogPromise = syncShopifyStore(store.id).then(async (accepted) => {
+      setSyncResult(accepted);
+      return waitForShopifySync(store.id, accepted, { onStatus: setSyncResult });
+    });
     const historyPromise = importHistory ? startShopifyOrderBackfill(store.id) : null;
 
     try {
@@ -138,7 +163,7 @@ export function ShopifyDataPipeline({
 
       const failures: string[] = [];
       if (catalogOutcome.status === "fulfilled") {
-        setSyncResult(catalogOutcome.value);
+        applyCatalogResult(catalogOutcome.value);
       } else {
         failures.push(`Catalog + inventory: ${requestMessage(catalogOutcome.reason, "Shopify sync failed")}`);
       }
@@ -165,12 +190,16 @@ export function ShopifyDataPipeline({
       },
       {
         label: "Catalog + inventory",
-        state: syncing ? "RUNNING" : hasInitialSync ? "SUCCEEDED" : "PENDING",
-        detail: syncResult
-          ? `${formatNumber(syncResult.recordsWritten)} records written`
-          : hasInitialSync
-            ? `Synced ${relativeTime(status.connection?.lastSyncedAt)}`
-            : "Products, variants, locations, inventory",
+        state: latestCatalogDisplayStatus ?? (hasInitialSync ? "SUCCEEDED" : "PENDING"),
+        detail: syncResult && isTerminalShopifySyncStatus(syncResult.status)
+          ? syncResult.status.toUpperCase() === "PARTIAL"
+            ? `${formatNumber(syncResult.recordsWritten)} records written · completed with warnings`
+            : `${formatNumber(syncResult.recordsWritten)} records written`
+          : syncing
+            ? syncResult?.status.toUpperCase() === "PENDING" ? "Queued for sync" : "Sync in progress"
+            : hasInitialSync
+              ? `Synced ${relativeTime(status.connection?.lastSyncedAt)}`
+              : "Products, variants, locations, inventory",
       },
       {
         label: "Orders + refunds",
@@ -187,21 +216,38 @@ export function ShopifyDataPipeline({
         detail: ready ? "Shopify operating data is available" : "Complete the data pipeline",
       },
     ],
-    [backfill, hasInitialSync, ready, status, syncResult, syncing],
+    [backfill, hasInitialSync, latestCatalogDisplayStatus, ready, status, syncResult, syncing],
   );
+
+  const pipelineStatus = catalogNeedsAttention
+    ? latestCatalogDisplayStatus ?? "PARTIAL"
+    : syncing
+      ? latestCatalogDisplayStatus ?? "RUNNING"
+      : ready
+        ? "READY"
+        : "SETUP";
+  const pipelineTone = latestCatalogStatus === "FAILED"
+    ? "danger"
+    : catalogNeedsAttention
+      ? "warn"
+      : syncing
+        ? "info"
+        : ready
+          ? "good"
+          : "warn";
 
   return (
     <section className="pipeline-card">
       <div className="pipeline-card-head">
         <div>
           <span>Shopify data</span>
-          <h3>{ready ? "Your Shopify data is ready." : "Sync the data Stride needs to analyze your store."}</h3>
+          <h3>{catalogNeedsAttention ? "The latest Shopify catalog sync needs attention." : ready ? "Your Shopify data is ready." : "Sync the data Stride needs to analyze your store."}</h3>
           <p>
-            Sync data refreshes catalog and inventory immediately. During first setup it also starts the independent
-            order/refund history import at the same time, so neither job waits on the other.
+            Sync data refreshes catalog and inventory. During first setup it also starts the independent order/refund
+            history import, so neither provider job blocks the other.
           </p>
         </div>
-        <StatusBadge status={ready ? "READY" : backfillId ? "IMPORTING" : "SETUP"} tone={ready ? "good" : backfillId ? "info" : "warn"} />
+        <StatusBadge status={pipelineStatus} tone={pipelineTone} />
       </div>
 
       <div className="pipeline-steps">
@@ -219,7 +265,7 @@ export function ShopifyDataPipeline({
 
       {error ? (
         <div className="pipeline-error" role="alert">
-          <strong>Some Shopify data could not be synced.</strong>
+          <strong>Some Shopify data needs attention.</strong>
           <span>{error}</span>
         </div>
       ) : null}
@@ -227,7 +273,7 @@ export function ShopifyDataPipeline({
       <div className="pipeline-actions pipeline-actions-primary">
         {!canManage ? <span>Only store Owners/Admins can run imports.</span> : null}
         <button className="primary-button" type="button" disabled={!canManage || syncing} onClick={() => void syncData()}>
-          {syncing ? "Syncing data…" : "Sync data"}
+          {syncing ? syncResult?.status.toUpperCase() === "PENDING" ? "Sync queued…" : "Syncing data…" : "Sync data"}
         </button>
         {backfillId ? <span className="pipeline-action-note">Historical orders are still importing in the background.</span> : null}
       </div>

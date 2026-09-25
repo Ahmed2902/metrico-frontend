@@ -1,117 +1,162 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { AdvertisingProviderScope, advertisingProviderFromQuery } from "@/modules/ads/components/AdvertisingProviderScope";
 import { useSession } from "@/modules/session/SessionProvider";
+import {
+  AnalyticsPeriodSelect,
+  analyticsPeriodFromSearchParams,
+  analyticsPeriodLabel,
+  type AnalyticsPeriodSelection,
+} from "@/shared/components/analytics/AnalyticsPeriodSelect";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { SourceBadge } from "@/shared/components/ui/SourceBadge";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
+import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
-import { formatMoney, formatNumber } from "@/shared/lib/format";
-import { getProductAdsAnalytics } from "../analytics.api";
-import { formatChange, formatPercent, formatRatio } from "../analytics.formatters";
-import { MappingCoveragePanel } from "./MappingCoveragePanel";
+import { formatMoney, formatNumber, titleCase } from "@/shared/lib/format";
+import { getUnifiedAdvertisingOverview, getUnifiedProductAds, unifiedListKey, unifiedRangeKey } from "../analytics.api";
+import { formatChange, formatPercent } from "../analytics.formatters";
+import type { AnalyticsRange } from "../analytics.types";
+import type { UnifiedAdvertisingProvider } from "../unified-analytics.types";
+import { ProductAdsQuickViewDrawer } from "./ProductAdsQuickViewDrawer";
 
 const PAGE_SIZE = 50;
 
 export function ProductAdsScreen() {
+  const searchParams = useSearchParams();
+  const pathname = usePathname();
+  const router = useRouter();
+  const provider = advertisingProviderFromQuery(searchParams.get("provider"));
+  const accountId = searchParams.get("accountId") ?? undefined;
+  const currency = searchParams.get("currency")?.toUpperCase() || undefined;
   const { store } = useSession();
   const storeId = store?.id ?? null;
+  const timeZone = store?.ianaTimezone ?? "UTC";
+  const [period, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodFromSearchParams(searchParams, timeZone));
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState("");
+  const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setPage(1);
+  }, [provider]);
+
+  const listRequest = { ...period.range, provider, accountId, currency, page, limit: PAGE_SIZE };
+  const catalogRequest = { ...period.range, provider };
   const resource = useApiResource(
-    storeId ? `product-ads:${storeId}:${page}` : null,
-    () => getProductAdsAnalytics(storeId!, { days: 30, page, limit: PAGE_SIZE }),
+    storeId ? `unified-product-ads:${storeId}:${unifiedListKey(listRequest)}` : null,
+    ({ fresh }) => getUnifiedProductAds(storeId!, listRequest, { fresh }),
+  );
+  const scopeCatalog = useApiResource(
+    storeId ? `unified-advertising:${storeId}:${unifiedRangeKey(catalogRequest)}` : null,
+    () => getUnifiedAdvertisingOverview(storeId!, catalogRequest),
   );
 
   const items = useMemo(() => {
     const value = query.trim().toLowerCase();
     if (!value) return resource.data?.items ?? [];
     return (resource.data?.items ?? []).filter((item) =>
-      `${item.product.title} ${item.product.status} ${item.mapping.sources.join(" ")}`.toLowerCase().includes(value),
+      `${item.product.title} ${item.product.status} ${item.mapping.evidence.map((entry) => `${entry.provider} ${entry.source} ${entry.mappingType}`).join(" ")}`.toLowerCase().includes(value),
     );
   }, [query, resource.data?.items]);
 
   if (!store) return null;
 
+  function setScope(name: "accountId" | "currency", value: string) {
+    const params = new URLSearchParams(searchParams.toString());
+    if (value) params.set(name, value);
+    else params.delete(name);
+    router.replace(params.toString() ? `${pathname}?${params.toString()}` : pathname, { scroll: false });
+    setPage(1);
+  }
+
   const data = resource.data;
+  const periodLabel = analyticsPeriodLabel(period);
+  const summary = data?.summary.current;
+  const paidSummaryAvailable = Boolean(summary?.evidenceAvailable);
+  const accounts = scopeCatalog.data?.accounts ?? [];
+  const currencies = [...new Set(scopeCatalog.data?.providerEvidence.map((entry) => entry.currency).filter((value): value is string => Boolean(value)) ?? [])];
 
   return (
     <div className="feature-page">
       <PageHeader
-        eyebrow="Intelligence · cross-channel"
+        eyebrow="Cross-channel"
         title="Product × Ads"
-        description="Shopify product outcomes beside exact mapped Meta exposure. Shared or ambiguous ads stay excluded from product-level spend instead of being divided or guessed."
-        actions={<><Link className="secondary-button" href="/app/settings/data-quality">Data quality</Link><button className="secondary-button" type="button" onClick={() => void resource.reload()}>Refresh</button></>}
+        description="Compare Shopify product economics with exact canonical paid-media mappings across Meta, TikTok and Google. Shared, ambiguous and unsupported PMax spend stays separate."
+        actions={<><AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={resource.loading} onChange={(next) => { setPeriod(next); setPage(1); }} /><Link className="secondary-button" href="/app/settings/data-quality">Data quality</Link><button className="secondary-button" type="button" onClick={() => void resource.reload()}>Refresh</button></>}
       />
+      <AdvertisingProviderScope provider={provider} />
 
-      {resource.loading ? <StatePanel eyebrow="PRODUCT × ADS" title="Joining Shopify outcomes with exact Meta mappings…" /> : null}
+      <section className="v3-home-summary" aria-label="Product Ads filters">
+        <div><span>{periodLabel}</span><strong>Exact product economics only</strong><small>Backend allocation and contribution semantics are authoritative.</small></div>
+        <div className="flex flex-wrap gap-2">
+          <label className="v1-search"><span>Account</span><select aria-label="Product Ads account" value={accountId ?? ""} onChange={(event) => setScope("accountId", event.target.value)}><option value="">All selected accounts</option>{accounts.map((account) => <option key={account.id} value={account.id}>{account.name} · {providerLabel(account.provider)}</option>)}</select></label>
+          <label className="v1-search"><span>Currency</span><select aria-label="Product Ads currency" value={currency ?? ""} onChange={(event) => setScope("currency", event.target.value)}><option value="">All currencies</option>{currencyOptions(currencies, currency).map((code) => <option key={code} value={code}>{code}</option>)}</select></label>
+        </div>
+      </section>
+
+      {resource.loading && !data ? <StatePanel eyebrow="PRODUCT × ADS" title="Joining Shopify economics with canonical paid-media mappings…" /> : null}
       {resource.error ? <StatePanel tone="error" title="Product × Ads could not be loaded." description={resource.error} action={<button className="secondary-button" onClick={() => void resource.reload()}>Retry</button>} /> : null}
 
       {data ? (
         <>
           <section className="v1-hierarchy-summary">
-            <div><span>Shopify product revenue</span><strong>{formatMoney(data.summary.current.netProductRevenue, data.currency)}</strong><small>{formatChange(data.summary.change.netProductRevenue)} vs comparison</small></div>
-            <div><span>Meta spend</span><strong>{formatMoney(data.summary.current.metaSpend, data.currency)}</strong><small>{formatChange(data.summary.change.metaSpend)} vs comparison</small></div>
-            <div><span>Exact mapped spend</span><strong>{formatMoney(data.summary.current.exactMappedSpend, data.currency)}</strong><small>{formatPercent(data.summary.current.mappingCoverage)} coverage</small></div>
-            <div><span>Unmapped / shared</span><strong>{formatMoney(data.summary.current.unmappedSpend, data.currency)}</strong><small>Never allocated by guess</small></div>
+            <div><span>Compatible paid spend</span><strong>{summary?.compatiblePaidSpend == null ? "Unavailable" : formatMoney(summary.compatiblePaidSpend, data.currency)}</strong><small>{summary?.evidenceAvailable ? formatChange(data.summary.change.compatiblePaidSpend) + " vs prior" : "Missing/unknown-currency evidence blocks total accounting"}</small></div>
+            <div><span>Exact mapped spend</span><strong>{paidSummaryAvailable ? formatMoney(summary?.exactMappedSpend ?? 0, data.currency) : "Unavailable"}</strong><small>{paidSummaryAvailable && summary?.mappingCoverage != null ? `${formatPercent(summary.mappingCoverage)} of compatible spend` : "Coverage unavailable"}</small></div>
+            <div><span>Shared spend</span><strong>{paidSummaryAvailable ? formatMoney(summary?.sharedSpend ?? 0, data.currency) : "Unavailable"}</strong><small>{paidSummaryAvailable ? "Never distributed across products" : "Paid-media evidence unavailable"}</small></div>
+            <div><span>Unmapped spend</span><strong>{paidSummaryAvailable && summary?.unmappedSpend != null ? formatMoney(summary.unmappedSpend, data.currency) : "Unavailable"}</strong><small>{paidSummaryAvailable ? `${formatMoney(summary?.ambiguousObservedSpend ?? 0, data.currency)} observed as ambiguous mapping evidence` : "Ambiguous/unmapped totals unavailable without paid-media evidence"}</small></div>
           </section>
 
-          <MappingCoveragePanel
-            coverage={data.summary.current.mappingCoverage}
-            exactMappedSpend={data.summary.current.exactMappedSpend}
-            unmappedSpend={data.summary.current.unmappedSpend}
-            totalSpend={data.summary.current.metaSpend}
-            currency={data.currency}
-          />
-
-          {data.summary.current.excludedMetaSpend.length ? (
-            <StatePanel
-              eyebrow="CURRENCY ISOLATION"
-              title="Some Meta spend is excluded from Shopify comparisons."
-              description={data.summary.current.excludedMetaSpend.map((item) => `${item.currency} ${item.spend.toLocaleString()}`).join(" · ")}
-            />
-          ) : null}
+          {data.summary.limitations.length ? <StatePanel eyebrow="ALLOCATION LIMITS" title="Shared and unsupported spend remains outside direct product economics." description={data.summary.limitations.join(" · ")} /> : null}
+          {data.dataQuality && !data.dataQuality.totalAccountingAvailable ? <StatePanel tone="warning" eyebrow="CURRENCY" title="Total Product × Ads accounting is unavailable." description="At least one selected advertising account has unknown currency or required paid-media evidence is unavailable. Shopify product rows can still be shown, but paid-media total accounting fails closed." /> : null}
 
           <section className="v1-data-surface">
             <div className="v1-data-toolbar">
-              <div><span>30-day current period</span><h2>Exact product exposure</h2></div>
-              <label className="v1-search"><span aria-hidden="true">⌕</span><input aria-label="Search Product Ads on this page" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Search this page" /></label>
+              <div><span>{periodLabel}</span><h2>Products with cross-provider evidence</h2></div>
+              <label className="v1-search"><span aria-hidden="true">⌕</span><input aria-label="Search Product Ads on this page" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search this page" /></label>
             </div>
 
             {items.length ? (
               <div className="table-wrap">
                 <table className="v1-analytics-table">
-                  <thead><tr><th>Product</th><th>Mapping</th><th>Shopify revenue</th><th>Contribution after ads</th><th>Mapped Meta spend</th><th>Meta provider value</th><th>Provider ROAS</th><th>Revenue share</th><th>Spend share</th><th /></tr></thead>
+                  <thead><tr><th>Product</th><th>Mapping</th><th>Shopify revenue</th><th>Contribution after ads</th><th>Exact mapped spend</th><th>Providers</th><th>Inventory</th><th>Pixel</th><th>Confidence</th><th /></tr></thead>
                   <tbody>
-                    {items.map((item) => (
+                    {items.map((item) => {
+                      const noSelectedAccount = item.mapping.limitations.includes("NO_SELECTED_ADVERTISING_ACCOUNT");
+                      return (
                       <tr key={item.product.id}>
-                        <td><div className="v1-table-primary"><strong>{item.product.title}</strong><span>{item.product.status}</span></div></td>
-                        <td><div className="v1-table-primary"><strong>{mappingLabel(item.mapping)}</strong><span>{formatPercent(item.mapping.confidence)} confidence · {formatNumber(item.mapping.mappedAdCount)} ads</span></div></td>
-                        <td><MetricWithChange value={formatMoney(item.current.commerce.netProductRevenue, data.currency)} change={item.change.commerce.netProductRevenue} source="SHOPIFY" /></td>
-                        <td>{item.current.derived.contributionAfterAds == null ? "Unavailable" : formatMoney(item.current.derived.contributionAfterAds, data.currency)}</td>
-                        <td><MetricWithChange value={formatMoney(item.current.advertising.spend, data.currency)} change={item.change.advertising.spend} source="MAPPED" /></td>
-                        <td>{formatMoney(item.current.advertising.purchaseValue, data.currency)}</td>
-                        <td>{formatRatio(item.current.advertising.providerRoas)}</td>
-                        <td>{formatPercent(item.current.derived.revenueShare)}</td>
-                        <td>{formatPercent(item.current.derived.mappedSpendShare)}</td>
-                        <td><Link className="row-action" href={`/app/intelligence/product-ads/${item.product.id}`}>Inspect ↗</Link></td>
+                        <td><button className="product-row-button" type="button" onClick={() => setSelectedProductId(item.product.id)}><div className="v1-table-primary"><strong>{item.product.title}</strong><span>{item.product.status}</span></div></button></td>
+                        <td><div className="v1-table-primary"><strong>{mappingLabel(item.mapping)}</strong><span>{noSelectedAccount ? "Paid-media mapping unavailable" : `${formatPercent(item.mapping.confidence)} mapping confidence`} · {formatNumber(item.mapping.exactMappedAdCount)} exact ads</span></div></td>
+                        <td><MetricWithChange value={nullableMoney(item.current.commerce.netProductRevenue, data.currency)} change={item.change.commerce.netProductRevenue} source="SHOPIFY" /></td>
+                        <td>{item.current.intelligence.contributionAfterAds == null ? "Unavailable" : formatMoney(item.current.intelligence.contributionAfterAds, data.currency)}</td>
+                        <td><MetricWithChange value={nullableMoney(item.current.advertising.spend, data.currency)} change={item.change.advertising.spend} source="MAPPED" /></td>
+                        <td>{item.current.advertising.evidenceAvailable ? item.current.advertising.byProvider.length ? item.current.advertising.byProvider.map((entry) => `${providerLabel(entry.provider)} ${formatMoney(entry.spend, data.currency)}`).join(" · ") : "No exact provider spend" : "Paid-media evidence unavailable"}</td>
+                        <td><div className="v1-table-primary"><strong>{titleCase(item.current.inventory.state)}</strong><span>{item.current.inventory.available == null ? "Availability unavailable" : `${formatNumber(item.current.inventory.available)} available`}</span></div></td>
+                        <td>{item.current.storefront.available ? <StatusBadge status="OBSERVED" tone="good" /> : <StatusBadge status="UNAVAILABLE" />}</td>
+                        <td><StatusBadge status={item.current.intelligence.confidence} tone={item.current.intelligence.confidence === "HIGH" ? "good" : item.current.intelligence.confidence === "MEDIUM" ? "warn" : "neutral"} /></td>
+                        <td><div className="flex items-center gap-2"><button className="row-action" type="button" onClick={() => setSelectedProductId(item.product.id)}>Quick view →</button><Link className="row-action" href={productAdsDetailHref(item.product.id, period.range, provider, accountId, currency)}>Full detail ↗</Link></div></td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
-            ) : <StatePanel title="No exact Product × Ads rows match this page." description={query ? "Search applies to the currently loaded analytics page." : "Products can still have shared collection or multi-product exposure. Stride does not fabricate an exact product spend allocation for those ads."} />}
+            ) : <StatePanel title="No Product × Ads rows match this scope." description={query ? "Search applies only to the current backend-paginated page." : "Shopify commerce candidates can still appear without paid-media evidence. Shared, ambiguous, unmapped and unsupported PMax spend is never guessed onto individual products."} />}
 
             <Pagination page={data.pagination.page} totalPages={data.pagination.totalPages} total={data.pagination.total} onPage={setPage} />
           </section>
 
           <section className="v1-source-footer">
-            <div><span>Mapping policy</span><strong>Exact single-product evidence only.</strong><small>Automatic threshold {formatPercent(data.mappingPolicy.minimumAutomaticConfidence)} · merchant-confirmed mappings override automatic evidence.</small></div>
-            <div className="flex flex-wrap gap-2"><SourceBadge source="SHOPIFY" /><SourceBadge source="META" /><SourceBadge source="MAPPED" /></div>
+            <div><span>Mapping policy</span><strong>Only defensible exact single-product mappings affect direct product economics.</strong><small>Automatic threshold {formatPercent(data.mappingPolicy.minimumAutomaticConfidence)} · merchant-confirmed evidence can override automatic mapping.</small></div>
+            <div className="flex flex-wrap gap-2"><SourceBadge source="SHOPIFY" /><SourceBadge source="MAPPED" /></div>
           </section>
         </>
       ) : null}
+
+      <ProductAdsQuickViewDrawer productId={selectedProductId} range={period.range} provider={provider} accountId={accountId} currency={currency} onClose={() => setSelectedProductId(null)} />
     </div>
   );
 }
@@ -120,12 +165,40 @@ function MetricWithChange({ value, change, source }: { value: string; change: nu
   return <div className="v1-table-primary"><strong>{value}</strong><span>{formatChange(change)} vs prior · <SourceBadge source={source} /></span></div>;
 }
 
-function mappingLabel(mapping: { merchantConfirmed: boolean; confidence: number; mappedAdCount: number }) {
-  if (mapping.merchantConfirmed) return "Manual confirmed";
-  if (mapping.mappedAdCount === 0) return "No exact mapping";
-  if (mapping.confidence >= 0.85) return "High confidence";
-  if (mapping.confidence >= 0.7) return "Medium confidence";
+function mappingLabel(mapping: { merchantConfirmed: boolean; confidence: number; exactMappedAdCount: number; limitations: string[] }) {
+  if (mapping.merchantConfirmed) return "Merchant confirmed";
+  if (mapping.exactMappedAdCount === 0) return mapping.limitations.length ? titleCase(mapping.limitations[0]!) : "Not exactly mapped";
+  if (mapping.confidence >= 0.85) return "Strong exact match";
+  if (mapping.confidence >= 0.7) return "Usable exact match";
   return "Needs review";
+}
+
+function nullableMoney(value: number | null, currency: string) {
+  return value == null ? "Unavailable" : formatMoney(value, currency);
+}
+
+function providerLabel(provider: string) {
+  if (provider === "GOOGLE_ADS") return "Google Ads";
+  if (provider === "TIKTOK") return "TikTok";
+  return "Meta";
+}
+
+function currencyOptions(values: string[], selected?: string) {
+  return selected && !values.includes(selected) ? [selected, ...values] : values;
+}
+
+function productAdsDetailHref(productId: string, range: AnalyticsRange, provider: UnifiedAdvertisingProvider, accountId?: string, currency?: string) {
+  const params = new URLSearchParams();
+  params.set("provider", provider);
+  if (accountId) params.set("accountId", accountId);
+  if (currency) params.set("currency", currency);
+  if (range.from && range.to) {
+    params.set("from", range.from);
+    params.set("to", range.to);
+  } else if (range.days) {
+    params.set("days", String(range.days));
+  }
+  return `/app/intelligence/product-ads/${productId}?${params.toString()}`;
 }
 
 function Pagination({ page, totalPages, total, onPage }: { page: number; totalPages: number; total: number; onPage(page: number): void }) {

@@ -22,22 +22,22 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
   if (!store) return null;
 
   if (session.loading && !session.data) {
-    return <div className="feature-page v1-meta-hierarchy"><PageHeader eyebrow="Stride Pixel · session evidence" title="Loading session…" description="Reading the materialized first-party session and retained source-event timeline." /><div className="v1-table-skeleton"><i /><i /><i /><i /><i /></div></div>;
+    return <div className="feature-page v1-meta-hierarchy"><PageHeader eyebrow="Storefront session" title="Loading session…" description="Reading the observed storefront visit and traffic timeline." /><div className="v1-table-skeleton"><i /><i /><i /><i /><i /></div></div>;
   }
 
   if (session.error || !session.data) {
-    return <div className="feature-page v1-meta-hierarchy"><PageHeader eyebrow="Stride Pixel · session evidence" title="Session Explorer" description="Pseudonymous first-party session detail." actions={<Link className="secondary-button" href="/app/behavior/sessions">Back to sessions</Link>} /><StatePanel tone="error" title="This session could not be loaded." description={session.error ?? "No session response was returned."} action={<button className="secondary-button" type="button" onClick={() => void session.reload()}>Retry</button>} /></div>;
+    return <div className="feature-page v1-meta-hierarchy"><PageHeader eyebrow="Storefront session" title="Session Explorer" description="Observed first-party storefront session detail." actions={<Link className="secondary-button" href="/app/behavior/sessions">Back to sessions</Link>} /><StatePanel tone="error" title="This session could not be loaded." description={session.error ?? "No session response was returned."} action={<button className="secondary-button" type="button" onClick={() => void session.reload()}>Retry</button>} /></div>;
   }
 
   const data = session.data;
-  const sourcePath = compactSources(data).map(titleCase).join(" → ") || "Unknown";
+  const sourcePath = compactSources(data).map(sourceLabel).join(" → ") || "Unknown";
 
   return (
     <div className="feature-page v1-meta-hierarchy">
       <PageHeader
-        eyebrow="Stride Pixel · pseudonymous session"
+        eyebrow="Storefront session"
         title={`Session ${shortId(data.browserSessionId)}`}
-        description="Observed first-party activity and identity-resolution evidence for one retained browser session. This view does not identify a customer and does not assign causal credit."
+        description="Observed storefront activity, traffic sources, product interactions and checkout progress for one privacy-bounded browser session."
         actions={<><Link className="secondary-button" href="/app/behavior/sessions">Back to sessions</Link>{data.anonymousVisitorId ? <Link className="secondary-button" href={`/app/behavior/journeys/${encodeURIComponent(data.anonymousVisitorId)}`}>Visitor journey</Link> : null}<button className="secondary-button" type="button" onClick={() => void session.reload()}>Refresh</button></>}
       />
 
@@ -48,49 +48,49 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
 
       <section className="v1-kpi-grid">
         <SessionKpi label="Events" value={formatNumber(data.eventCount)} detail={`${formatNumber(data.pageViewCount)} page views`} />
-        <SessionKpi label="Product views" value={formatNumber(data.productViewCount)} detail={`${formatNumber(data.products.length)} resolved/observed product identities`} />
+        <SessionKpi label="Product views" value={formatNumber(data.productViewCount)} detail={`${formatNumber(data.products.length)} observed products`} />
         <SessionKpi label="Add to cart" value={formatNumber(data.addToCartCount)} detail={`${formatNumber(data.removeFromCartCount)} remove events`} />
         <SessionKpi label="Checkout" value={data.checkoutCompletedAt ? "Completed" : data.checkoutStartedAt ? "Started" : "Not started"} detail={data.checkoutCompletedAt ? formatDateTime(data.checkoutCompletedAt) : data.checkoutStartedAt ? formatDateTime(data.checkoutStartedAt) : "No checkout event"} />
-        <SessionKpi label="Duration" value={formatDuration(data.startedAt, data.endedAt)} detail={`${formatNumber(data.touches.length)} distinct source touches`} />
+        <SessionKpi label="Duration" value={formatDuration(data.startedAt, data.endedAt)} detail={`${formatNumber(data.touches.length)} traffic touch${data.touches.length === 1 ? "" : "es"}`} />
       </section>
 
       <div className="v1-overview-grid">
         <section className="v1-data-surface">
-          <div className="v1-data-toolbar"><div><span>Source sequence</span><h2>Observed touches</h2></div><SourceBadge source="STRIDE" label="First-party touch" /></div>
-          {data.touches.length ? <div className="v1-evidence-list">{data.touches.map((touch) => <TouchRow touch={touch} key={touch.id} />)}</div> : <StatePanel title="No materialized source touches are attached to this session." />}
+          <div className="v1-data-toolbar"><div><span>Traffic path</span><h2>Observed touches</h2></div><SourceBadge source="STRIDE" label="First-party touch" /></div>
+          {data.touches.length ? <div className="v1-evidence-list">{data.touches.map((touch) => <TouchRow touch={touch} key={touch.id} />)}</div> : <StatePanel title="No traffic touches are attached to this session." />}
         </section>
 
         <aside className="v1-data-surface">
-          <div className="v1-data-toolbar"><div><span>Shopify order truth</span><h2>Checkout & order link</h2></div><SourceBadge source="SHOPIFY" /></div>
+          <div className="v1-data-toolbar"><div><span>Shopify purchase</span><h2>Checkout & order link</h2></div><SourceBadge source="SHOPIFY" /></div>
           <div className="v1-evidence-list">
             <div><strong>Checkout started</strong><span>{formatDateTime(data.checkoutStartedAt)}</span></div>
             <div><strong>Checkout completed</strong><span>{formatDateTime(data.checkoutCompletedAt)}</span></div>
-            <div><strong>Order link</strong><span>{titleCase(data.orderLinkStatus)}{data.shopifyOrderExternalId ? ` · ${data.shopifyOrderExternalId}` : ""}</span></div>
-            <div><strong>Materialized</strong><span>{formatDateTime(data.materializedAt)}</span></div>
+            <div><strong>Order link</strong><span>{titleCase(data.orderLinkStatus)}</span></div>
+            <div><strong>Processed by Stride</strong><span>{formatDateTime(data.materializedAt)}</span></div>
           </div>
           {data.order ? <div className="mt-4 rounded-xl border border-zinc-200/80 p-4"><div className="flex items-center justify-between gap-3"><strong>{data.order.name}</strong><StatusBadge status={data.order.isTest ? "TEST" : data.order.cancelledAt ? "CANCELLED" : "VALID ORDER"} tone={data.order.isTest || data.order.cancelledAt ? "warn" : "good"} /></div><div className="mt-2 text-sm opacity-75">{formatMoney(data.order.currentTotalAmount, data.order.currencyCode)} · {formatDateTime(data.order.shopifyCreatedAt)}</div></div> : null}
         </aside>
       </div>
 
-      {data.dataQualityFlags.length ? <StatePanel tone="error" eyebrow="SESSION DATA QUALITY" title="This session contains identity-resolution flags." description={data.dataQualityFlags.map(titleCase).join(" · ")} /> : <StatePanel tone="success" eyebrow="SESSION DATA QUALITY" title="No session-level conflict flags were materialized." description="This does not imply every touch or Shopify entity resolved exactly; inspect each row below for its own resolution status." />}
+      {data.dataQualityFlags.length ? <StatePanel tone="error" eyebrow="SESSION DATA QUALITY" title="This session contains matching issues." description={data.dataQualityFlags.map(titleCase).join(" · ")} /> : <StatePanel tone="success" eyebrow="SESSION DATA QUALITY" title="No session-level matching conflicts were found." description="Individual ad or Shopify entities can still be unmatched; their status is shown below." />}
 
       <section className="v1-data-surface">
-        <div className="v1-data-toolbar"><div><span>Shopify entity resolution</span><h2>Product interactions</h2></div><SourceBadge source="SHOPIFY" label="Current Shopify identity" /></div>
-        {data.products.length ? <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Product / variant</th><th>Resolution</th><th>Views</th><th>Add to cart</th><th>Remove</th><th>First observed</th><th /></tr></thead><tbody>{data.products.map((product) => <tr key={product.id}><td><div className="v1-table-primary"><strong>{product.product?.title ?? product.shopifyProductExternalId ?? "Unresolved product"}</strong><span>{product.variant?.title ?? product.shopifyVariantExternalId ?? product.identityKey}</span></div></td><td><StatusBadge status={product.resolutionStatus} tone={resolutionTone(product.resolutionStatus)} /></td><td>{formatNumber(product.viewCount)}</td><td>{formatNumber(product.addToCartCount)}</td><td>{formatNumber(product.removeFromCartCount)}</td><td>{formatDateTime(product.firstSeenAt)}</td><td>{product.product ? <Link className="row-action" href={`/app/products/${product.product.id}`}>Product ↗</Link> : ""}</td></tr>)}</tbody></table></div> : <StatePanel title="No product interactions were materialized for this session." />}
+        <div className="v1-data-toolbar"><div><span>Product matching</span><h2>Product interactions</h2></div><SourceBadge source="SHOPIFY" label="Shopify product" /></div>
+        {data.products.length ? <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Product / variant</th><th>Match</th><th>Views</th><th>Add to cart</th><th>Remove</th><th>First observed</th><th /></tr></thead><tbody>{data.products.map((product) => <tr key={product.id}><td><div className="v1-table-primary"><strong>{product.product?.title ?? "Unmatched product"}</strong><span>{product.variant?.title ?? (product.product ? "Variant not matched" : "Could not match this activity to a Shopify product")}</span></div></td><td><StatusBadge status={resolutionLabel(product.resolutionStatus)} tone={resolutionTone(product.resolutionStatus)} /></td><td>{formatNumber(product.viewCount)}</td><td>{formatNumber(product.addToCartCount)}</td><td>{formatNumber(product.removeFromCartCount)}</td><td>{formatDateTime(product.firstSeenAt)}</td><td>{product.product ? <Link className="row-action" href={`/app/products/${product.product.id}`}>Product →</Link> : ""}</td></tr>)}</tbody></table></div> : <StatePanel title="No product interactions were observed for this session." />}
       </section>
 
-      {data.collections.length ? <section className="v1-data-surface"><div className="v1-data-toolbar"><div><span>Shopify entity resolution</span><h2>Collection interactions</h2></div><SourceBadge source="SHOPIFY" label="Current Shopify identity" /></div><div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Collection</th><th>Resolution</th><th>Views</th><th>First observed</th><th>Last observed</th></tr></thead><tbody>{data.collections.map((collection) => <tr key={collection.id}><td><div className="v1-table-primary"><strong>{collection.collection?.title ?? collection.shopifyCollectionExternalId}</strong><span>{collection.collection?.handle ?? collection.shopifyCollectionExternalId}</span></div></td><td><StatusBadge status={collection.resolutionStatus} tone={resolutionTone(collection.resolutionStatus)} /></td><td>{formatNumber(collection.viewCount)}</td><td>{formatDateTime(collection.firstSeenAt)}</td><td>{formatDateTime(collection.lastSeenAt)}</td></tr>)}</tbody></table></div></section> : null}
+      {data.collections.length ? <section className="v1-data-surface"><div className="v1-data-toolbar"><div><span>Collection matching</span><h2>Collection interactions</h2></div><SourceBadge source="SHOPIFY" label="Shopify collection" /></div><div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Collection</th><th>Match</th><th>Views</th><th>First observed</th><th>Last observed</th></tr></thead><tbody>{data.collections.map((collection) => <tr key={collection.id}><td><div className="v1-table-primary"><strong>{collection.collection?.title ?? "Unmatched collection"}</strong><span>{collection.collection?.handle ? `/${collection.collection.handle}` : "Could not match to a Shopify collection"}</span></div></td><td><StatusBadge status={resolutionLabel(collection.resolutionStatus)} tone={resolutionTone(collection.resolutionStatus)} /></td><td>{formatNumber(collection.viewCount)}</td><td>{formatDateTime(collection.firstSeenAt)}</td><td>{formatDateTime(collection.lastSeenAt)}</td></tr>)}</tbody></table></div></section> : null}
 
       <section className="v1-data-surface">
-        <div className="v1-data-toolbar"><div><span>Retained source events</span><h2>Raw session timeline</h2></div><span className="text-sm opacity-65">Privacy-bounded event readout</span></div>
-        {data.timeline.length ? <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Time</th><th>Event</th><th>Page / entity</th><th>Quantity</th><th>Order evidence</th></tr></thead><tbody>{data.timeline.map((event) => <tr key={event.eventId}><td>{formatDateTime(event.eventAt)}</td><td><StatusBadge status={event.eventName} tone={event.eventName === "CHECKOUT_COMPLETED" ? "good" : event.eventName === "ADD_TO_CART" ? "info" : "neutral"} /></td><td><div className="v1-table-primary"><strong>{timelineIdentity(event)}</strong><span>{safePath(event.pageUrl)}</span></div></td><td>{event.quantity == null ? "—" : formatNumber(event.quantity)}</td><td>{event.shopifyOrderExternalId ?? "—"}</td></tr>)}</tbody></table></div> : <StatePanel title="The retained raw-event timeline is empty." description="The materialized session may outlive individual source details only within the backend's retention safeguards." />}
+        <div className="v1-data-toolbar"><div><span>Event timeline</span><h2>Session activity</h2></div><span className="text-sm opacity-65">Privacy-bounded event readout</span></div>
+        {data.timeline.length ? <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Time</th><th>Event</th><th>Page / activity</th><th>Quantity</th><th>Order</th></tr></thead><tbody>{data.timeline.map((event) => <tr key={event.eventId}><td>{formatDateTime(event.eventAt)}</td><td><StatusBadge status={event.eventName} tone={event.eventName === "CHECKOUT_COMPLETED" ? "good" : event.eventName === "ADD_TO_CART" ? "info" : "neutral"} /></td><td><div className="v1-table-primary"><strong>{timelineIdentity(event)}</strong><span>{safePath(event.pageUrl)}</span></div></td><td>{event.quantity == null ? "—" : formatNumber(event.quantity)}</td><td>{event.shopifyOrderExternalId ? "Order observed" : "—"}</td></tr>)}</tbody></table></div> : <StatePanel title="The session event timeline is empty." />}
       </section>
     </div>
   );
 }
 
 function TouchRow({ touch }: { touch: PixelSessionTouch }) {
-  return <div><strong>#{touch.ordinal} · {titleCase(touch.source)}</strong><span>{formatDateTime(touch.eventAt)} · {touch.metaAd?.name ?? touch.utmCampaign ?? safeHost(touch.referrerUrl) ?? safePath(touch.landingPageUrl) ?? "Observed touch"} · {titleCase(touch.metaResolutionStatus)}</span>{touch.metaAd ? <Link className="row-action" href={`/app/ads/ads/${touch.metaAd.id}`}>Inspect Meta ad ↗</Link> : null}</div>;
+  return <div><strong>#{touch.ordinal} · {sourceLabel(touch.source)}</strong><span>{formatDateTime(touch.eventAt)} · {touch.metaAd?.name ?? touch.utmCampaign ?? safeHost(touch.referrerUrl) ?? safePath(touch.landingPageUrl) ?? "Observed touch"} · {resolutionLabel(touch.metaResolutionStatus)}</span>{touch.metaAd ? <Link className="row-action" href={`/app/ads/ads/${touch.metaAd.id}`}>Inspect Meta ad →</Link> : null}</div>;
 }
 
 function SessionKpi({ label, value, detail }: { label: string; value: string; detail: string }) {
@@ -101,6 +101,20 @@ function compactSources(data: PixelJourneySession) {
   const values: string[] = [];
   for (const touch of data.touches) if (values.at(-1) !== touch.source) values.push(touch.source);
   return values;
+}
+
+function sourceLabel(source: string) {
+  if (source === "REFERRER") return "Referring site";
+  if (source === "UTM") return "Campaign link";
+  return titleCase(source);
+}
+
+function resolutionLabel(status: string) {
+  if (status === "EXACT") return "Matched";
+  if (status === "PARTIAL") return "Partially matched";
+  if (status === "CONFLICT") return "Conflict";
+  if (status === "UNRESOLVED") return "Unmatched";
+  return titleCase(status);
 }
 
 function resolutionTone(status: string) {
@@ -139,8 +153,8 @@ function safeHost(value: string | null | undefined) {
 }
 
 function timelineIdentity(event: { productExternalId: string | null; variantExternalId: string | null; collectionExternalId: string | null; pageUrl: string | null }) {
-  if (event.variantExternalId) return `Variant ${event.variantExternalId}`;
-  if (event.productExternalId) return `Product ${event.productExternalId}`;
-  if (event.collectionExternalId) return `Collection ${event.collectionExternalId}`;
+  if (event.variantExternalId) return "Variant activity";
+  if (event.productExternalId) return "Product activity";
+  if (event.collectionExternalId) return "Collection activity";
   return safePath(event.pageUrl);
 }

@@ -1,8 +1,14 @@
 import { expect, test } from "@playwright/test";
 import { installApiMock, testSession, testStore } from "./helpers/mock-api";
 
-const secondStore = {
+const providerDisconnectedStore = {
   ...testStore,
+  metaConnection: { status: "DISCONNECTED", lastSyncedAt: null },
+  tiktokConnection: { status: "DISCONNECTED", lastSyncedAt: null },
+};
+
+const secondStore = {
+  ...providerDisconnectedStore,
   id: "store_test_2",
   name: "Second Test Store",
   myshopifyDomain: "second-test-store.myshopify.com",
@@ -102,7 +108,18 @@ const metaDisconnected = {
   catalogs: [],
 };
 
-function providerOverrides(store = testStore) {
+const googleDisconnected = {
+  id: null,
+  status: "DISCONNECTED",
+  selectedCustomerIds: [],
+  scopes: [],
+  apiVersion: "v25",
+  lastSyncedAt: null,
+  lastSyncStatus: null,
+  lastSyncError: null,
+};
+
+function providerOverrides(store = providerDisconnectedStore) {
   return {
     "POST /v1/auth/refresh": { json: testSession },
     "GET /v1/stores": { json: { stores: [store] } },
@@ -110,6 +127,7 @@ function providerOverrides(store = testStore) {
     "GET /v1/stores/store_test_1/pixel/status": { json: pixelNotInstalled },
     "GET /v1/stores/store_test_1/pixel/health": { json: pixelHealth },
     "GET /v1/stores/store_test_1/integrations/meta/status": { json: metaDisconnected },
+    "GET /v1/stores/store_test_1/integrations/google-ads/status": { json: googleDisconnected },
   } as const;
 }
 
@@ -177,11 +195,12 @@ test("switching stores clears privileged integration state before reading the ne
   let wrongStoreDetailReads = 0;
   await installApiMock(page, {
     ...providerOverrides(),
-    "GET /v1/stores": { json: { stores: [testStore, secondStore] } },
+    "GET /v1/stores": { json: { stores: [providerDisconnectedStore, secondStore] } },
     "GET /v1/stores/store_test_2/integrations/shopify/status": { json: secondShopifyStatus },
     "GET /v1/stores/store_test_2/pixel/status": { json: pixelNotInstalled },
     "GET /v1/stores/store_test_2/pixel/health": { json: { ...pixelHealth, collector: { ...pixelHealth.collector, acceptedEvents24h: 7 } } },
     "GET /v1/stores/store_test_2/integrations/meta/status": { json: metaDisconnected },
+    "GET /v1/stores/store_test_2/integrations/google-ads/status": { json: googleDisconnected },
     "GET /v1/stores/store_test_2/integrations/shopify/privacy/data-requests": { json: { requests: [] } },
     "GET /v1/stores/store_test_1/integrations/shopify/privacy/data-requests": {
       json: {
@@ -224,7 +243,7 @@ test("switching stores clears privileged integration state before reading the ne
 });
 
 test("member access stays read-only and never calls Owner/Admin operational endpoints", async ({ page }) => {
-  const memberStore = { ...testStore, role: "MEMBER" };
+  const memberStore = { ...providerDisconnectedStore, role: "MEMBER" };
   let privilegedReads = 0;
   page.on("request", (request) => {
     const pathname = new URL(request.url()).pathname;

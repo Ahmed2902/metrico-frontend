@@ -10,8 +10,15 @@ const opportunityCategories = new Set<RecommendationCategory>([
   "UNDEREXPOSED_PRODUCT",
 ]);
 
+const opportunityRules = new Set([
+  "unified_profitable_product_low_paid_support",
+]);
+
 export function recommendationKind(recommendation: IntelligenceRecommendation) {
-  return opportunityCategories.has(recommendation.category) ? "OPPORTUNITY" : "RISK";
+  if (opportunityCategories.has(recommendation.category)) return "OPPORTUNITY";
+  if (opportunityRules.has(recommendation.ruleId)) return "OPPORTUNITY";
+  if (recommendation.ruleId.includes("strong_provider_efficiency")) return "OPPORTUNITY";
+  return "RISK";
 }
 
 export function recommendationsForView(

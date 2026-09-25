@@ -25,18 +25,18 @@ export function MappingCoveragePanel({
   const normalized = boundedPercent(coverage);
   const degrees = normalized * 360;
   const tone = normalized >= 0.85 ? "strong" : normalized >= 0.65 ? "watch" : "weak";
-  const status = tone === "strong" ? "Strong coverage" : tone === "watch" ? "Coverage needs review" : "Large blind spot";
+  const status = tone === "strong" ? "Strong mapping coverage" : tone === "watch" ? "Some spend still needs mapping" : "Large amount is not mapped";
   const unexplainedShare = totalSpend > 0 ? unmappedSpend / totalSpend : 0;
   const ringStyle = { "--mapping-angle": `${degrees}deg` } as CSSProperties;
 
   return (
-    <section className={`v1-data-surface ${styles.root}`} aria-label="Product to ads mapping coverage">
+    <section className={`v1-data-surface ${styles.root}`} aria-label="Product mapping coverage">
       <div className={styles.header}>
         <div>
-          <span className={styles.kicker}>Evidence coverage</span>
-          <h2>How much Meta spend can Stride explain?</h2>
+          <span className={styles.kicker}>Product mapping coverage</span>
+          <h2>{formatPercent(normalized)} of Meta spend is tied to specific Shopify products</h2>
           <p>
-            Only exact or merchant-confirmed product mappings count as covered. Shared, ambiguous, or unmapped exposure stays visible as a blind spot instead of being allocated by guess.
+            Only exact or merchant-confirmed mappings count here. Shared, ambiguous, and unmapped ads remain separate instead of being divided across products by guess.
           </p>
         </div>
         <Link className="secondary-button" href="/app/mappings">Review mappings</Link>
@@ -57,26 +57,26 @@ export function MappingCoveragePanel({
           </div>
           <div className={styles.statusCopy}>
             <strong>{status}</strong>
-            <span>{formatPercent(unexplainedShare)} of same-currency spend remains unmapped or shared.</span>
+            <span>{formatPercent(unexplainedShare)} of same-currency spend is still unmapped or shared.</span>
           </div>
         </div>
 
         <div className={styles.explanation}>
           <div className={styles.metricGrid}>
             <div>
-              <span>Exact mapped spend</span>
+              <span>Mapped to products</span>
               <strong>{formatMoney(exactMappedSpend, currency)}</strong>
-              <small>Eligible for product-level economics</small>
+              <small>Available for product-level economics</small>
             </div>
             <div>
-              <span>Unmapped / shared</span>
+              <span>Not mapped to one product</span>
               <strong>{formatMoney(unmappedSpend, currency)}</strong>
-              <small>Kept out of exact product attribution</small>
+              <small>Shared or unresolved spend kept separate</small>
             </div>
             <div>
               <span>Total Meta spend</span>
               <strong>{formatMoney(totalSpend, currency)}</strong>
-              <small>Same-currency current-period spend</small>
+              <small>Same-currency spend in this period</small>
             </div>
           </div>
 
@@ -84,14 +84,14 @@ export function MappingCoveragePanel({
             <div className={styles.covered} style={{ width: `${normalized * 100}%` }} />
           </div>
           <div className={styles.legend}>
-            <span><i className={styles.coveredDot} />Exact mapping</span>
+            <span><i className={styles.coveredDot} />Mapped to a product</span>
             <span><i className={styles.unmappedDot} />Unmapped / shared</span>
           </div>
 
           <div className={styles.callout}>
             <div aria-hidden="true">↗</div>
             <p>
-              <strong>Why this matters:</strong> profitability and Product × Ads decisions become more trustworthy as exact mapping coverage increases. Stride keeps uncertainty explicit rather than hiding it inside a blended total.
+              <strong>Why this matters:</strong> product profitability and Product × Ads decisions become more reliable as mapping coverage increases.
             </p>
           </div>
         </div>
