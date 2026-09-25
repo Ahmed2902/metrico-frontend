@@ -8,7 +8,7 @@ import {
   unifiedWindow,
 } from "./helpers/unified-intelligence";
 
-// Final Codex zero-finding gate: these regressions lock cross-provider entitlement and evidence-scope behavior.
+// Exact-head Codex zero-finding gate: these regressions lock cross-provider entitlement and evidence-scope behavior.
 const metaStatusDisconnected = {
   connected: false,
   status: "DISCONNECTED",
