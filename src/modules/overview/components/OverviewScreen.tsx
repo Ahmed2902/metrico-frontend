@@ -115,6 +115,7 @@ export function OverviewScreen() {
     }));
   const activeProviderCount = new Set(unified?.accounts.map((account) => account.provider) ?? []).size;
   const recommendations = (decisions.data?.recommendations ?? []).filter((item) => item.lifecycleState === "OPEN" || item.lifecycleState === "REVIEWED");
+  const decisionsHref = scopedDecisionsHref(period.range);
 
   const knownCustomerOrders = current.newOrders + current.returningOrders;
   const customerOrderTotal = knownCustomerOrders + current.unknownCustomerOrders;
@@ -165,7 +166,7 @@ export function OverviewScreen() {
         actions={<>
           <AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={dashboard.loading || unifiedHome.loading || decisions.loading} onChange={setPeriod} />
           <button className="secondary-button" type="button" disabled={dashboard.loading || unifiedHome.loading || decisions.loading} onClick={() => void Promise.all([dashboard.reload(), unifiedHome.reload(), decisions.reload(), pixelBehavior.reload()])}>Refresh</button>
-          <Link className="primary-button" href="/app/intelligence">Review decisions</Link>
+          <Link className="primary-button" href={decisionsHref}>Review decisions</Link>
         </>}
       />
 
@@ -198,11 +199,11 @@ export function OverviewScreen() {
 
       {pixelUnavailable ? <StatePanel tone="error" eyebrow="STOREFRONT DATA" title="Stride Pixel analytics are temporarily unavailable." description={pixelBehavior.error ?? "The Pixel is active, but current behavior analytics could not be loaded."} action={<button className="secondary-button" type="button" onClick={() => void pixelBehavior.reload()}>Retry Pixel analytics</button>} /> : null}
 
-      <ChartCard className="home-decisions-card home-decisions-compact" eyebrow="Decisions" title="What needs attention" description="Current backend-owned deterministic findings for this date range. Confidence is an evidence rubric, not a probability." action={<Link className="text-action" href="/app/intelligence">Open all decisions →</Link>}>
+      <ChartCard className="home-decisions-card home-decisions-compact" eyebrow="Decisions" title="What needs attention" description="Current backend-owned deterministic findings for this date range. Confidence is an evidence rubric, not a probability." action={<Link className="text-action" href={decisionsHref}>Open all decisions →</Link>}>
         {decisions.error ? <StatePanel tone="error" title="Decision intelligence is unavailable." description={decisions.error} action={<button className="secondary-button" type="button" onClick={() => void decisions.reload()}>Retry decisions</button>} /> : recommendations.length ? (
           <div className="v3-attention-list home-decision-list">
             {recommendations.slice(0, 5).map((item) => (
-              <Link className="v3-attention-row" href="/app/intelligence" key={item.occurrenceKey}>
+              <Link className="v3-attention-row" href={decisionsHref} key={item.occurrenceKey}>
                 <span>{titleCase(item.category)}</span>
                 <div><strong>{item.title}</strong><small>{item.decisionMessage ?? item.suggestedAction}</small></div>
                 <StatusBadge status={item.decisionAction} tone={item.severity === "CRITICAL" || item.severity === "HIGH" ? "danger" : item.severity === "MEDIUM" ? "warn" : "neutral"} />
@@ -358,6 +359,18 @@ function providerLabel(provider: string) {
   if (provider === "GOOGLE_ADS") return "Google Ads";
   if (provider === "TIKTOK") return "TikTok";
   return "Meta";
+}
+
+function scopedDecisionsHref(range: AnalyticsPeriodSelection["range"]) {
+  const params = new URLSearchParams({ provider: "ALL" });
+  if (range.from && range.to) {
+    params.set("from", range.from);
+    params.set("to", range.to);
+    if (range.days != null) params.set("days", String(range.days));
+  } else if (range.days != null) {
+    params.set("days", String(range.days));
+  }
+  return `/app/intelligence?${params.toString()}`;
 }
 
 function CustomerSegment({
