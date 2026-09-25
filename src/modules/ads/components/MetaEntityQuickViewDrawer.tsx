@@ -16,6 +16,7 @@ import {
   type AdvertisingAnalyticsRange,
 } from "../ads-analytics.api";
 import type { AdAnalyticsDetail, AdSetAnalyticsDetail, CampaignAnalyticsDetail } from "../ads-analytics.types";
+import { advertisingDetailHref } from "../advertising-range";
 
 export type MetaQuickViewTarget = {
   level: "campaigns" | "adsets" | "ads";
@@ -88,7 +89,7 @@ export function MetaEntityQuickViewDrawer({
   const title = response?.entity.name ?? "Meta details";
   const providerId = response ? entityProviderId(data!) : null;
   const routeLevel = target.level === "adsets" ? "ad-sets" : target.level;
-  const detailHref = `/app/ads/${routeLevel}/${target.id}`;
+  const detailHref = advertisingDetailHref(`/app/ads/${routeLevel}/${target.id}`, range, accountId);
 
   return (
     <>
