@@ -3,10 +3,9 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { getPerformanceAnalytics, getUnifiedAdvertisingOverview } from "@/modules/analytics/analytics.api";
+import { getPerformanceAnalytics, getUnifiedAdvertisingOverview, getUnifiedDecisions, unifiedRangeKey } from "@/modules/analytics/analytics.api";
 import { formatChange, formatPercent, formatRatio } from "@/modules/analytics/analytics.formatters";
 import { getMetaStatus } from "@/modules/advertising/advertising.api";
-import { getIntelligenceSnapshot } from "@/modules/intelligence/intelligence.api";
 import { useSession } from "@/modules/session/SessionProvider";
 import {
   AnalyticsPeriodSelect,
@@ -55,6 +54,11 @@ export function AdsScreen() {
     storeId ? `advertising-meta-canonical-accounts:${storeId}:${periodKey}` : null,
     () => getUnifiedAdvertisingOverview(storeId!, { ...range, provider: "META" }),
   );
+  const canonicalAccountId = accountId
+    ? canonicalMetaScope.data?.accounts.find((account) => account.provider === "META" && account.providerEntityId === accountId)?.id
+    : undefined;
+  const decisionRequest = { ...range, provider: "META" as const, accountId: canonicalAccountId };
+  const canLoadDecisions = Boolean(storeId && (!accountId || canonicalAccountId));
   const analytics = useApiResource(
     storeId ? `advertising-analytics:${storeId}:${periodKey}:${accountKey}` : null,
     ({ fresh }) => getAdvertisingAnalytics(storeId!, { ...range, accountId }, { fresh }),
@@ -72,8 +76,8 @@ export function AdsScreen() {
     () => getCampaignAnalytics(storeId!, { ...range, accountId, page: 1, limit: CAMPAIGN_LIMIT }),
   );
   const intelligence = useApiResource(
-    storeId ? `advertising-decisions:${storeId}` : null,
-    () => getIntelligenceSnapshot(storeId!),
+    canLoadDecisions ? `advertising-decisions:${storeId}:${unifiedRangeKey(decisionRequest)}` : null,
+    ({ fresh }) => getUnifiedDecisions(storeId!, decisionRequest, { fresh }),
   );
 
   if (!store) return null;
@@ -81,9 +85,6 @@ export function AdsScreen() {
   const metaReady = Boolean(report?.connection.connected && report.connection.configured);
   const tiktokConnected = launchFeatures.tiktok && store.tiktokConnection?.status === "ACTIVE";
   const selectedAccount = accountId ? metaStatus.data?.adAccounts.find((account) => account.metaAccountId === accountId) ?? null : null;
-  const canonicalAccountId = accountId
-    ? canonicalMetaScope.data?.accounts.find((account) => account.provider === "META" && account.providerEntityId === accountId)?.id
-    : undefined;
   const selectableMetaAccounts = (metaStatus.data?.adAccounts ?? []).filter((metaAccount) =>
     canonicalMetaScope.data?.accounts.some((account) => account.provider === "META" && account.providerEntityId === metaAccount.metaAccountId),
   );
@@ -91,7 +92,8 @@ export function AdsScreen() {
   const preferredCurrency = report?.currencies.find((item) => item.currency === activeCurrency) ?? null;
   const campaignItems = campaigns.data?.items ?? [];
   const advertisingDecisions = (intelligence.data?.recommendations ?? []).filter((item) =>
-    ["CAMPAIGN_EFFICIENCY", "ADSET_EFFICIENCY", "AD_EFFICIENCY", "CREATIVE_FATIGUE", "VIDEO_RETENTION", "PAID_COMMERCE_MISMATCH", "INVENTORY_SPEND_CONFLICT", "MAPPING_HEALTH", "ATTRIBUTION_HEALTH"].includes(item.category),
+    (item.lifecycleState === "OPEN" || item.lifecycleState === "REVIEWED")
+      && ["CAMPAIGN_EFFICIENCY", "ADSET_EFFICIENCY", "AD_EFFICIENCY", "CREATIVE_FATIGUE", "VIDEO_RETENTION", "PAID_COMMERCE_MISMATCH", "INVENTORY_SPEND_CONFLICT", "MAPPING_HEALTH", "ATTRIBUTION_HEALTH", "PAID_MEDIA_EFFICIENCY", "PAID_MEDIA_DELIVERY"].includes(item.category),
   ).slice(0, 4);
   const selectedPeriodLabel = analyticsPeriodLabel(period);
   const trendAvailable = !accountId && activeCurrency === store.currencyCode && performance.data?.currency === store.currencyCode;
