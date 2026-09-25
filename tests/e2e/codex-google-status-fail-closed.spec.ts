@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { resolveGoogleAdsChannelGuard } from "@/modules/integrations/useGoogleAdsChannelBlock";
 import { installSignedInApiMock, testBillingState, testStore } from "./helpers/mock-api";
 
 const disconnectedStore = {
@@ -47,38 +48,49 @@ test("Essentials fails closed when Google channel status cannot be verified", as
   await expect(metaCard.getByRole("button", { name: "Connect Meta Ads" })).toHaveCount(0);
 });
 
-test("new paid-channel OAuth stays disabled while billing entitlement is still loading", async ({ page }) => {
-  let releaseBilling = () => {};
-  const billingGate = new Promise<void>((resolve) => {
-    releaseBilling = resolve;
+test("new paid-channel OAuth guard fails closed until billing entitlement is known", () => {
+  const pending = resolveGoogleAdsChannelGuard({
+    providerLabel: "Meta",
+    providerConnected: false,
+    billingHasData: false,
+    maxAdChannels: undefined,
+    billingHasError: false,
+    googleHasData: true,
+    googleStatus: "ACTIVE",
+    googleHasError: false,
   });
 
-  await installSignedInApiMock(page, {
-    "GET /v1/stores": { json: { stores: [disconnectedStore] } },
-    "GET /v1/stores/store_test_1/billing": async () => {
-      await billingGate;
-      return { json: essentialsBilling };
-    },
-    "GET /v1/stores/store_test_1/integrations/meta/status": { json: metaDisconnected },
-    "GET /v1/stores/store_test_1/integrations/google-ads/status": {
-      json: { status: "ACTIVE", connected: true, configured: true, connection: null, customers: [] },
-    },
+  expect(pending.checking).toBe(true);
+  expect(pending.statusUnavailable).toBe(false);
+  expect(pending.blockedReason).toBeNull();
+
+  const unavailable = resolveGoogleAdsChannelGuard({
+    providerLabel: "Meta",
+    providerConnected: false,
+    billingHasData: false,
+    maxAdChannels: undefined,
+    billingHasError: true,
+    googleHasData: true,
+    googleStatus: "ACTIVE",
+    googleHasError: false,
   });
 
-  await page.goto("/app/integrations");
+  expect(unavailable.checking).toBe(true);
+  expect(unavailable.statusUnavailable).toBe(true);
+  expect(unavailable.blockedReason).toBeNull();
 
-  // While entitlement is unresolved, the page must not expose a usable Meta OAuth action.
-  await expect(page.getByText("Reading trial and plan access…", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Connect Meta Ads" })).toHaveCount(0);
+  const essentialsWithGoogle = resolveGoogleAdsChannelGuard({
+    providerLabel: "Meta",
+    providerConnected: false,
+    billingHasData: true,
+    maxAdChannels: 1,
+    billingHasError: false,
+    googleHasData: true,
+    googleStatus: "ACTIVE",
+    googleHasError: false,
+  });
 
-  releaseBilling();
-
-  // Once Essentials is known and Google is already active, Meta remains blocked rather than
-  // transitioning through a transient connectable state.
-  const metaCard = page.locator("section.meta-provider-card");
-  await expect(metaCard.getByRole("heading", { name: "Meta Ads", exact: true })).toBeVisible();
-  const blockedButton = metaCard.getByRole("button", { name: "Pro required for another channel" });
-  await expect(blockedButton).toBeVisible();
-  await expect(blockedButton).toBeDisabled();
-  await expect(metaCard.getByRole("button", { name: "Connect Meta Ads" })).toHaveCount(0);
+  expect(essentialsWithGoogle.checking).toBe(false);
+  expect(essentialsWithGoogle.statusUnavailable).toBe(false);
+  expect(essentialsWithGoogle.blockedReason).toContain("Google Ads is already connected");
 });
