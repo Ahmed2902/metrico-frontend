@@ -203,7 +203,12 @@ test("collection quick view preserves its custom evidence window when opening St
     "GET /v1/stores/store_test_1/analytics/collections/collection-1/performance": { json: performanceResponse() },
   });
 
-  await page.goto("/app/collections?from=2026-09-01&to=2026-09-17");
+  await page.goto("/app/collections");
+  await page.getByLabel("Analytics period").selectOption("CUSTOM");
+  const custom = page.getByRole("group", { name: "Custom analytics date range" });
+  await custom.getByLabel("From").fill("2026-09-01");
+  await custom.getByLabel("To").fill("2026-09-17");
+  await custom.getByRole("button", { name: "Apply" }).click();
   await page.getByRole("button", { name: "Fall winners" }).click();
 
   const drawer = page.getByRole("dialog", { name: "Fall winners" });
