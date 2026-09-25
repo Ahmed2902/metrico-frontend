@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { installSignedInApiMock, testBillingState, testStore } from "./helpers/mock-api";
 
-// These regressions lock the final cross-provider entitlement and evidence-scope Codex findings.
+// Final Codex zero-finding gate: these regressions lock cross-provider entitlement and evidence-scope behavior.
 const metaStatusDisconnected = {
   connected: false,
   status: "DISCONNECTED",
