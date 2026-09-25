@@ -84,7 +84,7 @@ export function analyticsPeriodPreset(
   }
   if (key === "YESTERDAY") {
     const yesterday = addDays(today, -1);
-    return { key, label, range: { days: 1, from: yesterday, to: yesterday } };
+    return { key, label, range: { days: 1, from: yesterday, to: yesterday };
   }
   if (key === "THIS_MONTH") {
     const bounds = monthBounds(today, 0);
@@ -173,6 +173,12 @@ export function AnalyticsPeriodSelect({
       ? "Choose a range of 365 days or less."
       : null;
 
+  function openCustomEditor() {
+    setCustomFrom(value.range.from ?? customFrom ?? addDays(today, -29));
+    setCustomTo(value.range.to ?? customTo ?? today);
+    setCustomOpen(true);
+  }
+
   return (
     <div className="analytics-period-control">
       <label className="analytics-period-select-wrap">
@@ -184,7 +190,7 @@ export function AnalyticsPeriodSelect({
           onChange={(event) => {
             const key = event.target.value as AnalyticsPeriodKey;
             if (key === "CUSTOM") {
-              setCustomOpen(true);
+              openCustomEditor();
               return;
             }
             setCustomOpen(false);
@@ -196,6 +202,10 @@ export function AnalyticsPeriodSelect({
           ))}
         </select>
       </label>
+
+      {value.key === "CUSTOM" && !customOpen ? (
+        <button className="secondary-button" type="button" disabled={disabled} onClick={openCustomEditor}>Edit dates</button>
+      ) : null}
 
       {customOpen ? (
         <div className="analytics-custom-range" role="group" aria-label="Custom analytics date range">
