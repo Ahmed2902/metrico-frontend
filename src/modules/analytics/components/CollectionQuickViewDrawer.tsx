@@ -25,6 +25,7 @@ export function CollectionQuickViewDrawer({ collectionId, range, onClose }: { co
   const onCloseRef = useRef(onClose);
   const decisionScope = { ...range, provider: "ALL" as const };
   const decisionsHref = intelligenceHref(range);
+  const storefrontHref = behaviorHref(range);
   const performance = useApiResource(
     storeId && collectionId ? `collection-performance:${storeId}:${collectionId}:${JSON.stringify(range)}` : null,
     () => getCollectionPerformance(storeId!, collectionId!, range),
@@ -121,7 +122,7 @@ export function CollectionQuickViewDrawer({ collectionId, range, onClose }: { co
 
               <section className="drawer-section"><div className="drawer-section-head"><div><span>Decisions</span><h3>What needs action</h3></div><Link className="text-action" href={decisionsHref}>All decisions →</Link></div>{intelligence.error ? <StatePanel tone="error" title="Collection decisions could not be loaded." description={intelligence.error} /> : decisions.length ? <div className="v3-attention-list">{decisions.map((decision) => <Link className="v3-attention-row" href={decisionsHref} key={decision.occurrenceKey}><span>{titleCase(decision.category)}</span><div><strong>{decision.title}</strong><small>{decision.decisionMessage}</small></div><StatusBadge status={decision.decisionAction} tone={decision.severity === "HIGH" || decision.severity === "CRITICAL" ? "danger" : decision.severity === "MEDIUM" ? "warn" : "neutral"} /></Link>)}</div> : <p className="drawer-muted-copy">{intelligence.loading ? "Checking decisions for this period…" : "No current collection-specific decision is open for this period."}</p>}</section>
 
-              <div className="drawer-footer-actions"><Link className="secondary-button" href="/app/behavior">Storefront</Link><Link className="primary-button" href={`/app/collections/${collectionId}`}>Open full collection</Link></div>
+              <div className="drawer-footer-actions"><Link className="secondary-button" href={storefrontHref}>Storefront</Link><Link className="primary-button" href={`/app/collections/${collectionId}`}>Open full collection</Link></div>
             </>
           ) : null}
         </div>
@@ -138,6 +139,18 @@ function intelligenceHref(range: AnalyticsRange) {
   }
   if (range.days != null) params.set("days", String(range.days));
   return `/app/intelligence?${params.toString()}`;
+}
+
+function behaviorHref(range: AnalyticsRange) {
+  const params = new URLSearchParams();
+  if (range.from && range.to) {
+    params.set("from", range.from);
+    params.set("to", range.to);
+  } else if (range.days != null) {
+    params.set("days", String(range.days));
+  }
+  const query = params.toString();
+  return query ? `/app/behavior?${query}` : "/app/behavior";
 }
 
 function DrawerKpi({ label, value, detail }: { label: string; value: string; detail: string }) {
