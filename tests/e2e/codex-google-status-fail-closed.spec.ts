@@ -67,12 +67,18 @@ test("new paid-channel OAuth stays disabled while billing entitlement is still l
 
   await page.goto("/app/integrations");
 
-  const metaCard = page.locator("section.meta-provider-card");
-  await expect(metaCard.getByRole("heading", { name: "Meta Ads", exact: true })).toBeVisible();
-  const connectButton = metaCard.getByRole("button", { name: "Checking channel access…" });
-  await expect(connectButton).toBeVisible();
-  await expect(connectButton).toBeDisabled();
-  await expect(metaCard.getByRole("button", { name: "Connect Meta Ads" })).toHaveCount(0);
+  // While entitlement is unresolved, the page must not expose a usable Meta OAuth action.
+  await expect(page.getByText("Reading trial and plan access…", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Connect Meta Ads" })).toHaveCount(0);
 
   releaseBilling();
+
+  // Once Essentials is known and Google is already active, Meta remains blocked rather than
+  // transitioning through a transient connectable state.
+  const metaCard = page.locator("section.meta-provider-card");
+  await expect(metaCard.getByRole("heading", { name: "Meta Ads", exact: true })).toBeVisible();
+  const blockedButton = metaCard.getByRole("button", { name: "Pro required for another channel" });
+  await expect(blockedButton).toBeVisible();
+  await expect(blockedButton).toBeDisabled();
+  await expect(metaCard.getByRole("button", { name: "Connect Meta Ads" })).toHaveCount(0);
 });
