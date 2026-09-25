@@ -46,3 +46,26 @@ test("Essentials fails closed when Google channel status cannot be verified", as
   await expect(connectButton).toBeDisabled();
   await expect(metaCard.getByRole("button", { name: "Connect Meta Ads" })).toHaveCount(0);
 });
+
+test("new paid-channel OAuth fails closed when billing entitlement cannot be verified", async ({ page }) => {
+  await installSignedInApiMock(page, {
+    "GET /v1/stores": { json: { stores: [disconnectedStore] } },
+    "GET /v1/stores/store_test_1/billing": {
+      status: 503,
+      json: { message: "Billing status unavailable", code: "BILLING_STATUS_UNAVAILABLE" },
+    },
+    "GET /v1/stores/store_test_1/integrations/meta/status": { json: metaDisconnected },
+    "GET /v1/stores/store_test_1/integrations/google-ads/status": {
+      json: { status: "ACTIVE", connected: true, configured: true, connection: null, customers: [] },
+    },
+  });
+
+  await page.goto("/app/integrations");
+
+  const metaCard = page.locator("section.meta-provider-card");
+  await expect(metaCard.getByRole("heading", { name: "Meta Ads", exact: true })).toBeVisible();
+  const connectButton = metaCard.getByRole("button", { name: "Checking channel access…" });
+  await expect(connectButton).toBeVisible();
+  await expect(connectButton).toBeDisabled();
+  await expect(metaCard.getByRole("button", { name: "Connect Meta Ads" })).toHaveCount(0);
+});
