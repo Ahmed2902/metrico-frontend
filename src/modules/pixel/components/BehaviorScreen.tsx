@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
+import type { AnalyticsRange } from "@/modules/analytics/analytics.types";
 import { AnalyticsKpi } from "@/modules/analytics/components/AnalyticsKpi";
 import { formatChange, formatPercent } from "@/modules/analytics/analytics.formatters";
 import { useSession } from "@/modules/session/SessionProvider";
+import { analyticsPeriodFromSearchParams } from "@/shared/components/analytics/AnalyticsPeriodSelect";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
@@ -31,6 +34,7 @@ const PAGE_SIZE = 30;
 type DimensionTab = "PRODUCT" | "COLLECTION" | "LANDING_PAGE";
 
 export function BehaviorScreen() {
+  const searchParams = useSearchParams();
   const { store } = useSession();
   const storeId = store?.id ?? null;
   const [dimension, setDimension] = useState<DimensionTab>("PRODUCT");
@@ -39,8 +43,18 @@ export function BehaviorScreen() {
 
   const pixel = store?.pixelInstallation ?? null;
   const installed = pixel?.status === "ACTIVE";
-  const range = pixelLiveRange(store?.ianaTimezone ?? "UTC", 30);
-  const rangeKey = `${range.from}:${range.to}`;
+  const timeZone = store?.ianaTimezone ?? "UTC";
+  const requestedPeriod = analyticsPeriodFromSearchParams(searchParams, timeZone);
+  const hasExactScope = Boolean(searchParams.get("from") && searchParams.get("to"));
+  const hasDayScope = searchParams.get("days") !== null;
+  const scopedEvidenceWindow = hasExactScope || hasDayScope;
+  const range = hasExactScope
+    ? requestedPeriod.range
+    : hasDayScope
+      ? pixelLiveRange(timeZone, requestedPeriod.range.days ?? 30)
+      : pixelLiveRange(timeZone, 30);
+  const rangeKey = `${range.from ?? ""}:${range.to ?? ""}:${range.days ?? ""}`;
+  const decisionsHref = scopedEvidenceWindow ? dateScopedHref("/app/intelligence", range) : "/app/intelligence";
   const overview = useApiResource(
     storeId && installed ? `pixel-behavior-overview:${storeId}:${rangeKey}` : null,
     () => getPixelBehaviorOverview(storeId!, range),
@@ -90,7 +104,7 @@ export function BehaviorScreen() {
         <>
           <section className="v1-context-bar behavior-live-bar">
             <div className="v1-context-main">
-              <strong>Live 30-day storefront behavior</strong>
+              <strong>{scopedEvidenceWindow ? "Scoped storefront behavior" : "Live 30-day storefront behavior"}</strong>
               <span>{range.from} → {range.to} · last event {relativeTime(pixel?.lastEventAt)}</span>
             </div>
             <div className="v1-context-caveat">
@@ -131,7 +145,7 @@ export function BehaviorScreen() {
                 </aside>
               </div>
 
-              {report ? <FunnelDiagnosis current={current} comparison={report.comparison} understanding={understanding} /> : null}
+              {report ? <FunnelDiagnosis current={current} comparison={report.comparison} understanding={understanding} decisionsHref={decisionsHref} /> : null}
             </>
           ) : null}
 
@@ -182,11 +196,22 @@ export function BehaviorScreen() {
   }
 }
 
-function loadDimension(storeId: string, dimension: DimensionTab, page: number, range: ReturnType<typeof pixelLiveRange>) {
+function loadDimension(storeId: string, dimension: DimensionTab, page: number, range: AnalyticsRange) {
   const query = { ...range, page, limit: PAGE_SIZE };
   if (dimension === "PRODUCT") return getPixelBehaviorProducts(storeId, query);
   if (dimension === "COLLECTION") return getPixelBehaviorCollections(storeId, query);
   return getPixelBehaviorLandingPages(storeId, query);
+}
+
+function dateScopedHref(path: string, range: AnalyticsRange) {
+  const params = new URLSearchParams();
+  if (range.from && range.to) {
+    params.set("from", range.from);
+    params.set("to", range.to);
+  }
+  if (range.days != null) params.set("days", String(range.days));
+  const query = params.toString();
+  return query ? `${path}?${query}` : path;
 }
 
 function BehaviorFunnel({ current }: { current: PixelBehaviorMetrics }) {
@@ -219,7 +244,7 @@ function BehaviorFunnel({ current }: { current: PixelBehaviorMetrics }) {
   );
 }
 
-function FunnelDiagnosis({ current, comparison, understanding }: { current: PixelBehaviorMetrics; comparison: PixelBehaviorMetrics; understanding?: PixelBehaviorUnderstanding }) {
+function FunnelDiagnosis({ current, comparison, understanding, decisionsHref }: { current: PixelBehaviorMetrics; comparison: PixelBehaviorMetrics; understanding?: PixelBehaviorUnderstanding; decisionsHref: string }) {
   if (!understanding) {
     return (
       <StatePanel
@@ -235,7 +260,7 @@ function FunnelDiagnosis({ current, comparison, understanding }: { current: Pixe
 
   return (
     <section className="v1-data-surface">
-      <div className="v1-data-toolbar"><div><span>Conversion insight</span><h2>Where conversion is leaking</h2></div><Link className="text-action" href="/app/intelligence">Open decisions →</Link></div>
+      <div className="v1-data-toolbar"><div><span>Conversion insight</span><h2>Where conversion is leaking</h2></div><Link className="text-action" href={decisionsHref}>Open decisions →</Link></div>
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         <DiagnosisMetric label="Cart abandonment" value={formatPercent(understanding.current.cartAbandonmentRate)} change={understanding.changePoints.cartAbandonmentRate} detail="Cart-view sessions without a linked Shopify purchase" />
         <DiagnosisMetric label="Checkout abandonment" value={formatPercent(understanding.current.checkoutAbandonmentRate)} change={understanding.changePoints.checkoutAbandonmentRate} detail="Checkout starts without a same-session linked Shopify purchase" />
