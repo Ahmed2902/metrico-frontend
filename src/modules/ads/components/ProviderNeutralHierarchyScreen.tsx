@@ -9,7 +9,7 @@ import type { UnifiedPaidEntityItem } from "@/modules/analytics/unified-analytic
 import { useSession } from "@/modules/session/SessionProvider";
 import {
   AnalyticsPeriodSelect,
-  analyticsPeriodPreset,
+  analyticsPeriodFromSearchParams,
   type AnalyticsPeriodSelection,
 } from "@/shared/components/analytics/AnalyticsPeriodSelect";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
@@ -49,13 +49,14 @@ export function ProviderNeutralHierarchyScreen({ level }: { level: ProviderNeutr
   const { store } = useSession();
   const storeId = store?.id ?? null;
   const timeZone = store?.ianaTimezone ?? "UTC";
-  const [period, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodPreset("LAST_30", timeZone));
+  const [period, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodFromSearchParams(searchParams, timeZone));
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(DEFAULT_LIMIT);
   const scope = copy[level];
   const request = { ...period.range, provider, accountId, currency, page, limit };
   const catalogRequest = { ...period.range, provider };
-  const useMetaCompatibility = provider === "META" && !accountId && !currency;
+  const hasUrlPeriod = Boolean(searchParams.get("from") || searchParams.get("to") || searchParams.get("days"));
+  const useMetaCompatibility = provider === "META" && !accountId && !currency && !hasUrlPeriod;
   const resource = useApiResource(
     storeId && !useMetaCompatibility ? `unified-${scope.endpoint}:${storeId}:${unifiedListKey(request)}` : null,
     ({ fresh }) => getUnifiedPaidEntities(storeId!, scope.endpoint, request, { fresh }),
