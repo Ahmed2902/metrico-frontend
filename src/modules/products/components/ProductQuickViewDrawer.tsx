@@ -120,6 +120,7 @@ export function ProductQuickViewDrawer({ productId, range, onClose }: { productI
   const paidCurrent = productAds.data?.current.advertising;
   const paidAvailable = Boolean(paidCurrent?.evidenceAvailable);
   const paidCurrency = productAds.data?.currency ?? data?.currency ?? store.currencyCode;
+  const storefrontHref = scopedStorefrontHref(range);
   const productAdsHref = scopedProductAdsHref(productId, range);
   const decisionsHref = scopedDecisionsHref(range);
   const periodLabel = data ? `${data.window.current.from} → ${data.window.current.to}` : "Selected period";
@@ -198,7 +199,7 @@ export function ProductQuickViewDrawer({ productId, range, onClose }: { productI
               </section>
 
               <section className="drawer-section">
-                <div className="drawer-section-head"><div><span>Storefront</span><h3>Observed conversion</h3></div><Link className="text-action" href="/app/behavior">Storefront →</Link></div>
+                <div className="drawer-section-head"><div><span>Storefront</span><h3>Observed conversion</h3></div><Link className="text-action" href={storefrontHref}>Storefront →</Link></div>
                 {behavior.error ? <StatePanel tone="error" title="Product storefront behavior could not be loaded." description={behavior.error} /> : behaviorCurrent ? (
                   <div className="drawer-kpi-grid">
                     <DrawerKpi label="Product views" value={formatNumber(behaviorCurrent.productViewSessions)} detail={`${formatPercent(behaviorCurrent.productViewRate)} of observed sessions`} />
@@ -277,6 +278,17 @@ function providerLabel(provider: string) {
 function providerSummary(rows: Array<{ provider: string }>) {
   const providers = [...new Set(rows.map((row) => providerLabel(row.provider)))];
   return providers.length ? providers.join(" + ") : "No provider evidence";
+}
+
+function scopedStorefrontHref(range: AnalyticsRange) {
+  const params = new URLSearchParams();
+  if (range.from && range.to) {
+    params.set("from", range.from);
+    params.set("to", range.to);
+  }
+  if (range.days != null) params.set("days", String(range.days));
+  const query = params.toString();
+  return query ? `/app/behavior?${query}` : "/app/behavior";
 }
 
 function scopedProductAdsHref(productId: string, range: AnalyticsRange) {

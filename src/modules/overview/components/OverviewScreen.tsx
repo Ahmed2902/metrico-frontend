@@ -133,6 +133,7 @@ export function OverviewScreen() {
   const activeProviderCount = new Set(unified?.accounts.map((account) => account.provider) ?? []).size;
   const recommendations = (decisions.data?.recommendations ?? []).filter((item) => item.lifecycleState === "OPEN" || item.lifecycleState === "REVIEWED");
   const decisionsHref = scopedDecisionsHref(period.range);
+  const advertisingHref = scopedAdvertisingHref(period.range);
   const storefrontHref = scopedStorefrontHref(pixelRange);
 
   const knownCustomerOrders = current.newOrders + current.returningOrders;
@@ -196,7 +197,7 @@ export function OverviewScreen() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Link className="secondary-button" href="/app/analytics">Analytics</Link>
-          <Link className="secondary-button" href="/app/ads">Advertising</Link>
+          <Link className="secondary-button" href={advertisingHref}>Advertising</Link>
           <Link className="secondary-button" href="/app/inventory">Inventory</Link>
         </div>
       </section>
@@ -245,7 +246,7 @@ export function OverviewScreen() {
           ) : <div className="v3-chart-empty">Performance trend is temporarily unavailable.</div>}
         </ChartCard>
 
-        <ChartCard eyebrow="Paid media" title="Provider distribution" description="Provider-reported spend stays separated by provider and currency; attributed conversion value is never summed as Shopify revenue." action={<Link className="text-action" href="/app/ads">Open Advertising →</Link>}>
+        <ChartCard eyebrow="Paid media" title="Provider distribution" description="Provider-reported spend stays separated by provider and currency; attributed conversion value is never summed as Shopify revenue." action={<Link className="text-action" href={advertisingHref}>Open Advertising →</Link>}>
           {providerDistribution.length ? <RankedBars items={providerDistribution} /> : <StatePanel title="Paid-media distribution unavailable." description="No compatible provider spend is available for this range. Missing evidence is not displayed as zero." />}
         </ChartCard>
       </div>
@@ -389,6 +390,17 @@ function scopedDecisionsHref(range: AnalyticsPeriodSelection["range"]) {
     params.set("days", String(range.days));
   }
   return `/app/intelligence?${params.toString()}`;
+}
+
+function scopedAdvertisingHref(range: AnalyticsPeriodSelection["range"]) {
+  const params = new URLSearchParams();
+  if (range.from && range.to) {
+    params.set("from", range.from);
+    params.set("to", range.to);
+  }
+  if (range.days != null) params.set("days", String(range.days));
+  const query = params.toString();
+  return query ? `/app/ads?${query}` : "/app/ads";
 }
 
 function scopedStorefrontHref(range: AnalyticsPeriodSelection["range"]) {

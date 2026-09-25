@@ -54,9 +54,10 @@ export function ProviderNeutralHierarchyScreen({ level }: { level: ProviderNeutr
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(DEFAULT_LIMIT);
   const scope = copy[level];
-  const request = { ...period.range, provider, accountId, currency, page, limit };
-  const catalogRequest = { ...period.range, provider };
   const hasUrlPeriod = Boolean(searchParams.get("from") || searchParams.get("to") || searchParams.get("days"));
+  const effectivePeriod = hasUrlPeriod ? analyticsPeriodFromSearchParams(searchParams, timeZone) : period;
+  const request = { ...effectivePeriod.range, provider, accountId, currency, page, limit };
+  const catalogRequest = { ...effectivePeriod.range, provider };
   const useMetaCompatibility = provider === "META" && !accountId && !currency && !hasUrlPeriod;
   const resource = useApiResource(
     storeId && !useMetaCompatibility ? `unified-${scope.endpoint}:${storeId}:${unifiedListKey(request)}` : null,
@@ -67,7 +68,7 @@ export function ProviderNeutralHierarchyScreen({ level }: { level: ProviderNeutr
     () => getUnifiedAdvertisingOverview(storeId!, catalogRequest),
   );
 
-  useEffect(() => setPage(1), [provider, accountId, currency, period]);
+  useEffect(() => setPage(1), [provider, accountId, currency, effectivePeriod.range.from, effectivePeriod.range.to, effectivePeriod.range.days]);
 
   if (useMetaCompatibility) return <MetaHierarchyScreen key={storeId ?? "no-store"} level={metaLevel[level]} />;
 
@@ -101,7 +102,7 @@ export function ProviderNeutralHierarchyScreen({ level }: { level: ProviderNeutr
         eyebrow="Advertising"
         title={scope.title}
         description={scope.description}
-        actions={<><AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={resource.loading} onChange={changePeriod} /><Link className="secondary-button" href="/app/integrations">Manage integrations</Link><button className="secondary-button" type="button" disabled={resource.loading} onClick={() => void resource.reload()}>{resource.loading ? "Refreshing…" : "Refresh"}</button></>}
+        actions={<><AnalyticsPeriodSelect value={effectivePeriod} timeZone={timeZone} disabled={resource.loading} onChange={changePeriod} /><Link className="secondary-button" href="/app/integrations">Manage integrations</Link><button className="secondary-button" type="button" disabled={resource.loading} onClick={() => void resource.reload()}>{resource.loading ? "Refreshing…" : "Refresh"}</button></>}
       />
       <AdvertisingNav />
 
