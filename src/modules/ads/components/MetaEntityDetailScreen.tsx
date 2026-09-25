@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { formatChange, formatPercent, formatRatio } from "@/modules/analytics/analytics.formatters";
 import { useSession } from "@/modules/session/SessionProvider";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
@@ -11,24 +12,29 @@ import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatMoney, formatNumber, titleCase } from "@/shared/lib/format";
 import { getAdSetAnalyticsDetail, getCampaignAnalyticsDetail } from "../ads-analytics.api";
 import type { AdSetAnalyticsDetail, CampaignAnalyticsDetail } from "../ads-analytics.types";
+import { advertisingDetailHref, advertisingRangeFromSearchParams } from "../advertising-range";
 import { AdvertisingNav } from "./AdvertisingNav";
 
 type EntityKind = "campaign" | "adset";
 type Detail = CampaignAnalyticsDetail | AdSetAnalyticsDetail;
 
 export function MetaEntityDetailScreen({ kind, entityId }: { kind: EntityKind; entityId: string }) {
+  const searchParams = useSearchParams();
   const { store } = useSession();
   const storeId = store?.id ?? null;
+  const range = advertisingRangeFromSearchParams(searchParams);
+  const rangeKey = `${range.from ?? ""}:${range.to ?? ""}:${range.days ?? ""}:${range.accountId ?? "all"}`;
   const detail = useApiResource<Detail>(
-    storeId ? `meta-${kind}-detail:${storeId}:${entityId}` : null,
+    storeId ? `meta-${kind}-detail:${storeId}:${entityId}:${rangeKey}` : null,
     () => kind === "campaign"
-      ? getCampaignAnalyticsDetail(storeId!, entityId, { days: 30 })
-      : getAdSetAnalyticsDetail(storeId!, entityId, { days: 30 }),
+      ? getCampaignAnalyticsDetail(storeId!, entityId, range)
+      : getAdSetAnalyticsDetail(storeId!, entityId, range),
   );
 
   if (!store) return null;
   const label = kind === "campaign" ? "Campaign" : "Ad set";
-  const listHref = kind === "campaign" ? "/app/ads/campaigns" : "/app/ads/ad-sets";
+  const listPath = kind === "campaign" ? "/app/ads/campaigns" : "/app/ads/ad-sets";
+  const listHref = advertisingDetailHref(listPath, range, range.accountId);
 
   if (detail.loading && !detail.data) {
     return <div className="feature-page v1-meta-hierarchy"><PageHeader eyebrow={`Advertising · ${label}`} title={`Loading ${label.toLowerCase()}…`} description="Reading provider delivery evidence." /><AdvertisingNav /><div className="v1-table-skeleton"><i /><i /><i /><i /></div></div>;
@@ -48,7 +54,7 @@ export function MetaEntityDetailScreen({ kind, entityId }: { kind: EntityKind; e
       <PageHeader
         eyebrow={`Advertising · ${label}`}
         title={name}
-        description="Exact Meta entity evidence for the selected 30-day window. Provider attribution remains provider-reported."
+        description="Exact Meta entity evidence for the selected evidence window. Provider attribution remains provider-reported."
         actions={<div className="flex flex-wrap gap-2"><Link className="secondary-button" href={listHref}>Back to {kind === "campaign" ? "campaigns" : "ad sets"}</Link><button className="secondary-button" type="button" onClick={() => void detail.reload()}>Refresh</button></div>}
       />
       <AdvertisingNav />
