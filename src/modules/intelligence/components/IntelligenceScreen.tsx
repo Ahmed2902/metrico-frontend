@@ -11,6 +11,7 @@ import { useSession } from "@/modules/session/SessionProvider";
 import {
   AnalyticsPeriodSelect,
   analyticsPeriodFromSearchParams,
+  applyAnalyticsPeriodToParams,
   type AnalyticsPeriodSelection,
 } from "@/shared/components/analytics/AnalyticsPeriodSelect";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
@@ -77,10 +78,20 @@ export function IntelligenceScreen({ view = "all" }: { view?: IntelligenceView }
 
   if (!store) return null;
 
+  function replaceParams(params: URLSearchParams) {
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  }
+
+  function changePeriod(next: AnalyticsPeriodSelection) {
+    setPeriod(next);
+    replaceParams(applyAnalyticsPeriodToParams(new URLSearchParams(searchParams.toString()), next));
+  }
+
   function setScope(name: "accountId" | "currency", value: string) {
     const params = new URLSearchParams(searchParams.toString());
     if (value) params.set(name, value); else params.delete(name);
-    router.replace(params.toString() ? `${pathname}?${params.toString()}` : pathname, { scroll: false });
+    replaceParams(params);
   }
 
   async function changeLifecycle(recommendation: IntelligenceRecommendation, next: RecommendationLifecycleState) {
@@ -103,7 +114,7 @@ export function IntelligenceScreen({ view = "all" }: { view?: IntelligenceView }
 
   return (
     <div className="feature-page v1-recommendations-page">
-      <PageHeader eyebrow={copy.eyebrow} title={copy.title} description={copy.description} actions={<><AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={snapshot.loading} onChange={setPeriod} /><button className="secondary-button" type="button" onClick={() => void snapshot.reload()}>Refresh evidence</button></>} />
+      <PageHeader eyebrow={copy.eyebrow} title={copy.title} description={copy.description} actions={<><AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={snapshot.loading} onChange={changePeriod} /><button className="secondary-button" type="button" onClick={() => void snapshot.reload()}>Refresh evidence</button></>} />
       <IntelligenceNav />
       <AdvertisingProviderScope provider={provider} />
       <section className="v3-home-summary" aria-label="Decision scope">
