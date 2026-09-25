@@ -10,7 +10,8 @@ import { PixelOperationalHealthPanel } from "@/modules/pixel/components/PixelOpe
 import { useSession } from "@/modules/session/SessionProvider";
 import {
   AnalyticsPeriodSelect,
-  analyticsPeriodPreset,
+  analyticsPeriodFromSearchParams,
+  applyAnalyticsPeriodToParams,
   type AnalyticsPeriodSelection,
 } from "@/shared/components/analytics/AnalyticsPeriodSelect";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
@@ -30,7 +31,7 @@ export function DataQualityScreen() {
   const { store } = useSession();
   const storeId = store?.id ?? null;
   const timeZone = store?.ianaTimezone ?? "UTC";
-  const [period, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodPreset("LAST_30", timeZone));
+  const [period, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodFromSearchParams(searchParams, timeZone));
   const request = { ...period.range, provider, accountId, currency };
   const catalogRequest = { ...period.range, provider };
   const quality = useApiResource(
@@ -44,11 +45,21 @@ export function DataQualityScreen() {
 
   if (!store) return null;
 
+  function replaceParams(params: URLSearchParams) {
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  }
+
+  function changePeriod(next: AnalyticsPeriodSelection) {
+    setPeriod(next);
+    replaceParams(applyAnalyticsPeriodToParams(new URLSearchParams(searchParams.toString()), next));
+  }
+
   function setScope(name: "accountId" | "currency", value: string) {
     const params = new URLSearchParams(searchParams.toString());
     if (value) params.set(name, value);
     else params.delete(name);
-    router.replace(params.toString() ? `${pathname}?${params.toString()}` : pathname, { scroll: false });
+    replaceParams(params);
   }
 
   const findings = quality.data?.items ?? [];
@@ -63,7 +74,7 @@ export function DataQualityScreen() {
         eyebrow="Settings · evidence health"
         title="Data Quality"
         description="Explicit cross-source limitations for provider connections, account scope, sync health, currencies, mapping, Shopify history, Pixel operations and bounded evidence audits."
-        actions={<><AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={quality.loading} onChange={setPeriod} /><Link className="secondary-button" href="/app/integrations">Integrations</Link><button className="secondary-button" type="button" onClick={() => void quality.reload()}>Refresh checks</button></>}
+        actions={<><AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={quality.loading} onChange={changePeriod} /><Link className="secondary-button" href="/app/integrations">Integrations</Link><button className="secondary-button" type="button" onClick={() => void quality.reload()}>Refresh checks</button></>}
       />
       <AdvertisingProviderScope provider={provider} />
 
