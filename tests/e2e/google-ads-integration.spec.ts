@@ -109,8 +109,8 @@ test("Google Ads discovery state cannot leak across a store switch", async ({ pa
   await page.getByLabel("Selected store").selectOption("store_test_2");
   await expect(page.getByLabel("Selected store")).toHaveValue("store_test_2");
   await page.waitForTimeout(350);
-  await expect(page.getByText("Store A Customer", { exact: true })).toHaveCount(0);
+  await expect(page.getByText(/Store A Customer/)).toHaveCount(0);
   await page.getByRole("button", { name: "Choose accounts" }).click();
-  await expect(page.getByText("Store B Customer", { exact: true })).toBeVisible();
-  await expect(page.getByText("Store A Customer", { exact: true })).toHaveCount(0);
+  await expect(page.getByText(/Store B Customer/)).toBeVisible();
+  await expect(page.getByText(/Store A Customer/)).toHaveCount(0);
 });
