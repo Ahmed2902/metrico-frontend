@@ -196,6 +196,22 @@ test("collection list opens quick view before exact membership drill-down", asyn
   await expect(page.getByRole("link", { name: "Inspect product ↗" }).first()).toHaveAttribute("href", "/app/products/product-1");
 });
 
+test("collection quick view preserves its custom evidence window when opening Storefront", async ({ page }) => {
+  await installSignedInApiMock(page, {
+    "GET /v1/stores/store_test_1/analytics/collections": { json: listResponse },
+    "GET /v1/stores/store_test_1/analytics/collections/collection-1": { json: detailResponse() },
+    "GET /v1/stores/store_test_1/analytics/collections/collection-1/performance": { json: performanceResponse() },
+  });
+
+  await page.goto("/app/collections?from=2026-09-01&to=2026-09-17");
+  await page.getByRole("button", { name: "Fall winners" }).click();
+
+  const drawer = page.getByRole("dialog", { name: "Fall winners" });
+  await expect(drawer).toBeVisible();
+  const storefront = drawer.getByRole("link", { name: "Storefront" });
+  await expect(storefront).toHaveAttribute("href", /\/app\/behavior\?from=2026-09-01&to=2026-09-17$/);
+});
+
 test("collection membership pages request only the selected slice", async ({ page }) => {
   let requestedPage = 0;
   await installSignedInApiMock(page, {
