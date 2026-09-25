@@ -48,13 +48,15 @@ test("Essentials fails closed when Google channel status cannot be verified", as
 });
 
 test("new paid-channel OAuth stays disabled while billing entitlement is still loading", async ({ page }) => {
-  let releaseBilling: (() => void) | null = null;
+  let releaseBilling = () => {};
+  const billingGate = new Promise<void>((resolve) => {
+    releaseBilling = resolve;
+  });
+
   await installSignedInApiMock(page, {
     "GET /v1/stores": { json: { stores: [disconnectedStore] } },
     "GET /v1/stores/store_test_1/billing": async () => {
-      await new Promise<void>((resolve) => {
-        releaseBilling = resolve;
-      });
+      await billingGate;
       return { json: essentialsBilling };
     },
     "GET /v1/stores/store_test_1/integrations/meta/status": { json: metaDisconnected },
@@ -72,5 +74,5 @@ test("new paid-channel OAuth stays disabled while billing entitlement is still l
   await expect(connectButton).toBeDisabled();
   await expect(metaCard.getByRole("button", { name: "Connect Meta Ads" })).toHaveCount(0);
 
-  releaseBilling?.();
+  releaseBilling();
 });
