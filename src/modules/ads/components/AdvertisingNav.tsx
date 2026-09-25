@@ -19,7 +19,7 @@ const items: readonly AdvertisingNavItem[] = [
   { label: "Product × Ads", href: "/app/intelligence/product-ads" },
 ];
 
-const scopeQueryKeys = ["provider", "accountId", "currency"] as const;
+const scopeQueryKeys = ["provider", "accountId", "currency", "from", "to", "days"] as const;
 
 function matchesPath(pathname: string, item: AdvertisingNavItem) {
   if (pathname === item.href || pathname.startsWith(`${item.href}/`)) return true;
