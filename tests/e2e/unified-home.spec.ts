@@ -94,3 +94,38 @@ test("Home renders unavailable when required paid-media evidence is missing inst
   await expect(contribution).toContainText("Unavailable");
   await expect(page.getByText("Google Ads evidence is missing for the selected period.")).toHaveCount(2);
 });
+
+test("Home preserves its custom evidence window when opening Decisions", async ({ page }) => {
+  const decisionRequests: URL[] = [];
+  await installSignedInApiMock(page, {
+    "GET /v1/stores/store_test_1/analytics/dashboard": { json: dashboard },
+    "GET /v1/stores/store_test_1/analytics/unified/home": { json: unifiedHome(true) },
+    "GET /v1/stores/store_test_1/analytics/unified/decisions": (request) => {
+      decisionRequests.push(new URL(request.url()));
+      return { json: decisions };
+    },
+    "GET /v1/stores/store_test_1/analytics/advertising/unified": { status: 503, json: { message: "Not needed for scope assertion", code: "TEST_FIXTURE" } },
+  });
+
+  await page.goto("/app/overview");
+  await page.getByLabel("Analytics period").selectOption("CUSTOM");
+  const custom = page.getByRole("group", { name: "Custom analytics date range" });
+  await custom.getByLabel("From").fill("2026-09-05");
+  await custom.getByLabel("To").fill("2026-09-20");
+  await custom.getByRole("button", { name: "Apply" }).click();
+
+  await expect.poll(() => decisionRequests.at(-1)?.searchParams.get("from")).toBe("2026-09-05");
+  expect(decisionRequests.at(-1)?.searchParams.get("to")).toBe("2026-09-20");
+  expect(decisionRequests.at(-1)?.searchParams.get("days")).toBe("16");
+
+  const openAll = page.getByRole("link", { name: "Open all decisions →" });
+  await expect(openAll).toHaveAttribute("href", /provider=ALL/);
+  await expect(openAll).toHaveAttribute("href", /from=2026-09-05/);
+  await expect(openAll).toHaveAttribute("href", /to=2026-09-20/);
+  await openAll.click();
+
+  await expect(page).toHaveURL(/\/app\/intelligence\?provider=ALL/);
+  await expect.poll(() => decisionRequests.at(-1)?.searchParams.get("from")).toBe("2026-09-05");
+  expect(decisionRequests.at(-1)?.searchParams.get("to")).toBe("2026-09-20");
+  expect(decisionRequests.at(-1)?.searchParams.get("days")).toBe("16");
+});
