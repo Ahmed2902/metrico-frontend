@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AdvertisingProviderScope, advertisingProviderFromQuery } from "@/modules/ads/components/AdvertisingProviderScope";
 import { useSession } from "@/modules/session/SessionProvider";
 import {
@@ -39,6 +39,11 @@ export function ProductAdsScreen() {
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState("");
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setPage(1);
+  }, [provider]);
+
   const listRequest = { ...period.range, provider, accountId, currency, page, limit: PAGE_SIZE };
   const catalogRequest = { ...period.range, provider };
   const resource = useApiResource(
