@@ -172,7 +172,7 @@ test("Data Quality repair links preserve finding provider account currency and d
 
   await page.goto(`/app/settings/data-quality?provider=GOOGLE_ADS&accountId=${googleAccount.id}&currency=USD&from=2026-09-01&to=2026-09-10&days=10`);
 
-  const productAdsHref = await page.getByRole("link", { name: /Product × Ads/ }).getAttribute("href");
+  const productAdsHref = await page.getByRole("link", { name: "Product × Ads →", exact: true }).getAttribute("href");
   const productAdsUrl = new URL(productAdsHref!, "http://stride.test");
   expect(productAdsUrl.searchParams.get("provider")).toBe("GOOGLE_ADS");
   expect(productAdsUrl.searchParams.get("accountId")).toBe(googleAccount.id);
@@ -181,7 +181,7 @@ test("Data Quality repair links preserve finding provider account currency and d
   expect(productAdsUrl.searchParams.get("to")).toBe("2026-09-10");
   expect(productAdsUrl.searchParams.get("days")).toBe("10");
 
-  const advertisingHref = await page.getByRole("link", { name: /Advertising/ }).getAttribute("href");
+  const advertisingHref = await page.getByRole("link", { name: "Advertising →", exact: true }).getAttribute("href");
   const advertisingUrl = new URL(advertisingHref!, "http://stride.test");
   expect(advertisingUrl.searchParams.get("provider")).toBe("GOOGLE_ADS");
   expect(advertisingUrl.searchParams.get("accountId")).toBe(googleAccount.id);
@@ -190,7 +190,7 @@ test("Data Quality repair links preserve finding provider account currency and d
   expect(advertisingUrl.searchParams.get("to")).toBe("2026-09-10");
   expect(advertisingUrl.searchParams.get("days")).toBe("10");
 
-  const storefrontHref = await page.getByRole("link", { name: /Storefront/ }).getAttribute("href");
+  const storefrontHref = await page.getByRole("link", { name: "Storefront →", exact: true }).getAttribute("href");
   const storefrontUrl = new URL(storefrontHref!, "http://stride.test");
   expect(storefrontUrl.searchParams.get("from")).toBe("2026-09-01");
   expect(storefrontUrl.searchParams.get("to")).toBe("2026-09-10");
