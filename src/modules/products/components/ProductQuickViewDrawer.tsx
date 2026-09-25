@@ -56,7 +56,7 @@ export function ProductQuickViewDrawer({ productId, range, onClose }: { productI
     () => getUnifiedProductAdsDetail(storeId!, productId!, { ...range, provider: "ALL" }),
   );
   const intelligence = useApiResource(
-    storeId && productId ? `product-quick-decisions:${storeId}:${productId}:ALL:${rangeKey}` : null,
+    storeId && productId ? `unified-decisions:${storeId}:ALL:${rangeKey}` : null,
     ({ fresh }) => getUnifiedDecisions(storeId!, { ...range, provider: "ALL" }, { fresh }),
   );
 
@@ -221,7 +221,7 @@ export function ProductQuickViewDrawer({ productId, range, onClose }: { productI
                     <div className="drawer-kpi-grid">
                       <DrawerKpi label="Spend" value={paidAvailable && paidCurrent?.spend != null ? formatMoney(paidCurrent.spend, productAds.data.currency) : "Unavailable"} detail={paidAvailable ? `${formatNumber(productAds.data.mapping.exactMappedAdCount)} exact mapped ads` : "Paid-media evidence unavailable"} />
                       <DrawerKpi label="Provider value" value={paidAvailable && paidCurrent?.providerConversionValue != null ? formatMoney(paidCurrent.providerConversionValue, productAds.data.currency) : "Unavailable"} detail="Provider-attributed evidence, not Shopify revenue" />
-                      <DrawerKpi label="Mapping confidence" value={formatPercent(productAds.data.mapping.confidence)} detail={`${providerSummary(paidCurrent?.byProvider ?? [])} · deterministic mapping evidence`} />
+                      <DrawerKpi label="Mapping confidence" value={paidAvailable ? formatPercent(productAds.data.mapping.confidence) : "Unavailable"} detail={paidAvailable ? `${providerSummary(paidCurrent?.byProvider ?? [])} · deterministic mapping evidence` : "Paid-media mapping evidence unavailable"} />
                       <DrawerKpi label="After ads" value={productAds.data.current.intelligence.contributionAfterAds == null ? "Unavailable" : formatMoney(productAds.data.current.intelligence.contributionAfterAds, productAds.data.currency)} detail="Backend-calculated contribution, not net profit" />
                     </div>
                     {productAds.data.mapping.evidence.length ? (
