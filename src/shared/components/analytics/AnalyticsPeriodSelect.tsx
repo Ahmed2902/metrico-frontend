@@ -24,6 +24,8 @@ export type AnalyticsPeriodSelection = {
   range: AnalyticsRange;
 };
 
+type SearchParamsLike = { get(name: string): string | null };
+
 function storeDate(timeZone: string, now = new Date()) {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone,
@@ -59,6 +61,11 @@ function inclusiveDays(from: string, to: string) {
   return Math.floor((end - start) / 86_400_000) + 1;
 }
 
+function validIsoDate(value: string | null): value is string {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  return Number.isFinite(new Date(`${value}T00:00:00.000Z`).getTime());
+}
+
 export function analyticsPeriodPreset(
   key: Exclude<AnalyticsPeriodKey, "CUSTOM"> = "LAST_30",
   timeZone = "UTC",
@@ -77,7 +84,7 @@ export function analyticsPeriodPreset(
   }
   if (key === "YESTERDAY") {
     const yesterday = addDays(today, -1);
-    return { key, label, range: { days: 1, from: yesterday, to: yesterday } };
+    return { key, label, range: { days: 1, from: yesterday, to: yesterday };
   }
   if (key === "THIS_MONTH") {
     const bounds = monthBounds(today, 0);
@@ -99,6 +106,24 @@ export function customAnalyticsPeriod(from: string, to: string): AnalyticsPeriod
     label: `${from} → ${to}`,
     range: { from, to, days: inclusiveDays(from, to) },
   };
+}
+
+export function analyticsPeriodFromSearchParams(
+  searchParams: SearchParamsLike,
+  timeZone = "UTC",
+): AnalyticsPeriodSelection {
+  const from = searchParams.get("from");
+  const to = searchParams.get("to");
+  if (validIsoDate(from) && validIsoDate(to)) {
+    const days = inclusiveDays(from, to);
+    if (days >= 1 && days <= 365) return customAnalyticsPeriod(from, to);
+  }
+
+  const days = Number(searchParams.get("days"));
+  if (days === 7 || days === 14 || days === 30 || days === 90) {
+    return analyticsPeriodPreset(`LAST_${days}` as "LAST_7" | "LAST_14" | "LAST_30" | "LAST_90", timeZone);
+  }
+  return analyticsPeriodPreset("LAST_30", timeZone);
 }
 
 export function analyticsPeriodLabel(value: number | AnalyticsPeriodSelection) {
