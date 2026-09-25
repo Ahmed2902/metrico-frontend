@@ -84,7 +84,7 @@ export function analyticsPeriodPreset(
   }
   if (key === "YESTERDAY") {
     const yesterday = addDays(today, -1);
-    return { key, label, range: { days: 1, from: yesterday, to: yesterday };
+    return { key, label, range: { days: 1, from: yesterday, to: yesterday } };
   }
   if (key === "THIS_MONTH") {
     const bounds = monthBounds(today, 0);
