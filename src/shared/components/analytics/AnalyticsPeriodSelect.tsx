@@ -126,6 +126,20 @@ export function analyticsPeriodFromSearchParams(
   return analyticsPeriodPreset("LAST_30", timeZone);
 }
 
+export function applyAnalyticsPeriodToParams(params: URLSearchParams, value: AnalyticsPeriodSelection) {
+  params.delete("from");
+  params.delete("to");
+  params.delete("days");
+  if (value.range.from && value.range.to) {
+    params.set("from", value.range.from);
+    params.set("to", value.range.to);
+    if (value.range.days != null) params.set("days", String(value.range.days));
+  } else if (value.range.days != null) {
+    params.set("days", String(value.range.days));
+  }
+  return params;
+}
+
 export function analyticsPeriodLabel(value: number | AnalyticsPeriodSelection) {
   if (typeof value === "number") {
     return ANALYTICS_PERIOD_OPTIONS.find((option) => option.key === `LAST_${value}`)?.label ?? `Last ${value} days`;
