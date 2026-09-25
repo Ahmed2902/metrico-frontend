@@ -96,7 +96,7 @@ export function ProductAdsQuickViewDrawer({ productId, range, provider, accountI
   }, [productId]);
 
   const decisions = useMemo(() => (intelligence.data?.recommendations ?? [])
-    .filter((item) => item.entityType === "PRODUCT" && item.entityId === productId)
+    .filter((item) => item.entityType === "PRODUCT" && item.entityId === productId && (item.lifecycleState === "OPEN" || item.lifecycleState === "REVIEWED"))
     .slice(0, 4), [intelligence.data?.recommendations, productId]);
 
   if (!productId || !store) return null;
@@ -105,6 +105,7 @@ export function ProductAdsQuickViewDrawer({ productId, range, provider, accountI
   const title = data?.product.title ?? productData?.product.title ?? "Product details";
   const periodLabel = data ? `${data.window.current.from} → ${data.window.current.to}` : "Selected period";
   const detailHref = productAdsDetailHref(productId, range, provider, accountId, currency);
+  const decisionsHref = decisionsScopeHref(range, provider, accountId, currency);
   const paidScopeUnavailable = data?.mapping.limitations.includes("NO_SELECTED_ADVERTISING_ACCOUNT") ?? false;
 
   return (
@@ -169,8 +170,8 @@ export function ProductAdsQuickViewDrawer({ productId, range, provider, accountI
               </section>
 
               <section className="drawer-section">
-                <div className="drawer-section-head"><div><span>Decisions</span><h3>What needs action</h3></div><Link className="text-action" href="/app/intelligence">All decisions →</Link></div>
-                {intelligence.error ? <StatePanel tone="error" title="Product decisions could not be loaded." description={intelligence.error} /> : decisions.length ? <div className="v3-attention-list">{decisions.map((item) => <Link className="v3-attention-row" href="/app/intelligence" key={item.occurrenceKey}><span>{titleCase(item.category)}</span><div><strong>{item.title}</strong><small>{item.decisionMessage ?? item.suggestedAction}</small></div><StatusBadge status={item.decisionConfidence} tone={item.severity === "HIGH" || item.severity === "CRITICAL" ? "danger" : item.severity === "MEDIUM" ? "warn" : "neutral"} /></Link>)}</div> : <p className="drawer-muted-copy">{intelligence.loading ? "Checking current decisions…" : "No current product-specific decision is open for this product."}</p>}
+                <div className="drawer-section-head"><div><span>Decisions</span><h3>What needs action</h3></div><Link className="text-action" href={decisionsHref}>All decisions →</Link></div>
+                {intelligence.error ? <StatePanel tone="error" title="Product decisions could not be loaded." description={intelligence.error} /> : decisions.length ? <div className="v3-attention-list">{decisions.map((item) => <Link className="v3-attention-row" href={decisionsHref} key={item.occurrenceKey}><span>{titleCase(item.category)}</span><div><strong>{item.title}</strong><small>{item.decisionMessage ?? item.suggestedAction}</small></div><StatusBadge status={item.decisionConfidence} tone={item.severity === "HIGH" || item.severity === "CRITICAL" ? "danger" : item.severity === "MEDIUM" ? "warn" : "neutral"} /></Link>)}</div> : <p className="drawer-muted-copy">{intelligence.loading ? "Checking current decisions…" : "No current product-specific decision is open for this product."}</p>}
               </section>
 
               <div className="drawer-footer-actions">
@@ -209,6 +210,15 @@ function mappingStatus(mapping: { merchantConfirmed: boolean; confidence: number
 }
 
 function productAdsDetailHref(productId: string, range: AnalyticsRange, provider: UnifiedAdvertisingProvider, accountId?: string, currency?: string) {
+  const params = scopedParams(range, provider, accountId, currency);
+  return `/app/intelligence/product-ads/${productId}?${params.toString()}`;
+}
+
+function decisionsScopeHref(range: AnalyticsRange, provider: UnifiedAdvertisingProvider, accountId?: string, currency?: string) {
+  return `/app/intelligence?${scopedParams(range, provider, accountId, currency).toString()}`;
+}
+
+function scopedParams(range: AnalyticsRange, provider: UnifiedAdvertisingProvider, accountId?: string, currency?: string) {
   const params = new URLSearchParams();
   params.set("provider", provider);
   if (accountId) params.set("accountId", accountId);
@@ -216,8 +226,9 @@ function productAdsDetailHref(productId: string, range: AnalyticsRange, provider
   if (range.from && range.to) {
     params.set("from", range.from);
     params.set("to", range.to);
+    if (range.days != null) params.set("days", String(range.days));
   } else if (range.days) {
     params.set("days", String(range.days));
   }
-  return `/app/intelligence/product-ads/${productId}?${params.toString()}`;
+  return params;
 }
