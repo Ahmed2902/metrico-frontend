@@ -23,11 +23,20 @@ export function useGoogleAdsChannelBlock(
     storeId ? `google-ads-status:${storeId}` : null,
     () => getGoogleAdsStatus(storeId!),
   );
+
+  // Connecting an additional provider must fail closed until the entitlement is known. Once the
+  // plan is known to allow only one channel, Google status is also required before Meta/TikTok can
+  // start OAuth. Reauthorizing an already-connected provider does not consume another channel.
+  const needsNewChannelDecision = !providerConnected;
+  const billingUnavailable = Boolean(needsNewChannelDecision && billing.error && !billing.data);
+  const billingPending = Boolean(needsNewChannelDecision && !billing.data);
   const oneChannelPlan = billing.data?.entitlements.maxAdChannels === 1;
-  const needsChannelDecision = Boolean(oneChannelPlan && !providerConnected);
-  const statusUnavailable = Boolean(needsChannelDecision && google.error && !google.data);
-  const checking = Boolean(needsChannelDecision && !google.data && (google.loading || statusUnavailable));
-  const blockedReason = needsChannelDecision && countsAsConnected(google.data?.status)
+  const needsGoogleDecision = Boolean(needsNewChannelDecision && oneChannelPlan);
+  const googleUnavailable = Boolean(needsGoogleDecision && google.error && !google.data);
+  const googlePending = Boolean(needsGoogleDecision && !google.data);
+  const statusUnavailable = billingUnavailable || googleUnavailable;
+  const checking = billingPending || googlePending;
+  const blockedReason = needsGoogleDecision && countsAsConnected(google.data?.status)
     ? `Essentials includes one advertising channel and Google Ads is already connected. Upgrade to Pro to connect ${providerLabel}.`
     : null;
 
