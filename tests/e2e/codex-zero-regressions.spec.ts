@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { installSignedInApiMock, testBillingState, testStore } from "./helpers/mock-api";
 
+// These regressions intentionally lock the last cross-provider entitlement and evidence-scope review findings.
 const metaStatusDisconnected = {
   connected: false,
   status: "DISCONNECTED",
