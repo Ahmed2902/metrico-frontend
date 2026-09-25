@@ -11,6 +11,7 @@ import {
   AnalyticsPeriodSelect,
   analyticsPeriodFromSearchParams,
   analyticsPeriodLabel,
+  applyAnalyticsPeriodToParams,
   type AnalyticsPeriodSelection,
 } from "@/shared/components/analytics/AnalyticsPeriodSelect";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
@@ -45,12 +46,21 @@ export function ProviderNeutralAdsScreen() {
 
   if (!store) return null;
 
+  function replaceParams(params: URLSearchParams) {
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  }
+
+  function changePeriod(next: AnalyticsPeriodSelection) {
+    setPeriod(next);
+    replaceParams(applyAnalyticsPeriodToParams(new URLSearchParams(searchParams.toString()), next));
+  }
+
   function setScope(name: "accountId" | "currency", value: string) {
     const params = new URLSearchParams(searchParams.toString());
     if (value) params.set(name, value);
     else params.delete(name);
-    const query = params.toString();
-    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    replaceParams(params);
   }
 
   const data = overview.data;
@@ -66,7 +76,7 @@ export function ProviderNeutralAdsScreen() {
         eyebrow="Advertising"
         title="Paid-media overview"
         description="Compare Meta, TikTok and Google provider evidence without mixing provider attribution with Shopify commerce truth."
-        actions={<><AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={overview.loading} onChange={setPeriod} /><Link className="secondary-button" href="/app/settings/data-quality">Data quality</Link><button className="secondary-button" type="button" disabled={overview.loading} onClick={() => void overview.reload()}>{overview.loading ? "Refreshing…" : "Refresh"}</button></>}
+        actions={<><AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={overview.loading} onChange={changePeriod} /><Link className="secondary-button" href="/app/settings/data-quality">Data quality</Link><button className="secondary-button" type="button" disabled={overview.loading} onClick={() => void overview.reload()}>{overview.loading ? "Refreshing…" : "Refresh"}</button></>}
       />
       <AdvertisingNav />
 
