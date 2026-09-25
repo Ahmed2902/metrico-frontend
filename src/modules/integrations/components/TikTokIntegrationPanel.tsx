@@ -18,6 +18,7 @@ import { useStoreResource } from "@/shared/hooks/useStoreResource";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { relativeTime } from "@/shared/lib/format";
+import { useGoogleAdsChannelBlock } from "../useGoogleAdsChannelBlock";
 
 function catalogId(catalog: TikTokAssets["catalogs"][number]) {
   return catalog.tiktokCatalogId;
@@ -57,6 +58,11 @@ export function TikTokIntegrationPanel({
     setCatalogIds(status.data.selectedCatalogIds);
   }, [status.data]);
 
+  const connected = status.data?.status === "ACTIVE" || status.data?.status === "REAUTH_REQUIRED" || store?.tiktokConnection?.status === "ACTIVE" || store?.tiktokConnection?.status === "REAUTH_REQUIRED";
+  const googleChannel = useGoogleAdsChannelBlock("TikTok", connected);
+  const effectiveConnectBlockedReason = connectBlockedReason ?? googleChannel.blockedReason;
+  const connectChecking = googleChannel.checking && !effectiveConnectBlockedReason;
+
   async function action(label: string, work: () => Promise<unknown>, message?: string) {
     if (!store) return;
     setBusy(label);
@@ -75,7 +81,7 @@ export function TikTokIntegrationPanel({
   }
 
   async function connect() {
-    if (!store || connectBlockedReason) return;
+    if (!store || effectiveConnectBlockedReason || connectChecking) return;
     setBusy("connect");
     setError(null);
     try {
@@ -128,8 +134,6 @@ export function TikTokIntegrationPanel({
     );
   }
 
-  const connected = status.data?.status === "ACTIVE";
-
   return (
     <section className="integration-provider-card">
       <div className="provider-card-top">
@@ -155,8 +159,8 @@ export function TikTokIntegrationPanel({
           <strong>Authorize TikTok Marketing API data.</strong>
           <p>Stride imports selected advertiser data and keeps every read scoped to the merchant&apos;s configured advertisers.</p>
           <p className="data-footnote compact">If TikTok rejects authorization, the error above now includes Stride&apos;s backend code and TikTok&apos;s provider code when available. The developer app must also have the exact configured redirect URL and advertiser read access.</p>
-          {connectBlockedReason ? <StatePanel eyebrow="ESSENTIALS LIMIT" title="One advertising channel is already in use." description={connectBlockedReason} /> : null}
-          {canManage ? <button className="primary-button" type="button" disabled={busy !== null || Boolean(connectBlockedReason)} onClick={() => void connect()}>{connectBlockedReason ? "Pro required for another channel" : busy === "connect" ? "Opening TikTok…" : "Connect TikTok Ads"}</button> : <small>An owner or admin must connect providers.</small>}
+          {effectiveConnectBlockedReason ? <StatePanel eyebrow="ESSENTIALS LIMIT" title="One advertising channel is already in use." description={effectiveConnectBlockedReason} /> : null}
+          {canManage ? <button className="primary-button" type="button" disabled={busy !== null || connectChecking || Boolean(effectiveConnectBlockedReason)} onClick={() => void connect()}>{connectChecking ? "Checking channel access…" : effectiveConnectBlockedReason ? "Pro required for another channel" : busy === "connect" ? "Opening TikTok…" : "Connect TikTok Ads"}</button> : <small>An owner or admin must connect providers.</small>}
         </div>
       ) : (
         <>
