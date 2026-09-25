@@ -111,3 +111,44 @@ test("Product Ads quick view keeps no-account paid-media fields unavailable inst
   await expect(contribution).toContainText("Unavailable");
   await expect(drawer).toContainText("Paid-media mapping evidence is unavailable because no advertising account is selected for this scope.");
 });
+
+test("Product Ads resets backend pagination when the provider scope changes", async ({ page }) => {
+  const requests: Array<{ provider: string | null; page: number }> = [];
+  await installSignedInApiMock(page, {
+    "GET /v1/stores/store_test_1/analytics/advertising/unified": { json: overview },
+    "GET /v1/stores/store_test_1/analytics/product-ads/unified": (request) => {
+      const url = new URL(request.url());
+      const provider = url.searchParams.get("provider");
+      const requestedPage = Number(url.searchParams.get("page") ?? 1);
+      requests.push({ provider, page: requestedPage });
+      const google = provider === "GOOGLE_ADS";
+      const googleProduct = {
+        ...product,
+        product: { ...product.product, id: "google-product", title: "Google page one product" },
+      };
+      return {
+        json: {
+          ...list,
+          filters: { ...list.filters, provider: provider ?? "META" },
+          items: google ? (requestedPage === 1 ? [googleProduct] : []) : [product],
+          pagination: google
+            ? { page: requestedPage, limit: 50, total: 1, totalPages: 1 }
+            : { page: requestedPage, limit: 50, total: 200, totalPages: 4 },
+        },
+      };
+    },
+  });
+
+  await page.goto("/app/intelligence/product-ads?provider=META");
+  for (const expectedPage of [2, 3, 4]) {
+    await page.getByRole("button", { name: "Next" }).click();
+    await expect.poll(() => requests.filter((entry) => entry.provider === "META").at(-1)?.page).toBe(expectedPage);
+  }
+
+  const providerScope = page.getByRole("group", { name: "Advertising provider" });
+  await providerScope.getByRole("button", { name: "Google" }).click();
+
+  await expect.poll(() => requests.filter((entry) => entry.provider === "GOOGLE_ADS").at(-1)?.page).toBe(1);
+  await expect(page.getByText("Google page one product", { exact: true })).toBeVisible();
+  await expect(page.getByText("No Product × Ads rows match this scope.")).toHaveCount(0);
+});
