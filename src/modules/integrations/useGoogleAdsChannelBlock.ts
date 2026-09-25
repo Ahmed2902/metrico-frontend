@@ -24,10 +24,14 @@ export function useGoogleAdsChannelBlock(
     () => getGoogleAdsStatus(storeId!),
   );
   const oneChannelPlan = billing.data?.entitlements.maxAdChannels === 1;
-  const checking = Boolean(oneChannelPlan && !providerConnected && google.loading && !google.data);
-  const blockedReason = oneChannelPlan && !providerConnected && countsAsConnected(google.data?.status)
-    ? `Essentials includes one advertising channel and Google Ads is already connected. Upgrade to Pro to connect ${providerLabel}.`
-    : null;
+  const needsChannelDecision = Boolean(oneChannelPlan && !providerConnected);
+  const statusUnavailable = Boolean(needsChannelDecision && google.error && !google.data);
+  const checking = Boolean(needsChannelDecision && google.loading && !google.data);
+  const blockedReason = statusUnavailable
+    ? `Stride could not verify Google Ads channel usage. Retry Google Ads status before connecting ${providerLabel}.`
+    : needsChannelDecision && countsAsConnected(google.data?.status)
+      ? `Essentials includes one advertising channel and Google Ads is already connected. Upgrade to Pro to connect ${providerLabel}.`
+      : null;
 
-  return { blockedReason, checking };
+  return { blockedReason, checking, statusUnavailable };
 }
