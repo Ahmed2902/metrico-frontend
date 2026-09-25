@@ -82,6 +82,23 @@ export function OverviewScreen() {
   const pixelChange = pixelBehavior.data?.change;
   const pixelChangePoints = pixelBehavior.data?.understanding?.changePoints;
   const pixelUnavailable = pixelInstalled && Boolean(pixelBehavior.error);
+  const checkoutAbandonmentRate = behaviorUnderstanding?.checkoutAbandonmentRate ?? null;
+  const checkoutAbandonmentValue = !pixelInstalled
+    ? "Pixel off"
+    : checkoutAbandonmentRate != null
+      ? formatPercent(checkoutAbandonmentRate)
+      : pixelBehavior.loading
+        ? "Loading…"
+        : "Unavailable";
+  const checkoutAbandonmentDetail = checkoutAbandonmentRate != null
+    ? pixelChangePoints?.checkoutAbandonmentRate == null
+      ? "Observed checkout starts without linked purchase"
+      : `${formatPointChange(pixelChangePoints.checkoutAbandonmentRate)} vs previous · lower is better`
+    : !pixelInstalled
+      ? "Activate Stride Pixel to observe checkout abandonment"
+      : pixelBehavior.loading
+        ? "Loading observed checkout evidence"
+        : "Checkout abandonment evidence is unavailable for this period";
   const inventoryItems = inventory.available
     ? [...inventory.data.items].sort((a, b) => (a.daysCover ?? Number.POSITIVE_INFINITY) - (b.daysCover ?? Number.POSITIVE_INFINITY)).slice(0, 6)
     : [];
@@ -194,7 +211,7 @@ export function OverviewScreen() {
         <MetricCard label="Avg. order value" value={current.aov == null ? "—" : formatMoney(current.aov, data.currency)} change={commerceChange.aov} tone="profit" detail="Net order value ÷ orders" />
         <MetricCard label="Paid spend" value={paidLoading ? "Loading…" : paidSpendAvailable ? formatMoney(economics!.compatiblePaidSpend!, paidCurrency) : "Unavailable"} change={paidSpendAvailable ? unified?.blendedEconomics.change.compatiblePaidSpend ?? null : null} inverseChange tone="paid" detail={paidSpendAvailable ? "Complete same-currency selected-account evidence" : primaryPaidLimitation} />
         <MetricCard label="Blended MER" value={paidLoading ? "Loading…" : merAvailable ? formatRatio(economics!.mer) : "Unavailable"} change={merAvailable ? unified?.blendedEconomics.change.mer ?? null : null} tone="profit" detail={merAvailable ? "Shopify net order value ÷ backend-validated compatible paid spend" : "Unavailable when required paid-media evidence is incomplete"} />
-        <MetricCard label="Checkout abandonment" value={behaviorUnderstanding?.checkoutAbandonmentRate == null ? pixelInstalled ? "Loading" : "Pixel off" : formatPercent(behaviorUnderstanding.checkoutAbandonmentRate)} tone={behaviorUnderstanding?.checkoutAbandonmentRate != null && behaviorUnderstanding.checkoutAbandonmentRate >= 0.7 ? "warning" : "commerce"} detail={pixelChangePoints?.checkoutAbandonmentRate == null ? "Observed checkout starts without linked purchase" : `${formatPointChange(pixelChangePoints.checkoutAbandonmentRate)} vs previous · lower is better`} />
+        <MetricCard label="Checkout abandonment" value={checkoutAbandonmentValue} tone={checkoutAbandonmentRate != null && checkoutAbandonmentRate >= 0.7 ? "warning" : "commerce"} detail={checkoutAbandonmentDetail} />
       </section>
 
       {pixelUnavailable ? <StatePanel tone="error" eyebrow="STOREFRONT DATA" title="Stride Pixel analytics are temporarily unavailable." description={pixelBehavior.error ?? "The Pixel is active, but current behavior analytics could not be loaded."} action={<button className="secondary-button" type="button" onClick={() => void pixelBehavior.reload()}>Retry Pixel analytics</button>} /> : null}
@@ -237,7 +254,7 @@ export function OverviewScreen() {
           <>
             <div className="home-funnel-summary">
               <div><span>Conversion rate</span><strong>{formatPercent(behavior.linkedPurchaseRate)}</strong>{pixelChange?.linkedPurchaseRate == null ? null : <small>{formatRelativeChange(pixelChange.linkedPurchaseRate)} vs previous</small>}</div>
-              <div><span>Checkout abandonment</span><strong>{behaviorUnderstanding?.checkoutAbandonmentRate == null ? "—" : formatPercent(behaviorUnderstanding.checkoutAbandonmentRate)}</strong><small>{formatNumber(behavior.linkedPurchaseSessions)} linked purchases</small></div>
+              <div><span>Checkout abandonment</span><strong>{checkoutAbandonmentRate == null ? "—" : formatPercent(checkoutAbandonmentRate)}</strong><small>{formatNumber(behavior.linkedPurchaseSessions)} linked purchases</small></div>
             </div>
             <FunnelSteps steps={[
               { label: "Sessions", value: behavior.sessions },
