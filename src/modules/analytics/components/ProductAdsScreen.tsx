@@ -7,8 +7,8 @@ import { AdvertisingProviderScope, advertisingProviderFromQuery } from "@/module
 import { useSession } from "@/modules/session/SessionProvider";
 import {
   AnalyticsPeriodSelect,
+  analyticsPeriodFromSearchParams,
   analyticsPeriodLabel,
-  analyticsPeriodPreset,
   type AnalyticsPeriodSelection,
 } from "@/shared/components/analytics/AnalyticsPeriodSelect";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
@@ -35,7 +35,7 @@ export function ProductAdsScreen() {
   const { store } = useSession();
   const storeId = store?.id ?? null;
   const timeZone = store?.ianaTimezone ?? "UTC";
-  const [period, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodPreset("LAST_30", timeZone));
+  const [period, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodFromSearchParams(searchParams, timeZone));
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState("");
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
