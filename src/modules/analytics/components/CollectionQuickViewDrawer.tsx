@@ -2,18 +2,17 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef } from "react";
-import { getIntelligenceSnapshot } from "@/modules/intelligence/intelligence.api";
 import { getPixelBehaviorCollection, getPixelBehaviorCollectionSources } from "@/modules/pixel/pixel.api";
 import { useSession } from "@/modules/session/SessionProvider";
-import type { AnalyticsRange } from "../analytics.types";
 import { RankedBars } from "@/shared/components/analytics/RankedBars";
 import { SimpleLineChart } from "@/shared/components/analytics/SimpleLineChart";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatMoney, formatNumber, titleCase } from "@/shared/lib/format";
-import { getCollectionPerformance } from "../analytics.api";
+import { getCollectionPerformance, getUnifiedDecisions, unifiedRangeKey } from "../analytics.api";
 import { formatPercent } from "../analytics.formatters";
+import type { AnalyticsRange } from "../analytics.types";
 import { getCollectionAnalyticsDetail } from "../collection-detail.api";
 
 const FOCUSABLE_SELECTOR = "a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex='-1'])";
@@ -24,6 +23,8 @@ export function CollectionQuickViewDrawer({ collectionId, range, onClose }: { co
   const dialogRef = useRef<HTMLElement | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const onCloseRef = useRef(onClose);
+  const decisionScope = { ...range, provider: "ALL" as const };
+  const decisionsHref = intelligenceHref(range);
   const performance = useApiResource(
     storeId && collectionId ? `collection-performance:${storeId}:${collectionId}:${JSON.stringify(range)}` : null,
     () => getCollectionPerformance(storeId!, collectionId!, range),
@@ -41,8 +42,8 @@ export function CollectionQuickViewDrawer({ collectionId, range, onClose }: { co
     () => getPixelBehaviorCollectionSources(storeId!, collectionId!, range),
   );
   const intelligence = useApiResource(
-    storeId && collectionId ? `collection-decisions:${storeId}:${collectionId}` : null,
-    () => getIntelligenceSnapshot(storeId!),
+    storeId && collectionId ? `collection-decisions:${storeId}:${collectionId}:${unifiedRangeKey(decisionScope)}` : null,
+    () => getUnifiedDecisions(storeId!, decisionScope),
   );
 
   useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
@@ -72,9 +73,9 @@ export function CollectionQuickViewDrawer({ collectionId, range, onClose }: { co
   }, [collectionId]);
 
   const decisions = useMemo(() => (intelligence.data?.recommendations ?? [])
-    .filter((item) => item.entityType === "COLLECTION" && item.entityId === collectionId)
+    .filter((item) => item.entityType === "COLLECTION" && item.entityId === collectionId && (item.lifecycleState === "OPEN" || item.lifecycleState === "REVIEWED"))
     .slice(0, 3), [collectionId, intelligence.data?.recommendations]);
-  const inventoryPressure = useMemo(() => (membership.data?.products ?? [])
+  const inventoryPreview = useMemo(() => (membership.data?.products ?? [])
     .filter((product) => product.tracksInventory)
     .sort((a, b) => Number(a.totalInventory ?? 0) - Number(b.totalInventory ?? 0))
     .slice(0, 6), [membership.data?.products]);
@@ -84,13 +85,16 @@ export function CollectionQuickViewDrawer({ collectionId, range, onClose }: { co
   const collection = membership.data?.collection;
   const title = data?.collection.title ?? collection?.title ?? "Collection";
   const returnRate = data?.current.soldUnits ? data.current.refundedUnits / data.current.soldUnits : null;
+  const membershipPageSize = membership.data?.pagination.limit ?? 50;
+  const membershipTotal = membership.data?.pagination.total ?? collection?.productCount ?? 0;
+  const membershipBounded = membershipTotal > membershipPageSize;
 
   return (
     <>
       <button className="stride-detail-drawer-backdrop" type="button" aria-label="Close collection details" onClick={onClose} />
       <aside className="stride-detail-drawer" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="collection-quick-title" tabIndex={-1}>
         <header className="stride-detail-drawer-header">
-          <div><span className="drawer-eyebrow">Collection quick view</span><h2 id="collection-quick-title">{title}</h2><p>Sales, storefront conversion, top products, traffic sources and inventory pressure.</p></div>
+          <div><span className="drawer-eyebrow">Collection quick view</span><h2 id="collection-quick-title">{title}</h2><p>Sales, storefront conversion, top products, traffic sources and a bounded inventory preview.</p></div>
           <button ref={closeRef} className="drawer-close-button" type="button" aria-label="Close collection details" onClick={onClose}>×</button>
         </header>
         <div className="stride-detail-drawer-body">
@@ -113,9 +117,9 @@ export function CollectionQuickViewDrawer({ collectionId, range, onClose }: { co
 
               <section className="drawer-section"><div className="drawer-section-head"><div><span>Traffic</span><h3>First-touch sources</h3></div><Link className="text-action" href="/app/attribution">Attribution →</Link></div>{sources.error ? <StatePanel tone="error" title="Collection traffic sources could not be loaded." description={sources.error} /> : sources.data?.items.length ? <RankedBars items={sources.data.items.slice(0, 7).map((item) => ({ label: sourceLabel(item.source), value: item.sessions, displayValue: formatNumber(item.sessions), meta: "sessions", tone: item.source === "FACEBOOK" || item.source === "INSTAGRAM" || item.source === "META" ? "paid" : "info" }))} /> : <p className="drawer-muted-copy">{sources.loading ? "Loading first-touch sources…" : "No observed source breakdown is available for this collection."}</p>}</section>
 
-              <section className="drawer-section"><div className="drawer-section-head"><div><span>Inventory pressure</span><h3>Lowest-stock member products</h3></div><Link className="text-action" href="/app/inventory">Inventory →</Link></div>{membership.error ? <StatePanel tone="error" title="Collection membership could not be loaded." description={membership.error} /> : inventoryPressure.length ? <div className="drawer-mapped-list">{inventoryPressure.map((product) => <article className="drawer-mapped-row" key={product.id}><div><strong>{product.title}</strong><span>{product.vendor ?? "Shopify product"}</span></div><div><strong>{formatNumber(Number(product.totalInventory ?? 0))}</strong><span>current inventory</span></div></article>)}</div> : <p className="drawer-muted-copy">{membership.loading ? "Loading member inventory…" : "No tracked member inventory is available on this collection page."}</p>}</section>
+              <section className="drawer-section"><div className="drawer-section-head"><div><span>Inventory preview</span><h3>Lowest stock on loaded membership page</h3></div><Link className="text-action" href="/app/inventory">Inventory →</Link></div>{membership.error ? <StatePanel tone="error" title="Collection membership could not be loaded." description={membership.error} /> : inventoryPreview.length ? <><p className="drawer-muted-copy">{membershipBounded ? `Preview is limited to the first ${formatNumber(membershipPageSize)} current members; it is not a collection-wide ranking.` : "All current members fit on this membership page."} Open Inventory for collection-wide inventory analysis.</p><div className="drawer-mapped-list">{inventoryPreview.map((product) => <article className="drawer-mapped-row" key={product.id}><div><strong>{product.title}</strong><span>{product.vendor ?? "Shopify product"}</span></div><div><strong>{formatNumber(Number(product.totalInventory ?? 0))}</strong><span>current inventory</span></div></article>)}</div></> : <p className="drawer-muted-copy">{membership.loading ? "Loading member inventory…" : "No tracked member inventory is available on this loaded membership page."}</p>}</section>
 
-              <section className="drawer-section"><div className="drawer-section-head"><div><span>Decisions</span><h3>What needs action</h3></div><Link className="text-action" href="/app/intelligence">All decisions →</Link></div>{decisions.length ? <div className="v3-attention-list">{decisions.map((decision) => <Link className="v3-attention-row" href="/app/intelligence" key={decision.occurrenceKey}><span>{titleCase(decision.category)}</span><div><strong>{decision.title}</strong><small>{decision.decisionMessage}</small></div><StatusBadge status={decision.decisionAction} tone={decision.severity === "HIGH" || decision.severity === "CRITICAL" ? "danger" : decision.severity === "MEDIUM" ? "warn" : "neutral"} /></Link>)}</div> : <p className="drawer-muted-copy">{intelligence.loading ? "Checking decisions…" : "No current collection-specific decision is open."}</p>}</section>
+              <section className="drawer-section"><div className="drawer-section-head"><div><span>Decisions</span><h3>What needs action</h3></div><Link className="text-action" href={decisionsHref}>All decisions →</Link></div>{intelligence.error ? <StatePanel tone="error" title="Collection decisions could not be loaded." description={intelligence.error} /> : decisions.length ? <div className="v3-attention-list">{decisions.map((decision) => <Link className="v3-attention-row" href={decisionsHref} key={decision.occurrenceKey}><span>{titleCase(decision.category)}</span><div><strong>{decision.title}</strong><small>{decision.decisionMessage}</small></div><StatusBadge status={decision.decisionAction} tone={decision.severity === "HIGH" || decision.severity === "CRITICAL" ? "danger" : decision.severity === "MEDIUM" ? "warn" : "neutral"} /></Link>)}</div> : <p className="drawer-muted-copy">{intelligence.loading ? "Checking decisions for this period…" : "No current collection-specific decision is open for this period."}</p>}</section>
 
               <div className="drawer-footer-actions"><Link className="secondary-button" href="/app/behavior">Storefront</Link><Link className="primary-button" href={`/app/collections/${collectionId}`}>Open full collection</Link></div>
             </>
@@ -124,6 +128,16 @@ export function CollectionQuickViewDrawer({ collectionId, range, onClose }: { co
       </aside>
     </>
   );
+}
+
+function intelligenceHref(range: AnalyticsRange) {
+  const params = new URLSearchParams({ provider: "ALL" });
+  if (range.from && range.to) {
+    params.set("from", range.from);
+    params.set("to", range.to);
+  }
+  if (range.days != null) params.set("days", String(range.days));
+  return `/app/intelligence?${params.toString()}`;
 }
 
 function DrawerKpi({ label, value, detail }: { label: string; value: string; detail: string }) {
