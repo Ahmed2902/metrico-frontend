@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { formatChange, formatPercent, formatRatio } from "@/modules/analytics/analytics.formatters";
+import type { AnalyticsRange } from "@/modules/analytics/analytics.types";
 import { getMetaStatus } from "@/modules/advertising/advertising.api";
 import type { MetaStatus } from "@/modules/advertising/advertising.types";
 import { useSession } from "@/modules/session/SessionProvider";
@@ -34,6 +35,7 @@ import type {
   CreativeVideoRetentionStage,
   MetaAdAnalyticsEntity,
 } from "../ads-analytics.types";
+import { advertisingDetailHref } from "../advertising-range";
 import { AdvertisingNav } from "./AdvertisingNav";
 import { CreativePreview } from "./CreativePreview";
 import { MetaEntityQuickViewDrawer, type MetaQuickViewTarget } from "./MetaEntityQuickViewDrawer";
@@ -44,6 +46,8 @@ type LevelData =
   | { level: "adsets"; response: AdSetAnalyticsList }
   | { level: "ads"; response: AdAnalyticsList }
   | { level: "creatives"; response: CreativeAnalyticsList };
+
+type DetailScope = { range: AnalyticsRange; accountId?: string };
 
 const levelMeta: Record<MetaHierarchyLevel, { title: string; description: string }> = {
   campaigns: { title: "Campaigns", description: "Spend, purchases, ROAS and delivery by Meta campaign." },
@@ -121,6 +125,7 @@ export function MetaHierarchyScreen({ level }: { level: MetaHierarchyLevel }) {
     if (!canQuickView) return;
     setQuickView({ level: level as MetaQuickViewTarget["level"], id });
   };
+  const detailScope = { range: period.range, accountId };
 
   return (
     <div className="feature-page v1-meta-hierarchy">
@@ -155,10 +160,10 @@ export function MetaHierarchyScreen({ level }: { level: MetaHierarchyLevel }) {
 
         {analytics.error ? <StatePanel tone="error" title={`${meta.title} could not be loaded.`} description={analytics.error} action={<button className="secondary-button" onClick={() => void analytics.reload()}>Retry</button>} />
           : analytics.loading && !analytics.data ? <div className="v1-table-skeleton"><i /><i /><i /><i /><i /></div>
-          : analytics.data?.level === "campaigns" ? <CampaignTable data={analytics.data.response} needle={needle} onQuickView={openQuickView} />
-          : analytics.data?.level === "adsets" ? <AdSetTable data={analytics.data.response} needle={needle} onQuickView={openQuickView} />
-          : analytics.data?.level === "ads" ? <AdTable data={analytics.data.response} needle={needle} onQuickView={openQuickView} />
-          : analytics.data?.level === "creatives" ? <CreativeGrid data={analytics.data.response} needle={needle} />
+          : analytics.data?.level === "campaigns" ? <CampaignTable data={analytics.data.response} needle={needle} onQuickView={openQuickView} {...detailScope} />
+          : analytics.data?.level === "adsets" ? <AdSetTable data={analytics.data.response} needle={needle} onQuickView={openQuickView} {...detailScope} />
+          : analytics.data?.level === "ads" ? <AdTable data={analytics.data.response} needle={needle} onQuickView={openQuickView} {...detailScope} />
+          : analytics.data?.level === "creatives" ? <CreativeGrid data={analytics.data.response} needle={needle} {...detailScope} />
           : null}
 
         {response ? <Pagination page={response.pagination.page} totalPages={response.pagination.totalPages} total={response.pagination.total} onPage={setPage} /> : null}
@@ -169,25 +174,25 @@ export function MetaHierarchyScreen({ level }: { level: MetaHierarchyLevel }) {
   );
 }
 
-function CampaignTable({ data, needle, onQuickView }: { data: CampaignAnalyticsList; needle: string; onQuickView(id: string): void }) {
+function CampaignTable({ data, needle, onQuickView, range, accountId }: { data: CampaignAnalyticsList; needle: string; onQuickView(id: string): void } & DetailScope) {
   const items = data.items.filter(({ entity }) => !needle || `${entity.name} ${entity.metaCampaignId} ${entity.objective ?? ""}`.toLowerCase().includes(needle));
   if (!items.length) return <StatePanel title="No campaigns match this page." description="Search applies to the currently loaded Meta page." />;
-  return <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Campaign</th><th>Status</th><th>Objective</th><th>Budget</th><th>Spend</th><th>Purchases</th><th>ROAS</th><th>CTR</th><th>Spend change</th><th /></tr></thead><tbody>{items.map(({ entity, currency, current, change }) => <tr key={entity.id}><td><button className="product-row-button" type="button" onClick={() => onQuickView(entity.id)}><div className="v1-table-primary"><strong>{entity.name}</strong><span>{entity.buyingType ? titleCase(entity.buyingType) : "Meta campaign"}</span></div></button></td><td><StatusBadge status={entity.effectiveStatus ?? entity.configuredStatus ?? "UNKNOWN"} /></td><td>{titleCase(entity.objective)}</td><td>{minorMoney(entity.dailyBudgetMinor ?? entity.lifetimeBudgetMinor, currency)}</td><MetricCells currency={currency} current={current} /><td>{formatChange(change.spend)}</td><td><div className="flex gap-2"><button className="row-action" type="button" onClick={() => onQuickView(entity.id)}>Quick view →</button><Link className="row-action" href={`/app/ads/campaigns/${entity.id}`}>Full detail ↗</Link></div></td></tr>)}</tbody></table></div>;
+  return <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Campaign</th><th>Status</th><th>Objective</th><th>Budget</th><th>Spend</th><th>Purchases</th><th>ROAS</th><th>CTR</th><th>Spend change</th><th /></tr></thead><tbody>{items.map(({ entity, currency, current, change }) => <tr key={entity.id}><td><button className="product-row-button" type="button" onClick={() => onQuickView(entity.id)}><div className="v1-table-primary"><strong>{entity.name}</strong><span>{entity.buyingType ? titleCase(entity.buyingType) : "Meta campaign"}</span></div></button></td><td><StatusBadge status={entity.effectiveStatus ?? entity.configuredStatus ?? "UNKNOWN"} /></td><td>{titleCase(entity.objective)}</td><td>{minorMoney(entity.dailyBudgetMinor ?? entity.lifetimeBudgetMinor, currency)}</td><MetricCells currency={currency} current={current} /><td>{formatChange(change.spend)}</td><td><div className="flex gap-2"><button className="row-action" type="button" onClick={() => onQuickView(entity.id)}>Quick view →</button><Link className="row-action" href={advertisingDetailHref(`/app/ads/campaigns/${entity.id}`, range, accountId)}>Full detail ↗</Link></div></td></tr>)}</tbody></table></div>;
 }
 
-function AdSetTable({ data, needle, onQuickView }: { data: AdSetAnalyticsList; needle: string; onQuickView(id: string): void }) {
+function AdSetTable({ data, needle, onQuickView, range, accountId }: { data: AdSetAnalyticsList; needle: string; onQuickView(id: string): void } & DetailScope) {
   const items = data.items.filter(({ entity }) => !needle || `${entity.name} ${entity.metaAdSetId} ${entity.campaign.name} ${entity.optimizationGoal ?? ""}`.toLowerCase().includes(needle));
   if (!items.length) return <StatePanel title="No ad sets match this page." description="Search applies to the currently loaded Meta page." />;
-  return <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Ad set</th><th>Status</th><th>Campaign</th><th>Optimization</th><th>Budget</th><th>Spend</th><th>Purchases</th><th>ROAS</th><th>CTR</th><th>Spend change</th><th /></tr></thead><tbody>{items.map(({ entity, currency, current, change }) => <tr key={entity.id}><td><button className="product-row-button" type="button" onClick={() => onQuickView(entity.id)}><div className="v1-table-primary"><strong>{entity.name}</strong><span>{titleCase(entity.billingEvent) || "Meta ad set"}</span></div></button></td><td><StatusBadge status={entity.effectiveStatus ?? entity.configuredStatus ?? "UNKNOWN"} /></td><td>{entity.campaign.name}</td><td><div className="v1-table-primary"><strong>{titleCase(entity.optimizationGoal)}</strong><span>{titleCase(entity.billingEvent)}</span></div></td><td>{minorMoney(entity.dailyBudgetMinor ?? entity.lifetimeBudgetMinor, currency)}</td><MetricCells currency={currency} current={current} /><td>{formatChange(change.spend)}</td><td><div className="flex gap-2"><button className="row-action" type="button" onClick={() => onQuickView(entity.id)}>Quick view →</button><Link className="row-action" href={`/app/ads/ad-sets/${entity.id}`}>Full detail ↗</Link></div></td></tr>)}</tbody></table></div>;
+  return <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Ad set</th><th>Status</th><th>Campaign</th><th>Optimization</th><th>Budget</th><th>Spend</th><th>Purchases</th><th>ROAS</th><th>CTR</th><th>Spend change</th><th /></tr></thead><tbody>{items.map(({ entity, currency, current, change }) => <tr key={entity.id}><td><button className="product-row-button" type="button" onClick={() => onQuickView(entity.id)}><div className="v1-table-primary"><strong>{entity.name}</strong><span>{titleCase(entity.billingEvent) || "Meta ad set"}</span></div></button></td><td><StatusBadge status={entity.effectiveStatus ?? entity.configuredStatus ?? "UNKNOWN"} /></td><td>{entity.campaign.name}</td><td><div className="v1-table-primary"><strong>{titleCase(entity.optimizationGoal)}</strong><span>{titleCase(entity.billingEvent)}</span></div></td><td>{minorMoney(entity.dailyBudgetMinor ?? entity.lifetimeBudgetMinor, currency)}</td><MetricCells currency={currency} current={current} /><td>{formatChange(change.spend)}</td><td><div className="flex gap-2"><button className="row-action" type="button" onClick={() => onQuickView(entity.id)}>Quick view →</button><Link className="row-action" href={advertisingDetailHref(`/app/ads/ad-sets/${entity.id}`, range, accountId)}>Full detail ↗</Link></div></td></tr>)}</tbody></table></div>;
 }
 
-function AdTable({ data, needle, onQuickView }: { data: AdAnalyticsList; needle: string; onQuickView(id: string): void }) {
+function AdTable({ data, needle, onQuickView, range, accountId }: { data: AdAnalyticsList; needle: string; onQuickView(id: string): void } & DetailScope) {
   const items = data.items.filter(({ entity }) => !needle || `${entity.name} ${entity.metaAdId} ${entity.campaign.name} ${entity.adSet.name} ${entity.creative?.title ?? ""} ${entity.targetScope ?? ""}`.toLowerCase().includes(needle));
   if (!items.length) return <StatePanel title="No ads match this page." description="Search applies to the currently loaded Meta page." />;
-  return <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Ad / creative</th><th>Status</th><th>Scope</th><th>Campaign</th><th>Ad set</th><th>Spend</th><th>Purchases</th><th>ROAS</th><th>CTR</th><th>Spend change</th><th /></tr></thead><tbody>{items.map(({ entity, currency, current, change }) => <tr key={entity.id}><td><button className="product-row-button" type="button" onClick={() => onQuickView(entity.id)}><AdCell ad={entity} /></button></td><td><StatusBadge status={entity.effectiveStatus ?? entity.configuredStatus ?? "UNKNOWN"} /></td><td><div className="v1-table-primary"><strong>{titleCase(entity.targetScope ?? "UNKNOWN")}</strong><span>{formatScopeConfidence(entity.targetScopeConfidence)}</span></div></td><td>{entity.campaign.name}</td><td>{entity.adSet.name}</td><MetricCells currency={currency} current={current} /><td>{formatChange(change.spend)}</td><td><div className="flex gap-2"><button className="row-action" type="button" onClick={() => onQuickView(entity.id)}>Quick view →</button><Link className="row-action" href={`/app/ads/ads/${entity.id}`}>Full detail ↗</Link></div></td></tr>)}</tbody></table></div>;
+  return <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Ad / creative</th><th>Status</th><th>Scope</th><th>Campaign</th><th>Ad set</th><th>Spend</th><th>Purchases</th><th>ROAS</th><th>CTR</th><th>Spend change</th><th /></tr></thead><tbody>{items.map(({ entity, currency, current, change }) => <tr key={entity.id}><td><button className="product-row-button" type="button" onClick={() => onQuickView(entity.id)}><AdCell ad={entity} /></button></td><td><StatusBadge status={entity.effectiveStatus ?? entity.configuredStatus ?? "UNKNOWN"} /></td><td><div className="v1-table-primary"><strong>{titleCase(entity.targetScope ?? "UNKNOWN")}</strong><span>{formatScopeConfidence(entity.targetScopeConfidence)}</span></div></td><td>{entity.campaign.name}</td><td>{entity.adSet.name}</td><MetricCells currency={currency} current={current} /><td>{formatChange(change.spend)}</td><td><div className="flex gap-2"><button className="row-action" type="button" onClick={() => onQuickView(entity.id)}>Quick view →</button><Link className="row-action" href={advertisingDetailHref(`/app/ads/ads/${entity.id}`, range, accountId)}>Full detail ↗</Link></div></td></tr>)}</tbody></table></div>;
 }
 
-function CreativeGrid({ data, needle }: { data: CreativeAnalyticsList; needle: string }) {
+function CreativeGrid({ data, needle, range, accountId }: { data: CreativeAnalyticsList; needle: string } & DetailScope) {
   const items = data.items.filter(({ entity }) => !needle || `${entity.name ?? ""} ${entity.title ?? ""} ${entity.body ?? ""}`.toLowerCase().includes(needle));
   if (!items.length) return <StatePanel title="No creatives match this page." description="Search applies to the currently loaded Meta page." />;
 
@@ -203,7 +208,7 @@ function CreativeGrid({ data, needle }: { data: CreativeAnalyticsList; needle: s
           <div className="v1-creative-metrics"><div><span>Spend</span><strong>{currency ? formatMoney(current.spend, currency) : "—"}</strong></div><div><span>CTR</span><strong>{formatPercent(current.ctr)}</strong></div><div><span>ROAS</span><strong>{formatRatio(current.providerRoas)}</strong></div></div>
           <CreativeRetentionSummary entityIsVideo={isVideo} retention={videoRetention} />
           <div className="v1-creative-foot"><span>{formatChange(change.spend)} spend vs prior</span><span>{titleCase(entity.callToActionType)}</span></div>
-          <Link className="row-action mt-3 inline-flex" href={`/app/ads/creatives/${entity.id}`}>{isVideo ? "Inspect retention ↗" : "Inspect creative ↗"}</Link>
+          <Link className="row-action mt-3 inline-flex" href={advertisingDetailHref(`/app/ads/creatives/${entity.id}`, range, accountId)}>{isVideo ? "Inspect retention ↗" : "Inspect creative ↗"}</Link>
         </div>
       </article>
     );
