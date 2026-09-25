@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { formatChange, formatPercent, formatRatio } from "@/modules/analytics/analytics.formatters";
 import type { AnalyticsRange } from "@/modules/analytics/analytics.types";
@@ -12,6 +13,7 @@ import {
   analyticsPeriodLabel,
   analyticsPeriodPreset,
   analyticsPeriodRangeKey,
+  applyAnalyticsPeriodToParams,
   type AnalyticsPeriodSelection,
 } from "@/shared/components/analytics/AnalyticsPeriodSelect";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
@@ -57,6 +59,9 @@ const levelMeta: Record<MetaHierarchyLevel, { title: string; description: string
 };
 
 export function MetaHierarchyScreen({ level }: { level: MetaHierarchyLevel }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const { store } = useSession();
   const storeId = store?.id ?? null;
   const locallyConnected = store?.metaConnection?.status === "ACTIVE";
@@ -88,6 +93,15 @@ export function MetaHierarchyScreen({ level }: { level: MetaHierarchyLevel }) {
   const meta = levelMeta[level];
   const needle = query.trim().toLowerCase();
   if (!store) return null;
+
+  function changePeriod(next: AnalyticsPeriodSelection) {
+    setPeriod(next);
+    setPage(1);
+    setQuickView(null);
+    const params = applyAnalyticsPeriodToParams(new URLSearchParams(searchParams.toString()), next);
+    const nextQuery = params.toString();
+    router.replace(nextQuery ? `${pathname}?${nextQuery}` : pathname, { scroll: false });
+  }
 
   const providerReady = status.data
     ? Boolean(status.data.connected && status.data.configured)
@@ -134,7 +148,7 @@ export function MetaHierarchyScreen({ level }: { level: MetaHierarchyLevel }) {
         title={meta.title}
         description={meta.description}
         actions={<div className="flex flex-wrap items-center gap-2">
-          <AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={analytics.loading} onChange={(next) => { setPeriod(next); setPage(1); }} />
+          <AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={analytics.loading} onChange={changePeriod} />
           {(status.data?.adAccounts.length ?? 0) > 1 ? <select className="secondary-button" aria-label="Meta account scope" value={accountScope} onChange={(event) => { setAccountScope(event.target.value); setPage(1); setQuickView(null); }}><option value="ALL">All selected accounts</option>{status.data?.adAccounts.map((account) => <option key={account.metaAccountId} value={account.metaAccountId}>{account.name} · {account.currency}</option>)}</select> : null}
           <button className="secondary-button" type="button" disabled={analytics.loading} onClick={() => void Promise.all([analytics.reload(), status.reload()])}>{analytics.loading ? "Refreshing…" : "Refresh"}</button>
         </div>}
