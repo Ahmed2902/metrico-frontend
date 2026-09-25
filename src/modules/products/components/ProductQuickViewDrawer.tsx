@@ -2,10 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef } from "react";
-import { getProductAnalyticsDetail, getProductInventoryHistory, getUnifiedProductAdsDetail } from "@/modules/analytics/analytics.api";
+import { getProductAnalyticsDetail, getProductInventoryHistory, getUnifiedDecisions, getUnifiedProductAdsDetail } from "@/modules/analytics/analytics.api";
 import type { AnalyticsRange } from "@/modules/analytics/analytics.types";
 import { formatPercent } from "@/modules/analytics/analytics.formatters";
-import { getIntelligenceSnapshot } from "@/modules/intelligence/intelligence.api";
 import { getPixelBehaviorProduct, getPixelBehaviorProductSources } from "@/modules/pixel/pixel.api";
 import { useSession } from "@/modules/session/SessionProvider";
 import { getShopifyProductSales } from "@/modules/shopify/shopify.api";
@@ -57,8 +56,8 @@ export function ProductQuickViewDrawer({ productId, range, onClose }: { productI
     () => getUnifiedProductAdsDetail(storeId!, productId!, { ...range, provider: "ALL" }),
   );
   const intelligence = useApiResource(
-    storeId && productId ? `product-quick-decisions:${storeId}:${productId}` : null,
-    () => getIntelligenceSnapshot(storeId!),
+    storeId && productId ? `product-quick-decisions:${storeId}:${productId}:ALL:${rangeKey}` : null,
+    ({ fresh }) => getUnifiedDecisions(storeId!, { ...range, provider: "ALL" }, { fresh }),
   );
 
   useEffect(() => {
@@ -109,7 +108,7 @@ export function ProductQuickViewDrawer({ productId, range, onClose }: { productI
   }, [productId]);
 
   const decisions = useMemo(() => (intelligence.data?.recommendations ?? [])
-    .filter((item) => item.entityType === "PRODUCT" && item.entityId === productId)
+    .filter((item) => item.entityType === "PRODUCT" && item.entityId === productId && (item.lifecycleState === "OPEN" || item.lifecycleState === "REVIEWED"))
     .slice(0, 3), [intelligence.data?.recommendations, productId]);
 
   if (!productId || !store) return null;
@@ -122,6 +121,7 @@ export function ProductQuickViewDrawer({ productId, range, onClose }: { productI
   const paidAvailable = Boolean(paidCurrent?.evidenceAvailable);
   const paidCurrency = productAds.data?.currency ?? data?.currency ?? store.currencyCode;
   const productAdsHref = scopedProductAdsHref(productId, range);
+  const decisionsHref = scopedDecisionsHref(range);
   const periodLabel = data ? `${data.window.current.from} → ${data.window.current.to}` : "Selected period";
 
   return (
@@ -240,8 +240,8 @@ export function ProductQuickViewDrawer({ productId, range, onClose }: { productI
               </section>
 
               <section className="drawer-section">
-                <div className="drawer-section-head"><div><span>Decisions</span><h3>What needs action</h3></div><Link className="text-action" href="/app/intelligence">All decisions →</Link></div>
-                {intelligence.error ? <StatePanel tone="error" title="Product decisions could not be loaded." description={intelligence.error} /> : decisions.length ? <div className="v3-attention-list">{decisions.map((decision) => <Link className="v3-attention-row" href="/app/intelligence" key={decision.occurrenceKey}><span>{titleCase(decision.category)}</span><div><strong>{decision.title}</strong><small>{decision.decisionMessage}</small></div><StatusBadge status={decision.decisionAction} tone={decision.severity === "HIGH" || decision.severity === "CRITICAL" ? "danger" : decision.severity === "MEDIUM" ? "warn" : "neutral"} /></Link>)}</div> : <p className="drawer-muted-copy">{intelligence.loading ? "Checking current decisions…" : "No current product-specific decision is open."}</p>}
+                <div className="drawer-section-head"><div><span>Decisions</span><h3>What needs action</h3></div><Link className="text-action" href={decisionsHref}>All decisions →</Link></div>
+                {intelligence.error ? <StatePanel tone="error" title="Product decisions could not be loaded." description={intelligence.error} /> : decisions.length ? <div className="v3-attention-list">{decisions.map((decision) => <Link className="v3-attention-row" href={decisionsHref} key={decision.occurrenceKey}><span>{titleCase(decision.category)}</span><div><strong>{decision.title}</strong><small>{decision.decisionMessage}</small></div><StatusBadge status={decision.decisionAction} tone={decision.severity === "HIGH" || decision.severity === "CRITICAL" ? "danger" : decision.severity === "MEDIUM" ? "warn" : "neutral"} /></Link>)}</div> : <p className="drawer-muted-copy">{intelligence.loading ? "Checking current decisions…" : "No current product-specific decision is open."}</p>}
               </section>
 
               {item.collections.length ? <section className="drawer-section"><div className="drawer-section-head"><div><span>Collections</span><h3>Current Shopify membership</h3></div></div><div className="flex flex-wrap gap-2">{item.collections.map((collection) => <Link className="secondary-button" href={`/app/collections/${collection.id}`} key={collection.id}>{collection.title}</Link>)}</div></section> : null}
@@ -288,4 +288,16 @@ function scopedProductAdsHref(productId: string, range: AnalyticsRange) {
     params.set("days", String(range.days));
   }
   return `/app/intelligence/product-ads/${productId}?${params.toString()}`;
+}
+
+function scopedDecisionsHref(range: AnalyticsRange) {
+  const params = new URLSearchParams({ provider: "ALL" });
+  if (range.from && range.to) {
+    params.set("from", range.from);
+    params.set("to", range.to);
+    if (range.days != null) params.set("days", String(range.days));
+  } else if (range.days != null) {
+    params.set("days", String(range.days));
+  }
+  return `/app/intelligence?${params.toString()}`;
 }
