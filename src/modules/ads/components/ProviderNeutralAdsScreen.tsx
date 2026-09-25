@@ -9,8 +9,8 @@ import type { UnifiedEvidenceRow } from "@/modules/analytics/unified-analytics.t
 import { useSession } from "@/modules/session/SessionProvider";
 import {
   AnalyticsPeriodSelect,
+  analyticsPeriodFromSearchParams,
   analyticsPeriodLabel,
-  analyticsPeriodPreset,
   type AnalyticsPeriodSelection,
 } from "@/shared/components/analytics/AnalyticsPeriodSelect";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
@@ -33,7 +33,7 @@ export function ProviderNeutralAdsScreen() {
   const { store } = useSession();
   const storeId = store?.id ?? null;
   const timeZone = store?.ianaTimezone ?? "UTC";
-  const [period, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodPreset("LAST_30", timeZone));
+  const [period, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodFromSearchParams(searchParams, timeZone));
   const request = { ...period.range, provider, accountId, currency };
   const useMetaCompatibility = provider === "META" && !accountId && !currency;
   const overview = useApiResource(
