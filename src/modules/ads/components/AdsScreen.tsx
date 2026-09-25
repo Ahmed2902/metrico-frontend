@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { getPerformanceAnalytics } from "@/modules/analytics/analytics.api";
 import { formatChange, formatPercent, formatRatio } from "@/modules/analytics/analytics.formatters";
@@ -9,8 +10,8 @@ import { getIntelligenceSnapshot } from "@/modules/intelligence/intelligence.api
 import { useSession } from "@/modules/session/SessionProvider";
 import {
   AnalyticsPeriodSelect,
+  analyticsPeriodFromSearchParams,
   analyticsPeriodLabel,
-  analyticsPeriodPreset,
   analyticsPeriodRangeKey,
   type AnalyticsPeriodSelection,
 } from "@/shared/components/analytics/AnalyticsPeriodSelect";
@@ -32,10 +33,13 @@ const CAMPAIGN_LIMIT = 8;
 type AccountScope = "ALL" | string;
 
 export function AdsScreen() {
+  const searchParams = useSearchParams();
+  const pathname = usePathname();
+  const router = useRouter();
   const { store } = useSession();
   const storeId = store?.id ?? null;
   const timeZone = store?.ianaTimezone ?? "UTC";
-  const [period, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodPreset("LAST_30", timeZone));
+  const [period, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodFromSearchParams(searchParams, timeZone));
   const [accountScope, setAccountScope] = useState<AccountScope>("ALL");
   const [selectedCurrency, setSelectedCurrency] = useState<string | null>(null);
   const periodKey = analyticsPeriodRangeKey(period);
@@ -83,6 +87,32 @@ export function AdsScreen() {
   const trendAvailable = !accountId && activeCurrency === store.currencyCode && performance.data?.currency === store.currencyCode;
   const trendPoints = trendAvailable ? performance.data?.points ?? [] : [];
 
+  function periodHref(path: string) {
+    const params = new URLSearchParams();
+    params.set("provider", "META");
+    if (range.from && range.to) {
+      params.set("from", range.from);
+      params.set("to", range.to);
+    }
+    if (range.days != null) params.set("days", String(range.days));
+    return `${path}?${params.toString()}`;
+  }
+
+  function changePeriod(next: AnalyticsPeriodSelection) {
+    setPeriod(next);
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("provider", "META");
+    params.delete("from");
+    params.delete("to");
+    params.delete("days");
+    if (next.range.from && next.range.to) {
+      params.set("from", next.range.from);
+      params.set("to", next.range.to);
+    }
+    if (next.range.days != null) params.set("days", String(next.range.days));
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  }
+
   function changeAccount(next: string) {
     setAccountScope(next);
     setSelectedCurrency(null);
@@ -95,7 +125,7 @@ export function AdsScreen() {
         title="Meta performance"
         description="See what Meta is spending, what it is returning, where performance changed, and what needs attention."
         actions={<>
-          <AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={analytics.loading} onChange={setPeriod} />
+          <AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={analytics.loading} onChange={changePeriod} />
           <Link className="secondary-button" href="/app/mappings">Review mappings</Link>
           {launchFeatures.tiktok ? <Link className="secondary-button" href={tiktokConnected ? "/app/ads/tiktok" : "/app/integrations"}>{tiktokConnected ? "TikTok monitor" : "Connect TikTok"}</Link> : null}
           <button className="secondary-button" type="button" disabled={!metaReady || analytics.loading} onClick={() => void Promise.all([analytics.reload(), performance.reload(), campaigns.reload(), intelligence.reload(), metaStatus.reload()])}>Refresh</button>
@@ -135,9 +165,9 @@ export function AdsScreen() {
                   ))}
                 </div>
               ) : null}
-              <Link className="secondary-button" href="/app/ads/campaigns">Campaigns</Link>
-              <Link className="secondary-button" href="/app/ads/creatives">Creatives</Link>
-              <Link className="primary-button" href="/app/intelligence">Decisions</Link>
+              <Link className="secondary-button" href={periodHref("/app/ads/campaigns")}>Campaigns</Link>
+              <Link className="secondary-button" href={periodHref("/app/ads/creatives")}>Creatives</Link>
+              <Link className="primary-button" href={periodHref("/app/intelligence")}>Decisions</Link>
             </div>
           </section>
 
@@ -159,6 +189,7 @@ export function AdsScreen() {
             attributionSettings={report.attributionSettings}
             decisions={advertisingDecisions}
             intelligenceError={intelligence.error}
+            decisionsHref={periodHref("/app/intelligence")}
           />
 
           <div className="v3-dashboard-grid">
@@ -175,7 +206,7 @@ export function AdsScreen() {
               ) : <div className="v3-chart-empty">{accountId ? "Switch to All selected accounts to view the store-level daily cross-channel trend." : performance.loading ? "Loading daily performance…" : performance.error ? "Daily performance is temporarily unavailable." : "No same-currency daily Meta rows were returned for this period."}</div>}
             </ChartCard>
 
-            <ChartCard eyebrow="Meta funnel" title="Delivery → attributed purchase" description={`Meta-reported activity for ${accountScopeLabel.toLowerCase()} in the selected currency.`} action={<Link className="text-action" href="/app/ads/campaigns">Campaign detail →</Link>}>
+            <ChartCard eyebrow="Meta funnel" title="Delivery → attributed purchase" description={`Meta-reported activity for ${accountScopeLabel.toLowerCase()} in the selected currency.`} action={<Link className="text-action" href={periodHref("/app/ads/campaigns")}>Campaign detail →</Link>}>
               {preferredCurrency ? <FunnelSteps steps={[
                 { label: "Impressions", value: preferredCurrency.current.impressions },
                 { label: "Clicks", value: preferredCurrency.current.clicks, rate: preferredCurrency.current.ctr },
@@ -185,10 +216,10 @@ export function AdsScreen() {
           </div>
 
           <section className="v1-data-surface">
-            <div className="v1-data-toolbar"><div><span>Campaigns · {accountScopeLabel} · {activeCurrency ?? "selected currency"}</span><h2>Campaign performance</h2></div><Link className="text-action" href="/app/ads/campaigns">Open all campaigns →</Link></div>
-            {!activeCurrency ? <StatePanel title="No campaign delivery data is available for this period." description="Meta is connected, but this view has no reporting currency to use for a campaign preview." /> : report.currencies.length > 1 ? <StatePanel eyebrow="CURRENCY-SAFE PREVIEW" title="Select one Meta account to preview campaigns here." description="Stride keeps provider currencies separate and does not scan multiple campaign pages in the browser just to build a currency subset. Open Campaigns for the complete paginated list, or narrow the account scope." action={<Link className="secondary-button" href="/app/ads/campaigns">Open campaigns</Link>} /> : campaigns.error ? <StatePanel tone="error" title="Campaign performance could not be loaded." description={campaigns.error} action={<button className="secondary-button" onClick={() => void campaigns.reload()}>Retry campaigns</button>} /> : campaignItems.length ? (
+            <div className="v1-data-toolbar"><div><span>Campaigns · {accountScopeLabel} · {activeCurrency ?? "selected currency"}</span><h2>Campaign performance</h2></div><Link className="text-action" href={periodHref("/app/ads/campaigns")}>Open all campaigns →</Link></div>
+            {!activeCurrency ? <StatePanel title="No campaign delivery data is available for this period." description="Meta is connected, but this view has no reporting currency to use for a campaign preview." /> : report.currencies.length > 1 ? <StatePanel eyebrow="CURRENCY-SAFE PREVIEW" title="Select one Meta account to preview campaigns here." description="Stride keeps provider currencies separate and does not scan multiple campaign pages in the browser just to build a currency subset. Open Campaigns for the complete paginated list, or narrow the account scope." action={<Link className="secondary-button" href={periodHref("/app/ads/campaigns")}>Open campaigns</Link>} /> : campaigns.error ? <StatePanel tone="error" title="Campaign performance could not be loaded." description={campaigns.error} action={<button className="secondary-button" onClick={() => void campaigns.reload()}>Retry campaigns</button>} /> : campaignItems.length ? (
               <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Campaign</th><th>Status</th><th>Spend</th><th>Meta ROAS</th><th>Purchases</th><th>CTR</th><th>CPA</th><th>Change</th><th /></tr></thead><tbody>
-                {campaignItems.map((item) => <tr key={item.entity.id}><td><div className="v1-table-primary"><strong>{item.entity.name}</strong><span>{item.entity.objective ? titleCase(item.entity.objective) : "Meta campaign"}</span></div></td><td><StatusBadge status={item.entity.effectiveStatus ?? item.entity.configuredStatus ?? "UNKNOWN"} /></td><td>{formatMoney(item.current.spend, item.currency ?? activeCurrency ?? store.currencyCode)}</td><td>{formatRatio(item.current.providerRoas)}</td><td>{formatNumber(item.current.purchases)}</td><td>{formatPercent(item.current.ctr)}</td><td>{item.current.cpa == null ? "—" : formatMoney(item.current.cpa, item.currency ?? activeCurrency ?? store.currencyCode)}</td><td>{formatChange(item.change.providerRoas)}</td><td><Link className="row-action" href={`/app/ads/campaigns/${item.entity.id}`}>Inspect →</Link></td></tr>)}
+                {campaignItems.map((item) => <tr key={item.entity.id}><td><div className="v1-table-primary"><strong>{item.entity.name}</strong><span>{item.entity.objective ? titleCase(item.entity.objective) : "Meta campaign"}</span></div></td><td><StatusBadge status={item.entity.effectiveStatus ?? item.entity.configuredStatus ?? "UNKNOWN"} /></td><td>{formatMoney(item.current.spend, item.currency ?? activeCurrency ?? store.currencyCode)}</td><td>{formatRatio(item.current.providerRoas)}</td><td>{formatNumber(item.current.purchases)}</td><td>{formatPercent(item.current.ctr)}</td><td>{item.current.cpa == null ? "—" : formatMoney(item.current.cpa, item.currency ?? activeCurrency ?? store.currencyCode)}</td><td>{formatChange(item.change.providerRoas)}</td><td><Link className="row-action" href={periodHref(`/app/ads/campaigns/${item.entity.id}`)}>Inspect →</Link></td></tr>)}
               </tbody></table></div>
             ) : <StatePanel title="No campaigns match this account and period." description={campaigns.loading ? "Loading campaign performance…" : "No campaign rows were returned for the selected Meta account scope and period."} />}
           </section>
@@ -215,12 +246,12 @@ export function AdsScreen() {
 
           {report.currencies.length > 1 ? (
             <section className="v1-data-surface">
-              <div className="v1-data-toolbar"><div><span>{accountScopeLabel}</span><h2>Performance by currency</h2></div><Link className="text-action" href="/app/intelligence">Review decisions →</Link></div>
+              <div className="v1-data-toolbar"><div><span>{accountScopeLabel}</span><h2>Performance by currency</h2></div><Link className="text-action" href={periodHref("/app/intelligence")}>Review decisions →</Link></div>
               <div className="table-wrap"><table><thead><tr><th>Currency</th><th>Spend</th><th>Change</th><th>Impressions</th><th>Clicks</th><th>CTR</th><th>Purchases</th><th>Meta value</th><th>ROAS</th></tr></thead><tbody>
                 {report.currencies.map((row) => <tr key={row.currency}><td><strong>{row.currency}</strong></td><td>{formatMoney(row.current.spend, row.currency)}</td><td>{formatChange(row.change.spend)}</td><td>{formatNumber(row.current.impressions)}</td><td>{formatNumber(row.current.clicks)}</td><td>{formatPercent(row.current.ctr)}</td><td>{formatNumber(row.current.purchases)}</td><td>{formatMoney(row.current.purchaseValue, row.currency)}</td><td>{formatRatio(row.current.providerRoas)}</td></tr>)}
               </tbody></table></div>
             </section>
-          ) : <StatePanel eyebrow="META CONNECTED" title="No delivery data has arrived yet." description={`The selected Meta account scope is connected, but Stride has no Insights rows for ${report.window.current.from} → ${report.window.current.to}.`} action={<Link className="secondary-button" href="/app/integrations">Review Meta connection</Link>} />}
+          ) : report.currencies.length === 0 ? <StatePanel eyebrow="META CONNECTED" title="No delivery data has arrived yet." description={`The selected Meta account scope is connected, but Stride has no Insights rows for ${report.window.current.from} → ${report.window.current.to}.`} action={<Link className="secondary-button" href="/app/integrations">Review Meta connection</Link>} /> : null}
 
           {launchFeatures.tiktok ? <section className="provider-compact-strip"><div><span>TikTok</span><strong>{tiktokConnected ? "Connected as a secondary provider" : "Optional secondary provider"}</strong><small>Shopify + Meta remain the primary V1 intelligence sources.</small></div><Link className="text-action" href={tiktokConnected ? "/app/ads/tiktok" : "/app/integrations"}>{tiktokConnected ? "Open TikTok monitor →" : "Manage integrations →"}</Link></section> : null}
 
@@ -231,16 +262,16 @@ export function AdsScreen() {
   );
 }
 
-function AdvertisingAttention({ currency, storeCurrency, currencies, attributionSettings, decisions, intelligenceError }: { currency: string | null; storeCurrency: string; currencies: number; attributionSettings: string[]; decisions: Array<{ occurrenceKey: string; title: string; decisionMessage: string; severity: string; decisionAction: string }>; intelligenceError: string | null }) {
+function AdvertisingAttention({ currency, storeCurrency, currencies, attributionSettings, decisions, intelligenceError, decisionsHref }: { currency: string | null; storeCurrency: string; currencies: number; attributionSettings: string[]; decisions: Array<{ occurrenceKey: string; title: string; decisionMessage: string; severity: string; decisionAction: string }>; intelligenceError: string | null; decisionsHref: string }) {
   if (!decisions.length && currencies <= 1 && attributionSettings.length <= 1 && !intelligenceError) return null;
   return (
     <section className="v1-data-surface">
-      <div className="v1-data-toolbar"><div><span>Needs attention</span><h2>Advertising checks and decisions</h2></div><Link className="text-action" href="/app/intelligence">Open Decisions →</Link></div>
+      <div className="v1-data-toolbar"><div><span>Needs attention</span><h2>Advertising checks and decisions</h2></div><Link className="text-action" href={decisionsHref}>Open Decisions →</Link></div>
       <div className="v3-attention-list">
         {currency && currency !== storeCurrency ? <div className="v3-attention-row"><span>Currency</span><div><strong>{currency} cannot be blended with {storeCurrency}</strong><small>Stride keeps this provider reporting separate instead of applying an implicit FX conversion.</small></div><StatusBadge status="SEPARATE" tone="warn" /></div> : null}
         {currencies > 1 ? <div className="v3-attention-row"><span>Reporting</span><div><strong>Multiple Meta currencies are active</strong><small>Use the currency switcher to inspect each one independently.</small></div><StatusBadge status={`${currencies} CURRENCIES`} tone="info" /></div> : null}
         {attributionSettings.length > 1 ? <div className="v3-attention-row"><span>Attribution</span><div><strong>Meta is reporting more than one attribution setting</strong><small>Compare campaigns carefully because provider attribution windows are not identical.</small></div><StatusBadge status="REVIEW" tone="warn" /></div> : null}
-        {decisions.map((item) => <Link className="v3-attention-row" href="/app/intelligence" key={item.occurrenceKey}><span>Decision</span><div><strong>{item.title}</strong><small>{item.decisionMessage}</small></div><StatusBadge status={item.decisionAction} tone={item.severity === "CRITICAL" || item.severity === "HIGH" ? "danger" : item.severity === "MEDIUM" ? "warn" : "neutral"} /></Link>)}
+        {decisions.map((item) => <Link className="v3-attention-row" href={decisionsHref} key={item.occurrenceKey}><span>Decision</span><div><strong>{item.title}</strong><small>{item.decisionMessage}</small></div><StatusBadge status={item.decisionAction} tone={item.severity === "CRITICAL" || item.severity === "HIGH" ? "danger" : item.severity === "MEDIUM" ? "warn" : "neutral"} /></Link>)}
         {intelligenceError ? <div className="v3-attention-row"><span>Decisions</span><div><strong>Decision checks are temporarily unavailable</strong><small>Meta performance remains visible; retry from Decisions for rule-based guidance.</small></div><StatusBadge status="UNAVAILABLE" tone="warn" /></div> : null}
       </div>
     </section>
