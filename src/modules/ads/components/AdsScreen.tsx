@@ -40,7 +40,7 @@ export function AdsScreen() {
   const storeId = store?.id ?? null;
   const timeZone = store?.ianaTimezone ?? "UTC";
   const [period, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodFromSearchParams(searchParams, timeZone));
-  const [accountScope, setAccountScope] = useState<AccountScope>("ALL");
+  const [accountScope, setAccountScope] = useState<AccountScope>(() => searchParams.get("accountId") ?? "ALL");
   const [selectedCurrency, setSelectedCurrency] = useState<string | null>(null);
   const periodKey = analyticsPeriodRangeKey(period);
   const range = period.range;
@@ -90,6 +90,7 @@ export function AdsScreen() {
   function periodHref(path: string) {
     const params = new URLSearchParams();
     params.set("provider", "META");
+    if (accountId) params.set("accountId", accountId);
     if (range.from && range.to) {
       params.set("from", range.from);
       params.set("to", range.to);
@@ -116,6 +117,11 @@ export function AdsScreen() {
   function changeAccount(next: string) {
     setAccountScope(next);
     setSelectedCurrency(null);
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("provider", "META");
+    if (next === "ALL") params.delete("accountId");
+    else params.set("accountId", next);
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
   }
 
   return (
