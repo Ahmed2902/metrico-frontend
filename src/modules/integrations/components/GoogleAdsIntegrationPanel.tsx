@@ -85,15 +85,18 @@ export function GoogleAdsIntegrationPanel({
   const metaConnected = countsAsConnected(store.metaConnection?.status);
   const tiktokConnected = launchFeatures.tiktok && countsAsConnected(store.tiktokConnection?.status);
   const anotherProviderConnected = metaConnected || tiktokConnected;
+  const entitlementPending = !googleConnected && anotherProviderConnected && !billing.data && billing.loading;
+  const entitlementUnavailable = !googleConnected && anotherProviderConnected && !billing.data && Boolean(billing.error);
   const connectBlockedReason = billing.data?.entitlements.maxAdChannels === 1 && !googleConnected && anotherProviderConnected
     ? "Essentials includes one selected advertising provider. Another paid channel is already connected; Pro is required before Google Ads can be added as another channel."
     : null;
+  const connectDisabled = busy !== null || entitlementPending || entitlementUnavailable || Boolean(connectBlockedReason);
   const active = status.data?.status === "ACTIVE";
   const reauthRequired = status.data?.status === "REAUTH_REQUIRED";
   const selectedCount = status.data?.selectedCustomerIds.length ?? 0;
 
   async function connect() {
-    if (!canManage || connectBlockedReason || busy) return;
+    if (!canManage || connectBlockedReason || entitlementPending || entitlementUnavailable || busy) return;
     setBusy("connect");
     setError(null);
     setNotice(null);
@@ -230,8 +233,10 @@ export function GoogleAdsIntegrationPanel({
               <span>Connect provider</span>
               <strong>Authorize Google Ads with read-only Stride workflows.</strong>
               <p>Google Ads uses a separate OAuth grant from ordinary Google sign-in. Stride never exposes provider tokens to the browser.</p>
+              {entitlementPending ? <StatePanel eyebrow="PLAN CHECK" title="Checking advertising-channel entitlement…" description="Stride is verifying whether this store can add another paid-media provider before enabling Google Ads authorization." /> : null}
+              {entitlementUnavailable ? <StatePanel tone="error" eyebrow="PLAN CHECK" title="Advertising-channel entitlement could not be verified." description={billing.error ?? "Retry the billing check before connecting another provider."} action={<button className="secondary-button" type="button" onClick={() => void billing.reload()}>Retry plan check</button>} /> : null}
               {connectBlockedReason ? <StatePanel eyebrow="ESSENTIALS LIMIT" title="One advertising provider is already in use." description={connectBlockedReason} /> : null}
-              {canManage ? <button className="primary-button" type="button" disabled={busy !== null || Boolean(connectBlockedReason)} onClick={() => void connect()}>{connectBlockedReason ? "Pro required for another channel" : busy === "connect" ? "Opening Google…" : "Connect Google Ads"}</button> : <small>Owner or admin access is required to connect Google Ads.</small>}
+              {canManage ? <button className="primary-button" type="button" disabled={connectDisabled} onClick={() => void connect()}>{connectBlockedReason ? "Pro required for another channel" : entitlementPending ? "Checking plan…" : entitlementUnavailable ? "Plan check required" : busy === "connect" ? "Opening Google…" : "Connect Google Ads"}</button> : <small>Owner or admin access is required to connect Google Ads.</small>}
             </div>
           ) : null}
 
