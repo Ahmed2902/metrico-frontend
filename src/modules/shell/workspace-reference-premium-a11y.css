@@ -1,5 +1,15 @@
 /* Accessibility and release-readiness floor for the compact premium visual system. */
 
+/* Keep the warm charcoal card tone already proven by the V3 visual contract. */
+.stride-dark .stride-workspace,
+html[data-stride-theme="dark"] .stride-workspace {
+  --v3-surface: #242522;
+  --v3-surface-soft: #292a27;
+  --v3-surface-muted: #30312e;
+  --v3-border: #343632;
+  --v3-border-strong: #454842;
+}
+
 /* Existing release tests and desktop information architecture require a real sidebar rail. */
 .stride-workspace.stride-v2 {
   --v2-sidebar-width: 244px;
