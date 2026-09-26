@@ -43,3 +43,4 @@
 
 /* Screenshot-reference skin: final visual authority for every /app screen. */
 @import "./workspace-reference-premium.css";
+@import "./workspace-reference-premium-responsive.css";
