@@ -1,0 +1,28 @@
+/* Keep premium auth tokens authoritative even when route-local auth.css is chunked later. */
+html .stride-auth {
+  --auth-ink: #17191c !important;
+  --auth-charcoal: #0f1113 !important;
+  --auth-charcoal-soft: #171a1c !important;
+  --auth-green: #288d5d !important;
+  --auth-green-bright: #38a36e !important;
+  --auth-blue: #27afe0 !important;
+  --auth-canvas: #f4f6f8 !important;
+  --auth-surface: #ffffff !important;
+  --auth-surface-soft: #f8f9fb !important;
+  --auth-muted: #707983 !important;
+  --auth-border: #e1e5e9 !important;
+  --auth-border-strong: #cfd5db !important;
+  --auth-danger: #c85252 !important;
+}
+
+@media (prefers-color-scheme: dark) {
+  html .stride-auth {
+    --auth-ink: #f4f6f7 !important;
+    --auth-canvas: #0f1113 !important;
+    --auth-surface: #181b1d !important;
+    --auth-surface-soft: #1d2023 !important;
+    --auth-muted: #8f989f !important;
+    --auth-border: #292f33 !important;
+    --auth-border-strong: #3b4349 !important;
+  }
+}
