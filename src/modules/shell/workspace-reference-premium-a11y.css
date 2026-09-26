@@ -1,4 +1,4 @@
-/* Accessibility and release-readiness floor for the compact premium visual system. */
+/* Final premium normalization plus accessibility/release-readiness floors. */
 
 /* Keep the warm charcoal card tone already proven by the V3 visual contract. */
 .stride-dark .stride-workspace,
@@ -8,6 +8,35 @@ html[data-stride-theme="dark"] .stride-workspace {
   --v3-surface-muted: #30312e;
   --v3-border: #343632;
   --v3-border-strong: #454842;
+}
+
+/* Pull compatibility-era screens into the same compact card system as V3. */
+.stride-workspace .v1-kpi,
+.stride-workspace .behavior-funnel-card,
+.stride-workspace .behavior-quality-card,
+.stride-workspace .profitability-bridge,
+.stride-workspace .performance-trend-card,
+.stride-workspace .v1-creative-card,
+.stride-workspace .state-panel,
+.stride-workspace .v1-inventory-trust-banner,
+.stride-workspace .analytics-note,
+.stride-workspace .provider-compact-strip {
+  border-color: var(--v3-border) !important;
+  border-radius: 10px !important;
+  background: var(--v3-surface) !important;
+  box-shadow: var(--v3-shadow) !important;
+}
+
+.stride-workspace .v1-kpi {
+  min-height: 100px !important;
+  padding: 11px 12px !important;
+}
+
+.stride-workspace .v1-inventory-trust-banner,
+.stride-workspace .analytics-note,
+.stride-workspace .provider-compact-strip {
+  background: var(--v3-surface-soft) !important;
+  box-shadow: none !important;
 }
 
 /* Existing release tests and desktop information architecture require a real sidebar rail. */
