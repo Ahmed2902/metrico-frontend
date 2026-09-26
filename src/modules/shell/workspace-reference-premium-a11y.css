@@ -1,4 +1,10 @@
-/* Accessibility floor for the compact premium visual system. */
+/* Accessibility and release-readiness floor for the compact premium visual system. */
+
+/* Existing release tests and desktop information architecture require a real sidebar rail. */
+.stride-workspace.stride-v2 {
+  --v2-sidebar-width: 244px;
+}
+
 .stride-workspace .sidebar-nav a,
 .stride-workspace .sidebar-link,
 .stride-workspace .stride-v2-nav-item {
@@ -22,20 +28,19 @@
 
 .stride-workspace .primary-button,
 .stride-workspace .secondary-button,
-.stride-workspace .stride-v2-sync-button,
-.stride-workspace .stride-v2-icon-button,
-.stride-workspace .stride-v2-profile-avatar,
-.stride-workspace .theme-toggle,
-.stride-workspace .profile-avatar {
+.stride-workspace .stride-v2-sync-button {
   min-height: 36px !important;
 }
 
+/* Theme/profile controls intentionally keep a 38px pointer target on desktop. */
 .stride-workspace .stride-v2-icon-button,
 .stride-workspace .stride-v2-profile-avatar,
 .stride-workspace .theme-toggle,
 .stride-workspace .profile-avatar {
-  width: 36px !important;
-  height: 36px !important;
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  min-height: 38px !important;
 }
 
 .stride-workspace .status-badge,
@@ -52,6 +57,12 @@
 
 .stride-workspace .settings-list dd {
   font-size: 12px !important;
+}
+
+@media (max-width: 820px) {
+  .stride-workspace.stride-v2 {
+    --v2-sidebar-width: 0px;
+  }
 }
 
 @media (max-width: 560px) {
