@@ -1,0 +1,64 @@
+/* Accessibility floor for the compact premium visual system. */
+.stride-workspace .sidebar-nav a,
+.stride-workspace .sidebar-link,
+.stride-workspace .stride-v2-nav-item {
+  min-height: 40px !important;
+  font-size: 13px !important;
+}
+
+.stride-workspace .sidebar-nav a svg,
+.stride-workspace .sidebar-link svg,
+.stride-workspace .stride-v2-nav-item svg {
+  width: 19px !important;
+  height: 19px !important;
+}
+
+.stride-workspace .page-header h1,
+.stride-workspace .v1-page-header h1,
+.stride-workspace .v3-page-header h1,
+.stride-workspace .page-title-row h1 {
+  font-size: clamp(28px, 1.75vw, 32px) !important;
+}
+
+.stride-workspace .primary-button,
+.stride-workspace .secondary-button,
+.stride-workspace .stride-v2-sync-button,
+.stride-workspace .stride-v2-icon-button,
+.stride-workspace .stride-v2-profile-avatar,
+.stride-workspace .theme-toggle,
+.stride-workspace .profile-avatar {
+  min-height: 36px !important;
+}
+
+.stride-workspace .stride-v2-icon-button,
+.stride-workspace .stride-v2-profile-avatar,
+.stride-workspace .theme-toggle,
+.stride-workspace .profile-avatar {
+  width: 36px !important;
+  height: 36px !important;
+}
+
+.stride-workspace .status-badge,
+.stride-workspace .badge,
+.stride-workspace .pill,
+.stride-workspace .v3-change {
+  font-size: 10px !important;
+}
+
+.stride-workspace .settings-list dt,
+.stride-workspace .preference-grid small {
+  font-size: 11px !important;
+}
+
+.stride-workspace .settings-list dd {
+  font-size: 12px !important;
+}
+
+@media (max-width: 560px) {
+  .stride-workspace .page-header h1,
+  .stride-workspace .v1-page-header h1,
+  .stride-workspace .v3-page-header h1,
+  .stride-workspace .page-title-row h1 {
+    font-size: 26px !important;
+  }
+}
