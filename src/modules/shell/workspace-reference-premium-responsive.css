@@ -1,7 +1,6 @@
 /* Final responsive guardrails for the screenshot-reference premium skin. */
 
 @media (max-width: 1180px) {
-  .stride-workspace .home-primary-grid,
   .stride-workspace .behavior-visual-grid-funnel-first {
     grid-template-columns: 1fr !important;
   }
@@ -124,6 +123,13 @@
 
   .stride-detail-drawer {
     width: min(560px, 100vw) !important;
+  }
+}
+
+/* The overview chart + funnel stay paired through 768px by design and by release contract. */
+@media (max-width: 767px) {
+  .stride-workspace .home-primary-grid {
+    grid-template-columns: 1fr !important;
   }
 }
 
