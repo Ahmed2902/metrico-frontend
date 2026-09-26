@@ -154,7 +154,7 @@ export function MetaTrackingPanel() {
               <div><span>Automatic setup permission</span><strong>{data.managementPermissionGranted ? "Granted" : "Not requested"}</strong></div>
             </div>
 
-            <div className="mt-5 rounded-2xl border border-zinc-200/80 p-4">
+            <div className="mt-5 rounded-2xl border border-[var(--v3-border)] p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <span className="text-xs font-semibold uppercase tracking-[0.14em] opacity-60">Manual setup · always available</span>
@@ -163,10 +163,10 @@ export function MetaTrackingPanel() {
                 </div>
                 <button className="secondary-button" type="button" onClick={() => void copyTemplate()}>{copied ? "Copied" : "Copy template"}</button>
               </div>
-              <code className="mt-4 block overflow-x-auto rounded-xl border border-zinc-200/80 px-3 py-3 text-xs">{data.manualConfiguration.urlParameters}</code>
+              <code className="mt-4 block overflow-x-auto rounded-xl border border-[var(--v3-border)] px-3 py-3 text-xs">{data.manualConfiguration.urlParameters}</code>
             </div>
 
-            <div className="mt-5 rounded-2xl border border-zinc-200/80 p-4">
+            <div className="mt-5 rounded-2xl border border-[var(--v3-border)] p-4">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <span className="text-xs font-semibold uppercase tracking-[0.14em] opacity-60">Automatic setup · optional</span>
@@ -212,7 +212,7 @@ export function MetaTrackingPanel() {
             <div><strong>{formatNumber(preview.result.results.filter((item) => item.status === "SKIPPED").length)} already installed</strong><span>Ads that already have the full Stride tracking template remain untouched.</span></div>
             {preview.result.results.some((item) => item.status === "FAILED") ? <div><strong>{formatNumber(preview.result.results.filter((item) => item.status === "FAILED").length)} failed</strong><span>These ads will not be changed; inspect the failure before applying the remaining batch.</span></div> : null}
           </div>
-          <label className="mt-4 flex items-start gap-3 rounded-xl border border-zinc-200/80 p-4 text-sm"><input className="mt-1" type="checkbox" checked={reviewAccepted} onChange={(event) => setReviewAccepted(event.target.checked)} /><span><strong className="block">I understand Meta may review ads after a creative assignment.</strong><span className="opacity-70">Apply uses exactly the {preview.adIds.length} ad{preview.adIds.length === 1 ? "" : "s"} included in this preview. Only tracking parameters are changed.</span></span></label>
+          <label className="mt-4 flex items-start gap-3 rounded-xl border border-[var(--v3-border)] p-4 text-sm"><input className="mt-1" type="checkbox" checked={reviewAccepted} onChange={(event) => setReviewAccepted(event.target.checked)} /><span><strong className="block">I understand Meta may review ads after a creative assignment.</strong><span className="opacity-70">Apply uses exactly the {preview.adIds.length} ad{preview.adIds.length === 1 ? "" : "s"} included in this preview. Only tracking parameters are changed.</span></span></label>
           <div className="mt-4 flex flex-wrap gap-3"><button className="primary-button" type="button" disabled={!reviewAccepted || busy !== null} onClick={() => void applyPreview()}>{busy === "apply" ? "Applying tracking…" : "Apply previewed tracking changes"}</button><button className="secondary-button" type="button" disabled={busy !== null} onClick={() => { setPreview(null); setReviewAccepted(false); }}>Cancel preview</button></div>
         </section>
       ) : null}

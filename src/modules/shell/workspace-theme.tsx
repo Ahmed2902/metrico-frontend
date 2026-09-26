@@ -4,7 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
+  useLayoutEffect,
   useMemo,
   useState,
 } from "react";
@@ -55,25 +55,30 @@ function applyDocumentTheme(theme: WorkspaceTheme) {
 }
 
 export function WorkspaceThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<WorkspaceTheme>(resolveInitialTheme);
+  // Match the server's first render, then adopt the bootstrap theme before paint.
+  // Reading storage in the state initializer gives theme-dependent images different
+  // src attributes during hydration when the saved preference is dark.
+  const [theme, setThemeState] = useState<WorkspaceTheme>("light");
 
-  useEffect(() => {
-    window.localStorage.setItem(STORAGE_KEY, theme);
-    applyDocumentTheme(theme);
-  }, [theme]);
+  useLayoutEffect(() => {
+    const initialTheme = resolveInitialTheme();
+    setThemeState(initialTheme);
+    applyDocumentTheme(initialTheme);
+  }, []);
 
   const setTheme = useCallback((nextTheme: WorkspaceTheme) => {
     setThemeState(nextTheme);
     applyDocumentTheme(nextTheme);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, nextTheme);
+    } catch {
+      // Theme switching still works when the browser blocks persistent storage.
+    }
   }, []);
 
   const toggleTheme = useCallback(() => {
-    setThemeState((current) => {
-      const next = current === "dark" ? "light" : "dark";
-      applyDocumentTheme(next);
-      return next;
-    });
-  }, []);
+    setTheme(theme === "dark" ? "light" : "dark");
+  }, [setTheme, theme]);
 
   const value = useMemo(
     () => ({ theme, setTheme, toggleTheme }),

@@ -15,7 +15,6 @@ import {
   type AnalyticsPeriodSelection,
 } from "@/shared/components/analytics/AnalyticsPeriodSelect";
 import { ChartCard } from "@/shared/components/analytics/ChartCard";
-import { FunnelSteps } from "@/shared/components/analytics/FunnelSteps";
 import { MetricCard } from "@/shared/components/analytics/MetricCard";
 import { RankedBars } from "@/shared/components/analytics/RankedBars";
 import { SimpleLineChart } from "@/shared/components/analytics/SimpleLineChart";
@@ -25,6 +24,7 @@ import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatMoney, formatNumber, relativeTime, titleCase } from "@/shared/lib/format";
 import { getOverviewDashboard } from "../overview.api";
+import { AcquisitionSources, OrderMixDonut, SessionFunnel } from "./OverviewVisuals";
 
 export function OverviewScreen() {
   const { store } = useSession();
@@ -181,7 +181,7 @@ export function OverviewScreen() {
       <PageHeader
         eyebrow="Workspace"
         title="Home"
-        description="See what changed, what needs attention, and where to act across sales, ads, storefront conversion and inventory."
+        description={`${store.name} · ${selectedPeriodLabel}`}
         actions={<>
           <AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={dashboard.loading || unifiedHome.loading || decisions.loading} onChange={setPeriod} />
           <button className="secondary-button" type="button" disabled={dashboard.loading || unifiedHome.loading || decisions.loading} onClick={() => void Promise.all([dashboard.reload(), unifiedHome.reload(), decisions.reload(), pixelBehavior.reload()])}>Refresh</button>
@@ -189,51 +189,23 @@ export function OverviewScreen() {
         </>}
       />
 
-      <section className="v3-home-summary home-summary-compact">
-        <div>
-          <span>{store.name} · {selectedPeriodLabel}</span>
-          <strong>{data.window.current.from} → {data.window.current.to}</strong>
-          <small>Shopify remains commerce truth. Unified paid-media economics and Decisions come from the frozen backend intelligence contract.</small>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link className="secondary-button" href="/app/analytics">Analytics</Link>
-          <Link className="secondary-button" href={advertisingHref}>Advertising</Link>
-          <Link className="secondary-button" href="/app/inventory">Inventory</Link>
-        </div>
-      </section>
-
       {unifiedHome.error ? <StatePanel tone="error" eyebrow="PAID MEDIA" title="Unified paid-media economics could not be loaded." description={unifiedHome.error} action={<button className="secondary-button" onClick={() => void unifiedHome.reload()}>Retry paid media</button>} /> : null}
       {paidLimitations.length ? <StatePanel tone={paidLimitations.some((item) => item.status === "BLOCKED") ? "error" : "warning"} eyebrow="PAID MEDIA EVIDENCE" title="Paid-media evidence needs attention." description={primaryPaidLimitation} action={<Link className="secondary-button" href="/app/settings/data-quality">Review data quality</Link>} /> : null}
 
       <section className="v3-metric-grid home-kpi-grid" aria-label="Business performance summary">
         <MetricCard label="Net revenue" value={formatMoney(current.netOrderValue, data.currency)} change={commerceChange.netOrderValue} tone="commerce" points={revenueTrend} detail={`${formatNumber(current.orders)} orders`} />
-        <MetricCard label="Contribution after advertising" value={paidLoading ? "Loading…" : contributionAvailable ? formatMoney(economics!.contributionAfterAdvertising!, paidCurrency) : "Unavailable"} change={contributionAvailable ? unified?.blendedEconomics.change.contributionAfterAdvertising ?? null : null} tone="profit" detail={contributionAvailable ? "Backend-owned blended economics" : "Unavailable when required paid-media or cost evidence is incomplete"} />
+        <MetricCard label="Contribution after advertising" value={paidLoading ? "Loading…" : contributionAvailable ? formatMoney(economics!.contributionAfterAdvertising!, paidCurrency) : "Unavailable"} change={contributionAvailable ? unified?.blendedEconomics.change.contributionAfterAdvertising ?? null : null} tone="profit" detail={contributionAvailable ? "Revenue after costs and paid spend" : "Unavailable when required paid-media or cost evidence is incomplete"} />
         <MetricCard label="Orders" value={formatNumber(current.orders)} change={commerceChange.orders} tone="info" points={orderTrend} detail="Completed Shopify orders" />
         <MetricCard label="Units sold" value={formatNumber(current.units)} change={commerceChange.units} tone="commerce" points={unitTrend} detail={`${current.orders ? (current.units / current.orders).toFixed(2) : "0.00"} units / order`} />
         <MetricCard label="Avg. order value" value={current.aov == null ? "—" : formatMoney(current.aov, data.currency)} change={commerceChange.aov} tone="profit" detail="Net order value ÷ orders" />
-        <MetricCard label="Paid spend" value={paidLoading ? "Loading…" : paidSpendAvailable ? formatMoney(economics!.compatiblePaidSpend!, paidCurrency) : "Unavailable"} change={paidSpendAvailable ? unified?.blendedEconomics.change.compatiblePaidSpend ?? null : null} inverseChange tone="paid" detail={paidSpendAvailable ? "Complete same-currency selected-account evidence" : primaryPaidLimitation} />
-        <MetricCard label="Blended MER" value={paidLoading ? "Loading…" : merAvailable ? formatRatio(economics!.mer) : "Unavailable"} change={merAvailable ? unified?.blendedEconomics.change.mer ?? null : null} tone="profit" detail={merAvailable ? "Shopify net order value ÷ backend-validated compatible paid spend" : "Unavailable when required paid-media evidence is incomplete"} />
-        <MetricCard label="Checkout abandonment" value={checkoutAbandonmentValue} tone={checkoutAbandonmentRate != null && checkoutAbandonmentRate >= 0.7 ? "warning" : "commerce"} detail={checkoutAbandonmentDetail} />
+
       </section>
 
       {pixelUnavailable ? <StatePanel tone="error" eyebrow="STOREFRONT DATA" title="Stride Pixel analytics are temporarily unavailable." description={pixelBehavior.error ?? "The Pixel is active, but current behavior analytics could not be loaded."} action={<button className="secondary-button" type="button" onClick={() => void pixelBehavior.reload()}>Retry Pixel analytics</button>} /> : null}
 
-      <ChartCard className="home-decisions-card home-decisions-compact" eyebrow="Decisions" title="What needs attention" description="Current backend-owned deterministic findings for this date range. Confidence is an evidence rubric, not a probability." action={<Link className="text-action" href={decisionsHref}>Open all decisions →</Link>}>
-        {decisions.error ? <StatePanel tone="error" title="Decision intelligence is unavailable." description={decisions.error} action={<button className="secondary-button" type="button" onClick={() => void decisions.reload()}>Retry decisions</button>} /> : recommendations.length ? (
-          <div className="v3-attention-list home-decision-list">
-            {recommendations.slice(0, 5).map((item) => (
-              <Link className="v3-attention-row" href={decisionsHref} key={item.occurrenceKey}>
-                <span>{titleCase(item.category)}</span>
-                <div><strong>{item.title}</strong><small>{item.decisionMessage ?? item.suggestedAction}</small></div>
-                <StatusBadge status={item.decisionAction} tone={item.severity === "CRITICAL" || item.severity === "HIGH" ? "danger" : item.severity === "MEDIUM" ? "warn" : "neutral"} />
-              </Link>
-            ))}
-          </div>
-        ) : decisions.loading ? <StatePanel title="Loading current decisions…" /> : <StatePanel title="Nothing urgent right now." description="No current active deterministic finding crossed a backend rule threshold." />}
-      </ChartCard>
-
       <div className="v3-dashboard-grid home-primary-grid">
-        <ChartCard eyebrow="Performance" title="Revenue & refunds" description="Daily Shopify net order value and linked refunds. Paid-media economics stay on the unified backend contract instead of being re-derived from a legacy Meta-only trend." action={<Link className="text-action" href="/app/analytics">Open analytics →</Link>}>
+        <ChartCard className="home-revenue-card" eyebrow="Performance" title="Revenue & refunds" description="Daily net revenue and linked refunds" action={<Link className="text-action" href="/app/analytics">Open analytics →</Link>}>
+          <div className="home-revenue-totals"><div><span>Net revenue</span><strong>{formatMoney(current.netOrderValue, data.currency)}</strong></div><div><span>Refunds</span><strong>{formatMoney(current.refunds, data.currency)}</strong></div></div>
           {performance.available ? (
             <SimpleLineChart
               labels={points.map((point) => point.date)}
@@ -246,39 +218,33 @@ export function OverviewScreen() {
           ) : <div className="v3-chart-empty">Performance trend is temporarily unavailable.</div>}
         </ChartCard>
 
-        <ChartCard eyebrow="Paid media" title="Provider distribution" description="Provider-reported spend stays separated by provider and currency; attributed conversion value is never summed as Shopify revenue." action={<Link className="text-action" href={advertisingHref}>Open Advertising →</Link>}>
-          {providerDistribution.length ? <RankedBars items={providerDistribution} /> : <StatePanel title="Paid-media distribution unavailable." description="No compatible provider spend is available for this range. Missing evidence is not displayed as zero." />}
+        <ChartCard className="home-funnel-card" eyebrow="Storefront" title="Conversion funnel" description="Observed first-party sessions from Stride Pixel." action={<Link className="text-action" href={storefrontHref}>Open Storefront →</Link>}>
+          {behavior ? (
+            <>
+              <div className="home-funnel-summary">
+                <div><span>Conversion rate</span><strong>{formatPercent(behavior.linkedPurchaseRate)}</strong>{pixelChange?.linkedPurchaseRate == null ? null : <small>{formatRelativeChange(pixelChange.linkedPurchaseRate)} vs previous</small>}</div>
+                <div><span>Checkout abandonment</span><strong>{checkoutAbandonmentRate == null ? "—" : formatPercent(checkoutAbandonmentRate)}</strong><small>{formatNumber(behavior.linkedPurchaseSessions)} linked purchases</small></div>
+              </div>
+              <SessionFunnel steps={[
+                { label: "Sessions", value: behavior.sessions },
+                { label: "Product viewed", value: behavior.productViewSessions },
+                { label: "Added to cart", value: behavior.addToCartSessions },
+                { label: "Checkout started", value: behavior.checkoutStartSessions },
+                { label: "Purchased", value: behavior.linkedPurchaseSessions },
+              ]} />
+            </>
+          ) : <div className="v3-chart-empty">{pixelInstalled ? "Loading first-party funnel…" : "Activate Stride Pixel to see the storefront funnel."}</div>}
         </ChartCard>
+
       </div>
 
-      <ChartCard eyebrow="Storefront" title="Conversion funnel" description="Observed first-party sessions from Stride Pixel." action={<Link className="text-action" href={storefrontHref}>Open Storefront →</Link>}>
-        {behavior ? (
-          <>
-            <div className="home-funnel-summary">
-              <div><span>Conversion rate</span><strong>{formatPercent(behavior.linkedPurchaseRate)}</strong>{pixelChange?.linkedPurchaseRate == null ? null : <small>{formatRelativeChange(pixelChange.linkedPurchaseRate)} vs previous</small>}</div>
-              <div><span>Checkout abandonment</span><strong>{checkoutAbandonmentRate == null ? "—" : formatPercent(checkoutAbandonmentRate)}</strong><small>{formatNumber(behavior.linkedPurchaseSessions)} linked purchases</small></div>
-            </div>
-            <FunnelSteps steps={[
-              { label: "Sessions", value: behavior.sessions },
-              { label: "Product viewed", value: behavior.productViewSessions },
-              { label: "Added to cart", value: behavior.addToCartSessions },
-              { label: "Checkout started", value: behavior.checkoutStartSessions },
-              { label: "Purchased", value: behavior.linkedPurchaseSessions },
-            ]} />
-          </>
-        ) : <div className="v3-chart-empty">{pixelInstalled ? "Loading first-party funnel…" : "Activate Stride Pixel to see the storefront funnel."}</div>}
-      </ChartCard>
-
-      <div className="v3-dashboard-grid v3-equal home-context-grid">
-        <ChartCard eyebrow="Acquisition" title="Paid sessions by platform" description="Each first-party session is counted once from its first paid-platform touch. Meta is split into Facebook or Instagram only when UTM/referrer evidence identifies the surface; otherwise it stays Meta." action={<Link className="text-action" href="/app/attribution">Open attribution →</Link>}>
-          {acquisitionSection?.available ? (
-            <RankedBars items={acquisitionItems} empty="No supported paid-platform sessions were observed in this period." />
-          ) : <div className="v3-chart-empty">{pixelInstalled ? "Paid-platform session evidence is temporarily unavailable." : "Activate Stride Pixel to see sessions from ad platforms."}</div>}
-        </ChartCard>
-
-        <ChartCard eyebrow="Customers" title="New vs returning order mix" description="Shopify customer-order classification for the selected period. This is order mix, not a unique-customer count." action={<Link className="text-action" href="/app/analytics/acquisition">Open acquisition →</Link>}>
+      <div className="home-insights-grid">
+        <ChartCard className="home-customers-card" eyebrow="Customers" title="New vs returning order mix" description="Share of orders, not unique customers" action={<Link className="text-action" href="/app/analytics/acquisition">Open acquisition →</Link>}>
+          <OrderMixDonut segments={customerOrderMix} />
           {customerAnalytics ? (
-            <div className="home-customer-segments">
+            <details className="home-customer-details">
+              <summary>View customer breakdown</summary>
+              <div className="home-customer-segments">
               <CustomerSegment
                 label="New customer orders"
                 orders={customerAnalytics.segments.new.current.orders}
@@ -298,12 +264,17 @@ export function OverviewScreen() {
                 change={customerAnalytics.segments.returning.change.orders}
               />
               <div className="home-customer-coverage"><span>Customer classification coverage</span><strong>{formatPercent(customerAnalytics.coverage.current)}</strong></div>
-            </div>
-          ) : <RankedBars items={customerOrderMix} empty="No customer-classified orders are available for this period." />}
+              </div>
+            </details>
+          ) : null}
         </ChartCard>
-      </div>
 
-      <div className="v3-dashboard-grid v3-equal home-context-grid">
+        <ChartCard className="home-acquisition-card" eyebrow="Acquisition" title="Paid sessions by platform" description="First paid-platform touch per session" action={<Link className="text-action" href="/app/attribution">Open attribution →</Link>}>
+          {acquisitionSection?.available ? (
+            <AcquisitionSources items={acquisitionItems} />
+          ) : <div className="v3-chart-empty">{pixelInstalled ? "Paid-platform session evidence is temporarily unavailable." : "Activate Stride Pixel to see sessions from ad platforms."}</div>}
+        </ChartCard>
+
         <ChartCard eyebrow="Products" title="Top products by net revenue" description={`The strongest Shopify products inside ${selectedPeriodLabel.toLowerCase()}.`} action={<Link className="text-action" href="/app/analytics/products">Open product analytics →</Link>}>
           {topProductsSection?.available ? (
             <RankedBars items={topProducts.map((row) => ({
@@ -316,6 +287,32 @@ export function OverviewScreen() {
           ) : <div className="v3-chart-empty">Top-product summary is temporarily unavailable.</div>}
         </ChartCard>
 
+      </div>
+
+      <section className="v3-metric-grid home-secondary-kpis" aria-label="Advertising and checkout summary">
+        <MetricCard label="Paid spend" value={paidLoading ? "Loading…" : paidSpendAvailable ? formatMoney(economics!.compatiblePaidSpend!, paidCurrency) : "Unavailable"} change={paidSpendAvailable ? unified?.blendedEconomics.change.compatiblePaidSpend ?? null : null} inverseChange tone="paid" detail={paidSpendAvailable ? "Complete same-currency selected-account evidence" : primaryPaidLimitation} />
+        <MetricCard label="Blended MER" value={paidLoading ? "Loading…" : merAvailable ? formatRatio(economics!.mer) : "Unavailable"} change={merAvailable ? unified?.blendedEconomics.change.mer ?? null : null} tone="profit" detail={merAvailable ? "Shopify net order value ÷ backend-validated compatible paid spend" : "Unavailable when required paid-media evidence is incomplete"} />
+        <MetricCard label="Checkout abandonment" value={checkoutAbandonmentValue} tone={checkoutAbandonmentRate != null && checkoutAbandonmentRate >= 0.7 ? "warning" : "commerce"} detail={checkoutAbandonmentDetail} />
+      </section>
+
+      <ChartCard className="home-decisions-card home-decisions-compact" eyebrow="Decisions" title="What needs attention" description="Prioritized findings for the selected period" action={<Link className="text-action" href={decisionsHref}>Open all decisions →</Link>}>
+        {decisions.error ? <StatePanel tone="error" title="Decision intelligence is unavailable." description={decisions.error} action={<button className="secondary-button" type="button" onClick={() => void decisions.reload()}>Retry decisions</button>} /> : recommendations.length ? (
+          <div className="v3-attention-list home-decision-list">
+            {recommendations.slice(0, 5).map((item) => (
+              <Link className="v3-attention-row" href={decisionsHref} key={item.occurrenceKey}>
+                <span>{titleCase(item.category)}</span>
+                <div><strong>{item.title}</strong><small>{item.decisionMessage ?? item.suggestedAction}</small></div>
+                <StatusBadge status={item.decisionAction} tone={item.severity === "CRITICAL" || item.severity === "HIGH" ? "danger" : item.severity === "MEDIUM" ? "warn" : "neutral"} />
+              </Link>
+            ))}
+          </div>
+        ) : decisions.loading ? <StatePanel title="Loading current decisions…" /> : <StatePanel title="Nothing urgent right now." description="No current active deterministic finding crossed a backend rule threshold." />}
+      </ChartCard>
+
+      <div className="v3-dashboard-grid v3-equal home-context-grid">
+        <ChartCard eyebrow="Paid media" title="Provider distribution" description="Reported spend by provider and currency" action={<Link className="text-action" href={advertisingHref}>Open Advertising →</Link>}>
+          {providerDistribution.length ? <RankedBars items={providerDistribution} /> : <StatePanel title="Paid-media distribution unavailable." description="No compatible provider spend is available for this range. Missing evidence is not displayed as zero." />}
+        </ChartCard>
         <ChartCard eyebrow="Inventory" title="Products closest to stock pressure" description={`Lowest observed days of cover using selling velocity from the selected ${windowDays}-day window.`} action={<Link className="text-action" href="/app/inventory">Open inventory →</Link>}>
           {inventory.available ? (
             <RankedBars items={inventoryItems.map((row) => ({

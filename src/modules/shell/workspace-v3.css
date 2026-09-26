@@ -5,27 +5,28 @@
  * Inventory, Storefront, Decisions and Settings.
  */
 
+.stride-light,
 .stride-light .stride-workspace {
-  --v3-canvas: #f4f6f8;
-  --v3-sidebar: #ffffff;
-  --v3-topbar: rgba(255,255,255,.92);
+  --v3-canvas: #f2f4f1;
+  --v3-sidebar: #fafbf9;
+  --v3-topbar: #f2f4f1;
   --v3-surface: #ffffff;
-  --v3-surface-soft: #f8fafc;
-  --v3-surface-muted: #f1f5f9;
-  --v3-border: #e2e8f0;
-  --v3-border-strong: #cbd5e1;
-  --v3-text: #111827;
-  --v3-text-2: #475569;
-  --v3-text-3: #64748b;
-  --v3-text-4: #94a3b8;
-  --v3-accent: #13966f;
-  --v3-accent-soft: #e7f7f1;
-  --v3-commerce: #0f8b8d;
-  --v3-commerce-soft: #e6f7f7;
-  --v3-paid: #7c3aed;
-  --v3-paid-soft: #f0eaff;
-  --v3-profit: #16a34a;
-  --v3-profit-soft: #eaf8ef;
+  --v3-surface-soft: #f7f8f5;
+  --v3-surface-muted: #e9ede8;
+  --v3-border: #e3e7e0;
+  --v3-border-strong: #cbd3c9;
+  --v3-text: #202620;
+  --v3-text-2: #485148;
+  --v3-text-3: #687267;
+  --v3-text-4: #737e72;
+  --v3-accent: #28784b;
+  --v3-accent-soft: #e3f1e6;
+  --v3-commerce: #428e5b;
+  --v3-commerce-soft: #e6f2e8;
+  --v3-paid: #8662b2;
+  --v3-paid-soft: #eee8f5;
+  --v3-profit: #28784b;
+  --v3-profit-soft: #dff2e3;
   --v3-info: #2563eb;
   --v3-info-soft: #eaf1ff;
   --v3-warning: #d97706;
@@ -62,33 +63,34 @@
   --ws-danger-soft: var(--v3-danger-soft);
 }
 
+.stride-dark,
 .stride-dark .stride-workspace {
-  --v3-canvas: #0d1117;
-  --v3-sidebar: #111720;
-  --v3-topbar: rgba(13,17,23,.92);
-  --v3-surface: #141b24;
-  --v3-surface-soft: #18212c;
-  --v3-surface-muted: #1d2835;
-  --v3-border: #263240;
-  --v3-border-strong: #364556;
-  --v3-text: #f8fafc;
-  --v3-text-2: #cbd5e1;
-  --v3-text-3: #94a3b8;
-  --v3-text-4: #64748b;
-  --v3-accent: #45c59a;
-  --v3-accent-soft: #12382d;
-  --v3-commerce: #40c0c4;
-  --v3-commerce-soft: #12373a;
-  --v3-paid: #a78bfa;
-  --v3-paid-soft: #282044;
-  --v3-profit: #4ade80;
-  --v3-profit-soft: #173b25;
-  --v3-info: #60a5fa;
-  --v3-info-soft: #172d4a;
-  --v3-warning: #f3b35a;
-  --v3-warning-soft: #3b2b14;
-  --v3-danger: #fb7185;
-  --v3-danger-soft: #441d26;
+  --v3-canvas: #191a18;
+  --v3-sidebar: #1e1f1d;
+  --v3-topbar: #191a18;
+  --v3-surface: #242522;
+  --v3-surface-soft: #282a26;
+  --v3-surface-muted: #30332e;
+  --v3-border: #333630;
+  --v3-border-strong: #50574d;
+  --v3-text: #f3f5ef;
+  --v3-text-2: #d0d5ca;
+  --v3-text-3: #a1a89b;
+  --v3-text-4: #929b8c;
+  --v3-accent: #91cea0;
+  --v3-accent-soft: #293d2c;
+  --v3-commerce: #7dbc8a;
+  --v3-commerce-soft: #293d2c;
+  --v3-paid: #b299cf;
+  --v3-paid-soft: #352e3f;
+  --v3-profit: #a4deb1;
+  --v3-profit-soft: #293d2c;
+  --v3-info: #8babcb;
+  --v3-info-soft: #27323d;
+  --v3-warning: #dabc7d;
+  --v3-warning-soft: #3c3526;
+  --v3-danger: #e5a19b;
+  --v3-danger-soft: #402c29;
   --v3-shadow: 0 1px 2px rgb(0 0 0 / .14), 0 12px 36px rgb(0 0 0 / .2);
   --ws-canvas: var(--v3-canvas);
   --ws-sidebar: var(--v3-sidebar);
@@ -121,13 +123,13 @@
 
 /* Shell ------------------------------------------------------------------ */
 .stride-workspace.app-shell {
-  grid-template-columns: 236px minmax(0, 1fr) !important;
+  grid-template-columns: 208px minmax(0, 1fr) !important;
   min-height: 100vh;
   background: var(--v3-canvas) !important;
 }
 
 .stride-workspace .app-sidebar {
-  width: 236px !important;
+  width: 208px !important;
   padding: 14px 10px !important;
   background: var(--v3-sidebar) !important;
   border-right: 1px solid var(--v3-border) !important;
@@ -151,7 +153,7 @@
   width: 100%;
   max-width: 1680px;
   margin: 0 auto;
-  padding: 24px 28px 54px !important;
+  padding: 18px 20px 42px !important;
 }
 
 .stride-workspace .feature-page {

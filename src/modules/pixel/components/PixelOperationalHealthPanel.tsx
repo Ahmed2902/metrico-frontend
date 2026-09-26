@@ -18,12 +18,12 @@ export function PixelOperationalHealthPanel() {
   if (!store || !canManage) return null;
 
   return (
-    <div className="mt-6 rounded-2xl border border-zinc-200 bg-zinc-50 p-4 text-zinc-950 dark:border-white/10 dark:bg-white/[0.035] dark:text-zinc-100">
+    <div className="mt-6 rounded-2xl border border-[var(--v3-border)] bg-[var(--v3-surface-soft)] p-4 text-[var(--v3-text)]">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <span className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500">Operational health</span>
+          <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--v3-text-3)]">Operational health</span>
           <strong className="mt-1 block text-lg">Pixel worker and ingestion state</strong>
-          <p className="mt-1 max-w-3xl text-sm text-zinc-500 dark:text-zinc-400">
+          <p className="mt-1 max-w-3xl text-sm text-[var(--v3-text-3)]">
             Backlog and freshness are exposed without inventing healthy/unhealthy thresholds before real-store baselines exist.
           </p>
         </div>
@@ -79,7 +79,7 @@ export function PixelOperationalHealthPanel() {
             </div>
           ) : null}
 
-          <p className="mt-4 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+          <p className="mt-4 text-xs leading-relaxed text-[var(--v3-text-3)]">
             Checked {relativeTime(health.data.checkedAt)}. Rejected collector batches are intentionally counted in application logs rather than persisted with shopper payloads.
           </p>
         </>
@@ -94,10 +94,10 @@ function Metric({ label, value, detail }: { label: string; value: string; detail
 
 function RollupCard({ label, pending, lastRolledUpAt, oldestDirtyAt, error }: { label: string; pending: number; lastRolledUpAt: string | null; oldestDirtyAt: string | null; error: string | null }) {
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-white/10 dark:bg-black/20">
-      <div className="flex items-center justify-between gap-3"><strong>{label}</strong><span className="text-sm text-zinc-500">{formatNumber(pending)} pending</span></div>
-      <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">Last rollup {relativeTime(lastRolledUpAt)} · {oldestDirtyAt ? `oldest pending ${relativeTime(oldestDirtyAt)}` : "no queued sessions"}</p>
-      {error ? <p className="mt-2 text-sm font-medium text-red-600 dark:text-red-300">{error}</p> : null}
+    <div className="rounded-xl border border-[var(--v3-border)] bg-[var(--v3-surface)] p-4">
+      <div className="flex items-center justify-between gap-3"><strong>{label}</strong><span className="text-sm text-[var(--v3-text-3)]">{formatNumber(pending)} pending</span></div>
+      <p className="mt-2 text-sm text-[var(--v3-text-3)]">Last rollup {relativeTime(lastRolledUpAt)} · {oldestDirtyAt ? `oldest pending ${relativeTime(oldestDirtyAt)}` : "no queued sessions"}</p>
+      {error ? <p className="mt-2 text-sm font-medium text-[var(--v3-danger)]">{error}</p> : null}
     </div>
   );
 }

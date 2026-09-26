@@ -272,7 +272,7 @@ export function GoogleAdsIntegrationPanel({
                   </div>
                   <div className="grid gap-2">
                     {customers.customers.length ? customers.customers.map((customer) => (
-                      <label key={`${customer.customerId}:${customer.loginCustomerId ?? "direct"}`} className={`flex items-start gap-3 rounded-xl border border-zinc-200 px-3 py-3 text-sm ${customer.manager ? "cursor-not-allowed opacity-70" : "cursor-pointer"}`} style={{ marginInlineStart: `${Math.min(customer.level, 4) * 0.75}rem` }}>
+                      <label key={`${customer.customerId}:${customer.loginCustomerId ?? "direct"}`} className={`flex items-start gap-3 rounded-xl border border-[var(--v3-border)] px-3 py-3 text-sm ${customer.manager ? "cursor-not-allowed opacity-70" : "cursor-pointer"}`} style={{ marginInlineStart: `${Math.min(customer.level, 4) * 0.75}rem` }}>
                         <input
                           type="checkbox"
                           checked={!customer.manager && selectedCustomerIds.includes(customer.customerId)}
@@ -282,7 +282,7 @@ export function GoogleAdsIntegrationPanel({
                         />
                         <span className="min-w-0 flex-1">
                           <strong className="block">{customerLabel(customer)}</strong>
-                          <small className="block text-zinc-500">Customer {customer.customerId}{customer.parentCustomerId ? ` · parent ${customer.parentCustomerId}` : " · direct access"} · {customer.status}</small>
+                          <small className="block text-[var(--v3-text-3)]">Customer {customer.customerId}{customer.parentCustomerId ? ` · parent ${customer.parentCustomerId}` : " · direct access"} · {customer.status}</small>
                         </span>
                         <StatusBadge status={customer.manager ? "MANAGER" : selectedCustomerIds.includes(customer.customerId) ? "SELECTED" : "AVAILABLE"} />
                       </label>

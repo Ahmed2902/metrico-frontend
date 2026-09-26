@@ -91,12 +91,12 @@ export function ShopifyPrivacyPanel() {
           ) : null}
 
           {detail.data?.request ? (
-            <div className="mt-5 rounded-2xl border border-zinc-200 bg-zinc-50 p-4 text-zinc-950 dark:border-white/10 dark:bg-white/[0.035] dark:text-zinc-100">
+            <div className="mt-5 rounded-2xl border border-[var(--v3-border)] bg-[var(--v3-surface-soft)] p-4 text-[var(--v3-text)]">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div>
-                  <span className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500">Selected export</span>
+                  <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--v3-text-3)]">Selected export</span>
                   <strong className="mt-1 block">{detail.data.request.id}</strong>
-                  <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{formatNumber(detail.data.request.requestedOrderIds.length)} requested orders · completed {formatDateTime(detail.data.request.completedAt)}</p>
+                  <p className="mt-1 text-sm text-[var(--v3-text-3)]">{formatNumber(detail.data.request.requestedOrderIds.length)} requested orders · completed {formatDateTime(detail.data.request.completedAt)}</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <button className="secondary-button" type="button" onClick={() => downloadExport(detail.data!.request.id, detail.data!.request.exportJson)}>Download JSON</button>
@@ -111,7 +111,7 @@ export function ShopifyPrivacyPanel() {
 
               <details className="integration-scope-details mt-4">
                 <summary>Inspect retained-data export JSON</summary>
-                <pre className="mt-3 max-h-[420px] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-black/90 p-4 text-xs leading-relaxed text-zinc-100">{JSON.stringify(detail.data.request.exportJson, null, 2)}</pre>
+                <pre className="mt-3 max-h-[420px] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-[var(--v3-surface-muted)] p-4 text-xs leading-relaxed text-[var(--v3-text)]">{JSON.stringify(detail.data.request.exportJson, null, 2)}</pre>
               </details>
             </div>
           ) : null}

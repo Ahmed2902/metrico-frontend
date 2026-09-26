@@ -121,7 +121,7 @@ test("Home period selector reloads the complete dashboard range and updates rang
   await expect(aovCard).toContainText("$98.00");
   await expect.poll(() => requestedDays).toEqual([30]);
 
-  const summary = page.locator(".v3-home-summary");
+  const summary = page.locator(".page-header-copy");
   await period.selectOption("LAST_7");
   await expect.poll(() => requestedDays).toEqual([30, 7]);
   await expect(page.getByText("Period 7 Hero", { exact: true })).toBeVisible();

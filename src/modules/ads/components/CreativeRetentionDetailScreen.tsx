@@ -80,9 +80,9 @@ export function CreativeRetentionDetailScreen({ creativeId }: { creativeId: stri
       <div className="v1-overview-grid">
         <section className="v1-data-surface">
           <div className="v1-data-toolbar"><div><span>Creative</span><h2>Asset context</h2></div><SourceBadge source="META" /></div>
-          <div className="grid gap-5 md:grid-cols-[180px_1fr]">
-            <CreativePreview thumbnailUrl={data.entity.thumbnailUrl} imageUrl={data.entity.imageUrl} alt={title} className="min-h-44 rounded-2xl" />
-            <div className="space-y-4">
+          <div className="creative-detail-context">
+            <CreativePreview thumbnailUrl={data.entity.thumbnailUrl} imageUrl={data.entity.imageUrl} alt={title} />
+            <div className="min-w-0 space-y-4">
               <div><span className="text-xs uppercase tracking-[0.16em] opacity-55">Primary text</span><p className="mt-1 text-sm leading-6 opacity-80">{data.entity.body ?? "No primary text was returned for this creative."}</p></div>
               <div className="grid gap-3 sm:grid-cols-2"><EvidenceFact label="Format" value={isVideo ? "Video" : "Non-video"} /><EvidenceFact label="CTA" value={titleCase(data.entity.callToActionType)} /><EvidenceFact label="Video ID" value={data.entity.videoId ?? (hasVideoEvidence ? "Dynamic / asset-feed video" : "Not applicable")} /><EvidenceFact label="Destination" value={data.entity.linkUrl ?? "No link returned"} /></div>
             </div>
@@ -145,12 +145,12 @@ function VideoRetentionSurface({ retention }: { retention: CreativeVideoRetentio
           </div>
 
           <div className="mt-6 grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
-            <div className="rounded-2xl border border-zinc-200 p-5 dark:border-zinc-800">
+            <div className="rounded-2xl border border-[var(--v3-border)] p-5">
               <div className="mb-5"><span className="text-xs uppercase tracking-[0.16em] opacity-55">Absolute funnel</span><h3 className="mt-1 text-lg font-semibold">How far viewers progressed</h3></div>
               <RetentionFunnel period={current} />
             </div>
 
-            <div className="rounded-2xl border border-zinc-200 p-5 dark:border-zinc-800">
+            <div className="rounded-2xl border border-[var(--v3-border)] p-5">
               <div className="mb-5"><span className="text-xs uppercase tracking-[0.16em] opacity-55">Stage continuation</span><h3 className="mt-1 text-lg font-semibold">Where the audience thinned out</h3></div>
               <div className="space-y-3">
                 <TransitionRow stage="START_TO_25" rate={current.transitions.startTo25} largest={current.largestDropStage === "START_TO_25"} />
@@ -159,7 +159,7 @@ function VideoRetentionSurface({ retention }: { retention: CreativeVideoRetentio
                 <TransitionRow stage="P75_TO_95" rate={current.transitions.p75To95} largest={current.largestDropStage === "P75_TO_95"} />
                 <TransitionRow stage="P95_TO_100" rate={current.transitions.p95To100} largest={current.largestDropStage === "P95_TO_100"} />
               </div>
-              <div className="mt-5 rounded-xl border border-zinc-200 p-4 text-sm dark:border-zinc-800">
+              <div className="mt-5 rounded-xl border border-[var(--v3-border)] p-4 text-sm">
                 {diagnosisAvailable ? <><strong>Largest observed loss: {stageLabel(current.largestDropStage!)}</strong><p className="mt-1 opacity-70">{formatPercent(current.largestDropRate)} of viewers entering that measured stage did not reach the next available checkpoint.</p></> : <><strong>No stage diagnosis</strong><p className="mt-1 opacity-70">{retention.status === "INSUFFICIENT_PLAYS" ? `Stride waits for at least ${retention.minimumDiagnosticPlays} video plays before naming a largest drop-off stage.` : retention.status === "INCONSISTENT_PROVIDER_DATA" ? "Meta returned checkpoint counts that do not form a valid monotonic funnel." : "The available provider metrics are not sufficient for a stage diagnosis."}</p></>}
               </div>
             </div>
@@ -201,11 +201,11 @@ function RetentionFunnel({ period }: { period: CreativeVideoRetentionPeriod }) {
     { label: "95%", count: period.watched95, rate: period.rates.to95 },
     { label: "100%", count: period.watched100, rate: period.rates.completion },
   ];
-  return <div className="space-y-3">{stages.map((stage) => <div key={stage.label}><div className="mb-1 flex items-center justify-between gap-3 text-sm"><span>{stage.label}</span><strong>{formatNullableCount(stage.count)} · {formatPercent(stage.rate)}</strong></div><div className="h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800"><div className="h-full rounded-full bg-current opacity-70" style={{ width: `${Math.max(0, Math.min(100, (stage.rate ?? 0) * 100))}%` }} /></div></div>)}</div>;
+  return <div className="space-y-3">{stages.map((stage) => <div key={stage.label}><div className="mb-1 flex items-center justify-between gap-3 text-sm"><span>{stage.label}</span><strong>{formatNullableCount(stage.count)} · {formatPercent(stage.rate)}</strong></div><div className="h-2 overflow-hidden rounded-full bg-[var(--v3-surface-muted)]"><div className="h-full rounded-full bg-current opacity-70" style={{ width: `${Math.max(0, Math.min(100, (stage.rate ?? 0) * 100))}%` }} /></div></div>)}</div>;
 }
 
 function TransitionRow({ stage, rate, largest }: { stage: CreativeVideoRetentionStage; rate: number | null; largest: boolean }) {
-  return <div className={`rounded-xl border p-3 ${largest ? "border-zinc-950 dark:border-zinc-100" : "border-zinc-200 dark:border-zinc-800"}`}><div className="flex items-center justify-between gap-3"><span className="text-sm">{stageLabel(stage)}</span><strong>{formatPercent(rate)}</strong></div><p className="mt-1 text-xs opacity-60">{rate == null ? "Provider checkpoint unavailable" : `${formatPercent(1 - rate)} dropped before the next measured checkpoint`}{largest ? " · largest observed loss" : ""}</p></div>;
+  return <div className={`rounded-xl border p-3 ${largest ? "border-[var(--v3-border-strong)]" : "border-[var(--v3-border)]"}`}><div className="flex items-center justify-between gap-3"><span className="text-sm">{stageLabel(stage)}</span><strong>{formatPercent(rate)}</strong></div><p className="mt-1 text-xs opacity-60">{rate == null ? "Provider checkpoint unavailable" : `${formatPercent(1 - rate)} dropped before the next measured checkpoint`}{largest ? " · largest observed loss" : ""}</p></div>;
 }
 
 function ComparisonRow({ label, current, comparison, change }: { label: string; current: number | null; comparison: number | null; change: number | null }) {
@@ -213,11 +213,11 @@ function ComparisonRow({ label, current, comparison, change }: { label: string; 
 }
 
 function RetentionKpi({ label, value, detail }: { label: string; value: string; detail: string }) {
-  return <div className="rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800"><span className="text-xs uppercase tracking-[0.14em] opacity-55">{label}</span><strong className="mt-2 block text-2xl">{value}</strong><small className="mt-1 block opacity-60">{detail}</small></div>;
+  return <div className="rounded-2xl border border-[var(--v3-border)] p-4"><span className="text-xs uppercase tracking-[0.14em] opacity-55">{label}</span><strong className="mt-2 block text-2xl">{value}</strong><small className="mt-1 block opacity-60">{detail}</small></div>;
 }
 
 function EvidenceFact({ label, value }: { label: string; value: string }) {
-  return <div className="rounded-xl border border-zinc-200 p-3 dark:border-zinc-800"><span className="text-xs uppercase tracking-[0.12em] opacity-50">{label}</span><strong className="mt-1 block break-words text-sm">{value}</strong></div>;
+  return <div className="rounded-xl border border-[var(--v3-border)] p-3"><span className="text-xs uppercase tracking-[0.12em] opacity-50">{label}</span><strong className="mt-1 block break-words text-sm">{value}</strong></div>;
 }
 
 function stageLabel(stage: CreativeVideoRetentionStage) {

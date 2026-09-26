@@ -187,7 +187,7 @@ function MappingEvidenceTable({
 }) {
   return (
     <>
-      <div className="v1-data-toolbar border-t border-zinc-200/70">
+      <div className="v1-data-toolbar border-t border-[var(--v3-border)]">
         <div><span>Pixel-only association evidence</span><h2>{targetType === "PRODUCT" ? "Product" : "Collection"} mapping suggestions</h2></div>
         <div className="flex gap-2"><button className={targetType === "PRODUCT" ? "filter-chip active" : "filter-chip"} type="button" onClick={() => onTargetType("PRODUCT")}>Products</button><button className={targetType === "COLLECTION" ? "filter-chip active" : "filter-chip"} type="button" onClick={() => onTargetType("COLLECTION")}>Collections</button></div>
       </div>

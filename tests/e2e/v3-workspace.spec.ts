@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { installSignedInApiMock } from "./helpers/mock-api";
+import { installSignedInApiMock, testStore } from "./helpers/mock-api";
 
 const commerce = {
   orders: 90,
@@ -305,6 +305,7 @@ test("V3 Home prioritizes comparisons, charts, decisions and merchant trust", as
   await expect(sourceCard.getByText("1,600", { exact: true })).toBeVisible();
   await expect(sourceCard.getByText("Meta (surface unknown)", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "New vs returning order mix" })).toBeVisible();
+  await page.getByText("View customer breakdown", { exact: true }).click();
   await expect(page.getByText("$8,100.00", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Top products by net revenue" })).toBeVisible();
   await expect(page.getByText("Runner-up Product", { exact: true })).toBeVisible();
@@ -361,6 +362,56 @@ test("V3 mobile shell keeps the stacked sidebar full width", async ({ page }) =>
   const sidebarBox = await page.locator(".app-sidebar").boundingBox();
   expect(sidebarBox).not.toBeNull();
   expect(sidebarBox!.width).toBeGreaterThanOrEqual(380);
+});
+
+test("Home reference layout preserves themes, funnel values and responsive bounds", async ({ page }, testInfo) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error" && /hydrat/i.test(message.text())) errors.push(message.text());
+  });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await installSignedInApiMock(page, {
+    "GET /v1/stores": { json: { stores: [{ ...testStore, pixelInstallation: { status: "ACTIVE" } }] } },
+    "GET /v1/stores/store_test_1/analytics/dashboard": { json: dashboard },
+    "GET /v1/stores/store_test_1/analytics/unified/home": { json: unifiedHome(true) },
+    "GET /v1/stores/store_test_1/analytics/unified/decisions": { json: unifiedDecisions },
+    "GET /v1/stores/store_test_1/pixel/analytics/overview": { json: {
+      current: { sessions: 1000, productViewSessions: 700, addToCartSessions: 180, checkoutStartSessions: 100, linkedPurchaseSessions: 40, linkedPurchaseRate: 0.04 },
+      understanding: { current: { checkoutAbandonmentRate: 0.6 } },
+    } },
+  });
+  await page.goto("/app/overview");
+  await expect(page.locator(".home-session-step")).toHaveCount(5);
+  await expect(page.locator(".home-session-step").last()).toContainText("4%");
+  await expect(page.locator(".home-session-step").last()).toContainText("40");
+
+  for (const theme of ["light", "dark"] as const) {
+    if (theme === "dark") await page.getByRole("button", { name: "Switch to dark mode" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-stride-theme", theme);
+    await expect(page.locator(".home-kpi-grid .v3-metric-card").first()).toHaveCSS("background-color", theme === "dark" ? "rgb(36, 37, 34)" : "rgb(255, 255, 255)");
+    await page.locator(".brand-lockup").evaluate((image) => (image as HTMLImageElement).decode());
+    await page.screenshot({ path: testInfo.outputPath(`home-${theme}-desktop.png`), fullPage: true });
+  }
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Switch to light mode" })).toBeVisible();
+  await expect(page.locator(".home-session-step")).toHaveCount(5);
+
+  for (const width of [1280, 1024, 899, 821, 768, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    const chart = await page.locator(".home-revenue-card").boundingBox();
+    const funnel = await page.locator(".home-funnel-card").boundingBox();
+    expect(chart).not.toBeNull();
+    expect(funnel).not.toBeNull();
+    if (width >= 768) expect(Math.abs(chart!.y - funnel!.y)).toBeLessThan(2);
+    else expect(funnel!.y).toBeGreaterThan(chart!.y + chart!.height);
+    if (width < 900) expect((await page.locator(".app-sidebar").boundingBox())!.height).toBeLessThan(230);
+  }
+  await page.screenshot({ path: testInfo.outputPath("home-dark-mobile.png"), fullPage: true });
+  await page.getByRole("button", { name: "Switch to light mode" }).click();
+  await page.screenshot({ path: testInfo.outputPath("home-light-mobile.png"), fullPage: true });
+  expect(errors).toEqual([]);
 });
 
 test("V3 Home fails closed when same-currency paid-media evidence is unavailable", async ({ page }) => {

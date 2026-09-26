@@ -182,7 +182,7 @@ export function TikTokIntegrationPanel({
           {assets ? (
             <div className="mt-6 grid gap-5 lg:grid-cols-3">
               <AssetGroup title="Business Center">
-                <select className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-3 text-sm text-zinc-950" value={businessCenterId} onChange={(event) => setBusinessCenterId(event.target.value)}>
+                <select className="w-full rounded-xl border border-[var(--v3-border)] bg-[var(--v3-surface)] px-3 py-3 text-sm text-[var(--v3-text)]" value={businessCenterId} onChange={(event) => setBusinessCenterId(event.target.value)}>
                   <option value="">No Business Center selected</option>
                   {assets.businessCenters.map((center) => <option value={center.id} key={center.id}>{center.name}</option>)}
                 </select>
@@ -194,7 +194,7 @@ export function TikTokIntegrationPanel({
                 {assets.catalogs.length ? assets.catalogs.map((catalog) => {
                   const id = catalogId(catalog);
                   return <CheckRow key={id} checked={catalogIds.includes(id)} label={`${catalog.name}${catalog.productCount != null ? ` · ${catalog.productCount} items` : ""}`} onChange={(checked) => setCatalogIds((current) => checked ? [...new Set([...current, id])] : current.filter((value) => value !== id))} />;
-                }) : <span className="text-sm text-zinc-500">No accessible catalogs found.</span>}
+                }) : <span className="text-sm text-[var(--v3-text-3)]">No accessible catalogs found.</span>}
               </AssetGroup>
               <div className="lg:col-span-3"><button className="primary-button" type="button" disabled={busy !== null || advertiserIds.length === 0} onClick={() => void saveAssets()}>{busy === "configure" ? "Saving…" : "Save TikTok selection"}</button></div>
             </div>
@@ -206,9 +206,9 @@ export function TikTokIntegrationPanel({
 }
 
 function AssetGroup({ title, children }: { title: string; children: React.ReactNode }) {
-  return <div className="rounded-2xl border border-zinc-200 bg-white p-4 text-zinc-950"><strong className="mb-3 block text-sm">{title}</strong><div className="space-y-2">{children}</div></div>;
+  return <div className="rounded-2xl border border-[var(--v3-border)] bg-[var(--v3-surface)] p-4 text-[var(--v3-text)]"><strong className="mb-3 block text-sm">{title}</strong><div className="space-y-2">{children}</div></div>;
 }
 
 function CheckRow({ checked, label, onChange }: { checked: boolean; label: string; onChange(checked: boolean): void }) {
-  return <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-zinc-200 px-3 py-2.5 text-sm"><input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} /><span>{label}</span></label>;
+  return <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-[var(--v3-border)] px-3 py-2.5 text-sm"><input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} /><span>{label}</span></label>;
 }
