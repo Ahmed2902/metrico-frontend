@@ -63,11 +63,11 @@ export function IntegrationsWorkspace({ oauthReturn }: { oauthReturn: Integratio
     );
   }
 
-  const advertisingLinks = [
+  const advertisingLinks = store ? [
     { label: "Meta Ads", href: "#meta-integration" },
     ...(launchFeatures.tiktok ? [{ label: "TikTok Ads", href: "#tiktok-integration" }] : []),
     { label: "Google Ads", href: "#google-ads-integration" },
-  ];
+  ] : [];
 
   return (
     <>
@@ -93,6 +93,7 @@ export function IntegrationsWorkspace({ oauthReturn }: { oauthReturn: Integratio
               title="Paid-media channels"
               description="Connect provider accounts, sync campaigns and choose the accounts used by Marketing intelligence."
               links={advertisingLinks}
+              emptyMessage={!store ? "Connect Shopify first to add paid-media channels." : undefined}
             />
           </div>
         </section>
@@ -123,20 +124,24 @@ function ConnectionGroup({
   title,
   description,
   links,
+  emptyMessage,
 }: {
   eyebrow: string;
   title: string;
   description: string;
   links: Array<{ label: string; href: string }>;
+  emptyMessage?: string;
 }) {
   return (
     <article className="connection-directory-card">
       <span>{eyebrow}</span>
       <h3>{title}</h3>
       <p>{description}</p>
-      <nav aria-label={`${eyebrow} connections`}>
-        {links.map((link) => <Link key={link.href} href={link.href}>{link.label}<span aria-hidden="true">→</span></Link>)}
-      </nav>
+      {links.length ? (
+        <nav aria-label={`${eyebrow} connections`}>
+          {links.map((link) => <Link key={link.href} href={link.href}>{link.label}<span aria-hidden="true">→</span></Link>)}
+        </nav>
+      ) : emptyMessage ? <p className="text-sm opacity-70">{emptyMessage}</p> : null}
     </article>
   );
 }
