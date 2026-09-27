@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from "@playwright/test";
-import { installSignedInApiMock } from "./helpers/mock-api";
+import { installSignedInApiMock, testBillingState } from "./helpers/mock-api";
 
 async function fontSize(locator: Locator) {
   return locator.evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
@@ -33,6 +33,7 @@ test("workspace navigation, settings metadata, and controls remain readable", as
         },
       },
     },
+    "GET /v1/stores/store_test_1/billing": { json: testBillingState },
   });
 
   await page.goto("/app/settings");
@@ -75,6 +76,7 @@ test("topbar controls keep a readable hit target across themes", async ({ page }
     "GET /v1/stores/store_test_1/integrations": {
       json: { integrations: { shopify: null, meta: null, tiktok: null } },
     },
+    "GET /v1/stores/store_test_1/billing": { json: testBillingState },
   });
 
   await page.goto("/app/settings");
@@ -110,6 +112,7 @@ test("mobile workspace keeps the recovery sidebar full width and wrapped", async
     "GET /v1/stores/store_test_1/integrations": {
       json: { integrations: { shopify: null, meta: null, tiktok: null } },
     },
+    "GET /v1/stores/store_test_1/billing": { json: testBillingState },
   });
 
   await page.goto("/app/settings");
