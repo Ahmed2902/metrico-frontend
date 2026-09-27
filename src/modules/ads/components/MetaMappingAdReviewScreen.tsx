@@ -7,7 +7,6 @@ import {
   getProductAnalytics,
   getProductAnalyticsDetail,
 } from "@/modules/analytics/analytics.api";
-import { formatPercent } from "@/modules/analytics/analytics.formatters";
 import {
   confirmMetaAdMapping,
   getMetaAdMapping,
@@ -90,7 +89,7 @@ export function MetaMappingAdReviewScreen({ adId }: { adId: string }) {
     return (
       <div className="feature-page">
         <PageHeader eyebrow="Mappings" title="Review mapping" description="Connect Meta Ads before reviewing what an ad promotes." actions={<Link className="secondary-button" href="/app/mappings">Back to mappings</Link>} />
-        <StatePanel eyebrow="META REQUIRED" title="Meta Ads is not connected." description="Stride needs the selected Meta account before it can connect ads to Shopify products or collections." action={<Link className="primary-button" href="/app/integrations">Open integrations</Link>} />
+        <StatePanel eyebrow="META REQUIRED" title="Meta Ads is not connected." description="Stride needs the selected Meta account before it can connect ads to Shopify products or collections." action={<Link className="primary-button" href="/app/integrations">Open Connections</Link>} />
       </div>
     );
   }
@@ -199,7 +198,7 @@ export function MetaMappingAdReviewScreen({ adId }: { adId: string }) {
 
       <section className="stride-v2-mapping-health" aria-label="Current mapping status">
         <div><span>Current target</span><strong>{titleCase(ad.targetScope)}</strong><small>{mappingTargetLabels(ad).join(" · ") || scopeFallback(ad.targetScope)}</small></div>
-        <div><span>Confidence</span><strong>{formatPercent(ad.targetScopeConfidence)}</strong><small>{confirmed ? "Merchant-confirmed" : "Automatic evidence"}</small></div>
+        <div><span>Review state</span><strong>{confirmed ? "Confirmed" : hasCurrentMapping(ad) ? "Reviewable" : "Needs target"}</strong><small>{confirmed ? "Merchant-confirmed" : "Automatic evidence"}</small></div>
         <div><span>Product targets</span><strong>{formatNumber(ad.productMappings.length)}</strong><small>{ad.productMappings.length ? "Shopify products / variants linked" : "No product target"}</small></div>
         <div><span>Collection targets</span><strong>{formatNumber(ad.collectionMappings.length)}</strong><small>{ad.collectionMappings.length ? "Shopify collections linked" : "No collection target"}</small></div>
       </section>
@@ -224,12 +223,12 @@ export function MetaMappingAdReviewScreen({ adId }: { adId: string }) {
           {suggestions.error ? <StatePanel tone="error" title="Mapping evidence could not be loaded." description={suggestions.error} action={<button className="secondary-button" type="button" onClick={() => void suggestions.reload()}>Retry</button>} /> : null}
           {suggestions.data ? <div className="grid gap-3 p-4">
             <div className="v1-evidence-list">
-              <div><strong>Current target type</strong><span>{titleCase(suggestions.data.currentScope)}{suggestions.data.confidence != null ? ` · ${formatPercent(suggestions.data.confidence)}` : ""}</span></div>
+              <div><strong>Current target type</strong><span>{titleCase(suggestions.data.currentScope)}</span></div>
               <div><strong>Strong deterministic matches</strong><span>{formatNumber(suggestions.data.deterministicMappings?.length ?? 0)}</span></div>
               <div><strong>Possible text matches</strong><span>{formatNumber(suggestions.data.suggestions.length)} · never applied without review</span></div>
               <div><strong>Evidence summary</strong><span>{evidenceSummary(suggestions.data.evidence)}</span></div>
             </div>
-            {suggestions.data.suggestions.length ? <div className="grid gap-2">{suggestions.data.suggestions.map((item) => <div className="surface-card p-3 text-sm" key={`${item.productId}:${item.productTitle}`}><div className="flex items-center justify-between gap-3"><strong>{item.productTitle}</strong><span>{formatPercent(item.confidence)}</span></div><small className="mt-1 block opacity-70">Creative-text match · review before using</small></div>)}</div> : null}
+            {suggestions.data.suggestions.length ? <div className="grid gap-2">{suggestions.data.suggestions.map((item) => <div className="surface-card p-3 text-sm" key={`${item.productId}:${item.productTitle}`}><div className="flex items-center justify-between gap-3"><strong>{item.productTitle}</strong><StatusBadge status="MANUAL REVIEW" tone="warn" /></div><small className="mt-1 block opacity-70">Creative-text match · review before using</small></div>)}</div> : null}
           </div> : suggestions.loading ? <StatePanel title="Reading mapping evidence…" /> : null}
         </section>
       </div>
@@ -291,9 +290,13 @@ function scopeFallback(scope: MetaMappingScope) {
 }
 function evidenceSummary(value: unknown) {
   if (!value || typeof value !== "object") return "No structured evidence returned";
-  const entries = Object.entries(value as Record<string, unknown>).slice(0, 5);
+  const entries = Object.entries(value as Record<string, unknown>).filter(([key]) => !isMerchantScoreKey(key)).slice(0, 5);
   if (!entries.length) return "No structured evidence returned";
   return entries.map(([key, child]) => `${titleCase(key)}: ${evidenceValue(child)}`).join(" · ");
+}
+function isMerchantScoreKey(key: string) {
+  const normalized = key.replaceAll("_", "").toLowerCase();
+  return normalized.includes("confidence") || normalized.includes("evidencequality") || normalized.endsWith("score");
 }
 function evidenceValue(value: unknown) {
   if (value == null) return "—";
