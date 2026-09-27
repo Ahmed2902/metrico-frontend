@@ -12,8 +12,8 @@ const redirectedRoutes: Record<string, string> = {
 };
 
 const expectedThemeTokens = {
-  light: { text3: "#5f6972", text4: "#626c75" },
-  dark: { text3: "#8f989f", text4: "#8f989f" },
+  light: { text3: "#5f6972", text4: "#626c75", profit: "#1d744a" },
+  dark: { text3: "#8f989f", text4: "#8f989f", profit: "#7bdd9e" },
 } as const;
 
 // Discover routes so future list and detail pages inherit this coverage automatically.
@@ -68,9 +68,10 @@ for (const route of appRoutes(path.join(process.cwd(), "src/app/app"))) {
         return {
           text3: style.getPropertyValue("--v3-text-3").trim().toLowerCase(),
           text4: style.getPropertyValue("--v3-text-4").trim().toLowerCase(),
+          profit: style.getPropertyValue("--v3-profit").trim().toLowerCase(),
         };
       });
-      expect(tokens, `${route} / ${theme} shared muted-text tokens`).toEqual(expectedThemeTokens[theme]);
+      expect(tokens, `${route} / ${theme} shared accessibility tokens`).toEqual(expectedThemeTokens[theme]);
 
       const surfaces = page.locator(".app-content .state-panel, .app-content .surface-card, .app-content .v1-data-surface");
       for (const surface of await surfaces.all()) {
