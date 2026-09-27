@@ -12,8 +12,14 @@ export function WorkspaceSectionNav() {
   const workspace = activePrimaryNavItem(pathname);
   if (!workspace?.children?.length) return null;
 
+  const workspaceKey = workspace.label.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+
   return (
-    <nav className="stride-workspace-tabs" aria-label={`${workspace.label} views`}>
+    <nav
+      className={`stride-workspace-tabs stride-workspace-tabs-${workspaceKey}`}
+      aria-label={`${workspace.label} views`}
+      data-workspace={workspaceKey}
+    >
       {workspace.children.map((child) => {
         const active = childActive(pathname, child.href);
         const href = workspace.href === "/app/ads"
