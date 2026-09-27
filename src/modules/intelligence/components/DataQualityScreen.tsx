@@ -107,10 +107,10 @@ export function DataQualityScreen() {
       {quality.data ? (
         <>
           <section className="v1-hierarchy-summary">
-            <div><span>Overall confidence</span><strong>{quality.data.confidence}</strong><small>Deterministic evidence rubric</small></div>
-            <div><span>Blocked</span><strong>{formatNumber(blocked)}</strong></div>
-            <div><span>Warnings</span><strong>{formatNumber(warnings)}</strong></div>
-            <div><span>Healthy</span><strong>{formatNumber(healthy)}</strong></div>
+            <div><span>Blocked</span><strong>{formatNumber(blocked)}</strong><small>Checks that prevent a dependent metric or conclusion</small></div>
+            <div><span>Warnings</span><strong>{formatNumber(warnings)}</strong><small>Checks that need attention but do not invent replacement data</small></div>
+            <div><span>Healthy</span><strong>{formatNumber(healthy)}</strong><small>Checks currently passing for this scope</small></div>
+            <div><span>Total checks</span><strong>{formatNumber(findings.length)}</strong><small>Actionable status checks returned by the backend</small></div>
           </section>
 
           {quality.data.evaluationBounds.truncated ? <StatePanel tone="warning" eyebrow="BOUNDED AUDIT" title="Entity-level quality inspection was truncated." description={`The backend intentionally audits at most ${formatNumber(quality.data.evaluationBounds.maxPerEntityType)} rows per entity type and reports this warning instead of implying exhaustive coverage.`} /> : null}
@@ -139,7 +139,7 @@ export function DataQualityScreen() {
           <section className="v1-recommendation-principles">
             <div><span>Missing evidence</span><strong>Never zero-filled</strong><small>{quality.data.methodology.missingEvidence}</small></div>
             <div><span>Attribution</span><strong>Source-labelled</strong><small>{quality.data.methodology.attribution}</small></div>
-            <div><span>Confidence</span><strong>LOW / MEDIUM / HIGH</strong><small>{quality.data.methodology.confidence}</small></div>
+            <div><span>Availability states</span><strong>Healthy / warning / blocked</strong><small>Merchant-facing checks describe whether data can be used, not an internal confidence score.</small></div>
             <div><span>Audit bound</span><strong>{formatNumber(quality.data.evaluationBounds.maxPerEntityType)}</strong><small>Rows per inspected entity type</small></div>
           </section>
         </>
