@@ -120,19 +120,7 @@ function EvidenceBlock({ title, evidence, currency }: { title: string; evidence:
     return <div className="rounded-xl border border-[var(--ws-border)] px-3 py-3"><span className="text-xs font-semibold uppercase tracking-wide opacity-55">{title}</span><p className="mt-2 text-sm opacity-65">Unavailable for this finding.</p></div>;
   }
 
-  const preferred = [
-    "spend",
-    "impressions",
-    "clicks",
-    "ctr",
-    "cpc",
-    "cpm",
-    "providerConversions",
-    "providerConversionValue",
-    "providerRoas",
-    "mappedPaidSpend",
-    "contributionAfterAds",
-  ];
+  const preferred = ["spend", "impressions", "clicks", "ctr", "cpc", "cpm", "providerConversions", "providerConversionValue", "providerRoas", "mappedPaidSpend", "contributionAfterAds"];
   const ordered = [
     ...preferred.filter((key) => key in evidence).map((key) => [key, evidence[key]] as const),
     ...Object.entries(evidence).filter(([key]) => !preferred.includes(key) && !MERCHANT_HIDDEN_SCORE_KEYS.has(key)),
@@ -142,12 +130,7 @@ function EvidenceBlock({ title, evidence, currency }: { title: string; evidence:
     <div className="rounded-xl border border-[var(--ws-border)] px-3 py-3">
       <span className="text-xs font-semibold uppercase tracking-wide opacity-55">{title}</span>
       <dl className="mt-2 grid gap-2 sm:grid-cols-2">
-        {ordered.map(([key, value]) => (
-          <div key={key}>
-            <dt className="text-xs opacity-55">{evidenceLabel(key)}</dt>
-            <dd className="text-sm font-semibold">{evidenceValue(key, value, currency)}</dd>
-          </div>
-        ))}
+        {ordered.map(([key, value]) => <div key={key}><dt className="text-xs opacity-55">{evidenceLabel(key)}</dt><dd className="text-sm font-semibold">{evidenceValue(key, value, currency)}</dd></div>)}
       </dl>
     </div>
   );
@@ -159,17 +142,7 @@ function merchantEvidence(value: Record<string, unknown> | null) {
 }
 
 function evidenceLabel(key: string) {
-  const labels: Record<string, string> = {
-    netProductRevenue: "Net Product Revenue",
-    providerRoas: "Provider ROAS",
-    providerConversions: "Provider conversions",
-    providerConversionValue: "Provider-attributed value",
-    mappedPaidSpend: "Exact mapped paid spend",
-    contributionAfterAds: "Contribution after ads",
-    ctr: "CTR",
-    cpc: "CPC",
-    cpm: "CPM",
-  };
+  const labels: Record<string, string> = { netProductRevenue: "Net Product Revenue", providerRoas: "Provider ROAS", providerConversions: "Provider conversions", providerConversionValue: "Provider-attributed value", mappedPaidSpend: "Exact mapped paid spend", contributionAfterAds: "Contribution after ads", ctr: "CTR", cpc: "CPC", cpm: "CPM" };
   return labels[key] ?? titleCase(key);
 }
 
@@ -185,10 +158,7 @@ function evidenceValue(key: string, value: unknown, currency: string | null): st
   if (typeof value === "string") return /^[A-Z0-9_ -]+$/.test(value) ? titleCase(value) : value;
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (Array.isArray(value)) return value.length ? value.map((entry) => primitive(entry)).join(", ") : "None";
-  if (typeof value === "object") return Object.entries(value as Record<string, unknown>)
-    .filter(([nestedKey]) => !MERCHANT_HIDDEN_SCORE_KEYS.has(nestedKey))
-    .slice(0, 4)
-    .map(([nestedKey, nestedValue]) => `${evidenceLabel(nestedKey)}: ${primitive(nestedValue)}`).join(" · ");
+  if (typeof value === "object") return Object.entries(value as Record<string, unknown>).filter(([nestedKey]) => !MERCHANT_HIDDEN_SCORE_KEYS.has(nestedKey)).slice(0, 4).map(([nestedKey, nestedValue]) => `${evidenceLabel(nestedKey)}: ${primitive(nestedValue)}`).join(" · ");
   return String(value);
 }
 
@@ -242,6 +212,11 @@ function formatDate(value: string) {
 }
 
 function formatShortDate(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString();
+  const calendarDate = value.slice(0, 10);
+  const [year, month, day] = calendarDate.split("-");
+  const monthIndex = Number(month) - 1;
+  const dayNumber = Number(day);
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  if (!year || !month || !day || monthIndex < 0 || monthIndex > 11 || !Number.isInteger(dayNumber) || dayNumber < 1 || dayNumber > 31) return value;
+  return `${months[monthIndex]} ${dayNumber}, ${year}`;
 }
