@@ -7,14 +7,6 @@ import { recommendationEntityLabel, recommendationHref, type RecommendationNavig
 import { severityTone } from "../intelligence.selectors";
 import type { IntelligenceRecommendation } from "../intelligence.types";
 
-const MERCHANT_HIDDEN_SCORE_KEYS = new Set([
-  "confidence",
-  "confidenceScore",
-  "decisionConfidence",
-  "evidenceQuality",
-  "qualityScore",
-]);
-
 export function UnifiedRecommendationCard({
   recommendation,
   lifecycleState,
@@ -122,8 +114,8 @@ function EvidenceBlock({ title, evidence, currency }: { title: string; evidence:
 
   const preferred = ["spend", "impressions", "clicks", "ctr", "cpc", "cpm", "providerConversions", "providerConversionValue", "providerRoas", "mappedPaidSpend", "contributionAfterAds"];
   const ordered = [
-    ...preferred.filter((key) => key in evidence).map((key) => [key, evidence[key]] as const),
-    ...Object.entries(evidence).filter(([key]) => !preferred.includes(key) && !MERCHANT_HIDDEN_SCORE_KEYS.has(key)),
+    ...preferred.filter((key) => key in evidence && !isMerchantHiddenScoreKey(key)).map((key) => [key, evidence[key]] as const),
+    ...Object.entries(evidence).filter(([key]) => !preferred.includes(key) && !isMerchantHiddenScoreKey(key)),
   ].slice(0, 12);
 
   return (
@@ -136,9 +128,14 @@ function EvidenceBlock({ title, evidence, currency }: { title: string; evidence:
   );
 }
 
+function isMerchantHiddenScoreKey(key: string) {
+  const normalized = key.replace(/[_\s-]+/g, "").toLowerCase();
+  return normalized.includes("confidence") || normalized.includes("evidencequality") || normalized.includes("qualityscore");
+}
+
 function merchantEvidence(value: Record<string, unknown> | null) {
   if (!value) return null;
-  return Object.fromEntries(Object.entries(value).filter(([key]) => !MERCHANT_HIDDEN_SCORE_KEYS.has(key)));
+  return Object.fromEntries(Object.entries(value).filter(([key]) => !isMerchantHiddenScoreKey(key)));
 }
 
 function evidenceLabel(key: string) {
@@ -158,7 +155,7 @@ function evidenceValue(key: string, value: unknown, currency: string | null): st
   if (typeof value === "string") return /^[A-Z0-9_ -]+$/.test(value) ? titleCase(value) : value;
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (Array.isArray(value)) return value.length ? value.map((entry) => primitive(entry)).join(", ") : "None";
-  if (typeof value === "object") return Object.entries(value as Record<string, unknown>).filter(([nestedKey]) => !MERCHANT_HIDDEN_SCORE_KEYS.has(nestedKey)).slice(0, 4).map(([nestedKey, nestedValue]) => `${evidenceLabel(nestedKey)}: ${primitive(nestedValue)}`).join(" · ");
+  if (typeof value === "object") return Object.entries(value as Record<string, unknown>).filter(([nestedKey]) => !isMerchantHiddenScoreKey(nestedKey)).slice(0, 4).map(([nestedKey, nestedValue]) => `${evidenceLabel(nestedKey)}: ${primitive(nestedValue)}`).join(" · ");
   return String(value);
 }
 
