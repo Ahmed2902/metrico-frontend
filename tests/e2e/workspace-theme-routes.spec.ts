@@ -28,8 +28,8 @@ const expectedThemeTokens = {
     v2Red: "#a83f3f",
   },
   dark: {
-    text3: "#8f989f",
-    text4: "#8f989f",
+    text3: "#9ba4ab",
+    text4: "#929ca3",
     accent: "#72d496",
     commerce: "#72d496",
     paid: "#aa94df",
