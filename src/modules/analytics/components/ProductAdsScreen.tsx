@@ -122,10 +122,11 @@ export function ProductAdsScreen() {
             {items.length ? (
               <div className="table-wrap">
                 <table className="v1-analytics-table">
-                  <thead><tr><th>Product</th><th>Mapping</th><th>Shopify revenue</th><th>Contribution after ads</th><th>Exact mapped spend</th><th>Providers</th><th>Inventory</th><th>Pixel</th><th>Findings</th><th /></tr></thead>
+                  <thead><tr><th>Product</th><th>Mapping</th><th>Shopify revenue</th><th>Contribution after ads</th><th>Exact mapped spend</th><th>Providers</th><th>Inventory</th><th>Pixel</th><th>Decision inputs</th><th /></tr></thead>
                   <tbody>
                     {items.map((item) => {
                       const noSelectedAccount = item.mapping.limitations.includes("NO_SELECTED_ADVERTISING_ACCOUNT");
+                      const decisionStatus = productDecisionStatus(item.current.intelligence);
                       return (
                       <tr key={item.product.id}>
                         <td><button className="product-row-button" type="button" onClick={() => setSelectedProductId(item.product.id)}><div className="v1-table-primary"><strong>{item.product.title}</strong><span>{item.product.status}</span></div></button></td>
@@ -136,7 +137,7 @@ export function ProductAdsScreen() {
                         <td>{item.current.advertising.evidenceAvailable ? item.current.advertising.byProvider.length ? item.current.advertising.byProvider.map((entry) => `${providerLabel(entry.provider)} ${formatMoney(entry.spend, data.currency)}`).join(" · ") : "No exact provider spend" : "Paid-media evidence unavailable"}</td>
                         <td><div className="v1-table-primary"><strong>{titleCase(item.current.inventory.state)}</strong><span>{item.current.inventory.available == null ? "Availability unavailable" : `${formatNumber(item.current.inventory.available)} available`}</span></div></td>
                         <td>{item.current.storefront.available ? <StatusBadge status="OBSERVED" tone="good" /> : <StatusBadge status="UNAVAILABLE" />}</td>
-                        <td><StatusBadge status={item.current.intelligence.signals.length ? `${item.current.intelligence.signals.length} SIGNAL${item.current.intelligence.signals.length === 1 ? "" : "S"}` : "NONE"} tone={item.current.intelligence.signals.length ? "info" : "neutral"} /></td>
+                        <td><StatusBadge status={decisionStatus.label} tone={decisionStatus.tone} /></td>
                         <td><div className="flex items-center gap-2"><button className="row-action" type="button" onClick={() => setSelectedProductId(item.product.id)}>Quick view →</button><Link className="row-action" href={productAdsDetailHref(item.product.id, period.range, provider, accountId, currency)}>Full detail ↗</Link></div></td>
                       </tr>
                       );
@@ -177,6 +178,13 @@ function mappingDetail(mapping: { merchantConfirmed: boolean; exactMappedAdCount
   if (mapping.merchantConfirmed) return `${count} · merchant confirmed`;
   const source = mapping.evidence[0]?.source;
   return source ? `${count} · ${titleCase(source)}` : count;
+}
+
+function productDecisionStatus(intelligence: { inefficientPaidDemand: boolean | null; profitableDemand: boolean | null; limitations: string[] }) {
+  if (intelligence.limitations.length) return { label: "LIMITED", tone: "warn" as const };
+  if (intelligence.inefficientPaidDemand === true) return { label: "INEFFICIENT", tone: "danger" as const };
+  if (intelligence.profitableDemand === true) return { label: "PROFITABLE", tone: "good" as const };
+  return { label: "AVAILABLE", tone: "neutral" as const };
 }
 
 function nullableMoney(value: number | null, currency: string) {
