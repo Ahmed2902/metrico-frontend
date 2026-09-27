@@ -339,7 +339,7 @@ test("Home date picker requests presets and explicit custom ranges", async ({ pa
   expect(requests.at(-1)?.searchParams.get("to")).toBe("2026-08-14");
 });
 
-test("V3 primary navigation exposes consolidated merchant jobs and Commerce children", async ({ page }) => {
+test("V3 primary navigation exposes consolidated merchant jobs and Commerce workspace tabs", async ({ page }) => {
   await installSignedInApiMock(page, {
     "GET /v1/stores/store_test_1/analytics/dashboard": { json: dashboard },
   });
@@ -350,10 +350,16 @@ test("V3 primary navigation exposes consolidated merchant jobs and Commerce chil
     await expect(sidebar.getByRole("link", { name: job, exact: true })).toBeVisible();
   }
   await expect(sidebar.getByRole("link", { name: "Collections", exact: true })).toHaveCount(0);
+
   await sidebar.getByRole("link", { name: "Commerce", exact: true }).click();
   await expect(page).toHaveURL(/\/app\/products$/);
-  await expect(sidebar.getByRole("link", { name: "Collections", exact: true })).toBeVisible();
-  await expect(sidebar.getByRole("link", { name: "Inventory", exact: true })).toBeVisible();
+  await expect(sidebar.getByRole("link", { name: "Collections", exact: true })).toHaveCount(0);
+
+  const commerceViews = page.getByRole("navigation", { name: "Commerce views" });
+  for (const view of ["Products", "Collections", "Inventory", "Orders", "Locations"]) {
+    await expect(commerceViews.getByRole("link", { name: view, exact: true })).toBeVisible();
+  }
+  await expect(commerceViews.getByRole("link", { name: "Products", exact: true })).toHaveAttribute("aria-current", "page");
 });
 
 test("V3 mobile shell keeps the stacked sidebar full width", async ({ page }) => {
