@@ -12,8 +12,36 @@ const redirectedRoutes: Record<string, string> = {
 };
 
 const expectedThemeTokens = {
-  light: { text3: "#5f6972", text4: "#626c75", profit: "#1d744a" },
-  dark: { text3: "#8f989f", text4: "#8f989f", profit: "#7bdd9e" },
+  light: {
+    text3: "#5f6972",
+    text4: "#626c75",
+    accent: "#217a50",
+    commerce: "#217a50",
+    paid: "#735bc1",
+    profit: "#1d744a",
+    info: "#08739a",
+    warning: "#8a5a12",
+    danger: "#a83f3f",
+    v2Green: "#217a50",
+    v2Blue: "#08739a",
+    v2Amber: "#8a5a12",
+    v2Red: "#a83f3f",
+  },
+  dark: {
+    text3: "#8f989f",
+    text4: "#8f989f",
+    accent: "#72d496",
+    commerce: "#72d496",
+    paid: "#aa94df",
+    profit: "#7bdd9e",
+    info: "#39b8e5",
+    warning: "#e3b86d",
+    danger: "#e58f8f",
+    v2Green: "#72d496",
+    v2Blue: "#39b8e5",
+    v2Amber: "#e3b86d",
+    v2Red: "#e58f8f",
+  },
 } as const;
 
 // Discover routes so future list and detail pages inherit this coverage automatically.
@@ -61,14 +89,24 @@ for (const route of appRoutes(path.join(process.cwd(), "src/app/app"))) {
       }
       await expect(page.locator("html")).toHaveAttribute("data-stride-theme", theme);
 
-      // Verify the final shared accessibility tokens are actually inherited on every route,
+      // Verify the final shared accessibility/semantic tokens are actually inherited on every route,
       // not merely declared in a stylesheet that can be lost to route-local chunk ordering.
       const tokens = await page.locator(".stride-workspace").evaluate((element) => {
         const style = getComputedStyle(element);
         return {
           text3: style.getPropertyValue("--v3-text-3").trim().toLowerCase(),
           text4: style.getPropertyValue("--v3-text-4").trim().toLowerCase(),
+          accent: style.getPropertyValue("--v3-accent").trim().toLowerCase(),
+          commerce: style.getPropertyValue("--v3-commerce").trim().toLowerCase(),
+          paid: style.getPropertyValue("--v3-paid").trim().toLowerCase(),
           profit: style.getPropertyValue("--v3-profit").trim().toLowerCase(),
+          info: style.getPropertyValue("--v3-info").trim().toLowerCase(),
+          warning: style.getPropertyValue("--v3-warning").trim().toLowerCase(),
+          danger: style.getPropertyValue("--v3-danger").trim().toLowerCase(),
+          v2Green: style.getPropertyValue("--v2-green").trim().toLowerCase(),
+          v2Blue: style.getPropertyValue("--v2-blue").trim().toLowerCase(),
+          v2Amber: style.getPropertyValue("--v2-amber").trim().toLowerCase(),
+          v2Red: style.getPropertyValue("--v2-red").trim().toLowerCase(),
         };
       });
       expect(tokens, `${route} / ${theme} shared accessibility tokens`).toEqual(expectedThemeTokens[theme]);
