@@ -248,6 +248,53 @@
     background: #2e1f20 !important;
     color: #f0a0a0 !important;
   }
+
+  .stride-auth .auth-google {
+    border-color: var(--auth-border-strong) !important;
+    background: var(--auth-surface) !important;
+    color: var(--auth-ink) !important;
+  }
+
+  .stride-auth .auth-google:hover {
+    transform: none !important;
+    border-color: #596168 !important;
+    background: var(--auth-surface-soft) !important;
+  }
+
+  .stride-auth .auth-divider {
+    color: var(--auth-muted) !important;
+  }
+
+  .stride-auth .auth-divider::before,
+  .stride-auth .auth-divider::after {
+    background: var(--auth-border-strong) !important;
+  }
+
+  .stride-auth .auth-consent {
+    color: var(--auth-muted) !important;
+  }
+
+  .stride-auth .auth-consent a {
+    color: #7fc8e2 !important;
+  }
+
+  .stride-auth .auth-oauth-state {
+    border-color: var(--auth-border-strong) !important;
+    background: var(--auth-surface) !important;
+  }
+
+  .stride-auth .auth-oauth-state strong {
+    color: var(--auth-ink) !important;
+  }
+
+  .stride-auth .auth-oauth-state p {
+    color: var(--auth-muted) !important;
+  }
+
+  .stride-auth .auth-oauth-spinner {
+    border-color: var(--auth-border-strong) !important;
+    border-top-color: var(--auth-blue) !important;
+  }
 }
 
 @media (max-width: 620px) {
