@@ -181,9 +181,9 @@ test("Insights no longer exposes the Ask Stride chat surface", async ({ page }) 
 
   await page.goto("/app/insights");
 
-  const workspaceMain = page.locator(".app-workspace");
+  const insightsContent = page.locator(".feature-page");
   await expect(page.getByRole("heading", { name: "Insights" })).toBeVisible();
-  await expect(workspaceMain.getByText("Ask Stride", { exact: true })).toHaveCount(0);
+  await expect(insightsContent.getByText("Ask Stride", { exact: true })).toHaveCount(0);
   await expect(page.getByLabel("Ask a question about this store")).toHaveCount(0);
   await expect(page.locator(".v3-chat-stride")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "A practical order of operations" })).toBeVisible();
@@ -199,10 +199,10 @@ test("untrusted inventory stays diagnostic and never becomes a restock recommend
   });
 
   await page.goto("/app/insights");
-  const workspaceMain = page.locator(".app-workspace");
+  const insightsContent = page.locator(".feature-page");
   await expect(page.getByText("2 low-cover variants are visible diagnostically", { exact: true })).toBeVisible();
   await expect(page.getByText(/will not turn them into restock recommendations/)).toBeVisible();
-  await expect(workspaceMain.getByText("Ask Stride", { exact: true })).toHaveCount(0);
+  await expect(insightsContent.getByText("Ask Stride", { exact: true })).toHaveCount(0);
 });
 
 test("Insights remains reachable under the consolidated Intelligence job", async ({ page }) => {
@@ -216,7 +216,9 @@ test("Insights remains reachable under the consolidated Intelligence job", async
   await expect(intelligence).toBeVisible();
   await intelligence.click();
   await expect(page).toHaveURL(/\/app\/intelligence$/);
-  const askStride = sidebar.getByRole("link", { name: "Ask Stride", exact: true });
+  await expect(sidebar.getByRole("link", { name: "Ask Stride", exact: true })).toHaveCount(0);
+  const intelligenceViews = page.getByRole("navigation", { name: "Intelligence views" });
+  const askStride = intelligenceViews.getByRole("link", { name: "Ask Stride", exact: true });
   await expect(askStride).toBeVisible();
   await askStride.click();
   await expect(page).toHaveURL(/\/app\/insights$/);
