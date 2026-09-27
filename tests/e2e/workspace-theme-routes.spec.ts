@@ -11,6 +11,11 @@ const redirectedRoutes: Record<string, string> = {
   "/app/recommendations": "/app/intelligence",
 };
 
+const expectedThemeTokens = {
+  light: { text3: "#5f6972", text4: "#626c75" },
+  dark: { text3: "#8f989f", text4: "#8f989f" },
+} as const;
+
 // Discover routes so future list and detail pages inherit this coverage automatically.
 function appRoutes(directory: string, route = "/app"): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -55,6 +60,18 @@ for (const route of appRoutes(path.join(process.cwd(), "src/app/app"))) {
         await page.getByRole("button", { name: `Switch to ${theme} mode` }).click();
       }
       await expect(page.locator("html")).toHaveAttribute("data-stride-theme", theme);
+
+      // Verify the final shared accessibility tokens are actually inherited on every route,
+      // not merely declared in a stylesheet that can be lost to route-local chunk ordering.
+      const tokens = await page.locator(".stride-workspace").evaluate((element) => {
+        const style = getComputedStyle(element);
+        return {
+          text3: style.getPropertyValue("--v3-text-3").trim().toLowerCase(),
+          text4: style.getPropertyValue("--v3-text-4").trim().toLowerCase(),
+        };
+      });
+      expect(tokens, `${route} / ${theme} shared muted-text tokens`).toEqual(expectedThemeTokens[theme]);
+
       const surfaces = page.locator(".app-content .state-panel, .app-content .surface-card, .app-content .v1-data-surface");
       for (const surface of await surfaces.all()) {
         await expect(surface).toHaveCSS("background-color", theme === "dark" ? "rgb(36, 37, 34)" : "rgb(255, 255, 255)");
