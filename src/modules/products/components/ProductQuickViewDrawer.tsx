@@ -222,7 +222,7 @@ export function ProductQuickViewDrawer({ productId, range, onClose }: { productI
                     <div className="drawer-kpi-grid">
                       <DrawerKpi label="Spend" value={paidAvailable && paidCurrent?.spend != null ? formatMoney(paidCurrent.spend, productAds.data.currency) : "Unavailable"} detail={paidAvailable ? `${formatNumber(productAds.data.mapping.exactMappedAdCount)} exact mapped ads` : "Paid-media evidence unavailable"} />
                       <DrawerKpi label="Provider value" value={paidAvailable && paidCurrent?.providerConversionValue != null ? formatMoney(paidCurrent.providerConversionValue, productAds.data.currency) : "Unavailable"} detail="Provider-attributed evidence, not Shopify revenue" />
-                      <DrawerKpi label="Mapping confidence" value={paidAvailable ? formatPercent(productAds.data.mapping.confidence) : "Unavailable"} detail={paidAvailable ? `${providerSummary(paidCurrent?.byProvider ?? [])} · deterministic mapping evidence` : "Paid-media mapping evidence unavailable"} />
+                      <DrawerKpi label="Mapping state" value={paidAvailable ? (productAds.data.mapping.merchantConfirmed ? "Merchant confirmed" : productAds.data.mapping.exactMappedAdCount ? "Exact mapping" : "No exact mapping") : "Unavailable"} detail={paidAvailable ? `${providerSummary(paidCurrent?.byProvider ?? [])} · ${formatNumber(productAds.data.mapping.exactMappedAdCount)} exact mapped ads` : "Paid-media mapping evidence unavailable"} />
                       <DrawerKpi label="After ads" value={productAds.data.current.intelligence.contributionAfterAds == null ? "Unavailable" : formatMoney(productAds.data.current.intelligence.contributionAfterAds, productAds.data.currency)} detail="Backend-calculated contribution, not net profit" />
                     </div>
                     {productAds.data.mapping.evidence.length ? (
@@ -230,7 +230,7 @@ export function ProductQuickViewDrawer({ productId, range, onClose }: { productI
                         {productAds.data.mapping.evidence.slice(0, 4).map((mapping) => (
                           <article className="drawer-mapped-row" key={`${mapping.provider}:${mapping.account.id}:${mapping.ad.id}`}>
                             <div><strong>{mapping.ad.name}</strong><span>{providerLabel(mapping.provider)} · {mapping.account.name}</span></div>
-                            <div><strong>{formatPercent(mapping.confidence)}</strong><span>{mapping.merchantConfirmed ? "Merchant confirmed" : `${titleCase(mapping.source)} · ${titleCase(mapping.mappingType)}`}</span></div>
+                            <div><strong>{mapping.merchantConfirmed ? "Merchant confirmed" : titleCase(mapping.mappingType)}</strong><span>{mapping.merchantConfirmed ? titleCase(mapping.source) : `${titleCase(mapping.source)} · deterministic mapping`}</span></div>
                           </article>
                         ))}
                       </div>
