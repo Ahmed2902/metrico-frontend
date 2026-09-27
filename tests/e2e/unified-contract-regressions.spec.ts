@@ -142,7 +142,7 @@ test("unified findings render provider-neutral current/comparison values without
   await expect(decisionCard.getByText("Provider ROAS", { exact: true }).first()).toBeVisible();
   await expect(decisionCard.getByText("Provider conversions", { exact: true }).first()).toBeVisible();
   await expect(decisionCard.getByText("Google Ads", { exact: true })).toBeVisible();
-  await expect(decisionCard.getByText("HIGH", { exact: true }).first()).toBeVisible();
+  await expect(decisionCard.getByText("High", { exact: true }).first()).toBeVisible();
   await expect(decisionCard.getByText("Evidence quality", { exact: true })).toHaveCount(0);
   await expect(page.getByText(/% confidence|Meta-attributed purchases|tracked Meta spend/)).toHaveCount(0);
 });
