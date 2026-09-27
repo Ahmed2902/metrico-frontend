@@ -7,13 +7,12 @@ import { recommendationEntityLabel, recommendationHref } from "../intelligence.n
 import { recommendationKind, severityTone } from "../intelligence.selectors";
 import type { DecisionAction, IntelligenceRecommendation } from "../intelligence.types";
 
-const MERCHANT_HIDDEN_SCORE_KEYS = new Set([
-  "confidence",
-  "confidenceScore",
-  "decisionConfidence",
-  "evidenceQuality",
-  "qualityScore",
-]);
+const MERCHANT_HIDDEN_SCORE_KEYS = {
+  has(key: string) {
+    const normalized = key.replace(/[_\s-]+/g, "").toLowerCase();
+    return normalized.includes("confidence") || normalized.includes("evidencequality") || normalized.includes("qualityscore");
+  },
+};
 
 export function RecommendationCard({
   recommendation,
