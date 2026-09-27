@@ -39,6 +39,7 @@ test("workspace navigation, settings metadata, and controls remain readable", as
 
   await page.goto("/app/settings");
 
+  const workspace = page.locator(".stride-workspace");
   const firstNav = page.locator(".stride-v2-nav-item").first();
   const firstNavIcon = firstNav.locator("svg");
   const heading = page.getByRole("heading", { name: "Settings", exact: true });
@@ -48,6 +49,7 @@ test("workspace navigation, settings metadata, and controls remain readable", as
   const preferenceMeta = page.locator(".preference-grid small").first();
   const badge = page.locator(".status-badge").first();
 
+  await expect(workspace).toBeVisible();
   await expect(firstNav).toBeVisible();
   await expect(firstNavIcon).toBeVisible();
   await expect(heading).toBeVisible();
@@ -57,6 +59,8 @@ test("workspace navigation, settings metadata, and controls remain readable", as
   await expect(preferenceMeta).toBeVisible();
   await expect(badge).toBeVisible();
 
+  const workspaceFontFamily = await workspace.evaluate((element) => getComputedStyle(element).fontFamily.toLowerCase());
+  expect(workspaceFontFamily).toContain("geist");
   expect(await fontSize(firstNav)).toBeGreaterThanOrEqual(13);
   expect((await box(firstNav)).height).toBeGreaterThanOrEqual(40);
 
