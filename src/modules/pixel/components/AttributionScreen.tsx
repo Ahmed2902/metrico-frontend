@@ -18,8 +18,12 @@ import type { PixelAttributionList, PixelAttributionPaths } from "../pixel-attri
 const PAGE_SIZE = 50;
 
 type AttributionTab = "CHANNELS" | "PATHS";
-
 type SourceRow = PixelAttributionList["items"][number];
+type ProviderSummaryMetrics = {
+  touchedSessions: number;
+  linkedPurchaseSessions: number;
+  touchToPurchaseRate: number | null;
+};
 
 export function AttributionScreen() {
   const { store } = useSession();
@@ -85,9 +89,9 @@ export function AttributionScreen() {
           </section>
 
           <section className="attribution-provider-grid" aria-label="Paid source attribution summary">
-            <ProviderSummary provider="meta" label="Meta" icon="M" row={sourceByProvider(sourceRows, ["META", "FACEBOOK", "INSTAGRAM"])} />
-            <ProviderSummary provider="tiktok" label="TikTok" icon="♪" row={sourceByProvider(sourceRows, ["TIKTOK"])} />
-            <ProviderSummary provider="google" label="Google" icon="G" row={sourceByProvider(sourceRows, ["GOOGLE", "GOOGLE_ADS"])} />
+            <ProviderSummary provider="meta" label="Meta" icon="M" metrics={providerSummary(sourceRows, ["META", "FACEBOOK", "INSTAGRAM"])} />
+            <ProviderSummary provider="tiktok" label="TikTok" icon="♪" metrics={providerSummary(sourceRows, ["TIKTOK"])} />
+            <ProviderSummary provider="google" label="Google" icon="G" metrics={providerSummary(sourceRows, ["GOOGLE", "GOOGLE_ADS"])} />
           </section>
 
           <section className="v1-data-surface attribution-surface">
@@ -128,8 +132,7 @@ export function AttributionScreen() {
   }
 }
 
-function ProviderSummary({ provider, label, icon, row }: { provider: "meta" | "tiktok" | "google"; label: string; icon: string; row: SourceRow | null }) {
-  const metrics = row?.current;
+function ProviderSummary({ provider, label, icon, metrics }: { provider: "meta" | "tiktok" | "google"; label: string; icon: string; metrics: ProviderSummaryMetrics | null }) {
   return (
     <article className={`attribution-provider-card attribution-provider-${provider}`}>
       <div className="attribution-provider-identity"><i aria-hidden="true">{icon}</i><div><span>Observed source</span><strong>{label}</strong></div></div>
@@ -142,9 +145,17 @@ function ProviderSummary({ provider, label, icon, row }: { provider: "meta" | "t
   );
 }
 
-function sourceByProvider(rows: SourceRow[], aliases: string[]) {
+function providerSummary(rows: SourceRow[], aliases: string[]): ProviderSummaryMetrics | null {
   const normalized = new Set(aliases.map((value) => value.toUpperCase()));
-  return rows.find((item) => normalized.has((item.source ?? item.dimensionKey.replace(/^source:/, "")).toUpperCase())) ?? null;
+  const matching = rows.filter((item) => normalized.has((item.source ?? item.dimensionKey.replace(/^source:/, "")).toUpperCase()));
+  if (!matching.length) return null;
+  const touchedSessions = matching.reduce((sum, item) => sum + item.current.touchedSessions, 0);
+  const linkedPurchaseSessions = matching.reduce((sum, item) => sum + item.current.linkedPurchaseSessions, 0);
+  return {
+    touchedSessions,
+    linkedPurchaseSessions,
+    touchToPurchaseRate: touchedSessions > 0 ? linkedPurchaseSessions / touchedSessions : null,
+  };
 }
 
 function SourceAttributionTable({ data }: { data: PixelAttributionList }) {
