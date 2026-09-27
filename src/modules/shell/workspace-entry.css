@@ -45,3 +45,6 @@
 @import "./workspace-reference-premium.css";
 @import "./workspace-reference-premium-responsive.css";
 @import "./workspace-reference-premium-a11y.css";
+
+/* Canonical authenticated-app tokens and interaction behavior. */
+@import "./workspace-foundation.css";
