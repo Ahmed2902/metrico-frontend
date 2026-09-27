@@ -32,7 +32,7 @@ export function SettingsScreen() {
         <PageHeader
           eyebrow="Workspace"
           title="Settings"
-          description="Store configuration, evidence readiness, subscription state, and decision boundaries."
+          description="Store configuration, data availability, subscription state, and decision boundaries."
         />
         <StatePanel title="No store is selected." />
       </div>
@@ -66,8 +66,8 @@ export function SettingsScreen() {
       <PageHeader
         eyebrow="Workspace"
         title="Settings"
-        description="Store configuration, evidence readiness, subscription state, and decision boundaries."
-        actions={<Link className="secondary-button" href="/app/integrations">Manage integrations</Link>}
+        description="Store configuration, data availability, subscription state, and decision boundaries."
+        actions={<Link className="secondary-button" href="/app/integrations">Manage Connections</Link>}
       />
 
       <section className="v1-settings-launch-grid">
@@ -78,9 +78,9 @@ export function SettingsScreen() {
           <small>Configure →</small>
         </Link>
         <Link href="/app/settings/data-quality" className="v1-settings-launch-card">
-          <span>Data quality</span>
-          <strong>Review evidence readiness.</strong>
-          <p>History, freshness, mapping, and economics coverage in one place.</p>
+          <span>Data availability</span>
+          <strong>Review required inputs.</strong>
+          <p>History, freshness, mapping, and economics availability in one place.</p>
           <small>Inspect →</small>
         </Link>
       </section>
@@ -161,7 +161,7 @@ export function SettingsScreen() {
         <section className="surface-card settings-card settings-wide-card">
           <div className="surface-card-head"><div><span>Policy</span><h2>Decision behavior</h2></div><StatusBadge status="DETERMINISTIC" tone="info" /></div>
           <div className="preference-grid">
-            <div><span>Recommendation source</span><strong>Versioned rules</strong><small>Observed evidence, comparison windows, blockers, and confidence control findings.</small></div>
+            <div><span>Recommendation source</span><strong>Versioned rules</strong><small>Observed values, comparison windows, thresholds, blockers, and availability limitations control findings.</small></div>
             <div><span>Meta writes</span><strong>Tracking setup only</strong><small>Optional tracking-parameter changes require preview and explicit approval. Budgets, bids, targeting, schedules, and delivery stay untouched.</small></div>
             <div><span>ROAS / CPA targets</span><strong>Not configured</strong><small>No merchant target is assumed until a persisted setting exists.</small></div>
             <div><span>Forecasting</span><strong>Disabled</strong><small>Current recommendations remain historical and deterministic rather than predictive.</small></div>
