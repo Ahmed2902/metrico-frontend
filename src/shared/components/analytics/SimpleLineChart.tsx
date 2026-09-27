@@ -9,7 +9,7 @@ export type LineSeries = {
 export function SimpleLineChart({
   labels,
   series,
-  height = 240,
+  height = 290,
   yLabel,
 }: {
   labels: string[];
@@ -18,10 +18,10 @@ export function SimpleLineChart({
   yLabel?: string;
 }) {
   const width = 760;
-  const chartLeft = 46;
-  const chartRight = 16;
-  const chartTop = 16;
-  const chartBottom = 38;
+  const chartLeft = 50;
+  const chartRight = 18;
+  const chartTop = 20;
+  const chartBottom = 42;
   const plotWidth = width - chartLeft - chartRight;
   const plotHeight = height - chartTop - chartBottom;
   const allValues = series.flatMap((item) => item.values).filter((value) => Number.isFinite(value));
@@ -37,6 +37,7 @@ export function SimpleLineChart({
   const xFor = (index: number) => chartLeft + index * xStep;
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((ratio) => max - range * ratio);
   const labelStride = Math.max(1, Math.ceil(labels.length / 6));
+  const baseline = chartTop + plotHeight;
 
   return (
     <div className="v3-line-chart-wrap">
@@ -46,7 +47,7 @@ export function SimpleLineChart({
           return (
             <g key={`${tick}-${index}`}>
               <line className="v3-chart-gridline" x1={chartLeft} x2={width - chartRight} y1={y} y2={y} />
-              <text className="v3-chart-axis-label" x={chartLeft - 8} y={y + 4} textAnchor="end">{compact(tick)}</text>
+              <text className="v3-chart-axis-label" x={chartLeft - 10} y={y + 4} textAnchor="end">{compact(tick)}</text>
             </g>
           );
         })}
@@ -56,10 +57,18 @@ export function SimpleLineChart({
         ) : null)}
 
         {series.map((item) => {
-          const path = item.values
-            .map((value, index) => `${index === 0 ? "M" : "L"}${xFor(index).toFixed(1)},${yFor(value).toFixed(1)}`)
-            .join(" ");
-          return <path key={item.key} className={`v3-chart-line v3-line-${item.tone ?? "info"}`} d={path} vectorEffect="non-scaling-stroke" />;
+          const tone = item.tone ?? "info";
+          const points = item.values.map((value, index) => `${xFor(index).toFixed(1)},${yFor(value).toFixed(1)}`);
+          const path = points.map((point, index) => `${index === 0 ? "M" : "L"}${point}`).join(" ");
+          const area = `M${xFor(0).toFixed(1)},${baseline.toFixed(1)} L${points.join(" L")} L${xFor(item.values.length - 1).toFixed(1)},${baseline.toFixed(1)} Z`;
+          const lastIndex = item.values.length - 1;
+          return (
+            <g key={item.key} className={`v3-series v3-series-${tone}`}>
+              <path className={`v3-chart-area v3-area-${tone}`} d={area} />
+              <path className={`v3-chart-line v3-line-${tone}`} d={path} vectorEffect="non-scaling-stroke" />
+              <circle className={`v3-chart-endpoint v3-point-${tone}`} cx={xFor(lastIndex)} cy={yFor(item.values[lastIndex])} r="4" />
+            </g>
+          );
         })}
       </svg>
       <div className="v3-chart-legend">
