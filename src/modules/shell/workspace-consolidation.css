@@ -10,3 +10,61 @@
   .analytics-subnav[aria-label="Advertising views"] {
   display: none !important;
 }
+
+/*
+ * Workspace color identity. The shell remains neutral, but merchant job areas receive
+ * a restrained accent on eyebrows, actions and selected chips instead of making every
+ * screen green. These selectors stay inside the authenticated workspace.
+ */
+.stride-workspace-tabs-commerce ~ .feature-page {
+  --stride-page-accent: var(--stride-positive);
+  --stride-page-accent-soft: var(--stride-positive-soft);
+}
+.stride-workspace-tabs-analytics ~ .feature-page {
+  --stride-page-accent: var(--stride-analytics);
+  --stride-page-accent-soft: var(--stride-analytics-soft);
+}
+.stride-workspace-tabs-marketing ~ .feature-page {
+  --stride-page-accent: var(--stride-marketing);
+  --stride-page-accent-soft: var(--stride-marketing-soft);
+}
+.stride-workspace-tabs-intelligence ~ .feature-page {
+  --stride-page-accent: var(--stride-warning);
+  --stride-page-accent-soft: var(--stride-warning-soft);
+}
+
+.stride-workspace-tabs-commerce ~ .feature-page,
+.stride-workspace-tabs-analytics ~ .feature-page,
+.stride-workspace-tabs-marketing ~ .feature-page,
+.stride-workspace-tabs-intelligence ~ .feature-page {
+  --stride-page-accent: var(--stride-page-accent, var(--stride-analytics));
+}
+
+.stride-workspace :is(
+  .stride-workspace-tabs-commerce,
+  .stride-workspace-tabs-analytics,
+  .stride-workspace-tabs-marketing,
+  .stride-workspace-tabs-intelligence
+) ~ .feature-page :is(.page-eyebrow, .v1-data-toolbar > div > span) {
+  color: var(--stride-page-accent) !important;
+}
+
+.stride-workspace :is(
+  .stride-workspace-tabs-commerce,
+  .stride-workspace-tabs-analytics,
+  .stride-workspace-tabs-marketing,
+  .stride-workspace-tabs-intelligence
+) ~ .feature-page .filter-chip.active {
+  border-color: color-mix(in srgb, var(--stride-page-accent) 38%, var(--v3-border)) !important;
+  background: color-mix(in srgb, var(--stride-page-accent) 10%, var(--v3-surface)) !important;
+  color: var(--stride-page-accent) !important;
+}
+
+.stride-workspace :is(
+  .stride-workspace-tabs-commerce,
+  .stride-workspace-tabs-analytics,
+  .stride-workspace-tabs-marketing,
+  .stride-workspace-tabs-intelligence
+) ~ .feature-page .text-action {
+  color: var(--stride-page-accent) !important;
+}
