@@ -39,18 +39,18 @@ export function ReportsScreen() {
       <PageHeader
         eyebrow="30-day business brief"
         title="Business brief"
-        description="A fixed current-vs-previous 30-day summary of commerce, paid media, contribution, priority decisions, and evidence health. This is not a saved or scheduled report builder."
-        actions={<><Link className="secondary-button" href="/app/analytics">Analytics</Link><Link className="secondary-button" href="/app/intelligence">Decision feed</Link><button className="secondary-button" type="button" disabled={report.loading} onClick={() => void report.reload()}>Refresh brief</button></>}
+        description="A fixed current-vs-previous 30-day summary of commerce, paid media, contribution, priority findings, and data availability. This is not a saved or scheduled report builder."
+        actions={<><Link className="secondary-button" href="/app/analytics">Analytics</Link><Link className="secondary-button" href="/app/intelligence">Findings</Link><button className="secondary-button" type="button" disabled={report.loading} onClick={() => void report.reload()}>Refresh brief</button></>}
       />
 
       <section className="v1-context-bar">
-        <div className="v1-context-main"><strong>What this brief answers</strong><span>What changed · what the economics look like · what deserves attention · whether the evidence is trustworthy</span></div>
+        <div className="v1-context-main"><strong>What this brief answers</strong><span>What changed · what the economics look like · what deserves attention · what data is unavailable</span></div>
         <div className="v1-context-caveat"><span>Current 30 days</span><span>vs previous 30 days</span></div>
       </section>
 
       {report.error ? <StatePanel tone="error" title="Business brief could not be loaded." description={report.error} action={<button className="secondary-button" type="button" onClick={() => void report.reload()}>Retry brief</button>} /> : null}
       {report.loading && !report.data ? <div className="v1-table-skeleton"><i /><i /><i /><i /><i /></div> : null}
-      {intelligenceSection && !intelligenceSection.available ? <StatePanel tone="error" title="Decision evidence could not be loaded." description="Historical analytics remain available. Open the decision feed to retry the full intelligence snapshot." /> : null}
+      {intelligenceSection && !intelligenceSection.available ? <StatePanel tone="error" title="Findings could not be loaded." description="Historical analytics remain available. Open Intelligence to retry the findings snapshot." /> : null}
 
       {data ? (
         <>
@@ -63,7 +63,7 @@ export function ReportsScreen() {
             <AnalyticsKpi source="SHOPIFY" label="Net order value" value={formatMoney(data.commerce.current.netOrderValue, data.currency)} change={data.commerce.change.netOrderValue} detail={`${formatNumber(data.commerce.current.orders)} orders`} />
             <AnalyticsKpi source="SHOPIFY" label="Orders" value={formatNumber(data.commerce.current.orders)} change={data.commerce.change.orders} detail={`${formatMoney(data.commerce.current.aov, data.currency)} AOV · ${formatNumber(data.commerce.current.units)} units`} />
             <AnalyticsKpi source="META" label="Compatible Meta spend" value={sameCurrencySpendAvailable ? formatMoney(data.profitability.current.adSpend, data.currency) : "Unavailable"} change={sameCurrencySpendAvailable ? data.profitability.change.adSpend : null} detail={primaryAdvertising ? `${formatNumber(primaryAdvertising.current.purchases)} provider-attributed purchases` : `No ${data.currency} Meta spend row`} />
-            <AnalyticsKpi source="STRIDE" label="Contribution after ads" value={data.profitability.current.contributionAfterAds == null ? "—" : formatMoney(data.profitability.current.contributionAfterAds, data.currency)} change={data.profitability.change.contributionAfterAds} detail={data.profitability.current.contributionAfterAds == null ? "Cost or same-currency ad-spend evidence incomplete" : `${formatPercent(data.profitability.current.costCoverage)} cost coverage`} />
+            <AnalyticsKpi source="STRIDE" label="Contribution after ads" value={data.profitability.current.contributionAfterAds == null ? "Unavailable" : formatMoney(data.profitability.current.contributionAfterAds, data.currency)} change={data.profitability.change.contributionAfterAds} detail={data.profitability.current.contributionAfterAds == null ? "Cost or same-currency ad-spend data incomplete" : `${formatPercent(data.profitability.current.costCoverage)} cost coverage`} />
           </section>
 
           <div className="v1-overview-grid">
@@ -107,16 +107,16 @@ export function ReportsScreen() {
 
           <div className="v1-overview-grid">
             <section className="v1-data-surface">
-              <div className="v1-data-toolbar"><div><span>Decision feed</span><h2>Priority findings</h2></div><Link className="row-action" href="/app/intelligence">Open feed ↗</Link></div>
-              {recommendations.length ? <div className="v1-evidence-list">{recommendations.slice(0, 8).map((item) => <RecommendationRow item={item} key={item.occurrenceKey ?? `${item.ruleId}:${item.entityId ?? item.externalEntityId ?? item.title}`} />)}</div> : <StatePanel title="No active findings." description="No deterministic rule crossed its threshold in the current evidence window." />}
+              <div className="v1-data-toolbar"><div><span>Intelligence</span><h2>Priority findings</h2></div><Link className="row-action" href="/app/intelligence">Open findings ↗</Link></div>
+              {recommendations.length ? <div className="v1-evidence-list">{recommendations.slice(0, 8).map((item) => <RecommendationRow item={item} key={item.occurrenceKey ?? `${item.ruleId}:${item.entityId ?? item.externalEntityId ?? item.title}`} />)}</div> : <StatePanel title="No active findings." description="No deterministic rule crossed its threshold in the current period." />}
             </section>
 
             <aside className="v1-data-surface">
-              <div className="v1-data-toolbar"><div><span>Evidence</span><h2>Data quality</h2></div><StatusBadge status={blockedQuality.length ? "BLOCKED" : warningQuality.length ? "WARNING" : "HEALTHY"} tone={blockedQuality.length ? "danger" : warningQuality.length ? "warn" : "good"} /></div>
+              <div className="v1-data-toolbar"><div><span>Availability</span><h2>Data limitations</h2></div><StatusBadge status={blockedQuality.length ? "BLOCKED" : warningQuality.length ? "WARNING" : "HEALTHY"} tone={blockedQuality.length ? "danger" : warningQuality.length ? "warn" : "good"} /></div>
               <div className="v1-evidence-list">
                 <div><strong>Shopify commerce</strong><span>{snapshot.evidence.shopifyCommerceUsable ? "Usable" : "Blocked"} · {formatNumber(snapshot.evidence.commerceRows)} rows</span></div>
-                <div><strong>Meta evidence</strong><span>{formatNumber(snapshot.evidence.metaRows)} rows · {formatNumber(snapshot.evidence.campaigns)} campaigns · {formatNumber(snapshot.evidence.ads ?? 0)} ads · {formatNumber(snapshot.evidence.creatives)} creatives</span></div>
-                <div><strong>Storefront evidence</strong><span>{formatNumber(snapshot.evidence.storefrontRows ?? 0)} rolled-up rows · {formatNumber(snapshot.evidence.storefrontDimensions ?? 0)} analyzed dimensions</span></div>
+                <div><strong>Meta data</strong><span>{formatNumber(snapshot.evidence.metaRows)} rows · {formatNumber(snapshot.evidence.campaigns)} campaigns · {formatNumber(snapshot.evidence.ads ?? 0)} ads · {formatNumber(snapshot.evidence.creatives)} creatives</span></div>
+                <div><strong>Storefront data</strong><span>{formatNumber(snapshot.evidence.storefrontRows ?? 0)} rolled-up rows · {formatNumber(snapshot.evidence.storefrontDimensions ?? 0)} analyzed dimensions</span></div>
                 <div><strong>Product mapping coverage</strong><span>{formatPercent(snapshot.evidence.mappingCoverage)}</span></div>
                 <div><strong>Cost coverage</strong><span>{formatPercent(snapshot.evidence.costCoverage)}</span></div>
                 <div><strong>Shared exposures</strong><span>{formatNumber(snapshot.evidence.sharedExposures)} retained without client allocation</span></div>
@@ -127,7 +127,7 @@ export function ReportsScreen() {
         </>
       ) : null}
 
-      {(data || snapshot) ? <section className="v1-source-footer"><div><span>Interpretation</span><strong>Historical, source-labelled evidence</strong><small>Provider attribution stays provider attribution. Derived profitability stays dependent on compatible currency and cost coverage. Storefront behavior is observational. No forecast or causal claim is implied.</small></div><SourceLegend /></section> : null}
+      {(data || snapshot) ? <section className="v1-source-footer"><div><span>Interpretation</span><strong>Historical, source-labelled values</strong><small>Provider attribution stays provider attribution. Derived profitability stays dependent on compatible currency and cost coverage. Storefront behavior is observational. No forecast or causal claim is implied.</small></div><SourceLegend /></section> : null}
     </div>
   );
 }
@@ -139,7 +139,7 @@ function ReportRow({ label, value, change }: { label: string; value: string; cha
 function RecommendationRow({ item }: { item: IntelligenceRecommendation }) {
   const href = recommendationHref(item);
   const entity = recommendationEntityLabel(item);
-  return <div><div className="flex items-start justify-between gap-3"><div><strong>{item.title}</strong><span className="mt-1 block font-semibold">{titleCase(item.entityType)} · {entity}</span></div><StatusBadge status={item.severity} tone={severityTone(item.severity)} /></div><span>{item.summary}</span><small>{titleCase(item.category)} · {formatPercent(item.confidenceScore)} confidence · {titleCase(item.attributionPrecision)}</small>{href ? <Link className="row-action mt-2 inline-flex" href={href}>Inspect {entity} ↗</Link> : null}</div>;
+  return <div><div className="flex items-start justify-between gap-3"><div><strong>{item.title}</strong><span className="mt-1 block font-semibold">{titleCase(item.entityType)} · {entity}</span></div><StatusBadge status={item.severity} tone={severityTone(item.severity)} /></div><span>{item.summary}</span><small>{titleCase(item.category)} · {titleCase(item.decisionAction)} · {item.observationStart.slice(0, 10)} → {item.observationEnd.slice(0, 10)}</small>{href ? <Link className="row-action mt-2 inline-flex" href={href}>Inspect {entity} ↗</Link> : null}</div>;
 }
 
 function severityTone(severity: RecommendationSeverity) {
