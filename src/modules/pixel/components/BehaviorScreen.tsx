@@ -85,7 +85,7 @@ export function BehaviorScreen() {
         </>}
       />
 
-      <nav className="analytics-subnav" aria-label="Storefront views">
+      <nav className="analytics-subnav storefront-local-nav" aria-label="Storefront views">
         <Link className="active" href="/app/behavior">Overview</Link>
         <Link href="/app/behavior/sessions">Sessions</Link>
         <Link href="/app/attribution">Attribution</Link>
@@ -135,7 +135,7 @@ export function BehaviorScreen() {
                 </section>
 
                 <aside className="v1-data-surface behavior-quality-card">
-                  <div className="v1-data-toolbar"><div><span>Data matching</span><h2>Evidence quality</h2></div><StatusBadge status={quality?.state ?? "UNKNOWN"} /></div>
+                  <div className="v1-data-toolbar"><div><span>Data matching</span><h2>Matching coverage</h2></div><StatusBadge status={quality?.state ?? "UNKNOWN"} /></div>
                   <div className="behavior-quality-grid">
                     <QualityMetric label="Matched" value={current.exactResolutionSessions} detail="Resolved to a Shopify product" />
                     <QualityMetric label="Partial" value={current.partialResolutionSessions} detail="Some product identity resolved" />
