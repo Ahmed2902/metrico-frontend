@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import type { ProviderOAuthReturn } from "./IntegrationsScreen";
-import { GoogleAdsIntegrationPanel } from "./GoogleAdsIntegrationPanel";
 import { IntegrationsScreen } from "./IntegrationsScreen";
 
 export type IntegrationsOAuthReturn = ProviderOAuthReturn & {
@@ -13,7 +12,7 @@ export type IntegrationsOAuthReturn = ProviderOAuthReturn & {
 };
 
 export function IntegrationsWorkspace({ oauthReturn }: { oauthReturn: IntegrationsOAuthReturn }) {
-  const { store, reloadStores } = useSession();
+  const { reloadStores } = useSession();
   const hasGoogleOAuthReturn = Boolean(oauthReturn.googleAds || oauthReturn.googleAdsError);
   const handledGoogleOAuth = useRef(false);
   const [googleOauthReady, setGoogleOauthReady] = useState(!hasGoogleOAuthReturn);
@@ -38,7 +37,7 @@ export function IntegrationsWorkspace({ oauthReturn }: { oauthReturn: Integratio
 
   if (hasGoogleOAuthReturn && !googleOauthReady) {
     return (
-      <div className="feature-page integrations-page integrations-provider-extension">
+      <div className="feature-page integrations-page">
         <StatePanel
           tone={googleOauthError ? "error" : undefined}
           eyebrow="GOOGLE ADS"
@@ -61,18 +60,5 @@ export function IntegrationsWorkspace({ oauthReturn }: { oauthReturn: Integratio
     );
   }
 
-  return (
-    <>
-      <IntegrationsScreen oauthReturn={oauthReturn} />
-      <div className="feature-page integrations-page integrations-provider-extension">
-        <div className="integration-provider-stack">
-          <GoogleAdsIntegrationPanel
-            key={store?.id ?? "no-store"}
-            oauthConnected={oauthReturn.googleAds}
-            oauthError={oauthReturn.googleAdsError}
-          />
-        </div>
-      </div>
-    </>
-  );
+  return <IntegrationsScreen oauthReturn={oauthReturn} />;
 }
