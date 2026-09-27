@@ -8,6 +8,12 @@ export function StatusBadge({
   tone?: "neutral" | "good" | "warn" | "danger" | "info";
 }) {
   const normalized = status.toUpperCase();
+
+  // Confidence and evidence-quality are backend decision inputs, not merchant-facing scores.
+  // Keep the response contract intact while preventing legacy surfaces from reintroducing
+  // score badges during the workspace consolidation migration.
+  if (normalized.startsWith("CONFIDENCE_") || normalized.endsWith(" EVIDENCE")) return null;
+
   const resolvedTone =
     tone ??
     (normalized.includes("ACTIVE") ||
