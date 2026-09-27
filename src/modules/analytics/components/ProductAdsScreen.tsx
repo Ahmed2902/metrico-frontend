@@ -130,7 +130,12 @@ export function ProductAdsScreen() {
 }
 
 function MetricWithChange({ value, change, source }: { value: string; change: number | null; source: "SHOPIFY" | "MAPPED" }) { return <div className="v1-table-primary"><strong>{value}</strong><span>{formatChange(change)} vs prior · <SourceBadge source={source} /></span></div>; }
-function mappingLabel(mapping: { merchantConfirmed: boolean; confidence: number; exactMappedAdCount: number; limitations: string[] }) { if (mapping.merchantConfirmed) return "Merchant confirmed"; if (mapping.exactMappedAdCount === 0) return mapping.limitations.length ? titleCase(mapping.limitations[0]!) : "Not exactly mapped"; if (mapping.confidence >= 0.85) return "Strong exact match"; if (mapping.confidence >= 0.7) return "Usable exact match"; return "Needs review"; }
+function mappingLabel(mapping: { merchantConfirmed: boolean; exactMappedAdCount: number; limitations: string[] }) {
+  if (mapping.merchantConfirmed) return "Merchant confirmed";
+  if (mapping.limitations.includes("NO_SELECTED_ADVERTISING_ACCOUNT")) return "Paid-media mapping unavailable";
+  if (mapping.exactMappedAdCount > 0) return "Exact mapping";
+  return "Not exactly mapped";
+}
 function nullableMoney(value: number | null, currency: string) { return value == null ? "Unavailable" : formatMoney(value, currency); }
 function providerLabel(provider: string) { if (provider === "GOOGLE_ADS") return "Google Ads"; if (provider === "TIKTOK") return "TikTok"; return "Meta"; }
 function currencyOptions(values: string[], selected?: string) { return selected && !values.includes(selected) ? [selected, ...values] : values; }
