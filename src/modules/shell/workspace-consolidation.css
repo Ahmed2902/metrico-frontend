@@ -33,13 +33,6 @@
   --stride-page-accent-soft: var(--stride-warning-soft);
 }
 
-.stride-workspace-tabs-commerce ~ .feature-page,
-.stride-workspace-tabs-analytics ~ .feature-page,
-.stride-workspace-tabs-marketing ~ .feature-page,
-.stride-workspace-tabs-intelligence ~ .feature-page {
-  --stride-page-accent: var(--stride-page-accent, var(--stride-analytics));
-}
-
 .stride-workspace :is(
   .stride-workspace-tabs-commerce,
   .stride-workspace-tabs-analytics,
