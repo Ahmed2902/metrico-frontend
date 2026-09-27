@@ -105,7 +105,7 @@ export function AttributionScreen() {
             {billing.error ? <StatePanel tone="error" eyebrow="PLAN ACCESS" title="Stride could not verify advanced attribution access." description={billing.error} action={<button className="secondary-button" type="button" onClick={() => void billing.reload()}>Retry plan status</button>} /> : null}
             {billing.data && billing.data.accessActive && !advancedAllowed ? <StatePanel eyebrow="PRO" title="Attribution Paths and Pixel-assisted mapping evidence are available on Pro." description="Essentials keeps source-level and exact-ad attribution. Pro adds cross-session path analysis and Pixel-assisted Product × Ads mapping evidence." /> : null}
 
-            {quality?.limitations.length ? <StatePanel tone={quality.state === "DEGRADED" ? "error" : "default"} eyebrow="ATTRIBUTION DATA QUALITY" title="This attribution view has active limitations." description={quality.limitations.map(titleCase).join(" · ")} /> : null}
+            {quality?.limitations.length ? <StatePanel tone={quality.state === "DEGRADED" ? "error" : "default"} eyebrow="ATTRIBUTION AVAILABILITY" title="This attribution view has active limitations." description={quality.limitations.map(titleCase).join(" · ")} /> : null}
 
             {active.error ? <StatePanel tone="error" title={`${tabTitle(tab)} could not be loaded.`} description={active.error} action={<button className="secondary-button" type="button" onClick={() => void active.reload()}>Retry</button>} /> : null}
             {active.loading ? <div className="v1-table-skeleton"><i /><i /><i /><i /><i /></div> : null}
@@ -194,13 +194,13 @@ function MappingEvidenceTable({
 
       <div className="v1-context-bar mx-4 mb-4">
         <div className="v1-context-main"><strong>Review threshold</strong><span>≥ {data.thresholds.minimumInteractedSessions} interacted sessions · ≥ {formatPercent(data.thresholds.minimumViewRate)} view rate</span></div>
-        <div className="v1-context-caveat"><strong>Pixel-only confidence cap {formatPercent(data.thresholds.maximumPixelOnlySuggestedConfidence)}</strong><span>Exact activation threshold remains higher; these rows never activate mappings automatically.</span></div>
+        <div className="v1-context-caveat"><strong>Review-only evidence</strong><span>These rows never activate mappings automatically; exact activation requires stronger backend evidence or merchant confirmation.</span></div>
       </div>
 
       {!data.items.length ? <StatePanel title="No first-party mapping evidence exists for this target type yet." description="Exact Meta touch identity and exact Shopify entity interaction must coexist in rolled-up sessions before this evidence appears." /> : (
         <div className="table-wrap">
           <table className="v1-analytics-table">
-            <thead><tr><th>Meta ad</th><th>Observed Shopify target</th><th>Sessions</th><th>Views</th><th>Add to cart</th><th>Linked purchases</th><th>View rate</th><th>Purchase rate</th><th>Suggestion</th><th>Confidence</th><th /></tr></thead>
+            <thead><tr><th>Meta ad</th><th>Observed Shopify target</th><th>Sessions</th><th>Views</th><th>Add to cart</th><th>Linked purchases</th><th>View rate</th><th>Purchase rate</th><th>Suggestion</th><th /></tr></thead>
             <tbody>{data.items.map((item, index) => {
               const target = item.product?.title ?? item.collection?.title ?? item.productExternalId ?? item.collectionExternalId ?? "Unresolved Shopify identity";
               return (
@@ -214,7 +214,6 @@ function MappingEvidenceTable({
                   <td>{formatPercent(item.evidence.viewRate)}</td>
                   <td>{formatPercent(item.evidence.linkedPurchaseRate)}</td>
                   <td><StatusBadge status={item.suggestion.status} tone={mappingSuggestionTone(item.suggestion.status)} /></td>
-                  <td>{formatPercent(item.suggestion.suggestedConfidence)}</td>
                   <td><Link className="row-action" href="/app/ads/mappings">Review mapping ↗</Link></td>
                 </tr>
               );
