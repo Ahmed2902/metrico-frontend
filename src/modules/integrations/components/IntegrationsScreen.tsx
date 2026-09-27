@@ -241,11 +241,21 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
           ) : null}
         </ProviderZone>
 
-        {store && connected && status.data ? (
-          <ProviderZone id="pixel-integration" provider="pixel" title="Stride Pixel" kicker="First-party observation" description="Observed storefront sessions, journeys, checkout behavior and privacy-bounded attribution evidence." status={store.pixelInstallation?.status ?? "NOT INSTALLED"}>
+        <ProviderZone id="pixel-integration" provider="pixel" title="Stride Pixel" kicker="First-party observation" description="Observed storefront sessions, journeys, checkout behavior and privacy-bounded attribution evidence." status={store?.pixelInstallation?.status ?? "NOT INSTALLED"}>
+          {store && connected && status.data ? (
             <PixelIntegrationPanel key={`pixel:${store.id}`} />
-          </ProviderZone>
-        ) : null}
+          ) : store && connected && status.error ? (
+            <StatePanel tone="error" eyebrow="STRIDE PIXEL" title="Shopify connection health is required before Pixel setup." description={status.error} action={<button className="secondary-button" onClick={() => void status.reload()}>Retry Shopify status</button>} />
+          ) : (
+            <StatePanel
+              eyebrow="STRIDE PIXEL"
+              title={connected ? "Confirming Shopify before Pixel setup…" : "Connect Shopify before installing Stride Pixel."}
+              description={connected
+                ? "Stride must confirm the active Shopify connection before Pixel setup can be changed."
+                : "The Pixel is installed through the connected Shopify app. Complete Shopify authorization first."}
+            />
+          )}
+        </ProviderZone>
 
         {store ? (
           <ProviderZone id="meta-integration" provider="meta" title="Meta Ads" kicker="Paid-media evidence" description="Campaign, ad-set, ad and creative performance reported by Meta, kept distinct from Shopify commerce truth." status={store.metaConnection?.status ?? "NOT CONNECTED"}>
