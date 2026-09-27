@@ -181,8 +181,9 @@ test("Insights no longer exposes the Ask Stride chat surface", async ({ page }) 
 
   await page.goto("/app/insights");
 
+  const workspaceMain = page.locator(".app-workspace");
   await expect(page.getByRole("heading", { name: "Insights" })).toBeVisible();
-  await expect(page.getByText("Ask Stride", { exact: true })).toHaveCount(0);
+  await expect(workspaceMain.getByText("Ask Stride", { exact: true })).toHaveCount(0);
   await expect(page.getByLabel("Ask a question about this store")).toHaveCount(0);
   await expect(page.locator(".v3-chat-stride")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "A practical order of operations" })).toBeVisible();
@@ -198,21 +199,26 @@ test("untrusted inventory stays diagnostic and never becomes a restock recommend
   });
 
   await page.goto("/app/insights");
+  const workspaceMain = page.locator(".app-workspace");
   await expect(page.getByText("2 low-cover variants are visible diagnostically", { exact: true })).toBeVisible();
   await expect(page.getByText(/will not turn them into restock recommendations/)).toBeVisible();
-  await expect(page.getByText("Ask Stride", { exact: true })).toHaveCount(0);
+  await expect(workspaceMain.getByText("Ask Stride", { exact: true })).toHaveCount(0);
 });
 
-test("Insights appears as a first-class workspace destination", async ({ page }) => {
+test("Insights remains reachable under the consolidated Intelligence job", async ({ page }) => {
   await installSignedInApiMock(page, {
     "GET /v1/stores/store_test_1/analytics/dashboard": { json: dashboard },
   });
 
   await page.goto("/app/overview");
   const sidebar = page.locator(".app-sidebar");
-  const insights = sidebar.getByRole("link", { name: /Insights/ });
-  await expect(insights).toBeVisible();
-  await insights.click();
+  const intelligence = sidebar.getByRole("link", { name: "Intelligence", exact: true });
+  await expect(intelligence).toBeVisible();
+  await intelligence.click();
+  await expect(page).toHaveURL(/\/app\/intelligence$/);
+  const askStride = sidebar.getByRole("link", { name: "Ask Stride", exact: true });
+  await expect(askStride).toBeVisible();
+  await askStride.click();
   await expect(page).toHaveURL(/\/app\/insights$/);
   await expect(page.getByRole("heading", { name: "Insights" })).toBeVisible();
 });
