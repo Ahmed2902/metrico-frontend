@@ -50,6 +50,7 @@ test("workspace navigation, settings metadata, and controls remain readable", as
   const badge = page.locator(".status-badge").first();
 
   await expect(workspace).toBeVisible();
+  await expect(page.locator(".stride-workspace-tabs")).toHaveCount(0);
   await expect(firstNav).toBeVisible();
   await expect(firstNavIcon).toBeVisible();
   await expect(heading).toBeVisible();
