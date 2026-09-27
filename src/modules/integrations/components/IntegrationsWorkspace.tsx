@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
@@ -63,8 +64,41 @@ export function IntegrationsWorkspace({ oauthReturn }: { oauthReturn: Integratio
 
   return (
     <>
+      <div className="feature-page integrations-page connection-directory-page">
+        <section className="connection-directory" aria-label="Connection categories">
+          <div className="connection-directory-heading">
+            <div>
+              <span>Connections</span>
+              <h2>Data sources are grouped by what they power</h2>
+              <p>Commerce truth, storefront observation and advertising accounts stay visually separate. Developer access lives in its own workspace.</p>
+            </div>
+            <Link className="secondary-button" href="/app/developer/mcp">Open MCP developer access</Link>
+          </div>
+          <div className="connection-directory-grid">
+            <ConnectionGroup
+              eyebrow="Commerce"
+              title="Shopify & storefront"
+              description="Orders, products, inventory, locations and first-party session behavior."
+              links={[{ label: "Shopify", href: "#shopify-integration" }, { label: "Stride Pixel", href: "#pixel-integration" }]}
+            />
+            <ConnectionGroup
+              eyebrow="Advertising"
+              title="Paid-media channels"
+              description="Connect provider accounts, sync campaigns and choose the accounts used by Marketing intelligence."
+              links={[{ label: "Meta Ads", href: "#meta-integration" }, { label: "TikTok Ads", href: "#tiktok-integration" }, { label: "Google Ads", href: "#google-ads-integration" }]}
+            />
+          </div>
+        </section>
+      </div>
+
       <IntegrationsScreen oauthReturn={oauthReturn} />
-      <div className="feature-page integrations-page integrations-provider-extension">
+
+      <div className="feature-page integrations-page integrations-provider-extension" id="google-ads-integration">
+        <section className="connection-section-heading">
+          <span>Advertising</span>
+          <h2>Google Ads</h2>
+          <p>Account authorization, selected accounts and sync controls for Google paid-media data.</p>
+        </section>
         <div className="integration-provider-stack">
           <GoogleAdsIntegrationPanel
             key={store?.id ?? "no-store"}
@@ -74,5 +108,28 @@ export function IntegrationsWorkspace({ oauthReturn }: { oauthReturn: Integratio
         </div>
       </div>
     </>
+  );
+}
+
+function ConnectionGroup({
+  eyebrow,
+  title,
+  description,
+  links,
+}: {
+  eyebrow: string;
+  title: string;
+  description: string;
+  links: Array<{ label: string; href: string }>;
+}) {
+  return (
+    <article className="connection-directory-card">
+      <span>{eyebrow}</span>
+      <h3>{title}</h3>
+      <p>{description}</p>
+      <nav aria-label={`${eyebrow} connections`}>
+        {links.map((link) => <Link key={link.href} href={link.href}>{link.label}<span aria-hidden="true">→</span></Link>)}
+      </nav>
+    </article>
   );
 }
