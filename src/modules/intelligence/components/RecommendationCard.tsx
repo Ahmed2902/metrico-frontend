@@ -7,6 +7,14 @@ import { recommendationEntityLabel, recommendationHref } from "../intelligence.n
 import { recommendationKind, severityTone } from "../intelligence.selectors";
 import type { DecisionAction, IntelligenceRecommendation } from "../intelligence.types";
 
+const MERCHANT_HIDDEN_SCORE_KEYS = new Set([
+  "confidence",
+  "confidenceScore",
+  "decisionConfidence",
+  "evidenceQuality",
+  "qualityScore",
+]);
+
 export function RecommendationCard({
   recommendation,
   lifecycleState,
@@ -341,7 +349,9 @@ function shortDate(value: string) {
 }
 
 function EvidenceRows({ evidence, currency }: { evidence: Record<string, unknown>; currency: string | null }) {
-  const rows = Object.entries(evidence).slice(0, 18);
+  const rows = Object.entries(evidence)
+    .filter(([key]) => !MERCHANT_HIDDEN_SCORE_KEYS.has(key))
+    .slice(0, 18);
   if (!rows.length) return <p className="mt-2 text-sm opacity-70">No additional evidence was returned.</p>;
   return (
     <dl className="grid gap-2 sm:grid-cols-2">
@@ -407,7 +417,8 @@ function displayValue(key: string, value: unknown, currency: string | null): str
   if (typeof value === "string") return enumLikeValue(value) ? titleCase(value) : value;
   if (Array.isArray(value)) return value.length ? value.map((item) => displayValue(key, item, currency)).join(", ") : "None";
   if (typeof value === "object") {
-    const entries = Object.entries(value as Record<string, unknown>);
+    const entries = Object.entries(value as Record<string, unknown>)
+      .filter(([nestedKey]) => !MERCHANT_HIDDEN_SCORE_KEYS.has(nestedKey));
     if (!entries.length) return "None";
     return entries
       .slice(0, 8)
@@ -419,7 +430,7 @@ function displayValue(key: string, value: unknown, currency: string | null): str
 
 function percentageEvidenceKey(key: string) {
   const normalized = key.toLowerCase();
-  return normalized === "ctr" || normalized === "ctrdelta" || normalized.includes("pct") || /(share|coverage|confidence)$/.test(normalized);
+  return normalized === "ctr" || normalized === "ctrdelta" || normalized.includes("pct") || /(share|coverage)$/.test(normalized);
 }
 
 function ratioEvidenceKey(key: string) {
