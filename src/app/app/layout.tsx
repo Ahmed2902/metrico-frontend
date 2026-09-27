@@ -1,5 +1,12 @@
+import { Geist } from "next/font/google";
 import "@/modules/shell/workspace-entry.css";
 import { AppShell } from "@/modules/shell/AppShell";
+
+const workspaceFont = Geist({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--stride-font-geist",
+});
 
 const themeBootstrap = `
 (function () {
@@ -30,9 +37,9 @@ const themeBootstrap = `
 
 export default function ApplicationLayout({ children }: { children: React.ReactNode }) {
   return (
-    <>
+    <div className={workspaceFont.variable}>
       <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
       <AppShell>{children}</AppShell>
-    </>
+    </div>
   );
 }
