@@ -38,7 +38,7 @@ export type NavGroup = {
 
 /*
  * Navigation is organized around merchant jobs, not backend modules.
- * Existing deep routes remain valid and are surfaced as tabs/children so bookmarks and
+ * Existing deep routes remain valid and are surfaced as workspace views so bookmarks and
  * direct links keep working while the visible information architecture stays compact.
  */
 export const primaryNav: NavItem[] = [
@@ -105,7 +105,7 @@ export const utilityNav: NavItem[] = [
   { label: "Settings", href: "/app/settings", icon: "settings" },
 ];
 
-/* Legacy routes remain reachable through consolidated workspace children and direct URLs. */
+/* Legacy routes remain reachable through consolidated workspace views and direct URLs. */
 export const supportNav: NavItem[] = [
   { label: "Customers", href: "/app/customers", icon: "customers" },
   { label: "Orders", href: "/app/orders", icon: "orders" },
@@ -113,6 +113,55 @@ export const supportNav: NavItem[] = [
   { label: "Historical reports", href: "/app/reports", icon: "reports" },
   { label: "Activity", href: "/app/activity", icon: "activity" },
 ];
+
+export function childActive(pathname: string, href: string) {
+  if (href === "/app/analytics") return pathname === href;
+  if (href === "/app/ads") return pathname === href || pathname === "/app/ads/meta" || pathname === "/app/ads/tiktok";
+  if (href === "/app/products") return pathname === href || /^\/app\/products\/[^/]+$/.test(pathname);
+  if (href === "/app/behavior") return pathname === href;
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+export function primaryActiveHref(pathname: string) {
+  if (pathname.startsWith("/app/developer")) return "/app/developer/mcp";
+  if (pathname.startsWith("/app/integrations")) return "/app/integrations";
+  if (pathname.startsWith("/app/settings/data-quality")) return "/app/settings/data-quality";
+  if (pathname.startsWith("/app/settings")) return "/app/settings";
+
+  if (pathname.startsWith("/app/insights") || pathname.startsWith("/app/intelligence") && !pathname.startsWith("/app/intelligence/product-ads")) {
+    return "/app/intelligence";
+  }
+
+  if (
+    pathname.startsWith("/app/ads") ||
+    pathname === "/app/mappings" ||
+    pathname.startsWith("/app/ads/mappings") ||
+    pathname.startsWith("/app/intelligence/product-ads")
+  ) return "/app/ads";
+
+  if (
+    pathname.startsWith("/app/analytics") ||
+    pathname.startsWith("/app/customers") ||
+    pathname.startsWith("/app/reports") ||
+    pathname.startsWith("/app/behavior") ||
+    pathname.startsWith("/app/attribution")
+  ) return "/app/analytics";
+
+  if (
+    pathname.startsWith("/app/products") ||
+    pathname.startsWith("/app/collections") ||
+    pathname.startsWith("/app/inventory") ||
+    pathname.startsWith("/app/orders") ||
+    pathname.startsWith("/app/locations")
+  ) return "/app/products";
+
+  return "/app/overview";
+}
+
+export function activePrimaryNavItem(pathname: string) {
+  const activeHref = primaryActiveHref(pathname);
+  return primaryNav.find((item) => item.href === activeHref) ?? null;
+}
 
 export function allNavItems() {
   return [
