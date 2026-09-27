@@ -7,7 +7,6 @@ import {
   getProductAnalytics,
   getProductAnalyticsDetail,
 } from "@/modules/analytics/analytics.api";
-import { formatPercent } from "@/modules/analytics/analytics.formatters";
 import {
   confirmMetaAdMapping,
   getMetaAdMappingSuggestions,
@@ -118,7 +117,7 @@ export function MetaMappingReviewScreen() {
       {summary.data ? (
         <section className="v1-context-bar">
           <div className="v1-context-main"><SourceBadge source="MAPPED" /><strong>Merchant confirmation is durable evidence</strong><span>{formatNumber(summary.data.merchantConfirmedMappings)} product mappings · {formatNumber(summary.data.merchantConfirmedCollectionMappings)} collection mappings confirmed</span></div>
-          <div className="v1-context-caveat"><span>Automatic confidence never overrides a current merchant confirmation.</span></div>
+          <div className="v1-context-caveat"><span>Automatic resolver output never overrides a current merchant confirmation.</span></div>
         </section>
       ) : null}
 
@@ -140,7 +139,7 @@ export function MetaMappingReviewScreen() {
           : rows.length ? (
             <div className="table-wrap">
               <table className="v1-analytics-table">
-                <thead><tr><th>Ad / creative</th><th>Scope</th><th>Confidence</th><th>Shopify target</th><th>Evidence source</th><th>Merchant review</th><th /></tr></thead>
+                <thead><tr><th>Ad / creative</th><th>Scope</th><th>Shopify target</th><th>Evidence source</th><th>Merchant review</th><th /></tr></thead>
                 <tbody>{rows.map((ad) => {
                   const confirmed = mappingConfirmed(ad);
                   const sources = mappingSources(ad);
@@ -150,7 +149,6 @@ export function MetaMappingReviewScreen() {
                     <tr key={ad.metaAdId}>
                       <td><div className="v1-creative-cell"><div className="v1-creative-thumb" style={image ? { backgroundImage: `url(${image})` } : undefined}>{!image ? "M" : null}</div><div className="v1-table-primary"><strong>{ad.name}</strong><span>{ad.creative?.title ?? ad.metaAdId}</span></div></div></td>
                       <td><StatusBadge status={ad.targetScope} tone={scopeTone(ad.targetScope)} /></td>
-                      <td>{formatPercent(ad.targetScopeConfidence)}</td>
                       <td><div className="v1-table-primary"><strong>{labels[0] ?? scopeFallback(ad.targetScope)}</strong><span>{labels.length > 1 ? `+${labels.length - 1} more targets` : mappingTargetDetail(ad)}</span></div></td>
                       <td>{sources.length ? sources.map(titleCase).join(", ") : "No mapping source"}</td>
                       <td>{confirmed ? <StatusBadge status="MERCHANT CONFIRMED" tone="good" /> : <StatusBadge status={hasCurrentMapping(ad) ? "REVIEWABLE" : "NEEDS MANUAL TARGET"} tone={hasCurrentMapping(ad) ? "warn" : "danger"} />}</td>
@@ -317,7 +315,7 @@ function MappingReviewPanel({
           <article className="surface-card p-5">
             <div className="flex flex-wrap items-start justify-between gap-3"><div><span className="text-xs font-semibold uppercase tracking-[0.14em] opacity-60">Current resolver output</span><h3 className="mt-1 text-lg font-semibold">{titleCase(ad.targetScope)} target</h3></div><div className="flex flex-wrap gap-2"><StatusBadge status={ad.targetScope} tone={scopeTone(ad.targetScope)} /><StatusBadge status={confirmed ? "MERCHANT CONFIRMED" : "AUTOMATIC EVIDENCE"} tone={confirmed ? "good" : "info"} /></div></div>
             <div className="mt-4 v1-evidence-list">
-              <div><strong>Confidence</strong><span>{formatPercent(ad.targetScopeConfidence)}</span></div>
+              <div><strong>Review state</strong><span>{confirmed ? "Merchant confirmed" : hasCurrentMapping(ad) ? "Automatic mapping · reviewable" : "No current target"}</span></div>
               <div><strong>Targets</strong><span>{mappingTargetLabels(ad).join(" · ") || scopeFallback(ad.targetScope)}</span></div>
               <div><strong>Sources</strong><span>{mappingSources(ad).map(titleCase).join(", ") || "No active target mapping source"}</span></div>
               <div><strong>Resolver evidence</strong><span>{evidenceSummary(ad.targetScopeEvidence)}</span></div>
@@ -333,12 +331,12 @@ function MappingReviewPanel({
             {suggestions.data ? (
               <div className="mt-4 grid gap-3">
                 <div className="v1-evidence-list">
-                  <div><strong>Current resolver scope</strong><span>{titleCase(suggestions.data.currentScope)}{suggestions.data.confidence != null ? ` · ${formatPercent(suggestions.data.confidence)}` : ""}</span></div>
+                  <div><strong>Current resolver scope</strong><span>{titleCase(suggestions.data.currentScope)}</span></div>
                   <div><strong>Deterministic mappings</strong><span>{formatNumber(suggestions.data.deterministicMappings?.length ?? 0)}</span></div>
                   <div><strong>Text-only suggestions</strong><span>{formatNumber(suggestions.data.suggestions.length)} · suggestions are never auto-applied</span></div>
                   <div><strong>Evidence</strong><span>{evidenceSummary(suggestions.data.evidence)}</span></div>
                 </div>
-                {suggestions.data.suggestions.length ? <div className="grid gap-2">{suggestions.data.suggestions.map((suggestion) => <div className="rounded-xl border border-[var(--v3-border)] p-3 text-sm" key={`${suggestion.productId}:${suggestion.productTitle}`}><div className="flex items-center justify-between gap-3"><strong>{suggestion.productTitle}</strong><span>{formatPercent(suggestion.confidence)}</span></div><span className="mt-1 block opacity-65">Creative-text suggestion · manual review required</span></div>)}</div> : null}
+                {suggestions.data.suggestions.length ? <div className="grid gap-2">{suggestions.data.suggestions.map((suggestion) => <div className="rounded-xl border border-[var(--v3-border)] p-3 text-sm" key={`${suggestion.productId}:${suggestion.productTitle}`}><div className="flex items-center justify-between gap-3"><strong>{suggestion.productTitle}</strong><StatusBadge status="REVIEW" tone="info" /></div><span className="mt-1 block opacity-65">Creative-text suggestion · manual review required</span></div>)}</div> : null}
               </div>
             ) : null}
           </article>
@@ -347,7 +345,7 @@ function MappingReviewPanel({
         <aside className="surface-card p-5">
           <span className="text-xs font-semibold uppercase tracking-[0.14em] opacity-60">Manual override</span>
           <h3 className="mt-1 text-lg font-semibold">Replace the active target</h3>
-          <p className="mt-2 text-sm opacity-70">A manual save closes the previous active mapping and creates confidence-1 merchant-confirmed evidence. It does not mutate the Meta ad itself.</p>
+          <p className="mt-2 text-sm opacity-70">A manual save closes the previous active mapping and creates merchant-confirmed evidence. It does not mutate the Meta ad itself.</p>
 
           {!canManage ? <StatePanel eyebrow="READ ONLY" title="Only store Owners/Admins can replace mappings." description="You can still inspect the current resolver output and evidence." /> : (
             <>
@@ -437,8 +435,10 @@ function scopeFallback(scope: MetaMappingScope) {
 
 function evidenceSummary(value: unknown) {
   if (!value || typeof value !== "object") return "No structured evidence returned";
-  const entries = Object.entries(value as Record<string, unknown>).slice(0, 5);
-  if (!entries.length) return "No structured evidence returned";
+  const entries = Object.entries(value as Record<string, unknown>)
+    .filter(([key]) => !/confidence|evidenceQuality|qualityScore/i.test(key))
+    .slice(0, 5);
+  if (!entries.length) return "No merchant-facing evidence details returned";
   return entries.map(([key, child]) => `${titleCase(key)}: ${evidenceValue(child)}`).join(" · ");
 }
 
