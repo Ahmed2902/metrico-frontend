@@ -75,17 +75,18 @@ export function AppSidebar() {
                         <NavLink item={item} active={itemActive} />
                         {itemActive && item.children?.length ? (
                           <div className="ml-9 grid gap-0.5 border-l border-[var(--v2-border)] pb-1 pl-3 pt-1">
-                            {item.children.map((child) => (
-                              <Link
-                                className={childActive(pathname, child.href)
-                                  ? "rounded-md bg-[var(--v2-surface-hover)] px-2 py-1.5 text-[11.5px] font-semibold text-[var(--v2-text)]"
-                                  : "rounded-md px-2 py-1.5 text-[11.5px] font-medium text-[var(--v2-text-muted)] transition-colors hover:bg-[var(--v2-surface-hover)] hover:text-[var(--v2-text)]"}
-                                href={child.href}
-                                key={child.href}
-                              >
-                                {child.label}
-                              </Link>
-                            ))}
+                            {item.children.map((child) => {
+                              const activeChild = childActive(pathname, child.href);
+                              return (
+                                <Link
+                                  className={activeChild ? "stride-nav-child active" : "stride-nav-child"}
+                                  href={child.href}
+                                  key={child.href}
+                                >
+                                  {child.label}
+                                </Link>
+                              );
+                            })}
                           </div>
                         ) : null}
                       </div>
