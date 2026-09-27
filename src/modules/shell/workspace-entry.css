@@ -2,9 +2,9 @@
  * Single workspace stylesheet entry point.
  *
  * The product still contains legacy compatibility layers while V3 screens are being migrated.
- * Keep their cascade order explicit here instead of scattering 30 global imports through the
- * Next layout. New visual work should extend an existing V3/overhaul layer rather than add another
- * global override file.
+ * Keep their cascade order explicit here instead of scattering global imports through the
+ * Next layout. The final reference-premium layer is intentionally last: it normalizes the
+ * visual language across legacy and current routes without touching the public landing page.
  */
 @import "./workspace.css";
 @import "./workspace-shopify.css";
@@ -40,3 +40,8 @@
 @import "./workspace-ui-overhaul.css";
 @import "./workspace-ui-polish.css";
 @import "./workspace-merchant-workflows.css";
+
+/* Screenshot-reference skin: final visual authority for every /app screen. */
+@import "./workspace-reference-premium.css";
+@import "./workspace-reference-premium-responsive.css";
+@import "./workspace-reference-premium-a11y.css";

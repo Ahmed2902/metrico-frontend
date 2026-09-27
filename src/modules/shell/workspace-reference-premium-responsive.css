@@ -1,0 +1,214 @@
+/* Final responsive guardrails for the screenshot-reference premium skin. */
+
+@media (max-width: 1180px) {
+  .stride-workspace .behavior-visual-grid-funnel-first {
+    grid-template-columns: 1fr !important;
+  }
+
+  .stride-workspace .home-health-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 899px) {
+  .stride-workspace.stride-v2 {
+    --v2-sidebar-width: 0px !important;
+  }
+
+  .stride-workspace .app-sidebar,
+  .stride-workspace .stride-v2-sidebar {
+    position: static !important;
+    inset: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    padding: 10px 12px !important;
+    overflow: visible !important;
+    border-right: 0 !important;
+    border-bottom: 1px solid var(--v3-border) !important;
+  }
+
+  .stride-workspace .app-workspace {
+    margin-left: 0 !important;
+  }
+
+  .stride-workspace .stride-v2-sidebar-brand {
+    min-height: 36px !important;
+    padding: 0 6px 6px !important;
+  }
+
+  .stride-workspace .stride-v2-store-switcher {
+    margin: 2px 0 8px !important;
+  }
+
+  /* Replace the older one-line flex scroller with a compact wrapped navigation grid. */
+  .stride-workspace .stride-v2-nav {
+    display: grid !important;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    max-height: 120px;
+    gap: 8px;
+    padding: 6px 2px 2px;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    align-items: start;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  .stride-workspace .stride-nav-group {
+    display: grid;
+    flex: none !important;
+    width: 100%;
+    min-width: 0;
+    gap: 4px;
+    margin: 0 !important;
+  }
+
+  .stride-workspace .stride-nav-group,
+  .stride-workspace .stride-v2-nav-list {
+    min-width: 0;
+  }
+
+  .stride-workspace .stride-v2-nav-list {
+    display: grid !important;
+    flex: none !important;
+    width: 100%;
+    grid-template-columns: 1fr !important;
+    gap: 4px !important;
+  }
+
+  .stride-workspace .stride-v2-nav > .stride-v2-nav-list {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+
+  .stride-workspace .stride-v2-nav-item {
+    min-height: 38px !important;
+    justify-content: flex-start;
+    white-space: normal !important;
+  }
+
+  .stride-workspace .stride-v2-sidebar-footer {
+    display: none !important;
+  }
+
+  .stride-workspace .app-topbar,
+  .stride-workspace .stride-v2-topbar {
+    min-height: 48px !important;
+    padding: 0 12px !important;
+  }
+
+  .stride-workspace .stride-v2-topbar-actions {
+    margin-left: auto;
+  }
+
+  .stride-workspace .stride-v2-sync-button span {
+    display: none;
+  }
+
+  .stride-workspace .stride-v2-profile-popover,
+  .stride-workspace .profile-popover {
+    right: 0 !important;
+    left: auto !important;
+    max-width: min(300px, calc(100vw - 24px));
+  }
+
+  .stride-workspace .app-content {
+    padding: 12px 12px 30px !important;
+  }
+
+  .stride-workspace .page-header,
+  .stride-workspace .v1-page-header,
+  .stride-workspace .v3-page-header,
+  .stride-workspace .page-title-row {
+    gap: 10px !important;
+  }
+
+  .stride-workspace .page-header-actions,
+  .stride-workspace .v1-page-header-actions {
+    width: 100%;
+    justify-content: flex-start !important;
+    flex-wrap: wrap;
+  }
+
+  .stride-workspace .table-wrap,
+  .stride-workspace .v1-table-wrap {
+    max-width: 100%;
+    overflow-x: auto !important;
+    overscroll-behavior-inline: contain;
+  }
+
+  .stride-workspace table {
+    min-width: max-content;
+  }
+
+  .stride-workspace .analytics-custom-range {
+    right: 0 !important;
+    left: auto !important;
+    grid-template-columns: 1fr !important;
+    width: min(340px, calc(100vw - 24px)) !important;
+  }
+
+  .stride-detail-drawer {
+    width: min(560px, 100vw) !important;
+  }
+}
+
+/* The overview chart + funnel stay paired through 768px by design and by release contract. */
+@media (max-width: 767px) {
+  .stride-workspace .home-primary-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@media (max-width: 560px) {
+  .stride-workspace .stride-v2-nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stride-workspace .stride-v2-nav > .stride-v2-nav-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .stride-workspace .stride-v2-topbar-context > small,
+  .stride-workspace .stride-v2-sync-error {
+    display: none !important;
+  }
+
+  .stride-workspace .stride-v2-topbar-context > span {
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .stride-workspace .v3-metric-grid,
+  .stride-workspace .v3-metric-grid.v3-grid-5,
+  .stride-workspace .v3-metric-grid.v3-grid-6,
+  .stride-workspace .home-kpi-grid,
+  .stride-workspace .home-health-row,
+  .stride-workspace .home-funnel-summary {
+    grid-template-columns: 1fr !important;
+  }
+
+  .stride-workspace .primary-button,
+  .stride-workspace .secondary-button,
+  .stride-workspace .filter-chip,
+  .stride-workspace .table-options > summary {
+    min-height: 38px !important;
+  }
+
+  .stride-workspace input:not([type="checkbox"]):not([type="radio"]),
+  .stride-workspace select,
+  .stride-workspace textarea {
+    min-height: 42px;
+    font-size: 16px !important;
+  }
+
+  .stride-detail-drawer-header,
+  .stride-detail-drawer-body {
+    padding-inline: 16px !important;
+  }
+}

@@ -37,7 +37,7 @@ test("workspace navigation, settings metadata, and controls remain readable", as
 
   await page.goto("/app/settings");
 
-  const firstNav = page.locator(".sidebar-nav a").first();
+  const firstNav = page.locator(".stride-v2-nav-item").first();
   const firstNavIcon = firstNav.locator("svg");
   const heading = page.getByRole("heading", { name: "Settings", exact: true });
   const action = page.getByRole("link", { name: "Manage integrations" });
@@ -56,7 +56,6 @@ test("workspace navigation, settings metadata, and controls remain readable", as
   await expect(badge).toBeVisible();
 
   expect(await fontSize(firstNav)).toBeGreaterThanOrEqual(13);
-  expect(await box(firstNav)).toMatchObject({ height: expect.any(Number) });
   expect((await box(firstNav)).height).toBeGreaterThanOrEqual(40);
 
   const iconBox = await box(firstNavIcon);
@@ -71,7 +70,7 @@ test("workspace navigation, settings metadata, and controls remain readable", as
   expect((await box(action)).height).toBeGreaterThanOrEqual(36);
 });
 
-test("topbar icon controls keep a readable hit target across themes", async ({ page }) => {
+test("topbar controls keep a readable hit target across themes", async ({ page }) => {
   await installSignedInApiMock(page, {
     "GET /v1/stores/store_test_1/integrations": {
       json: { integrations: { shopify: null, meta: null, tiktok: null } },
@@ -80,11 +79,11 @@ test("topbar icon controls keep a readable hit target across themes", async ({ p
 
   await page.goto("/app/settings");
 
-  const health = page.getByRole("link", { name: "Integration health" });
+  const sync = page.locator(".stride-v2-sync-button");
   const theme = page.getByRole("button", { name: /switch to dark mode/i });
-  const avatar = page.locator(".profile-avatar");
+  const avatar = page.locator(".stride-v2-profile-avatar");
 
-  for (const locator of [health, theme, avatar]) {
+  for (const locator of [sync, theme, avatar]) {
     await expect(locator).toBeVisible();
     const dimensions = await box(locator);
     expect(dimensions.width).toBeGreaterThanOrEqual(36);
@@ -96,16 +95,16 @@ test("topbar icon controls keep a readable hit target across themes", async ({ p
   await expect(lightTheme).toBeVisible();
   expect((await box(lightTheme)).height).toBeGreaterThanOrEqual(36);
 
-  const healthStyle = await health.evaluate((element) => {
+  const avatarStyle = await avatar.evaluate((element) => {
     const style = getComputedStyle(element);
     return { color: style.color, opacity: Number(style.opacity), visibility: style.visibility };
   });
-  expect(healthStyle.color).not.toBe("rgba(0, 0, 0, 0)");
-  expect(healthStyle.opacity).toBeGreaterThan(0.5);
-  expect(healthStyle.visibility).toBe("visible");
+  expect(avatarStyle.color).not.toBe("rgba(0, 0, 0, 0)");
+  expect(avatarStyle.opacity).toBeGreaterThan(0.5);
+  expect(avatarStyle.visibility).toBe("visible");
 });
 
-test("mobile workspace keeps the horizontal sidebar full width", async ({ page }) => {
+test("mobile workspace keeps the recovery sidebar full width and wrapped", async ({ page }) => {
   await page.setViewportSize({ width: 820, height: 900 });
   await installSignedInApiMock(page, {
     "GET /v1/stores/store_test_1/integrations": {
@@ -117,10 +116,17 @@ test("mobile workspace keeps the horizontal sidebar full width", async ({ page }
 
   const shell = page.locator(".stride-workspace.app-shell");
   const sidebar = page.locator(".app-sidebar");
+  const nav = page.locator(".stride-v2-nav");
   const sidebarBox = await box(sidebar);
   const shellDisplay = await shell.evaluate((element) => getComputedStyle(element).display);
+  const navStyle = await nav.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { display: style.display, overflowX: style.overflowX };
+  });
 
   expect(shellDisplay).toBe("block");
   expect(sidebarBox.width).toBeGreaterThanOrEqual(800);
   expect(sidebarBox.width).toBeLessThanOrEqual(820);
+  expect(navStyle.display).toBe("grid");
+  expect(navStyle.overflowX).toBe("hidden");
 });

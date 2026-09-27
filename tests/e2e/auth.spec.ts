@@ -178,3 +178,59 @@ test("expired email verification can request a fresh link", async ({ page }) => 
   await page.getByRole("button", { name: "Request a new verification link" }).click();
   await expect(page.getByText(/fresh email has been requested/i)).toBeVisible();
 });
+
+test("all auth surfaces inherit the premium light and dark theme tokens", async ({ page }) => {
+  await installApiMock(page);
+  const routes = [
+    "/login",
+    "/signup",
+    "/forgot-password",
+    "/auth/reset-password",
+    "/auth/verify-email?email=owner%40example.com",
+    "/auth/callback?error=THEME_TEST",
+  ];
+  const expected = {
+    light: {
+      ink: "#17191c",
+      link: "#0f6b8f",
+      canvas: "#f4f6f8",
+      surface: "#ffffff",
+      muted: "#626c75",
+      linkRgb: "rgb(15, 107, 143)",
+    },
+    dark: {
+      ink: "#f4f6f7",
+      link: "#56c5eb",
+      canvas: "#0f1113",
+      surface: "#181b1d",
+      muted: "#8f989f",
+      linkRgb: "rgb(86, 197, 235)",
+    },
+  } as const;
+
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    for (const route of routes) {
+      await page.goto(route);
+      const frame = page.locator(".stride-auth");
+      await expect(frame, `${route} / ${colorScheme}`).toBeVisible();
+      const tokens = await frame.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return {
+          ink: style.getPropertyValue("--auth-ink").trim().toLowerCase(),
+          link: style.getPropertyValue("--auth-link").trim().toLowerCase(),
+          canvas: style.getPropertyValue("--auth-canvas").trim().toLowerCase(),
+          surface: style.getPropertyValue("--auth-surface").trim().toLowerCase(),
+          muted: style.getPropertyValue("--auth-muted").trim().toLowerCase(),
+        };
+      });
+      const { linkRgb, ...expectedTokens } = expected[colorScheme];
+      expect(tokens, `${route} / ${colorScheme} premium auth tokens`).toEqual(expectedTokens);
+
+      const themedLinks = frame.locator(".auth-field-hint a, .auth-switch a, .auth-consent a");
+      for (const link of await themedLinks.all()) {
+        if (await link.isVisible()) await expect(link).toHaveCSS("color", linkRgb);
+      }
+    }
+  }
+});
