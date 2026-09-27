@@ -69,6 +69,9 @@ export function ProviderNeutralAdsScreen() {
   const commerceNetRevenue = numeric(data?.commerce.current.netOrderValue);
   const economics = data?.blendedEconomics.current;
   const errorTitle = `${providerLabel(provider)} advertising could not be loaded.`;
+  const blockedInputs = data?.dataQuality.items.filter((item) => item.status === "BLOCKED") ?? [];
+  const limitedInputs = data?.dataQuality.items.filter((item) => item.status === "WARNING") ?? [];
+  const availabilityStatus = blockedInputs.length ? "BLOCKED" : limitedInputs.length ? "LIMITED" : "AVAILABLE";
 
   return (
     <div className="feature-page">
@@ -76,12 +79,12 @@ export function ProviderNeutralAdsScreen() {
         eyebrow="Advertising"
         title="Paid-media overview"
         description="Compare Meta, TikTok and Google provider evidence without mixing provider attribution with Shopify commerce truth."
-        actions={<><AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={overview.loading} onChange={changePeriod} /><Link className="secondary-button" href="/app/settings/data-quality">Data quality</Link><button className="secondary-button" type="button" disabled={overview.loading} onClick={() => void overview.reload()}>{overview.loading ? "Refreshing…" : "Refresh"}</button></>}
+        actions={<><AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={overview.loading} onChange={changePeriod} /><Link className="secondary-button" href="/app/settings/data-quality">Data availability</Link><button className="secondary-button" type="button" disabled={overview.loading} onClick={() => void overview.reload()}>{overview.loading ? "Refreshing…" : "Refresh"}</button></>}
       />
       <AdvertisingNav />
 
       <section className="v3-home-summary" aria-label="Advertising filters">
-        <div><span>Scope</span><strong>{analyticsPeriodLabel(period)}</strong><small>Canonical provider/account/currency/date filters are enforced by the backend.</small></div>
+        <div><span>Scope</span><strong>{analyticsPeriodLabel(period)}</strong><small>Canonical provider, account, currency and date filters are enforced by the backend.</small></div>
         <div className="flex flex-wrap gap-2">
           <label className="v1-search"><span>Account</span><select aria-label="Advertising account" value={accountId ?? ""} onChange={(event) => setScope("accountId", event.target.value)}><option value="">All selected accounts</option>{(data?.accounts ?? []).map((account) => <option key={account.id} value={account.id}>{account.name} · {providerLabel(account.provider)}</option>)}</select></label>
           <label className="v1-search"><span>Currency</span><select aria-label="Advertising currency" value={currency ?? ""} onChange={(event) => setScope("currency", event.target.value)}><option value="">All currencies</option>{currencyOptions(currencies, currency).map((code) => <option key={code} value={code}>{code}</option>)}</select></label>
@@ -100,24 +103,24 @@ export function ProviderNeutralAdsScreen() {
             <div><span>Contribution after advertising</span><strong>{economics?.contributionAfterAdvertising == null ? "Unavailable" : formatMoney(economics.contributionAfterAdvertising, data.blendedEconomics.currency)}</strong><small>{economics?.evidenceAvailable ? formatChange(data.blendedEconomics.change.contributionAfterAdvertising) + " vs prior" : "Unavailable when required paid evidence is missing"}</small></div>
           </section>
 
-          {data.dataQuality.items.some((item) => item.status !== "HEALTHY") ? (
+          {blockedInputs.length || limitedInputs.length ? (
             <StatePanel
-              tone={data.dataQuality.items.some((item) => item.status === "BLOCKED") ? "error" : "warning"}
-              eyebrow="EVIDENCE QUALITY"
-              title={`${titleCase(data.dataQuality.confidence)} deterministic evidence quality`}
-              description={data.dataQuality.items.filter((item) => item.status !== "HEALTHY").slice(0, 3).map((item) => item.message).join(" · ")}
-              action={<Link className="secondary-button" href="/app/settings/data-quality">Inspect data quality</Link>}
+              tone={blockedInputs.length ? "error" : "warning"}
+              eyebrow="DATA AVAILABILITY"
+              title={blockedInputs.length ? "Some paid-media metrics are unavailable." : "Some paid-media metrics are limited."}
+              description={[...blockedInputs, ...limitedInputs].slice(0, 3).map((item) => item.message).join(" · ")}
+              action={<Link className="secondary-button" href="/app/settings/data-quality">Inspect data availability</Link>}
             />
           ) : null}
 
           <section className="v1-data-surface">
-            <div className="v1-data-toolbar"><div><span>Provider-reported attribution</span><h2>Paid-media evidence by provider and currency</h2></div><StatusBadge status={data.dataQuality.confidence} tone={data.dataQuality.confidence === "HIGH" ? "good" : data.dataQuality.confidence === "MEDIUM" ? "warn" : "danger"} /></div>
+            <div className="v1-data-toolbar"><div><span>Provider-reported attribution</span><h2>Paid-media evidence by provider and currency</h2></div><StatusBadge status={availabilityStatus} tone={blockedInputs.length ? "danger" : limitedInputs.length ? "warn" : "good"} /></div>
             {selectedEvidence.length ? <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Provider</th><th>Currency</th><th>Spend</th><th>Impressions</th><th>Clicks</th><th>CTR</th><th>CPC</th><th>CPM</th><th>Conversions</th><th>Attributed value</th><th>Provider ROAS</th><th>Reach</th></tr></thead><tbody>{selectedEvidence.map((row, index) => <EvidenceRow key={`${row.provider}:${row.currency ?? "unknown"}:${index}`} row={row} />)}</tbody></table></div> : <StatePanel title="No provider evidence exists for this scope and range." description="A connected provider can still have no delivery in the selected period. Missing evidence is not displayed as zero." />}
           </section>
 
           <section className="v3-health-grid" aria-label="Selected paid-media account health">
             {data.accounts.map((account) => <div className="v3-health-item" key={account.id}><span>{providerLabel(account.provider)}</span><strong>{account.name}</strong><small>{account.currency ?? "Currency unknown"} · {account.providerEntityId}</small></div>)}
-            {!data.accounts.length ? <div className="v3-health-item"><span>Accounts</span><strong>None selected</strong><small>Choose provider accounts in Integrations.</small></div> : null}
+            {!data.accounts.length ? <div className="v3-health-item"><span>Accounts</span><strong>None selected</strong><small>Choose provider accounts in Connections.</small></div> : null}
           </section>
 
           <section className="v1-source-footer">
