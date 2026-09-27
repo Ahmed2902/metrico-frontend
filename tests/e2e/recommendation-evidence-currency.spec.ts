@@ -38,5 +38,6 @@ test("decision values never invent a currency or expose internal mapping confide
   await expect(card.getByText("8%", { exact: true })).toBeVisible();
   await expect(card.getByText("Mapping Confidence", { exact: true })).toHaveCount(0);
   await expect(card.getByText("91%", { exact: true })).toHaveCount(0);
+  await expect(card.getByText(/confidence/i)).toHaveCount(0);
   await expect(card.getByText(/\$35,000|USD 35,000/)).toHaveCount(0);
 });
