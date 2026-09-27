@@ -49,7 +49,7 @@ export function ProductAdsDetailScreen({ productId }: { productId: string }) {
       {data ? (
         <>
           <section className="v1-context-bar">
-            <div className="v1-context-main"><SourceBadge source="MAPPED" /><strong>{mappingLabel(data.mapping)}</strong><span>{data.mapping.limitations.includes("NO_SELECTED_ADVERTISING_ACCOUNT") ? "Paid-media mapping unavailable" : `${formatPercent(data.mapping.confidence)} confidence`} · {formatNumber(data.mapping.exactMappedAdCount)} exact mapped ads</span></div>
+            <div className="v1-context-main"><SourceBadge source="MAPPED" /><strong>{mappingLabel(data.mapping)}</strong><span>{data.mapping.limitations.includes("NO_SELECTED_ADVERTISING_ACCOUNT") ? "Paid-media mapping unavailable" : mappingDetail(data.mapping)}</span></div>
             <div className="v1-context-caveat"><span>Window</span><strong>{data.window.current.from} → {data.window.current.to}</strong></div>
           </section>
 
@@ -75,7 +75,7 @@ export function ProductAdsDetailScreen({ productId }: { productId: string }) {
             </section>
 
             <section className="v1-data-surface">
-              <div className="v1-data-toolbar"><div><span>Provider-reported attribution</span><h2>Exact paid evidence</h2></div><StatusBadge status={data.current.advertising.evidenceAvailable ? data.current.intelligence.confidence : "UNAVAILABLE"} tone={data.current.advertising.evidenceAvailable ? data.current.intelligence.confidence === "HIGH" ? "good" : data.current.intelligence.confidence === "MEDIUM" ? "warn" : "neutral" : "neutral"} /></div>
+              <div className="v1-data-toolbar"><div><span>Provider-reported attribution</span><h2>Exact paid evidence</h2></div><StatusBadge status={data.current.advertising.evidenceAvailable ? "AVAILABLE" : "UNAVAILABLE"} tone={data.current.advertising.evidenceAvailable ? "good" : "neutral"} /></div>
               <div className="provider-stat-grid">
                 <Stat label="Spend" value={nullableMoney(data.current.advertising.spend, data.currency)} />
                 <Stat label="Impressions" value={nullableNumber(data.current.advertising.impressions)} />
@@ -93,8 +93,8 @@ export function ProductAdsDetailScreen({ productId }: { productId: string }) {
           </section>
 
           <section className="v1-data-surface">
-            <div className="v1-data-toolbar"><div><span>Canonical mapping evidence</span><h2>Exact / shared / ambiguous evidence</h2></div><StatusBadge status={data.mapping.merchantConfirmed ? "MERCHANT CONFIRMED" : data.mapping.limitations.includes("NO_SELECTED_ADVERTISING_ACCOUNT") ? "UNAVAILABLE" : "DETERMINISTIC"} tone={data.mapping.merchantConfirmed ? "good" : "neutral"} /></div>
-            {data.mapping.evidence.length ? <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Provider</th><th>Ad</th><th>Campaign / group</th><th>Type</th><th>Confidence</th><th>Source</th><th>Confirmation</th></tr></thead><tbody>{data.mapping.evidence.map((mapping, index) => <tr key={`${mapping.ad.id}:${mapping.source}:${index}`}><td>{providerLabel(mapping.provider)}</td><td><div className="v1-table-primary"><strong>{mapping.ad.name}</strong><span>{mapping.ad.providerEntityId}</span></div></td><td><div className="v1-table-primary"><strong>{mapping.campaign?.name ?? "—"}</strong><span>{mapping.group ? `${groupLabel(mapping.provider, mapping.group.kind)} · ${mapping.group.name}` : "No group"}</span></div></td><td>{titleCase(mapping.mappingType)}</td><td>{formatPercent(mapping.confidence)}</td><td>{titleCase(mapping.source)}</td><td><StatusBadge status={mapping.merchantConfirmed ? "CONFIRMED" : "AUTOMATIC"} tone={mapping.merchantConfirmed ? "good" : "neutral"} /></td></tr>)}</tbody></table></div> : <StatePanel title={data.mapping.limitations.includes("NO_SELECTED_ADVERTISING_ACCOUNT") ? "Paid-media mapping evidence is unavailable." : "No canonical mapping evidence was returned."} description={data.mapping.limitations.includes("NO_SELECTED_ADVERTISING_ACCOUNT") ? "No selected advertising account is available for this scope. Shopify product evidence remains valid without inventing a provider or mapping." : "Historical provider data can exist without defensible product allocation; Stride keeps that spend out of direct product economics."} />}
+            <div className="v1-data-toolbar"><div><span>Canonical mapping evidence</span><h2>Exact / shared / ambiguous evidence</h2></div><StatusBadge status={data.mapping.merchantConfirmed ? "MERCHANT CONFIRMED" : data.mapping.limitations.includes("NO_SELECTED_ADVERTISING_ACCOUNT") ? "UNAVAILABLE" : data.mapping.exactMappedAdCount ? "EXACT MAPPED" : "NOT EXACTLY MAPPED"} tone={data.mapping.merchantConfirmed || data.mapping.exactMappedAdCount ? "good" : "neutral"} /></div>
+            {data.mapping.evidence.length ? <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Provider</th><th>Ad</th><th>Campaign / group</th><th>Type</th><th>Source</th><th>Confirmation</th></tr></thead><tbody>{data.mapping.evidence.map((mapping, index) => <tr key={`${mapping.ad.id}:${mapping.source}:${index}`}><td>{providerLabel(mapping.provider)}</td><td><div className="v1-table-primary"><strong>{mapping.ad.name}</strong><span>{mapping.ad.providerEntityId}</span></div></td><td><div className="v1-table-primary"><strong>{mapping.campaign?.name ?? "—"}</strong><span>{mapping.group ? `${groupLabel(mapping.provider, mapping.group.kind)} · ${mapping.group.name}` : "No group"}</span></div></td><td>{titleCase(mapping.mappingType)}</td><td>{titleCase(mapping.source)}</td><td><StatusBadge status={mapping.merchantConfirmed ? "CONFIRMED" : "AUTOMATIC"} tone={mapping.merchantConfirmed ? "good" : "neutral"} /></td></tr>)}</tbody></table></div> : <StatePanel title={data.mapping.limitations.includes("NO_SELECTED_ADVERTISING_ACCOUNT") ? "Paid-media mapping evidence is unavailable." : "No canonical mapping evidence was returned."} description={data.mapping.limitations.includes("NO_SELECTED_ADVERTISING_ACCOUNT") ? "No selected advertising account is available for this scope. Shopify product evidence remains valid without inventing a provider or mapping." : "Historical provider data can exist without defensible product allocation; Stride keeps that spend out of direct product economics."} />}
           </section>
 
           <div className="v1-overview-grid">
@@ -160,7 +160,14 @@ function mappingLabel(mapping: { merchantConfirmed: boolean; exactMappedAdCount:
   if (mapping.merchantConfirmed) return "Merchant-confirmed exact mapping";
   if (mapping.limitations.includes("NO_SELECTED_ADVERTISING_ACCOUNT")) return "Paid-media mapping unavailable";
   if (mapping.exactMappedAdCount === 0) return "No exact mapping";
-  return `Deterministic exact mapping · ${mapping.exactMappedAdCount} ad${mapping.exactMappedAdCount === 1 ? "" : "s"}`;
+  return `Exact mapping · ${mapping.exactMappedAdCount} ad${mapping.exactMappedAdCount === 1 ? "" : "s"}`;
+}
+
+function mappingDetail(mapping: { merchantConfirmed: boolean; exactMappedAdCount: number; evidence: Array<{ source: string }> }) {
+  const count = `${formatNumber(mapping.exactMappedAdCount)} exact mapped ad${mapping.exactMappedAdCount === 1 ? "" : "s"}`;
+  if (mapping.merchantConfirmed) return `${count} · merchant confirmed`;
+  const source = mapping.evidence[0]?.source;
+  return source ? `${count} · ${titleCase(source)}` : count;
 }
 
 function dateParam(value: string | null) {
