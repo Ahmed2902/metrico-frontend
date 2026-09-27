@@ -32,7 +32,7 @@ test("Intelligence load dedupes scope reads and Refresh only refreshes unified d
   });
 
   await page.goto("/app/intelligence");
-  await expect(page.getByRole("heading", { name: "Decisions" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Findings" })).toBeVisible();
   await expect.poll(() => decisionCalls).toBe(1);
   await expect.poll(() => overviewCalls).toBe(1);
 
@@ -44,7 +44,7 @@ test("Intelligence load dedupes scope reads and Refresh only refreshes unified d
   ]));
   expect(businessRequests).toHaveLength(2);
 
-  await page.getByRole("button", { name: "Refresh evidence" }).click();
+  await page.getByRole("button", { name: "Refresh findings" }).click();
   await expect.poll(() => decisionCalls).toBe(2);
 
   expect(authRefreshCalls).toBe(1);
