@@ -36,6 +36,8 @@ test("scenario lab renders the current deterministic recommendation actions in t
   const recommendationCards = page.locator("article.v1-recommendation-example");
   await expect(recommendationCards).toHaveCount(expectedCards.length);
   await expect(recommendationCards.getByText("Confidence", { exact: true })).toHaveCount(0);
+  await expect(recommendationCards.getByText("Mapping Confidence", { exact: true })).toHaveCount(0);
+  await expect(recommendationCards.getByText("Scope Confidence", { exact: true })).toHaveCount(0);
   await expect(recommendationCards.getByText("Decision basis", { exact: true })).toHaveCount(0);
   await expect(recommendationCards.getByText("Deterministic rule · no AI/ML", { exact: false })).toHaveCount(0);
   await expect(recommendationCards.getByText("Shared spend not allocated", { exact: false })).toBeVisible();
