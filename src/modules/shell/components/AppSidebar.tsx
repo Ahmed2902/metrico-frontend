@@ -18,6 +18,7 @@ export function AppSidebar() {
   const { theme } = useWorkspaceTheme();
   const shopifyActive = store?.shopifyConnection?.status === "ACTIVE";
   const metaActive = store?.metaConnection?.status === "ACTIVE";
+  const tiktokActive = store?.tiktokConnection?.status === "ACTIVE";
   const pixelActive = store?.pixelInstallation?.status === "ACTIVE";
   const activeHref = primaryActiveHref(pathname);
   const groups = [WORKSPACE_GROUP, ...navGroups];
@@ -78,8 +79,8 @@ export function AppSidebar() {
                             {item.children.map((child) => (
                               <Link
                                 className={childActive(pathname, child.href)
-                                  ? "rounded-md bg-[var(--v2-surface-hover)] px-2 py-1.5 text-[11.5px] font-semibold text-[var(--v2-text)]"
-                                  : "rounded-md px-2 py-1.5 text-[11.5px] font-medium text-[var(--v2-text-muted)] transition-colors hover:bg-[var(--v2-surface-hover)] hover:text-[var(--v2-text)]"}
+                                  ? "rounded-md bg-[var(--v2-surface-hover)] px-2 py-1.5 text-[12.5px] font-semibold text-[var(--v2-text)]"
+                                  : "rounded-md px-2 py-1.5 text-[12.5px] font-medium text-[var(--v2-text-muted)] transition-colors hover:bg-[var(--v2-surface-hover)] hover:text-[var(--v2-text)]"}
                                 href={child.href}
                                 key={child.href}
                               >
@@ -107,11 +108,11 @@ export function AppSidebar() {
 
       <div className="stride-v2-sidebar-footer">
         <div className="stride-v2-health-head">
-          <span>Data health</span>
-          <Link href="/app/settings/data-quality">Details</Link>
+          <span>Connections</span>
+          <Link href="/app/integrations">Manage</Link>
         </div>
         <HealthRow label="Shopify" active={shopifyActive} detail={shopifyActive ? relativeTime(store?.shopifyConnection?.lastSyncedAt) : "Offline"} />
-        <HealthRow label="Meta" active={metaActive} detail={metaActive ? "Connected" : "Not connected"} />
+        <HealthRow label="Paid media" active={metaActive || tiktokActive} detail={paidMediaDetail(metaActive, tiktokActive)} />
         <HealthRow label="Pixel" active={pixelActive} detail={pixelActive ? relativeTime(store?.pixelInstallation?.lastEventAt) : "Not active"} />
       </div>
     </aside>
@@ -137,27 +138,48 @@ function HealthRow({ label, active, detail }: { label: string; active: boolean; 
   );
 }
 
+function paidMediaDetail(meta: boolean, tiktok: boolean) {
+  if (meta && tiktok) return "Meta · TikTok";
+  if (meta) return "Meta";
+  if (tiktok) return "TikTok";
+  return "Not connected";
+}
+
 function childActive(pathname: string, href: string) {
   if (href === "/app/analytics") return pathname === href;
   if (href === "/app/ads") return pathname === href || pathname === "/app/ads/meta" || pathname === "/app/ads/tiktok";
+  if (href === "/app/intelligence") return pathname === href;
   if (href === "/app/products") return pathname === href || /^\/app\/products\/[^/]+$/.test(pathname);
   if (href === "/app/behavior") return pathname === href;
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 function primaryActiveHref(pathname: string) {
-  if (pathname.startsWith("/app/insights")) return "/app/insights";
-  if (pathname === "/app/mappings" || pathname.startsWith("/app/ads/mappings")) return "/app/mappings";
-  if (pathname.startsWith("/app/intelligence/product-ads")) return "/app/intelligence/product-ads";
-  if (pathname.startsWith("/app/intelligence")) return "/app/intelligence";
-  if (pathname.startsWith("/app/analytics") || pathname.startsWith("/app/customers") || pathname.startsWith("/app/reports")) return "/app/analytics";
-  if (pathname.startsWith("/app/ads")) return "/app/ads";
-  if (pathname.startsWith("/app/collections")) return "/app/collections";
-  if (pathname.startsWith("/app/inventory")) return "/app/inventory";
-  if (pathname.startsWith("/app/products")) return "/app/products";
-  if (pathname.startsWith("/app/behavior") || pathname.startsWith("/app/attribution")) return "/app/behavior";
   if (pathname.startsWith("/app/integrations")) return "/app/integrations";
-  if (pathname.startsWith("/app/settings/data-quality")) return "/app/settings/data-quality";
+  if (pathname.startsWith("/app/developer")) return "/app/developer/mcp";
   if (pathname.startsWith("/app/settings")) return "/app/settings";
+
+  if (pathname === "/app/mappings" || pathname.startsWith("/app/ads/mappings")) return "/app/ads";
+  if (pathname.startsWith("/app/intelligence/product-ads")) return "/app/ads";
+  if (pathname.startsWith("/app/ads")) return "/app/ads";
+
+  if (pathname.startsWith("/app/insights") || pathname.startsWith("/app/intelligence")) return "/app/intelligence";
+
+  if (
+    pathname.startsWith("/app/analytics") ||
+    pathname.startsWith("/app/customers") ||
+    pathname.startsWith("/app/reports") ||
+    pathname.startsWith("/app/behavior") ||
+    pathname.startsWith("/app/attribution")
+  ) return "/app/analytics";
+
+  if (
+    pathname.startsWith("/app/products") ||
+    pathname.startsWith("/app/collections") ||
+    pathname.startsWith("/app/inventory") ||
+    pathname.startsWith("/app/orders") ||
+    pathname.startsWith("/app/locations")
+  ) return "/app/products";
+
   return "/app/overview";
 }
