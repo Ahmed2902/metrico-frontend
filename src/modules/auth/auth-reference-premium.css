@@ -9,7 +9,7 @@
   --auth-canvas: #f4f6f8;
   --auth-surface: #ffffff;
   --auth-surface-soft: #f8f9fb;
-  --auth-muted: #707983;
+  --auth-muted: #626c75;
   --auth-border: #e1e5e9;
   --auth-border-strong: #cfd5db;
   --auth-danger: #c85252;
@@ -189,7 +189,7 @@
 }
 
 .stride-auth :is(a, button, input):focus-visible {
-  outline: 2px solid var(--auth-blue) !important;
+  outline: 2px solid #08739a !important;
   outline-offset: 2px !important;
 }
 
@@ -223,7 +223,7 @@
   }
 
   .stride-auth .auth-form input::placeholder {
-    color: #68737a !important;
+    color: var(--auth-muted) !important;
   }
 
   .stride-auth .auth-form input:-webkit-autofill,
@@ -294,6 +294,10 @@
   .stride-auth .auth-oauth-spinner {
     border-color: var(--auth-border-strong) !important;
     border-top-color: var(--auth-blue) !important;
+  }
+
+  .stride-auth :is(a, button, input):focus-visible {
+    outline-color: #56c5eb !important;
   }
 }
 
