@@ -98,6 +98,51 @@ html[data-stride-theme="dark"] .stride-workspace {
   font-size: 12px !important;
 }
 
+/* WCAG contrast floor for the compact light workspace. */
+.stride-light .stride-workspace .stride-v2-nav-label,
+.stride-light .stride-workspace .stride-nav-group-toggle,
+html[data-stride-theme="light"] .stride-workspace .stride-v2-nav-label,
+html[data-stride-theme="light"] .stride-workspace .stride-nav-group-toggle {
+  color: #4f5962 !important;
+}
+
+.stride-light .stride-workspace .primary-button,
+html[data-stride-theme="light"] .stride-workspace .primary-button {
+  border-color: #217a50 !important;
+  background: #217a50 !important;
+  color: #ffffff !important;
+}
+
+.stride-light .stride-workspace input:focus,
+.stride-light .stride-workspace select:focus,
+.stride-light .stride-workspace textarea:focus,
+.stride-light .stride-workspace button:focus-visible,
+.stride-light .stride-workspace a:focus-visible,
+.stride-light .stride-workspace summary:focus-visible,
+html[data-stride-theme="light"] .stride-workspace input:focus,
+html[data-stride-theme="light"] .stride-workspace select:focus,
+html[data-stride-theme="light"] .stride-workspace textarea:focus,
+html[data-stride-theme="light"] .stride-workspace button:focus-visible,
+html[data-stride-theme="light"] .stride-workspace a:focus-visible,
+html[data-stride-theme="light"] .stride-workspace summary:focus-visible {
+  outline-color: #08739a !important;
+}
+
+.stride-dark .stride-workspace input:focus,
+.stride-dark .stride-workspace select:focus,
+.stride-dark .stride-workspace textarea:focus,
+.stride-dark .stride-workspace button:focus-visible,
+.stride-dark .stride-workspace a:focus-visible,
+.stride-dark .stride-workspace summary:focus-visible,
+html[data-stride-theme="dark"] .stride-workspace input:focus,
+html[data-stride-theme="dark"] .stride-workspace select:focus,
+html[data-stride-theme="dark"] .stride-workspace textarea:focus,
+html[data-stride-theme="dark"] .stride-workspace button:focus-visible,
+html[data-stride-theme="dark"] .stride-workspace a:focus-visible,
+html[data-stride-theme="dark"] .stride-workspace summary:focus-visible {
+  outline-color: #56c5eb !important;
+}
+
 @media (max-width: 899px) {
   .stride-workspace.stride-v2 {
     --v2-sidebar-width: 0px !important;
