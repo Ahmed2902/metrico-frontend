@@ -33,6 +33,8 @@ test("Connections keeps the Stride Pixel anchor valid and defers paid-provider l
   const paidDirectory = page.locator(".connection-directory-card").filter({ hasText: "Paid-media channels" });
   await expect(paidDirectory.getByRole("link")).toHaveCount(0);
   await expect(paidDirectory.getByText("Connect Shopify first to add paid-media channels.", { exact: true })).toBeVisible();
+  await expect(page.locator("#google-ads-integration")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Google Ads", exact: true })).toHaveCount(0);
 });
 
 test("Shopify setup normalizes the short shop name and surfaces OAuth-start failures", async ({ page }) => {
