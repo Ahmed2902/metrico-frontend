@@ -36,7 +36,6 @@ export function UnifiedRecommendationCard({
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <StatusBadge status={recommendation.decisionAction} tone={decisionTone(recommendation.decisionAction)} />
             <StatusBadge status={recommendation.severity} tone={severityTone(recommendation.severity)} />
-            <StatusBadge status={`CONFIDENCE_${recommendation.decisionConfidence}`} tone={confidenceTone(recommendation.decisionConfidence)} />
           </div>
           <span>{titleCase(recommendation.category)}</span>
           <strong>{recommendation.title}</strong>
@@ -50,24 +49,24 @@ export function UnifiedRecommendationCard({
       </div>
 
       <div className="v1-recommendation-example-grid">
-        <section><span>Conclusion</span><p>{recommendation.summary}</p></section>
-        <section><span>Suggested action</span><p>{recommendation.decisionMessage || recommendation.suggestedAction}</p></section>
+        <section><span>Finding</span><p>{recommendation.summary}</p></section>
+        <section><span>Action</span><p>{recommendation.decisionMessage || recommendation.suggestedAction}</p></section>
       </div>
 
       <details className="mx-5 mb-4 overflow-hidden rounded-xl border border-[var(--ws-border)]">
-        <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Why Stride flagged this</summary>
+        <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Values, comparison and thresholds</summary>
         <div className="grid gap-3 border-t border-[var(--ws-border)] p-4 lg:grid-cols-2">
-          <EvidenceBlock title="Current evidence" evidence={current} currency={currency} />
-          <EvidenceBlock title="Comparison evidence" evidence={comparison} currency={currency} />
-          {signal && Object.keys(signal).length ? <EvidenceBlock title="Deterministic signal" evidence={signal} currency={currency} /> : null}
+          <EvidenceBlock title="Current values" evidence={current} currency={currency} />
+          <EvidenceBlock title="Comparison values" evidence={comparison} currency={currency} />
+          {signal && visibleEvidenceEntries(signal).length ? <EvidenceBlock title="Thresholds & signal" evidence={signal} currency={currency} /> : null}
         </div>
       </details>
 
       <div className="grid gap-3 px-5 pb-4 sm:grid-cols-2">
         <div className="rounded-xl border border-[var(--ws-border)] px-3 py-3">
-          <span className="text-xs font-semibold uppercase tracking-wide opacity-55">Evidence quality</span>
-          <strong className="mt-1 block">{recommendation.evidenceQuality}</strong>
-          <small className="mt-1 block opacity-65">Deterministic rubric, not a probability.</small>
+          <span className="text-xs font-semibold uppercase tracking-wide opacity-55">Evaluation period</span>
+          <strong className="mt-1 block">{formatWindow(recommendation.observationStart, recommendation.observationEnd)}</strong>
+          <small className="mt-1 block opacity-65">{recommendation.comparisonStart && recommendation.comparisonEnd ? `Compared with ${formatWindow(recommendation.comparisonStart, recommendation.comparisonEnd)}` : "No comparison period returned."}</small>
         </div>
         <div className="rounded-xl border border-[var(--ws-border)] px-3 py-3">
           <span className="text-xs font-semibold uppercase tracking-wide opacity-55">Lifecycle</span>
@@ -78,7 +77,7 @@ export function UnifiedRecommendationCard({
 
       {recommendation.limitations.length ? (
         <div className="px-5 pb-4">
-          <span className="text-xs font-semibold uppercase tracking-wide">Limitations</span>
+          <span className="text-xs font-semibold uppercase tracking-wide">Unavailable / limited evidence</span>
           <ul className="mt-2 grid gap-1 text-sm">
             {recommendation.limitations.map((item) => <li key={`${item.code}:${item.message}`}><strong>{titleCase(item.code)}:</strong> {item.message}</li>)}
           </ul>
@@ -96,7 +95,7 @@ export function UnifiedRecommendationCard({
               {resolvedLifecycleState !== "OPEN" ? <button className="text-action" type="button" disabled={lifecyclePending} onClick={() => void onLifecycleChange("OPEN")}>Reopen</button> : null}
             </>
           ) : null}
-          <Link href="/app/settings/data-quality">Review data quality →</Link>
+          <Link href="/app/settings/data-quality">Review data availability →</Link>
         </div>
         <span className="text-xs opacity-70">{lifecyclePending ? "Saving workflow state…" : "Workflow state is saved to this store and shared across sessions."}</span>
       </div>
@@ -105,8 +104,9 @@ export function UnifiedRecommendationCard({
 }
 
 function EvidenceBlock({ title, evidence, currency }: { title: string; evidence: Record<string, unknown> | null; currency: string | null }) {
-  if (!evidence || !Object.keys(evidence).length) {
-    return <div className="rounded-xl border border-[var(--ws-border)] px-3 py-3"><span className="text-xs font-semibold uppercase tracking-wide opacity-55">{title}</span><p className="mt-2 text-sm opacity-65">No comparable evidence was returned for this finding.</p></div>;
+  const entries = evidence ? visibleEvidenceEntries(evidence) : [];
+  if (!entries.length) {
+    return <div className="rounded-xl border border-[var(--ws-border)] px-3 py-3"><span className="text-xs font-semibold uppercase tracking-wide opacity-55">{title}</span><p className="mt-2 text-sm opacity-65">No comparable values were returned for this finding.</p></div>;
   }
 
   const preferred = [
@@ -122,9 +122,10 @@ function EvidenceBlock({ title, evidence, currency }: { title: string; evidence:
     "mappedPaidSpend",
     "contributionAfterAds",
   ];
+  const evidenceMap = Object.fromEntries(entries);
   const ordered = [
-    ...preferred.filter((key) => key in evidence).map((key) => [key, evidence[key]] as const),
-    ...Object.entries(evidence).filter(([key]) => !preferred.includes(key)),
+    ...preferred.filter((key) => key in evidenceMap).map((key) => [key, evidenceMap[key]] as const),
+    ...entries.filter(([key]) => !preferred.includes(key)),
   ].slice(0, 12);
 
   return (
@@ -140,6 +141,15 @@ function EvidenceBlock({ title, evidence, currency }: { title: string; evidence:
       </dl>
     </div>
   );
+}
+
+function visibleEvidenceEntries(evidence: Record<string, unknown>) {
+  return Object.entries(evidence).filter(([key]) => !isMerchantScoreKey(key));
+}
+
+function isMerchantScoreKey(key: string) {
+  const normalized = key.replaceAll("_", "").toLowerCase();
+  return normalized.includes("confidence") || normalized.includes("evidencequality") || normalized.endsWith("score");
 }
 
 function evidenceLabel(key: string) {
@@ -161,7 +171,7 @@ function evidenceValue(key: string, value: unknown, currency: string | null): st
   if (value === null || value === undefined) return "Unavailable";
   if (typeof value === "number") {
     const lower = key.toLowerCase();
-    if (lower === "ctr" || lower.includes("rate") || lower.includes("share") || lower.includes("coverage") || lower.includes("confidence")) return `${formatNumber(Number((value * 100).toFixed(1)))}%`;
+    if (lower === "ctr" || lower.includes("rate") || lower.includes("share") || lower.includes("coverage")) return `${formatNumber(Number((value * 100).toFixed(1)))}%`;
     if (lower.includes("roas")) return `${formatNumber(Number(value.toFixed(2)))}×`;
     if (["spend", "value", "revenue", "contribution", "cpc", "cpm"].some((token) => lower.includes(token))) return currency ? formatMoney(value, currency) : `${formatNumber(Number(value.toFixed(2)))} · currency unavailable`;
     return Number.isInteger(value) ? formatNumber(value) : formatNumber(Number(value.toFixed(2)));
@@ -169,7 +179,10 @@ function evidenceValue(key: string, value: unknown, currency: string | null): st
   if (typeof value === "string") return /^[A-Z0-9_ -]+$/.test(value) ? titleCase(value) : value;
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (Array.isArray(value)) return value.length ? value.map((entry) => primitive(entry)).join(", ") : "None";
-  if (typeof value === "object") return Object.entries(value as Record<string, unknown>).slice(0, 4).map(([nestedKey, nestedValue]) => `${evidenceLabel(nestedKey)}: ${primitive(nestedValue)}`).join(" · ");
+  if (typeof value === "object") {
+    const visibleNested = Object.entries(value as Record<string, unknown>).filter(([nestedKey]) => !isMerchantScoreKey(nestedKey));
+    return visibleNested.length ? visibleNested.slice(0, 4).map(([nestedKey, nestedValue]) => `${evidenceLabel(nestedKey)}: ${primitive(nestedValue)}`).join(" · ") : "Available";
+  }
   return String(value);
 }
 
@@ -209,18 +222,22 @@ function decisionTone(action: string) {
   return "neutral" as const;
 }
 
-function confidenceTone(confidence: string) {
-  if (confidence === "HIGH") return "good" as const;
-  if (confidence === "MEDIUM") return "warn" as const;
-  return "neutral" as const;
-}
-
 function record(value: unknown): Record<string, unknown> | null {
   return value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
 }
 
 function stringValue(value: unknown) {
   return typeof value === "string" && value.trim() ? value : null;
+}
+
+function formatWindow(start: string | null | undefined, end: string | null | undefined) {
+  if (!start || !end) return "Period unavailable";
+  return `${formatDateOnly(start)} → ${formatDateOnly(end)}`;
+}
+
+function formatDateOnly(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 }
 
 function formatDate(value: string) {
