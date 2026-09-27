@@ -46,5 +46,8 @@
 @import "./workspace-reference-premium-responsive.css";
 @import "./workspace-reference-premium-a11y.css";
 
+/* Consolidated IA hides superseded route-local view bars without touching provider/filter controls. */
+@import "./workspace-consolidation.css";
+
 /* Shared design-system authority. Keep this last. */
 @import "./workspace-system.css";
