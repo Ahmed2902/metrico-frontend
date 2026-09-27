@@ -178,3 +178,48 @@ test("expired email verification can request a fresh link", async ({ page }) => 
   await page.getByRole("button", { name: "Request a new verification link" }).click();
   await expect(page.getByText(/fresh email has been requested/i)).toBeVisible();
 });
+
+test("all auth surfaces inherit the premium light and dark theme tokens", async ({ page }) => {
+  await installApiMock(page);
+  const routes = [
+    "/login",
+    "/signup",
+    "/forgot-password",
+    "/auth/reset-password",
+    "/auth/verify-email?email=owner%40example.com",
+    "/auth/callback?error=THEME_TEST",
+  ];
+  const expected = {
+    light: {
+      ink: "#17191c",
+      canvas: "#f4f6f8",
+      surface: "#ffffff",
+      muted: "#626c75",
+    },
+    dark: {
+      ink: "#f4f6f7",
+      canvas: "#0f1113",
+      surface: "#181b1d",
+      muted: "#8f989f",
+    },
+  } as const;
+
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    for (const route of routes) {
+      await page.goto(route);
+      const frame = page.locator(".stride-auth");
+      await expect(frame, `${route} / ${colorScheme}`).toBeVisible();
+      const tokens = await frame.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return {
+          ink: style.getPropertyValue("--auth-ink").trim().toLowerCase(),
+          canvas: style.getPropertyValue("--auth-canvas").trim().toLowerCase(),
+          surface: style.getPropertyValue("--auth-surface").trim().toLowerCase(),
+          muted: style.getPropertyValue("--auth-muted").trim().toLowerCase(),
+        };
+      });
+      expect(tokens, `${route} / ${colorScheme} premium auth tokens`).toEqual(expected[colorScheme]);
+    }
+  }
+});
