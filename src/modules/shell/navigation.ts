@@ -66,7 +66,6 @@ export const primaryNav: NavItem[] = [
       { label: "Inventory", href: "/app/analytics/inventory" },
       { label: "Customers", href: "/app/customers" },
       { label: "Storefront", href: "/app/behavior" },
-      { label: "Attribution", href: "/app/attribution" },
       { label: "Historical reports", href: "/app/reports" },
     ],
   },
@@ -118,7 +117,7 @@ export function childActive(pathname: string, href: string) {
   if (href === "/app/analytics") return pathname === href;
   if (href === "/app/ads") return pathname === href || pathname === "/app/ads/meta" || pathname === "/app/ads/tiktok";
   if (href === "/app/products") return pathname === href || /^\/app\/products\/[^/]+$/.test(pathname);
-  if (href === "/app/behavior") return pathname === href;
+  if (href === "/app/behavior") return pathname === href || pathname.startsWith("/app/behavior/") || pathname.startsWith("/app/attribution");
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
