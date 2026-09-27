@@ -1,0 +1,12 @@
+/*
+ * Consolidated workspace navigation compatibility.
+ * Shared Commerce and Marketing tabs replace the older route-local view bars while
+ * legacy screens are progressively migrated. Provider scope controls and other
+ * non-duplicated local navigation remain visible.
+ */
+.stride-workspace:has(.stride-workspace-tabs[aria-label="Commerce views"])
+  .analytics-subnav[aria-label="Product workspace views"],
+.stride-workspace:has(.stride-workspace-tabs[aria-label="Marketing views"])
+  .analytics-subnav[aria-label="Advertising views"] {
+  display: none !important;
+}
