@@ -259,8 +259,9 @@ test("member access stays read-only and never calls Owner/Admin operational endp
   await expect(page.getByText("Pixel worker and ingestion state")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Review requests" })).toHaveCount(0);
   const providerReadOnlyNotes = page.getByText(/an owner or admin must connect providers/i);
-  await expect(providerReadOnlyNotes).toHaveCount(1);
+  await expect(providerReadOnlyNotes).toHaveCount(2);
   await expect(providerReadOnlyNotes.first()).toBeVisible();
+  await expect(providerReadOnlyNotes.last()).toBeVisible();
   expect(privilegedReads).toBe(0);
 });
 
