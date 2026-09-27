@@ -11,12 +11,21 @@ html[data-stride-theme="dark"] .stride-workspace {
   --v3-text-4: #8f989f;
 }
 
-/* Keep compact muted copy and favorable metric text readable throughout the light workspace. */
+/* Keep every compact semantic/text token readable throughout the light workspace. */
 .stride-light .stride-workspace,
 html[data-stride-theme="light"] .stride-workspace {
   --v3-text-3: #5f6972;
   --v3-text-4: #626c75;
+  --v3-accent: #217a50;
+  --v3-commerce: #217a50;
   --v3-profit: #1d744a;
+  --v3-info: #08739a;
+  --v3-warning: #8a5a12;
+  --v3-danger: #a83f3f;
+  --v2-green: #217a50;
+  --v2-blue: #08739a;
+  --v2-amber: #8a5a12;
+  --v2-red: #a83f3f;
 }
 
 /* Pull compatibility-era screens into the same compact card system as V3. */
