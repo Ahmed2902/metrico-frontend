@@ -6,6 +6,7 @@ import { useSession } from "@/modules/session/SessionProvider";
 import { AppSidebar } from "./components/AppSidebar";
 import { AppTopbar } from "./components/AppTopbar";
 import { WorkspaceGate } from "./components/WorkspaceGate";
+import { WorkspaceSectionNav } from "./components/WorkspaceSectionNav";
 import { WorkspaceThemeProvider } from "./workspace-theme";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -35,6 +36,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="app-workspace">
             <AppTopbar />
             <main className="app-content">
+              <WorkspaceSectionNav />
               {storeDiscoveryFailed ? (
                 <div className="workspace-notice workspace-notice-warn" role="alert">
                   <div>
