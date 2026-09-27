@@ -133,7 +133,7 @@ test("a new evidence window is a new recommendation occurrence", async ({ page }
     lifecycleUpdatedAt: null,
   };
 
-  await page.getByRole("button", { name: "Refresh evidence" }).click();
+  await page.getByRole("button", { name: "Refresh findings" }).click();
   await expect(page.getByText("Creative efficiency deteriorated")).toBeVisible();
   await expect(page.getByRole("button", { name: "Mark reviewed" })).toBeVisible();
 });
@@ -186,7 +186,7 @@ test("a refreshed snapshot supersedes an optimistic state changed in another ses
 
   lifecycleState = "RESOLVED";
   lifecycleUpdatedAt = "2026-09-08T12:10:00.000Z";
-  await page.getByRole("button", { name: "Refresh evidence" }).click();
+  await page.getByRole("button", { name: "Refresh findings" }).click();
 
   await expect(page.getByRole("button", { name: /Resolved · 1/ })).toBeVisible();
   await expect(page.getByText(recommendation.title, { exact: true })).toHaveCount(0);
