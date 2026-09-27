@@ -14,7 +14,7 @@ test("Shopify setup rejects custom or malformed domains before OAuth", async ({ 
   await expect(page.locator(".field-error")).toContainText("Enter your permanent Shopify .myshopify.com domain.");
 });
 
-test("Connections keeps the Stride Pixel anchor valid before Shopify is connected", async ({ page }) => {
+test("Connections keeps the Stride Pixel anchor valid and defers paid-provider links before Shopify is connected", async ({ page }) => {
   await installApiMock(page, {
     "POST /v1/auth/refresh": { json: testSession },
     "GET /v1/stores": { json: { stores: [] } },
@@ -29,6 +29,10 @@ test("Connections keeps the Stride Pixel anchor valid before Shopify is connecte
   await expect(pixelTarget).toBeVisible();
   await expect(pixelTarget).toContainText("Connect Shopify before installing Stride Pixel.");
   await expect(pixelTarget.getByRole("button", { name: "Install Stride Pixel" })).toHaveCount(0);
+
+  const paidDirectory = page.locator(".connection-directory-card").filter({ hasText: "Paid-media channels" });
+  await expect(paidDirectory.getByRole("link")).toHaveCount(0);
+  await expect(paidDirectory.getByText("Connect Shopify first to add paid-media channels.", { exact: true })).toBeVisible();
 });
 
 test("Shopify setup normalizes the short shop name and surfaces OAuth-start failures", async ({ page }) => {
