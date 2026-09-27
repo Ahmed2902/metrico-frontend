@@ -8,6 +8,7 @@ html[data-stride-theme="dark"] .stride-workspace {
   --v3-surface-muted: #30312e;
   --v3-border: #343632;
   --v3-border-strong: #454842;
+  --v3-text-4: #8f989f;
 }
 
 /* Keep compact muted copy readable throughout the light workspace. */
