@@ -203,7 +203,7 @@ function AdSetTable({ data, needle, onQuickView, range, accountId }: { data: AdS
 function AdTable({ data, needle, onQuickView, range, accountId }: { data: AdAnalyticsList; needle: string; onQuickView(id: string): void } & DetailScope) {
   const items = data.items.filter(({ entity }) => !needle || `${entity.name} ${entity.metaAdId} ${entity.campaign.name} ${entity.adSet.name} ${entity.creative?.title ?? ""} ${entity.targetScope ?? ""}`.toLowerCase().includes(needle));
   if (!items.length) return <StatePanel title="No ads match this page." description="Search applies to the currently loaded Meta page." />;
-  return <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Ad / creative</th><th>Status</th><th>Scope</th><th>Campaign</th><th>Ad set</th><th>Spend</th><th>Purchases</th><th>ROAS</th><th>CTR</th><th>Spend change</th><th /></tr></thead><tbody>{items.map(({ entity, currency, current, change }) => <tr key={entity.id}><td><button className="product-row-button" type="button" onClick={() => onQuickView(entity.id)}><AdCell ad={entity} /></button></td><td><StatusBadge status={entity.effectiveStatus ?? entity.configuredStatus ?? "UNKNOWN"} /></td><td><div className="v1-table-primary"><strong>{titleCase(entity.targetScope ?? "UNKNOWN")}</strong><span>{formatScopeConfidence(entity.targetScopeConfidence)}</span></div></td><td>{entity.campaign.name}</td><td>{entity.adSet.name}</td><MetricCells currency={currency} current={current} /><td>{formatChange(change.spend)}</td><td><div className="flex gap-2"><button className="row-action" type="button" onClick={() => onQuickView(entity.id)}>Quick view →</button><Link className="row-action" href={advertisingDetailHref(`/app/ads/ads/${entity.id}`, range, accountId)}>Full detail ↗</Link></div></td></tr>)}</tbody></table></div>;
+  return <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Ad / creative</th><th>Status</th><th>Scope</th><th>Campaign</th><th>Ad set</th><th>Spend</th><th>Purchases</th><th>ROAS</th><th>CTR</th><th>Spend change</th><th /></tr></thead><tbody>{items.map(({ entity, currency, current, change }) => <tr key={entity.id}><td><button className="product-row-button" type="button" onClick={() => onQuickView(entity.id)}><AdCell ad={entity} /></button></td><td><StatusBadge status={entity.effectiveStatus ?? entity.configuredStatus ?? "UNKNOWN"} /></td><td><strong>{titleCase(entity.targetScope ?? "UNKNOWN")}</strong></td><td>{entity.campaign.name}</td><td>{entity.adSet.name}</td><MetricCells currency={currency} current={current} /><td>{formatChange(change.spend)}</td><td><div className="flex gap-2"><button className="row-action" type="button" onClick={() => onQuickView(entity.id)}>Quick view →</button><Link className="row-action" href={advertisingDetailHref(`/app/ads/ads/${entity.id}`, range, accountId)}>Full detail ↗</Link></div></td></tr>)}</tbody></table></div>;
 }
 
 function CreativeGrid({ data, needle, range, accountId }: { data: CreativeAnalyticsList; needle: string } & DetailScope) {
@@ -241,7 +241,7 @@ function CreativeRetentionSummary({ entityIsVideo, retention }: { entityIsVideo:
     <div className="mt-4 rounded-xl border border-[var(--v3-border)] p-3">
       <div className="flex flex-wrap items-center justify-between gap-2"><strong className="text-sm">Video retention</strong><StatusBadge status={retention.status} tone={retentionStatusTone(retention.status)} /></div>
       {current ? <div className="mt-3 grid grid-cols-3 gap-2 text-sm"><div><span className="block text-xs opacity-55">25% reached</span><strong>{formatPercent(current.rates.to25)}</strong></div><div><span className="block text-xs opacity-55">Completion</span><strong>{formatPercent(current.rates.completion)}</strong></div><div><span className="block text-xs opacity-55">Largest loss</span><strong>{retention.status === "READY" && current.largestDropStage ? retentionStageLabel(current.largestDropStage) : "No diagnosis"}</strong></div></div> : <p className="mt-2 text-sm opacity-60">No Meta video-retention metrics were returned in the current window.</p>}
-      <p className="mt-2 text-xs opacity-55">{retention.evidenceQuality} evidence · observed Meta checkpoints, not semantic hook/body analysis.</p>
+      <p className="mt-2 text-xs opacity-55">Observed Meta checkpoints, not semantic hook/body analysis.</p>
     </div>
   );
 }
@@ -273,13 +273,6 @@ function minorMoney(value: string | number | null | undefined, currency: string 
   const parsed = Number(value);
   if (!Number.isFinite(parsed)) return "—";
   return formatMoney(parsed / 100, currency);
-}
-
-function formatScopeConfidence(value: string | number | null | undefined) {
-  if (value == null) return "No confidence returned";
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed)) return "No confidence returned";
-  return `${Math.round(parsed * 100)}% confidence`;
 }
 
 function Pagination({ page, totalPages, total, onPage }: { page: number; totalPages: number; total: number; onPage(page: number): void }) {
