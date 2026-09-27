@@ -4,6 +4,13 @@ import { expect, test } from "@playwright/test";
 import { installSignedInApiMock, testStore } from "./helpers/mock-api";
 import { launchFeatures } from "../../src/shared/config/features";
 
+const redirectedRoutes: Record<string, string> = {
+  "/app": "/app/overview",
+  "/app/ads/meta": "/app/ads",
+  "/app/ads/mappings": "/app/mappings",
+  "/app/recommendations": "/app/intelligence",
+};
+
 // Discover routes so future list and detail pages inherit this coverage automatically.
 function appRoutes(directory: string, route = "/app"): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -29,12 +36,18 @@ for (const route of appRoutes(path.join(process.cwd(), "src/app/app"))) {
     });
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto(route);
+
+    const redirectTarget = redirectedRoutes[route];
+    if (redirectTarget) {
+      await expect(page).toHaveURL(new RegExp(`${redirectTarget.replaceAll("/", "\\/")}(?:\\?.*)?$`));
+    }
+
     if (route === "/app/ads/tiktok" && !launchFeatures.tiktok) {
       await expect(page.getByRole("heading", { name: "404" })).toBeVisible();
       return;
     }
     await expect(page.locator(".app-content")).toBeVisible();
-    await expect(page.locator(".app-content h1, .app-content .state-panel > strong").first()).toBeVisible();
+    await expect(page.locator(".app-content h1, .app-content .state-panel > strong").first()).toBeVisible({ timeout: 10_000 });
     await expect(page.getByText("Stride could not render this workspace view.")).toHaveCount(0);
 
     for (const theme of ["light", "dark"] as const) {
