@@ -1,0 +1,471 @@
+/*
+ * Stride workspace foundation.
+ *
+ * This is the canonical token and interaction layer for the authenticated app.
+ * It is deliberately scoped to .stride-workspace so the public landing page is not changed.
+ * Legacy route-specific styles remain temporarily for compatibility, but typography, spacing,
+ * controls, motion, numeric alignment and the new connection/developer surfaces resolve here.
+ */
+
+.stride-workspace {
+  --workspace-font-sans: var(--font-geist-sans), "Geist", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --workspace-font-mono: var(--font-geist-mono), "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  --text-meta: 12px;
+  --text-ui-sm: 13px;
+  --text-ui: 14px;
+  --text-body: 15px;
+  --text-body-lg: 16px;
+  --text-section: 20px;
+  --text-page: clamp(26px, 2vw, 32px);
+
+  --line-tight: 1.2;
+  --line-ui: 1.4;
+  --line-body: 1.55;
+
+  --control-sm: 32px;
+  --control-md: 36px;
+  --control-lg: 40px;
+
+  --motion-fast: 140ms;
+  --motion-base: 180ms;
+  --motion-panel: 220ms;
+  --motion-ease: cubic-bezier(.2, .8, .2, 1);
+
+  --workspace-blue: #2f78ff;
+  --workspace-blue-soft: color-mix(in srgb, var(--workspace-blue) 11%, transparent);
+  --workspace-violet: #7758d6;
+  --workspace-violet-soft: color-mix(in srgb, var(--workspace-violet) 11%, transparent);
+  --workspace-cyan: #149fd3;
+  --workspace-cyan-soft: color-mix(in srgb, var(--workspace-cyan) 11%, transparent);
+  --workspace-emerald: #288d5d;
+  --workspace-emerald-soft: color-mix(in srgb, var(--workspace-emerald) 11%, transparent);
+
+  font-family: var(--workspace-font-sans) !important;
+  font-size: var(--text-ui);
+  line-height: var(--line-body);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  text-rendering: optimizeLegibility;
+}
+
+.stride-workspace button,
+.stride-workspace input,
+.stride-workspace textarea,
+.stride-workspace select {
+  font-family: inherit !important;
+}
+
+.stride-workspace code,
+.stride-workspace pre,
+.stride-workspace .workspace-code {
+  font-family: var(--workspace-font-mono) !important;
+}
+
+.stride-workspace table,
+.stride-workspace [class*="kpi"],
+.stride-workspace [class*="metric"],
+.stride-workspace .provider-stat-grid,
+.stride-workspace .provider-detail-row {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Global type hierarchy ------------------------------------------------ */
+.stride-workspace .page-header h1,
+.stride-workspace .v1-page-header h1,
+.stride-workspace .feature-page > header h1 {
+  font-family: var(--workspace-font-sans) !important;
+  font-size: var(--text-page) !important;
+  font-weight: 700 !important;
+  line-height: 1.12 !important;
+  letter-spacing: -.035em !important;
+}
+
+.stride-workspace .page-header p,
+.stride-workspace .v1-page-header p,
+.stride-workspace .feature-page > header p {
+  max-width: 760px;
+  font-size: var(--text-body) !important;
+  line-height: var(--line-body) !important;
+}
+
+.stride-workspace h2 {
+  letter-spacing: -.022em;
+}
+
+.stride-workspace h3 {
+  letter-spacing: -.016em;
+}
+
+.stride-workspace .stride-v2-nav-label,
+.stride-workspace .stride-nav-group-toggle {
+  min-height: 28px !important;
+  padding: 6px 9px 4px !important;
+  font-size: 11px !important;
+  font-weight: 680 !important;
+  letter-spacing: .075em !important;
+}
+
+.stride-workspace .stride-v2-nav-item {
+  min-height: 36px !important;
+  gap: 9px !important;
+  padding: 7px 9px !important;
+  font-size: 13px !important;
+  line-height: 1.35 !important;
+  font-weight: 560 !important;
+}
+
+.stride-workspace .stride-v2-nav-item small {
+  font-size: 10px !important;
+}
+
+.stride-workspace .stride-v2-store-switcher select {
+  font-size: 13px !important;
+}
+
+.stride-workspace .stride-v2-store-switcher small,
+.stride-workspace .stride-v2-health-row small,
+.stride-workspace .data-footnote,
+.stride-workspace .drawer-eyebrow {
+  font-size: var(--text-meta) !important;
+}
+
+/* Controls ------------------------------------------------------------- */
+.stride-workspace .primary-button,
+.stride-workspace .secondary-button,
+.stride-workspace .text-action,
+.stride-workspace .row-action,
+.stride-workspace .filter-chip,
+.stride-workspace button,
+.stride-workspace a {
+  transition:
+    background-color var(--motion-base) var(--motion-ease),
+    border-color var(--motion-base) var(--motion-ease),
+    color var(--motion-base) var(--motion-ease),
+    opacity var(--motion-fast) var(--motion-ease),
+    box-shadow var(--motion-base) var(--motion-ease),
+    transform var(--motion-fast) var(--motion-ease);
+}
+
+.stride-workspace .primary-button,
+.stride-workspace .secondary-button {
+  min-height: var(--control-md) !important;
+  padding-inline: 14px !important;
+  font-size: var(--text-ui-sm) !important;
+  font-weight: 650 !important;
+}
+
+.stride-workspace .filter-chip {
+  min-height: var(--control-sm);
+  padding: 6px 10px;
+  font-size: var(--text-ui-sm) !important;
+}
+
+.stride-workspace select,
+.stride-workspace input:not([type="checkbox"]):not([type="radio"]),
+.stride-workspace textarea {
+  min-height: var(--control-md);
+  font-size: var(--text-ui) !important;
+}
+
+.stride-workspace button:not(:disabled):active,
+.stride-workspace .primary-button:active,
+.stride-workspace .secondary-button:active {
+  transform: translateY(1px);
+}
+
+.stride-workspace .stride-v2-nav-item:hover,
+.stride-workspace .filter-chip:hover,
+.stride-workspace .secondary-button:hover {
+  transform: translateY(-1px);
+}
+
+/* Shared surfaces and spacing ---------------------------------------- */
+.stride-workspace .feature-page,
+.stride-workspace .v1-page,
+.stride-workspace .v3-page {
+  gap: var(--space-4) !important;
+}
+
+.stride-workspace .v1-data-surface,
+.stride-workspace .surface-card,
+.stride-workspace .drawer-section,
+.stride-workspace .integration-provider-zone,
+.stride-workspace .workspace-panel {
+  border-radius: 12px !important;
+}
+
+.stride-workspace .v1-data-toolbar,
+.stride-workspace .surface-card-head,
+.stride-workspace .drawer-section-head {
+  min-height: 54px;
+  padding: var(--space-3) var(--space-4) !important;
+}
+
+.stride-workspace .v1-analytics-table th {
+  padding-block: 10px !important;
+  font-size: var(--text-meta) !important;
+  line-height: var(--line-ui) !important;
+}
+
+.stride-workspace .v1-analytics-table td {
+  padding-block: 11px !important;
+  font-size: var(--text-ui-sm) !important;
+  line-height: var(--line-ui) !important;
+}
+
+.stride-workspace .v1-analytics-table tbody tr {
+  transition: background-color var(--motion-fast) var(--motion-ease);
+}
+
+/* Workspace sections -------------------------------------------------- */
+.stride-workspace .workspace-section-band {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--v3-border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--v3-surface) 96%, transparent);
+  box-shadow: var(--v3-shadow);
+}
+
+.stride-workspace .workspace-section-band > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--v3-border);
+}
+
+.stride-workspace .workspace-section-band > header > div {
+  display: grid;
+  gap: 3px;
+}
+
+.stride-workspace .workspace-section-band > header span {
+  color: var(--v3-text-3);
+  font-size: var(--text-meta);
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.stride-workspace .workspace-section-band > header h2 {
+  margin: 0;
+  color: var(--v3-text);
+  font-size: var(--text-section);
+  font-weight: 700;
+}
+
+.stride-workspace .workspace-section-band > header p {
+  max-width: 720px;
+  margin: 0;
+  color: var(--v3-text-3);
+  font-size: var(--text-ui);
+  line-height: var(--line-body);
+}
+
+.stride-workspace .workspace-section-band-commerce {
+  border-top: 3px solid var(--workspace-emerald);
+}
+
+.stride-workspace .workspace-section-band-advertising {
+  border-top: 3px solid var(--workspace-violet);
+}
+
+/* Connections --------------------------------------------------------- */
+.stride-workspace .connections-workspace {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.stride-workspace .integration-control-center {
+  gap: var(--space-3) !important;
+}
+
+.stride-workspace .integration-control-item {
+  min-height: 132px;
+  padding: var(--space-4) !important;
+  border-radius: 12px !important;
+}
+
+.stride-workspace .integration-provider-stack {
+  gap: var(--space-4) !important;
+}
+
+.stride-workspace .integration-provider-zone {
+  overflow: hidden;
+  border: 1px solid var(--v3-border) !important;
+  box-shadow: var(--v3-shadow) !important;
+}
+
+.stride-workspace .integration-zone-header {
+  gap: var(--space-3) !important;
+  padding: var(--space-4) !important;
+}
+
+.stride-workspace .integration-zone-body {
+  padding: var(--space-4) !important;
+}
+
+.stride-workspace .integration-provider-zone-shopify .integration-zone-marker,
+.stride-workspace .integration-provider-zone-pixel .integration-zone-marker {
+  background: var(--workspace-emerald) !important;
+}
+
+.stride-workspace .integration-provider-zone-meta .integration-zone-marker,
+.stride-workspace .integration-provider-zone-tiktok .integration-zone-marker,
+.stride-workspace .integration-provider-zone-google .integration-zone-marker {
+  background: var(--workspace-violet) !important;
+}
+
+/* Developer / MCP ----------------------------------------------------- */
+.stride-workspace .developer-mcp-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.stride-workspace .developer-mcp-fact,
+.stride-workspace .developer-mcp-card {
+  border: 1px solid var(--v3-border);
+  border-radius: 12px;
+  background: var(--v3-surface);
+  box-shadow: var(--v3-shadow);
+}
+
+.stride-workspace .developer-mcp-fact {
+  display: grid;
+  gap: 4px;
+  min-height: 112px;
+  padding: var(--space-4);
+}
+
+.stride-workspace .developer-mcp-fact span,
+.stride-workspace .developer-mcp-card .developer-kicker {
+  color: var(--v3-text-3);
+  font-size: var(--text-meta);
+  font-weight: 700;
+  letter-spacing: .055em;
+  text-transform: uppercase;
+}
+
+.stride-workspace .developer-mcp-fact strong {
+  color: var(--v3-text);
+  font-size: var(--text-body-lg);
+}
+
+.stride-workspace .developer-mcp-fact small {
+  color: var(--v3-text-3);
+  font-size: var(--text-ui-sm);
+  line-height: var(--line-body);
+}
+
+.stride-workspace .developer-mcp-card {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+}
+
+.stride-workspace .developer-mcp-endpoint {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--v3-border);
+  border-radius: 10px;
+  background: var(--v3-surface-soft);
+}
+
+.stride-workspace .developer-mcp-endpoint code {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+  color: var(--v3-text);
+  font-size: var(--text-ui-sm);
+}
+
+.stride-workspace .developer-mcp-steps {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: mcp-step;
+}
+
+.stride-workspace .developer-mcp-steps li {
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  gap: var(--space-3);
+  align-items: start;
+  counter-increment: mcp-step;
+}
+
+.stride-workspace .developer-mcp-steps li::before {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--workspace-blue-soft);
+  color: var(--workspace-blue);
+  content: counter(mcp-step);
+  font-size: var(--text-ui-sm);
+  font-weight: 750;
+}
+
+.stride-workspace .developer-mcp-steps strong {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--v3-text);
+  font-size: var(--text-ui);
+}
+
+.stride-workspace .developer-mcp-steps span {
+  color: var(--v3-text-3);
+  font-size: var(--text-ui-sm);
+  line-height: var(--line-body);
+}
+
+@media (max-width: 980px) {
+  .stride-workspace .developer-mcp-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .stride-workspace .developer-mcp-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .stride-workspace .workspace-section-band {
+    padding: var(--space-4);
+  }
+
+  .stride-workspace .developer-mcp-endpoint {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stride-workspace *,
+  .stride-workspace *::before,
+  .stride-workspace *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
