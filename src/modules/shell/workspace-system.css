@@ -4,7 +4,7 @@
  * The public landing page is intentionally outside this layer.
  */
 .stride-workspace {
-  --stride-font-sans: "Segoe UI Variable", "Segoe UI", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --stride-font-sans: var(--stride-font-geist), "Segoe UI Variable", "Segoe UI", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --stride-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
   --stride-text-xs: 12px;
   --stride-text-sm: 13px;
@@ -22,6 +22,9 @@
   --stride-space-8: 32px;
   --stride-space-10: 40px;
   --stride-space-12: 48px;
+  --stride-control-sm: 34px;
+  --stride-control-md: 38px;
+  --stride-control-lg: 42px;
   --stride-radius-sm: 7px;
   --stride-radius-md: 10px;
   --stride-radius-lg: 12px;
@@ -44,9 +47,12 @@
   line-height: 1.45;
   letter-spacing: -0.006em;
   font-variant-numeric: tabular-nums;
+  scroll-behavior: smooth;
 }
 
 .stride-workspace :where(button, input, textarea, select) { font: inherit; }
+.stride-workspace :where(input:not([type="checkbox"]):not([type="radio"]), select) { min-height: var(--stride-control-md); }
+.stride-workspace :where(textarea) { min-height: 88px; }
 .stride-workspace :where(h1, h2, h3, p) { margin-top: 0; }
 .stride-workspace :where(.feature-page, .v1-page, .stride-page) { gap: var(--stride-space-6); }
 .stride-workspace :where(.page-header, .v1-page-header, .stride-v2-page-header) h1 {
@@ -60,11 +66,17 @@
   font-size: var(--stride-text-md) !important;
   line-height: 1.55 !important;
 }
-.stride-workspace :where(.secondary-button, .primary-button, .text-action, button, a) {
+.stride-workspace :where(.secondary-button, .primary-button, .text-action, button, a, summary) {
   transition: background-color var(--stride-motion-fast) var(--stride-ease), border-color var(--stride-motion-fast) var(--stride-ease), color var(--stride-motion-fast) var(--stride-ease), opacity var(--stride-motion-fast) var(--stride-ease), transform var(--stride-motion-fast) var(--stride-ease), box-shadow var(--stride-motion-fast) var(--stride-ease);
 }
 .stride-workspace :where(.secondary-button, .primary-button):active:not(:disabled) { transform: translateY(1px); }
-.stride-workspace :where(.v1-data-surface, .integration-provider-card, .v1-recommendation-example, .stride-card, .state-panel) { border-radius: var(--stride-radius-lg) !important; }
+.stride-workspace :where(.v1-data-surface, .integration-provider-card, .v1-recommendation-example, .stride-card, .state-panel) {
+  border-radius: var(--stride-radius-lg) !important;
+  transition: border-color var(--stride-motion-base) var(--stride-ease), background-color var(--stride-motion-base) var(--stride-ease), box-shadow var(--stride-motion-base) var(--stride-ease);
+}
+.stride-workspace :where(table tbody tr) { transition: background-color var(--stride-motion-fast) var(--stride-ease); }
+.stride-workspace :where(table tbody tr:hover) { background: color-mix(in srgb, var(--stride-analytics) 5%, transparent); }
+.stride-workspace :where(details > summary:hover) { color: var(--v3-text); }
 .stride-workspace :where(.provider-stat-grid, .metric-grid, .v1-metric-grid) strong,
 .stride-workspace :where(table td, table th) { font-variant-numeric: tabular-nums; }
 .stride-workspace :where([data-tone="good"], .tone-good, .status-good) { --stride-section-accent: var(--stride-positive); }
@@ -76,6 +88,17 @@
 .stride-workspace .stride-v2-nav-item { min-height: 40px; border-radius: var(--stride-radius-md) !important; font-size: var(--stride-text-sm) !important; }
 .stride-workspace .stride-v2-nav-item.active { box-shadow: inset 3px 0 0 var(--stride-analytics); }
 .stride-workspace .stride-v2-nav-item:hover { transform: translateX(1px); }
+.stride-workspace .stride-nav-child {
+  display: block;
+  border-radius: var(--stride-radius-sm);
+  padding: 6px 8px;
+  color: var(--v2-text-muted);
+  font-size: var(--stride-text-xs);
+  font-weight: 550;
+  line-height: 1.35;
+}
+.stride-workspace .stride-nav-child:hover { background: var(--v2-surface-hover); color: var(--v2-text); }
+.stride-workspace .stride-nav-child.active { background: var(--v2-surface-hover); color: var(--v2-text); font-weight: 650; }
 
 .stride-workspace .stride-workspace-tabs { display: flex; flex-wrap: wrap; gap: var(--stride-space-2); padding: var(--stride-space-2); border: 1px solid var(--v3-border); border-radius: var(--stride-radius-lg); background: var(--v3-surface); }
 .stride-workspace .stride-workspace-tab { display: inline-flex; min-height: 36px; align-items: center; justify-content: center; padding: 0 12px; border-radius: var(--stride-radius-sm); color: var(--v3-text-3); font-size: var(--stride-text-sm); font-weight: 650; }
@@ -132,6 +155,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .stride-workspace,
   .stride-workspace *,
   .stride-workspace *::before,
   .stride-workspace *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
