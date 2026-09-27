@@ -51,6 +51,7 @@ export function AdExposureDetailScreen({ adId }: { adId: string }) {
   const creative = data.ad.creative;
   const scopeDescription = describeScope(data.scope.type);
   const mappingHref = `/app/mappings?ad=${encodeURIComponent(data.ad.metaAdId)}`;
+  const scopeStatus = data.scope.type === "UNKNOWN" ? "UNRESOLVED" : data.scope.merchantConfirmed ? "MERCHANT CONFIRMED" : "MAPPED";
 
   return (
     <div className="feature-page v1-meta-hierarchy">
@@ -82,10 +83,10 @@ export function AdExposureDetailScreen({ adId }: { adId: string }) {
 
       <div className="v1-overview-grid">
         <section className="v1-data-surface">
-          <div className="v1-data-toolbar"><div><span>Stride mapping evidence</span><h2>Target scope</h2></div><StatusBadge status={data.scope.evidenceQuality} tone={qualityTone(data.scope.evidenceQuality)} /></div>
+          <div className="v1-data-toolbar"><div><span>Stride mapping evidence</span><h2>Target scope</h2></div><StatusBadge status={scopeStatus} tone={data.scope.merchantConfirmed ? "good" : data.scope.type === "UNKNOWN" ? "warn" : "info"} /></div>
           <div className="v1-evidence-list">
             <div><strong>{titleCase(data.scope.type)}</strong><span>{scopeDescription}</span></div>
-            <div><strong>{formatPercent(data.scope.confidence)} confidence</strong><span>{data.scope.merchantConfirmed ? "A merchant-confirmed mapping participates in this scope." : "Scope is based on current deterministic mapping evidence."}</span></div>
+            <div><strong>{data.scope.merchantConfirmed ? "Merchant confirmed" : "Backend-derived mapping"}</strong><span>{data.scope.merchantConfirmed ? "A merchant-confirmed mapping participates in this scope." : "Scope is based on current deterministic mapping evidence."}</span></div>
             <div><strong>{titleCase(data.scope.attributionPrecision)}</strong><span>Attribution precision controls whether spend may be attached to one product or must remain shared at ad level.</span></div>
             <div><strong>No predictive allocation</strong><span>Stride never splits shared multi-product or collection spend without provider-level allocation evidence.</span></div>
           </div>
@@ -102,13 +103,13 @@ export function AdExposureDetailScreen({ adId }: { adId: string }) {
 
       {data.limitations.length ? (
         <section className="v1-data-surface">
-          <div className="v1-data-toolbar"><div><span>Evidence guardrails</span><h2>Limitations that affect interpretation</h2></div><StatusBadge status={`${data.limitations.length} ACTIVE`} tone="warn" /></div>
+          <div className="v1-data-toolbar"><div><span>Mapping guardrails</span><h2>Limitations that affect interpretation</h2></div><StatusBadge status={`${data.limitations.length} ACTIVE`} tone="warn" /></div>
           <div className="v1-evidence-list">
             {data.limitations.map((limitation) => <div key={limitation.code}><strong>{titleCase(limitation.code)}</strong><span>{limitation.message}</span></div>)}
           </div>
         </section>
       ) : (
-        <StatePanel eyebrow="EVIDENCE QUALITY" title="No additional scope limitations were returned." description="The current mapping cleared the backend's deterministic exposure checks for this response." />
+        <StatePanel eyebrow="MAPPING CHECKS" title="No additional scope limitations were returned." description="The current mapping cleared the backend's deterministic exposure checks for this response." />
       )}
 
       <section className="v1-data-surface">
@@ -137,7 +138,7 @@ export function AdExposureDetailScreen({ adId }: { adId: string }) {
       {data.targets.collections.length ? (
         <section className="v1-data-surface">
           <div className="v1-data-toolbar"><div><span>Current Shopify membership</span><h2>Collection exposure</h2></div><SourceBadge source="MAPPED" /></div>
-          <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Collection</th><th>Mapping confidence</th><th>Products</th><th>Members returned</th><th>Mapping</th></tr></thead><tbody>{data.targets.collections.map((collection) => <tr key={collection.id}><td><div className="v1-table-primary"><strong>{collection.title}</strong><span>{collection.handle ?? collection.shopifyCollectionId}</span></div></td><td>{formatPercent(collection.confidence)}</td><td>{formatNumber(collection.productCount)}</td><td>{formatNumber(collection.membersReturned)}{collection.membersTruncated ? " (bounded)" : ""}</td><td><StatusBadge status={collection.merchantConfirmed ? "MERCHANT CONFIRMED" : collection.source} tone={collection.merchantConfirmed ? "good" : "neutral"} /></td></tr>)}</tbody></table></div>
+          <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Collection</th><th>Products</th><th>Members returned</th><th>Mapping source</th></tr></thead><tbody>{data.targets.collections.map((collection) => <tr key={collection.id}><td><div className="v1-table-primary"><strong>{collection.title}</strong><span>{collection.handle ?? collection.shopifyCollectionId}</span></div></td><td>{formatNumber(collection.productCount)}</td><td>{formatNumber(collection.membersReturned)}{collection.membersTruncated ? " (bounded)" : ""}</td><td><StatusBadge status={collection.merchantConfirmed ? "MERCHANT CONFIRMED" : collection.source} tone={collection.merchantConfirmed ? "good" : "neutral"} /></td></tr>)}</tbody></table></div>
         </section>
       ) : null}
 
@@ -147,12 +148,6 @@ export function AdExposureDetailScreen({ adId }: { adId: string }) {
       </section>
     </div>
   );
-}
-
-function qualityTone(quality: "HIGH" | "MEDIUM" | "LOW") {
-  if (quality === "HIGH") return "good" as const;
-  if (quality === "MEDIUM") return "warn" as const;
-  return "danger" as const;
 }
 
 function describeScope(scope: AdExposureScopeType) {
