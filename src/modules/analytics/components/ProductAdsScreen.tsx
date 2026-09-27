@@ -86,7 +86,7 @@ export function ProductAdsScreen() {
         eyebrow="Cross-channel"
         title="Product × Ads"
         description="Compare Shopify product economics with exact canonical paid-media mappings across Meta, TikTok and Google. Shared, ambiguous and unsupported PMax spend stays separate."
-        actions={<><AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={resource.loading} onChange={(next) => { setPeriod(next); setPage(1); }} /><Link className="secondary-button" href="/app/settings/data-quality">Data quality</Link><button className="secondary-button" type="button" onClick={() => void resource.reload()}>Refresh</button></>}
+        actions={<><AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={resource.loading} onChange={(next) => { setPeriod(next); setPage(1); }} /><Link className="secondary-button" href="/app/settings/data-quality">Data availability</Link><button className="secondary-button" type="button" onClick={() => void resource.reload()}>Refresh</button></>}
       />
       <AdvertisingProviderScope provider={provider} />
 
@@ -122,21 +122,21 @@ export function ProductAdsScreen() {
             {items.length ? (
               <div className="table-wrap">
                 <table className="v1-analytics-table">
-                  <thead><tr><th>Product</th><th>Mapping</th><th>Shopify revenue</th><th>Contribution after ads</th><th>Exact mapped spend</th><th>Providers</th><th>Inventory</th><th>Pixel</th><th>Confidence</th><th /></tr></thead>
+                  <thead><tr><th>Product</th><th>Mapping</th><th>Shopify revenue</th><th>Contribution after ads</th><th>Exact mapped spend</th><th>Providers</th><th>Inventory</th><th>Pixel</th><th>Findings</th><th /></tr></thead>
                   <tbody>
                     {items.map((item) => {
                       const noSelectedAccount = item.mapping.limitations.includes("NO_SELECTED_ADVERTISING_ACCOUNT");
                       return (
                       <tr key={item.product.id}>
                         <td><button className="product-row-button" type="button" onClick={() => setSelectedProductId(item.product.id)}><div className="v1-table-primary"><strong>{item.product.title}</strong><span>{item.product.status}</span></div></button></td>
-                        <td><div className="v1-table-primary"><strong>{mappingLabel(item.mapping)}</strong><span>{noSelectedAccount ? "Paid-media mapping unavailable" : `${formatPercent(item.mapping.confidence)} mapping confidence`} · {formatNumber(item.mapping.exactMappedAdCount)} exact ads</span></div></td>
+                        <td><div className="v1-table-primary"><strong>{mappingLabel(item.mapping)}</strong><span>{noSelectedAccount ? "Paid-media mapping unavailable" : mappingDetail(item.mapping)}</span></div></td>
                         <td><MetricWithChange value={nullableMoney(item.current.commerce.netProductRevenue, data.currency)} change={item.change.commerce.netProductRevenue} source="SHOPIFY" /></td>
                         <td>{item.current.intelligence.contributionAfterAds == null ? "Unavailable" : formatMoney(item.current.intelligence.contributionAfterAds, data.currency)}</td>
                         <td><MetricWithChange value={nullableMoney(item.current.advertising.spend, data.currency)} change={item.change.advertising.spend} source="MAPPED" /></td>
                         <td>{item.current.advertising.evidenceAvailable ? item.current.advertising.byProvider.length ? item.current.advertising.byProvider.map((entry) => `${providerLabel(entry.provider)} ${formatMoney(entry.spend, data.currency)}`).join(" · ") : "No exact provider spend" : "Paid-media evidence unavailable"}</td>
                         <td><div className="v1-table-primary"><strong>{titleCase(item.current.inventory.state)}</strong><span>{item.current.inventory.available == null ? "Availability unavailable" : `${formatNumber(item.current.inventory.available)} available`}</span></div></td>
                         <td>{item.current.storefront.available ? <StatusBadge status="OBSERVED" tone="good" /> : <StatusBadge status="UNAVAILABLE" />}</td>
-                        <td><StatusBadge status={item.current.intelligence.confidence} tone={item.current.intelligence.confidence === "HIGH" ? "good" : item.current.intelligence.confidence === "MEDIUM" ? "warn" : "neutral"} /></td>
+                        <td><StatusBadge status={item.current.intelligence.signals.length ? `${item.current.intelligence.signals.length} SIGNAL${item.current.intelligence.signals.length === 1 ? "" : "S"}` : "NONE"} tone={item.current.intelligence.signals.length ? "info" : "neutral"} /></td>
                         <td><div className="flex items-center gap-2"><button className="row-action" type="button" onClick={() => setSelectedProductId(item.product.id)}>Quick view →</button><Link className="row-action" href={productAdsDetailHref(item.product.id, period.range, provider, accountId, currency)}>Full detail ↗</Link></div></td>
                       </tr>
                       );
@@ -150,7 +150,7 @@ export function ProductAdsScreen() {
           </section>
 
           <section className="v1-source-footer">
-            <div><span>Mapping policy</span><strong>Only defensible exact single-product mappings affect direct product economics.</strong><small>Automatic threshold {formatPercent(data.mappingPolicy.minimumAutomaticConfidence)} · merchant-confirmed evidence can override automatic mapping.</small></div>
+            <div><span>Mapping policy</span><strong>Only backend-qualified exact single-product mappings affect direct product economics.</strong><small>Merchant-confirmed mappings stay explicit. Shared, ambiguous and unsupported exposure remains outside direct product spend.</small></div>
             <div className="flex flex-wrap gap-2"><SourceBadge source="SHOPIFY" /><SourceBadge source="MAPPED" /></div>
           </section>
         </>
@@ -165,12 +165,18 @@ function MetricWithChange({ value, change, source }: { value: string; change: nu
   return <div className="v1-table-primary"><strong>{value}</strong><span>{formatChange(change)} vs prior · <SourceBadge source={source} /></span></div>;
 }
 
-function mappingLabel(mapping: { merchantConfirmed: boolean; confidence: number; exactMappedAdCount: number; limitations: string[] }) {
+function mappingLabel(mapping: { merchantConfirmed: boolean; exactMappedAdCount: number; limitations: string[] }) {
+  if (mapping.limitations.includes("NO_SELECTED_ADVERTISING_ACCOUNT")) return "Unavailable";
   if (mapping.merchantConfirmed) return "Merchant confirmed";
-  if (mapping.exactMappedAdCount === 0) return mapping.limitations.length ? titleCase(mapping.limitations[0]!) : "Not exactly mapped";
-  if (mapping.confidence >= 0.85) return "Strong exact match";
-  if (mapping.confidence >= 0.7) return "Usable exact match";
-  return "Needs review";
+  if (mapping.exactMappedAdCount > 0) return "Exact mapped";
+  return mapping.limitations.length ? titleCase(mapping.limitations[0]!) : "Not exactly mapped";
+}
+
+function mappingDetail(mapping: { merchantConfirmed: boolean; exactMappedAdCount: number; evidence: Array<{ source: string; mappingType: string }> }) {
+  const count = `${formatNumber(mapping.exactMappedAdCount)} exact ad${mapping.exactMappedAdCount === 1 ? "" : "s"}`;
+  if (mapping.merchantConfirmed) return `${count} · merchant confirmed`;
+  const source = mapping.evidence[0]?.source;
+  return source ? `${count} · ${titleCase(source)}` : count;
 }
 
 function nullableMoney(value: number | null, currency: string) {
