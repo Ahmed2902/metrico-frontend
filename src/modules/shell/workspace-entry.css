@@ -3,8 +3,8 @@
  *
  * The product still contains legacy compatibility layers while V3 screens are being migrated.
  * Keep their cascade order explicit here instead of scattering global imports through the
- * Next layout. The final reference-premium layer is intentionally last: it normalizes the
- * visual language across legacy and current routes without touching the public landing page.
+ * Next layout. The final workspace-system layer is the shared design-system authority for
+ * every authenticated /app route. The public landing page is intentionally not targeted.
  */
 @import "./workspace.css";
 @import "./workspace-shopify.css";
@@ -41,7 +41,10 @@
 @import "./workspace-ui-polish.css";
 @import "./workspace-merchant-workflows.css";
 
-/* Screenshot-reference skin: final visual authority for every /app screen. */
+/* Screenshot-reference skin. */
 @import "./workspace-reference-premium.css";
 @import "./workspace-reference-premium-responsive.css";
 @import "./workspace-reference-premium-a11y.css";
+
+/* Shared design-system authority. Keep this last. */
+@import "./workspace-system.css";
