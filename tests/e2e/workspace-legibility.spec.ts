@@ -29,6 +29,7 @@ test("workspace navigation, settings metadata, and controls remain readable", as
           tiktok: {
             status: "DISCONNECTED",
             lastSyncedAt: null,
+            advertisers: [],
           },
         },
       },
