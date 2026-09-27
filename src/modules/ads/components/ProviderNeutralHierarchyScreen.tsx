@@ -25,10 +25,10 @@ import { MetaHierarchyScreen } from "./MetaHierarchyScreen";
 export type ProviderNeutralHierarchyLevel = "campaigns" | "groups" | "ads" | "assets";
 
 const copy: Record<ProviderNeutralHierarchyLevel, { title: string; description: string; endpoint: "campaigns" | "groups" | "ads" | "creatives" }> = {
-  campaigns: { title: "Campaigns", description: "Provider campaigns with account, currency, delivery, attribution, comparison and deterministic evidence quality.", endpoint: "campaigns" },
+  campaigns: { title: "Campaigns", description: "Provider campaigns with account, currency, delivery, attribution, comparison periods and deterministic signals.", endpoint: "campaigns" },
   groups: { title: "Groups", description: "Meta Ad Sets, TikTok/Google Ad Groups, and Google Performance Max Asset Groups without flattening their semantic differences.", endpoint: "groups" },
   ads: { title: "Ads", description: "Provider Ad entities only where the provider structure exposes a truthful Ad level. Performance Max Ads are never fabricated.", endpoint: "ads" },
-  assets: { title: "Creatives / Assets", description: "Creative or asset identity and evidence only where the provider exposes a supported normalized capability.", endpoint: "creatives" },
+  assets: { title: "Creatives / Assets", description: "Creative or asset identity and observed provider data only where the provider exposes a supported normalized capability.", endpoint: "creatives" },
 };
 
 const metaLevel: Record<ProviderNeutralHierarchyLevel, "campaigns" | "adsets" | "ads" | "creatives"> = {
@@ -71,7 +71,6 @@ export function ProviderNeutralHierarchyScreen({ level }: { level: ProviderNeutr
   useEffect(() => setPage(1), [provider, accountId, currency, effectivePeriod.range.from, effectivePeriod.range.to, effectivePeriod.range.days]);
 
   if (useMetaCompatibility) return <MetaHierarchyScreen key={storeId ?? "no-store"} level={metaLevel[level]} />;
-
   if (!store) return null;
 
   function replaceParams(params: URLSearchParams) {
@@ -102,7 +101,7 @@ export function ProviderNeutralHierarchyScreen({ level }: { level: ProviderNeutr
         eyebrow="Advertising"
         title={scope.title}
         description={scope.description}
-        actions={<><AnalyticsPeriodSelect value={effectivePeriod} timeZone={timeZone} disabled={resource.loading} onChange={changePeriod} /><Link className="secondary-button" href="/app/integrations">Manage integrations</Link><button className="secondary-button" type="button" disabled={resource.loading} onClick={() => void resource.reload()}>{resource.loading ? "Refreshing…" : "Refresh"}</button></>}
+        actions={<><AnalyticsPeriodSelect value={effectivePeriod} timeZone={timeZone} disabled={resource.loading} onChange={changePeriod} /><Link className="secondary-button" href="/app/integrations">Manage connections</Link><button className="secondary-button" type="button" disabled={resource.loading} onClick={() => void resource.reload()}>{resource.loading ? "Refreshing…" : "Refresh"}</button></>}
       />
       <AdvertisingNav />
 
@@ -122,11 +121,11 @@ export function ProviderNeutralHierarchyScreen({ level }: { level: ProviderNeutr
         <>
           {level === "groups" ? <StatePanel eyebrow="GROUP SEMANTICS" title="Group keeps provider-native meaning." description="Meta rows are Ad Sets; TikTok and standard Google rows are Ad Groups; Google Performance Max rows are Asset Groups. Stride keeps the backend groupKind visible instead of flattening them." /> : null}
           {level === "ads" && provider === "GOOGLE_ADS" ? <StatePanel eyebrow="PERFORMANCE MAX" title="Performance Max has no fabricated Ad layer." description="If a Google campaign is represented by Asset Groups without normal Ad entities, this table remains empty for that branch rather than synthesizing Ads." /> : null}
-          {level === "assets" ? <StatePanel eyebrow="CAPABILITY BOUNDARY" title="Creative and asset evidence is provider-specific." description="Stable identity does not imply equivalent delivery metrics. Unsupported provider creative/asset evidence remains unavailable." /> : null}
+          {level === "assets" ? <StatePanel eyebrow="CAPABILITY BOUNDARY" title="Creative and asset data is provider-specific." description="Stable identity does not imply equivalent delivery metrics. Unsupported provider creative/asset data remains unavailable." /> : null}
 
           <section className="v1-data-surface">
             <div className="v1-data-toolbar"><div><span>{data.window.current.from} → {data.window.current.to}</span><h2>{formatNumber(data.pagination.total)} {scope.title.toLowerCase()}</h2></div><span className="data-footnote compact">Provider attribution ≠ Shopify revenue</span></div>
-            {data.items.length ? <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>{entityHeading(level)}</th><th>Provider / account</th><th>Status</th><th>Spend</th><th>Impressions</th><th>Clicks</th><th>CTR</th><th>CPC</th><th>Conversions</th><th>Provider ROAS</th><th>Confidence</th><th>Signals</th><th /></tr></thead><tbody>{data.items.map((item) => <EntityRow key={item.entity.id} item={item} level={level} />)}</tbody></table></div> : <StatePanel title={`No ${scope.title.toLowerCase()} exist for this scope and range.`} description={emptyExplanation(level, provider)} />}
+            {data.items.length ? <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>{entityHeading(level)}</th><th>Provider / account</th><th>Status</th><th>Spend</th><th>Impressions</th><th>Clicks</th><th>CTR</th><th>CPC</th><th>Conversions</th><th>Provider ROAS</th><th>Signals</th><th /></tr></thead><tbody>{data.items.map((item) => <EntityRow key={item.entity.id} item={item} level={level} />)}</tbody></table></div> : <StatePanel title={`No ${scope.title.toLowerCase()} exist for this scope and range.`} description={emptyExplanation(level, provider)} />}
             <Pagination page={data.pagination.page} totalPages={data.pagination.totalPages} total={data.pagination.total} loading={resource.loading} onPage={setPage} />
           </section>
         </>
@@ -150,7 +149,6 @@ function EntityRow({ item, level }: { item: UnifiedPaidEntityItem; level: Provid
     <td>{currency && item.current.cpc != null ? formatMoney(item.current.cpc, currency) : "Unavailable"}</td>
     <td>{nullableNumber(item.current.providerConversions)}</td>
     <td>{formatRatio(item.current.providerRoas)}</td>
-    <td><StatusBadge status={item.intelligence.confidence} tone={item.intelligence.confidence === "HIGH" ? "good" : item.intelligence.confidence === "MEDIUM" ? "warn" : "neutral"} /></td>
     <td>{item.intelligence.signals.length ? <div className="v1-table-primary"><strong>{item.intelligence.signals[0]?.conclusion}</strong><span>{item.intelligence.signals.slice(1).map((signal) => titleCase(signal.code)).join(" · ")}</span></div> : item.intelligence.limitations.length ? titleCase(item.intelligence.limitations[0]!) : "No flagged deterioration"}</td>
     <td><span className="data-footnote compact">Shared view</span></td>
   </tr>;
@@ -189,7 +187,7 @@ function nullableNumber(value: number | null) {
 
 function emptyExplanation(level: ProviderNeutralHierarchyLevel, provider: string) {
   if (level === "ads" && provider === "GOOGLE_ADS") return "This can be normal for Performance Max because Asset Groups do not receive fabricated Ad rows.";
-  if (level === "assets") return "The selected provider may not expose equivalent normalized creative or asset evidence. Unsupported capability remains unavailable.";
+  if (level === "assets") return "The selected provider may not expose equivalent normalized creative or asset data. Unsupported capability remains unavailable.";
   return "No canonical rows match the selected provider/account/currency scope.";
 }
 
