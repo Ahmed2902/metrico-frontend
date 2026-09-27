@@ -41,8 +41,29 @@
     margin: 2px 0 8px !important;
   }
 
+  /* Replace the older one-line flex scroller with a compact wrapped navigation grid. */
   .stride-workspace .stride-v2-nav {
-    gap: 5px !important;
+    display: grid !important;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    max-height: 136px;
+    gap: 8px;
+    padding: 6px 2px 2px;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    align-items: start;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  .stride-workspace .stride-nav-group {
+    display: grid;
+    flex: none !important;
+    width: 100%;
+    min-width: 0;
+    gap: 4px;
+    margin: 0 !important;
   }
 
   .stride-workspace .stride-nav-group,
@@ -51,13 +72,22 @@
   }
 
   .stride-workspace .stride-v2-nav-list {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    display: grid !important;
+    flex: none !important;
+    width: 100%;
+    grid-template-columns: 1fr !important;
     gap: 4px !important;
+  }
+
+  .stride-workspace .stride-v2-nav > .stride-v2-nav-list {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   }
 
   .stride-workspace .stride-v2-nav-item {
     min-height: 38px !important;
     justify-content: flex-start;
+    white-space: normal !important;
   }
 
   .stride-workspace .stride-v2-sidebar-footer {
@@ -134,7 +164,11 @@
 }
 
 @media (max-width: 560px) {
-  .stride-workspace .stride-v2-nav-list {
+  .stride-workspace .stride-v2-nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stride-workspace .stride-v2-nav > .stride-v2-nav-list {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
 
@@ -166,7 +200,7 @@
     min-height: 38px !important;
   }
 
-  .stride-workspace input,
+  .stride-workspace input:not([type="checkbox"]):not([type="radio"]),
   .stride-workspace select,
   .stride-workspace textarea {
     min-height: 42px;
