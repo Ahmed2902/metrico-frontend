@@ -339,17 +339,21 @@ test("Home date picker requests presets and explicit custom ranges", async ({ pa
   expect(requests.at(-1)?.searchParams.get("to")).toBe("2026-08-14");
 });
 
-test("V3 primary navigation exposes Collections and Inventory as first-class merchant jobs", async ({ page }) => {
+test("V3 primary navigation exposes consolidated merchant jobs and Commerce children", async ({ page }) => {
   await installSignedInApiMock(page, {
     "GET /v1/stores/store_test_1/analytics/dashboard": { json: dashboard },
   });
 
   await page.goto("/app/overview");
   const sidebar = page.locator(".app-sidebar");
+  for (const job of ["Home", "Commerce", "Analytics", "Marketing", "Intelligence"]) {
+    await expect(sidebar.getByRole("link", { name: job, exact: true })).toBeVisible();
+  }
+  await expect(sidebar.getByRole("link", { name: "Collections", exact: true })).toHaveCount(0);
+  await sidebar.getByRole("link", { name: "Commerce", exact: true }).click();
+  await expect(page).toHaveURL(/\/app\/products$/);
   await expect(sidebar.getByRole("link", { name: "Collections", exact: true })).toBeVisible();
   await expect(sidebar.getByRole("link", { name: "Inventory", exact: true })).toBeVisible();
-  await expect(sidebar.getByRole("link", { name: "Advertising", exact: true })).toBeVisible();
-  await expect(sidebar.getByRole("link", { name: "Storefront", exact: true })).toBeVisible();
 });
 
 test("V3 mobile shell keeps the stacked sidebar full width", async ({ page }) => {
