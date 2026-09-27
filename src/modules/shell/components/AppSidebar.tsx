@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
 import { relativeTime } from "@/shared/lib/format";
-import { navGroups, primaryNav, utilityNav, type NavItem } from "../navigation";
+import { navGroups, primaryActiveHref, primaryNav, utilityNav, type NavItem } from "../navigation";
 import { useWorkspaceTheme } from "../workspace-theme";
 import { Brand } from "./Brand";
 import { NavIcon } from "./NavIcon";
@@ -68,30 +68,7 @@ export function AppSidebar() {
               </button>
               {expanded ? (
                 <div className="stride-v2-nav-list">
-                  {group.items.map((item) => {
-                    const itemActive = activeHref === item.href;
-                    return (
-                      <div key={item.href}>
-                        <NavLink item={item} active={itemActive} />
-                        {itemActive && item.children?.length ? (
-                          <div className="ml-9 grid gap-0.5 border-l border-[var(--v2-border)] pb-1 pl-3 pt-1">
-                            {item.children.map((child) => {
-                              const activeChild = childActive(pathname, child.href);
-                              return (
-                                <Link
-                                  className={activeChild ? "stride-nav-child active" : "stride-nav-child"}
-                                  href={child.href}
-                                  key={child.href}
-                                >
-                                  {child.label}
-                                </Link>
-                              );
-                            })}
-                          </div>
-                        ) : null}
-                      </div>
-                    );
-                  })}
+                  {group.items.map((item) => <NavLink key={item.href} item={item} active={activeHref === item.href} />)}
                 </div>
               ) : null}
             </section>
@@ -136,48 +113,4 @@ function HealthRow({ label, active, detail }: { label: string; active: boolean; 
       <small>{detail}</small>
     </div>
   );
-}
-
-function childActive(pathname: string, href: string) {
-  if (href === "/app/analytics") return pathname === href;
-  if (href === "/app/ads") return pathname === href || pathname === "/app/ads/meta" || pathname === "/app/ads/tiktok";
-  if (href === "/app/products") return pathname === href || /^\/app\/products\/[^/]+$/.test(pathname);
-  if (href === "/app/behavior") return pathname === href;
-  return pathname === href || pathname.startsWith(`${href}/`);
-}
-
-function primaryActiveHref(pathname: string) {
-  if (pathname.startsWith("/app/developer")) return "/app/developer/mcp";
-  if (pathname.startsWith("/app/integrations")) return "/app/integrations";
-  if (pathname.startsWith("/app/settings/data-quality")) return "/app/settings/data-quality";
-  if (pathname.startsWith("/app/settings")) return "/app/settings";
-
-  if (pathname.startsWith("/app/insights") || pathname.startsWith("/app/intelligence") && !pathname.startsWith("/app/intelligence/product-ads")) {
-    return "/app/intelligence";
-  }
-
-  if (
-    pathname.startsWith("/app/ads") ||
-    pathname === "/app/mappings" ||
-    pathname.startsWith("/app/ads/mappings") ||
-    pathname.startsWith("/app/intelligence/product-ads")
-  ) return "/app/ads";
-
-  if (
-    pathname.startsWith("/app/analytics") ||
-    pathname.startsWith("/app/customers") ||
-    pathname.startsWith("/app/reports") ||
-    pathname.startsWith("/app/behavior") ||
-    pathname.startsWith("/app/attribution")
-  ) return "/app/analytics";
-
-  if (
-    pathname.startsWith("/app/products") ||
-    pathname.startsWith("/app/collections") ||
-    pathname.startsWith("/app/inventory") ||
-    pathname.startsWith("/app/orders") ||
-    pathname.startsWith("/app/locations")
-  ) return "/app/products";
-
-  return "/app/overview";
 }
