@@ -55,7 +55,7 @@ export function SessionsScreen() {
         actions={<button className="secondary-button" type="button" disabled={!installed} onClick={() => void sessions.reload()}>Refresh</button>}
       />
 
-      <nav className="analytics-subnav" aria-label="Storefront views">
+      <nav className="analytics-subnav storefront-local-nav" aria-label="Storefront views">
         <Link href="/app/behavior">Overview</Link>
         <Link className="active" href="/app/behavior/sessions">Sessions</Link>
         <Link href="/app/attribution">Attribution</Link>
