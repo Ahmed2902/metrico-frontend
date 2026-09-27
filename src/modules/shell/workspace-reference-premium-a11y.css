@@ -11,11 +11,12 @@ html[data-stride-theme="dark"] .stride-workspace {
   --v3-text-4: #8f989f;
 }
 
-/* Keep compact muted copy readable throughout the light workspace. */
+/* Keep compact muted copy and favorable metric text readable throughout the light workspace. */
 .stride-light .stride-workspace,
 html[data-stride-theme="light"] .stride-workspace {
   --v3-text-3: #5f6972;
   --v3-text-4: #626c75;
+  --v3-profit: #1d744a;
 }
 
 /* Pull compatibility-era screens into the same compact card system as V3. */
