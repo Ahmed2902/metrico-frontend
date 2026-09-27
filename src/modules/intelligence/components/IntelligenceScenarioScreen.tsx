@@ -34,7 +34,7 @@ export function IntelligenceScenarioScreen() {
         <p className="mt-2 max-w-4xl opacity-80">
           The scenarios mirror the backend rule matrix: campaign deterioration, creative fatigue,
           underexposed products, paid-commerce mismatch, margin traps and inventory conflicts.
-          They exist so we can inspect action copy, severity, confidence, evidence and limitations in
+          They exist so we can inspect action copy, severity, values, thresholds and limitations in
           the same recommendation cards customers see.
         </p>
       </section>
@@ -51,11 +51,11 @@ export function IntelligenceScenarioScreen() {
           <small>No AI or ML in V1</small>
         </div>
         <div>
-          <span>High confidence</span>
+          <span>Actionable scenarios</span>
           <strong>
-            {formatNumber(recommendations.filter((item) => item.decisionConfidence === "HIGH").length)}
+            {formatNumber(recommendations.filter((item) => item.decisionAction !== "INVESTIGATE").length)}
           </strong>
-          <small>Based on constructed evidence quality</small>
+          <small>Based on constructed threshold inputs</small>
         </div>
         <div>
           <span>Production behavior</span>
@@ -93,7 +93,7 @@ export function IntelligenceScenarioScreen() {
             <h2>Visual output</h2>
           </div>
           <span className="text-xs opacity-70">
-            Sorted by the same priority formula: impact × confidence × urgency.
+            Sorted by the backend scenario priority used by these fixtures.
           </span>
         </div>
 
