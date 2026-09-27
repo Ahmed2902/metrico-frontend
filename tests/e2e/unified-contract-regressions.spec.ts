@@ -126,7 +126,7 @@ test("Product Ads full-detail link preserves the selected provider/account/curre
   await expect(detail).toHaveAttribute("href", new RegExp(`provider=ALL.*accountId=${accountId}.*currency=USD.*from=2026-09-01.*to=2026-09-15`));
 });
 
-test("unified Decisions renders provider-neutral current/comparison evidence without Meta-specific attribution labels", async ({ page }) => {
+test("unified findings render provider-neutral current/comparison values without merchant-facing confidence scores", async ({ page }) => {
   await installSignedInApiMock(page, {
     "GET /v1/stores/store_test_1/analytics/advertising/unified": { json: overview },
     "GET /v1/stores/store_test_1/analytics/unified/decisions": { json: decisions },
@@ -136,12 +136,13 @@ test("unified Decisions renders provider-neutral current/comparison evidence wit
   const decisionCard = page.locator("article.v1-recommendation-example").filter({ hasText: "Provider efficiency deteriorated" });
   await expect(decisionCard.getByText("Provider efficiency deteriorated", { exact: true })).toBeVisible();
   await expect(page.getByText("Provider attributed", { exact: true })).toBeVisible();
-  await decisionCard.getByText("Why Stride flagged this", { exact: true }).click();
-  await expect(decisionCard.getByText("Current evidence", { exact: true })).toBeVisible();
-  await expect(decisionCard.getByText("Comparison evidence", { exact: true })).toBeVisible();
+  await decisionCard.getByText("Values behind this finding", { exact: true }).click();
+  await expect(decisionCard.getByText("Current period", { exact: true })).toBeVisible();
+  await expect(decisionCard.getByText("Comparison period", { exact: true })).toBeVisible();
   await expect(decisionCard.getByText("Provider ROAS", { exact: true }).first()).toBeVisible();
   await expect(decisionCard.getByText("Provider conversions", { exact: true }).first()).toBeVisible();
   await expect(decisionCard.getByText("Google Ads", { exact: true })).toBeVisible();
   await expect(decisionCard.getByText("HIGH", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText(/85% confidence|90% confidence|Meta-attributed purchases|tracked Meta spend/)).toHaveCount(0);
+  await expect(decisionCard.getByText("Evidence quality", { exact: true })).toHaveCount(0);
+  await expect(page.getByText(/% confidence|Meta-attributed purchases|tracked Meta spend/)).toHaveCount(0);
 });
