@@ -107,9 +107,9 @@ test("Product Ads quick view keeps no-account paid-media fields unavailable inst
   const contribution = drawer.locator(".drawer-kpi").filter({ hasText: "Contribution after ads" });
   await expect(spend).toContainText("Unavailable");
   await expect(providers).toContainText("Unavailable");
-  await expect(providers).toContainText("Paid-media evidence unavailable");
+  await expect(providers).toContainText("Paid-media data unavailable");
   await expect(contribution).toContainText("Unavailable");
-  await expect(drawer).toContainText("Paid-media mapping evidence is unavailable because no advertising account is selected for this scope.");
+  await expect(drawer).toContainText("Paid-media mapping data is unavailable because no advertising account is selected for this scope.");
 });
 
 test("Product Ads resets backend pagination when the provider scope changes", async ({ page }) => {
