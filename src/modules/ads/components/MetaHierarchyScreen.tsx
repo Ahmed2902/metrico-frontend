@@ -126,7 +126,7 @@ export function MetaHierarchyScreen({ level }: { level: MetaHierarchyLevel }) {
       <div className="feature-page v1-meta-hierarchy">
         <PageHeader eyebrow="Advertising · Meta" title={meta.title} description={meta.description} />
         <AdvertisingNav />
-        <StatePanel eyebrow="META REQUIRED" title="Connect Meta Ads to open this view." description="Select an ad account and sync Insights from Integrations." action={<Link className="primary-button" href="/app/integrations">Open integrations</Link>} />
+        <StatePanel eyebrow="META REQUIRED" title="Connect Meta Ads to open this view." description="Select an ad account and sync Insights from Connections." action={<Link className="primary-button" href="/app/integrations">Open Connections</Link>} />
       </div>
     );
   }
@@ -203,7 +203,7 @@ function AdSetTable({ data, needle, onQuickView, range, accountId }: { data: AdS
 function AdTable({ data, needle, onQuickView, range, accountId }: { data: AdAnalyticsList; needle: string; onQuickView(id: string): void } & DetailScope) {
   const items = data.items.filter(({ entity }) => !needle || `${entity.name} ${entity.metaAdId} ${entity.campaign.name} ${entity.adSet.name} ${entity.creative?.title ?? ""} ${entity.targetScope ?? ""}`.toLowerCase().includes(needle));
   if (!items.length) return <StatePanel title="No ads match this page." description="Search applies to the currently loaded Meta page." />;
-  return <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Ad / creative</th><th>Status</th><th>Scope</th><th>Campaign</th><th>Ad set</th><th>Spend</th><th>Purchases</th><th>ROAS</th><th>CTR</th><th>Spend change</th><th /></tr></thead><tbody>{items.map(({ entity, currency, current, change }) => <tr key={entity.id}><td><button className="product-row-button" type="button" onClick={() => onQuickView(entity.id)}><AdCell ad={entity} /></button></td><td><StatusBadge status={entity.effectiveStatus ?? entity.configuredStatus ?? "UNKNOWN"} /></td><td><div className="v1-table-primary"><strong>{titleCase(entity.targetScope ?? "UNKNOWN")}</strong><span>{formatScopeConfidence(entity.targetScopeConfidence)}</span></div></td><td>{entity.campaign.name}</td><td>{entity.adSet.name}</td><MetricCells currency={currency} current={current} /><td>{formatChange(change.spend)}</td><td><div className="flex gap-2"><button className="row-action" type="button" onClick={() => onQuickView(entity.id)}>Quick view →</button><Link className="row-action" href={advertisingDetailHref(`/app/ads/ads/${entity.id}`, range, accountId)}>Full detail ↗</Link></div></td></tr>)}</tbody></table></div>;
+  return <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Ad / creative</th><th>Status</th><th>Scope</th><th>Campaign</th><th>Ad set</th><th>Spend</th><th>Purchases</th><th>ROAS</th><th>CTR</th><th>Spend change</th><th /></tr></thead><tbody>{items.map(({ entity, currency, current, change }) => <tr key={entity.id}><td><button className="product-row-button" type="button" onClick={() => onQuickView(entity.id)}><AdCell ad={entity} /></button></td><td><StatusBadge status={entity.effectiveStatus ?? entity.configuredStatus ?? "UNKNOWN"} /></td><td><div className="v1-table-primary"><strong>{titleCase(entity.targetScope ?? "UNKNOWN")}</strong><span>{mappingScopeDetail(entity.targetScope)}</span></div></td><td>{entity.campaign.name}</td><td>{entity.adSet.name}</td><MetricCells currency={currency} current={current} /><td>{formatChange(change.spend)}</td><td><div className="flex gap-2"><button className="row-action" type="button" onClick={() => onQuickView(entity.id)}>Quick view →</button><Link className="row-action" href={advertisingDetailHref(`/app/ads/ads/${entity.id}`, range, accountId)}>Full detail ↗</Link></div></td></tr>)}</tbody></table></div>;
 }
 
 function CreativeGrid({ data, needle, range, accountId }: { data: CreativeAnalyticsList; needle: string } & DetailScope) {
@@ -219,7 +219,7 @@ function CreativeGrid({ data, needle, range, accountId }: { data: CreativeAnalyt
         <div className="v1-creative-body">
           <div className="v1-creative-title"><strong>{title}</strong><SourceBadge source="META" /></div>
           <p>{entity.body ?? "No primary text was returned for this creative."}</p>
-          <div className="v1-creative-metrics"><div><span>Spend</span><strong>{currency ? formatMoney(current.spend, currency) : "—"}</strong></div><div><span>CTR</span><strong>{formatPercent(current.ctr)}</strong></div><div><span>ROAS</span><strong>{formatRatio(current.providerRoas)}</strong></div></div>
+          <div className="v1-creative-metrics"><div><span>Spend</span><strong>{currency ? formatMoney(current.spend, currency) : "Unavailable"}</strong></div><div><span>CTR</span><strong>{formatPercent(current.ctr)}</strong></div><div><span>ROAS</span><strong>{formatRatio(current.providerRoas)}</strong></div></div>
           <CreativeRetentionSummary entityIsVideo={isVideo} retention={videoRetention} />
           <div className="v1-creative-foot"><span>{formatChange(change.spend)} spend vs prior</span><span>{titleCase(entity.callToActionType)}</span></div>
           <Link className="row-action mt-3 inline-flex" href={advertisingDetailHref(`/app/ads/creatives/${entity.id}`, range, accountId)}>{isVideo ? "Inspect retention ↗" : "Inspect creative ↗"}</Link>
@@ -241,7 +241,7 @@ function CreativeRetentionSummary({ entityIsVideo, retention }: { entityIsVideo:
     <div className="mt-4 rounded-xl border border-[var(--v3-border)] p-3">
       <div className="flex flex-wrap items-center justify-between gap-2"><strong className="text-sm">Video retention</strong><StatusBadge status={retention.status} tone={retentionStatusTone(retention.status)} /></div>
       {current ? <div className="mt-3 grid grid-cols-3 gap-2 text-sm"><div><span className="block text-xs opacity-55">25% reached</span><strong>{formatPercent(current.rates.to25)}</strong></div><div><span className="block text-xs opacity-55">Completion</span><strong>{formatPercent(current.rates.completion)}</strong></div><div><span className="block text-xs opacity-55">Largest loss</span><strong>{retention.status === "READY" && current.largestDropStage ? retentionStageLabel(current.largestDropStage) : "No diagnosis"}</strong></div></div> : <p className="mt-2 text-sm opacity-60">No Meta video-retention metrics were returned in the current window.</p>}
-      <p className="mt-2 text-xs opacity-55">{retention.evidenceQuality} evidence · observed Meta checkpoints, not semantic hook/body analysis.</p>
+      <p className="mt-2 text-xs opacity-55">Observed Meta checkpoints · descriptive retention evidence, not semantic hook/body analysis.</p>
     </div>
   );
 }
@@ -261,7 +261,7 @@ function retentionStatusTone(status: CreativeVideoRetention["status"]) {
 }
 
 function MetricCells({ currency, current }: { currency: string | null; current: { spend: number; purchases: number; providerRoas: number | null; ctr: number | null } }) {
-  return <><td>{currency ? formatMoney(current.spend, currency) : current.spend ? "Currency unavailable" : "—"}</td><td>{formatNumber(current.purchases)}</td><td>{formatRatio(current.providerRoas)}</td><td>{formatPercent(current.ctr)}</td></>;
+  return <><td>{currency ? formatMoney(current.spend, currency) : current.spend ? "Currency unavailable" : "Unavailable"}</td><td>{formatNumber(current.purchases)}</td><td>{formatRatio(current.providerRoas)}</td><td>{formatPercent(current.ctr)}</td></>;
 }
 
 function AdCell({ ad }: { ad: MetaAdAnalyticsEntity }) {
@@ -269,17 +269,16 @@ function AdCell({ ad }: { ad: MetaAdAnalyticsEntity }) {
 }
 
 function minorMoney(value: string | number | null | undefined, currency: string | null | undefined) {
-  if (value == null || !currency) return "—";
+  if (value == null || !currency) return "Unavailable";
   const parsed = Number(value);
-  if (!Number.isFinite(parsed)) return "—";
+  if (!Number.isFinite(parsed)) return "Unavailable";
   return formatMoney(parsed / 100, currency);
 }
 
-function formatScopeConfidence(value: string | number | null | undefined) {
-  if (value == null) return "No confidence returned";
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed)) return "No confidence returned";
-  return `${Math.round(parsed * 100)}% confidence`;
+function mappingScopeDetail(scope: string | null | undefined) {
+  if (!scope || scope === "UNKNOWN") return "Mapping unresolved";
+  if (scope === "MULTI_PRODUCT" || scope === "COLLECTION" || scope === "STORE") return "Shared exposure remains unallocated";
+  return "Mapped Shopify target";
 }
 
 function Pagination({ page, totalPages, total, onPage }: { page: number; totalPages: number; total: number; onPage(page: number): void }) {
