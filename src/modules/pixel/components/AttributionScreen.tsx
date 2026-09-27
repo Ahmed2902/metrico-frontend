@@ -194,13 +194,13 @@ function MappingEvidenceTable({
 
       <div className="v1-context-bar mx-4 mb-4">
         <div className="v1-context-main"><strong>Review threshold</strong><span>≥ {data.thresholds.minimumInteractedSessions} interacted sessions · ≥ {formatPercent(data.thresholds.minimumViewRate)} view rate</span></div>
-        <div className="v1-context-caveat"><strong>Pixel-only confidence cap {formatPercent(data.thresholds.maximumPixelOnlySuggestedConfidence)}</strong><span>Exact activation threshold remains higher; these rows never activate mappings automatically.</span></div>
+        <div className="v1-context-caveat"><strong>Review-only suggestions</strong><span>Pixel association evidence never activates a mapping automatically; merchants review the observed values and target relationship.</span></div>
       </div>
 
       {!data.items.length ? <StatePanel title="No first-party mapping evidence exists for this target type yet." description="Exact Meta touch identity and exact Shopify entity interaction must coexist in rolled-up sessions before this evidence appears." /> : (
         <div className="table-wrap">
           <table className="v1-analytics-table">
-            <thead><tr><th>Meta ad</th><th>Observed Shopify target</th><th>Sessions</th><th>Views</th><th>Add to cart</th><th>Linked purchases</th><th>View rate</th><th>Purchase rate</th><th>Suggestion</th><th>Confidence</th><th /></tr></thead>
+            <thead><tr><th>Meta ad</th><th>Observed Shopify target</th><th>Sessions</th><th>Views</th><th>Add to cart</th><th>Linked purchases</th><th>View rate</th><th>Purchase rate</th><th>Suggestion</th><th /></tr></thead>
             <tbody>{data.items.map((item, index) => {
               const target = item.product?.title ?? item.collection?.title ?? item.productExternalId ?? item.collectionExternalId ?? "Unresolved Shopify identity";
               return (
@@ -214,7 +214,6 @@ function MappingEvidenceTable({
                   <td>{formatPercent(item.evidence.viewRate)}</td>
                   <td>{formatPercent(item.evidence.linkedPurchaseRate)}</td>
                   <td><StatusBadge status={item.suggestion.status} tone={mappingSuggestionTone(item.suggestion.status)} /></td>
-                  <td>{formatPercent(item.suggestion.suggestedConfidence)}</td>
                   <td><Link className="row-action" href="/app/ads/mappings">Review mapping ↗</Link></td>
                 </tr>
               );
