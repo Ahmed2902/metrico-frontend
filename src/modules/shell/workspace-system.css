@@ -1,0 +1,241 @@
+/*
+ * Stride workspace design system authority.
+ * Scoped to the authenticated workspace and imported last by workspace-entry.css.
+ * The public landing page is intentionally outside this layer.
+ */
+.stride-workspace {
+  --stride-font-sans: "Segoe UI Variable", "Segoe UI", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --stride-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+
+  --stride-text-xs: 12px;
+  --stride-text-sm: 13px;
+  --stride-text-md: 14px;
+  --stride-text-lg: 16px;
+  --stride-title-sm: 20px;
+  --stride-title-md: 24px;
+  --stride-title-lg: clamp(28px, 2.25vw, 34px);
+
+  --stride-space-1: 4px;
+  --stride-space-2: 8px;
+  --stride-space-3: 12px;
+  --stride-space-4: 16px;
+  --stride-space-5: 20px;
+  --stride-space-6: 24px;
+  --stride-space-8: 32px;
+  --stride-space-10: 40px;
+  --stride-space-12: 48px;
+
+  --stride-radius-sm: 7px;
+  --stride-radius-md: 10px;
+  --stride-radius-lg: 12px;
+
+  --stride-motion-fast: 140ms;
+  --stride-motion-base: 190ms;
+  --stride-motion-slow: 240ms;
+  --stride-ease: cubic-bezier(.2, .8, .2, 1);
+
+  --stride-positive: #249160;
+  --stride-positive-soft: color-mix(in srgb, var(--stride-positive) 12%, transparent);
+  --stride-analytics: #168fbd;
+  --stride-analytics-soft: color-mix(in srgb, var(--stride-analytics) 12%, transparent);
+  --stride-marketing: #7356d8;
+  --stride-marketing-soft: color-mix(in srgb, var(--stride-marketing) 12%, transparent);
+  --stride-warning: #b87912;
+  --stride-warning-soft: color-mix(in srgb, var(--stride-warning) 12%, transparent);
+  --stride-danger: #c64949;
+  --stride-danger-soft: color-mix(in srgb, var(--stride-danger) 12%, transparent);
+
+  font-family: var(--stride-font-sans);
+  font-size: var(--stride-text-md);
+  line-height: 1.45;
+  letter-spacing: -0.006em;
+  font-variant-numeric: tabular-nums;
+}
+
+.stride-workspace :where(button, input, textarea, select) {
+  font: inherit;
+}
+
+.stride-workspace :where(h1, h2, h3, p) {
+  margin-top: 0;
+}
+
+.stride-workspace :where(.feature-page, .v1-page, .stride-page) {
+  gap: var(--stride-space-6);
+}
+
+.stride-workspace :where(.page-header, .v1-page-header, .stride-v2-page-header) h1 {
+  font-size: var(--stride-title-lg) !important;
+  line-height: 1.08 !important;
+  letter-spacing: -0.035em !important;
+  font-weight: 700 !important;
+}
+
+.stride-workspace :where(.page-header, .v1-page-header, .stride-v2-page-header) p {
+  max-width: 72ch;
+  font-size: var(--stride-text-md) !important;
+  line-height: 1.55 !important;
+}
+
+.stride-workspace :where(.secondary-button, .primary-button, .text-action, button, a) {
+  transition:
+    background-color var(--stride-motion-fast) var(--stride-ease),
+    border-color var(--stride-motion-fast) var(--stride-ease),
+    color var(--stride-motion-fast) var(--stride-ease),
+    opacity var(--stride-motion-fast) var(--stride-ease),
+    transform var(--stride-motion-fast) var(--stride-ease),
+    box-shadow var(--stride-motion-fast) var(--stride-ease);
+}
+
+.stride-workspace :where(.secondary-button, .primary-button):active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.stride-workspace :where(.v1-data-surface, .integration-provider-card, .v1-recommendation-example, .stride-card, .state-panel) {
+  border-radius: var(--stride-radius-lg) !important;
+}
+
+.stride-workspace :where(.provider-stat-grid, .metric-grid, .v1-metric-grid) strong,
+.stride-workspace :where(table td, table th) {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Stronger information colour without tinting the whole canvas. */
+.stride-workspace :where([data-tone="good"], .tone-good, .status-good) { --stride-section-accent: var(--stride-positive); }
+.stride-workspace :where([data-tone="info"], .tone-info, .status-info) { --stride-section-accent: var(--stride-analytics); }
+.stride-workspace :where([data-tone="warn"], .tone-warn, .status-warning) { --stride-section-accent: var(--stride-warning); }
+.stride-workspace :where([data-tone="danger"], .tone-danger, .status-danger) { --stride-section-accent: var(--stride-danger); }
+
+/* Navigation hierarchy is intentionally calmer than page content. */
+.stride-workspace .stride-v2-nav-label {
+  font-size: var(--stride-text-xs) !important;
+  letter-spacing: .075em !important;
+}
+
+.stride-workspace .stride-v2-nav-item {
+  min-height: 40px;
+  border-radius: var(--stride-radius-md) !important;
+  font-size: var(--stride-text-sm) !important;
+}
+
+.stride-workspace .stride-v2-nav-item.active {
+  box-shadow: inset 3px 0 0 var(--stride-analytics);
+}
+
+.stride-workspace .stride-v2-nav-item:hover {
+  transform: translateX(1px);
+}
+
+/* Shared workspace tabs for consolidated surfaces. */
+.stride-workspace .stride-workspace-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--stride-space-2);
+  padding: var(--stride-space-2);
+  border: 1px solid var(--v3-border);
+  border-radius: var(--stride-radius-lg);
+  background: var(--v3-surface);
+}
+
+.stride-workspace .stride-workspace-tab {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  border-radius: var(--stride-radius-sm);
+  color: var(--v3-text-3);
+  font-size: var(--stride-text-sm);
+  font-weight: 650;
+}
+
+.stride-workspace .stride-workspace-tab:hover,
+.stride-workspace .stride-workspace-tab.active {
+  background: var(--v3-surface-muted);
+  color: var(--v3-text);
+}
+
+.stride-workspace .stride-workspace-tab.active {
+  box-shadow: inset 0 -2px 0 var(--stride-analytics);
+}
+
+/* Integrations: visible grouping by data job instead of one undifferentiated stack. */
+.stride-workspace .integration-provider-stack {
+  gap: var(--stride-space-6) !important;
+}
+
+.stride-workspace .integration-provider-stack > section,
+.stride-workspace .integration-provider-stack > div {
+  scroll-margin-top: 96px;
+}
+
+.stride-workspace .integration-control-center {
+  border-radius: var(--stride-radius-lg) !important;
+  overflow: hidden;
+}
+
+.stride-workspace .integration-provider-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.stride-workspace .integration-provider-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--stride-analytics);
+  opacity: .72;
+}
+
+.stride-workspace .provider-logo-meta { background: #1769e0 !important; color: white !important; }
+.stride-workspace .provider-logo-tiktok { background: #171719 !important; color: white !important; }
+.stride-workspace .provider-logo-shopify { background: #2f8f53 !important; color: white !important; }
+
+/* Developer / MCP workspace. */
+.stride-workspace .developer-grid {
+  display: grid;
+  gap: var(--stride-space-4);
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+
+.stride-workspace .developer-card {
+  grid-column: span 6;
+  border: 1px solid var(--v3-border);
+  border-radius: var(--stride-radius-lg);
+  background: var(--v3-surface);
+  padding: var(--stride-space-5);
+}
+
+.stride-workspace .developer-card-wide { grid-column: 1 / -1; }
+.stride-workspace .developer-card h2 { margin-bottom: var(--stride-space-2); font-size: var(--stride-title-sm); }
+.stride-workspace .developer-card p { margin-bottom: var(--stride-space-4); color: var(--v3-text-3); }
+.stride-workspace .developer-endpoint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--stride-space-3);
+  padding: var(--stride-space-3);
+  border: 1px solid var(--v3-border);
+  border-radius: var(--stride-radius-md);
+  background: var(--v3-surface-soft);
+}
+.stride-workspace .developer-endpoint code { font-family: var(--stride-font-mono); font-size: var(--stride-text-sm); }
+.stride-workspace .developer-list { margin: 0; padding-left: 18px; color: var(--v3-text-2); }
+.stride-workspace .developer-list li + li { margin-top: var(--stride-space-2); }
+
+@media (max-width: 760px) {
+  .stride-workspace .developer-card { grid-column: 1 / -1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stride-workspace *,
+  .stride-workspace *::before,
+  .stride-workspace *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
