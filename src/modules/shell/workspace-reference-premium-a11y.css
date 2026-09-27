@@ -8,7 +8,8 @@ html[data-stride-theme="dark"] .stride-workspace {
   --v3-surface-muted: #30312e;
   --v3-border: #343632;
   --v3-border-strong: #454842;
-  --v3-text-4: #8f989f;
+  --v3-text-3: #9ba4ab;
+  --v3-text-4: #929ca3;
 }
 
 /* Keep every compact semantic/text token readable throughout the light workspace. */
