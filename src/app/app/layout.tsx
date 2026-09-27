@@ -1,5 +1,18 @@
+import { Geist, Geist_Mono } from "next/font/google";
 import "@/modules/shell/workspace-entry.css";
 import { AppShell } from "@/modules/shell/AppShell";
+
+const geistSans = Geist({
+  subsets: ["latin"],
+  variable: "--font-geist-sans",
+  display: "swap",
+});
+
+const geistMono = Geist_Mono({
+  subsets: ["latin"],
+  variable: "--font-geist-mono",
+  display: "swap",
+});
 
 const themeBootstrap = `
 (function () {
@@ -30,9 +43,9 @@ const themeBootstrap = `
 
 export default function ApplicationLayout({ children }: { children: React.ReactNode }) {
   return (
-    <>
+    <div className={`${geistSans.variable} ${geistMono.variable} stride-app-font-root`}>
       <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
       <AppShell>{children}</AppShell>
-    </>
+    </div>
   );
 }
