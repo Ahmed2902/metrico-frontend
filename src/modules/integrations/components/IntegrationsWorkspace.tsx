@@ -101,20 +101,22 @@ export function IntegrationsWorkspace({ oauthReturn }: { oauthReturn: Integratio
 
       <IntegrationsScreen oauthReturn={oauthReturn} />
 
-      <div className="feature-page integrations-page integrations-provider-extension" id="google-ads-integration">
-        <section className="connection-section-heading">
-          <span>Advertising</span>
-          <h2>Google Ads</h2>
-          <p>Account authorization, selected accounts and sync controls for Google paid-media data.</p>
-        </section>
-        <div className="integration-provider-stack">
-          <GoogleAdsIntegrationPanel
-            key={store?.id ?? "no-store"}
-            oauthConnected={oauthReturn.googleAds}
-            oauthError={oauthReturn.googleAdsError}
-          />
+      {store ? (
+        <div className="feature-page integrations-page integrations-provider-extension" id="google-ads-integration">
+          <section className="connection-section-heading">
+            <span>Advertising</span>
+            <h2>Google Ads</h2>
+            <p>Account authorization, selected accounts and sync controls for Google paid-media data.</p>
+          </section>
+          <div className="integration-provider-stack">
+            <GoogleAdsIntegrationPanel
+              key={store.id}
+              oauthConnected={oauthReturn.googleAds}
+              oauthError={oauthReturn.googleAdsError}
+            />
+          </div>
         </div>
-      </div>
+      ) : null}
     </>
   );
 }
