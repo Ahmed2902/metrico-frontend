@@ -76,8 +76,8 @@ export function IntegrationsWorkspace({ oauthReturn }: { oauthReturn: Integratio
           <div className="connection-directory-heading">
             <div>
               <span>Connections</span>
-              <h2>Data sources are grouped by what they power</h2>
-              <p>Commerce truth, storefront observation and advertising accounts stay visually separate. Developer access lives in its own workspace.</p>
+              <h2>Connect the systems that power Stride</h2>
+              <p>Commerce, storefront observation and paid-media providers are separated clearly. Each provider keeps its own identity, permissions, sync state and controls.</p>
             </div>
             <Link className="secondary-button" href="/app/developer/mcp">Open MCP developer access</Link>
           </div>
@@ -102,19 +102,12 @@ export function IntegrationsWorkspace({ oauthReturn }: { oauthReturn: Integratio
       <IntegrationsScreen oauthReturn={oauthReturn} />
 
       {store ? (
-        <div className="feature-page integrations-page integrations-provider-extension" id="google-ads-integration">
-          <section className="connection-section-heading">
-            <span>Advertising</span>
-            <h2>Google Ads</h2>
-            <p>Account authorization, selected accounts and sync controls for Google paid-media data.</p>
-          </section>
-          <div className="integration-provider-stack">
-            <GoogleAdsIntegrationPanel
-              key={store.id}
-              oauthConnected={oauthReturn.googleAds}
-              oauthError={oauthReturn.googleAdsError}
-            />
-          </div>
+        <div className="feature-page integrations-page integrations-provider-extension">
+          <GoogleAdsIntegrationPanel
+            key={store.id}
+            oauthConnected={oauthReturn.googleAds}
+            oauthError={oauthReturn.googleAdsError}
+          />
         </div>
       ) : null}
     </>
