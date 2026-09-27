@@ -39,12 +39,12 @@ export function ReportsScreen() {
       <PageHeader
         eyebrow="30-day business brief"
         title="Business brief"
-        description="A fixed current-vs-previous 30-day summary of commerce, paid media, contribution, priority decisions, and evidence health. This is not a saved or scheduled report builder."
+        description="A fixed current-vs-previous 30-day summary of commerce, paid media, contribution, priority decisions, and data availability. This is not a saved or scheduled report builder."
         actions={<><Link className="secondary-button" href="/app/analytics">Analytics</Link><Link className="secondary-button" href="/app/intelligence">Decision feed</Link><button className="secondary-button" type="button" disabled={report.loading} onClick={() => void report.reload()}>Refresh brief</button></>}
       />
 
       <section className="v1-context-bar">
-        <div className="v1-context-main"><strong>What this brief answers</strong><span>What changed · what the economics look like · what deserves attention · whether the evidence is trustworthy</span></div>
+        <div className="v1-context-main"><strong>What this brief answers</strong><span>What changed · what the economics look like · what deserves attention · which inputs are available or limited</span></div>
         <div className="v1-context-caveat"><span>Current 30 days</span><span>vs previous 30 days</span></div>
       </section>
 
@@ -112,7 +112,7 @@ export function ReportsScreen() {
             </section>
 
             <aside className="v1-data-surface">
-              <div className="v1-data-toolbar"><div><span>Evidence</span><h2>Data quality</h2></div><StatusBadge status={blockedQuality.length ? "BLOCKED" : warningQuality.length ? "WARNING" : "HEALTHY"} tone={blockedQuality.length ? "danger" : warningQuality.length ? "warn" : "good"} /></div>
+              <div className="v1-data-toolbar"><div><span>Inputs</span><h2>Data availability</h2></div><StatusBadge status={blockedQuality.length ? "BLOCKED" : warningQuality.length ? "LIMITED" : "AVAILABLE"} tone={blockedQuality.length ? "danger" : warningQuality.length ? "warn" : "good"} /></div>
               <div className="v1-evidence-list">
                 <div><strong>Shopify commerce</strong><span>{snapshot.evidence.shopifyCommerceUsable ? "Usable" : "Blocked"} · {formatNumber(snapshot.evidence.commerceRows)} rows</span></div>
                 <div><strong>Meta evidence</strong><span>{formatNumber(snapshot.evidence.metaRows)} rows · {formatNumber(snapshot.evidence.campaigns)} campaigns · {formatNumber(snapshot.evidence.ads ?? 0)} ads · {formatNumber(snapshot.evidence.creatives)} creatives</span></div>
@@ -120,7 +120,7 @@ export function ReportsScreen() {
                 <div><strong>Product mapping coverage</strong><span>{formatPercent(snapshot.evidence.mappingCoverage)}</span></div>
                 <div><strong>Cost coverage</strong><span>{formatPercent(snapshot.evidence.costCoverage)}</span></div>
                 <div><strong>Shared exposures</strong><span>{formatNumber(snapshot.evidence.sharedExposures)} retained without client allocation</span></div>
-                {snapshot.dataQuality.map((item) => <div key={`${item.surface}:${item.code}`}><div className="flex items-center justify-between gap-3"><strong>{item.surface}</strong><StatusBadge status={item.status} tone={item.status === "BLOCKED" ? "danger" : item.status === "WARNING" ? "warn" : "good"} /></div><span>{item.message}</span></div>)}
+                {snapshot.dataQuality.map((item) => <div key={`${item.surface}:${item.code}`}><div className="flex items-center justify-between gap-3"><strong>{item.surface}</strong><StatusBadge status={item.status === "WARNING" ? "LIMITED" : item.status} tone={item.status === "BLOCKED" ? "danger" : item.status === "WARNING" ? "warn" : "good"} /></div><span>{item.message}</span></div>)}
               </div>
             </aside>
           </div>
@@ -139,7 +139,7 @@ function ReportRow({ label, value, change }: { label: string; value: string; cha
 function RecommendationRow({ item }: { item: IntelligenceRecommendation }) {
   const href = recommendationHref(item);
   const entity = recommendationEntityLabel(item);
-  return <div><div className="flex items-start justify-between gap-3"><div><strong>{item.title}</strong><span className="mt-1 block font-semibold">{titleCase(item.entityType)} · {entity}</span></div><StatusBadge status={item.severity} tone={severityTone(item.severity)} /></div><span>{item.summary}</span><small>{titleCase(item.category)} · {formatPercent(item.confidenceScore)} confidence · {titleCase(item.attributionPrecision)}</small>{href ? <Link className="row-action mt-2 inline-flex" href={href}>Inspect {entity} ↗</Link> : null}</div>;
+  return <div><div className="flex items-start justify-between gap-3"><div><strong>{item.title}</strong><span className="mt-1 block font-semibold">{titleCase(item.entityType)} · {entity}</span></div><StatusBadge status={item.severity} tone={severityTone(item.severity)} /></div><span>{item.summary}</span><small>{titleCase(item.category)} · {titleCase(item.decisionAction)} · {titleCase(item.attributionPrecision)}</small>{href ? <Link className="row-action mt-2 inline-flex" href={href}>Inspect {entity} ↗</Link> : null}</div>;
 }
 
 function severityTone(severity: RecommendationSeverity) {
