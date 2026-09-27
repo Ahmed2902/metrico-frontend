@@ -139,3 +139,20 @@ test("mobile workspace keeps the recovery sidebar full width and wrapped", async
   expect(navStyle.display).toBe("grid");
   expect(navStyle.overflowX).toBe("hidden");
 });
+
+test("consolidated workspace tabs replace duplicate product and advertising view bars", async ({ page }) => {
+  await installSignedInApiMock(page);
+
+  await page.goto("/app/products");
+  await expect(page.getByRole("navigation", { name: "Commerce views" })).toBeVisible();
+  await expect(page.locator('nav[aria-label="Product workspace views"]')).toBeHidden();
+
+  await page.goto("/app/ads?provider=TIKTOK&accountId=act_1&currency=USD&days=30");
+  const marketingViews = page.getByRole("navigation", { name: "Marketing views" });
+  await expect(marketingViews).toBeVisible();
+  await expect(page.locator('nav[aria-label="Advertising views"]')).toBeHidden();
+  await expect(marketingViews.getByRole("link", { name: "Campaigns" })).toHaveAttribute("href", /provider=TIKTOK/);
+  await expect(marketingViews.getByRole("link", { name: "Campaigns" })).toHaveAttribute("href", /accountId=act_1/);
+  await expect(marketingViews.getByRole("link", { name: "Campaigns" })).toHaveAttribute("href", /currency=USD/);
+  await expect(marketingViews.getByRole("link", { name: "Campaigns" })).toHaveAttribute("href", /days=30/);
+});
