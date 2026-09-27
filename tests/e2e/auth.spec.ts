@@ -192,15 +192,19 @@ test("all auth surfaces inherit the premium light and dark theme tokens", async 
   const expected = {
     light: {
       ink: "#17191c",
+      link: "#0f6b8f",
       canvas: "#f4f6f8",
       surface: "#ffffff",
       muted: "#626c75",
+      linkRgb: "rgb(15, 107, 143)",
     },
     dark: {
       ink: "#f4f6f7",
+      link: "#56c5eb",
       canvas: "#0f1113",
       surface: "#181b1d",
       muted: "#8f989f",
+      linkRgb: "rgb(86, 197, 235)",
     },
   } as const;
 
@@ -214,12 +218,19 @@ test("all auth surfaces inherit the premium light and dark theme tokens", async 
         const style = getComputedStyle(element);
         return {
           ink: style.getPropertyValue("--auth-ink").trim().toLowerCase(),
+          link: style.getPropertyValue("--auth-link").trim().toLowerCase(),
           canvas: style.getPropertyValue("--auth-canvas").trim().toLowerCase(),
           surface: style.getPropertyValue("--auth-surface").trim().toLowerCase(),
           muted: style.getPropertyValue("--auth-muted").trim().toLowerCase(),
         };
       });
-      expect(tokens, `${route} / ${colorScheme} premium auth tokens`).toEqual(expected[colorScheme]);
+      const { linkRgb, ...expectedTokens } = expected[colorScheme];
+      expect(tokens, `${route} / ${colorScheme} premium auth tokens`).toEqual(expectedTokens);
+
+      const themedLinks = frame.locator(".auth-field-hint a, .auth-switch a, .auth-consent a");
+      for (const link of await themedLinks.all()) {
+        if (await link.isVisible()) await expect(link).toHaveCSS("color", linkRgb);
+      }
     }
   }
 });
