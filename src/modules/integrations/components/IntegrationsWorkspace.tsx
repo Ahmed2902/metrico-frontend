@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
+import { launchFeatures } from "@/shared/config/features";
 import type { ProviderOAuthReturn } from "./IntegrationsScreen";
 import { GoogleAdsIntegrationPanel } from "./GoogleAdsIntegrationPanel";
 import { IntegrationsScreen } from "./IntegrationsScreen";
@@ -62,6 +63,12 @@ export function IntegrationsWorkspace({ oauthReturn }: { oauthReturn: Integratio
     );
   }
 
+  const advertisingLinks = [
+    { label: "Meta Ads", href: "#meta-integration" },
+    ...(launchFeatures.tiktok ? [{ label: "TikTok Ads", href: "#tiktok-integration" }] : []),
+    { label: "Google Ads", href: "#google-ads-integration" },
+  ];
+
   return (
     <>
       <div className="feature-page integrations-page connection-directory-page">
@@ -85,7 +92,7 @@ export function IntegrationsWorkspace({ oauthReturn }: { oauthReturn: Integratio
               eyebrow="Advertising"
               title="Paid-media channels"
               description="Connect provider accounts, sync campaigns and choose the accounts used by Marketing intelligence."
-              links={[{ label: "Meta Ads", href: "#meta-integration" }, { label: "TikTok Ads", href: "#tiktok-integration" }, { label: "Google Ads", href: "#google-ads-integration" }]}
+              links={advertisingLinks}
             />
           </div>
         </section>
