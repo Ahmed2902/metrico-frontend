@@ -6,6 +6,7 @@
   --auth-green: #288d5d;
   --auth-green-bright: #38a36e;
   --auth-blue: #27afe0;
+  --auth-link: #0f6b8f;
   --auth-canvas: #f4f6f8;
   --auth-surface: #ffffff;
   --auth-surface-soft: #f8f9fb;
@@ -177,8 +178,9 @@
 }
 
 .stride-auth .auth-field-hint a,
-.stride-auth .auth-switch a {
-  color: #187ca5 !important;
+.stride-auth .auth-switch a,
+.stride-auth .auth-consent a {
+  color: var(--auth-link) !important;
 }
 
 .stride-auth .auth-error {
@@ -196,6 +198,7 @@
 @media (prefers-color-scheme: dark) {
   .stride-auth {
     --auth-ink: #f4f6f7;
+    --auth-link: #56c5eb;
     --auth-canvas: #0f1113;
     --auth-surface: #181b1d;
     --auth-surface-soft: #1d2023;
@@ -272,10 +275,6 @@
 
   .stride-auth .auth-consent {
     color: var(--auth-muted) !important;
-  }
-
-  .stride-auth .auth-consent a {
-    color: #7fc8e2 !important;
   }
 
   .stride-auth .auth-oauth-state {
