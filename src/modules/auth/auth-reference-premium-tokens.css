@@ -6,6 +6,7 @@ html .stride-auth {
   --auth-green: #288d5d !important;
   --auth-green-bright: #38a36e !important;
   --auth-blue: #27afe0 !important;
+  --auth-link: #0f6b8f !important;
   --auth-canvas: #f4f6f8 !important;
   --auth-surface: #ffffff !important;
   --auth-surface-soft: #f8f9fb !important;
@@ -18,6 +19,7 @@ html .stride-auth {
 @media (prefers-color-scheme: dark) {
   html .stride-auth {
     --auth-ink: #f4f6f7 !important;
+    --auth-link: #56c5eb !important;
     --auth-canvas: #0f1113 !important;
     --auth-surface: #181b1d !important;
     --auth-surface-soft: #1d2023 !important;
