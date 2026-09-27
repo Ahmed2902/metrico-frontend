@@ -37,8 +37,8 @@ const lifecycleFilters: Array<{ value: LifecycleFilter; label: string }> = [
 
 const viewCopy: Record<IntelligenceView, { eyebrow: string; title: string; description: string }> = {
   all: { eyebrow: "Intelligence", title: "Decisions", description: "Cross-provider deterministic findings from Shopify, paid media, mappings, inventory and first-party storefront evidence." },
-  opportunities: { eyebrow: "Intelligence", title: "Opportunities", description: "Deterministic evidence worth investigating or testing next; confidence is an evidence rubric, not a probability." },
-  risks: { eyebrow: "Intelligence", title: "Risks", description: "Economics, delivery, mapping, inventory and data-quality signals that need attention across connected providers." },
+  opportunities: { eyebrow: "Intelligence", title: "Opportunities", description: "Deterministic findings where observed values crossed an opportunity threshold and may be worth investigating or testing next." },
+  risks: { eyebrow: "Intelligence", title: "Risks", description: "Economics, delivery, mapping, inventory and data-availability signals that crossed attention thresholds across connected providers." },
 };
 
 export function IntelligenceScreen({ view = "all" }: { view?: IntelligenceView }) {
@@ -111,14 +111,18 @@ export function IntelligenceScreen({ view = "all" }: { view?: IntelligenceView }
 
   const currencies = [...new Set(scopeCatalog.data?.providerEvidence.map((entry) => entry.currency).filter((value): value is string => Boolean(value)) ?? [])];
   const activeCount = lifecycleCounts.OPEN + lifecycleCounts.REVIEWED;
+  const limitationCount = snapshot.data?.dataQuality.items.filter((item) => item.status !== "HEALTHY").length ?? 0;
+  const blockedCount = snapshot.data?.dataQuality.items.filter((item) => item.status === "BLOCKED").length ?? 0;
+  const warningCount = snapshot.data?.dataQuality.items.filter((item) => item.status === "WARNING").length ?? 0;
+  const availabilityStatus = blockedCount ? "BLOCKED" : warningCount ? "LIMITED" : "AVAILABLE";
 
   return (
     <div className="feature-page v1-recommendations-page">
-      <PageHeader eyebrow={copy.eyebrow} title={copy.title} description={copy.description} actions={<><AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={snapshot.loading} onChange={changePeriod} /><button className="secondary-button" type="button" onClick={() => void snapshot.reload()}>Refresh evidence</button></>} />
+      <PageHeader eyebrow={copy.eyebrow} title={copy.title} description={copy.description} actions={<><AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={snapshot.loading} onChange={changePeriod} /><button className="secondary-button" type="button" onClick={() => void snapshot.reload()}>Refresh findings</button></>} />
       <IntelligenceNav />
       <AdvertisingProviderScope provider={provider} />
       <section className="v3-home-summary" aria-label="Decision scope">
-        <div><span>Decision scope</span><strong>Backend-owned deterministic interpretation</strong><small>Provider/account/currency/date filters propagate into evidence, quality and lifecycle-decorated recommendations.</small></div>
+        <div><span>Decision scope</span><strong>Backend-owned deterministic interpretation</strong><small>Provider, account, currency and date filters propagate into the values, thresholds, limitations and lifecycle-decorated findings.</small></div>
         <div className="flex flex-wrap gap-2">
           <label className="v1-search"><span>Account</span><select aria-label="Decision account" value={accountId ?? ""} onChange={(event) => setScope("accountId", event.target.value)}><option value="">All selected accounts</option>{(scopeCatalog.data?.accounts ?? []).map((account) => <option key={account.id} value={account.id}>{account.name} · {providerLabel(account.provider)}</option>)}</select></label>
           <label className="v1-search"><span>Currency</span><select aria-label="Decision currency" value={currency ?? ""} onChange={(event) => setScope("currency", event.target.value)}><option value="">All currencies</option>{currencyOptions(currencies, currency).map((code) => <option key={code} value={code}>{code}</option>)}</select></label>
@@ -131,16 +135,16 @@ export function IntelligenceScreen({ view = "all" }: { view?: IntelligenceView }
         <>
           <section className="v1-recommendation-principles">
             <div><span>Evaluated</span><strong>{relativeTime(snapshot.data.generatedAt)}</strong><small>{snapshot.data.window.current.from} → {snapshot.data.window.current.to}</small></div>
-            <div><span>Evidence quality</span><strong>{snapshot.data.dataQuality.confidence}</strong><small>{snapshot.data.dataQuality.items.filter((item) => item.status !== "HEALTHY").length} active limitations</small></div>
-            <div><span>Confidence model</span><strong>LOW / MEDIUM / HIGH</strong><small>Deterministic evidence rubric · not a probability</small></div>
+            <div><span>Data limitations</span><strong>{formatNumber(limitationCount)}</strong><small>{blockedCount ? `${formatNumber(blockedCount)} blocked inputs` : warningCount ? `${formatNumber(warningCount)} limited inputs` : "No active limitations reported"}</small></div>
+            <div><span>Decision method</span><strong>Threshold rules</strong><small>Findings appear when backend-owned deterministic conditions are crossed.</small></div>
             <div><span>Evaluation</span><strong>{snapshot.data.evaluationBounds.truncated ? "Bounded" : "Complete within bounds"}</strong><small>Up to {formatNumber(snapshot.data.evaluationBounds.campaigns)} campaigns / groups / ads and {formatNumber(snapshot.data.evaluationBounds.products)} products</small></div>
           </section>
           {snapshot.data.evaluationBounds.truncated ? <StatePanel tone="warning" eyebrow="BOUNDED EVALUATION" title="The decision audit was deliberately bounded." description="The backend reports when the evaluated entity set is truncated; this feed does not imply exhaustive inspection beyond those bounds." /> : null}
           <section className="v1-data-surface">
-            <div className="v1-data-toolbar"><div><span>Findings</span><h2>{formatNumber(items.length)} shown · {formatNumber(activeCount)} active</h2></div><div className="flex items-center gap-2"><StatusBadge status={snapshot.data.dataQuality.confidence} tone={snapshot.data.dataQuality.confidence === "HIGH" ? "good" : snapshot.data.dataQuality.confidence === "MEDIUM" ? "warn" : "danger"} /><Link className="text-action" href="/app/settings/data-quality">Data quality →</Link></div></div>
-            {viewItems.length ? <><div className="inventory-filter-row" aria-label="Decision status filters">{lifecycleFilters.map((filter) => { const count = filter.value === "ALL" ? viewItems.length : filter.value === "ACTIVE" ? activeCount : lifecycleCounts[filter.value]; return <button key={filter.value} className={lifecycleFilter === filter.value ? "filter-chip active" : "filter-chip"} type="button" onClick={() => setLifecycleFilter(filter.value)}>{filter.label} · {count}</button>; })}</div>{items.length ? <div className="grid gap-3 p-3">{items.map((recommendation) => <UnifiedRecommendationCard key={recommendation.occurrenceKey} recommendation={recommendation} lifecycleState={lifecycle.getState(recommendation)} lifecyclePending={lifecycle.isPending(recommendation)} navigationScope={request} onLifecycleChange={(next) => changeLifecycle(recommendation, next)} />)}</div> : <StatePanel title={`No ${lifecycleFilter.toLowerCase()} findings in this view.`} description="Change the workflow filter to review another lifecycle state." />}</> : <StatePanel title="Nothing matches this view right now." description="No eligible deterministic finding crossed the current rule thresholds for this provider/account/currency/date scope." />}
+            <div className="v1-data-toolbar"><div><span>Findings</span><h2>{formatNumber(items.length)} shown · {formatNumber(activeCount)} active</h2></div><div className="flex items-center gap-2"><StatusBadge status={availabilityStatus} tone={blockedCount ? "danger" : warningCount ? "warn" : "good"} /><Link className="text-action" href="/app/settings/data-quality">Data availability →</Link></div></div>
+            {viewItems.length ? <><div className="inventory-filter-row" aria-label="Decision status filters">{lifecycleFilters.map((filter) => { const count = filter.value === "ALL" ? viewItems.length : filter.value === "ACTIVE" ? activeCount : lifecycleCounts[filter.value]; return <button key={filter.value} className={lifecycleFilter === filter.value ? "filter-chip active" : "filter-chip"} type="button" onClick={() => setLifecycleFilter(filter.value)}>{filter.label} · {count}</button>; })}</div>{items.length ? <div className="grid gap-3 p-3">{items.map((recommendation) => <UnifiedRecommendationCard key={recommendation.occurrenceKey} recommendation={recommendation} lifecycleState={lifecycle.getState(recommendation)} lifecyclePending={lifecycle.isPending(recommendation)} navigationScope={request} onLifecycleChange={(next) => changeLifecycle(recommendation, next)} />)}</div> : <StatePanel title={`No ${lifecycleFilter.toLowerCase()} findings in this view.`} description="Change the workflow filter to review another lifecycle state." />}</> : <StatePanel title="Nothing matches this view right now." description="No eligible deterministic finding crossed the current rule thresholds for this provider, account, currency and date scope." />}
           </section>
-          <section className="v1-source-footer"><div><span>Confidence</span><strong>Evidence quality, not probability.</strong><small>{snapshot.data.confidenceModel.criteria.MEDIUM}</small></div><div><span>Truth boundaries</span><strong>Shopify commerce · provider attribution · first-party Pixel observation.</strong><small>{snapshot.data.limitations.slice(0, 2).join(" · ")}</small></div></section>
+          <section className="v1-source-footer"><div><span>Decision logic</span><strong>Findings are threshold-based.</strong><small>Open a finding to inspect the current values, comparison period, signal inputs and action without a merchant-facing confidence score.</small></div><div><span>Truth boundaries</span><strong>Shopify commerce · provider attribution · first-party Pixel observation.</strong><small>{snapshot.data.limitations.slice(0, 2).join(" · ") || "No additional source limitations were returned."}</small></div></section>
         </>
       ) : null}
     </div>
