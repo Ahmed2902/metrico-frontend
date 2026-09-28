@@ -9,7 +9,7 @@ concurrency:
 
 jobs:
   verify:
-    # Frontend V2 exact-head release gate; provider-dashboard smoke tests remain manual.
+    # Frontend V2 exact-head shared-foundation and release gate; provider-dashboard smoke tests remain manual.
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
