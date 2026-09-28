@@ -1,10 +1,9 @@
 /*
  * Stride authenticated product stylesheet entry point — Frontend V2.
  *
- * Frontend V2 deliberately has one token/visual system plus focused shared, workspace,
- * visualization and specialized workflow layers. Historical workspace V1/V2/V3,
- * screenshot-reference, premium and compatibility styles are no longer part of the runtime
- * cascade. Public landing/auth surfaces are not targeted here.
+ * Shared behavior is owned by frontend-v2-foundation.css and is deliberately loaded last.
+ * Workspace-specific migration layers remain isolated ahead of it and are removed one module at
+ * a time during Phase 2. Public landing/auth surfaces are not targeted by these styles.
  */
 @import "./frontend-v2.css";
 @import "./frontend-v2-components.css";
@@ -16,4 +15,5 @@
 @import "./frontend-v2-page-fidelity.css";
 @import "./frontend-v2-polish.css";
 @import "./frontend-v2-intelligence.css";
-@import "./frontend-v2-final.css";
+@import "./frontend-v2-developer.css";
+@import "./frontend-v2-foundation.css";
