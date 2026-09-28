@@ -84,6 +84,11 @@ test("topbar controls keep production hit targets across themes", async ({ page 
     expect(dimensions.height).toBeGreaterThanOrEqual(36);
   }
 
+  await avatar.click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toBeHidden();
+
   await theme.click();
   const lightTheme = page.getByRole("button", { name: /switch to light mode/i });
   await expect(lightTheme).toBeVisible();
@@ -104,7 +109,7 @@ test("tablet workspace uses an explicit navigation drawer instead of a full-widt
   const shell = page.locator(".stride-workspace.app-shell");
   const sidebar = page.locator(".app-sidebar");
   const menu = page.getByRole("button", { name: "Open navigation" });
-  const backdrop = page.getByRole("button", { name: "Close navigation" }).filter({ has: page.locator(":scope.stride-v2-sidebar-backdrop") });
+  const close = page.locator(".stride-v2-sidebar-close");
 
   expect(await shell.evaluate((element) => getComputedStyle(element).display)).toBe("block");
   await expect(menu).toBeVisible();
@@ -116,7 +121,8 @@ test("tablet workspace uses an explicit navigation drawer instead of a full-widt
   expect(sidebarBox.width).toBeGreaterThanOrEqual(280);
   expect(sidebarBox.width).toBeLessThanOrEqual(320);
   await expect(page.locator(".stride-v2-sidebar-backdrop.open")).toBeVisible();
-  expect((await box(page.getByRole("button", { name: "Close navigation" }).last())).height).toBeGreaterThanOrEqual(36);
+  await expect(close).toBeVisible();
+  expect((await box(close)).height).toBeGreaterThanOrEqual(36);
 
   await page.keyboard.press("Escape");
   await expect(sidebar).toBeHidden();
