@@ -12,6 +12,10 @@ export function WorkspaceSectionNav() {
   const workspace = activePrimaryNavItem(pathname);
   if (!workspace?.children?.length) return null;
 
+  // The consolidated analytics screen still owns its in-view tabs. Suppressing the shell tabs
+  // there avoids two competing navigation planes; other Analytics child routes use shell tabs.
+  if (pathname === "/app/analytics" || pathname.startsWith("/app/analytics/")) return null;
+
   const workspaceKey = workspace.label.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
   return (
