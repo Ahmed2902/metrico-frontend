@@ -1,9 +1,11 @@
 /*
  * Stride authenticated product stylesheet entry point.
  *
- * Frontend V2 deliberately has one design system and one component coverage layer.
- * Historical workspace V1/V2/V3, screenshot-reference, premium and compatibility styles are
- * no longer part of the runtime cascade. Public landing/auth surfaces are not targeted here.
+ * Frontend V2 deliberately has one token/visual system, one shared component layer and one
+ * workspace composition layer. Historical workspace V1/V2/V3, screenshot-reference, premium
+ * and compatibility styles are no longer part of the runtime cascade. Public landing/auth
+ * surfaces are not targeted here.
  */
 @import "./frontend-v2.css";
 @import "./frontend-v2-components.css";
+@import "./frontend-v2-workspaces.css";
