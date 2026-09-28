@@ -58,15 +58,28 @@ export function SimpleLineChart({
 
         {series.map((item) => {
           const tone = item.tone ?? "info";
-          const points = item.values.map((value, index) => `${xFor(index).toFixed(1)},${yFor(value).toFixed(1)}`);
-          const path = points.map((point, index) => `${index === 0 ? "M" : "L"}${point}`).join(" ");
-          const area = `M${xFor(0).toFixed(1)},${baseline.toFixed(1)} L${points.join(" L")} L${xFor(item.values.length - 1).toFixed(1)},${baseline.toFixed(1)} Z`;
-          const lastIndex = item.values.length - 1;
+          const plotted = item.values
+            .map((value, index) => ({ value, index }))
+            .filter((point) => point.index < labels.length && Number.isFinite(point.value));
+          if (!plotted.length) return null;
+
+          const coordinates = plotted.map((point) => ({
+            ...point,
+            x: xFor(point.index),
+            y: yFor(point.value),
+          }));
+          const path = coordinates.map((point, index) => `${index === 0 ? "M" : "L"}${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" ");
+          const first = coordinates[0];
+          const last = coordinates[coordinates.length - 1];
+          const area = coordinates.length > 1
+            ? `M${first.x.toFixed(1)},${baseline.toFixed(1)} L${coordinates.map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" L")} L${last.x.toFixed(1)},${baseline.toFixed(1)} Z`
+            : null;
+
           return (
             <g key={item.key} className={`v3-series v3-series-${tone}`}>
-              <path className={`v3-chart-area v3-area-${tone}`} d={area} />
-              <path className={`v3-chart-line v3-line-${tone}`} d={path} vectorEffect="non-scaling-stroke" />
-              <circle className={`v3-chart-endpoint v3-point-${tone}`} cx={xFor(lastIndex)} cy={yFor(item.values[lastIndex])} r="4" />
+              {area ? <path className={`v3-chart-area v3-area-${tone}`} d={area} /> : null}
+              {coordinates.length > 1 ? <path className={`v3-chart-line v3-line-${tone}`} d={path} vectorEffect="non-scaling-stroke" /> : null}
+              <circle className={`v3-chart-endpoint v3-point-${tone}`} cx={last.x} cy={last.y} r="4" />
             </g>
           );
         })}
