@@ -1,0 +1,464 @@
+/*
+ * Stride Frontend V2 — page composition fidelity
+ * Mirrors the approved product mockups at the workspace/page-pattern level.
+ */
+
+/* Shared table page composition ------------------------------------------------ */
+.stride-workspace .commerce-table-page {
+  gap: 14px;
+}
+
+.stride-workspace .commerce-primary-table,
+.stride-workspace .v1-data-surface {
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  background: var(--ui-surface);
+}
+
+.stride-workspace .commerce-primary-table .v1-data-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.stride-workspace .commerce-primary-table .v1-data-toolbar > div {
+  min-width: 0;
+}
+
+.stride-workspace .commerce-primary-table .v1-data-toolbar span,
+.stride-workspace .commerce-primary-table .v1-data-toolbar .filter-result-count {
+  color: var(--ui-text-muted);
+}
+
+.stride-workspace .table-pagination {
+  min-height: 47px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 11px;
+  border-top: 1px solid var(--ui-border);
+  color: var(--ui-text-muted);
+  background: var(--ui-surface);
+  font-size: 10.5px;
+}
+
+.stride-workspace .product-row-button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+
+.stride-workspace .product-row-button:hover .table-primary strong,
+.stride-workspace .product-row-button:hover .v1-table-primary strong {
+  color: var(--ui-accent);
+}
+
+.stride-workspace .numeric-cell {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.stride-workspace .numeric-cell strong {
+  display: block;
+  color: var(--ui-text);
+  font-size: 12px;
+  font-weight: 690;
+}
+
+.stride-workspace .numeric-cell small {
+  display: block;
+  margin-top: 2px;
+  color: var(--ui-text-muted);
+  font-size: 9.5px;
+}
+
+/* Product / collection list hierarchy ----------------------------------------- */
+.stride-workspace .products-page .commerce-primary-table,
+.stride-workspace .collections-page .commerce-primary-table {
+  margin-top: 1px;
+}
+
+.stride-workspace .products-page .filter-bar,
+.stride-workspace .collections-page .filter-bar {
+  position: relative;
+  z-index: 3;
+}
+
+.stride-workspace .products-page table th:first-child,
+.stride-workspace .collections-page table th:first-child {
+  min-width: 230px;
+}
+
+.stride-workspace .products-page table td:first-child,
+.stride-workspace .collections-page table td:first-child {
+  min-width: 230px;
+}
+
+/* Inventory ------------------------------------------------------------------- */
+.stride-workspace .inventory-page .operating-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.stride-workspace .inventory-page .operating-toolbar-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.stride-workspace .inventory-page .inventory-kpi-grid {
+  margin-top: 1px;
+}
+
+.stride-workspace .inventory-page .inventory-kpi-grid > * {
+  position: relative;
+  overflow: hidden;
+}
+
+.stride-workspace .inventory-page .inventory-kpi-grid strong {
+  color: var(--ui-text);
+  font-size: 20px;
+  font-weight: 710;
+  letter-spacing: -.035em;
+}
+
+.stride-workspace .inventory-page .inventory-kpi-grid span {
+  color: var(--ui-text-secondary);
+  font-size: 10.5px;
+  font-weight: 650;
+}
+
+.stride-workspace .inventory-page .inventory-kpi-grid small {
+  color: var(--ui-text-muted);
+  font-size: 9.5px;
+}
+
+.stride-workspace .inventory-page .table-options {
+  position: relative;
+}
+
+.stride-workspace .inventory-page .table-options > summary {
+  min-height: 35px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 11px;
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  background: var(--ui-surface);
+  color: var(--ui-text-secondary);
+  font-size: 12px;
+  font-weight: 590;
+  list-style: none;
+  cursor: pointer;
+}
+
+.stride-workspace .inventory-page .table-options > summary::-webkit-details-marker { display: none; }
+
+.stride-workspace .inventory-page .table-options-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 40;
+  min-width: 190px;
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: 9px;
+  background: var(--ui-surface-raised);
+  box-shadow: var(--ui-shadow-md);
+}
+
+.stride-workspace .inventory-page .table-options-menu label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ui-text-secondary);
+  font-size: 11px;
+}
+
+/* Paid-media hierarchy -------------------------------------------------------- */
+.stride-workspace .marketing-entity-page {
+  gap: 14px;
+}
+
+.stride-workspace .marketing-entity-page .advertising-provider-scope,
+.stride-workspace .product-ads-page .advertising-provider-scope,
+.stride-workspace .advertising-provider-scope {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.stride-workspace .advertising-provider-scope label {
+  display: grid;
+  gap: 4px;
+}
+
+.stride-workspace .advertising-provider-scope label > span {
+  color: var(--ui-text-muted);
+  font-size: 9px;
+  font-weight: 720;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.stride-workspace .advertising-provider-scope select {
+  min-width: 150px;
+}
+
+.stride-workspace .advertising-provider-scope .text-action {
+  margin-left: auto;
+  margin-bottom: 9px;
+}
+
+.stride-workspace .v1-hierarchy-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  background: var(--ui-surface);
+}
+
+.stride-workspace .v1-hierarchy-summary > div {
+  min-width: 0;
+  padding: 13px 14px;
+  border-right: 1px solid var(--ui-border);
+}
+
+.stride-workspace .v1-hierarchy-summary > div:last-child { border-right: 0; }
+
+.stride-workspace .v1-hierarchy-summary span {
+  display: block;
+  color: var(--ui-text-muted);
+  font-size: 10px;
+  font-weight: 630;
+}
+
+.stride-workspace .v1-hierarchy-summary strong {
+  display: block;
+  margin-top: 4px;
+  color: var(--ui-text);
+  font-size: 20px;
+  font-weight: 710;
+  letter-spacing: -.035em;
+}
+
+.stride-workspace .v1-hierarchy-summary small {
+  display: block;
+  margin-top: 3px;
+  color: var(--ui-text-muted);
+  font-size: 9.5px;
+  line-height: 1.35;
+}
+
+.stride-workspace .marketing-entity-page .v1-data-surface table th:first-child,
+.stride-workspace .marketing-entity-page .v1-data-surface table td:first-child {
+  min-width: 190px;
+}
+
+.stride-workspace .marketing-entity-page .v1-table-primary,
+.stride-workspace .product-ads-page .v1-table-primary,
+.stride-workspace .v1-table-primary {
+  display: grid;
+  gap: 2px;
+}
+
+.stride-workspace .v1-table-primary strong {
+  color: var(--ui-text);
+  font-size: 11.5px;
+  font-weight: 650;
+}
+
+.stride-workspace .v1-table-primary span {
+  color: var(--ui-text-muted);
+  font-size: 9.5px;
+  line-height: 1.3;
+}
+
+/* Product × Ads should read as a flagship workflow. */
+.stride-workspace .product-ads-page .commerce-primary-table,
+.stride-workspace .product-ads-detail-page .commerce-primary-table {
+  border-color: color-mix(in srgb, var(--ui-accent) 18%, var(--ui-border));
+}
+
+.stride-workspace .product-ads-page .v1-hierarchy-summary > div:first-child,
+.stride-workspace .product-ads-detail-page .v1-hierarchy-summary > div:first-child {
+  box-shadow: inset 3px 0 0 var(--ui-accent);
+}
+
+/* Home ------------------------------------------------------------------------ */
+.stride-workspace .home-overview-dense .v3-metric-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.stride-workspace .home-overview-dense .home-decisions-card .v3-chart-head {
+  border-bottom-color: color-mix(in srgb, var(--ui-warning) 25%, var(--ui-border));
+}
+
+.stride-workspace .home-decision-list,
+.stride-workspace .v3-attention-list {
+  display: grid;
+  gap: 0;
+}
+
+.stride-workspace .v3-attention-row {
+  min-height: 62px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.stride-workspace .v3-attention-row:last-child { border-bottom: 0; }
+
+.stride-workspace .v3-attention-row > span:first-child {
+  min-width: 72px;
+  color: var(--ui-text-muted);
+  font-size: 9.5px;
+  font-weight: 680;
+  text-transform: uppercase;
+}
+
+.stride-workspace .v3-attention-row strong {
+  color: var(--ui-text);
+  font-size: 11.5px;
+  font-weight: 660;
+}
+
+.stride-workspace .v3-attention-row small {
+  display: block;
+  margin-top: 2px;
+  color: var(--ui-text-muted);
+  font-size: 9.5px;
+  line-height: 1.35;
+}
+
+/* Analytics ------------------------------------------------------------------- */
+.stride-workspace .analytics-page,
+.stride-workspace .analytics-overview-page {
+  gap: 14px;
+}
+
+.stride-workspace .analytics-grid.two-column,
+.stride-workspace .analytics-grid.analytics-primary-grid {
+  grid-template-columns: minmax(0, 1.6fr) minmax(300px, .9fr);
+}
+
+.stride-workspace .analytics-panel .table-wrap {
+  margin-inline: -14px;
+}
+
+/* Intelligence ---------------------------------------------------------------- */
+.stride-workspace .intelligence-page .recommendations-list,
+.stride-workspace .intelligence-page .decision-list,
+.stride-workspace .recommendations-page .recommendations-list {
+  display: grid;
+  gap: 8px;
+}
+
+.stride-workspace .recommendation-card,
+.stride-workspace .decision-card,
+.stride-workspace .unified-recommendation-card {
+  position: relative;
+  overflow: hidden;
+  padding: 13px 14px;
+}
+
+.stride-workspace .recommendation-card::before,
+.stride-workspace .decision-card::before,
+.stride-workspace .unified-recommendation-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--ui-info);
+}
+
+.stride-workspace .recommendation-card[data-severity="HIGH"]::before,
+.stride-workspace .decision-card[data-severity="HIGH"]::before,
+.stride-workspace .unified-recommendation-card[data-severity="HIGH"]::before,
+.stride-workspace .recommendation-card[data-severity="CRITICAL"]::before,
+.stride-workspace .decision-card[data-severity="CRITICAL"]::before,
+.stride-workspace .unified-recommendation-card[data-severity="CRITICAL"]::before { background: var(--ui-danger); }
+
+.stride-workspace .recommendation-card[data-severity="MEDIUM"]::before,
+.stride-workspace .decision-card[data-severity="MEDIUM"]::before,
+.stride-workspace .unified-recommendation-card[data-severity="MEDIUM"]::before { background: var(--ui-warning); }
+
+/* Integrations / Settings ------------------------------------------------------ */
+.stride-workspace .integration-provider-zone,
+.stride-workspace .connection-directory {
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+}
+
+.stride-workspace .integration-provider-zone .integration-grid,
+.stride-workspace .connection-directory .connection-grid {
+  padding: 12px;
+}
+
+.stride-workspace .integration-provider-card,
+.stride-workspace .connection-directory-card {
+  min-height: 124px;
+}
+
+.stride-workspace .settings-page .settings-grid,
+.stride-workspace .settings-workspace .settings-grid {
+  gap: 10px;
+}
+
+.stride-workspace .settings-card {
+  padding: 14px;
+}
+
+.stride-workspace .settings-card h2,
+.stride-workspace .settings-card h3 {
+  color: var(--ui-text);
+  font-size: 13px;
+  font-weight: 680;
+}
+
+.stride-workspace .settings-card p,
+.stride-workspace .settings-card small {
+  color: var(--ui-text-muted);
+}
+
+/* Responsive page fidelity ---------------------------------------------------- */
+@media (max-width: 1180px) {
+  .stride-workspace .home-overview-dense .v3-metric-grid,
+  .stride-workspace .v1-hierarchy-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stride-workspace .v1-hierarchy-summary > div:nth-child(2) { border-right: 0; }
+  .stride-workspace .v1-hierarchy-summary > div:nth-child(-n+2) { border-bottom: 1px solid var(--ui-border); }
+  .stride-workspace .analytics-grid.two-column,
+  .stride-workspace .analytics-grid.analytics-primary-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 720px) {
+  .stride-workspace .home-overview-dense .v3-metric-grid,
+  .stride-workspace .v1-hierarchy-summary { grid-template-columns: 1fr; }
+  .stride-workspace .v1-hierarchy-summary > div { border-right: 0; border-bottom: 1px solid var(--ui-border); }
+  .stride-workspace .v1-hierarchy-summary > div:last-child { border-bottom: 0; }
+  .stride-workspace .inventory-page .operating-toolbar { align-items: stretch; }
+  .stride-workspace .inventory-page .operating-toolbar-group { width: 100%; }
+  .stride-workspace .advertising-provider-scope { align-items: stretch; }
+  .stride-workspace .advertising-provider-scope label { flex: 1 1 150px; }
+  .stride-workspace .advertising-provider-scope select { width: 100%; min-width: 0; }
+  .stride-workspace .advertising-provider-scope .text-action { width: 100%; margin: 2px 0 0; }
+  .stride-workspace .table-pagination { align-items: flex-start; flex-direction: column; }
+}
