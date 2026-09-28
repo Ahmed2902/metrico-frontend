@@ -71,10 +71,8 @@ export function ProductsScreen() {
   const periodLabel = analyticsPeriodLabel(period);
 
   return (
-    <div className="feature-page">
+    <div className="feature-page products-page">
       <PageHeader eyebrow="Commerce" title="Products" description="See Shopify sales beside exact first-party storefront behavior, inventory and mapped paid-media context." actions={<><AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={products.loading} onChange={(next) => { setPeriod(next); setPage(1); }} /><Link className="secondary-button" href="/app/mappings">Review ad mappings</Link><button className="secondary-button" type="button" onClick={() => void Promise.all([products.reload(), behavior.reload()])}>Refresh</button></>} />
-
-      <nav className="analytics-subnav" aria-label="Product workspace views"><Link className="active" href="/app/products">Products</Link><Link href="/app/collections">Collections</Link><Link href="/app/inventory">Inventory</Link><Link href="/app/intelligence/product-ads">Product × Ads</Link></nav>
 
       {products.loading && !data ? <StatePanel title="Loading product analytics…" /> : null}
       {products.error ? <StatePanel tone="error" title="Product analytics could not be loaded." description={products.error} action={<button className="secondary-button" onClick={() => void products.reload()}>Retry</button>} /> : null}
