@@ -25,10 +25,10 @@ import { MetaHierarchyScreen } from "./MetaHierarchyScreen";
 export type ProviderNeutralHierarchyLevel = "campaigns" | "groups" | "ads" | "assets";
 
 const copy: Record<ProviderNeutralHierarchyLevel, { title: string; description: string; endpoint: "campaigns" | "groups" | "ads" | "creatives" }> = {
-  campaigns: { title: "Campaigns", description: "Provider campaigns with account, currency, delivery, attribution, comparison periods and deterministic signals.", endpoint: "campaigns" },
-  groups: { title: "Groups", description: "Meta Ad Sets, TikTok/Google Ad Groups, and Google Performance Max Asset Groups without flattening their semantic differences.", endpoint: "groups" },
-  ads: { title: "Ads", description: "Provider Ad entities only where the provider structure exposes a truthful Ad level. Performance Max Ads are never fabricated.", endpoint: "ads" },
-  assets: { title: "Creatives / Assets", description: "Creative or asset identity and observed provider data only where the provider exposes a supported normalized capability.", endpoint: "creatives" },
+  campaigns: { title: "Campaigns", description: "Compare campaign delivery and attributed outcomes across connected advertising providers.", endpoint: "campaigns" },
+  groups: { title: "Groups", description: "Compare ad sets, ad groups and asset groups while preserving each provider's native hierarchy.", endpoint: "groups" },
+  ads: { title: "Ads", description: "Inspect individual ads, delivery, outcomes and deterministic performance signals.", endpoint: "ads" },
+  assets: { title: "Creatives / assets", description: "Review creative identity and the performance evidence each provider truthfully exposes.", endpoint: "creatives" },
 };
 
 const metaLevel: Record<ProviderNeutralHierarchyLevel, "campaigns" | "adsets" | "ads" | "creatives"> = {
@@ -96,22 +96,42 @@ export function ProviderNeutralHierarchyScreen({ level }: { level: ProviderNeutr
   const currencyOptions = uniqueCurrencies(scopeCatalog.data?.providerEvidence.map((entry) => entry.currency) ?? [], currency);
 
   return (
-    <div className="feature-page">
+    <div className="feature-page marketing-entity-page commerce-table-page">
       <PageHeader
-        eyebrow="Advertising"
+        eyebrow="Marketing"
         title={scope.title}
         description={scope.description}
-        actions={<><AnalyticsPeriodSelect value={effectivePeriod} timeZone={timeZone} disabled={resource.loading} onChange={changePeriod} /><Link className="secondary-button" href="/app/integrations">Manage connections</Link><button className="secondary-button" type="button" disabled={resource.loading} onClick={() => void resource.reload()}>{resource.loading ? "Refreshing…" : "Refresh"}</button></>}
+        actions={
+          <>
+            <AnalyticsPeriodSelect value={effectivePeriod} timeZone={timeZone} disabled={resource.loading} onChange={changePeriod} />
+            <button className="secondary-button" type="button" disabled={resource.loading} onClick={() => void resource.reload()}>{resource.loading ? "Refreshing…" : "Refresh"}</button>
+          </>
+        }
       />
       <AdvertisingNav />
 
-      <section className="v3-home-summary" aria-label={`${scope.title} filters`}>
-        <div><span>Backend-paginated hierarchy</span><strong>{scope.title}</strong><small>No client-side bulk pagination or provider-data merging.</small></div>
-        <div className="flex flex-wrap gap-2">
-          <label className="v1-search"><span>Account</span><select aria-label={`${scope.title} account`} value={accountId ?? ""} onChange={(event) => setScope("accountId", event.target.value)}><option value="">All selected accounts</option>{accountOptions.map((account) => <option key={account.id} value={account.id}>{account.name} · {providerLabel(account.provider)}</option>)}</select></label>
-          <label className="v1-search"><span>Currency</span><select aria-label={`${scope.title} currency`} value={currency ?? ""} onChange={(event) => setScope("currency", event.target.value)}><option value="">All currencies</option>{currencyOptions.map((code) => <option key={code} value={code}>{code}</option>)}</select></label>
-          <label className="v1-search"><span>Rows</span><select aria-label={`${scope.title} page size`} value={limit} onChange={(event) => { setLimit(Number(event.target.value)); setPage(1); }}><option value={25}>25</option><option value={50}>50</option><option value={100}>100</option></select></label>
-        </div>
+      <section className="advertising-provider-scope" aria-label={`${scope.title} scope`}>
+        <label>
+          <span>Account</span>
+          <select aria-label={`${scope.title} account`} value={accountId ?? ""} onChange={(event) => setScope("accountId", event.target.value)}>
+            <option value="">All selected accounts</option>
+            {accountOptions.map((account) => <option key={account.id} value={account.id}>{account.name} · {providerLabel(account.provider)}</option>)}
+          </select>
+        </label>
+        <label>
+          <span>Currency</span>
+          <select aria-label={`${scope.title} currency`} value={currency ?? ""} onChange={(event) => setScope("currency", event.target.value)}>
+            <option value="">All currencies</option>
+            {currencyOptions.map((code) => <option key={code} value={code}>{code}</option>)}
+          </select>
+        </label>
+        <label>
+          <span>Rows</span>
+          <select aria-label={`${scope.title} page size`} value={limit} onChange={(event) => { setLimit(Number(event.target.value)); setPage(1); }}>
+            <option value={25}>25</option><option value={50}>50</option><option value={100}>100</option>
+          </select>
+        </label>
+        <Link className="text-action" href="/app/integrations">Connections →</Link>
       </section>
 
       {resource.loading && !data ? <StatePanel eyebrow="PAID MEDIA" title={`Loading ${scope.title.toLowerCase()}…`} /> : null}
@@ -119,13 +139,26 @@ export function ProviderNeutralHierarchyScreen({ level }: { level: ProviderNeutr
 
       {data ? (
         <>
-          {level === "groups" ? <StatePanel eyebrow="GROUP SEMANTICS" title="Group keeps provider-native meaning." description="Meta rows are Ad Sets; TikTok and standard Google rows are Ad Groups; Google Performance Max rows are Asset Groups. Stride keeps the backend groupKind visible instead of flattening them." /> : null}
-          {level === "ads" && provider === "GOOGLE_ADS" ? <StatePanel eyebrow="PERFORMANCE MAX" title="Performance Max has no fabricated Ad layer." description="If a Google campaign is represented by Asset Groups without normal Ad entities, this table remains empty for that branch rather than synthesizing Ads." /> : null}
-          {level === "assets" ? <StatePanel eyebrow="CAPABILITY BOUNDARY" title="Creative and asset data is provider-specific." description="Stable identity does not imply equivalent delivery metrics. Unsupported provider creative/asset data remains unavailable." /> : null}
+          {level === "ads" && provider === "GOOGLE_ADS" && !data.items.length ? (
+            <StatePanel eyebrow="GOOGLE ADS" title="No canonical Ad rows exist in this scope." description="This can be normal for Performance Max: Stride keeps Asset Groups at the group level instead of fabricating an Ad layer." />
+          ) : null}
+          {level === "assets" && !data.items.length ? (
+            <StatePanel eyebrow="PROVIDER CAPABILITY" title="No normalized creative or asset rows are available." description="Providers expose different creative capabilities. Unsupported data stays unavailable rather than being synthesized." />
+          ) : null}
 
-          <section className="v1-data-surface">
-            <div className="v1-data-toolbar"><div><span>{data.window.current.from} → {data.window.current.to}</span><h2>{formatNumber(data.pagination.total)} {scope.title.toLowerCase()}</h2></div><span className="data-footnote compact">Provider attribution ≠ Shopify revenue</span></div>
-            {data.items.length ? <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>{entityHeading(level)}</th><th>Provider / account</th><th>Status</th><th>Spend</th><th>Impressions</th><th>Clicks</th><th>CTR</th><th>CPC</th><th>Conversions</th><th>Provider ROAS</th><th>Signals</th><th /></tr></thead><tbody>{data.items.map((item) => <EntityRow key={item.entity.id} item={item} level={level} />)}</tbody></table></div> : <StatePanel title={`No ${scope.title.toLowerCase()} exist for this scope and range.`} description={emptyExplanation(level, provider)} />}
+          <section className="v1-data-surface commerce-primary-table">
+            <div className="v1-data-toolbar">
+              <div><span>{data.window.current.from} → {data.window.current.to}</span><h2>{scope.title}</h2></div>
+              <span className="filter-result-count">{formatNumber(data.pagination.total)} rows · provider attribution</span>
+            </div>
+            {data.items.length ? (
+              <div className="table-wrap">
+                <table className="v1-analytics-table">
+                  <thead><tr><th>{entityHeading(level)}</th><th>Provider / account</th><th>Status</th><th>Spend</th><th>Impressions</th><th>Clicks</th><th>CTR</th><th>CPC</th><th>Conversions</th><th>Provider ROAS</th><th>Signal</th></tr></thead>
+                  <tbody>{data.items.map((item) => <EntityRow key={item.entity.id} item={item} level={level} />)}</tbody>
+                </table>
+              </div>
+            ) : <StatePanel title={`No ${scope.title.toLowerCase()} match this scope and range.`} description={emptyExplanation(level, provider)} />}
             <Pagination page={data.pagination.page} totalPages={data.pagination.totalPages} total={data.pagination.total} loading={resource.loading} onPage={setPage} />
           </section>
         </>
@@ -138,20 +171,21 @@ function EntityRow({ item, level }: { item: UnifiedPaidEntityItem; level: Provid
   const entity = item.entity;
   const groupKind = typeof entity.metadata.groupKind === "string" ? entity.metadata.groupKind : null;
   const currency = item.currency;
-  return <tr>
-    <td><div className="v1-table-primary"><strong>{entity.name}</strong><span>{level === "groups" ? groupLabel(entity.account.provider, groupKind) : entity.providerEntityId}</span></div></td>
-    <td><div className="v1-table-primary"><strong>{providerLabel(entity.account.provider)}</strong><span>{entity.account.name} · {currency ?? "currency unknown"}</span></div></td>
-    <td><StatusBadge status={entity.effectiveStatus ?? entity.status ?? "UNKNOWN"} /></td>
-    <td>{currency && item.current.spend != null ? <Metric value={formatMoney(item.current.spend, currency)} change={item.change.spend} /> : "Unavailable"}</td>
-    <td>{nullableNumber(item.current.impressions)}</td>
-    <td>{nullableNumber(item.current.clicks)}</td>
-    <td>{item.current.ctr == null ? "Unavailable" : <Metric value={formatPercent(item.current.ctr)} change={item.change.ctr} />}</td>
-    <td>{currency && item.current.cpc != null ? formatMoney(item.current.cpc, currency) : "Unavailable"}</td>
-    <td>{nullableNumber(item.current.providerConversions)}</td>
-    <td>{formatRatio(item.current.providerRoas)}</td>
-    <td>{item.intelligence.signals.length ? <div className="v1-table-primary"><strong>{item.intelligence.signals[0]?.conclusion}</strong><span>{item.intelligence.signals.slice(1).map((signal) => titleCase(signal.code)).join(" · ")}</span></div> : item.intelligence.limitations.length ? titleCase(item.intelligence.limitations[0]!) : "No flagged deterioration"}</td>
-    <td><span className="data-footnote compact">Shared view</span></td>
-  </tr>;
+  return (
+    <tr>
+      <td><div className="v1-table-primary"><strong>{entity.name}</strong><span>{level === "groups" ? groupLabel(entity.account.provider, groupKind) : entity.providerEntityId}</span></div></td>
+      <td><div className="v1-table-primary"><strong>{providerLabel(entity.account.provider)}</strong><span>{entity.account.name} · {currency ?? "currency unknown"}</span></div></td>
+      <td><StatusBadge status={entity.effectiveStatus ?? entity.status ?? "UNKNOWN"} /></td>
+      <td>{currency && item.current.spend != null ? <Metric value={formatMoney(item.current.spend, currency)} change={item.change.spend} /> : "Unavailable"}</td>
+      <td>{nullableNumber(item.current.impressions)}</td>
+      <td>{nullableNumber(item.current.clicks)}</td>
+      <td>{item.current.ctr == null ? "Unavailable" : <Metric value={formatPercent(item.current.ctr)} change={item.change.ctr} />}</td>
+      <td>{currency && item.current.cpc != null ? formatMoney(item.current.cpc, currency) : "Unavailable"}</td>
+      <td>{nullableNumber(item.current.providerConversions)}</td>
+      <td>{formatRatio(item.current.providerRoas)}</td>
+      <td>{item.intelligence.signals.length ? <div className="v1-table-primary"><strong>{item.intelligence.signals[0]?.conclusion}</strong><span>{item.intelligence.signals.slice(1, 2).map((signal) => titleCase(signal.code)).join(" · ")}</span></div> : item.intelligence.limitations.length ? titleCase(item.intelligence.limitations[0]!) : <span className="filter-result-count">No flagged deterioration</span>}</td>
+    </tr>
+  );
 }
 
 function Metric({ value, change }: { value: string; change: number | null }) {
@@ -181,16 +215,14 @@ function providerLabel(provider: string) {
   return "Meta";
 }
 
-function nullableNumber(value: number | null) {
-  return value == null ? "Unavailable" : formatNumber(value);
-}
+function nullableNumber(value: number | null) { return value == null ? "Unavailable" : formatNumber(value); }
 
 function emptyExplanation(level: ProviderNeutralHierarchyLevel, provider: string) {
   if (level === "ads" && provider === "GOOGLE_ADS") return "This can be normal for Performance Max because Asset Groups do not receive fabricated Ad rows.";
-  if (level === "assets") return "The selected provider may not expose equivalent normalized creative or asset data. Unsupported capability remains unavailable.";
+  if (level === "assets") return "The selected provider may not expose equivalent normalized creative or asset data.";
   return "No canonical rows match the selected provider/account/currency scope.";
 }
 
 function Pagination({ page, totalPages, total, loading, onPage }: { page: number; totalPages: number; total: number; loading: boolean; onPage(page: number): void }) {
-  return <div className="flex items-center justify-between gap-3 px-4 py-3"><span className="text-sm opacity-70">{formatNumber(total)} rows · page {page} of {Math.max(totalPages, 1)}</span><div className="flex gap-2"><button className="secondary-button" type="button" disabled={loading || page <= 1} onClick={() => onPage(page - 1)}>Previous</button><button className="secondary-button" type="button" disabled={loading || page >= totalPages} onClick={() => onPage(page + 1)}>Next</button></div></div>;
+  return <div className="table-pagination"><span>{formatNumber(total)} rows · page {page}{totalPages ? ` of ${totalPages}` : ""}</span><div className="flex gap-2"><button className="secondary-button" type="button" disabled={loading || page <= 1} onClick={() => onPage(page - 1)}>Previous</button><button className="secondary-button" type="button" disabled={loading || !totalPages || page >= totalPages} onClick={() => onPage(page + 1)}>Next</button></div></div>;
 }
