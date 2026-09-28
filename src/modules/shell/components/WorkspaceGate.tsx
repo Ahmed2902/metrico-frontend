@@ -29,12 +29,12 @@ export function WorkspaceGate({ children }: { children: React.ReactNode }) {
           <div className="workspace-session-story-copy">
             <span>STRIDE OPERATIONS</span>
             <h1>Commerce truth and paid demand, in one operating picture.</h1>
-            <p>Shopify stays the source of truth. Meta stays explicit provider evidence. Stride restores the secure merchant session before any workspace data is requested.</p>
+            <p>Shopify stays the commerce source of truth. Advertising attribution stays source-labelled by provider. Stride restores the secure merchant session before any workspace data is requested.</p>
           </div>
           <div className="workspace-session-signal" aria-hidden="true">
             <div><small>SHOPIFY</small><strong>Commerce</strong></div>
             <i />
-            <div><small>META</small><strong>Paid demand</strong></div>
+            <div><small>PAID MEDIA</small><strong>Provider data</strong></div>
             <i />
             <div><small>STRIDE</small><strong>Operations</strong></div>
           </div>
