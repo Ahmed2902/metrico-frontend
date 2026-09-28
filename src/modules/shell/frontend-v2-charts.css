@@ -1,0 +1,308 @@
+/* Stride Frontend V2 — chart primitives and data-visualization palette. */
+
+.stride-workspace {
+  --stride-chart-1: #2563eb;
+  --stride-chart-2: #0891b2;
+  --stride-chart-3: #7c3aed;
+  --stride-chart-4: #d97706;
+  --stride-chart-5: #dc3f50;
+  --stride-chart-6: #0f9f8f;
+}
+
+.stride-dark .stride-workspace,
+html[data-stride-theme="dark"] .stride-workspace,
+.stride-theme.stride-dark .stride-workspace {
+  --stride-chart-1: #78aaf8;
+  --stride-chart-2: #5cc8df;
+  --stride-chart-3: #b39bf5;
+  --stride-chart-4: #efb861;
+  --stride-chart-5: #ef8d99;
+  --stride-chart-6: #67d2c0;
+}
+
+.stride-workspace .v3-line-chart-wrap {
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.stride-workspace .v3-line-chart {
+  width: 100%;
+  min-height: 240px;
+  overflow: visible;
+}
+
+.stride-workspace .v3-chart-gridline {
+  stroke: color-mix(in srgb, var(--ui-border-strong) 65%, transparent);
+  stroke-width: 1px;
+  stroke-dasharray: 2 5;
+}
+
+.stride-workspace .v3-chart-axis-label {
+  fill: var(--ui-text-muted);
+  font-family: var(--font-geist-sans), sans-serif;
+  font-size: 11px;
+}
+
+.stride-workspace .v3-chart-line {
+  fill: none;
+  stroke-width: 2.25px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.stride-workspace .v3-chart-area {
+  stroke: none;
+  opacity: .1;
+}
+
+.stride-workspace .v3-chart-endpoint {
+  stroke: var(--ui-surface);
+  stroke-width: 2px;
+}
+
+.stride-workspace .v3-line-commerce { stroke: var(--stride-chart-1); color: var(--stride-chart-1); }
+.stride-workspace .v3-line-info { stroke: var(--stride-chart-2); color: var(--stride-chart-2); }
+.stride-workspace .v3-line-paid { stroke: var(--stride-chart-3); color: var(--stride-chart-3); }
+.stride-workspace .v3-line-warning { stroke: var(--stride-chart-4); color: var(--stride-chart-4); }
+.stride-workspace .v3-line-danger { stroke: var(--stride-chart-5); color: var(--stride-chart-5); }
+.stride-workspace .v3-line-profit { stroke: var(--stride-chart-6); color: var(--stride-chart-6); }
+
+.stride-workspace .v3-area-commerce { fill: var(--stride-chart-1); }
+.stride-workspace .v3-area-info { fill: var(--stride-chart-2); }
+.stride-workspace .v3-area-paid { fill: var(--stride-chart-3); }
+.stride-workspace .v3-area-warning { fill: var(--stride-chart-4); }
+.stride-workspace .v3-area-danger { fill: var(--stride-chart-5); }
+.stride-workspace .v3-area-profit { fill: var(--stride-chart-6); }
+
+.stride-workspace .v3-point-commerce { fill: var(--stride-chart-1); }
+.stride-workspace .v3-point-info { fill: var(--stride-chart-2); }
+.stride-workspace .v3-point-paid { fill: var(--stride-chart-3); }
+.stride-workspace .v3-point-warning { fill: var(--stride-chart-4); }
+.stride-workspace .v3-point-danger { fill: var(--stride-chart-5); }
+.stride-workspace .v3-point-profit { fill: var(--stride-chart-6); }
+
+.stride-workspace .v3-chart-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  color: var(--ui-text-muted);
+  font-size: 11px;
+}
+
+.stride-workspace .v3-chart-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.stride-workspace .v3-legend-dot {
+  width: 8px;
+  height: 8px;
+  display: inline-block;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* Home order-mix donut. */
+.stride-workspace .home-order-mix {
+  display: grid;
+  grid-template-columns: minmax(150px, 190px) minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
+}
+
+.stride-workspace .home-order-donut {
+  position: relative;
+  width: min(100%, 180px);
+  aspect-ratio: 1;
+  margin-inline: auto;
+}
+
+.stride-workspace .home-order-donut svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.stride-workspace .home-order-donut > div {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+.stride-workspace .home-order-donut > div strong {
+  color: var(--ui-text);
+  font-size: 24px;
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: -.035em;
+}
+
+.stride-workspace .home-order-donut > div span {
+  margin-top: 5px;
+  color: var(--ui-text-muted);
+  font-size: 10.5px;
+}
+
+.stride-workspace .home-order-legend {
+  display: grid;
+  gap: 8px;
+}
+
+.stride-workspace .home-order-legend > span {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  color: var(--ui-text-secondary);
+  font-size: 11.5px;
+}
+
+.stride-workspace .home-order-legend i,
+.stride-workspace .home-source-list i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.stride-workspace .home-order-legend strong,
+.stride-workspace .home-source-list strong {
+  color: var(--ui-text);
+  font-size: 11.5px;
+  font-weight: 650;
+}
+
+/* Storefront funnel. */
+.stride-workspace .home-session-funnel {
+  min-height: 220px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: end;
+  gap: 8px;
+}
+
+.stride-workspace .home-session-step {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+  text-align: center;
+}
+
+.stride-workspace .home-session-column {
+  height: 150px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.stride-workspace .home-session-bars {
+  width: min(52px, 80%);
+  height: max(12px, var(--funnel-height));
+  min-height: 12px;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  align-items: stretch;
+  transition: height 160ms ease;
+}
+
+.stride-workspace .home-session-bars > span {
+  position: absolute;
+  right: 50%;
+  bottom: calc(100% + 5px);
+  transform: translateX(50%);
+  color: var(--ui-text-muted);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.stride-workspace .home-session-bars > i {
+  border-radius: 2px 2px 0 0;
+  background: var(--ui-accent);
+  opacity: .78;
+}
+
+.stride-workspace .home-session-step > span {
+  min-height: 30px;
+  color: var(--ui-text-muted);
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.stride-workspace .home-session-step > strong {
+  color: var(--ui-text);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+/* Acquisition source stack. */
+.stride-workspace .home-acquisition-sources {
+  display: grid;
+  gap: 13px;
+}
+
+.stride-workspace .home-source-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.stride-workspace .home-source-total strong {
+  color: var(--ui-text);
+  font-size: 23px;
+  font-weight: 650;
+  letter-spacing: -.03em;
+}
+
+.stride-workspace .home-source-total span {
+  color: var(--ui-text-muted);
+  font-size: 10.5px;
+}
+
+.stride-workspace .home-source-stack {
+  height: 9px;
+  display: flex;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--ui-surface-muted);
+}
+
+.stride-workspace .home-source-stack > i {
+  min-width: 2px;
+}
+
+.stride-workspace .home-source-list {
+  display: grid;
+  gap: 8px;
+}
+
+.stride-workspace .home-source-list > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  color: var(--ui-text-secondary);
+  font-size: 11.5px;
+}
+
+@media (max-width: 720px) {
+  .stride-workspace .home-order-mix {
+    grid-template-columns: 1fr;
+  }
+
+  .stride-workspace .home-session-funnel {
+    min-width: 560px;
+  }
+
+  .stride-workspace .home-funnel-card .v3-chart-body {
+    overflow-x: auto;
+  }
+}
