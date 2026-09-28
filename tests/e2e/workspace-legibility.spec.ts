@@ -93,7 +93,7 @@ test("topbar controls keep production hit targets across themes", async ({ page 
   expect(darkSurface).toBe("rgb(11, 16, 21)");
 });
 
-test("tablet workspace recovers to a full-width navigation shell", async ({ page }) => {
+test("tablet workspace uses an explicit navigation drawer instead of a full-width sidebar", async ({ page }) => {
   await page.setViewportSize({ width: 820, height: 900 });
   await installSignedInApiMock(page, {
     "GET /v1/stores/store_test_1/integrations": { json: { integrations: { shopify: null, meta: null, tiktok: null } } },
@@ -103,15 +103,23 @@ test("tablet workspace recovers to a full-width navigation shell", async ({ page
   await page.goto("/app/settings");
   const shell = page.locator(".stride-workspace.app-shell");
   const sidebar = page.locator(".app-sidebar");
-  const navList = page.locator(".stride-v2-nav-list").first();
-  const sidebarBox = await box(sidebar);
-  const shellDisplay = await shell.evaluate((element) => getComputedStyle(element).display);
-  const navColumns = await navList.evaluate((element) => getComputedStyle(element).gridTemplateColumns);
+  const menu = page.getByRole("button", { name: "Open navigation" });
+  const backdrop = page.getByRole("button", { name: "Close navigation" }).filter({ has: page.locator(":scope.stride-v2-sidebar-backdrop") });
 
-  expect(shellDisplay).toBe("block");
-  expect(sidebarBox.width).toBeGreaterThanOrEqual(800);
-  expect(sidebarBox.width).toBeLessThanOrEqual(820);
-  expect(navColumns.split(" ").length).toBeGreaterThanOrEqual(2);
+  expect(await shell.evaluate((element) => getComputedStyle(element).display)).toBe("block");
+  await expect(menu).toBeVisible();
+  await expect(sidebar).toBeHidden();
+
+  await menu.click();
+  await expect(sidebar).toBeVisible();
+  const sidebarBox = await box(sidebar);
+  expect(sidebarBox.width).toBeGreaterThanOrEqual(280);
+  expect(sidebarBox.width).toBeLessThanOrEqual(320);
+  await expect(page.locator(".stride-v2-sidebar-backdrop.open")).toBeVisible();
+  expect((await box(page.getByRole("button", { name: "Close navigation" }).last())).height).toBeGreaterThanOrEqual(36);
+
+  await page.keyboard.press("Escape");
+  await expect(sidebar).toBeHidden();
 });
 
 test("workspace navigation is the only commerce and marketing route navigation", async ({ page }) => {
