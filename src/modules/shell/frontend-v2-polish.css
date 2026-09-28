@@ -1,0 +1,618 @@
+/*
+ * Stride Frontend V2 — interaction and hierarchy polish
+ * ------------------------------------------------------
+ * Final-mile experience details for the approved visual direction. This file is deliberately
+ * limited to interaction rhythm, hierarchy, data density and the decision inbox. It does not
+ * introduce a second token system or route-specific themes.
+ */
+
+.stride-workspace {
+  --ui-ease: cubic-bezier(.2, .75, .25, 1);
+  --ui-transition-fast: 120ms var(--ui-ease);
+  --ui-transition: 180ms var(--ui-ease);
+}
+
+/* Canvas depth without decorative dashboard chrome. */
+.stride-workspace .app-workspace {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(900px 480px at 72% -180px, color-mix(in srgb, var(--ui-accent) 4%, transparent), transparent 72%),
+    var(--ui-canvas);
+}
+
+.stride-dark .stride-workspace .app-workspace,
+html[data-stride-theme="dark"] .stride-workspace .app-workspace {
+  background:
+    radial-gradient(980px 520px at 72% -220px, color-mix(in srgb, var(--ui-accent) 7%, transparent), transparent 70%),
+    var(--ui-canvas);
+}
+
+/* Navigation should feel precise rather than button-heavy. */
+.stride-workspace .stride-v2-nav-item,
+.stride-workspace .sidebar-nav-item,
+.stride-workspace .stride-workspace-tab,
+.stride-workspace .analytics-tabs a {
+  transition: color var(--ui-transition-fast), background-color var(--ui-transition-fast), border-color var(--ui-transition-fast), transform var(--ui-transition-fast);
+}
+
+.stride-workspace .stride-v2-nav-item:hover,
+.stride-workspace .sidebar-nav-item:hover { transform: translateX(1px); }
+
+.stride-workspace .stride-workspace-tab::before,
+.stride-workspace .analytics-tabs a::before {
+  content: "";
+  position: absolute;
+  inset: 8px -8px;
+  z-index: -1;
+  border-radius: 7px;
+  background: transparent;
+  transition: background-color var(--ui-transition-fast);
+}
+
+.stride-workspace .stride-workspace-tab:hover::before,
+.stride-workspace .analytics-tabs a:hover::before {
+  background: color-mix(in srgb, var(--ui-hover) 70%, transparent);
+}
+
+/* Page headers get a recognizable Stride signature without becoming a hero banner. */
+.stride-workspace .page-header-copy {
+  position: relative;
+  padding-left: 12px;
+}
+
+.stride-workspace .page-header-copy::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 2px;
+  width: 3px;
+  height: 28px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--ui-accent), color-mix(in srgb, var(--ui-info) 55%, var(--ui-accent)));
+}
+
+.stride-workspace .page-header h1 {
+  text-wrap: balance;
+  text-rendering: geometricPrecision;
+}
+
+.stride-workspace .page-header-actions {
+  align-self: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* Controls feel firm and intentional. */
+.stride-workspace :where(.primary-button, .secondary-button, .filter-clear, .row-action, .stride-v2-icon-button, .theme-toggle, .stride-v2-sync-button) {
+  transition: transform var(--ui-transition-fast), box-shadow var(--ui-transition-fast), background-color var(--ui-transition-fast), border-color var(--ui-transition-fast), color var(--ui-transition-fast);
+}
+
+.stride-workspace :where(.primary-button, .secondary-button, .filter-clear, .row-action):not(:disabled):active {
+  transform: translateY(1px) scale(.995);
+}
+
+.stride-workspace .primary-button:not(:disabled):hover {
+  box-shadow: 0 5px 16px color-mix(in srgb, var(--ui-accent) 18%, transparent);
+  transform: translateY(-1px);
+}
+
+.stride-workspace :where(.secondary-button, .filter-clear, .row-action):not(:disabled):hover {
+  transform: translateY(-1px);
+}
+
+/* Metric cards: quiet, scan-friendly, with just enough depth to feel premium. */
+.stride-workspace :where(.v3-metric-card, .metric-card, .v1-kpi, .analytics-kpi, .inventory-kpi) {
+  position: relative;
+  isolation: isolate;
+  transition: border-color var(--ui-transition), transform var(--ui-transition), background-color var(--ui-transition);
+}
+
+.stride-workspace :where(.v3-metric-card, .metric-card, .v1-kpi, .analytics-kpi)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--ui-surface) 92%, var(--ui-accent) 8%), var(--ui-surface) 54%);
+  opacity: .48;
+}
+
+.stride-workspace :where(.v3-metric-card, .metric-card, .v1-kpi, .analytics-kpi):hover {
+  transform: translateY(-1px);
+  border-color: var(--ui-border-strong);
+}
+
+.stride-workspace :where(.v3-metric-value, .metric-card-value, .v1-kpi > strong, .analytics-kpi > strong) {
+  font-variant-numeric: tabular-nums;
+  text-wrap: nowrap;
+}
+
+/* Charts become the visual anchor, not another rounded card in a sea of cards. */
+.stride-workspace :where(.v3-chart-card, .analytics-panel) {
+  transition: border-color var(--ui-transition), background-color var(--ui-transition);
+}
+
+.stride-workspace :where(.v3-chart-head, .analytics-panel-head, .v1-data-toolbar) {
+  position: relative;
+}
+
+.stride-workspace :where(.v3-chart-head, .analytics-panel-head)::after {
+  content: "";
+  position: absolute;
+  left: 13px;
+  right: 13px;
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ui-accent) 28%, var(--ui-border)), var(--ui-border) 34%, transparent 100%);
+  pointer-events: none;
+}
+
+.stride-workspace .v3-chart-svg,
+.stride-workspace svg.v3-chart-svg {
+  overflow: visible;
+}
+
+/* Data tables: sticky headers, confident type, row-level focus. */
+.stride-workspace :where(.premium-table, .v1-analytics-table, .analytics-table) {
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.stride-workspace :where(.premium-table, .v1-analytics-table, .analytics-table) thead th {
+  box-shadow: 0 1px 0 var(--ui-border);
+  backdrop-filter: blur(10px);
+}
+
+.stride-workspace :where(.premium-table, .v1-analytics-table, .analytics-table) tbody tr {
+  position: relative;
+}
+
+.stride-workspace :where(.premium-table, .v1-analytics-table, .analytics-table) tbody td {
+  transition: background-color var(--ui-transition-fast), color var(--ui-transition-fast);
+}
+
+.stride-workspace :where(.premium-table, .v1-analytics-table, .analytics-table) tbody tr:hover td:first-child {
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--ui-accent) 72%, transparent);
+}
+
+.stride-workspace .numeric-cell > strong,
+.stride-workspace :where(.premium-table, .v1-analytics-table, .analytics-table) td > strong {
+  color: var(--ui-text);
+  font-weight: 680;
+}
+
+.stride-workspace .table-primary strong,
+.stride-workspace .v1-table-primary strong {
+  letter-spacing: -.012em;
+}
+
+.stride-workspace .table-primary span,
+.stride-workspace .v1-table-primary span,
+.stride-workspace .numeric-cell small {
+  color: var(--ui-text-muted);
+}
+
+.stride-workspace .row-action {
+  opacity: .72;
+}
+
+.stride-workspace tr:hover .row-action,
+.stride-workspace .row-action:focus-visible {
+  opacity: 1;
+}
+
+/* Operational toolbars should read as one command strip. */
+.stride-workspace :where(.filter-bar, .operating-toolbar, .product-list-toolbar, .collection-toolbar, .products-toolbar, .advertising-provider-scope) {
+  position: relative;
+  background: color-mix(in srgb, var(--ui-surface) 97%, var(--ui-canvas));
+}
+
+.stride-workspace :where(.filter-bar, .operating-toolbar, .advertising-provider-scope)::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  border-radius: 0 999px 999px 0;
+  background: color-mix(in srgb, var(--ui-accent) 70%, transparent);
+}
+
+/* Statuses are information, not decoration. */
+.stride-workspace .status-badge {
+  white-space: nowrap;
+  transition: border-color var(--ui-transition-fast), background-color var(--ui-transition-fast), color var(--ui-transition-fast);
+}
+
+.stride-workspace .status-badge[data-status="DEAD STOCK"],
+.stride-workspace .status-badge[data-status="DEAD_STOCK"] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-warning) 12%, transparent);
+}
+
+/* Home: make the dashboard read in one glance. */
+.stride-workspace .home-overview-dense .v3-metric-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.stride-workspace .home-primary-grid {
+  grid-template-columns: minmax(0, 1.75fr) minmax(310px, .85fr);
+  align-items: stretch;
+}
+
+.stride-workspace .home-context-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.stride-workspace .home-decisions-card .v3-attention-list {
+  display: grid;
+  gap: 6px;
+  padding-block: 3px;
+}
+
+.stride-workspace .home-decisions-card .v3-attention-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  min-height: 58px;
+  padding: 8px 9px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  transition: background-color var(--ui-transition-fast), border-color var(--ui-transition-fast), transform var(--ui-transition-fast);
+}
+
+.stride-workspace .home-decisions-card .v3-attention-row:hover {
+  background: var(--ui-surface-soft);
+  border-color: var(--ui-border);
+  transform: translateX(1px);
+}
+
+.stride-workspace .home-decisions-card .v3-attention-row > span:first-child {
+  min-width: 70px;
+  color: var(--ui-text-faint);
+  font-size: 9px;
+  font-weight: 720;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
+
+/* Commerce table pages get a consistent product-operating-system feel. */
+.stride-workspace .commerce-primary-table {
+  overflow: clip;
+}
+
+.stride-workspace .commerce-primary-table .v1-data-toolbar {
+  min-height: 52px;
+}
+
+.stride-workspace .commerce-primary-table .table-wrap {
+  max-height: min(70vh, 860px);
+}
+
+.stride-workspace .product-row-button {
+  text-align: left;
+}
+
+.stride-workspace .product-row-button:hover .product-avatar,
+.stride-workspace .product-row-button:focus-visible .product-avatar {
+  border-color: color-mix(in srgb, var(--ui-accent) 36%, var(--ui-border));
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent);
+}
+
+/* Integration control center becomes a glanceable system-status strip. */
+.stride-workspace .integration-control-center {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  background: var(--ui-surface);
+}
+
+.stride-workspace .integration-control-item {
+  position: relative;
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 13px 14px;
+  border-right: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+}
+
+.stride-workspace .integration-control-item:last-child { border-right: 0; }
+.stride-workspace .integration-control-item > span:first-child {
+  color: var(--ui-text-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.stride-workspace .integration-control-item > strong {
+  color: var(--ui-text);
+  font-size: 13px;
+  font-weight: 680;
+}
+.stride-workspace .integration-control-item > small {
+  min-height: 30px;
+  color: var(--ui-text-muted);
+  font-size: 10px;
+  line-height: 1.42;
+}
+.stride-workspace .integration-control-item .text-action { justify-self: start; }
+
+.stride-workspace .integration-provider-zone {
+  overflow: hidden;
+  transition: border-color var(--ui-transition);
+}
+.stride-workspace .integration-provider-zone:hover { border-color: var(--ui-border-strong); }
+.stride-workspace .integration-zone-header {
+  background: linear-gradient(90deg, var(--ui-surface), color-mix(in srgb, var(--ui-surface-soft) 82%, transparent));
+}
+
+/* Intelligence: premium analyst inbox. */
+.stride-workspace .intelligence-inbox-surface {
+  overflow: hidden;
+}
+
+.stride-workspace .intelligence-inbox-surface > .grid {
+  gap: 8px;
+  padding: 10px;
+  background: color-mix(in srgb, var(--ui-canvas) 48%, var(--ui-surface));
+}
+
+.stride-workspace .stride-decision-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  background: var(--ui-surface);
+  transition: border-color var(--ui-transition), transform var(--ui-transition), box-shadow var(--ui-transition);
+}
+
+.stride-workspace .stride-decision-card:hover {
+  border-color: var(--ui-border-strong);
+  transform: translateY(-1px);
+  box-shadow: 0 10px 26px rgb(15 23 42 / .055);
+}
+
+.stride-dark .stride-workspace .stride-decision-card:hover,
+html[data-stride-theme="dark"] .stride-workspace .stride-decision-card:hover {
+  box-shadow: 0 12px 30px rgb(0 0 0 / .18);
+}
+
+.stride-workspace .stride-decision-rail {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--ui-info);
+}
+.stride-workspace .stride-decision-card[data-severity="CRITICAL"] .stride-decision-rail,
+.stride-workspace .stride-decision-card[data-severity="HIGH"] .stride-decision-rail { background: var(--ui-danger); }
+.stride-workspace .stride-decision-card[data-severity="MEDIUM"] .stride-decision-rail { background: var(--ui-warning); }
+.stride-workspace .stride-decision-card[data-action="SCALE"] .stride-decision-rail { background: var(--ui-success); }
+
+.stride-workspace .stride-decision-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 15px 12px 18px;
+}
+
+.stride-workspace .stride-decision-leading {
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+
+.stride-workspace .stride-decision-action-mark {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  background: var(--ui-surface-soft);
+  color: var(--ui-text-secondary);
+  font-size: 14px;
+  font-weight: 760;
+}
+
+.stride-workspace .stride-decision-title-block { min-width: 0; }
+.stride-workspace .stride-decision-kicker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 3px;
+  color: var(--ui-text-faint);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
+.stride-workspace .stride-decision-title-block h2 {
+  margin: 0;
+  color: var(--ui-text);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -.018em;
+}
+.stride-workspace .stride-decision-entity {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+  color: var(--ui-text-muted);
+  font-size: 10px;
+}
+.stride-workspace .stride-decision-entity a,
+.stride-workspace .stride-decision-entity strong { color: var(--ui-text-secondary); font-weight: 650; }
+
+.stride-workspace .stride-decision-badges {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.stride-workspace .stride-decision-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(280px, .85fr);
+  gap: 8px;
+  padding: 0 15px 11px 18px;
+}
+
+.stride-workspace .stride-decision-finding,
+.stride-workspace .stride-decision-callout {
+  padding: 10px 11px;
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  background: var(--ui-surface-soft);
+}
+.stride-workspace .stride-decision-callout {
+  border-color: color-mix(in srgb, var(--ui-accent) 22%, var(--ui-border));
+  background: color-mix(in srgb, var(--ui-accent-soft) 42%, var(--ui-surface));
+}
+.stride-workspace .stride-decision-finding > span,
+.stride-workspace .stride-decision-callout > span {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--ui-text-faint);
+  font-size: 9px;
+  font-weight: 720;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
+.stride-workspace .stride-decision-finding p,
+.stride-workspace .stride-decision-callout strong {
+  margin: 0;
+  color: var(--ui-text-secondary);
+  font-size: 11.5px;
+  line-height: 1.48;
+}
+.stride-workspace .stride-decision-callout strong { color: var(--ui-text); font-weight: 650; }
+
+.stride-workspace .stride-decision-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr .7fr;
+  border-top: 1px solid var(--ui-border);
+  border-bottom: 1px solid var(--ui-border);
+}
+.stride-workspace .stride-decision-meta > div { padding: 8px 11px; border-right: 1px solid var(--ui-border); }
+.stride-workspace .stride-decision-meta > div:last-child { border-right: 0; }
+.stride-workspace .stride-decision-meta span { display: block; color: var(--ui-text-faint); font-size: 8.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .045em; }
+.stride-workspace .stride-decision-meta strong { display: block; margin-top: 2px; color: var(--ui-text-secondary); font-size: 10px; font-weight: 650; }
+
+.stride-workspace .stride-decision-evidence {
+  border: 0;
+  background: var(--ui-surface);
+}
+.stride-workspace .stride-decision-evidence > summary {
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 15px 9px 18px;
+  color: var(--ui-text-secondary);
+  cursor: pointer;
+  list-style: none;
+  font-size: 10.5px;
+  font-weight: 650;
+}
+.stride-workspace .stride-decision-evidence > summary::-webkit-details-marker { display: none; }
+.stride-workspace .stride-decision-evidence > summary::after { content: "+"; color: var(--ui-text-faint); font-size: 16px; font-weight: 500; }
+.stride-workspace .stride-decision-evidence[open] > summary::after { content: "−"; }
+.stride-workspace .stride-decision-evidence > summary small { margin-left: auto; color: var(--ui-text-faint); font-size: 9px; font-weight: 500; }
+.stride-workspace .stride-decision-evidence-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0 15px 12px 18px;
+}
+.stride-workspace .stride-decision-evidence-block {
+  padding: 9px 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  background: var(--ui-surface-soft);
+}
+.stride-workspace .stride-decision-evidence-block > span,
+.stride-workspace .stride-decision-limitations > span { color: var(--ui-text-faint); font-size: 9px; font-weight: 720; letter-spacing: .04em; text-transform: uppercase; }
+.stride-workspace .stride-decision-evidence-block > p { margin: 6px 0 0; color: var(--ui-text-muted); font-size: 10px; }
+.stride-workspace .stride-decision-evidence-block dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 9px; margin: 7px 0 0; }
+.stride-workspace .stride-decision-evidence-block dt { color: var(--ui-text-faint); font-size: 8.5px; }
+.stride-workspace .stride-decision-evidence-block dd { margin: 1px 0 0; color: var(--ui-text-secondary); font-size: 10px; font-weight: 650; }
+.stride-workspace .stride-decision-limitations { margin: 0 15px 12px 18px; padding: 9px 10px; border: 1px solid var(--ui-warning-border); border-radius: 8px; background: color-mix(in srgb, var(--ui-warning-bg) 52%, var(--ui-surface)); }
+.stride-workspace .stride-decision-limitations ul { margin: 6px 0 0 16px; padding: 0; color: var(--ui-text-secondary); font-size: 9.5px; line-height: 1.45; }
+
+.stride-workspace .stride-decision-actions {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 15px 8px 18px;
+  border-top: 1px solid var(--ui-border);
+  background: color-mix(in srgb, var(--ui-surface-soft) 50%, var(--ui-surface));
+}
+.stride-workspace .stride-decision-actions > div { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.stride-workspace .decision-entity-link,
+.stride-workspace .stride-decision-data-link { color: var(--ui-accent); font-size: 10.5px; font-weight: 650; }
+.stride-workspace .stride-decision-data-link { color: var(--ui-text-muted); }
+.stride-workspace .stride-decision-saving { padding: 5px 15px 5px 18px; border-top: 1px solid var(--ui-border); color: var(--ui-text-muted); font-size: 9px; }
+
+/* Responsive composition. */
+@media (max-width: 1180px) {
+  .stride-workspace .home-primary-grid { grid-template-columns: 1fr; }
+  .stride-workspace .integration-control-center { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stride-workspace .integration-control-item:nth-child(2n) { border-right: 0; }
+  .stride-workspace .integration-control-item:nth-child(-n+2) { border-bottom: 1px solid var(--ui-border); }
+  .stride-workspace .stride-decision-body { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 900px) {
+  .stride-workspace .home-overview-dense .v3-metric-grid,
+  .stride-workspace .home-context-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stride-workspace .stride-decision-head { flex-direction: column; }
+  .stride-workspace .stride-decision-badges { justify-content: flex-start; }
+  .stride-workspace .stride-decision-evidence-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 720px) {
+  .stride-workspace .page-header-copy { padding-left: 9px; }
+  .stride-workspace .page-header-copy::before { width: 2px; height: 24px; }
+  .stride-workspace .home-overview-dense .v3-metric-grid,
+  .stride-workspace .home-context-grid,
+  .stride-workspace .integration-control-center { grid-template-columns: 1fr; }
+  .stride-workspace .integration-control-item { border-right: 0; border-bottom: 1px solid var(--ui-border); }
+  .stride-workspace .integration-control-item:last-child { border-bottom: 0; }
+  .stride-workspace .stride-decision-head,
+  .stride-workspace .stride-decision-body,
+  .stride-workspace .stride-decision-evidence-grid,
+  .stride-workspace .stride-decision-actions { padding-left: 13px; padding-right: 12px; }
+  .stride-workspace .stride-decision-meta { grid-template-columns: 1fr; }
+  .stride-workspace .stride-decision-meta > div { border-right: 0; border-bottom: 1px solid var(--ui-border); }
+  .stride-workspace .stride-decision-meta > div:last-child { border-bottom: 0; }
+  .stride-workspace .stride-decision-evidence > summary small { display: none; }
+  .stride-workspace .stride-decision-actions { align-items: flex-start; flex-direction: column; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stride-workspace *,
+  .stride-workspace *::before,
+  .stride-workspace *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .001ms !important;
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
