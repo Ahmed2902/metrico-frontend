@@ -2,15 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
 import { relativeTime } from "@/shared/lib/format";
-import { navGroups, primaryActiveHref, primaryNav, utilityNav, type NavItem } from "../navigation";
+import { primaryActiveHref, primaryNav, utilityNav, type NavItem } from "../navigation";
 import { useWorkspaceTheme } from "../workspace-theme";
 import { Brand } from "./Brand";
 import { NavIcon } from "./NavIcon";
-
-const WORKSPACE_GROUP = { label: "Workspace", items: primaryNav } as const;
 
 export function AppSidebar() {
   const pathname = usePathname();
@@ -20,10 +17,6 @@ export function AppSidebar() {
   const metaActive = store?.metaConnection?.status === "ACTIVE";
   const pixelActive = store?.pixelInstallation?.status === "ACTIVE";
   const activeHref = primaryActiveHref(pathname);
-  const groups = [WORKSPACE_GROUP, ...navGroups];
-  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>(() =>
-    Object.fromEntries(groups.map((group) => [group.label, true])),
-  );
 
   return (
     <aside className="app-sidebar stride-v2-sidebar">
@@ -40,50 +33,30 @@ export function AppSidebar() {
               value={store.id}
               onChange={(event) => selectStore(event.target.value)}
             >
-              {stores.map((item) => (
-                <option key={item.id} value={item.id}>{item.name}</option>
-              ))}
+              {stores.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select>
-            <small>{store.myshopifyDomain}</small>
+            <small title={store.myshopifyDomain}>{store.myshopifyDomain}</small>
           </>
-        ) : (
-          <small>{error ? "Store unavailable" : "No store connected"}</small>
-        )}
+        ) : <small>{error ? "Store unavailable" : "No store connected"}</small>}
       </div>
 
       <nav className="stride-v2-nav" aria-label="Application navigation">
-        {groups.map((group) => {
-          const active = group.items.some((item) => item.href === activeHref);
-          const expanded = active || expandedGroups[group.label] !== false;
-          return (
-            <section className={active ? "stride-nav-group active" : "stride-nav-group"} key={group.label}>
-              <button
-                className="stride-v2-nav-label stride-nav-group-toggle"
-                type="button"
-                aria-expanded={expanded}
-                onClick={() => setExpandedGroups((current) => ({ ...current, [group.label]: !expanded }))}
-              >
-                <span>{group.label}</span>
-                <span className="stride-nav-group-chevron" aria-hidden="true">{expanded ? "−" : "+"}</span>
-              </button>
-              {expanded ? (
-                <div className="stride-v2-nav-list">
-                  {group.items.map((item) => <NavLink key={item.href} item={item} active={activeHref === item.href} />)}
-                </div>
-              ) : null}
-            </section>
-          );
-        })}
+        <section className="stride-nav-group">
+          <span className="stride-v2-nav-label">Workspace</span>
+          <div className="stride-v2-nav-list">
+            {primaryNav.map((item) => <NavLink key={item.href} item={item} active={activeHref === item.href} />)}
+          </div>
+        </section>
 
-        <span className="stride-v2-nav-label stride-v2-nav-label-system">System</span>
-        <div className="stride-v2-nav-list">
-          {utilityNav.map((item) => (
-            <NavLink key={item.href} item={item} active={activeHref === item.href} />
-          ))}
-        </div>
+        <section className="stride-nav-group">
+          <span className="stride-v2-nav-label">System</span>
+          <div className="stride-v2-nav-list">
+            {utilityNav.map((item) => <NavLink key={item.href} item={item} active={activeHref === item.href} />)}
+          </div>
+        </section>
       </nav>
 
-      <div className="stride-v2-sidebar-footer">
+      <div className="stride-v2-sidebar-footer" aria-label="Data health summary">
         <div className="stride-v2-health-head">
           <span>Data health</span>
           <Link href="/app/settings/data-quality">Details</Link>
@@ -98,7 +71,11 @@ export function AppSidebar() {
 
 function NavLink({ item, active }: { item: NavItem; active: boolean }) {
   return (
-    <Link className={active ? "stride-v2-nav-item active" : "stride-v2-nav-item"} href={item.href}>
+    <Link
+      className={active ? "stride-v2-nav-item active" : "stride-v2-nav-item"}
+      href={item.href}
+      aria-current={active ? "page" : undefined}
+    >
       <NavIcon name={item.icon} />
       <span>{item.label}</span>
       {item.meta ? <small>{item.meta}</small> : null}
