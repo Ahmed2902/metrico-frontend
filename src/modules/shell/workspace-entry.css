@@ -52,6 +52,9 @@
 /* Shared design-system authority. */
 @import "./workspace-system.css";
 
-/* Production visual system. This is the final authenticated-workspace authority. */
+/* Production visual system. */
 @import "./workspace-production.css";
 @import "./workspace-production-responsive.css";
+
+/* Final authenticated-workspace authority: typography, palette, semantic states and density. */
+@import "./workspace-production-v5.css";
