@@ -1,10 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
-import { launchFeatures } from "@/shared/config/features";
 import type { ProviderOAuthReturn } from "./IntegrationsScreen";
 import { GoogleAdsIntegrationPanel } from "./GoogleAdsIntegrationPanel";
 import { IntegrationsScreen } from "./IntegrationsScreen";
@@ -63,44 +61,9 @@ export function IntegrationsWorkspace({ oauthReturn }: { oauthReturn: Integratio
     );
   }
 
-  const advertisingLinks = store ? [
-    { label: "Meta Ads", href: "#meta-integration" },
-    ...(launchFeatures.tiktok ? [{ label: "TikTok Ads", href: "#tiktok-integration" }] : []),
-    { label: "Google Ads", href: "#google-ads-integration" },
-  ] : [];
-
   return (
     <>
-      <div className="feature-page integrations-page connection-directory-page">
-        <section className="connection-directory" aria-label="Connection categories">
-          <div className="connection-directory-heading">
-            <div>
-              <span>Connections</span>
-              <h2>Connect the systems that power Stride</h2>
-              <p>Commerce, storefront observation and paid-media providers are separated clearly. Each provider keeps its own identity, permissions, sync state and controls.</p>
-            </div>
-            <Link className="secondary-button" href="/app/developer/mcp">Open MCP developer access</Link>
-          </div>
-          <div className="connection-directory-grid">
-            <ConnectionGroup
-              eyebrow="Commerce"
-              title="Shopify & storefront"
-              description="Orders, products, inventory, locations and first-party session behavior."
-              links={[{ label: "Shopify", href: "#shopify-integration" }, { label: "Stride Pixel", href: "#pixel-integration" }]}
-            />
-            <ConnectionGroup
-              eyebrow="Advertising"
-              title="Paid-media channels"
-              description="Connect provider accounts, sync campaigns and choose the accounts used by Marketing intelligence."
-              links={advertisingLinks}
-              emptyMessage={!store ? "Connect Shopify first to add paid-media channels." : undefined}
-            />
-          </div>
-        </section>
-      </div>
-
       <IntegrationsScreen oauthReturn={oauthReturn} />
-
       {store ? (
         <div className="feature-page integrations-page integrations-provider-extension">
           <GoogleAdsIntegrationPanel
@@ -111,32 +74,5 @@ export function IntegrationsWorkspace({ oauthReturn }: { oauthReturn: Integratio
         </div>
       ) : null}
     </>
-  );
-}
-
-function ConnectionGroup({
-  eyebrow,
-  title,
-  description,
-  links,
-  emptyMessage,
-}: {
-  eyebrow: string;
-  title: string;
-  description: string;
-  links: Array<{ label: string; href: string }>;
-  emptyMessage?: string;
-}) {
-  return (
-    <article className="connection-directory-card">
-      <span>{eyebrow}</span>
-      <h3>{title}</h3>
-      <p>{description}</p>
-      {links.length ? (
-        <nav aria-label={`${eyebrow} connections`}>
-          {links.map((link) => <Link key={link.href} href={link.href}>{link.label}<span aria-hidden="true">→</span></Link>)}
-        </nav>
-      ) : emptyMessage ? <p className="text-sm opacity-70">{emptyMessage}</p> : null}
-    </article>
   );
 }
