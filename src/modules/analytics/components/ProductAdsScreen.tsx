@@ -9,6 +9,7 @@ import {
   AnalyticsPeriodSelect,
   analyticsPeriodFromSearchParams,
   analyticsPeriodLabel,
+  applyAnalyticsPeriodToParams,
   type AnalyticsPeriodSelection,
 } from "@/shared/components/analytics/AnalyticsPeriodSelect";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
@@ -62,6 +63,14 @@ export function ProductAdsScreen() {
     setPage(1);
   }
 
+  function changePeriod(next: AnalyticsPeriodSelection) {
+    setPeriod(next);
+    setPage(1);
+    const params = applyAnalyticsPeriodToParams(new URLSearchParams(searchParams.toString()), next);
+    const queryString = params.toString();
+    router.replace(queryString ? `${pathname}?${queryString}` : pathname, { scroll: false });
+  }
+
   const data = resource.data;
   const periodLabel = analyticsPeriodLabel(period);
   const summary = data?.summary.current;
@@ -71,7 +80,7 @@ export function ProductAdsScreen() {
 
   return (
     <div className="feature-page">
-      <PageHeader eyebrow="Marketing" title="Product × Ads" description="Compare Shopify product economics with exact canonical paid-media mappings across Meta, TikTok and Google. Shared, ambiguous and unsupported PMax spend stays separate." actions={<><AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={resource.loading} onChange={(next) => { setPeriod(next); setPage(1); }} /><Link className="secondary-button" href="/app/settings/data-quality">Data availability</Link><button className="secondary-button" type="button" onClick={() => void resource.reload()}>Refresh</button></>} />
+      <PageHeader eyebrow="Marketing" title="Product × Ads" description="Compare Shopify product economics with exact canonical paid-media mappings across Meta, TikTok and Google. Shared, ambiguous and unsupported PMax spend stays separate." actions={<><AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={resource.loading} onChange={changePeriod} /><Link className="secondary-button" href="/app/settings/data-quality">Data availability</Link><button className="secondary-button" type="button" onClick={() => void resource.reload()}>Refresh</button></>} />
       <AdvertisingProviderScope provider={provider} />
 
       <section className="v3-home-summary" aria-label="Product Ads filters">
