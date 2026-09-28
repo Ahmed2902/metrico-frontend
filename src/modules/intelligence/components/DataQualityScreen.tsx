@@ -84,17 +84,17 @@ export function DataQualityScreen() {
   const currencies = [...new Set(scopeCatalog.data?.providerEvidence.map((entry) => entry.currency).filter((value): value is string => Boolean(value)) ?? [])];
 
   return (
-    <div className="feature-page">
+    <div className="feature-page data-quality-page commerce-table-page">
       <PageHeader
-        eyebrow="Settings · evidence health"
-        title="Data Quality"
-        description="Explicit cross-source limitations for provider connections, account scope, sync health, currencies, mapping, Shopify history, Pixel operations and bounded evidence audits."
-        actions={<><AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={quality.loading} onChange={changePeriod} /><Link className="secondary-button" href="/app/integrations">Integrations</Link><button className="secondary-button" type="button" onClick={() => void quality.reload()}>Refresh checks</button></>}
+        eyebrow="System"
+        title="Data quality"
+        description="See exactly where provider connections, account scope, sync health, currencies, mappings, Shopify history, or Pixel operations limit what Stride can calculate."
+        actions={<><AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={quality.loading} onChange={changePeriod} /><Link className="secondary-button" href="/app/integrations">Connections</Link><button className="secondary-button" type="button" onClick={() => void quality.reload()}>Refresh checks</button></>}
       />
       <AdvertisingProviderScope provider={provider} />
 
       <section className="v3-home-summary" aria-label="Data quality scope">
-        <div><span>Evidence scope</span><strong>{providerLabel(provider)}</strong><small>Missing evidence remains missing; the backend never replaces it with zero.</small></div>
+        <div><span>Evidence scope</span><strong>{providerLabel(provider)}</strong><small>Missing evidence remains missing. Stride never substitutes zero.</small></div>
         <div className="flex flex-wrap gap-2">
           <label className="v1-search"><span>Account</span><select aria-label="Data quality account" value={accountId ?? ""} onChange={(event) => setScope("accountId", event.target.value)}><option value="">All selected accounts</option>{(scopeCatalog.data?.accounts ?? []).map((account) => <option key={account.id} value={account.id}>{account.name} · {providerLabel(account.provider)}</option>)}</select></label>
           <label className="v1-search"><span>Currency</span><select aria-label="Data quality currency" value={currency ?? ""} onChange={(event) => setScope("currency", event.target.value)}><option value="">All currencies</option>{currencyOptions(currencies, currency).map((code) => <option key={code} value={code}>{code}</option>)}</select></label>
@@ -106,16 +106,16 @@ export function DataQualityScreen() {
 
       {quality.data ? (
         <>
-          <section className="v1-hierarchy-summary">
-            <div><span>Blocked</span><strong>{formatNumber(blocked)}</strong><small>Checks that prevent a dependent metric or conclusion</small></div>
-            <div><span>Warnings</span><strong>{formatNumber(warnings)}</strong><small>Checks that need attention but do not invent replacement data</small></div>
+          <section className="v1-hierarchy-summary" aria-label="Data quality summary">
+            <div><span>Blocked</span><strong>{formatNumber(blocked)}</strong><small>Dependent metrics or findings cannot be calculated</small></div>
+            <div><span>Warnings</span><strong>{formatNumber(warnings)}</strong><small>Needs attention without inventing replacement data</small></div>
             <div><span>Healthy</span><strong>{formatNumber(healthy)}</strong><small>Checks currently passing for this scope</small></div>
-            <div><span>Total checks</span><strong>{formatNumber(findings.length)}</strong><small>Actionable status checks returned by the backend</small></div>
+            <div><span>Total checks</span><strong>{formatNumber(findings.length)}</strong><small>Backend-reported evidence checks</small></div>
           </section>
 
           {quality.data.evaluationBounds.truncated ? <StatePanel tone="warning" eyebrow="BOUNDED AUDIT" title="Entity-level quality inspection was truncated." description={`The backend intentionally audits at most ${formatNumber(quality.data.evaluationBounds.maxPerEntityType)} rows per entity type and reports this warning instead of implying exhaustive coverage.`} /> : null}
 
-          <section className="v1-data-surface">
+          <section className="v1-data-surface commerce-primary-table">
             <div className="v1-data-toolbar"><div><span>Truth boundaries</span><h2>Evidence checks</h2></div><StatusBadge status={blocked ? "BLOCKED" : warnings ? "ATTENTION" : "HEALTHY"} tone={blocked ? "danger" : warnings ? "warn" : "good"} /></div>
             {findings.length ? <div className="table-wrap">
               <table className="v1-analytics-table">
@@ -158,11 +158,11 @@ function RepairAction({ finding, scope }: { finding: UnifiedQualityItem; scope: 
 }
 
 function repairTarget(code: string): RepairTarget | null {
-  if (code.includes("PROVIDER") || code.includes("ACCOUNT") || code.includes("SYNC")) return { href: "/app/integrations", label: "Integrations", scope: "NONE" };
+  if (code.includes("PROVIDER") || code.includes("ACCOUNT") || code.includes("SYNC")) return { href: "/app/integrations", label: "Connections", scope: "NONE" };
   if (code.includes("PIXEL")) return { href: "/app/behavior", label: "Storefront", scope: "DATE" };
   if (code.includes("MAPPING") || code.includes("PMAX")) return { href: "/app/intelligence/product-ads", label: "Product × Ads", scope: "PAID_MEDIA" };
   if (code.includes("COMMERCE_HISTORY")) return { href: "/app/integrations", label: "Shopify sync", scope: "NONE" };
-  if (code.includes("CURRENCY") || code.includes("PAID_MEDIA")) return { href: "/app/ads", label: "Advertising", scope: "PAID_MEDIA" };
+  if (code.includes("CURRENCY") || code.includes("PAID_MEDIA")) return { href: "/app/ads", label: "Marketing", scope: "PAID_MEDIA" };
   return null;
 }
 
