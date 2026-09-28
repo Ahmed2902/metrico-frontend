@@ -62,7 +62,7 @@ export function AppSidebar() {
         </div>
         <HealthRow label="Shopify" active={shopifyActive} detail={shopifyActive ? relativeTime(store?.shopifyConnection?.lastSyncedAt) : "Offline"} />
         <HealthRow label="Stride Pixel" active={pixelActive} detail={pixelActive ? relativeTime(store?.pixelInstallation?.lastEventAt) : "Not active"} />
-        <Link className="stride-v2-health-providers" href="/app/integrations">Advertising connections →</Link>
+        <Link className="text-action stride-v2-health-providers" href="/app/integrations">Advertising connections →</Link>
       </div>
     </aside>
   );
