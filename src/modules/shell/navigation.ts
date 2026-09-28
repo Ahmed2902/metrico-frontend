@@ -116,6 +116,9 @@ export const supportNav: NavItem[] = [
 export function childActive(pathname: string, href: string) {
   if (href === "/app/analytics") return pathname === href;
   if (href === "/app/ads") return pathname === href || pathname === "/app/ads/meta" || pathname === "/app/ads/tiktok";
+  if (href === "/app/ads/groups") {
+    return pathname === href || pathname.startsWith(`${href}/`) || pathname === "/app/ads/ad-sets" || pathname.startsWith("/app/ads/ad-sets/");
+  }
   if (href === "/app/products") return pathname === href || /^\/app\/products\/[^/]+$/.test(pathname);
   if (href === "/app/behavior") return pathname === href || pathname.startsWith("/app/behavior/") || pathname.startsWith("/app/attribution");
   return pathname === href || pathname.startsWith(`${href}/`);
