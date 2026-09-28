@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { AnalyticsRange } from "@/modules/analytics/analytics.types";
 
 export const ANALYTICS_PERIOD_OPTIONS = [
   { key: "TODAY", label: "Today" },
@@ -17,11 +16,16 @@ export const ANALYTICS_PERIOD_OPTIONS = [
 
 export type AnalyticsPeriodKey = (typeof ANALYTICS_PERIOD_OPTIONS)[number]["key"];
 export type AnalyticsPeriodDays = 7 | 14 | 30 | 90;
+export type AnalyticsPeriodRange = {
+  days?: number;
+  from?: string;
+  to?: string;
+};
 
 export type AnalyticsPeriodSelection = {
   key: AnalyticsPeriodKey;
   label: string;
-  range: AnalyticsRange;
+  range: AnalyticsPeriodRange;
 };
 
 type SearchParamsLike = { get(name: string): string | null };
@@ -63,7 +67,8 @@ function inclusiveDays(from: string, to: string) {
 
 function validIsoDate(value: string | null): value is string {
   if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  return Number.isFinite(new Date(`${value}T00:00:00.000Z`).getTime());
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
 export function analyticsPeriodPreset(
