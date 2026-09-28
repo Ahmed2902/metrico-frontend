@@ -1,18 +1,20 @@
 export function Sparkline({ points, label = "Recent trend" }: { points: number[]; label?: string }) {
-  const finite = points.filter((point) => Number.isFinite(point));
+  const finite = points
+    .map((value, index) => ({ value, index }))
+    .filter((point) => Number.isFinite(point.value));
   if (finite.length < 2) return null;
 
   const width = 104;
   const height = 36;
-  const min = Math.min(...finite);
-  const max = Math.max(...finite);
+  const min = Math.min(...finite.map((point) => point.value));
+  const max = Math.max(...finite.map((point) => point.value));
   const range = max - min || 1;
-  const step = width / Math.max(1, finite.length - 1);
+  const step = width / Math.max(1, points.length - 1);
   const path = finite
-    .map((value, index) => {
-      const x = index * step;
-      const y = height - ((value - min) / range) * (height - 6) - 3;
-      return `${index === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
+    .map((point, plottedIndex) => {
+      const x = point.index * step;
+      const y = height - ((point.value - min) / range) * (height - 6) - 3;
+      return `${plottedIndex === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
     })
     .join(" ");
 
