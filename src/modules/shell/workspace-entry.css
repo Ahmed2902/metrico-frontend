@@ -58,3 +58,4 @@
 
 /* Final authenticated-workspace authority: typography, palette, semantic states and density. */
 @import "./workspace-production-v5.css";
+@import "./workspace-production-v5-components.css";
