@@ -8,7 +8,13 @@ import { relativeTime } from "@/shared/lib/format";
 import { useWorkspaceTheme } from "../workspace-theme";
 import { ShellIcon } from "./ShellIcon";
 
-export function AppTopbar({ onOpenNavigation }: { onOpenNavigation?: () => void }) {
+export function AppTopbar({
+  navigationOpen = false,
+  onOpenNavigation,
+}: {
+  navigationOpen?: boolean;
+  onOpenNavigation?: () => void;
+}) {
   const { user, store, logout, markShopifySynced } = useSession();
   const { theme, toggleTheme } = useWorkspaceTheme();
   const [syncing, setSyncing] = useState(false);
@@ -16,6 +22,7 @@ export function AppTopbar({ onOpenNavigation }: { onOpenNavigation?: () => void 
   const [syncError, setSyncError] = useState<string | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
+  const profileTriggerRef = useRef<HTMLButtonElement>(null);
   const active = store?.shopifyConnection?.status === "ACTIVE";
   const initials =
     user?.name?.trim().slice(0, 2).toUpperCase() ??
@@ -25,11 +32,15 @@ export function AppTopbar({ onOpenNavigation }: { onOpenNavigation?: () => void 
   useEffect(() => {
     if (!profileOpen) return;
 
+    const closeAndRestoreFocus = () => {
+      setProfileOpen(false);
+      requestAnimationFrame(() => profileTriggerRef.current?.focus());
+    };
     const onPointerDown = (event: PointerEvent) => {
       if (profileRef.current && !profileRef.current.contains(event.target as Node)) setProfileOpen(false);
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setProfileOpen(false);
+      if (event.key === "Escape") closeAndRestoreFocus();
     };
 
     document.addEventListener("pointerdown", onPointerDown);
@@ -88,6 +99,8 @@ export function AppTopbar({ onOpenNavigation }: { onOpenNavigation?: () => void 
         type="button"
         onClick={onOpenNavigation}
         aria-label="Open navigation"
+        aria-controls="stride-primary-navigation"
+        aria-expanded={navigationOpen}
       >
         <ShellIcon name="menu" size={19} />
       </button>
@@ -127,6 +140,7 @@ export function AppTopbar({ onOpenNavigation }: { onOpenNavigation?: () => void 
         </button>
         <div className="profile-menu stride-v2-profile-menu" ref={profileRef}>
           <button
+            ref={profileTriggerRef}
             className="profile-avatar stride-v2-profile-avatar"
             type="button"
             title={user?.email ?? "Account"}
@@ -137,7 +151,11 @@ export function AppTopbar({ onOpenNavigation }: { onOpenNavigation?: () => void 
           >
             {initials}
           </button>
-          <div className={`profile-popover stride-v2-profile-popover${profileOpen ? " open" : ""}`} role="menu">
+          <div
+            className={`profile-popover stride-v2-profile-popover${profileOpen ? " open" : ""}`}
+            role="menu"
+            hidden={!profileOpen}
+          >
             <strong>{user?.name || "Merchant account"}</strong>
             <span>{user?.email}</span>
             <Link href="/app/integrations" role="menuitem" onClick={closeProfile}>Connections</Link>
