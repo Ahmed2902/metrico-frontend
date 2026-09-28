@@ -1,0 +1,103 @@
+/*
+ * Production responsive contract for the authenticated workspace.
+ * Keeps the desktop information density through tablet widths, then collapses deliberately.
+ */
+
+/* Home's revenue and funnel are one comparison row until true mobile width. */
+.stride-workspace .home-primary-grid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr) !important;
+  align-items: stretch !important;
+  gap: 12px !important;
+}
+
+/* Summary metrics use a slightly lifted dark surface to stay distinct from the canvas. */
+.stride-dark .stride-workspace .home-kpi-grid .v3-metric-card,
+html[data-stride-theme="dark"] .stride-workspace .home-kpi-grid .v3-metric-card {
+  background: #242522 !important;
+}
+
+/* Faint form copy still meets normal-text contrast on the production light surface. */
+.stride-light .stride-workspace :where(input, textarea)::placeholder,
+html[data-stride-theme="light"] .stride-workspace :where(input, textarea)::placeholder {
+  color: #62717f !important;
+}
+
+@media (max-width: 899px) {
+  /* The recovery shell becomes a compact horizontal workspace header instead of a tall sidebar. */
+  .stride-workspace .app-sidebar,
+  .stride-workspace .stride-v2-sidebar {
+    position: relative !important;
+    display: grid !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    align-items: center !important;
+    padding: 10px !important;
+    border-right: 0 !important;
+    border-bottom: 1px solid var(--v3-border) !important;
+  }
+
+  .stride-workspace .stride-v2-sidebar-brand {
+    min-height: 40px;
+    padding: 0 8px !important;
+  }
+
+  .stride-workspace .stride-v2-store-switcher {
+    margin: 0 !important;
+  }
+
+  .stride-workspace .stride-v2-nav {
+    grid-column: 1 / -1;
+    display: flex !important;
+    width: 100%;
+    flex-direction: row !important;
+    align-items: flex-end;
+    gap: 12px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    padding: 6px 0 2px;
+    scrollbar-width: thin;
+  }
+
+  .stride-workspace .stride-nav-group,
+  .stride-workspace .stride-v2-nav-list {
+    display: flex !important;
+    flex: 0 0 auto;
+    flex-direction: row !important;
+    gap: 3px !important;
+    margin: 0 !important;
+  }
+
+  .stride-workspace .stride-v2-nav-item {
+    min-height: 36px !important;
+    white-space: nowrap;
+  }
+
+  .stride-workspace .stride-v2-nav-label-system,
+  .stride-workspace .stride-v2-sidebar-footer {
+    display: none !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .stride-workspace .home-primary-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+@media (max-width: 560px) {
+  .stride-workspace .app-sidebar,
+  .stride-workspace .stride-v2-sidebar {
+    grid-template-columns: minmax(0, 1fr) auto !important;
+  }
+
+  .stride-workspace .stride-v2-store-switcher {
+    min-width: 0;
+  }
+
+  .stride-workspace .stride-v2-sidebar-brand .brand-lockup {
+    max-width: 104px;
+  }
+}
