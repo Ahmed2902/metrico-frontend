@@ -32,7 +32,7 @@ test("frontend v2 navigation, settings metadata, and controls remain readable", 
   const firstNav = page.locator(".stride-v2-nav-item").first();
   const firstNavIcon = firstNav.locator("svg");
   const heading = page.getByRole("heading", { name: "Settings", exact: true });
-  const action = page.getByRole("link", { name: "Manage integrations" });
+  const action = page.getByRole("link", { name: "Manage connections" });
   const settingsLabel = page.locator(".settings-list dt").first();
   const settingsValue = page.locator(".settings-list dd").first();
   const preferenceMeta = page.locator(".preference-grid small").first();
@@ -62,7 +62,7 @@ test("frontend v2 navigation, settings metadata, and controls remain readable", 
   expect(await fontSize(settingsLabel)).toBeGreaterThanOrEqual(11);
   expect(await fontSize(settingsValue)).toBeGreaterThanOrEqual(12);
   expect(await fontSize(preferenceMeta)).toBeGreaterThanOrEqual(11);
-  expect(await fontSize(badge)).toBeGreaterThanOrEqual(11);
+  expect(await fontSize(badge)).toBeGreaterThanOrEqual(11.5);
   expect((await box(action)).height).toBeGreaterThanOrEqual(36);
 });
 
@@ -90,7 +90,7 @@ test("topbar controls keep production hit targets across themes", async ({ page 
   expect((await box(lightTheme)).height).toBeGreaterThanOrEqual(36);
 
   const darkSurface = await page.locator(".app-content").evaluate((element) => getComputedStyle(element.closest(".stride-workspace")!).backgroundColor);
-  expect(darkSurface).toBe("rgb(12, 17, 22)");
+  expect(darkSurface).toBe("rgb(11, 16, 21)");
 });
 
 test("tablet workspace recovers to a full-width navigation shell", async ({ page }) => {
@@ -162,9 +162,9 @@ test("dead stock is an explicit attention state instead of a washed-out neutral"
   await page.goto("/app/inventory");
   const deadStock = page.locator('.status-badge[data-status="DEAD STOCK"]');
   await expect(deadStock).toBeVisible();
-  await expect(deadStock).toHaveCSS("background-color", "rgb(255, 243, 210)");
-  await expect(deadStock).toHaveCSS("color", "rgb(132, 84, 0)");
-  await expect(deadStock).toHaveCSS("border-top-color", "rgb(227, 189, 96)");
+  await expect(deadStock).toHaveCSS("background-color", "rgb(255, 244, 216)");
+  await expect(deadStock).toHaveCSS("color", "rgb(138, 90, 5)");
+  await expect(deadStock).toHaveCSS("border-top-color", "rgb(233, 198, 118)");
   expect(await fontSize(deadStock)).toBeGreaterThanOrEqual(11.5);
 });
 
@@ -196,10 +196,62 @@ test("location capability states remain unmistakable from their surface", async 
   const enabled = chips.filter({ hasText: "Fulfills online orders" });
   const disabled = chips.filter({ hasText: "Ships inventory" });
 
-  await expect(enabled).toHaveCSS("background-color", "rgb(227, 244, 236)");
-  await expect(enabled).toHaveCSS("color", "rgb(8, 116, 81)");
+  await expect(enabled).toHaveCSS("background-color", "rgb(232, 246, 239)");
+  await expect(enabled).toHaveCSS("color", "rgb(8, 121, 85)");
   await expect(disabled).toHaveCSS("background-color", "rgb(237, 241, 244)");
-  await expect(disabled).toHaveCSS("color", "rgb(53, 66, 80)");
+  await expect(disabled).toHaveCSS("color", "rgb(63, 75, 87)");
   expect(await fontSize(enabled)).toBeGreaterThanOrEqual(11.5);
   expect(await fontSize(disabled)).toBeGreaterThanOrEqual(11.5);
+});
+
+test("marketing overview exposes visual provider comparisons instead of only raw tables", async ({ page }) => {
+  await installSignedInApiMock(page, {
+    "GET /v1/stores/store_test_1/analytics/advertising/unified": {
+      json: {
+        schemaVersion: "1",
+        truthModel: { commerce: "SHOPIFY", paidMedia: "PROVIDER_REPORTED", storefront: "PIXEL", intelligence: "DETERMINISTIC" },
+        filters: { provider: "ALL", accountId: null, currency: null },
+        window: { current: { from: "2026-08-30", to: "2026-09-28" }, comparison: { from: "2026-07-31", to: "2026-08-29" }, days: 30 },
+        accounts: [],
+        counts: {},
+        providerEvidence: [
+          {
+            provider: "META",
+            currency: "USD",
+            accountIds: ["meta_1"],
+            current: { evidenceAvailable: true, sourceRows: 30, spend: 12000, impressions: 500000, clicks: 14000, ctr: 0.028, cpc: 0.86, cpm: 24, providerConversions: 620, providerConversionValue: 42000, providerRoas: 3.5 },
+            comparison: { evidenceAvailable: true, sourceRows: 30, spend: 10000, impressions: 430000, clicks: 12000, ctr: 0.0279, cpc: 0.83, cpm: 23.2, providerConversions: 500, providerConversionValue: 35000, providerRoas: 3.5 },
+            change: { spend: 0.2, impressions: 0.16, clicks: 0.17, ctr: 0.004, cpc: 0.03, cpm: 0.03, providerConversions: 0.24, providerConversionValue: 0.2, providerRoas: 0 },
+          },
+          {
+            provider: "TIKTOK",
+            currency: "USD",
+            accountIds: ["tt_1"],
+            current: { evidenceAvailable: true, sourceRows: 30, spend: 7000, impressions: 410000, clicks: 11000, ctr: 0.0268, cpc: 0.64, cpm: 17.1, providerConversions: 300, providerConversionValue: 18000, providerRoas: 2.57 },
+            comparison: { evidenceAvailable: true, sourceRows: 30, spend: 6500, impressions: 390000, clicks: 10000, ctr: 0.0256, cpc: 0.65, cpm: 16.7, providerConversions: 280, providerConversionValue: 16000, providerRoas: 2.46 },
+            change: { spend: 0.08, impressions: 0.05, clicks: 0.1, ctr: 0.05, cpc: -0.02, cpm: 0.02, providerConversions: 0.07, providerConversionValue: 0.12, providerRoas: 0.04 },
+          },
+        ],
+        accountEvidence: [],
+        commerce: { current: { netOrderValue: 93020 }, comparison: { netOrderValue: 80000 }, change: { netOrderValue: 0.16 } },
+        blendedEconomics: {
+          currency: "USD",
+          current: { compatiblePaidSpend: 19000, mer: 4.9, adSpendRatio: 0.2, contributionBeforeAdvertising: 60000, contributionAfterAdvertising: 41000, evidenceAvailable: true, missingAccountIds: [] },
+          comparison: { compatiblePaidSpend: 16500, mer: 4.85, adSpendRatio: 0.21, contributionBeforeAdvertising: 52000, contributionAfterAdvertising: 35500, evidenceAvailable: true, missingAccountIds: [] },
+          change: { compatiblePaidSpend: 0.15, mer: 0.01, contributionAfterAdvertising: 0.15 },
+        },
+        dataQuality: { confidence: "HIGH", items: [] },
+        capabilities: { reach: { available: false, reason: "provider-specific" }, providerAttribution: { canSumAsUniqueRevenue: false, reason: "provider attribution overlaps" } },
+        methodology: {},
+      },
+    },
+  });
+
+  await page.goto("/app/ads?provider=ALL&days=30");
+  await expect(page.getByRole("heading", { name: "Marketing overview" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Paid spend by provider" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Reported ROAS by provider" })).toBeVisible();
+  await expect(page.locator(".v3-ranked-row")).toHaveCount(4);
+  await expect(page.getByText("Meta", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("TikTok", { exact: true }).first()).toBeVisible();
 });
