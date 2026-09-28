@@ -57,7 +57,7 @@ export default function McpDeveloperPage() {
           <span>Setup</span>
           <h2>Connect an MCP client</h2>
           <ol className="developer-list developer-steps">
-            <li><b>1</b><div><strong>Open remote MCP settings</strong><p>Use your client's remote MCP or custom connector configuration.</p></div></li>
+            <li><b>1</b><div><strong>Open remote MCP settings</strong><p>Use your MCP client&apos;s remote MCP or custom connector configuration.</p></div></li>
             <li><b>2</b><div><strong>Add the Stride endpoint</strong><p>Paste the server URL shown above without adding a store ID.</p></div></li>
             <li><b>3</b><div><strong>Complete OAuth</strong><p>Authorize the Stride store your account is allowed to access.</p></div></li>
             <li><b>4</b><div><strong>Verify tools</strong><p>Confirm the client reports Stride read tools as available before analysis.</p></div></li>
