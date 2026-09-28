@@ -49,22 +49,24 @@ export function AppTopbar() {
   }
 
   const syncLabel = syncStage === "queued" ? "Queued…" : syncStage === "running" ? "Syncing…" : "Sync";
+  const syncContext = syncStage === "queued"
+    ? "Shopify sync queued"
+    : syncStage === "running"
+      ? "Shopify sync in progress"
+      : syncError
+        ? "Shopify sync needs attention"
+        : active
+          ? `Shopify synced ${relativeTime(store?.shopifyConnection?.lastSyncedAt)}`
+          : "Connect Shopify to establish business truth";
 
   return (
     <header className="app-topbar stride-v2-topbar">
       <div className="stride-v2-topbar-context">
-        <span>{store?.name ?? "Stride workspace"}</span>
-        <small>
-          {syncStage === "queued"
-            ? "Shopify sync queued"
-            : syncStage === "running"
-              ? "Shopify sync in progress"
-              : syncError
-                ? "Shopify sync needs attention"
-                : active
-                  ? `Shopify synced ${relativeTime(store?.shopifyConnection?.lastSyncedAt)}`
-                  : "Connect Shopify to establish business truth"}
-        </small>
+        <span>
+          <i className={active ? "stride-v2-health-dot active" : "stride-v2-health-dot"} aria-hidden="true" />
+          {store?.name ?? "Stride workspace"}
+        </span>
+        <small aria-live="polite">{syncContext}</small>
       </div>
 
       <div className="stride-v2-topbar-actions">
@@ -78,6 +80,7 @@ export function AppTopbar() {
           type="button"
           disabled={!active || syncing}
           onClick={() => void sync()}
+          aria-busy={syncing}
         >
           <ShellIcon name="refresh" size={16} />
           <span>{syncLabel}</span>
@@ -92,13 +95,21 @@ export function AppTopbar() {
           <ShellIcon name={theme === "dark" ? "moon" : "sun"} size={18} />
         </button>
         <div className="profile-menu stride-v2-profile-menu">
-          <button className="profile-avatar stride-v2-profile-avatar" type="button" title={user?.email ?? "Account"}>{initials}</button>
-          <div className="profile-popover stride-v2-profile-popover">
+          <button
+            className="profile-avatar stride-v2-profile-avatar"
+            type="button"
+            title={user?.email ?? "Account"}
+            aria-label="Open account menu"
+            aria-haspopup="menu"
+          >
+            {initials}
+          </button>
+          <div className="profile-popover stride-v2-profile-popover" role="menu">
             <strong>{user?.name || "Merchant account"}</strong>
             <span>{user?.email}</span>
-            <Link href="/app/integrations">Integrations</Link>
-            <Link href="/app/settings">Settings</Link>
-            <button type="button" onClick={() => void logout()}>Sign out</button>
+            <Link href="/app/integrations" role="menuitem">Connections</Link>
+            <Link href="/app/settings" role="menuitem">Settings</Link>
+            <button type="button" role="menuitem" onClick={() => void logout()}>Sign out</button>
           </div>
         </div>
       </div>
