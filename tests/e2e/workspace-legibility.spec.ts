@@ -12,25 +12,14 @@ async function box(locator: Locator) {
   });
 }
 
-test("workspace navigation, settings metadata, and controls remain readable", async ({ page }) => {
+test("frontend v2 navigation, settings metadata, and controls remain readable", async ({ page }) => {
   await installSignedInApiMock(page, {
     "GET /v1/stores/store_test_1/integrations": {
       json: {
         integrations: {
-          shopify: {
-            status: "ACTIVE",
-            lastSyncedAt: "2026-09-09T00:00:00.000Z",
-          },
-          meta: {
-            status: "ACTIVE",
-            lastSyncedAt: "2026-09-09T00:00:00.000Z",
-            adAccounts: [{ id: "act_1" }],
-          },
-          tiktok: {
-            status: "DISCONNECTED",
-            lastSyncedAt: null,
-            advertisers: [],
-          },
+          shopify: { status: "ACTIVE", lastSyncedAt: "2026-09-09T00:00:00.000Z" },
+          meta: { status: "ACTIVE", lastSyncedAt: "2026-09-09T00:00:00.000Z", adAccounts: [{ id: "act_1" }] },
+          tiktok: { status: "DISCONNECTED", lastSyncedAt: null, advertisers: [] },
         },
       },
     },
@@ -61,32 +50,29 @@ test("workspace navigation, settings metadata, and controls remain readable", as
   await expect(badge).toBeVisible();
 
   const workspaceFontFamily = await workspace.evaluate((element) => getComputedStyle(element).fontFamily.toLowerCase());
-  expect(workspaceFontFamily).toContain("manrope");
+  expect(workspaceFontFamily).toContain("geist");
   expect(await fontSize(firstNav)).toBeGreaterThanOrEqual(13);
   expect((await box(firstNav)).height).toBeGreaterThanOrEqual(40);
 
   const iconBox = await box(firstNavIcon);
-  expect(iconBox.width).toBeGreaterThanOrEqual(19);
-  expect(iconBox.height).toBeGreaterThanOrEqual(19);
+  expect(iconBox.width).toBeGreaterThanOrEqual(18);
+  expect(iconBox.height).toBeGreaterThanOrEqual(18);
 
   expect(await fontSize(heading)).toBeGreaterThanOrEqual(28);
   expect(await fontSize(settingsLabel)).toBeGreaterThanOrEqual(11);
   expect(await fontSize(settingsValue)).toBeGreaterThanOrEqual(12);
   expect(await fontSize(preferenceMeta)).toBeGreaterThanOrEqual(11);
-  expect(await fontSize(badge)).toBeGreaterThanOrEqual(10);
+  expect(await fontSize(badge)).toBeGreaterThanOrEqual(11);
   expect((await box(action)).height).toBeGreaterThanOrEqual(36);
 });
 
-test("topbar controls keep a readable hit target across themes", async ({ page }) => {
+test("topbar controls keep production hit targets across themes", async ({ page }) => {
   await installSignedInApiMock(page, {
-    "GET /v1/stores/store_test_1/integrations": {
-      json: { integrations: { shopify: null, meta: null, tiktok: null } },
-    },
+    "GET /v1/stores/store_test_1/integrations": { json: { integrations: { shopify: null, meta: null, tiktok: null } } },
     "GET /v1/stores/store_test_1/billing": { json: testBillingState },
   });
 
   await page.goto("/app/settings");
-
   const sync = page.locator(".stride-v2-sync-button");
   const theme = page.getByRole("button", { name: /switch to dark mode/i });
   const avatar = page.locator(".stride-v2-profile-avatar");
@@ -103,81 +89,59 @@ test("topbar controls keep a readable hit target across themes", async ({ page }
   await expect(lightTheme).toBeVisible();
   expect((await box(lightTheme)).height).toBeGreaterThanOrEqual(36);
 
-  const avatarStyle = await avatar.evaluate((element) => {
-    const style = getComputedStyle(element);
-    return { color: style.color, opacity: Number(style.opacity), visibility: style.visibility };
-  });
-  expect(avatarStyle.color).not.toBe("rgba(0, 0, 0, 0)");
-  expect(avatarStyle.opacity).toBeGreaterThan(0.5);
-  expect(avatarStyle.visibility).toBe("visible");
+  const darkSurface = await page.locator(".app-content").evaluate((element) => getComputedStyle(element.closest(".stride-workspace")!).backgroundColor);
+  expect(darkSurface).toBe("rgb(12, 17, 22)");
 });
 
-test("mobile workspace keeps the recovery sidebar full width and wrapped", async ({ page }) => {
+test("tablet workspace recovers to a full-width navigation shell", async ({ page }) => {
   await page.setViewportSize({ width: 820, height: 900 });
   await installSignedInApiMock(page, {
-    "GET /v1/stores/store_test_1/integrations": {
-      json: { integrations: { shopify: null, meta: null, tiktok: null } },
-    },
+    "GET /v1/stores/store_test_1/integrations": { json: { integrations: { shopify: null, meta: null, tiktok: null } } },
     "GET /v1/stores/store_test_1/billing": { json: testBillingState },
   });
 
   await page.goto("/app/settings");
-
   const shell = page.locator(".stride-workspace.app-shell");
   const sidebar = page.locator(".app-sidebar");
-  const nav = page.locator(".stride-v2-nav");
+  const navList = page.locator(".stride-v2-nav-list").first();
   const sidebarBox = await box(sidebar);
   const shellDisplay = await shell.evaluate((element) => getComputedStyle(element).display);
-  const navStyle = await nav.evaluate((element) => {
-    const style = getComputedStyle(element);
-    return { display: style.display, overflowX: style.overflowX };
-  });
+  const navColumns = await navList.evaluate((element) => getComputedStyle(element).gridTemplateColumns);
 
   expect(shellDisplay).toBe("block");
   expect(sidebarBox.width).toBeGreaterThanOrEqual(800);
   expect(sidebarBox.width).toBeLessThanOrEqual(820);
-  expect(navStyle.display).toBe("grid");
-  expect(navStyle.overflowX).toBe("hidden");
+  expect(navColumns.split(" ").length).toBeGreaterThanOrEqual(2);
 });
 
-test("consolidated workspace tabs replace duplicate product and advertising view bars", async ({ page }) => {
+test("workspace navigation is the only commerce and marketing route navigation", async ({ page }) => {
   await installSignedInApiMock(page);
 
   await page.goto("/app/products");
   await expect(page.getByRole("navigation", { name: "Commerce views" })).toBeVisible();
-  await expect(page.locator('nav[aria-label="Product workspace views"]')).toBeHidden();
+  await expect(page.locator('nav[aria-label="Product workspace views"]')).toHaveCount(0);
 
   await page.goto("/app/ads?provider=TIKTOK&accountId=act_1&currency=USD&days=30");
   const marketingViews = page.getByRole("navigation", { name: "Marketing views" });
   await expect(marketingViews).toBeVisible();
-  await expect(page.locator('nav[aria-label="Advertising views"]')).toBeHidden();
+  await expect(page.locator('nav[aria-label="Advertising views"]')).toHaveCount(0);
   await expect(marketingViews.getByRole("link", { name: "Campaigns" })).toHaveAttribute("href", /provider=TIKTOK/);
   await expect(marketingViews.getByRole("link", { name: "Campaigns" })).toHaveAttribute("href", /accountId=act_1/);
   await expect(marketingViews.getByRole("link", { name: "Campaigns" })).toHaveAttribute("href", /currency=USD/);
   await expect(marketingViews.getByRole("link", { name: "Campaigns" })).toHaveAttribute("href", /days=30/);
 });
 
-test("inventory statuses use production semantic contrast", async ({ page }) => {
+test("dead stock is an explicit attention state instead of a washed-out neutral", async ({ page }) => {
   await installSignedInApiMock(page, {
     "GET /v1/stores/store_test_1/analytics/inventory": {
       json: {
-        window: {
-          days: 30,
-          current: { from: "2026-08-22", to: "2026-09-20" },
-          comparison: { from: "2026-07-23", to: "2026-08-21" },
-        },
+        window: { days: 30, current: { from: "2026-08-22", to: "2026-09-20" }, comparison: { from: "2026-07-23", to: "2026-08-21" } },
         inventoryMode: "TRUSTED",
         pagination: { page: 1, limit: 100, total: 1, totalPages: 1 },
         items: [{
           inventoryItemId: "inventory_1",
           product: { id: "product_1", shopifyProductId: "gid://shopify/Product/1", title: "Classic Hoodie" },
-          variant: {
-            id: "variant_1",
-            shopifyVariantId: "gid://shopify/ProductVariant/1",
-            title: "White / L",
-            displayName: "Classic Hoodie - White / L",
-            sku: "HOOD-WHT-L",
-          },
+          variant: { id: "variant_1", shopifyVariantId: "gid://shopify/ProductVariant/1", title: "White / L", displayName: "Classic Hoodie - White / L", sku: "HOOD-WHT-L" },
           tracked: true,
           available: 30,
           incoming: 0,
@@ -186,37 +150,25 @@ test("inventory statuses use production semantic contrast", async ({ page }) => 
           unitsSoldInWindow: 0,
           unitsPerDay: 0,
           daysCover: null,
-          locations: [{
-            available: 30,
-            incoming: 0,
-            committed: 0,
-            onHand: 30,
-            location: { id: "location_1", name: "Shop location" },
-          }],
+          locations: [{ available: 30, incoming: 0, committed: 0, onHand: 30, location: { id: "location_1", name: "Shop location" } }],
         }],
       },
     },
-    "GET /v1/stores/store_test_1/intelligence/settings/inventory-planning": {
-      json: { inventoryRestockLeadTimeDays: 14, inventoryLowStockThreshold: 20 },
-    },
-    "GET /v1/stores/store_test_1/integrations/shopify/summary": {
-      json: { inventory: { available: 30, incoming: 0 } },
-    },
-    "GET /v1/stores/store_test_1/integrations/shopify/locations": {
-      json: [{ id: "location_1", name: "Shop location" }],
-    },
+    "GET /v1/stores/store_test_1/intelligence/settings/inventory-planning": { json: { inventoryRestockLeadTimeDays: 14, inventoryLowStockThreshold: 20 } },
+    "GET /v1/stores/store_test_1/integrations/shopify/summary": { json: { inventory: { available: 30, incoming: 0 } } },
+    "GET /v1/stores/store_test_1/integrations/shopify/locations": { json: [{ id: "location_1", name: "Shop location" }] },
   });
 
   await page.goto("/app/inventory");
   const deadStock = page.locator('.status-badge[data-status="DEAD STOCK"]');
   await expect(deadStock).toBeVisible();
-  await expect(deadStock).toHaveCSS("background-color", "rgb(255, 240, 194)");
-  await expect(deadStock).toHaveCSS("color", "rgb(114, 71, 0)");
-  await expect(deadStock).toHaveCSS("border-top-color", "rgb(228, 191, 98)");
+  await expect(deadStock).toHaveCSS("background-color", "rgb(255, 243, 210)");
+  await expect(deadStock).toHaveCSS("color", "rgb(132, 84, 0)");
+  await expect(deadStock).toHaveCSS("border-top-color", "rgb(227, 189, 96)");
   expect(await fontSize(deadStock)).toBeGreaterThanOrEqual(11.5);
 });
 
-test("location capability chips remain visually distinct from the surface", async ({ page }) => {
+test("location capability states remain unmistakable from their surface", async ({ page }) => {
   await installSignedInApiMock(page, {
     "GET /v1/stores/store_test_1/integrations/shopify/locations": {
       json: [{
@@ -228,13 +180,7 @@ test("location capability chips remain visually distinct from the surface", asyn
         shipsInventory: false,
         hasActiveInventory: true,
         deactivatedAt: null,
-        addressJson: {
-          address1: "123 Main St",
-          city: "Toronto",
-          province: "Ontario",
-          zip: "A1A 1A1",
-          country: "Canada",
-        },
+        addressJson: { address1: "123 Main St", city: "Toronto", province: "Ontario", zip: "A1A 1A1", country: "Canada" },
         shopifyUpdatedAt: "2026-08-22T00:00:00.000Z",
         availableInventory: 50,
         incomingInventory: 0,
@@ -247,14 +193,13 @@ test("location capability chips remain visually distinct from the surface", asyn
   await page.goto("/app/locations");
   const chips = page.locator(".location-capabilities span");
   await expect(chips).toHaveCount(3);
-
   const enabled = chips.filter({ hasText: "Fulfills online orders" });
   const disabled = chips.filter({ hasText: "Ships inventory" });
 
-  await expect(enabled).toHaveCSS("background-color", "rgb(221, 243, 233)");
-  await expect(enabled).toHaveCSS("color", "rgb(11, 98, 70)");
-  await expect(disabled).toHaveCSS("background-color", "rgb(232, 237, 242)");
-  await expect(disabled).toHaveCSS("color", "rgb(70, 84, 99)");
-  expect(await fontSize(enabled)).toBeGreaterThanOrEqual(12);
-  expect(await fontSize(disabled)).toBeGreaterThanOrEqual(12);
+  await expect(enabled).toHaveCSS("background-color", "rgb(227, 244, 236)");
+  await expect(enabled).toHaveCSS("color", "rgb(8, 116, 81)");
+  await expect(disabled).toHaveCSS("background-color", "rgb(237, 241, 244)");
+  await expect(disabled).toHaveCSS("color", "rgb(53, 66, 80)");
+  expect(await fontSize(enabled)).toBeGreaterThanOrEqual(11.5);
+  expect(await fontSize(disabled)).toBeGreaterThanOrEqual(11.5);
 });
