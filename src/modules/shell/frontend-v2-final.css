@@ -1,0 +1,247 @@
+/*
+ * Stride Frontend V2 — final readability authority
+ * -------------------------------------------------
+ * This is the last-loaded production hardening layer. It does not introduce a new palette;
+ * it locks readable type, reliable hit targets and the final density contract after the
+ * visual-composition passes. Landing/auth surfaces remain untouched.
+ */
+
+.stride-workspace {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* Sidebar and topbar must remain comfortable on real laptop displays. */
+.stride-workspace .stride-v2-nav-item,
+.stride-workspace .sidebar-nav-item {
+  min-height: 40px;
+  font-size: 13px;
+}
+
+.stride-workspace .stride-v2-nav-item svg,
+.stride-workspace .sidebar-nav-item svg {
+  width: 18px;
+  height: 18px;
+}
+
+.stride-workspace .stride-v2-store-switcher select,
+.stride-workspace .store-switcher select {
+  font-size: 13px;
+}
+
+.stride-workspace .stride-v2-store-switcher small,
+.stride-workspace .store-switcher small {
+  font-size: 10.5px;
+}
+
+.stride-workspace .stride-v2-topbar-context > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+}
+
+.stride-workspace .stride-v2-topbar-context > small {
+  font-size: 10.5px;
+}
+
+.stride-workspace .stride-v2-icon-button,
+.stride-workspace .theme-toggle,
+.stride-workspace .stride-v2-sync-button {
+  min-height: 36px;
+  height: 36px;
+}
+
+.stride-workspace .stride-v2-icon-button,
+.stride-workspace .theme-toggle {
+  width: 36px;
+}
+
+.stride-workspace .stride-v2-profile-avatar {
+  width: 36px;
+  height: 36px;
+  font-size: 11px;
+}
+
+/* Page hierarchy. */
+.stride-workspace :where(.page-header, .v1-page-header, .stride-v2-page-header) h1 {
+  font-size: clamp(28px, 1.9vw, 32px);
+}
+
+.stride-workspace :where(.page-header, .v1-page-header, .stride-v2-page-header) p {
+  font-size: 13px;
+}
+
+.stride-workspace .page-eyebrow {
+  font-size: 10.5px;
+}
+
+/* Controls and toolbar text. */
+.stride-workspace :where(
+  .primary-button,
+  .secondary-button,
+  .filter-clear,
+  select,
+  input:not([type="checkbox"]):not([type="radio"]),
+  textarea
+) {
+  min-height: 36px;
+  font-size: 12.5px;
+}
+
+.stride-workspace .row-action {
+  min-height: 32px;
+  font-size: 11.5px;
+}
+
+.stride-workspace .text-action {
+  font-size: 12px;
+}
+
+.stride-workspace .filter-result-count {
+  font-size: 10.5px;
+}
+
+/* Tables: dense, but never microscopic. */
+.stride-workspace :where(.premium-table, .v1-analytics-table, .analytics-table) {
+  font-size: 12px;
+}
+
+.stride-workspace :where(.premium-table, .v1-analytics-table, .analytics-table) thead th {
+  min-height: 38px;
+  padding-block: 9px;
+  font-size: 10px;
+  letter-spacing: .035em;
+}
+
+.stride-workspace :where(.premium-table, .v1-analytics-table, .analytics-table) tbody td {
+  min-height: 50px;
+  padding-block: 10px;
+  font-size: 11.75px;
+}
+
+.stride-workspace .table-primary strong,
+.stride-workspace .v1-table-primary strong {
+  font-size: 12.25px;
+}
+
+.stride-workspace .table-primary span,
+.stride-workspace .table-primary small,
+.stride-workspace .v1-table-primary span,
+.stride-workspace .numeric-cell small {
+  font-size: 10.5px;
+}
+
+.stride-workspace .numeric-cell strong {
+  font-size: 12.25px;
+}
+
+/* Status information must be readable without zooming. */
+.stride-workspace .status-badge {
+  min-height: 23px;
+  padding: 4px 8px;
+  font-size: 11.5px;
+}
+
+.stride-workspace .status-badge::before {
+  width: 5px;
+  height: 5px;
+}
+
+/* KPI and chart copy. */
+.stride-workspace :where(.v3-metric-label, .metric-card-label, .v1-kpi > span, .analytics-kpi > span) {
+  font-size: 10.5px;
+}
+
+.stride-workspace :where(.v3-metric-value, .metric-card-value, .v1-kpi > strong, .analytics-kpi > strong) {
+  font-size: 21px;
+}
+
+.stride-workspace :where(.v3-metric-detail, .metric-card-detail, .v1-kpi small, .analytics-kpi > small) {
+  font-size: 10px;
+}
+
+.stride-workspace .v3-chart-head > div > span,
+.stride-workspace .analytics-panel-head > div > span,
+.stride-workspace .v1-data-toolbar > div > span {
+  font-size: 10px;
+}
+
+.stride-workspace .v3-chart-head h2,
+.stride-workspace .analytics-panel-head h2,
+.stride-workspace .v1-data-toolbar h2 {
+  font-size: 13px;
+}
+
+/* Locations: enabled and disabled capability chips must both remain obvious. */
+.stride-workspace .location-card-head > div > span {
+  font-size: 10px;
+}
+
+.stride-workspace .location-card-head h2 {
+  font-size: 14px;
+}
+
+.stride-workspace .location-card-head p,
+.stride-workspace .location-inventory-grid span,
+.stride-workspace .location-card-footer {
+  font-size: 10.5px;
+}
+
+.stride-workspace .location-capabilities > span {
+  min-height: 26px;
+  padding: 5px 9px;
+  font-size: 11.5px;
+}
+
+/* Settings and system surfaces. */
+.stride-workspace .settings-list dt,
+.stride-workspace .preference-grid > div > span,
+.stride-workspace .provider-stat-grid span,
+.stride-workspace .provider-detail-row span {
+  font-size: 11px;
+}
+
+.stride-workspace .settings-list dd,
+.stride-workspace .preference-grid > div > strong,
+.stride-workspace .provider-stat-grid strong,
+.stride-workspace .provider-detail-row strong {
+  font-size: 12px;
+}
+
+.stride-workspace .preference-grid small,
+.stride-workspace .settings-card p,
+.stride-workspace .settings-card small,
+.stride-workspace .data-footnote {
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+/* Intelligence inbox. */
+.stride-workspace .stride-decision-kicker,
+.stride-workspace .stride-decision-entity,
+.stride-workspace .stride-decision-meta span,
+.stride-workspace .stride-decision-evidence summary small {
+  font-size: 10.5px;
+}
+
+.stride-workspace .stride-decision-title-block h2 {
+  font-size: 14px;
+}
+
+.stride-workspace .stride-decision-finding p,
+.stride-workspace .stride-decision-callout strong,
+.stride-workspace .stride-decision-meta strong {
+  font-size: 12px;
+}
+
+/* Keep compact layout responsive without dropping legibility. */
+@media (max-width: 720px) {
+  .stride-workspace :where(.page-header, .v1-page-header, .stride-v2-page-header) h1 {
+    font-size: 26px;
+  }
+  .stride-workspace .stride-v2-nav-item,
+  .stride-workspace .sidebar-nav-item {
+    min-height: 42px;
+  }
+}
