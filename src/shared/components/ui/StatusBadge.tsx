@@ -34,13 +34,31 @@ export function StatusBadge({
 }
 
 function statusTone(normalized: string): StatusTone {
+  // Resolve explicit negative/offline states before positive substring matches. Without this,
+  // INACTIVE would match ACTIVE and NOT CONNECTED would match CONNECTED.
+  if (
+    normalized === "INACTIVE" ||
+    normalized === "DISCONNECTED" ||
+    normalized === "NOT CONNECTED" ||
+    normalized === "NOT_CONNECTED" ||
+    normalized === "NOT INSTALLED" ||
+    normalized === "NOT_INSTALLED" ||
+    normalized === "DISABLED" ||
+    normalized === "UNAVAILABLE" ||
+    normalized === "UNTRACKED" ||
+    normalized === "UNKNOWN" ||
+    normalized === "PAUSED" ||
+    normalized === "ARCHIVED"
+  ) return "neutral";
+
   if (
     normalized.includes("FAILED") ||
     normalized.includes("CANCEL") ||
     normalized.includes("SOLD OUT") ||
     normalized === "SOLD_OUT" ||
     normalized.includes("ERROR") ||
-    normalized.includes("REJECT")
+    normalized.includes("REJECT") ||
+    normalized === "BLOCKED"
   ) return "danger";
 
   if (
@@ -52,19 +70,22 @@ function statusTone(normalized: string): StatusTone {
     normalized.includes("PENDING") ||
     normalized.includes("DRAFT") ||
     normalized.includes("REAUTH") ||
-    normalized.includes("ATTENTION")
+    normalized.includes("ATTENTION") ||
+    normalized === "WARNING"
   ) return "warn";
 
   if (
-    normalized.includes("ACTIVE") ||
-    normalized.includes("SUCCEEDED") ||
-    normalized.includes("PAID") ||
-    normalized.includes("ENABLE") ||
+    normalized === "ACTIVE" ||
+    normalized === "SUCCEEDED" ||
+    normalized === "PAID" ||
+    normalized === "ENABLED" ||
     normalized === "LIVE" ||
     normalized === "HEALTHY" ||
-    normalized.includes("CONNECTED")
+    normalized === "CONNECTED" ||
+    normalized === "CONFIRMED" ||
+    normalized === "MERCHANT CONFIRMED"
   ) return "good";
 
-  if (normalized.includes("OVERSTOCK") || normalized.includes("INFO")) return "info";
+  if (normalized.includes("OVERSTOCK") || normalized.includes("INFO") || normalized === "OBSERVED") return "info";
   return "neutral";
 }
