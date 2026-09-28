@@ -14,8 +14,8 @@ export function MetricCard({
   return (
     <article className={`metric-card metric-card-${tone}`}>
       <span className="metric-card-label">{label}</span>
-      <strong>{value}</strong>
-      {detail ? <small>{detail}</small> : null}
+      <strong className="metric-card-value">{value}</strong>
+      {detail ? <small className="metric-card-detail">{detail}</small> : null}
     </article>
   );
 }
