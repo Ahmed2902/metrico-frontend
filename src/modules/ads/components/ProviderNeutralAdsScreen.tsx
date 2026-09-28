@@ -13,6 +13,8 @@ import {
   applyAnalyticsPeriodToParams,
   type AnalyticsPeriodSelection,
 } from "@/shared/components/analytics/AnalyticsPeriodSelect";
+import { ChartCard } from "@/shared/components/analytics/ChartCard";
+import { RankedBars } from "@/shared/components/analytics/RankedBars";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { useApiResource } from "@/shared/hooks/useApiResource";
@@ -66,6 +68,26 @@ export function ProviderNeutralAdsScreen() {
   const economics = data?.blendedEconomics.current;
   const errorTitle = `${providerLabel(provider)} advertising could not be loaded.`;
   const limitations = data?.dataQuality.items.filter((item) => item.status !== "HEALTHY") ?? [];
+  const spendRanking = selectedEvidence
+    .filter((row) => row.current.spend != null && row.currency)
+    .map((row) => ({
+      label: providerLabel(row.provider),
+      value: row.current.spend ?? 0,
+      displayValue: formatMoney(row.current.spend ?? 0, row.currency!),
+      meta: `${row.current.clicks == null ? "Clicks unavailable" : `${formatNumber(row.current.clicks)} clicks`} · ${row.current.ctr == null ? "CTR unavailable" : `${formatPercent(row.current.ctr)} CTR`}`,
+      tone: "paid" as const,
+    }))
+    .sort((a, b) => b.value - a.value);
+  const roasRanking = selectedEvidence
+    .filter((row) => row.current.providerRoas != null)
+    .map((row) => ({
+      label: providerLabel(row.provider),
+      value: row.current.providerRoas ?? 0,
+      displayValue: formatRatio(row.current.providerRoas),
+      meta: `${row.current.providerConversions == null ? "Conversions unavailable" : `${formatNumber(row.current.providerConversions)} conversions`} · provider-attributed`,
+      tone: "commerce" as const,
+    }))
+    .sort((a, b) => b.value - a.value);
 
   return (
     <div className="feature-page marketing-overview-page">
@@ -142,6 +164,25 @@ export function ProviderNeutralAdsScreen() {
               action={<Link className="secondary-button" href="/app/settings/data-quality">Inspect data availability</Link>}
             />
           ) : null}
+
+          <div className="v3-dashboard-grid v3-equal marketing-insight-grid">
+            <ChartCard
+              eyebrow="Spend allocation"
+              title="Paid spend by provider"
+              description="Provider-reported spend within the selected scope."
+              action={<Link className="text-action" href="/app/ads/campaigns">Campaigns →</Link>}
+            >
+              <RankedBars items={spendRanking} empty="No provider spend is available in this scope." />
+            </ChartCard>
+            <ChartCard
+              eyebrow="Provider outcomes"
+              title="Reported ROAS by provider"
+              description="Provider-reported return; kept separate from Shopify commerce truth."
+              action={<Link className="text-action" href="/app/ads/ads">Ads →</Link>}
+            >
+              <RankedBars items={roasRanking} empty="Provider ROAS is unavailable in this scope." />
+            </ChartCard>
+          </div>
 
           <section className="v1-data-surface commerce-primary-table">
             <div className="v1-data-toolbar">
