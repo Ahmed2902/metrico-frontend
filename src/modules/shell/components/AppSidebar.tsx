@@ -14,7 +14,6 @@ export function AppSidebar() {
   const { stores, store, error, selectStore } = useSession();
   const { theme } = useWorkspaceTheme();
   const shopifyActive = store?.shopifyConnection?.status === "ACTIVE";
-  const metaActive = store?.metaConnection?.status === "ACTIVE";
   const pixelActive = store?.pixelInstallation?.status === "ACTIVE";
   const activeHref = primaryActiveHref(pathname);
 
@@ -62,8 +61,8 @@ export function AppSidebar() {
           <Link href="/app/settings/data-quality">Details</Link>
         </div>
         <HealthRow label="Shopify" active={shopifyActive} detail={shopifyActive ? relativeTime(store?.shopifyConnection?.lastSyncedAt) : "Offline"} />
-        <HealthRow label="Meta" active={metaActive} detail={metaActive ? "Connected" : "Not connected"} />
-        <HealthRow label="Pixel" active={pixelActive} detail={pixelActive ? relativeTime(store?.pixelInstallation?.lastEventAt) : "Not active"} />
+        <HealthRow label="Stride Pixel" active={pixelActive} detail={pixelActive ? relativeTime(store?.pixelInstallation?.lastEventAt) : "Not active"} />
+        <Link className="stride-v2-health-providers" href="/app/integrations">Advertising connections →</Link>
       </div>
     </aside>
   );
