@@ -80,6 +80,9 @@ export function IntelligenceScreen({ view = "all" }: { view?: IntelligenceView }
     if (lifecycleFilter === "ACTIVE") return state === "OPEN" || state === "REVIEWED";
     return state === lifecycleFilter;
   }), [lifecycle, lifecycleFilter, viewItems]);
+  const urgentCount = useMemo(() => viewItems.filter((item) => item.severity === "CRITICAL" || item.severity === "HIGH").length, [viewItems]);
+  const growthCount = useMemo(() => viewItems.filter((item) => item.decisionAction === "SCALE" || item.decisionAction === "TEST").length, [viewItems]);
+  const defensiveCount = useMemo(() => viewItems.filter((item) => item.decisionAction === "PAUSE" || item.decisionAction === "REDUCE").length, [viewItems]);
   const copy = viewCopy[view];
 
   if (!store) return null;
@@ -153,6 +156,15 @@ export function IntelligenceScreen({ view = "all" }: { view?: IntelligenceView }
         </label>
         <Link className="text-action" href="/app/settings/data-quality">Data availability →</Link>
       </section>
+
+      {snapshot.data ? (
+        <section className="intelligence-summary-strip" aria-label="Finding summary">
+          <div><span>Active findings</span><strong>{formatNumber(activeCount)}</strong><small>Open or under review</small></div>
+          <div data-tone={urgentCount ? "danger" : "neutral"}><span>High priority</span><strong>{formatNumber(urgentCount)}</strong><small>Critical or high severity</small></div>
+          <div data-tone={growthCount ? "good" : "neutral"}><span>Growth moves</span><strong>{formatNumber(growthCount)}</strong><small>Scale or test actions</small></div>
+          <div data-tone={defensiveCount ? "warn" : "neutral"}><span>Defensive moves</span><strong>{formatNumber(defensiveCount)}</strong><small>Pause or reduce actions</small></div>
+        </section>
+      ) : null}
 
       {snapshot.loading && !snapshot.data ? <StatePanel eyebrow="STRIDE" title="Loading current findings…" /> : null}
       {snapshot.error ? <StatePanel tone="error" eyebrow="INTELLIGENCE" title="Findings could not be loaded." description={snapshot.error} action={<button className="secondary-button" onClick={() => void snapshot.reload()}>Retry</button>} /> : null}
