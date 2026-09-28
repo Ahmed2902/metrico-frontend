@@ -19,11 +19,6 @@ const PAGE_SIZE = 50;
 
 type AttributionTab = "CHANNELS" | "PATHS";
 type SourceRow = PixelAttributionList["items"][number];
-type ProviderSummaryMetrics = {
-  touchedSessions: number;
-  linkedPurchaseSessions: number;
-  touchToPurchaseRate: number | null;
-};
 
 export function AttributionScreen() {
   const { store } = useSession();
@@ -89,9 +84,9 @@ export function AttributionScreen() {
           </section>
 
           <section className="attribution-provider-grid" aria-label="Paid source attribution summary">
-            <ProviderSummary provider="meta" label="Meta" icon="M" metrics={providerSummary(sourceRows, ["META", "FACEBOOK", "INSTAGRAM"])} />
-            <ProviderSummary provider="tiktok" label="TikTok" icon="♪" metrics={providerSummary(sourceRows, ["TIKTOK"])} />
-            <ProviderSummary provider="google" label="Google" icon="G" metrics={providerSummary(sourceRows, ["GOOGLE", "GOOGLE_ADS"])} />
+            <ProviderSummary provider="meta" label="Meta" icon="M" rows={providerRows(sourceRows, ["META", "FACEBOOK", "INSTAGRAM"])} />
+            <ProviderSummary provider="tiktok" label="TikTok" icon="♪" rows={providerRows(sourceRows, ["TIKTOK"])} />
+            <ProviderSummary provider="google" label="Google" icon="G" rows={providerRows(sourceRows, ["GOOGLE", "GOOGLE_ADS"])} />
           </section>
 
           <section className="v1-data-surface attribution-surface">
@@ -132,30 +127,25 @@ export function AttributionScreen() {
   }
 }
 
-function ProviderSummary({ provider, label, icon, metrics }: { provider: "meta" | "tiktok" | "google"; label: string; icon: string; metrics: ProviderSummaryMetrics | null }) {
+function ProviderSummary({ provider, label, icon, rows }: { provider: "meta" | "tiktok" | "google"; label: string; icon: string; rows: SourceRow[] }) {
+  const available = rows.length > 0;
+  const labels = rows.map((row) => sourceLabel(row.source ?? row.dimensionKey.replace(/^source:/, "")));
   return (
     <article className={`attribution-provider-card attribution-provider-${provider}`}>
       <div className="attribution-provider-identity"><i aria-hidden="true">{icon}</i><div><span>Observed source</span><strong>{label}</strong></div></div>
       <div className="attribution-provider-metrics">
-        <div><span>Touched sessions</span><strong>{metrics ? formatNumber(metrics.touchedSessions) : "Unavailable"}</strong></div>
-        <div><span>Linked purchases</span><strong>{metrics ? formatNumber(metrics.linkedPurchaseSessions) : "Unavailable"}</strong></div>
-        <div><span>Touch → purchase</span><strong>{metrics ? formatPercent(metrics.touchToPurchaseRate) : "Unavailable"}</strong></div>
+        <div><span>Source rows</span><strong>{available ? formatNumber(rows.length) : "Unavailable"}</strong></div>
+        <div><span>Metrics</span><strong>{available ? "Source-level" : "Unavailable"}</strong></div>
+        <div><span>Overlap</span><strong>{available ? "Not summed" : "Unavailable"}</strong></div>
       </div>
+      {available ? <p className="mt-3 text-xs opacity-70">{labels.join(" · ")}. Source rows can overlap across the same journey, so Stride does not infer unique provider totals in the browser.</p> : null}
     </article>
   );
 }
 
-function providerSummary(rows: SourceRow[], aliases: string[]): ProviderSummaryMetrics | null {
+function providerRows(rows: SourceRow[], aliases: string[]) {
   const normalized = new Set(aliases.map((value) => value.toUpperCase()));
-  const matching = rows.filter((item) => normalized.has((item.source ?? item.dimensionKey.replace(/^source:/, "")).toUpperCase()));
-  if (!matching.length) return null;
-  const touchedSessions = matching.reduce((sum, item) => sum + item.current.touchedSessions, 0);
-  const linkedPurchaseSessions = matching.reduce((sum, item) => sum + item.current.linkedPurchaseSessions, 0);
-  return {
-    touchedSessions,
-    linkedPurchaseSessions,
-    touchToPurchaseRate: touchedSessions > 0 ? linkedPurchaseSessions / touchedSessions : null,
-  };
+  return rows.filter((item) => normalized.has((item.source ?? item.dimensionKey.replace(/^source:/, "")).toUpperCase()));
 }
 
 function SourceAttributionTable({ data }: { data: PixelAttributionList }) {
@@ -180,8 +170,7 @@ function SourceAttributionTable({ data }: { data: PixelAttributionList }) {
               <td>{formatChange(item.change.linkedPurchaseSessions)}</td>
             </tr>
           );
-        })}</tbody>
-      </table>
+        })}</tbody></table>
     </div>
   );
 }
