@@ -1,16 +1,18 @@
 import { titleCase } from "@/shared/lib/format";
 
+export type StatusTone = "neutral" | "good" | "warn" | "danger" | "info";
+
 export function StatusBadge({
   status,
   tone,
 }: {
   status: string;
-  tone?: "neutral" | "good" | "warn" | "danger" | "info";
+  tone?: StatusTone;
 }) {
   const normalized = status.toUpperCase();
 
-  // Confidence and evidence-quality scores are backend decision inputs, not merchant-facing badges.
-  // Preserve semantic mapping states such as "AUTOMATIC EVIDENCE".
+  // Confidence and evidence-quality scores are internal decision inputs, not merchant-facing UI.
+  // Operational mapping states such as "AUTOMATIC EVIDENCE" remain visible.
   if (
     normalized.startsWith("CONFIDENCE_") ||
     normalized === "HIGH EVIDENCE" ||
@@ -18,25 +20,7 @@ export function StatusBadge({
     normalized === "LOW EVIDENCE"
   ) return null;
 
-  const resolvedTone =
-    tone ??
-    (normalized.includes("ACTIVE") ||
-    normalized.includes("SUCCEEDED") ||
-    normalized.includes("PAID") ||
-    normalized.includes("ENABLE") ||
-    normalized === "LIVE"
-      ? "good"
-      : normalized.includes("FAILED") ||
-          normalized.includes("CANCEL") ||
-          normalized.includes("OUT") ||
-          normalized.includes("ERROR")
-        ? "danger"
-        : normalized.includes("RUNNING") ||
-            normalized.includes("PENDING") ||
-            normalized.includes("DRAFT") ||
-            normalized.includes("REAUTH")
-          ? "warn"
-          : "neutral");
+  const resolvedTone = tone ?? statusTone(normalized);
 
   return (
     <span
@@ -47,4 +31,40 @@ export function StatusBadge({
       {titleCase(status)}
     </span>
   );
+}
+
+function statusTone(normalized: string): StatusTone {
+  if (
+    normalized.includes("FAILED") ||
+    normalized.includes("CANCEL") ||
+    normalized.includes("SOLD OUT") ||
+    normalized === "SOLD_OUT" ||
+    normalized.includes("ERROR") ||
+    normalized.includes("REJECT")
+  ) return "danger";
+
+  if (
+    normalized === "DEAD STOCK" ||
+    normalized === "DEAD_STOCK" ||
+    normalized.includes("STOCKOUT RISK") ||
+    normalized.includes("STOCKOUT_RISK") ||
+    normalized.includes("RUNNING") ||
+    normalized.includes("PENDING") ||
+    normalized.includes("DRAFT") ||
+    normalized.includes("REAUTH") ||
+    normalized.includes("ATTENTION")
+  ) return "warn";
+
+  if (
+    normalized.includes("ACTIVE") ||
+    normalized.includes("SUCCEEDED") ||
+    normalized.includes("PAID") ||
+    normalized.includes("ENABLE") ||
+    normalized === "LIVE" ||
+    normalized === "HEALTHY" ||
+    normalized.includes("CONNECTED")
+  ) return "good";
+
+  if (normalized.includes("OVERSTOCK") || normalized.includes("INFO")) return "info";
+  return "neutral";
 }
