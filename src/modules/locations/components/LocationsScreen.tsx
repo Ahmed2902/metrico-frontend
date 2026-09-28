@@ -24,7 +24,7 @@ export function LocationsScreen() {
   const locations = useShopifyResource<LocationRow[]>(connected ? "/locations" : null);
 
   if (!connected) {
-    return <div className="feature-page"><PageHeader eyebrow="Supply network" title="Locations" description="Shopify inventory and fulfillment context by physical or logical location." /><StatePanel title="Connect Shopify to load locations." action={<Link className="primary-button" href="/app/integrations">Connect Shopify</Link>} /></div>;
+    return <div className="feature-page"><PageHeader eyebrow="Commerce" title="Locations" description="Shopify inventory and fulfillment context by physical or logical location." /><StatePanel title="Connect Shopify to load locations." action={<Link className="primary-button" href="/app/integrations">Connect Shopify</Link>} /></div>;
   }
 
   const rows = locations.data ?? [];
@@ -33,19 +33,19 @@ export function LocationsScreen() {
   const incoming = rows.reduce((sum, location) => sum + location.incomingInventory, 0);
 
   return (
-    <div className="feature-page">
+    <div className="feature-page locations-page">
       <PageHeader
-        eyebrow="Network · Shopify locations"
+        eyebrow="Commerce"
         title="Locations"
-        description="See where inventory actually lives, which locations fulfill online orders, and where incoming stock is landing."
-        actions={<button className="secondary-button" onClick={() => void locations.reload()}>Refresh locations</button>}
+        description="Where inventory lives, which locations fulfill online orders, and where incoming stock is landing."
+        actions={<button className="secondary-button" onClick={() => void locations.reload()}>Refresh</button>}
       />
 
-      <section className="location-summary-strip">
+      <section className="location-summary-strip" aria-label="Location summary">
         <div><span>Locations</span><strong>{formatNumber(rows.length)}</strong><small>{rows.filter((row) => row.isActive).length} active</small></div>
-        <div><span>Available</span><strong>{formatNumber(available)}</strong><small>Across all synced locations</small></div>
+        <div><span>Available</span><strong>{formatNumber(available)}</strong><small>Across synced locations</small></div>
         <div><span>On hand</span><strong>{formatNumber(onHand)}</strong><small>Physical stock state</small></div>
-        <div><span>Incoming</span><strong>{formatNumber(incoming)}</strong><small>Across all locations</small></div>
+        <div><span>Incoming</span><strong>{formatNumber(incoming)}</strong><small>Across synced locations</small></div>
       </section>
 
       {locations.loading ? <StatePanel eyebrow="LOCATIONS" title="Loading Shopify locations…" /> : locations.error ? <StatePanel tone="error" title="Locations could not be loaded." description={locations.error} action={<button className="secondary-button" onClick={() => void locations.reload()}>Retry</button>} /> : rows.length ? (
@@ -64,7 +64,7 @@ export function LocationsScreen() {
                 <div><span>Levels</span><strong>{formatNumber(location.inventoryLevelCount)}</strong></div>
               </div>
 
-              <div className="location-capabilities">
+              <div className="location-capabilities" aria-label={`${location.name} capabilities`}>
                 <span className={location.fulfillsOnlineOrders ? "enabled" : ""}><i /> Fulfills online orders</span>
                 <span className={location.shipsInventory ? "enabled" : ""}><i /> Ships inventory</span>
                 <span className={location.hasActiveInventory ? "enabled" : ""}><i /> Active inventory</span>
@@ -77,7 +77,7 @@ export function LocationsScreen() {
             </article>
           ))}
         </section>
-      ) : <StatePanel title="No Shopify locations were imported." description="Run catalog/inventory sync from Integrations and confirm the app has read_locations access." action={<Link className="secondary-button" href="/app/integrations">Open integrations</Link>} />}
+      ) : <StatePanel title="No Shopify locations were imported." description="Run catalog/inventory sync from Connections and confirm the app has read_locations access." action={<Link className="secondary-button" href="/app/integrations">Open connections</Link>} />}
     </div>
   );
 }
