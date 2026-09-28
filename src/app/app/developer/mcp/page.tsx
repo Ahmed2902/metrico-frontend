@@ -1,4 +1,5 @@
 import { PageHeader } from "@/shared/components/ui/PageHeader";
+import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { apiBaseUrl } from "@/shared/lib/api-url";
 
 const tools = [
@@ -13,27 +14,27 @@ export default function McpDeveloperPage() {
   const endpoint = `${apiBaseUrl()}/mcp`;
 
   return (
-    <div className="feature-page">
+    <div className="feature-page developer-page">
       <PageHeader
         eyebrow="Developer"
         title="MCP access"
-        description="Connect supported AI clients to Stride's read-only Model Context Protocol server. MCP is intentionally separated from merchant data-source connections."
+        description="Connect supported AI clients to Stride's read-only Model Context Protocol server without exposing merchant write operations."
       />
 
-      <section className="developer-grid" aria-label="MCP developer settings">
-        <article className="developer-card developer-card-wide">
-          <span className="text-xs font-semibold uppercase tracking-[0.08em] opacity-60">Remote server</span>
-          <h2 className="mt-2">Stride MCP endpoint</h2>
-          <p>Use this HTTPS endpoint when configuring ChatGPT, Claude, or another compatible remote MCP client.</p>
-          <div className="developer-endpoint">
-            <code>{endpoint}</code>
-            <span className="status-badge">READ ONLY</span>
-          </div>
-        </article>
+      <section className="developer-hero" aria-label="MCP endpoint">
+        <div>
+          <span>Remote server</span>
+          <h2>Stride MCP endpoint</h2>
+          <p>Use this HTTPS endpoint when configuring a compatible remote MCP client.</p>
+        </div>
+        <StatusBadge status="READ ONLY" tone="good" />
+        <code className="developer-endpoint-value">{endpoint}</code>
+      </section>
 
+      <section className="developer-grid" aria-label="MCP developer settings">
         <article className="developer-card">
-          <span className="text-xs font-semibold uppercase tracking-[0.08em] opacity-60">Access model</span>
-          <h2 className="mt-2">Store-scoped OAuth</h2>
+          <span>Access model</span>
+          <h2>Store-scoped OAuth</h2>
           <p>The connected store is derived from the OAuth token rather than accepted from tool input.</p>
           <ul className="developer-list">
             <li>Read-only scope.</li>
@@ -44,8 +45,8 @@ export default function McpDeveloperPage() {
         </article>
 
         <article className="developer-card">
-          <span className="text-xs font-semibold uppercase tracking-[0.08em] opacity-60">Available context</span>
-          <h2 className="mt-2">What clients can inspect</h2>
+          <span>Available context</span>
+          <h2>What clients can inspect</h2>
           <p>MCP exposes the same normalized read layer used by the Stride workspace.</p>
           <ul className="developer-list">
             {tools.map((tool) => <li key={tool}>{tool}</li>)}
@@ -53,13 +54,13 @@ export default function McpDeveloperPage() {
         </article>
 
         <article className="developer-card developer-card-wide">
-          <span className="text-xs font-semibold uppercase tracking-[0.08em] opacity-60">Setup</span>
-          <h2 className="mt-2">Connect an MCP client</h2>
-          <ol className="developer-list">
-            <li>Open the remote MCP / custom connector settings in your client.</li>
-            <li>Use the Stride MCP endpoint shown above.</li>
-            <li>Complete OAuth and choose the Stride store you are authorized to access.</li>
-            <li>Confirm the client reports Stride tools as available before starting analysis.</li>
+          <span>Setup</span>
+          <h2>Connect an MCP client</h2>
+          <ol className="developer-list developer-steps">
+            <li><b>1</b><div><strong>Open remote MCP settings</strong><p>Use your client's remote MCP or custom connector configuration.</p></div></li>
+            <li><b>2</b><div><strong>Add the Stride endpoint</strong><p>Paste the server URL shown above without adding a store ID.</p></div></li>
+            <li><b>3</b><div><strong>Complete OAuth</strong><p>Authorize the Stride store your account is allowed to access.</p></div></li>
+            <li><b>4</b><div><strong>Verify tools</strong><p>Confirm the client reports Stride read tools as available before analysis.</p></div></li>
           </ol>
         </article>
       </section>
