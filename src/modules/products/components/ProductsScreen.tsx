@@ -158,7 +158,6 @@ export function ProductsScreen() {
                       <th>Product</th>
                       <th>Status</th>
                       <th>Storefront</th>
-                      <th>Conversion</th>
                       <th>Net revenue</th>
                       <th>Net units</th>
                       <th>Contribution</th>
@@ -188,17 +187,9 @@ export function ProductsScreen() {
                             {productBehavior ? (
                               <div className="table-primary">
                                 <strong>{formatNumber(productBehavior.sessions)} sessions</strong>
-                                <span>{formatNumber(productBehavior.productViewSessions)} product viewers</span>
+                                <span>{formatPercent(productBehavior.linkedPurchaseRate)} purchase · {formatPercent(productBehavior.addToCartRate)} add to cart</span>
                               </div>
                             ) : store.pixelInstallation?.status === "ACTIVE" && behavior.loading ? "…" : "—"}
-                          </td>
-                          <td>
-                            {productBehavior ? (
-                              <div className="table-primary">
-                                <strong>{formatPercent(productBehavior.linkedPurchaseRate)}</strong>
-                                <span>{formatPercent(productBehavior.addToCartRate)} add to cart</span>
-                              </div>
-                            ) : "—"}
                           </td>
                           <td>
                             <div className="table-primary">
