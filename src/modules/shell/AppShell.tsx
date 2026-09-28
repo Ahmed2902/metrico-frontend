@@ -53,9 +53,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             type="button"
             onClick={() => setNavigationOpen(false)}
             aria-label="Close navigation"
+            aria-hidden={!navigationOpen}
+            tabIndex={navigationOpen ? 0 : -1}
           />
           <div className="app-workspace">
-            <AppTopbar onOpenNavigation={() => setNavigationOpen(true)} />
+            <AppTopbar navigationOpen={navigationOpen} onOpenNavigation={() => setNavigationOpen(true)} />
             <main className="app-content">
               <WorkspaceSectionNav />
               {storeDiscoveryFailed ? (
