@@ -28,7 +28,7 @@ export function SettingsScreen() {
 
   if (!store) {
     return (
-      <div className="feature-page v1-settings-page">
+      <div className="feature-page v1-settings-page settings-page">
         <PageHeader
           eyebrow="Workspace"
           title="Settings"
@@ -62,25 +62,25 @@ export function SettingsScreen() {
   }
 
   return (
-    <div className="feature-page v1-settings-page">
+    <div className="feature-page v1-settings-page settings-page">
       <PageHeader
         eyebrow="Workspace"
         title="Settings"
-        description="Store configuration, evidence readiness, subscription state, and decision boundaries."
-        actions={<Link className="secondary-button" href="/app/integrations">Manage integrations</Link>}
+        description="Store configuration, evidence readiness, subscription state, and deterministic decision boundaries."
+        actions={<Link className="secondary-button" href="/app/integrations">Manage connections</Link>}
       />
 
       <section className="v1-settings-launch-grid">
         <Link href="/app/settings/inventory" className="v1-settings-launch-card">
-          <span>Inventory trust</span>
-          <strong>Set Shopify inventory trust.</strong>
-          <p>Controls whether current stock can influence deterministic decision rules.</p>
+          <span>Inventory planning</span>
+          <strong>Set inventory trust and planning thresholds.</strong>
+          <p>Controls when current Shopify stock and observed velocity can influence deterministic inventory guidance.</p>
           <small>Configure →</small>
         </Link>
         <Link href="/app/settings/data-quality" className="v1-settings-launch-card">
           <span>Data quality</span>
           <strong>Review evidence readiness.</strong>
-          <p>History, freshness, mapping, and economics coverage in one place.</p>
+          <p>History, freshness, account scope, mapping and economics coverage in one place.</p>
           <small>Inspect →</small>
         </Link>
       </section>
@@ -109,7 +109,7 @@ export function SettingsScreen() {
 
               <div className="preference-grid">
                 <div><span>Ad channels</span><strong>{billing.data.entitlements.maxAdChannels == null ? "Unlimited" : formatNumber(billing.data.entitlements.maxAdChannels)}</strong><small>{billing.data.effectivePlan === "ESSENTIALS" ? "Essentials uses one connected advertising channel." : "Pro can use all supported connected advertising channels."}</small></div>
-                <div><span>Decision feed</span><strong>{formatNumber(billing.data.entitlements.recommendationLimit)}</strong><small>Maximum active recommendations exposed by the current plan.</small></div>
+                <div><span>Decision feed</span><strong>{formatNumber(billing.data.entitlements.recommendationLimit)}</strong><small>Maximum active findings exposed by the current plan.</small></div>
                 <div><span>Visitor journeys</span><strong>{billing.data.entitlements.visitorJourneys ? "Included" : "Upgrade required"}</strong><small>Cross-session pseudonymous journey analysis.</small></div>
                 <div><span>Advanced attribution</span><strong>{billing.data.entitlements.advancedAttribution ? "Included" : "Upgrade required"}</strong><small>Path and mapping-evidence analysis remains source-labelled and observational.</small></div>
               </div>
@@ -147,7 +147,7 @@ export function SettingsScreen() {
         </section>
 
         <section className="surface-card settings-card settings-wide-card">
-          <div className="surface-card-head"><div><span>Sources</span><h2>Providers</h2></div>{integrations.loading ? <StatusBadge status="LOADING" /> : null}</div>
+          <div className="surface-card-head"><div><span>Sources</span><h2>Connected providers</h2></div>{integrations.loading ? <StatusBadge status="LOADING" /> : null}</div>
           {integrations.error ? <StatePanel tone="error" title="Provider state could not be loaded." description={integrations.error} /> : (
             <div className="preference-grid">
               <div><span>Shopify</span><StatusBadge status={providerState?.shopify?.status ?? "NOT CONNECTED"} /><small>Products, inventory, orders, refunds, and store economics.</small></div>
@@ -162,9 +162,9 @@ export function SettingsScreen() {
           <div className="surface-card-head"><div><span>Policy</span><h2>Decision behavior</h2></div><StatusBadge status="DETERMINISTIC" tone="info" /></div>
           <div className="preference-grid">
             <div><span>Recommendation source</span><strong>Versioned rules</strong><small>Observed evidence, comparison windows, explicit thresholds, and blockers control findings.</small></div>
-            <div><span>Meta writes</span><strong>Tracking setup only</strong><small>Optional tracking-parameter changes require preview and explicit approval. Budgets, bids, targeting, schedules, and delivery stay untouched.</small></div>
+            <div><span>Provider writes</span><strong>Tracking setup only</strong><small>Optional tracking-parameter changes require preview and explicit approval. Budgets, bids, targeting, schedules, and delivery stay untouched.</small></div>
             <div><span>ROAS / CPA targets</span><strong>Not configured</strong><small>No merchant target is assumed until a persisted setting exists.</small></div>
-            <div><span>Forecasting</span><strong>Disabled</strong><small>Current recommendations remain historical and deterministic rather than predictive.</small></div>
+            <div><span>Forecasting</span><strong>Disabled</strong><small>Current findings remain historical and deterministic rather than predictive.</small></div>
           </div>
         </section>
       </div>
