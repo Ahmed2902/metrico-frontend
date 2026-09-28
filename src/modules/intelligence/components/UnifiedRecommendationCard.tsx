@@ -30,67 +30,90 @@ export function UnifiedRecommendationCard({
   const resolvedLifecycleState = lifecycleState ?? recommendation.lifecycleState ?? "OPEN";
 
   return (
-    <article className="v1-recommendation-example" data-lifecycle-state={resolvedLifecycleState}>
-      <div className="v1-recommendation-example-head">
-        <div>
-          <div className="mb-2 flex flex-wrap items-center gap-2">
-            <StatusBadge status={recommendation.decisionAction} tone={decisionTone(recommendation.decisionAction)} />
-            <StatusBadge status={recommendation.severity} tone={severityTone(recommendation.severity)} />
-          </div>
-          <span>{titleCase(recommendation.category)}</span>
-          <strong>{recommendation.title}</strong>
-          <div className="mt-1 flex flex-wrap items-center gap-2 text-sm opacity-70">
-            <span>{titleCase(recommendation.entityType)}:</span>
-            {href ? <Link className="font-semibold underline-offset-2 hover:underline" href={href}>{entityLabel}</Link> : <b>{entityLabel}</b>}
-            {provider ? <><span aria-hidden="true">·</span><span>{providerLabel(provider)}</span></> : null}
+    <article
+      className="stride-decision-card"
+      data-lifecycle-state={resolvedLifecycleState}
+      data-severity={recommendation.severity}
+      data-action={recommendation.decisionAction}
+    >
+      <div className="stride-decision-rail" aria-hidden="true" />
+
+      <header className="stride-decision-head">
+        <div className="stride-decision-leading">
+          <span className="stride-decision-action-mark" aria-hidden="true">{actionGlyph(recommendation.decisionAction)}</span>
+          <div className="stride-decision-title-block">
+            <div className="stride-decision-kicker">
+              <span>{titleCase(recommendation.category)}</span>
+              <span aria-hidden="true">·</span>
+              <span>{titleCase(recommendation.entityType)}</span>
+              {provider ? <><span aria-hidden="true">·</span><span>{providerLabel(provider)}</span></> : null}
+            </div>
+            <h2>{recommendation.title}</h2>
+            <div className="stride-decision-entity">
+              <span>{titleCase(recommendation.entityType)}</span>
+              {href ? <Link href={href}>{entityLabel}</Link> : <strong>{entityLabel}</strong>}
+            </div>
           </div>
         </div>
-        <SourceBadge source={sourceFor(recommendation)} />
+
+        <div className="stride-decision-badges">
+          <StatusBadge status={recommendation.decisionAction} tone={decisionTone(recommendation.decisionAction)} />
+          <StatusBadge status={recommendation.severity} tone={severityTone(recommendation.severity)} />
+          <SourceBadge source={sourceFor(recommendation)} />
+        </div>
+      </header>
+
+      <div className="stride-decision-body">
+        <section className="stride-decision-finding">
+          <span>What Stride found</span>
+          <p>{recommendation.summary}</p>
+        </section>
+        <section className="stride-decision-callout">
+          <span>Recommended next move</span>
+          <strong>{recommendation.decisionMessage || recommendation.suggestedAction}</strong>
+        </section>
       </div>
 
-      <div className="v1-recommendation-example-grid">
-        <section><span>Finding</span><p>{recommendation.summary}</p></section>
-        <section><span>Action</span><p>{recommendation.decisionMessage || recommendation.suggestedAction}</p></section>
+      <div className="stride-decision-meta">
+        <div>
+          <span>Observed</span>
+          <strong>{formatShortDate(recommendation.observationStart)} → {formatShortDate(recommendation.observationEnd)}</strong>
+        </div>
+        <div>
+          <span>Compared with</span>
+          <strong>{recommendation.comparisonStart && recommendation.comparisonEnd
+            ? `${formatShortDate(recommendation.comparisonStart)} → ${formatShortDate(recommendation.comparisonEnd)}`
+            : "No comparison period"}</strong>
+        </div>
+        <div>
+          <span>Workflow</span>
+          <strong>{titleCase(resolvedLifecycleState)}</strong>
+        </div>
       </div>
 
-      <details className="mx-5 mb-4 overflow-hidden rounded-xl border border-[var(--ws-border)]">
-        <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Values behind this finding</summary>
-        <div className="grid gap-3 border-t border-[var(--ws-border)] p-4 lg:grid-cols-2">
+      <details className="stride-decision-evidence">
+        <summary>
+          <span>Values behind this finding</span>
+          <small>Current, comparison, thresholds and availability</small>
+        </summary>
+        <div className="stride-decision-evidence-grid">
           <EvidenceBlock title="Current period" evidence={current} currency={currency} />
           <EvidenceBlock title="Comparison period" evidence={comparison} currency={currency} />
           {signal && Object.keys(signal).length ? <EvidenceBlock title="Thresholds and signals" evidence={signal} currency={currency} /> : null}
         </div>
+        {recommendation.limitations.length ? (
+          <div className="stride-decision-limitations">
+            <span>Unavailable or limited data</span>
+            <ul>
+              {recommendation.limitations.map((item) => <li key={`${item.code}:${item.message}`}><strong>{titleCase(item.code)}:</strong> {item.message}</li>)}
+            </ul>
+          </div>
+        ) : null}
       </details>
 
-      <div className="grid gap-3 px-5 pb-4 sm:grid-cols-2">
-        <div className="rounded-xl border border-[var(--ws-border)] px-3 py-3">
-          <span className="text-xs font-semibold uppercase tracking-wide opacity-55">Period</span>
-          <strong className="mt-1 block">{formatShortDate(recommendation.observationStart)} → {formatShortDate(recommendation.observationEnd)}</strong>
-          <small className="mt-1 block opacity-65">
-            {recommendation.comparisonStart && recommendation.comparisonEnd
-              ? `Compared with ${formatShortDate(recommendation.comparisonStart)} → ${formatShortDate(recommendation.comparisonEnd)}`
-              : "No comparison period was available."}
-          </small>
-        </div>
-        <div className="rounded-xl border border-[var(--ws-border)] px-3 py-3">
-          <span className="text-xs font-semibold uppercase tracking-wide opacity-55">Lifecycle</span>
-          <strong className="mt-1 block">{titleCase(resolvedLifecycleState)}</strong>
-          <small className="mt-1 block opacity-65">Updated {recommendation.lifecycleUpdatedAt ? formatDate(recommendation.lifecycleUpdatedAt) : "with this evaluation"}.</small>
-        </div>
-      </div>
-
-      {recommendation.limitations.length ? (
-        <div className="px-5 pb-4">
-          <span className="text-xs font-semibold uppercase tracking-wide">Unavailable or limited data</span>
-          <ul className="mt-2 grid gap-1 text-sm">
-            {recommendation.limitations.map((item) => <li key={`${item.code}:${item.message}`}><strong>{titleCase(item.code)}:</strong> {item.message}</li>)}
-          </ul>
-        </div>
-      ) : null}
-
-      <div className="v1-recommendation-example-actions">
-        <div className="flex flex-wrap items-center gap-2">
-          {href ? <Link href={href}>Inspect {entityLabel} →</Link> : null}
+      <footer className="stride-decision-actions">
+        <div>
+          {href ? <Link className="decision-entity-link" href={href}>Inspect {entityLabel} →</Link> : null}
           {onLifecycleChange ? (
             <>
               {resolvedLifecycleState === "OPEN" ? <button className="secondary-button" type="button" disabled={lifecyclePending} onClick={() => void onLifecycleChange("REVIEWED")}>Mark reviewed</button> : null}
@@ -99,17 +122,18 @@ export function UnifiedRecommendationCard({
               {resolvedLifecycleState !== "OPEN" ? <button className="text-action" type="button" disabled={lifecyclePending} onClick={() => void onLifecycleChange("OPEN")}>Reopen</button> : null}
             </>
           ) : null}
-          <Link href="/app/settings/data-quality">Review data availability →</Link>
         </div>
-        <span className="text-xs opacity-70">{lifecyclePending ? "Saving workflow state…" : "Workflow state is saved to this store and shared across sessions."}</span>
-      </div>
+        <Link className="stride-decision-data-link" href="/app/settings/data-quality">Data availability →</Link>
+      </footer>
+
+      {lifecyclePending ? <div className="stride-decision-saving">Saving workflow state…</div> : null}
     </article>
   );
 }
 
 function EvidenceBlock({ title, evidence, currency }: { title: string; evidence: Record<string, unknown> | null; currency: string | null }) {
   if (!evidence || !Object.keys(evidence).length) {
-    return <div className="rounded-xl border border-[var(--ws-border)] px-3 py-3"><span className="text-xs font-semibold uppercase tracking-wide opacity-55">{title}</span><p className="mt-2 text-sm opacity-65">Unavailable for this finding.</p></div>;
+    return <div className="stride-decision-evidence-block"><span>{title}</span><p>Unavailable for this finding.</p></div>;
   }
 
   const preferred = ["spend", "impressions", "clicks", "ctr", "cpc", "cpm", "providerConversions", "providerConversionValue", "providerRoas", "mappedPaidSpend", "contributionAfterAds"];
@@ -119,13 +143,22 @@ function EvidenceBlock({ title, evidence, currency }: { title: string; evidence:
   ].slice(0, 12);
 
   return (
-    <div className="rounded-xl border border-[var(--ws-border)] px-3 py-3">
-      <span className="text-xs font-semibold uppercase tracking-wide opacity-55">{title}</span>
-      <dl className="mt-2 grid gap-2 sm:grid-cols-2">
-        {ordered.map(([key, value]) => <div key={key}><dt className="text-xs opacity-55">{evidenceLabel(key)}</dt><dd className="text-sm font-semibold">{evidenceValue(key, value, currency)}</dd></div>)}
+    <div className="stride-decision-evidence-block">
+      <span>{title}</span>
+      <dl>
+        {ordered.map(([key, value]) => <div key={key}><dt>{evidenceLabel(key)}</dt><dd>{evidenceValue(key, value, currency)}</dd></div>)}
       </dl>
     </div>
   );
+}
+
+function actionGlyph(action: string) {
+  if (action === "SCALE") return "↗";
+  if (action === "PAUSE") return "Ⅱ";
+  if (action === "REDUCE") return "↘";
+  if (action === "TEST") return "◇";
+  if (action === "HOLD") return "—";
+  return "•";
 }
 
 function isMerchantHiddenScoreKey(key: string) {
@@ -201,11 +234,6 @@ function record(value: unknown): Record<string, unknown> | null {
 
 function stringValue(value: unknown) {
   return typeof value === "string" && value.trim() ? value : null;
-}
-
-function formatDate(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
 }
 
 function formatShortDate(value: string) {
