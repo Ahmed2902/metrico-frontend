@@ -49,5 +49,8 @@
 /* Consolidated IA hides superseded route-local view bars without touching provider/filter controls. */
 @import "./workspace-consolidation.css";
 
-/* Shared design-system authority. Keep this last. */
+/* Shared design-system authority. */
 @import "./workspace-system.css";
+
+/* Production visual system. This is the final authenticated-workspace authority. */
+@import "./workspace-production.css";

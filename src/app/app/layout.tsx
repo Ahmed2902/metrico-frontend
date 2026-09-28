@@ -1,11 +1,11 @@
-import { Geist } from "next/font/google";
+import { Manrope } from "next/font/google";
 import "@/modules/shell/workspace-entry.css";
 import { AppShell } from "@/modules/shell/AppShell";
 
-const workspaceFont = Geist({
+const workspaceFont = Manrope({
   subsets: ["latin"],
   display: "swap",
-  variable: "--stride-font-geist",
+  variable: "--stride-font-manrope",
 });
 
 const themeBootstrap = `

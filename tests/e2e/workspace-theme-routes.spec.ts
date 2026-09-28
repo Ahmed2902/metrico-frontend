@@ -13,34 +13,34 @@ const redirectedRoutes: Record<string, string> = {
 
 const expectedThemeTokens = {
   light: {
-    text3: "#5f6972",
-    text4: "#626c75",
-    accent: "#217a50",
-    commerce: "#217a50",
-    paid: "#735bc1",
-    profit: "#1d744a",
-    info: "#08739a",
-    warning: "#8a5a12",
-    danger: "#a83f3f",
-    v2Green: "#217a50",
-    v2Blue: "#08739a",
-    v2Amber: "#8a5a12",
-    v2Red: "#a83f3f",
+    text3: "#526170",
+    text4: "#71808e",
+    accent: "#0d7654",
+    commerce: "#0d7654",
+    paid: "#5b5bd6",
+    profit: "#0b6b4c",
+    info: "#2a69ac",
+    warning: "#8a5700",
+    danger: "#a72d38",
+    v2Green: "#0b6b4c",
+    v2Blue: "#2a69ac",
+    v2Amber: "#8a5700",
+    v2Red: "#a72d38",
   },
   dark: {
-    text3: "#9ba4ab",
-    text4: "#929ca3",
-    accent: "#72d496",
-    commerce: "#72d496",
-    paid: "#aa94df",
-    profit: "#7bdd9e",
-    info: "#39b8e5",
-    warning: "#e3b86d",
-    danger: "#e58f8f",
-    v2Green: "#72d496",
-    v2Blue: "#39b8e5",
-    v2Amber: "#e3b86d",
-    v2Red: "#e58f8f",
+    text3: "#b5c0ca",
+    text4: "#8f9ba7",
+    accent: "#63d3a5",
+    commerce: "#63d3a5",
+    paid: "#b2a7ff",
+    profit: "#83e1b9",
+    info: "#8bc4ff",
+    warning: "#ffd17a",
+    danger: "#ff9ea8",
+    v2Green: "#83e1b9",
+    v2Blue: "#8bc4ff",
+    v2Amber: "#ffd17a",
+    v2Red: "#ff9ea8",
   },
 } as const;
 
@@ -113,7 +113,7 @@ for (const route of appRoutes(path.join(process.cwd(), "src/app/app"))) {
 
       const surfaces = page.locator(".app-content .state-panel, .app-content .surface-card, .app-content .v1-data-surface");
       for (const surface of await surfaces.all()) {
-        await expect(surface).toHaveCSS("background-color", theme === "dark" ? "rgb(36, 37, 34)" : "rgb(255, 255, 255)");
+        await expect(surface).toHaveCSS("background-color", theme === "dark" ? "rgb(23, 30, 37)" : "rgb(255, 255, 255)");
       }
       for (const width of [1440, 390]) {
         await page.setViewportSize({ width, height: 900 });

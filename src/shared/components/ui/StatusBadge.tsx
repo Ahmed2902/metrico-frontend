@@ -38,5 +38,13 @@ export function StatusBadge({
           ? "warn"
           : "neutral");
 
-  return <span className={`status-badge status-badge-${resolvedTone}`}>{titleCase(status)}</span>;
+  return (
+    <span
+      className={`status-badge status-badge-${resolvedTone}`}
+      data-status={normalized}
+      data-tone={resolvedTone}
+    >
+      {titleCase(status)}
+    </span>
+  );
 }

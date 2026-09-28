@@ -61,7 +61,7 @@ test("workspace navigation, settings metadata, and controls remain readable", as
   await expect(badge).toBeVisible();
 
   const workspaceFontFamily = await workspace.evaluate((element) => getComputedStyle(element).fontFamily.toLowerCase());
-  expect(workspaceFontFamily).toContain("geist");
+  expect(workspaceFontFamily).toContain("manrope");
   expect(await fontSize(firstNav)).toBeGreaterThanOrEqual(13);
   expect((await box(firstNav)).height).toBeGreaterThanOrEqual(40);
 
@@ -155,4 +155,106 @@ test("consolidated workspace tabs replace duplicate product and advertising view
   await expect(marketingViews.getByRole("link", { name: "Campaigns" })).toHaveAttribute("href", /accountId=act_1/);
   await expect(marketingViews.getByRole("link", { name: "Campaigns" })).toHaveAttribute("href", /currency=USD/);
   await expect(marketingViews.getByRole("link", { name: "Campaigns" })).toHaveAttribute("href", /days=30/);
+});
+
+test("inventory statuses use production semantic contrast", async ({ page }) => {
+  await installSignedInApiMock(page, {
+    "GET /v1/stores/store_test_1/analytics/inventory": {
+      json: {
+        window: {
+          days: 30,
+          current: { from: "2026-08-22", to: "2026-09-20" },
+          comparison: { from: "2026-07-23", to: "2026-08-21" },
+        },
+        inventoryMode: "TRUSTED",
+        pagination: { page: 1, limit: 100, total: 1, totalPages: 1 },
+        items: [{
+          inventoryItemId: "inventory_1",
+          product: { id: "product_1", shopifyProductId: "gid://shopify/Product/1", title: "Classic Hoodie" },
+          variant: {
+            id: "variant_1",
+            shopifyVariantId: "gid://shopify/ProductVariant/1",
+            title: "White / L",
+            displayName: "Classic Hoodie - White / L",
+            sku: "HOOD-WHT-L",
+          },
+          tracked: true,
+          available: 30,
+          incoming: 0,
+          committed: 0,
+          onHand: 30,
+          unitsSoldInWindow: 0,
+          unitsPerDay: 0,
+          daysCover: null,
+          locations: [{
+            available: 30,
+            incoming: 0,
+            committed: 0,
+            onHand: 30,
+            location: { id: "location_1", name: "Shop location" },
+          }],
+        }],
+      },
+    },
+    "GET /v1/stores/store_test_1/intelligence/settings/inventory-planning": {
+      json: { inventoryRestockLeadTimeDays: 14, inventoryLowStockThreshold: 20 },
+    },
+    "GET /v1/stores/store_test_1/integrations/shopify/summary": {
+      json: { inventory: { available: 30, incoming: 0 } },
+    },
+    "GET /v1/stores/store_test_1/integrations/shopify/locations": {
+      json: [{ id: "location_1", name: "Shop location" }],
+    },
+  });
+
+  await page.goto("/app/inventory");
+  const deadStock = page.locator('.status-badge[data-status="DEAD STOCK"]');
+  await expect(deadStock).toBeVisible();
+  await expect(deadStock).toHaveCSS("background-color", "rgb(255, 240, 194)");
+  await expect(deadStock).toHaveCSS("color", "rgb(114, 71, 0)");
+  await expect(deadStock).toHaveCSS("border-top-color", "rgb(228, 191, 98)");
+  expect(await fontSize(deadStock)).toBeGreaterThanOrEqual(11.5);
+});
+
+test("location capability chips remain visually distinct from the surface", async ({ page }) => {
+  await installSignedInApiMock(page, {
+    "GET /v1/stores/store_test_1/integrations/shopify/locations": {
+      json: [{
+        id: "location_1",
+        shopifyLocationId: "gid://shopify/Location/1",
+        name: "My Custom Location",
+        isActive: true,
+        fulfillsOnlineOrders: true,
+        shipsInventory: false,
+        hasActiveInventory: true,
+        deactivatedAt: null,
+        addressJson: {
+          address1: "123 Main St",
+          city: "Toronto",
+          province: "Ontario",
+          zip: "A1A 1A1",
+          country: "Canada",
+        },
+        shopifyUpdatedAt: "2026-08-22T00:00:00.000Z",
+        availableInventory: 50,
+        incomingInventory: 0,
+        onHandInventory: 50,
+        inventoryLevelCount: 1,
+      }],
+    },
+  });
+
+  await page.goto("/app/locations");
+  const chips = page.locator(".location-capabilities span");
+  await expect(chips).toHaveCount(3);
+
+  const enabled = chips.filter({ hasText: "Fulfills online orders" });
+  const disabled = chips.filter({ hasText: "Ships inventory" });
+
+  await expect(enabled).toHaveCSS("background-color", "rgb(221, 243, 233)");
+  await expect(enabled).toHaveCSS("color", "rgb(11, 98, 70)");
+  await expect(disabled).toHaveCSS("background-color", "rgb(232, 237, 242)");
+  await expect(disabled).toHaveCSS("color", "rgb(70, 84, 99)");
+  expect(await fontSize(enabled)).toBeGreaterThanOrEqual(12);
+  expect(await fontSize(disabled)).toBeGreaterThanOrEqual(12);
 });
