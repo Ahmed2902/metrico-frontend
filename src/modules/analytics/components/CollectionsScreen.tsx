@@ -14,7 +14,6 @@ import {
   type AnalyticsPeriodSelection,
 } from "@/shared/components/analytics/AnalyticsPeriodSelect";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
-import { SourceBadge } from "@/shared/components/ui/SourceBadge";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatMoney, formatNumber, titleCase } from "@/shared/lib/format";
@@ -72,10 +71,15 @@ export function CollectionsScreen() {
   const collectionIds = resource.data?.items.map((item) => item.collection.id) ?? [];
   const collectionIdsKey = collectionIds.join(",");
   const behavior = useApiResource(
-    storeId && collectionIds.length && store?.pixelInstallation?.status === "ACTIVE" ? `collection-behavior-batch:${storeId}:${periodKey}:${collectionIdsKey}` : null,
+    storeId && collectionIds.length && store?.pixelInstallation?.status === "ACTIVE"
+      ? `collection-behavior-batch:${storeId}:${periodKey}:${collectionIdsKey}`
+      : null,
     () => getPixelBehaviorCollectionsBatch(storeId!, collectionIds, period.range),
   );
-  const behaviorByCollection = useMemo(() => new Map((behavior.data?.items ?? []).map((item) => [item.entityId, item])), [behavior.data?.items]);
+  const behaviorByCollection = useMemo(
+    () => new Map((behavior.data?.items ?? []).map((item) => [item.entityId, item])),
+    [behavior.data?.items],
+  );
   const productResource = useApiResource(
     storeId && creating ? `collection-create-products:${storeId}:${productPage}` : null,
     () => getProductAnalytics(storeId!, { days: 30, page: productPage, limit: PRODUCT_PICKER_PAGE_SIZE }),
@@ -174,15 +178,19 @@ export function CollectionsScreen() {
   }
 
   return (
-    <div className="feature-page collections-page">
+    <div className="feature-page collections-page commerce-table-page">
       <PageHeader
         eyebrow="Commerce"
         title="Collections"
-        description="Compare collection sales with exact first-party views, returns, product count and Shopify sort state."
-        actions={<div className="flex flex-wrap gap-2"><AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={resource.loading} onChange={(next) => { setPeriod(next); setPage(1); }} />{canManage ? <button className="primary-button" type="button" onClick={() => creating ? closeCreator() : setCreating(true)}>{creating ? "Cancel" : "Create collection"}</button> : null}<button className="secondary-button" type="button" onClick={() => void Promise.all([resource.reload(), overview.reload(), behavior.reload()])}>Refresh</button></div>}
+        description={data ? `${periodLabel} · ${formatNumber(data.pagination.total)} Shopify collections with sales, storefront views and current membership context.` : "Shopify collections with sales, storefront views and current membership context."}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={resource.loading} onChange={(next) => { setPeriod(next); setPage(1); }} />
+            {canManage ? <button className="primary-button" type="button" onClick={() => creating ? closeCreator() : setCreating(true)}>{creating ? "Cancel" : "Create collection"}</button> : null}
+            <button className="secondary-button" type="button" onClick={() => void Promise.all([resource.reload(), overview.reload(), behavior.reload()])}>Refresh</button>
+          </div>
+        }
       />
-
-      <nav className="analytics-subnav" aria-label="Commerce workspace views"><Link href="/app/products">Products</Link><Link className="active" href="/app/collections">Collections</Link><Link href="/app/inventory">Inventory</Link><Link href="/app/intelligence/product-ads">Product × Ads</Link></nav>
 
       {creating ? (
         <section className="v1-data-surface collection-creator overflow-hidden">
@@ -193,7 +201,17 @@ export function CollectionsScreen() {
               <div className="flex flex-wrap items-center justify-between gap-3"><div><strong>Choose products for this collection</strong><p className="text-xs opacity-60">Selection can span product pages.</p></div><div className="flex flex-wrap items-center gap-3"><strong>{formatNumber(selectedProductIds.length)} selected</strong><label className="v1-search min-w-[240px]"><span aria-hidden="true">⌕</span><input aria-label="Search products for collection" value={productQuery} onChange={(event) => setProductQuery(event.target.value)} placeholder="Search this product page" /></label></div></div>
               {productResource.loading && !productResource.data ? <StatePanel title="Loading products…" /> : null}
               {productResource.error ? <StatePanel tone="error" title="Products could not be loaded." description={productResource.error} /> : null}
-              {productResource.data ? <><div className="grid max-h-[360px] gap-2 overflow-y-auto sm:grid-cols-2">{productOptions.map(({ product }) => { const selected = selectedProductIds.includes(product.id); return <label key={product.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${selected ? "border-[var(--ws-accent)] bg-[var(--ws-accent-soft)]" : "border-[var(--ws-border)]"}`}><input type="checkbox" aria-label={`Select ${product.title}`} checked={selected} onChange={() => toggleProduct(product.id)} /><div className="min-w-0"><strong className="block truncate text-sm">{product.title}</strong><span className="block truncate text-xs opacity-60">{product.vendor ?? "Shopify product"}{product.totalInventory != null ? ` · ${formatNumber(product.totalInventory)} inventory` : ""}</span></div></label>; })}</div><div className="flex items-center justify-between"><span className="text-xs opacity-60">Page {productPage} of {productResource.data.pagination.totalPages || 1}</span><div className="flex gap-2"><button className="secondary-button" type="button" disabled={productPage <= 1} onClick={() => setProductPage((value) => Math.max(1, value - 1))}>Previous</button><button className="secondary-button" type="button" disabled={!productResource.data.pagination.totalPages || productPage >= productResource.data.pagination.totalPages} onClick={() => setProductPage((value) => value + 1)}>Next</button></div></div></> : null}
+              {productResource.data ? (
+                <>
+                  <div className="grid max-h-[360px] gap-2 overflow-y-auto sm:grid-cols-2">
+                    {productOptions.map(({ product }) => {
+                      const selected = selectedProductIds.includes(product.id);
+                      return <label key={product.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${selected ? "border-[var(--ws-accent)] bg-[var(--ws-accent-soft)]" : "border-[var(--ws-border)]"}`}><input type="checkbox" aria-label={`Select ${product.title}`} checked={selected} onChange={() => toggleProduct(product.id)} /><div className="min-w-0"><strong className="block truncate text-sm">{product.title}</strong><span className="block truncate text-xs opacity-60">{product.vendor ?? "Shopify product"}{product.totalInventory != null ? ` · ${formatNumber(product.totalInventory)} inventory` : ""}</span></div></label>;
+                    })}
+                  </div>
+                  <div className="flex items-center justify-between"><span className="text-xs opacity-60">Page {productPage} of {productResource.data.pagination.totalPages || 1}</span><div className="flex gap-2"><button className="secondary-button" type="button" disabled={productPage <= 1} onClick={() => setProductPage((value) => Math.max(1, value - 1))}>Previous</button><button className="secondary-button" type="button" disabled={!productResource.data.pagination.totalPages || productPage >= productResource.data.pagination.totalPages} onClick={() => setProductPage((value) => value + 1)}>Next</button></div></div>
+                </>
+              ) : null}
               {createError ? <StatePanel tone="error" title={partialCollection ? "Collection exists, but products need attention." : "Collection could not be created."} description={createError} action={partialCollection ? <Link className="secondary-button" href={`/app/collections/${partialCollection.id}`}>Open collection</Link> : undefined} /> : null}
             </div>
             <div className="flex justify-end gap-2 border-t border-[var(--ws-border)] p-4"><button className="secondary-button" type="button" onClick={closeCreator}>Cancel</button><button className="primary-button" type="submit" disabled={createPending || !title.trim() || (Boolean(partialCollection) && selectedProductIds.length === 0)}>{createPending ? "Saving…" : partialCollection ? "Retry adding products" : "Create collection"}</button></div>
@@ -207,25 +225,50 @@ export function CollectionsScreen() {
 
       {data ? (
         <>
-          <section className="v1-context-bar"><div className="v1-context-main"><SourceBadge source="SHOPIFY" /><strong>{data.window.current.from} → {data.window.current.to}</strong><span>{periodLabel}</span></div><div className="v1-context-caveat"><span>Collection membership</span><strong>Current Shopify snapshot</strong></div></section>
-
-          <section className="operating-toolbar">
-            <div className="operating-toolbar-group"><label className="v1-search"><span aria-hidden="true">⌕</span><input aria-label="Search collections on this page" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search this page" /></label><span className="filter-result-count">{formatNumber(items.length)} shown · {formatNumber(data.pagination.total)} total</span></div>
-            <div className="operating-toolbar-group"><details className="table-options"><summary>Columns</summary><div className="table-options-menu">{(Object.keys(columns) as ColumnKey[]).map((key) => <label key={key}><input type="checkbox" checked={columns[key]} onChange={() => setColumns((current) => ({ ...current, [key]: !current[key] }))} />{columnLabel(key)}</label>)}</div></details><button className="secondary-button" type="button" onClick={exportCurrentPage}>Export CSV</button></div>
+          <section className="operating-toolbar" aria-label="Collection controls">
+            <div className="operating-toolbar-group">
+              <div className="filter-search"><span aria-hidden="true">⌕</span><input aria-label="Search collections on this page" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search collections…" /></div>
+              <span className="filter-result-count">{formatNumber(items.length)} shown · {formatNumber(data.pagination.total)} total</span>
+            </div>
+            <div className="operating-toolbar-group">
+              <details className="table-options"><summary>Columns</summary><div className="table-options-menu">{(Object.keys(columns) as ColumnKey[]).map((key) => <label key={key}><input type="checkbox" checked={columns[key]} onChange={() => setColumns((current) => ({ ...current, [key]: !current[key] }))} />{columnLabel(key)}</label>)}</div></details>
+              <button className="secondary-button" type="button" onClick={exportCurrentPage}>Export CSV</button>
+            </div>
           </section>
 
-          <section className="v1-data-surface collections-table-card">
-            <div className="v1-data-toolbar"><div><span>Shopify + Stride Pixel</span><h2>{formatNumber(data.pagination.total)} collections</h2></div><small className="opacity-60">Revenue share uses store product revenue; overlapping collections can sum above 100%.</small></div>
-            {items.length ? <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Collection</th>{columns.views ? <th>Views</th> : null}<th>Net revenue</th>{columns.revenueShare ? <th>Revenue share</th> : null}{columns.units ? <th>Net units</th> : null}{columns.returnRate ? <th>Return rate</th> : null}{columns.products ? <th>Products</th> : null}{columns.sort ? <th>Sort state</th> : null}<th>Change</th><th /></tr></thead><tbody>{items.map((item) => {
-              const observed = behaviorByCollection.get(item.collection.id)?.current;
-              const returnRate = item.current.soldUnits > 0 ? item.current.refundedUnits / item.current.soldUnits : null;
-              const revenueShare = storeProductRevenue && storeProductRevenue > 0 ? item.current.netProductRevenue / storeProductRevenue : null;
-              return <tr key={item.collection.id}><td><button className="product-row-button" type="button" onClick={() => setSelectedCollectionId(item.collection.id)}><div className="product-cell"><div className="product-avatar">{item.collection.title.slice(0, 1).toUpperCase()}</div><div className="v1-table-primary"><strong>{item.collection.title}</strong><span>{item.collection.handle ? `/${item.collection.handle}` : "Shopify collection"}</span></div></div></button></td>{columns.views ? <td>{observed ? <div className="v1-table-primary"><strong>{formatNumber(observed.collectionViewSessions)}</strong><span>{formatNumber(observed.sessions)} observed sessions</span></div> : store.pixelInstallation?.status === "ACTIVE" && behavior.loading ? "…" : "—"}</td> : null}<td><div className="v1-table-primary"><strong>{formatMoney(item.current.netProductRevenue, data.currency)}</strong><span>{formatMoney(item.current.refunds, data.currency)} refunds</span></div></td>{columns.revenueShare ? <td>{revenueShare == null ? "—" : formatPercent(revenueShare)}</td> : null}{columns.units ? <td>{formatNumber(item.current.netUnits)}</td> : null}{columns.returnRate ? <td>{formatPercent(returnRate)}</td> : null}{columns.products ? <td>{formatNumber(item.collection.productCount)}</td> : null}{columns.sort ? <td>{item.collection.sortOrder ? titleCase(item.collection.sortOrder) : "Default"}</td> : null}<td>{formatChange(item.change.netProductRevenue)}</td><td><button className="row-action" type="button" onClick={() => setSelectedCollectionId(item.collection.id)}>Quick view →</button></td></tr>;
-            })}</tbody></table></div> : <StatePanel title="No collections match this page." description="Search applies to the currently loaded analytics page." />}
+          <section className="v1-data-surface collections-table-card commerce-primary-table">
+            <div className="v1-data-toolbar">
+              <div><span>Shopify + Stride Pixel</span><h2>Collection performance</h2></div>
+              <small className="filter-result-count">Revenue share can overlap across collections.</small>
+            </div>
+            {items.length ? (
+              <div className="table-wrap">
+                <table className="v1-analytics-table">
+                  <thead><tr><th>Collection</th>{columns.views ? <th>Views</th> : null}<th>Net revenue</th>{columns.revenueShare ? <th>Revenue share</th> : null}{columns.units ? <th>Net units</th> : null}{columns.returnRate ? <th>Return rate</th> : null}{columns.products ? <th>Products</th> : null}{columns.sort ? <th>Sort state</th> : null}<th>Change</th><th /></tr></thead>
+                  <tbody>{items.map((item) => {
+                    const observed = behaviorByCollection.get(item.collection.id)?.current;
+                    const returnRate = item.current.soldUnits > 0 ? item.current.refundedUnits / item.current.soldUnits : null;
+                    const revenueShare = storeProductRevenue && storeProductRevenue > 0 ? item.current.netProductRevenue / storeProductRevenue : null;
+                    return (
+                      <tr key={item.collection.id}>
+                        <td><button className="product-row-button" type="button" onClick={() => setSelectedCollectionId(item.collection.id)}><div className="product-cell"><div className="product-avatar">{item.collection.title.slice(0, 1).toUpperCase()}</div><div className="v1-table-primary"><strong>{item.collection.title}</strong><span>{item.collection.handle ? `/${item.collection.handle}` : "Shopify collection"}</span></div></div></button></td>
+                        {columns.views ? <td>{observed ? <div className="v1-table-primary"><strong>{formatNumber(observed.collectionViewSessions)}</strong><span>{formatNumber(observed.sessions)} observed sessions</span></div> : store.pixelInstallation?.status === "ACTIVE" && behavior.loading ? "…" : "—"}</td> : null}
+                        <td><div className="v1-table-primary"><strong>{formatMoney(item.current.netProductRevenue, data.currency)}</strong><span>{formatMoney(item.current.refunds, data.currency)} refunds</span></div></td>
+                        {columns.revenueShare ? <td>{revenueShare == null ? "—" : formatPercent(revenueShare)}</td> : null}
+                        {columns.units ? <td>{formatNumber(item.current.netUnits)}</td> : null}
+                        {columns.returnRate ? <td>{formatPercent(returnRate)}</td> : null}
+                        {columns.products ? <td>{formatNumber(item.collection.productCount)}</td> : null}
+                        {columns.sort ? <td>{item.collection.sortOrder ? titleCase(item.collection.sortOrder) : "Default"}</td> : null}
+                        <td>{formatChange(item.change.netProductRevenue)}</td>
+                        <td><button className="row-action" type="button" onClick={() => setSelectedCollectionId(item.collection.id)}>Quick view →</button></td>
+                      </tr>
+                    );
+                  })}</tbody>
+                </table>
+              </div>
+            ) : <StatePanel title="No collections match this page." description="Search applies to the currently loaded analytics page." />}
             <Pagination page={data.pagination.page} totalPages={data.pagination.totalPages} total={data.pagination.total} onPage={setPage} />
           </section>
-
-          <p className="data-footnote compact">Historical sales use the collection membership Shopify reports today. If products move between collections, Stride does not pretend the current membership was always true.</p>
         </>
       ) : null}
 
@@ -244,5 +287,5 @@ function csvCell(value: unknown) {
 }
 
 function Pagination({ page, totalPages, total, onPage }: { page: number; totalPages: number; total: number; onPage(page: number): void }) {
-  return <div className="flex items-center justify-between gap-3 px-4 py-3"><span className="text-sm opacity-70">{formatNumber(total)} collections · page {page}{totalPages ? ` of ${totalPages}` : ""}</span><div className="flex gap-2"><button className="secondary-button" type="button" disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous</button><button className="secondary-button" type="button" disabled={!totalPages || page >= totalPages} onClick={() => onPage(page + 1)}>Next</button></div></div>;
+  return <div className="table-pagination"><span>{formatNumber(total)} collections · page {page}{totalPages ? ` of ${totalPages}` : ""}</span><div className="flex gap-2"><button className="secondary-button" type="button" disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous</button><button className="secondary-button" type="button" disabled={!totalPages || page >= totalPages} onClick={() => onPage(page + 1)}>Next</button></div></div>;
 }
