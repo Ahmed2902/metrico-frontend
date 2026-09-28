@@ -66,7 +66,7 @@ export const primaryNav: NavItem[] = [
       { label: "Inventory", href: "/app/analytics/inventory" },
       { label: "Customers", href: "/app/customers" },
       { label: "Storefront", href: "/app/behavior" },
-      { label: "Historical reports", href: "/app/reports" },
+      { label: "Historical report", href: "/app/reports" },
     ],
   },
   {
@@ -89,7 +89,7 @@ export const primaryNav: NavItem[] = [
     icon: "spark",
     children: [
       { label: "Findings", href: "/app/intelligence" },
-      { label: "Ask Stride", href: "/app/insights" },
+      { label: "Business brief", href: "/app/insights" },
     ],
   },
 ];
@@ -109,7 +109,7 @@ export const supportNav: NavItem[] = [
   { label: "Customers", href: "/app/customers", icon: "customers" },
   { label: "Orders", href: "/app/orders", icon: "orders" },
   { label: "Locations", href: "/app/locations", icon: "locations" },
-  { label: "Historical reports", href: "/app/reports", icon: "reports" },
+  { label: "Historical report", href: "/app/reports", icon: "reports" },
   { label: "Activity", href: "/app/activity", icon: "activity" },
 ];
 
