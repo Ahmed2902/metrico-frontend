@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
 import { AppSidebar } from "./components/AppSidebar";
 import { AppTopbar } from "./components/AppTopbar";
@@ -12,8 +12,23 @@ import { WorkspaceThemeProvider } from "./workspace-theme";
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { user, store, error, reloadStores, clearError } = useSession();
   const [retryingStores, setRetryingStores] = useState(false);
+  const [navigationOpen, setNavigationOpen] = useState(false);
   const shopifyActive = store?.shopifyConnection?.status === "ACTIVE";
   const storeDiscoveryFailed = Boolean(user && error && !store);
+
+  useEffect(() => {
+    if (!navigationOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setNavigationOpen(false);
+    };
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [navigationOpen]);
 
   async function retryStores() {
     if (retryingStores) return;
@@ -32,9 +47,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <WorkspaceThemeProvider>
       <WorkspaceGate>
         <div className="stride-workspace stride-v2 app-shell">
-          <AppSidebar />
+          <AppSidebar open={navigationOpen} onClose={() => setNavigationOpen(false)} />
+          <button
+            className={`stride-v2-sidebar-backdrop${navigationOpen ? " open" : ""}`}
+            type="button"
+            onClick={() => setNavigationOpen(false)}
+            aria-label="Close navigation"
+          />
           <div className="app-workspace">
-            <AppTopbar />
+            <AppTopbar onOpenNavigation={() => setNavigationOpen(true)} />
             <main className="app-content">
               <WorkspaceSectionNav />
               {storeDiscoveryFailed ? (
@@ -61,7 +82,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <span>Shopify connection</span>
                     <strong>{store.shopifyConnection?.status === "REAUTH_REQUIRED" ? "Shopify needs to be re-authorized." : "Shopify is not connected yet."}</strong>
                   </div>
-                  <Link className="secondary-button" href="/app/integrations">Open integrations</Link>
+                  <Link className="secondary-button" href="/app/integrations">Open connections</Link>
                 </div>
               ) : null}
               {/* A failed store-discovery read is unknown state, not a genuinely empty account.
