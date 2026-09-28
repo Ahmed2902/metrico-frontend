@@ -19,7 +19,11 @@ export function AppSidebar({ open = false, onClose }: { open?: boolean; onClose?
   const activeHref = primaryActiveHref(pathname);
 
   return (
-    <aside className={`app-sidebar stride-v2-sidebar${open ? " mobile-open" : ""}`}>
+    <aside
+      id="stride-primary-navigation"
+      className={`app-sidebar stride-v2-sidebar${open ? " mobile-open" : ""}`}
+      aria-label="Primary workspace navigation"
+    >
       <div className="stride-v2-sidebar-brand">
         <Brand href="/app/overview" tone={theme === "dark" ? "light" : "dark"} />
         <button className="stride-v2-sidebar-close" type="button" onClick={onClose} aria-label="Close navigation">
@@ -90,7 +94,7 @@ function NavLink({ item, active, onNavigate }: { item: NavItem; active: boolean;
 function HealthRow({ label, active, detail }: { label: string; active: boolean; detail: string }) {
   return (
     <div className="stride-v2-health-row">
-      <span><i className={active ? "stride-v2-health-dot active" : "stride-v2-health-dot"} />{label}</span>
+      <span><i className={active ? "stride-v2-health-dot active" : "stride-v2-health-dot"} aria-hidden="true" />{label}</span>
       <small>{detail}</small>
     </div>
   );
