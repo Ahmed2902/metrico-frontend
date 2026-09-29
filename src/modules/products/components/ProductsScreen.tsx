@@ -188,7 +188,7 @@ export function ProductsScreen() {
                         </td>
                         <td>{item.current.contributionBeforeAds == null ? "—" : formatMoney(item.current.contributionBeforeAds, data.currency)}</td>
                         <td><StatusBadge status={item.product.status} /></td>
-                        <td><button className="row-action" type="button" onClick={() => setSelectedProductId(item.product.id)}>View →</button></td>
+                        <td><button className="row-action" type="button" onClick={() => setSelectedProductId(item.product.id)}>Quick view →</button></td>
                       </tr>
                     );
                   })}
