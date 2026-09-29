@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { getGoogleAdsStatus } from "@/modules/advertising/advertising.api";
 import type { IntegrationSummary } from "@/modules/advertising/advertising.types";
 import { getBillingPortal, getBillingState } from "@/modules/billing/billing.api";
 import { useSession } from "@/modules/session/SessionProvider";
@@ -22,6 +23,10 @@ export function SettingsScreen() {
     store ? `settings-billing:${store.id}` : null,
     ({ fresh }) => getBillingState(store!.id, { fresh }),
   );
+  const googleAds = useApiResource(
+    store ? `settings-google-ads:${store.id}` : null,
+    () => getGoogleAdsStatus(store!.id),
+  );
   const [billingActionLoading, setBillingActionLoading] = useState(false);
   const [billingActionMessage, setBillingActionMessage] = useState<string | null>(null);
   const [billingActionError, setBillingActionError] = useState<string | null>(null);
@@ -29,11 +34,7 @@ export function SettingsScreen() {
   if (!store) {
     return (
       <div className="feature-page v1-settings-page settings-page">
-        <PageHeader
-          eyebrow="Workspace"
-          title="Settings"
-          description="Store configuration, evidence readiness, subscription state, and decision boundaries."
-        />
+        <PageHeader eyebrow="Workspace" title="Settings" description="Store configuration, evidence readiness, subscription state, and decision boundaries." />
         <StatePanel title="No store is selected." />
       </div>
     );
@@ -72,29 +73,18 @@ export function SettingsScreen() {
 
       <section className="v1-settings-launch-grid">
         <Link href="/app/settings/inventory" className="v1-settings-launch-card">
-          <span>Inventory planning</span>
-          <strong>Set inventory trust and planning thresholds.</strong>
-          <p>Controls when current Shopify stock and observed velocity can influence deterministic inventory guidance.</p>
-          <small>Configure →</small>
+          <span>Inventory planning</span><strong>Set inventory trust and planning thresholds.</strong><p>Controls when current Shopify stock and observed velocity can influence deterministic inventory guidance.</p><small>Configure →</small>
         </Link>
         <Link href="/app/settings/data-quality" className="v1-settings-launch-card">
-          <span>Data quality</span>
-          <strong>Review evidence readiness.</strong>
-          <p>History, freshness, account scope, mapping and economics coverage in one place.</p>
-          <small>Inspect →</small>
+          <span>Data quality</span><strong>Review evidence readiness.</strong><p>History, freshness, account scope, mapping and economics coverage in one place.</p><small>Inspect →</small>
         </Link>
       </section>
 
       <div className="settings-grid">
         <section className="surface-card settings-card settings-wide-card">
-          <div className="surface-card-head">
-            <div><span>Plan & billing</span><h2>Stride subscription</h2></div>
-            {billing.data ? <StatusBadge status={billing.data.status} tone={billingTone(billing.data.status)} /> : null}
-          </div>
-
+          <div className="surface-card-head"><div><span>Plan & billing</span><h2>Stride subscription</h2></div>{billing.data ? <StatusBadge status={billing.data.status} tone={billingTone(billing.data.status)} /> : null}</div>
           {billing.loading && !billing.data ? <StatePanel title="Loading subscription state…" /> : null}
           {billing.error && !billing.data ? <StatePanel tone="error" title="Subscription state could not be loaded." description={billing.error} action={<button className="secondary-button" type="button" onClick={() => void billing.reload()}>Retry</button>} /> : null}
-
           {billing.data ? (
             <>
               <dl className="settings-list">
@@ -106,14 +96,12 @@ export function SettingsScreen() {
                 <div><dt>Billing cycle</dt><dd>{billing.data.currentPeriodEndsAt ? `Ends ${relativeTime(billing.data.currentPeriodEndsAt)}` : "—"}</dd></div>
                 <div><dt>Provider verification</dt><dd>{billing.data.verification.source === "SHOPIFY_PARTNER_API" ? `Shopify · ${billing.data.verification.stale ? "stale" : "verified"} ${billing.data.verification.lastVerifiedAt ? relativeTime(billing.data.verification.lastVerifiedAt) : ""}`.trim() : "Internal"}</dd></div>
               </dl>
-
               <div className="preference-grid">
                 <div><span>Ad channels</span><strong>{billing.data.entitlements.maxAdChannels == null ? "Unlimited" : formatNumber(billing.data.entitlements.maxAdChannels)}</strong><small>{billing.data.effectivePlan === "ESSENTIALS" ? "Essentials uses one connected advertising channel." : "Pro can use all supported connected advertising channels."}</small></div>
                 <div><span>Decision feed</span><strong>{formatNumber(billing.data.entitlements.recommendationLimit)}</strong><small>Maximum active findings exposed by the current plan.</small></div>
                 <div><span>Visitor journeys</span><strong>{billing.data.entitlements.visitorJourneys ? "Included" : "Upgrade required"}</strong><small>Cross-session pseudonymous journey analysis.</small></div>
                 <div><span>Advanced attribution</span><strong>{billing.data.entitlements.advancedAttribution ? "Included" : "Upgrade required"}</strong><small>Path and mapping-evidence analysis remains source-labelled and observational.</small></div>
               </div>
-
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 <button className="secondary-button" type="button" disabled={billing.loading} onClick={() => void billing.reload()}>{billing.loading ? "Refreshing…" : "Refresh billing"}</button>
                 {canManageBilling ? <button className="primary-button" type="button" disabled={billingActionLoading} onClick={() => void openBillingPortal()}>{billingActionLoading ? "Opening…" : billing.data.provider === "SHOPIFY" ? "Manage plan in Shopify" : "Open plan setup"}</button> : <span className="data-footnote compact">Only a store owner or admin can manage the subscription.</span>}
@@ -128,34 +116,28 @@ export function SettingsScreen() {
         <section className="surface-card settings-card">
           <div className="surface-card-head"><div><span>Commerce</span><h2>Shopify store</h2></div><SourceBadge source="SHOPIFY" /></div>
           <dl className="settings-list">
-            <div><dt>Store name</dt><dd>{store.name}</dd></div>
-            <div><dt>Permanent domain</dt><dd>{store.myshopifyDomain}</dd></div>
-            <div><dt>Currency</dt><dd>{store.currencyCode}</dd></div>
-            <div><dt>Timezone</dt><dd>{store.ianaTimezone}</dd></div>
-            <div><dt>Last Shopify sync</dt><dd>{relativeTime(providerState?.shopify?.lastSyncedAt)}</dd></div>
+            <div><dt>Store name</dt><dd>{store.name}</dd></div><div><dt>Permanent domain</dt><dd>{store.myshopifyDomain}</dd></div><div><dt>Currency</dt><dd>{store.currencyCode}</dd></div><div><dt>Timezone</dt><dd>{store.ianaTimezone}</dd></div><div><dt>Last Shopify sync</dt><dd>{relativeTime(providerState?.shopify?.lastSyncedAt)}</dd></div>
           </dl>
           <p className="data-footnote compact">Shopify remains the commerce source of truth; provider-attributed revenue stays separately labelled.</p>
         </section>
 
         <section className="surface-card settings-card">
           <div className="surface-card-head"><div><span>Account</span><h2>Current session</h2></div></div>
-          <dl className="settings-list">
-            <div><dt>Name</dt><dd>{user?.name ?? "—"}</dd></div>
-            <div><dt>Email</dt><dd>{user?.email ?? "—"}</dd></div>
-            <div><dt>Store role</dt><dd>{store.role ?? "—"}</dd></div>
-          </dl>
+          <dl className="settings-list"><div><dt>Name</dt><dd>{user?.name ?? "—"}</dd></div><div><dt>Email</dt><dd>{user?.email ?? "—"}</dd></div><div><dt>Store role</dt><dd>{store.role ?? "—"}</dd></div></dl>
         </section>
 
         <section className="surface-card settings-card settings-wide-card">
-          <div className="surface-card-head"><div><span>Sources</span><h2>Connected providers</h2></div>{integrations.loading ? <StatusBadge status="LOADING" /> : null}</div>
+          <div className="surface-card-head"><div><span>Sources</span><h2>Connected providers</h2></div>{integrations.loading || googleAds.loading ? <StatusBadge status="LOADING" /> : null}</div>
           {integrations.error ? <StatePanel tone="error" title="Provider state could not be loaded." description={integrations.error} /> : (
-            <div className="preference-grid">
+            <div className="preference-grid settings-provider-grid">
               <div><span>Shopify</span><StatusBadge status={providerState?.shopify?.status ?? "NOT CONNECTED"} /><small>Products, inventory, orders, refunds, and store economics.</small></div>
               <div><span>Meta Ads</span><StatusBadge status={providerState?.meta?.status ?? "NOT CONNECTED"} /><small>{formatNumber(providerState?.meta?.adAccounts.length)} selected ad accounts · synced {relativeTime(providerState?.meta?.lastSyncedAt)}</small></div>
               {launchFeatures.tiktok ? <div><span>TikTok</span><StatusBadge status={providerState?.tiktok?.status ?? "NOT CONNECTED"} /><small>{formatNumber(providerState?.tiktok?.advertisers.length)} selected advertisers · synced {relativeTime(providerState?.tiktok?.lastSyncedAt)}</small></div> : null}
+              <div><span>Google Ads</span><StatusBadge status={googleAds.data?.status ?? "NOT CONNECTED"} /><small>{formatNumber(googleAds.data?.selectedCustomerIds.length)} selected customers · synced {relativeTime(googleAds.data?.lastSyncedAt)}</small></div>
               <div><span>Attribution boundary</span><strong>Source-labelled</strong><small>Provider-attributed value never replaces Shopify commerce truth.</small></div>
             </div>
           )}
+          {googleAds.error ? <p className="data-footnote compact">Google Ads connection state is temporarily unavailable; Stride does not infer it from another provider.</p> : null}
         </section>
 
         <section className="surface-card settings-card settings-wide-card">
