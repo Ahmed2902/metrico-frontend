@@ -71,8 +71,8 @@ export function LocationsScreen() {
                     <td className="numeric-cell"><strong>{formatNumber(location.onHandInventory)}</strong><span className="cell-subtle">on hand</span></td>
                     <td className="numeric-cell"><strong>{formatNumber(location.incomingInventory)}</strong><span className="cell-subtle">incoming</span></td>
                     <td>
-                      <div className="commerce-capability-list" aria-label={`${location.name} capabilities`}>
-                        <Capability label="Fulfills orders" enabled={location.fulfillsOnlineOrders} />
+                      <div className="location-capabilities commerce-capability-list" aria-label={`${location.name} capabilities`}>
+                        <Capability label="Fulfills online orders" enabled={location.fulfillsOnlineOrders} />
                         <Capability label="Ships inventory" enabled={location.shipsInventory} />
                         <Capability label="Active inventory" enabled={location.hasActiveInventory} />
                       </div>
