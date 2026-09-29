@@ -1,3 +1,8 @@
+"use client";
+
+import { useState } from "react";
+import styles from "./SimpleLineChart.module.css";
+
 export type LineSeries = {
   key: string;
   label: string;
@@ -19,6 +24,7 @@ export function SimpleLineChart({
   height?: number;
   yLabel?: string;
 }) {
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const width = 760;
   const chartLeft = 50;
   const chartRight = 18;
@@ -29,7 +35,7 @@ export function SimpleLineChart({
   const allValues = series
     .flatMap((item) => item.values)
     .filter((value): value is number => value != null && Number.isFinite(value));
-  if (!allValues.length || labels.length < 2) return <div className="v3-chart-empty">No trend data is available for this window.</div>;
+  if (!allValues.length || !labels.length) return <div className="v3-chart-empty">No trend data is available for this window.</div>;
 
   let min = Math.min(...allValues);
   let max = Math.max(...allValues);
@@ -38,14 +44,35 @@ export function SimpleLineChart({
   const range = max - min;
   const xStep = plotWidth / Math.max(1, labels.length - 1);
   const yFor = (value: number) => chartTop + plotHeight - ((value - min) / range) * plotHeight;
-  const xFor = (index: number) => chartLeft + index * xStep;
+  const xFor = (index: number) => labels.length === 1 ? chartLeft + plotWidth / 2 : chartLeft + index * xStep;
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((ratio) => max - range * ratio);
   const labelStride = Math.max(1, Math.ceil(labels.length / 6));
   const baseline = chartTop + plotHeight;
+  const selected = Math.min(activeIndex ?? labels.length - 1, labels.length - 1);
+  const valueLabel = (item: LineSeries, index: number) => {
+    const value = item.values[index];
+    if (value == null || !Number.isFinite(value)) return "Unavailable";
+    return item.format ? item.format(value) : new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value);
+  };
 
   return (
-    <div className="v3-line-chart-wrap">
-      <svg className="v3-line-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={yLabel ? `${yLabel} trend` : "Trend chart"}>
+    <div className={`v3-line-chart-wrap ${styles.chart}`}>
+      <div className={styles.readout} aria-live="polite">
+        <span className={styles.date}>{shortLabel(labels[selected])}{yLabel ? <small>{yLabel}</small> : null}</span>
+        {series.map((item) => <span key={item.key} className={styles.metric} data-tone={item.tone ?? "info"}><span><i />{item.label}</span><strong>{valueLabel(item, selected)}</strong></span>)}
+      </div>
+      <div className={styles.plot} tabIndex={0} role="group" aria-label="Interactive trend. Use left and right arrow keys to inspect dates."
+        onKeyDown={(event) => {
+          if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+          event.preventDefault();
+          setActiveIndex(event.key === "Home" ? 0 : event.key === "End" ? labels.length - 1 : Math.max(0, Math.min(labels.length - 1, selected + (event.key === "ArrowRight" ? 1 : -1))));
+        }}>
+      <svg className="v3-line-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={yLabel ? `${yLabel} trend` : "Trend chart"}
+        onPointerMove={(event) => {
+          const bounds = event.currentTarget.getBoundingClientRect();
+          const x = (event.clientX - bounds.left) / bounds.width * width;
+          setActiveIndex(Math.max(0, Math.min(labels.length - 1, Math.round((x - chartLeft) / xStep))));
+        }}>
         {ticks.map((tick, index) => {
           const y = chartTop + (plotHeight / (ticks.length - 1)) * index;
           return (
@@ -94,8 +121,9 @@ export function SimpleLineChart({
                   : null;
                 return (
                   <g key={`${item.key}-${segmentIndex}`}>
-                    {area ? <path className={`v3-chart-area v3-area-${tone}`} d={area} /> : null}
+                    {area && series.length === 1 ? <path className={`v3-chart-area v3-area-${tone}`} d={area} /> : null}
                     {segment.length > 1 ? <path className={`v3-chart-line v3-line-${tone}`} d={path} vectorEffect="non-scaling-stroke" /> : null}
+                    {segment.length === 1 ? <circle className={`v3-chart-endpoint v3-point-${tone}`} cx={first.x} cy={first.y} r="4" /> : null}
                   </g>
                 );
               })}
@@ -103,11 +131,12 @@ export function SimpleLineChart({
             </g>
           );
         })}
+        {activeIndex != null ? <line className={styles.crosshair} x1={xFor(selected)} x2={xFor(selected)} y1={chartTop} y2={baseline} /> : null}
+        {activeIndex != null ? series.map((item) => {
+          const value = item.values[selected];
+          return value != null && Number.isFinite(value) ? <circle key={item.key} className={`v3-chart-endpoint v3-point-${item.tone ?? "info"}`} cx={xFor(selected)} cy={yFor(value)} r="4.5" /> : null;
+        }) : null}
       </svg>
-      <div className="v3-chart-legend">
-        {series.map((item) => (
-          <span key={item.key}><i className={`v3-legend-dot v3-line-${item.tone ?? "info"}`} />{item.label}</span>
-        ))}
       </div>
     </div>
   );
@@ -127,7 +156,7 @@ function trim(value: number) {
 function shortLabel(value: string) {
   const date = new Date(value);
   if (!Number.isNaN(date.getTime()) && /^\d{4}-\d{2}-\d{2}/.test(value)) {
-    return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    return date.toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
   }
   return value.length > 12 ? `${value.slice(0, 11)}…` : value;
 }

@@ -22,6 +22,7 @@ import { formatMoney, formatNumber, titleCase } from "@/shared/lib/format";
 import { AdsScreen } from "./AdsScreen";
 import { AdvertisingNav } from "./AdvertisingNav";
 import { advertisingProviderFromQuery } from "./AdvertisingProviderScope";
+import { PaidMediaTrend } from "./PaidMediaTrend";
 
 export function ProviderNeutralAdsScreen() {
   const searchParams = useSearchParams();
@@ -40,6 +41,9 @@ export function ProviderNeutralAdsScreen() {
     storeId && !useMetaCompatibility ? `unified-advertising:${storeId}:${unifiedRangeKey(request)}` : null,
     ({ fresh }) => getUnifiedAdvertisingOverview(storeId!, request, { fresh }),
   );
+
+  const catalog = useApiResource(storeId && !useMetaCompatibility && Boolean(accountId || currency) ? `marketing-scope:${storeId}:${provider}:${period.range.from}:${period.range.to}:${period.range.days}` : null,
+    () => getUnifiedAdvertisingOverview(storeId!, { ...period.range, provider }));
 
   if (useMetaCompatibility) return <AdsScreen />;
   if (!store) return null;
@@ -63,7 +67,7 @@ export function ProviderNeutralAdsScreen() {
 
   const data = overview.data;
   const selectedEvidence = data?.providerEvidence ?? [];
-  const currencies = [...new Set(selectedEvidence.map((item) => item.currency).filter((value): value is string => Boolean(value)))];
+  const currencies = [...new Set((catalog.data?.providerEvidence ?? selectedEvidence).map((item) => item.currency).filter((value): value is string => Boolean(value)))];
   const commerceNetRevenue = numeric(data?.commerce.current.netOrderValue);
   const economics = data?.blendedEconomics.current;
   const errorTitle = `${providerLabel(provider)} advertising could not be loaded.`;
@@ -112,7 +116,7 @@ export function ProviderNeutralAdsScreen() {
           <span>Account</span>
           <select aria-label="Advertising account" value={accountId ?? ""} onChange={(event) => setScope("accountId", event.target.value)}>
             <option value="">All selected accounts</option>
-            {(data?.accounts ?? []).map((account) => <option key={account.id} value={account.id}>{account.name} · {providerLabel(account.provider)}</option>)}
+            {(catalog.data?.accounts ?? data?.accounts ?? []).map((account) => <option key={account.id} value={account.id}>{account.name} · {providerLabel(account.provider)}</option>)}
           </select>
         </label>
         <label>
@@ -165,6 +169,7 @@ export function ProviderNeutralAdsScreen() {
             />
           ) : null}
 
+          <PaidMediaTrend storeId={storeId!} provider={provider} accountId={accountId} currency={currency} currencies={currencies} range={period.range} />
           <div className="v3-dashboard-grid v3-equal marketing-insight-grid">
             <ChartCard
               eyebrow="Spend allocation"

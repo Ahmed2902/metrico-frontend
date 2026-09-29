@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { getProductAnalyticsDetail } from "@/modules/analytics/analytics.api";
+import { getProductAnalyticsDetail, getProductInventoryHistory } from "@/modules/analytics/analytics.api";
 import { AnalyticsKpi } from "@/modules/analytics/components/AnalyticsKpi";
 import { formatChange, formatPercent } from "@/modules/analytics/analytics.formatters";
 import { useSession } from "@/modules/session/SessionProvider";
@@ -12,6 +12,11 @@ import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatDate, formatMoney, formatNumber } from "@/shared/lib/format";
+import { SimpleLineChart } from "@/shared/components/analytics/SimpleLineChart";
+import { RankedBars } from "@/shared/components/analytics/RankedBars";
+import { ProductThumbnail } from "@/shared/components/ui/ProductThumbnail";
+import { getProductMedia } from "../product-media.api";
+import { getPixelBehaviorProduct, getPixelBehaviorProductSources } from "@/modules/pixel/pixel.api";
 
 export function ProductDetailScreen({ productId }: { productId: string }) {
   const { store } = useSession();
@@ -24,6 +29,11 @@ export function ProductDetailScreen({ productId }: { productId: string }) {
     storeId ? `product-shopify-sales:${storeId}:${productId}` : null,
     () => getShopifyProductSales(storeId!, productId, 30),
   );
+  const media = useApiResource(storeId ? `product-media:${storeId}:${productId}` : null, () => getProductMedia(storeId!, [productId]));
+  const history = useApiResource(storeId ? `product-stock:${storeId}:${productId}:30` : null, () => getProductInventoryHistory(storeId!, productId, { days: 30 }));
+  const pixelReady = store?.pixelInstallation?.status === "ACTIVE";
+  const behavior = useApiResource(storeId && pixelReady ? `product-behavior:${storeId}:${productId}:30` : null, () => getPixelBehaviorProduct(storeId!, productId, { days: 30 }));
+  const sources = useApiResource(storeId && pixelReady ? `product-sources:${storeId}:${productId}:30` : null, () => getPixelBehaviorProductSources(storeId!, productId, { days: 30 }));
 
   if (!store) return null;
 
@@ -39,12 +49,12 @@ export function ProductDetailScreen({ productId }: { productId: string }) {
   const variantSales = new Map((sales.data?.variants ?? []).filter((row) => row.variantId).map((row) => [row.variantId!, row]));
 
   return (
-    <div className="feature-page">
+    <div className="feature-page product-detail-page">
       <PageHeader
         eyebrow={`Product · ${item.status}`}
         title={item.title}
         description={`${item.vendor ?? "No vendor"}${item.productType ? ` · ${item.productType}` : ""} · ${item.variants.length} variant${item.variants.length === 1 ? "" : "s"}`}
-        actions={<><Link className="secondary-button" href="/app/products">← Products</Link><Link className="secondary-button" href={`/app/intelligence/product-ads/${productId}`}>Product × Ads</Link><button className="secondary-button" type="button" onClick={() => void Promise.all([product.reload(), sales.reload()])}>Refresh</button></>}
+        actions={<><Link className="secondary-button" href="/app/products">← Products</Link><Link className="secondary-button" href={`/app/intelligence/product-ads/${productId}`}>Product × Ads</Link><button className="secondary-button" type="button" disabled={product.loading} onClick={() => void Promise.all([product.reload(), sales.reload(), media.reload(), history.reload(), behavior.reload(), sources.reload()])}>Refresh</button></>}
       />
 
       <section className="v1-context-bar">
@@ -61,24 +71,28 @@ export function ProductDetailScreen({ productId }: { productId: string }) {
 
       <div className="v1-overview-grid">
         <section className="v1-data-surface">
-          <div className="v1-data-toolbar"><div><span>Daily sales</span><h2>Current-period demand</h2></div><SourceBadge source="SHOPIFY" /></div>
+          <div className="v1-data-toolbar"><div><span>Sales performance</span><h2>Net revenue over time</h2></div><SourceBadge source="SHOPIFY" /></div>
           {data.daily.length ? (
-            <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Date</th><th>Orders</th><th>Sold units</th><th>Refunded units</th><th>Net units</th><th>Net product revenue</th></tr></thead><tbody>
+            <>
+            <div className="detail-chart"><SimpleLineChart height={230} labels={data.daily.map((day) => day.date)} series={[{key: "revenue", label: "Net revenue", values: data.daily.map((day) => day.netProductRevenue), tone: "commerce", format: (value) => formatMoney(value, data.currency)}]} yLabel={data.currency} /></div>
+            <details className="detail-disclosure"><summary>View daily sales breakdown <span>{data.daily.length} days</span></summary>
+            <div className="table-wrap detail-history-table"><table className="v1-analytics-table"><thead><tr><th>Date</th><th>Orders</th><th>Sold units</th><th>Refunded units</th><th>Net units</th><th>Net product revenue</th></tr></thead><tbody>
               {data.daily.slice().reverse().map((day) => <tr key={day.date}><td>{formatDate(`${day.date}T00:00:00Z`)}</td><td>{formatNumber(day.orderCount)}</td><td>{formatNumber(day.soldUnits)}</td><td>{formatNumber(day.refundedUnits)}</td><td>{formatNumber(day.netUnits)}</td><td>{formatMoney(day.netProductRevenue, data.currency)}</td></tr>)}
             </tbody></table></div>
+            </details></>
           ) : <StatePanel title="No non-test product demand in the current window." />}
         </section>
 
         <aside className="v1-data-surface">
-          <div className="v1-data-toolbar"><div><span>Product context</span><h2>Shopify state</h2></div><StatusBadge status={item.status} /></div>
+          <div className="detail-product-identity"><ProductThumbnail src={media.data?.items[0]?.imageUrl} title={item.title} /><div><strong>{item.title}</strong><span>{item.vendor ?? "Shopify product"}</span></div><StatusBadge status={item.status} /></div>
           <div className="provider-detail-row">
             <div><span>Handle</span><strong>{item.handle ?? "—"}</strong></div>
             <div><span>Inventory</span><strong>{item.tracksInventory ? "Tracked" : "Untracked"}</strong></div>
             <div><span>Collections</span><strong>{formatNumber(item.collections.length)}</strong></div>
             <div><span>Tags</span><strong>{formatNumber(item.tags.length)}</strong></div>
           </div>
-          {item.collections.length ? <div className="scope-row"><span>Collections</span><div>{item.collections.map((collection) => <code key={collection.id}>{collection.title}</code>)}</div></div> : null}
-          {item.tags.length ? <div className="scope-row"><span>Tags</span><div>{item.tags.slice(0, 16).map((tag) => <code key={tag}>{tag}</code>)}</div></div> : null}
+          {item.collections.length ? <div className="scope-row"><span>Collections</span><div>{item.collections.map((collection) => <Link className="detail-tag" href={`/app/collections/${collection.id}`} key={collection.id}>{collection.title}</Link>)}</div></div> : null}
+          {item.tags.length ? <div className="scope-row"><span>Tags</span><div>{item.tags.slice(0, 16).map((tag) => <span className="detail-tag" key={tag}>{tag}</span>)}</div></div> : null}
         </aside>
       </div>
 
@@ -105,6 +119,26 @@ export function ProductDetailScreen({ productId }: { productId: string }) {
           </table>
         </div>
       </section>
+
+      <div className="product-insight-grid">
+        <section className="v1-data-surface">
+          <div className="v1-data-toolbar"><div><span>Stock history</span><h2>Available inventory</h2></div><SourceBadge source="SHOPIFY" /></div>
+          {history.error ? <StatePanel tone="error" title="Stock history is unavailable." action={<button className="secondary-button" onClick={() => void history.reload()}>Retry</button>} /> : history.data?.points.length ? <div className="detail-chart"><SimpleLineChart height={210} labels={history.data.points.map((point) => point.date)} series={[{key: "stock", label: "Available units", values: history.data.points.map((point) => point.available), tone: "info"}]} yLabel="Units" /><p className="detail-caption">Latest observed balances carried forward between stock updates.</p></div> : <p className="detail-empty">{history.loading ? "Loading stock history…" : "No stock snapshots in this period."}</p>}
+        </section>
+        <section className="v1-data-surface">
+          <div className="v1-data-toolbar"><div><span>Storefront</span><h2>Product conversion</h2></div><Link className="text-action" href="/app/behavior?days=30">Explore →</Link></div>
+          {behavior.data ? <dl className="detail-funnel">
+            <div><dt>Product-view sessions</dt><dd>{formatNumber(behavior.data.current.productViewSessions)}</dd></div>
+            <div><dt>Added to cart</dt><dd>{formatNumber(behavior.data.current.addToCartSessions)}<small>{formatPercent(behavior.data.current.viewToCartRate)} of viewers</small></dd></div>
+            <div><dt>Started checkout</dt><dd>{formatNumber(behavior.data.current.checkoutStartSessions)}</dd></div>
+            <div><dt>Purchased</dt><dd>{formatNumber(behavior.data.current.linkedPurchaseSessions)}<small>{formatPercent(behavior.data.current.linkedPurchaseRate)} of sessions</small></dd></div>
+          </dl> : <p className="detail-empty">{behavior.error ? "Storefront behavior is temporarily unavailable." : behavior.loading ? "Loading observed sessions…" : "Connect Stride Pixel to see product conversion."}</p>}
+        </section>
+        <section className="v1-data-surface">
+          <div className="v1-data-toolbar"><div><span>Demand sources</span><h2>Where visitors came from</h2></div></div>
+          {sources.data?.items.length ? <div className="detail-chart"><RankedBars items={sources.data.items.slice(0, 5).map((source) => ({label: source.source.replaceAll("_", " ").toLowerCase(), value: source.sessions, displayValue: formatNumber(source.sessions), tone: "info"}))} /></div> : <p className="detail-empty">{sources.error ? "Traffic sources are temporarily unavailable." : sources.loading ? "Loading traffic sources…" : "No first-touch traffic observed in this period."}</p>}
+        </section>
+      </div>
 
       <section className="v1-source-footer"><div><span>Historical change</span><strong>{formatChange(data.change.netProductRevenue)} net product revenue vs comparison.</strong><small>Refund-linked product value and time-matched costs are handled by Stride&apos;s commerce model.</small></div><SourceBadge source="SHOPIFY" /></section>
     </div>
