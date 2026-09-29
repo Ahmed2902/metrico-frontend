@@ -15,19 +15,19 @@ export function HomeFreshness({ items }: { items: HomeFreshnessItem[] }) {
 
   return (
     <details className="group relative">
-      <summary className="min-h-9 cursor-pointer list-none rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface)] px-3 text-[11px] font-medium text-[var(--ui-text-muted)] transition-colors hover:border-[var(--ui-border-strong)] hover:text-[var(--ui-text)] [&::-webkit-details-marker]:hidden">
-        <span className="inline-flex min-h-9 items-center gap-2">
+      <summary className="min-h-10 cursor-pointer list-none rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface)] px-3 text-[12px] font-medium text-[var(--ui-text-muted)] transition-colors hover:border-[var(--ui-border-strong)] hover:text-[var(--ui-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ui-accent)] [&::-webkit-details-marker]:hidden">
+        <span className="inline-flex min-h-10 items-center gap-2">
           <i className="h-1.5 w-1.5 rounded-full bg-[var(--ui-success)]" aria-hidden="true" />
           {freshest ? `Updated ${relativeTime(freshest)}` : "Sync details"}
-          <span className="text-[9px] transition-transform group-open:rotate-180" aria-hidden="true">▾</span>
+          <span className="text-[11px] transition-transform group-open:rotate-180" aria-hidden="true">▾</span>
         </span>
       </summary>
-      <div className="absolute right-0 top-[calc(100%+6px)] z-50 w-[280px] rounded-xl border border-[var(--ui-border-strong)] bg-[var(--ui-surface-raised)] p-2 shadow-[var(--ui-shadow-md)]">
-        <div className="px-2 pb-1 pt-1 text-[9px] font-bold uppercase tracking-[.08em] text-[var(--ui-text-faint)]">Data freshness</div>
+      <div className="absolute right-0 top-[calc(100%+6px)] z-50 w-[292px] rounded-xl border border-[var(--ui-border-strong)] bg-[var(--ui-surface-raised)] p-2 shadow-[var(--ui-shadow-md)]">
+        <div className="px-2 pb-1 pt-1 text-[11px] font-semibold text-[var(--ui-text-faint)]">Data freshness</div>
         {items.map((item) => (
-          <div className="flex items-center justify-between gap-4 rounded-lg px-2 py-2 hover:bg-[var(--ui-hover)]" key={item.label}>
-            <span className="text-[11px] font-medium text-[var(--ui-text-secondary)]">{item.label}</span>
-            <span className="text-right text-[10px] text-[var(--ui-text-muted)]">{item.syncedAt ? relativeTime(item.syncedAt) : "Unavailable"}</span>
+          <div className="flex min-h-10 items-center justify-between gap-4 rounded-lg px-2 py-2 hover:bg-[var(--ui-hover)]" key={item.label}>
+            <span className="text-[12px] font-medium text-[var(--ui-text-secondary)]">{item.label}</span>
+            <span className="text-right text-[11px] text-[var(--ui-text-muted)]">{item.syncedAt ? relativeTime(item.syncedAt) : "Unavailable"}</span>
           </div>
         ))}
       </div>
