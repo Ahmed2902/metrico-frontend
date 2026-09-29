@@ -67,11 +67,11 @@ export function ProductsScreen() {
   const periodLabel = analyticsPeriodLabel(period);
 
   return (
-    <div className="feature-page products-page commerce-table-page">
+    <div className="feature-page products-page commerce-v2-page commerce-table-page">
       <PageHeader
         eyebrow="Commerce"
         title="Products"
-        description={data ? `${periodLabel} · ${formatNumber(data.pagination.total)} Shopify products with commerce, inventory and observed storefront context.` : "Shopify products with commerce, inventory and observed storefront context."}
+        description={data ? `${formatNumber(data.pagination.total)} products · ${periodLabel}` : `Shopify product performance · ${periodLabel}`}
         actions={
           <>
             <AnalyticsPeriodSelect
@@ -83,147 +83,142 @@ export function ProductsScreen() {
                 setPage(1);
               }}
             />
-            <Link className="secondary-button" href="/app/intelligence/product-ads">Product × Ads</Link>
             <button
               className="secondary-button"
               type="button"
               disabled={products.loading}
               onClick={() => void Promise.all([products.reload(), behavior.reload()])}
             >
-              Refresh
+              {products.loading ? "Refreshing…" : "Refresh"}
             </button>
           </>
         }
       />
 
-      {products.loading && !data ? <StatePanel title="Loading product analytics…" /> : null}
-      {products.error ? (
+      {products.loading && !data ? <ProductsSkeleton /> : null}
+      {products.error && !data ? (
         <StatePanel
           tone="error"
-          title="Product analytics could not be loaded."
+          title="Products could not be loaded."
           description={products.error}
           action={<button className="secondary-button" onClick={() => void products.reload()}>Retry</button>}
         />
       ) : null}
 
       {data ? (
-        <>
-          <section className="filter-bar commerce-table-toolbar" aria-label="Product filters">
-            <div className="filter-search">
+        <section className="commerce-v2-surface">
+          <div className="commerce-v2-toolbar" aria-label="Product filters">
+            <div className="filter-search commerce-v2-search">
               <span aria-hidden="true">⌕</span>
               <input
                 aria-label="Search products on this page"
-                placeholder="Search products…"
+                placeholder="Search products"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
               />
             </div>
-            <select
-              aria-label="Product status on this page"
-              value={status}
-              onChange={(event) => setStatus(event.target.value)}
-            >
+            <select aria-label="Product status on this page" value={status} onChange={(event) => setStatus(event.target.value)}>
               <option value="">All statuses</option>
               <option value="ACTIVE">Active</option>
               <option value="DRAFT">Draft</option>
               <option value="ARCHIVED">Archived</option>
             </select>
-            <span className="filter-result-count">{formatNumber(items.length)} shown · {formatNumber(data.pagination.total)} total</span>
-          </section>
+            <div className="commerce-v2-toolbar-spacer" />
+            <span className="filter-result-count">{formatNumber(items.length)} shown</span>
+            <Link className="text-action" href="/app/intelligence/product-ads">Product × Ads →</Link>
+          </div>
 
-          {behavior.error ? (
-            <StatePanel
-              tone="error"
-              eyebrow="STOREFRONT"
-              title="Observed storefront behavior is temporarily unavailable."
-              description="Shopify commerce remains visible. Stride will not estimate sessions or conversion when the exact Pixel read fails."
-              action={<button className="secondary-button" onClick={() => void behavior.reload()}>Retry storefront data</button>}
-            />
+          {products.error ? (
+            <div className="commerce-v2-inline-status" role="status">
+              <span>Showing the last available product snapshot.</span>
+              <button className="text-action" type="button" onClick={() => void products.reload()}>Retry</button>
+            </div>
           ) : null}
 
-          <section className="v1-data-surface commerce-primary-table">
-            <div className="v1-data-toolbar">
-              <div>
-                <span>Shopify + Stride Pixel</span>
-                <h2>Product performance</h2>
-              </div>
-              <Link className="text-action" href="/app/mappings">Review ad mappings →</Link>
+          {behavior.error ? (
+            <div className="commerce-v2-inline-status" role="status">
+              <span>Storefront behavior is unavailable. Shopify commerce remains visible; Stride does not estimate missing Pixel data.</span>
+              <button className="text-action" type="button" onClick={() => void behavior.reload()}>Retry</button>
             </div>
+          ) : null}
 
-            {items.length ? (
-              <div className="table-wrap">
-                <table className="v1-analytics-table">
-                  <thead>
-                    <tr>
-                      <th>Product</th>
-                      <th>Status</th>
-                      <th>Storefront</th>
-                      <th>Net revenue</th>
-                      <th>Net units</th>
-                      <th>Contribution</th>
-                      <th>Inventory</th>
-                      <th>Revenue change</th>
-                      <th />
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {items.map((item) => {
-                      const productBehavior = behaviorByProduct.get(item.product.id)?.current;
-                      return (
-                        <tr key={item.product.id}>
-                          <td>
-                            <button className="product-row-button" type="button" onClick={() => setSelectedProductId(item.product.id)}>
-                              <div className="product-cell">
-                                <div className="product-avatar">{item.product.title.slice(0, 1).toUpperCase()}</div>
-                                <div className="table-primary">
-                                  <strong>{item.product.title}</strong>
-                                  <span>{item.product.vendor ?? "No vendor"}{item.product.productType ? ` · ${item.product.productType}` : ""}</span>
-                                </div>
-                              </div>
-                            </button>
-                          </td>
-                          <td><StatusBadge status={item.product.status} /></td>
-                          <td>
-                            {productBehavior ? (
-                              <div className="table-primary">
-                                <strong>{formatNumber(productBehavior.sessions)} sessions</strong>
-                                <span>{formatPercent(productBehavior.linkedPurchaseRate)} purchase · {formatPercent(productBehavior.addToCartRate)} add to cart</span>
-                              </div>
-                            ) : store.pixelInstallation?.status === "ACTIVE" && behavior.loading ? "…" : "—"}
-                          </td>
-                          <td>
+          {items.length ? (
+            <div className="table-wrap commerce-v2-table-wrap">
+              <table className="v1-analytics-table commerce-v2-table">
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>Revenue</th>
+                    <th>Units</th>
+                    <th>Inventory</th>
+                    <th>Storefront</th>
+                    <th>Contribution</th>
+                    <th>Status</th>
+                    <th aria-label="Actions" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((item) => {
+                    const productBehavior = behaviorByProduct.get(item.product.id)?.current;
+                    return (
+                      <tr key={item.product.id}>
+                        <td>
+                          <button className="product-row-button commerce-v2-entity" type="button" onClick={() => setSelectedProductId(item.product.id)}>
+                            <span className="table-primary">
+                              <strong>{item.product.title}</strong>
+                              <span>{[item.product.vendor, item.product.productType].filter(Boolean).join(" · ") || "Shopify product"}</span>
+                            </span>
+                          </button>
+                        </td>
+                        <td>
+                          <div className="table-primary commerce-v2-number-cell">
+                            <strong>{formatMoney(item.current.netProductRevenue, data.currency)}</strong>
+                            <span>{formatChange(item.change.netProductRevenue)} vs previous</span>
+                          </div>
+                        </td>
+                        <td>{formatNumber(item.current.netUnits)}</td>
+                        <td><InventoryStatus tracked={item.product.tracksInventory !== false} total={Number(item.product.totalInventory ?? 0)} /></td>
+                        <td>
+                          {productBehavior ? (
                             <div className="table-primary">
-                              <strong>{formatMoney(item.current.netProductRevenue, data.currency)}</strong>
-                              <span>{formatMoney(item.current.refunds, data.currency)} refunds</span>
+                              <strong>{formatNumber(productBehavior.sessions)} sessions</strong>
+                              <span>{formatPercent(productBehavior.linkedPurchaseRate)} purchase · {formatPercent(productBehavior.addToCartRate)} cart</span>
                             </div>
-                          </td>
-                          <td>{formatNumber(item.current.netUnits)}</td>
-                          <td>{item.current.contributionBeforeAds == null ? "Unavailable" : formatMoney(item.current.contributionBeforeAds, data.currency)}</td>
-                          <td><InventoryStatus tracked={item.product.tracksInventory !== false} total={Number(item.product.totalInventory ?? 0)} /></td>
-                          <td>{formatChange(item.change.netProductRevenue)}</td>
-                          <td><button className="row-action" type="button" onClick={() => setSelectedProductId(item.product.id)}>Quick view →</button></td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <StatePanel title="No products match these filters." description="Search and status filters apply to the currently loaded analytics page." />
-            )}
+                          ) : store.pixelInstallation?.status === "ACTIVE" && behavior.loading ? "…" : "—"}
+                        </td>
+                        <td>{item.current.contributionBeforeAds == null ? "—" : formatMoney(item.current.contributionBeforeAds, data.currency)}</td>
+                        <td><StatusBadge status={item.product.status} /></td>
+                        <td><button className="row-action" type="button" onClick={() => setSelectedProductId(item.product.id)}>View →</button></td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="commerce-v2-empty">
+              <strong>No products match these filters.</strong>
+              <span>Clear the search or status filter to restore products on this page.</span>
+            </div>
+          )}
 
-            <Pagination
-              page={data.pagination.page}
-              totalPages={data.pagination.totalPages}
-              total={data.pagination.total}
-              onPage={setPage}
-            />
-          </section>
-        </>
+          <Pagination page={data.pagination.page} totalPages={data.pagination.totalPages} total={data.pagination.total} onPage={setPage} />
+        </section>
       ) : null}
 
       <ProductQuickViewDrawer productId={selectedProductId} range={period.range} onClose={() => setSelectedProductId(null)} />
     </div>
+  );
+}
+
+function ProductsSkeleton() {
+  return (
+    <section className="commerce-v2-surface commerce-v2-skeleton" aria-label="Loading products" aria-busy="true">
+      <div className="commerce-v2-toolbar"><span /><span /><i /></div>
+      <div className="commerce-v2-skeleton-table">
+        {Array.from({ length: 7 }, (_, index) => <span key={index} />)}
+      </div>
+    </section>
   );
 }
 
@@ -235,7 +230,7 @@ function InventoryStatus({ tracked, total }: { tracked: boolean; total: number }
 
 function Pagination({ page, totalPages, total, onPage }: { page: number; totalPages: number; total: number; onPage(page: number): void }) {
   return (
-    <div className="table-pagination">
+    <div className="table-pagination commerce-v2-pagination">
       <span>{formatNumber(total)} products · page {page}{totalPages ? ` of ${totalPages}` : ""}</span>
       <div className="flex gap-2">
         <button className="secondary-button" type="button" disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous</button>
