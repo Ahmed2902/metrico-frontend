@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { getPerformanceAnalytics, getUnifiedAdvertisingOverview, getUnifiedDecisions, unifiedRangeKey } from "@/modules/analytics/analytics.api";
+import { getUnifiedAdvertisingOverview, getUnifiedDecisions, unifiedRangeKey } from "@/modules/analytics/analytics.api";
 import { formatChange, formatPercent, formatRatio } from "@/modules/analytics/analytics.formatters";
 import { getMetaStatus } from "@/modules/advertising/advertising.api";
 import { useSession } from "@/modules/session/SessionProvider";
@@ -25,6 +25,7 @@ import { launchFeatures } from "@/shared/config/features";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatMoney, formatNumber, relativeTime, titleCase } from "@/shared/lib/format";
 import { getAdvertisingAnalytics, getCampaignAnalytics } from "../ads-analytics.api";
+import { getAdvertisingDaily } from "../advertising-daily.api";
 import { AdvertisingNav } from "./AdvertisingNav";
 
 const CAMPAIGN_LIMIT = 8;
@@ -67,9 +68,10 @@ export function AdsScreen() {
   const defaultCurrency = report?.currencies.find((item) => item.currency === store?.currencyCode)?.currency ?? report?.currencies[0]?.currency ?? null;
   const activeCurrency = selectedCurrency && report?.currencies.some((item) => item.currency === selectedCurrency) ? selectedCurrency : defaultCurrency;
   const campaignPreviewAvailable = Boolean(activeCurrency && report?.currencies.length === 1);
-  const performance = useApiResource(
-    storeId && !accountId ? `advertising-performance:${storeId}:${periodKey}` : null,
-    () => getPerformanceAnalytics(storeId!, range),
+  const canLoadDaily = Boolean(storeId && activeCurrency && (!accountId || canonicalAccountId));
+  const daily = useApiResource(
+    canLoadDaily ? `advertising-daily:${storeId}:${periodKey}:${canonicalAccountId ?? "all"}:${activeCurrency}` : null,
+    () => getAdvertisingDaily(storeId!, { ...range, provider: "META", accountId: canonicalAccountId, currency: activeCurrency! }),
   );
   const campaigns = useApiResource(
     storeId && campaignPreviewAvailable ? `advertising-campaigns:${storeId}:${periodKey}:${accountKey}:${activeCurrency}` : null,
@@ -96,13 +98,13 @@ export function AdsScreen() {
       && ["CAMPAIGN_EFFICIENCY", "ADSET_EFFICIENCY", "AD_EFFICIENCY", "CREATIVE_FATIGUE", "VIDEO_RETENTION", "PAID_COMMERCE_MISMATCH", "INVENTORY_SPEND_CONFLICT", "MAPPING_HEALTH", "ATTRIBUTION_HEALTH", "PAID_MEDIA_EFFICIENCY", "PAID_MEDIA_DELIVERY"].includes(item.category),
   ).slice(0, 4);
   const selectedPeriodLabel = analyticsPeriodLabel(period);
-  const trendAvailable = !accountId && activeCurrency === store.currencyCode && performance.data?.currency === store.currencyCode;
-  const trendPoints = trendAvailable ? performance.data?.points ?? [] : [];
+  const trendPoints = daily.data?.points ?? [];
 
   function scopedHref(path: string, explicitCanonicalAccountId = canonicalAccountId) {
     const params = new URLSearchParams();
     params.set("provider", "META");
     if (explicitCanonicalAccountId) params.set("accountId", explicitCanonicalAccountId);
+    if (activeCurrency) params.set("currency", activeCurrency);
     if (range.from && range.to) {
       params.set("from", range.from);
       params.set("to", range.to);
@@ -147,7 +149,7 @@ export function AdsScreen() {
   }
 
   return (
-    <div className="feature-page">
+    <div className="feature-page marketing-overview-page">
       <PageHeader
         eyebrow="Advertising"
         title="Meta performance"
@@ -156,7 +158,7 @@ export function AdsScreen() {
           <AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={analytics.loading} onChange={changePeriod} />
           <Link className="secondary-button" href="/app/mappings">Review mappings</Link>
           {launchFeatures.tiktok ? <Link className="secondary-button" href={tiktokConnected ? "/app/ads/tiktok" : "/app/integrations"}>{tiktokConnected ? "TikTok monitor" : "Connect TikTok"}</Link> : null}
-          <button className="secondary-button" type="button" disabled={!metaReady || analytics.loading} onClick={() => void Promise.all([analytics.reload(), performance.reload(), campaigns.reload(), intelligence.reload(), metaStatus.reload(), canonicalMetaScope.reload()])}>Refresh</button>
+          <button className="secondary-button" type="button" disabled={!metaReady || analytics.loading} onClick={() => void Promise.all([analytics.reload(), daily.reload(), campaigns.reload(), intelligence.reload(), metaStatus.reload(), canonicalMetaScope.reload()])}>Refresh</button>
         </>}
       />
 
@@ -168,7 +170,7 @@ export function AdsScreen() {
 
       {report && metaReady ? (
         <>
-          <section className="v3-home-summary">
+          <section className="v3-home-summary marketing-scope-summary">
             <div>
               <span>{selectedPeriodLabel} · {accountScopeLabel}</span>
               <strong>{report.window.current.from} → {report.window.current.to}</strong>
@@ -200,7 +202,7 @@ export function AdsScreen() {
           </section>
 
           {preferredCurrency ? (
-            <section className="v3-metric-grid v3-grid-6" aria-label="Advertising performance summary">
+            <section className="v3-metric-grid v3-grid-6 marketing-kpi-strip" aria-label="Advertising performance summary">
               <MetricCard label="Spend" value={formatMoney(preferredCurrency.current.spend, preferredCurrency.currency)} change={preferredCurrency.change.spend} inverseChange tone="paid" detail={`${formatNumber(preferredCurrency.current.impressions)} impressions`} />
               <MetricCard label="Meta ROAS" value={formatRatio(preferredCurrency.current.providerRoas)} change={preferredCurrency.change.providerRoas} tone="profit" detail="Meta-attributed purchase value ÷ spend" />
               <MetricCard label="CPA" value={preferredCurrency.current.cpa == null ? "—" : formatMoney(preferredCurrency.current.cpa, preferredCurrency.currency)} change={preferredCurrency.change.cpa} inverseChange tone="warning" detail="Cost per Meta-attributed purchase" />
@@ -220,18 +222,21 @@ export function AdsScreen() {
             decisionsHref={scopedHref("/app/intelligence")}
           />
 
-          <div className="v3-dashboard-grid">
-            <ChartCard eyebrow="Performance trend" title="Spend and Meta-attributed value" description={accountId ? "Daily cross-channel trend is intentionally hidden while one Meta account is selected because the current daily commerce read is store-scoped. Account KPIs and campaigns above remain fully scoped." : trendAvailable ? `Daily ${store.currencyCode} Meta spend and attributed purchase value for the selected period.` : `Daily trend is available for the Shopify store currency (${store.currencyCode}); ${activeCurrency ?? "this currency"} remains isolated instead of being converted.`} action={<Link className="text-action" href="/app/analytics">Cross-channel analytics →</Link>}>
-              {trendAvailable && trendPoints.length ? (
-                <SimpleLineChart
-                  labels={trendPoints.map((point) => point.date)}
-                  series={[
-                    { key: "spend", label: "Meta spend", values: trendPoints.map((point) => point.advertising.spend), tone: "paid" },
-                    { key: "value", label: "Meta purchase value", values: trendPoints.map((point) => point.advertising.purchaseValue), tone: "commerce" },
-                  ]}
-                  yLabel={store.currencyCode}
-                />
-              ) : <div className="v3-chart-empty">{accountId ? "Switch to All selected accounts to view the store-level daily cross-channel trend." : performance.loading ? "Loading daily performance…" : performance.error ? "Daily performance is temporarily unavailable." : "No same-currency daily Meta rows were returned for this period."}</div>}
+          <div className="v3-dashboard-grid marketing-performance-grid">
+            <ChartCard eyebrow="Performance trend" title="Spend and Meta-attributed value" description={`${activeCurrency ?? "Selected currency"} provider-native daily facts for ${accountScopeLabel.toLowerCase()}. No FX conversion is applied.`} action={<Link className="text-action" href="/app/analytics">Cross-channel analytics →</Link>}>
+              <div className="marketing-performance-chart">
+                {trendPoints.length ? (
+                  <SimpleLineChart
+                    height={340}
+                    labels={trendPoints.map((point) => point.date)}
+                    series={[
+                      { key: "spend", label: "Meta spend", values: trendPoints.map((point) => point.spend), tone: "paid" },
+                      { key: "value", label: "Meta purchase value", values: trendPoints.map((point) => point.purchaseValue), tone: "commerce" },
+                    ]}
+                    yLabel={activeCurrency ?? undefined}
+                  />
+                ) : <div className="v3-chart-empty">{daily.loading ? "Loading daily paid-media facts…" : daily.error ? "Daily paid-media facts are temporarily unavailable." : "No daily paid-media rows were returned for this currency and period."}</div>}
+              </div>
             </ChartCard>
 
             <ChartCard eyebrow="Meta funnel" title="Delivery → attributed purchase" description={`Meta-reported activity for ${accountScopeLabel.toLowerCase()} in the selected currency.`} action={<Link className="text-action" href={scopedHref("/app/ads/campaigns")}>Campaign detail →</Link>}>
@@ -243,16 +248,16 @@ export function AdsScreen() {
             </ChartCard>
           </div>
 
-          <section className="v1-data-surface">
+          <section className="v1-data-surface marketing-campaign-preview">
             <div className="v1-data-toolbar"><div><span>Campaigns · {accountScopeLabel} · {activeCurrency ?? "selected currency"}</span><h2>Campaign performance</h2></div><Link className="text-action" href={scopedHref("/app/ads/campaigns")}>Open all campaigns →</Link></div>
-            {!activeCurrency ? <StatePanel title="No campaign delivery data is available for this period." description="Meta is connected, but this view has no reporting currency to use for a campaign preview." /> : report.currencies.length > 1 ? <StatePanel eyebrow="CURRENCY-SAFE PREVIEW" title="Select one Meta account to preview campaigns here." description="Stride keeps provider currencies separate and does not scan multiple campaign pages in the browser just to build a currency subset. Open Campaigns for the complete paginated list, or narrow the account scope." action={<Link className="secondary-button" href={scopedHref("/app/ads/campaigns")}>Open campaigns</Link>} /> : campaigns.error ? <StatePanel tone="error" title="Campaign performance could not be loaded." description={campaigns.error} action={<button className="secondary-button" onClick={() => void campaigns.reload()}>Retry campaigns</button>} /> : campaignItems.length ? (
+            {!activeCurrency ? <StatePanel title="No campaign delivery data is available for this period." description="Meta is connected, but this view has no reporting currency to use for a campaign preview." /> : report.currencies.length > 1 ? <StatePanel eyebrow="CURRENCY-SAFE PREVIEW" title="Open the canonical campaign view for this currency." description="Stride keeps provider currencies separate. The full Campaigns view is already scoped to the selected currency and account without converting provider facts." action={<Link className="secondary-button" href={scopedHref("/app/ads/campaigns")}>Open campaigns</Link>} /> : campaigns.error ? <StatePanel tone="error" title="Campaign performance could not be loaded." description={campaigns.error} action={<button className="secondary-button" onClick={() => void campaigns.reload()}>Retry campaigns</button>} /> : campaignItems.length ? (
               <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Campaign</th><th>Status</th><th>Spend</th><th>Meta ROAS</th><th>Purchases</th><th>CTR</th><th>CPA</th><th>Change</th><th /></tr></thead><tbody>
                 {campaignItems.map((item) => <tr key={item.entity.id}><td><div className="v1-table-primary"><strong>{item.entity.name}</strong><span>{item.entity.objective ? titleCase(item.entity.objective) : "Meta campaign"}</span></div></td><td><StatusBadge status={item.entity.effectiveStatus ?? item.entity.configuredStatus ?? "UNKNOWN"} /></td><td>{formatMoney(item.current.spend, item.currency ?? activeCurrency ?? store.currencyCode)}</td><td>{formatRatio(item.current.providerRoas)}</td><td>{formatNumber(item.current.purchases)}</td><td>{formatPercent(item.current.ctr)}</td><td>{item.current.cpa == null ? "—" : formatMoney(item.current.cpa, item.currency ?? activeCurrency ?? store.currencyCode)}</td><td>{formatChange(item.change.providerRoas)}</td><td><Link className="row-action" href={scopedHref(`/app/ads/campaigns/${item.entity.id}`)}>Inspect →</Link></td></tr>)}
               </tbody></table></div>
             ) : <StatePanel title="No campaigns match this account and period." description={campaigns.loading ? "Loading campaign performance…" : "No campaign rows were returned for the selected Meta account scope and period."} />}
           </section>
 
-          <div className="v3-dashboard-grid">
+          <div className="v3-dashboard-grid marketing-health-grid">
             <ChartCard eyebrow="Account health" title="What Stride is monitoring" description="Synced Meta hierarchy and settings for the selected account scope." action={<Link className="text-action" href="/app/integrations">Connection details →</Link>}>
               <div className="v3-health-grid">
                 <Health label="Campaigns" value={formatNumber(report.entityCounts.campaigns)} detail="synced" tone="good" />
