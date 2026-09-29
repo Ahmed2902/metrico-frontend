@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { getProductAnalytics } from "@/modules/analytics/analytics.api";
 import { formatChange, formatPercent } from "@/modules/analytics/analytics.formatters";
 import { getPixelBehaviorProductsBatch } from "@/modules/pixel/pixel.api";
+import { getProductMedia } from "@/modules/products/product-media.api";
 import { useSession } from "@/modules/session/SessionProvider";
 import {
   AnalyticsPeriodSelect,
@@ -14,6 +15,7 @@ import {
   type AnalyticsPeriodSelection,
 } from "@/shared/components/analytics/AnalyticsPeriodSelect";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
+import { ProductThumbnail } from "@/shared/components/ui/ProductThumbnail";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
@@ -39,6 +41,10 @@ export function ProductsScreen() {
   );
   const productIds = products.data?.items.map((item) => item.product.id) ?? [];
   const productIdsKey = productIds.join(",");
+  const media = useApiResource(
+    storeId && productIds.length ? `product-media:${storeId}:${productIdsKey}` : null,
+    () => getProductMedia(storeId!, productIds),
+  );
   const behavior = useApiResource(
     storeId && productIds.length && store?.pixelInstallation?.status === "ACTIVE"
       ? `product-behavior-batch:${storeId}:${periodKey}:${productIdsKey}`
@@ -48,6 +54,10 @@ export function ProductsScreen() {
   const behaviorByProduct = useMemo(
     () => new Map((behavior.data?.items ?? []).map((item) => [item.entityId, item])),
     [behavior.data?.items],
+  );
+  const imageByProduct = useMemo(
+    () => new Map((media.data?.items ?? []).map((item) => [item.productId, item.imageUrl])),
+    [media.data?.items],
   );
 
   const items = useMemo(() => {
@@ -87,7 +97,7 @@ export function ProductsScreen() {
               className="secondary-button"
               type="button"
               disabled={products.loading}
-              onClick={() => void Promise.all([products.reload(), behavior.reload()])}
+              onClick={() => void Promise.all([products.reload(), media.reload(), behavior.reload()])}
             >
               {products.loading ? "Refreshing…" : "Refresh"}
             </button>
@@ -164,9 +174,12 @@ export function ProductsScreen() {
                       <tr key={item.product.id}>
                         <td>
                           <button className="product-row-button commerce-v2-entity" type="button" onClick={() => setSelectedProductId(item.product.id)}>
-                            <span className="table-primary">
-                              <strong>{item.product.title}</strong>
-                              <span>{[item.product.vendor, item.product.productType].filter(Boolean).join(" · ") || "Shopify product"}</span>
+                            <span className="commerce-product-identity">
+                              <ProductThumbnail src={imageByProduct.get(item.product.id)} title={item.product.title} />
+                              <span className="table-primary">
+                                <strong>{item.product.title}</strong>
+                                <span>{[item.product.vendor, item.product.productType].filter(Boolean).join(" · ") || "Shopify product"}</span>
+                              </span>
                             </span>
                           </button>
                         </td>
