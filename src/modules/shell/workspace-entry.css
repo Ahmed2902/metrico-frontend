@@ -21,3 +21,4 @@
 
 /* Phase 2 workspace migrations. Keep these narrowly scoped to their module root. */
 @import "../overview/frontend-v2-home.css";
+@import "../overview/frontend-v2-dashboard-calibration.css";
