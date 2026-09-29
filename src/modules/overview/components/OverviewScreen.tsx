@@ -25,6 +25,7 @@ import { formatMoney, formatNumber, titleCase } from "@/shared/lib/format";
 import { getOverviewDashboard } from "../overview.api";
 import { HomeFreshness, paidFreshnessItems } from "./HomeFreshness";
 import { HomePerformanceChart } from "./HomePerformanceChart";
+import { HomeStorefrontFunnel } from "./HomeStorefrontFunnel";
 
 const PROVIDER_ORDER: Record<UnifiedProvider, number> = {
   META: 0,
@@ -290,6 +291,8 @@ export function OverviewScreen() {
         </ChartCard>
       </div>
 
+      <HomeStorefrontFunnel range={period.range} />
+
       <div className="home-context-v2">
         <ChartCard
           className="home-products-card"
@@ -461,6 +464,7 @@ function OverviewSkeleton({
         {Array.from({ length: 4 }, (_, index) => <div className="home-skeleton-card" key={index}><span /><strong /><small /></div>)}
       </section>
       <div className="home-primary-v2"><div className="home-skeleton-panel home-skeleton-panel-large" /><div className="home-skeleton-panel" /></div>
+      <div className="home-skeleton-panel home-skeleton-media" />
       <div className="home-context-v2"><div className="home-skeleton-panel" /><div className="home-skeleton-panel" /></div>
       <div className="home-skeleton-panel home-skeleton-media" />
     </div>
