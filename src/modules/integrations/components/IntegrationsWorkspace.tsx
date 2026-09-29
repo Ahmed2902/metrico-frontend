@@ -62,17 +62,17 @@ export function IntegrationsWorkspace({ oauthReturn }: { oauthReturn: Integratio
   }
 
   return (
-    <>
+    <div className="integrations-workspace-shell">
       <IntegrationsScreen oauthReturn={oauthReturn} />
       {store ? (
-        <div className="feature-page integrations-page integrations-provider-extension">
+        <section className="integrations-google-extension" aria-label="Google Ads connection">
           <GoogleAdsIntegrationPanel
             key={store.id}
             oauthConnected={oauthReturn.googleAds}
             oauthError={oauthReturn.googleAdsError}
           />
-        </div>
+        </section>
       ) : null}
-    </>
+    </div>
   );
 }
