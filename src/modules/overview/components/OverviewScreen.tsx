@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useState, type ReactNode } from "react";
 import { getUnifiedDecisions, getUnifiedHome, unifiedRangeKey } from "@/modules/analytics/analytics.api";
 import { formatRatio } from "@/modules/analytics/analytics.formatters";
 import type { UnifiedProvider } from "@/modules/analytics/unified-analytics.types";
@@ -54,6 +54,9 @@ export function OverviewScreen() {
 
   if (!store) return null;
 
+  const unified = unifiedHome.data;
+  const providerEvidence = [...(unified?.providerEvidence ?? [])]
+    .sort((a, b) => PROVIDER_ORDER[a.provider] - PROVIDER_ORDER[b.provider]);
   const selectedPeriodLabel = analyticsPeriodLabel(period);
   const greeting = greetingForTimeZone(timeZone);
   const headerActions = (
@@ -116,7 +119,6 @@ export function OverviewScreen() {
   const revenueTrend = points.map((point) => point.commerce.netOrderValue);
   const refundTrend = points.map((point) => point.commerce.refunds);
 
-  const unified = unifiedHome.data;
   const economics = unified?.blendedEconomics.current;
   const paidLoading = unifiedHome.loading && !unified;
   const paidSpendAvailable = Boolean(economics?.evidenceAvailable && economics.compatiblePaidSpend != null);
@@ -125,10 +127,6 @@ export function OverviewScreen() {
   const paidCurrency = unified?.blendedEconomics.currency ?? data.currency;
   const paidLimitations = unified?.dataQuality.items.filter((item) => item.status !== "HEALTHY") ?? [];
   const firstPaidLimitation = paidLimitations[0]?.message ?? unified?.blendedEconomics.limitations?.[0] ?? null;
-  const providerEvidence = useMemo(
-    () => [...(unified?.providerEvidence ?? [])].sort((a, b) => PROVIDER_ORDER[a.provider] - PROVIDER_ORDER[b.provider]),
-    [unified?.providerEvidence],
-  );
 
   const recommendations = (decisions.data?.recommendations ?? [])
     .filter((item) => item.lifecycleState === "OPEN" || item.lifecycleState === "REVIEWED")
@@ -400,7 +398,7 @@ function OverviewSkeleton({
   greeting: string;
   storeName: string;
   periodLabel: string;
-  actions: React.ReactNode;
+  actions: ReactNode;
 }) {
   return (
     <div className="feature-page stride-home-v2 home-is-loading" aria-busy="true">
