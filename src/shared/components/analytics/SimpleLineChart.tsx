@@ -1,10 +1,12 @@
 export type LineSeries = {
   key: string;
   label: string;
-  values: number[];
+  values: Array<number | null>;
   tone?: "commerce" | "paid" | "profit" | "warning" | "danger" | "info";
   format?: (value: number) => string;
 };
+
+type PlottedPoint = { value: number; index: number; x: number; y: number };
 
 export function SimpleLineChart({
   labels,
@@ -24,7 +26,9 @@ export function SimpleLineChart({
   const chartBottom = 42;
   const plotWidth = width - chartLeft - chartRight;
   const plotHeight = height - chartTop - chartBottom;
-  const allValues = series.flatMap((item) => item.values).filter((value) => Number.isFinite(value));
+  const allValues = series
+    .flatMap((item) => item.values)
+    .filter((value): value is number => value != null && Number.isFinite(value));
   if (!allValues.length || labels.length < 2) return <div className="v3-chart-empty">No trend data is available for this window.</div>;
 
   let min = Math.min(...allValues);
@@ -58,27 +62,43 @@ export function SimpleLineChart({
 
         {series.map((item) => {
           const tone = item.tone ?? "info";
-          const plotted = item.values
-            .map((value, index) => ({ value, index }))
-            .filter((point) => point.index < labels.length && Number.isFinite(point.value));
-          if (!plotted.length) return null;
+          const points = item.values.map((value, index) => ({ value, index }));
+          const segments: PlottedPoint[][] = [];
+          let current: PlottedPoint[] = [];
 
-          const coordinates = plotted.map((point) => ({
-            ...point,
-            x: xFor(point.index),
-            y: yFor(point.value),
-          }));
-          const path = coordinates.map((point, index) => `${index === 0 ? "M" : "L"}${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" ");
-          const first = coordinates[0];
-          const last = coordinates[coordinates.length - 1];
-          const area = coordinates.length > 1
-            ? `M${first.x.toFixed(1)},${baseline.toFixed(1)} L${coordinates.map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" L")} L${last.x.toFixed(1)},${baseline.toFixed(1)} Z`
-            : null;
+          for (const point of points) {
+            if (point.index >= labels.length || point.value == null || !Number.isFinite(point.value)) {
+              if (current.length) segments.push(current);
+              current = [];
+              continue;
+            }
+            current.push({
+              value: point.value,
+              index: point.index,
+              x: xFor(point.index),
+              y: yFor(point.value),
+            });
+          }
+          if (current.length) segments.push(current);
+          if (!segments.length) return null;
 
+          const last = segments.at(-1)!.at(-1)!;
           return (
             <g key={item.key} className={`v3-series v3-series-${tone}`}>
-              {area ? <path className={`v3-chart-area v3-area-${tone}`} d={area} /> : null}
-              {coordinates.length > 1 ? <path className={`v3-chart-line v3-line-${tone}`} d={path} vectorEffect="non-scaling-stroke" /> : null}
+              {segments.map((segment, segmentIndex) => {
+                const first = segment[0]!;
+                const segmentLast = segment.at(-1)!;
+                const path = segment.map((point, index) => `${index === 0 ? "M" : "L"}${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" ");
+                const area = segment.length > 1
+                  ? `M${first.x.toFixed(1)},${baseline.toFixed(1)} L${segment.map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" L")} L${segmentLast.x.toFixed(1)},${baseline.toFixed(1)} Z`
+                  : null;
+                return (
+                  <g key={`${item.key}-${segmentIndex}`}>
+                    {area ? <path className={`v3-chart-area v3-area-${tone}`} d={area} /> : null}
+                    {segment.length > 1 ? <path className={`v3-chart-line v3-line-${tone}`} d={path} vectorEffect="non-scaling-stroke" /> : null}
+                  </g>
+                );
+              })}
               <circle className={`v3-chart-endpoint v3-point-${tone}`} cx={last.x} cy={last.y} r="4" />
             </g>
           );
