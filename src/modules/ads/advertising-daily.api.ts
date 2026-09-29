@@ -1,5 +1,5 @@
-import type { AdvertisingProviderFilter } from "@/modules/analytics/unified-advertising.types";
 import type { AnalyticsRange } from "@/modules/analytics/analytics.types";
+import type { AdvertisingProviderFilter } from "@/modules/ads/components/AdvertisingProviderScope";
 import { storeApi } from "@/shared/lib/store-api";
 
 export type AdvertisingDailyPoint = {
