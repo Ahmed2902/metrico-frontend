@@ -36,3 +36,19 @@
 
 /* Workspace consolidation fixes for Analytics, Product Detail and Intelligence. */
 @import "./frontend-v2-workspace-ux-fixes.css";
+
+/* Compatibility aliases for the final targeted layer. */
+.stride-workspace {
+  --ui-shadow-xs: var(--ui-shadow-sm);
+  --ui-accent-strong: var(--ui-accent);
+}
+
+/* Product identity status must retain the shared badge primitive instead of inheriting copy rules. */
+.stride-workspace .product-detail-page .detail-product-identity > .status-badge {
+  display: inline-flex;
+  margin: 0;
+  overflow: visible;
+  color: inherit;
+  font-size: 10px;
+  white-space: nowrap;
+}
