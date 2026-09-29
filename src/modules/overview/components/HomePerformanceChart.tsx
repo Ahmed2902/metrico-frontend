@@ -1,8 +1,8 @@
 "use client";
 
 import { useId, useMemo, useState, type PointerEvent } from "react";
-import type { PerformanceAnalyticsPoint } from "@/modules/analytics/performance.types";
 import { formatChange } from "@/modules/analytics/analytics.formatters";
+import type { PerformanceAnalyticsPoint } from "@/modules/analytics/performance.types";
 import { formatMoney, formatNumber } from "@/shared/lib/format";
 
 type MetricKey = "revenue" | "orders" | "refunds";
@@ -12,7 +12,6 @@ type MetricDefinition = {
   label: string;
   tone: string;
   values(points: PerformanceAnalyticsPoint[]): number[];
-  total(points: PerformanceAnalyticsPoint[]): number;
   format(value: number, currency: string): string;
 };
 
@@ -22,7 +21,6 @@ const METRICS: MetricDefinition[] = [
     label: "Revenue",
     tone: "var(--ui-accent)",
     values: (points) => points.map((point) => point.commerce.netOrderValue),
-    total: (points) => points.reduce((sum, point) => sum + point.commerce.netOrderValue, 0),
     format: (value, currency) => formatMoney(value, currency),
   },
   {
@@ -30,7 +28,6 @@ const METRICS: MetricDefinition[] = [
     label: "Orders",
     tone: "var(--ui-info)",
     values: (points) => points.map((point) => point.commerce.orders),
-    total: (points) => points.reduce((sum, point) => sum + point.commerce.orders, 0),
     format: (value) => formatNumber(value),
   },
   {
@@ -38,7 +35,6 @@ const METRICS: MetricDefinition[] = [
     label: "Refunds",
     tone: "var(--ui-danger)",
     values: (points) => points.map((point) => point.commerce.refunds),
-    total: (points) => points.reduce((sum, point) => sum + point.commerce.refunds, 0),
     format: (value, currency) => formatMoney(value, currency),
   },
 ];
@@ -46,12 +42,14 @@ const METRICS: MetricDefinition[] = [
 export function HomePerformanceChart({
   points,
   currency,
+  current,
   revenueChange,
   ordersChange,
   refundsChange,
 }: {
   points: PerformanceAnalyticsPoint[];
   currency: string;
+  current: { revenue: number; orders: number; refunds: number };
   revenueChange: number | null;
   ordersChange: number | null;
   refundsChange: number | null;
@@ -62,6 +60,7 @@ export function HomePerformanceChart({
   const metric = METRICS.find((item) => item.key === metricKey) ?? METRICS[0]!;
   const values = useMemo(() => metric.values(points), [metric, points]);
   const change = metricKey === "revenue" ? revenueChange : metricKey === "orders" ? ordersChange : refundsChange;
+  const currentValue = metricKey === "revenue" ? current.revenue : metricKey === "orders" ? current.orders : current.refunds;
 
   if (points.length < 2 || values.length < 2) {
     return <div className="v3-chart-empty">No daily commerce trend is available for this window.</div>;
@@ -102,7 +101,7 @@ export function HomePerformanceChart({
             <span className="rounded-full border border-[var(--ui-border)] bg-[var(--ui-surface-soft)] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[.05em] text-[var(--ui-text-faint)]">Daily Shopify evidence</span>
           </div>
           <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <strong className="text-[32px] font-semibold leading-none tracking-[-.045em] text-[var(--ui-text)] tabular-nums">{metric.format(metric.total(points), currency)}</strong>
+            <strong className="text-[32px] font-semibold leading-none tracking-[-.045em] text-[var(--ui-text)] tabular-nums">{metric.format(currentValue, currency)}</strong>
             <span className={change == null ? "text-[11px] text-[var(--ui-text-muted)]" : change >= 0 ? "text-[11px] font-semibold text-[var(--ui-success)]" : "text-[11px] font-semibold text-[var(--ui-danger)]"}>
               {change == null ? "No comparable period" : `${formatChange(change)} vs previous period`}
             </span>
@@ -124,7 +123,7 @@ export function HomePerformanceChart({
         </div>
       </div>
 
-      <div className="relative overflow-hidden rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface-soft)]/40 p-2">
+      <div className="relative overflow-hidden rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface-soft)] p-2">
         <svg
           className="block h-[300px] w-full touch-none"
           viewBox={`0 0 ${width} ${height}`}
