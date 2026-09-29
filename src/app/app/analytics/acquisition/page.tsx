@@ -1,5 +1,5 @@
-import { AnalyticsScreen } from "@/modules/analytics/components/AnalyticsScreenV2";
+import { ProviderNeutralAnalyticsScreen } from "@/modules/analytics/components/ProviderNeutralAnalyticsScreen";
 
 export default function AcquisitionAnalyticsPage() {
-  return <AnalyticsScreen view="acquisition" />;
+  return <ProviderNeutralAnalyticsScreen view="acquisition" />;
 }
