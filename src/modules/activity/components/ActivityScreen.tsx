@@ -29,8 +29,15 @@ export function ActivityScreen() {
 
   const providerState = integrations.data?.integrations;
   const visibleSyncRuns = (syncRuns.data?.syncRuns ?? []).filter((run) => launchFeatures.tiktok || run.provider !== "TIKTOK");
-  const googleStatus = googleAds.data?.status ?? "DISCONNECTED";
-  const googleCustomers = googleAds.data?.selectedCustomerIds.length ?? 0;
+  const googleStatus = googleAds.data?.status ?? (googleAds.loading ? "LOADING" : googleAds.error ? "UNAVAILABLE" : "NOT CONNECTED");
+  const googleCustomers = googleAds.data?.selectedCustomerIds.length ?? null;
+  const googleSummary = googleAds.loading
+    ? "Checking Google Ads state…"
+    : googleAds.error
+      ? "Connection health unavailable"
+      : googleAds.data
+        ? `${formatNumber(googleCustomers)} selected customer${googleCustomers === 1 ? "" : "s"} · ${relativeTime(googleAds.data.lastSyncedAt)}`
+        : "Not connected";
   const providerDescription = "A merchant-readable trail of commerce and provider synchronization, with live connection health for Shopify, Meta, TikTok, and Google Ads where available. Provider secrets and raw payloads stay in the backend.";
 
   return (
@@ -46,10 +53,17 @@ export function ActivityScreen() {
         <div><span>Shopify</span><StatusBadge status={providerState?.shopify?.status ?? "NOT CONNECTED"} /><small>Last sync {relativeTime(providerState?.shopify?.lastSyncedAt)}</small></div>
         <div><span>Meta Ads</span><StatusBadge status={providerState?.meta?.status ?? "NOT CONNECTED"} /><small>{formatNumber(providerState?.meta?.adAccounts.length)} selected accounts</small></div>
         {launchFeatures.tiktok ? <div><span>TikTok Ads</span><StatusBadge status={providerState?.tiktok?.status ?? "NOT CONNECTED"} /><small>{formatNumber(providerState?.tiktok?.advertisers.length)} selected advertisers</small></div> : null}
-        <div><span>Google Ads</span><StatusBadge status={googleStatus} /><small>{formatNumber(googleCustomers)} selected customers · {relativeTime(googleAds.data?.lastSyncedAt)}</small></div>
+        <div><span>Google Ads</span><StatusBadge status={googleStatus} /><small>{googleSummary}</small></div>
         <div><span>Recent sync runs</span><strong>{formatNumber(visibleSyncRuns.length)}</strong><small>Legacy integration run feed</small></div>
         <div><span>Recent orders</span><strong>{formatNumber(orders.data?.total)}</strong><small>Shopify commerce history</small></div>
       </section>
+
+      {googleAds.error ? (
+        <div className="commerce-v2-inline-status" role="status">
+          <span>Google Ads connection health could not be read. The provider is shown as unavailable, not disconnected. {googleAds.error}</span>
+          <button className="text-action" type="button" onClick={() => void googleAds.reload()}>Retry Google Ads</button>
+        </div>
+      ) : null}
 
       <div className="activity-layout">
         <section className="surface-card activity-feed-card">
@@ -79,7 +93,7 @@ export function ActivityScreen() {
               <div><span>Shopify commerce</span><StatusBadge status={providerState?.shopify?.status ?? "NOT CONNECTED"} /><small>{relativeTime(providerState?.shopify?.lastSyncedAt)}</small></div>
               <div><span>Meta paid demand</span><StatusBadge status={providerState?.meta?.status ?? "NOT CONNECTED"} /><small>{providerState?.meta?.adAccounts.map((item) => item.name).join(", ") || "No selected account"}</small></div>
               {launchFeatures.tiktok ? <div><span>TikTok paid demand</span><StatusBadge status={providerState?.tiktok?.status ?? "NOT CONNECTED"} /><small>{providerState?.tiktok?.advertisers.map((item) => item.name).join(", ") || "No selected advertiser"}</small></div> : null}
-              <div><span>Google paid demand</span><StatusBadge status={googleStatus} /><small>{googleCustomers ? `${formatNumber(googleCustomers)} selected customer${googleCustomers === 1 ? "" : "s"}` : googleAds.loading ? "Reading Google Ads state…" : "No selected customer"}</small></div>
+              <div><span>Google paid demand</span><StatusBadge status={googleStatus} /><small>{googleSummary}</small></div>
               <div><span>Decision layer</span><strong>Read-only</strong><small>Sync activity never mutates campaign budgets.</small></div>
             </div>
           )}
