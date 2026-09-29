@@ -1,0 +1,229 @@
+/* Final user-requested workspace corrections. Loaded after all legacy/V2 layers. */
+
+/* Guard against duplicate provider scope planes on Marketing overview. */
+.stride-workspace .marketing-overview-page > .marketing-provider-scope + .marketing-provider-scope,
+.stride-workspace .marketing-overview-page > .advertising-provider-scope + .marketing-provider-scope {
+  display: none !important;
+}
+
+/* Pixel workspace owns its navigation; do not repeat the same tabs locally. */
+.stride-workspace .behavior-live-page .storefront-local-nav {
+  display: none !important;
+}
+
+/* Smooth chart strokes visually as well as geometrically. */
+.stride-workspace .v3-chart-line {
+  stroke-linecap: round !important;
+  stroke-linejoin: round !important;
+}
+
+/* Home storefront funnel ------------------------------------------------- */
+.stride-workspace .home-storefront-funnel-card {
+  overflow: hidden;
+  border-color: color-mix(in srgb, #1499ef 24%, var(--ui-border)) !important;
+  background:
+    radial-gradient(circle at 94% 8%, color-mix(in srgb, #1499ef 10%, transparent), transparent 28%),
+    var(--ui-surface) !important;
+}
+
+.stride-workspace .home-storefront-funnel-card .chart-card-body {
+  padding: 0 !important;
+}
+
+.stride-workspace .home-storefront-ribbon {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  min-height: 290px;
+}
+
+.stride-workspace .home-storefront-summary {
+  display: grid;
+  align-content: center;
+  gap: 0;
+  padding: 18px;
+  border-right: 1px solid var(--ui-border);
+  background: color-mix(in srgb, #1499ef 4%, var(--ui-surface-soft));
+}
+
+.stride-workspace .home-storefront-summary > div {
+  display: grid;
+  gap: 4px;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.stride-workspace .home-storefront-summary > div:last-child { border-bottom: 0; }
+.stride-workspace .home-storefront-summary span { color: var(--ui-text-muted); font-size: 10px; font-weight: 650; }
+.stride-workspace .home-storefront-summary strong { color: var(--ui-text); font-size: 24px; font-weight: 720; letter-spacing: -.035em; }
+
+.stride-workspace .home-storefront-plot {
+  min-width: 0;
+  display: grid;
+  align-content: center;
+  padding: 16px 18px 12px;
+}
+
+.stride-workspace .home-storefront-plot svg { width: 100%; min-height: 210px; overflow: visible; }
+.stride-workspace .home-storefront-grid { stroke: color-mix(in srgb, var(--ui-border) 72%, transparent); stroke-width: 1; }
+.stride-workspace .home-storefront-rate { fill: #fff; font-size: 10px; font-weight: 720; }
+.stride-workspace .home-storefront-labels { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; margin-top: -4px; }
+.stride-workspace .home-storefront-labels > div { min-width: 0; display: grid; gap: 2px; padding: 0 7px; text-align: center; }
+.stride-workspace .home-storefront-labels strong { color: var(--ui-text); font-size: 12px; font-weight: 690; font-variant-numeric: tabular-nums; }
+.stride-workspace .home-storefront-labels span { color: var(--ui-text-muted); font-size: 9.5px; line-height: 1.25; }
+.stride-workspace .home-storefront-loading { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; align-items: end; min-height: 260px; padding: 24px; }
+.stride-workspace .home-storefront-loading span { display: block; min-height: 72px; border-radius: 12px; background: linear-gradient(180deg, color-mix(in srgb, #1499ef 16%, var(--ui-surface)), var(--ui-surface-soft)); animation: homeStorefrontPulse 1.2s ease-in-out infinite alternate; }
+.stride-workspace .home-storefront-loading span:nth-child(2) { min-height: 118px; }
+.stride-workspace .home-storefront-loading span:nth-child(3) { min-height: 96px; }
+.stride-workspace .home-storefront-loading span:nth-child(4) { min-height: 78px; }
+.stride-workspace .home-storefront-loading span:nth-child(5) { min-height: 58px; }
+@keyframes homeStorefrontPulse { from { opacity: .45; } to { opacity: .85; } }
+
+/* Connections: the WHOLE provider zone carries its provider identity. ----- */
+.stride-workspace .integrations-workspace-shell,
+.stride-workspace .integrations-google-extension {
+  width: 100%;
+  min-width: 0;
+}
+
+.stride-workspace .integration-provider-zone {
+  --provider-color: var(--ui-accent);
+  --provider-soft: color-mix(in srgb, var(--provider-color) 8%, var(--ui-surface));
+  --provider-border: color-mix(in srgb, var(--provider-color) 26%, var(--ui-border));
+  isolation: isolate;
+  border-color: var(--provider-border) !important;
+  background:
+    radial-gradient(circle at 96% 0%, color-mix(in srgb, var(--provider-color) 18%, transparent), transparent 34%),
+    linear-gradient(135deg, color-mix(in srgb, var(--provider-color) 10%, var(--ui-surface)) 0%, var(--ui-surface) 46%, color-mix(in srgb, var(--provider-color) 5%, var(--ui-surface)) 100%) !important;
+  box-shadow: 0 12px 34px color-mix(in srgb, var(--provider-color) 8%, transparent), var(--ui-shadow-sm) !important;
+}
+
+.stride-workspace .integration-provider-zone-shopify,
+.stride-workspace .integration-provider-zone-pixel { --provider-color: #95bf47; }
+.stride-workspace .integration-provider-zone-meta { --provider-color: #1877f2; }
+.stride-workspace .integration-provider-zone-tiktok { --provider-color: #25f4ee; }
+.stride-workspace .integration-provider-zone-google { --provider-color: #4285f4; }
+
+.stride-workspace .integration-provider-zone-tiktok {
+  background:
+    radial-gradient(circle at 92% 4%, rgba(254,44,85,.16), transparent 28%),
+    radial-gradient(circle at 6% 96%, rgba(37,244,238,.14), transparent 32%),
+    linear-gradient(135deg, color-mix(in srgb, #111 5%, var(--ui-surface)) 0%, var(--ui-surface) 52%, color-mix(in srgb, #25f4ee 5%, var(--ui-surface)) 100%) !important;
+}
+
+.stride-workspace .integration-provider-zone-google {
+  background:
+    radial-gradient(circle at 94% 0%, rgba(66,133,244,.16), transparent 30%),
+    radial-gradient(circle at 0% 100%, rgba(52,168,83,.11), transparent 34%),
+    linear-gradient(135deg, color-mix(in srgb, #fbbc05 5%, var(--ui-surface)) 0%, var(--ui-surface) 55%, color-mix(in srgb, #ea4335 4%, var(--ui-surface)) 100%) !important;
+}
+
+.stride-workspace .integration-provider-zone .integration-zone-header {
+  border-bottom-color: var(--provider-border) !important;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--provider-color) 11%, var(--ui-surface-soft)), color-mix(in srgb, var(--ui-surface) 94%, transparent)) !important;
+}
+
+.stride-workspace .integration-provider-zone .integration-zone-marker,
+.stride-workspace .integration-provider-zone::before {
+  background: var(--provider-color) !important;
+}
+
+.stride-workspace .integration-provider-zone .integration-zone-marker {
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--provider-color) 14%, transparent) !important;
+}
+
+.stride-workspace .integration-provider-zone .integration-zone-body {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--provider-color) 2.5%, transparent), transparent 34%) !important;
+}
+
+.stride-workspace .integration-provider-zone .integration-provider-card,
+.stride-workspace .integration-provider-zone .pipeline-card,
+.stride-workspace .integration-provider-zone .shopify-connect-panel,
+.stride-workspace .integration-provider-zone .integration-data-links,
+.stride-workspace .integration-provider-zone .state-panel,
+.stride-workspace .integration-provider-zone details,
+.stride-workspace .integration-provider-zone fieldset {
+  border-color: color-mix(in srgb, var(--provider-color) 14%, var(--ui-border)) !important;
+  background: color-mix(in srgb, var(--provider-color) 2.5%, var(--ui-surface)) !important;
+}
+
+.stride-workspace .integration-provider-zone .provider-card-top {
+  min-height: 78px;
+  padding: 14px 16px !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--provider-color) 14%, var(--ui-border));
+}
+
+.stride-workspace .integration-provider-zone .provider-logo {
+  display: grid !important;
+  place-items: center !important;
+  width: 42px !important;
+  height: 42px !important;
+  border: 1px solid color-mix(in srgb, var(--provider-color) 34%, var(--ui-border)) !important;
+  border-radius: 12px !important;
+  background: color-mix(in srgb, var(--provider-color) 12%, var(--ui-surface)) !important;
+  color: var(--provider-color) !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #fff 16%, transparent);
+}
+
+.stride-workspace .integration-provider-zone .provider-identity { display: flex !important; align-items: center !important; gap: 12px !important; min-width: 0; }
+.stride-workspace .integration-provider-zone .provider-identity > div:last-child { min-width: 0; }
+.stride-workspace .integration-provider-zone .provider-identity span { color: var(--ui-text-muted); font-size: 9.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.stride-workspace .integration-provider-zone .provider-identity h2 { margin: 2px 0 0 !important; color: var(--ui-text); font-size: 15px !important; font-weight: 720 !important; }
+.stride-workspace .integration-provider-zone .provider-identity p { max-width: 76ch; margin: 3px 0 0 !important; color: var(--ui-text-muted); font-size: 10.5px !important; line-height: 1.45; }
+
+/* Normalize raw provider forms/lists into proper controls. */
+.stride-workspace .integration-provider-zone select,
+.stride-workspace .integration-provider-zone input[type="text"],
+.stride-workspace .integration-provider-zone input[type="url"] {
+  min-height: 38px !important;
+  border: 1px solid color-mix(in srgb, var(--provider-color) 16%, var(--ui-border-strong)) !important;
+  border-radius: 9px !important;
+  background: var(--ui-surface) !important;
+  color: var(--ui-text) !important;
+  box-shadow: none !important;
+}
+
+.stride-workspace .integration-provider-zone label:has(input[type="checkbox"]) {
+  min-height: 42px;
+  border-color: color-mix(in srgb, var(--provider-color) 14%, var(--ui-border)) !important;
+  background: color-mix(in srgb, var(--provider-color) 2%, var(--ui-surface)) !important;
+}
+
+.stride-workspace .integration-provider-zone label:has(input[type="checkbox"]):hover {
+  border-color: color-mix(in srgb, var(--provider-color) 34%, var(--ui-border-strong)) !important;
+  background: color-mix(in srgb, var(--provider-color) 5%, var(--ui-surface)) !important;
+}
+
+.stride-workspace .integration-provider-zone .provider-coming-soon {
+  display: grid !important;
+  gap: 10px !important;
+  padding: 16px !important;
+  border: 1px dashed color-mix(in srgb, var(--provider-color) 24%, var(--ui-border)) !important;
+  border-radius: 11px !important;
+  background: color-mix(in srgb, var(--provider-color) 3.5%, var(--ui-surface-soft)) !important;
+}
+.stride-workspace .integration-provider-zone .provider-coming-soon > span { color: var(--provider-color) !important; font-size: 9.5px !important; font-weight: 750 !important; letter-spacing: .05em; text-transform: uppercase; }
+.stride-workspace .integration-provider-zone .provider-coming-soon > strong { color: var(--ui-text) !important; font-size: 13px !important; }
+.stride-workspace .integration-provider-zone .provider-coming-soon > p { max-width: 82ch; margin: 0 !important; color: var(--ui-text-muted) !important; font-size: 10.75px !important; line-height: 1.5 !important; }
+
+.stride-workspace .integrations-google-extension { margin-top: 22px; }
+.stride-workspace .integrations-google-extension > .integration-provider-zone { width: min(100%, 1280px); margin-inline: auto; }
+
+/* Decision evidence: avoid blank two-column shells when backend provides direct current evidence. */
+.stride-workspace .stride-decision-evidence-grid:has(> :only-child) { grid-template-columns: minmax(0, 1fr) !important; }
+
+@media (max-width: 900px) {
+  .stride-workspace .home-storefront-ribbon { grid-template-columns: 1fr; }
+  .stride-workspace .home-storefront-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); border-right: 0; border-bottom: 1px solid var(--ui-border); }
+  .stride-workspace .home-storefront-summary > div { padding: 10px 12px; border-right: 1px solid var(--ui-border); border-bottom: 0; }
+  .stride-workspace .home-storefront-summary > div:last-child { border-right: 0; }
+}
+
+@media (max-width: 640px) {
+  .stride-workspace .home-storefront-summary { grid-template-columns: 1fr; }
+  .stride-workspace .home-storefront-summary > div { border-right: 0; border-bottom: 1px solid var(--ui-border); }
+  .stride-workspace .home-storefront-labels { gap: 5px; }
+  .stride-workspace .home-storefront-labels strong { font-size: 10px; }
+  .stride-workspace .home-storefront-labels span { font-size: 8.5px; }
+}
