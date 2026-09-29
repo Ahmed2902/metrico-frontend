@@ -115,9 +115,9 @@ export function SimpleLineChart({
               {segments.map((segment, segmentIndex) => {
                 const first = segment[0]!;
                 const segmentLast = segment.at(-1)!;
-                const path = segment.map((point, index) => `${index === 0 ? "M" : "L"}${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" ");
+                const path = smoothPath(segment);
                 const area = segment.length > 1
-                  ? `M${first.x.toFixed(1)},${baseline.toFixed(1)} L${segment.map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" L")} L${segmentLast.x.toFixed(1)},${baseline.toFixed(1)} Z`
+                  ? `${path} L${segmentLast.x.toFixed(1)},${baseline.toFixed(1)} L${first.x.toFixed(1)},${baseline.toFixed(1)} Z`
                   : null;
                 return (
                   <g key={`${item.key}-${segmentIndex}`}>
@@ -140,6 +140,27 @@ export function SimpleLineChart({
       </div>
     </div>
   );
+}
+
+function smoothPath(points: PlottedPoint[]) {
+  if (!points.length) return "";
+  if (points.length === 1) return `M${points[0]!.x.toFixed(1)},${points[0]!.y.toFixed(1)}`;
+  if (points.length === 2) return `M${points[0]!.x.toFixed(1)},${points[0]!.y.toFixed(1)} L${points[1]!.x.toFixed(1)},${points[1]!.y.toFixed(1)}`;
+
+  const tension = 0.18;
+  let path = `M${points[0]!.x.toFixed(1)},${points[0]!.y.toFixed(1)}`;
+  for (let index = 0; index < points.length - 1; index += 1) {
+    const previous = points[Math.max(0, index - 1)]!;
+    const current = points[index]!;
+    const next = points[index + 1]!;
+    const after = points[Math.min(points.length - 1, index + 2)]!;
+    const control1X = current.x + (next.x - previous.x) * tension;
+    const control1Y = current.y + (next.y - previous.y) * tension;
+    const control2X = next.x - (after.x - current.x) * tension;
+    const control2Y = next.y - (after.y - current.y) * tension;
+    path += ` C${control1X.toFixed(1)},${control1Y.toFixed(1)} ${control2X.toFixed(1)},${control2Y.toFixed(1)} ${next.x.toFixed(1)},${next.y.toFixed(1)}`;
+  }
+  return path;
 }
 
 function compact(value: number) {
