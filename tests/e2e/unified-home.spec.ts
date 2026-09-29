@@ -78,7 +78,10 @@ test("Overview uses unified same-currency economics and a provider-neutral paid-
 
   await expect(page.getByRole("heading", { name: "Business performance" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Needs attention" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Paid media snapshot" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Paid media" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Revenue" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Orders" }).click();
+  await expect(page.getByRole("img", { name: "Orders daily trend" })).toBeVisible();
 
   const paidMedia = page.locator(".home-paid-media-card");
   await expect(paidMedia.getByText("Meta", { exact: true })).toBeVisible();
@@ -87,6 +90,10 @@ test("Overview uses unified same-currency economics and a provider-neutral paid-
   await expect(paidMedia).toContainText("$180.00");
   await expect(paidMedia).toContainText("6.67×");
   await expect(paidMedia).toContainText("5.00×");
+  const google = paidMedia.locator(".home-provider-card").filter({ has: page.getByText("Google Ads", { exact: true }) });
+  await expect(google).toHaveAttribute("href", /provider=GOOGLE_ADS/);
+  await expect(google).toHaveAttribute("href", /currency=USD/);
+  await expect(google).toHaveAttribute("href", /days=30/);
   await expect(page.getByText(/Confidence/i)).toHaveCount(0);
   await expect(page.getByText(/Evidence quality/i)).toHaveCount(0);
 });
