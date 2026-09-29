@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import { getUnifiedDecisions, getUnifiedHome, unifiedRangeKey } from "@/modules/analytics/analytics.api";
 import { formatRatio } from "@/modules/analytics/analytics.formatters";
 import type { UnifiedProvider } from "@/modules/analytics/unified-analytics.types";
+import type { IntelligenceRecommendation } from "@/modules/intelligence/intelligence.types";
 import { ProductQuickViewDrawer } from "@/modules/products/components/ProductQuickViewDrawer";
 import { useSession } from "@/modules/session/SessionProvider";
 import {
@@ -16,13 +17,14 @@ import {
 } from "@/shared/components/analytics/AnalyticsPeriodSelect";
 import { ChartCard } from "@/shared/components/analytics/ChartCard";
 import { MetricCard } from "@/shared/components/analytics/MetricCard";
-import { SimpleLineChart } from "@/shared/components/analytics/SimpleLineChart";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatMoney, formatNumber, titleCase } from "@/shared/lib/format";
 import { getOverviewDashboard } from "../overview.api";
+import { HomeFreshness, paidFreshnessItems } from "./HomeFreshness";
+import { HomePerformanceChart } from "./HomePerformanceChart";
 
 const PROVIDER_ORDER: Record<UnifiedProvider, number> = {
   META: 0,
@@ -31,11 +33,12 @@ const PROVIDER_ORDER: Record<UnifiedProvider, number> = {
 };
 
 export function OverviewScreen() {
-  const { store } = useSession();
+  const { store, user } = useSession();
   const storeId = store?.id ?? null;
   const timeZone = store?.ianaTimezone ?? "UTC";
   const [period, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodPreset("LAST_30", timeZone));
   const [quickViewProductId, setQuickViewProductId] = useState<string | null>(null);
+  const [hoveredProductId, setHoveredProductId] = useState<string | null>(null);
   const periodKey = analyticsPeriodRangeKey(period);
   const unifiedKey = unifiedRangeKey(period.range);
 
@@ -58,7 +61,16 @@ export function OverviewScreen() {
   const providerEvidence = [...(unified?.providerEvidence ?? [])]
     .sort((a, b) => PROVIDER_ORDER[a.provider] - PROVIDER_ORDER[b.provider]);
   const selectedPeriodLabel = analyticsPeriodLabel(period);
-  const greeting = greetingForTimeZone(timeZone);
+  const firstName = user?.name?.trim().split(/\s+/)[0] || null;
+  const greeting = greetingForTimeZone(timeZone, firstName);
+  const shopifySyncedAt = dashboard.data?.overview.availability.shopify.lastStoreSyncedAt
+    ?? dashboard.data?.overview.availability.shopify.lastSyncedAt
+    ?? null;
+  const freshnessItems = [
+    { label: "Shopify", syncedAt: shopifySyncedAt },
+    ...paidFreshnessItems(providerEvidence),
+  ];
+
   const headerActions = (
     <>
       <AnalyticsPeriodSelect
@@ -73,8 +85,9 @@ export function OverviewScreen() {
         disabled={dashboard.loading || unifiedHome.loading || decisions.loading}
         onClick={() => void Promise.all([dashboard.reload(), unifiedHome.reload(), decisions.reload()])}
       >
-        Refresh
+        {dashboard.loading || unifiedHome.loading || decisions.loading ? "Refreshing…" : "Refresh"}
       </button>
+      {dashboard.data ? <HomeFreshness items={freshnessItems} /> : null}
     </>
   );
 
@@ -117,7 +130,6 @@ export function OverviewScreen() {
   const inventorySection = dashboard.data.sections.inventory;
   const points = performance.available ? performance.data.points : [];
   const revenueTrend = points.map((point) => point.commerce.netOrderValue);
-  const refundTrend = points.map((point) => point.commerce.refunds);
 
   const economics = unified?.blendedEconomics.current;
   const paidLoading = unifiedHome.loading && !unified;
@@ -134,14 +146,28 @@ export function OverviewScreen() {
   const decisionsHref = scopedDecisionsHref(period.range);
 
   const topProducts = topProductsSection?.available ? topProductsSection.data.slice(0, 5) : [];
+  const allInventoryItems = inventorySection.available ? inventorySection.data.items : [];
   const inventoryItems = inventorySection.available
-    ? [...inventorySection.data.items]
+    ? [...allInventoryItems]
       .sort((a, b) => (a.daysCover ?? Number.POSITIVE_INFINITY) - (b.daysCover ?? Number.POSITIVE_INFINITY))
       .slice(0, 5)
     : [];
+  const inventoryByProduct = new Map<string, (typeof allInventoryItems)[number]>();
+  for (const row of allInventoryItems) {
+    const previous = inventoryByProduct.get(row.product.id);
+    if (!previous || (row.daysCover ?? Number.POSITIVE_INFINITY) < (previous.daysCover ?? Number.POSITIVE_INFINITY)) {
+      inventoryByProduct.set(row.product.id, row);
+    }
+  }
 
   return (
     <div className="feature-page stride-home-v2">
+      <span
+        aria-hidden="true"
+        className="pointer-events-none fixed right-0 top-[29vh] z-30 h-36 w-[3px] rounded-l-full bg-[var(--ui-info)] opacity-45"
+        style={{ boxShadow: "0 0 26px color-mix(in srgb, var(--ui-info) 48%, transparent)" }}
+      />
+
       <PageHeader
         eyebrow="Home"
         title={greeting}
@@ -164,6 +190,7 @@ export function OverviewScreen() {
           tone="commerce"
           points={revenueTrend}
           detail={`${formatNumber(current.orders)} Shopify orders`}
+          footer={<KpiDefinition text="Shopify order value after recorded refunds in the selected period." />}
         />
         <MetricCard
           label="Paid spend"
@@ -172,6 +199,7 @@ export function OverviewScreen() {
           inverseChange
           tone="paid"
           detail={paidSpendAvailable ? "Compatible selected-account spend" : firstPaidLimitation ?? "Paid-media evidence is incomplete"}
+          footer={<KpiDefinition text="Paid spend is included only when selected-account currency and evidence are compatible." />}
         />
         <MetricCard
           label="Contribution after ads"
@@ -179,6 +207,7 @@ export function OverviewScreen() {
           change={contributionAvailable ? unified?.blendedEconomics.change.contributionAfterAdvertising ?? null : null}
           tone="profit"
           detail={contributionAvailable ? "Commerce contribution after compatible paid spend" : firstPaidLimitation ?? "Requires compatible paid and cost evidence"}
+          footer={<KpiDefinition text="Commerce contribution after known product costs and compatible paid-media spend. It is not net profit." />}
         />
         <MetricCard
           label="Blended MER"
@@ -186,6 +215,7 @@ export function OverviewScreen() {
           change={merAvailable ? unified?.blendedEconomics.change.mer ?? null : null}
           tone="info"
           detail={merAvailable ? "Shopify net revenue ÷ compatible paid spend" : firstPaidLimitation ?? "Requires complete compatible paid spend"}
+          footer={<KpiDefinition text="Shopify net revenue divided by compatible paid-media spend for the same selected period." />}
         />
       </section>
 
@@ -194,31 +224,18 @@ export function OverviewScreen() {
           className="home-performance-card"
           eyebrow="Performance"
           title="Business performance"
-          description="The commerce signal that anchors every other Stride decision."
-          action={<Link className="text-action" href="/app/analytics">Open analytics →</Link>}
+          description="Daily Shopify evidence, with exact values on hover. No paid-media total is projected into days Stride did not observe."
+          action={<Link className="text-action" href={scopedAnalyticsHref(period.range)}>Open analytics →</Link>}
         >
-          <div className="home-performance-hero">
-            <div>
-              <span>Net revenue</span>
-              <strong>{formatMoney(current.netOrderValue, data.currency)}</strong>
-              <small>{selectedPeriodLabel}</small>
-            </div>
-            <div className="home-performance-support">
-              <div><span>Orders</span><strong>{formatNumber(current.orders)}</strong></div>
-              <div><span>Refunds</span><strong>{formatMoney(current.refunds, data.currency)}</strong></div>
-            </div>
-          </div>
           {performance.available ? (
-            <SimpleLineChart
-              labels={points.map((point) => point.date)}
-              series={[
-                { key: "revenue", label: "Net revenue", values: revenueTrend, tone: "commerce" },
-                { key: "refunds", label: "Refunds", values: refundTrend, tone: "danger" },
-              ]}
-              yLabel={data.currency}
+            <HomePerformanceChart
+              points={points}
+              currency={data.currency}
+              revenueChange={commerceChange.netOrderValue}
+              ordersChange={commerceChange.orders}
+              refundsChange={commerceChange.refunds}
             />
           ) : <div className="v3-chart-empty">Performance trend is temporarily unavailable.</div>}
-          <p className="home-chart-truth-note">Paid-media period totals are not projected into this time series. Stride only charts daily evidence it actually has.</p>
         </ChartCard>
 
         <ChartCard
@@ -242,7 +259,7 @@ export function OverviewScreen() {
             />
           ) : recommendations.length ? (
             <div className="home-finding-list">
-              {recommendations.slice(0, 5).map((item) => (
+              {recommendations.slice(0, 4).map((item) => (
                 <Link className="home-finding-row" data-severity={item.severity} href={decisionsHref} key={item.occurrenceKey}>
                   <span className="home-finding-rail" aria-hidden="true" />
                   <div className="home-finding-copy">
@@ -251,7 +268,10 @@ export function OverviewScreen() {
                       {item.entityName ? <span>{item.entityName}</span> : null}
                     </div>
                     <strong>{item.title}</strong>
-                    <p>{item.decisionMessage ?? item.summary ?? item.suggestedAction}</p>
+                    <div className="mt-2 grid gap-1.5">
+                      <FindingDetail label="Evidence" value={findingEvidence(item)} />
+                      <FindingDetail label="Next" value={item.suggestedAction} />
+                    </div>
                   </div>
                   <span className="home-finding-action">Review →</span>
                 </Link>
@@ -274,24 +294,42 @@ export function OverviewScreen() {
         <ChartCard
           className="home-products-card"
           eyebrow="Commerce"
-          title="Product performance"
-          description="Products contributing the most Shopify net revenue in this period."
-          action={<Link className="text-action" href="/app/analytics/products">Product analytics →</Link>}
+          title="Products driving revenue"
+          description="Top Shopify products, connected directly to the inventory context Stride sees elsewhere on Home."
+          action={<Link className="text-action" href={scopedProductAnalyticsHref(period.range)}>Product analytics →</Link>}
         >
           {topProductsSection?.available ? (
             topProducts.length ? (
               <div className="home-table-wrap">
                 <table className="home-compact-table">
-                  <thead><tr><th>Product</th><th>Revenue</th><th>Units</th><th>Orders</th></tr></thead>
+                  <thead><tr><th>Product</th><th>Revenue</th><th>Units</th><th>Inventory</th></tr></thead>
                   <tbody>
-                    {topProducts.map((row) => (
-                      <tr key={row.product.id}>
-                        <td><button className="home-entity-button" type="button" onClick={() => setQuickViewProductId(row.product.id)}>{row.product.title}</button></td>
-                        <td>{formatMoney(row.netRevenue, data.currency)}</td>
-                        <td>{formatNumber(row.netUnits)}</td>
-                        <td>{formatNumber(row.orderCount)}</td>
-                      </tr>
-                    ))}
+                    {topProducts.map((row) => {
+                      const inventory = inventoryByProduct.get(row.product.id);
+                      const state = inventory ? inventoryStatus(inventory.daysCover, inventory.available, inventory.unitsPerDay) : null;
+                      const highlighted = hoveredProductId === row.product.id;
+                      return (
+                        <tr
+                          key={row.product.id}
+                          className="transition-colors duration-150"
+                          style={{ background: highlighted ? "var(--ui-accent-soft)" : undefined }}
+                          onMouseEnter={() => setHoveredProductId(row.product.id)}
+                          onMouseLeave={() => setHoveredProductId(null)}
+                          onFocus={() => setHoveredProductId(row.product.id)}
+                          onBlur={() => setHoveredProductId(null)}
+                        >
+                          <td>
+                            <button className="home-entity-button inline-flex items-center gap-2.5" type="button" onClick={() => setQuickViewProductId(row.product.id)}>
+                              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md border border-[var(--ui-border)] bg-[var(--ui-surface-soft)] text-[10px] font-bold text-[var(--ui-text-muted)]" aria-hidden="true">{row.product.title.slice(0, 1).toUpperCase()}</span>
+                              <span className="truncate">{row.product.title}</span>
+                            </button>
+                          </td>
+                          <td>{formatMoney(row.netRevenue, data.currency)}</td>
+                          <td>{formatNumber(row.netUnits)}</td>
+                          <td>{state ? <StatusBadge status={state.label} tone={state.tone} /> : <span className="text-[10px] text-[var(--ui-text-faint)]">No stock context</span>}</td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -303,7 +341,7 @@ export function OverviewScreen() {
           className="home-inventory-card"
           eyebrow="Operations"
           title="Inventory pressure"
-          description="Products closest to inventory pressure based on observed days of cover."
+          description="The products closest to a stock constraint, ordered by observed days of cover."
           action={<Link className="text-action" href="/app/inventory">Open inventory →</Link>}
         >
           {inventorySection.available ? (
@@ -312,8 +350,17 @@ export function OverviewScreen() {
                 {inventoryItems.map((row) => {
                   const status = inventoryStatus(row.daysCover, row.available, row.unitsPerDay);
                   const pressure = inventoryPressure(row.daysCover);
+                  const highlighted = hoveredProductId === row.product.id;
                   return (
-                    <article className="home-inventory-row" key={row.inventoryItemId}>
+                    <article
+                      className="home-inventory-row transition-colors duration-150"
+                      key={row.inventoryItemId}
+                      style={{ background: highlighted ? "var(--ui-accent-soft)" : undefined }}
+                      onMouseEnter={() => setHoveredProductId(row.product.id)}
+                      onMouseLeave={() => setHoveredProductId(null)}
+                      onFocus={() => setHoveredProductId(row.product.id)}
+                      onBlur={() => setHoveredProductId(null)}
+                    >
                       <div className="home-inventory-title-row">
                         <button className="home-entity-button" type="button" onClick={() => setQuickViewProductId(row.product.id)}>{row.product.title}</button>
                         <StatusBadge status={status.label} tone={status.tone} />
@@ -335,9 +382,9 @@ export function OverviewScreen() {
       <ChartCard
         className="home-paid-media-card"
         eyebrow="Marketing"
-        title="Paid media snapshot"
-        description="Provider-reported performance by connected paid-media source. Provider attribution is not treated as unique Shopify revenue."
-        action={<Link className="text-action" href="/app/ads?provider=ALL">Open Marketing →</Link>}
+        title="Paid media"
+        description="Provider-reported performance by connected source. These values stay separate from unique Shopify revenue."
+        action={<Link className="text-action" href={scopedAdsHref("ALL", period.range)}>Open Marketing →</Link>}
       >
         {unifiedHome.error ? (
           <StatePanel
@@ -352,11 +399,15 @@ export function OverviewScreen() {
           <div className="home-provider-grid">
             {providerEvidence.map((row) => {
               const currency = row.currency ?? paidCurrency;
+              const latestSync = row.current.latestSyncedAt ?? null;
               return (
-                <Link className="home-provider-card" href={`/app/ads?provider=${encodeURIComponent(row.provider)}`} key={`${row.provider}:${row.currency ?? "unknown"}`}>
+                <Link className="home-provider-card group/provider" href={scopedAdsHref(row.provider, period.range)} key={`${row.provider}:${row.currency ?? "unknown"}`}>
                   <div className="home-provider-head">
                     <span className={`home-provider-mark home-provider-${row.provider.toLowerCase().replace("_", "-")}`} aria-hidden="true" />
-                    <div><strong>{providerLabel(row.provider)}</strong><small>{row.currency ?? "Currency unknown"}</small></div>
+                    <div>
+                      <strong>{providerLabel(row.provider)}</strong>
+                      <small>{row.accountIds.length} account{row.accountIds.length === 1 ? "" : "s"} · {row.currency ?? "Currency unknown"}</small>
+                    </div>
                     <span className={row.current.evidenceAvailable ? "home-provider-state is-ready" : "home-provider-state is-unavailable"}>{row.current.evidenceAvailable ? "Ready" : "Unavailable"}</span>
                   </div>
                   <dl className="home-provider-metrics">
@@ -364,6 +415,10 @@ export function OverviewScreen() {
                     <div><dt>Provider ROAS</dt><dd>{row.current.evidenceAvailable ? formatRatio(row.current.providerRoas) : "—"}</dd></div>
                     <div><dt>Clicks</dt><dd>{row.current.evidenceAvailable ? formatNumber(row.current.clicks) : "—"}</dd></div>
                   </dl>
+                  <div className="mt-3 flex items-center justify-between border-t border-[var(--ui-border)] pt-2 text-[10px] text-[var(--ui-text-faint)]">
+                    <span>{latestSync ? `Synced ${relativeTime(latestSync)}` : "Sync time unavailable"}</span>
+                    <span className="font-semibold text-[var(--ui-text-muted)] transition-transform group-hover/provider:translate-x-0.5">Inspect →</span>
+                  </div>
                 </Link>
               );
             })}
@@ -413,19 +468,58 @@ function OverviewSkeleton({
   );
 }
 
-function greetingForTimeZone(timeZone: string) {
+function KpiDefinition({ text }: { text: string }) {
+  return <span className="cursor-help text-[9.5px] text-[var(--ui-text-faint)]" title={text}>ⓘ Definition</span>;
+}
+
+function FindingDetail({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="grid grid-cols-[52px_minmax(0,1fr)] gap-2 text-[10px] leading-[1.35]">
+      <span className="font-bold uppercase tracking-[.06em] text-[var(--ui-text-faint)]">{label}</span>
+      <p className="m-0 text-[var(--ui-text-muted)]">{value}</p>
+    </div>
+  );
+}
+
+function findingEvidence(item: IntelligenceRecommendation) {
+  const message = item.decisionMessage?.trim();
+  if (message) return message;
+  const summary = item.summary?.trim();
+  if (summary) return summary;
+  return `Observed during ${item.observationStart} → ${item.observationEnd}.`;
+}
+
+function greetingForTimeZone(timeZone: string, firstName: string | null) {
+  let base = "Business overview";
   try {
     const hour = Number(new Intl.DateTimeFormat("en-US", { hour: "2-digit", hourCycle: "h23", timeZone }).format(new Date()));
-    if (hour < 12) return "Good morning";
-    if (hour < 18) return "Good afternoon";
-    return "Good evening";
+    if (hour < 12) base = "Good morning";
+    else if (hour < 18) base = "Good afternoon";
+    else base = "Good evening";
   } catch {
-    return "Business overview";
+    base = "Business overview";
   }
+  return firstName ? `${base}, ${firstName}` : base;
 }
 
 function scopedDecisionsHref(range: AnalyticsPeriodSelection["range"]) {
-  const params = new URLSearchParams({ provider: "ALL" });
+  return scopedRangeHref("/app/intelligence", range, { provider: "ALL" });
+}
+
+function scopedAnalyticsHref(range: AnalyticsPeriodSelection["range"]) {
+  return scopedRangeHref("/app/analytics", range);
+}
+
+function scopedProductAnalyticsHref(range: AnalyticsPeriodSelection["range"]) {
+  return scopedRangeHref("/app/analytics/products", range);
+}
+
+function scopedAdsHref(provider: UnifiedProvider | "ALL", range: AnalyticsPeriodSelection["range"]) {
+  return scopedRangeHref("/app/ads", range, { provider });
+}
+
+function scopedRangeHref(path: string, range: AnalyticsPeriodSelection["range"], extras: Record<string, string> = {}) {
+  const params = new URLSearchParams(extras);
   if (range.from && range.to) {
     params.set("from", range.from);
     params.set("to", range.to);
@@ -433,7 +527,8 @@ function scopedDecisionsHref(range: AnalyticsPeriodSelection["range"]) {
   } else if (range.days != null) {
     params.set("days", String(range.days));
   }
-  return `/app/intelligence?${params.toString()}`;
+  const query = params.toString();
+  return query ? `${path}?${query}` : path;
 }
 
 function providerLabel(provider: UnifiedProvider) {
@@ -453,4 +548,17 @@ function inventoryStatus(daysCover: number | null, available: number, unitsPerDa
   if (daysCover <= 7) return { label: "Stockout risk", tone: "danger" as const };
   if (daysCover <= 14) return { label: "Low cover", tone: "warn" as const };
   return { label: "Healthy", tone: "good" as const };
+}
+
+function relativeTime(value: string) {
+  const timestamp = new Date(value).getTime();
+  if (!Number.isFinite(timestamp)) return "unknown";
+  const seconds = Math.round((timestamp - Date.now()) / 1000);
+  const formatter = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
+  if (Math.abs(seconds) < 60) return formatter.format(seconds, "second");
+  const minutes = Math.round(seconds / 60);
+  if (Math.abs(minutes) < 60) return formatter.format(minutes, "minute");
+  const hours = Math.round(minutes / 60);
+  if (Math.abs(hours) < 24) return formatter.format(hours, "hour");
+  return formatter.format(Math.round(hours / 24), "day");
 }
