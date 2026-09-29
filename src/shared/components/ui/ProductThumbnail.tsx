@@ -1,6 +1,8 @@
+/* eslint-disable @next/next/no-img-element */
+
 export function ProductThumbnail({ src, title }: { src?: string | null; title: string }) {
   return (
-    <span className="product-thumbnail" aria-hidden="true">
+    <span className="product-thumbnail" aria-hidden="true" title={title}>
       {src ? (
         <img src={src} alt="" loading="lazy" decoding="async" />
       ) : (
@@ -10,7 +12,6 @@ export function ProductThumbnail({ src, title }: { src?: string | null; title: s
           <circle cx="9" cy="9" r="1.2" />
         </svg>
       )}
-      <span className="sr-only">{title}</span>
     </span>
   );
 }
