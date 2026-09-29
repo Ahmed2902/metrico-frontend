@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState, type PointerEvent } from "react";
+import { useId, useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { formatChange } from "@/modules/analytics/analytics.formatters";
 import type { PerformanceAnalyticsPoint } from "@/modules/analytics/performance.types";
 import { formatMoney, formatNumber } from "@/shared/lib/format";
@@ -37,7 +37,7 @@ export function HomePerformanceChart({
   refundsChange: number | null;
 }) {
   const [metricKey, setMetricKey] = useState<MetricKey>("revenue");
-  const [hoverIndex, setHoverIndex] = useState<number | null>(null);
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const gradientId = useId().replace(/:/g, "");
   const metric = METRICS.find((item) => item.key === metricKey) ?? METRICS[0]!;
   const values = useMemo(() => metric.values(points), [metric, points]);
@@ -65,29 +65,45 @@ export function HomePerformanceChart({
   const path = values.map((value, index) => `${index === 0 ? "M" : "L"}${xFor(index).toFixed(1)},${yFor(value).toFixed(1)}`).join(" ");
   const area = `M${left},${top + plotHeight} L${values.map((value, index) => `${xFor(index).toFixed(1)},${yFor(value).toFixed(1)}`).join(" L")} L${left + plotWidth},${top + plotHeight} Z`;
   const ticks = [1, .75, .5, .25, 0].map((ratio) => max * ratio);
-  const activeIndex = hoverIndex ?? values.length - 1;
-  const activePoint = points[activeIndex]!;
-  const activeValue = values[activeIndex]!;
-  const tooltipPercent = (activeIndex / Math.max(1, values.length - 1)) * 100;
+  const inspectionIndex = activeIndex ?? values.length - 1;
+  const inspectionPoint = points[inspectionIndex]!;
+  const inspectionValue = values[inspectionIndex]!;
+  const tooltipPercent = (inspectionIndex / Math.max(1, values.length - 1)) * 100;
 
   const onPointerMove = (event: PointerEvent<SVGSVGElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
     if (!rect.width) return;
     const relative = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
-    setHoverIndex(Math.round(relative * (values.length - 1)));
+    setActiveIndex(Math.round(relative * (values.length - 1)));
   };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Escape") {
+      setActiveIndex(null);
+      return;
+    }
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight" && event.key !== "Home" && event.key !== "End") return;
+    event.preventDefault();
+    const currentIndex = activeIndex ?? values.length - 1;
+    if (event.key === "Home") setActiveIndex(0);
+    else if (event.key === "End") setActiveIndex(values.length - 1);
+    else if (event.key === "ArrowLeft") setActiveIndex(Math.max(0, currentIndex - 1));
+    else setActiveIndex(Math.min(values.length - 1, currentIndex + 1));
+  };
+
+  const inspectionLabel = `${longDate(inspectionPoint.date)}: ${metric.format(inspectionValue, currency)} ${metric.label.toLowerCase()}`;
 
   return (
     <div className="grid gap-3" data-home-performance-chart>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-medium text-[var(--ui-text-muted)]">{metric.label}</span>
-            <span className="rounded-full border border-[var(--ui-border)] bg-[var(--ui-surface-soft)] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[.05em] text-[var(--ui-text-faint)]">Daily Shopify evidence</span>
+            <span className="text-[12px] font-medium text-[var(--ui-text-muted)]">{metric.label}</span>
+            <span className="rounded-full border border-[var(--ui-border)] bg-[var(--ui-surface-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ui-text-faint)]">Shopify daily</span>
           </div>
           <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <strong className="text-[32px] font-semibold leading-none tracking-[-.045em] text-[var(--ui-text)] tabular-nums">{metric.format(currentValue, currency)}</strong>
-            <span className={change == null ? "text-[11px] text-[var(--ui-text-muted)]" : change >= 0 ? "text-[11px] font-semibold text-[var(--ui-success)]" : "text-[11px] font-semibold text-[var(--ui-danger)]"}>
+            <span className={change == null ? "text-[12px] text-[var(--ui-text-muted)]" : change >= 0 ? "text-[12px] font-semibold text-[var(--ui-success)]" : "text-[12px] font-semibold text-[var(--ui-danger)]"}>
               {change == null ? "No comparable period" : `${formatChange(change)} vs previous period`}
             </span>
           </div>
@@ -99,8 +115,8 @@ export function HomePerformanceChart({
               key={item.key}
               type="button"
               aria-pressed={metricKey === item.key}
-              onClick={() => setMetricKey(item.key)}
-              className={`min-h-8 rounded-md px-2.5 text-[11px] font-semibold transition-colors ${metricKey === item.key ? "bg-[var(--ui-surface)] text-[var(--ui-text)] shadow-[var(--ui-shadow-sm)]" : "text-[var(--ui-text-muted)] hover:text-[var(--ui-text)]"}`}
+              onClick={() => { setMetricKey(item.key); setActiveIndex(null); }}
+              className={`min-h-9 rounded-md px-3 text-[12px] font-semibold transition-colors ${metricKey === item.key ? "bg-[var(--ui-surface)] text-[var(--ui-text)] shadow-[var(--ui-shadow-sm)]" : "text-[var(--ui-text-muted)] hover:text-[var(--ui-text)]"}`}
             >
               {item.label}
             </button>
@@ -108,8 +124,17 @@ export function HomePerformanceChart({
         </div>
       </div>
 
-      <div className="relative overflow-hidden rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface-soft)] p-2">
-        <svg className="block h-[300px] w-full touch-none" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${metric.label} daily trend`} onPointerMove={onPointerMove} onPointerLeave={() => setHoverIndex(null)}>
+      <div
+        className="relative overflow-hidden rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface-soft)] p-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ui-accent)]"
+        tabIndex={0}
+        role="group"
+        aria-label={`${metric.label} chart. Use left and right arrow keys to inspect daily values.`}
+        aria-describedby={`${gradientId}-active-point`}
+        onKeyDown={onKeyDown}
+        onBlur={() => setActiveIndex(null)}
+      >
+        <span id={`${gradientId}-active-point`} className="sr-only" aria-live="polite">{activeIndex == null ? "Chart ready for inspection." : inspectionLabel}</span>
+        <svg className="block h-[300px] w-full touch-none" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${metric.label} daily trend`} onPointerMove={onPointerMove} onPointerLeave={() => setActiveIndex(null)}>
           <defs>
             <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={metric.tone} stopOpacity="0.18" />
@@ -122,7 +147,7 @@ export function HomePerformanceChart({
             return (
               <g key={`${tick}-${index}`}>
                 <line x1={left} x2={width - right} y1={y} y2={y} stroke="var(--ui-border)" strokeOpacity=".72" />
-                <text x={left - 9} y={y + 4} textAnchor="end" fill="var(--ui-text-faint)" fontSize="10">{compact(tick, metricKey === "revenue" || metricKey === "refunds" ? currency : null)}</text>
+                <text x={left - 9} y={y + 4} textAnchor="end" fill="var(--ui-text-faint)" fontSize="11">{compact(tick, metricKey === "revenue" || metricKey === "refunds" ? currency : null)}</text>
               </g>
             );
           })}
@@ -130,10 +155,10 @@ export function HomePerformanceChart({
           <path d={area} fill={`url(#${gradientId})`} />
           <path d={path} fill="none" stroke={metric.tone} strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
 
-          {hoverIndex != null ? (
+          {activeIndex != null ? (
             <>
-              <line x1={xFor(activeIndex)} x2={xFor(activeIndex)} y1={top} y2={top + plotHeight} stroke="var(--ui-border-strong)" strokeDasharray="3 4" />
-              <circle cx={xFor(activeIndex)} cy={yFor(activeValue)} r="5" fill="var(--ui-surface)" stroke={metric.tone} strokeWidth="2.5" />
+              <line x1={xFor(inspectionIndex)} x2={xFor(inspectionIndex)} y1={top} y2={top + plotHeight} stroke="var(--ui-border-strong)" strokeDasharray="3 4" />
+              <circle cx={xFor(inspectionIndex)} cy={yFor(inspectionValue)} r="5" fill="var(--ui-surface)" stroke={metric.tone} strokeWidth="2.5" />
             </>
           ) : (
             <circle cx={xFor(values.length - 1)} cy={yFor(values.at(-1)!)} r="4" fill="var(--ui-surface)" stroke={metric.tone} strokeWidth="2" />
@@ -142,15 +167,15 @@ export function HomePerformanceChart({
           {points.map((point, index) => {
             const stride = Math.max(1, Math.ceil(points.length / 6));
             if (index % stride !== 0 && index !== points.length - 1) return null;
-            return <text key={`${point.date}-${index}`} x={xFor(index)} y={height - 10} textAnchor={index === 0 ? "start" : index === points.length - 1 ? "end" : "middle"} fill="var(--ui-text-faint)" fontSize="10">{shortDate(point.date)}</text>;
+            return <text key={`${point.date}-${index}`} x={xFor(index)} y={height - 10} textAnchor={index === 0 ? "start" : index === points.length - 1 ? "end" : "middle"} fill="var(--ui-text-faint)" fontSize="11">{shortDate(point.date)}</text>;
           })}
         </svg>
 
-        {hoverIndex != null ? (
-          <div className="pointer-events-none absolute top-3 z-10 min-w-[150px] rounded-lg border border-[var(--ui-border-strong)] bg-[var(--ui-surface-raised)] px-3 py-2 shadow-[var(--ui-shadow-md)]" style={{ left: `calc(${tooltipPercent}% + 10px)`, transform: tooltipPercent > 68 ? "translateX(-108%)" : undefined }}>
-            <span className="block text-[10px] font-medium text-[var(--ui-text-muted)]">{longDate(activePoint.date)}</span>
-            <strong className="mt-1 block text-[14px] font-semibold text-[var(--ui-text)] tabular-nums">{metric.format(activeValue, currency)}</strong>
-            <span className="mt-1 block text-[10px] text-[var(--ui-text-faint)]">{metric.label}</span>
+        {activeIndex != null ? (
+          <div className="pointer-events-none absolute top-3 z-10 min-w-[160px] rounded-lg border border-[var(--ui-border-strong)] bg-[var(--ui-surface-raised)] px-3 py-2 shadow-[var(--ui-shadow-md)]" style={{ left: `calc(${tooltipPercent}% + 10px)`, transform: tooltipPercent > 68 ? "translateX(-108%)" : undefined }}>
+            <span className="block text-[11px] font-medium text-[var(--ui-text-muted)]">{longDate(inspectionPoint.date)}</span>
+            <strong className="mt-1 block text-[14px] font-semibold text-[var(--ui-text)] tabular-nums">{metric.format(inspectionValue, currency)}</strong>
+            <span className="mt-1 block text-[11px] text-[var(--ui-text-faint)]">{metric.label}</span>
           </div>
         ) : null}
       </div>
