@@ -23,4 +23,5 @@
 @import "../overview/frontend-v2-home.css";
 @import "../overview/frontend-v2-dashboard-calibration.css";
 @import "./frontend-v2-commerce.css";
+@import "./frontend-v2-commerce-rendering.css";
 @import "./frontend-v2-analytics.css";
