@@ -9,7 +9,7 @@ concurrency:
 
 jobs:
   verify:
-    # Frontend V2 Phase 1 exact-head shared-foundation, accessibility, and release gate; module redesigns remain deferred.
+    # Frontend V2 Phase 1 exact-head shared-foundation gate, including live shared primitive regressions; module redesigns remain deferred.
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
