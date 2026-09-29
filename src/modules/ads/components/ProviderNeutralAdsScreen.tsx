@@ -19,7 +19,6 @@ import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatMoney, formatNumber, titleCase } from "@/shared/lib/format";
-import { AdvertisingNav } from "./AdvertisingNav";
 import { AdvertisingProviderScope, advertisingProviderFromQuery } from "./AdvertisingProviderScope";
 import { PaidMediaTrend } from "./PaidMediaTrend";
 
@@ -111,7 +110,6 @@ export function ProviderNeutralAdsScreen() {
         }
       />
 
-      <AdvertisingNav />
       <AdvertisingProviderScope provider={provider} />
 
       <section className="advertising-provider-scope" aria-label="Advertising scope">
