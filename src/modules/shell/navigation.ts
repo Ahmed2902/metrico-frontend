@@ -64,9 +64,17 @@ export const primaryNav: NavItem[] = [
       { label: "Products", href: "/app/analytics/products" },
       { label: "Acquisition", href: "/app/analytics/acquisition" },
       { label: "Inventory", href: "/app/analytics/inventory" },
-      { label: "Customers", href: "/app/customers" },
-      { label: "Storefront", href: "/app/behavior" },
-      { label: "Historical report", href: "/app/reports" },
+    ],
+  },
+  {
+    label: "Pixels",
+    href: "/app/behavior",
+    icon: "activity",
+    children: [
+      { label: "Overview", href: "/app/behavior" },
+      { label: "Sessions", href: "/app/behavior/sessions" },
+      { label: "Journeys", href: "/app/behavior/journeys" },
+      { label: "Attribution", href: "/app/attribution" },
     ],
   },
   {
@@ -120,7 +128,10 @@ export function childActive(pathname: string, href: string) {
     return pathname === href || pathname.startsWith(`${href}/`) || pathname === "/app/ads/ad-sets" || pathname.startsWith("/app/ads/ad-sets/");
   }
   if (href === "/app/products") return pathname === href || /^\/app\/products\/[^/]+$/.test(pathname);
-  if (href === "/app/behavior") return pathname === href || pathname.startsWith("/app/behavior/") || pathname.startsWith("/app/attribution");
+  if (href === "/app/behavior") return pathname === href;
+  if (href === "/app/behavior/sessions") return pathname === href || pathname.startsWith(`${href}/`);
+  if (href === "/app/behavior/journeys") return pathname === href || pathname.startsWith(`${href}/`);
+  if (href === "/app/attribution") return pathname === href || pathname.startsWith(`${href}/`);
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -141,12 +152,14 @@ export function primaryActiveHref(pathname: string) {
     pathname.startsWith("/app/intelligence/product-ads")
   ) return "/app/ads";
 
+  if (pathname.startsWith("/app/behavior") || pathname.startsWith("/app/attribution")) {
+    return "/app/behavior";
+  }
+
   if (
     pathname.startsWith("/app/analytics") ||
     pathname.startsWith("/app/customers") ||
-    pathname.startsWith("/app/reports") ||
-    pathname.startsWith("/app/behavior") ||
-    pathname.startsWith("/app/attribution")
+    pathname.startsWith("/app/reports")
   ) return "/app/analytics";
 
   if (
