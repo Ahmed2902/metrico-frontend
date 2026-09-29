@@ -89,6 +89,21 @@
   line-height: 1.48;
 }
 
+.stride-workspace .stride-home-v2 .home-finding-copy .mt-2 > div {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+.stride-workspace .stride-home-v2 .home-finding-copy .mt-2 > div > span:first-child {
+  display: none;
+}
+
+.stride-workspace .stride-home-v2 .home-finding-copy .mt-2 > div + div {
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid var(--ui-border);
+}
+
 /* Tables stay dense, but no important merchant text drops below 11px. */
 .stride-workspace .stride-home-v2 .home-compact-table th {
   font-size: 11px;
@@ -97,6 +112,11 @@
 
 .stride-workspace .stride-home-v2 .home-compact-table td {
   font-size: 12.5px;
+}
+
+/* Do not invent avatar-like product initials when a real Shopify image is not present. */
+.stride-workspace .stride-home-v2 .home-products-card .home-entity-button > span:first-child:not(:last-child) {
+  display: none;
 }
 
 .stride-workspace .stride-home-v2 .home-inventory-meta,
