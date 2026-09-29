@@ -37,6 +37,9 @@
 /* Workspace consolidation fixes for Analytics, Product Detail and Intelligence. */
 @import "./frontend-v2-workspace-ux-fixes.css";
 
+/* Final localhost polish for provider-neutral analytics, paid media, insights, integrations and settings. */
+@import "./frontend-v2-workspace-final-polish.css";
+
 /* Compatibility aliases for the final targeted layer. */
 .stride-workspace {
   --ui-shadow-xs: var(--ui-shadow-sm);
