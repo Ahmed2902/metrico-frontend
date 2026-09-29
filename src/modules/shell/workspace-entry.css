@@ -33,3 +33,6 @@
 
 /* Final live-route repair authority. Must stay last. */
 @import "./frontend-v2-repair.css";
+
+/* Workspace consolidation fixes for Analytics, Product Detail and Intelligence. */
+@import "./frontend-v2-workspace-ux-fixes.css";
