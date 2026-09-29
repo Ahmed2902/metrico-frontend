@@ -20,7 +20,6 @@ import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatMoney, formatNumber, titleCase } from "@/shared/lib/format";
 import { AdvertisingNav } from "./AdvertisingNav";
 import { advertisingProviderFromQuery } from "./AdvertisingProviderScope";
-import { MetaHierarchyScreen } from "./MetaHierarchyScreen";
 
 export type ProviderNeutralHierarchyLevel = "campaigns" | "groups" | "ads" | "assets";
 
@@ -29,13 +28,6 @@ const copy: Record<ProviderNeutralHierarchyLevel, { title: string; description: 
   groups: { title: "Groups", description: "Compare ad sets, ad groups and asset groups while preserving each provider's native hierarchy.", endpoint: "groups" },
   ads: { title: "Ads", description: "Inspect individual ads, delivery, outcomes and deterministic performance signals.", endpoint: "ads" },
   assets: { title: "Creatives / assets", description: "Review creative identity and the performance evidence each provider truthfully exposes.", endpoint: "creatives" },
-};
-
-const metaLevel: Record<ProviderNeutralHierarchyLevel, "campaigns" | "adsets" | "ads" | "creatives"> = {
-  campaigns: "campaigns",
-  groups: "adsets",
-  ads: "ads",
-  assets: "creatives",
 };
 
 const DEFAULT_LIMIT = 50;
@@ -58,19 +50,17 @@ export function ProviderNeutralHierarchyScreen({ level }: { level: ProviderNeutr
   const effectivePeriod = hasUrlPeriod ? analyticsPeriodFromSearchParams(searchParams, timeZone) : period;
   const request = { ...effectivePeriod.range, provider, accountId, currency, page, limit };
   const catalogRequest = { ...effectivePeriod.range, provider };
-  const useMetaCompatibility = provider === "META" && !accountId && !currency && !hasUrlPeriod;
   const resource = useApiResource(
-    storeId && !useMetaCompatibility ? `unified-${scope.endpoint}:${storeId}:${unifiedListKey(request)}` : null,
+    storeId ? `unified-${scope.endpoint}:${storeId}:${unifiedListKey(request)}` : null,
     ({ fresh }) => getUnifiedPaidEntities(storeId!, scope.endpoint, request, { fresh }),
   );
   const scopeCatalog = useApiResource(
-    storeId && !useMetaCompatibility ? `unified-advertising:${storeId}:${unifiedRangeKey(catalogRequest)}` : null,
+    storeId ? `unified-advertising:${storeId}:${unifiedRangeKey(catalogRequest)}` : null,
     () => getUnifiedAdvertisingOverview(storeId!, catalogRequest),
   );
 
   useEffect(() => setPage(1), [provider, accountId, currency, effectivePeriod.range.from, effectivePeriod.range.to, effectivePeriod.range.days]);
 
-  if (useMetaCompatibility) return <MetaHierarchyScreen key={storeId ?? "no-store"} level={metaLevel[level]} />;
   if (!store) return null;
 
   function replaceParams(params: URLSearchParams) {
