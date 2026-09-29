@@ -6,6 +6,7 @@ import { getInventoryAnalytics } from "@/modules/analytics/analytics.api";
 import type { InventoryAnalyticsList } from "@/modules/analytics/analytics.types";
 import { getInventoryPlanningSettings } from "@/modules/intelligence/intelligence.api";
 import { ProductQuickViewDrawer } from "@/modules/products/components/ProductQuickViewDrawer";
+import { getProductMedia } from "@/modules/products/product-media.api";
 import { useSession } from "@/modules/session/SessionProvider";
 import { useShopifyResource } from "@/modules/shopify/hooks/useShopifyResource";
 import type { LocationRow } from "@/modules/shopify/shopify.types";
@@ -17,6 +18,7 @@ import {
   type AnalyticsPeriodSelection,
 } from "@/shared/components/analytics/AnalyticsPeriodSelect";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
+import { ProductThumbnail } from "@/shared/components/ui/ProductThumbnail";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
@@ -71,6 +73,16 @@ export function InventoryScreen() {
   const locations = useShopifyResource<LocationRow[]>(connected ? "/locations" : null);
   const analytics = inventory.data;
   const trusted = analytics?.inventoryMode === "TRUSTED";
+  const productIds = useMemo(() => [...new Set((analytics?.items ?? []).map((row) => row.product.id))], [analytics?.items]);
+  const productIdsKey = productIds.join(",");
+  const media = useApiResource(
+    storeId && productIds.length ? `inventory-product-media:${storeId}:${productIdsKey}` : null,
+    () => getProductMedia(storeId!, productIds),
+  );
+  const imageByProduct = useMemo(
+    () => new Map((media.data?.items ?? []).map((item) => [item.productId, item.imageUrl])),
+    [media.data?.items],
+  );
 
   const stateById = useMemo(() => new Map((analytics?.items ?? []).map((row) => [
     row.inventoryItemId,
@@ -149,7 +161,7 @@ export function InventoryScreen() {
           <>
             <AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={inventory.loading} onChange={(next) => { setPeriod(next); setPage(1); }} />
             <Link className="secondary-button" href="/app/settings/inventory">Planning settings</Link>
-            <button className="secondary-button" type="button" onClick={() => void Promise.all([inventory.reload(), planning.reload()])}>Refresh</button>
+            <button className="secondary-button" type="button" onClick={() => void Promise.all([inventory.reload(), planning.reload(), media.reload()])}>Refresh</button>
           </>
         }
       />
@@ -207,7 +219,7 @@ export function InventoryScreen() {
                 const plan = restockPlan(row.available, row.unitsPerDay, row.tracked, Boolean(trusted), planningReady, restockLeadTimeDays, lowStockThreshold);
                 return (
                   <tr key={row.inventoryItemId}>
-                    <td><button className="product-row-button" type="button" onClick={() => setSelectedProductId(row.product.id)}><div className="product-cell inventory-product-cell"><div className="product-avatar inventory-product-avatar">{row.product.title.slice(0, 1).toUpperCase()}</div><div className="table-primary"><strong>{row.product.title}</strong><span>{row.variant.displayName ?? row.variant.title} · {row.variant.sku ?? "No SKU"}</span></div></div></button></td>
+                    <td><button className="product-row-button" type="button" onClick={() => setSelectedProductId(row.product.id)}><div className="product-cell inventory-product-cell"><ProductThumbnail src={imageByProduct.get(row.product.id)} title={row.product.title} /><div className="table-primary"><strong>{row.product.title}</strong><span>{row.variant.displayName ?? row.variant.title} · {row.variant.sku ?? "No SKU"}</span></div></div></button></td>
                     <td><div className="table-primary"><StatusBadge status={stateLabel(state).toUpperCase()} tone={stateTone(state)} /><span>{stateDetail(row, state, lowStockThreshold, restockLeadTimeDays)}</span></div></td>
                     {columns.stock ? <td className="numeric-cell"><strong>{row.tracked ? formatNumber(onHand) : "—"}</strong><small>{row.tracked ? `${formatNumber(locationLevel?.committed ?? row.committed)} committed` : "untracked"}</small></td> : null}
                     {columns.available ? <td className="numeric-cell"><strong>{row.tracked ? formatNumber(available) : "—"}</strong></td> : null}
