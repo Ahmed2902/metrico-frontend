@@ -216,7 +216,7 @@ function evidenceValue(key: string, value: unknown, currency: string | null): st
   return String(value);
 }
 
-function primitive(value: unknown) {
+function primitive(value: unknown): string {
   if (value === null || value === undefined) return "Unavailable";
   if (typeof value === "number") return Number.isInteger(value) ? formatNumber(value) : formatNumber(Number(value.toFixed(2)));
   if (typeof value === "boolean") return value ? "Yes" : "No";
