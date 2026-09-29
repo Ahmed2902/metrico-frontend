@@ -48,7 +48,11 @@
   display: inline-flex;
   margin: 0;
   overflow: visible;
-  color: inherit;
   font-size: 10px;
   white-space: nowrap;
 }
+.stride-workspace .product-detail-page .detail-product-identity > .status-badge-good { color: var(--ui-success); }
+.stride-workspace .product-detail-page .detail-product-identity > .status-badge-warn { color: var(--ui-warning); }
+.stride-workspace .product-detail-page .detail-product-identity > .status-badge-danger { color: var(--ui-danger); }
+.stride-workspace .product-detail-page .detail-product-identity > .status-badge-info { color: var(--ui-info); }
+.stride-workspace .product-detail-page .detail-product-identity > .status-badge-neutral { color: var(--ui-text-secondary); }
