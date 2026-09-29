@@ -37,96 +37,97 @@ export function UnifiedRecommendationCard({
       data-action={recommendation.decisionAction}
     >
       <div className="stride-decision-rail" aria-hidden="true" />
+      <div className="stride-decision-content">
+        <header className="stride-decision-head">
+          <div className="stride-decision-leading">
+            <span className="stride-decision-action-mark" aria-hidden="true">{actionGlyph(recommendation.decisionAction)}</span>
+            <div className="stride-decision-title-block">
+              <div className="stride-decision-kicker">
+                <span>{titleCase(recommendation.category)}</span>
+                <span aria-hidden="true">·</span>
+                <span>{titleCase(recommendation.entityType)}</span>
+                {provider ? <><span aria-hidden="true">·</span><span>{providerLabel(provider)}</span></> : null}
+              </div>
+              <h2>{recommendation.title}</h2>
+              <div className="stride-decision-entity">
+                <span>{titleCase(recommendation.entityType)}</span>
+                {href ? <Link href={href}>{entityLabel}</Link> : <strong>{entityLabel}</strong>}
+              </div>
+            </div>
+          </div>
 
-      <header className="stride-decision-head">
-        <div className="stride-decision-leading">
-          <span className="stride-decision-action-mark" aria-hidden="true">{actionGlyph(recommendation.decisionAction)}</span>
-          <div className="stride-decision-title-block">
-            <div className="stride-decision-kicker">
-              <span>{titleCase(recommendation.category)}</span>
-              <span aria-hidden="true">·</span>
-              <span>{titleCase(recommendation.entityType)}</span>
-              {provider ? <><span aria-hidden="true">·</span><span>{providerLabel(provider)}</span></> : null}
-            </div>
-            <h2>{recommendation.title}</h2>
-            <div className="stride-decision-entity">
-              <span>{titleCase(recommendation.entityType)}</span>
-              {href ? <Link href={href}>{entityLabel}</Link> : <strong>{entityLabel}</strong>}
-            </div>
+          <div className="stride-decision-badges">
+            <StatusBadge status={recommendation.decisionAction} tone={decisionTone(recommendation.decisionAction)} />
+            <StatusBadge status={recommendation.severity} tone={severityTone(recommendation.severity)} />
+            <SourceBadge source={sourceFor(recommendation)} />
+          </div>
+        </header>
+
+        <div className="stride-decision-body">
+          <section className="stride-decision-finding">
+            <span>What Stride found</span>
+            <p>{recommendation.summary}</p>
+          </section>
+          <section className="stride-decision-callout">
+            <span>Recommended next move</span>
+            <strong>{recommendation.decisionMessage || recommendation.suggestedAction}</strong>
+          </section>
+        </div>
+
+        <div className="stride-decision-meta">
+          <div>
+            <span>Observed</span>
+            <strong>{formatShortDate(recommendation.observationStart)} → {formatShortDate(recommendation.observationEnd)}</strong>
+          </div>
+          <div>
+            <span>Compared with</span>
+            <strong>{recommendation.comparisonStart && recommendation.comparisonEnd
+              ? `${formatShortDate(recommendation.comparisonStart)} → ${formatShortDate(recommendation.comparisonEnd)}`
+              : "No comparison period"}</strong>
+          </div>
+          <div>
+            <span>Workflow</span>
+            <strong>{titleCase(resolvedLifecycleState)}</strong>
           </div>
         </div>
 
-        <div className="stride-decision-badges">
-          <StatusBadge status={recommendation.decisionAction} tone={decisionTone(recommendation.decisionAction)} />
-          <StatusBadge status={recommendation.severity} tone={severityTone(recommendation.severity)} />
-          <SourceBadge source={sourceFor(recommendation)} />
-        </div>
-      </header>
-
-      <div className="stride-decision-body">
-        <section className="stride-decision-finding">
-          <span>What Stride found</span>
-          <p>{recommendation.summary}</p>
-        </section>
-        <section className="stride-decision-callout">
-          <span>Recommended next move</span>
-          <strong>{recommendation.decisionMessage || recommendation.suggestedAction}</strong>
-        </section>
-      </div>
-
-      <div className="stride-decision-meta">
-        <div>
-          <span>Observed</span>
-          <strong>{formatShortDate(recommendation.observationStart)} → {formatShortDate(recommendation.observationEnd)}</strong>
-        </div>
-        <div>
-          <span>Compared with</span>
-          <strong>{recommendation.comparisonStart && recommendation.comparisonEnd
-            ? `${formatShortDate(recommendation.comparisonStart)} → ${formatShortDate(recommendation.comparisonEnd)}`
-            : "No comparison period"}</strong>
-        </div>
-        <div>
-          <span>Workflow</span>
-          <strong>{titleCase(resolvedLifecycleState)}</strong>
-        </div>
-      </div>
-
-      <details className="stride-decision-evidence">
-        <summary>
-          <span>Values behind this finding</span>
-          <small>Current, comparison, thresholds and availability</small>
-        </summary>
-        <div className="stride-decision-evidence-grid">
-          <EvidenceBlock title="Current period" evidence={current} currency={currency} />
-          <EvidenceBlock title="Comparison period" evidence={comparison} currency={currency} />
-          {signal && Object.keys(signal).length ? <EvidenceBlock title="Thresholds and signals" evidence={signal} currency={currency} /> : null}
-        </div>
-        {recommendation.limitations.length ? (
-          <div className="stride-decision-limitations">
-            <span>Unavailable or limited data</span>
-            <ul>
-              {recommendation.limitations.map((item) => <li key={`${item.code}:${item.message}`}><strong>{titleCase(item.code)}:</strong> {item.message}</li>)}
-            </ul>
+        <details className="stride-decision-evidence">
+          <summary>
+            <span>Values behind this finding</span>
+            <small>Current, comparison, thresholds and availability</small>
+          </summary>
+          <div className="stride-decision-evidence-grid">
+            <EvidenceBlock title="Current period" evidence={current} currency={currency} />
+            <EvidenceBlock title="Comparison period" evidence={comparison} currency={currency} />
+            {signal && Object.keys(signal).length ? <EvidenceBlock title="Thresholds and signals" evidence={signal} currency={currency} /> : null}
           </div>
-        ) : null}
-      </details>
-
-      <footer className="stride-decision-actions">
-        <div>
-          {href ? <Link className="decision-entity-link" href={href}>Inspect {entityLabel} →</Link> : null}
-          {onLifecycleChange ? (
-            <>
-              {resolvedLifecycleState === "OPEN" ? <button className="secondary-button" type="button" disabled={lifecyclePending} onClick={() => void onLifecycleChange("REVIEWED")}>Mark reviewed</button> : null}
-              {resolvedLifecycleState !== "RESOLVED" ? <button className="secondary-button" type="button" disabled={lifecyclePending} onClick={() => void onLifecycleChange("RESOLVED")}>Resolve</button> : null}
-              {resolvedLifecycleState !== "DISMISSED" ? <button className="secondary-button" type="button" disabled={lifecyclePending} onClick={() => void onLifecycleChange("DISMISSED")}>Dismiss</button> : null}
-              {resolvedLifecycleState !== "OPEN" ? <button className="text-action" type="button" disabled={lifecyclePending} onClick={() => void onLifecycleChange("OPEN")}>Reopen</button> : null}
-            </>
+          {recommendation.limitations.length ? (
+            <div className="stride-decision-limitations">
+              <span>Unavailable or limited data</span>
+              <ul>
+                {recommendation.limitations.map((item) => <li key={`${item.code}:${item.message}`}><strong>{titleCase(item.code)}:</strong> {item.message}</li>)}
+              </ul>
+            </div>
           ) : null}
-        </div>
-        <Link className="stride-decision-data-link" href="/app/settings/data-quality">Data availability →</Link>
-      </footer>
+        </details>
 
-      {lifecyclePending ? <div className="stride-decision-saving">Saving workflow state…</div> : null}
+        <footer className="stride-decision-actions">
+          <div>
+            {href ? <Link className="decision-entity-link" href={href}>Inspect {entityLabel} →</Link> : null}
+            {onLifecycleChange ? (
+              <>
+                {resolvedLifecycleState === "OPEN" ? <button className="secondary-button" type="button" disabled={lifecyclePending} onClick={() => void onLifecycleChange("REVIEWED")}>Mark reviewed</button> : null}
+                {resolvedLifecycleState !== "RESOLVED" ? <button className="secondary-button" type="button" disabled={lifecyclePending} onClick={() => void onLifecycleChange("RESOLVED")}>Resolve</button> : null}
+                {resolvedLifecycleState !== "DISMISSED" ? <button className="secondary-button" type="button" disabled={lifecyclePending} onClick={() => void onLifecycleChange("DISMISSED")}>Dismiss</button> : null}
+                {resolvedLifecycleState !== "OPEN" ? <button className="text-action" type="button" disabled={lifecyclePending} onClick={() => void onLifecycleChange("OPEN")}>Reopen</button> : null}
+              </>
+            ) : null}
+          </div>
+          <Link className="stride-decision-data-link" href="/app/settings/data-quality">Data availability →</Link>
+        </footer>
+
+        {lifecyclePending ? <div className="stride-decision-saving">Saving workflow state…</div> : null}
+      </div>
     </article>
   );
 }
