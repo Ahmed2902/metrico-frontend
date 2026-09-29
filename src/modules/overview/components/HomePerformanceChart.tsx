@@ -16,27 +16,9 @@ type MetricDefinition = {
 };
 
 const METRICS: MetricDefinition[] = [
-  {
-    key: "revenue",
-    label: "Revenue",
-    tone: "var(--ui-accent)",
-    values: (points) => points.map((point) => point.commerce.netOrderValue),
-    format: (value, currency) => formatMoney(value, currency),
-  },
-  {
-    key: "orders",
-    label: "Orders",
-    tone: "var(--ui-info)",
-    values: (points) => points.map((point) => point.commerce.orders),
-    format: (value) => formatNumber(value),
-  },
-  {
-    key: "refunds",
-    label: "Refunds",
-    tone: "var(--ui-danger)",
-    values: (points) => points.map((point) => point.commerce.refunds),
-    format: (value, currency) => formatMoney(value, currency),
-  },
+  { key: "revenue", label: "Revenue", tone: "var(--ui-accent)", values: (points) => points.map((point) => point.commerce.netOrderValue), format: (value, currency) => formatMoney(value, currency) },
+  { key: "orders", label: "Orders", tone: "var(--ui-info)", values: (points) => points.map((point) => point.commerce.orders), format: (value) => formatNumber(value) },
+  { key: "refunds", label: "Refunds", tone: "var(--ui-danger)", values: (points) => points.map((point) => point.commerce.refunds), format: (value, currency) => formatMoney(value, currency) },
 ];
 
 export function HomePerformanceChart({
@@ -49,7 +31,7 @@ export function HomePerformanceChart({
 }: {
   points: PerformanceAnalyticsPoint[];
   currency: string;
-  current: { revenue: number; orders: number; refunds: number };
+  current?: { revenue: number; orders: number; refunds: number };
   revenueChange: number | null;
   ordersChange: number | null;
   refundsChange: number | null;
@@ -60,7 +42,10 @@ export function HomePerformanceChart({
   const metric = METRICS.find((item) => item.key === metricKey) ?? METRICS[0]!;
   const values = useMemo(() => metric.values(points), [metric, points]);
   const change = metricKey === "revenue" ? revenueChange : metricKey === "orders" ? ordersChange : refundsChange;
-  const currentValue = metricKey === "revenue" ? current.revenue : metricKey === "orders" ? current.orders : current.refunds;
+  const fallbackTotal = values.reduce((sum, value) => sum + value, 0);
+  const currentValue = current
+    ? metricKey === "revenue" ? current.revenue : metricKey === "orders" ? current.orders : current.refunds
+    : fallbackTotal;
 
   if (points.length < 2 || values.length < 2) {
     return <div className="v3-chart-empty">No daily commerce trend is available for this window.</div>;
@@ -124,14 +109,7 @@ export function HomePerformanceChart({
       </div>
 
       <div className="relative overflow-hidden rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface-soft)] p-2">
-        <svg
-          className="block h-[300px] w-full touch-none"
-          viewBox={`0 0 ${width} ${height}`}
-          role="img"
-          aria-label={`${metric.label} daily trend`}
-          onPointerMove={onPointerMove}
-          onPointerLeave={() => setHoverIndex(null)}
-        >
+        <svg className="block h-[300px] w-full touch-none" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${metric.label} daily trend`} onPointerMove={onPointerMove} onPointerLeave={() => setHoverIndex(null)}>
           <defs>
             <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={metric.tone} stopOpacity="0.18" />
@@ -169,10 +147,7 @@ export function HomePerformanceChart({
         </svg>
 
         {hoverIndex != null ? (
-          <div
-            className="pointer-events-none absolute top-3 z-10 min-w-[150px] rounded-lg border border-[var(--ui-border-strong)] bg-[var(--ui-surface-raised)] px-3 py-2 shadow-[var(--ui-shadow-md)]"
-            style={{ left: `calc(${tooltipPercent}% + 10px)`, transform: tooltipPercent > 68 ? "translateX(-108%)" : undefined }}
-          >
+          <div className="pointer-events-none absolute top-3 z-10 min-w-[150px] rounded-lg border border-[var(--ui-border-strong)] bg-[var(--ui-surface-raised)] px-3 py-2 shadow-[var(--ui-shadow-md)]" style={{ left: `calc(${tooltipPercent}% + 10px)`, transform: tooltipPercent > 68 ? "translateX(-108%)" : undefined }}>
             <span className="block text-[10px] font-medium text-[var(--ui-text-muted)]">{longDate(activePoint.date)}</span>
             <strong className="mt-1 block text-[14px] font-semibold text-[var(--ui-text)] tabular-nums">{metric.format(activeValue, currency)}</strong>
             <span className="mt-1 block text-[10px] text-[var(--ui-text-faint)]">{metric.label}</span>
