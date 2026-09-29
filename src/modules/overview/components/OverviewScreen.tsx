@@ -398,10 +398,9 @@ export function OverviewScreen() {
         ) : providerEvidence.length ? (
           <div className="home-provider-grid">
             {providerEvidence.map((row) => {
-              const currency = row.currency ?? paidCurrency;
               const latestSync = row.current.latestSyncedAt ?? null;
               return (
-                <Link className="home-provider-card group/provider" href={scopedAdsHref(row.provider, period.range)} key={`${row.provider}:${row.currency ?? "unknown"}`}>
+                <Link className="home-provider-card group/provider" href={scopedAdsHref(row.provider, period.range, row.currency)} key={`${row.provider}:${row.currency ?? "unknown"}`}>
                   <div className="home-provider-head">
                     <span className={`home-provider-mark home-provider-${row.provider.toLowerCase().replace("_", "-")}`} aria-hidden="true" />
                     <div>
@@ -411,7 +410,7 @@ export function OverviewScreen() {
                     <span className={row.current.evidenceAvailable ? "home-provider-state is-ready" : "home-provider-state is-unavailable"}>{row.current.evidenceAvailable ? "Ready" : "Unavailable"}</span>
                   </div>
                   <dl className="home-provider-metrics">
-                    <div><dt>Spend</dt><dd>{row.current.evidenceAvailable && row.current.spend != null ? formatMoney(row.current.spend, currency) : "—"}</dd></div>
+                    <div><dt>Spend</dt><dd>{row.current.evidenceAvailable && row.current.spend != null ? (row.currency ? formatMoney(row.current.spend, row.currency) : formatNumber(row.current.spend)) : "—"}</dd></div>
                     <div><dt>Provider ROAS</dt><dd>{row.current.evidenceAvailable ? formatRatio(row.current.providerRoas) : "—"}</dd></div>
                     <div><dt>Clicks</dt><dd>{row.current.evidenceAvailable ? formatNumber(row.current.clicks) : "—"}</dd></div>
                   </dl>
@@ -514,8 +513,8 @@ function scopedProductAnalyticsHref(range: AnalyticsPeriodSelection["range"]) {
   return scopedRangeHref("/app/analytics/products", range);
 }
 
-function scopedAdsHref(provider: UnifiedProvider | "ALL", range: AnalyticsPeriodSelection["range"]) {
-  return scopedRangeHref("/app/ads", range, { provider });
+function scopedAdsHref(provider: UnifiedProvider | "ALL", range: AnalyticsPeriodSelection["range"], currency?: string | null) {
+  return scopedRangeHref("/app/ads", range, currency ? { provider, currency } : { provider });
 }
 
 function scopedRangeHref(path: string, range: AnalyticsPeriodSelection["range"], extras: Record<string, string> = {}) {
