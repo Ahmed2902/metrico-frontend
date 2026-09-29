@@ -23,11 +23,13 @@ export function UnifiedRecommendationCard({
   const href = recommendationHref(recommendation, navigationScope);
   const entityLabel = recommendationEntityLabel(recommendation);
   const provider = providerFromEvidence(recommendation.evidence);
-  const current = merchantEvidence(record(recommendation.evidence.current));
+  const direct = directMerchantEvidence(recommendation.evidence);
+  const current = merchantEvidence(record(recommendation.evidence.current)) ?? direct;
   const comparison = merchantEvidence(record(recommendation.evidence.comparison));
   const signal = merchantEvidence(record(recommendation.evidence.signal));
   const currency = stringValue(recommendation.evidence.currency);
   const resolvedLifecycleState = lifecycleState ?? recommendation.lifecycleState ?? "OPEN";
+  const hasWrappedCurrent = Boolean(record(recommendation.evidence.current));
 
   return (
     <article
@@ -94,11 +96,11 @@ export function UnifiedRecommendationCard({
         <details className="stride-decision-evidence">
           <summary>
             <span>Values behind this finding</span>
-            <small>Current, comparison, thresholds and availability</small>
+            <small>Observed values, comparison data, thresholds and availability</small>
           </summary>
           <div className="stride-decision-evidence-grid">
-            <EvidenceBlock title="Current period" evidence={current} currency={currency} />
-            <EvidenceBlock title="Comparison period" evidence={comparison} currency={currency} />
+            <EvidenceBlock title={hasWrappedCurrent ? "Current period" : "Current evidence"} evidence={current} currency={currency} />
+            {comparison ? <EvidenceBlock title="Comparison period" evidence={comparison} currency={currency} /> : null}
             {signal && Object.keys(signal).length ? <EvidenceBlock title="Thresholds and signals" evidence={signal} currency={currency} /> : null}
           </div>
           {recommendation.limitations.length ? (
@@ -137,7 +139,7 @@ function EvidenceBlock({ title, evidence, currency }: { title: string; evidence:
     return <div className="stride-decision-evidence-block"><span>{title}</span><p>Unavailable for this finding.</p></div>;
   }
 
-  const preferred = ["spend", "impressions", "clicks", "ctr", "cpc", "cpm", "providerConversions", "providerConversionValue", "providerRoas", "mappedPaidSpend", "contributionAfterAds"];
+  const preferred = ["spend", "impressions", "clicks", "ctr", "cpc", "cpm", "providerConversions", "providerConversionValue", "providerRoas", "mappedPaidSpend", "contributionAfterAds", "inventory", "commerce", "storefront", "byProvider"];
   const ordered = [
     ...preferred.filter((key) => key in evidence && !isMerchantHiddenScoreKey(key)).map((key) => [key, evidence[key]] as const),
     ...Object.entries(evidence).filter(([key]) => !preferred.includes(key) && !isMerchantHiddenScoreKey(key)),
@@ -169,11 +171,32 @@ function isMerchantHiddenScoreKey(key: string) {
 
 function merchantEvidence(value: Record<string, unknown> | null) {
   if (!value) return null;
-  return Object.fromEntries(Object.entries(value).filter(([key]) => !isMerchantHiddenScoreKey(key)));
+  const entries = Object.entries(value).filter(([key]) => !isMerchantHiddenScoreKey(key));
+  return entries.length ? Object.fromEntries(entries) : null;
+}
+
+function directMerchantEvidence(value: Record<string, unknown>) {
+  const metadata = new Set(["current", "comparison", "signal", "provider", "accountId", "currency"]);
+  const entries = Object.entries(value).filter(([key]) => !metadata.has(key) && !isMerchantHiddenScoreKey(key));
+  return entries.length ? Object.fromEntries(entries) : null;
 }
 
 function evidenceLabel(key: string) {
-  const labels: Record<string, string> = { netProductRevenue: "Net Product Revenue", providerRoas: "Provider ROAS", providerConversions: "Provider conversions", providerConversionValue: "Provider-attributed value", mappedPaidSpend: "Exact mapped paid spend", contributionAfterAds: "Contribution after ads", ctr: "CTR", cpc: "CPC", cpm: "CPM" };
+  const labels: Record<string, string> = {
+    netProductRevenue: "Net product revenue",
+    providerRoas: "Provider ROAS",
+    providerConversions: "Provider conversions",
+    providerConversionValue: "Provider-attributed value",
+    mappedPaidSpend: "Exact mapped paid spend",
+    contributionAfterAds: "Contribution after ads",
+    ctr: "CTR",
+    cpc: "CPC",
+    cpm: "CPM",
+    byProvider: "Provider evidence",
+    inventory: "Inventory",
+    commerce: "Shopify commerce",
+    storefront: "Storefront",
+  };
   return labels[key] ?? titleCase(key);
 }
 
@@ -189,7 +212,7 @@ function evidenceValue(key: string, value: unknown, currency: string | null): st
   if (typeof value === "string") return /^[A-Z0-9_ -]+$/.test(value) ? titleCase(value) : value;
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (Array.isArray(value)) return value.length ? value.map((entry) => primitive(entry)).join(", ") : "None";
-  if (typeof value === "object") return Object.entries(value as Record<string, unknown>).filter(([nestedKey]) => !isMerchantHiddenScoreKey(nestedKey)).slice(0, 4).map(([nestedKey, nestedValue]) => `${evidenceLabel(nestedKey)}: ${primitive(nestedValue)}`).join(" · ");
+  if (typeof value === "object") return Object.entries(value as Record<string, unknown>).filter(([nestedKey]) => !isMerchantHiddenScoreKey(nestedKey)).slice(0, 6).map(([nestedKey, nestedValue]) => `${evidenceLabel(nestedKey)}: ${primitive(nestedValue)}`).join(" · ");
   return String(value);
 }
 
@@ -197,8 +220,15 @@ function primitive(value: unknown) {
   if (value === null || value === undefined) return "Unavailable";
   if (typeof value === "number") return Number.isInteger(value) ? formatNumber(value) : formatNumber(Number(value.toFixed(2)));
   if (typeof value === "boolean") return value ? "Yes" : "No";
-  if (typeof value === "string") return value;
+  if (typeof value === "string") return /^[A-Z0-9_ -]+$/.test(value) ? titleCase(value) : value;
   if (Array.isArray(value)) return value.length ? `${value.length} items` : "None";
+  if (typeof value === "object") {
+    return Object.entries(value as Record<string, unknown>)
+      .filter(([nestedKey]) => !isMerchantHiddenScoreKey(nestedKey))
+      .slice(0, 4)
+      .map(([nestedKey, nestedValue]) => `${evidenceLabel(nestedKey)}: ${primitive(nestedValue)}`)
+      .join(" · ");
+  }
   return "Available";
 }
 
