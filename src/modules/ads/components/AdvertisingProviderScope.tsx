@@ -12,7 +12,8 @@ const providers: Array<{ value: AdvertisingProviderFilter; label: string }> = [
 ];
 
 export function advertisingProviderFromQuery(value: string | null): AdvertisingProviderFilter {
-  return value === "ALL" || value === "TIKTOK" || value === "GOOGLE_ADS" ? value : "META";
+  if (value === "META" || value === "TIKTOK" || value === "GOOGLE_ADS") return value;
+  return "ALL";
 }
 
 export function AdvertisingProviderScope({ provider }: { provider: AdvertisingProviderFilter }) {
@@ -22,9 +23,10 @@ export function AdvertisingProviderScope({ provider }: { provider: AdvertisingPr
 
   function selectProvider(next: AdvertisingProviderFilter) {
     const params = new URLSearchParams(searchParams.toString());
-    if (next === "META") params.delete("provider");
+    if (next === "ALL") params.delete("provider");
     else params.set("provider", next);
     params.delete("accountId");
+    params.delete("currency");
     const query = params.toString();
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
   }
@@ -33,7 +35,7 @@ export function AdvertisingProviderScope({ provider }: { provider: AdvertisingPr
     <section className="v3-home-summary marketing-provider-scope" aria-label="Advertising provider scope">
       <div>
         <span>Provider</span>
-        <strong>{providers.find((item) => item.value === provider)?.label ?? "Meta"}</strong>
+        <strong>{providers.find((item) => item.value === provider)?.label ?? "All"}</strong>
         <small>Provider attribution remains separate from Shopify commerce truth.</small>
       </div>
       <div className="currency-switcher" role="group" aria-label="Advertising provider">
