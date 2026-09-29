@@ -30,11 +30,11 @@ export function AdvertisingProviderScope({ provider }: { provider: AdvertisingPr
   }
 
   return (
-    <section className="v3-home-summary" aria-label="Advertising provider scope">
+    <section className="v3-home-summary marketing-provider-scope" aria-label="Advertising provider scope">
       <div>
-        <span>Provider scope</span>
+        <span>Provider</span>
         <strong>{providers.find((item) => item.value === provider)?.label ?? "Meta"}</strong>
-        <small>Provider attribution stays separate from Shopify commerce truth.</small>
+        <small>Provider attribution remains separate from Shopify commerce truth.</small>
       </div>
       <div className="currency-switcher" role="group" aria-label="Advertising provider">
         {providers.map((item) => (
