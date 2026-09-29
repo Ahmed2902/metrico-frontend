@@ -6,8 +6,8 @@ export type AdvertisingDailyPoint = {
   date: string;
   currency: string;
   spend: number;
-  purchaseValue: number;
-  purchases: number;
+  purchaseValue: number | null;
+  purchases: number | null;
   impressions: number;
   clicks: number;
 };
