@@ -105,7 +105,7 @@ export function OverviewScreen() {
   const greeting = greetingForTimeZone(timeZone);
 
   return (
-    <div className="feature-page v3-home home-overview-dense">
+    <div className="feature-page stride-home-v2">
       <PageHeader
         eyebrow="Workspace"
         title={greeting}
@@ -132,7 +132,7 @@ export function OverviewScreen() {
         />
       ) : null}
 
-      <section className="v3-metric-grid" aria-label="Business performance summary">
+      <section className="v3-metric-grid home-kpis-v2" aria-label="Business performance summary">
         <MetricCard
           label="Net revenue"
           value={formatMoney(current.netOrderValue, data.currency)}
@@ -165,7 +165,7 @@ export function OverviewScreen() {
         />
       </section>
 
-      <div className="v3-dashboard-grid home-primary-grid">
+      <div className="home-primary-v2">
         <ChartCard
           className="home-revenue-card"
           eyebrow="Performance"
@@ -190,7 +190,7 @@ export function OverviewScreen() {
         </ChartCard>
 
         <ChartCard
-          className="home-funnel-card home-decisions-card"
+          className="home-decisions-card"
           eyebrow="Needs attention"
           title="Current findings"
           description="Deterministic issues and opportunities that crossed Stride thresholds"
@@ -212,7 +212,7 @@ export function OverviewScreen() {
         </ChartCard>
       </div>
 
-      <div className="v3-dashboard-grid v3-equal home-context-grid">
+      <div className="home-context-v2">
         <ChartCard eyebrow="Products" title="Top products" description="Net revenue leaders in the selected period" action={<Link className="text-action" href="/app/analytics/products">Product analytics →</Link>}>
           {topProductsSection?.available ? (
             <RankedBars
