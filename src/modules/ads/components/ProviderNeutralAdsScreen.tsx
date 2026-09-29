@@ -19,9 +19,8 @@ import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatMoney, formatNumber, titleCase } from "@/shared/lib/format";
-import { AdsScreen } from "./AdsScreen";
 import { AdvertisingNav } from "./AdvertisingNav";
-import { advertisingProviderFromQuery } from "./AdvertisingProviderScope";
+import { AdvertisingProviderScope, advertisingProviderFromQuery } from "./AdvertisingProviderScope";
 import { PaidMediaTrend } from "./PaidMediaTrend";
 
 export function ProviderNeutralAdsScreen() {
@@ -36,16 +35,17 @@ export function ProviderNeutralAdsScreen() {
   const timeZone = store?.ianaTimezone ?? "UTC";
   const [period, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodFromSearchParams(searchParams, timeZone));
   const request = { ...period.range, provider, accountId, currency };
-  const useMetaCompatibility = provider === "META" && !accountId && !currency;
   const overview = useApiResource(
-    storeId && !useMetaCompatibility ? `unified-advertising:${storeId}:${unifiedRangeKey(request)}` : null,
+    storeId ? `unified-advertising:${storeId}:${unifiedRangeKey(request)}` : null,
     ({ fresh }) => getUnifiedAdvertisingOverview(storeId!, request, { fresh }),
   );
+  const catalog = useApiResource(
+    storeId && Boolean(accountId || currency)
+      ? `marketing-scope:${storeId}:${provider}:${period.range.from ?? "auto"}:${period.range.to ?? "auto"}:${period.range.days ?? 30}`
+      : null,
+    () => getUnifiedAdvertisingOverview(storeId!, { ...period.range, provider }),
+  );
 
-  const catalog = useApiResource(storeId && !useMetaCompatibility && Boolean(accountId || currency) ? `marketing-scope:${storeId}:${provider}:${period.range.from}:${period.range.to}:${period.range.days}` : null,
-    () => getUnifiedAdvertisingOverview(storeId!, { ...period.range, provider }));
-
-  if (useMetaCompatibility) return <AdsScreen />;
   if (!store) return null;
 
   function replaceParams(params: URLSearchParams) {
@@ -97,8 +97,10 @@ export function ProviderNeutralAdsScreen() {
     <div className="feature-page marketing-overview-page">
       <PageHeader
         eyebrow="Marketing"
-        title="Marketing overview"
-        description="Paid-media performance across Meta, TikTok and Google, with Shopify commerce truth kept separate from provider attribution."
+        title={provider === "ALL" ? "Marketing overview" : `${providerLabel(provider)} performance`}
+        description={provider === "ALL"
+          ? "Paid-media performance across Meta, TikTok and Google, with Shopify commerce truth kept separate from provider attribution."
+          : `${providerLabel(provider)} delivery and attributed outcomes, while Shopify remains the separate commerce source of truth.`}
         actions={
           <>
             <AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={overview.loading} onChange={changePeriod} />
@@ -110,6 +112,7 @@ export function ProviderNeutralAdsScreen() {
       />
 
       <AdvertisingNav />
+      <AdvertisingProviderScope provider={provider} />
 
       <section className="advertising-provider-scope" aria-label="Advertising scope">
         <label>
@@ -137,76 +140,32 @@ export function ProviderNeutralAdsScreen() {
       {data ? (
         <>
           <section className="v1-hierarchy-summary" aria-label="Marketing performance summary">
-            <div>
-              <span>Paid spend</span>
-              <strong>{economics?.compatiblePaidSpend == null ? "Unavailable" : formatMoney(economics.compatiblePaidSpend, data.blendedEconomics.currency)}</strong>
-              <small>{economics?.evidenceAvailable ? `${formatChange(data.blendedEconomics.change.compatiblePaidSpend)} vs prior` : "Same-currency evidence incomplete"}</small>
-            </div>
-            <div>
-              <span>Shopify net revenue</span>
-              <strong>{commerceNetRevenue == null ? "Unavailable" : formatMoney(commerceNetRevenue, data.blendedEconomics.currency)}</strong>
-              <small>Shopify commerce truth</small>
-            </div>
-            <div>
-              <span>Blended MER</span>
-              <strong>{economics?.mer == null ? "Unavailable" : formatRatio(economics.mer)}</strong>
-              <small>Shopify revenue ÷ compatible paid spend</small>
-            </div>
-            <div>
-              <span>Contribution after ads</span>
-              <strong>{economics?.contributionAfterAdvertising == null ? "Unavailable" : formatMoney(economics.contributionAfterAdvertising, data.blendedEconomics.currency)}</strong>
-              <small>{economics?.evidenceAvailable ? `${formatChange(data.blendedEconomics.change.contributionAfterAdvertising)} vs prior` : "Unavailable when paid data is incomplete"}</small>
-            </div>
+            <div><span>Paid spend</span><strong>{economics?.compatiblePaidSpend == null ? "Unavailable" : formatMoney(economics.compatiblePaidSpend, data.blendedEconomics.currency)}</strong><small>{economics?.evidenceAvailable ? `${formatChange(data.blendedEconomics.change.compatiblePaidSpend)} vs prior` : "Same-currency evidence incomplete"}</small></div>
+            <div><span>Shopify net revenue</span><strong>{commerceNetRevenue == null ? "Unavailable" : formatMoney(commerceNetRevenue, data.blendedEconomics.currency)}</strong><small>Shopify commerce truth</small></div>
+            <div><span>Blended MER</span><strong>{economics?.mer == null ? "Unavailable" : formatRatio(economics.mer)}</strong><small>Shopify revenue ÷ compatible paid spend</small></div>
+            <div><span>Contribution after ads</span><strong>{economics?.contributionAfterAdvertising == null ? "Unavailable" : formatMoney(economics.contributionAfterAdvertising, data.blendedEconomics.currency)}</strong><small>{economics?.evidenceAvailable ? `${formatChange(data.blendedEconomics.change.contributionAfterAdvertising)} vs prior` : "Unavailable when paid data is incomplete"}</small></div>
           </section>
 
           {limitations.length ? (
-            <StatePanel
-              tone={limitations.some((item) => item.status === "BLOCKED") ? "error" : "warning"}
-              eyebrow="DATA AVAILABILITY"
-              title={`${limitations.length} limitation${limitations.length === 1 ? "" : "s"} in this scope`}
-              description={limitations.slice(0, 3).map((item) => item.message).join(" · ")}
-              action={<Link className="secondary-button" href="/app/settings/data-quality">Inspect data availability</Link>}
-            />
+            <StatePanel tone={limitations.some((item) => item.status === "BLOCKED") ? "error" : "warning"} eyebrow="DATA AVAILABILITY" title={`${limitations.length} limitation${limitations.length === 1 ? "" : "s"} in this scope`} description={limitations.slice(0, 3).map((item) => item.message).join(" · ")} action={<Link className="secondary-button" href="/app/settings/data-quality">Inspect data availability</Link>} />
           ) : null}
 
           <PaidMediaTrend storeId={storeId!} provider={provider} accountId={accountId} currency={currency} currencies={currencies} range={period.range} />
+
           <div className="v3-dashboard-grid v3-equal marketing-insight-grid">
-            <ChartCard
-              eyebrow="Spend allocation"
-              title="Paid spend by provider"
-              description="Provider-reported spend within the selected scope."
-              action={<Link className="text-action" href="/app/ads/campaigns">Campaigns →</Link>}
-            >
+            <ChartCard eyebrow="Spend allocation" title="Paid spend by provider" description="Provider-reported spend within the selected scope." action={<Link className="text-action" href="/app/ads/campaigns">Campaigns →</Link>}>
               <RankedBars items={spendRanking} empty="No provider spend is available in this scope." />
             </ChartCard>
-            <ChartCard
-              eyebrow="Provider outcomes"
-              title="Reported ROAS by provider"
-              description="Provider-reported return; kept separate from Shopify commerce truth."
-              action={<Link className="text-action" href="/app/ads/ads">Ads →</Link>}
-            >
+            <ChartCard eyebrow="Provider outcomes" title="Reported ROAS by provider" description="Provider-reported return; kept separate from Shopify commerce truth." action={<Link className="text-action" href="/app/ads/ads">Ads →</Link>}>
               <RankedBars items={roasRanking} empty="Provider ROAS is unavailable in this scope." />
             </ChartCard>
           </div>
 
-          <section className="v1-data-surface commerce-primary-table">
-            <div className="v1-data-toolbar">
-              <div>
-                <span>Provider-reported attribution</span>
-                <h2>Performance by provider and currency</h2>
-              </div>
-              <span className="filter-result-count">{data.window.current.from} → {data.window.current.to}</span>
-            </div>
+          <section className="v1-data-surface commerce-primary-table provider-performance-surface">
+            <div className="v1-data-toolbar"><div><span>Provider-reported attribution</span><h2>Performance by provider and currency</h2></div><span className="filter-result-count">{data.window.current.from} → {data.window.current.to}</span></div>
             {selectedEvidence.length ? (
-              <div className="table-wrap">
-                <table className="v1-analytics-table">
-                  <thead><tr><th>Provider</th><th>Currency</th><th>Spend</th><th>Impressions</th><th>Clicks</th><th>CTR</th><th>CPC</th><th>CPM</th><th>Conversions</th><th>Attributed value</th><th>Provider ROAS</th><th>Reach</th></tr></thead>
-                  <tbody>{selectedEvidence.map((row, index) => <EvidenceRow key={`${row.provider}:${row.currency ?? "unknown"}:${index}`} row={row} />)}</tbody>
-                </table>
-              </div>
-            ) : (
-              <StatePanel title="No provider data exists for this scope and range." description="A connected provider can still have no delivery in the selected period. Missing values are not displayed as zero." />
-            )}
+              <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Provider</th><th>Currency</th><th>Spend</th><th>Impressions</th><th>Clicks</th><th>CTR</th><th>CPC</th><th>CPM</th><th>Conversions</th><th>Attributed value</th><th>Provider ROAS</th><th>Reach</th></tr></thead><tbody>{selectedEvidence.map((row, index) => <EvidenceRow key={`${row.provider}:${row.currency ?? "unknown"}:${index}`} row={row} />)}</tbody></table></div>
+            ) : <StatePanel title="No provider data exists for this scope and range." description="A connected provider can still have no delivery in the selected period. Missing values are not displayed as zero." />}
           </section>
         </>
       ) : null}
@@ -237,22 +196,7 @@ function Metric({ value, change }: { value: string; change: number | null }) {
   return <div className="v1-table-primary"><strong>{value}</strong><span>{formatChange(change)} vs prior</span></div>;
 }
 
-function nullableNumber(value: number | null) {
-  return value == null ? "Unavailable" : formatNumber(value);
-}
-
-function numeric(value: unknown) {
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
-}
-
-function providerLabel(provider: string) {
-  if (provider === "ALL") return "Unified";
-  if (provider === "GOOGLE_ADS") return "Google Ads";
-  if (provider === "TIKTOK") return "TikTok";
-  if (provider === "META") return "Meta";
-  return titleCase(provider);
-}
-
-function currencyOptions(values: string[], selected: string | undefined) {
-  return selected && !values.includes(selected) ? [selected, ...values] : values;
-}
+function nullableNumber(value: number | null) { return value == null ? "Unavailable" : formatNumber(value); }
+function numeric(value: unknown) { return typeof value === "number" && Number.isFinite(value) ? value : null; }
+function providerLabel(provider: string) { if (provider === "ALL") return "All providers"; if (provider === "GOOGLE_ADS") return "Google Ads"; if (provider === "TIKTOK") return "TikTok"; if (provider === "META") return "Meta"; return titleCase(provider); }
+function currencyOptions(values: string[], selected: string | undefined) { return selected && !values.includes(selected) ? [selected, ...values] : values; }
