@@ -15,7 +15,7 @@ export default async function MappingsPage({
   if (adId?.trim()) return <MetaMappingAdReviewBoundary adId={adId.trim()} />;
 
   return (
-    <div className="grid gap-5">
+    <div className="feature-page mappings-page">
       <PageHeader
         eyebrow="Commerce × paid media"
         title="Mappings"
