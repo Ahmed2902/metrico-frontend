@@ -40,17 +40,20 @@ const softwareApplicationSchema = {
   operatingSystem: "Web",
   description: DEFAULT_DESCRIPTION,
   featureList: [
-    "Shopify commerce history and business-truth analytics",
-    "Meta, TikTok, and Google Ads performance analysis when connected",
-    "Product-to-ad performance analysis",
-    "Campaign and creative intelligence",
+    "Shopify commerce, product, inventory, and customer analytics",
+    "Meta, TikTok, and Google Ads performance analysis when enabled and connected",
+    "Product-to-ad performance and mapping analysis",
+    "Campaign and supported creative intelligence",
     "Inventory-aware paid-media analysis",
-    "First-party behavior and journey analysis when enabled",
-    "Merchant-controlled recommendations and actions",
+    "Stride Pixel first-party session and funnel analysis",
+    "Advanced visitor journeys and attribution paths on Pro",
+    "Shopify-backed server-side purchase conversion delivery to configured supported providers",
+    "Read-only MCP advisor access",
+    "Merchant-controlled deterministic recommendations",
   ],
   offers: [
-    { "@type": "Offer", name: "Essentials", price: "49", priceCurrency: "USD" },
-    { "@type": "Offer", name: "Pro", price: "99", priceCurrency: "USD" },
+    { "@type": "Offer", name: "Essentials", price: "49.99", priceCurrency: "USD", url: absoluteUrl("/pricing") },
+    { "@type": "Offer", name: "Pro", price: "84.99", priceCurrency: "USD", url: absoluteUrl("/pricing") },
   ],
 };
 
