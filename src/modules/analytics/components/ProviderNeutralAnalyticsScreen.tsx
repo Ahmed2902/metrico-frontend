@@ -52,8 +52,8 @@ export function ProviderNeutralAnalyticsScreen({ view }: { view: ProviderNeutral
     ({ fresh }) => getOverviewDashboard(storeId!, { ...period.range, fresh }),
   );
 
-  // Keep an unfiltered provider catalog for the currency selector. The actual paid read below is
-  // scoped to the selected currency so a foreign paid currency can never fall back to store-currency economics.
+  // Discovery stays unfiltered so switching currencies never loses the other available options.
+  // The paid read below is separately scoped to the selected currency.
   const scopeCatalog = useApiResource(
     storeId ? `provider-neutral-paid-scope:${storeId}:${provider}:${periodKey}` : null,
     () => getUnifiedAdvertisingOverview(storeId!, { ...period.range, provider }),
@@ -62,9 +62,10 @@ export function ProviderNeutralAnalyticsScreen({ view }: { view: ProviderNeutral
   const activeCurrency = requestedCurrency
     ?? (store?.currencyCode && currencies.includes(store.currencyCode) ? store.currencyCode : currencies[0]);
   const paidRequest = { ...period.range, provider, currency: activeCurrency };
+  const paidReady = Boolean(requestedCurrency || scopeCatalog.data);
 
   const paid = useApiResource(
-    storeId && activeCurrency ? `provider-neutral-paid:${storeId}:${unifiedRangeKey(paidRequest)}` : null,
+    storeId && paidReady ? `provider-neutral-paid:${storeId}:${unifiedRangeKey(paidRequest)}` : null,
     ({ fresh }) => getUnifiedAdvertisingOverview(storeId!, paidRequest, { fresh }),
   );
   const customers = useApiResource(
@@ -113,7 +114,7 @@ export function ProviderNeutralAnalyticsScreen({ view }: { view: ProviderNeutral
   const loading =
     (dashboard.loading && !dashboard.data)
     || (scopeCatalog.loading && !scopeCatalog.data)
-    || (Boolean(activeCurrency) && paid.loading && !paid.data);
+    || (paidReady && paid.loading && !paid.data);
   const error = dashboard.error || scopeCatalog.error || paid.error;
 
   return (
@@ -175,14 +176,14 @@ function PerformanceView({ dashboard, paid, daily, currency }: { dashboard: Over
         label="Blended MER"
         value={!foreignPaidScope && economics.mer != null ? `${economics.mer.toFixed(2)}×` : "Unavailable"}
         detail={foreignPaidScope
-          ? `Unavailable across ${storeCurrency} Shopify revenue and ${currency} paid spend without FX conversion`
+          ? `Paid scope is ${currency}; Shopify commerce remains ${storeCurrency}. MER is unavailable without FX conversion.`
           : "Shopify net revenue ÷ complete same-currency paid spend"}
       />
       <AnalyticsKpi
         label="Contribution after ads"
         value={!foreignPaidScope && economics.contributionAfterAdvertising != null ? formatMoney(economics.contributionAfterAdvertising, storeCurrency) : "Unavailable"}
         detail={foreignPaidScope
-          ? `Unavailable across ${storeCurrency} commerce contribution and ${currency} paid spend without FX conversion`
+          ? `Paid scope is ${currency}; Shopify commerce remains ${storeCurrency}. Contribution after ads is unavailable without FX conversion.`
           : economics.evidenceAvailable ? "Commerce contribution less compatible paid spend" : "Unavailable while required paid evidence is incomplete"}
       />
     </section>
