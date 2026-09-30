@@ -102,9 +102,10 @@
 .stride-workspace .integration-provider-zone-tiktok { --provider-accent: #25f4ee; --provider-secondary: #fe2c55; }
 .stride-workspace .integration-provider-zone-google { --provider-accent: #5a96f5; --provider-secondary: #34a853; }
 
-/* Shopify + paid providers use one graphite visual language. */
+/* Shopify, Stride Pixel and paid providers use one graphite visual language in both app themes. */
 .stride-workspace :is(
   .integration-provider-zone-shopify,
+  .integration-provider-zone-pixel,
   .integration-provider-zone-meta,
   .integration-provider-zone-tiktok,
   .integration-provider-zone-google
@@ -138,6 +139,12 @@
     radial-gradient(ellipse at 100% 82%, rgb(56 181 109 / .08), transparent 34%),
     linear-gradient(120deg, #090b0a 0%, #0c0e0d 60%, #10140f 100%) !important;
 }
+.stride-workspace .integration-provider-zone-pixel {
+  background:
+    radial-gradient(ellipse at 95% 7%, rgb(13 159 136 / .22), transparent 28%),
+    radial-gradient(ellipse at 100% 80%, rgb(66 133 244 / .055), transparent 34%),
+    linear-gradient(120deg, #080a09 0%, #0b0e0d 60%, #0e1210 100%) !important;
+}
 .stride-workspace .integration-provider-zone-meta {
   background:
     radial-gradient(ellipse at 94% 8%, rgb(59 141 246 / .25), transparent 28%),
@@ -161,6 +168,7 @@
 
 .stride-workspace :is(
   .integration-provider-zone-shopify,
+  .integration-provider-zone-pixel,
   .integration-provider-zone-meta,
   .integration-provider-zone-tiktok,
   .integration-provider-zone-google
@@ -177,6 +185,7 @@
 
 .stride-workspace :is(
   .integration-provider-zone-shopify,
+  .integration-provider-zone-pixel,
   .integration-provider-zone-meta,
   .integration-provider-zone-tiktok,
   .integration-provider-zone-google
@@ -199,6 +208,7 @@
 /* Re-use the existing provider layout; only surface/brand styling lives here. */
 .stride-workspace :is(
   .integration-provider-zone-shopify,
+  .integration-provider-zone-pixel,
   .integration-provider-zone-meta,
   .integration-provider-zone-tiktok,
   .integration-provider-zone-google
@@ -206,6 +216,7 @@
 
 .stride-workspace :is(
   .integration-provider-zone-shopify,
+  .integration-provider-zone-pixel,
   .integration-provider-zone-meta,
   .integration-provider-zone-tiktok,
   .integration-provider-zone-google
@@ -217,6 +228,7 @@
 }
 .stride-workspace :is(
   .integration-provider-zone-shopify,
+  .integration-provider-zone-pixel,
   .integration-provider-zone-meta,
   .integration-provider-zone-tiktok,
   .integration-provider-zone-google
@@ -227,6 +239,7 @@
 }
 .stride-workspace :is(
   .integration-provider-zone-shopify,
+  .integration-provider-zone-pixel,
   .integration-provider-zone-meta,
   .integration-provider-zone-tiktok,
   .integration-provider-zone-google
@@ -234,6 +247,7 @@
 
 .stride-workspace :is(
   .integration-provider-zone-shopify,
+  .integration-provider-zone-pixel,
   .integration-provider-zone-meta,
   .integration-provider-zone-tiktok,
   .integration-provider-zone-google
@@ -255,6 +269,7 @@
 
 .stride-workspace :is(
   .integration-provider-zone-shopify,
+  .integration-provider-zone-pixel,
   .integration-provider-zone-meta,
   .integration-provider-zone-tiktok,
   .integration-provider-zone-google
@@ -265,6 +280,7 @@
 
 .stride-workspace :is(
   .integration-provider-zone-shopify,
+  .integration-provider-zone-pixel,
   .integration-provider-zone-meta,
   .integration-provider-zone-tiktok,
   .integration-provider-zone-google
@@ -274,6 +290,7 @@
 }
 .stride-workspace :is(
   .integration-provider-zone-shopify,
+  .integration-provider-zone-pixel,
   .integration-provider-zone-meta,
   .integration-provider-zone-tiktok,
   .integration-provider-zone-google
@@ -282,6 +299,7 @@
 }
 
 .stride-workspace .integration-provider-zone-shopify .provider-logo { background: #172113 !important; color: #9bd35f !important; }
+.stride-workspace .integration-provider-zone-pixel .provider-logo { background: #10201d !important; color: #43c9b4 !important; }
 .stride-workspace .integration-provider-zone-meta .provider-logo { background: #111b2a !important; color: #68a8ff !important; }
 .stride-workspace .integration-provider-zone-tiktok .provider-logo {
   background: #101114 !important;
@@ -295,6 +313,7 @@
 
 .stride-workspace :is(
   .integration-provider-zone-shopify,
+  .integration-provider-zone-pixel,
   .integration-provider-zone-meta,
   .integration-provider-zone-tiktok,
   .integration-provider-zone-google
@@ -308,6 +327,7 @@
 .stride-workspace .integration-provider-zone-tiktok .primary-button { color: #07100d !important; }
 .stride-workspace :is(
   .integration-provider-zone-shopify,
+  .integration-provider-zone-pixel,
   .integration-provider-zone-meta,
   .integration-provider-zone-tiktok,
   .integration-provider-zone-google
@@ -315,14 +335,6 @@
   border-color: color-mix(in srgb, var(--provider-accent) 32%, var(--ui-border-strong)) !important;
   background: var(--ui-surface-raised) !important;
   color: var(--ui-text) !important;
-}
-
-/* Pixel stays integrated with the normal app theme rather than becoming another dark card. */
-.stride-workspace .integration-provider-zone-pixel {
-  border-color: color-mix(in srgb, var(--provider-accent) 28%, var(--ui-border)) !important;
-  background:
-    radial-gradient(circle at 95% 0%, color-mix(in srgb, var(--provider-secondary) 7%, transparent), transparent 30%),
-    linear-gradient(135deg, color-mix(in srgb, var(--provider-accent) 7%, var(--ui-surface)), var(--ui-surface) 40%) !important;
 }
 
 @media (max-width: 1100px) {
