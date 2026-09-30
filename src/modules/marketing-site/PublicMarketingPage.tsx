@@ -50,7 +50,7 @@ export function PublicMarketingPage({ page, path, parentLabel = "Stride", parent
         <p className="mt-7 max-w-3xl text-lg leading-8 text-zinc-400 md:text-xl">{page.summary}</p>
         <div className="mt-10 flex flex-wrap gap-3">
           <a href="/signup" className="rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#09090b] transition hover:bg-zinc-200">Get started</a>
-          <a href="/pricing" className="rounded-full border border-white/15 px-6 py-3 text-sm font-semibold text-white transition hover:border-white/30 hover:bg-white/[0.05]">See pricing</a>
+          <a href="/#pricing" className="rounded-full border border-white/15 px-6 py-3 text-sm font-semibold text-white transition hover:border-white/30 hover:bg-white/[0.05]">See pricing</a>
         </div>
       </section>
 
