@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "Stride historical commerce and advertising decision intelligence";
+export const alt = "Stride Shopify commerce and paid-media intelligence";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -36,8 +36,8 @@ export default function OpenGraphImage() {
         </div>
       </div>
 
-      <div style={{ display: "flex", gap: 16, alignItems: "center", color: "rgba(255,255,255,.52)", fontSize: 18 }}>
-        <span>Shopify</span><span>•</span><span>Meta Ads</span><span>•</span><span>Stride Pixel</span><span>•</span><span>Decision intelligence</span>
+      <div style={{ display: "flex", gap: 14, alignItems: "center", color: "rgba(255,255,255,.52)", fontSize: 17 }}>
+        <span>Shopify</span><span>•</span><span>Meta</span><span>•</span><span>TikTok</span><span>•</span><span>Google Ads</span><span>•</span><span>Stride Pixel</span>
       </div>
     </div>,
     size,
