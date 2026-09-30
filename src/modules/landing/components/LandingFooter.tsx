@@ -4,7 +4,7 @@ import { TrackedLink } from "./TrackedLink";
 const footerGroups = [
   {
     label: "Product",
-    links: [["Features", "/features"], ["Use cases", "/use-cases"], ["Integrations", "/integrations"], ["Compare", "/compare"], ["Pricing", "/#pricing"], ["FAQ", "/#faq"]],
+    links: [["Features", "/features"], ["Use cases", "/use-cases"], ["Integrations", "/integrations"], ["Guides", "/guides"], ["Compare", "/compare"], ["Pricing", "/#pricing"], ["FAQ", "/#faq"]],
   },
   {
     label: "Data & trust",
