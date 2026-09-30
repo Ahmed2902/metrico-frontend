@@ -14,7 +14,7 @@ test("Shopify setup rejects custom or malformed domains before OAuth", async ({ 
   await expect(page.locator(".field-error")).toContainText("Enter your permanent Shopify .myshopify.com domain.");
 });
 
-test("Connections keeps the Stride Pixel anchor valid and defers paid-provider links before Shopify is connected", async ({ page }) => {
+test("Connections keeps the Stride Pixel anchor valid, graphite in both themes, and defers paid-provider links before Shopify is connected", async ({ page }) => {
   await installApiMock(page, {
     "POST /v1/auth/refresh": { json: testSession },
     "GET /v1/stores": { json: { stores: [] } },
@@ -29,6 +29,25 @@ test("Connections keeps the Stride Pixel anchor valid and defers paid-provider l
   await expect(pixelTarget).toBeVisible();
   await expect(pixelTarget).toContainText("Connect Shopify before installing Stride Pixel.");
   await expect(pixelTarget.getByRole("button", { name: "Install Stride Pixel" })).toHaveCount(0);
+
+  for (const theme of ["light", "dark"] as const) {
+    if (await page.locator("html").getAttribute("data-stride-theme") !== theme) {
+      await page.getByRole("button", { name: `Switch to ${theme} mode` }).click();
+    }
+    const pixelTheme = await pixelTarget.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return {
+        surface: style.getPropertyValue("--ui-surface").trim().toLowerCase(),
+        text: style.getPropertyValue("--ui-text").trim().toLowerCase(),
+        colorScheme: style.colorScheme,
+        backgroundImage: style.backgroundImage,
+      };
+    });
+    expect(pixelTheme.surface).toBe("#111315");
+    expect(pixelTheme.text).toBe("#f4f4f4");
+    expect(pixelTheme.colorScheme).toContain("dark");
+    expect(pixelTheme.backgroundImage).toContain("linear-gradient");
+  }
 
   const paidDirectory = page.locator(".connection-directory-card").filter({ hasText: "Paid-media channels" });
   await expect(paidDirectory.getByRole("link")).toHaveCount(0);
