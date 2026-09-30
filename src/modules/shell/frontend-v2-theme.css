@@ -11,6 +11,43 @@
   --ui-card-padding: 14px;
   --ui-table-row: 58px;
   --ui-provider-radius: 14px;
+
+  /* Canonical light workspace palette. This late authority intentionally wins over historical
+   * foundation fallback values so every route resolves the same semantic tokens. */
+  --ui-canvas: #f5f7f9;
+  --ui-sidebar: #f8fafb;
+  --ui-surface: #ffffff;
+  --ui-surface-raised: #ffffff;
+  --ui-surface-soft: #f8fafc;
+  --ui-surface-muted: #edf1f4;
+  --ui-hover: #f0f4f6;
+  --ui-border: #dce2e7;
+  --ui-border-strong: #c5ced6;
+  --ui-text: #10161d;
+  --ui-text-secondary: #354250;
+  --ui-text-muted: #5d6b78;
+  --ui-text-faint: #7a8793;
+  --ui-accent: #0a7455;
+  --ui-accent-hover: #075f46;
+  --ui-accent-soft: #e4f2ec;
+  --ui-accent-border: #a9d4c2;
+  --ui-success: #087451;
+  --ui-success-bg: #e3f4ec;
+  --ui-success-border: #a5d6c0;
+  --ui-warning: #845400;
+  --ui-warning-bg: #fff3d2;
+  --ui-warning-border: #e3bd60;
+  --ui-danger: #a32936;
+  --ui-danger-bg: #fde8eb;
+  --ui-danger-border: #e7a6ae;
+  --ui-info: #235f9d;
+  --ui-info-bg: #e7f0fa;
+  --ui-info-border: #aec9e5;
+  --ui-paid: #654fc2;
+  --ui-paid-bg: #efedfb;
+  --ui-focus: #246fca;
+  --ui-shadow-sm: 0 1px 2px rgb(15 23 42 / .045);
+  --ui-shadow-md: 0 16px 44px rgb(15 23 42 / .13);
 }
 
 /* Dark mode is deliberately neutral: black, graphite and silver. */
@@ -48,6 +85,7 @@ html[data-stride-theme="dark"] .stride-workspace,
   --ui-info-border: #3b4b59;
   --ui-paid: #c0b8e8;
   --ui-paid-bg: #25232d;
+  --ui-focus: #9cc8f2;
   --ui-shadow-sm: 0 1px 2px rgb(0 0 0 / .42);
   --ui-shadow-md: 0 22px 64px rgb(0 0 0 / .58);
   color-scheme: dark;
