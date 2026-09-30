@@ -1,0 +1,714 @@
+/*
+ * User-directed polish — 2026-09-30
+ * Loaded last. Scope is the authenticated Stride workspace only.
+ * Goals: neutral black/silver dark mode, stable brand geometry, tighter topbar actions,
+ * richer provider-themed Connections cards, and a production-grade Pixel sessions table.
+ */
+
+/* --------------------------------------------------------------------------
+   Dark theme: neutral black / graphite / silver, not navy.
+   -------------------------------------------------------------------------- */
+.stride-dark .stride-workspace,
+html[data-stride-theme="dark"] .stride-workspace,
+.stride-theme.stride-dark .stride-workspace {
+  --ui-canvas: #070809;
+  --ui-sidebar: #0a0b0d;
+  --ui-surface: #101214;
+  --ui-surface-raised: #151719;
+  --ui-surface-soft: #17191c;
+  --ui-surface-muted: #1d2023;
+  --ui-hover: #1b1e21;
+  --ui-border: #292d31;
+  --ui-border-strong: #3c4248;
+  --ui-text: #f4f5f6;
+  --ui-text-secondary: #c8ccd1;
+  --ui-text-muted: #969ca4;
+  --ui-text-faint: #717780;
+  --ui-accent: #7ee0b7;
+  --ui-accent-hover: #9ae8c8;
+  --ui-accent-soft: #132820;
+  --ui-accent-border: #2d5f4b;
+  --ui-success: #80deb6;
+  --ui-success-bg: #12291f;
+  --ui-success-border: #2b604b;
+  --ui-warning: #e8c06d;
+  --ui-warning-bg: #2d2514;
+  --ui-warning-border: #665329;
+  --ui-danger: #ff9aa5;
+  --ui-danger-bg: #31191d;
+  --ui-danger-border: #68343a;
+  --ui-info: #9bc8f5;
+  --ui-info-bg: #17222c;
+  --ui-info-border: #344b60;
+  --ui-paid: #c1b7ee;
+  --ui-paid-bg: #24212f;
+  --ui-shadow-sm: 0 1px 2px rgb(0 0 0 / .36);
+  --ui-shadow-md: 0 20px 58px rgb(0 0 0 / .48);
+}
+
+html[data-stride-theme="dark"] .stride-workspace.app-shell,
+.stride-dark .stride-workspace.app-shell {
+  background:
+    radial-gradient(circle at 84% -12%, rgb(255 255 255 / .035), transparent 32%),
+    var(--ui-canvas);
+}
+
+html[data-stride-theme="dark"] .stride-workspace :is(.app-topbar, .stride-v2-topbar),
+.stride-dark .stride-workspace :is(.app-topbar, .stride-v2-topbar) {
+  background: rgb(12 13 15 / .94);
+  border-bottom-color: rgb(255 255 255 / .09);
+  box-shadow: 0 1px 0 rgb(255 255 255 / .015), 0 12px 36px rgb(0 0 0 / .16);
+}
+
+html[data-stride-theme="dark"] .stride-workspace :is(.app-sidebar, .stride-v2-sidebar),
+.stride-dark .stride-workspace :is(.app-sidebar, .stride-v2-sidebar) {
+  background: #0a0b0d;
+  border-right-color: rgb(255 255 255 / .085);
+}
+
+/* --------------------------------------------------------------------------
+   Brand lockup: identical geometry in light/dark mode.
+   Brand.tsx now uses the exact same source image and only inverts its tone.
+   -------------------------------------------------------------------------- */
+.stride-workspace .stride-v2-sidebar-brand .product-brand {
+  width: 112px;
+  height: 32px;
+  flex: 0 0 112px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  overflow: hidden;
+}
+
+.stride-workspace .stride-v2-sidebar-brand .brand-lockup {
+  width: 108px !important;
+  height: 28px !important;
+  max-width: none !important;
+  object-fit: contain;
+  object-position: left center;
+}
+
+/* --------------------------------------------------------------------------
+   Topbar: remove legacy profile-menu expansion / weird empty block.
+   -------------------------------------------------------------------------- */
+.stride-workspace .stride-v2-topbar-actions {
+  width: auto !important;
+  min-width: 0 !important;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.stride-workspace .stride-v2-topbar-actions > .stride-v2-profile-menu,
+.stride-workspace .stride-v2-topbar-actions > .profile-menu {
+  width: 38px !important;
+  min-width: 38px !important;
+  max-width: 38px !important;
+  height: 38px;
+  flex: 0 0 38px;
+  display: block !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.stride-workspace .stride-v2-topbar-actions .stride-v2-profile-avatar {
+  width: 38px !important;
+  min-width: 38px !important;
+  max-width: 38px !important;
+  height: 38px !important;
+  margin: 0 !important;
+}
+
+.stride-workspace .stride-v2-topbar-actions :is(.stride-v2-sync-button, .stride-v2-icon-button, .stride-v2-profile-avatar) {
+  box-shadow: none;
+}
+
+.stride-workspace .stride-v2-sync-button {
+  min-width: 76px;
+  justify-content: center;
+}
+
+/* --------------------------------------------------------------------------
+   Connections: rich provider cards inspired by the approved mockups.
+   These four zones intentionally remain dark/rich even when the overall app is light.
+   -------------------------------------------------------------------------- */
+.stride-workspace :is(
+  .integration-provider-zone-shopify,
+  .integration-provider-zone-meta,
+  .integration-provider-zone-tiktok,
+  .integration-provider-zone-google
+) {
+  --ui-surface: #0b0d0f;
+  --ui-surface-raised: #101316;
+  --ui-surface-soft: #13171a;
+  --ui-surface-muted: #171c20;
+  --ui-hover: #1a2024;
+  --ui-border: rgb(255 255 255 / .105);
+  --ui-border-strong: rgb(255 255 255 / .19);
+  --ui-text: #f7f8f9;
+  --ui-text-secondary: #c8cdd2;
+  --ui-text-muted: #939ba4;
+  --ui-text-faint: #747d86;
+  --ui-shadow-sm: 0 12px 36px rgb(0 0 0 / .22);
+  --ui-shadow-md: 0 24px 70px rgb(0 0 0 / .42);
+  color-scheme: dark;
+  isolation: isolate;
+  border-width: 1px !important;
+  border-style: solid !important;
+  border-radius: 18px !important;
+  box-shadow: 0 22px 52px rgb(15 20 24 / .16), inset 0 1px 0 rgb(255 255 255 / .055) !important;
+}
+
+.stride-workspace .integration-provider-zone-shopify {
+  --provider-color: #8acb39;
+  --provider-accent: #8acb39;
+  --provider-secondary: #19d47d;
+  --provider-soft: #142511;
+  border-color: rgb(126 203 57 / .48) !important;
+  background:
+    radial-gradient(circle at 86% 7%, rgb(130 226 65 / .34), transparent 27%),
+    radial-gradient(circle at 100% 74%, rgb(24 212 125 / .16), transparent 35%),
+    linear-gradient(132deg, #07100b 0%, #0a1210 43%, #10170e 100%) !important;
+}
+
+.stride-workspace .integration-provider-zone-meta {
+  --provider-color: #2e91ff;
+  --provider-accent: #2e91ff;
+  --provider-secondary: #655dff;
+  --provider-soft: #0e1b30;
+  border-color: rgb(46 145 255 / .52) !important;
+  background:
+    radial-gradient(circle at 86% 7%, rgb(30 124 255 / .42), transparent 29%),
+    radial-gradient(circle at 100% 72%, rgb(89 74 255 / .2), transparent 37%),
+    linear-gradient(132deg, #07101d 0%, #09111e 45%, #0d1021 100%) !important;
+}
+
+.stride-workspace .integration-provider-zone-tiktok {
+  --provider-color: #25f4ee;
+  --provider-accent: #25f4ee;
+  --provider-secondary: #fe2c55;
+  --provider-soft: #102326;
+  border-color: rgb(37 244 238 / .46) !important;
+  background:
+    radial-gradient(circle at 80% 5%, rgb(37 244 238 / .27), transparent 27%),
+    radial-gradient(circle at 100% 42%, rgb(254 44 85 / .3), transparent 31%),
+    linear-gradient(132deg, #070b0e 0%, #091013 48%, #120a10 100%) !important;
+}
+
+.stride-workspace .integration-provider-zone-google {
+  --provider-color: #4285f4;
+  --provider-accent: #68a1ff;
+  --provider-secondary: #34a853;
+  --provider-soft: #111d2c;
+  border-color: rgb(66 133 244 / .48) !important;
+  background:
+    radial-gradient(circle at 77% 3%, rgb(66 133 244 / .35), transparent 28%),
+    radial-gradient(circle at 93% 17%, rgb(52 168 83 / .24), transparent 25%),
+    radial-gradient(circle at 100% 60%, rgb(251 188 4 / .2), transparent 25%),
+    radial-gradient(circle at 96% 93%, rgb(234 67 53 / .18), transparent 25%),
+    linear-gradient(132deg, #08101a 0%, #0a1118 46%, #11110f 100%) !important;
+}
+
+.stride-workspace :is(
+  .integration-provider-zone-shopify,
+  .integration-provider-zone-meta,
+  .integration-provider-zone-tiktok,
+  .integration-provider-zone-google
+)::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -92px;
+  right: -56px;
+  width: 420px;
+  height: 300px;
+  border: 1px solid color-mix(in srgb, var(--provider-color) 30%, transparent);
+  border-radius: 50%;
+  opacity: .58;
+  transform: rotate(-14deg);
+  box-shadow:
+    0 0 0 34px color-mix(in srgb, var(--provider-color) 5%, transparent),
+    0 0 0 72px color-mix(in srgb, var(--provider-secondary) 3%, transparent);
+  pointer-events: none;
+}
+
+.stride-workspace :is(
+  .integration-provider-zone-shopify,
+  .integration-provider-zone-meta,
+  .integration-provider-zone-tiktok,
+  .integration-provider-zone-google
+) .integration-zone-header {
+  position: relative;
+  min-height: 108px;
+  padding: 18px 20px;
+  border-bottom-color: rgb(255 255 255 / .095) !important;
+  background: linear-gradient(90deg, rgb(255 255 255 / .025), color-mix(in srgb, var(--provider-color) 7%, transparent)) !important;
+}
+
+.stride-workspace :is(
+  .integration-provider-zone-shopify,
+  .integration-provider-zone-meta,
+  .integration-provider-zone-tiktok,
+  .integration-provider-zone-google
+) .integration-zone-marker {
+  height: 54px;
+  box-shadow: 0 0 22px color-mix(in srgb, var(--provider-color) 46%, transparent);
+}
+
+.stride-workspace :is(
+  .integration-provider-zone-shopify,
+  .integration-provider-zone-meta,
+  .integration-provider-zone-tiktok,
+  .integration-provider-zone-google
+) .integration-zone-copy > span,
+.stride-workspace :is(
+  .integration-provider-zone-shopify,
+  .integration-provider-zone-meta,
+  .integration-provider-zone-tiktok,
+  .integration-provider-zone-google
+) .provider-identity span {
+  color: color-mix(in srgb, var(--provider-color) 86%, white) !important;
+}
+
+.stride-workspace :is(
+  .integration-provider-zone-shopify,
+  .integration-provider-zone-meta,
+  .integration-provider-zone-tiktok,
+  .integration-provider-zone-google
+) :is(.integration-zone-copy h2, .provider-identity h2, .pipeline-card-head h3) {
+  color: #f8f9fa !important;
+}
+
+.stride-workspace :is(
+  .integration-provider-zone-shopify,
+  .integration-provider-zone-meta,
+  .integration-provider-zone-tiktok,
+  .integration-provider-zone-google
+) :is(.integration-zone-copy p, .provider-identity p, .pipeline-card-head p) {
+  color: #9ba4ad !important;
+}
+
+.stride-workspace :is(
+  .integration-provider-zone-shopify,
+  .integration-provider-zone-meta,
+  .integration-provider-zone-tiktok,
+  .integration-provider-zone-google
+) .integration-zone-body {
+  gap: 12px;
+  padding: 14px;
+  background: transparent !important;
+}
+
+.stride-workspace :is(
+  .integration-provider-zone-shopify,
+  .integration-provider-zone-meta,
+  .integration-provider-zone-tiktok,
+  .integration-provider-zone-google
+) :is(
+  .integration-provider-card,
+  .pipeline-card,
+  .shopify-connect-panel,
+  .integration-data-links,
+  .provider-coming-soon,
+  .state-panel,
+  .pipeline-advanced-actions,
+  details,
+  fieldset
+) {
+  border-color: rgb(255 255 255 / .11) !important;
+  background: rgb(7 10 12 / .56) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .035) !important;
+  backdrop-filter: blur(14px) saturate(118%);
+}
+
+.stride-workspace :is(
+  .integration-provider-zone-shopify,
+  .integration-provider-zone-meta,
+  .integration-provider-zone-tiktok,
+  .integration-provider-zone-google
+) .provider-card-top {
+  border-bottom-color: rgb(255 255 255 / .09) !important;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--provider-color) 9%, #0b0d0f), rgb(11 13 15 / .64)) !important;
+}
+
+.stride-workspace :is(
+  .integration-provider-zone-shopify,
+  .integration-provider-zone-meta,
+  .integration-provider-zone-tiktok,
+  .integration-provider-zone-google
+) :is(.provider-stat-grid, .provider-detail-row) > div {
+  border-color: rgb(255 255 255 / .085) !important;
+  background: rgb(255 255 255 / .025) !important;
+}
+
+.stride-workspace :is(
+  .integration-provider-zone-shopify,
+  .integration-provider-zone-meta,
+  .integration-provider-zone-tiktok,
+  .integration-provider-zone-google
+) :is(.provider-stat-grid, .provider-detail-row) > div:hover {
+  background: color-mix(in srgb, var(--provider-color) 8%, rgb(255 255 255 / .025)) !important;
+}
+
+.stride-workspace :is(
+  .integration-provider-zone-shopify,
+  .integration-provider-zone-meta,
+  .integration-provider-zone-tiktok,
+  .integration-provider-zone-google
+) :is(.provider-stat-grid, .provider-detail-row) strong {
+  color: #f5f7f8 !important;
+}
+
+.stride-workspace :is(
+  .integration-provider-zone-shopify,
+  .integration-provider-zone-meta,
+  .integration-provider-zone-tiktok,
+  .integration-provider-zone-google
+) :is(.provider-stat-grid, .provider-detail-row) span {
+  color: #8f99a3 !important;
+}
+
+.stride-workspace :is(
+  .integration-provider-zone-shopify,
+  .integration-provider-zone-meta,
+  .integration-provider-zone-tiktok,
+  .integration-provider-zone-google
+) :is(.primary-button, .secondary-button, .row-action) {
+  border-color: color-mix(in srgb, var(--provider-color) 42%, rgb(255 255 255 / .16));
+}
+
+.stride-workspace :is(
+  .integration-provider-zone-shopify,
+  .integration-provider-zone-meta,
+  .integration-provider-zone-tiktok,
+  .integration-provider-zone-google
+) .primary-button {
+  background: color-mix(in srgb, var(--provider-color) 74%, #0c1114) !important;
+  color: white !important;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--provider-color) 20%, transparent);
+}
+
+.stride-workspace :is(
+  .integration-provider-zone-shopify,
+  .integration-provider-zone-meta,
+  .integration-provider-zone-tiktok,
+  .integration-provider-zone-google
+) .secondary-button {
+  background: rgb(255 255 255 / .045) !important;
+  color: #dce0e4 !important;
+}
+
+.stride-workspace :is(
+  .integration-provider-zone-shopify,
+  .integration-provider-zone-meta,
+  .integration-provider-zone-tiktok,
+  .integration-provider-zone-google
+) .status-badge {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .04);
+}
+
+.stride-workspace .integrations-google-extension {
+  overflow: visible !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.stride-workspace .integrations-google-extension > .integration-provider-zone-google {
+  border-radius: 18px !important;
+}
+
+/* --------------------------------------------------------------------------
+   Pixel Sessions: deliberate toolbar/filter/table hierarchy.
+   -------------------------------------------------------------------------- */
+.stride-workspace .pixel-sessions-page .v1-data-surface {
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-sm);
+}
+
+.stride-workspace .pixel-sessions-page .v1-data-toolbar {
+  min-height: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 13px 15px;
+  border-bottom: 1px solid var(--ui-border);
+  background: linear-gradient(180deg, var(--ui-surface), color-mix(in srgb, var(--ui-surface-soft) 66%, var(--ui-surface)));
+}
+
+.stride-workspace .pixel-sessions-page .v1-data-toolbar > div {
+  display: grid;
+  gap: 2px;
+}
+
+.stride-workspace .pixel-sessions-page .v1-data-toolbar > div > span {
+  color: var(--ui-text-faint);
+  font-size: 10px;
+  font-weight: 720;
+  letter-spacing: .055em;
+  text-transform: uppercase;
+}
+
+.stride-workspace .pixel-sessions-page .v1-data-toolbar h2 {
+  margin: 0;
+  color: var(--ui-text);
+  font-size: 15px;
+  font-weight: 690;
+  letter-spacing: -.015em;
+}
+
+.stride-workspace .pixel-sessions-page .v1-search {
+  width: min(260px, 38vw);
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: 9px;
+  background: var(--ui-surface-soft);
+  color: var(--ui-text-faint);
+  transition: border-color var(--ui-transition-fast), box-shadow var(--ui-transition-fast), background var(--ui-transition-fast);
+}
+
+.stride-workspace .pixel-sessions-page .v1-search:focus-within {
+  border-color: color-mix(in srgb, var(--ui-accent) 56%, var(--ui-border));
+  background: var(--ui-surface);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-accent) 11%, transparent);
+}
+
+.stride-workspace .pixel-sessions-page .v1-search input {
+  min-width: 0;
+  width: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 11.5px;
+}
+
+.stride-workspace .pixel-sessions-page .inventory-filter-row {
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 9px 13px !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--ui-border) !important;
+  background: var(--ui-surface-soft) !important;
+}
+
+.stride-workspace .pixel-sessions-page .filter-label {
+  margin-right: 2px;
+  color: var(--ui-text-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .025em;
+}
+
+.stride-workspace .pixel-sessions-page .filter-divider {
+  width: 1px;
+  height: 24px;
+  margin: 0 5px;
+  background: var(--ui-border-strong);
+}
+
+.stride-workspace .pixel-sessions-page .filter-chip {
+  min-height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ui-text-muted);
+  font-size: 10.5px;
+  font-weight: 610;
+  white-space: nowrap;
+  transition: color var(--ui-transition-fast), background var(--ui-transition-fast), border-color var(--ui-transition-fast);
+}
+
+.stride-workspace .pixel-sessions-page .filter-chip:hover {
+  border-color: var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+}
+
+.stride-workspace .pixel-sessions-page .filter-chip.active {
+  border-color: color-mix(in srgb, var(--ui-accent) 28%, var(--ui-border));
+  background: color-mix(in srgb, var(--ui-accent-soft) 72%, var(--ui-surface));
+  color: var(--ui-accent);
+  box-shadow: 0 1px 2px rgb(0 0 0 / .035);
+}
+
+.stride-workspace .pixel-sessions-page .table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-gutter: stable;
+  background: var(--ui-surface);
+}
+
+.stride-workspace .pixel-sessions-page .table-wrap table {
+  width: 100%;
+  min-width: 1260px;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+.stride-workspace .pixel-sessions-page .table-wrap th {
+  height: 40px;
+  padding: 0 13px;
+  border: 0;
+  border-bottom: 1px solid var(--ui-border-strong);
+  background: color-mix(in srgb, var(--ui-surface-soft) 84%, var(--ui-surface));
+  color: var(--ui-text-faint);
+  font-size: 9.75px;
+  font-weight: 720;
+  letter-spacing: .025em;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.stride-workspace .pixel-sessions-page .table-wrap td {
+  height: 76px;
+  padding: 12px 13px;
+  border: 0;
+  border-bottom: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-text-secondary);
+  font-size: 11px;
+  line-height: 1.4;
+  vertical-align: middle;
+}
+
+.stride-workspace .pixel-sessions-page .table-wrap tbody tr:last-child td { border-bottom: 0; }
+.stride-workspace .pixel-sessions-page .table-wrap tbody tr:hover td { background: var(--ui-hover); }
+
+.stride-workspace .pixel-sessions-page .table-wrap th:nth-child(1),
+.stride-workspace .pixel-sessions-page .table-wrap td:nth-child(1) { width: 148px; }
+.stride-workspace .pixel-sessions-page .table-wrap th:nth-child(2),
+.stride-workspace .pixel-sessions-page .table-wrap td:nth-child(2) { width: 154px; }
+.stride-workspace .pixel-sessions-page .table-wrap th:nth-child(3),
+.stride-workspace .pixel-sessions-page .table-wrap td:nth-child(3) { width: 188px; }
+.stride-workspace .pixel-sessions-page .table-wrap th:nth-child(4),
+.stride-workspace .pixel-sessions-page .table-wrap td:nth-child(4) { width: 170px; }
+.stride-workspace .pixel-sessions-page .table-wrap th:nth-child(5),
+.stride-workspace .pixel-sessions-page .table-wrap td:nth-child(5) { width: 112px; }
+.stride-workspace .pixel-sessions-page .table-wrap th:nth-child(6),
+.stride-workspace .pixel-sessions-page .table-wrap td:nth-child(6) { width: 110px; }
+.stride-workspace .pixel-sessions-page .table-wrap th:nth-child(7),
+.stride-workspace .pixel-sessions-page .table-wrap td:nth-child(7) { width: 112px; }
+.stride-workspace .pixel-sessions-page .table-wrap th:nth-child(8),
+.stride-workspace .pixel-sessions-page .table-wrap td:nth-child(8) { width: 150px; }
+.stride-workspace .pixel-sessions-page .table-wrap th:nth-child(9),
+.stride-workspace .pixel-sessions-page .table-wrap td:nth-child(9) { width: 108px; text-align: right; }
+
+.stride-workspace .pixel-sessions-page .table-primary {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.stride-workspace .pixel-sessions-page .table-primary strong {
+  overflow: hidden;
+  color: var(--ui-text);
+  font-size: 11.25px;
+  font-weight: 670;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+}
+
+.stride-workspace .pixel-sessions-page .table-primary span {
+  overflow: hidden;
+  color: var(--ui-text-muted);
+  font-size: 9.75px;
+  line-height: 1.45;
+  text-overflow: ellipsis;
+}
+
+.stride-workspace .pixel-sessions-page .status-badge {
+  min-height: 25px;
+  padding-inline: 8px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  letter-spacing: .01em;
+  white-space: nowrap;
+}
+
+.stride-workspace .pixel-sessions-page .row-action {
+  min-height: 30px;
+  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 9px;
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  background: var(--ui-surface-soft);
+  color: var(--ui-text-secondary);
+  font-size: 10px;
+  font-weight: 630;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stride-workspace .pixel-sessions-page .row-action:hover {
+  border-color: color-mix(in srgb, var(--ui-accent) 42%, var(--ui-border));
+  background: color-mix(in srgb, var(--ui-accent-soft) 48%, var(--ui-surface));
+  color: var(--ui-accent);
+}
+
+.stride-workspace .pixel-sessions-page .v1-data-surface > .flex.items-center.justify-between {
+  min-height: 54px;
+  padding: 9px 13px !important;
+  border-top: 1px solid var(--ui-border);
+  background: var(--ui-surface-soft);
+}
+
+.stride-workspace .pixel-sessions-page .v1-data-surface > .flex.items-center.justify-between > span {
+  color: var(--ui-text-muted);
+  font-size: 10.5px;
+}
+
+.stride-workspace .pixel-sessions-page .v1-data-surface > .flex.items-center.justify-between .secondary-button {
+  min-height: 32px;
+  height: 32px;
+  padding-inline: 10px;
+  font-size: 10.5px;
+}
+
+/* The old list-level Journeys view was a duplicate of Sessions. Detail journey URLs remain
+   valid because they represent an individual visitor's retained sequence, not a second list. */
+.stride-workspace .pixel-sessions-page .storefront-local-nav a[href="/app/behavior/journeys"] { display: none !important; }
+
+@media (max-width: 900px) {
+  .stride-workspace .pixel-sessions-page .v1-data-toolbar { align-items: stretch; flex-direction: column; }
+  .stride-workspace .pixel-sessions-page .v1-search { width: 100%; }
+  .stride-workspace .pixel-sessions-page .filter-divider { display: none; }
+  .stride-workspace .stride-v2-topbar-context > small { max-width: 44vw; }
+}
+
+@media (max-width: 640px) {
+  .stride-workspace .stride-v2-sync-button span { display: none; }
+  .stride-workspace .stride-v2-sync-button { min-width: 38px; width: 38px; padding-inline: 0; }
+  .stride-workspace .pixel-sessions-page .inventory-filter-row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .stride-workspace .pixel-sessions-page .inventory-filter-row::-webkit-scrollbar { display: none; }
+}
