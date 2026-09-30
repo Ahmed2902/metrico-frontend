@@ -6,11 +6,11 @@ import { Brand } from "@/modules/shell/components/Brand";
 import { TrackedLink } from "./TrackedLink";
 
 const links = [
-  ["Product", "#product"],
-  ["How it works", "#how-it-works"],
-  ["Use cases", "#use-cases"],
-  ["Pricing", "#pricing"],
-  ["FAQ", "#faq"],
+  ["Product", "/#product"],
+  ["How it works", "/#how-it-works"],
+  ["Use cases", "/#use-cases"],
+  ["Pricing", "/#pricing"],
+  ["FAQ", "/#faq"],
 ] as const;
 
 const darkText = { color: "#09090b" } as const;
@@ -50,7 +50,7 @@ export function LandingNav() {
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-[#0b0b0b]/95 text-white backdrop-blur-xl">
       <nav className="mx-auto flex h-[72px] max-w-[1460px] items-center justify-between gap-5 px-6 lg:px-9" aria-label="Primary navigation">
-        <div className="shrink-0 text-white"><Brand href="#top" compact tone="light" /></div>
+        <div className="shrink-0 text-white"><Brand href="/" compact tone="light" /></div>
 
         <div className="hidden items-center gap-1 lg:flex" aria-label="Landing sections">
           {links.map(([label, href]) => (
