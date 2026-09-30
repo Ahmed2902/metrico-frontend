@@ -1,0 +1,594 @@
+/*
+ * Marketing production hardening
+ * ------------------------------
+ * Final authority for Campaigns / Groups / Ads / Creatives, Product × Ads,
+ * Mappings, and the shared paid-media trend state. These rules intentionally
+ * use semantic workspace tokens so light/dark behavior stays consistent.
+ */
+
+.stride-workspace :is(.marketing-entity-page, .product-ads-page, .mappings-page) {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* Scope controls --------------------------------------------------------- */
+.stride-workspace :is(.marketing-entity-page, .product-ads-page, .analytics-page) .advertising-provider-scope,
+.stride-workspace .home-paid-scope {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(180px, 1fr)) auto;
+  align-items: end;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-sm);
+}
+
+.stride-workspace :is(.marketing-entity-page, .product-ads-page, .analytics-page) .advertising-provider-scope > label,
+.stride-workspace .home-paid-scope > label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.stride-workspace :is(.marketing-entity-page, .product-ads-page, .analytics-page) .advertising-provider-scope > label > span,
+.stride-workspace .home-paid-scope > label > span {
+  color: var(--ui-text-faint);
+  font-size: 10.5px;
+  font-weight: 720;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
+
+.stride-workspace :is(.marketing-entity-page, .product-ads-page, .analytics-page) .advertising-provider-scope select,
+.stride-workspace .home-paid-scope select,
+.stride-workspace .paid-trend-card select {
+  width: 100%;
+  min-height: 38px;
+  padding: 0 32px 0 11px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-surface-raised);
+  color: var(--ui-text);
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.stride-workspace :is(.marketing-entity-page, .product-ads-page, .analytics-page) .advertising-provider-scope > .text-action,
+.stride-workspace .home-paid-scope > .text-action {
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-surface-soft);
+  white-space: nowrap;
+}
+
+.stride-workspace .analytics-scope-truth {
+  min-height: 38px;
+  display: grid;
+  align-content: center;
+  gap: 1px;
+  padding: 5px 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-surface-soft);
+}
+
+.stride-workspace .analytics-scope-truth > span,
+.stride-workspace .analytics-scope-truth > small {
+  color: var(--ui-text-muted);
+  font-size: 10px;
+}
+
+.stride-workspace .analytics-scope-truth > strong {
+  color: var(--ui-text);
+  font-size: 12px;
+}
+
+/* Shared operating tables ------------------------------------------------ */
+.stride-workspace :is(.marketing-entity-page, .product-ads-page, .mappings-page) .v1-data-surface {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-sm);
+}
+
+.stride-workspace :is(.marketing-entity-page, .product-ads-page, .mappings-page) .v1-data-toolbar {
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 13px;
+  border-bottom: 1px solid var(--ui-border);
+  background: var(--ui-surface-soft);
+}
+
+.stride-workspace :is(.marketing-entity-page, .product-ads-page, .mappings-page) .v1-data-toolbar h2 {
+  margin: 0;
+  color: var(--ui-text);
+  font-size: 15px;
+  font-weight: 690;
+  letter-spacing: -.02em;
+}
+
+.stride-workspace :is(.marketing-entity-page, .product-ads-page, .mappings-page) .v1-data-toolbar > div > span {
+  color: var(--ui-text-faint);
+  font-size: 10px;
+  font-weight: 690;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.stride-workspace :is(.marketing-entity-page, .product-ads-page, .mappings-page) .table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: visible;
+  overscroll-behavior-inline: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+
+.stride-workspace :is(.marketing-entity-page, .product-ads-page, .mappings-page) .v1-analytics-table {
+  width: 100%;
+  min-width: 1120px;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.stride-workspace .marketing-entity-page .v1-analytics-table { min-width: 1360px; }
+.stride-workspace .product-ads-page .v1-analytics-table { min-width: 1280px; }
+.stride-workspace .mappings-page .v1-analytics-table { min-width: 1040px; }
+
+.stride-workspace :is(.marketing-entity-page, .product-ads-page, .mappings-page) .v1-analytics-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 42px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--ui-border-strong);
+  background: var(--ui-surface-soft);
+  color: var(--ui-text-faint);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .025em;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.stride-workspace :is(.marketing-entity-page, .product-ads-page, .mappings-page) .v1-analytics-table tbody td {
+  min-height: 58px;
+  padding: 12px;
+  border-bottom: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-text-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+  vertical-align: middle;
+}
+
+.stride-workspace :is(.marketing-entity-page, .product-ads-page, .mappings-page) .v1-analytics-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.stride-workspace :is(.marketing-entity-page, .product-ads-page, .mappings-page) .v1-analytics-table tbody tr {
+  transition: background-color 140ms ease;
+}
+
+.stride-workspace :is(.marketing-entity-page, .product-ads-page, .mappings-page) .v1-analytics-table tbody tr:hover td {
+  background: var(--ui-hover);
+}
+
+.stride-workspace :is(.marketing-entity-page, .product-ads-page, .mappings-page) .v1-table-primary {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.stride-workspace :is(.marketing-entity-page, .product-ads-page, .mappings-page) .v1-table-primary > strong {
+  overflow: hidden;
+  color: var(--ui-text);
+  font-size: 12.5px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+}
+
+.stride-workspace :is(.marketing-entity-page, .product-ads-page, .mappings-page) .v1-table-primary > span {
+  overflow: hidden;
+  color: var(--ui-text-muted);
+  font-size: 10.5px;
+  text-overflow: ellipsis;
+}
+
+.stride-workspace :is(.marketing-entity-page, .product-ads-page, .mappings-page) .row-action {
+  min-height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 9px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-xs);
+  background: var(--ui-surface-soft);
+  color: var(--ui-text-secondary);
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.stride-workspace :is(.marketing-entity-page, .product-ads-page, .mappings-page) .row-action:hover {
+  border-color: var(--ui-border-strong);
+  background: var(--ui-hover);
+  color: var(--ui-text);
+}
+
+.stride-workspace :is(.marketing-entity-page, .product-ads-page, .mappings-page) .table-pagination {
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--ui-border);
+  background: var(--ui-surface-soft);
+  color: var(--ui-text-muted);
+  font-size: 11px;
+}
+
+.stride-workspace :is(.marketing-entity-page, .product-ads-page, .mappings-page) .table-pagination > div {
+  display: flex;
+  gap: 8px;
+}
+
+/* Product × Ads ---------------------------------------------------------- */
+.stride-workspace .product-ads-page .v1-hierarchy-summary,
+.stride-workspace .mappings-page .stride-v2-mapping-health {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-sm);
+}
+
+.stride-workspace .product-ads-page .v1-hierarchy-summary > div,
+.stride-workspace .mappings-page .stride-v2-mapping-health > div {
+  min-width: 0;
+  min-height: 92px;
+  display: grid;
+  align-content: center;
+  gap: 4px;
+  padding: 13px;
+  border-right: 1px solid var(--ui-border);
+}
+
+.stride-workspace .product-ads-page .v1-hierarchy-summary > div:last-child,
+.stride-workspace .mappings-page .stride-v2-mapping-health > div:last-child {
+  border-right: 0;
+}
+
+.stride-workspace .product-ads-page .v1-hierarchy-summary span,
+.stride-workspace .mappings-page .stride-v2-mapping-health span {
+  color: var(--ui-text-muted);
+  font-size: 10.5px;
+}
+
+.stride-workspace .product-ads-page .v1-hierarchy-summary strong,
+.stride-workspace .mappings-page .stride-v2-mapping-health strong {
+  color: var(--ui-text);
+  font-size: clamp(18px, 1.5vw, 24px);
+  font-weight: 720;
+  letter-spacing: -.025em;
+}
+
+.stride-workspace .product-ads-page .v1-hierarchy-summary small,
+.stride-workspace .mappings-page .stride-v2-mapping-health small {
+  color: var(--ui-text-faint);
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.stride-workspace .product-ads-page .commerce-table-toolbar,
+.stride-workspace .mappings-page .inventory-filter-row {
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 11px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface-soft);
+}
+
+.stride-workspace .product-ads-page .filter-result-count,
+.stride-workspace .mappings-page .filter-result-count {
+  margin-left: auto;
+  color: var(--ui-text-muted);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.stride-workspace .product-ads-page .product-row-button {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+
+.stride-workspace .product-ads-page .product-cell {
+  min-width: 210px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.stride-workspace .product-ads-page .product-avatar {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--ui-border);
+  border-radius: 9px;
+  background: var(--ui-surface-soft);
+  color: var(--ui-text-secondary);
+  font-size: 12px;
+  font-weight: 720;
+}
+
+/* Mapping review --------------------------------------------------------- */
+.stride-workspace .mappings-page .v1-context-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 11px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface-soft);
+}
+
+.stride-workspace .mappings-page .v1-context-main,
+.stride-workspace .mappings-page .v1-context-caveat {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.stride-workspace .mappings-page .v1-context-main strong {
+  color: var(--ui-text);
+  font-size: 11.5px;
+}
+
+.stride-workspace .mappings-page .v1-context-main > span,
+.stride-workspace .mappings-page .v1-context-caveat > span {
+  color: var(--ui-text-muted);
+  font-size: 10.5px;
+}
+
+.stride-workspace .mappings-page .v1-creative-cell {
+  min-width: 230px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.stride-workspace .mappings-page .v1-creative-thumb {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  background: var(--ui-surface-muted);
+}
+
+/* Paid trend ------------------------------------------------------------- */
+.stride-workspace .paid-trend-card {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.stride-workspace .paid-trend-card .v3-chart-body {
+  display: grid;
+  min-height: 280px;
+  padding: 0;
+}
+
+.stride-workspace .paid-trend-chart {
+  min-width: 0;
+  padding: 8px 12px 2px;
+}
+
+.stride-workspace .paid-trend-state {
+  min-height: 218px;
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  margin: 12px;
+  padding: 18px;
+  border: 1px dashed var(--ui-border-strong);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface-soft);
+}
+
+.stride-workspace .paid-trend-state > div:nth-child(2) {
+  display: grid;
+  gap: 4px;
+}
+
+.stride-workspace .paid-trend-state strong {
+  color: var(--ui-text);
+  font-size: 13px;
+  font-weight: 680;
+}
+
+.stride-workspace .paid-trend-state span {
+  color: var(--ui-text-muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.stride-workspace .paid-trend-state-mark {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--ui-border);
+  border-radius: 11px;
+  background: var(--ui-surface);
+  color: var(--ui-text-muted);
+  font-size: 14px;
+  font-weight: 760;
+}
+
+.stride-workspace .paid-trend-state-error {
+  border-style: solid;
+  border-color: var(--ui-danger-border);
+  background: var(--ui-danger-bg);
+}
+
+.stride-workspace .paid-trend-state-error .paid-trend-state-mark {
+  border-color: var(--ui-danger-border);
+  color: var(--ui-danger);
+}
+
+.stride-workspace .paid-trend-state-mark-loading {
+  position: relative;
+}
+
+.stride-workspace .paid-trend-state-mark-loading::after {
+  width: 14px;
+  height: 14px;
+  content: "";
+  border: 2px solid var(--ui-border-strong);
+  border-top-color: var(--ui-accent);
+  border-radius: 50%;
+  animation: paid-trend-spin .8s linear infinite;
+}
+
+@keyframes paid-trend-spin { to { transform: rotate(360deg); } }
+
+.stride-workspace .paid-trend-methodology {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 9px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--ui-border);
+  background: var(--ui-surface-soft);
+}
+
+.stride-workspace .paid-trend-methodology > span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 7px;
+  border: 1px solid var(--ui-border);
+  border-radius: 999px;
+  background: var(--ui-surface);
+  color: var(--ui-text-secondary);
+  font-size: 9.5px;
+  font-weight: 720;
+  letter-spacing: .035em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.stride-workspace .paid-trend-methodology p {
+  margin: 2px 0 0;
+  color: var(--ui-text-muted);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+@media (max-width: 1080px) {
+  .stride-workspace :is(.marketing-entity-page, .product-ads-page, .analytics-page) .advertising-provider-scope,
+  .stride-workspace .home-paid-scope {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stride-workspace .product-ads-page .v1-hierarchy-summary,
+  .stride-workspace .mappings-page .stride-v2-mapping-health {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stride-workspace .product-ads-page .v1-hierarchy-summary > div:nth-child(2),
+  .stride-workspace .mappings-page .stride-v2-mapping-health > div:nth-child(2) {
+    border-right: 0;
+  }
+
+  .stride-workspace .product-ads-page .v1-hierarchy-summary > div:nth-child(n + 3),
+  .stride-workspace .mappings-page .stride-v2-mapping-health > div:nth-child(n + 3) {
+    border-top: 1px solid var(--ui-border);
+  }
+}
+
+@media (max-width: 720px) {
+  .stride-workspace :is(.marketing-entity-page, .product-ads-page, .analytics-page) .advertising-provider-scope,
+  .stride-workspace .home-paid-scope {
+    grid-template-columns: 1fr;
+    align-items: stretch;
+  }
+
+  .stride-workspace :is(.marketing-entity-page, .product-ads-page, .mappings-page) .v1-data-toolbar,
+  .stride-workspace .mappings-page .v1-context-bar,
+  .stride-workspace .product-ads-page .commerce-table-toolbar,
+  .stride-workspace .mappings-page .inventory-filter-row,
+  .stride-workspace :is(.marketing-entity-page, .product-ads-page, .mappings-page) .table-pagination {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .stride-workspace .product-ads-page .v1-hierarchy-summary,
+  .stride-workspace .mappings-page .stride-v2-mapping-health {
+    grid-template-columns: 1fr;
+  }
+
+  .stride-workspace .product-ads-page .v1-hierarchy-summary > div,
+  .stride-workspace .mappings-page .stride-v2-mapping-health > div {
+    border-right: 0;
+    border-top: 1px solid var(--ui-border);
+  }
+
+  .stride-workspace .product-ads-page .v1-hierarchy-summary > div:first-child,
+  .stride-workspace .mappings-page .stride-v2-mapping-health > div:first-child {
+    border-top: 0;
+  }
+
+  .stride-workspace .product-ads-page .filter-result-count,
+  .stride-workspace .mappings-page .filter-result-count {
+    margin-left: 0;
+    white-space: normal;
+  }
+
+  .stride-workspace .paid-trend-state {
+    grid-template-columns: 38px minmax(0, 1fr);
+  }
+
+  .stride-workspace .paid-trend-state > .secondary-button {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .stride-workspace .paid-trend-methodology {
+    grid-template-columns: 1fr;
+  }
+}
