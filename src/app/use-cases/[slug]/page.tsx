@@ -10,5 +10,5 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params; const page = findPage(useCasePages, slug); if (!page) notFound();
-  return <PublicMarketingPage page={page} path={`/use-cases/${slug}`} parentLabel="Use cases" parentHref="/features" />;
+  return <PublicMarketingPage page={page} path={`/use-cases/${slug}`} parentLabel="Use cases" parentHref="/use-cases" />;
 }
