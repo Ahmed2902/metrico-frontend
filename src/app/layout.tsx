@@ -56,6 +56,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        <link rel="alternate" type="application/rss+xml" title="Stride Guides" href="/feed.xml" />
+      </head>
       <body suppressHydrationWarning>
         <SessionProvider>{children}</SessionProvider>
       </body>
