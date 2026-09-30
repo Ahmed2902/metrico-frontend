@@ -1,5 +1,5 @@
-import { SessionsScreen } from "@/modules/pixel/components/SessionsScreen";
+import { redirect } from "next/navigation";
 
 export default function StorefrontJourneysPage() {
-  return <SessionsScreen journeys />;
+  redirect("/app/behavior/sessions");
 }
