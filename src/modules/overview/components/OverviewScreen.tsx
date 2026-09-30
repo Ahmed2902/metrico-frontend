@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { getUnifiedDecisions, getUnifiedHome, unifiedRangeKey } from "@/modules/analytics/analytics.api";
+import { advertisingProviderFromQuery } from "@/modules/ads/components/AdvertisingProviderScope";
+import { getUnifiedAdvertisingOverview, getUnifiedDecisions, getUnifiedHome, unifiedRangeKey } from "@/modules/analytics/analytics.api";
 import { formatRatio } from "@/modules/analytics/analytics.formatters";
 import type { UnifiedProvider } from "@/modules/analytics/unified-analytics.types";
 import type { IntelligenceRecommendation } from "@/modules/intelligence/intelligence.types";
@@ -10,9 +12,10 @@ import { ProductQuickViewDrawer } from "@/modules/products/components/ProductQui
 import { useSession } from "@/modules/session/SessionProvider";
 import {
   AnalyticsPeriodSelect,
+  analyticsPeriodFromSearchParams,
   analyticsPeriodLabel,
-  analyticsPeriodPreset,
   analyticsPeriodRangeKey,
+  applyAnalyticsPeriodToParams,
   type AnalyticsPeriodSelection,
 } from "@/shared/components/analytics/AnalyticsPeriodSelect";
 import { ChartCard } from "@/shared/components/analytics/ChartCard";
@@ -34,14 +37,21 @@ const PROVIDER_ORDER: Record<UnifiedProvider, number> = {
 };
 
 export function OverviewScreen() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const { store, user } = useSession();
   const storeId = store?.id ?? null;
   const timeZone = store?.ianaTimezone ?? "UTC";
-  const [period, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodPreset("LAST_30", timeZone));
+  const provider = advertisingProviderFromQuery(searchParams.get("provider"));
+  const accountId = searchParams.get("accountId") ?? undefined;
+  const currency = searchParams.get("currency")?.trim().toUpperCase() || undefined;
+  const [period, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodFromSearchParams(searchParams, timeZone));
   const [quickViewProductId, setQuickViewProductId] = useState<string | null>(null);
   const [hoveredProductId, setHoveredProductId] = useState<string | null>(null);
   const periodKey = analyticsPeriodRangeKey(period);
-  const unifiedKey = unifiedRangeKey(period.range);
+  const paidRequest = { ...period.range, provider, accountId, currency };
+  const unifiedKey = unifiedRangeKey(paidRequest);
 
   const dashboard = useApiResource(
     storeId ? `analytics-dashboard:${storeId}:${periodKey}` : null,
@@ -49,18 +59,40 @@ export function OverviewScreen() {
   );
   const unifiedHome = useApiResource(
     storeId ? `unified-home:${storeId}:${unifiedKey}` : null,
-    ({ fresh }) => getUnifiedHome(storeId!, period.range, { fresh }),
+    ({ fresh }) => getUnifiedHome(storeId!, paidRequest, { fresh }),
   );
   const decisions = useApiResource(
     storeId ? `unified-decisions:${storeId}:${unifiedKey}` : null,
-    ({ fresh }) => getUnifiedDecisions(storeId!, period.range, { fresh }),
+    ({ fresh }) => getUnifiedDecisions(storeId!, paidRequest, { fresh }),
+  );
+  const scopeCatalog = useApiResource(
+    storeId ? `home-paid-scope:${storeId}:${provider}:${period.range.from ?? "auto"}:${period.range.to ?? "auto"}:${period.range.days ?? 30}` : null,
+    () => getUnifiedAdvertisingOverview(storeId!, { ...period.range, provider }),
   );
 
   if (!store) return null;
 
+  function replaceParams(params: URLSearchParams) {
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  }
+
+  function changePeriod(next: AnalyticsPeriodSelection) {
+    setPeriod(next);
+    replaceParams(applyAnalyticsPeriodToParams(new URLSearchParams(searchParams.toString()), next));
+  }
+
+  function changeCurrency(nextCurrency: string) {
+    const params = new URLSearchParams(searchParams.toString());
+    if (nextCurrency) params.set("currency", nextCurrency);
+    else params.delete("currency");
+    replaceParams(params);
+  }
+
   const unified = unifiedHome.data;
   const providerEvidence = [...(unified?.providerEvidence ?? [])]
     .sort((a, b) => PROVIDER_ORDER[a.provider] - PROVIDER_ORDER[b.provider]);
+  const scopeCurrencies = uniqueStrings((scopeCatalog.data?.providerEvidence ?? providerEvidence).map((row) => row.currency));
   const selectedPeriodLabel = analyticsPeriodLabel(period);
   const firstName = user?.name?.trim().split(/\s+/)[0] || null;
   const greeting = greetingForTimeZone(timeZone, firstName);
@@ -78,13 +110,13 @@ export function OverviewScreen() {
         value={period}
         timeZone={timeZone}
         disabled={dashboard.loading || unifiedHome.loading || decisions.loading}
-        onChange={setPeriod}
+        onChange={changePeriod}
       />
       <button
         className="secondary-button"
         type="button"
         disabled={dashboard.loading || unifiedHome.loading || decisions.loading}
-        onClick={() => void Promise.all([dashboard.reload(), unifiedHome.reload(), decisions.reload()])}
+        onClick={() => void Promise.all([dashboard.reload(), unifiedHome.reload(), decisions.reload(), scopeCatalog.reload()])}
       >
         {dashboard.loading || unifiedHome.loading || decisions.loading ? "Refreshing…" : "Refresh"}
       </button>
@@ -134,17 +166,31 @@ export function OverviewScreen() {
 
   const economics = unified?.blendedEconomics.current;
   const paidLoading = unifiedHome.loading && !unified;
-  const paidSpendAvailable = Boolean(economics?.evidenceAvailable && economics.compatiblePaidSpend != null);
-  const merAvailable = Boolean(economics?.evidenceAvailable && economics.mer != null);
-  const contributionAvailable = Boolean(economics?.evidenceAvailable && economics.contributionAfterAdvertising != null);
-  const paidCurrency = unified?.blendedEconomics.currency ?? data.currency;
+  const explicitPaidSpend = currency ? paidSpendForSingleCurrency(providerEvidence, currency) : null;
+  const compatiblePaidSpend = economics?.evidenceAvailable && economics.compatiblePaidSpend != null
+    ? economics.compatiblePaidSpend
+    : null;
+  const paidSpendValue = currency ? explicitPaidSpend : compatiblePaidSpend;
+  const paidCurrency = currency ?? unified?.blendedEconomics.currency ?? data.currency;
+  const paidSpendAvailable = paidSpendValue != null;
+  const foreignPaidScope = Boolean(currency && currency !== data.currency);
+  const merAvailable = Boolean(!foreignPaidScope && economics?.evidenceAvailable && economics.mer != null);
+  const contributionAvailable = Boolean(!foreignPaidScope && economics?.evidenceAvailable && economics.contributionAfterAdvertising != null);
   const paidLimitations = unified?.dataQuality.items.filter((item) => item.status !== "HEALTHY") ?? [];
   const firstPaidLimitation = paidLimitations[0]?.message ?? unified?.blendedEconomics.limitations?.[0] ?? null;
+  const paidSpendDetail = paidSpendAvailable
+    ? currency
+      ? `${currency} provider-reported spend in the selected paid-media scope`
+      : "Compatible selected-account spend"
+    : currency
+      ? `No complete ${currency} paid-spend evidence is available in this scope`
+      : firstPaidLimitation ?? "Paid-media evidence is incomplete";
 
   const recommendations = (decisions.data?.recommendations ?? [])
     .filter((item) => item.lifecycleState === "OPEN" || item.lifecycleState === "REVIEWED")
     .sort((a, b) => b.priority - a.priority);
-  const decisionsHref = scopedDecisionsHref(period.range);
+  const scopeExtras = paidScopeExtras(provider, accountId, currency);
+  const decisionsHref = scopedRangeHref("/app/intelligence", period.range, scopeExtras);
 
   const topProducts = topProductsSection?.available ? topProductsSection.data.slice(0, 5) : [];
   const allInventoryItems = inventorySection.available ? inventorySection.data.items : [];
@@ -176,6 +222,25 @@ export function OverviewScreen() {
         actions={headerActions}
       />
 
+      <section className="advertising-provider-scope home-paid-scope" aria-label="Home paid-media currency scope">
+        <label>
+          <span>Paid currency</span>
+          <select aria-label="Home paid-media currency" value={currency ?? ""} onChange={(event) => changeCurrency(event.target.value)}>
+            <option value="">Store-compatible ({data.currency})</option>
+            {currencyOptions(scopeCurrencies, currency).map((code) => <option key={code} value={code}>{code}</option>)}
+          </select>
+        </label>
+        <span className="filter-result-count">Shopify commerce stays {data.currency} · Paid scope {currency ?? data.currency} · {provider === "ALL" ? "All providers" : providerLabel(provider)}</span>
+        <Link className="text-action" href={scopedRangeHref("/app/ads", period.range, scopeExtras)}>Manage paid scope →</Link>
+      </section>
+
+      {foreignPaidScope ? (
+        <div className="home-inline-notice" role="status">
+          <span>Paid-media scope is {currency}; Shopify commerce remains {data.currency}.</span>
+          <span>Stride shows the {currency} paid evidence but does not invent an FX conversion, so MER and contribution after ads stay unavailable across currencies.</span>
+        </div>
+      ) : null}
+
       {dashboard.error ? (
         <div className="home-inline-notice home-inline-notice-warning" role="status">
           <span>Showing the last available commerce snapshot because refresh failed.</span>
@@ -190,33 +255,33 @@ export function OverviewScreen() {
           change={commerceChange.netOrderValue}
           tone="commerce"
           points={revenueTrend}
-          detail={`${formatNumber(current.orders)} Shopify orders`}
-          footer={<KpiDefinition text="Shopify order value after recorded refunds in the selected period." />}
+          detail={`${formatNumber(current.orders)} Shopify orders · ${data.currency}`}
+          footer={<KpiDefinition text="Shopify order value after recorded refunds in the selected period. Shopify currency is never silently converted." />}
         />
         <MetricCard
           label="Paid spend"
-          value={paidLoading ? "Loading…" : paidSpendAvailable ? formatMoney(economics!.compatiblePaidSpend!, paidCurrency) : "Unavailable"}
-          change={paidSpendAvailable ? unified?.blendedEconomics.change.compatiblePaidSpend ?? null : null}
+          value={paidLoading ? "Loading…" : paidSpendAvailable ? formatMoney(paidSpendValue!, paidCurrency) : "Unavailable"}
+          change={!currency && paidSpendAvailable ? unified?.blendedEconomics.change.compatiblePaidSpend ?? null : null}
           inverseChange
           tone="paid"
-          detail={paidSpendAvailable ? "Compatible selected-account spend" : firstPaidLimitation ?? "Paid-media evidence is incomplete"}
-          footer={<KpiDefinition text="Paid spend is included only when selected-account currency and evidence are compatible." />}
+          detail={paidSpendDetail}
+          footer={<KpiDefinition text="Paid spend is shown only for a single explicit currency, or as store-currency-compatible selected-account spend. Different currencies are never silently added." />}
         />
         <MetricCard
           label="Contribution after ads"
-          value={paidLoading ? "Loading…" : contributionAvailable ? formatMoney(economics!.contributionAfterAdvertising!, paidCurrency) : "Unavailable"}
+          value={paidLoading ? "Loading…" : contributionAvailable ? formatMoney(economics!.contributionAfterAdvertising!, data.currency) : "Unavailable"}
           change={contributionAvailable ? unified?.blendedEconomics.change.contributionAfterAdvertising ?? null : null}
           tone="profit"
-          detail={contributionAvailable ? "Commerce contribution after compatible paid spend" : firstPaidLimitation ?? "Requires compatible paid and cost evidence"}
-          footer={<KpiDefinition text="Commerce contribution after known product costs and compatible paid-media spend. It is not net profit." />}
+          detail={foreignPaidScope ? `Requires ${data.currency} paid spend; ${currency} is shown separately` : contributionAvailable ? "Commerce contribution after compatible paid spend" : firstPaidLimitation ?? "Requires compatible paid and cost evidence"}
+          footer={<KpiDefinition text="Commerce contribution after known product costs and compatible same-currency paid-media spend. It is not net profit." />}
         />
         <MetricCard
           label="Blended MER"
           value={paidLoading ? "Loading…" : merAvailable ? formatRatio(economics!.mer) : "Unavailable"}
           change={merAvailable ? unified?.blendedEconomics.change.mer ?? null : null}
           tone="info"
-          detail={merAvailable ? "Shopify net revenue ÷ compatible paid spend" : firstPaidLimitation ?? "Requires complete compatible paid spend"}
-          footer={<KpiDefinition text="Shopify net revenue divided by compatible paid-media spend for the same selected period." />}
+          detail={foreignPaidScope ? `Shopify ${data.currency} revenue cannot be divided by ${currency} spend without FX` : merAvailable ? "Shopify net revenue ÷ compatible paid spend" : firstPaidLimitation ?? "Requires complete compatible paid spend"}
+          footer={<KpiDefinition text="Shopify net revenue divided by compatible paid-media spend for the same selected period and currency." />}
         />
       </section>
 
@@ -226,7 +291,7 @@ export function OverviewScreen() {
           eyebrow="Performance"
           title="Business performance"
           description="Daily Shopify evidence, with exact values on hover. No paid-media total is projected into days Stride did not observe."
-          action={<Link className="text-action" href={scopedAnalyticsHref(period.range)}>Open analytics →</Link>}
+          action={<Link className="text-action" href={scopedRangeHref("/app/analytics", period.range, scopeExtras)}>Open analytics →</Link>}
         >
           {performance.available ? (
             <HomePerformanceChart
@@ -299,7 +364,7 @@ export function OverviewScreen() {
           eyebrow="Commerce"
           title="Products driving revenue"
           description="Top Shopify products, connected directly to the inventory context Stride sees elsewhere on Home."
-          action={<Link className="text-action" href={scopedProductAnalyticsHref(period.range)}>Product analytics →</Link>}
+          action={<Link className="text-action" href={scopedRangeHref("/app/analytics/products", period.range, scopeExtras)}>Product analytics →</Link>}
         >
           {topProductsSection?.available ? (
             topProducts.length ? (
@@ -387,7 +452,7 @@ export function OverviewScreen() {
         eyebrow="Marketing"
         title="Paid media"
         description="Provider-reported performance by connected source. These values stay separate from unique Shopify revenue."
-        action={<Link className="text-action" href={scopedAdsHref("ALL", period.range)}>Open Marketing →</Link>}
+        action={<Link className="text-action" href={scopedRangeHref("/app/ads", period.range, scopeExtras)}>Open Marketing →</Link>}
       >
         {unifiedHome.error ? (
           <StatePanel
@@ -432,11 +497,11 @@ export function OverviewScreen() {
           </div>
         )}
 
-        {firstPaidLimitation ? (
+        {firstPaidLimitation && !foreignPaidScope ? (
           <div className="home-media-note" role="status">
             <span>Some paid-media metrics are unavailable.</span>
             <p>{firstPaidLimitation} Missing evidence stays unavailable and is never treated as zero.</p>
-            <Link className="text-action" href="/app/settings/data-quality">Review data availability →</Link>
+            <Link className="text-action" href={scopedRangeHref("/app/settings/data-quality", period.range, scopeExtras)}>Review data availability →</Link>
           </div>
         ) : null}
       </ChartCard>
@@ -505,18 +570,6 @@ function greetingForTimeZone(timeZone: string, firstName: string | null) {
   return firstName ? `${base}, ${firstName}` : base;
 }
 
-function scopedDecisionsHref(range: AnalyticsPeriodSelection["range"]) {
-  return scopedRangeHref("/app/intelligence", range, { provider: "ALL" });
-}
-
-function scopedAnalyticsHref(range: AnalyticsPeriodSelection["range"]) {
-  return scopedRangeHref("/app/analytics", range);
-}
-
-function scopedProductAnalyticsHref(range: AnalyticsPeriodSelection["range"]) {
-  return scopedRangeHref("/app/analytics/products", range);
-}
-
 function scopedAdsHref(provider: UnifiedProvider | "ALL", range: AnalyticsPeriodSelection["range"], currency?: string | null) {
   return scopedRangeHref("/app/ads", range, currency ? { provider, currency } : { provider });
 }
@@ -534,10 +587,33 @@ function scopedRangeHref(path: string, range: AnalyticsPeriodSelection["range"],
   return query ? `${path}?${query}` : path;
 }
 
-function providerLabel(provider: UnifiedProvider) {
+function paidScopeExtras(provider: UnifiedProvider | "ALL", accountId?: string, currency?: string) {
+  const extras: Record<string, string> = {};
+  if (provider !== "ALL") extras.provider = provider;
+  if (accountId) extras.accountId = accountId;
+  if (currency) extras.currency = currency;
+  return extras;
+}
+
+function providerLabel(provider: UnifiedProvider | "ALL") {
   if (provider === "GOOGLE_ADS") return "Google Ads";
   if (provider === "TIKTOK") return "TikTok";
+  if (provider === "ALL") return "All providers";
   return "Meta";
+}
+
+function uniqueStrings(values: Array<string | null | undefined>) {
+  return [...new Set(values.filter((value): value is string => Boolean(value)))].sort();
+}
+
+function currencyOptions(values: string[], selected?: string) {
+  return selected && !values.includes(selected) ? [selected, ...values] : values;
+}
+
+function paidSpendForSingleCurrency(rows: Array<{ currency: string | null; current: { evidenceAvailable: boolean; spend: number | null } }>, currency: string) {
+  const scoped = rows.filter((row) => row.currency === currency);
+  if (!scoped.length || scoped.some((row) => !row.current.evidenceAvailable || row.current.spend == null)) return null;
+  return scoped.reduce((sum, row) => sum + (row.current.spend ?? 0), 0);
 }
 
 function inventoryPressure(daysCover: number | null) {
