@@ -28,19 +28,19 @@ const expectedThemeTokens = {
     v2Red: "#a32936",
   },
   dark: {
-    text3: "#aeb8c1",
-    text4: "#84909b",
-    accent: "#66d5aa",
-    commerce: "#66d5aa",
-    paid: "#b6a9ff",
-    profit: "#83e1b9",
-    info: "#8ec7ff",
-    warning: "#ffd17a",
-    danger: "#ff9fa9",
-    v2Green: "#83e1b9",
-    v2Blue: "#8ec7ff",
-    v2Amber: "#ffd17a",
-    v2Red: "#ff9fa9",
+    text3: "#9e9e9e",
+    text4: "#757575",
+    accent: "#77ddb4",
+    commerce: "#77ddb4",
+    paid: "#c0b8e8",
+    profit: "#7dddb4",
+    info: "#9cc8f2",
+    warning: "#e6bf72",
+    danger: "#ff9ca7",
+    v2Green: "#7dddb4",
+    v2Blue: "#9cc8f2",
+    v2Amber: "#e6bf72",
+    v2Red: "#ff9ca7",
   },
 } as const;
 
@@ -109,7 +109,7 @@ for (const route of appRoutes(path.join(process.cwd(), "src/app/app"))) {
 
       const surfaces = page.locator(".app-content .state-panel, .app-content .surface-card, .app-content .v1-data-surface");
       for (const surface of await surfaces.all()) {
-        await expect(surface).toHaveCSS("background-color", theme === "dark" ? "rgb(21, 28, 35)" : "rgb(255, 255, 255)");
+        await expect(surface).toHaveCSS("background-color", theme === "dark" ? "rgb(16, 16, 16)" : "rgb(255, 255, 255)");
       }
       for (const width of [1440, 390]) {
         await page.setViewportSize({ width, height: 900 });
