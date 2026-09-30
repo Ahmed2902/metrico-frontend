@@ -26,6 +26,8 @@ import { formatMoney, formatNumber } from "@/shared/lib/format";
 
 export type ProviderNeutralAnalyticsView = "overview" | "acquisition";
 
+type PaidEvidenceRow = UnifiedEvidenceRow & { provider: string; currency: string | null };
+
 const tabs = [
   { href: "/app/analytics", label: "Performance", view: "overview" as const },
   { href: "/app/analytics/products", label: "Products" },
@@ -38,34 +40,37 @@ export function ProviderNeutralAnalyticsScreen({ view }: { view: ProviderNeutral
   const router = useRouter();
   const searchParams = useSearchParams();
   const provider = advertisingProviderFromQuery(searchParams.get("provider"));
-  const requestedCurrency = searchParams.get("currency")?.toUpperCase() || undefined;
+  const requestedCurrency = searchParams.get("currency")?.trim().toUpperCase() || undefined;
   const { store } = useSession();
   const storeId = store?.id ?? null;
   const timeZone = store?.ianaTimezone ?? "UTC";
   const [period, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodFromSearchParams(searchParams, timeZone));
   const periodKey = analyticsPeriodRangeKey(period);
-  const paidRequest = { ...period.range, provider };
 
   const dashboard = useApiResource(
     storeId ? `provider-neutral-dashboard:${storeId}:${periodKey}` : null,
     ({ fresh }) => getOverviewDashboard(storeId!, { ...period.range, fresh }),
   );
+
+  // Keep an unfiltered provider catalog for the currency selector. The actual paid read below is
+  // scoped to the selected currency so a foreign paid currency can never fall back to store-currency economics.
+  const scopeCatalog = useApiResource(
+    storeId ? `provider-neutral-paid-scope:${storeId}:${provider}:${periodKey}` : null,
+    () => getUnifiedAdvertisingOverview(storeId!, { ...period.range, provider }),
+  );
+  const currencies = uniqueCurrencies(scopeCatalog.data?.providerEvidence.map((row) => row.currency) ?? []);
+  const activeCurrency = requestedCurrency
+    ?? (store?.currencyCode && currencies.includes(store.currencyCode) ? store.currencyCode : currencies[0]);
+  const paidRequest = { ...period.range, provider, currency: activeCurrency };
+
   const paid = useApiResource(
-    storeId ? `provider-neutral-paid:${storeId}:${unifiedRangeKey(paidRequest)}` : null,
+    storeId && activeCurrency ? `provider-neutral-paid:${storeId}:${unifiedRangeKey(paidRequest)}` : null,
     ({ fresh }) => getUnifiedAdvertisingOverview(storeId!, paidRequest, { fresh }),
   );
   const customers = useApiResource(
     storeId && view === "acquisition" ? `provider-neutral-customers:${storeId}:${periodKey}` : null,
     () => getCustomerAnalytics(storeId!, period.range),
   );
-
-  const currencies = uniqueCurrencies(paid.data?.providerEvidence.map((row) => row.currency) ?? []);
-  const activeCurrency = requestedCurrency && currencies.includes(requestedCurrency)
-    ? requestedCurrency
-    : store?.currencyCode && currencies.includes(store.currencyCode)
-      ? store.currencyCode
-      : currencies[0];
-
   const daily = useApiResource(
     storeId && activeCurrency
       ? `provider-neutral-paid-daily:${storeId}:${provider}:${activeCurrency}:${periodKey}`
@@ -98,14 +103,18 @@ export function ProviderNeutralAnalyticsScreen({ view }: { view: ProviderNeutral
   async function refresh() {
     await Promise.all([
       dashboard.reload(),
+      scopeCatalog.reload(),
       paid.reload(),
       daily.reload(),
       view === "acquisition" ? customers.reload() : Promise.resolve(),
     ]);
   }
 
-  const loading = (dashboard.loading && !dashboard.data) || (paid.loading && !paid.data);
-  const error = dashboard.error || paid.error;
+  const loading =
+    (dashboard.loading && !dashboard.data)
+    || (scopeCatalog.loading && !scopeCatalog.data)
+    || (Boolean(activeCurrency) && paid.loading && !paid.data);
+  const error = dashboard.error || scopeCatalog.error || paid.error;
 
   return (
     <div className="feature-page analytics-page provider-neutral-analytics-page">
@@ -126,7 +135,7 @@ export function ProviderNeutralAnalyticsScreen({ view }: { view: ProviderNeutral
 
       <section className="analytics-paid-scope" aria-label="Paid-media analytics scope">
         <div><span>Paid-media scope</span><strong>{providerLabel(provider)}</strong><small>Provider outcomes remain provider-attributed. No cross-currency summing is performed.</small></div>
-        <label><span>Currency</span><select value={activeCurrency ?? ""} onChange={(event) => changeCurrency(event.target.value)}><option value="">No paid currency</option>{currencies.map((code) => <option value={code} key={code}>{code}</option>)}</select></label>
+        <label><span>Currency</span><select aria-label="Analytics paid-media currency" value={activeCurrency ?? ""} onChange={(event) => changeCurrency(event.target.value)}><option value="">No paid currency</option>{currencyOptions(currencies, requestedCurrency).map((code) => <option value={code} key={code}>{code}</option>)}</select></label>
       </section>
 
       {loading ? <StatePanel eyebrow="ANALYTICS" title="Building the selected operating view…" /> : null}
@@ -143,21 +152,43 @@ export function ProviderNeutralAnalyticsScreen({ view }: { view: ProviderNeutral
 
 function PerformanceView({ dashboard, paid, daily, currency }: { dashboard: OverviewDashboardResponse; paid: UnifiedOverview; daily: AdvertisingDailyResponse | null; currency?: string }) {
   const commerce = dashboard.overview.commerce.current;
+  const storeCurrency = dashboard.overview.currency;
   const economics = paid.blendedEconomics.current;
   const performance = dashboard.sections.performance.available ? dashboard.sections.performance.data : null;
   const evidence = evidenceForCurrency(paid, currency);
+  const paidSpend = paidSpendForEvidence(evidence, currency);
+  const foreignPaidScope = Boolean(currency && currency !== storeCurrency);
   const refundRate = commerce.orderValue > 0 ? commerce.refunds / commerce.orderValue * 100 : 0;
+  const providerEvidenceCount = providerCount(evidence);
 
   return <>
     <section className="analytics-kpi-grid">
-      <AnalyticsKpi label="Shopify net order value" value={formatMoney(commerce.netOrderValue, dashboard.overview.currency)} detail={`${refundRate.toFixed(1)}% refund pressure · ${formatNumber(commerce.orders)} orders`} />
-      <AnalyticsKpi label="Compatible paid spend" value={economics.compatiblePaidSpend == null ? "Unavailable" : formatMoney(economics.compatiblePaidSpend, paid.blendedEconomics.currency)} detail={`${providerCount(evidence)} provider${providerCount(evidence) === 1 ? "" : "s"} with evidence`} />
-      <AnalyticsKpi label="Blended MER" value={economics.mer == null ? "Unavailable" : `${economics.mer.toFixed(2)}×`} detail="Shopify net revenue ÷ same-currency paid spend" />
-      <AnalyticsKpi label="Contribution after ads" value={economics.contributionAfterAdvertising == null ? "Unavailable" : formatMoney(economics.contributionAfterAdvertising, paid.blendedEconomics.currency)} detail={economics.evidenceAvailable ? "Commerce contribution less compatible paid spend" : "Unavailable while required paid evidence is incomplete"} />
+      <AnalyticsKpi label="Shopify net order value" value={formatMoney(commerce.netOrderValue, storeCurrency)} detail={`${refundRate.toFixed(1)}% refund pressure · ${formatNumber(commerce.orders)} orders`} />
+      <AnalyticsKpi
+        label="Paid spend"
+        value={paidSpend == null || !currency ? "Unavailable" : formatMoney(paidSpend, currency)}
+        detail={paidSpend == null
+          ? `No complete ${currency ?? "selected-currency"} paid-spend evidence is available in this scope`
+          : `${providerEvidenceCount} provider${providerEvidenceCount === 1 ? "" : "s"} with ${currency} evidence`}
+      />
+      <AnalyticsKpi
+        label="Blended MER"
+        value={!foreignPaidScope && economics.mer != null ? `${economics.mer.toFixed(2)}×` : "Unavailable"}
+        detail={foreignPaidScope
+          ? `Unavailable across ${storeCurrency} Shopify revenue and ${currency} paid spend without FX conversion`
+          : "Shopify net revenue ÷ complete same-currency paid spend"}
+      />
+      <AnalyticsKpi
+        label="Contribution after ads"
+        value={!foreignPaidScope && economics.contributionAfterAdvertising != null ? formatMoney(economics.contributionAfterAdvertising, storeCurrency) : "Unavailable"}
+        detail={foreignPaidScope
+          ? `Unavailable across ${storeCurrency} commerce contribution and ${currency} paid spend without FX conversion`
+          : economics.evidenceAvailable ? "Commerce contribution less compatible paid spend" : "Unavailable while required paid evidence is incomplete"}
+      />
     </section>
 
     <div className="analytics-grid">
-      <AnalyticsTrendPanel eyebrow="Commerce trend" title="Daily Shopify order value" note="Merchant-local Shopify order date" labels={performance?.points.map((point) => point.date) ?? []} values={performance?.points.map((point) => point.commerce.netOrderValue) ?? []} seriesLabel="Net order value" tone="commerce" yLabel={dashboard.overview.currency} empty="Daily commerce series is unavailable for this range." />
+      <AnalyticsTrendPanel eyebrow="Commerce trend" title="Daily Shopify order value" note="Merchant-local Shopify order date" labels={performance?.points.map((point) => point.date) ?? []} values={performance?.points.map((point) => point.commerce.netOrderValue) ?? []} seriesLabel="Net order value" tone="commerce" yLabel={storeCurrency} empty="Daily commerce series is unavailable for this range." />
       <AnalyticsTrendPanel eyebrow="Paid-media trend" title="Daily paid-media spend" note={currency ? `${currency} · ${providerLabel(paid.filters.provider)}` : "Choose a paid-media currency"} labels={daily?.points.map((point) => point.date) ?? []} values={daily?.points.map((point) => point.spend) ?? []} seriesLabel="Paid spend" tone="paid" yLabel={currency} empty="No compatible daily paid-media facts exist for this provider/currency scope." />
     </div>
 
@@ -172,15 +203,16 @@ function PerformanceView({ dashboard, paid, daily, currency }: { dashboard: Over
 
 function AcquisitionView({ dashboard, paid, daily, customers, customerLoading, customerError, currency }: { dashboard: OverviewDashboardResponse; paid: UnifiedOverview; daily: AdvertisingDailyResponse | null; customers: CustomerAnalytics | null; customerLoading: boolean; customerError: string | null; currency?: string }) {
   const evidence = evidenceForCurrency(paid, currency);
-  const economics = paid.blendedEconomics.current;
+  const paidSpend = paidSpendForEvidence(evidence, currency);
   const newOrders = customers?.segments.new.current.orders ?? dashboard.overview.commerce.current.newOrders;
   const returningOrders = customers?.segments.returning.current.orders ?? dashboard.overview.commerce.current.returningOrders;
   const unknownOrders = customers?.segments.unknown.current.orders ?? dashboard.overview.commerce.current.unknownCustomerOrders;
+  const providerEvidenceCount = providerCount(evidence);
 
   return <>
     <section className="analytics-kpi-grid">
-      <AnalyticsKpi label="Paid spend" value={economics.compatiblePaidSpend == null ? "Unavailable" : formatMoney(economics.compatiblePaidSpend, paid.blendedEconomics.currency)} detail={`${providerCount(evidence)} provider${providerCount(evidence) === 1 ? "" : "s"} in selected currency`} />
-      <AnalyticsKpi label="Providers with delivery" value={formatNumber(providerCount(evidence))} detail={currency ? `${currency} provider-native reporting` : "No paid currency selected"} />
+      <AnalyticsKpi label="Paid spend" value={paidSpend == null || !currency ? "Unavailable" : formatMoney(paidSpend, currency)} detail={paidSpend == null ? `No complete ${currency ?? "selected-currency"} paid-spend evidence is available in this scope` : `${providerEvidenceCount} provider${providerEvidenceCount === 1 ? "" : "s"} in selected currency`} />
+      <AnalyticsKpi label="Providers with delivery" value={formatNumber(providerEvidenceCount)} detail={currency ? `${currency} provider-native reporting` : "No paid currency selected"} />
       <AnalyticsKpi label="New customer orders" value={formatNumber(newOrders)} detail="Shopify customer classification" />
       <AnalyticsKpi label="Classification coverage" value={customers ? `${(customers.coverage.current * 100).toFixed(1)}%` : "Unavailable"} detail="Share of Shopify orders classified new/returning" />
     </section>
@@ -194,7 +226,7 @@ function AcquisitionView({ dashboard, paid, daily, customers, customerLoading, c
   </>;
 }
 
-function ProviderSnapshots({ rows }: { rows: Array<UnifiedEvidenceRow & { provider: string; currency: string | null }> }) {
+function ProviderSnapshots({ rows }: { rows: PaidEvidenceRow[] }) {
   if (!rows.length) return <div className="surface-loading">No provider evidence is available in this selected currency and period.</div>;
   return <div className="provider-snapshot-grid">{rows.map((row, index) => <article className={`analytics-channel-card provider-card-${providerClass(row.provider)}`} key={`${row.provider}:${row.currency ?? "unknown"}:${index}`}><div className="analytics-channel-card-head"><strong>{providerLabel(row.provider)}</strong><StatusBadge status={row.current.evidenceAvailable ? "LIVE" : "UNAVAILABLE"} tone={row.current.evidenceAvailable ? "good" : "neutral"} /></div><div className="analytics-channel-metrics"><div><span>Spend · {row.currency ?? "currency n/a"}</span><strong>{row.current.spend == null || !row.currency ? "Unavailable" : formatMoney(row.current.spend, row.currency)}</strong></div><div><span>ROAS</span><strong>{row.current.providerRoas == null ? "Unavailable" : `${row.current.providerRoas.toFixed(2)}×`}</strong></div><div><span>Impressions</span><strong>{row.current.impressions == null ? "Unavailable" : formatNumber(row.current.impressions)}</strong></div><div><span>Clicks</span><strong>{row.current.clicks == null ? "Unavailable" : formatNumber(row.current.clicks)}</strong></div></div></article>)}</div>;
 }
@@ -210,11 +242,19 @@ function BarList({ items }: { items: Array<{ label: string; value: number }> }) 
   return <div className="analytics-bar-list">{items.map((item) => <div className="analytics-bar-row" key={item.label}><div className="analytics-bar-top"><span>{item.label}</span><strong>{formatNumber(item.value)}</strong></div><div className="analytics-bar-track"><i style={{ width: `${Math.max(item.value ? 3 : 0, item.value / max * 100)}%` }} /></div></div>)}</div>;
 }
 
-function evidenceForCurrency(paid: UnifiedOverview, currency?: string) {
+function evidenceForCurrency(paid: UnifiedOverview, currency?: string): PaidEvidenceRow[] {
   return paid.providerEvidence.filter((row) => !currency || row.currency === currency);
 }
+
+function paidSpendForEvidence(rows: PaidEvidenceRow[], currency?: string) {
+  if (!currency || rows.length === 0) return null;
+  if (rows.some((row) => row.currency !== currency || !row.current.evidenceAvailable || row.current.spend == null)) return null;
+  return rows.reduce((sum, row) => sum + (row.current.spend ?? 0), 0);
+}
+
 function providerCount(rows: Array<{ provider: string }>) { return new Set(rows.filter((row) => row.provider !== "ALL").map((row) => row.provider)).size; }
 function uniqueCurrencies(values: Array<string | null>) { return [...new Set(values.filter((value): value is string => Boolean(value)))]; }
+function currencyOptions(values: string[], selected?: string) { return selected && !values.includes(selected) ? [selected, ...values] : values; }
 function providerLabel(provider: string) { if (provider === "ALL") return "All providers"; if (provider === "GOOGLE_ADS") return "Google Ads"; if (provider === "TIKTOK") return "TikTok"; if (provider === "META") return "Meta"; return provider; }
 function providerClass(provider: string) { return provider === "GOOGLE_ADS" ? "google" : provider.toLowerCase(); }
 function tabHref(path: string, searchParams: ReturnType<typeof useSearchParams>) { const query = searchParams.toString(); return query ? `${path}?${query}` : path; }
