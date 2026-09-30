@@ -7,56 +7,47 @@ import "@/modules/landing/visual-polish-mobile.css";
 import "@/modules/auth/auth-reference-premium.css";
 import "@/modules/auth/auth-reference-premium-tokens.css";
 import { SessionProvider } from "@/modules/session/SessionProvider";
+import { DEFAULT_DESCRIPTION, getSiteUrl } from "@/modules/marketing-site/seo";
 
-function absoluteSiteUrl() {
-  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (configured) return configured;
-
-  // Vercel exposes the stable production domain even inside Preview builds.
-  // Falling back to it keeps canonical/Open Graph URLs out of localhost when
-  // a preview environment has not explicitly configured NEXT_PUBLIC_SITE_URL.
-  const vercelProductionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
-  if (vercelProductionHost) return `https://${vercelProductionHost}`;
-
-  const vercelDeploymentHost = process.env.VERCEL_URL?.trim();
-  if (vercelDeploymentHost) return `https://${vercelDeploymentHost}`;
-
-  return "http://localhost:3000";
-}
-
-const siteUrl = absoluteSiteUrl();
+const siteUrl = getSiteUrl();
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Stride — Historical Commerce & Advertising Intelligence",
+    default: "Stride — Shopify Commerce & Advertising Intelligence",
     template: "%s · Stride",
   },
-  description:
-    "Historical decision intelligence for Shopify brands: Shopify business truth, Meta paid-media evidence, explainable recommendations, Product × Ads analysis, and optional trusted inventory intelligence.",
-  alternates: { canonical: "/" },
+  description: DEFAULT_DESCRIPTION,
   keywords: [
     "Shopify analytics",
     "commerce intelligence",
+    "advertising intelligence",
     "Meta Ads analytics",
+    "TikTok Ads analytics",
+    "Google Ads analytics",
     "campaign intelligence",
     "creative analytics",
-    "product ad mapping",
-    "inventory intelligence",
-    "explainable recommendations",
+    "product ad performance",
+    "inventory aware advertising",
   ],
   openGraph: {
     type: "website",
-    url: "/",
     siteName: "Stride",
     title: "Stride — Know what deserves more",
-    description: "Understand what changed across Shopify and Meta, why it matters, and what deserves investigation next.",
-    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Stride commerce and advertising decision intelligence" }],
+    description: DEFAULT_DESCRIPTION,
+    images: [
+      {
+        url: "/opengraph-image",
+        width: 1200,
+        height: 630,
+        alt: "Stride commerce and advertising intelligence",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "Stride — Know What Deserves More",
-    description: "Shopify business truth and Meta paid-media evidence turned into explainable historical decisions.",
+    description: DEFAULT_DESCRIPTION,
     images: ["/opengraph-image"],
   },
   robots: { index: true, follow: true },

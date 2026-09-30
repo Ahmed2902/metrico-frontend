@@ -1,12 +1,25 @@
 import type { MetadataRoute } from "next";
+import { getSiteUrl } from "@/modules/marketing-site/seo";
+
+const routes = [
+  "",
+  "/privacy",
+  "/terms",
+  "/cookies",
+  "/security",
+  "/responsible-disclosure",
+  "/data-processing",
+  "/subprocessors",
+  "/data-deletion",
+  "/contact",
+] as const;
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
-  const routes = ["", "/privacy", "/terms", "/security", "/contact"];
-  return routes.map((route) => ({
-    url: `${base}${route}`,
+  const base = getSiteUrl();
+  return routes.map((path) => ({
+    url: `${base}${path}`,
     lastModified: new Date(),
-    changeFrequency: route === "" ? "weekly" : "monthly",
-    priority: route === "" ? 1 : 0.5,
+    changeFrequency: path === "" ? "weekly" : "monthly",
+    priority: path === "" ? 1 : path === "/security" || path === "/contact" ? 0.6 : 0.4,
   }));
 }

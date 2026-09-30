@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { LandingNav } from "@/modules/landing/components/LandingNav";
 import { LandingHero } from "@/modules/landing/components/LandingHero";
 import { PlatformProofBar } from "@/modules/landing/components/PlatformProofBar";
@@ -14,22 +15,38 @@ import { TrustSection } from "@/modules/landing/components/TrustSection";
 import { FAQSection } from "@/modules/landing/components/FAQSection";
 import { LandingFooter } from "@/modules/landing/components/LandingFooter";
 import { LandingAnalytics } from "@/modules/landing/components/LandingAnalytics";
+import { absoluteUrl, buildPublicMetadata, DEFAULT_DESCRIPTION, safeJsonLd } from "@/modules/marketing-site/seo";
+
+export const metadata: Metadata = buildPublicMetadata({
+  title: "Shopify Commerce & Advertising Intelligence",
+  description: DEFAULT_DESCRIPTION,
+  path: "/",
+  keywords: [
+    "Shopify advertising analytics",
+    "Shopify ad intelligence",
+    "product ad performance",
+    "creative intelligence",
+    "campaign intelligence",
+    "inventory aware advertising",
+  ],
+});
 
 const softwareApplicationSchema = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   name: "Stride",
+  url: absoluteUrl("/"),
   applicationCategory: "BusinessApplication",
   operatingSystem: "Web",
-  description: "Historical commerce and advertising decision intelligence for Shopify brands: Shopify business truth, Meta paid-media evidence, explainable recommendations, and optional inventory-aware analysis.",
+  description: DEFAULT_DESCRIPTION,
   featureList: [
     "Shopify commerce history and business-truth analytics",
-    "Meta campaign, ad-set, ad, and creative intelligence",
-    "Product-to-ad mapping with explicit confidence",
-    "Deterministic opportunities, risks, and recommendations",
-    "Optional trusted inventory intelligence",
-    "Data-quality, freshness, and provenance controls",
-    "Read-only recommendations by default",
+    "Meta, TikTok, and Google Ads performance analysis when connected",
+    "Product-to-ad performance analysis",
+    "Campaign and creative intelligence",
+    "Inventory-aware paid-media analysis",
+    "First-party behavior and journey analysis when enabled",
+    "Merchant-controlled recommendations and actions",
   ],
   offers: [
     { "@type": "Offer", name: "Essentials", price: "49", priceCurrency: "USD" },
@@ -37,10 +54,18 @@ const softwareApplicationSchema = {
   ],
 };
 
+const organizationSchema = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: "Stride",
+  url: absoluteUrl("/"),
+  description: DEFAULT_DESCRIPTION,
+};
+
 export default function HomePage() {
   return (
     <main className="landing-shell nl-landing">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareApplicationSchema).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd([softwareApplicationSchema, organizationSchema]) }} />
       <LandingAnalytics />
       <LandingNav />
       <LandingHero />

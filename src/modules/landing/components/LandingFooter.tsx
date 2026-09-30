@@ -7,12 +7,12 @@ const footerGroups = [
     links: [["What Stride does", "#product"], ["How it works", "#how-it-works"], ["Use cases", "#use-cases"], ["Pricing", "#pricing"], ["FAQ", "#faq"]],
   },
   {
-    label: "Data",
-    links: [["Integrations", "#integrations"], ["Trust & control", "#trust"], ["Security & data", "/security"]],
+    label: "Data & trust",
+    links: [["Integrations", "#integrations"], ["Security & data", "/security"], ["Data processing", "/data-processing"], ["Subprocessors", "/subprocessors"], ["Responsible disclosure", "/responsible-disclosure"]],
   },
   {
-    label: "Company",
-    links: [["Privacy", "/privacy"], ["Terms", "/terms"], ["Contact", "/contact"], ["Merchant sign in", "/login"]],
+    label: "Company & legal",
+    links: [["Privacy", "/privacy"], ["Terms", "/terms"], ["Cookies", "/cookies"], ["Data deletion", "/data-deletion"], ["Contact", "/contact"], ["Merchant sign in", "/login"]],
   },
 ] as const;
 
@@ -41,7 +41,7 @@ export function LandingFooter() {
         </div>
 
         <div className="grid gap-10 border-b border-white/10 py-14 md:grid-cols-[1.4fr_repeat(3,1fr)]">
-          <div><Brand href="#top" /><p className="mt-4 max-w-xs text-sm leading-relaxed text-zinc-500">Historical commerce and advertising decision intelligence.</p><small className="mt-3 block text-xs text-zinc-600">Shopify · Meta Ads · Stride Pixel</small></div>
+          <div><Brand href="/" /><p className="mt-4 max-w-xs text-sm leading-relaxed text-zinc-500">Commerce and advertising intelligence for Shopify brands.</p><small className="mt-3 block text-xs text-zinc-600">Shopify · Meta Ads · TikTok Ads · Google Ads</small></div>
           {footerGroups.map((group) => <div key={group.label}><strong className="text-sm font-semibold">{group.label}</strong><div className="mt-4 space-y-3">{group.links.map(([label, href]) => <a className="block text-sm text-zinc-500 transition-colors hover:text-white" href={href} key={href}>{label}</a>)}</div></div>)}
         </div>
 
