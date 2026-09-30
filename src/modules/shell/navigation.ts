@@ -73,7 +73,6 @@ export const primaryNav: NavItem[] = [
     children: [
       { label: "Overview", href: "/app/behavior" },
       { label: "Sessions", href: "/app/behavior/sessions" },
-      { label: "Journeys", href: "/app/behavior/journeys" },
       { label: "Attribution", href: "/app/attribution" },
     ],
   },
@@ -130,7 +129,6 @@ export function childActive(pathname: string, href: string) {
   if (href === "/app/products") return pathname === href || /^\/app\/products\/[^/]+$/.test(pathname);
   if (href === "/app/behavior") return pathname === href;
   if (href === "/app/behavior/sessions") return pathname === href || pathname.startsWith(`${href}/`);
-  if (href === "/app/behavior/journeys") return pathname === href || pathname.startsWith(`${href}/`);
   if (href === "/app/attribution") return pathname === href || pathname.startsWith(`${href}/`);
   return pathname === href || pathname.startsWith(`${href}/`);
 }
