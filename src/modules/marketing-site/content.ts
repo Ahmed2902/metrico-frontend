@@ -34,6 +34,30 @@ export const productPages: MarketingPage[] = [
     { title: "Unknown stays unknown", body: "Missing velocity or inventory evidence is not silently converted into zero demand or zero risk." },
     { title: "Protect efficient spend", body: "Use inventory context to decide when to investigate, reduce, redirect, or preserve spend rather than reacting to ROAS alone." },
   ]},
+  { slug: "stride-pixel", eyebrow: "First-party storefront intelligence", title: "See what visitors actually do after the click.", description: "Stride Pixel gives Shopify brands first-party session, funnel, product, collection, landing-page, and linked-purchase behavior evidence.", summary: "Ad platforms describe delivery and their attribution. Stride Pixel adds the first-party storefront journey without pretending observed behavior is automatic causal proof.", points: [
+    { title: "Observed sessions", body: "Inspect pseudonymous storefront sessions and the product, cart, checkout, and linked-purchase events Stride actually observed." },
+    { title: "Funnels and behavior", body: "Understand cart and checkout drop-off, product behavior, collections, and landing-page performance from first-party events." },
+    { title: "Advanced journeys on Pro", body: "Pro adds multi-session Visitor Journeys and advanced Attribution Paths for deeper source-to-purchase investigation." },
+  ], faqs: [
+    { question: "Does Stride Pixel replace Shopify orders?", answer: "No. Shopify orders remain purchase and commerce truth. Stride Pixel contributes first-party observed storefront behavior and session evidence." },
+    { question: "Is Stride Pixel attribution causal proof?", answer: "No. It shows observed first-party paths and source evidence. Incrementality and causal lift require different experimental methods." },
+  ]},
+  { slug: "server-side-conversions", eyebrow: "Server-side conversions", title: "Send Shopify-backed purchases to supported ad platforms server-side.", description: "Stride can deliver eligible Shopify-backed Purchase conversions to configured Meta, TikTok, and Google destinations while preserving consent and source boundaries.", summary: "Browser checkout events are not treated as revenue truth. Stride waits for a persisted Shopify order linked to a storefront session, then uses permitted provider click identifiers for configured server-side delivery.", points: [
+    { title: "Shopify-backed purchase truth", body: "Purchase time, value, currency, cancellation/test state, and order identity come from the persisted Shopify order." },
+    { title: "Consent-aware identifiers", body: "Provider click identifiers are only used when the applicable storefront consent permits their use; denied or unknown consent is not silently upgraded." },
+    { title: "Plan-aware destinations", body: "Essentials follows its selected paid channel. Pro can deliver to configured supported providers according to plan entitlements." },
+  ], faqs: [
+    { question: "Which server-side destinations does Stride support?", answer: "The current conversion-delivery architecture supports Meta Conversions API, TikTok Events API, and Google Data Manager destinations when configured and available." },
+    { question: "Does server-side delivery guarantee browser/server deduplication with another integration?", answer: "No. Stride makes its own delivery idempotent. Deduplication with an unrelated browser or third-party integration depends on using the provider's required shared event identity, which Stride does not claim unless it can verify it." },
+  ]},
+  { slug: "mcp-advisor", eyebrow: "Read-only MCP", title: "Bring Stride business intelligence into a supported AI client.", description: "Stride's read-only MCP advisor exposes plan-authorized commerce, paid-media, storefront, attribution, Product × Ads, recommendation, and report evidence without generic database access.", summary: "Use an external AI client as another way to interrogate Stride's business knowledge while preserving store membership, subscription, provider, attribution, privacy, and read-only boundaries.", points: [
+    { title: "Same business logic", body: "MCP composes Stride's existing read models rather than creating a second calculation engine that can drift from the product." },
+    { title: "Read-only by design", body: "The advisor does not mutate campaigns, inventory settings, integrations, billing, or recommendation lifecycle state." },
+    { title: "Plan and privacy aware", body: "Provider access, recommendation limits, advanced attribution, store membership, and raw customer/session privacy restrictions remain enforced." },
+  ], faqs: [
+    { question: "Can an MCP client change my campaigns?", answer: "No. The current Stride MCP surface is read-only and exposes no paid-media mutation tools." },
+    { question: "Can MCP query raw customer PII or arbitrary database rows?", answer: "No. The advisor exposes bounded business intelligence surfaces, not generic SQL, arbitrary Prisma access, or customer identity search." },
+  ]},
 ];
 
 export const integrationPages: MarketingPage[] = [
@@ -48,7 +72,7 @@ export const integrationPages: MarketingPage[] = [
     { title: "Product mappings", body: "Use defensible product mappings to connect paid-media entities with Shopify products without allocating ambiguous spend." },
   ]},
   { slug: "tiktok-ads", eyebrow: "TikTok Ads integration", title: "Bring TikTok Ads into the same paid-growth workspace.", description: "Stride normalizes supported TikTok Ads evidence into the same provider-neutral operating model used for paid-media analysis.", summary: "Compare TikTok within a consistent workspace while keeping TikTok-specific attribution and capability boundaries explicit.", points: [
-    { title: "Provider-neutral structure", body: "Campaigns, ad groups, ads, creatives, and daily metrics fit a shared model where the provider exposes equivalent evidence." },
+    { title: "Provider-neutral structure", body: "Campaigns, ad groups, ads, and daily metrics fit a shared model where the provider exposes equivalent evidence." },
     { title: "No fake parity", body: "Capabilities that TikTok does not expose in the same way remain unavailable instead of being invented for visual consistency." },
     { title: "Shopify context", body: "Judge TikTok performance beside product, order, inventory, and first-party storefront evidence from the store." },
   ]},
@@ -56,6 +80,21 @@ export const integrationPages: MarketingPage[] = [
     { title: "Normalized paid-media evidence", body: "Use a shared account, campaign, group, ad or asset model where Google exposes compatible entities." },
     { title: "Product mapping limits", body: "Shopping or Performance Max spend without defensible product-level mappings remains unmapped rather than being spread across products." },
     { title: "Same-currency analysis", body: "Stride avoids silently combining incompatible currency facts across accounts or providers." },
+  ]},
+  { slug: "meta-capi", eyebrow: "Meta Conversions API", title: "Send Shopify-backed Purchase conversions to Meta server-side.", description: "Configure Stride server-side purchase delivery to a Meta dataset or pixel using Shopify order truth and consented Meta click evidence.", summary: "Stride's Meta delivery is backed by a persisted Shopify order linked to a Stride storefront session—not a browser checkout event treated as revenue truth.", points: [
+    { title: "Order-backed value", body: "Shopify owns eligible purchase value, currency, time, cancellation/test state, and order identity." },
+    { title: "Consented click evidence", body: "Meta matching uses available consented Meta click identifiers in the initial privacy-minimized model." },
+    { title: "Durable delivery", body: "Server-side retries are idempotent within Stride and destination credentials are protected rather than returned to browser reads." },
+  ]},
+  { slug: "tiktok-events-api", eyebrow: "TikTok Events API", title: "Send Shopify-backed Purchase conversions to TikTok server-side.", description: "Configure Stride server-side Purchase delivery to TikTok using Shopify order truth and consented TikTok click identifiers.", summary: "Eligible linked Shopify purchases can be queued to a configured TikTok destination while denied or unknown advertising consent does not supply a TikTok click identifier.", points: [
+    { title: "Shopify purchase truth", body: "The Shopify order owns the purchase fields used by Stride's conversion-delivery pipeline." },
+    { title: "Consent-aware ttclid", body: "The initial matching model can use a consented TikTok click identifier from the linked storefront session." },
+    { title: "Operational diagnostics", body: "Destination state and failed/dead deliveries remain inspectable without exposing encrypted destination secrets." },
+  ]},
+  { slug: "google-data-manager", eyebrow: "Google Data Manager", title: "Send Shopify-backed purchases to Google Ads server-side.", description: "Configure Google Ads server-side purchase delivery through Stride's Google Data Manager integration with Shopify order truth and consent-aware click evidence.", summary: "Google delivery reuses the authorized Google Ads connection plus a configured conversion action and account context; consent mode is not silently claimed as granted.", points: [
+    { title: "Conversion action context", body: "Configure the intended Google conversion action and operating/login customer context for the destination." },
+    { title: "Consent-aware gclid", body: "The initial matching model can use a consented gclid from the linked Stride storefront session." },
+    { title: "No silent consent escalation", body: "Account-default behavior does not claim explicit granted ad-user-data or personalization consent when Stride cannot verify it." },
   ]},
 ];
 
@@ -128,7 +167,7 @@ export const alternativePages: MarketingPage[] = ["triple-whale", "polar-analyti
     points: [
       { title: "Shopify-first business truth", body: "Stride keeps Shopify commerce facts separate from provider-reported attribution." },
       { title: "Product and inventory context", body: "Paid-media decisions can be investigated alongside the products and inventory they affect." },
-      { title: "Explainable recommendations", body: "Merchant-facing findings focus on concrete values, thresholds, limitations, and next actions rather than opaque confidence scores." },
+      { title: "Explainable recommendations", body: "Merchant-facing findings focus on concrete values, thresholds, limitations, and next actions instead of an internal scoring model." },
     ],
   } satisfies MarketingPage;
 });
