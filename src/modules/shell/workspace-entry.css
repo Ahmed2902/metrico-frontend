@@ -45,6 +45,9 @@
 @import "../pixel/pixel-workspace.css";
 @import "../integrations/integration-surfaces.css";
 
+/* Explicit user-requested visual polish. This is the final authenticated-workspace authority. */
+@import "./frontend-v2-user-polish-2026-09-30.css";
+
 /* Compatibility aliases for the final targeted layer. */
 .stride-workspace {
   --ui-shadow-xs: var(--ui-shadow-sm);
