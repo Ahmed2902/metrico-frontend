@@ -51,7 +51,7 @@ function attributionList(dimension: "SOURCE" | "META_AD", items: unknown[] = [])
   };
 }
 
-test("attribution keeps exact Meta and mapping evidence while hiding internal confidence", async ({ page }) => {
+test("attribution keeps exact Meta and mapping evidence while hiding internal confidence", async ({ page }, testInfo) => {
   let exactMetaReads = 0;
   let mappingReads = 0;
 
@@ -167,6 +167,11 @@ test("attribution keeps exact Meta and mapping evidence while hiding internal co
   await expect(page.getByText("Retargeting · Hoodie").last()).toBeVisible();
   await expect(page.getByRole("link", { name: "Inspect ad ↗" })).toHaveAttribute("href", "/app/ads/ads/ad_1");
   expect(exactMetaReads).toBeGreaterThan(0);
+  await page.screenshot({ path: testInfo.outputPath("attribution-desktop.png"), fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath("attribution-mobile.png"), fullPage: true });
+  await page.setViewportSize({ width: 1280, height: 720 });
 
   await mapping.click();
   await expect(page.getByText("Classic Hoodie")).toBeVisible();

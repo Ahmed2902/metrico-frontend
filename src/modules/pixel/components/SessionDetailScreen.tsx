@@ -33,7 +33,7 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
   const sourcePath = compactSources(data).map(sourceLabel).join(" → ") || "Unknown";
 
   return (
-    <div className="feature-page v1-meta-hierarchy">
+    <div className="feature-page v1-meta-hierarchy pixel-session-detail">
       <PageHeader
         eyebrow="Storefront session"
         title={`Session ${shortId(data.browserSessionId)}`}
@@ -57,7 +57,7 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
       <div className="v1-overview-grid">
         <section className="v1-data-surface">
           <div className="v1-data-toolbar"><div><span>Traffic path</span><h2>Observed touches</h2></div><SourceBadge source="STRIDE" label="First-party touch" /></div>
-          {data.touches.length ? <div className="v1-evidence-list">{data.touches.map((touch) => <TouchRow touch={touch} key={touch.id} />)}</div> : <StatePanel title="No traffic touches are attached to this session." />}
+          {data.touches.length ? <div className="v1-evidence-list session-touch-list" role="region" aria-label="Observed traffic touches" tabIndex={0}>{data.touches.map((touch) => <TouchRow touch={touch} key={touch.id} />)}</div> : <StatePanel title="No traffic touches are attached to this session." />}
         </section>
 
         <aside className="v1-data-surface">

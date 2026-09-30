@@ -42,6 +42,8 @@
 
 /* User-verified final fixes must win every older migration layer. */
 @import "./frontend-v2-user-fixes.css";
+@import "../pixel/pixel-workspace.css";
+@import "../integrations/integration-surfaces.css";
 
 /* Compatibility aliases for the final targeted layer. */
 .stride-workspace {

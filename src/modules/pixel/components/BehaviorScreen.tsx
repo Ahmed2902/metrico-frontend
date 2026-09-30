@@ -261,7 +261,7 @@ function FunnelDiagnosis({ current, comparison, understanding, decisionsHref }: 
   return (
     <section className="v1-data-surface">
       <div className="v1-data-toolbar"><div><span>Conversion insight</span><h2>Where conversion is leaking</h2></div><Link className="text-action" href={decisionsHref}>Open decisions →</Link></div>
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+      <div className="behavior-diagnosis-grid grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         <DiagnosisMetric label="Cart abandonment" value={formatPercent(understanding.current.cartAbandonmentRate)} change={understanding.changePoints.cartAbandonmentRate} detail="Cart-view sessions without a linked Shopify purchase" />
         <DiagnosisMetric label="Checkout abandonment" value={formatPercent(understanding.current.checkoutAbandonmentRate)} change={understanding.changePoints.checkoutAbandonmentRate} detail="Checkout starts without a same-session linked Shopify purchase" />
         <DiagnosisMetric label="Largest funnel leak" value={funnelDropStageLabel(leakStage)} change={understanding.changePoints.largestFunnelDropRate} detail={leakRate === null ? "Not enough valid stage data" : `${formatPercent(leakRate)} observed stage drop`} />

@@ -17,7 +17,7 @@ const SOURCES: PixelJourneySource[] = ["META", "GOOGLE", "TIKTOK", "UTM", "REFER
 type CheckoutFilter = "ALL" | "COMPLETED" | "NOT_COMPLETED";
 type SessionDisplaySource = PixelJourneySource | "FACEBOOK" | "INSTAGRAM";
 
-export function SessionsScreen() {
+export function SessionsScreen({ journeys = false }: { journeys?: boolean }) {
   const { store } = useSession();
   const storeId = store?.id ?? null;
   const [page, setPage] = useState(1);
@@ -47,17 +47,18 @@ export function SessionsScreen() {
   const totalPages = sessions.data ? Math.max(1, Math.ceil(sessions.data.pagination.total / sessions.data.pagination.limit)) : 1;
 
   return (
-    <div className="feature-page">
+    <div className="feature-page pixel-sessions-page">
       <PageHeader
         eyebrow="Storefront"
-        title="Sessions"
-        description="Inspect observed storefront visits, traffic sources, product activity and checkout progress without exposing customer identity."
+        title={journeys ? "Journeys" : "Sessions"}
+        description={journeys ? "Find a visitor in recent sessions and open their journey to explore the full sequence of retained visits." : "Inspect observed storefront visits, traffic sources, product activity and checkout progress without exposing customer identity."}
         actions={<button className="secondary-button" type="button" disabled={!installed} onClick={() => void sessions.reload()}>Refresh</button>}
       />
 
       <nav className="analytics-subnav storefront-local-nav" aria-label="Storefront views">
         <Link href="/app/behavior">Overview</Link>
-        <Link className="active" href="/app/behavior/sessions">Sessions</Link>
+        <Link className={!journeys ? "active" : undefined} href="/app/behavior/sessions">Sessions</Link>
+        <Link className={journeys ? "active" : undefined} href="/app/behavior/journeys">Journeys</Link>
         <Link href="/app/attribution">Attribution</Link>
       </nav>
 
@@ -72,7 +73,7 @@ export function SessionsScreen() {
 
           <section className="v1-data-surface">
             <div className="v1-data-toolbar">
-              <div><span>Storefront sessions</span><h2>Visitor activity</h2></div>
+              <div><span>{journeys ? "Journey explorer" : "Storefront sessions"}</span><h2>{journeys ? "Find a visitor journey" : "Visitor activity"}</h2></div>
               <label className="v1-search"><span aria-hidden="true">⌕</span><input aria-label="Search sessions on this page" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Search this page" /></label>
             </div>
 
@@ -89,7 +90,7 @@ export function SessionsScreen() {
 
             {sessions.error ? <StatePanel tone="error" title="Pixel sessions could not be loaded." description={sessions.error} action={<button className="secondary-button" type="button" onClick={() => void sessions.reload()}>Retry</button>} />
               : sessions.loading ? <div className="v1-table-skeleton"><i /><i /><i /><i /><i /></div>
-              : rows.length ? <SessionTable rows={rows} />
+              : rows.length ? <SessionTable rows={rows} journeys={journeys} />
               : <StatePanel title="No sessions match this page." description={query ? "Search applies only to the currently loaded page. Traffic-source and checkout filters are applied by the server." : "No first-party sessions match the selected filters yet."} />}
 
             {sessions.data ? <div className="flex items-center justify-between gap-3 px-4 py-3"><span className="text-sm opacity-70">{formatNumber(rows.length)} shown · {formatNumber(sessions.data.pagination.total)} sessions · page {page} of {totalPages}</span><div className="flex gap-2"><button className="secondary-button" type="button" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>Previous</button><button className="secondary-button" type="button" disabled={page >= totalPages} onClick={() => setPage((value) => value + 1)}>Next</button></div></div> : null}
@@ -110,7 +111,7 @@ export function SessionsScreen() {
   }
 }
 
-function SessionTable({ rows }: { rows: PixelJourneySession[] }) {
+function SessionTable({ rows, journeys }: { rows: PixelJourneySession[]; journeys: boolean }) {
   return <div className="table-wrap"><table><thead><tr><th>Started</th><th>Traffic path</th><th>Activity</th><th>Products</th><th>Checkout</th><th>Order link</th><th>Data quality</th><th>Visitor</th><th /></tr></thead><tbody>{rows.map((session) => {
     const sources = sessionSources(session);
     const exactTouches = session.touches.filter((touch) => touch.metaResolutionStatus === "EXACT").length;
@@ -124,7 +125,7 @@ function SessionTable({ rows }: { rows: PixelJourneySession[] }) {
       <td><StatusBadge status={session.orderLinkStatus} tone={session.orderLinkStatus === "LINKED" ? "good" : session.orderLinkStatus === "PENDING" ? "warn" : "neutral"} /></td>
       <td>{session.dataQualityFlags.length ? <StatusBadge status={`${session.dataQualityFlags.length} FLAG${session.dataQualityFlags.length === 1 ? "" : "S"}`} tone="warn" /> : <StatusBadge status="CLEAN" tone="good" />}</td>
       <td>{session.anonymousVisitorId ? <Link className="row-action" href={`/app/behavior/journeys/${encodeURIComponent(session.anonymousVisitorId)}`}>{shortId(session.anonymousVisitorId)} →</Link> : "—"}</td>
-      <td><Link className="row-action" href={`/app/behavior/sessions/${session.id}`}>Inspect →</Link></td>
+      <td>{journeys && session.anonymousVisitorId ? <Link className="row-action" href={`/app/behavior/journeys/${encodeURIComponent(session.anonymousVisitorId)}`}>Open journey →</Link> : <Link className="row-action" href={`/app/behavior/sessions/${session.id}`}>Inspect →</Link>}</td>
     </tr>;
   })}</tbody></table></div>;
 }

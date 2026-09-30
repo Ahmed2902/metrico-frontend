@@ -1,0 +1,61 @@
+/* Full-card provider washes, with translucent nested surfaces to preserve the gradient. */
+.stride-workspace .integration-provider-zone-shopify { --provider-color: #76ad25; --provider-secondary: #18a777; }
+.stride-workspace .integration-provider-zone-pixel { --provider-color: #009c83; --provider-secondary: #4285f4; }
+.stride-workspace .integration-provider-zone-meta { --provider-color: #1877f2; --provider-secondary: #7357e8; }
+.stride-workspace .integration-provider-zone-tiktok { --provider-color: #19bdb9; --provider-secondary: #fe2c55; }
+.stride-workspace .integration-provider-zone-google { --provider-color: #4285f4; --provider-secondary: #34a853; }
+.stride-workspace .integration-provider-zone {
+  background:
+    radial-gradient(ellipse at 100% 100%, color-mix(in srgb, var(--provider-secondary) 20%, transparent), transparent 70%),
+    linear-gradient(125deg, color-mix(in srgb, var(--provider-color) 22%, var(--ui-surface)), color-mix(in srgb, var(--provider-color) 7%, var(--ui-surface)) 52%, color-mix(in srgb, var(--provider-secondary) 12%, var(--ui-surface))) !important;
+  border-color: color-mix(in srgb, var(--provider-color) 32%, var(--ui-border)) !important;
+}
+.stride-workspace .integration-provider-zone .integration-zone-header,
+.stride-workspace .integration-provider-zone .integration-zone-body { background: transparent !important; }
+.stride-workspace .integration-provider-zone :is(.integration-provider-card, .pipeline-card, .shopify-connect-panel, .integration-data-links, .state-panel, details, fieldset) {
+  background: color-mix(in srgb, var(--ui-surface) 64%, transparent) !important;
+}
+.stride-workspace .integration-provider-zone :is(.provider-stat-grid, .provider-detail-row) > div { background: color-mix(in srgb, var(--ui-surface) 45%, transparent) !important; }
+.stride-workspace .integration-provider-zone .integration-zone-copy > span { color: var(--ui-text-secondary) !important; }
+.stride-workspace .integrations-page .integration-plan-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; padding: 18px 20px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-md); background: var(--ui-surface); }
+.stride-workspace .integration-plan-banner > div:first-child { display: grid; gap: 4px; margin-right: auto; }
+.stride-workspace .integration-plan-banner > div > span { font-size: 11px; color: var(--ui-text-muted); }
+.stride-workspace .integration-plan-banner strong { font-size: 15px; color: var(--ui-text); }
+.stride-workspace .integration-plan-banner p { margin: 0; font-size: 12px; color: var(--ui-text-secondary); }
+.stride-workspace .integration-plan-facts { display: flex; flex-wrap: wrap; gap: 8px; }
+.stride-workspace .integration-plan-facts > span { padding: 6px 10px; border: 1px solid var(--ui-border); border-radius: 6px; }
+.stride-workspace .integration-provider-zone .pipeline-card { display: grid; gap: 18px; padding: 20px; border: 1px solid var(--ui-border); border-radius: 10px; }
+.stride-workspace .pipeline-card-head { display: flex; justify-content: space-between; align-items: start; gap: 16px; }
+.stride-workspace .pipeline-card-head > div { display: grid; gap: 6px; min-width: 0; }
+.stride-workspace .pipeline-card-head > div > span { font-size: 11px; font-weight: 650; color: var(--ui-text-secondary); }
+.stride-workspace .pipeline-card-head h3 { margin: 0; font-size: 16px; line-height: 1.4; color: var(--ui-text); }
+.stride-workspace .pipeline-card-head p { max-width: 85ch; margin: 0; font-size: 12px; line-height: 1.7; color: var(--ui-text-muted); }
+.stride-workspace .pipeline-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.stride-workspace .pipeline-step { display: grid; grid-template-columns: 28px minmax(0, 1fr); align-content: start; align-items: start; gap: 10px; padding: 14px; border: 1px solid color-mix(in srgb, var(--provider-color) 20%, var(--ui-border)); border-radius: 8px; background: color-mix(in srgb, var(--ui-surface) 55%, transparent); }
+.stride-workspace .pipeline-step-index { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: color-mix(in srgb, var(--provider-color) 15%, var(--ui-surface)); font-size: 11px; font-weight: 700; }
+.stride-workspace .pipeline-step > div:nth-child(2) { display: grid; gap: 6px; }
+.stride-workspace .pipeline-step span:not(.status-badge) { font-size: 11px; line-height: 1.5; color: var(--ui-text-muted); }
+.stride-workspace .pipeline-step strong { font-size: 12px; line-height: 1.5; color: var(--ui-text); }
+.stride-workspace .pipeline-step > .status-badge { grid-column: 2; justify-self: start; }
+.stride-workspace .pipeline-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.stride-workspace :is(.pipeline-action-note, .pipeline-actions > span) { color: var(--ui-text-muted); font-size: 12px; }
+.stride-workspace .pipeline-advanced-actions { padding: 12px 14px; border: 1px solid var(--ui-border); border-radius: 8px; }
+.stride-workspace .pipeline-advanced-actions summary { cursor: pointer; font-size: 12px; font-weight: 600; }
+.stride-workspace .pipeline-advanced-actions > div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.stride-workspace .pipeline-advanced-actions p { margin: 12px 0 0; font-size: 12px; line-height: 1.6; color: var(--ui-text-muted); }
+.stride-workspace .pipeline-error { display: grid; gap: 6px; font-size: 12px; color: var(--ui-danger); }
+.stride-workspace .meta-tracking-workflow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.stride-workspace .meta-tracking-workflow-step { display: flex; align-items: start; gap: 10px; min-width: 0; padding: 14px; border: 1px solid var(--ui-border); border-radius: 8px; background: color-mix(in srgb, var(--ui-surface) 64%, transparent); }
+.stride-workspace .meta-tracking-workflow-number { display: grid; place-items: center; flex: 0 0 26px; height: 26px; border-radius: 50%; background: var(--ui-surface-soft); color: var(--ui-text-secondary); font-size: 11px; font-weight: 700; }
+.stride-workspace .meta-tracking-workflow-step.active { border-color: color-mix(in srgb, var(--provider-color) 45%, var(--ui-border)); }
+.stride-workspace .meta-tracking-workflow-step > div { display: grid; gap: 5px; }
+.stride-workspace .meta-tracking-workflow-step strong { font-size: 12px; line-height: 1.5; color: var(--ui-text); }
+.stride-workspace .meta-tracking-workflow-step small { font-size: 11px; line-height: 1.6; color: var(--ui-text-muted); }
+@media (max-width: 1100px) { .stride-workspace .meta-tracking-workflow { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1100px) { .stride-workspace .pipeline-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .stride-workspace .pipeline-steps { grid-template-columns: 1fr; }
+  .stride-workspace .meta-tracking-workflow { grid-template-columns: 1fr; }
+  .stride-workspace .integration-provider-zone .pipeline-card { padding: 14px; }
+  .stride-workspace .pipeline-card-head { flex-wrap: wrap; }
+}

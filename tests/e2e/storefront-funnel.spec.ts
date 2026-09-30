@@ -117,7 +117,7 @@ const products = {
   methodology: overview.methodology,
 };
 
-test("Storefront presents a merchant funnel and hides raw Shopify IDs from product labels", async ({ page }) => {
+test("Storefront presents a merchant funnel and hides raw Shopify IDs from product labels", async ({ page }, testInfo) => {
   const storeWithPixel = {
     ...testStore,
     pixelInstallation: { status: "ACTIVE", lastEventAt: "2026-09-20T12:00:00.000Z" },
@@ -127,6 +127,7 @@ test("Storefront presents a merchant funnel and hides raw Shopify IDs from produ
     "GET /v1/stores": { json: { stores: [storeWithPixel] } },
     "GET /v1/stores/store_test_1/pixel/analytics/overview": { json: overview },
     "GET /v1/stores/store_test_1/pixel/analytics/products": { json: products },
+    "GET /v1/stores/store_test_1/pixel/attribution/sources": { json: { items: [] } },
   });
 
   await page.goto("/app/behavior");
@@ -144,4 +145,13 @@ test("Storefront presents a merchant funnel and hides raw Shopify IDs from produ
   await expect(page.getByText("Classic Black Hoodie", { exact: true })).toBeVisible();
   await expect(page.getByText("Unmatched product", { exact: true })).toBeVisible();
   await expect(page.getByText(/gid:\/\/shopify\/Product/)).toHaveCount(0);
+  await page.setViewportSize({ width: 1900, height: 1000 });
+  const cards = await page.locator(".behavior-kpi-grid > article").evaluateAll((elements) => elements.map((element) => ({ top: element.getBoundingClientRect().top, width: element.getBoundingClientRect().width })));
+  expect(new Set(cards.map((card) => Math.round(card.top))).size).toBe(1);
+  expect(cards[0].width).toBeLessThan(260);
+  await page.screenshot({ path: testInfo.outputPath("pixels-desktop.png"), fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(funnel).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath("pixels-mobile.png"), fullPage: true });
 });
