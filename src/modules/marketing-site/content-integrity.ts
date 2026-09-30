@@ -1,6 +1,8 @@
+import { calculators } from "@/modules/marketing-site/calculators";
 import { allCommercialPages } from "@/modules/marketing-site/content";
 import { glossaryEntries } from "@/modules/marketing-site/glossary";
 import { guides } from "@/modules/marketing-site/guides";
+import { audiencePages, checklistPages, docsPages, templatePages } from "@/modules/marketing-site/resources";
 
 function assertUnique(values: string[], label: string) {
   const duplicates = values.filter((value, index) => values.indexOf(value) !== index);
@@ -11,6 +13,23 @@ export function validateMarketingContent() {
   assertUnique(allCommercialPages.map((page) => page.path), "commercial paths");
   assertUnique(guides.map((guide) => guide.slug), "guide slugs");
   assertUnique(glossaryEntries.map((entry) => entry.slug), "glossary slugs");
+  assertUnique(calculators.map((item) => item.slug), "calculator slugs");
+  assertUnique(templatePages.map((item) => item.slug), "template slugs");
+  assertUnique(checklistPages.map((item) => item.slug), "checklist slugs");
+  assertUnique(docsPages.map((item) => item.slug), "documentation slugs");
+  assertUnique(audiencePages.map((item) => item.slug), "audience slugs");
+
+  const publicPaths = [
+    ...allCommercialPages.map((page) => page.path),
+    ...guides.map((guide) => `/guides/${guide.slug}`),
+    ...glossaryEntries.map((entry) => `/glossary/${entry.slug}`),
+    ...calculators.map((item) => `/tools/${item.slug}`),
+    ...templatePages.map((item) => `/templates/${item.slug}`),
+    ...checklistPages.map((item) => `/checklists/${item.slug}`),
+    ...docsPages.map((item) => `/docs/${item.slug}`),
+    ...audiencePages.map((item) => `/for/${item.slug}`),
+  ];
+  assertUnique(publicPaths, "public marketing paths");
 
   const guideSlugs = new Set(guides.map((guide) => guide.slug));
   for (const guide of guides) {
