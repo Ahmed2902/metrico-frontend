@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { LandingFooter } from "@/modules/landing/components/LandingFooter";
 import { LandingNav } from "@/modules/landing/components/LandingNav";
 import { absoluteUrl, safeJsonLd } from "./seo";
@@ -43,14 +44,14 @@ export function PublicMarketingPage({ page, path, parentLabel = "Stride", parent
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(schema) }} />
       <section className="mx-auto max-w-[1180px] px-6 pb-20 pt-20 md:pb-28 md:pt-28 lg:px-9">
         <nav aria-label="Breadcrumb" className="mb-8 text-sm text-zinc-500">
-          <a className="hover:text-white" href={parentHref}>{parentLabel}</a><span aria-hidden="true"> / </span><span className="text-zinc-300">{page.eyebrow}</span>
+          <Link className="hover:text-white" href={parentHref}>{parentLabel}</Link><span aria-hidden="true"> / </span><span className="text-zinc-300">{page.eyebrow}</span>
         </nav>
         <span className="inline-flex rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-zinc-400">{page.eyebrow}</span>
         <h1 className="mt-7 max-w-5xl text-5xl font-bold leading-[0.98] tracking-[-0.055em] sm:text-6xl md:text-7xl">{page.title}</h1>
         <p className="mt-7 max-w-3xl text-lg leading-8 text-zinc-400 md:text-xl">{page.summary}</p>
         <div className="mt-10 flex flex-wrap gap-3">
-          <a href="/signup" className="rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#09090b] transition hover:bg-zinc-200">Get started</a>
-          <a href="/#pricing" className="rounded-full border border-white/15 px-6 py-3 text-sm font-semibold text-white transition hover:border-white/30 hover:bg-white/[0.05]">See pricing</a>
+          <Link href="/signup" className="rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#09090b] transition hover:bg-zinc-200">Get started</Link>
+          <Link href="/#pricing" className="rounded-full border border-white/15 px-6 py-3 text-sm font-semibold text-white transition hover:border-white/30 hover:bg-white/[0.05]">See pricing</Link>
         </div>
       </section>
 
