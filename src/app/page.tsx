@@ -65,7 +65,8 @@ const organizationSchema = {
 export default function HomePage() {
   return (
     <main className="landing-shell nl-landing">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd([softwareApplicationSchema, organizationSchema]) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(softwareApplicationSchema) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(organizationSchema) }} />
       <LandingAnalytics />
       <LandingNav />
       <LandingHero />
