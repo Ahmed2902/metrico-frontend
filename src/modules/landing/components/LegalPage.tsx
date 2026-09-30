@@ -6,11 +6,13 @@ const legalLinks = [
   ["Privacy", "/privacy"],
   ["Terms", "/terms"],
   ["Cookies", "/cookies"],
+  ["Refunds", "/refund-policy"],
   ["Data processing", "/data-processing"],
   ["Subprocessors", "/subprocessors"],
   ["Data deletion", "/data-deletion"],
   ["Security", "/security"],
   ["Disclosure", "/responsible-disclosure"],
+  ["Accessibility", "/accessibility"],
   ["Contact", "/contact"],
 ] as const;
 

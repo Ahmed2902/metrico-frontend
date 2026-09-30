@@ -4,15 +4,15 @@ import { TrackedLink } from "./TrackedLink";
 const footerGroups = [
   {
     label: "Product",
-    links: [["Features", "/features"], ["Use cases", "/use-cases"], ["Integrations", "/integrations"], ["Guides", "/guides"], ["Glossary", "/glossary"], ["Compare", "/compare"], ["Pricing", "/#pricing"], ["FAQ", "/#faq"]],
+    links: [["Features", "/features"], ["Use cases", "/use-cases"], ["Integrations", "/integrations"], ["Guides", "/guides"], ["Glossary", "/glossary"], ["Compare", "/compare"], ["Pricing", "/pricing"], ["FAQ", "/faq"]],
   },
   {
     label: "Data & trust",
-    links: [["Security & data", "/security"], ["Data processing", "/data-processing"], ["Subprocessors", "/subprocessors"], ["Responsible disclosure", "/responsible-disclosure"]],
+    links: [["Security & data", "/security"], ["Data processing", "/data-processing"], ["Subprocessors", "/subprocessors"], ["Responsible disclosure", "/responsible-disclosure"], ["Accessibility", "/accessibility"]],
   },
   {
     label: "Company & legal",
-    links: [["Privacy", "/privacy"], ["Terms", "/terms"], ["Cookies", "/cookies"], ["Data deletion", "/data-deletion"], ["Contact", "/contact"], ["Merchant sign in", "/login"]],
+    links: [["About", "/about"], ["Privacy", "/privacy"], ["Terms", "/terms"], ["Cookies", "/cookies"], ["Refund policy", "/refund-policy"], ["Data deletion", "/data-deletion"], ["Contact", "/contact"], ["Merchant sign in", "/login"]],
   },
 ] as const;
 

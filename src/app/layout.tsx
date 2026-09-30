@@ -10,6 +10,8 @@ import { SessionProvider } from "@/modules/session/SessionProvider";
 import { DEFAULT_DESCRIPTION, getSiteUrl } from "@/modules/marketing-site/seo";
 
 const siteUrl = getSiteUrl();
+const googleVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim();
+const bingVerification = process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION?.trim();
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -30,6 +32,10 @@ export const metadata: Metadata = {
     "product ad performance",
     "inventory aware advertising",
   ],
+  verification: {
+    ...(googleVerification ? { google: googleVerification } : {}),
+    ...(bingVerification ? { other: { "msvalidate.01": bingVerification } } : {}),
+  },
   openGraph: {
     type: "website",
     siteName: "Stride",
