@@ -35,10 +35,11 @@
 @import "./frontend-v2-workspace-final-polish.css";
 @import "./frontend-v2-user-fixes.css";
 
-/* Canonical global theme and the two module authorities that require late composition. */
+/* Canonical global theme and module authorities that require late composition. */
 @import "./frontend-v2-theme.css";
 @import "../pixel/pixel-workspace.css";
 @import "../integrations/integration-surfaces.css";
+@import "./frontend-v2-marketing-production.css";
 
 /* Compatibility aliases used by active Product detail markup. */
 .stride-workspace {
