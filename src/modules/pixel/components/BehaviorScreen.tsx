@@ -71,7 +71,8 @@ export function BehaviorScreen() {
   const current = report?.current;
   const understanding = report?.understanding;
   const needle = query.trim().toLowerCase();
-  const items = (list.data?.items ?? []).filter((item) => dimensionLabel(item, dimension).toLowerCase().includes(needle));
+  const items = (list.data?.items ?? []).filter((item) => dimensionSearchText(item, dimension).includes(needle));
+  const unresolvedVisible = dimension === "PRODUCT" ? items.filter((item) => !item.product).length : 0;
 
   return (
     <div className="feature-page behavior-live-page">
@@ -139,7 +140,7 @@ export function BehaviorScreen() {
                   <div className="behavior-quality-grid">
                     <QualityMetric label="Matched" value={current.exactResolutionSessions} detail="Resolved to a Shopify product" />
                     <QualityMetric label="Partial" value={current.partialResolutionSessions} detail="Some product identity resolved" />
-                    <QualityMetric label="Unmatched" value={current.unresolvedResolutionSessions} detail="Could not match to a Shopify product" />
+                    <QualityMetric label="Unmatched" value={current.unresolvedResolutionSessions} detail="Pixel identity is not present in the synced Shopify catalog" />
                     <QualityMetric label="Conflict" value={current.conflictResolutionSessions} detail="Conflicting product evidence" />
                   </div>
                 </aside>
@@ -169,6 +170,12 @@ export function BehaviorScreen() {
               <button className={dimension === "COLLECTION" ? "filter-chip active" : "filter-chip"} type="button" onClick={() => changeDimension("COLLECTION")}>Collections</button>
               <button className={dimension === "LANDING_PAGE" ? "filter-chip active" : "filter-chip"} type="button" onClick={() => changeDimension("LANDING_PAGE")}>Landing pages</button>
             </div>
+
+            {unresolvedVisible > 0 ? (
+              <div className="analytics-note" role="status">
+                {unresolvedVisible} visible product row{unresolvedVisible === 1 ? "" : "s"} contain a Shopify product/variant identity that is not currently resolved to the synced catalog. This is Pixel → Shopify catalog resolution, not advertising mapping. Catalog sync automatically queues matching sessions for repair when that Shopify identity becomes available.
+              </div>
+            ) : null}
 
             {list.error ? <StatePanel tone="error" title={`${dimensionTitle(dimension)} could not be loaded.`} description={list.error} action={<button className="secondary-button" type="button" onClick={() => void list.reload()}>Retry</button>} />
               : list.loading ? <div className="v1-table-skeleton"><i /><i /><i /><i /><i /></div>
@@ -313,7 +320,7 @@ function DimensionTable({ dimension, items }: { dimension: DimensionTab; items: 
           const href = dimension === "PRODUCT" && item.product ? `/app/products/${item.product.id}` : null;
           return (
             <tr key={item.dimensionKey}>
-              <td><div className="table-primary"><strong>{label}</strong><span>{dimensionIdentity(item, dimension)}</span></div></td>
+              <td><div className="table-primary"><strong>{label}</strong><span title={dimensionRawIdentity(item, dimension) ?? undefined}>{dimensionIdentity(item, dimension)}</span></div></td>
               <td>{formatNumber(item.current.sessions)}</td>
               <td>{formatNumber(dimension === "COLLECTION" ? item.current.collectionViews : dimension === "LANDING_PAGE" ? item.current.pageViews : item.current.productViews)}</td>
               <td>{formatNumber(item.current.addToCartSessions)}</td>
@@ -337,22 +344,45 @@ function dimensionTitle(dimension: PixelBehaviorDimension) {
   return "Landing pages";
 }
 
+function dimensionSearchText(item: PixelBehaviorDimensionItem, dimension: PixelBehaviorDimension) {
+  return [dimensionLabel(item, dimension), dimensionRawIdentity(item, dimension) ?? ""].join(" ").toLowerCase();
+}
+
 function dimensionLabel(item: PixelBehaviorDimensionItem, dimension: PixelBehaviorDimension) {
-  if (dimension === "PRODUCT") return item.product?.title ?? "Unmatched product";
-  if (dimension === "COLLECTION") return item.collection?.title ?? "Unmatched collection";
+  if (dimension === "PRODUCT") return item.product?.title ?? "Unresolved Shopify product";
+  if (dimension === "COLLECTION") return item.collection?.title ?? "Unresolved Shopify collection";
   return item.landingPageUrl ?? "Redacted landing route";
 }
 
 function dimensionIdentity(item: PixelBehaviorDimensionItem, dimension: PixelBehaviorDimension) {
   if (dimension === "PRODUCT") {
-    if (!item.product) return "Could not match this storefront activity to a Shopify product";
+    if (!item.product) {
+      const identity = compactShopifyIdentity(item.variantExternalId ?? item.productExternalId);
+      return identity ? `${identity} · not present in the synced catalog yet` : "Pixel event did not contain a resolvable Shopify product identity";
+    }
     return [item.product.status ? titleCase(item.product.status) : null, item.product.handle ? `/${item.product.handle}` : null].filter(Boolean).join(" · ") || "Matched Shopify product";
   }
   if (dimension === "COLLECTION") {
-    if (!item.collection) return "Could not match this storefront activity to a Shopify collection";
+    if (!item.collection) {
+      const identity = compactShopifyIdentity(item.collectionExternalId);
+      return identity ? `${identity} · not present in the synced catalog yet` : "Pixel event did not contain a resolvable Shopify collection identity";
+    }
     return item.collection.handle ? `/${item.collection.handle}` : "Matched Shopify collection";
   }
   return "Privacy-normalized landing route";
+}
+
+function dimensionRawIdentity(item: PixelBehaviorDimensionItem, dimension: PixelBehaviorDimension) {
+  if (dimension === "PRODUCT") return item.variantExternalId ?? item.productExternalId;
+  if (dimension === "COLLECTION") return item.collectionExternalId;
+  return item.landingPageUrl;
+}
+
+function compactShopifyIdentity(value: string | null) {
+  if (!value) return null;
+  const match = value.match(/^gid:\/\/shopify\/(ProductVariant|Product|Collection)\/(.+)$/);
+  if (!match) return value;
+  return `${match[1]} ${match[2]}`;
 }
 
 function Pagination({ page, total, limit, onPage }: { page: number; total: number; limit: number; onPage(page: number): void }) {
