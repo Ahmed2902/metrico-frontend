@@ -1,9 +1,8 @@
 /*
- * Stride authenticated product stylesheet entry point — Frontend V2.
+ * Stride authenticated product stylesheet entry point.
  *
- * Shared behavior is owned by frontend-v2-foundation.css. Phase 2 module styles are allowed
- * after the foundation only when they are strictly workspace-scoped composition rules and do
- * not redefine shared primitives. Public landing/auth surfaces are not targeted here.
+ * Active CSS is intentionally limited to the V2 foundation plus route/workspace composition.
+ * Legacy workspace-* generations are no longer part of the runtime cascade.
  */
 @import "./frontend-v2.css";
 @import "./frontend-v2-components.css";
@@ -19,7 +18,7 @@
 @import "./frontend-v2-developer.css";
 @import "./frontend-v2-foundation.css";
 
-/* Phase 2 workspace migrations. Keep these narrowly scoped to their module root. */
+/* Route composition. */
 @import "../overview/frontend-v2-home.css";
 @import "../overview/frontend-v2-dashboard-calibration.css";
 @import "./frontend-v2-commerce.css";
@@ -28,33 +27,25 @@
 @import "./frontend-v2-marketing.css";
 @import "./frontend-v2-intelligence-workspace.css";
 @import "./frontend-v2-system.css";
-@import "./frontend-v2-system-connections.css";
 @import "./frontend-v2-system-hardening.css";
 
-/* Final live-route repair authority. Must stay last. */
+/* Compatibility/repair layers retained until their owning routes are fully migrated. */
 @import "./frontend-v2-repair.css";
-
-/* Workspace consolidation fixes for Analytics, Product Detail and Intelligence. */
 @import "./frontend-v2-workspace-ux-fixes.css";
-
-/* Final localhost polish for provider-neutral analytics, paid media, insights, integrations and settings. */
 @import "./frontend-v2-workspace-final-polish.css";
-
-/* User-verified final fixes must win every older migration layer. */
 @import "./frontend-v2-user-fixes.css";
+
+/* Canonical global theme and the two module authorities that require late composition. */
+@import "./frontend-v2-theme.css";
 @import "../pixel/pixel-workspace.css";
 @import "../integrations/integration-surfaces.css";
 
-/* Explicit user-requested visual polish. This is the final authenticated-workspace authority. */
-@import "./frontend-v2-user-polish-2026-09-30.css";
-
-/* Compatibility aliases for the final targeted layer. */
+/* Compatibility aliases used by active Product detail markup. */
 .stride-workspace {
   --ui-shadow-xs: var(--ui-shadow-sm);
   --ui-accent-strong: var(--ui-accent);
 }
 
-/* Product identity status must retain the shared badge primitive instead of inheriting copy rules. */
 .stride-workspace .product-detail-page .detail-product-identity > .status-badge {
   display: inline-flex;
   margin: 0;
