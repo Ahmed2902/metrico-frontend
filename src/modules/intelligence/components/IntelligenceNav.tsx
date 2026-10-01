@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
 const items = [
-  { label: "All decisions", href: "/app/intelligence" },
+  { label: "All findings", href: "/app/intelligence" },
   { label: "Opportunities", href: "/app/intelligence/opportunities" },
   { label: "Risks", href: "/app/intelligence/risks" },
 ] as const;
@@ -26,15 +26,12 @@ export function IntelligenceNav() {
   const query = preserved.toString();
 
   return (
-    <nav className="analytics-subnav" aria-label="Decision views">
+    <div className="intelligence-view-switcher" role="group" aria-label="Finding type">
       {items.map((item) => {
         const href = query ? `${item.href}?${query}` : item.href;
-        return (
-          <Link key={item.href} className={activeHref === item.href ? "active" : ""} href={href}>
-            {item.label}
-          </Link>
-        );
+        const active = activeHref === item.href;
+        return <Link key={item.href} className={active ? "active" : ""} aria-current={active ? "page" : undefined} href={href}>{item.label}</Link>;
       })}
-    </nav>
+    </div>
   );
 }

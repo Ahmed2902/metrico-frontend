@@ -1,16 +1,28 @@
-export type MetricSource = "SHOPIFY" | "META" | "PROVIDER" | "STRIDE" | "MAPPED";
+export type MetricSource =
+  | "SHOPIFY"
+  | "META"
+  | "TIKTOK"
+  | "GOOGLE"
+  | "PROVIDER"
+  | "STRIDE"
+  | "MAPPED";
 
 const sourceLabel: Record<MetricSource, string> = {
   SHOPIFY: "Shopify truth",
   META: "Meta attributed",
+  TIKTOK: "TikTok attributed",
+  GOOGLE: "Google attributed",
   PROVIDER: "Provider attributed",
   STRIDE: "Stride derived",
-  MAPPED: "Mapped evidence",
+  MAPPED: "Mapped data",
 };
 
 export function SourceBadge({ source, label }: { source: MetricSource; label?: string }) {
   return (
-    <span className={`source-badge source-badge-${source.toLowerCase()}`}>
+    <span
+      className={`source-badge source-badge-${source.toLowerCase()}`}
+      data-source={source}
+    >
       <i aria-hidden="true" />
       {label ?? sourceLabel[source]}
     </span>

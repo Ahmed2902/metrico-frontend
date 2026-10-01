@@ -1,0 +1,306 @@
+/* Stride Frontend V2 — specialized merchant workflows built on the shared token system. */
+
+/* Shared card headers ------------------------------------------------- */
+.stride-workspace .surface-card-head {
+  min-height: 58px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--ui-border);
+}
+.stride-workspace .surface-card-head > div > span {
+  color: var(--ui-text-muted);
+  font-size: 10.5px;
+  font-weight: 670;
+  letter-spacing: .035em;
+  text-transform: uppercase;
+}
+.stride-workspace .surface-card-head h2 {
+  margin: 3px 0 0;
+  color: var(--ui-text);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+/* Settings ------------------------------------------------------------ */
+.stride-workspace .v1-settings-launch-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.stride-workspace .v1-settings-launch-card {
+  position: relative;
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+  padding: 16px 17px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+.stride-workspace .v1-settings-launch-card:hover {
+  border-color: var(--ui-accent-border);
+  background: color-mix(in srgb, var(--ui-accent) 2%, var(--ui-surface));
+}
+.stride-workspace .v1-settings-launch-card > span {
+  color: var(--ui-accent);
+  font-size: 10.5px;
+  font-weight: 680;
+  letter-spacing: .025em;
+}
+.stride-workspace .v1-settings-launch-card > strong {
+  color: var(--ui-text);
+  font-size: 14px;
+  font-weight: 650;
+}
+.stride-workspace .v1-settings-launch-card > p {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--ui-text-muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+.stride-workspace .v1-settings-launch-card > small {
+  margin-top: 4px;
+  color: var(--ui-text-secondary);
+  font-size: 10.5px;
+  font-weight: 620;
+}
+.stride-workspace .settings-wide-card { grid-column: 1 / -1; }
+.stride-workspace .settings-list { margin: 0; }
+.stride-workspace .preference-grid {
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-sm);
+}
+.stride-workspace .preference-grid > div {
+  min-width: 0;
+  padding: 12px 13px;
+  border-top: 0;
+  border-right: 1px solid var(--ui-border);
+  background: var(--ui-surface-soft);
+}
+.stride-workspace .preference-grid > div:last-child { border-right: 0; }
+.stride-workspace .data-footnote.compact { margin: 10px 0 0; padding: 0; }
+
+/* Connections directory ---------------------------------------------- */
+.stride-workspace .connection-directory {
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+}
+.stride-workspace .connection-directory-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--ui-border);
+  background: var(--ui-surface-soft);
+}
+.stride-workspace .connection-directory-heading > div { min-width: 0; }
+.stride-workspace .connection-directory-heading > div > span {
+  color: var(--ui-accent);
+  font-size: 10.5px;
+  font-weight: 680;
+  letter-spacing: .035em;
+  text-transform: uppercase;
+}
+.stride-workspace .connection-directory-heading h2 {
+  margin: 3px 0 4px;
+  color: var(--ui-text);
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -.025em;
+}
+.stride-workspace .connection-directory-heading p {
+  max-width: 78ch;
+  margin: 0;
+  color: var(--ui-text-muted);
+  font-size: 12px;
+  line-height: 1.48;
+}
+.stride-workspace .connection-directory-grid { padding: 12px; }
+.stride-workspace .connection-directory-card {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  padding: 15px 16px;
+}
+.stride-workspace .connection-directory-card > span {
+  color: var(--ui-text-muted);
+  font-size: 10.5px;
+  font-weight: 670;
+  letter-spacing: .025em;
+  text-transform: uppercase;
+}
+.stride-workspace .connection-directory-card nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.stride-workspace .connection-directory-card nav a {
+  min-height: 30px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 9px;
+  border: 1px solid var(--ui-border);
+  border-radius: 999px;
+  background: var(--ui-surface);
+  color: var(--ui-text-secondary);
+  font-size: 11px;
+  font-weight: 620;
+}
+.stride-workspace .connection-directory-card nav a:hover {
+  border-color: var(--ui-accent-border);
+  color: var(--ui-text);
+}
+
+/* Connections control center ----------------------------------------- */
+.stride-workspace .integration-notices { display: grid; gap: 8px; }
+.stride-workspace .integration-control-center {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+}
+.stride-workspace .integration-control-center > * {
+  min-width: 0;
+  padding: 14px 15px;
+  border-right: 1px solid var(--ui-border);
+}
+.stride-workspace .integration-control-center > *:last-child { border-right: 0; }
+.stride-workspace .integration-provider-stack { display: grid; gap: 14px; }
+.stride-workspace .integration-provider-zone {
+  overflow: hidden;
+  border-radius: var(--ui-radius-lg);
+}
+.stride-workspace .integration-zone-header {
+  min-height: 94px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 17px 19px;
+  border-bottom: 1px solid var(--ui-border);
+  background: var(--ui-surface-soft);
+}
+.stride-workspace .integration-provider-card {
+  padding: 16px 17px;
+  border-radius: var(--ui-radius-md);
+}
+.stride-workspace .provider-card-top,
+.stride-workspace .provider-identity,
+.stride-workspace .provider-card-status-actions {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.stride-workspace .provider-card-top { justify-content: space-between; align-items: flex-start; }
+.stride-workspace .provider-identity { min-width: 0; }
+.stride-workspace .provider-logo {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--ui-border);
+  border-radius: 9px;
+  background: var(--ui-surface-muted);
+  color: var(--ui-text-secondary);
+  font-size: 13px;
+  font-weight: 700;
+}
+.stride-workspace .provider-identity > div > span { color: var(--ui-text-muted); font-size: 10.5px; font-weight: 620; }
+.stride-workspace .provider-identity h2 { margin: 2px 0; color: var(--ui-text); font-size: 15px; font-weight: 650; }
+.stride-workspace .provider-identity p { margin: 0; color: var(--ui-text-muted); font-size: 11px; }
+.stride-workspace .provider-stat-grid,
+.stride-workspace .provider-detail-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 0;
+  margin-top: 14px;
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-sm);
+}
+.stride-workspace .provider-stat-grid > div,
+.stride-workspace .provider-detail-row > div {
+  min-width: 0;
+  padding: 11px 12px;
+  border-right: 1px solid var(--ui-border);
+  background: var(--ui-surface-soft);
+}
+.stride-workspace .provider-stat-grid > div:last-child,
+.stride-workspace .provider-detail-row > div:last-child { border-right: 0; }
+.stride-workspace .provider-stat-grid span,
+.stride-workspace .provider-detail-row span { display: block; color: var(--ui-text-muted); font-size: 10px; font-weight: 620; }
+.stride-workspace .provider-stat-grid strong,
+.stride-workspace .provider-detail-row strong { display: block; margin-top: 3px; color: var(--ui-text); font-size: 13px; font-weight: 650; overflow-wrap: anywhere; }
+.stride-workspace .integration-scope-details { margin-top: 12px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-sm); background: var(--ui-surface-soft); }
+.stride-workspace .integration-scope-details summary { min-height: 38px; display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; color: var(--ui-text-secondary); font-size: 11.5px; font-weight: 620; }
+.stride-workspace .integration-scope-details > div { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 10px 10px; }
+.stride-workspace .integration-scope-details code { padding: 3px 6px; border: 1px solid var(--ui-border); border-radius: 5px; background: var(--ui-surface); color: var(--ui-text-muted); font-size: 10px; }
+.stride-workspace .integration-data-links {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 13px 15px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+}
+.stride-workspace .integration-data-links > div > span { display: block; color: var(--ui-text-muted); font-size: 10px; font-weight: 620; }
+.stride-workspace .integration-data-links > div > strong { display: block; margin-top: 2px; color: var(--ui-text); font-size: 12.5px; font-weight: 650; }
+.stride-workspace .integration-data-links nav { display: flex; flex-wrap: wrap; gap: 10px; }
+.stride-workspace .integration-data-links nav a { color: var(--ui-accent); font-size: 11.5px; font-weight: 620; }
+
+/* Developer / data quality ------------------------------------------- */
+.stride-workspace :where(.developer-section, .data-quality-section) {
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  overflow: hidden;
+}
+.stride-workspace :where(.developer-section-head, .data-quality-section-head) {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--ui-border);
+  background: var(--ui-surface-soft);
+}
+.stride-workspace :where(.developer-section-head, .data-quality-section-head) h2 { margin: 0; color: var(--ui-text); font-size: 14px; font-weight: 650; }
+.stride-workspace :where(.developer-section-head, .data-quality-section-head) p { margin: 3px 0 0; color: var(--ui-text-muted); font-size: 11.5px; }
+
+@media (max-width: 1100px) {
+  .stride-workspace .integration-control-center { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stride-workspace .integration-control-center > *:nth-child(2) { border-right: 0; }
+  .stride-workspace .integration-control-center > *:nth-child(-n+2) { border-bottom: 1px solid var(--ui-border); }
+}
+
+@media (max-width: 720px) {
+  .stride-workspace .v1-settings-launch-grid,
+  .stride-workspace .integration-control-center { grid-template-columns: 1fr; }
+  .stride-workspace .settings-wide-card { grid-column: auto; }
+  .stride-workspace .preference-grid { grid-template-columns: 1fr; }
+  .stride-workspace .preference-grid > div { border-right: 0; border-bottom: 1px solid var(--ui-border); }
+  .stride-workspace .preference-grid > div:last-child { border-bottom: 0; }
+  .stride-workspace .connection-directory-heading,
+  .stride-workspace .provider-card-top,
+  .stride-workspace .integration-data-links { align-items: stretch; flex-direction: column; }
+  .stride-workspace .integration-control-center > * { border-right: 0; border-bottom: 1px solid var(--ui-border); }
+  .stride-workspace .integration-control-center > *:last-child { border-bottom: 0; }
+  .stride-workspace .provider-stat-grid,
+  .stride-workspace .provider-detail-row { grid-template-columns: 1fr 1fr; }
+  .stride-workspace .provider-card-status-actions { flex-wrap: wrap; }
+}

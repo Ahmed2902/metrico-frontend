@@ -1,0 +1,239 @@
+/*
+ * Overview V2 — dashboard calibration
+ * -----------------------------------
+ * Dashboard/SaaS-specific art direction derived from ui-ux-pro-max, ui-styling,
+ * design-system, with design-taste-frontend used only as an anti-slop check.
+ * This file is intentionally scoped to Home and should be folded into the module stylesheet
+ * once the page-by-page redesign sequence is complete.
+ */
+
+.stride-workspace .stride-home-v2 {
+  --home-readable-meta: 12px;
+  --home-readable-body: 13px;
+  --home-section-title: 17px;
+}
+
+/* Keep only the page-level eyebrow. Repeated section eyebrows make dense product UI feel templated. */
+.stride-workspace .stride-home-v2 .v3-chart-head > div:first-child > span:first-child {
+  display: none;
+}
+
+.stride-workspace .stride-home-v2 .v3-chart-head {
+  min-height: 64px;
+  padding: 15px 17px 14px;
+}
+
+.stride-workspace .stride-home-v2 .v3-chart-head h2 {
+  font-size: var(--home-section-title);
+  font-weight: 670;
+  letter-spacing: -.025em;
+}
+
+.stride-workspace .stride-home-v2 .v3-chart-head p {
+  font-size: var(--home-readable-meta);
+  line-height: 1.48;
+}
+
+/* KPI strip should read as one operating instrument, not four mini cards. */
+.stride-workspace .stride-home-v2 .home-kpis-v2 .v3-metric-card {
+  min-height: 128px;
+  padding: 16px 18px;
+}
+
+.stride-workspace .stride-home-v2 .home-kpis-v2 .v3-metric-label,
+.stride-workspace .stride-home-v2 .home-kpis-v2 .v3-metric-detail {
+  font-size: 12px;
+}
+
+.stride-workspace .stride-home-v2 .home-kpis-v2 .v3-metric-footer {
+  display: none;
+}
+
+/* Remove the neon/AI-SaaS treatment from the brand edge; keep a crisp recognisable rail. */
+.stride-workspace .stride-home-v2 > span[aria-hidden="true"] {
+  width: 2px !important;
+  opacity: .72 !important;
+  box-shadow: none !important;
+}
+
+/* The lower operating area is intentionally asymmetric: products carry more information. */
+.stride-workspace .stride-home-v2 .home-context-v2 {
+  grid-template-columns: minmax(0, 1.45fr) minmax(320px, .9fr);
+}
+
+/* Reduce explanatory prose where the interface is already self-explanatory. */
+.stride-workspace .stride-home-v2 .home-products-card .v3-chart-head p,
+.stride-workspace .stride-home-v2 .home-inventory-card .v3-chart-head p {
+  display: none;
+}
+
+/* Findings: merchant-readable text first, micro-labels second. */
+.stride-workspace .stride-home-v2 .home-finding-row {
+  min-height: 102px;
+  gap: 13px;
+  padding-block: 15px;
+}
+
+.stride-workspace .stride-home-v2 .home-finding-meta span,
+.stride-workspace .stride-home-v2 .home-finding-action {
+  font-size: 11px;
+}
+
+.stride-workspace .stride-home-v2 .home-finding-copy strong {
+  font-size: 13.5px;
+  line-height: 1.38;
+}
+
+.stride-workspace .stride-home-v2 .home-finding-copy p {
+  font-size: 12px;
+  line-height: 1.48;
+}
+
+.stride-workspace .stride-home-v2 .home-finding-copy .mt-2 > div {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+.stride-workspace .stride-home-v2 .home-finding-copy .mt-2 > div > span:first-child {
+  display: none;
+}
+
+.stride-workspace .stride-home-v2 .home-finding-copy .mt-2 > div + div {
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid var(--ui-border);
+}
+
+/* Tables stay dense, but no important merchant text drops below 11px. */
+.stride-workspace .stride-home-v2 .home-compact-table th {
+  font-size: 11px;
+  letter-spacing: .025em;
+}
+
+.stride-workspace .stride-home-v2 .home-compact-table td {
+  font-size: 12.5px;
+}
+
+/* Do not invent avatar-like product initials when a real Shopify image is not present. */
+.stride-workspace .stride-home-v2 .home-products-card .home-entity-button > span:first-child:not(:last-child) {
+  display: none;
+}
+
+.stride-workspace .stride-home-v2 .home-inventory-meta,
+.stride-workspace .stride-home-v2 .home-provider-card small,
+.stride-workspace .stride-home-v2 .home-media-note,
+.stride-workspace .stride-home-v2 .home-media-note p {
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+/* Paid media is one operating board. Provider entries become rows rather than equal-card tiles. */
+.stride-workspace .stride-home-v2 .home-provider-grid {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-surface);
+}
+
+.stride-workspace .stride-home-v2 .home-provider-card {
+  display: grid;
+  grid-template-columns: minmax(210px, 1.35fr) minmax(0, 1.65fr);
+  align-items: center;
+  gap: 22px;
+  min-height: 82px;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.stride-workspace .stride-home-v2 .home-provider-card + .home-provider-card {
+  border-top: 1px solid var(--ui-border);
+}
+
+.stride-workspace .stride-home-v2 .home-provider-card:hover {
+  background: var(--ui-hover);
+  transform: none;
+  box-shadow: none;
+}
+
+.stride-workspace .stride-home-v2 .home-provider-head {
+  min-width: 0;
+}
+
+.stride-workspace .stride-home-v2 .home-provider-head strong {
+  font-size: 13px;
+}
+
+.stride-workspace .stride-home-v2 .home-provider-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin: 0;
+}
+
+.stride-workspace .stride-home-v2 .home-provider-metrics > div {
+  padding: 2px 14px;
+  border-left: 1px solid var(--ui-border);
+}
+
+.stride-workspace .stride-home-v2 .home-provider-metrics dt {
+  font-size: 11px;
+}
+
+.stride-workspace .stride-home-v2 .home-provider-metrics dd {
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tactile feedback without decorative motion. */
+.stride-workspace .stride-home-v2 button:active,
+.stride-workspace .stride-home-v2 .text-action:active,
+.stride-workspace .stride-home-v2 .home-provider-card:active,
+.stride-workspace .stride-home-v2 .home-finding-row:active {
+  transform: translateY(1px);
+}
+
+@media (max-width: 1180px) {
+  .stride-workspace .stride-home-v2 .home-context-v2 {
+    grid-template-columns: 1fr;
+  }
+
+  .stride-workspace .stride-home-v2 .home-provider-card {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .stride-workspace .stride-home-v2 .home-provider-metrics > div:first-child {
+    border-left: 0;
+    padding-left: 0;
+  }
+}
+
+@media (max-width: 620px) {
+  .stride-workspace .stride-home-v2 .home-provider-metrics {
+    grid-template-columns: 1fr 1fr;
+    row-gap: 12px;
+  }
+
+  .stride-workspace .stride-home-v2 .home-provider-metrics > div {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .stride-workspace .stride-home-v2 .home-provider-metrics > div:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stride-workspace .stride-home-v2 *,
+  .stride-workspace .stride-home-v2 *::before,
+  .stride-workspace .stride-home-v2 *::after {
+    scroll-behavior: auto;
+  }
+}

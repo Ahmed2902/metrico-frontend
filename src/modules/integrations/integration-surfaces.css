@@ -1,0 +1,352 @@
+/*
+ * Connections / provider workspace authority.
+ * Structure is shared by every provider; only semantic provider accents differ.
+ */
+
+.stride-workspace .integrations-workspace-shell {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+}
+.stride-workspace .integrations-workspace-shell > :is(.integrations-page, .integration-provider-zone-google) {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+}
+
+/* Plan / pipeline primitives ------------------------------------------ */
+.stride-workspace .integration-plan-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 20px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+}
+.stride-workspace .integration-plan-banner > div:first-child { display: grid; gap: 4px; margin-right: auto; }
+.stride-workspace .integration-plan-banner > div > span { font-size: 11px; color: var(--ui-text-muted); }
+.stride-workspace .integration-plan-banner strong { font-size: 15px; color: var(--ui-text); }
+.stride-workspace .integration-plan-banner p { margin: 0; font-size: 12px; color: var(--ui-text-secondary); }
+.stride-workspace .integration-plan-facts { display: flex; flex-wrap: wrap; gap: 8px; }
+.stride-workspace .integration-plan-facts > span { padding: 6px 10px; border: 1px solid var(--ui-border); border-radius: 6px; }
+
+.stride-workspace .integration-provider-zone .pipeline-card {
+  display: grid;
+  gap: 18px;
+  padding: 20px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+}
+.stride-workspace .pipeline-card-head { display: flex; justify-content: space-between; align-items: start; gap: 16px; }
+.stride-workspace .pipeline-card-head > div { display: grid; gap: 6px; min-width: 0; }
+.stride-workspace .pipeline-card-head > div > span { font-size: 11px; font-weight: 650; color: var(--ui-text-secondary); }
+.stride-workspace .pipeline-card-head h3 { margin: 0; font-size: 16px; line-height: 1.4; color: var(--ui-text); }
+.stride-workspace .pipeline-card-head p { max-width: 85ch; margin: 0; font-size: 12px; line-height: 1.7; color: var(--ui-text-muted); }
+.stride-workspace .pipeline-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.stride-workspace .pipeline-step {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-content: start;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid color-mix(in srgb, var(--provider-accent, var(--ui-accent)) 18%, var(--ui-border));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--ui-surface) 92%, transparent);
+}
+.stride-workspace .pipeline-step-index {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--provider-accent, var(--ui-accent)) 12%, var(--ui-surface));
+  font-size: 11px;
+  font-weight: 700;
+}
+.stride-workspace .pipeline-step > div:nth-child(2) { display: grid; gap: 6px; }
+.stride-workspace .pipeline-step span:not(.status-badge) { font-size: 11px; line-height: 1.5; color: var(--ui-text-muted); }
+.stride-workspace .pipeline-step strong { font-size: 12px; line-height: 1.5; color: var(--ui-text); }
+.stride-workspace .pipeline-step > .status-badge { grid-column: 2; justify-self: start; }
+.stride-workspace .pipeline-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.stride-workspace :is(.pipeline-action-note, .pipeline-actions > span) { color: var(--ui-text-muted); font-size: 12px; }
+.stride-workspace .pipeline-advanced-actions { padding: 12px 14px; border: 1px solid var(--ui-border); border-radius: 8px; }
+.stride-workspace .pipeline-advanced-actions summary { cursor: pointer; font-size: 12px; font-weight: 600; }
+.stride-workspace .pipeline-advanced-actions > div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.stride-workspace .pipeline-advanced-actions p { margin: 12px 0 0; font-size: 12px; line-height: 1.6; color: var(--ui-text-muted); }
+.stride-workspace .pipeline-error { display: grid; gap: 6px; font-size: 12px; color: var(--ui-danger); }
+
+.stride-workspace .meta-tracking-workflow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.stride-workspace .meta-tracking-workflow-step {
+  display: flex;
+  align-items: start;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  background: var(--ui-surface-soft);
+}
+.stride-workspace .meta-tracking-workflow-number { display: grid; place-items: center; flex: 0 0 26px; height: 26px; border-radius: 50%; background: var(--ui-surface-muted); color: var(--ui-text-secondary); font-size: 11px; font-weight: 700; }
+.stride-workspace .meta-tracking-workflow-step.active { border-color: color-mix(in srgb, var(--provider-accent, var(--ui-accent)) 44%, var(--ui-border)); }
+.stride-workspace .meta-tracking-workflow-step > div { display: grid; gap: 5px; }
+.stride-workspace .meta-tracking-workflow-step strong { font-size: 12px; line-height: 1.5; color: var(--ui-text); }
+.stride-workspace .meta-tracking-workflow-step small { font-size: 11px; line-height: 1.6; color: var(--ui-text-muted); }
+
+/* Provider identity ---------------------------------------------------- */
+.stride-workspace .integration-provider-zone-shopify { --provider-accent: #78b943; --provider-secondary: #38b56d; }
+.stride-workspace .integration-provider-zone-pixel { --provider-accent: #0d9f88; --provider-secondary: #4285f4; }
+.stride-workspace .integration-provider-zone-meta { --provider-accent: #3b8df6; --provider-secondary: #7467e8; }
+.stride-workspace .integration-provider-zone-tiktok { --provider-accent: #25f4ee; --provider-secondary: #fe2c55; }
+.stride-workspace .integration-provider-zone-google { --provider-accent: #5a96f5; --provider-secondary: #34a853; }
+
+/* Shopify, Stride Pixel and paid providers use one graphite visual language in both app themes. */
+.stride-workspace :is(
+  .integration-provider-zone-shopify,
+  .integration-provider-zone-pixel,
+  .integration-provider-zone-meta,
+  .integration-provider-zone-tiktok,
+  .integration-provider-zone-google
+) {
+  --ui-surface: #111315;
+  --ui-surface-raised: #17191c;
+  --ui-surface-soft: #1b1e21;
+  --ui-surface-muted: #222529;
+  --ui-hover: #262a2e;
+  --ui-border: rgb(255 255 255 / .11);
+  --ui-border-strong: rgb(255 255 255 / .2);
+  --ui-text: #f4f4f4;
+  --ui-text-secondary: #cacaca;
+  --ui-text-muted: #9d9d9d;
+  --ui-text-faint: #777;
+  --ui-shadow-sm: 0 10px 34px rgb(0 0 0 / .22);
+  color: var(--ui-text);
+  color-scheme: dark;
+  isolation: isolate;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--provider-accent) 42%, #3b3b3b) !important;
+  border-radius: var(--ui-provider-radius, 14px) !important;
+  box-shadow: 0 18px 46px rgb(0 0 0 / .14), inset 0 1px 0 rgb(255 255 255 / .045) !important;
+}
+
+.stride-workspace .integration-provider-zone-shopify {
+  background:
+    radial-gradient(ellipse at 96% 7%, rgb(120 185 67 / .24), transparent 27%),
+    radial-gradient(ellipse at 100% 82%, rgb(56 181 109 / .08), transparent 34%),
+    linear-gradient(120deg, #090b0a 0%, #0c0e0d 60%, #10140f 100%) !important;
+}
+.stride-workspace .integration-provider-zone-pixel {
+  background:
+    radial-gradient(ellipse at 95% 7%, rgb(13 159 136 / .22), transparent 28%),
+    radial-gradient(ellipse at 100% 80%, rgb(66 133 244 / .055), transparent 34%),
+    linear-gradient(120deg, #080a09 0%, #0b0e0d 60%, #0e1210 100%) !important;
+}
+.stride-workspace .integration-provider-zone-meta {
+  background:
+    radial-gradient(ellipse at 94% 8%, rgb(59 141 246 / .25), transparent 28%),
+    radial-gradient(ellipse at 100% 74%, rgb(116 103 232 / .1), transparent 34%),
+    linear-gradient(120deg, #090a0b 0%, #0c0d0f 60%, #101116 100%) !important;
+}
+.stride-workspace .integration-provider-zone-tiktok {
+  background:
+    radial-gradient(ellipse at 84% 0%, rgb(37 244 238 / .17), transparent 27%),
+    radial-gradient(ellipse at 100% 51%, rgb(254 44 85 / .2), transparent 31%),
+    linear-gradient(120deg, #08090a 0%, #0b0d0e 56%, #120a0d 100%) !important;
+}
+.stride-workspace .integration-provider-zone-google {
+  background:
+    radial-gradient(ellipse at 73% 0%, rgb(66 133 244 / .25), transparent 29%),
+    radial-gradient(ellipse at 91% 18%, rgb(52 168 83 / .14), transparent 25%),
+    radial-gradient(ellipse at 100% 63%, rgb(251 188 4 / .11), transparent 26%),
+    radial-gradient(ellipse at 96% 100%, rgb(234 67 53 / .1), transparent 25%),
+    linear-gradient(120deg, #090a0b 0%, #0c0e10 58%, #12110e 100%) !important;
+}
+
+.stride-workspace :is(
+  .integration-provider-zone-shopify,
+  .integration-provider-zone-pixel,
+  .integration-provider-zone-meta,
+  .integration-provider-zone-tiktok,
+  .integration-provider-zone-google
+)::before {
+  height: 3px;
+  background: var(--provider-accent);
+}
+.stride-workspace .integration-provider-zone-tiktok::before {
+  background: linear-gradient(90deg, #25f4ee 0 47%, #f5f5f5 47% 51%, #fe2c55 51% 100%);
+}
+.stride-workspace .integration-provider-zone-google::before {
+  background: linear-gradient(90deg, #4285f4 0 31%, #ea4335 31% 51%, #fbbc04 51% 72%, #34a853 72% 100%);
+}
+
+.stride-workspace :is(
+  .integration-provider-zone-shopify,
+  .integration-provider-zone-pixel,
+  .integration-provider-zone-meta,
+  .integration-provider-zone-tiktok,
+  .integration-provider-zone-google
+)::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -130px;
+  right: -115px;
+  width: 430px;
+  height: 330px;
+  border: 1px solid color-mix(in srgb, var(--provider-accent) 18%, transparent);
+  border-radius: 50%;
+  opacity: .48;
+  transform: rotate(-14deg);
+  box-shadow: 0 0 0 38px color-mix(in srgb, var(--provider-accent) 3%, transparent);
+  pointer-events: none;
+}
+
+/* Re-use the existing provider layout; only surface/brand styling lives here. */
+.stride-workspace :is(
+  .integration-provider-zone-shopify,
+  .integration-provider-zone-pixel,
+  .integration-provider-zone-meta,
+  .integration-provider-zone-tiktok,
+  .integration-provider-zone-google
+) :is(.integration-zone-header, .integration-zone-body) { background: transparent !important; }
+
+.stride-workspace :is(
+  .integration-provider-zone-shopify,
+  .integration-provider-zone-pixel,
+  .integration-provider-zone-meta,
+  .integration-provider-zone-tiktok,
+  .integration-provider-zone-google
+) .integration-zone-header {
+  min-height: 104px;
+  padding: 18px 20px;
+  border-bottom-color: var(--ui-border) !important;
+  background: linear-gradient(90deg, rgb(255 255 255 / .018), color-mix(in srgb, var(--provider-accent) 5%, transparent)) !important;
+}
+.stride-workspace :is(
+  .integration-provider-zone-shopify,
+  .integration-provider-zone-pixel,
+  .integration-provider-zone-meta,
+  .integration-provider-zone-tiktok,
+  .integration-provider-zone-google
+) .integration-zone-marker {
+  height: 52px;
+  background: var(--provider-accent) !important;
+  box-shadow: 0 0 18px color-mix(in srgb, var(--provider-accent) 32%, transparent);
+}
+.stride-workspace :is(
+  .integration-provider-zone-shopify,
+  .integration-provider-zone-pixel,
+  .integration-provider-zone-meta,
+  .integration-provider-zone-tiktok,
+  .integration-provider-zone-google
+) .integration-zone-copy > span { color: color-mix(in srgb, var(--provider-accent) 88%, white) !important; }
+
+.stride-workspace :is(
+  .integration-provider-zone-shopify,
+  .integration-provider-zone-pixel,
+  .integration-provider-zone-meta,
+  .integration-provider-zone-tiktok,
+  .integration-provider-zone-google
+) :is(
+  .integration-provider-card,
+  .pipeline-card,
+  .shopify-connect-panel,
+  .integration-data-links,
+  .provider-coming-soon,
+  .state-panel,
+  .pipeline-advanced-actions,
+  details,
+  fieldset
+) {
+  border-color: var(--ui-border) !important;
+  background: rgb(17 19 21 / .9) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .025) !important;
+}
+
+.stride-workspace :is(
+  .integration-provider-zone-shopify,
+  .integration-provider-zone-pixel,
+  .integration-provider-zone-meta,
+  .integration-provider-zone-tiktok,
+  .integration-provider-zone-google
+) .provider-card-top {
+  border-bottom-color: var(--ui-border) !important;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--provider-accent) 6%, var(--ui-surface-raised)), var(--ui-surface-raised) 64%) !important;
+}
+
+.stride-workspace :is(
+  .integration-provider-zone-shopify,
+  .integration-provider-zone-pixel,
+  .integration-provider-zone-meta,
+  .integration-provider-zone-tiktok,
+  .integration-provider-zone-google
+) :is(.provider-stat-grid, .provider-detail-row) > div {
+  border-color: var(--ui-border) !important;
+  background: rgb(255 255 255 / .026) !important;
+}
+.stride-workspace :is(
+  .integration-provider-zone-shopify,
+  .integration-provider-zone-pixel,
+  .integration-provider-zone-meta,
+  .integration-provider-zone-tiktok,
+  .integration-provider-zone-google
+) :is(.provider-stat-grid, .provider-detail-row) > div:hover {
+  background: color-mix(in srgb, var(--provider-accent) 5%, rgb(255 255 255 / .03)) !important;
+}
+
+.stride-workspace .integration-provider-zone-shopify .provider-logo { background: #172113 !important; color: #9bd35f !important; }
+.stride-workspace .integration-provider-zone-pixel .provider-logo { background: #10201d !important; color: #43c9b4 !important; }
+.stride-workspace .integration-provider-zone-meta .provider-logo { background: #111b2a !important; color: #68a8ff !important; }
+.stride-workspace .integration-provider-zone-tiktok .provider-logo {
+  background: #101114 !important;
+  color: #fff !important;
+  box-shadow: -2px 2px 0 #25f4ee, 2px -2px 0 #fe2c55 !important;
+}
+.stride-workspace .integration-provider-zone-google .provider-logo {
+  background: linear-gradient(135deg, #172438 0 44%, #16291c 44% 64%, #2d2812 64% 81%, #301817 81%) !important;
+  color: #8cb7ff !important;
+}
+
+.stride-workspace :is(
+  .integration-provider-zone-shopify,
+  .integration-provider-zone-pixel,
+  .integration-provider-zone-meta,
+  .integration-provider-zone-tiktok,
+  .integration-provider-zone-google
+) .primary-button {
+  border-color: color-mix(in srgb, var(--provider-accent) 68%, #fff) !important;
+  background: color-mix(in srgb, var(--provider-accent) 80%, #151515) !important;
+  color: #fff !important;
+  box-shadow: 0 7px 20px color-mix(in srgb, var(--provider-accent) 12%, transparent);
+}
+.stride-workspace .integration-provider-zone-shopify .primary-button,
+.stride-workspace .integration-provider-zone-tiktok .primary-button { color: #07100d !important; }
+.stride-workspace :is(
+  .integration-provider-zone-shopify,
+  .integration-provider-zone-pixel,
+  .integration-provider-zone-meta,
+  .integration-provider-zone-tiktok,
+  .integration-provider-zone-google
+) .secondary-button {
+  border-color: color-mix(in srgb, var(--provider-accent) 32%, var(--ui-border-strong)) !important;
+  background: var(--ui-surface-raised) !important;
+  color: var(--ui-text) !important;
+}
+
+@media (max-width: 1100px) {
+  .stride-workspace :is(.pipeline-steps, .meta-tracking-workflow) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .stride-workspace .integration-zone-header { grid-template-columns: 4px minmax(0, 1fr); }
+  .stride-workspace .integration-zone-header > .status-badge { grid-column: 2; justify-self: start; }
+  .stride-workspace .integration-provider-zone .integration-data-links { align-items: stretch; flex-direction: column; }
+}
+@media (max-width: 640px) {
+  .stride-workspace :is(.pipeline-steps, .meta-tracking-workflow) { grid-template-columns: 1fr; }
+  .stride-workspace .integration-provider-zone .pipeline-card { padding: 14px; }
+  .stride-workspace .pipeline-card-head { flex-wrap: wrap; }
+}

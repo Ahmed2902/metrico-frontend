@@ -15,13 +15,13 @@ export default async function MappingsPage({
   if (adId?.trim()) return <MetaMappingAdReviewBoundary adId={adId.trim()} />;
 
   return (
-    <div className="grid gap-5">
+    <div className="feature-page mappings-page">
       <PageHeader
         eyebrow="Commerce × paid media"
         title="Mappings"
-        description="Tell Stride what each Meta ad actually promotes. Confirm strong automatic matches or replace them with the Shopify products and collections you know are correct."
+        description="Review the Shopify targets attached to Meta ads. Confirm or correct automatic matches; shared and ambiguous exposure stays separate instead of being guessed onto products."
         actions={<>
-          <Link className="secondary-button" href="/app/ads">Advertising</Link>
+          <Link className="secondary-button" href="/app/ads">Marketing overview</Link>
           <Link className="secondary-button" href="/app/intelligence/product-ads">Product × Ads</Link>
         </>}
       />

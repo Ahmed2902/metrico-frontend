@@ -1,5 +1,7 @@
 "use client";
 
+import { openProviderAuthorization } from "@/modules/shopify/shopify-app";
+
 import { useMemo, useState } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
 import {
@@ -76,8 +78,8 @@ export function MetaTrackingPanel() {
     setBusy("permission");
     setMutationError(null);
     try {
-      const result = await beginMetaTrackingPermissionUpgrade(storeId);
-      window.location.assign(result.authorizationUrl);
+      await openProviderAuthorization(() => beginMetaTrackingPermissionUpgrade(storeId));
+      setBusy(null);
     } catch (error) {
       setBusy(null);
       setMutationError(errorMessage(error, "Meta ads_management authorization could not be started"));

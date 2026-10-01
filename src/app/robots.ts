@@ -1,14 +1,17 @@
 import type { MetadataRoute } from "next";
+import { getSiteUrl } from "@/modules/marketing-site/seo";
+
+const privatePaths = ["/app/", "/api/", "/login", "/signup", "/auth/"];
 
 export default function robots(): MetadataRoute.Robots {
-  const base = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  const base = getSiteUrl();
   return {
-    rules: {
-      userAgent: "*",
-      allow: "/",
-      disallow: ["/app/", "/api/", "/login", "/signup"],
-    },
-    sitemap: `${base.replace(/\/$/, "")}/sitemap.xml`,
+    rules: [
+      { userAgent: "*", allow: "/", disallow: privatePaths },
+      { userAgent: "OAI-SearchBot", allow: "/", disallow: privatePaths },
+      { userAgent: "GPTBot", allow: "/", disallow: privatePaths },
+    ],
+    sitemap: `${base}/sitemap.xml`,
     host: base,
   };
 }

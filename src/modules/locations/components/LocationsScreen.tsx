@@ -24,7 +24,7 @@ export function LocationsScreen() {
   const locations = useShopifyResource<LocationRow[]>(connected ? "/locations" : null);
 
   if (!connected) {
-    return <div className="feature-page"><PageHeader eyebrow="Supply network" title="Locations" description="Shopify inventory and fulfillment context by physical or logical location." /><StatePanel title="Connect Shopify to load locations." action={<Link className="primary-button" href="/app/integrations">Connect Shopify</Link>} /></div>;
+    return <div className="feature-page"><PageHeader eyebrow="Commerce" title="Locations" description="Shopify inventory and fulfillment context by location." /><StatePanel title="Connect Shopify to load locations." action={<Link className="primary-button" href="/app/integrations">Connect Shopify</Link>} /></div>;
   }
 
   const rows = locations.data ?? [];
@@ -33,51 +33,76 @@ export function LocationsScreen() {
   const incoming = rows.reduce((sum, location) => sum + location.incomingInventory, 0);
 
   return (
-    <div className="feature-page">
+    <div className="feature-page locations-page commerce-v2-page">
       <PageHeader
-        eyebrow="Network · Shopify locations"
+        eyebrow="Commerce"
         title="Locations"
-        description="See where inventory actually lives, which locations fulfill online orders, and where incoming stock is landing."
-        actions={<button className="secondary-button" onClick={() => void locations.reload()}>Refresh locations</button>}
+        description={`${formatNumber(rows.length)} locations · inventory distribution and fulfillment capability`}
+        actions={<button className="secondary-button" onClick={() => void locations.reload()}>{locations.loading ? "Refreshing…" : "Refresh"}</button>}
       />
 
-      <section className="location-summary-strip">
+      <section className="commerce-summary-strip location-summary-strip" aria-label="Location summary">
         <div><span>Locations</span><strong>{formatNumber(rows.length)}</strong><small>{rows.filter((row) => row.isActive).length} active</small></div>
-        <div><span>Available</span><strong>{formatNumber(available)}</strong><small>Across all synced locations</small></div>
+        <div><span>Available</span><strong>{formatNumber(available)}</strong><small>Across synced locations</small></div>
         <div><span>On hand</span><strong>{formatNumber(onHand)}</strong><small>Physical stock state</small></div>
-        <div><span>Incoming</span><strong>{formatNumber(incoming)}</strong><small>Across all locations</small></div>
+        <div><span>Incoming</span><strong>{formatNumber(incoming)}</strong><small>Across synced locations</small></div>
       </section>
 
-      {locations.loading ? <StatePanel eyebrow="LOCATIONS" title="Loading Shopify locations…" /> : locations.error ? <StatePanel tone="error" title="Locations could not be loaded." description={locations.error} action={<button className="secondary-button" onClick={() => void locations.reload()}>Retry</button>} /> : rows.length ? (
-        <section className="location-card-grid">
-          {rows.map((location) => (
-            <article className="location-card" key={location.id}>
-              <div className="location-card-head">
-                <div><span>Shopify location</span><h2>{location.name}</h2><p>{addressText(location.addressJson)}</p></div>
-                <StatusBadge status={location.isActive ? "ACTIVE" : "INACTIVE"} />
-              </div>
-
-              <div className="location-inventory-grid">
-                <div><span>Available</span><strong>{formatNumber(location.availableInventory)}</strong></div>
-                <div><span>On hand</span><strong>{formatNumber(location.onHandInventory)}</strong></div>
-                <div><span>Incoming</span><strong>{formatNumber(location.incomingInventory)}</strong></div>
-                <div><span>Levels</span><strong>{formatNumber(location.inventoryLevelCount)}</strong></div>
-              </div>
-
-              <div className="location-capabilities">
-                <span className={location.fulfillsOnlineOrders ? "enabled" : ""}><i /> Fulfills online orders</span>
-                <span className={location.shipsInventory ? "enabled" : ""}><i /> Ships inventory</span>
-                <span className={location.hasActiveInventory ? "enabled" : ""}><i /> Active inventory</span>
-              </div>
-
-              <div className="location-card-footer">
-                <span>Updated {relativeTime(location.shopifyUpdatedAt)}</span>
-                <Link href={`/app/inventory?locationId=${location.id}`}>Inspect inventory →</Link>
-              </div>
-            </article>
-          ))}
+      {locations.loading && !locations.data ? <LocationsSkeleton /> : locations.error ? (
+        <StatePanel tone="error" title="Locations could not be loaded." description={locations.error} action={<button className="secondary-button" onClick={() => void locations.reload()}>Retry</button>} />
+      ) : rows.length ? (
+        <section className="commerce-v2-surface locations-table-surface">
+          <div className="table-wrap commerce-v2-table-wrap">
+            <table className="premium-table commerce-v2-table locations-table">
+              <thead>
+                <tr><th>Location</th><th>Available</th><th>On hand</th><th>Incoming</th><th>Capabilities</th><th>Status</th><th /></tr>
+              </thead>
+              <tbody>
+                {rows.map((location) => (
+                  <tr key={location.id}>
+                    <td>
+                      <div className="table-primary commerce-location-name">
+                        <strong>{location.name}</strong>
+                        <span>{addressText(location.addressJson)}</span>
+                        <small>Updated {relativeTime(location.shopifyUpdatedAt)}</small>
+                      </div>
+                    </td>
+                    <td className="numeric-cell"><strong>{formatNumber(location.availableInventory)}</strong><span className="cell-subtle">available</span></td>
+                    <td className="numeric-cell"><strong>{formatNumber(location.onHandInventory)}</strong><span className="cell-subtle">on hand</span></td>
+                    <td className="numeric-cell"><strong>{formatNumber(location.incomingInventory)}</strong><span className="cell-subtle">incoming</span></td>
+                    <td>
+                      <div className="commerce-capability-list" aria-label={`${location.name} capabilities`}>
+                        <Capability label="Fulfills orders" enabled={location.fulfillsOnlineOrders} />
+                        <Capability label="Ships inventory" enabled={location.shipsInventory} />
+                        <Capability label="Active inventory" enabled={location.hasActiveInventory} />
+                      </div>
+                    </td>
+                    <td><StatusBadge status={location.isActive ? "ACTIVE" : "INACTIVE"} /></td>
+                    <td><Link className="row-action" href={`/app/inventory?locationId=${location.id}`}>Inventory →</Link></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
-      ) : <StatePanel title="No Shopify locations were imported." description="Run catalog/inventory sync from Integrations and confirm the app has read_locations access." action={<Link className="secondary-button" href="/app/integrations">Open integrations</Link>} />}
+      ) : <StatePanel title="No Shopify locations were imported." description="Run catalog/inventory sync from Connections and confirm the app has read_locations access." action={<Link className="secondary-button" href="/app/integrations">Open connections</Link>} />}
     </div>
+  );
+}
+
+function Capability({ label, enabled }: { label: string; enabled: boolean }) {
+  return (
+    <span className={enabled ? "commerce-capability is-enabled" : "commerce-capability"}>
+      <i aria-hidden="true" />
+      {label}
+    </span>
+  );
+}
+
+function LocationsSkeleton() {
+  return (
+    <section className="commerce-v2-surface commerce-v2-skeleton" aria-label="Loading locations" aria-busy="true">
+      <div className="commerce-v2-skeleton-table">{Array.from({ length: 5 }, (_, index) => <span key={index} />)}</div>
+    </section>
   );
 }

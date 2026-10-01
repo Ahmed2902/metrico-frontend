@@ -13,6 +13,7 @@ export function MetricCard({
   tone = "neutral",
   points,
   footer,
+  className = "",
 }: {
   label: string;
   value: ReactNode;
@@ -22,9 +23,10 @@ export function MetricCard({
   tone?: MetricTone;
   points?: number[];
   footer?: ReactNode;
+  className?: string;
 }) {
   return (
-    <article className={`v3-metric-card v3-tone-${tone}`}>
+    <article className={`v3-metric-card v3-tone-${tone} ${className}`.trim()}>
       <div className="v3-metric-card-top">
         <span className="v3-metric-label">{label}</span>
         <i className="v3-metric-dot" aria-hidden="true" />
@@ -34,7 +36,7 @@ export function MetricCard({
           <strong className="v3-metric-value">{value}</strong>
           {change !== undefined ? <Delta value={change} inverse={inverseChange} /> : detail ? <span className="v3-metric-detail">{detail}</span> : null}
         </div>
-        {points?.length ? <Sparkline points={points} /> : null}
+        {points?.length ? <Sparkline points={points} label={`${label} trend`} /> : null}
       </div>
       {change !== undefined && detail ? <span className="v3-metric-detail">{detail}</span> : null}
       {footer ? <div className="v3-metric-footer">{footer}</div> : null}

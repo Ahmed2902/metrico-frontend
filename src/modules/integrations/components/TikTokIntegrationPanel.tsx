@@ -1,5 +1,7 @@
 "use client";
 
+import { openProviderAuthorization } from "@/modules/shopify/shopify-app";
+
 import { useEffect, useState } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
 import {
@@ -85,8 +87,8 @@ export function TikTokIntegrationPanel({
     setBusy("connect");
     setError(null);
     try {
-      const result = await beginProviderInstall(store.id, "tiktok");
-      window.location.assign(result.authorizationUrl);
+      await openProviderAuthorization(() => beginProviderInstall(store.id, "tiktok"));
+      setBusy(null);
     } catch (requestError) {
       setBusy(null);
       setError(describeTikTokError(requestError, "Unable to start TikTok authorization"));

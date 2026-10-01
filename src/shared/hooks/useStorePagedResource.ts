@@ -1,71 +1,53 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
-import type { Paged } from "@/modules/advertising/advertising.types";
+import { useApiResource } from "@/shared/hooks/useApiResource";
 import { api } from "@/shared/lib/api";
 
-type PagedResourceState<T> = {
-  data: { items: T[]; total: number; complete: boolean } | null;
-  loading: boolean;
-  error: string | null;
+type PagedResponse<T> = {
+  items: T[];
+  total: number;
+  page?: number;
+  limit?: number;
+};
+
+type PagedStoreResource<T> = {
+  items: T[];
+  total: number;
+  complete: boolean;
 };
 
 const PAGE_SIZE = 100;
 
+/**
+ * Bounded store-scoped pagination using the same shared request/cache semantics as every other
+ * read resource. Shared code must not depend on a provider module merely to describe pagination.
+ */
 export function useStorePagedResource<T>(path: string | null, maxPages = 25, refreshKey = 0) {
   const { store } = useSession();
   const storeId = store?.id ?? null;
-  const requestVersion = useRef(0);
-  const [state, setState] = useState<PagedResourceState<T>>({
-    data: null,
-    loading: Boolean(path && storeId),
-    error: null,
-  });
+  const key = path && storeId ? `store-paged:${storeId}:${path}:max-${maxPages}` : null;
 
-  const reload = useCallback(async () => {
-    const version = ++requestVersion.current;
-    if (!path || !storeId) {
-      setState({ data: null, loading: false, error: null });
-      return;
-    }
+  return useApiResource<PagedStoreResource<T>>(
+    key,
+    async () => {
+      if (!path || !storeId) throw new Error("Paged Store resource requested without an active Store");
 
-    setState((current) => ({ ...current, loading: true, error: null }));
-    try {
       const items: T[] = [];
       let total = 0;
       const separator = path.includes("?") ? "&" : "?";
 
       for (let page = 1; page <= maxPages; page += 1) {
-        const result = await api<Paged<T>>(`/v1/stores/${storeId}${path}${separator}page=${page}&limit=${PAGE_SIZE}`);
-        if (version !== requestVersion.current) return;
+        const result = await api<PagedResponse<T>>(
+          `/v1/stores/${storeId}${path}${separator}page=${page}&limit=${PAGE_SIZE}`,
+        );
         total = result.total;
         items.push(...result.items);
         if (items.length >= total || result.items.length < PAGE_SIZE) break;
       }
 
-      if (version === requestVersion.current) {
-        setState({ data: { items, total, complete: items.length >= total }, loading: false, error: null });
-      }
-    } catch (error) {
-      if (version === requestVersion.current) {
-        setState({
-          data: null,
-          loading: false,
-          error: error instanceof Error ? error.message : "Request failed",
-        });
-      }
-    }
-  }, [maxPages, path, storeId]);
-
-  useEffect(() => {
-    requestVersion.current += 1;
-    setState({ data: null, loading: Boolean(path && storeId), error: null });
-    void reload();
-    return () => {
-      requestVersion.current += 1;
-    };
-  }, [path, refreshKey, reload, storeId]);
-
-  return { ...state, reload };
+      return { items, total, complete: items.length >= total };
+    },
+    refreshKey,
+  );
 }

@@ -92,23 +92,24 @@ test("Advertising load and Refresh each issue one unified overview read", async 
 
   await page.goto("/app/ads?provider=ALL");
   await expect(page.getByRole("heading", { name: "Paid-media overview" })).toBeVisible();
-  await expect(page.getByText("No provider evidence exists for this scope and range.")).toBeVisible();
-  expect(authRefreshCalls).toBe(1);
+  await expect(page.getByText("No provider data exists for this scope and range.")).toBeVisible();
+  expect(authRefreshCalls).toBe(0);
   expect(advertisingCalls).toBe(1);
   expect(freshFlags).toEqual([null]);
   expect(businessRequests).toEqual(["GET /v1/stores/store_test_1/analytics/advertising/unified"]);
 
   await page.getByRole("button", { name: "Refresh" }).click();
   await expect.poll(() => advertisingCalls).toBe(2);
-  expect(authRefreshCalls).toBe(1);
+  expect(authRefreshCalls).toBe(0);
   expect(freshFlags).toEqual([null, "true"]);
   expect(requestCount(businessRequests, "GET /v1/stores/store_test_1/analytics/advertising/unified")).toBe(2);
 });
 
-test("Home load and Refresh each issue exactly dashboard, unified economics and unified decisions reads", async ({ page }) => {
+test("Home load and Refresh use one request per authoritative resource plus paid-scope discovery", async ({ page }) => {
   let dashboardCalls = 0;
   let homeCalls = 0;
   let decisionCalls = 0;
+  let scopeCalls = 0;
   let authRefreshCalls = 0;
   const businessRequests: string[] = [];
   page.on("request", (request) => {
@@ -121,6 +122,7 @@ test("Home load and Refresh each issue exactly dashboard, unified economics and 
     "GET /v1/stores/store_test_1/analytics/dashboard": () => { dashboardCalls += 1; return { json: dashboardFixture }; },
     "GET /v1/stores/store_test_1/analytics/unified/home": () => { homeCalls += 1; return { json: { ...unifiedOverview, filters: { provider: "ALL", accountId: null, currency: null } } }; },
     "GET /v1/stores/store_test_1/analytics/unified/decisions": () => { decisionCalls += 1; return { json: unifiedDecisions }; },
+    "GET /v1/stores/store_test_1/analytics/advertising/unified": () => { scopeCalls += 1; return { json: unifiedOverview }; },
   });
 
   await page.goto("/app/overview");
@@ -128,19 +130,23 @@ test("Home load and Refresh each issue exactly dashboard, unified economics and 
   await expect.poll(() => dashboardCalls).toBe(1);
   expect(homeCalls).toBe(1);
   expect(decisionCalls).toBe(1);
-  expect(authRefreshCalls).toBe(1);
+  expect(scopeCalls).toBe(1);
+  expect(authRefreshCalls).toBe(0);
   expect(businessRequests).toEqual([
     "GET /v1/stores/store_test_1/analytics/dashboard",
     "GET /v1/stores/store_test_1/analytics/unified/home",
     "GET /v1/stores/store_test_1/analytics/unified/decisions",
+    "GET /v1/stores/store_test_1/analytics/advertising/unified",
   ]);
 
   await page.getByRole("button", { name: "Refresh" }).click();
   await expect.poll(() => dashboardCalls).toBe(2);
   await expect.poll(() => homeCalls).toBe(2);
   await expect.poll(() => decisionCalls).toBe(2);
-  expect(authRefreshCalls).toBe(1);
+  await expect.poll(() => scopeCalls).toBe(2);
+  expect(authRefreshCalls).toBe(0);
   expect(requestCount(businessRequests, "GET /v1/stores/store_test_1/analytics/dashboard")).toBe(2);
   expect(requestCount(businessRequests, "GET /v1/stores/store_test_1/analytics/unified/home")).toBe(2);
   expect(requestCount(businessRequests, "GET /v1/stores/store_test_1/analytics/unified/decisions")).toBe(2);
+  expect(requestCount(businessRequests, "GET /v1/stores/store_test_1/analytics/advertising/unified")).toBe(2);
 });

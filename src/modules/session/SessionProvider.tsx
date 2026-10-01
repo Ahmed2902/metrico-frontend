@@ -1,302 +1,69 @@
 "use client";
-
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
-import {
-  login as loginRequest,
-  logout as logoutRequest,
-  refreshAccessToken,
-  register as registerRequest,
-  type AuthSession,
-  type AuthUser,
-  type RegisterInput,
-  type RegisterResult,
-} from "@/modules/auth/auth.api";
-import {
-  getCachedAuthSession,
-  isAccessTokenFresh,
-  onAccessTokenInvalidated,
-  setAccessToken,
-} from "@/modules/auth/auth.store";
-import { api, clearApiClientReadState } from "@/shared/lib/api";
-import type { SessionPixelInstallation, SessionStore } from "./session.types";
-
-const SELECTED_STORE_KEY = "stride-store-id";
-const LEGACY_SELECTED_STORE_KEY = "northstar-store-id";
-const BOOTSTRAP_REFRESH_WINDOW_MS = 30_000;
-
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import type { AuthUser, RegisterInput, RegisterResult } from '@/modules/auth/auth.api';
+import { api, clearApiClientReadState } from '@/shared/lib/api';
+import { setShopifySessionKey } from '@/modules/shopify/shopify-app';
+import type { SessionPixelInstallation, SessionStore } from './session.types';
 type SessionContextValue = {
-  ready: boolean;
-  user: AuthUser | null;
-  stores: SessionStore[];
-  store: SessionStore | null;
-  error: string | null;
-  login(email: string, password: string): Promise<void>;
-  signup(input: RegisterInput): Promise<RegisterResult>;
-  logout(): Promise<void>;
-  selectStore(storeId: string): void;
-  reloadStores(preferredStoreId?: string): Promise<SessionStore[]>;
+  ready: boolean; user: AuthUser | null; stores: SessionStore[]; store: SessionStore | null; error: string | null;
+  login(email: string, password: string): Promise<void>; signup(input: RegisterInput): Promise<RegisterResult>;
+  logout(): Promise<void>; selectStore(id: string): void; reloadStores(preferredStoreId?: string): Promise<SessionStore[]>;
   markShopifySynced(storeId: string, syncedAt?: string): void;
-  updatePixelInstallation(storeId: string, installation: SessionPixelInstallation | null): void;
-  clearError(): void;
+  updatePixelInstallation(storeId: string, installation: SessionPixelInstallation | null): void; clearError(): void;
 };
-
 const SessionContext = createContext<SessionContextValue | null>(null);
-
-async function fetchStores() {
-  const result = await api<{ stores: SessionStore[] }>("/v1/stores");
-  return result.stores;
+type Bootstrap = { store: { id: string; shop: string }; user: { id: string; shopifyUserId: string; role: string } };
+let bootstrap: Promise<Bootstrap> | null = null;
+function bootstrapShopify() {
+  if (!bootstrap) bootstrap = api<Bootstrap>('/v1/integrations/shopify/session/bootstrap', { method: 'POST' }, { invalidateResourceCache: false })
+    .catch(error => { bootstrap = null; throw error; });
+  return bootstrap;
 }
-
-async function bootstrapAuthSession(): Promise<AuthSession> {
-  const cached = getCachedAuthSession();
-  if (cached && isAccessTokenFresh(cached.accessToken, BOOTSTRAP_REFRESH_WINDOW_MS)) {
-    return cached;
-  }
-
-  try {
-    return await refreshAccessToken();
-  } catch (error) {
-    // A temporary refresh outage should not destroy a still-valid access token.
-    // Let the workspace use the remaining signed-token lifetime and retry refresh
-    // on the next protected request if needed.
-    if (cached && isAccessTokenFresh(cached.accessToken, 0)) return cached;
-    throw error;
-  }
-}
-
-function rememberedStoreId() {
-  if (typeof window === "undefined") return null;
-  const current = window.localStorage.getItem(SELECTED_STORE_KEY);
-  if (current) return current;
-  const legacy = window.localStorage.getItem(LEGACY_SELECTED_STORE_KEY);
-  if (legacy) {
-    window.localStorage.setItem(SELECTED_STORE_KEY, legacy);
-    window.localStorage.removeItem(LEGACY_SELECTED_STORE_KEY);
-  }
-  return legacy;
-}
-
-function clearRememberedStore() {
-  if (typeof window === "undefined") return;
-  window.localStorage.removeItem(SELECTED_STORE_KEY);
-  window.localStorage.removeItem(LEGACY_SELECTED_STORE_KEY);
-}
-
+async function shopifyOnly(): Promise<never> { throw new Error('Open Stride from Shopify Admin to sign in.'); }
 export function SessionProvider({ children }: { children: React.ReactNode }) {
-  const [ready, setReady] = useState(false);
+  const pathname = usePathname();
+  const protectedRoute = pathname.startsWith('/app') || pathname.startsWith('/mcp/authorize');
+  const [ready, setReady] = useState(!protectedRoute);
   const [user, setUser] = useState<AuthUser | null>(null);
   const [stores, setStores] = useState<SessionStore[]>([]);
-  const [selectedStoreId, setSelectedStoreId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-
-  const applyStores = useCallback((items: SessionStore[], preferredStoreId?: string) => {
-    setStores(items);
-    const remembered = rememberedStoreId();
-    const next =
-      items.find((item) => item.id === preferredStoreId)?.id ??
-      items.find((item) => item.id === remembered)?.id ??
-      items[0]?.id ??
-      null;
-    setSelectedStoreId(next);
-    if (next && typeof window !== "undefined") {
-      window.localStorage.setItem(SELECTED_STORE_KEY, next);
-    }
+  const reloadStores = useCallback(async () => {
+    const context = await bootstrapShopify();
+    const response = await api<{ stores: SessionStore[] }>('/v1/stores');
+    const items = response.stores.filter(item => item.id === context.store.id);
+    if (!items.length) throw new Error('Shopify authenticated your session, but your store could not be loaded. Please retry.');
+    setStores(items); setError(null); return items;
   }, []);
-
-  const reloadStores = useCallback(
-    async (preferredStoreId?: string) => {
-      const items = await fetchStores();
-      applyStores(items, preferredStoreId);
-      return items;
-    },
-    [applyStores],
-  );
-
-  const markShopifySynced = useCallback((storeId: string, syncedAt = new Date().toISOString()) => {
-    // A successful /sync response is only returned after the backend commits
-    // ShopifyConnection.lastSyncedAt. Reflect that committed fact locally rather
-    // than issuing another status/read request purely to repaint the shell.
-    setStores((items) =>
-      items.map((item) =>
-        item.id === storeId && item.shopifyConnection
-          ? {
-              ...item,
-              shopifyConnection: {
-                ...item.shopifyConnection,
-                status: "ACTIVE",
-                lastSyncedAt: syncedAt,
-              },
-            }
-          : item,
-      ),
-    );
-  }, []);
-
-  const updatePixelInstallation = useCallback(
-    (storeId: string, installation: SessionPixelInstallation | null) => {
-      // Pixel install/repair already returns the committed installation state. Keep the compact
-      // Store session summary synchronized from that mutation result instead of issuing a second
-      // GET /pixel/status request purely to repaint read-only Pixel workspaces.
-      setStores((items) =>
-        items.map((item) =>
-          item.id === storeId ? { ...item, pixelInstallation: installation } : item,
-        ),
-      );
-    },
-    [],
-  );
-
-  useEffect(() => onAccessTokenInvalidated(() => {
-    clearApiClientReadState();
-    setUser(null);
-    setStores([]);
-    setSelectedStoreId(null);
-    setError(null);
-    clearRememberedStore();
-  }), []);
-
   useEffect(() => {
+    if (!protectedRoute) { setReady(true); return; }
     let active = true;
+    setReady(false);
     void (async () => {
       try {
-        const session = await bootstrapAuthSession();
+        const context = await bootstrapShopify();
+        setShopifySessionKey(context.store.shop, context.user.shopifyUserId);
+        clearApiClientReadState();
         if (!active) return;
-
-        // A fresh access session is restored from tab-scoped storage without
-        // touching the refresh-session table. Store discovery remains secondary
-        // so a temporary /stores failure cannot log the merchant out.
-        setUser(session.user);
-        setError(null);
-
-        try {
-          const items = await fetchStores();
-          if (active) applyStores(items);
-        } catch {
-          if (active) {
-            setStores([]);
-            setSelectedStoreId(null);
-            setError("Signed in, but Stride could not load your stores. Retry from Operations.");
-          }
-        }
-      } catch {
-        setAccessToken(null);
-        clearApiClientReadState();
-        if (active) {
-          setUser(null);
-          setStores([]);
-          setSelectedStoreId(null);
-          setError(null);
-        }
-      } finally {
-        if (active) setReady(true);
-      }
+        setUser({ id: context.user.id, email: '', name: context.user.role === 'OWNER' ? 'Shopify owner' : 'Shopify team member' });
+        await reloadStores();
+      } catch (err) { if (active) setError(err instanceof Error ? err.message : 'Shopify session could not be loaded.'); }
+      finally { if (active) setReady(true); }
     })();
-    return () => {
-      active = false;
-    };
-  }, [applyStores]);
-
-  const login = useCallback(
-    async (email: string, password: string) => {
-      setError(null);
-      try {
-        const session = await loginRequest(email, password);
-        clearApiClientReadState();
-        setUser(session.user);
-
-        try {
-          applyStores(await fetchStores());
-        } catch {
-          setStores([]);
-          setSelectedStoreId(null);
-          setError("Signed in, but Stride could not load your stores. Retry from Operations.");
-        }
-      } catch (loginError) {
-        const message = loginError instanceof Error ? loginError.message : "Login failed";
-        setError(message);
-        throw loginError;
-      }
-    },
-    [applyStores],
-  );
-
-  const signup = useCallback(async (input: RegisterInput) => {
-    setError(null);
-    try {
-      return await registerRequest(input);
-    } catch (signupError) {
-      const message = signupError instanceof Error ? signupError.message : "Signup failed";
-      setError(message);
-      throw signupError;
-    }
+    return () => { active = false; };
+  }, [protectedRoute, reloadStores]);
+  const markShopifySynced = useCallback((id: string, syncedAt = new Date().toISOString()) => {
+    setStores(items => items.map(item => item.id === id && item.shopifyConnection ? { ...item, shopifyConnection: { ...item.shopifyConnection, status: 'ACTIVE', lastSyncedAt: syncedAt } } : item));
   }, []);
-
-  const logout = useCallback(async () => {
-    try {
-      await logoutRequest();
-    } finally {
-      clearApiClientReadState();
-      setUser(null);
-      setStores([]);
-      setSelectedStoreId(null);
-      setError(null);
-      clearRememberedStore();
-    }
+  const updatePixelInstallation = useCallback((id: string, installation: SessionPixelInstallation | null) => {
+    setStores(items => items.map(item => item.id === id ? { ...item, pixelInstallation: installation } : item));
   }, []);
-
-  const selectStore = useCallback((storeId: string) => {
-    setSelectedStoreId(storeId);
-    if (typeof window !== "undefined") window.localStorage.setItem(SELECTED_STORE_KEY, storeId);
-  }, []);
-
+  const logout = useCallback(async () => { window.open('https://admin.shopify.com', '_top'); }, []);
   const clearError = useCallback(() => setError(null), []);
-  const store = stores.find((item) => item.id === selectedStoreId) ?? null;
-
-  const value = useMemo<SessionContextValue>(
-    () => ({
-      ready,
-      user,
-      stores,
-      store,
-      error,
-      login,
-      signup,
-      logout,
-      selectStore,
-      reloadStores,
-      markShopifySynced,
-      updatePixelInstallation,
-      clearError,
-    }),
-    [
-      ready,
-      user,
-      stores,
-      store,
-      error,
-      login,
-      signup,
-      logout,
-      selectStore,
-      reloadStores,
-      markShopifySynced,
-      updatePixelInstallation,
-      clearError,
-    ],
-  );
-
+  const selectStore = useCallback(() => { /* Shopify selects the shop, not a browser preference. */ }, []);
+  const value = useMemo<SessionContextValue>(() => ({ ready, user, stores, store: stores[0] ?? null, error,
+    login: shopifyOnly, signup: shopifyOnly, logout, selectStore, reloadStores, markShopifySynced, updatePixelInstallation, clearError }),
+    [ready, user, stores, error, logout, selectStore, reloadStores, markShopifySynced, updatePixelInstallation, clearError]);
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
-
-export function useSession() {
-  const value = useContext(SessionContext);
-  if (!value) throw new Error("useSession must be used inside SessionProvider");
-  return value;
-}
+export function useSession() { const value = useContext(SessionContext); if (!value) throw new Error('useSession must be used inside SessionProvider'); return value; }

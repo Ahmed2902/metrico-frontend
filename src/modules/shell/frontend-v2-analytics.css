@@ -1,0 +1,315 @@
+/*
+ * Frontend V2 — Analytics workspace
+ * ---------------------------------
+ * Executive metrics first, one or two primary visuals per view, then dimensional detail.
+ * Dense analytical UI without dashboard-card repetition.
+ */
+
+.stride-workspace .analytics-page {
+  display: grid;
+  gap: 14px;
+}
+
+.stride-workspace .analytics-page > .page-header {
+  margin-bottom: 0;
+}
+
+.stride-workspace .analytics-page > .page-header h1 {
+  letter-spacing: -.04em;
+}
+
+.stride-workspace .analytics-page > .page-header p {
+  max-width: 760px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* Workspace tabs ---------------------------------------------------------- */
+.stride-workspace .analytics-page .analytics-tabs {
+  min-height: 43px;
+  display: flex;
+  align-items: flex-end;
+  gap: 22px;
+  padding: 0 2px;
+  border-bottom: 1px solid var(--ui-border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.stride-workspace .analytics-page .analytics-tabs::-webkit-scrollbar { display: none; }
+
+.stride-workspace .analytics-page .analytics-tabs a {
+  position: relative;
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 1px;
+  color: var(--ui-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: color var(--ui-transition-fast);
+}
+
+.stride-workspace .analytics-page .analytics-tabs a::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 2px;
+  border-radius: 999px 999px 0 0;
+  background: transparent;
+}
+
+.stride-workspace .analytics-page .analytics-tabs a:hover,
+.stride-workspace .analytics-page .analytics-tabs a.active {
+  color: var(--ui-text);
+}
+
+.stride-workspace .analytics-page .analytics-tabs a.active::after {
+  background: var(--ui-accent);
+}
+
+.stride-workspace .analytics-page .analytics-tabs a:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+
+/* KPI strip --------------------------------------------------------------- */
+.stride-workspace .analytics-page .analytics-kpi-grid,
+.stride-workspace .analytics-page .v1-kpi-grid.analytics-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+}
+
+.stride-workspace .analytics-page .analytics-kpi-grid .v1-kpi {
+  min-height: 126px;
+  padding: 16px 17px;
+  border: 0;
+  border-right: 1px solid var(--ui-border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.stride-workspace .analytics-page .analytics-kpi-grid .v1-kpi:last-child {
+  border-right: 0;
+}
+
+.stride-workspace .analytics-page .analytics-kpi-grid .v1-kpi-head > span:first-child {
+  color: var(--ui-text-muted);
+  font-size: 11.5px;
+  font-weight: 620;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.stride-workspace .analytics-page .analytics-kpi-grid .v1-kpi > strong {
+  margin-top: 7px;
+  color: var(--ui-text);
+  font-size: clamp(24px, 2vw, 31px);
+  font-weight: 650;
+  letter-spacing: -.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.stride-workspace .analytics-page .analytics-kpi-grid .v1-kpi > small {
+  color: var(--ui-text-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+/* Analytical panels ------------------------------------------------------- */
+.stride-workspace .analytics-page .analytics-grid,
+.stride-workspace .analytics-page .v3-dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(320px, .9fr);
+  gap: 12px;
+  align-items: stretch;
+}
+
+.stride-workspace .analytics-page .analytics-grid + .analytics-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.stride-workspace .analytics-page .analytics-panel,
+.stride-workspace .analytics-page .v3-chart-card,
+.stride-workspace .analytics-page .v1-data-surface {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  box-shadow: none;
+}
+
+.stride-workspace .analytics-page .analytics-panel-head,
+.stride-workspace .analytics-page .v3-chart-head,
+.stride-workspace .analytics-page .v1-data-toolbar {
+  min-height: 62px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 13px 15px;
+  border-bottom: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+}
+
+/* Repeated micro-eyebrows are intentionally suppressed in a dense data product. */
+.stride-workspace .analytics-page .analytics-panel-head > div > span,
+.stride-workspace .analytics-page .v3-chart-head > div:first-child > span:first-child,
+.stride-workspace .analytics-page .v1-data-toolbar > div > span {
+  display: none;
+}
+
+.stride-workspace .analytics-page :where(.analytics-panel-head, .v3-chart-head, .v1-data-toolbar) h2 {
+  margin: 0;
+  color: var(--ui-text);
+  font-size: 16px;
+  font-weight: 660;
+  letter-spacing: -.02em;
+}
+
+.stride-workspace .analytics-page .analytics-panel-head small,
+.stride-workspace .analytics-page .v3-chart-head p,
+.stride-workspace .analytics-page .v1-data-toolbar small {
+  color: var(--ui-text-muted);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.stride-workspace .analytics-page .analytics-panel > :not(.analytics-panel-head),
+.stride-workspace .analytics-page .v3-chart-body {
+  padding: 15px;
+}
+
+/* Tables ------------------------------------------------------------------ */
+.stride-workspace .analytics-page .table-wrap {
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+
+.stride-workspace .analytics-page :where(.analytics-table, .v1-analytics-table) {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.stride-workspace .analytics-page :where(.analytics-table, .v1-analytics-table) th {
+  height: 40px;
+  padding: 0 13px;
+  border-bottom: 1px solid var(--ui-border-strong);
+  background: var(--ui-surface-soft);
+  color: var(--ui-text-faint);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .015em;
+  text-align: left;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.stride-workspace .analytics-page :where(.analytics-table, .v1-analytics-table) td {
+  min-height: 56px;
+  padding: 11px 13px;
+  border-bottom: 1px solid var(--ui-border);
+  color: var(--ui-text-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+}
+
+.stride-workspace .analytics-page :where(.analytics-table, .v1-analytics-table) tr:last-child td { border-bottom: 0; }
+.stride-workspace .analytics-page :where(.analytics-table, .v1-analytics-table) tbody tr:hover { background: var(--ui-hover); }
+
+.stride-workspace .analytics-page :where(.analytics-table, .v1-analytics-table) td strong {
+  color: var(--ui-text);
+  font-weight: 630;
+}
+
+.stride-workspace .analytics-page :where(.analytics-table, .v1-analytics-table) td small {
+  display: block;
+  margin-top: 3px;
+  color: var(--ui-text-muted);
+  font-size: 10.5px;
+}
+
+/* Context, methodology and coverage should be quiet until relevant. */
+.stride-workspace .analytics-page .analytics-note,
+.stride-workspace .analytics-page .data-footnote {
+  margin: 0;
+  padding: 11px 13px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-surface-soft);
+  color: var(--ui-text-muted);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.stride-workspace .analytics-page .customer-coverage-bar {
+  min-height: 50px;
+  padding: 9px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface-soft);
+  box-shadow: none;
+}
+
+.stride-workspace .analytics-page .customer-coverage-bar strong,
+.stride-workspace .analytics-page .customer-coverage-bar span {
+  font-size: 11.5px;
+}
+
+/* Ranked bars stay visual, not ornamental. */
+.stride-workspace .analytics-page .v3-ranked-track {
+  height: 6px;
+}
+
+.stride-workspace .analytics-page .v3-ranked-copy strong,
+.stride-workspace .analytics-page .v3-ranked-copy b {
+  font-size: 12px;
+}
+
+.stride-workspace .analytics-page .v3-ranked-copy small {
+  font-size: 11px;
+}
+
+@media (max-width: 1080px) {
+  .stride-workspace .analytics-page .analytics-grid,
+  .stride-workspace .analytics-page .v3-dashboard-grid,
+  .stride-workspace .analytics-page .analytics-grid + .analytics-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .stride-workspace .analytics-page .analytics-kpi-grid,
+  .stride-workspace .analytics-page .v1-kpi-grid.analytics-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stride-workspace .analytics-page .analytics-kpi-grid .v1-kpi:nth-child(2) { border-right: 0; }
+  .stride-workspace .analytics-page .analytics-kpi-grid .v1-kpi:nth-child(n + 3) { border-top: 1px solid var(--ui-border); }
+}
+
+@media (max-width: 620px) {
+  .stride-workspace .analytics-page .analytics-kpi-grid,
+  .stride-workspace .analytics-page .v1-kpi-grid.analytics-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .stride-workspace .analytics-page .analytics-kpi-grid .v1-kpi {
+    min-height: 104px;
+    border-right: 0;
+    border-top: 1px solid var(--ui-border);
+  }
+
+  .stride-workspace .analytics-page .analytics-kpi-grid .v1-kpi:first-child { border-top: 0; }
+}

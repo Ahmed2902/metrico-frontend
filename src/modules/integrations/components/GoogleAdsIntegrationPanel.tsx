@@ -1,5 +1,7 @@
 "use client";
 
+import { openProviderAuthorization } from "@/modules/shopify/shopify-app";
+
 import { useEffect, useState } from "react";
 import {
   beginGoogleAdsInstall,
@@ -101,8 +103,8 @@ export function GoogleAdsIntegrationPanel({
     setError(null);
     setNotice(null);
     try {
-      const result = await beginGoogleAdsInstall(store.id);
-      window.location.assign(result.authorizationUrl);
+      await openProviderAuthorization(() => beginGoogleAdsInstall(store.id));
+      setBusy(null);
     } catch (requestError) {
       setError(describeGoogleAdsError(requestError, "Unable to start Google Ads authorization."));
       setBusy(null);
@@ -149,6 +151,11 @@ export function GoogleAdsIntegrationPanel({
     setSyncResult(null);
     try {
       const result = await syncGoogleAds(store.id, mode);
+      if ("status" in result) {
+        setNotice(result.status === "COOLDOWN" ? `Please wait before requesting another sync${result.retryAt ? ` (available ${relativeTime(result.retryAt)})` : ""}.` : "Google Ads sync is queued. Refresh connection status to check completion.");
+        await status.reload();
+        return;
+      }
       setSyncResult(result);
       await status.reload();
       setNotice(

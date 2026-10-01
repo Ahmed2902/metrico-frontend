@@ -1,0 +1,289 @@
+/*
+ * Frontend V2 — Marketing workspace
+ * ---------------------------------
+ * Provider-neutral operating surfaces with dense campaign data and explicit attribution scope.
+ */
+
+.stride-workspace :where(.v1-meta-hierarchy, .feature-page:has(> .marketing-provider-scope)) {
+  display: grid;
+  gap: 14px;
+}
+
+.stride-workspace :where(.v1-meta-hierarchy, .feature-page:has(> .marketing-provider-scope)) > .page-header {
+  margin-bottom: 0;
+}
+
+.stride-workspace :where(.v1-meta-hierarchy, .feature-page:has(> .marketing-provider-scope)) > .page-header h1 {
+  letter-spacing: -.04em;
+}
+
+.stride-workspace :where(.v1-meta-hierarchy, .feature-page:has(> .marketing-provider-scope)) > .page-header p {
+  max-width: 760px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* Provider selection is a scope control, not another hero card. */
+.stride-workspace .marketing-provider-scope {
+  min-height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 11px 8px 13px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface-soft);
+  box-shadow: none;
+}
+
+.stride-workspace .marketing-provider-scope > div:first-child {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.stride-workspace .marketing-provider-scope > div:first-child > span {
+  color: var(--ui-text-faint);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.stride-workspace .marketing-provider-scope > div:first-child > strong {
+  color: var(--ui-text);
+  font-size: 12px;
+  font-weight: 670;
+}
+
+.stride-workspace .marketing-provider-scope > div:first-child > small {
+  color: var(--ui-text-muted);
+  font-size: 11px;
+}
+
+.stride-workspace .marketing-provider-scope .currency-switcher {
+  min-height: 34px;
+  padding: 2px;
+}
+
+.stride-workspace .marketing-provider-scope .currency-switcher button {
+  min-height: 30px;
+  padding-inline: 11px;
+  font-size: 11.5px;
+}
+
+/* Scope summary ----------------------------------------------------------- */
+.stride-workspace .feature-page:has(> .marketing-provider-scope) > .v3-home-summary:not(.marketing-provider-scope),
+.stride-workspace .v1-meta-hierarchy .v1-context-bar {
+  min-height: 62px;
+  padding: 11px 13px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  box-shadow: none;
+}
+
+.stride-workspace .feature-page:has(> .marketing-provider-scope) > .v3-home-summary:not(.marketing-provider-scope) span,
+.stride-workspace .v1-meta-hierarchy .v1-context-bar span {
+  color: var(--ui-text-muted);
+  font-size: 11px;
+}
+
+.stride-workspace .feature-page:has(> .marketing-provider-scope) > .v3-home-summary:not(.marketing-provider-scope) strong,
+.stride-workspace .v1-meta-hierarchy .v1-context-bar strong {
+  color: var(--ui-text);
+  font-size: 12.5px;
+  font-weight: 640;
+}
+
+/* Marketing KPI strip ----------------------------------------------------- */
+.stride-workspace .feature-page:has(> .marketing-provider-scope) .v3-metric-grid {
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+}
+
+.stride-workspace .feature-page:has(> .marketing-provider-scope) .v3-grid-6 {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.stride-workspace .feature-page:has(> .marketing-provider-scope) .v3-metric-card {
+  min-height: 124px;
+  padding: 15px 14px;
+  border: 0;
+  border-right: 1px solid var(--ui-border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.stride-workspace .feature-page:has(> .marketing-provider-scope) .v3-metric-card:last-child { border-right: 0; }
+.stride-workspace .feature-page:has(> .marketing-provider-scope) .v3-metric-label,
+.stride-workspace .feature-page:has(> .marketing-provider-scope) .v3-metric-detail { font-size: 11px; }
+.stride-workspace .feature-page:has(> .marketing-provider-scope) .v3-metric-value { font-size: clamp(21px, 1.8vw, 28px); }
+
+/* Analytical composition ------------------------------------------------- */
+.stride-workspace .feature-page:has(> .marketing-provider-scope) .v3-dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(320px, .9fr);
+  gap: 12px;
+}
+
+.stride-workspace .feature-page:has(> .marketing-provider-scope) .v3-chart-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  box-shadow: none;
+}
+
+.stride-workspace .feature-page:has(> .marketing-provider-scope) .v3-chart-head {
+  min-height: 64px;
+  padding: 13px 15px;
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.stride-workspace .feature-page:has(> .marketing-provider-scope) .v3-chart-head > div:first-child > span:first-child {
+  display: none;
+}
+
+.stride-workspace .feature-page:has(> .marketing-provider-scope) .v3-chart-head h2 {
+  font-size: 16px;
+  font-weight: 660;
+  letter-spacing: -.02em;
+}
+
+.stride-workspace .feature-page:has(> .marketing-provider-scope) .v3-chart-head p {
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+/* Paid-media tables ------------------------------------------------------- */
+.stride-workspace :where(.v1-meta-hierarchy, .feature-page:has(> .marketing-provider-scope)) .v1-data-surface {
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  box-shadow: none;
+}
+
+.stride-workspace :where(.v1-meta-hierarchy, .feature-page:has(> .marketing-provider-scope)) .v1-data-toolbar {
+  min-height: 58px;
+  padding: 10px 13px;
+  border-bottom: 1px solid var(--ui-border);
+  background: var(--ui-surface-soft);
+}
+
+.stride-workspace :where(.v1-meta-hierarchy, .feature-page:has(> .marketing-provider-scope)) .v1-data-toolbar > div > span {
+  display: none;
+}
+
+.stride-workspace :where(.v1-meta-hierarchy, .feature-page:has(> .marketing-provider-scope)) .v1-data-toolbar h2 {
+  color: var(--ui-text);
+  font-size: 16px;
+  font-weight: 660;
+  letter-spacing: -.02em;
+}
+
+.stride-workspace :where(.v1-meta-hierarchy, .feature-page:has(> .marketing-provider-scope)) .v1-search input {
+  min-height: 38px;
+  font-size: 12px;
+}
+
+.stride-workspace :where(.v1-meta-hierarchy, .feature-page:has(> .marketing-provider-scope)) .table-wrap {
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+
+.stride-workspace :where(.v1-meta-hierarchy, .feature-page:has(> .marketing-provider-scope)) .v1-analytics-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.stride-workspace :where(.v1-meta-hierarchy, .feature-page:has(> .marketing-provider-scope)) .v1-analytics-table th {
+  height: 40px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--ui-border-strong);
+  background: var(--ui-surface-soft);
+  color: var(--ui-text-faint);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .01em;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.stride-workspace :where(.v1-meta-hierarchy, .feature-page:has(> .marketing-provider-scope)) .v1-analytics-table td {
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--ui-border);
+  color: var(--ui-text-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+}
+
+.stride-workspace :where(.v1-meta-hierarchy, .feature-page:has(> .marketing-provider-scope)) .v1-analytics-table tbody tr:hover {
+  background: var(--ui-hover);
+}
+
+.stride-workspace :where(.v1-meta-hierarchy, .feature-page:has(> .marketing-provider-scope)) .v1-table-primary strong {
+  color: var(--ui-text);
+  font-size: 12.5px;
+  font-weight: 630;
+}
+
+.stride-workspace :where(.v1-meta-hierarchy, .feature-page:has(> .marketing-provider-scope)) .v1-table-primary span {
+  color: var(--ui-text-muted);
+  font-size: 10.5px;
+}
+
+.stride-workspace :where(.v1-meta-hierarchy, .feature-page:has(> .marketing-provider-scope)) .product-row-button:focus-visible,
+.stride-workspace :where(.v1-meta-hierarchy, .feature-page:has(> .marketing-provider-scope)) .row-action:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* Creative grids should privilege the asset, not card chrome. */
+.stride-workspace .v1-meta-hierarchy .creative-grid,
+.stride-workspace .v1-meta-hierarchy [class*="creative-grid"] {
+  gap: 10px;
+}
+
+@media (max-width: 1200px) {
+  .stride-workspace .feature-page:has(> .marketing-provider-scope) .v3-grid-6 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .stride-workspace .feature-page:has(> .marketing-provider-scope) .v3-metric-card:nth-child(3n) { border-right: 0; }
+  .stride-workspace .feature-page:has(> .marketing-provider-scope) .v3-metric-card:nth-child(n + 4) { border-top: 1px solid var(--ui-border); }
+}
+
+@media (max-width: 980px) {
+  .stride-workspace .feature-page:has(> .marketing-provider-scope) .v3-dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .stride-workspace .marketing-provider-scope {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 620px) {
+  .stride-workspace .feature-page:has(> .marketing-provider-scope) .v3-grid-6 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stride-workspace .feature-page:has(> .marketing-provider-scope) .v3-metric-card:nth-child(3n) { border-right: 1px solid var(--ui-border); }
+  .stride-workspace .feature-page:has(> .marketing-provider-scope) .v3-metric-card:nth-child(2n) { border-right: 0; }
+
+  .stride-workspace .marketing-provider-scope .currency-switcher {
+    width: 100%;
+    overflow-x: auto;
+  }
+}

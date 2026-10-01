@@ -1,5 +1,7 @@
 "use client";
+import { STRIDE_PRICING } from "@/shared/config/pricing";
 
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { getBillingState, type BillingState } from "@/modules/billing/billing.api";
 import { useSession } from "@/modules/session/SessionProvider";
@@ -31,7 +33,7 @@ export function BillingFeatureGate({
   }
 
   if (!billing.data.accessActive) {
-    return <StatePanel tone="error" eyebrow="TRIAL ENDED" title="Choose a plan to continue." description="Your Stride trial or subscription is no longer active. Essentials is $49/month and Pro is $99/month." />;
+    return <StatePanel tone="error" eyebrow="TRIAL ENDED" title="Choose a plan to continue." action={<Link className="secondary-button" href="/app/settings">Manage plan in Shopify</Link>} description={`Your Stride trial or subscription is no longer active. Essentials is ${STRIDE_PRICING.essentials}/month and Pro is ${STRIDE_PRICING.pro}/month.`} />;
   }
 
   if (!featureAllowed(billing.data, feature)) {
@@ -41,7 +43,7 @@ export function BillingFeatureGate({
     const description = feature === "VISITOR_JOURNEYS"
       ? "Essentials includes the Session Explorer and individual session detail. Pro connects those sessions into a pseudonymous visitor journey across visits."
       : "Essentials includes source-level and exact-ad attribution where available. Pro adds aggregate paths and Pixel-assisted Product × Ads mapping evidence.";
-    return <StatePanel eyebrow="PRO" title={title} description={`${description} Upgrade to Pro for $99/month.`} />;
+    return <StatePanel eyebrow="PRO" title={title} action={<Link className="secondary-button" href="/app/settings">Manage plan in Shopify</Link>} description={`${description} Upgrade to Pro for ${STRIDE_PRICING.pro}/month.`} />;
   }
 
   return children;

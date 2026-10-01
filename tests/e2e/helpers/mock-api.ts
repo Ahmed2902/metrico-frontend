@@ -44,6 +44,7 @@ export const testBillingState = {
     startedAt: "2026-09-06T22:00:00.000Z",
     endsAt: "2026-09-20T22:00:00.000Z",
     days: 14,
+    grantsProEntitlements: true,
   },
   accessActive: true,
   currentPeriodEndsAt: null,
@@ -58,22 +59,26 @@ export const testBillingState = {
     {
       code: "ESSENTIALS",
       name: "Essentials",
-      monthlyUsd: 49,
+      monthlyUsd: 49.99,
       maxAdChannels: 1,
       recommendationLimit: 10,
       sessionExplorer: true,
       visitorJourneys: false,
       advancedAttribution: false,
+      crossChannelIntelligence: false,
+      serverSideConversions: "SELECTED_PROVIDER",
     },
     {
       code: "PRO",
       name: "Pro",
-      monthlyUsd: 99,
+      monthlyUsd: 84.99,
       maxAdChannels: null,
       recommendationLimit: 50,
       sessionExplorer: true,
       visitorJourneys: true,
       advancedAttribution: true,
+      crossChannelIntelligence: true,
+      serverSideConversions: "ALL_CONFIGURED_PROVIDERS",
     },
   ],
   entitlements: {
@@ -82,6 +87,8 @@ export const testBillingState = {
     sessionExplorer: true,
     visitorJourneys: true,
     advancedAttribution: true,
+      crossChannelIntelligence: true,
+      serverSideConversions: "ALL_CONFIGURED_PROVIDERS",
   },
 } satisfies BillingState;
 
@@ -102,6 +109,12 @@ export async function installApiMock(
   page: Page,
   overrides: MockApiOverrides = {},
 ) {
+  // Older workspace fixtures expressed signed-in state via refresh; adapt those fixtures to Shopify.
+  const legacySession = overrides["POST /v1/auth/refresh"];
+  const authenticatedFixture = legacySession && (typeof legacySession === "function" || legacySession.status !== 401);
+  if (authenticatedFixture) {
+    await page.addInitScript((token) => { window.shopify = { idToken: async () => token }; }, testAccessToken);
+  }
   await page.route(`${API_ORIGIN}/**`, async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -112,6 +125,8 @@ export async function installApiMock(
     let response: MockApiResponse;
     if (resolver) {
       response = typeof resolver === "function" ? await resolver(request) : resolver;
+    } else if (authenticatedFixture && key === "POST /v1/integrations/shopify/session/bootstrap") {
+      response = { json: { store: { id: testStore.id, shop: testStore.myshopifyDomain }, user: { id: testUser.id, shopifyUserId: "123", role: "OWNER" } } };
     } else if (key === "GET /v1/auth/csrf") {
       response = { json: { csrfToken: "test-csrf-token" } };
     } else if (key === "POST /v1/auth/refresh") {
@@ -141,7 +156,9 @@ export async function installSignedInApiMock(
   page: Page,
   overrides: MockApiOverrides = {},
 ) {
+  await page.addInitScript((token) => { window.shopify = { idToken: async () => token }; }, testAccessToken);
   await installApiMock(page, {
+    "POST /v1/integrations/shopify/session/bootstrap": { json: { store: { id: testStore.id, shop: testStore.myshopifyDomain }, user: { id: testUser.id, shopifyUserId: "123", role: "OWNER" } } },
     "POST /v1/auth/refresh": { json: testSession },
     "GET /v1/stores": { json: { stores: [testStore] } },
     ...overrides,

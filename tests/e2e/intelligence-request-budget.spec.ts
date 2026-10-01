@@ -32,11 +32,11 @@ test("Intelligence load dedupes scope reads and Refresh only refreshes unified d
   });
 
   await page.goto("/app/intelligence");
-  await expect(page.getByRole("heading", { name: "Decisions" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Findings" })).toBeVisible();
   await expect.poll(() => decisionCalls).toBe(1);
   await expect.poll(() => overviewCalls).toBe(1);
 
-  expect(authRefreshCalls).toBe(1);
+  expect(authRefreshCalls).toBe(0);
   expect(freshFlags).toEqual([null]);
   expect(businessRequests).toEqual(expect.arrayContaining([
     "GET /v1/stores/store_test_1/analytics/unified/decisions",
@@ -44,10 +44,10 @@ test("Intelligence load dedupes scope reads and Refresh only refreshes unified d
   ]));
   expect(businessRequests).toHaveLength(2);
 
-  await page.getByRole("button", { name: "Refresh evidence" }).click();
+  await page.getByRole("button", { name: "Refresh findings" }).click();
   await expect.poll(() => decisionCalls).toBe(2);
 
-  expect(authRefreshCalls).toBe(1);
+  expect(authRefreshCalls).toBe(0);
   expect(overviewCalls).toBe(1);
   expect(freshFlags).toEqual([null, "true"]);
   expect(businessRequests.filter((value) => value.endsWith("/analytics/unified/decisions"))).toHaveLength(2);

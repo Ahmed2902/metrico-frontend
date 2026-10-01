@@ -2,6 +2,16 @@ import Link from "next/link";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { SourceLegend } from "@/shared/components/ui/SourceBadge";
 
+type ContractSource =
+  | "Shopify"
+  | "Meta"
+  | "TikTok"
+  | "Google"
+  | "Provider"
+  | "Shopify + Meta"
+  | "Shopify + provider"
+  | "Stride";
+
 export function V1ContractState({
   eyebrow,
   title,
@@ -15,7 +25,7 @@ export function V1ContractState({
   title: string;
   description: string;
   endpoint: string;
-  source: "Shopify" | "Meta" | "Shopify + Meta" | "Stride";
+  source: ContractSource;
   nextHref?: string;
   nextLabel?: string;
 }) {
@@ -30,16 +40,16 @@ export function V1ContractState({
 
       <section className="v1-contract-state">
         <div className="v1-contract-state-copy">
-          <span>V1 DATA CONTRACT</span>
-          <h2>This surface is intentionally waiting for its real backend read model.</h2>
+          <span>DATA CONTRACT</span>
+          <h2>This surface is waiting for its production read model.</h2>
           <p>
-            Stride will not fill this page with mocked production metrics. The route and interaction model are ready so the real V1 response can be wired without redesigning the workspace.
+            Stride does not fill unavailable product surfaces with mocked merchant metrics. The route and interaction model stay explicit until the real response is available.
           </p>
         </div>
         <dl>
           <div><dt>Backend source</dt><dd>{source}</dd></div>
-          <div><dt>Planned contract</dt><dd><code>{endpoint}</code></dd></div>
-          <div><dt>Current state</dt><dd>Unavailable — backend #41 not on main yet</dd></div>
+          <div><dt>Expected contract</dt><dd><code>{endpoint}</code></dd></div>
+          <div><dt>Current state</dt><dd>Unavailable — production read model not connected</dd></div>
           <div><dt>Precision rule</dt><dd>No invented values or predictive language</dd></div>
         </dl>
       </section>
@@ -47,7 +57,7 @@ export function V1ContractState({
       <section className="v1-source-explainer">
         <div>
           <span>Every number keeps its identity</span>
-          <h2>Shopify truth and Meta attribution are never silently blended.</h2>
+          <h2>Shopify truth and provider attribution are never silently blended.</h2>
         </div>
         <SourceLegend />
       </section>

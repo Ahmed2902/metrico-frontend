@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { formatPercent } from "@/modules/analytics/analytics.formatters";
 import {
   getMetaAdMappings,
   getMetaMappingSummary,
@@ -118,7 +117,7 @@ function MappingTable({ rows }: { rows: MetaMappingAd[] }) {
   return (
     <div className="table-wrap">
       <table className="v1-analytics-table">
-        <thead><tr><th>Ad / creative</th><th>Current target</th><th>Confidence</th><th>Shopify target</th><th>Evidence</th><th>Review state</th><th /></tr></thead>
+        <thead><tr><th>Ad / creative</th><th>Current target</th><th>Shopify target</th><th>Evidence</th><th>Review state</th><th /></tr></thead>
         <tbody>{rows.map((ad) => {
           const confirmed = mappingConfirmed(ad);
           const labels = mappingTargetLabels(ad);
@@ -127,7 +126,6 @@ function MappingTable({ rows }: { rows: MetaMappingAd[] }) {
             <tr key={ad.metaAdId}>
               <td><div className="v1-creative-cell"><CreativePreview className="v1-creative-thumb" thumbnailUrl={ad.creative?.thumbnailUrl} imageUrl={ad.creative?.imageUrl} alt={ad.creative?.title ?? ad.name} /><div className="v1-table-primary"><strong>{ad.name}</strong><span>{ad.creative?.title ?? ad.metaAdId}</span></div></div></td>
               <td><StatusBadge status={ad.targetScope} tone={scopeTone(ad.targetScope)} /></td>
-              <td>{formatPercent(ad.targetScopeConfidence)}</td>
               <td><div className="v1-table-primary"><strong>{labels[0] ?? scopeFallback(ad.targetScope)}</strong><span>{labels.length > 1 ? `+${labels.length - 1} more targets` : mappingTargetDetail(ad)}</span></div></td>
               <td>{sources.length ? sources.map(titleCase).join(", ") : "No strong evidence"}</td>
               <td>{confirmed ? <StatusBadge status="MERCHANT CONFIRMED" tone="good" /> : <StatusBadge status={hasCurrentMapping(ad) ? "REVIEW" : "SET TARGET"} tone={hasCurrentMapping(ad) ? "warn" : "danger"} />}</td>

@@ -132,7 +132,7 @@ function VideoRetentionSurface({ retention }: { retention: CreativeVideoRetentio
     <section className="v1-data-surface">
       <div className="v1-data-toolbar">
         <div><span>Meta video insights</span><h2>Video retention</h2></div>
-        <div className="flex flex-wrap items-center gap-2"><StatusBadge status={retention.status} tone={retentionTone(retention.status)} /><StatusBadge status={`${retention.evidenceQuality} EVIDENCE`} tone={qualityTone(retention.evidenceQuality)} /></div>
+        <StatusBadge status={retention.status} tone={retentionTone(retention.status)} />
       </div>
 
       {current ? (
@@ -250,10 +250,4 @@ function retentionTone(status: CreativeVideoRetention["status"]) {
   if (status === "READY") return "good" as const;
   if (status === "INCONSISTENT_PROVIDER_DATA") return "danger" as const;
   return "warn" as const;
-}
-
-function qualityTone(quality: CreativeVideoRetention["evidenceQuality"]) {
-  if (quality === "HIGH") return "good" as const;
-  if (quality === "MEDIUM") return "warn" as const;
-  return "neutral" as const;
 }

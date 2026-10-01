@@ -9,7 +9,7 @@ concurrency:
 
 jobs:
   verify:
-    # This job is the mandatory automated V1 release gate; provider-dashboard smoke tests remain manual.
+    # Frontend V2 Phase 1 exact-head shared-foundation gate, including live shared primitive regressions; module redesigns remain deferred.
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:

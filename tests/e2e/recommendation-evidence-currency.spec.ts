@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { installSignedInApiMock } from "./helpers/mock-api";
 import { unifiedDecisionResponse, unifiedOverviewFixture, unifiedRecommendationFixture } from "./helpers/unified-intelligence";
 
-test("decision evidence never invents a currency when the unified source omits it", async ({ page }) => {
+test("decision values never invent a currency or expose internal mapping confidence", async ({ page }) => {
   const recommendation = unifiedRecommendationFixture({
     ruleId: "underexposed_commerce_winner",
     category: "UNDEREXPOSED_PRODUCT",
@@ -28,7 +28,7 @@ test("decision evidence never invents a currency when the unified source omits i
 
   await page.goto("/app/recommendations");
   const card = page.locator("article.v1-recommendation-example").filter({ hasText: "Strong commerce contribution" });
-  await card.getByText("Why Stride flagged this", { exact: true }).click();
+  await card.getByText("Values behind this finding", { exact: true }).click();
 
   await expect(card.getByText("Net Product Revenue", { exact: true }).first()).toBeVisible();
   await expect(card.getByText("35,000 · currency unavailable", { exact: true })).toBeVisible();
@@ -36,6 +36,8 @@ test("decision evidence never invents a currency when the unified source omits i
   await expect(card.getByText("8,000 · currency unavailable", { exact: true })).toBeVisible();
   await expect(card.getByText("35%", { exact: true })).toBeVisible();
   await expect(card.getByText("8%", { exact: true })).toBeVisible();
-  await expect(card.getByText("91%", { exact: true })).toBeVisible();
+  await expect(card.getByText("Mapping Confidence", { exact: true })).toHaveCount(0);
+  await expect(card.getByText("91%", { exact: true })).toHaveCount(0);
+  await expect(card.getByText(/confidence/i)).toHaveCount(0);
   await expect(card.getByText(/\$35,000|USD 35,000/)).toHaveCount(0);
 });

@@ -1,5 +1,18 @@
+import { Geist, Geist_Mono } from "next/font/google";
 import "@/modules/shell/workspace-entry.css";
 import { AppShell } from "@/modules/shell/AppShell";
+
+const workspaceSans = Geist({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-geist-sans",
+});
+
+const workspaceMono = Geist_Mono({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-geist-mono",
+});
 
 const themeBootstrap = `
 (function () {
@@ -30,9 +43,9 @@ const themeBootstrap = `
 
 export default function ApplicationLayout({ children }: { children: React.ReactNode }) {
   return (
-    <>
+    <div className={`${workspaceSans.variable} ${workspaceMono.variable}`}>
       <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
       <AppShell>{children}</AppShell>
-    </>
+    </div>
   );
 }

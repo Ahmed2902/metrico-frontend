@@ -13,38 +13,37 @@ const redirectedRoutes: Record<string, string> = {
 
 const expectedThemeTokens = {
   light: {
-    text3: "#5f6972",
-    text4: "#626c75",
-    accent: "#217a50",
-    commerce: "#217a50",
-    paid: "#735bc1",
-    profit: "#1d744a",
-    info: "#08739a",
-    warning: "#8a5a12",
-    danger: "#a83f3f",
-    v2Green: "#217a50",
-    v2Blue: "#08739a",
-    v2Amber: "#8a5a12",
-    v2Red: "#a83f3f",
+    text3: "#5d6b78",
+    text4: "#7a8793",
+    accent: "#0a7455",
+    commerce: "#0a7455",
+    paid: "#654fc2",
+    profit: "#087451",
+    info: "#235f9d",
+    warning: "#845400",
+    danger: "#a32936",
+    v2Green: "#087451",
+    v2Blue: "#235f9d",
+    v2Amber: "#845400",
+    v2Red: "#a32936",
   },
   dark: {
-    text3: "#9ba4ab",
-    text4: "#929ca3",
-    accent: "#72d496",
-    commerce: "#72d496",
-    paid: "#aa94df",
-    profit: "#7bdd9e",
-    info: "#39b8e5",
-    warning: "#e3b86d",
-    danger: "#e58f8f",
-    v2Green: "#72d496",
-    v2Blue: "#39b8e5",
-    v2Amber: "#e3b86d",
-    v2Red: "#e58f8f",
+    text3: "#9e9e9e",
+    text4: "#757575",
+    accent: "#77ddb4",
+    commerce: "#77ddb4",
+    paid: "#c0b8e8",
+    profit: "#7dddb4",
+    info: "#9cc8f2",
+    warning: "#e6bf72",
+    danger: "#ff9ca7",
+    v2Green: "#7dddb4",
+    v2Blue: "#9cc8f2",
+    v2Amber: "#e6bf72",
+    v2Red: "#ff9ca7",
   },
 } as const;
 
-// Discover routes so future list and detail pages inherit this coverage automatically.
 function appRoutes(directory: string, route = "/app"): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     if (entry.isDirectory()) {
@@ -56,13 +55,12 @@ function appRoutes(directory: string, route = "/app"): string[] {
 }
 
 for (const route of appRoutes(path.join(process.cwd(), "src/app/app"))) {
-  test(`${route} keeps the shared theme and responsive recovery layout`, async ({ page }, testInfo) => {
+  test(`${route} keeps the Frontend V2 theme and responsive recovery layout`, async ({ page }, testInfo) => {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await installSignedInApiMock(page, {
       "GET /v1/stores": { json: { stores: [{ ...testStore, pixelInstallation: { status: "ACTIVE" } }] } },
     });
-    // Exercise retry/empty surfaces consistently without relying on live merchant data.
     await page.route("**/v1/stores/store_test_1/**", async (request) => {
       if (new URL(request.request().url()).pathname.endsWith("/billing")) return request.fallback();
       await request.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ message: "Temporarily unavailable. Please retry.", code: "TEST_UNAVAILABLE" }) });
@@ -89,8 +87,6 @@ for (const route of appRoutes(path.join(process.cwd(), "src/app/app"))) {
       }
       await expect(page.locator("html")).toHaveAttribute("data-stride-theme", theme);
 
-      // Verify the final shared accessibility/semantic tokens are actually inherited on every route,
-      // not merely declared in a stylesheet that can be lost to route-local chunk ordering.
       const tokens = await page.locator(".stride-workspace").evaluate((element) => {
         const style = getComputedStyle(element);
         return {
@@ -109,11 +105,11 @@ for (const route of appRoutes(path.join(process.cwd(), "src/app/app"))) {
           v2Red: style.getPropertyValue("--v2-red").trim().toLowerCase(),
         };
       });
-      expect(tokens, `${route} / ${theme} shared accessibility tokens`).toEqual(expectedThemeTokens[theme]);
+      expect(tokens, `${route} / ${theme} Frontend V2 semantic tokens`).toEqual(expectedThemeTokens[theme]);
 
       const surfaces = page.locator(".app-content .state-panel, .app-content .surface-card, .app-content .v1-data-surface");
       for (const surface of await surfaces.all()) {
-        await expect(surface).toHaveCSS("background-color", theme === "dark" ? "rgb(36, 37, 34)" : "rgb(255, 255, 255)");
+        await expect(surface).toHaveCSS("background-color", theme === "dark" ? "rgb(16, 16, 16)" : "rgb(255, 255, 255)");
       }
       for (const width of [1440, 390]) {
         await page.setViewportSize({ width, height: 900 });

@@ -1,47 +1,61 @@
 /*
- * Single workspace stylesheet entry point.
+ * Stride authenticated product stylesheet entry point.
  *
- * The product still contains legacy compatibility layers while V3 screens are being migrated.
- * Keep their cascade order explicit here instead of scattering global imports through the
- * Next layout. The final reference-premium layer is intentionally last: it normalizes the
- * visual language across legacy and current routes without touching the public landing page.
+ * Active CSS is intentionally limited to the V2 foundation plus route/workspace composition.
+ * Legacy workspace-* generations are no longer part of the runtime cascade.
  */
-@import "./workspace.css";
-@import "./workspace-shopify.css";
-@import "./workspace-pro.css";
-@import "./workspace-monitor.css";
-@import "./workspace-skymetrics.css";
-@import "./workspace-intelligence-v2.css";
-@import "./workspace-intelligence-details.css";
-@import "./workspace-systemly-theme.css";
-@import "./workspace-systemly-legacy-coverage.css";
-@import "./workspace-systemly-states.css";
-@import "./workspace-v1.css";
-@import "./workspace-v1-intelligence.css";
-@import "./workspace-skymetrics-product.css";
-@import "./workspace-skymetrics-v1.css";
-@import "./workspace-integration-final.css";
-@import "./workspace-premium.css";
-@import "./workspace-premium-components.css";
-@import "./workspace-premium-responsive.css";
-@import "./workspace-integrations-v2.css";
-@import "./workspace-skymetrics-refinement.css";
-@import "./workspace-dashboard-v2.css";
-@import "./workspace-accessibility.css";
-@import "./workspace-v2.css";
-@import "./workspace-v2-legacy-reset.css";
-@import "./workspace-chart-polish.css";
+@import "./frontend-v2.css";
+@import "./frontend-v2-components.css";
+@import "./frontend-v2-shared-primitives.css";
+@import "./frontend-v2-charts.css";
+@import "./frontend-v2-workspaces.css";
+@import "./frontend-v2-specialized.css";
+@import "./frontend-v2-reference.css";
+@import "./frontend-v2-approved.css";
+@import "./frontend-v2-page-fidelity.css";
+@import "./frontend-v2-polish.css";
+@import "./frontend-v2-intelligence.css";
+@import "./frontend-v2-developer.css";
+@import "./frontend-v2-foundation.css";
 
-/* V3 and current merchant-workspace layers intentionally win the compatibility cascade. */
-@import "./workspace-v3.css";
-@import "./workspace-v3-compat.css";
-@import "./workspace-v3-nav.css";
-@import "./workspace-insights.css";
-@import "./workspace-ui-overhaul.css";
-@import "./workspace-ui-polish.css";
-@import "./workspace-merchant-workflows.css";
+/* Route composition. */
+@import "../overview/frontend-v2-home.css";
+@import "../overview/frontend-v2-dashboard-calibration.css";
+@import "./frontend-v2-commerce.css";
+@import "./frontend-v2-commerce-rendering.css";
+@import "./frontend-v2-analytics.css";
+@import "./frontend-v2-marketing.css";
+@import "./frontend-v2-intelligence-workspace.css";
+@import "./frontend-v2-system.css";
+@import "./frontend-v2-system-hardening.css";
 
-/* Screenshot-reference skin: final visual authority for every /app screen. */
-@import "./workspace-reference-premium.css";
-@import "./workspace-reference-premium-responsive.css";
-@import "./workspace-reference-premium-a11y.css";
+/* Compatibility/repair layers retained until their owning routes are fully migrated. */
+@import "./frontend-v2-repair.css";
+@import "./frontend-v2-workspace-ux-fixes.css";
+@import "./frontend-v2-workspace-final-polish.css";
+@import "./frontend-v2-user-fixes.css";
+
+/* Canonical global theme and module authorities that require late composition. */
+@import "./frontend-v2-theme.css";
+@import "../pixel/pixel-workspace.css";
+@import "../integrations/integration-surfaces.css";
+@import "./frontend-v2-marketing-production.css";
+
+/* Compatibility aliases used by active Product detail markup. */
+.stride-workspace {
+  --ui-shadow-xs: var(--ui-shadow-sm);
+  --ui-accent-strong: var(--ui-accent);
+}
+
+.stride-workspace .product-detail-page .detail-product-identity > .status-badge {
+  display: inline-flex;
+  margin: 0;
+  overflow: visible;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.stride-workspace .product-detail-page .detail-product-identity > .status-badge-good { color: var(--ui-success); }
+.stride-workspace .product-detail-page .detail-product-identity > .status-badge-warn { color: var(--ui-warning); }
+.stride-workspace .product-detail-page .detail-product-identity > .status-badge-danger { color: var(--ui-danger); }
+.stride-workspace .product-detail-page .detail-product-identity > .status-badge-info { color: var(--ui-info); }
+.stride-workspace .product-detail-page .detail-product-identity > .status-badge-neutral { color: var(--ui-text-secondary); }

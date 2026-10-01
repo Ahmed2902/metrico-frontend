@@ -1,0 +1,194 @@
+/* Stride Frontend V2 — component coverage for existing authenticated screens. */
+
+/* Topbar details */
+.stride-workspace .stride-v2-topbar-context { min-width: 0; display: grid; gap: 1px; }
+.stride-workspace .stride-v2-topbar-context > span { color: var(--ui-text); font-size: 12.5px; font-weight: 650; }
+.stride-workspace .stride-v2-topbar-context > small { color: var(--ui-text-muted); font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stride-workspace .stride-v2-icon-button,
+.stride-workspace .theme-toggle {
+  width: 38px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-surface);
+  color: var(--ui-text-secondary);
+  box-shadow: var(--ui-shadow-sm);
+}
+.stride-workspace .stride-v2-icon-button:hover,
+.stride-workspace .theme-toggle:hover { color: var(--ui-text); border-color: var(--ui-border-strong); background: var(--ui-surface-soft); }
+.stride-workspace .stride-v2-sync-error { color: var(--ui-danger); font-size: 11.5px; font-weight: 620; }
+.stride-workspace .stride-v2-profile-menu,
+.stride-workspace .profile-menu { position: relative; }
+.stride-workspace .stride-v2-profile-popover,
+.stride-workspace .profile-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 80;
+  width: 220px;
+  display: none;
+  padding: 8px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface-raised);
+  box-shadow: var(--ui-shadow-md);
+}
+.stride-workspace .stride-v2-profile-menu:focus-within .stride-v2-profile-popover,
+.stride-workspace .stride-v2-profile-menu:hover .stride-v2-profile-popover,
+.stride-workspace .profile-menu:focus-within .profile-popover,
+.stride-workspace .profile-menu:hover .profile-popover { display: grid; }
+.stride-workspace .stride-v2-profile-popover strong,
+.stride-workspace .profile-popover strong { padding: 7px 8px 1px; color: var(--ui-text); font-size: 12.5px; font-weight: 650; }
+.stride-workspace .stride-v2-profile-popover > span,
+.stride-workspace .profile-popover > span { padding: 0 8px 8px; color: var(--ui-text-muted); font-size: 10.5px; overflow-wrap: anywhere; }
+.stride-workspace .stride-v2-profile-popover a,
+.stride-workspace .stride-v2-profile-popover button,
+.stride-workspace .profile-popover a,
+.stride-workspace .profile-popover button {
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ui-text-secondary);
+  font-size: 12px;
+  text-align: left;
+}
+.stride-workspace .stride-v2-profile-popover a:hover,
+.stride-workspace .stride-v2-profile-popover button:hover,
+.stride-workspace .profile-popover a:hover,
+.stride-workspace .profile-popover button:hover { background: var(--ui-hover); color: var(--ui-text); }
+
+/* Sidebar data health */
+.stride-workspace .stride-v2-health-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.stride-workspace .stride-v2-health-head > span { color: var(--ui-text-secondary); font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.stride-workspace .stride-v2-health-head a { color: var(--ui-accent); font-size: 10.5px; font-weight: 620; }
+.stride-workspace .stride-v2-health-row { min-height: 27px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.stride-workspace .stride-v2-health-row > span { display: inline-flex; align-items: center; gap: 7px; color: var(--ui-text-secondary); font-size: 11px; }
+.stride-workspace .stride-v2-health-row > small { max-width: 92px; color: var(--ui-text-muted); font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stride-workspace .stride-v2-health-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ui-text-faint); }
+.stride-workspace .stride-v2-health-dot.active { background: var(--ui-success); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ui-success) 16%, transparent); }
+
+/* Metric internals */
+.stride-workspace .v3-metric-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.stride-workspace .v3-metric-card-main { min-width: 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+.stride-workspace .v3-metric-card-main > div { min-width: 0; display: grid; gap: 5px; }
+.stride-workspace .v3-metric-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ui-border-strong); }
+.stride-workspace .v3-tone-commerce .v3-metric-dot { background: var(--ui-accent); }
+.stride-workspace .v3-tone-profit .v3-metric-dot { background: var(--ui-success); }
+.stride-workspace .v3-tone-info .v3-metric-dot { background: var(--ui-info); }
+.stride-workspace .v3-tone-paid .v3-metric-dot { background: var(--ui-paid); }
+.stride-workspace .v3-tone-warning .v3-metric-dot { background: var(--ui-warning); }
+.stride-workspace .v3-tone-danger .v3-metric-dot { background: var(--ui-danger); }
+.stride-workspace .v3-tone-commerce::after { background: var(--ui-accent); }
+.stride-workspace .v3-tone-profit::after { background: var(--ui-success); }
+.stride-workspace .v3-tone-info::after { background: var(--ui-info); }
+.stride-workspace .v3-tone-paid::after { background: var(--ui-paid); }
+.stride-workspace .v3-tone-warning::after { background: var(--ui-warning); }
+.stride-workspace .v3-tone-danger::after { background: var(--ui-danger); }
+.stride-workspace :where(.delta, .v3-delta) { width: fit-content; font-size: 10.5px; font-weight: 650; }
+.stride-workspace :where(.delta-positive, .v3-delta-positive) { color: var(--ui-success); }
+.stride-workspace :where(.delta-negative, .v3-delta-negative) { color: var(--ui-danger); }
+.stride-workspace :where(.delta-neutral, .v3-delta-neutral) { color: var(--ui-text-muted); }
+.stride-workspace .v3-sparkline { width: 72px; height: 30px; flex: 0 0 auto; }
+
+/* Chart heading semantics */
+.stride-workspace .v3-chart-head > div > span { color: var(--ui-text-muted); font-size: 10.5px; font-weight: 680; letter-spacing: .035em; text-transform: uppercase; }
+.stride-workspace .v3-chart-action { flex: 0 0 auto; }
+
+/* Source badges */
+.stride-workspace .source-badge { display: inline-flex; align-items: center; min-height: 22px; padding: 3px 7px; border: 1px solid var(--ui-border); border-radius: 999px; background: var(--ui-surface-soft); color: var(--ui-text-secondary); font-size: 9.5px; font-weight: 680; letter-spacing: .02em; }
+
+/* Provider scope: this is a scope/control plane, not a second navigation bar. */
+.stride-workspace :where(.advertising-provider-scope, .provider-scope, .ads-provider-scope) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+}
+.stride-workspace :where(.advertising-provider-scope, .provider-scope, .ads-provider-scope) label { display: grid; gap: 4px; color: var(--ui-text-muted); font-size: 10.5px; font-weight: 620; }
+.stride-workspace :where(.advertising-provider-scope, .provider-scope, .ads-provider-scope) select { min-width: 140px; }
+
+/* Generic legacy summaries are normalized into high-signal data strips. */
+.stride-workspace :where(.v3-home-summary, .v1-hierarchy-summary, .v1-source-footer, .v3-health-grid, .v1-summary-grid, .summary-grid) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+}
+.stride-workspace :where(.v3-home-summary, .v1-hierarchy-summary, .v1-source-footer, .v3-health-grid, .v1-summary-grid, .summary-grid) > div {
+  min-width: 0;
+  padding: 14px 16px;
+  border-right: 1px solid var(--ui-border);
+  border-bottom: 1px solid var(--ui-border);
+}
+.stride-workspace :where(.v3-home-summary, .v1-hierarchy-summary, .v1-source-footer, .v3-health-grid, .v1-summary-grid, .summary-grid) > div:last-child { border-right: 0; }
+.stride-workspace :where(.v3-home-summary, .v1-hierarchy-summary, .v1-source-footer, .v3-health-grid, .v1-summary-grid, .summary-grid) span { display: block; color: var(--ui-text-muted); font-size: 10.5px; font-weight: 620; }
+.stride-workspace :where(.v3-home-summary, .v1-hierarchy-summary, .v1-source-footer, .v3-health-grid, .v1-summary-grid, .summary-grid) strong { display: block; margin-top: 4px; color: var(--ui-text); font-size: 16px; font-weight: 650; line-height: 1.25; }
+.stride-workspace :where(.v3-home-summary, .v1-hierarchy-summary, .v1-source-footer, .v3-health-grid, .v1-summary-grid, .summary-grid) small { display: block; margin-top: 4px; color: var(--ui-text-muted); font-size: 10.5px; line-height: 1.4; }
+.stride-workspace .v3-health-grid > .v3-health-item { border-bottom: 0; }
+
+/* V1 data surfaces used by analytics, paid media and intelligence */
+.stride-workspace .v1-data-surface { overflow: hidden; }
+.stride-workspace .v1-data-toolbar { min-height: 62px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 15px; border-bottom: 1px solid var(--ui-border); background: var(--ui-surface-soft); }
+.stride-workspace .v1-data-toolbar > div > span { color: var(--ui-text-muted); font-size: 10.5px; font-weight: 650; }
+.stride-workspace .v1-data-toolbar h2 { margin: 2px 0 0; color: var(--ui-text); font-size: 14px; font-weight: 650; }
+.stride-workspace .v1-search { display: grid; gap: 4px; }
+.stride-workspace .v1-search > span { color: var(--ui-text-muted); font-size: 10.5px; font-weight: 620; }
+.stride-workspace .v1-analytics-table td > strong { color: var(--ui-text); font-weight: 630; }
+
+/* Product / collection list ergonomics */
+.stride-workspace :where(.product-list-toolbar, .collection-toolbar, .products-toolbar) { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 10px 12px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-md); background: var(--ui-surface); }
+.stride-workspace :where(.product-grid, .collection-grid) { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.stride-workspace :where(.product-card, .collection-card) { padding: 15px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-md); background: var(--ui-surface); }
+.stride-workspace :where(.product-card, .collection-card):hover { border-color: var(--ui-border-strong); }
+
+/* Findings / intelligence */
+.stride-workspace :where(.recommendations-list, .decision-list, .intelligence-list, .insight-list) { display: grid; gap: 10px; }
+.stride-workspace :where(.recommendation-card-header, .decision-card-header, .insight-card-header) { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.stride-workspace :where(.recommendation-card-meta, .decision-card-meta, .insight-card-meta) { display: flex; flex-wrap: wrap; gap: 6px 10px; margin-top: 8px; color: var(--ui-text-muted); font-size: 10.5px; }
+.stride-workspace :where(.recommendation-evidence, .decision-evidence, .insight-evidence) { margin-top: 12px; padding: 11px 12px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-sm); background: var(--ui-surface-soft); color: var(--ui-text-secondary); font-size: 12px; }
+
+/* Integrations */
+.stride-workspace :where(.integration-grid, .connection-grid, .integration-directory-grid) { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.stride-workspace :where(.integration-provider-card, .connection-directory-card) { min-width: 0; }
+.stride-workspace :where(.integration-provider-card-header, .connection-card-header) { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.stride-workspace :where(.integration-provider-card h3, .connection-directory-card h3) { margin: 0; color: var(--ui-text); font-size: 14px; font-weight: 650; }
+.stride-workspace :where(.integration-provider-card p, .connection-directory-card p) { color: var(--ui-text-muted); font-size: 11.5px; line-height: 1.45; }
+
+/* Forms and settings */
+.stride-workspace :where(.form-row, .settings-row, .field-row) { display: grid; gap: 6px; }
+.stride-workspace :where(.form-row label, .settings-row label, .field-row label) { color: var(--ui-text-secondary); font-size: 11.5px; font-weight: 620; }
+.stride-workspace :where(.form-help, .field-help, .settings-help) { color: var(--ui-text-muted); font-size: 10.5px; line-height: 1.45; }
+
+/* Pagination */
+.stride-workspace :where(.pagination, .table-pagination) { min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--ui-border); }
+
+/* Responsive specialized coverage */
+@media (max-width: 900px) {
+  .stride-workspace .stride-v2-topbar-context > small { max-width: 380px; }
+  .stride-workspace :where(.v3-home-summary, .v1-hierarchy-summary, .v1-source-footer, .v3-health-grid, .v1-summary-grid, .summary-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 720px) {
+  .stride-workspace .stride-v2-topbar-context > small { display: none; }
+  .stride-workspace .stride-v2-sync-button > span { display: none; }
+  .stride-workspace .stride-v2-sync-button { width: 38px; padding: 0; }
+  .stride-workspace :where(.v3-home-summary, .v1-hierarchy-summary, .v1-source-footer, .v3-health-grid, .v1-summary-grid, .summary-grid) { grid-template-columns: 1fr; }
+  .stride-workspace :where(.v3-home-summary, .v1-hierarchy-summary, .v1-source-footer, .v3-health-grid, .v1-summary-grid, .summary-grid) > div { border-right: 0; }
+  .stride-workspace .v1-data-toolbar { align-items: flex-start; flex-direction: column; }
+  .stride-workspace :where(.integration-grid, .connection-grid, .integration-directory-grid, .product-grid, .collection-grid) { grid-template-columns: 1fr; }
+}

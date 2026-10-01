@@ -2,7 +2,8 @@ export function formatMoney(
   amount: string | number | null | undefined,
   currency: string | null | undefined,
 ) {
-  const value = Number(amount ?? 0);
+  if (amount == null) return "—";
+  const value = Number(amount);
   if (!Number.isFinite(value)) return "—";
   if (!currency) return value.toLocaleString();
   try {
@@ -17,7 +18,8 @@ export function formatMoney(
 }
 
 export function formatNumber(value: number | null | undefined) {
-  return Number(value ?? 0).toLocaleString();
+  if (value == null || !Number.isFinite(value)) return "—";
+  return value.toLocaleString();
 }
 
 export function formatDate(value: string | Date | null | undefined) {
@@ -71,6 +73,6 @@ export function titleCase(value: string | null | undefined) {
   if (!value) return "—";
   return value
     .toLowerCase()
-    .replaceAll("_", " ")
+    .replace(/[_-]+/g, " ")
     .replace(/\b\w/g, (character) => character.toUpperCase());
 }

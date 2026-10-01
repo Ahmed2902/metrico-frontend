@@ -1,5 +1,7 @@
 "use client";
 
+import { openProviderAuthorization } from "@/modules/shopify/shopify-app";
+
 import { useEffect, useState } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
 import {
@@ -72,8 +74,8 @@ export function MetaIntegrationPanel({
     setBusy("connect");
     setError(null);
     try {
-      const result = await beginProviderInstall(store.id, "meta");
-      window.location.assign(result.authorizationUrl);
+      await openProviderAuthorization(() => beginProviderInstall(store.id, "meta"));
+      setBusy(null);
     } catch (requestError) {
       setBusy(null);
       setError(requestError instanceof Error ? requestError.message : "Unable to start Meta authorization");

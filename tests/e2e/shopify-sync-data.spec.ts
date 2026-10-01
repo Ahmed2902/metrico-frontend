@@ -244,13 +244,18 @@ test("integration providers are visibly separated and topbar controls keep contr
   await expect(providerStack.locator(".integration-provider-zone-shopify")).toBeVisible();
   await expect(providerStack.locator(".integration-provider-zone-pixel")).toBeVisible();
   await expect(providerStack.locator(".integration-provider-zone-meta")).toBeVisible();
+  const pipeline = page.locator(".pipeline-steps");
+  await expect(pipeline.locator(".pipeline-step")).toHaveCount(4);
+  await page.locator(".integration-provider-zone-shopify").screenshot({ path: testInfo.outputPath("shopify-card-light.png") });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath("integrations-light.png"), fullPage: true });
 
   const themeButton = page.getByRole("button", { name: /switch to dark mode/i });
   const topbarSync = page.locator(".app-topbar .stride-v2-sync-button");
   const mobile = testInfo.project.name.includes("mobile");
   await expect(themeButton).toBeVisible();
-  if (mobile) await expect(topbarSync).toBeHidden();
-  else await expect(topbarSync).toBeVisible();
+  await expect(topbarSync).toBeVisible();
+  if (mobile) await expect(topbarSync.locator("span")).toBeHidden();
 
   const readableControls = mobile ? [themeButton] : [themeButton, topbarSync];
   for (const locator of readableControls) {
@@ -266,6 +271,8 @@ test("integration providers are visibly separated and topbar controls keep contr
   await themeButton.click();
   const lightModeButton = page.getByRole("button", { name: /switch to light mode/i });
   await expect(lightModeButton).toBeVisible();
+  await page.locator(".integration-provider-zone-shopify").screenshot({ path: testInfo.outputPath("shopify-card-dark.png") });
+  await page.screenshot({ path: testInfo.outputPath("integrations-dark.png"), fullPage: true });
 
   const darkReadableControls = mobile ? [lightModeButton] : [lightModeButton, topbarSync];
   for (const locator of darkReadableControls) {

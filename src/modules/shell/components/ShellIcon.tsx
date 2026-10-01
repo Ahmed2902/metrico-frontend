@@ -1,4 +1,4 @@
-type ShellIconName = "refresh" | "sun" | "moon" | "activity";
+type ShellIconName = "refresh" | "sun" | "moon" | "activity" | "menu" | "close";
 
 export function ShellIcon({ name, size = 18 }: { name: ShellIconName; size?: number }) {
   const common = {
@@ -24,5 +24,9 @@ export function ShellIcon({ name, size = 18 }: { name: ShellIconName; size?: num
       return <svg {...common}><path d="M20.2 15.2A8.2 8.2 0 0 1 8.8 3.8 8.5 8.5 0 1 0 20.2 15.2Z" /></svg>;
     case "activity":
       return <svg {...common}><path d="M3 12h4l2.1-5 4.2 10 2.1-5H21" /><circle cx="12" cy="12" r="9" opacity=".28" /></svg>;
+    case "menu":
+      return <svg {...common}><path d="M4 7h16M4 12h16M4 17h16" /></svg>;
+    case "close":
+      return <svg {...common}><path d="m6 6 12 12M18 6 6 18" /></svg>;
   }
 }

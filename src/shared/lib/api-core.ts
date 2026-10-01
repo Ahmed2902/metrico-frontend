@@ -4,6 +4,7 @@ export class ApiRequestError extends Error {
   status: number;
   code?: string;
   details?: unknown;
+  shopifySessionRetry = false;
 
   constructor(message: string, status: number, code?: string, details?: unknown) {
     super(message);
@@ -36,7 +37,7 @@ export async function sendRequest<T>(
   const response = await fetch(apiUrl(path), {
     ...init,
     headers,
-    credentials: "include",
+    credentials: "omit",
   });
 
   if (response.status === 204) return undefined as T;
@@ -45,7 +46,9 @@ export async function sendRequest<T>(
   if (!response.ok) {
     const nested = typeof body?.error === "object" && body.error !== null ? body.error : undefined;
     const message = body?.message ?? nested?.message ?? (typeof body?.error === "string" ? body.error : undefined) ?? `Request failed (${response.status})`;
-    throw new ApiRequestError(message, response.status, body?.code ?? nested?.code, body?.details ?? nested?.details);
+    const error = new ApiRequestError(message, response.status, body?.code ?? nested?.code, body?.details ?? nested?.details);
+    error.shopifySessionRetry = response.headers.get('X-Shopify-Retry-Invalid-Session-Request') === '1';
+    throw error;
   }
 
   return body as T;

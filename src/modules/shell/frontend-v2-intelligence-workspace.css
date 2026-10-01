@@ -1,0 +1,361 @@
+/*
+ * Frontend V2 — Intelligence workspace
+ * ------------------------------------
+ * Deterministic analyst inbox: finding -> evidence -> next move -> lifecycle.
+ * No confidence/evidence-quality presentation and no oversized recommendation cards.
+ */
+
+.stride-workspace .intelligence-inbox-page {
+  display: grid;
+  gap: 14px;
+}
+
+.stride-workspace .intelligence-inbox-page > .page-header {
+  margin-bottom: 0;
+}
+
+.stride-workspace .intelligence-inbox-page > .page-header h1 {
+  letter-spacing: -.04em;
+}
+
+.stride-workspace .intelligence-inbox-page > .page-header p {
+  max-width: 760px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* Provider and evidence scope are controls, not content cards. */
+.stride-workspace .intelligence-inbox-page .marketing-provider-scope,
+.stride-workspace .intelligence-inbox-page .advertising-provider-scope {
+  min-height: 48px;
+  border-color: var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface-soft);
+  box-shadow: none;
+}
+
+.stride-workspace .intelligence-inbox-page .advertising-provider-scope {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 9px 12px;
+}
+
+.stride-workspace .intelligence-inbox-page .advertising-provider-scope label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.stride-workspace .intelligence-inbox-page .advertising-provider-scope label > span {
+  color: var(--ui-text-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.stride-workspace .intelligence-inbox-page .advertising-provider-scope select {
+  min-height: 36px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-surface);
+  color: var(--ui-text-secondary);
+  font-size: 12px;
+}
+
+.stride-workspace .intelligence-inbox-page .advertising-provider-scope .text-action {
+  margin-left: auto;
+}
+
+/* Summary is one connected instrument. */
+.stride-workspace .intelligence-inbox-page .intelligence-summary-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+}
+
+.stride-workspace .intelligence-inbox-page .intelligence-summary-strip > div {
+  min-height: 100px;
+  padding: 14px 16px;
+  border-right: 1px solid var(--ui-border);
+}
+
+.stride-workspace .intelligence-inbox-page .intelligence-summary-strip > div:last-child { border-right: 0; }
+
+.stride-workspace .intelligence-inbox-page .intelligence-summary-strip span,
+.stride-workspace .intelligence-inbox-page .intelligence-summary-strip small {
+  color: var(--ui-text-muted);
+  font-size: 11px;
+}
+
+.stride-workspace .intelligence-inbox-page .intelligence-summary-strip strong {
+  display: block;
+  margin: 5px 0 3px;
+  color: var(--ui-text);
+  font-size: 26px;
+  font-weight: 650;
+  letter-spacing: -.035em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Inbox surface ----------------------------------------------------------- */
+.stride-workspace .intelligence-inbox-page .intelligence-inbox-surface {
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  box-shadow: none;
+}
+
+.stride-workspace .intelligence-inbox-page .intelligence-inbox-surface > .v1-data-toolbar {
+  min-height: 58px;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+}
+
+.stride-workspace .intelligence-inbox-page .intelligence-inbox-surface > .v1-data-toolbar > div > span {
+  display: none;
+}
+
+.stride-workspace .intelligence-inbox-page .intelligence-inbox-surface > .v1-data-toolbar h2 {
+  color: var(--ui-text);
+  font-size: 16px;
+  font-weight: 660;
+  letter-spacing: -.02em;
+}
+
+.stride-workspace .intelligence-inbox-page .inventory-filter-row {
+  display: flex;
+  gap: 6px;
+  padding: 9px 12px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--ui-border);
+  background: var(--ui-surface-soft);
+  scrollbar-width: none;
+}
+
+.stride-workspace .intelligence-inbox-page .inventory-filter-row::-webkit-scrollbar { display: none; }
+
+.stride-workspace .intelligence-inbox-page .filter-chip {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: 999px;
+  background: var(--ui-surface);
+  color: var(--ui-text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.stride-workspace .intelligence-inbox-page .filter-chip.active {
+  border-color: color-mix(in srgb, var(--ui-accent) 42%, var(--ui-border));
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent);
+}
+
+/* Recommendation rows ----------------------------------------------------- */
+.stride-workspace .intelligence-inbox-page .stride-decision-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 3px minmax(0, 1fr);
+  gap: 0 14px;
+  margin: 0;
+  padding: 0 14px 0 0;
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-surface);
+  box-shadow: none;
+}
+
+.stride-workspace .intelligence-inbox-page .stride-decision-card:hover {
+  border-color: var(--ui-border-strong);
+  background: var(--ui-hover);
+  transform: none;
+  box-shadow: none;
+}
+
+.stride-workspace .intelligence-inbox-page .stride-decision-rail {
+  grid-row: 1 / -1;
+  width: 3px;
+  min-height: 100%;
+  background: var(--ui-info);
+}
+
+.stride-workspace .intelligence-inbox-page .stride-decision-card[data-severity="HIGH"] .stride-decision-rail,
+.stride-workspace .intelligence-inbox-page .stride-decision-card[data-severity="CRITICAL"] .stride-decision-rail { background: var(--ui-danger); }
+.stride-workspace .intelligence-inbox-page .stride-decision-card[data-severity="MEDIUM"] .stride-decision-rail { background: var(--ui-warning); }
+
+.stride-workspace .intelligence-inbox-page .stride-decision-head {
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 0 11px;
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.stride-workspace .intelligence-inbox-page .stride-decision-action-mark {
+  display: none;
+}
+
+.stride-workspace .intelligence-inbox-page .stride-decision-kicker {
+  color: var(--ui-text-faint);
+  font-size: 10.5px;
+  font-weight: 620;
+  letter-spacing: .01em;
+  text-transform: none;
+}
+
+.stride-workspace .intelligence-inbox-page .stride-decision-title-block h2 {
+  margin: 4px 0 0;
+  color: var(--ui-text);
+  font-size: 14px;
+  font-weight: 670;
+  line-height: 1.35;
+  letter-spacing: -.015em;
+}
+
+.stride-workspace .intelligence-inbox-page .stride-decision-entity {
+  margin-top: 5px;
+  color: var(--ui-text-muted);
+  font-size: 11px;
+}
+
+.stride-workspace .intelligence-inbox-page .stride-decision-badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 5px;
+}
+
+.stride-workspace .intelligence-inbox-page .stride-decision-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(260px, .75fr);
+  gap: 16px;
+  padding: 12px 0;
+}
+
+.stride-workspace .intelligence-inbox-page :where(.stride-decision-finding, .stride-decision-callout) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.stride-workspace .intelligence-inbox-page :where(.stride-decision-finding, .stride-decision-callout) > span {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--ui-text-faint);
+  font-size: 10.5px;
+  font-weight: 620;
+}
+
+.stride-workspace .intelligence-inbox-page .stride-decision-finding p,
+.stride-workspace .intelligence-inbox-page .stride-decision-callout strong {
+  margin: 0;
+  color: var(--ui-text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.stride-workspace .intelligence-inbox-page .stride-decision-callout {
+  padding-left: 14px;
+  border-left: 1px solid var(--ui-border);
+}
+
+.stride-workspace .intelligence-inbox-page .stride-decision-callout strong { color: var(--ui-text); }
+
+.stride-workspace .intelligence-inbox-page .stride-decision-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  padding: 9px 0;
+  border-top: 1px solid var(--ui-border);
+}
+
+.stride-workspace .intelligence-inbox-page .stride-decision-meta > div {
+  min-width: 160px;
+  padding-right: 18px;
+}
+
+.stride-workspace .intelligence-inbox-page .stride-decision-meta span,
+.stride-workspace .intelligence-inbox-page .stride-decision-meta strong {
+  font-size: 10.5px;
+}
+
+.stride-workspace .intelligence-inbox-page .stride-decision-evidence {
+  border-top: 1px solid var(--ui-border);
+}
+
+.stride-workspace .intelligence-inbox-page .stride-decision-evidence summary {
+  min-height: 40px;
+  padding: 0;
+  color: var(--ui-text-muted);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.stride-workspace .intelligence-inbox-page .stride-decision-evidence summary small {
+  font-size: 10.5px;
+}
+
+.stride-workspace .intelligence-inbox-page .stride-decision-actions {
+  min-height: 50px;
+  padding: 8px 0;
+  border-top: 1px solid var(--ui-border);
+  background: transparent;
+}
+
+.stride-workspace .intelligence-inbox-page .stride-decision-actions > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.stride-workspace .intelligence-inbox-page .stride-decision-actions .secondary-button {
+  min-height: 34px;
+  padding-inline: 10px;
+  font-size: 11px;
+}
+
+@media (max-width: 900px) {
+  .stride-workspace .intelligence-inbox-page .intelligence-summary-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stride-workspace .intelligence-inbox-page .intelligence-summary-strip > div:nth-child(2) { border-right: 0; }
+  .stride-workspace .intelligence-inbox-page .intelligence-summary-strip > div:nth-child(n + 3) { border-top: 1px solid var(--ui-border); }
+
+  .stride-workspace .intelligence-inbox-page .stride-decision-body {
+    grid-template-columns: 1fr;
+  }
+
+  .stride-workspace .intelligence-inbox-page .stride-decision-callout {
+    padding: 10px 0 0;
+    border-top: 1px solid var(--ui-border);
+    border-left: 0;
+  }
+}
+
+@media (max-width: 620px) {
+  .stride-workspace .intelligence-inbox-page .intelligence-summary-strip {
+    grid-template-columns: 1fr;
+  }
+
+  .stride-workspace .intelligence-inbox-page .intelligence-summary-strip > div {
+    min-height: 84px;
+    border-right: 0;
+    border-top: 1px solid var(--ui-border);
+  }
+
+  .stride-workspace .intelligence-inbox-page .intelligence-summary-strip > div:first-child { border-top: 0; }
+  .stride-workspace .intelligence-inbox-page .stride-decision-head { flex-direction: column; }
+  .stride-workspace .intelligence-inbox-page .stride-decision-badges { justify-content: flex-start; }
+}

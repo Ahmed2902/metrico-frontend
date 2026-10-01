@@ -218,7 +218,7 @@ test("Advertising supports All/TikTok/Google unified filters while Meta keeps th
   await expect(page.getByRole("heading", { name: "Paid-media overview" })).toBeVisible();
   await expect(page.getByText("$300.00", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("cell", { name: "Unavailable", exact: true }).first()).toBeVisible();
-  await expect(page.getByText("Provider conversion value is attribution evidence, not Shopify revenue.")).toBeVisible();
+  await expect(page.getByText("Provider conversion value is attribution data, not Shopify revenue.")).toBeVisible();
 
   await page.getByLabel("Advertising currency").selectOption("USD");
   await expect.poll(() => requests.at(-1)?.searchParams.get("currency")).toBe("USD");
@@ -261,7 +261,7 @@ test("hierarchy preserves provider-native group labels and never fabricates PMax
   await expect(page.getByText("PMax assets", { exact: true })).toHaveCount(0);
 
   await page.goto("/app/ads/creatives?provider=TIKTOK");
-  await expect(page.getByText("Creative and asset evidence is provider-specific.")).toBeVisible();
+  await expect(page.getByText("Creative and asset data is provider-specific.")).toBeVisible();
   await expect(page.getByText("No creatives / assets exist for this scope and range.")).toBeVisible();
 });
 
@@ -292,14 +292,17 @@ test("Product Ads keeps exact, shared, ambiguous and PMax allocation semantics a
   await expect.poll(() => detailRequests.at(-1)?.searchParams.get("days")).toBe("30");
 });
 
-test("Decisions renders deterministic LOW/MEDIUM/HIGH confidence and lifecycle state", async ({ page }) => {
+test("Findings hide internal confidence scores while preserving lifecycle state", async ({ page }) => {
   await installSignedInApiMock(page, {
     "GET /v1/stores/store_test_1/analytics/advertising/unified": { json: unifiedOverview() },
     "GET /v1/stores/store_test_1/analytics/unified/decisions": { json: decisions },
   });
 
   await page.goto("/app/intelligence?provider=ALL");
-  await expect(page.getByText("Evidence quality, not probability.")).toBeVisible();
+  await expect(page.getByText("Threshold model", { exact: true })).toBeVisible();
+  await expect(page.getByText("Deterministic rules", { exact: true })).toBeVisible();
+  await expect(page.getByText("Evidence quality, not probability.")).toHaveCount(0);
+  await expect(page.getByText(/% confidence/i)).toHaveCount(0);
   await expect(page.getByText("LOW evidence finding")).toBeVisible();
   await expect(page.getByText("MEDIUM evidence finding")).toBeVisible();
   await expect(page.getByText("HIGH evidence finding")).toHaveCount(0);
@@ -307,7 +310,6 @@ test("Decisions renders deterministic LOW/MEDIUM/HIGH confidence and lifecycle s
   await expect(page.getByText("HIGH evidence finding")).toBeVisible();
   await expect(page.locator('article[data-lifecycle-state="REVIEWED"]')).toBeVisible();
   await expect(page.locator('article[data-lifecycle-state="RESOLVED"]')).toBeVisible();
-  await expect(page.getByText(/85% confidence|90% confidence/)).toHaveCount(0);
 });
 
 test("Data Quality distinguishes provider, sync, currency, Pixel, mapping, PMax and bounded-audit limitations", async ({ page }) => {

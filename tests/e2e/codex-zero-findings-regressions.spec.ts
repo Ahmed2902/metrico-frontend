@@ -158,8 +158,8 @@ test("Meta account selector translates provider account IDs to canonical unified
   await expect(page).not.toHaveURL(/accountId=act_2/);
   await expect.poll(() => unifiedRequests.some((url) => url.searchParams.get("accountId") === canonicalMetaAccountTwo)).toBe(true);
 
-  const advertisingViews = page.getByRole("navigation", { name: "Advertising views" });
-  const campaignsHref = await advertisingViews.getByRole("link", { name: "Campaigns", exact: true }).getAttribute("href");
+  const marketingViews = page.getByRole("navigation", { name: "Marketing views" });
+  const campaignsHref = await marketingViews.getByRole("link", { name: "Campaigns", exact: true }).getAttribute("href");
   const campaignsUrl = new URL(campaignsHref!, "http://stride.test");
   expect(campaignsUrl.searchParams.get("accountId")).toBe(canonicalMetaAccountTwo);
   expect(campaignsUrl.searchParams.get("days")).toBe("7");

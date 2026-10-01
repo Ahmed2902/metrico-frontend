@@ -1,8 +1,8 @@
 "use client";
+import { STRIDE_PRICING } from "@/shared/config/pricing";
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { refreshAccessToken } from "@/modules/auth/auth.api";
 import { getBillingState, type BillingState } from "@/modules/billing/billing.api";
 import { PixelIntegrationPanel } from "@/modules/pixel/components/PixelIntegrationPanel";
 import { useSession } from "@/modules/session/SessionProvider";
@@ -17,7 +17,6 @@ import { useApiResource } from "@/shared/hooks/useApiResource";
 import { trackProductEvent } from "@/shared/lib/analytics";
 import { formatNumber, relativeTime } from "@/shared/lib/format";
 import { MetaIntegrationPanel } from "./MetaIntegrationPanel";
-import { ShopifyConnectPanel } from "./ShopifyConnectPanel";
 import { ShopifyDataPipeline } from "./ShopifyDataPipeline";
 import { ShopifyPrivacyPanel } from "./ShopifyPrivacyPanel";
 import { TikTokIntegrationPanel } from "./TikTokIntegrationPanel";
@@ -70,7 +69,6 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
     void (async () => {
       try {
         if (oauthReturn.shopify) {
-          await refreshAccessToken();
           trackProductEvent("shopify_connected", { source: "app", onboarding: Boolean(oauthReturn.onboarding) });
         }
         await reloadStores(oauthReturn.storeId);
@@ -113,11 +111,10 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
     setShopifyDisconnectNotice(null);
     try {
       const result = await disconnectShopifyStore(store.id);
-      await reloadStores(store.id);
       setShopifyDisconnectNotice(
         result.providerUninstalled
-          ? "Shopify was disconnected and the app installation was revoked. You can connect the store again below to test a fresh OAuth installation."
-          : "Stride stopped using this Shopify connection locally because the existing Shopify credential could not be used to uninstall the app. You can reconnect below with fresh authorization.",
+          ? "Shopify was disconnected and the app installation was revoked. Reinstall Stride through Shopify to use it again."
+          : "Stride stopped using this Shopify connection locally because the existing Shopify credential could not be used to uninstall the app. Reopen Stride through Shopify to restore access.",
       );
     } catch (error) {
       setShopifyDisconnectError(error instanceof Error ? error.message : "Shopify could not be disconnected.");
@@ -197,7 +194,7 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
           status={store?.shopifyConnection?.status ?? "NOT CONNECTED"}
         >
           {!store || !connected ? (
-            <ShopifyConnectPanel key={store ? `shopify-connect:${store.id}` : "shopify-connect:new"} defaultShop={oauthReturn.shop ?? store?.myshopifyDomain ?? ""} reconnect={Boolean(store?.shopifyConnection)} />
+            <StatePanel title="Open the installed Stride app from Shopify Admin." description="Shopify manages installation and store authentication." action={<Link className="secondary-button" href="/install">Shopify installation</Link>} />
           ) : null}
 
           {store && connected && status.loading ? <StatePanel eyebrow="SHOPIFY" title="Reading connection health…" /> : null}
@@ -241,11 +238,21 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
           ) : null}
         </ProviderZone>
 
-        {store && connected && status.data ? (
-          <ProviderZone id="pixel-integration" provider="pixel" title="Stride Pixel" kicker="First-party observation" description="Observed storefront sessions, journeys, checkout behavior and privacy-bounded attribution evidence." status={store.pixelInstallation?.status ?? "NOT INSTALLED"}>
+        <ProviderZone id="pixel-integration" provider="pixel" title="Stride Pixel" kicker="First-party observation" description="Observed storefront sessions, journeys, checkout behavior and privacy-bounded attribution evidence." status={store?.pixelInstallation?.status ?? "NOT INSTALLED"}>
+          {store && connected && status.data ? (
             <PixelIntegrationPanel key={`pixel:${store.id}`} />
-          </ProviderZone>
-        ) : null}
+          ) : store && connected && status.error ? (
+            <StatePanel tone="error" eyebrow="STRIDE PIXEL" title="Shopify connection health is required before Pixel setup." description={status.error} action={<button className="secondary-button" onClick={() => void status.reload()}>Retry Shopify status</button>} />
+          ) : (
+            <StatePanel
+              eyebrow="STRIDE PIXEL"
+              title={connected ? "Confirming Shopify before Pixel setup…" : "Connect Shopify before installing Stride Pixel."}
+              description={connected
+                ? "Stride must confirm the active Shopify connection before Pixel setup can be changed."
+                : "The Pixel is installed through the connected Shopify app. Complete Shopify authorization first."}
+            />
+          )}
+        </ProviderZone>
 
         {store ? (
           <ProviderZone id="meta-integration" provider="meta" title="Meta Ads" kicker="Paid-media evidence" description="Campaign, ad-set, ad and creative performance reported by Meta, kept distinct from Shopify commerce truth." status={store.metaConnection?.status ?? "NOT CONNECTED"}>
@@ -275,7 +282,7 @@ function ProviderZone({ id, provider, title, kicker, description, status, childr
 function BillingBanner({ billing }: { billing: BillingState }) {
   const trialEnd = new Date(billing.trial.endsAt).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
   if (!billing.accessActive) {
-    return <StatePanel tone="error" eyebrow="TRIAL ENDED" title="Choose a paid plan to continue paid features." description={`Your 14-day Pro trial ended on ${trialEnd}. Essentials is $49/month; Pro is $99/month.`} />;
+    return <StatePanel tone="error" eyebrow="TRIAL ENDED" title="Choose a paid plan to continue paid features." description={`Your 14-day Pro trial ended on ${trialEnd}. Essentials is ${STRIDE_PRICING.essentials}/month; Pro is ${STRIDE_PRICING.pro}/month.`} />;
   }
   const planName = billing.effectivePlan === "PRO" ? "Pro" : "Essentials";
   const channelLabel = launchFeatures.tiktok ? `${billing.entitlements.maxAdChannels ?? "All"} ad channels` : "Meta Ads";

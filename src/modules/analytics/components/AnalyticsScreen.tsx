@@ -1,3 +1,3 @@
 "use client";
 
-export { AnalyticsScreen } from "./AnalyticsScreenV2";
+export { AnalyticsScreen } from "./AnalyticsScreenV3";

@@ -5,17 +5,19 @@ export function MetricCard({
   value,
   detail,
   tone = "default",
+  className = "",
 }: {
   label: string;
   value: ReactNode;
   detail?: ReactNode;
-  tone?: "default" | "good" | "warn" | "danger" | "gold";
+  tone?: "default" | "good" | "warn" | "danger" | "info" | "gold";
+  className?: string;
 }) {
   return (
-    <article className={`metric-card metric-card-${tone}`}>
+    <article className={`metric-card metric-card-${tone} ${className}`.trim()}>
       <span className="metric-card-label">{label}</span>
-      <strong>{value}</strong>
-      {detail ? <small>{detail}</small> : null}
+      <strong className="metric-card-value">{value}</strong>
+      {detail ? <small className="metric-card-detail">{detail}</small> : null}
     </article>
   );
 }

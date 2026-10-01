@@ -139,7 +139,7 @@ function decisions(items: ReturnType<typeof recommendation>[], window = currentW
   };
 }
 
-test("Product × Ads distinguishes factual Shopify zero from incomplete Shopify history when paid evidence is unavailable", async ({ page }) => {
+test("Product × Ads distinguishes factual Shopify zero from incomplete Shopify history when paid data is unavailable", async ({ page }) => {
   await installSignedInApiMock(page, {
     "GET /v1/stores/store_test_1/analytics/advertising/unified": { json: advertisingOverview },
     "GET /v1/stores/store_test_1/analytics/product-ads/unified": { json: productList },
@@ -149,7 +149,7 @@ test("Product × Ads distinguishes factual Shopify zero from incomplete Shopify 
 
   const zeroRow = page.getByRole("row").filter({ has: page.getByText("Complete zero-sales product", { exact: true }) });
   await expect(zeroRow).toContainText("$0.00");
-  await expect(zeroRow).toContainText("Paid-media evidence unavailable");
+  await expect(zeroRow).toContainText("Paid-media data unavailable");
 
   const incompleteRow = page.getByRole("row").filter({ has: page.getByText("Incomplete-history product", { exact: true }) });
   await expect(incompleteRow).toContainText("Unavailable");
@@ -165,7 +165,7 @@ test("nonexistent or wrong-store Product × Ads detail remains not found instead
   });
 
   await page.goto("/app/intelligence/product-ads/wrong_store_product?provider=ALL&days=30");
-  await expect(page.getByText("Product evidence could not be loaded.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Product data could not be loaded.", { exact: true })).toBeVisible();
   await expect(page.getByText(/Product not found for this store/)).toBeVisible();
 });
 

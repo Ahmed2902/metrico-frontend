@@ -16,10 +16,9 @@ import {
 } from "@/shared/components/analytics/AnalyticsPeriodSelect";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
-import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { errorMessage } from "@/shared/lib/error-message";
-import { formatNumber, relativeTime } from "@/shared/lib/format";
+import { formatNumber } from "@/shared/lib/format";
 import { recommendationsForView, type IntelligenceView } from "../intelligence.selectors";
 import { IntelligenceNav } from "./IntelligenceNav";
 import { UnifiedRecommendationCard } from "./UnifiedRecommendationCard";
@@ -36,9 +35,9 @@ const lifecycleFilters: Array<{ value: LifecycleFilter; label: string }> = [
 ];
 
 const viewCopy: Record<IntelligenceView, { eyebrow: string; title: string; description: string }> = {
-  all: { eyebrow: "Intelligence", title: "Decisions", description: "Cross-provider deterministic findings from Shopify, paid media, mappings, inventory and first-party storefront evidence." },
-  opportunities: { eyebrow: "Intelligence", title: "Opportunities", description: "Deterministic evidence worth investigating or testing next; confidence is an evidence rubric, not a probability." },
-  risks: { eyebrow: "Intelligence", title: "Risks", description: "Economics, delivery, mapping, inventory and data-quality signals that need attention across connected providers." },
+  all: { eyebrow: "Intelligence", title: "Findings", description: "Prioritized deterministic findings across commerce, inventory, paid media and storefront behavior." },
+  opportunities: { eyebrow: "Intelligence", title: "Opportunities", description: "Actions worth investigating because a deterministic Stride threshold was crossed." },
+  risks: { eyebrow: "Intelligence", title: "Risks", description: "Economics, delivery, inventory, mapping and data-availability signals that need attention." },
 };
 
 export function IntelligenceScreen({ view = "all" }: { view?: IntelligenceView }) {
@@ -58,8 +57,15 @@ export function IntelligenceScreen({ view = "all" }: { view?: IntelligenceView }
   const [lifecycleError, setLifecycleError] = useState<string | null>(null);
   const request = { ...period.range, provider, accountId, currency };
   const catalogRequest = { ...period.range, provider };
-  const snapshot = useApiResource(storeId ? `unified-decisions:${storeId}:${unifiedRangeKey(request)}` : null, ({ fresh }) => getUnifiedDecisions(storeId!, request, { fresh }));
-  const scopeCatalog = useApiResource(storeId ? `unified-advertising:${storeId}:${unifiedRangeKey(catalogRequest)}` : null, () => getUnifiedAdvertisingOverview(storeId!, catalogRequest));
+
+  const snapshot = useApiResource(
+    storeId ? `unified-decisions:${storeId}:${unifiedRangeKey(request)}` : null,
+    ({ fresh }) => getUnifiedDecisions(storeId!, request, { fresh }),
+  );
+  const scopeCatalog = useApiResource(
+    storeId ? `unified-advertising:${storeId}:${unifiedRangeKey(catalogRequest)}` : null,
+    () => getUnifiedAdvertisingOverview(storeId!, catalogRequest),
+  );
   const recommendations = useMemo(() => snapshot.data?.recommendations ?? [], [snapshot.data?.recommendations]);
   const lifecycle = useRecommendationLifecycle(storeId, recommendations);
   const viewItems = useMemo(() => recommendationsForView(recommendations, view), [recommendations, view]);
@@ -74,6 +80,9 @@ export function IntelligenceScreen({ view = "all" }: { view?: IntelligenceView }
     if (lifecycleFilter === "ACTIVE") return state === "OPEN" || state === "REVIEWED";
     return state === lifecycleFilter;
   }), [lifecycle, lifecycleFilter, viewItems]);
+  const urgentCount = useMemo(() => viewItems.filter((item) => item.severity === "CRITICAL" || item.severity === "HIGH").length, [viewItems]);
+  const growthCount = useMemo(() => viewItems.filter((item) => item.decisionAction === "SCALE" || item.decisionAction === "TEST").length, [viewItems]);
+  const defensiveCount = useMemo(() => viewItems.filter((item) => item.decisionAction === "PAUSE" || item.decisionAction === "REDUCE").length, [viewItems]);
   const copy = viewCopy[view];
 
   if (!store) return null;
@@ -90,7 +99,8 @@ export function IntelligenceScreen({ view = "all" }: { view?: IntelligenceView }
 
   function setScope(name: "accountId" | "currency", value: string) {
     const params = new URLSearchParams(searchParams.toString());
-    if (value) params.set(name, value); else params.delete(name);
+    if (value) params.set(name, value);
+    else params.delete(name);
     replaceParams(params);
   }
 
@@ -113,39 +123,100 @@ export function IntelligenceScreen({ view = "all" }: { view?: IntelligenceView }
   const activeCount = lifecycleCounts.OPEN + lifecycleCounts.REVIEWED;
 
   return (
-    <div className="feature-page v1-recommendations-page">
-      <PageHeader eyebrow={copy.eyebrow} title={copy.title} description={copy.description} actions={<><AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={snapshot.loading} onChange={changePeriod} /><button className="secondary-button" type="button" onClick={() => void snapshot.reload()}>Refresh evidence</button></>} />
+    <div className="feature-page v1-recommendations-page intelligence-inbox-page">
+      <PageHeader
+        eyebrow={copy.eyebrow}
+        title={copy.title}
+        description={copy.description}
+        actions={
+          <>
+            <AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={snapshot.loading} onChange={changePeriod} />
+            <button className="secondary-button" type="button" onClick={() => void snapshot.reload()}>Refresh</button>
+          </>
+        }
+      />
+
       <IntelligenceNav />
       <AdvertisingProviderScope provider={provider} />
-      <section className="v3-home-summary" aria-label="Decision scope">
-        <div><span>Decision scope</span><strong>Backend-owned deterministic interpretation</strong><small>Provider/account/currency/date filters propagate into evidence, quality and lifecycle-decorated recommendations.</small></div>
-        <div className="flex flex-wrap gap-2">
-          <label className="v1-search"><span>Account</span><select aria-label="Decision account" value={accountId ?? ""} onChange={(event) => setScope("accountId", event.target.value)}><option value="">All selected accounts</option>{(scopeCatalog.data?.accounts ?? []).map((account) => <option key={account.id} value={account.id}>{account.name} · {providerLabel(account.provider)}</option>)}</select></label>
-          <label className="v1-search"><span>Currency</span><select aria-label="Decision currency" value={currency ?? ""} onChange={(event) => setScope("currency", event.target.value)}><option value="">All currencies</option>{currencyOptions(currencies, currency).map((code) => <option key={code} value={code}>{code}</option>)}</select></label>
-        </div>
+
+      <section className="advertising-provider-scope" aria-label="Finding scope">
+        <label>
+          <span>Account</span>
+          <select aria-label="Decision account" value={accountId ?? ""} onChange={(event) => setScope("accountId", event.target.value)}>
+            <option value="">All selected accounts</option>
+            {(scopeCatalog.data?.accounts ?? []).map((account) => <option key={account.id} value={account.id}>{account.name} · {providerLabel(account.provider)}</option>)}
+          </select>
+        </label>
+        <label>
+          <span>Currency</span>
+          <select aria-label="Decision currency" value={currency ?? ""} onChange={(event) => setScope("currency", event.target.value)}>
+            <option value="">All currencies</option>
+            {currencyOptions(currencies, currency).map((code) => <option key={code} value={code}>{code}</option>)}
+          </select>
+        </label>
+        <Link className="text-action" href="/app/settings/data-quality">Data availability →</Link>
       </section>
-      {snapshot.loading && !snapshot.data ? <StatePanel eyebrow="STRIDE" title="Loading current cross-provider findings…" /> : null}
-      {snapshot.error ? <StatePanel tone="error" eyebrow="INTELLIGENCE" title="Unified decisions could not be loaded." description={snapshot.error} action={<button className="secondary-button" onClick={() => void snapshot.reload()}>Retry</button>} /> : null}
-      {lifecycleError ? <StatePanel tone="error" eyebrow="WORKFLOW" title="Workflow state could not be saved." description={lifecycleError} action={<button className="secondary-button" type="button" onClick={() => setLifecycleError(null)}>Dismiss</button>} /> : null}
+
       {snapshot.data ? (
-        <>
-          <section className="v1-recommendation-principles">
-            <div><span>Evaluated</span><strong>{relativeTime(snapshot.data.generatedAt)}</strong><small>{snapshot.data.window.current.from} → {snapshot.data.window.current.to}</small></div>
-            <div><span>Evidence quality</span><strong>{snapshot.data.dataQuality.confidence}</strong><small>{snapshot.data.dataQuality.items.filter((item) => item.status !== "HEALTHY").length} active limitations</small></div>
-            <div><span>Confidence model</span><strong>LOW / MEDIUM / HIGH</strong><small>Deterministic evidence rubric · not a probability</small></div>
-            <div><span>Evaluation</span><strong>{snapshot.data.evaluationBounds.truncated ? "Bounded" : "Complete within bounds"}</strong><small>Up to {formatNumber(snapshot.data.evaluationBounds.campaigns)} campaigns / groups / ads and {formatNumber(snapshot.data.evaluationBounds.products)} products</small></div>
-          </section>
-          {snapshot.data.evaluationBounds.truncated ? <StatePanel tone="warning" eyebrow="BOUNDED EVALUATION" title="The decision audit was deliberately bounded." description="The backend reports when the evaluated entity set is truncated; this feed does not imply exhaustive inspection beyond those bounds." /> : null}
-          <section className="v1-data-surface">
-            <div className="v1-data-toolbar"><div><span>Findings</span><h2>{formatNumber(items.length)} shown · {formatNumber(activeCount)} active</h2></div><div className="flex items-center gap-2"><StatusBadge status={snapshot.data.dataQuality.confidence} tone={snapshot.data.dataQuality.confidence === "HIGH" ? "good" : snapshot.data.dataQuality.confidence === "MEDIUM" ? "warn" : "danger"} /><Link className="text-action" href="/app/settings/data-quality">Data quality →</Link></div></div>
-            {viewItems.length ? <><div className="inventory-filter-row" aria-label="Decision status filters">{lifecycleFilters.map((filter) => { const count = filter.value === "ALL" ? viewItems.length : filter.value === "ACTIVE" ? activeCount : lifecycleCounts[filter.value]; return <button key={filter.value} className={lifecycleFilter === filter.value ? "filter-chip active" : "filter-chip"} type="button" onClick={() => setLifecycleFilter(filter.value)}>{filter.label} · {count}</button>; })}</div>{items.length ? <div className="grid gap-3 p-3">{items.map((recommendation) => <UnifiedRecommendationCard key={recommendation.occurrenceKey} recommendation={recommendation} lifecycleState={lifecycle.getState(recommendation)} lifecyclePending={lifecycle.isPending(recommendation)} navigationScope={request} onLifecycleChange={(next) => changeLifecycle(recommendation, next)} />)}</div> : <StatePanel title={`No ${lifecycleFilter.toLowerCase()} findings in this view.`} description="Change the workflow filter to review another lifecycle state." />}</> : <StatePanel title="Nothing matches this view right now." description="No eligible deterministic finding crossed the current rule thresholds for this provider/account/currency/date scope." />}
-          </section>
-          <section className="v1-source-footer"><div><span>Confidence</span><strong>Evidence quality, not probability.</strong><small>{snapshot.data.confidenceModel.criteria.MEDIUM}</small></div><div><span>Truth boundaries</span><strong>Shopify commerce · provider attribution · first-party Pixel observation.</strong><small>{snapshot.data.limitations.slice(0, 2).join(" · ")}</small></div></section>
-        </>
+        <section className="intelligence-summary-strip" aria-label="Finding summary">
+          <div><span>Active findings</span><strong>{formatNumber(activeCount)}</strong><small>Open or under review</small></div>
+          <div data-tone={urgentCount ? "danger" : "neutral"}><span>High priority</span><strong>{formatNumber(urgentCount)}</strong><small>Critical or high severity</small></div>
+          <div data-tone={growthCount ? "good" : "neutral"}><span>Growth moves</span><strong>{formatNumber(growthCount)}</strong><small>Scale or test actions</small></div>
+          <div data-tone={defensiveCount ? "warn" : "neutral"}><span>Defensive moves</span><strong>{formatNumber(defensiveCount)}</strong><small>Pause or reduce actions</small></div>
+        </section>
+      ) : null}
+
+      {snapshot.loading && !snapshot.data ? <StatePanel eyebrow="STRIDE" title="Loading current findings…" /> : null}
+      {snapshot.error ? <StatePanel tone="error" eyebrow="INTELLIGENCE" title="Findings could not be loaded." description={snapshot.error} action={<button className="secondary-button" onClick={() => void snapshot.reload()}>Retry</button>} /> : null}
+      {lifecycleError ? <StatePanel tone="error" eyebrow="WORKFLOW" title="Workflow state could not be saved." description={lifecycleError} action={<button className="secondary-button" type="button" onClick={() => setLifecycleError(null)}>Dismiss</button>} /> : null}
+
+      {snapshot.data?.evaluationBounds.truncated ? (
+        <StatePanel tone="warning" eyebrow="BOUNDED EVALUATION" title="This evaluation used bounded entity sets." description={`Stride evaluated up to ${formatNumber(snapshot.data.evaluationBounds.campaigns)} campaigns/groups/ads and ${formatNumber(snapshot.data.evaluationBounds.products)} products. Findings do not imply inspection beyond those reported bounds.`} />
+      ) : null}
+
+      {snapshot.data ? (
+        <section className="v1-data-surface intelligence-inbox-surface">
+          <div className="v1-data-toolbar">
+            <div><span>Findings</span><h2>{formatNumber(items.length)} shown · {formatNumber(activeCount)} active</h2></div>
+            <small className="filter-result-count">{snapshot.data.window.current.from} → {snapshot.data.window.current.to}</small>
+          </div>
+
+          {viewItems.length ? (
+            <>
+              <div className="inventory-filter-row" aria-label="Decision status filters">
+                {lifecycleFilters.map((filter) => {
+                  const count = filter.value === "ALL" ? viewItems.length : filter.value === "ACTIVE" ? activeCount : lifecycleCounts[filter.value];
+                  return <button key={filter.value} className={lifecycleFilter === filter.value ? "filter-chip active" : "filter-chip"} type="button" onClick={() => setLifecycleFilter(filter.value)}>{filter.label} · {count}</button>;
+                })}
+              </div>
+              {items.length ? (
+                <div className="grid gap-2 p-3">
+                  {items.map((recommendation) => (
+                    <UnifiedRecommendationCard
+                      key={recommendation.occurrenceKey}
+                      recommendation={recommendation}
+                      lifecycleState={lifecycle.getState(recommendation)}
+                      lifecyclePending={lifecycle.isPending(recommendation)}
+                      navigationScope={request}
+                      onLifecycleChange={(next) => changeLifecycle(recommendation, next)}
+                    />
+                  ))}
+                </div>
+              ) : <StatePanel title={`No ${lifecycleFilter.toLowerCase()} findings in this view.`} description="Change the workflow filter to review another lifecycle state." />}
+            </>
+          ) : <StatePanel title="Nothing matches this view right now." description="No eligible deterministic finding crossed the current rule thresholds for this provider/account/currency/date scope." />}
+        </section>
       ) : null}
     </div>
   );
 }
 
-function providerLabel(provider: string) { if (provider === "GOOGLE_ADS") return "Google Ads"; if (provider === "TIKTOK") return "TikTok"; return "Meta"; }
-function currencyOptions(values: string[], selected?: string) { return selected && !values.includes(selected) ? [selected, ...values] : values; }
+function providerLabel(provider: string) {
+  if (provider === "GOOGLE_ADS") return "Google Ads";
+  if (provider === "TIKTOK") return "TikTok";
+  return "Meta";
+}
+
+function currencyOptions(values: string[], selected?: string) {
+  return selected && !values.includes(selected) ? [selected, ...values] : values;
+}

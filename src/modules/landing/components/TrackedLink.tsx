@@ -14,7 +14,7 @@ type Props = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href" | "onClick"> &
 export function TrackedLink({ href, event, properties, children, ...rest }: Props) {
   const handleClick = () => {
     trackLandingEvent(event, properties);
-    if (href === "/signup") trackLandingEvent("signup_started", { origin: properties?.origin ?? event });
+    if (href === "/install") trackLandingEvent("signup_started", { origin: properties?.origin ?? event });
   };
 
   if (href.startsWith("/")) {

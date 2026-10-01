@@ -1,24 +1,55 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
 import { syncShopifyStore, waitForShopifySync } from "@/modules/shopify/shopify.api";
 import { relativeTime } from "@/shared/lib/format";
 import { useWorkspaceTheme } from "../workspace-theme";
 import { ShellIcon } from "./ShellIcon";
 
-export function AppTopbar() {
+export function AppTopbar({
+  navigationOpen = false,
+  onOpenNavigation,
+}: {
+  navigationOpen?: boolean;
+  onOpenNavigation?: () => void;
+}) {
   const { user, store, logout, markShopifySynced } = useSession();
   const { theme, toggleTheme } = useWorkspaceTheme();
   const [syncing, setSyncing] = useState(false);
   const [syncStage, setSyncStage] = useState<"queued" | "running" | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const profileRef = useRef<HTMLDivElement>(null);
+  const profileTriggerRef = useRef<HTMLButtonElement>(null);
   const active = store?.shopifyConnection?.status === "ACTIVE";
   const initials =
     user?.name?.trim().slice(0, 2).toUpperCase() ??
     user?.email.slice(0, 2).toUpperCase() ??
     "ST";
+
+  useEffect(() => {
+    if (!profileOpen) return;
+
+    const closeAndRestoreFocus = () => {
+      setProfileOpen(false);
+      requestAnimationFrame(() => profileTriggerRef.current?.focus());
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      if (profileRef.current && !profileRef.current.contains(event.target as Node)) setProfileOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeAndRestoreFocus();
+    };
+
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [profileOpen]);
 
   async function sync() {
     if (!store || !active || syncing) return;
@@ -38,7 +69,7 @@ export function AppTopbar() {
       if (terminalStatus === "SUCCEEDED") {
         markShopifySynced(store.id, result.finishedAt ?? undefined);
       } else if (terminalStatus === "PARTIAL") {
-        setSyncError(result.lastError || "Shopify sync completed with warnings. Open Integrations to review what needs attention.");
+        setSyncError(result.lastError || "Shopify sync completed with warnings. Open Connections to review what needs attention.");
       }
     } catch (error) {
       setSyncError(error instanceof Error ? error.message : "Sync failed");
@@ -49,22 +80,37 @@ export function AppTopbar() {
   }
 
   const syncLabel = syncStage === "queued" ? "Queued…" : syncStage === "running" ? "Syncing…" : "Sync";
+  const syncContext = syncStage === "queued"
+    ? "Shopify sync queued"
+    : syncStage === "running"
+      ? "Shopify sync in progress"
+      : syncError
+        ? "Shopify sync needs attention"
+        : active
+          ? `Shopify synced ${relativeTime(store?.shopifyConnection?.lastSyncedAt)}`
+          : "Connect Shopify to establish business truth";
+
+  const closeProfile = () => setProfileOpen(false);
 
   return (
     <header className="app-topbar stride-v2-topbar">
+      <button
+        className="stride-v2-mobile-menu"
+        type="button"
+        onClick={onOpenNavigation}
+        aria-label="Open navigation"
+        aria-controls="stride-primary-navigation"
+        aria-expanded={navigationOpen}
+      >
+        <ShellIcon name="menu" size={19} />
+      </button>
+
       <div className="stride-v2-topbar-context">
-        <span>{store?.name ?? "Stride workspace"}</span>
-        <small>
-          {syncStage === "queued"
-            ? "Shopify sync queued"
-            : syncStage === "running"
-              ? "Shopify sync in progress"
-              : syncError
-                ? "Shopify sync needs attention"
-                : active
-                  ? `Shopify synced ${relativeTime(store?.shopifyConnection?.lastSyncedAt)}`
-                  : "Connect Shopify to establish business truth"}
-        </small>
+        <span>
+          <i className={active ? "stride-v2-health-dot active" : "stride-v2-health-dot"} aria-hidden="true" />
+          {store?.name ?? "Stride workspace"}
+        </span>
+        <small aria-live="polite">{syncContext}</small>
       </div>
 
       <div className="stride-v2-topbar-actions">
@@ -78,6 +124,7 @@ export function AppTopbar() {
           type="button"
           disabled={!active || syncing}
           onClick={() => void sync()}
+          aria-busy={syncing}
         >
           <ShellIcon name="refresh" size={16} />
           <span>{syncLabel}</span>
@@ -91,14 +138,29 @@ export function AppTopbar() {
         >
           <ShellIcon name={theme === "dark" ? "moon" : "sun"} size={18} />
         </button>
-        <div className="profile-menu stride-v2-profile-menu">
-          <button className="profile-avatar stride-v2-profile-avatar" type="button" title={user?.email ?? "Account"}>{initials}</button>
-          <div className="profile-popover stride-v2-profile-popover">
+        <div className="profile-menu stride-v2-profile-menu" ref={profileRef}>
+          <button
+            ref={profileTriggerRef}
+            className="profile-avatar stride-v2-profile-avatar"
+            type="button"
+            title={user?.email ?? "Account"}
+            aria-label="Open account menu"
+            aria-haspopup="menu"
+            aria-expanded={profileOpen}
+            onClick={() => setProfileOpen((current) => !current)}
+          >
+            {initials}
+          </button>
+          <div
+            className={`profile-popover stride-v2-profile-popover${profileOpen ? " open" : ""}`}
+            role="menu"
+            hidden={!profileOpen}
+          >
             <strong>{user?.name || "Merchant account"}</strong>
             <span>{user?.email}</span>
-            <Link href="/app/integrations">Integrations</Link>
-            <Link href="/app/settings">Settings</Link>
-            <button type="button" onClick={() => void logout()}>Sign out</button>
+            <Link href="/app/integrations" role="menuitem" onClick={closeProfile}>Connections</Link>
+            <Link href="/app/settings" role="menuitem" onClick={closeProfile}>Settings</Link>
+            <button type="button" role="menuitem" onClick={() => { closeProfile(); void logout(); }}>Return to Shopify</button>
           </div>
         </div>
       </div>

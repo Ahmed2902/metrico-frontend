@@ -1,384 +1,581 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { getUnifiedDecisions, getUnifiedHome, unifiedRangeKey } from "@/modules/analytics/analytics.api";
-import { formatPercent, formatRatio } from "@/modules/analytics/analytics.formatters";
-import { getPixelBehaviorOverview } from "@/modules/pixel/pixel.api";
-import { pixelCompletedRange } from "@/modules/pixel/pixel-live-range";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useState, type ReactNode } from "react";
+import { advertisingProviderFromQuery } from "@/modules/ads/components/AdvertisingProviderScope";
+import { getUnifiedAdvertisingOverview, getUnifiedDecisions, getUnifiedHome, unifiedRangeKey } from "@/modules/analytics/analytics.api";
+import { formatRatio } from "@/modules/analytics/analytics.formatters";
+import type { UnifiedProvider } from "@/modules/analytics/unified-analytics.types";
+import type { IntelligenceRecommendation } from "@/modules/intelligence/intelligence.types";
+import { ProductQuickViewDrawer } from "@/modules/products/components/ProductQuickViewDrawer";
 import { useSession } from "@/modules/session/SessionProvider";
 import {
   AnalyticsPeriodSelect,
+  analyticsPeriodFromSearchParams,
   analyticsPeriodLabel,
-  analyticsPeriodPreset,
   analyticsPeriodRangeKey,
+  applyAnalyticsPeriodToParams,
   type AnalyticsPeriodSelection,
 } from "@/shared/components/analytics/AnalyticsPeriodSelect";
 import { ChartCard } from "@/shared/components/analytics/ChartCard";
 import { MetricCard } from "@/shared/components/analytics/MetricCard";
-import { RankedBars } from "@/shared/components/analytics/RankedBars";
-import { SimpleLineChart } from "@/shared/components/analytics/SimpleLineChart";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
-import { formatMoney, formatNumber, relativeTime, titleCase } from "@/shared/lib/format";
+import { formatMoney, formatNumber, titleCase } from "@/shared/lib/format";
 import { getOverviewDashboard } from "../overview.api";
-import { AcquisitionSources, OrderMixDonut, SessionFunnel } from "./OverviewVisuals";
+import { HomeFreshness, paidFreshnessItems } from "./HomeFreshness";
+import { HomePerformanceChart } from "./HomePerformanceChart";
+import { HomeStorefrontFunnel } from "./HomeStorefrontFunnel";
+
+const PROVIDER_ORDER: Record<UnifiedProvider, number> = {
+  META: 0,
+  TIKTOK: 1,
+  GOOGLE_ADS: 2,
+};
 
 export function OverviewScreen() {
-  const { store } = useSession();
+  const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { store, user } = useSession();
   const storeId = store?.id ?? null;
   const timeZone = store?.ianaTimezone ?? "UTC";
-  const [period, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodPreset("LAST_30", timeZone));
+  const provider = advertisingProviderFromQuery(searchParams.get("provider"));
+  const accountId = searchParams.get("accountId") ?? undefined;
+  const currency = searchParams.get("currency")?.trim().toUpperCase() || undefined;
+  const [period, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodFromSearchParams(searchParams, timeZone));
+  const [quickViewProductId, setQuickViewProductId] = useState<string | null>(null);
+  const [hoveredProductId, setHoveredProductId] = useState<string | null>(null);
   const periodKey = analyticsPeriodRangeKey(period);
-  const unifiedKey = unifiedRangeKey(period.range);
+  const paidRequest = { ...period.range, provider, accountId, currency };
+  const unifiedKey = unifiedRangeKey(paidRequest);
+
   const dashboard = useApiResource(
     storeId ? `analytics-dashboard:${storeId}:${periodKey}` : null,
     ({ fresh }) => getOverviewDashboard(storeId!, { ...period.range, fresh }),
   );
   const unifiedHome = useApiResource(
     storeId ? `unified-home:${storeId}:${unifiedKey}` : null,
-    ({ fresh }) => getUnifiedHome(storeId!, period.range, { fresh }),
+    ({ fresh }) => getUnifiedHome(storeId!, paidRequest, { fresh }),
   );
   const decisions = useApiResource(
     storeId ? `unified-decisions:${storeId}:${unifiedKey}` : null,
-    ({ fresh }) => getUnifiedDecisions(storeId!, period.range, { fresh }),
+    ({ fresh }) => getUnifiedDecisions(storeId!, paidRequest, { fresh }),
   );
-  const pixelInstalled = store?.pixelInstallation?.status === "ACTIVE";
-  const pixelRange = useMemo(() => {
-    if (period.range.from && period.range.to) return period.range;
-    return pixelCompletedRange(timeZone, period.range.days ?? 30);
-  }, [period, timeZone]);
-  const pixelBehavior = useApiResource(
-    storeId && pixelInstalled ? `overview-pixel:${storeId}:${pixelRange.from}:${pixelRange.to}` : null,
-    () => getPixelBehaviorOverview(storeId!, pixelRange),
+  const scopeCatalog = useApiResource(
+    storeId ? `home-paid-scope:${storeId}:${provider}:${period.range.from ?? "auto"}:${period.range.to ?? "auto"}:${period.range.days ?? 30}` : null,
+    () => getUnifiedAdvertisingOverview(storeId!, { ...period.range, provider }),
   );
 
   if (!store) return null;
 
-  if (dashboard.loading && !dashboard.data) {
-    return <div className="feature-page"><PageHeader eyebrow="Workspace" title="Home" description="Loading the signals that matter right now." /><StatePanel title="Building your operating picture…" description="Commerce, advertising, inventory and storefront data are loading together." /></div>;
+  function replaceParams(params: URLSearchParams) {
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
   }
 
-  if (dashboard.error || !dashboard.data) {
-    return <div className="feature-page"><PageHeader eyebrow="Workspace" title="Home" description="Your business pulse and the decisions that need attention." /><StatePanel tone="error" title="Home could not be loaded." description={dashboard.error ?? "No dashboard was returned."} action={<button className="secondary-button" onClick={() => void dashboard.reload()}>Retry</button>} /></div>;
+  function changePeriod(next: AnalyticsPeriodSelection) {
+    setPeriod(next);
+    replaceParams(applyAnalyticsPeriodToParams(new URLSearchParams(searchParams.toString()), next));
+  }
+
+  function changeCurrency(nextCurrency: string) {
+    const params = new URLSearchParams(searchParams.toString());
+    if (nextCurrency) params.set("currency", nextCurrency);
+    else params.delete("currency");
+    replaceParams(params);
+  }
+
+  const unified = unifiedHome.data;
+  const providerEvidence = [...(unified?.providerEvidence ?? [])]
+    .sort((a, b) => PROVIDER_ORDER[a.provider] - PROVIDER_ORDER[b.provider]);
+  const scopeCurrencies = uniqueStrings((scopeCatalog.data?.providerEvidence ?? providerEvidence).map((row) => row.currency));
+  const selectedPeriodLabel = analyticsPeriodLabel(period);
+  const firstName = user?.name?.trim().split(/\s+/)[0] || null;
+  const greeting = greetingForTimeZone(timeZone, firstName);
+  const shopifySyncedAt = dashboard.data?.overview.availability.shopify.lastStoreSyncedAt
+    ?? dashboard.data?.overview.availability.shopify.lastSyncedAt
+    ?? null;
+  const freshnessItems = [
+    { label: "Shopify", syncedAt: shopifySyncedAt },
+    ...paidFreshnessItems(providerEvidence),
+  ];
+
+  const headerActions = (
+    <>
+      <AnalyticsPeriodSelect
+        value={period}
+        timeZone={timeZone}
+        disabled={dashboard.loading || unifiedHome.loading || decisions.loading}
+        onChange={changePeriod}
+      />
+      <button
+        className="secondary-button"
+        type="button"
+        disabled={dashboard.loading || unifiedHome.loading || decisions.loading}
+        onClick={() => void Promise.all([dashboard.reload(), unifiedHome.reload(), decisions.reload(), scopeCatalog.reload()])}
+      >
+        {dashboard.loading || unifiedHome.loading || decisions.loading ? "Refreshing…" : "Refresh"}
+      </button>
+      {dashboard.data ? <HomeFreshness items={freshnessItems} /> : null}
+    </>
+  );
+
+  if (!dashboard.data) {
+    if (dashboard.error) {
+      return (
+        <div className="feature-page stride-home-v2">
+          <PageHeader eyebrow="Home" title={greeting} description={`${store.name} · ${selectedPeriodLabel}`} actions={headerActions} />
+          <StatePanel
+            tone="error"
+            title="Home could not be loaded."
+            description={dashboard.error}
+            action={<button className="secondary-button" type="button" onClick={() => void dashboard.reload()}>Retry</button>}
+          />
+        </div>
+      );
+    }
+    return <OverviewSkeleton greeting={greeting} storeName={store.name} periodLabel={selectedPeriodLabel} actions={headerActions} />;
   }
 
   const data = dashboard.data.overview;
   if (!data.availability.shopify.connected) {
-    return <div className="feature-page"><PageHeader eyebrow="Workspace" title="Home" description="Connect Shopify first so Stride can establish your commerce data." /><StatePanel eyebrow="SHOPIFY REQUIRED" title="Connect Shopify to begin." description="Products, orders, refunds, inventory and costs establish the commerce source of truth." action={<Link className="primary-button" href="/app/integrations">Connect Shopify</Link>} /></div>;
+    return (
+      <div className="feature-page stride-home-v2">
+        <PageHeader eyebrow="Home" title={greeting} description={`${store.name} · ${selectedPeriodLabel}`} actions={headerActions} />
+        <StatePanel
+          eyebrow="SHOPIFY REQUIRED"
+          title="Connect Shopify to begin."
+          description="Products, orders, refunds, inventory and costs establish Stride’s commerce source of truth."
+          action={<Link className="primary-button" href="/app/integrations">Connect Shopify</Link>}
+        />
+      </div>
+    );
   }
 
   const current = data.commerce.current;
   const commerceChange = data.commerce.change;
-  const inventory = dashboard.data.sections.inventory;
   const performance = dashboard.data.sections.performance;
   const topProductsSection = dashboard.data.sections.topProducts;
-  const customerSection = dashboard.data.sections.customers;
-  const acquisitionSection = dashboard.data.sections.acquisitionSources;
-  const behavior = pixelBehavior.data?.current;
-  const behaviorUnderstanding = pixelBehavior.data?.understanding?.current;
-  const pixelChange = pixelBehavior.data?.change;
-  const pixelChangePoints = pixelBehavior.data?.understanding?.changePoints;
-  const pixelUnavailable = pixelInstalled && Boolean(pixelBehavior.error);
-  const checkoutAbandonmentRate = behaviorUnderstanding?.checkoutAbandonmentRate ?? null;
-  const checkoutAbandonmentValue = !pixelInstalled
-    ? "Pixel off"
-    : checkoutAbandonmentRate != null
-      ? formatPercent(checkoutAbandonmentRate)
-      : pixelBehavior.loading
-        ? "Loading…"
-        : "Unavailable";
-  const checkoutAbandonmentDetail = checkoutAbandonmentRate != null
-    ? pixelChangePoints?.checkoutAbandonmentRate == null
-      ? "Observed checkout starts without linked purchase"
-      : `${formatPointChange(pixelChangePoints.checkoutAbandonmentRate)} vs previous · lower is better`
-    : !pixelInstalled
-      ? "Activate Stride Pixel to observe checkout abandonment"
-      : pixelBehavior.loading
-        ? "Loading observed checkout evidence"
-        : "Checkout abandonment evidence is unavailable for this period";
-  const inventoryItems = inventory.available
-    ? [...inventory.data.items].sort((a, b) => (a.daysCover ?? Number.POSITIVE_INFINITY) - (b.daysCover ?? Number.POSITIVE_INFINITY)).slice(0, 6)
-    : [];
-  const topProducts = topProductsSection?.available ? topProductsSection.data : [];
+  const inventorySection = dashboard.data.sections.inventory;
   const points = performance.available ? performance.data.points : [];
   const revenueTrend = points.map((point) => point.commerce.netOrderValue);
-  const refundTrend = points.map((point) => point.commerce.refunds);
-  const orderTrend = points.map((point) => point.commerce.orders);
-  const unitTrend = points.map((point) => point.commerce.units ?? 0);
-  const selectedPeriodLabel = analyticsPeriodLabel(period);
-  const windowDays = data.window.days;
 
-  const unified = unifiedHome.data;
   const economics = unified?.blendedEconomics.current;
   const paidLoading = unifiedHome.loading && !unified;
-  const paidSpendAvailable = Boolean(economics?.evidenceAvailable && economics.compatiblePaidSpend != null);
-  const merAvailable = Boolean(economics?.evidenceAvailable && economics.mer != null);
-  const contributionAvailable = Boolean(economics?.evidenceAvailable && economics.contributionAfterAdvertising != null);
-  const paidCurrency = unified?.blendedEconomics.currency ?? data.currency;
+  const explicitPaidSpend = currency ? paidSpendForSingleCurrency(providerEvidence, currency) : null;
+  const compatiblePaidSpend = economics?.evidenceAvailable && economics.compatiblePaidSpend != null
+    ? economics.compatiblePaidSpend
+    : null;
+  const paidSpendValue = currency ? explicitPaidSpend : compatiblePaidSpend;
+  const paidCurrency = currency ?? unified?.blendedEconomics.currency ?? data.currency;
+  const paidSpendAvailable = paidSpendValue != null;
+  const foreignPaidScope = Boolean(currency && currency !== data.currency);
+  const merAvailable = Boolean(!foreignPaidScope && economics?.evidenceAvailable && economics.mer != null);
+  const contributionAvailable = Boolean(!foreignPaidScope && economics?.evidenceAvailable && economics.contributionAfterAdvertising != null);
   const paidLimitations = unified?.dataQuality.items.filter((item) => item.status !== "HEALTHY") ?? [];
-  const missingEvidencePrinciple = "Missing or unknown-currency evidence is not treated as zero";
-  const primaryPaidLimitation = paidLimitations[0]?.message ? `${paidLimitations[0].message} ${missingEvidencePrinciple}` : missingEvidencePrinciple;
-  const providerDistribution = (unified?.providerEvidence ?? [])
-    .filter((entry) => entry.current.spend != null && entry.currency)
-    .map((entry) => ({
-      label: `${providerLabel(entry.provider)} · ${entry.currency}`,
-      value: entry.current.spend!,
-      displayValue: formatMoney(entry.current.spend!, entry.currency!),
-      meta: `${entry.current.impressions == null ? "Impressions unavailable" : `${formatNumber(entry.current.impressions)} impressions`} · ${entry.current.providerConversions == null ? "Conversions unavailable" : `${formatNumber(entry.current.providerConversions)} provider conversions`}`,
-      tone: "paid" as const,
-    }));
-  const activeProviderCount = new Set(unified?.accounts.map((account) => account.provider) ?? []).size;
-  const recommendations = (decisions.data?.recommendations ?? []).filter((item) => item.lifecycleState === "OPEN" || item.lifecycleState === "REVIEWED");
-  const decisionsHref = scopedDecisionsHref(period.range);
-  const advertisingHref = scopedAdvertisingHref(period.range);
-  const storefrontHref = scopedStorefrontHref(pixelRange);
+  const firstPaidLimitation = paidLimitations[0]?.message ?? unified?.blendedEconomics.limitations?.[0] ?? null;
+  const paidSpendDetail = paidSpendAvailable
+    ? currency
+      ? `${currency} provider-reported spend in the selected paid-media scope`
+      : "Compatible selected-account spend"
+    : currency
+      ? `No complete ${currency} paid-spend evidence is available in this scope`
+      : firstPaidLimitation ?? "Paid-media evidence is incomplete";
 
-  const knownCustomerOrders = current.newOrders + current.returningOrders;
-  const customerOrderTotal = knownCustomerOrders + current.unknownCustomerOrders;
-  const customerOrderMix = [
-    {
-      label: "New customer orders",
-      value: current.newOrders,
-      displayValue: percentageOf(current.newOrders, customerOrderTotal),
-      meta: `${formatNumber(current.newOrders)} orders`,
-      tone: "commerce" as const,
-    },
-    {
-      label: "Returning customer orders",
-      value: current.returningOrders,
-      displayValue: percentageOf(current.returningOrders, customerOrderTotal),
-      meta: `${formatNumber(current.returningOrders)} orders`,
-      tone: "profit" as const,
-    },
-    ...(current.unknownCustomerOrders > 0 ? [{
-      label: "Unclassified orders",
-      value: current.unknownCustomerOrders,
-      displayValue: percentageOf(current.unknownCustomerOrders, customerOrderTotal),
-      meta: `${formatNumber(current.unknownCustomerOrders)} orders`,
-      tone: "warning" as const,
-    }] : []),
-  ];
+  const recommendations = (decisions.data?.recommendations ?? [])
+    .filter((item) => item.lifecycleState === "OPEN" || item.lifecycleState === "REVIEWED")
+    .sort((a, b) => b.priority - a.priority);
+  const scopeExtras = paidScopeExtras(provider, accountId, currency);
+  const decisionsHref = scopedRangeHref("/app/intelligence", period.range, scopeExtras);
 
-  const acquisitionItems = acquisitionSection?.available
-    ? acquisitionSection.data.items.map((item) => ({
-        label: sourceLabel(item.platform),
-        value: item.currentSessions,
-        displayValue: formatNumber(item.currentSessions),
-        meta: item.change == null
-          ? `${formatNumber(item.comparisonSessions)} sessions in previous period`
-          : `${formatRelativeChange(item.change)} vs previous`,
-        tone: sourceTone(item.platform),
-      }))
+  const topProducts = topProductsSection?.available ? topProductsSection.data.slice(0, 5) : [];
+  const allInventoryItems = inventorySection.available ? inventorySection.data.items : [];
+  const inventoryItems = inventorySection.available
+    ? [...allInventoryItems]
+      .sort((a, b) => (a.daysCover ?? Number.POSITIVE_INFINITY) - (b.daysCover ?? Number.POSITIVE_INFINITY))
+      .slice(0, 5)
     : [];
-
-  const customerAnalytics = customerSection?.available ? customerSection.data : null;
+  const inventoryByProduct = new Map<string, (typeof allInventoryItems)[number]>();
+  for (const row of allInventoryItems) {
+    const previous = inventoryByProduct.get(row.product.id);
+    if (!previous || (row.daysCover ?? Number.POSITIVE_INFINITY) < (previous.daysCover ?? Number.POSITIVE_INFINITY)) {
+      inventoryByProduct.set(row.product.id, row);
+    }
+  }
 
   return (
-    <div className="feature-page v3-home home-overview-dense">
-      <PageHeader
-        eyebrow="Workspace"
-        title="Home"
-        description={`${store.name} · ${selectedPeriodLabel}`}
-        actions={<>
-          <AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={dashboard.loading || unifiedHome.loading || decisions.loading} onChange={setPeriod} />
-          <button className="secondary-button" type="button" disabled={dashboard.loading || unifiedHome.loading || decisions.loading} onClick={() => void Promise.all([dashboard.reload(), unifiedHome.reload(), decisions.reload(), pixelBehavior.reload()])}>Refresh</button>
-          <Link className="primary-button" href={decisionsHref}>Review decisions</Link>
-        </>}
+    <div className="feature-page stride-home-v2">
+      <span
+        aria-hidden="true"
+        className="pointer-events-none fixed right-0 top-[29vh] z-30 h-36 w-[3px] rounded-l-full bg-[var(--ui-info)] opacity-45"
+        style={{ boxShadow: "0 0 26px color-mix(in srgb, var(--ui-info) 48%, transparent)" }}
       />
 
-      {unifiedHome.error ? <StatePanel tone="error" eyebrow="PAID MEDIA" title="Unified paid-media economics could not be loaded." description={unifiedHome.error} action={<button className="secondary-button" onClick={() => void unifiedHome.reload()}>Retry paid media</button>} /> : null}
-      {paidLimitations.length ? <StatePanel tone={paidLimitations.some((item) => item.status === "BLOCKED") ? "error" : "warning"} eyebrow="PAID MEDIA EVIDENCE" title="Paid-media evidence needs attention." description={primaryPaidLimitation} action={<Link className="secondary-button" href="/app/settings/data-quality">Review data quality</Link>} /> : null}
+      <PageHeader
+        eyebrow="Home"
+        title={greeting}
+        description={`${store.name} · ${selectedPeriodLabel}`}
+        actions={headerActions}
+      />
 
-      <section className="v3-metric-grid home-kpi-grid" aria-label="Business performance summary">
-        <MetricCard label="Net revenue" value={formatMoney(current.netOrderValue, data.currency)} change={commerceChange.netOrderValue} tone="commerce" points={revenueTrend} detail={`${formatNumber(current.orders)} orders`} />
-        <MetricCard label="Contribution after advertising" value={paidLoading ? "Loading…" : contributionAvailable ? formatMoney(economics!.contributionAfterAdvertising!, paidCurrency) : "Unavailable"} change={contributionAvailable ? unified?.blendedEconomics.change.contributionAfterAdvertising ?? null : null} tone="profit" detail={contributionAvailable ? "Revenue after costs and paid spend" : "Unavailable when required paid-media or cost evidence is incomplete"} />
-        <MetricCard label="Orders" value={formatNumber(current.orders)} change={commerceChange.orders} tone="info" points={orderTrend} detail="Completed Shopify orders" />
-        <MetricCard label="Units sold" value={formatNumber(current.units)} change={commerceChange.units} tone="commerce" points={unitTrend} detail={`${current.orders ? (current.units / current.orders).toFixed(2) : "0.00"} units / order`} />
-        <MetricCard label="Avg. order value" value={current.aov == null ? "—" : formatMoney(current.aov, data.currency)} change={commerceChange.aov} tone="profit" detail="Net order value ÷ orders" />
-
+      <section className="advertising-provider-scope home-paid-scope" aria-label="Home paid-media currency scope">
+        <label>
+          <span>Paid currency</span>
+          <select aria-label="Home paid-media currency" value={currency ?? ""} onChange={(event) => changeCurrency(event.target.value)}>
+            <option value="">Store-compatible ({data.currency})</option>
+            {currencyOptions(scopeCurrencies, currency).map((code) => <option key={code} value={code}>{code}</option>)}
+          </select>
+        </label>
+        <span className="filter-result-count">Shopify commerce stays {data.currency} · Paid scope {currency ?? data.currency} · {provider === "ALL" ? "All providers" : providerLabel(provider)}</span>
+        <Link className="text-action" href={scopedRangeHref("/app/ads", period.range, scopeExtras)}>Manage paid scope →</Link>
       </section>
 
-      {pixelUnavailable ? <StatePanel tone="error" eyebrow="STOREFRONT DATA" title="Stride Pixel analytics are temporarily unavailable." description={pixelBehavior.error ?? "The Pixel is active, but current behavior analytics could not be loaded."} action={<button className="secondary-button" type="button" onClick={() => void pixelBehavior.reload()}>Retry Pixel analytics</button>} /> : null}
+      {foreignPaidScope ? (
+        <div className="home-inline-notice" role="status">
+          <span>Paid-media scope is {currency}; Shopify commerce remains {data.currency}.</span>
+          <span>Stride shows the {currency} paid evidence but does not invent an FX conversion, so MER and contribution after ads stay unavailable across currencies.</span>
+        </div>
+      ) : null}
 
-      <div className="v3-dashboard-grid home-primary-grid">
-        <ChartCard className="home-revenue-card" eyebrow="Performance" title="Revenue & refunds" description="Daily net revenue and linked refunds" action={<Link className="text-action" href="/app/analytics">Open analytics →</Link>}>
-          <div className="home-revenue-totals"><div><span>Net revenue</span><strong>{formatMoney(current.netOrderValue, data.currency)}</strong></div><div><span>Refunds</span><strong>{formatMoney(current.refunds, data.currency)}</strong></div></div>
+      {dashboard.error ? (
+        <div className="home-inline-notice home-inline-notice-warning" role="status">
+          <span>Showing the last available commerce snapshot because refresh failed.</span>
+          <button className="text-action" type="button" onClick={() => void dashboard.reload()}>Retry</button>
+        </div>
+      ) : null}
+
+      <section className="v3-metric-grid home-kpis-v2" aria-label="Business performance summary">
+        <MetricCard
+          label="Net revenue"
+          value={formatMoney(current.netOrderValue, data.currency)}
+          change={commerceChange.netOrderValue}
+          tone="commerce"
+          points={revenueTrend}
+          detail={`${formatNumber(current.orders)} Shopify orders · ${data.currency}`}
+          footer={<KpiDefinition text="Shopify order value after recorded refunds in the selected period. Shopify currency is never silently converted." />}
+        />
+        <MetricCard
+          label="Paid spend"
+          value={paidLoading ? "Loading…" : paidSpendAvailable ? formatMoney(paidSpendValue!, paidCurrency) : "Unavailable"}
+          change={!currency && paidSpendAvailable ? unified?.blendedEconomics.change.compatiblePaidSpend ?? null : null}
+          inverseChange
+          tone="paid"
+          detail={paidSpendDetail}
+          footer={<KpiDefinition text="Paid spend is shown only for a single explicit currency, or as store-currency-compatible selected-account spend. Different currencies are never silently added." />}
+        />
+        <MetricCard
+          label="Contribution after ads"
+          value={paidLoading ? "Loading…" : contributionAvailable ? formatMoney(economics!.contributionAfterAdvertising!, data.currency) : "Unavailable"}
+          change={contributionAvailable ? unified?.blendedEconomics.change.contributionAfterAdvertising ?? null : null}
+          tone="profit"
+          detail={foreignPaidScope ? `Requires ${data.currency} paid spend; ${currency} is shown separately` : contributionAvailable ? "Commerce contribution after compatible paid spend" : firstPaidLimitation ?? "Requires compatible paid and cost evidence"}
+          footer={<KpiDefinition text="Commerce contribution after known product costs and compatible same-currency paid-media spend. It is not net profit." />}
+        />
+        <MetricCard
+          label="Blended MER"
+          value={paidLoading ? "Loading…" : merAvailable ? formatRatio(economics!.mer) : "Unavailable"}
+          change={merAvailable ? unified?.blendedEconomics.change.mer ?? null : null}
+          tone="info"
+          detail={foreignPaidScope ? `Shopify ${data.currency} revenue cannot be divided by ${currency} spend without FX` : merAvailable ? "Shopify net revenue ÷ compatible paid spend" : firstPaidLimitation ?? "Requires complete compatible paid spend"}
+          footer={<KpiDefinition text="Shopify net revenue divided by compatible paid-media spend for the same selected period and currency." />}
+        />
+      </section>
+
+      <div className="home-primary-v2">
+        <ChartCard
+          className="home-performance-card"
+          eyebrow="Performance"
+          title="Business performance"
+          description="Daily Shopify evidence, with exact values on hover. No paid-media total is projected into days Stride did not observe."
+          action={<Link className="text-action" href={scopedRangeHref("/app/analytics", period.range, scopeExtras)}>Open analytics →</Link>}
+        >
           {performance.available ? (
-            <SimpleLineChart
-              labels={points.map((point) => point.date)}
-              series={[
-                { key: "revenue", label: "Net revenue", values: revenueTrend, tone: "commerce" },
-                { key: "refunds", label: "Refunds", values: refundTrend, tone: "danger" },
-              ]}
-              yLabel={data.currency}
+            <HomePerformanceChart
+              points={points}
+              currency={data.currency}
+              revenueChange={commerceChange.netOrderValue}
+              ordersChange={commerceChange.orders}
+              refundsChange={commerceChange.refunds}
             />
           ) : <div className="v3-chart-empty">Performance trend is temporarily unavailable.</div>}
         </ChartCard>
 
-        <ChartCard className="home-funnel-card" eyebrow="Storefront" title="Conversion funnel" description="Observed first-party sessions from Stride Pixel." action={<Link className="text-action" href={storefrontHref}>Open Storefront →</Link>}>
-          {behavior ? (
-            <>
-              <div className="home-funnel-summary">
-                <div><span>Conversion rate</span><strong>{formatPercent(behavior.linkedPurchaseRate)}</strong>{pixelChange?.linkedPurchaseRate == null ? null : <small>{formatRelativeChange(pixelChange.linkedPurchaseRate)} vs previous</small>}</div>
-                <div><span>Checkout abandonment</span><strong>{checkoutAbandonmentRate == null ? "—" : formatPercent(checkoutAbandonmentRate)}</strong><small>{formatNumber(behavior.linkedPurchaseSessions)} linked purchases</small></div>
-              </div>
-              <SessionFunnel steps={[
-                { label: "Sessions", value: behavior.sessions },
-                { label: "Product viewed", value: behavior.productViewSessions },
-                { label: "Added to cart", value: behavior.addToCartSessions },
-                { label: "Checkout started", value: behavior.checkoutStartSessions },
-                { label: "Purchased", value: behavior.linkedPurchaseSessions },
-              ]} />
-            </>
-          ) : <div className="v3-chart-empty">{pixelInstalled ? "Loading first-party funnel…" : "Activate Stride Pixel to see the storefront funnel."}</div>}
+        <ChartCard
+          className="home-decisions-card"
+          eyebrow="Decision feed"
+          title="Needs attention"
+          description={recommendations.length ? `${recommendations.length} current finding${recommendations.length === 1 ? "" : "s"} crossed Stride thresholds.` : "No current finding crossed a deterministic threshold."}
+          action={
+            <div className="home-card-actions">
+              {recommendations.length ? <span className="home-finding-count">{recommendations.length}</span> : null}
+              <Link className="text-action" href={decisionsHref}>View all →</Link>
+            </div>
+          }
+        >
+          {decisions.error ? (
+            <StatePanel
+              tone="error"
+              title="Findings could not be loaded."
+              description={decisions.error}
+              action={<button className="secondary-button" type="button" onClick={() => void decisions.reload()}>Retry</button>}
+            />
+          ) : recommendations.length ? (
+            <div className="home-finding-list">
+              {recommendations.slice(0, 4).map((item) => (
+                <Link className="home-finding-row" data-severity={item.severity} href={decisionsHref} key={item.occurrenceKey}>
+                  <span className="home-finding-rail" aria-hidden="true" />
+                  <div className="home-finding-copy">
+                    <div className="home-finding-meta">
+                      <span>{titleCase(item.category)}</span>
+                      {item.entityName ? <span>{item.entityName}</span> : null}
+                    </div>
+                    <strong>{item.title}</strong>
+                    <div className="mt-2 grid gap-1.5">
+                      <FindingDetail label="Evidence" value={findingEvidence(item)} />
+                      <FindingDetail label="Next" value={item.suggestedAction} />
+                    </div>
+                  </div>
+                  <span className="home-finding-action">Review →</span>
+                </Link>
+              ))}
+            </div>
+          ) : decisions.loading ? (
+            <div className="home-findings-loading" aria-label="Loading current findings">
+              <span /><span /><span />
+            </div>
+          ) : (
+            <div className="home-calm-state">
+              <span className="home-calm-mark" aria-hidden="true">✓</span>
+              <div><strong>Nothing urgent right now.</strong><p>No current deterministic finding crossed a Stride rule threshold.</p></div>
+            </div>
+          )}
         </ChartCard>
-
       </div>
 
-      <div className="home-insights-grid">
-        <ChartCard className="home-customers-card" eyebrow="Customers" title="New vs returning order mix" description="Share of orders, not unique customers" action={<Link className="text-action" href="/app/analytics/acquisition">Open acquisition →</Link>}>
-          <OrderMixDonut segments={customerOrderMix} />
-          {customerAnalytics ? (
-            <details className="home-customer-details">
-              <summary>View customer breakdown</summary>
-              <div className="home-customer-segments">
-              <CustomerSegment
-                label="New customer orders"
-                orders={customerAnalytics.segments.new.current.orders}
-                revenue={customerAnalytics.segments.new.current.netOrderValue}
-                aov={customerAnalytics.segments.new.current.aov}
-                totalOrders={customerAnalytics.total.current.orders}
-                currency={customerAnalytics.currency}
-                change={customerAnalytics.segments.new.change.orders}
-              />
-              <CustomerSegment
-                label="Returning customer orders"
-                orders={customerAnalytics.segments.returning.current.orders}
-                revenue={customerAnalytics.segments.returning.current.netOrderValue}
-                aov={customerAnalytics.segments.returning.current.aov}
-                totalOrders={customerAnalytics.total.current.orders}
-                currency={customerAnalytics.currency}
-                change={customerAnalytics.segments.returning.change.orders}
-              />
-              <div className="home-customer-coverage"><span>Customer classification coverage</span><strong>{formatPercent(customerAnalytics.coverage.current)}</strong></div>
-              </div>
-            </details>
-          ) : null}
-        </ChartCard>
+      <HomeStorefrontFunnel range={period.range} />
 
-        <ChartCard className="home-acquisition-card" eyebrow="Acquisition" title="Paid sessions by platform" description="First paid-platform touch per session" action={<Link className="text-action" href="/app/attribution">Open attribution →</Link>}>
-          {acquisitionSection?.available ? (
-            <AcquisitionSources items={acquisitionItems} />
-          ) : <div className="v3-chart-empty">{pixelInstalled ? "Paid-platform session evidence is temporarily unavailable." : "Activate Stride Pixel to see sessions from ad platforms."}</div>}
-        </ChartCard>
-
-        <ChartCard eyebrow="Products" title="Top products by net revenue" description={`The strongest Shopify products inside ${selectedPeriodLabel.toLowerCase()}.`} action={<Link className="text-action" href="/app/analytics/products">Open product analytics →</Link>}>
+      <div className="home-context-v2">
+        <ChartCard
+          className="home-products-card"
+          eyebrow="Commerce"
+          title="Products driving revenue"
+          description="Top Shopify products, connected directly to the inventory context Stride sees elsewhere on Home."
+          action={<Link className="text-action" href={scopedRangeHref("/app/analytics/products", period.range, scopeExtras)}>Product analytics →</Link>}
+        >
           {topProductsSection?.available ? (
-            <RankedBars items={topProducts.map((row) => ({
-              label: row.product.title,
-              value: row.netRevenue,
-              displayValue: formatMoney(row.netRevenue, data.currency),
-              meta: `${formatNumber(row.netUnits)} net units · ${formatNumber(row.orderCount)} orders`,
-              tone: "commerce",
-            }))} empty="No product revenue is available for this period." />
-          ) : <div className="v3-chart-empty">Top-product summary is temporarily unavailable.</div>}
+            topProducts.length ? (
+              <div className="home-table-wrap">
+                <table className="home-compact-table">
+                  <thead><tr><th>Product</th><th>Revenue</th><th>Units</th><th>Inventory</th></tr></thead>
+                  <tbody>
+                    {topProducts.map((row) => {
+                      const inventory = inventoryByProduct.get(row.product.id);
+                      const state = inventory ? inventoryStatus(inventory.daysCover, inventory.available, inventory.unitsPerDay) : null;
+                      const highlighted = hoveredProductId === row.product.id;
+                      return (
+                        <tr
+                          key={row.product.id}
+                          className="transition-colors duration-150"
+                          style={{ background: highlighted ? "var(--ui-accent-soft)" : undefined }}
+                          onMouseEnter={() => setHoveredProductId(row.product.id)}
+                          onMouseLeave={() => setHoveredProductId(null)}
+                          onFocus={() => setHoveredProductId(row.product.id)}
+                          onBlur={() => setHoveredProductId(null)}
+                        >
+                          <td>
+                            <button className="home-entity-button inline-flex items-center gap-2.5" type="button" onClick={() => setQuickViewProductId(row.product.id)}>
+                              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md border border-[var(--ui-border)] bg-[var(--ui-surface-soft)] text-[10px] font-bold text-[var(--ui-text-muted)]" aria-hidden="true">{row.product.title.slice(0, 1).toUpperCase()}</span>
+                              <span className="truncate">{row.product.title}</span>
+                            </button>
+                          </td>
+                          <td>{formatMoney(row.netRevenue, data.currency)}</td>
+                          <td>{formatNumber(row.netUnits)}</td>
+                          <td>{state ? <StatusBadge status={state.label} tone={state.tone} /> : <span className="text-[10px] text-[var(--ui-text-faint)]">No stock context</span>}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            ) : <div className="v3-chart-empty">No product revenue is available for this period.</div>
+          ) : <div className="v3-chart-empty">Product performance is temporarily unavailable.</div>}
         </ChartCard>
 
-      </div>
-
-      <section className="v3-metric-grid home-secondary-kpis" aria-label="Advertising and checkout summary">
-        <MetricCard label="Paid spend" value={paidLoading ? "Loading…" : paidSpendAvailable ? formatMoney(economics!.compatiblePaidSpend!, paidCurrency) : "Unavailable"} change={paidSpendAvailable ? unified?.blendedEconomics.change.compatiblePaidSpend ?? null : null} inverseChange tone="paid" detail={paidSpendAvailable ? "Complete same-currency selected-account evidence" : primaryPaidLimitation} />
-        <MetricCard label="Blended MER" value={paidLoading ? "Loading…" : merAvailable ? formatRatio(economics!.mer) : "Unavailable"} change={merAvailable ? unified?.blendedEconomics.change.mer ?? null : null} tone="profit" detail={merAvailable ? "Shopify net order value ÷ backend-validated compatible paid spend" : "Unavailable when required paid-media evidence is incomplete"} />
-        <MetricCard label="Checkout abandonment" value={checkoutAbandonmentValue} tone={checkoutAbandonmentRate != null && checkoutAbandonmentRate >= 0.7 ? "warning" : "commerce"} detail={checkoutAbandonmentDetail} />
-      </section>
-
-      <ChartCard className="home-decisions-card home-decisions-compact" eyebrow="Decisions" title="What needs attention" description="Prioritized findings for the selected period" action={<Link className="text-action" href={decisionsHref}>Open all decisions →</Link>}>
-        {decisions.error ? <StatePanel tone="error" title="Decision intelligence is unavailable." description={decisions.error} action={<button className="secondary-button" type="button" onClick={() => void decisions.reload()}>Retry decisions</button>} /> : recommendations.length ? (
-          <div className="v3-attention-list home-decision-list">
-            {recommendations.slice(0, 5).map((item) => (
-              <Link className="v3-attention-row" href={decisionsHref} key={item.occurrenceKey}>
-                <span>{titleCase(item.category)}</span>
-                <div><strong>{item.title}</strong><small>{item.decisionMessage ?? item.suggestedAction}</small></div>
-                <StatusBadge status={item.decisionAction} tone={item.severity === "CRITICAL" || item.severity === "HIGH" ? "danger" : item.severity === "MEDIUM" ? "warn" : "neutral"} />
-              </Link>
-            ))}
-          </div>
-        ) : decisions.loading ? <StatePanel title="Loading current decisions…" /> : <StatePanel title="Nothing urgent right now." description="No current active deterministic finding crossed a backend rule threshold." />}
-      </ChartCard>
-
-      <div className="v3-dashboard-grid v3-equal home-context-grid">
-        <ChartCard eyebrow="Paid media" title="Provider distribution" description="Reported spend by provider and currency" action={<Link className="text-action" href={advertisingHref}>Open Advertising →</Link>}>
-          {providerDistribution.length ? <RankedBars items={providerDistribution} /> : <StatePanel title="Paid-media distribution unavailable." description="No compatible provider spend is available for this range. Missing evidence is not displayed as zero." />}
-        </ChartCard>
-        <ChartCard eyebrow="Inventory" title="Products closest to stock pressure" description={`Lowest observed days of cover using selling velocity from the selected ${windowDays}-day window.`} action={<Link className="text-action" href="/app/inventory">Open inventory →</Link>}>
-          {inventory.available ? (
-            <RankedBars items={inventoryItems.map((row) => ({
-              label: row.product.title,
-              value: row.daysCover == null ? 0 : Math.max(0, 30 - Math.min(30, row.daysCover)),
-              displayValue: row.daysCover == null ? "No velocity" : `${row.daysCover.toFixed(1)}d cover`,
-              meta: `${formatNumber(row.available)} available · ${row.unitsPerDay.toFixed(2)}/day`,
-              tone: row.daysCover != null && row.daysCover <= 7 ? "danger" : row.daysCover != null && row.daysCover <= 14 ? "warning" : "commerce",
-            }))} empty="No inventory rows are available yet." />
+        <ChartCard
+          className="home-inventory-card"
+          eyebrow="Operations"
+          title="Inventory pressure"
+          description="The products closest to a stock constraint, ordered by observed days of cover."
+          action={<Link className="text-action" href="/app/inventory">Open inventory →</Link>}
+        >
+          {inventorySection.available ? (
+            inventoryItems.length ? (
+              <div className="home-inventory-list">
+                {inventoryItems.map((row) => {
+                  const status = inventoryStatus(row.daysCover, row.available, row.unitsPerDay);
+                  const pressure = inventoryPressure(row.daysCover);
+                  const highlighted = hoveredProductId === row.product.id;
+                  return (
+                    <article
+                      className="home-inventory-row transition-colors duration-150"
+                      key={row.inventoryItemId}
+                      style={{ background: highlighted ? "var(--ui-accent-soft)" : undefined }}
+                      onMouseEnter={() => setHoveredProductId(row.product.id)}
+                      onMouseLeave={() => setHoveredProductId(null)}
+                      onFocus={() => setHoveredProductId(row.product.id)}
+                      onBlur={() => setHoveredProductId(null)}
+                    >
+                      <div className="home-inventory-title-row">
+                        <button className="home-entity-button" type="button" onClick={() => setQuickViewProductId(row.product.id)}>{row.product.title}</button>
+                        <StatusBadge status={status.label} tone={status.tone} />
+                      </div>
+                      <div className="home-inventory-track" aria-hidden="true"><i data-tone={status.tone} style={{ width: `${pressure}%` }} /></div>
+                      <div className="home-inventory-meta">
+                        <span>{row.daysCover == null ? "No observed sales velocity" : `${row.daysCover.toFixed(1)} days cover`}</span>
+                        <span>{formatNumber(row.available)} available · {row.unitsPerDay.toFixed(2)}/day</span>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            ) : <div className="v3-chart-empty">No inventory rows are available yet.</div>
           ) : <div className="v3-chart-empty">Inventory context is unavailable.</div>}
         </ChartCard>
       </div>
 
-      <ChartCard className="home-data-health-card" eyebrow="Data health" title="Can Stride trust the inputs?" description="Data reliability stays visible, but stays secondary to the operating picture." action={<Link className="text-action" href="/app/settings/data-quality">Open data health →</Link>}>
-        <div className="v3-health-grid home-health-row">
-          <HealthItem tone={data.availability.shopify.orderHistory.syncReady ? "good" : "warn"} title="Shopify" detail={data.availability.shopify.orderHistory.syncReady ? "Business data ready" : "Order history needs attention"} meta={relativeTime(data.availability.shopify.lastStoreSyncedAt)} />
-          <HealthItem tone={unified && activeProviderCount > 0 && !unifiedHome.error ? "good" : "warn"} title="Paid media" detail={paidLoading ? "Loading provider evidence" : `${formatNumber(activeProviderCount)} active provider${activeProviderCount === 1 ? "" : "s"}`} meta={unified ? titleCase(unified.dataQuality.confidence) : "Unavailable"} />
-          <HealthItem tone={pixelInstalled && !pixelUnavailable ? "good" : "warn"} title="Stride Pixel" detail={!pixelInstalled ? "Not active" : pixelUnavailable ? "Analytics unavailable" : `${behavior ? formatNumber(behavior.sessions) : "Loading"} sessions in period`} meta={!pixelInstalled ? "—" : pixelUnavailable ? "Needs retry" : relativeTime(store.pixelInstallation?.lastEventAt)} />
-          <HealthItem tone={data.availability.inventoryMode === "TRUSTED" ? "good" : "warn"} title="Inventory" detail={data.availability.inventoryMode === "TRUSTED" ? "Trusted for decisions" : "Visible, not trusted for rules"} meta={titleCase(data.availability.inventoryMode)} />
-        </div>
+      <ChartCard
+        className="home-paid-media-card"
+        eyebrow="Marketing"
+        title="Paid media"
+        description="Provider-reported performance by connected source. These values stay separate from unique Shopify revenue."
+        action={<Link className="text-action" href={scopedRangeHref("/app/ads", period.range, scopeExtras)}>Open Marketing →</Link>}
+      >
+        {unifiedHome.error ? (
+          <StatePanel
+            tone="error"
+            title="Paid-media snapshot could not be loaded."
+            description={unifiedHome.error}
+            action={<button className="secondary-button" type="button" onClick={() => void unifiedHome.reload()}>Retry paid media</button>}
+          />
+        ) : paidLoading ? (
+          <div className="home-media-loading" aria-label="Loading paid-media snapshot"><span /><span /><span /></div>
+        ) : providerEvidence.length ? (
+          <div className="home-provider-grid">
+            {providerEvidence.map((row) => {
+              const latestSync = row.current.latestSyncedAt ?? null;
+              return (
+                <Link className="home-provider-card group/provider" href={scopedAdsHref(row.provider, period.range, row.currency)} key={`${row.provider}:${row.currency ?? "unknown"}`}>
+                  <div className="home-provider-head">
+                    <span className={`home-provider-mark home-provider-${row.provider.toLowerCase().replace("_", "-")}`} aria-hidden="true" />
+                    <div>
+                      <strong>{providerLabel(row.provider)}</strong>
+                      <small>{row.accountIds.length} account{row.accountIds.length === 1 ? "" : "s"} · {row.currency ?? "Currency unknown"}</small>
+                    </div>
+                    <span className={row.current.evidenceAvailable ? "home-provider-state is-ready" : "home-provider-state is-unavailable"}>{row.current.evidenceAvailable ? "Ready" : "Unavailable"}</span>
+                  </div>
+                  <dl className="home-provider-metrics">
+                    <div><dt>Spend</dt><dd>{row.current.evidenceAvailable && row.current.spend != null ? (row.currency ? formatMoney(row.current.spend, row.currency) : formatNumber(row.current.spend)) : "—"}</dd></div>
+                    <div><dt>Provider ROAS</dt><dd>{row.current.evidenceAvailable ? formatRatio(row.current.providerRoas) : "—"}</dd></div>
+                    <div><dt>Clicks</dt><dd>{row.current.evidenceAvailable ? formatNumber(row.current.clicks) : "—"}</dd></div>
+                  </dl>
+                  <div className="mt-3 flex items-center justify-between border-t border-[var(--ui-border)] pt-2 text-[10px] text-[var(--ui-text-faint)]">
+                    <span>{latestSync ? `Synced ${relativeTime(latestSync)}` : "Sync time unavailable"}</span>
+                    <span className="font-semibold text-[var(--ui-text-muted)] transition-transform group-hover/provider:translate-x-0.5">Inspect →</span>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="home-calm-state">
+            <span className="home-calm-mark" aria-hidden="true">＋</span>
+            <div><strong>No paid-media evidence yet.</strong><p>Connect Meta, TikTok or Google Ads to add paid-media context to Home.</p></div>
+          </div>
+        )}
+
+        {firstPaidLimitation && !foreignPaidScope ? (
+          <div className="home-media-note" role="status">
+            <span>Some paid-media metrics are unavailable.</span>
+            <p>{firstPaidLimitation} Missing evidence stays unavailable and is never treated as zero.</p>
+            <Link className="text-action" href={scopedRangeHref("/app/settings/data-quality", period.range, scopeExtras)}>Review data availability →</Link>
+          </div>
+        ) : null}
       </ChartCard>
+
+      <ProductQuickViewDrawer productId={quickViewProductId} range={period.range} onClose={() => setQuickViewProductId(null)} />
     </div>
   );
 }
 
-function percentageOf(value: number, total: number) {
-  return total > 0 ? `${((value / total) * 100).toFixed(1)}%` : "—";
+function OverviewSkeleton({
+  greeting,
+  storeName,
+  periodLabel,
+  actions,
+}: {
+  greeting: string;
+  storeName: string;
+  periodLabel: string;
+  actions: ReactNode;
+}) {
+  return (
+    <div className="feature-page stride-home-v2 home-is-loading" aria-busy="true">
+      <PageHeader eyebrow="Home" title={greeting} description={`${storeName} · ${periodLabel}`} actions={actions} />
+      <section className="home-kpi-skeleton-grid" aria-label="Loading business performance">
+        {Array.from({ length: 4 }, (_, index) => <div className="home-skeleton-card" key={index}><span /><strong /><small /></div>)}
+      </section>
+      <div className="home-primary-v2"><div className="home-skeleton-panel home-skeleton-panel-large" /><div className="home-skeleton-panel" /></div>
+      <div className="home-skeleton-panel home-skeleton-media" />
+      <div className="home-context-v2"><div className="home-skeleton-panel" /><div className="home-skeleton-panel" /></div>
+      <div className="home-skeleton-panel home-skeleton-media" />
+    </div>
+  );
 }
 
-function formatPointChange(value: number) {
-  const points = value * 100;
-  if (Math.abs(points) < 0.05) return "No material change";
-  return `${points > 0 ? "+" : ""}${points.toFixed(1)} pts`;
+function KpiDefinition({ text }: { text: string }) {
+  return <span className="cursor-help text-[9.5px] text-[var(--ui-text-faint)]" title={text}>ⓘ Definition</span>;
 }
 
-function formatRelativeChange(value: number) {
-  const percent = value * 100;
-  if (Math.abs(percent) < 0.05) return "No material change";
-  return `${percent > 0 ? "+" : ""}${percent.toFixed(1)}%`;
+function FindingDetail({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="grid grid-cols-[52px_minmax(0,1fr)] gap-2 text-[10px] leading-[1.35]">
+      <span className="font-bold uppercase tracking-[.06em] text-[var(--ui-text-faint)]">{label}</span>
+      <p className="m-0 text-[var(--ui-text-muted)]">{value}</p>
+    </div>
+  );
 }
 
-function sourceLabel(source: string) {
-  switch (source) {
-    case "FACEBOOK": return "Facebook";
-    case "INSTAGRAM": return "Instagram";
-    case "META": return "Meta (surface unknown)";
-    case "GOOGLE": return "Google";
-    case "TIKTOK": return "TikTok";
-    default: return titleCase(source);
+function findingEvidence(item: IntelligenceRecommendation) {
+  const message = item.decisionMessage?.trim();
+  if (message) return message;
+  const summary = item.summary?.trim();
+  if (summary) return summary;
+  return `Observed during ${item.observationStart} → ${item.observationEnd}.`;
+}
+
+function greetingForTimeZone(timeZone: string, firstName: string | null) {
+  let base = "Business overview";
+  try {
+    const hour = Number(new Intl.DateTimeFormat("en-US", { hour: "2-digit", hourCycle: "h23", timeZone }).format(new Date()));
+    if (hour < 12) base = "Good morning";
+    else if (hour < 18) base = "Good afternoon";
+    else base = "Good evening";
+  } catch {
+    base = "Business overview";
   }
+  return firstName ? `${base}, ${firstName}` : base;
 }
 
-function sourceTone(source: string): "commerce" | "paid" | "profit" | "warning" | "danger" | "info" {
-  if (source === "FACEBOOK" || source === "INSTAGRAM" || source === "META" || source === "TIKTOK") return "paid";
-  if (source === "GOOGLE") return "commerce";
-  return "info";
+function scopedAdsHref(provider: UnifiedProvider | "ALL", range: AnalyticsPeriodSelection["range"], currency?: string | null) {
+  return scopedRangeHref("/app/ads", range, currency ? { provider, currency } : { provider });
 }
 
-function providerLabel(provider: string) {
-  if (provider === "GOOGLE_ADS") return "Google Ads";
-  if (provider === "TIKTOK") return "TikTok";
-  return "Meta";
-}
-
-function scopedDecisionsHref(range: AnalyticsPeriodSelection["range"]) {
-  const params = new URLSearchParams({ provider: "ALL" });
+function scopedRangeHref(path: string, range: AnalyticsPeriodSelection["range"], extras: Record<string, string> = {}) {
+  const params = new URLSearchParams(extras);
   if (range.from && range.to) {
     params.set("from", range.from);
     params.set("to", range.to);
@@ -386,58 +583,61 @@ function scopedDecisionsHref(range: AnalyticsPeriodSelection["range"]) {
   } else if (range.days != null) {
     params.set("days", String(range.days));
   }
-  return `/app/intelligence?${params.toString()}`;
-}
-
-function scopedAdvertisingHref(range: AnalyticsPeriodSelection["range"]) {
-  const params = new URLSearchParams();
-  if (range.from && range.to) {
-    params.set("from", range.from);
-    params.set("to", range.to);
-  }
-  if (range.days != null) params.set("days", String(range.days));
   const query = params.toString();
-  return query ? `/app/ads?${query}` : "/app/ads";
+  return query ? `${path}?${query}` : path;
 }
 
-function scopedStorefrontHref(range: AnalyticsPeriodSelection["range"]) {
-  const params = new URLSearchParams();
-  if (range.from && range.to) {
-    params.set("from", range.from);
-    params.set("to", range.to);
-  }
-  if (range.days != null) params.set("days", String(range.days));
-  const query = params.toString();
-  return query ? `/app/behavior?${query}` : "/app/behavior";
+function paidScopeExtras(provider: UnifiedProvider | "ALL", accountId?: string, currency?: string) {
+  const extras: Record<string, string> = {};
+  if (provider !== "ALL") extras.provider = provider;
+  if (accountId) extras.accountId = accountId;
+  if (currency) extras.currency = currency;
+  return extras;
 }
 
-function CustomerSegment({
-  label,
-  orders,
-  revenue,
-  aov,
-  totalOrders,
-  currency,
-  change,
-}: {
-  label: string;
-  orders: number;
-  revenue: number;
-  aov: number | null;
-  totalOrders: number;
-  currency: string;
-  change: number | null;
-}) {
-  return (
-    <div className="home-customer-segment">
-      <div><span>{label}</span><strong>{formatNumber(orders)}</strong><small>{percentageOf(orders, totalOrders)} of classified + unclassified orders</small></div>
-      <div><span>Net revenue</span><strong>{formatMoney(revenue, currency)}</strong></div>
-      <div><span>AOV</span><strong>{aov == null ? "—" : formatMoney(aov, currency)}</strong></div>
-      <div><span>Orders vs previous</span><strong>{change == null ? "—" : formatRelativeChange(change)}</strong></div>
-    </div>
-  );
+function providerLabel(provider: UnifiedProvider | "ALL") {
+  if (provider === "GOOGLE_ADS") return "Google Ads";
+  if (provider === "TIKTOK") return "TikTok";
+  if (provider === "ALL") return "All providers";
+  return "Meta";
 }
 
-function HealthItem({ tone, title, detail, meta }: { tone: "good" | "warn"; title: string; detail: string; meta: string }) {
-  return <div className={`v3-health-item ${tone}`}><i /><div><strong>{title}</strong><small>{detail}</small></div><span>{meta}</span></div>;
+function uniqueStrings(values: Array<string | null | undefined>) {
+  return [...new Set(values.filter((value): value is string => Boolean(value)))].sort();
+}
+
+function currencyOptions(values: string[], selected?: string) {
+  return selected && !values.includes(selected) ? [selected, ...values] : values;
+}
+
+function paidSpendForSingleCurrency(rows: Array<{ currency: string | null; current: { evidenceAvailable: boolean; spend: number | null } }>, currency: string) {
+  const scoped = rows.filter((row) => row.currency === currency);
+  if (!scoped.length || scoped.some((row) => !row.current.evidenceAvailable || row.current.spend == null)) return null;
+  return scoped.reduce((sum, row) => sum + (row.current.spend ?? 0), 0);
+}
+
+function inventoryPressure(daysCover: number | null) {
+  if (daysCover == null || !Number.isFinite(daysCover)) return 0;
+  return Math.max(0, Math.min(100, ((30 - Math.min(30, Math.max(0, daysCover))) / 30) * 100));
+}
+
+function inventoryStatus(daysCover: number | null, available: number, unitsPerDay: number) {
+  if (available <= 0) return { label: "Sold out", tone: "danger" as const };
+  if (daysCover == null || !Number.isFinite(daysCover) || unitsPerDay <= 0) return { label: "No velocity", tone: "neutral" as const };
+  if (daysCover <= 7) return { label: "Stockout risk", tone: "danger" as const };
+  if (daysCover <= 14) return { label: "Low cover", tone: "warn" as const };
+  return { label: "Healthy", tone: "good" as const };
+}
+
+function relativeTime(value: string) {
+  const timestamp = new Date(value).getTime();
+  if (!Number.isFinite(timestamp)) return "unknown";
+  const seconds = Math.round((timestamp - Date.now()) / 1000);
+  const formatter = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
+  if (Math.abs(seconds) < 60) return formatter.format(seconds, "second");
+  const minutes = Math.round(seconds / 60);
+  if (Math.abs(minutes) < 60) return formatter.format(minutes, "minute");
+  const hours = Math.round(minutes / 60);
+  if (Math.abs(hours) < 24) return formatter.format(hours, "hour");
+  return formatter.format(Math.round(hours / 24), "day");
 }

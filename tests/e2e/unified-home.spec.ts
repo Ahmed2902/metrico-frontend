@@ -25,7 +25,7 @@ const dashboard = {
     inventory: { available: true, data: { inventoryMode: "TRUSTED", items: [] } },
     recentOrders: { available: true, data: [] },
     topProducts: { available: true, data: [] },
-    performance: { available: true, data: { window: { days: 30, current: { from: "2026-08-25", to: "2026-09-23" }, comparison: { from: "2026-07-26", to: "2026-08-24" } }, methodology: {}, granularity: "DAY", currency: "USD", advertisingCurrencyScope: "STORE_CURRENCY_ONLY", excludedMetaCurrencies: [], alignment: "LOCAL", summary: {}, points: [{ date: "2026-09-23", commerce: { orders: 20, units: 30, orderValue: 2100, refunds: 100, netOrderValue: 2000, discounts: 0, aov: 100, newOrders: 12, returningOrders: 8, unknownCustomerOrders: 0 }, advertising: { spend: 0 }, blended: { mer: null } }] } },
+    performance: { available: true, data: { window: { days: 30, current: { from: "2026-08-25", to: "2026-09-23" }, comparison: { from: "2026-07-26", to: "2026-08-24" } }, methodology: {}, granularity: "DAY", currency: "USD", advertisingCurrencyScope: "STORE_CURRENCY_ONLY", excludedMetaCurrencies: [], alignment: "LOCAL", summary: {}, points: [{ date: "2026-09-22", commerce: { orders: 10, units: 15, orderValue: 1000, refunds: 40, netOrderValue: 960, discounts: 0, aov: 96, newOrders: 6, returningOrders: 4, unknownCustomerOrders: 0 }, advertising: { spend: 0 }, blended: { mer: null } }, { date: "2026-09-23", commerce: { orders: 20, units: 30, orderValue: 2100, refunds: 100, netOrderValue: 2000, discounts: 0, aov: 100, newOrders: 12, returningOrders: 8, unknownCustomerOrders: 0 }, advertising: { spend: 0 }, blended: { mer: null } }] } },
   },
 };
 
@@ -61,41 +61,66 @@ function unifiedHome(available: boolean) {
 
 const decisions = { schemaVersion: "2.0", generatedAt: "2026-09-23T07:00:00.000Z", truthModel: { commerce: "SHOPIFY", paidMedia: "PROVIDER_REPORTED_ATTRIBUTION", storefront: "STRIDE_PIXEL_FIRST_PARTY_OBSERVED", intelligence: "STRIDE_DETERMINISTIC_RULES" }, filters: { provider: "ALL", accountId: null, currency: null }, window: { current: { from: "2026-08-25", to: "2026-09-23" }, comparison: { from: "2026-07-26", to: "2026-08-24" }, days: 30 }, recommendations: [], confidenceModel: { type: "DETERMINISTIC_ENUM", levels: ["LOW", "MEDIUM", "HIGH"], criteria: { LOW: "limited", MEDIUM: "usable", HIGH: "sufficient" }, rankingCompatibilityWeights: { LOW: 0.35, MEDIUM: 0.65, HIGH: 0.9 }, weightsAreProbabilities: false }, dataQuality: { confidence: "HIGH", items: [] }, evaluationBounds: { campaigns: 100, groups: 100, ads: 100, products: 100, truncated: false }, limitations: [] };
 
-test("Home uses unified same-currency paid spend, MER and contribution instead of legacy Meta economics", async ({ page }) => {
+test("Overview uses unified same-currency economics and a provider-neutral paid-media snapshot", async ({ page }) => {
   await installSignedInApiMock(page, {
     "GET /v1/stores/store_test_1/analytics/dashboard": { json: dashboard },
     "GET /v1/stores/store_test_1/analytics/unified/home": { json: unifiedHome(true) },
     "GET /v1/stores/store_test_1/analytics/unified/decisions": { json: decisions },
   });
   await page.goto("/app/overview");
+
   const paidSpend = page.locator(".v3-metric-card").filter({ has: page.getByText("Paid spend", { exact: true }) });
   const mer = page.locator(".v3-metric-card").filter({ has: page.getByText("Blended MER", { exact: true }) });
-  const contribution = page.locator(".v3-metric-card").filter({ has: page.getByText("Contribution after advertising", { exact: true }) });
+  const contribution = page.locator(".v3-metric-card").filter({ has: page.getByText("Contribution after ads", { exact: true }) });
   await expect(paidSpend).toContainText("$300.00");
-  await expect(mer).toContainText("6.67");
+  await expect(mer).toContainText("6.67×");
   await expect(contribution).toContainText("$600.00");
-  await expect(page.getByRole("heading", { name: "Provider distribution" })).toBeVisible();
-  await expect(page.getByText("Meta · USD", { exact: true })).toBeVisible();
-  await expect(page.getByText("Google Ads · USD", { exact: true })).toBeVisible();
+
+  await expect(page.getByRole("heading", { name: "Business performance" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Needs attention" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Paid media" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Revenue" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Orders" }).click();
+  await expect(page.getByRole("img", { name: "Orders daily trend" })).toBeVisible();
+
+  const paidMedia = page.locator(".home-paid-media-card");
+  await expect(paidMedia.getByText("Meta", { exact: true })).toBeVisible();
+  await expect(paidMedia.getByText("Google Ads", { exact: true })).toBeVisible();
+  await expect(paidMedia).toContainText("$120.00");
+  await expect(paidMedia).toContainText("$180.00");
+  await expect(paidMedia).toContainText("6.67×");
+  await expect(paidMedia).toContainText("5.00×");
+  const google = paidMedia.locator(".home-provider-card").filter({ has: page.getByText("Google Ads", { exact: true }) });
+  await expect(google).toHaveAttribute("href", /provider=GOOGLE_ADS/);
+  await expect(google).toHaveAttribute("href", /currency=USD/);
+  await expect(google).toHaveAttribute("href", /days=30/);
+  await expect(page.getByText(/Confidence/i)).toHaveCount(0);
+  await expect(page.getByText(/Evidence quality/i)).toHaveCount(0);
 });
 
-test("Home renders unavailable when required paid-media evidence is missing instead of zero", async ({ page }) => {
+test("Overview keeps missing paid-media evidence unavailable and localizes the warning", async ({ page }) => {
   await installSignedInApiMock(page, {
     "GET /v1/stores/store_test_1/analytics/dashboard": { json: dashboard },
     "GET /v1/stores/store_test_1/analytics/unified/home": { json: unifiedHome(false) },
     "GET /v1/stores/store_test_1/analytics/unified/decisions": { json: { ...decisions, dataQuality: { confidence: "LOW", items: [] } } },
   });
   await page.goto("/app/overview");
+
   const paidSpend = page.locator(".v3-metric-card").filter({ has: page.getByText("Paid spend", { exact: true }) });
   const mer = page.locator(".v3-metric-card").filter({ has: page.getByText("Blended MER", { exact: true }) });
-  const contribution = page.locator(".v3-metric-card").filter({ has: page.getByText("Contribution after advertising", { exact: true }) });
+  const contribution = page.locator(".v3-metric-card").filter({ has: page.getByText("Contribution after ads", { exact: true }) });
   await expect(paidSpend).toContainText("Unavailable");
   await expect(mer).toContainText("Unavailable");
   await expect(contribution).toContainText("Unavailable");
-  await expect(page.getByText("Google Ads evidence is missing for the selected period.")).toHaveCount(2);
+
+  const paidMedia = page.locator(".home-paid-media-card");
+  const google = paidMedia.locator(".home-provider-card").filter({ has: page.getByText("Google Ads", { exact: true }) });
+  await expect(google).toContainText("Unavailable");
+  await expect(paidMedia.locator(".home-media-note")).toContainText("Google Ads evidence is missing for the selected period.");
+  await expect(paidMedia.locator(".home-media-note")).toContainText("never treated as zero");
 });
 
-test("Home preserves its custom evidence window when opening Decisions", async ({ page }) => {
+test("Overview preserves its custom evidence window when opening Intelligence", async ({ page }) => {
   const decisionRequests: URL[] = [];
   await installSignedInApiMock(page, {
     "GET /v1/stores/store_test_1/analytics/dashboard": { json: dashboard },
@@ -118,7 +143,7 @@ test("Home preserves its custom evidence window when opening Decisions", async (
   expect(decisionRequests.at(-1)?.searchParams.get("to")).toBe("2026-09-20");
   expect(decisionRequests.at(-1)?.searchParams.get("days")).toBe("16");
 
-  const openAll = page.getByRole("link", { name: "Open all decisions →" });
+  const openAll = page.getByRole("link", { name: "View all →" });
   await expect(openAll).toHaveAttribute("href", /provider=ALL/);
   await expect(openAll).toHaveAttribute("href", /from=2026-09-05/);
   await expect(openAll).toHaveAttribute("href", /to=2026-09-20/);

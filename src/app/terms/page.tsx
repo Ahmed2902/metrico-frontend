@@ -1,23 +1,33 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/modules/landing/components/LegalPage";
+import { buildPublicMetadata } from "@/modules/marketing-site/seo";
 
-export const metadata: Metadata = { title: "Terms", description: "Stride product terms and preview-feature boundaries." };
+export const metadata: Metadata = buildPublicMetadata({
+  title: "Terms of Service",
+  description: "Terms governing Stride accounts, connected providers, subscriptions, recommendations, acceptable use, and merchant responsibilities.",
+  path: "/terms",
+});
 
 export default function TermsPage() {
   return (
     <LegalPage
-      eyebrow="Terms"
+      eyebrow="Terms of service"
       title="Clear product boundaries, clear merchant control."
-      intro="These terms describe the operating expectations for Stride accounts, connected commerce data, previews, recommendations, and merchant responsibility."
+      intro="These terms describe the baseline conditions for using Stride. Plan-specific checkout terms, an order form, or another signed agreement can supplement or replace parts of these public terms for that customer."
     >
-      <section><h2>Using Stride</h2><p>You may use Stride only with accounts, stores, and provider connections you are authorized to manage. You are responsible for the accuracy of information you submit and for keeping account credentials secure.</p></section>
-      <section><h2>Connected providers</h2><p>Stride depends on third-party platforms such as Shopify and, when enabled, Meta or TikTok. Provider availability, APIs, scopes, rate limits, and policies can change independently of Stride. You are responsible for complying with the terms of the providers you connect.</p></section>
-      <section><h2>Preview and beta features</h2><p>Features labeled Preview, Beta, or similar are not represented as fully validated production capabilities. Their availability and reliability can depend on provider access, synchronized evidence, and the merchant&apos;s connected data.</p></section>
-      <section><h2>Recommendations</h2><p>Stride V1 surfaces historical findings, risks, opportunities, and read-only recommendations from observed evidence and deterministic rules. These outputs do not predict future revenue, inventory availability, ad performance, or demand, and they are not guarantees of commercial outcomes. Merchants remain responsible for reviewing the supporting evidence and deciding whether to act or run a controlled test.</p></section>
-      <section><h2>No silent budget changes</h2><p>The product is designed around read-only recommendations by default. Stride does not silently change advertising budgets or provider settings. Any future action-taking feature requires explicit merchant authorization and clearly identifies what it can change.</p></section>
-      <section><h2>Service changes and availability</h2><p>Stride may improve, add, remove, or modify features as the product evolves. We aim to communicate material changes that affect connected data or merchant workflows. Temporary interruptions can occur during maintenance, provider incidents, or infrastructure failures.</p></section>
-      <section><h2>Acceptable use</h2><p>You may not use Stride to access stores you do not control, interfere with the service, bypass security controls, abuse provider APIs, or use the product in violation of applicable law or provider policy.</p></section>
-      <section><h2>Account termination</h2><p>You may stop using the service and disconnect integrations. Stride may suspend access when necessary to protect the service, other users, connected providers, or to address material violations of these terms.</p></section>
+      <section><h2>Eligibility and authority</h2><p>You may use Stride only if you can enter into the agreement that applies to the account and only for stores, advertising accounts, data, and provider connections you are authorized to manage. You are responsible for accurate registration information and for protecting credentials used to access the service.</p></section>
+      <section><h2>Connected providers</h2><p>Stride depends on third-party platforms such as Shopify and, when enabled, Meta, TikTok, or Google. Their availability, APIs, scopes, rate limits, attribution methods, and policies can change independently of Stride. You are responsible for complying with the terms of the providers you connect.</p></section>
+      <section><h2>Merchant data</h2><p>You retain responsibility for merchant data you submit or authorize Stride to access. You grant Stride the rights necessary to host, process, transform, and display that data solely to operate, secure, support, and improve the service in accordance with the applicable privacy and data-processing terms.</p></section>
+      <section><h2>Recommendations and analytics</h2><p>Stride surfaces historical findings, calculations, analytics, risks, opportunities, and recommendations from available commerce, advertising, inventory, and first-party evidence. Outputs are decision support rather than guarantees of future revenue, demand, inventory, profitability, attribution, or advertising performance. You remain responsible for reviewing the underlying business context and deciding whether to act.</p></section>
+      <section><h2>Provider writes and merchant control</h2><p>Stride does not silently change advertising budgets or provider settings. A feature that can write to a provider must identify the action and operate inside the authorization boundary implemented for that feature. You remain responsible for the changes you approve.</p></section>
+      <section><h2>Subscriptions and billing</h2><p>If a paid plan is enabled, the price, billing interval, trial terms, taxes, renewal behavior, and cancellation options shown in the applicable checkout or order terms form part of your agreement. Provider billing systems can impose their own payment and refund mechanics. Stride will not publish a refund entitlement that differs from the terms actually shown at purchase.</p></section>
+      <section><h2>Preview and beta features</h2><p>Features labeled Preview, Beta, experimental, or similar can change, be incomplete, or depend on provider access and synchronized evidence. They can be modified or withdrawn without the same availability expectations as generally available features.</p></section>
+      <section><h2>Acceptable use</h2><p>You may not access stores or accounts you do not control, bypass security or authorization controls, abuse provider APIs, probe other merchants&apos; data, upload malicious code, disrupt the service, use Stride to violate law or provider policy, or attempt to obtain credentials or secrets belonging to another person.</p></section>
+      <section><h2>Intellectual property</h2><p>Stride and its licensors retain rights in the service, software, design, documentation, and branding. These terms do not transfer ownership of Stride technology or third-party platform intellectual property. Feedback may be used to improve the service without identifying confidential merchant information as public endorsement.</p></section>
+      <section><h2>Service changes and availability</h2><p>Stride may add, modify, or remove features as the product evolves. Temporary interruptions can occur during maintenance, provider incidents, rate limiting, security events, or infrastructure failures. No service dependent on third-party APIs can guarantee uninterrupted availability.</p></section>
+      <section><h2>Suspension and termination</h2><p>You may stop using the service and disconnect integrations. Stride may suspend or terminate access where reasonably necessary to protect the service, other users, connected providers, or address material violations of these terms. Data handling after termination follows the applicable privacy, deletion, retention, and contractual obligations.</p></section>
+      <section><h2>Disclaimers and liability</h2><p>To the extent permitted by applicable law, Stride is provided without a guarantee that every dataset, attribution method, provider API, recommendation, or commercial outcome will be error-free or fit every merchant decision. Any contract-specific warranties, liability caps, indemnities, governing law, or dispute terms stated in an executed order form or signed agreement take precedence over inconsistent public terms.</p></section>
+      <section><h2>Changes and contact</h2><p>Material updates to these public terms are reflected by the updated date above. Questions about the terms applicable to a specific account can be submitted through the <a href="/contact">contact page</a>.</p></section>
     </LegalPage>
   );
 }
