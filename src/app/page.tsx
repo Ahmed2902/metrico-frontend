@@ -5,6 +5,7 @@ import { LandingHero } from "@/modules/landing/components/LandingHero";
 import { IntegrationsSection } from "@/modules/landing/components/IntegrationsSection";
 import { ValueProps } from "@/modules/landing/components/ValueProps";
 import { InteractiveProductDemo } from "@/modules/landing/components/InteractiveProductDemo";
+import { HowItWorks } from "@/modules/landing/components/HowItWorks";
 import { PricingSection } from "@/modules/landing/components/PricingSection";
 import { FAQSection } from "@/modules/landing/components/FAQSection";
 import { LandingFooter } from "@/modules/landing/components/LandingFooter";
@@ -68,6 +69,7 @@ export default function HomePage() {
       <IntegrationsSection />
       <ValueProps />
       <InteractiveProductDemo />
+      <HowItWorks />
       <PricingSection />
       <FAQSection />
       <LandingFooter />
