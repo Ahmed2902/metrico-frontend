@@ -24,9 +24,9 @@ test("product walkthrough covers campaigns creatives and Product Ads", async ({ 
   await page.goto("/");
   const section = page.locator('[data-track-view="product_walkthrough_view"]');
   await expect(section.getByRole("heading", { name: /workspace built around the next merchant question/i })).toBeVisible();
-  await expect(section.getByText("Campaigns", { exact: true })).toBeVisible();
-  await expect(section.getByText("Creatives", { exact: true })).toBeVisible();
-  await expect(section.getByText("Product × Ads", { exact: true })).toBeVisible();
+  await expect(section.getByText(/01 · Campaigns/)).toBeVisible();
+  await expect(section.getByText(/02 · Creatives/)).toBeVisible();
+  await expect(section.getByText(/03 · Product × Ads/)).toBeVisible();
   await expect(section.getByText(/illustrative data/i)).toBeVisible();
 });
 
