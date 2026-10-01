@@ -13,6 +13,14 @@ export function developmentAutoSessionEnabled() {
   return process.env.NODE_ENV === "development";
 }
 
+/**
+ * Compatibility export for the old local sign-in component. The manual local-login flow is no
+ * longer active; development uses the automatic session bootstrap instead.
+ */
+export function devStandaloneAuthEnabled() {
+  return false;
+}
+
 export async function ensureDevelopmentAutoSession(force = false): Promise<DevelopmentAutoSession> {
   if (!developmentAutoSessionEnabled()) {
     throw new Error("Development auto session is available only in next dev.");
