@@ -1,4 +1,59 @@
-export function devStandaloneAuthEnabled() {
-  return process.env.NODE_ENV === "development"
-    && process.env.NEXT_PUBLIC_DEV_STANDALONE_AUTH === "true";
+import { getCachedAuthSession, invalidateAccessToken, isAccessTokenFresh, setAuthSession } from "@/modules/auth/auth.store";
+import { sendRequest } from "@/shared/lib/api-core";
+
+export type DevelopmentAutoSession = {
+  user: { id: string; email: string; name?: string | null };
+  accessToken: string;
+  storeId: string;
+};
+
+let bootstrapPromise: Promise<DevelopmentAutoSession> | null = null;
+
+export function developmentAutoSessionEnabled() {
+  return process.env.NODE_ENV === "development";
+}
+
+export async function ensureDevelopmentAutoSession(force = false): Promise<DevelopmentAutoSession> {
+  if (!developmentAutoSessionEnabled()) {
+    throw new Error("Development auto session is available only in next dev.");
+  }
+
+  const cached = getCachedAuthSession();
+  if (!force && cached && isAccessTokenFresh(cached.accessToken, 15_000)) {
+    const storeId = window.sessionStorage.getItem("stride-dev-auto-store-id");
+    if (storeId) return { user: cached.user, accessToken: cached.accessToken, storeId };
+  }
+
+  if (force) {
+    invalidateAccessToken();
+    bootstrapPromise = null;
+  }
+
+  if (!bootstrapPromise) {
+    bootstrapPromise = sendRequest<DevelopmentAutoSession>("/v1/auth/dev-session", { method: "POST" })
+      .then((session) => {
+        setAuthSession({ user: session.user, accessToken: session.accessToken });
+        try {
+          window.sessionStorage.setItem("stride-dev-auto-store-id", session.storeId);
+        } catch {
+          // The in-memory auth session still works when sessionStorage is unavailable.
+        }
+        return session;
+      })
+      .finally(() => {
+        bootstrapPromise = null;
+      });
+  }
+
+  return bootstrapPromise;
+}
+
+export function clearDevelopmentAutoSession() {
+  invalidateAccessToken();
+  try {
+    window.sessionStorage.removeItem("stride-dev-auto-store-id");
+  } catch {
+    // Nothing else to clear.
+  }
+  bootstrapPromise = null;
 }
