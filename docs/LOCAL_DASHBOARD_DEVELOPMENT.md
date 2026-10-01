@@ -1,41 +1,54 @@
 # Local dashboard development outside Shopify Admin
 
-Stride merchant authentication is Shopify-native in production. The frontend can still expose the real `/app` workspace during local development through an explicit, development-only bridge to the existing legacy local account flow.
+Stride remains Shopify-native for production merchants. Local `next dev` now opens the real `/app` workspace automatically so dashboard UI can be tested without a manual sign-in flow or Shopify App Bridge.
 
 ## Frontend
 
-In `.env.local`:
+In `.env.local`, only point the frontend at the local backend:
 
 ```env
 NEXT_PUBLIC_API_URL=http://localhost:3001
-NEXT_PUBLIC_DEV_STANDALONE_AUTH=true
 ```
 
-Run the frontend with `npm run dev`, then open `http://localhost:3000/app/overview`. When no local session exists, the workspace gate exposes **Sign in locally** and routes to `/login`.
+Run:
+
+```bash
+npm run dev
+```
+
+Then open any workspace URL directly, for example:
+
+```text
+http://localhost:3000/app/overview
+http://localhost:3000/app/orders
+```
+
+When `NODE_ENV=development`, the frontend automatically requests `POST /v1/auth/dev-session`, keeps the returned short-lived access token in the existing session store, and loads the selected development Store. There is no local login screen.
 
 ## Backend
 
-The local backend must also opt into the temporary legacy path:
+Run the matching backend branch with `NODE_ENV=development`. Development auto-session is enabled by default only in that environment.
+
+If the local database contains exactly one Store with a membership, no additional configuration is required.
+
+If it contains multiple Stores, set the Store you want to inspect:
 
 ```env
-NODE_ENV=development
-LEGACY_MERCHANT_AUTH_ENABLED=true
+DEV_AUTO_SESSION_STORE_ID=<store uuid>
 ```
 
-Use an existing local account that already has access to a seeded/development Store. After sign-in, the frontend uses that short-lived legacy access token for local API calls and exposes the normal store switcher.
-
-## Safety boundary
-
-The bridge requires both `NODE_ENV=development` and `NEXT_PUBLIC_DEV_STANDALONE_AUTH=true`. A production build ignores the frontend flag and continues to require Shopify App Bridge. The backend production readiness checks already require `LEGACY_MERCHANT_AUTH_ENABLED=false`.
-
-Do not put credentials or a reusable access token in any `NEXT_PUBLIC_*` variable. The bridge only switches which normal browser auth flow supplies the request token.
-
-## Returning to Shopify-native behavior
-
-Set:
+You can explicitly turn the convenience flow off with:
 
 ```env
-NEXT_PUBLIC_DEV_STANDALONE_AUTH=false
+DEV_AUTO_SESSION_ENABLED=false
 ```
 
-or run a non-development build. `/login` returns to the Shopify install entry and `/app` requires the Shopify session bootstrap again.
+## What the local session does
+
+The backend does not remove store authorization. It chooses a real local Store membership and mints the same short-lived access-token shape already understood by normal store-scoped middleware. The frontend transparently renews that local token if it expires during a development session.
+
+## Production boundary
+
+A production or test build does not enable this behavior by default. Setting `DEV_AUTO_SESSION_ENABLED=true` outside `NODE_ENV=development` is rejected during backend configuration startup. Production `/app` continues to use Shopify App Bridge and Shopify session bootstrap.
+
+No password, reusable token, user ID, or Store credential belongs in a `NEXT_PUBLIC_*` variable.
