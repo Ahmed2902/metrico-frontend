@@ -125,11 +125,11 @@ test("scoped Meta overview and hierarchy use canonical unified reads and expose 
   });
 
   await page.goto(`/app/ads?provider=META&accountId=${accountId}&currency=EUR`);
-  await expect(page.getByRole("heading", { name: "Paid-media overview" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Meta performance" })).toBeVisible();
   await expect(page.getByRole("group", { name: "Advertising provider" })).toHaveCount(1);
   await expect.poll(() => overviewRequests.at(-1)?.searchParams.get("provider")).toBe("META");
-  await expect.poll(() => overviewRequests.at(-1)?.searchParams.get("accountId")).toBe(accountId);
-  await expect.poll(() => overviewRequests.at(-1)?.searchParams.get("currency")).toBe("EUR");
+  await expect.poll(() => overviewRequests.findLast((url) => url.searchParams.has("accountId"))?.searchParams.get("accountId")).toBe(accountId);
+  await expect.poll(() => overviewRequests.findLast((url) => url.searchParams.has("currency"))?.searchParams.get("currency")).toBe("EUR");
 
   await page.goto(`/app/ads/campaigns?provider=META&accountId=${accountId}&currency=EUR`);
   await expect(page.getByText("Scoped Meta campaign", { exact: true })).toBeVisible();

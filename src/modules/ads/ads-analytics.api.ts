@@ -21,7 +21,7 @@ import type {
 
 const base = "/analytics";
 
-export type AdvertisingAnalyticsRange = AnalyticsRange & { accountId?: string };
+export type AdvertisingAnalyticsRange = AnalyticsRange & { accountId?: string; canonicalAccountId?: string; currency?: string };
 export type AdvertisingAnalyticsListQuery = AnalyticsListQuery & { accountId?: string };
 
 export function getAdvertisingAnalytics(

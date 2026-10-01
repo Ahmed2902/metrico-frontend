@@ -119,9 +119,9 @@ test("Advertising forwards account and currency scope to the unified backend", a
   });
   await page.goto("/app/ads?provider=ALL");
   await page.getByLabel("Advertising account").selectOption(egpAccount.id);
-  await expect.poll(() => requests.at(-1)?.searchParams.get("accountId")).toBe(egpAccount.id);
+  await expect.poll(() => requests.findLast((url) => url.searchParams.get("accountId"))?.searchParams.get("accountId")).toBe(egpAccount.id);
   await page.getByLabel("Advertising currency").selectOption("EGP");
-  await expect.poll(() => requests.at(-1)?.searchParams.get("currency")).toBe("EGP");
+  await expect.poll(() => requests.findLast((url) => url.searchParams.get("accountId") === egpAccount.id && url.searchParams.get("currency"))?.searchParams.get("currency")).toBe("EGP");
   await expect(page.getByRole("cell", { name: "EGP", exact: true })).toBeVisible();
   await expect(page.getByRole("cell", { name: "USD", exact: true })).toHaveCount(0);
 });
@@ -167,7 +167,7 @@ test("Analytics honors EGP paid scope and keeps cross-currency blended metrics u
   await expect.poll(() => unifiedRequests.some((url) => url.searchParams.get("currency") === "EGP")).toBe(true);
   await expect(page.getByRole("heading", { name: "Performance analytics" })).toBeVisible();
   await expect(page.getByText(/EGP\s*8,000\.00/).first()).toBeVisible();
-  await expect(page.getByText(/Shopify commerce remains USD/)).toBeVisible();
+  await expect(page.getByText(/Shopify commerce remains USD/).first()).toBeVisible();
   await expect(page.getByText("$8,000.00", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Unavailable", { exact: true })).toHaveCount(2);
 });

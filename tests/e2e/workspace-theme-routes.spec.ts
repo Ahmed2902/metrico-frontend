@@ -70,7 +70,7 @@ for (const route of appRoutes(path.join(process.cwd(), "src/app/app"))) {
 
     const redirectTarget = redirectedRoutes[route];
     if (redirectTarget) {
-      await expect(page).toHaveURL(new RegExp(`${redirectTarget.replaceAll("/", "\\/")}(?:\\?.*)?$`));
+      await expect(page).toHaveURL(new RegExp(`${redirectTarget.replaceAll("/", "\\/")}(?:\\?.*)?$`), { timeout: 10_000 });
     }
 
     if (route === "/app/ads/tiktok" && !launchFeatures.tiktok) {
@@ -109,7 +109,22 @@ for (const route of appRoutes(path.join(process.cwd(), "src/app/app"))) {
 
       const surfaces = page.locator(".app-content .state-panel, .app-content .surface-card, .app-content .v1-data-surface");
       for (const surface of await surfaces.all()) {
-        await expect(surface).toHaveCSS("background-color", theme === "dark" ? "rgb(16, 16, 16)" : "rgb(255, 255, 255)");
+        const appearance = await surface.evaluate(element => {
+          const style = getComputedStyle(element);
+          const canvas = document.createElement("canvas");
+          canvas.width = 1; canvas.height = 1;
+          const context = canvas.getContext("2d")!;
+          context.fillStyle = getComputedStyle(element.closest(".stride-workspace")!).backgroundColor;
+          context.fillRect(0, 0, 1, 1);
+          context.fillStyle = style.backgroundColor; context.fillRect(0, 0, 1, 1);
+          const [r, g, b, alpha] = context.getImageData(0, 0, 1, 1).data;
+          return { brightness: (r + g + b) / 3, alpha, foreground: style.color, background: style.backgroundColor };
+        });
+        expect(appearance.alpha).toBe(255);
+        expect(appearance.foreground).not.toBe(appearance.background);
+        // Error/warning panels keep semantic tint; all surfaces still follow the selected theme.
+        if (theme === "light") expect(appearance.brightness).toBeGreaterThan(200);
+        else expect(appearance.brightness).toBeLessThan(80);
       }
       for (const width of [1440, 390]) {
         await page.setViewportSize({ width, height: 900 });

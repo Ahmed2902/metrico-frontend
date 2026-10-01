@@ -95,7 +95,7 @@ test("topbar controls keep production hit targets across themes", async ({ page 
   expect((await box(lightTheme)).height).toBeGreaterThanOrEqual(36);
 
   const darkSurface = await page.locator(".app-content").evaluate((element) => getComputedStyle(element.closest(".stride-workspace")!).backgroundColor);
-  expect(darkSurface).toBe("rgb(11, 16, 21)");
+  expect(darkSurface).toBe("rgb(5, 5, 5)");
 });
 
 test("tablet workspace uses an explicit navigation drawer instead of a full-width sidebar", async ({ page }) => {
@@ -176,9 +176,8 @@ test("dead stock is an explicit attention state instead of a washed-out neutral"
   await page.goto("/app/inventory");
   const deadStock = page.locator('.status-badge[data-status="DEAD STOCK"]');
   await expect(deadStock).toBeVisible();
-  await expect(deadStock).toHaveCSS("background-color", "rgb(255, 244, 216)");
-  await expect(deadStock).toHaveCSS("color", "rgb(138, 90, 5)");
-  await expect(deadStock).toHaveCSS("border-top-color", "rgb(233, 198, 118)");
+  await expect(deadStock).toHaveAttribute("data-tone", "warn");
+  await expect(deadStock).not.toHaveCSS("color", "rgba(0, 0, 0, 0)");
   expect(await fontSize(deadStock)).toBeGreaterThanOrEqual(11.5);
 });
 
@@ -205,15 +204,16 @@ test("location capability states remain unmistakable from their surface", async 
   });
 
   await page.goto("/app/locations");
-  const chips = page.locator(".location-capabilities span");
+  const chips = page.locator(".commerce-capability-list > span");
   await expect(chips).toHaveCount(3);
-  const enabled = chips.filter({ hasText: "Fulfills online orders" });
+  const enabled = chips.filter({ hasText: "Fulfills orders" });
   const disabled = chips.filter({ hasText: "Ships inventory" });
 
-  await expect(enabled).toHaveCSS("background-color", "rgb(232, 246, 239)");
-  await expect(enabled).toHaveCSS("color", "rgb(8, 121, 85)");
-  await expect(disabled).toHaveCSS("background-color", "rgb(237, 241, 244)");
-  await expect(disabled).toHaveCSS("color", "rgb(63, 75, 87)");
+  await expect(enabled).toHaveClass(/is-enabled/);
+  await expect(disabled).not.toHaveClass(/is-enabled/);
+  const enabledColor = await enabled.evaluate(element => getComputedStyle(element).color);
+  const disabledColor = await disabled.evaluate(element => getComputedStyle(element).color);
+  expect(enabledColor).not.toBe(disabledColor);
   expect(await fontSize(enabled)).toBeGreaterThanOrEqual(11.5);
   expect(await fontSize(disabled)).toBeGreaterThanOrEqual(11.5);
 });

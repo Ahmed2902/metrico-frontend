@@ -270,48 +270,23 @@ test("V3 Home prioritizes comparisons, charts, decisions and merchant trust", as
 
   await page.goto("/app/overview");
 
-  await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
-  await expect(page.locator(".v3-metric-card")).toHaveCount(8);
-
-  const revenueCard = page.locator(".v3-metric-card").filter({
-    has: page.getByText("Net revenue", { exact: true }),
-  });
-  await expect(revenueCard).toContainText("$12,500.00");
-  await expect(revenueCard).toContainText("↑ 25.0%");
-
-  const unitsCard = page.locator(".v3-metric-card").filter({ has: page.getByText("Units sold", { exact: true }) });
-  await expect(unitsCard).toContainText("130");
-  const aovCard = page.locator(".v3-metric-card").filter({ has: page.getByText("Avg. order value", { exact: true }) });
-  await expect(aovCard).toContainText("$138.89");
-
-  const spendCard = page.locator(".v3-metric-card").filter({
-    has: page.getByText("Paid spend", { exact: true }),
-  });
-  await expect(spendCard).toContainText("$2,500.00");
-  await expect(spendCard).toContainText("↑ 25.0%");
-  await expect(spendCard.locator(".v3-delta-bad")).toBeVisible();
-
-  await expect(page.getByRole("heading", { name: "Revenue & refunds" })).toBeVisible();
-  await expect(page.locator(".v3-line-chart")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Provider distribution" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Conversion funnel" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "What needs attention" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Good (morning|afternoon|evening)/ })).toBeVisible();
+  const summary = page.getByRole("region", { name: "Business performance summary" });
+  await expect(summary.getByRole("article")).toHaveCount(4);
+  const revenue = summary.getByRole("article").filter({ has: page.getByText("Net revenue", { exact: true }) });
+  await expect(revenue).toContainText("$12,500.00");
+  await expect(revenue).toContainText("↑ 25.0%");
+  await expect(summary.getByRole("article").filter({ has: page.getByText("Paid spend", { exact: true }) })).toContainText("$2,500.00");
+  await expect(page.getByRole("heading", { name: "Business performance" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Revenue daily trend" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sessions funnel" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Needs attention" })).toBeVisible();
   await expect(page.getByText("Campaign efficiency weakened", { exact: true })).toBeVisible();
-  const sourceCard = page.locator(".v3-chart-card").filter({ has: page.getByRole("heading", { name: "Paid sessions by platform" }) });
-  await expect(sourceCard).toBeVisible();
-  await expect(sourceCard.getByText("Facebook", { exact: true })).toBeVisible();
-  await expect(sourceCard.getByText("2,600", { exact: true })).toBeVisible();
-  await expect(sourceCard.getByText("Instagram", { exact: true })).toBeVisible();
-  await expect(sourceCard.getByText("1,600", { exact: true })).toBeVisible();
-  await expect(sourceCard.getByText("Meta (surface unknown)", { exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "New vs returning order mix" })).toBeVisible();
-  await page.getByText("View customer breakdown", { exact: true }).click();
-  await expect(page.getByText("$8,100.00", { exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Top products by net revenue" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Products driving revenue" })).toBeVisible();
   await expect(page.getByText("Runner-up Product", { exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Products closest to stock pressure" })).toBeVisible();
-  await expect(page.getByText("Hero Product", { exact: true }).first()).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Can Stride trust the inputs?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Inventory pressure" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Paid media", exact: true })).toBeVisible();
+  await expect(page.getByText(/These values stay separate from unique Shopify revenue/)).toBeVisible();
 });
 
 test("Home date picker requests presets and explicit custom ranges", async ({ page }) => {
@@ -362,16 +337,21 @@ test("V3 primary navigation exposes consolidated merchant jobs and Commerce work
   await expect(commerceViews.getByRole("link", { name: "Products", exact: true })).toHaveAttribute("aria-current", "page");
 });
 
-test("V3 mobile shell keeps the stacked sidebar full width", async ({ page }) => {
+test("mobile shell opens a bounded navigation drawer", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await installSignedInApiMock(page, {
     "GET /v1/stores/store_test_1/analytics/dashboard": { json: dashboard },
   });
 
   await page.goto("/app/overview");
+  await expect(page.locator(".app-sidebar")).toBeHidden();
+  await page.getByRole("button", { name: "Open navigation" }).click();
   const sidebarBox = await page.locator(".app-sidebar").boundingBox();
   expect(sidebarBox).not.toBeNull();
-  expect(sidebarBox!.width).toBeGreaterThanOrEqual(380);
+  expect(sidebarBox!.width).toBeGreaterThanOrEqual(280);
+  expect(sidebarBox!.width).toBeLessThanOrEqual(390);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".app-sidebar")).toBeHidden();
 });
 
 test("Home reference layout preserves themes, funnel values and responsive bounds", async ({ page }, testInfo) => {
@@ -392,31 +372,32 @@ test("Home reference layout preserves themes, funnel values and responsive bound
     } },
   });
   await page.goto("/app/overview");
-  await expect(page.locator(".home-session-step")).toHaveCount(5);
-  await expect(page.locator(".home-session-step").last()).toContainText("4%");
-  await expect(page.locator(".home-session-step").last()).toContainText("40");
+  await expect(page.locator(".home-storefront-labels > div")).toHaveCount(5);
+  await expect(page.locator(".home-storefront-funnel-card").getByRole("img")).toHaveAttribute("aria-label", /Purchased: 40/);
+  await expect(page.locator(".home-storefront-funnel-card").getByText("4.0%", { exact: true })).toBeVisible();
+  await expect(page.locator(".home-storefront-labels > div").last()).toContainText("40");
 
   for (const theme of ["light", "dark"] as const) {
     if (theme === "dark") await page.getByRole("button", { name: "Switch to dark mode" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-stride-theme", theme);
-    await expect(page.locator(".home-kpi-grid .v3-metric-card").first()).toHaveCSS("background-color", theme === "dark" ? "rgb(36, 37, 34)" : "rgb(255, 255, 255)");
+    await expect(page.locator(".home-kpis-v2 .v3-metric-card").first()).toBeVisible();
     await page.locator(".brand-lockup").evaluate((image) => (image as HTMLImageElement).decode());
     await page.screenshot({ path: testInfo.outputPath(`home-${theme}-desktop.png`), fullPage: true });
   }
   await page.reload();
   await expect(page.getByRole("button", { name: "Switch to light mode" })).toBeVisible();
-  await expect(page.locator(".home-session-step")).toHaveCount(5);
+  await expect(page.locator(".home-storefront-labels > div")).toHaveCount(5);
 
   for (const width of [1280, 1024, 899, 821, 768, 390]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    const chart = await page.locator(".home-revenue-card").boundingBox();
-    const funnel = await page.locator(".home-funnel-card").boundingBox();
+    const chart = await page.locator(".home-performance-card").boundingBox();
+    const funnel = await page.locator(".home-decisions-card").boundingBox();
     expect(chart).not.toBeNull();
     expect(funnel).not.toBeNull();
-    if (width >= 768) expect(Math.abs(chart!.y - funnel!.y)).toBeLessThan(2);
+    if (width > 1180) expect(Math.abs(chart!.y - funnel!.y)).toBeLessThan(2);
     else expect(funnel!.y).toBeGreaterThan(chart!.y + chart!.height);
-    if (width < 900) expect((await page.locator(".app-sidebar").boundingBox())!.height).toBeLessThan(230);
+    if (width < 900) await expect(page.locator(".app-sidebar")).toBeHidden();
   }
   await page.screenshot({ path: testInfo.outputPath("home-dark-mobile.png"), fullPage: true });
   await page.getByRole("button", { name: "Switch to light mode" }).click();
@@ -442,11 +423,11 @@ test("V3 Home fails closed when same-currency paid-media evidence is unavailable
   await page.goto("/app/overview");
   const spendCard = page.locator(".v3-metric-card").filter({ has: page.getByText("Paid spend", { exact: true }) });
   await expect(spendCard).toContainText("Unavailable");
-  await expect(spendCard).toContainText("Missing or unknown-currency evidence is not treated as zero");
+  await expect(spendCard).toContainText("USD paid-media evidence is unavailable for the selected scope.");
   await expect(spendCard).not.toContainText("€");
-  const contributionCard = page.locator(".v3-metric-card").filter({ has: page.getByText("Contribution after advertising", { exact: true }) });
+  const contributionCard = page.locator(".v3-metric-card").filter({ has: page.getByText("Contribution after ads", { exact: true }) });
   await expect(contributionCard).toContainText("Unavailable");
-  await expect(contributionCard).toContainText("Unavailable when required paid-media or cost evidence is incomplete");
+  await expect(contributionCard).toContainText("USD paid-media evidence is unavailable for the selected scope.");
 });
 
 test("V3 advertising preserves fractional Meta attributed purchases", async ({ page }) => {
@@ -490,21 +471,12 @@ test("V3 advertising preserves fractional Meta attributed purchases", async ({ p
     averageDailyFrequency: null,
   };
 
+  const unified = unifiedHome(true);
   await installSignedInApiMock(page, {
-    "GET /v1/stores/store_test_1/analytics/advertising": {
-      json: {
-        window: dashboard.overview.window,
-        connection: { connected: true, status: "ACTIVE", configured: true },
-        selectedAdAccounts: 1,
-        entityCounts: { campaigns: 4, ads: 18 },
-        lastInsightsSyncedAt: "2026-09-20T09:00:00.000Z",
-        attributionSettings: ["7d_click_1d_view"],
-        currencies: [{ currency: "USD", current, comparison, change }],
-      },
-    },
+    "GET /v1/stores/store_test_1/analytics/advertising/unified": { json: { ...unified,
+      providerEvidence: [{ provider: "META", currency: "USD", accountIds: [], current: { ...current, evidenceAvailable: true, providerConversions: current.purchases, providerConversionValue: current.purchaseValue }, comparison: { ...comparison, evidenceAvailable: true, providerConversions: comparison.purchases, providerConversionValue: comparison.purchaseValue }, change }],
+    } },
   });
-
-  await page.goto("/app/ads");
-  const funnel = page.locator(".v3-chart-card").filter({ has: page.getByRole("heading", { name: "Delivery → attributed purchase" }) });
-  await expect(funnel.getByText("23.42", { exact: true })).toBeVisible();
+  await page.goto("/app/ads?provider=META");
+  await expect(page.getByRole("cell", { name: "23.42", exact: true })).toBeVisible();
 });

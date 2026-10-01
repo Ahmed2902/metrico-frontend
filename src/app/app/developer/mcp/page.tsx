@@ -1,3 +1,4 @@
+import { McpConsent } from '@/modules/mcp/McpConsent';
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { apiBaseUrl } from "@/shared/lib/api-url";
@@ -10,7 +11,9 @@ const tools = [
   "Inventory and data-health context",
 ];
 
-export default function McpDeveloperPage() {
+export default async function McpDeveloperPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const params = await searchParams;
+  const requestId = typeof params.request_id === 'string' ? params.request_id : '';
   const endpoint = `${apiBaseUrl()}/mcp`;
 
   return (
@@ -31,6 +34,7 @@ export default function McpDeveloperPage() {
         <code className="developer-endpoint-value">{endpoint}</code>
       </section>
 
+      <McpConsent initialRequestId={requestId} />
       <section className="developer-grid" aria-label="MCP developer settings">
         <article className="developer-card">
           <span>Access model</span>

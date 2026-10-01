@@ -27,10 +27,10 @@ test("decision values never invent a currency or expose internal mapping confide
   });
 
   await page.goto("/app/recommendations");
-  const card = page.locator("article.v1-recommendation-example").filter({ hasText: "Strong commerce contribution" });
+  const card = page.locator("article.stride-decision-card").filter({ hasText: "Strong commerce contribution" });
   await card.getByText("Values behind this finding", { exact: true }).click();
 
-  await expect(card.getByText("Net Product Revenue", { exact: true }).first()).toBeVisible();
+  await expect(card.getByText("Net product revenue", { exact: true }).first()).toBeVisible();
   await expect(card.getByText("35,000 · currency unavailable", { exact: true })).toBeVisible();
   await expect(card.getByText("Exact mapped paid spend", { exact: true }).first()).toBeVisible();
   await expect(card.getByText("8,000 · currency unavailable", { exact: true })).toBeVisible();

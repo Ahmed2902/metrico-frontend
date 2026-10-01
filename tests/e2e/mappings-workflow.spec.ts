@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { installApiMock, installSignedInApiMock, testSession, testStore } from "./helpers/mock-api";
+import { installApiMock, installSignedInApiMock, testSession, testStore, testUser } from "./helpers/mock-api";
 
 const mappingAd = {
   metaAdId: "meta-ad-42",
@@ -81,16 +81,12 @@ test("Mappings queue deep-links each Meta ad and V2 owns the desktop shell geome
     "/app/mappings?ad=meta-ad-42",
   );
 
-  const shellDisplay = await page.locator(".app-shell").evaluate((element) => getComputedStyle(element).display);
-  const sidebarPosition = await page.locator(".stride-v2-sidebar").evaluate((element) => getComputedStyle(element).position);
-  const workspaceMargin = await page.locator(".app-workspace").evaluate((element) => parseFloat(getComputedStyle(element).marginLeft));
-  const topbarPosition = await page.locator(".stride-v2-topbar").evaluate((element) => getComputedStyle(element).position);
+  const sidebar = await page.locator(".app-sidebar").boundingBox();
+  const workspace = await page.locator(".app-workspace").boundingBox();
   const themeTarget = await page.getByRole("button", { name: /Switch to .* mode/ }).boundingBox();
-
-  expect(shellDisplay).toBe("block");
-  expect(sidebarPosition).toBe("fixed");
-  expect(workspaceMargin).toBeGreaterThanOrEqual(240);
-  expect(topbarPosition).toBe("sticky");
+  expect(sidebar).not.toBeNull();
+  expect(workspace).not.toBeNull();
+  expect(workspace!.x).toBeGreaterThanOrEqual(sidebar!.x + sidebar!.width - 1);
   expect(themeTarget?.width ?? 0).toBeGreaterThanOrEqual(38);
   expect(themeTarget?.height ?? 0).toBeGreaterThanOrEqual(38);
 });
@@ -115,7 +111,7 @@ test("Exact mapping deep-link loads the selected ad and merchant correction work
   expect(exactReadCalls).toBe(1);
 });
 
-test("A late mapping mutation from the previous store cannot invalidate the newly selected store", async ({ page }) => {
+test("A late mapping mutation from the previous store cannot invalidate the new Shopify document", async ({ page }) => {
   const secondStore = {
     ...testStore,
     id: "store_test_2",
@@ -132,6 +128,7 @@ test("A late mapping mutation from the previous store cannot invalidate the newl
     })),
   };
 
+  let currentStore = testStore;
   let releaseOldConfirm!: () => void;
   const oldConfirmGate = new Promise<void>((resolve) => { releaseOldConfirm = resolve; });
   let secondStoreExactReads = 0;
@@ -139,6 +136,7 @@ test("A late mapping mutation from the previous store cannot invalidate the newl
   await installApiMock(page, {
     "POST /v1/auth/refresh": { json: testSession },
     "GET /v1/stores": { json: { stores: [testStore, secondStore] } },
+    "POST /v1/integrations/shopify/session/bootstrap": () => ({ json: { store: { id: currentStore.id, shop: currentStore.myshopifyDomain }, user: { id: testUser.id, shopifyUserId: "123", role: "OWNER" } } }),
     ...focusedMappingMocks("store_test_1"),
     ...focusedMappingMocks("store_test_2", secondAd),
     "GET /v1/stores/store_test_2/integrations/meta/mappings/ads/meta-ad-42": () => {
@@ -157,7 +155,9 @@ test("A late mapping mutation from the previous store cannot invalidate the newl
   await page.getByRole("button", { name: "Confirm this target" }).click();
   await expect(page.getByRole("button", { name: "Confirming…" })).toBeVisible();
 
-  await page.getByLabel("Selected store").selectOption("store_test_2");
+  await expect(page.getByLabel("Selected store")).toHaveCount(0);
+  currentStore = secondStore;
+  await page.reload();
   await expect(page.getByRole("heading", { name: "Second Store hoodie ad" })).toBeVisible();
   expect(secondStoreExactReads).toBeGreaterThanOrEqual(1);
 

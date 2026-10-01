@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { getUnifiedAdvertisingOverview, unifiedRangeKey } from "@/modules/analytics/analytics.api";
+import { getUnifiedAdvertisingOverview, getUnifiedDecisions, unifiedRangeKey } from "@/modules/analytics/analytics.api";
 import { formatChange, formatPercent, formatRatio } from "@/modules/analytics/analytics.formatters";
 import type { UnifiedEvidenceRow } from "@/modules/analytics/unified-analytics.types";
 import { useSession } from "@/modules/session/SessionProvider";
@@ -20,6 +20,7 @@ import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatMoney, formatNumber, titleCase } from "@/shared/lib/format";
 import { AdvertisingProviderScope, advertisingProviderFromQuery } from "./AdvertisingProviderScope";
+import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { PaidMediaTrend } from "./PaidMediaTrend";
 
 export function ProviderNeutralAdsScreen() {
@@ -44,6 +45,18 @@ export function ProviderNeutralAdsScreen() {
       : null,
     () => getUnifiedAdvertisingOverview(storeId!, { ...period.range, provider }),
   );
+
+  const findings = useApiResource(
+    storeId ? `unified-decisions:${storeId}:${unifiedRangeKey(request)}` : null,
+    ({ fresh }) => getUnifiedDecisions(storeId!, request, { fresh }),
+  );
+  const scopedHref = (path: string) => {
+    const params = applyAnalyticsPeriodToParams(new URLSearchParams(), period);
+    params.set("provider", provider);
+    if (accountId) params.set("accountId", accountId);
+    if (currency) params.set("currency", currency);
+    return `${path}?${params.toString()}`;
+  };
 
   if (!store) return null;
 
@@ -103,7 +116,7 @@ export function ProviderNeutralAdsScreen() {
         actions={
           <>
             <AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={overview.loading} onChange={changePeriod} />
-            <button className="secondary-button" type="button" disabled={overview.loading} onClick={() => void overview.reload()}>
+            <button className="secondary-button" type="button" disabled={overview.loading} onClick={() => { void overview.reload(); void findings.reload(); }}>
               {overview.loading ? "Refreshing…" : "Refresh"}
             </button>
           </>
@@ -127,12 +140,12 @@ export function ProviderNeutralAdsScreen() {
             {currencyOptions(currencies, currency).map((code) => <option key={code} value={code}>{code}</option>)}
           </select>
         </label>
-        <Link className="text-action" href="/app/settings/data-quality">Data availability →</Link>
+        <Link className="text-action" href={scopedHref("/app/settings/data-quality")}>Data availability →</Link>
       </section>
 
       {overview.loading && !data ? <StatePanel eyebrow="PAID MEDIA" title="Loading paid-media values…" /> : null}
       {overview.error ? (
-        <StatePanel tone="error" eyebrow="PAID MEDIA" title={errorTitle} description={overview.error} action={<button className="secondary-button" type="button" onClick={() => void overview.reload()}>Retry</button>} />
+        <StatePanel tone="error" eyebrow="PAID MEDIA" title={errorTitle} description={overview.error} action={<button className="secondary-button" type="button" onClick={() => { void overview.reload(); void findings.reload(); }}>Retry</button>} />
       ) : null}
 
       {data ? (
@@ -145,16 +158,23 @@ export function ProviderNeutralAdsScreen() {
           </section>
 
           {limitations.length ? (
-            <StatePanel tone={limitations.some((item) => item.status === "BLOCKED") ? "error" : "warning"} eyebrow="DATA AVAILABILITY" title={`${limitations.length} limitation${limitations.length === 1 ? "" : "s"} in this scope`} description={limitations.slice(0, 3).map((item) => item.message).join(" · ")} action={<Link className="secondary-button" href="/app/settings/data-quality">Inspect data availability</Link>} />
+            <StatePanel tone={limitations.some((item) => item.status === "BLOCKED") ? "error" : "warning"} eyebrow="DATA AVAILABILITY" title={`${limitations.length} limitation${limitations.length === 1 ? "" : "s"} in this scope`} description={limitations.slice(0, 3).map((item) => item.message).join(" · ")} action={<Link className="secondary-button" href={scopedHref("/app/settings/data-quality")}>Inspect data availability</Link>} />
           ) : null}
+
+          <section className="v1-data-surface" aria-label="Marketing findings">
+            <div className="v1-data-toolbar"><div><span>Needs attention</span><h2>Marketing findings</h2></div><Link className="text-action" href={scopedHref("/app/intelligence")}>Open findings →</Link></div>
+            {findings.error ? <StatePanel tone="warning" title="Findings are temporarily unavailable." description="Paid performance remains visible. Retry the finding checks to see calculated recommendations." action={<button className="secondary-button" type="button" onClick={() => void findings.reload()}>Retry findings</button>} />
+              : findings.loading && !findings.data ? <StatePanel title="Loading findings…" />
+              : <div className="v3-attention-list">{findings.data?.recommendations.filter((item) => item.lifecycleState === "OPEN" || item.lifecycleState === "REVIEWED").slice(0, 5).map((item) => <Link className="v3-attention-row" href={scopedHref("/app/intelligence")} key={item.occurrenceKey}><span>Finding</span><div><strong>{item.title}</strong><small>{item.decisionMessage}</small></div><StatusBadge status={item.decisionAction} tone={item.severity === "HIGH" || item.severity === "CRITICAL" ? "danger" : "neutral"} /></Link>)}{findings.data && !findings.data.recommendations.some((item) => item.lifecycleState === "OPEN" || item.lifecycleState === "REVIEWED") ? <p className="data-footnote">No active findings in this scope and period.</p> : null}</div>}
+          </section>
 
           <PaidMediaTrend storeId={storeId!} provider={provider} accountId={accountId} currency={currency} currencies={currencies} range={period.range} />
 
           <div className="v3-dashboard-grid v3-equal marketing-insight-grid">
-            <ChartCard eyebrow="Spend allocation" title="Paid spend by provider" description="Provider-reported spend within the selected scope." action={<Link className="text-action" href="/app/ads/campaigns">Campaigns →</Link>}>
+            <ChartCard eyebrow="Spend allocation" title="Paid spend by provider" description="Provider-reported spend within the selected scope." action={<Link className="text-action" href={scopedHref("/app/ads/campaigns")}>Campaigns →</Link>}>
               <RankedBars items={spendRanking} empty="No provider spend is available in this scope." />
             </ChartCard>
-            <ChartCard eyebrow="Provider outcomes" title="Reported ROAS by provider" description="Provider-reported return; kept separate from Shopify commerce truth." action={<Link className="text-action" href="/app/ads/ads">Ads →</Link>}>
+            <ChartCard eyebrow="Provider outcomes" title="Reported ROAS by provider" description="Provider-reported return; kept separate from Shopify commerce truth." action={<Link className="text-action" href={scopedHref("/app/ads/ads")}>Ads →</Link>}>
               <RankedBars items={roasRanking} empty="Provider ROAS is unavailable in this scope." />
             </ChartCard>
           </div>

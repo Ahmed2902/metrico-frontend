@@ -237,7 +237,7 @@ test("Decision view navigation keeps provider account currency and custom date s
   });
 
   await page.goto(`/app/intelligence?provider=META&accountId=${unifiedAccount.id}&currency=USD&from=2026-09-05&to=2026-09-20&days=16`);
-  for (const label of ["All decisions", "Opportunities", "Risks"]) {
+  for (const label of ["All findings", "Opportunities", "Risks"]) {
     const href = await page.getByRole("link", { name: label, exact: true }).getAttribute("href");
     const parsed = new URL(href!, "http://stride.test");
     expect(parsed.searchParams.get("provider")).toBe("META");

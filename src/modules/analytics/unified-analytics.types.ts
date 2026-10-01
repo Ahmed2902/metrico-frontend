@@ -158,6 +158,7 @@ export type UnifiedPaidEntityIdentity = {
 };
 
 export type UnifiedPaidEntityItem = {
+  videoRetention?: import("@/modules/ads/ads-analytics.types").CreativeVideoRetention | null;
   entity: UnifiedPaidEntityIdentity;
   currency: string | null;
   current: Omit<UnifiedMetrics, "reach" | "latestSyncedAt">;

@@ -216,9 +216,9 @@ test("Insights remains reachable under the consolidated Intelligence job", async
   await expect(intelligence).toBeVisible();
   await intelligence.click();
   await expect(page).toHaveURL(/\/app\/intelligence$/);
-  await expect(sidebar.getByRole("link", { name: "Ask Stride", exact: true })).toHaveCount(0);
+  await expect(sidebar.getByRole("link", { name: "Business brief", exact: true })).toHaveCount(0);
   const intelligenceViews = page.getByRole("navigation", { name: "Intelligence views" });
-  const askStride = intelligenceViews.getByRole("link", { name: "Ask Stride", exact: true });
+  const askStride = intelligenceViews.getByRole("link", { name: "Business brief", exact: true });
   await expect(askStride).toBeVisible();
   await askStride.click();
   await expect(page).toHaveURL(/\/app\/insights$/);

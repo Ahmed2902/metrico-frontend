@@ -149,7 +149,7 @@ test("Product × Ads distinguishes factual Shopify zero from incomplete Shopify 
 
   const zeroRow = page.getByRole("row").filter({ has: page.getByText("Complete zero-sales product", { exact: true }) });
   await expect(zeroRow).toContainText("$0.00");
-  await expect(zeroRow).toContainText("Paid-media data unavailable");
+  await expect(zeroRow).toContainText("Paid-media mapping unavailable");
 
   const incompleteRow = page.getByRole("row").filter({ has: page.getByText("Incomplete-history product", { exact: true }) });
   await expect(incompleteRow).toContainText("Unavailable");

@@ -134,7 +134,8 @@ function scopedHref(path: string, range: AnalyticsRange) {
   if (range.from && range.to) {
     params.set("from", range.from);
     params.set("to", range.to);
-  } else if (range.days != null) {
+  }
+  if (range.days != null) {
     params.set("days", String(range.days));
   }
   const query = params.toString();

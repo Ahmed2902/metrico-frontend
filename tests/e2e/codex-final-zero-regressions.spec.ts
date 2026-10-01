@@ -86,7 +86,7 @@ test("Home Storefront drilldown preserves the exact selected period", async ({ p
   await custom.getByLabel("To").fill("2026-09-20");
   await custom.getByRole("button", { name: "Apply" }).click();
 
-  const storefront = page.getByRole("link", { name: "Open Storefront →" });
+  const storefront = page.getByRole("link", { name: "Open Pixels →" });
   await expect(storefront).toHaveAttribute("href", /\/app\/behavior\?/);
   await expect(storefront).toHaveAttribute("href", /from=2026-09-05/);
   await expect(storefront).toHaveAttribute("href", /to=2026-09-20/);

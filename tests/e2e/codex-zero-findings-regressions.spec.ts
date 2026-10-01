@@ -151,8 +151,8 @@ test("Meta account selector translates provider account IDs to canonical unified
   });
 
   await page.goto("/app/ads?provider=META&days=7");
-  await expect(page.getByLabel("Meta account scope")).toBeVisible();
-  await page.getByLabel("Meta account scope").selectOption("act_2");
+  await expect(page.getByLabel("Advertising account")).toBeVisible();
+  await page.getByLabel("Advertising account").selectOption(canonicalMetaAccountTwo);
 
   await expect(page).toHaveURL(new RegExp(`accountId=${canonicalMetaAccountTwo}`));
   await expect(page).not.toHaveURL(/accountId=act_2/);

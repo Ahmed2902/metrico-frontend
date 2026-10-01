@@ -1,5 +1,7 @@
 "use client";
 
+import { ConversionDeliveryPanel } from "@/modules/conversions/ConversionDeliveryPanel";
+import { AdvertisingReconciliationPanel } from "./AdvertisingReconciliationPanel";
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
@@ -71,6 +73,7 @@ export function IntegrationsWorkspace({ oauthReturn }: { oauthReturn: Integratio
           oauthError={oauthReturn.googleAdsError}
         />
       ) : null}
+      {store ? <><AdvertisingReconciliationPanel key={`sync:${store.id}`} /><ConversionDeliveryPanel key={`capi:${store.id}`} /></> : null}
     </div>
   );
 }

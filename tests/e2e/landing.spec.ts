@@ -4,13 +4,13 @@ test("landing leads with the historical decision-intelligence promise", async ({
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Know what deserves more.", exact: true })).toBeVisible();
   await expect(page.getByText(/stride connects shopify business truth with meta paid-media evidence/i)).toBeVisible();
-  await expect(page.getByRole("link", { name: /get started/i }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: /install on shopify/i }).first()).toBeVisible();
   await expect(page.getByText(/explainable recommendations. explicit sources. no automatic ad changes/i)).toBeVisible();
 });
 
 test("primary CTAs keep readable dark text on white buttons", async ({ page }) => {
   await page.goto("/");
-  const primaryCtas = page.getByRole("link", { name: /get started/i });
+  const primaryCtas = page.getByRole("link", { name: /install on shopify/i });
   await expect(primaryCtas.first()).toBeVisible();
   await expect(primaryCtas.first()).toHaveCSS("color", "rgb(9, 9, 11)");
 });
@@ -90,8 +90,8 @@ test("commercial and auth paths remain available with the canonical launch plans
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Essentials", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Pro", exact: true })).toBeVisible();
-  await expect(page.getByText("$49")).toBeVisible();
-  await expect(page.getByText("$99")).toBeVisible();
+  await expect(page.getByText("$49.99", { exact: true })).toBeVisible();
+  await expect(page.getByText("$84.99", { exact: true })).toBeVisible();
   await expect(page.getByText("$149", { exact: true })).toHaveCount(0);
   await expect(page.getByText("STRIDE", { exact: true }).last()).toBeVisible();
 
@@ -100,14 +100,16 @@ test("commercial and auth paths remain available with the canonical launch plans
   const softwareSchema = schemas.find((schema) => schema["@type"] === "SoftwareApplication");
   expect(softwareSchema).toBeDefined();
   expect(softwareSchema.offers).toEqual([
-    { "@type": "Offer", name: "Essentials", price: "49", priceCurrency: "USD" },
-    { "@type": "Offer", name: "Pro", price: "99", priceCurrency: "USD" },
+    { "@type": "Offer", name: "Essentials", price: "49.99", priceCurrency: "USD", url: expect.stringMatching(/\/pricing$/) },
+    { "@type": "Offer", name: "Pro", price: "84.99", priceCurrency: "USD", url: expect.stringMatching(/\/pricing$/) },
   ]);
 
   await page.goto("/signup");
-  await expect(page.getByRole("link", { name: "Terms of Service" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Privacy Policy" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /continue with google/i })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Terms", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Privacy", exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/install$/);
+  await expect(page.getByRole("heading", { name: "Use Stride inside Shopify." })).toBeVisible();
+  await expect(page.getByRole("button", { name: /continue with google/i })).toHaveCount(0);
 });
 
 test("contact page never publishes a guessed support mailbox", async ({ page }) => {
@@ -125,5 +127,5 @@ test("mobile navigation exposes conversion-critical sections", async ({ page, is
   await expect(mobileNav.getByRole("link", { name: "Use cases" })).toBeVisible();
   await expect(mobileNav.getByRole("link", { name: "Pricing" })).toBeVisible();
   await expect(mobileNav.getByRole("link", { name: "FAQ" })).toBeVisible();
-  await expect(mobileMenu.getByRole("link", { name: /get started/i })).toBeVisible();
+  await expect(mobileMenu.getByRole("link", { name: /install on shopify/i })).toBeVisible();
 });
