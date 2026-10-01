@@ -27,7 +27,7 @@ export async function ensureDevelopmentAutoSession(force = false): Promise<Devel
   }
 
   const cached = getCachedAuthSession();
-  if (!force && cached && isAccessTokenFresh(cached.accessToken, 15_000)) {
+  if (!force && cached && isAccessTokenFresh(cached.accessToken, 15_000) && typeof window !== "undefined") {
     const storeId = window.sessionStorage.getItem("stride-dev-auto-store-id");
     if (storeId) return { user: cached.user, accessToken: cached.accessToken, storeId };
   }
@@ -41,10 +41,12 @@ export async function ensureDevelopmentAutoSession(force = false): Promise<Devel
     bootstrapPromise = sendRequest<DevelopmentAutoSession>("/v1/auth/dev-session", { method: "POST" })
       .then((session) => {
         setAuthSession({ user: session.user, accessToken: session.accessToken });
-        try {
-          window.sessionStorage.setItem("stride-dev-auto-store-id", session.storeId);
-        } catch {
-          // The in-memory auth session still works when sessionStorage is unavailable.
+        if (typeof window !== "undefined") {
+          try {
+            window.sessionStorage.setItem("stride-dev-auto-store-id", session.storeId);
+          } catch {
+            // The in-memory auth session still works when sessionStorage is unavailable.
+          }
         }
         return session;
       })
@@ -58,10 +60,12 @@ export async function ensureDevelopmentAutoSession(force = false): Promise<Devel
 
 export function clearDevelopmentAutoSession() {
   invalidateAccessToken();
-  try {
-    window.sessionStorage.removeItem("stride-dev-auto-store-id");
-  } catch {
-    // Nothing else to clear.
+  if (typeof window !== "undefined") {
+    try {
+      window.sessionStorage.removeItem("stride-dev-auto-store-id");
+    } catch {
+      // Nothing else to clear.
+    }
   }
   bootstrapPromise = null;
 }
