@@ -41,8 +41,9 @@
 @import "../integrations/integration-surfaces.css";
 @import "./frontend-v2-marketing-production.css";
 
-/* Final visual authority. Landing demo and production /app now share one editorial language. */
+/* Final visual authorities. */
 @import "./frontend-editorial-intelligence.css";
+@import "./frontend-session-gate.css";
 
 /* Compatibility aliases used by active Product detail markup. */
 .stride-workspace {
