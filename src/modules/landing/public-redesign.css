@@ -1,0 +1,55 @@
+.public-site {
+  --public-bg: #fafaf8;
+  --public-surface: #ffffff;
+  --public-ink: #202124;
+  --public-muted: #595d64;
+  --public-line: #e5e5e1;
+  --public-accent: #4668d8;
+  --public-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  background: var(--public-bg);
+  color: var(--public-ink);
+  overflow-x: clip;
+}
+
+.public-site h1,
+.public-site h2 {
+  font-family: var(--public-display);
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.public-site h3,
+.public-site p,
+.public-site li,
+.public-site a,
+.public-site button,
+.public-site input,
+.public-site textarea,
+.public-site select {
+  font-family: var(--sans);
+}
+
+.public-site p {
+  text-wrap: pretty;
+}
+
+.public-site :focus-visible {
+  outline-color: var(--public-accent);
+  outline-offset: 3px;
+}
+
+.public-site ::selection {
+  background: rgba(70, 104, 216, .18);
+  color: var(--public-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .public-site *,
+  .public-site *::before,
+  .public-site *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
