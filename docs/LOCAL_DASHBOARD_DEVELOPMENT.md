@@ -29,9 +29,9 @@ When `NODE_ENV=development`, the frontend automatically requests `POST /v1/auth/
 
 Run the matching backend branch with `NODE_ENV=development`. Development auto-session is enabled by default only in that environment.
 
-If the local database contains exactly one Store with a membership, no additional configuration is required.
+No additional configuration is required when the local database contains at least one Store with a membership. If several Stores exist, the backend selects the most recently updated Store automatically.
 
-If it contains multiple Stores, set the Store you want to inspect:
+To pin development to another Store, optionally set:
 
 ```env
 DEV_AUTO_SESSION_STORE_ID=<store uuid>
