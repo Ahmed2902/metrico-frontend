@@ -29,7 +29,7 @@
 @import "./frontend-v2-system.css";
 @import "./frontend-v2-system-hardening.css";
 
-/* Compatibility/repair layers retained until their owning routes are fully migrated. */
+/* Compatibility/repair layers retained until their owning deep routes are fully migrated. */
 @import "./frontend-v2-repair.css";
 @import "./frontend-v2-workspace-ux-fixes.css";
 @import "./frontend-v2-workspace-final-polish.css";
@@ -40,6 +40,9 @@
 @import "../pixel/pixel-workspace.css";
 @import "../integrations/integration-surfaces.css";
 @import "./frontend-v2-marketing-production.css";
+
+/* Final visual authority. Landing demo and production /app now share one editorial language. */
+@import "./frontend-editorial-intelligence.css";
 
 /* Compatibility aliases used by active Product detail markup. */
 .stride-workspace {
