@@ -44,7 +44,7 @@ export function InteractiveProductDemo() {
             {walkthroughs.map((item, index) => (
               <article className="grid gap-8 px-5 py-9 sm:px-7 md:grid-cols-[0.8fr_1.2fr] md:gap-14 md:py-12" key={item.label}>
                 <div>
-                  <div className="flex items-center gap-1 text-xs font-semibold text-[#aebcf0]"><span aria-hidden="true">0{index + 1} ·</span><span>{item.label}</span></div>
+                  <div className="flex items-center gap-1 text-xs font-semibold text-[#aebcf0]"><span aria-hidden="true">0{index + 1} ·</span>{" "}<span>{item.label}</span></div>
                   <h3 className="mt-4 max-w-lg text-2xl font-semibold tracking-[-0.03em] md:text-3xl">{item.title}</h3>
                   <p className="mt-4 max-w-lg text-base leading-7 text-white/60">{item.copy}</p>
                 </div>
