@@ -6,7 +6,7 @@ const plans = [
     name: "Essentials",
     price: STRIDE_PRICING.essentials,
     description: "For a Shopify brand reviewing one supported paid-media channel.",
-    features: ["1 Shopify store", "1 supported ad channel", "Campaign + supported creative intelligence", "Product × Ads and inventory context", "Stride Pixel and Session Explorer", "Up to 10 current recommendations", "Read-only MCP access"],
+    features: ["1 Shopify store", "1 supported ad channel", "Campaign + supported creative intelligence", "Product × Ads and inventory context", "Stride Pixel and Session Explorer", "Up to 10 current recommendations", "Read-only MCP access", "Configured server-side purchase delivery for the selected paid channel"],
   },
   {
     name: "Pro",
@@ -22,6 +22,7 @@ const comparison = [
   ["Campaign + supported creative intelligence", "Included", "Included"],
   ["Product × Ads", "Included", "Included"],
   ["Stride Pixel + Session Explorer", "Included", "Included"],
+  ["Server-side purchase delivery", "Selected paid channel", "Configured supported channels"],
   ["Visitor Journeys", "—", "Included"],
   ["Advanced Attribution Paths", "—", "Included"],
   ["Current recommendations", "10", "50"],
