@@ -1,4 +1,5 @@
-.public-site {
+.public-site,
+main:has(> .public-navigation) {
   --public-bg: #fafaf8;
   --public-surface: #ffffff;
   --public-ink: #202124;
@@ -12,7 +13,9 @@
 }
 
 .public-site h1,
-.public-site h2 {
+.public-site h2,
+main:has(> .public-navigation) h1,
+main:has(> .public-navigation) h2 {
   font-family: var(--public-display);
   font-weight: 600;
   text-wrap: balance;
@@ -25,20 +28,31 @@
 .public-site button,
 .public-site input,
 .public-site textarea,
-.public-site select {
+.public-site select,
+main:has(> .public-navigation) h3,
+main:has(> .public-navigation) p,
+main:has(> .public-navigation) li,
+main:has(> .public-navigation) a,
+main:has(> .public-navigation) button,
+main:has(> .public-navigation) input,
+main:has(> .public-navigation) textarea,
+main:has(> .public-navigation) select {
   font-family: var(--sans);
 }
 
-.public-site p {
+.public-site p,
+main:has(> .public-navigation) p {
   text-wrap: pretty;
 }
 
-.public-site :focus-visible {
+.public-site :focus-visible,
+main:has(> .public-navigation) :focus-visible {
   outline-color: var(--public-accent);
   outline-offset: 3px;
 }
 
-.public-site ::selection {
+.public-site ::selection,
+main:has(> .public-navigation) ::selection {
   background: rgba(70, 104, 216, .18);
   color: var(--public-ink);
 }
@@ -46,7 +60,10 @@
 @media (prefers-reduced-motion: reduce) {
   .public-site *,
   .public-site *::before,
-  .public-site *::after {
+  .public-site *::after,
+  main:has(> .public-navigation) *,
+  main:has(> .public-navigation) *::before,
+  main:has(> .public-navigation) *::after {
     scroll-behavior: auto !important;
     transition-duration: .01ms !important;
     animation-duration: .01ms !important;
