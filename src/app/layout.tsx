@@ -40,7 +40,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "Stride",
-    title: "Stride — Know what deserves more",
+    title: "Stride — Know what to promote. Know what to fix.",
     description: DEFAULT_DESCRIPTION,
     images: [
       {
@@ -53,7 +53,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Stride — Know What Deserves More",
+    title: "Stride — Know what to promote. Know what to fix.",
     description: DEFAULT_DESCRIPTION,
     images: ["/opengraph-image"],
   },
