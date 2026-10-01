@@ -2,22 +2,14 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
-import {
-  login as legacyLogin,
-  logout as legacyLogout,
-  register as legacyRegister,
-  type AuthUser,
-  type RegisterInput,
-  type RegisterResult,
-} from "@/modules/auth/auth.api";
-import {
-  getCachedAuthSession,
-  invalidateAccessToken,
-  isAccessTokenFresh,
-} from "@/modules/auth/auth.store";
+import type { AuthUser, RegisterInput, RegisterResult } from "@/modules/auth/auth.api";
 import { setShopifySessionKey } from "@/modules/shopify/shopify-app";
 import { api, clearApiClientReadState } from "@/shared/lib/api";
-import { devStandaloneAuthEnabled } from "./dev-session";
+import {
+  clearDevelopmentAutoSession,
+  developmentAutoSessionEnabled,
+  ensureDevelopmentAutoSession,
+} from "./dev-session";
 import type { SessionPixelInstallation, SessionStore } from "./session.types";
 
 type SessionContextValue = {
@@ -66,40 +58,36 @@ async function shopifyOnly(): Promise<never> {
 export function SessionProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const protectedRoute = pathname.startsWith("/app") || pathname.startsWith("/mcp/authorize");
-  const developmentAuth = devStandaloneAuthEnabled();
+  const localDevelopment = developmentAutoSessionEnabled();
   const [ready, setReady] = useState(!protectedRoute);
   const [user, setUser] = useState<AuthUser | null>(null);
   const [stores, setStores] = useState<SessionStore[]>([]);
-  const [selectedStoreId, setSelectedStoreId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const reloadStores = useCallback(async (preferredStoreId?: string) => {
-    let items: SessionStore[];
-
-    if (developmentAuth) {
+    if (localDevelopment) {
+      const session = await ensureDevelopmentAutoSession();
       const response = await api<{ stores: SessionStore[] }>("/v1/stores");
-      items = response.stores;
+      const targetStoreId = preferredStoreId ?? session.storeId;
+      const items = response.stores.filter((item) => item.id === targetStoreId);
       if (!items.length) {
-        throw new Error("Your local account does not have a store yet. Seed or connect a development store before opening the workspace.");
+        throw new Error("The local auto-session Store could not be loaded. Check DEV_AUTO_SESSION_STORE_ID on the backend.");
       }
-    } else {
-      const context = await bootstrapShopify();
-      const response = await api<{ stores: SessionStore[] }>("/v1/stores");
-      items = response.stores.filter((item) => item.id === context.store.id);
-      if (!items.length) {
-        throw new Error("Shopify authenticated your session, but your store could not be loaded. Please retry.");
-      }
+      setStores(items);
+      setError(null);
+      return items;
     }
 
+    const context = await bootstrapShopify();
+    const response = await api<{ stores: SessionStore[] }>("/v1/stores");
+    const items = response.stores.filter((item) => item.id === context.store.id);
+    if (!items.length) {
+      throw new Error("Shopify authenticated your session, but your store could not be loaded. Please retry.");
+    }
     setStores(items);
-    setSelectedStoreId((current) => {
-      const requested = preferredStoreId ?? current;
-      if (requested && items.some((item) => item.id === requested)) return requested;
-      return items[0]?.id ?? null;
-    });
     setError(null);
     return items;
-  }, [developmentAuth]);
+  }, [localDevelopment]);
 
   useEffect(() => {
     if (!protectedRoute) {
@@ -112,21 +100,12 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
     void (async () => {
       try {
-        if (developmentAuth) {
-          const cached = getCachedAuthSession();
-          if (!cached || !isAccessTokenFresh(cached.accessToken)) {
-            if (cached) invalidateAccessToken();
-            if (!active) return;
-            setUser(null);
-            setStores([]);
-            setSelectedStoreId(null);
-            setError(null);
-            return;
-          }
-
-          setUser(cached.user);
+        if (localDevelopment) {
+          const session = await ensureDevelopmentAutoSession();
           clearApiClientReadState();
-          await reloadStores();
+          if (!active) return;
+          setUser(session.user);
+          await reloadStores(session.storeId);
           return;
         }
 
@@ -142,7 +121,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         await reloadStores(context.store.id);
       } catch (err) {
         if (active) {
-          setError(err instanceof Error ? err.message : "Shopify session could not be loaded.");
+          setUser(null);
+          setStores([]);
+          setError(err instanceof Error ? err.message : "Stride session could not be loaded.");
         }
       } finally {
         if (active) setReady(true);
@@ -152,21 +133,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, [developmentAuth, protectedRoute, reloadStores]);
-
-  const login = useCallback(async (email: string, password: string) => {
-    if (!developmentAuth) return shopifyOnly();
-    const session = await legacyLogin(email, password);
-    clearApiClientReadState();
-    setUser(session.user);
-    setError(null);
-    await reloadStores();
-  }, [developmentAuth, reloadStores]);
-
-  const signup = useCallback(async (input: RegisterInput) => {
-    if (!developmentAuth) return shopifyOnly();
-    return legacyRegister(input);
-  }, [developmentAuth]);
+  }, [localDevelopment, protectedRoute, reloadStores]);
 
   const markShopifySynced = useCallback((id: string, syncedAt = new Date().toISOString()) => {
     setStores((items) => items.map((item) => item.id === id && item.shopifyConnection
@@ -186,39 +153,31 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
-    if (developmentAuth) {
-      try {
-        await legacyLogout();
-      } finally {
-        clearApiClientReadState();
-        setUser(null);
-        setStores([]);
-        setSelectedStoreId(null);
-        setError(null);
-      }
+    if (localDevelopment) {
+      clearDevelopmentAutoSession();
+      clearApiClientReadState();
+      setUser(null);
+      setStores([]);
+      window.location.reload();
       return;
     }
     window.open("https://admin.shopify.com", "_top");
-  }, [developmentAuth]);
+  }, [localDevelopment]);
 
   const clearError = useCallback(() => setError(null), []);
-
-  const selectStore = useCallback((id: string) => {
-    if (!developmentAuth) return;
-    setSelectedStoreId((current) => stores.some((item) => item.id === id) ? id : current);
-    clearApiClientReadState();
-  }, [developmentAuth, stores]);
-
-  const store = stores.find((item) => item.id === selectedStoreId) ?? stores[0] ?? null;
+  const selectStore = useCallback(() => {
+    // Production store identity comes from Shopify. Local development is intentionally pinned
+    // to the one Store selected by the backend auto-session resolver.
+  }, []);
 
   const value = useMemo<SessionContextValue>(() => ({
     ready,
     user,
     stores,
-    store,
+    store: stores[0] ?? null,
     error,
-    login,
-    signup,
+    login: shopifyOnly,
+    signup: shopifyOnly,
     logout,
     selectStore,
     reloadStores,
@@ -229,10 +188,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     ready,
     user,
     stores,
-    store,
     error,
-    login,
-    signup,
     logout,
     selectStore,
     reloadStores,
