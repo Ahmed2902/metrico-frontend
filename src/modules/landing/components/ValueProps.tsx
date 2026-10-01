@@ -19,12 +19,6 @@ const outcomes = [
   },
 ] as const;
 
-const steps = [
-  ["1", "Install through Shopify", "Start from your Shopify store rather than creating a separate Stride account."],
-  ["2", "Connect your ad channels", "Authorize the supported advertising accounts you want Stride to review."],
-  ["3", "Review performance and recommendations", "Use the workspace to inspect what changed and decide what you want to do next."],
-] as const;
-
 export function ValueProps() {
   return (
     <section id="outcomes" className="border-y border-[#e5e5e1] bg-white py-20 text-[#202124] md:py-28" data-track-view="value_props_view">
@@ -44,22 +38,6 @@ export function ValueProps() {
                   <p className="mt-4 max-w-2xl text-base leading-7 text-[#595d64] md:text-lg md:leading-8">{outcome.copy}</p>
                   <span className="mt-5 inline-block text-sm font-medium text-[#4668d8]">{outcome.detail}</span>
                 </div>
-              </article>
-            ))}
-          </div>
-        </div>
-
-        <div id="how-it-works" className="mt-24 border-t border-[#d9d9d4] pt-12 md:mt-32 md:pt-14">
-          <div className="max-w-2xl">
-            <p className="text-sm font-semibold text-[#4668d8]">How it works</p>
-            <h2 className="mt-4 text-3xl font-semibold tracking-[-0.04em] sm:text-4xl">From Shopify install to a useful review in three steps.</h2>
-          </div>
-          <div className="mt-10 grid gap-8 md:grid-cols-3 md:gap-10">
-            {steps.map(([index, title, copy]) => (
-              <article className="border-t border-[#d9d9d4] pt-6" key={title}>
-                <span className="text-sm font-semibold text-[#9a9ca1]">{index}</span>
-                <h3 className="mt-5 text-xl font-semibold tracking-[-0.02em]">{title}</h3>
-                <p className="mt-3 text-base leading-7 text-[#595d64]">{copy}</p>
               </article>
             ))}
           </div>
