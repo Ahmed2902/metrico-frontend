@@ -5,7 +5,7 @@ import { buildPublicMetadata } from "@/modules/marketing-site/seo";
 
 export const metadata = buildPublicMetadata({
   title: "Stride FAQ",
-  description: "Answers about Stride's Shopify data, advertising integrations, Product × Ads, first-party Pixel evidence, recommendations, pricing, security, and merchant control.",
+  description: "Answers about Stride's Shopify data, advertising integrations, Product × Ads, Stride Pixel, recommendations, pricing, security, and merchant control.",
   path: "/faq",
   keywords: ["Stride FAQ", "Shopify advertising analytics FAQ", "Shopify analytics questions"],
 });
@@ -13,26 +13,27 @@ export const metadata = buildPublicMetadata({
 const faqPage: MarketingPage = {
   slug: "faq",
   eyebrow: "Frequently asked questions",
-  title: "Know what Stride measures, what it does not claim, and where you stay in control.",
+  title: "What to know before you install Stride.",
   description: "Stride product and data FAQ.",
-  summary: "Stride handles Shopify commerce and paid-media evidence, so the boundaries matter. These answers explain the product model before a merchant connects data or acts on a recommendation.",
+  summary: "Straight answers about what Stride connects, what merchants can review, how plans work, and which actions stay under your control.",
   points: [
-    { title: "Source-aware by design", body: "Shopify commerce facts, provider-attributed advertising outcomes, first-party storefront observations, and Stride-derived mappings remain distinguishable." },
-    { title: "Unknown can stay unknown", body: "Missing provider evidence, incomplete inventory history, ambiguous mappings, or incompatible currencies should produce an unavailable state rather than a fabricated zero." },
-    { title: "Merchant-controlled actions", body: "Stride's intelligence surfaces evidence and recommendations. It does not silently change budgets or provider settings." },
+    { title: "Built around Shopify", body: "Stride uses Shopify for store-side commerce context and connects supported advertising channels for paid-media analysis." },
+    { title: "Channel limits stay visible", body: "Meta, TikTok, and Google Ads do not expose identical capabilities, so Stride only shows the views supported by the connected provider." },
+    { title: "You stay in control", body: "Stride provides analysis and recommendations for review. It does not silently change your campaigns or budgets." },
   ],
   faqs: [
-    { question: "What does Stride do?", answer: "Stride connects Shopify commerce truth with supported paid-media evidence so merchants can investigate products, campaigns, creatives, inventory pressure, reporting, and reviewable recommendations in one operating model." },
-    { question: "Does Stride replace Shopify Analytics?", answer: "No. Shopify remains the commerce source. Stride adds a decision layer that connects store-side evidence with supported paid-media sources." },
-    { question: "Does Stride replace Meta Ads Manager, Google Ads, or TikTok Ads?", answer: "No. Provider tools remain the source for provider-specific campaign management and attribution. Stride makes their evidence easier to investigate beside Shopify." },
-    { question: "Which advertising providers can Stride support?", answer: "The provider-neutral advertising core is designed for Meta, Google Ads, TikTok Ads, and future providers. Actual production availability depends on connector configuration, provider approval, and merchant authorization." },
-    { question: "What is Product × Ads?", answer: "It is the Stride layer that connects advertising entities to Shopify products where defensible mapping evidence exists. Ambiguous relationships should remain shared or unmapped rather than being forced into one product." },
-    { question: "Does Stride use a first-party Pixel?", answer: "Stride Pixel can collect first-party storefront events when a merchant intentionally enables it. Observed behavior remains distinct from provider attribution and is not automatically presented as causal proof." },
-    { question: "Does Stride automatically change my ad budgets?", answer: "No silent changes are made. Any provider-write capability must be explicit, permissioned, and merchant-controlled." },
-    { question: "What happens when data is missing?", answer: "A metric or recommendation that requires missing evidence should become unavailable or incomplete rather than treating the missing input as factual zero." },
-    { question: "How much does Stride cost?", answer: `The current launch configuration lists Essentials at ${STRIDE_PRICING.essentials}/month and Pro at ${STRIDE_PRICING.pro}/month after a 14-day Pro-equivalent trial. Verify the active checkout before purchase.` },
-    { question: "How can I delete my Stride data?", answer: "Disconnect supported providers and follow the verified request process on the Data Deletion page. Provider-controlled copies are handled through the provider's own privacy process." },
-    { question: "Where can I read about security?", answer: "The Security page explains authentication, provider authorization, tenant boundaries, protected credentials, data integrity, and the responsible disclosure process." },
+    { question: "What does Stride do?", answer: "Stride connects Shopify with supported advertising channels so merchants can review products, campaigns, supported creatives, Product × Ads relationships, inventory context, and recommendations in one product." },
+    { question: "Does Stride replace Shopify Analytics?", answer: "No. Shopify remains the core commerce source. Stride adds advertising context and merchant-focused review workflows around it." },
+    { question: "Does Stride replace Meta Ads Manager, Google Ads, or TikTok Ads?", answer: "No. Those platforms remain the place for provider-specific campaign management. Stride helps you review their supported performance data beside Shopify context." },
+    { question: "Which advertising providers does Stride support?", answer: "Stride supports configured Meta Ads, TikTok Ads, and Google Ads capabilities. Actual availability depends on the integrations enabled for the deployment, provider approval, and the accounts you authorize." },
+    { question: "What is Product × Ads?", answer: "Product × Ads connects supported advertising activity with Shopify products where Stride has a usable mapping. Shared or unclear relationships remain shared or unmapped instead of being forced onto one product." },
+    { question: "Does Stride use a first-party Pixel?", answer: "Stride Pixel can collect first-party storefront events when enabled by the merchant, including supported session and funnel behavior used in Stride's storefront analysis." },
+    { question: "Does Stride automatically change my ad budgets?", answer: "No. The current product keeps campaign actions under merchant control." },
+    { question: "What happens when required data is missing?", answer: "Stride can show a metric or recommendation as unavailable or incomplete instead of presenting missing information as a real zero." },
+    { question: "How much does Stride cost?", answer: `Essentials is ${STRIDE_PRICING.essentials}/month and Pro is ${STRIDE_PRICING.pro}/month. New stores start with a ${STRIDE_PRICING.trialDays}-day Pro trial.` },
+    { question: "How is billing handled?", answer: "Stride uses the Shopify app subscription flow. The active Shopify checkout is the final source for the subscription a merchant approves." },
+    { question: "How can I delete my Stride data?", answer: "Disconnect supported providers and follow the verified request process on the Data Deletion page. Provider-controlled copies are handled through each provider's own privacy process." },
+    { question: "Where can I read about security?", answer: "The Security page covers authentication, provider authorization, tenant boundaries, protected credentials, data handling, and responsible disclosure." },
   ],
 };
 
