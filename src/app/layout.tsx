@@ -4,6 +4,7 @@ import "@/modules/landing/landing.css";
 import "@/modules/landing/production.css";
 import "@/modules/landing/visual-polish.css";
 import "@/modules/landing/visual-polish-mobile.css";
+import "@/modules/landing/public-redesign.css";
 import "@/modules/auth/auth-reference-premium.css";
 import "@/modules/auth/auth-reference-premium-tokens.css";
 import { SessionProvider } from "@/modules/session/SessionProvider";
