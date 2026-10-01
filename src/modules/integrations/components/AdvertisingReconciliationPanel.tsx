@@ -1,4 +1,5 @@
 'use client';
+import { launchFeatures } from '@/shared/config/features';
 import { useEffect, useRef, useState } from 'react';
 import { useSession } from '@/modules/session/SessionProvider';
 import { StatePanel } from '@/shared/components/ui/StatePanel';
@@ -53,7 +54,7 @@ export function AdvertisingReconciliationPanel() {
         return <article className="integration-provider-card" key={item.provider}><h3>{providerNames[item.provider]}</h3><StatusBadge status={label} />
           <dl><dt>Last reporting success</dt><dd>{at(item.lastSucceededAt)}</dd><dt>Last catalog success</dt><dd>{at(item.lastCatalogSucceededAt)}</dd><dt>Next reporting update</dt><dd>{at(item.nextDailyAt)}</dd>{item.nextCatalogAt ? <><dt>Next catalog update</dt><dd>{at(item.nextCatalogAt)}</dd></> : null}{item.retryAt ? <><dt>Retry scheduled</dt><dd>{at(item.retryAt)}</dd></> : null}{item.manualRequestedAt ? <><dt>Manual request queued</dt><dd>{at(item.manualRequestedAt)}</dd></> : null}{item.urgentAt ? <><dt>Event update scheduled</dt><dd>{at(item.urgentAt)}</dd></> : null}</dl>
           {item.lastError ? <p role="status">{item.lastError}</p> : null}{item.suspendedReason ? <p>Paused: {item.suspendedReason}. Check the connection and subscription.</p> : null}
-          {canManage ? <button className="secondary-button" disabled={Boolean(busy) || item.status === 'RUNNING' || item.status === 'SUSPENDED' || Boolean(item.manualRequestedAt) || coolingDown} onClick={() => void sync(item.provider)}>{busy === item.provider ? 'Requesting…' : coolingDown ? 'Sync cooldown' : `Sync ${providerNames[item.provider]} now`}</button> : null}
+          {canManage && (item.provider !== 'TIKTOK' || launchFeatures.tiktok) ? <button className="secondary-button" disabled={Boolean(busy) || item.status === 'RUNNING' || item.status === 'SUSPENDED' || Boolean(item.manualRequestedAt) || coolingDown} onClick={() => void sync(item.provider)}>{busy === item.provider ? 'Requesting…' : coolingDown ? 'Sync cooldown' : `Sync ${providerNames[item.provider]} now`}</button> : null}
         </article>;
       })}</div>
     </div>

@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { launchFeatures } from '@/shared/config/features';
 import { useEffect, useState } from 'react';
 import { useSession } from '@/modules/session/SessionProvider';
 import { getBillingState } from '@/modules/billing/billing.api';
@@ -7,7 +8,7 @@ import { StatePanel } from '@/shared/components/ui/StatePanel';
 import { StatusBadge } from '@/shared/components/ui/StatusBadge';
 import { useApiResource } from '@/shared/hooks/useApiResource';
 import { disableConversionDestination, getConversionDeliveries, getConversionDestinations, providerNames, saveConversionDestination, type AdProvider, type Destination, type DestinationInput } from './conversions.api';
-const providers: AdProvider[] = ['META', 'TIKTOK', 'GOOGLE_ADS'];
+const providers: AdProvider[] = ['META', ...(launchFeatures.tiktok ? ['TIKTOK' as const] : []), 'GOOGLE_ADS'];
 const at = (value: string | null) => value ? new Date(value).toLocaleString() : '—';
 
 function DestinationForm({ storeId, provider, existing, onSaved }: { storeId: string; provider: AdProvider; existing?: Destination; onSaved(): void }) {
@@ -93,7 +94,7 @@ export function ConversionDeliveryPanel() {
           {destinations.loading && !destinations.data ? <p>Loading destinations…</p> : destinations.data?.items.length === 0 ? <p>No conversion destinations configured.</p> : null}
           <ul className="integration-destination-list">{destinations.data?.items.map(item => <li key={item.id}>
             <div><strong>{providerNames[item.provider]} · {item.displayName ?? item.externalId}</strong><p>ID: {item.externalId}{item.configJson?.testEventCode ? ' · Test event mode' : ''}</p><StatusBadge status={item.status} /></div>
-            {canManage ? <div className="integration-actions"><button className="secondary-button" onClick={() => { setEditing(item); setProvider(item.provider); setNotice(null); }}>Configure {item.externalId}</button>
+            {canManage ? <div className="integration-actions">{providers.includes(item.provider) ? <button className="secondary-button" onClick={() => { setEditing(item); setProvider(item.provider); setNotice(null); }}>Configure {item.externalId}</button> : null}
               {item.status === 'ACTIVE' ? <button className="secondary-button" disabled={Boolean(busy)} onClick={() => void disable(item)}>Disable {item.externalId}</button> : null}</div> : null}
           </li>)}</ul>
         </section>

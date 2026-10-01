@@ -165,3 +165,17 @@ test('sync cooldown prevents immediate duplicate requests', async ({ page }) => 
   await expect(page.getByRole('button', { name: 'Sync cooldown', exact: true })).toBeDisabled();
   expect(requests).toBe(1);
 });
+test('TikTok launch flag controls conversion configuration and manual sync', async ({ page }) => {
+  const enabled = process.env.NEXT_PUBLIC_ENABLE_TIKTOK !== 'false';
+  await installSignedInApiMock(page, { ...emptyConnections,
+    [`GET ${destinations}`]: { json: { items: [{ id, provider: 'TIKTOK', externalId: 'legacy-tiktok', displayName: 'Existing TikTok', status: 'ACTIVE', configJson: {} }] } },
+    [`GET ${sync}`]: { json: { providers: [{ ...state, provider: 'TIKTOK' }] } },
+  });
+  await page.goto('/app/integrations');
+  await expect(page.getByRole('heading', { name: 'Server-side conversions', exact: true })).toBeVisible();
+  await expect(page.getByLabel('Conversion provider', { exact: true }).locator('option[value="TIKTOK"]')).toHaveCount(enabled ? 1 : 0);
+  await expect(page.getByRole('button', { name: 'Configure legacy-tiktok', exact: true })).toHaveCount(enabled ? 1 : 0);
+  await expect(page.getByRole('button', { name: 'Sync TikTok now', exact: true })).toHaveCount(enabled ? 1 : 0);
+  // Existing destinations remain observable and can be disabled even with new setup turned off.
+  await expect(page.getByRole('button', { name: 'Disable legacy-tiktok', exact: true })).toBeVisible();
+});
