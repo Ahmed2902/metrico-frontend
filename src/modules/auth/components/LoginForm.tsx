@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { devStandaloneAuthEnabled } from "@/modules/session/dev-session";
 import { useSession } from "@/modules/session/SessionProvider";
 import { ApiRequestError } from "@/shared/lib/api-core";
 import { AuthFrame } from "./AuthFrame";
@@ -11,6 +12,7 @@ import { GoogleAuthOption } from "./GoogleAuthOption";
 export function LoginForm({ nextPath = "/app/overview" }: { nextPath?: string }) {
   const router = useRouter();
   const { ready, user, login } = useSession();
+  const developmentAuth = devStandaloneAuthEnabled();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -24,8 +26,6 @@ export function LoginForm({ nextPath = "/app/overview" }: { nextPath?: string })
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    // Do not let a password login race the one-time browser session bootstrap.
-    // A stale bootstrap 401 must never be able to clear a brand-new login.
     if (!ready || submitting) return;
 
     setSubmitting(true);
@@ -44,11 +44,17 @@ export function LoginForm({ nextPath = "/app/overview" }: { nextPath?: string })
 
   return (
     <AuthFrame
-      eyebrow="Merchant sign in"
-      title="Welcome back."
-      description="Sign in to continue to your Stride operations workspace."
+      eyebrow={developmentAuth ? "Local development" : "Merchant sign in"}
+      title={developmentAuth ? "Open the local Stride workspace." : "Welcome back."}
+      description={developmentAuth
+        ? "Use an existing local legacy account to inspect the real dashboard outside Shopify Admin. This path only exists when the development bridge is explicitly enabled."
+        : "Sign in to continue to your Stride operations workspace."}
     >
-      <GoogleAuthOption mode="login" />
+      {developmentAuth ? (
+        <div className="auth-field-hint" role="note">
+          Backend development must also run with <strong>LEGACY_MERCHANT_AUTH_ENABLED=true</strong>.
+        </div>
+      ) : <GoogleAuthOption mode="login" />}
       <form className="auth-form" onSubmit={submit}>
         <label>
           <span>Email address</span>
@@ -58,12 +64,14 @@ export function LoginForm({ nextPath = "/app/overview" }: { nextPath?: string })
           <span>Password</span>
           <input autoComplete="current-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Your password" required />
         </label>
-        <div className="auth-field-hint"><Link href="/forgot-password">Forgot your password?</Link></div>
+        {!developmentAuth ? <div className="auth-field-hint"><Link href="/forgot-password">Forgot your password?</Link></div> : null}
         {error ? <div className="auth-error" role="alert">{error}</div> : null}
         {needsVerification && email.trim() ? <div className="auth-field-hint"><Link href={`/auth/verify-email?email=${encodeURIComponent(email.trim())}`}>Resend verification email</Link></div> : null}
-        <button className="auth-submit" type="submit" disabled={!ready || submitting}>{submitting ? "Signing in…" : "Sign in"}</button>
+        <button className="auth-submit" type="submit" disabled={!ready || submitting}>{submitting ? "Signing in…" : developmentAuth ? "Open local workspace" : "Sign in"}</button>
       </form>
-      <p className="auth-switch">New to Stride? <Link href="/signup">Create your account</Link></p>
+      {developmentAuth
+        ? <p className="auth-switch">Production merchant access still uses Shopify App Bridge only.</p>
+        : <p className="auth-switch">New to Stride? <Link href="/signup">Create your account</Link></p>}
     </AuthFrame>
   );
 }

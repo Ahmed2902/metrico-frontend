@@ -1,0 +1,866 @@
+/*
+ * Stride Editorial Intelligence UI
+ * --------------------------------
+ * Canonical visual calibration for the authenticated product.
+ * The landing-page product demo is the visual source of truth: warm neutral canvas,
+ * editorial typography, generous spacing, quiet borders, restrained semantic color,
+ * and minimal analytical chrome. Existing route styles retain layout/behavior ownership;
+ * this file intentionally loads last and owns the final visual language.
+ */
+
+.stride-workspace {
+  --ui-canvas: #f7f7f4;
+  --ui-sidebar: #fafaf8;
+  --ui-surface: #ffffff;
+  --ui-surface-raised: #ffffff;
+  --ui-surface-soft: #f7f7f4;
+  --ui-surface-muted: #f1f1ed;
+  --ui-hover: #f3f3ef;
+  --ui-border: rgb(17 17 17 / 0.10);
+  --ui-border-strong: rgb(17 17 17 / 0.17);
+  --ui-text: #111111;
+  --ui-text-secondary: #3f3f46;
+  --ui-text-muted: #71717a;
+  --ui-text-faint: #a1a1aa;
+  --ui-accent: #2563eb;
+  --ui-accent-hover: #1d4ed8;
+  --ui-accent-soft: #eff5ff;
+  --ui-accent-border: #bfdbfe;
+  --ui-success: #087955;
+  --ui-success-bg: #ecf8f2;
+  --ui-success-border: #bfe5d2;
+  --ui-warning: #a85f00;
+  --ui-warning-bg: #fff7e8;
+  --ui-warning-border: #ecd09b;
+  --ui-danger: #b42336;
+  --ui-danger-bg: #fff0f1;
+  --ui-danger-border: #f0bdc4;
+  --ui-info: #2563eb;
+  --ui-info-bg: #eff5ff;
+  --ui-info-border: #bfdbfe;
+  --ui-paid: #6d5bd0;
+  --ui-paid-bg: #f3f0ff;
+  --ui-sidebar-width: 224px;
+  --ui-topbar-height: 62px;
+  --ui-content-max: 1520px;
+  --ui-control: 38px;
+  --ui-control-lg: 42px;
+  --ui-radius-xs: 8px;
+  --ui-radius-sm: 10px;
+  --ui-radius-md: 14px;
+  --ui-radius-lg: 18px;
+  --ui-shadow-sm: 0 1px 2px rgb(17 17 17 / 0.045), 0 5px 16px rgb(17 17 17 / 0.025);
+  --ui-shadow-md: 0 20px 60px rgb(17 17 17 / 0.14);
+  background: var(--ui-canvas);
+  color: var(--ui-text);
+  letter-spacing: -0.008em;
+}
+
+.stride-dark .stride-workspace,
+html[data-stride-theme="dark"] .stride-workspace,
+.stride-theme.stride-dark .stride-workspace {
+  --ui-canvas: #0d0d0c;
+  --ui-sidebar: #111110;
+  --ui-surface: #171716;
+  --ui-surface-raised: #1c1c1a;
+  --ui-surface-soft: #1c1c1a;
+  --ui-surface-muted: #222220;
+  --ui-hover: #20201e;
+  --ui-border: rgb(255 255 255 / 0.105);
+  --ui-border-strong: rgb(255 255 255 / 0.19);
+  --ui-text: #f7f7f4;
+  --ui-text-secondary: #d4d4d0;
+  --ui-text-muted: #a3a3a0;
+  --ui-text-faint: #737370;
+  --ui-accent: #78a7ff;
+  --ui-accent-hover: #9bbdff;
+  --ui-accent-soft: #18243a;
+  --ui-accent-border: #2d4c7d;
+  --ui-success: #74d6aa;
+  --ui-success-bg: #173329;
+  --ui-success-border: #285944;
+  --ui-warning: #f2bf69;
+  --ui-warning-bg: #352817;
+  --ui-warning-border: #644b24;
+  --ui-danger: #ff9aa7;
+  --ui-danger-bg: #3d2226;
+  --ui-danger-border: #6f3941;
+  --ui-info: #78a7ff;
+  --ui-info-bg: #18243a;
+  --ui-info-border: #2d4c7d;
+  --ui-paid: #b9adff;
+  --ui-paid-bg: #29243d;
+  --ui-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.24);
+  --ui-shadow-md: 0 22px 66px rgb(0 0 0 / 0.46);
+}
+
+/* Shell --------------------------------------------------------------------- */
+.stride-workspace.app-shell {
+  grid-template-columns: var(--ui-sidebar-width) minmax(0, 1fr);
+}
+
+.stride-workspace .app-sidebar,
+.stride-workspace .stride-v2-sidebar {
+  width: var(--ui-sidebar-width);
+  padding: 18px 13px 16px;
+  border-right: 1px solid var(--ui-border);
+  background: var(--ui-sidebar);
+}
+
+.stride-workspace .stride-v2-sidebar-brand {
+  min-height: 48px;
+  padding: 0 10px 12px;
+}
+
+.stride-workspace .brand-lockup {
+  max-width: 112px;
+}
+
+.stride-workspace .stride-v2-store-switcher,
+.stride-workspace .store-switcher {
+  gap: 3px;
+  margin: 2px 0 20px;
+  padding: 8px 10px 11px;
+  border: 0;
+  border-bottom: 1px solid var(--ui-border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.stride-workspace .stride-v2-store-switcher select,
+.stride-workspace .store-switcher select {
+  min-height: 30px;
+  font-size: 13.5px;
+  font-weight: 680;
+}
+
+.stride-workspace .stride-v2-store-switcher > span,
+.stride-workspace .store-switcher > span,
+.stride-workspace .stride-v2-nav-label,
+.stride-workspace .sidebar-section-label {
+  color: var(--ui-text-faint);
+  font-size: 10px;
+  font-weight: 760;
+  letter-spacing: 0.115em;
+}
+
+.stride-workspace .stride-v2-nav {
+  gap: 18px;
+}
+
+.stride-workspace .stride-v2-nav-label {
+  min-height: 23px;
+  padding: 3px 10px;
+}
+
+.stride-workspace .stride-v2-nav-list {
+  gap: 3px;
+}
+
+.stride-workspace .stride-v2-nav-item,
+.stride-workspace .sidebar-nav-item {
+  min-height: 42px;
+  gap: 9px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  color: var(--ui-text-secondary);
+  font-size: 13.5px;
+  font-weight: 560;
+}
+
+.stride-workspace .stride-v2-nav-item svg,
+.stride-workspace .sidebar-nav-item svg {
+  width: 17px;
+  height: 17px;
+  color: var(--ui-text-faint);
+  opacity: 0.82;
+}
+
+.stride-workspace .stride-v2-nav-item:hover,
+.stride-workspace .sidebar-nav-item:hover {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--ui-surface) 74%, transparent);
+}
+
+.stride-workspace .stride-v2-nav-item.active,
+.stride-workspace .sidebar-nav-item.active {
+  border-color: var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font-weight: 650;
+  box-shadow: var(--ui-shadow-sm);
+}
+
+.stride-workspace .stride-v2-nav-item.active::before,
+.stride-workspace .sidebar-nav-item.active::before {
+  display: none;
+}
+
+.stride-workspace .stride-v2-nav-item.active svg,
+.stride-workspace .sidebar-nav-item.active svg {
+  color: var(--ui-text-secondary);
+}
+
+.stride-workspace .stride-v2-sidebar-footer {
+  margin-top: auto;
+  padding: 16px 10px 3px;
+  border: 0;
+  border-top: 1px solid var(--ui-border);
+  border-radius: 0;
+  background: transparent;
+}
+
+.stride-workspace .stride-v2-health-head {
+  margin-bottom: 9px;
+}
+
+.stride-workspace .stride-v2-health-head > span {
+  color: var(--ui-text-faint);
+  font-size: 10px;
+  letter-spacing: 0.095em;
+  text-transform: uppercase;
+}
+
+.stride-workspace .stride-v2-health-head a,
+.stride-workspace .stride-v2-health-providers {
+  color: var(--ui-text-muted);
+  font-size: 10.5px;
+}
+
+.stride-workspace .stride-v2-health-row {
+  min-height: 30px;
+}
+
+.stride-workspace .stride-v2-health-row > span,
+.stride-workspace .stride-v2-health-row > small {
+  font-size: 11.5px;
+}
+
+.stride-workspace .stride-v2-health-dot {
+  width: 6px;
+  height: 6px;
+}
+
+.stride-workspace .stride-v2-health-dot.active {
+  box-shadow: none;
+}
+
+/* Top bar ------------------------------------------------------------------- */
+.stride-workspace .app-topbar,
+.stride-workspace .stride-v2-topbar {
+  min-height: var(--ui-topbar-height);
+  padding: 0 30px;
+  gap: 14px;
+  border-bottom: 1px solid var(--ui-border);
+  background: color-mix(in srgb, var(--ui-surface) 98%, var(--ui-canvas));
+  backdrop-filter: none;
+}
+
+.stride-workspace .stride-v2-topbar-context > span {
+  font-size: 13.5px;
+  font-weight: 660;
+}
+
+.stride-workspace .stride-v2-topbar-context > small {
+  color: var(--ui-text-faint);
+  font-size: 11px;
+}
+
+.stride-workspace .stride-v2-topbar-actions {
+  gap: 6px;
+}
+
+.stride-workspace .stride-v2-icon-button,
+.stride-workspace .theme-toggle,
+.stride-workspace .stride-v2-profile-avatar,
+.stride-workspace .stride-v2-mobile-menu,
+.stride-workspace .stride-v2-sidebar-close {
+  width: 36px;
+  min-height: 36px;
+  height: 36px;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.stride-workspace .stride-v2-icon-button:hover,
+.stride-workspace .theme-toggle:hover,
+.stride-workspace .stride-v2-mobile-menu:hover,
+.stride-workspace .stride-v2-sidebar-close:hover,
+.stride-workspace .stride-v2-profile-avatar:hover {
+  border-color: var(--ui-border);
+  background: var(--ui-surface-soft);
+}
+
+.stride-workspace .stride-v2-sync-button {
+  min-height: 36px;
+  height: 36px;
+  border-radius: 999px;
+  box-shadow: none;
+}
+
+.stride-workspace .stride-v2-profile-avatar {
+  border-color: var(--ui-border);
+  background: var(--ui-surface-soft);
+}
+
+.stride-workspace .stride-v2-profile-popover,
+.stride-workspace .profile-popover {
+  border-radius: 14px;
+}
+
+.stride-workspace .app-content {
+  width: min(100%, var(--ui-content-max));
+  padding: 30px 38px 72px;
+}
+
+.stride-workspace .app-workspace::after {
+  width: 2px;
+  height: 76px;
+  top: 31%;
+  background: var(--ui-info);
+  opacity: 0.42;
+}
+
+/* Workspace navigation ------------------------------------------------------ */
+.stride-workspace .stride-workspace-tabs,
+.stride-workspace .analytics-tabs {
+  width: fit-content;
+  max-width: 100%;
+  min-height: 44px;
+  align-items: center;
+  gap: 3px;
+  margin: -2px 0 26px;
+  padding: 4px;
+  overflow-x: auto;
+  border: 1px solid var(--ui-border);
+  border-radius: 999px;
+  background: var(--ui-surface-muted);
+}
+
+.stride-workspace .stride-workspace-tab,
+.stride-workspace .analytics-tabs a {
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: var(--ui-text-muted);
+  font-size: 12.5px;
+  font-weight: 570;
+}
+
+.stride-workspace .stride-workspace-tab:hover,
+.stride-workspace .analytics-tabs a:hover {
+  background: color-mix(in srgb, var(--ui-surface) 62%, transparent);
+}
+
+.stride-workspace .stride-workspace-tab.active,
+.stride-workspace .analytics-tabs a.active {
+  border-color: var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font-weight: 650;
+  box-shadow: var(--ui-shadow-sm);
+}
+
+.stride-workspace .stride-workspace-tab.active::after,
+.stride-workspace .analytics-tabs a.active::after {
+  display: none;
+}
+
+/* Page hierarchy ------------------------------------------------------------ */
+.stride-workspace .feature-page {
+  gap: 22px;
+}
+
+.stride-workspace .page-header,
+.stride-workspace .v1-page-header,
+.stride-workspace .stride-v2-page-header {
+  align-items: flex-start;
+  gap: 26px;
+  padding: 8px 0 3px;
+}
+
+.stride-workspace .page-header-copy {
+  max-width: 860px;
+  gap: 7px;
+}
+
+.stride-workspace .page-eyebrow {
+  color: var(--ui-text-faint);
+  font-size: 10.5px;
+  font-weight: 780;
+  letter-spacing: 0.12em;
+}
+
+.stride-workspace :where(.page-header, .v1-page-header, .stride-v2-page-header) h1 {
+  font-size: clamp(30px, 2.25vw, 38px);
+  font-weight: 720;
+  line-height: 1.03;
+  letter-spacing: -0.052em;
+}
+
+.stride-workspace :where(.page-header, .v1-page-header, .stride-v2-page-header) p {
+  max-width: 84ch;
+  color: var(--ui-text-muted);
+  font-size: 13.5px;
+  line-height: 1.58;
+}
+
+.stride-workspace .page-header-actions {
+  gap: 7px;
+}
+
+/* Controls ------------------------------------------------------------------ */
+.stride-workspace :where(
+  .primary-button,
+  .secondary-button,
+  .filter-clear,
+  select,
+  input:not([type="checkbox"]):not([type="radio"]),
+  textarea
+) {
+  border-radius: 10px;
+  font-size: 12.5px;
+}
+
+.stride-workspace .primary-button {
+  border-color: var(--ui-text);
+  background: var(--ui-text);
+  color: var(--ui-surface);
+  font-weight: 650;
+}
+
+.stride-workspace .primary-button:hover {
+  border-color: color-mix(in srgb, var(--ui-text) 84%, var(--ui-surface));
+  background: color-mix(in srgb, var(--ui-text) 84%, var(--ui-surface));
+}
+
+.stride-workspace .secondary-button,
+.stride-workspace .filter-clear,
+.stride-workspace .row-action {
+  border-color: var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-text-secondary);
+  box-shadow: none;
+}
+
+.stride-workspace .text-action {
+  color: var(--ui-text-secondary);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+}
+
+.stride-workspace .text-action:hover {
+  color: var(--ui-text);
+  text-decoration-color: var(--ui-border-strong);
+}
+
+/* Surfaces ------------------------------------------------------------------ */
+.stride-workspace :where(
+  .surface-card,
+  .table-surface,
+  .v1-data-surface,
+  .v3-chart-card,
+  .v3-metric-card,
+  .v1-kpi,
+  .metric-card,
+  .state-panel,
+  .settings-card,
+  .location-card,
+  .integration-provider-zone,
+  .analytics-panel,
+  .provider-card,
+  .account-card,
+  .integration-status-card,
+  .integration-provider-card,
+  .pipeline-card
+) {
+  border-color: var(--ui-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+  box-shadow: none;
+}
+
+.stride-workspace :where(.surface-card, .v3-chart-card, .analytics-panel, .location-card):hover {
+  border-color: var(--ui-border);
+}
+
+.stride-workspace .v3-chart-head,
+.stride-workspace .analytics-panel-header,
+.stride-workspace .surface-card-header {
+  background: transparent;
+}
+
+.stride-workspace :where(.v3-chart-head, .analytics-panel-header) h2 {
+  font-size: 16px;
+  font-weight: 680;
+  letter-spacing: -0.025em;
+}
+
+.stride-workspace :where(.v3-chart-head, .analytics-panel-header) p {
+  color: var(--ui-text-muted);
+  font-size: 12px;
+}
+
+.stride-workspace :where(.v3-chart-head, .analytics-panel-header) > div:first-child > span:first-child {
+  color: var(--ui-text-faint);
+}
+
+/* Tables -------------------------------------------------------------------- */
+.stride-workspace :where(table) {
+  font-variant-numeric: tabular-nums;
+}
+
+.stride-workspace :where(.v1-table, .commerce-table, .analytics-table, .home-compact-table) thead th {
+  background: var(--ui-surface-soft);
+  color: var(--ui-text-faint);
+  font-size: 10.5px;
+  font-weight: 720;
+  letter-spacing: 0.045em;
+}
+
+.stride-workspace :where(.v1-table, .commerce-table, .analytics-table, .home-compact-table) tbody tr:hover {
+  background: var(--ui-hover);
+}
+
+.stride-workspace :where(.v1-table, .commerce-table, .analytics-table, .home-compact-table) td {
+  color: var(--ui-text-secondary);
+}
+
+/* Status semantics ---------------------------------------------------------- */
+.stride-workspace .status-badge {
+  border-radius: 999px;
+  background: transparent;
+  font-size: 11px;
+}
+
+.stride-workspace .status-badge-good,
+.stride-workspace .status-badge-success {
+  border-color: color-mix(in srgb, var(--ui-success) 25%, var(--ui-border));
+  background: color-mix(in srgb, var(--ui-success-bg) 62%, transparent);
+}
+
+.stride-workspace .status-badge-warn,
+.stride-workspace .status-badge-warning {
+  border-color: color-mix(in srgb, var(--ui-warning) 25%, var(--ui-border));
+  background: color-mix(in srgb, var(--ui-warning-bg) 66%, transparent);
+}
+
+.stride-workspace .status-badge-danger,
+.stride-workspace .status-badge-error {
+  border-color: color-mix(in srgb, var(--ui-danger) 25%, var(--ui-border));
+  background: color-mix(in srgb, var(--ui-danger-bg) 66%, transparent);
+}
+
+/* Overview / Business Pulse ------------------------------------------------- */
+.stride-workspace .stride-home-v2 {
+  --home-gap: 22px;
+  gap: var(--home-gap);
+}
+
+.stride-workspace .stride-home-v2 > .page-header {
+  margin-bottom: 3px;
+  padding-top: 12px;
+}
+
+.stride-workspace .stride-home-v2 > .page-header .page-header-copy {
+  max-width: 920px;
+}
+
+.stride-workspace .stride-home-v2 > .page-header .page-eyebrow {
+  color: var(--ui-text-faint);
+}
+
+.stride-workspace .stride-home-v2 > .page-header h1 {
+  max-width: 900px;
+  font-size: clamp(32px, 3vw, 44px);
+  line-height: 1;
+  letter-spacing: -0.058em;
+}
+
+.stride-workspace .stride-home-v2 > .page-header p {
+  max-width: 900px;
+  font-size: 13.5px;
+}
+
+.stride-workspace .stride-home-v2 .home-paid-scope {
+  width: fit-content;
+  max-width: 100%;
+  margin-top: -6px;
+  padding: 7px 9px;
+  border: 1px solid var(--ui-border);
+  border-radius: 999px;
+  background: var(--ui-surface-soft);
+}
+
+.stride-workspace .stride-home-v2 .home-kpis-v2 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.stride-workspace .stride-home-v2 .home-kpis-v2 .v3-metric-card {
+  min-height: 128px;
+  padding: 18px 18px 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: 16px;
+  background: var(--ui-surface);
+  box-shadow: none;
+}
+
+.stride-workspace .stride-home-v2 .home-kpis-v2 .v3-metric-card:last-child {
+  border-right: 1px solid var(--ui-border);
+}
+
+.stride-workspace .stride-home-v2 .home-kpis-v2 .v3-metric-card::before,
+.stride-workspace .stride-home-v2 .home-kpis-v2 .v3-metric-dot,
+.stride-workspace .stride-home-v2 .home-kpis-v2 .v3-sparkline,
+.stride-workspace .stride-home-v2 .home-kpis-v2 .sparkline {
+  display: none;
+}
+
+.stride-workspace .stride-home-v2 .home-kpis-v2 .v3-metric-label {
+  color: var(--ui-text-muted);
+  font-size: 11.5px;
+  font-weight: 580;
+}
+
+.stride-workspace .stride-home-v2 .home-kpis-v2 .v3-metric-value {
+  margin-top: 9px;
+  font-size: clamp(25px, 2.15vw, 32px);
+  font-weight: 700;
+  letter-spacing: -0.048em;
+}
+
+.stride-workspace .stride-home-v2 .home-kpis-v2 .v3-metric-detail {
+  margin-top: 6px;
+  color: var(--ui-text-faint);
+  font-size: 11px;
+}
+
+.stride-workspace .stride-home-v2 .home-primary-v2 {
+  grid-template-columns: minmax(0, 1.65fr) minmax(330px, 0.85fr);
+  gap: 16px;
+}
+
+.stride-workspace .stride-home-v2 .home-context-v2 {
+  gap: 16px;
+}
+
+.stride-workspace .stride-home-v2 .v3-chart-card {
+  border-radius: 18px;
+}
+
+.stride-workspace .stride-home-v2 .v3-chart-head {
+  min-height: 72px;
+  padding: 18px 20px 16px;
+  border-bottom-color: var(--ui-border);
+}
+
+.stride-workspace .stride-home-v2 .v3-chart-head h2 {
+  font-size: 16px;
+}
+
+.stride-workspace .stride-home-v2 .v3-chart-body {
+  padding: 20px;
+}
+
+.stride-workspace .stride-home-v2 .home-performance-card [data-home-performance-chart] {
+  --ui-accent: #171717;
+}
+
+html[data-stride-theme="dark"] .stride-workspace .stride-home-v2 .home-performance-card [data-home-performance-chart],
+.stride-dark .stride-workspace .stride-home-v2 .home-performance-card [data-home-performance-chart] {
+  --ui-accent: #f1f1ed;
+}
+
+.stride-workspace .stride-home-v2 .home-performance-card [data-home-performance-chart] > div:last-child {
+  border-color: transparent;
+  border-radius: 12px;
+  background: var(--ui-surface-soft);
+}
+
+.stride-workspace .stride-home-v2 .home-decisions-card .v3-chart-body {
+  padding: 0 20px 4px;
+}
+
+.stride-workspace .stride-home-v2 .home-finding-count {
+  border-color: var(--ui-border);
+  background: var(--ui-surface-soft);
+  color: var(--ui-text-muted);
+}
+
+.stride-workspace .stride-home-v2 .home-finding-row {
+  min-height: 108px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 16px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.stride-workspace .stride-home-v2 .home-finding-rail {
+  display: none;
+}
+
+.stride-workspace .stride-home-v2 .home-finding-row:hover {
+  background: transparent;
+}
+
+.stride-workspace .stride-home-v2 .home-finding-meta {
+  margin-bottom: 6px;
+}
+
+.stride-workspace .stride-home-v2 .home-finding-meta span {
+  color: var(--ui-warning);
+  font-size: 9.5px;
+  font-weight: 780;
+  letter-spacing: 0.075em;
+}
+
+.stride-workspace .stride-home-v2 .home-finding-copy strong {
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+.stride-workspace .stride-home-v2 .home-finding-copy p {
+  color: var(--ui-text-muted);
+  font-size: 11.5px;
+}
+
+.stride-workspace .stride-home-v2 .home-finding-copy .mt-2 > div:first-child > span:first-child,
+.stride-workspace .stride-home-v2 .home-finding-copy .mt-2 > div:nth-child(2),
+.stride-workspace .stride-home-v2 .home-finding-meta span + span::before {
+  display: none;
+}
+
+.stride-workspace .stride-home-v2 .home-finding-copy .mt-2 > div:first-child {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+.stride-workspace .stride-home-v2 .home-finding-action {
+  color: var(--ui-text-faint);
+  font-size: 11px;
+}
+
+.stride-workspace .stride-home-v2 .home-products-card .v3-chart-body,
+.stride-workspace .stride-home-v2 .home-inventory-card .v3-chart-body {
+  padding: 0;
+}
+
+.stride-workspace .stride-home-v2 .home-provider-grid {
+  border-radius: 14px;
+}
+
+.stride-workspace .stride-home-v2 .home-provider-card {
+  min-height: 88px;
+  padding: 16px 18px;
+}
+
+.stride-workspace .stride-home-v2 .home-media-note {
+  border-radius: 12px;
+}
+
+/* Commerce / Analytics / Marketing / Intelligence -------------------------- */
+.stride-workspace :where(
+  .commerce-summary-strip,
+  .analytics-kpi-strip,
+  .marketing-kpi-strip,
+  .intelligence-summary-strip,
+  .v1-kpi-grid,
+  .behavior-kpi-grid
+) {
+  gap: 12px;
+}
+
+.stride-workspace :where(
+  .commerce-primary-table,
+  .analytics-panel,
+  .marketing-table-shell,
+  .intelligence-inbox,
+  .v1-data-surface
+) {
+  border-radius: 16px;
+}
+
+.stride-workspace :where(.filter-bar, .analytics-filter-bar, .marketing-scope-bar, .advertising-provider-scope) {
+  border-radius: 12px;
+  background: var(--ui-surface-soft);
+}
+
+.stride-workspace :where(.provider-card, .account-card, .integration-provider-card, .settings-card) {
+  border-radius: 16px;
+}
+
+/* Remove generic decorative lift from operational cards. */
+.stride-workspace :where(
+  .provider-card,
+  .account-card,
+  .integration-provider-card,
+  .settings-card,
+  .v3-chart-card,
+  .v3-metric-card,
+  .analytics-panel
+):hover {
+  transform: none;
+  box-shadow: none;
+}
+
+/* Responsive --------------------------------------------------------------- */
+@media (max-width: 1180px) {
+  .stride-workspace .app-content {
+    padding-inline: 28px;
+  }
+
+  .stride-workspace .stride-home-v2 .home-kpis-v2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stride-workspace .stride-home-v2 .home-primary-v2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .stride-workspace .app-content {
+    padding: 20px 16px 48px;
+  }
+
+  .stride-workspace .app-topbar,
+  .stride-workspace .stride-v2-topbar {
+    padding-inline: 14px;
+  }
+
+  .stride-workspace .stride-workspace-tabs,
+  .stride-workspace .analytics-tabs {
+    width: 100%;
+    border-radius: 14px;
+  }
+
+  .stride-workspace .stride-home-v2 > .page-header h1 {
+    font-size: clamp(30px, 10vw, 38px);
+  }
+
+  .stride-workspace .stride-home-v2 .home-kpis-v2 {
+    grid-template-columns: 1fr;
+  }
+
+  .stride-workspace .stride-home-v2 .home-paid-scope {
+    width: 100%;
+    border-radius: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stride-workspace *,
+  .stride-workspace *::before,
+  .stride-workspace *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
