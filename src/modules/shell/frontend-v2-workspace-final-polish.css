@@ -241,18 +241,18 @@
 .stride-workspace .settings-page .settings-card { min-width: 0; overflow: hidden; border: 1px solid var(--ui-border) !important; border-radius: var(--ui-radius-md) !important; background: var(--ui-surface) !important; box-shadow: var(--ui-shadow-sm) !important; }
 .stride-workspace .settings-page .settings-wide-card { grid-column: 1 / -1; }
 .stride-workspace .settings-page .surface-card-head { min-height: 62px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 13px; border-bottom: 1px solid var(--ui-border); background: var(--ui-surface-soft); }
-.stride-workspace .settings-page .surface-card-head span { color: var(--ui-text-muted); font-size: 9.5px; font-weight: 650; letter-spacing: .035em; text-transform: uppercase; }
+.stride-workspace .settings-page .surface-card-head span:not(.status-badge) { color: var(--ui-text-muted); font-size: 9.5px; font-weight: 650; letter-spacing: .035em; text-transform: uppercase; }
 .stride-workspace .settings-page .surface-card-head h2 { margin: 2px 0 0; color: var(--ui-text); font-size: 14px; font-weight: 680; }
 .stride-workspace .settings-page .settings-list { margin: 0; padding: 0; }
 .stride-workspace .settings-page .settings-list > div { min-height: 43px; display: grid; grid-template-columns: minmax(120px, .7fr) minmax(0, 1.3fr); align-items: center; gap: 16px; padding: 7px 13px; border-bottom: 1px solid var(--ui-border); }
 .stride-workspace .settings-page .settings-list > div:last-child { border-bottom: 0; }
-.stride-workspace .settings-page .settings-list dt { color: var(--ui-text-muted); font-size: 10.5px; }
-.stride-workspace .settings-page .settings-list dd { min-width: 0; margin: 0; overflow-wrap: anywhere; color: var(--ui-text); font-size: 10.75px; font-weight: 630; text-align: right; }
+.stride-workspace .settings-page .settings-list dt { color: var(--ui-text-muted); font-size: 11.5px; }
+.stride-workspace .settings-page .settings-list dd { min-width: 0; margin: 0; overflow-wrap: anywhere; color: var(--ui-text); font-size: 12px; font-weight: 630; text-align: right; }
 .stride-workspace .settings-page .preference-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 8px; padding: 11px 13px; }
 .stride-workspace .settings-page .preference-grid > div { min-width: 0; min-height: 92px; display: grid; align-content: start; gap: 4px; padding: 10px 11px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-sm); background: var(--ui-surface-soft); }
 .stride-workspace .settings-page .preference-grid > div > span { color: var(--ui-text-muted); font-size: 9.75px; font-weight: 620; }
 .stride-workspace .settings-page .preference-grid > div > strong { color: var(--ui-text); font-size: 12px; font-weight: 670; }
-.stride-workspace .settings-page .preference-grid > div > small { color: var(--ui-text-faint); font-size: 9.75px; line-height: 1.4; }
+.stride-workspace .settings-page .preference-grid > div > small { color: var(--ui-text-faint); font-size: 11px; line-height: 1.4; }
 .stride-workspace .settings-page .settings-provider-grid > div:nth-child(1) { border-top: 3px solid #5c8f2f; }
 .stride-workspace .settings-page .settings-provider-grid > div:nth-child(2) { border-top: 3px solid #1877f2; }
 .stride-workspace .settings-page .settings-provider-grid > div:nth-child(3) { border-top: 3px solid #00b8b0; }
@@ -288,3 +288,9 @@
   .stride-workspace .settings-page .settings-list > div { grid-template-columns: 1fr; gap: 2px; }
   .stride-workspace .settings-page .settings-list dd { text-align: left; }
 }
+
+/* Operational status and capability labels remain readable on dense screens. */
+.stride-workspace .status-badge,
+.stride-workspace .settings-page .status-badge,
+.stride-workspace .inventory-page .status-badge { font-size: 11.5px; }
+.stride-workspace .locations-page .commerce-capability { font-size: 11.5px; }

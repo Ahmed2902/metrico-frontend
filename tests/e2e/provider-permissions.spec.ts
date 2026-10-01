@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { installApiMock, testSession, testStore } from "./helpers/mock-api";
+import { installApiMock, testSession, testStore, testUser } from "./helpers/mock-api";
 
 const providerDisconnectedStore = {
   ...testStore,
@@ -191,10 +191,12 @@ test("owner can open Shopify privacy request exports without fetching export bod
   expect(detailReads).toBe(1);
 });
 
-test("switching stores clears privileged integration state before reading the next tenant", async ({ page }) => {
+test("a new Shopify document clears previous privileged integration state before reading the next tenant", async ({ page }) => {
+  let currentStore = providerDisconnectedStore;
   let wrongStoreDetailReads = 0;
   await installApiMock(page, {
     ...providerOverrides(),
+    "POST /v1/integrations/shopify/session/bootstrap": () => ({ json: { store: { id: currentStore.id, shop: currentStore.myshopifyDomain }, user: { id: testUser.id, shopifyUserId: "123", role: "OWNER" } } }),
     "GET /v1/stores": { json: { stores: [providerDisconnectedStore, secondStore] } },
     "GET /v1/stores/store_test_2/integrations/shopify/status": { json: secondShopifyStatus },
     "GET /v1/stores/store_test_2/pixel/status": { json: pixelNotInstalled },
@@ -234,8 +236,9 @@ test("switching stores clears privileged integration state before reading the ne
   await page.getByRole("button", { name: "Open export" }).click();
   await expect(page.getByText("gid://shopify/Order/123", { exact: true })).toBeVisible();
 
-  await page.getByLabel("Selected store").selectOption(secondStore.id);
-  await expect(page.getByLabel("Selected store")).toHaveValue(secondStore.id);
+  await expect(page.getByLabel("Selected store")).toHaveCount(0);
+  currentStore = secondStore;
+  await page.reload();
   await expect(page.getByRole("main").getByText(secondStore.myshopifyDomain, { exact: true })).toBeVisible();
   await expect(page.getByText("gid://shopify/Order/123", { exact: true })).toHaveCount(0);
   await expect(page.getByText("11111111-1111-4111-8111-111111111111")).toHaveCount(0);

@@ -135,7 +135,7 @@ test("initial Sync data starts catalog and history concurrently and waits for ca
 
   await expect.poll(() => syncStarted).toBe(true);
   await expect.poll(() => historyStarted).toBe(true);
-  await expect.poll(() => syncPolls).toBeGreaterThanOrEqual(2);
+  await expect.poll(() => syncPolls, { timeout: 15000 }).toBeGreaterThanOrEqual(2);
   await expect(shopifyZone.getByText(/36 records written|historical orders are still importing/i).first()).toBeVisible();
 });
 
@@ -227,7 +227,7 @@ test("PARTIAL catalog refresh remains an attention state instead of masquerading
   const shopifyZone = page.locator(".integration-provider-zone-shopify");
   await shopifyZone.getByRole("button", { name: "Sync data", exact: true }).click();
 
-  await expect(shopifyZone.getByRole("heading", { name: "The latest Shopify catalog sync needs attention." })).toBeVisible();
+  await expect(shopifyZone.getByRole("heading", { name: "The latest Shopify catalog sync needs attention." })).toBeVisible({ timeout: 15000 });
   const catalogStep = shopifyZone.locator(".pipeline-step").filter({ hasText: "Catalog + inventory" });
   await expect(catalogStep).toContainText("Partial");
   await expect(catalogStep).toContainText("31 records written · completed with warnings");

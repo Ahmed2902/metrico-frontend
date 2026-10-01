@@ -181,7 +181,7 @@ test("Data Quality repair links preserve finding provider account currency and d
   expect(productAdsUrl.searchParams.get("to")).toBe("2026-09-10");
   expect(productAdsUrl.searchParams.get("days")).toBe("10");
 
-  const advertisingHref = await page.getByRole("link", { name: "Advertising →", exact: true }).getAttribute("href");
+  const advertisingHref = await page.getByRole("link", { name: "Marketing →", exact: true }).getAttribute("href");
   const advertisingUrl = new URL(advertisingHref!, "http://stride.test");
   expect(advertisingUrl.searchParams.get("provider")).toBe("GOOGLE_ADS");
   expect(advertisingUrl.searchParams.get("accountId")).toBe(googleAccount.id);

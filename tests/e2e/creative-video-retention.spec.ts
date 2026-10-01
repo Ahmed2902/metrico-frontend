@@ -80,15 +80,13 @@ const retention = {
 
 function listResponse(overrides: Record<string, unknown> = {}) {
   return {
-    window,
+    schemaVersion: "2.0", entityKind: "CREATIVE", filters: { provider: "ALL", accountId: null, currency: null }, window,
     pagination: { page: 1, limit: 50, total: 1, totalPages: 1 },
     items: [{
-      entity: { ...creativeEntity, ...overrides },
-      currency: "USD",
-      current: currentMetrics,
-      comparison: comparisonMetrics,
-      change: metricChange,
-      videoRetention: retention,
+      entity: { id: creativeEntity.id, providerEntityId: creativeEntity.metaCreativeId, kind: "CREATIVE", name: creativeEntity.name, status: null, effectiveStatus: null,
+        account: { id: "11111111-1111-4111-8111-111111111111", provider: "META", providerEntityId: "act_1", name: "Meta Main", currency: "USD" }, metadata: { ...creativeEntity, ...overrides } },
+      currency: "USD", current: { ...currentMetrics, providerConversions: 25, providerConversionValue: 1000 }, comparison: comparisonMetrics, change: metricChange,
+      intelligence: { confidence: "HIGH", signals: [], limitations: [] }, videoRetention: retention,
     }],
   };
 }
@@ -105,12 +103,12 @@ const metaStatus = {
 test("creative list surfaces observed retention, including video inferred from provider evidence", async ({ page }) => {
   await installSignedInApiMock(page, {
     "GET /v1/stores/store_test_1/integrations/meta/status": { json: metaStatus },
-    "GET /v1/stores/store_test_1/analytics/creatives": { json: listResponse() },
+    "GET /v1/stores/store_test_1/analytics/advertising/unified/creatives": { json: listResponse() },
   });
 
   await page.goto("/app/ads/creatives");
 
-  await expect(page.getByRole("heading", { name: "Creatives", exact: true, level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Creatives / assets", exact: true, level: 1 })).toBeVisible();
   await expect(page.getByText("Video retention")).toBeVisible();
   await expect(page.getByText("76.0%")).toBeVisible();
   await expect(page.getByText("24.0%")).toBeVisible();
@@ -118,11 +116,11 @@ test("creative list surfaces observed retention, including video inferred from p
   await expect(page.getByText(/observed Meta checkpoints, not semantic hook\/body analysis/i)).toBeVisible();
   await expect(page.getByRole("link", { name: "Inspect retention ↗" })).toHaveAttribute(
     "href",
-    "/app/ads/creatives/creative_internal_1?days=30",
+    "/app/ads/creatives/creative_internal_1?days=30&provider=META&accountId=11111111-1111-4111-8111-111111111111&metaAccountId=act_1",
   );
 });
 
-test("creative detail keeps the 95% checkpoint in stage diagnosis", async ({ page }) => {
+test("creative detail keeps the 95% checkpoint and canonical scope on its return link", async ({ page }) => {
   await installSignedInApiMock(page, {
     "GET /v1/stores/store_test_1/analytics/creatives/creative_internal_1": {
       json: {
@@ -138,21 +136,30 @@ test("creative detail keeps the 95% checkpoint in stage diagnosis", async ({ pag
     },
   });
 
-  await page.goto("/app/ads/creatives/creative_internal_1");
+  const detailRequests: URL[] = [];
+  page.on("request", request => {
+    const url = new URL(request.url());
+    if (url.pathname.endsWith("/analytics/creatives/creative_internal_1")) detailRequests.push(url);
+  });
+  await page.goto("/app/ads/creatives/creative_internal_1?days=30&provider=META&accountId=11111111-1111-4111-8111-111111111111&metaAccountId=act_1&currency=USD");
   await expect(page.getByRole("heading", { name: "Video retention" })).toBeVisible();
   await expect(page.getByText("75% → 95%", { exact: true })).toBeVisible();
   await expect(page.getByText("95% → 100%", { exact: true })).toBeVisible();
   await expect(page.getByText(/largest observed loss: 50% → 75%/i)).toBeVisible();
+  expect(detailRequests.at(-1)?.searchParams.get("accountId")).toBe("act_1");
+  expect(detailRequests.at(-1)?.searchParams.has("canonicalAccountId")).toBe(false);
+  await expect(page.getByRole("link", { name: "Back to creatives" })).toHaveAttribute("href", "/app/ads/creatives?days=30&provider=META&accountId=11111111-1111-4111-8111-111111111111&currency=USD");
 });
 
 test("non-video creatives never receive fabricated retention metrics", async ({ page }) => {
   await installSignedInApiMock(page, {
     "GET /v1/stores/store_test_1/integrations/meta/status": { json: metaStatus },
-    "GET /v1/stores/store_test_1/analytics/creatives": {
+    "GET /v1/stores/store_test_1/analytics/advertising/unified/creatives": {
       json: {
         ...listResponse({ videoId: null }),
         items: [{
-          entity: { ...creativeEntity, id: "creative_static_1", metaCreativeId: "creative_static_meta_1", name: "Static image", title: "Static image", videoId: null },
+          entity: { ...listResponse().items[0]!.entity, id: "creative_static_1", name: "Static image", metadata: { videoId: null } },
+          intelligence: { confidence: "HIGH", signals: [], limitations: [] },
           currency: "USD",
           current: currentMetrics,
           comparison: comparisonMetrics,

@@ -143,7 +143,7 @@ test("Storefront presents a merchant funnel and hides raw Shopify IDs from produ
   await expect(page.getByText("Cart abandonment", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Checkout abandonment", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Classic Black Hoodie", { exact: true })).toBeVisible();
-  await expect(page.getByText("Unmatched product", { exact: true })).toBeVisible();
+  await expect(page.getByText("Unmatched", { exact: true })).toBeVisible();
   await expect(page.getByText(/gid:\/\/shopify\/Product/)).toHaveCount(0);
   await page.setViewportSize({ width: 1900, height: 1000 });
   const cards = await page.locator(".behavior-kpi-grid > article").evaluateAll((elements) => elements.map((element) => ({ top: element.getBoundingClientRect().top, width: element.getBoundingClientRect().width })));

@@ -21,7 +21,7 @@ function googleStatus() {
   };
 }
 
-test("Google Ads OAuth callback reconciles the callback store before Google reads", async ({ page }) => {
+test("Google Ads callback query cannot override the authenticated Shopify store", async ({ page }) => {
   const googleStatusStoreIds: string[] = [];
 
   await installSignedInApiMock(page, {
@@ -38,10 +38,12 @@ test("Google Ads OAuth callback reconciles the callback store before Google read
 
   await page.goto("/app/integrations?provider=GOOGLE_ADS&status=connected&storeId=store_test_2");
 
-  await expect(page.getByLabel("Selected store")).toHaveValue("store_test_2");
+  await expect(page.getByLabel("Selected store")).toHaveCount(0);
+  await expect(page.locator(".app-sidebar")).toContainText(testStore.name);
+  await expect(page.locator(".app-sidebar")).not.toContainText(secondStore.name);
   await expect(page.getByRole("heading", { name: "Google Ads", exact: true }).last()).toBeVisible();
   await expect.poll(() => googleStatusStoreIds.length).toBeGreaterThan(0);
-  expect(googleStatusStoreIds.every((storeId) => storeId === "store_test_2")).toBe(true);
+  expect(googleStatusStoreIds.every((storeId) => storeId === "store_test_1")).toBe(true);
 });
 
 test("Data Quality route activates the dedicated sidebar item instead of Settings", async ({ page }) => {

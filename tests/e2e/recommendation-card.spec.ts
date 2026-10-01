@@ -16,7 +16,7 @@ test("decision cards hide internal scoring and explain provider-neutral comparis
   });
 
   await page.goto("/app/recommendations");
-  const card = page.locator("article.v1-recommendation-example").filter({ hasText: "Campaign efficiency weakened while spend increased" });
+  const card = page.locator("article.stride-decision-card").filter({ hasText: "Campaign efficiency weakened while spend increased" });
   await expect(card).toBeVisible();
   await expect(card.getByText("Confidence score", { exact: true })).toHaveCount(0);
   await expect(card.getByText("Evidence quality", { exact: true })).toHaveCount(0);

@@ -1,6 +1,6 @@
 # Shopify app cutover — remaining integration work
 
-Date: 2026-10-01. Backend implementation: Shopify cutover PR #140 plus MCP consent PR #144; main b03300a223018e278d157fe970a84b2cf188aa03.
+Date: 2026-10-01. Backend implementation: Shopify cutover PR #140, MCP consent PR #144, and canonical creative-retention PR #145. Main: d36d1742153aaf58b014cda0b1194d5bbc44e4bd; tree: 9880508c40643b20b0822dcc2ab2e13b8cda53c9.
 
 ## Implemented in this frontend consolidation
 
@@ -19,11 +19,18 @@ Date: 2026-10-01. Backend implementation: Shopify cutover PR #140 plus MCP conse
 - **Shared reconciliation:** Connections shows schedules, queued/running work, backoff/retry, suspension reasons, last reporting/catalog success, and cooldown-aware manual sync for all configured providers. Visible pages poll; completion is read from server state. An accepted request is never presented as completed ingestion.
 - **Shopify session UI/tests:** removed the inert in-app store selector and blank standalone email identity. Migrated login/recovery/callback, store-isolation, refresh-performance, shared-provider and Product × Ads scope/value/request-budget suites to Shopify entry/session behavior. Added MCP approval/denial/unsafe callback/expiry coverage, conversion configuration/role/plan/disable/retry coverage and queued-sync polling/cooldown coverage. `npm run test:shopify-integrations` runs the focused integration group; the broader `test:readiness` command also includes the new integration tests.
 
+## Marketing and regression completion
+
+- Restored scoped Marketing findings alongside paid metrics, with independent loading/retry and no confidence scores. Overview, findings, hierarchy and repair links preserve the selected provider, canonical account, currency and period.
+- Restored Meta campaign/ad-set/ad quick views on canonical provider-neutral tables. The selected native Meta account is used for legacy detail reads, while full-detail and return links retain canonical account identity. Other providers keep their native hierarchy and do not receive fabricated Meta diagnostics.
+- Canonical creative lists now carry observed Meta video-retention checkpoints from the existing canonical retention service in one batched read. The shared summary preserves completion and loss-stage semantics, and non-video/unsupported data remains unavailable.
+- Completed the configured readiness suite migration to trusted Shopify bootstrap and the current workspace controls. Tenant isolation, scope propagation, null/zero behavior, provider restrictions, request budgets, recommendation lifecycle and responsive recovery checks remain covered.
+- Fixed mobile Orders filters overflowing into a second column, undersized Settings/status text, and Connections panels using a forced dark background in light mode.
+
 ## Remaining code and release work
 
-1. Migrate the remaining broad regression suites that still use obsolete workspace controls/classes, old provider fixtures or legacy refresh assumptions. The focused suite is not proof of full-system readiness.
-2. Remove disabled standalone auth forms/services/callback bridge and backend compatibility code after real Shopify install/open/reinstall validation. Keep Google Ads OAuth and MCP OAuth.
-3. Next product phase: redesign the landing page and repair its bugs, preserving Shopify installation entry and current pricing.
+1. Remove disabled standalone auth forms/services/callback bridge and backend compatibility code after real Shopify install/open/reinstall validation. Keep Google Ads OAuth and MCP OAuth.
+2. Next product phase: redesign the landing page and repair its bugs, preserving Shopify installation entry and current pricing.
 
 ## Configuration and release validation
 
@@ -32,16 +39,14 @@ Date: 2026-10-01. Backend implementation: Shopify cutover PR #140 plus MCP conse
 - Point Shopify's embedded application URL at the frontend `/app` route; enable Shopify-managed installation and configure required scopes/redirects/webhooks.
 - Configure backend `SHOPIFY_APP_PRICING_ENABLED=true`, Partner API credentials and exact plan handles; ensure Dashboard prices and 14-day trial match. Leave `LEGACY_MERCHANT_AUTH_ENABLED=false`.
 - Test install/open/refresh/deep links, owner/staff permissions, provider OAuth, billing trial/upgrade/downgrade/cancel and uninstall/reinstall on a real safe Shopify store.
-- Validate Meta/TikTok/Google delivery against provider test assets. Real V1/MCP runtime release verification remains unexecuted. Backend #144 CI built the production container. Local browser mocks do not prove live Shopify/provider behavior.
+- Validate Meta/TikTok/Google delivery against provider test assets. Real V1/MCP runtime release verification remains unexecuted. Backend #145 CI built the production container. Local browser mocks do not prove live Shopify/provider behavior.
 
-## Evidence limits
+## Evidence and release limits
 
-Backend Node 22 validation passed build, migrations, zero drift, lint/typecheck/Prisma and 949 tests across 211 database-enabled files. Frontend Node 22 production build, lint/typecheck and focused browser checks passed. Production-server browser verification passed 68/68 selected Shopify/integration/operational/shared-provider/Product × Ads/request-budget tests, including narrow-screen coverage. See the implementation PR for its exact revision. Broader legacy suites remain ungreen. Backend #144 exact-head GitHub CI run 36844061277 passed all production gates, including the container build. Deployment and App Store submission remain HOLD.
+Backend Node 22 validation passed production build, all 49 migrations, zero drift, Prisma validation, lint/typecheck, pool-budget checks and 952 tests across 212 database-enabled files. PR #145 exact-head GitHub CI run 36853465571 succeeded, including the production Docker build. Its tested tree exactly matches the merged main tree listed above.
 
-## Frontend merge gate — PR #94
+Frontend production build, lint and typecheck passed. Final configured readiness results and exact-head CI are recorded in PR #94. The readiness command includes the desktop suite and mobile landing-navigation check; the earlier focused integration checks and separate TikTok-disabled production-build regression also passed. Readiness fixtures exercise the production server with mocked API/Shopify responses and do not prove live integrations.
 
-Implementation is published in PR #94 and remains unmerged. Final selected browser verification passed 68/68, plus a separate production build with `NEXT_PUBLIC_ENABLE_TIKTOK=false` passed the launch-flag regression. Production build, lint and typecheck passed.
+PR #94 must merge only after its final exact-head CI succeeds and all review threads are resolved. A successful code merge is separate from deployment and App Store readiness. Real Shopify install/open/reinstall, hosted billing, staff permissions, provider conversion delivery and authenticated V1/MCP runtime verification remain unexecuted release gates. No deployment or live account configuration was performed in this consolidation.
 
-The broader readiness audit remains ungreen: 53 passed and 20 failed before the configured stop limit; 3 tests were interrupted and 165 were not run (241 selected). Failures include obsolete standalone/manual-install assumptions, changed provider/quick-view/navigation/layout selectors and landing-page assertions. They require migration and bug triage; they are not all proven harmless. No full release-readiness pass is claimed.
-
-Next: repair and rerun the remaining readiness suites, complete review and merge #94, then redesign the landing page and fix its bugs. Real Shopify lifecycle, billing, provider delivery and MCP runtime validation remain separate release gates. Backend #144 is already merged with green exact-head CI.
+Next product phase: redesign the landing page and repair its bugs, preserving Shopify installation entry, actual product capabilities, current prices and the trial terms.

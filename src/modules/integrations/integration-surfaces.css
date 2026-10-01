@@ -102,7 +102,7 @@
 .stride-workspace .integration-provider-zone-tiktok { --provider-accent: #25f4ee; --provider-secondary: #fe2c55; }
 .stride-workspace .integration-provider-zone-google { --provider-accent: #5a96f5; --provider-secondary: #34a853; }
 
-/* Shopify, Stride Pixel and paid providers use one graphite visual language in both app themes. */
+/* Provider branding inherits the workspace palette in both app themes. */
 .stride-workspace :is(
   .integration-provider-zone-shopify,
   .integration-provider-zone-pixel,
@@ -110,52 +110,40 @@
   .integration-provider-zone-tiktok,
   .integration-provider-zone-google
 ) {
-  --ui-surface: #111315;
-  --ui-surface-raised: #17191c;
-  --ui-surface-soft: #1b1e21;
-  --ui-surface-muted: #222529;
-  --ui-hover: #262a2e;
-  --ui-border: rgb(255 255 255 / .11);
-  --ui-border-strong: rgb(255 255 255 / .2);
-  --ui-text: #f4f4f4;
-  --ui-text-secondary: #cacaca;
-  --ui-text-muted: #9d9d9d;
-  --ui-text-faint: #777;
-  --ui-shadow-sm: 0 10px 34px rgb(0 0 0 / .22);
   color: var(--ui-text);
-  color-scheme: dark;
+  color-scheme: inherit;
   isolation: isolate;
   width: 100%;
   min-width: 0;
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--provider-accent) 42%, #3b3b3b) !important;
+  border: 1px solid color-mix(in srgb, var(--provider-accent) 42%, var(--ui-border)) !important;
   border-radius: var(--ui-provider-radius, 14px) !important;
-  box-shadow: 0 18px 46px rgb(0 0 0 / .14), inset 0 1px 0 rgb(255 255 255 / .045) !important;
+  box-shadow: var(--ui-shadow-sm) !important;
 }
 
 .stride-workspace .integration-provider-zone-shopify {
   background:
     radial-gradient(ellipse at 96% 7%, rgb(120 185 67 / .24), transparent 27%),
     radial-gradient(ellipse at 100% 82%, rgb(56 181 109 / .08), transparent 34%),
-    linear-gradient(120deg, #090b0a 0%, #0c0e0d 60%, #10140f 100%) !important;
+    linear-gradient(120deg, var(--ui-surface) 0%, var(--ui-surface-raised) 100%) !important;
 }
 .stride-workspace .integration-provider-zone-pixel {
   background:
     radial-gradient(ellipse at 95% 7%, rgb(13 159 136 / .22), transparent 28%),
     radial-gradient(ellipse at 100% 80%, rgb(66 133 244 / .055), transparent 34%),
-    linear-gradient(120deg, #080a09 0%, #0b0e0d 60%, #0e1210 100%) !important;
+    linear-gradient(120deg, var(--ui-surface) 0%, var(--ui-surface-raised) 100%) !important;
 }
 .stride-workspace .integration-provider-zone-meta {
   background:
     radial-gradient(ellipse at 94% 8%, rgb(59 141 246 / .25), transparent 28%),
     radial-gradient(ellipse at 100% 74%, rgb(116 103 232 / .1), transparent 34%),
-    linear-gradient(120deg, #090a0b 0%, #0c0d0f 60%, #101116 100%) !important;
+    linear-gradient(120deg, var(--ui-surface) 0%, var(--ui-surface-raised) 100%) !important;
 }
 .stride-workspace .integration-provider-zone-tiktok {
   background:
     radial-gradient(ellipse at 84% 0%, rgb(37 244 238 / .17), transparent 27%),
     radial-gradient(ellipse at 100% 51%, rgb(254 44 85 / .2), transparent 31%),
-    linear-gradient(120deg, #08090a 0%, #0b0d0e 56%, #120a0d 100%) !important;
+    linear-gradient(120deg, var(--ui-surface) 0%, var(--ui-surface-raised) 100%) !important;
 }
 .stride-workspace .integration-provider-zone-google {
   background:
@@ -163,7 +151,7 @@
     radial-gradient(ellipse at 91% 18%, rgb(52 168 83 / .14), transparent 25%),
     radial-gradient(ellipse at 100% 63%, rgb(251 188 4 / .11), transparent 26%),
     radial-gradient(ellipse at 96% 100%, rgb(234 67 53 / .1), transparent 25%),
-    linear-gradient(120deg, #090a0b 0%, #0c0e10 58%, #12110e 100%) !important;
+    linear-gradient(120deg, var(--ui-surface) 0%, var(--ui-surface-raised) 100%) !important;
 }
 
 .stride-workspace :is(
@@ -243,7 +231,7 @@
   .integration-provider-zone-meta,
   .integration-provider-zone-tiktok,
   .integration-provider-zone-google
-) .integration-zone-copy > span { color: color-mix(in srgb, var(--provider-accent) 88%, white) !important; }
+) .integration-zone-copy > span { color: color-mix(in srgb, var(--provider-accent) 65%, var(--ui-text)) !important; }
 
 .stride-workspace :is(
   .integration-provider-zone-shopify,
@@ -263,7 +251,7 @@
   fieldset
 ) {
   border-color: var(--ui-border) !important;
-  background: rgb(17 19 21 / .9) !important;
+  background: color-mix(in srgb, var(--ui-surface) 90%, transparent) !important;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / .025) !important;
 }
 

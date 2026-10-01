@@ -113,12 +113,12 @@ test("Home period selector reloads the complete dashboard range and updates rang
   });
 
   await page.goto("/app/overview");
-  await expect(page.getByRole("heading", { name: "Home", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Good (morning|afternoon|evening)/ })).toBeVisible();
   const period = page.getByLabel("Analytics period");
   await expect(period).toHaveValue("LAST_30");
   await expect(page.getByText("Period 30 Hero", { exact: true })).toBeVisible();
-  const aovCard = page.locator(".v3-metric-card").filter({ has: page.getByText("Avg. order value", { exact: true }) });
-  await expect(aovCard).toContainText("$98.00");
+  const revenueCard = page.getByRole("region", { name: "Business performance summary" }).getByRole("article").filter({ has: page.getByText("Net revenue", { exact: true }) });
+  await expect(revenueCard).toContainText("$2,940.00");
   await expect.poll(() => requestedDays).toEqual([30]);
 
   const summary = page.locator(".page-header-copy");

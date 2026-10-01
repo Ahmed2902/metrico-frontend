@@ -126,7 +126,7 @@ test("product rows open a side drawer with exact variant sales and restore focus
 
   await page.goto("/app/products");
   await expect(page.getByRole("heading", { name: "Products", exact: true })).toBeVisible();
-  const opener = page.getByRole("button", { name: "Quick view →" });
+  const opener = page.getByRole("button", { name: "View →" });
   await opener.focus();
   await opener.click();
 
@@ -161,7 +161,7 @@ test("product drawer never guesses variant sales from a matching title or SKU", 
   await installSignedInApiMock(page, productMocks(mismatchedSales));
 
   await page.goto("/app/products");
-  await page.getByRole("button", { name: "Quick view →" }).click();
+  await page.getByRole("button", { name: "View →" }).click();
   const drawer = page.getByRole("dialog", { name: "Classic Black Hoodie" });
   await expect(drawer).toBeVisible();
 
@@ -189,7 +189,7 @@ test("product drawer keeps variant sales on the selected explicit date range", a
   await customRange.getByLabel("To").fill("2026-07-15");
   await page.getByRole("button", { name: "Apply" }).click();
 
-  await page.getByRole("button", { name: "Quick view →" }).click();
+  await page.getByRole("button", { name: "View →" }).click();
   await expect(page.getByRole("dialog", { name: "Classic Black Hoodie" })).toBeVisible();
   await expect.poll(() => salesRequests.at(-1)?.searchParams.get("from")).toBe("2026-07-01");
   expect(salesRequests.at(-1)?.searchParams.get("to")).toBe("2026-07-15");

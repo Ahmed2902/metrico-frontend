@@ -144,12 +144,13 @@ test("Overview preserves its custom evidence window when opening Intelligence", 
   expect(decisionRequests.at(-1)?.searchParams.get("days")).toBe("16");
 
   const openAll = page.getByRole("link", { name: "View all →" });
-  await expect(openAll).toHaveAttribute("href", /provider=ALL/);
+  expect(new URL((await openAll.getAttribute("href"))!, "https://stride.test").searchParams.get("provider") ?? "ALL").toBe("ALL");
   await expect(openAll).toHaveAttribute("href", /from=2026-09-05/);
   await expect(openAll).toHaveAttribute("href", /to=2026-09-20/);
   await openAll.click();
 
-  await expect(page).toHaveURL(/\/app\/intelligence\?provider=ALL/);
+  await expect(page).toHaveURL(/\/app\/intelligence\?/);
+  expect(new URL(page.url()).searchParams.get("provider") ?? "ALL").toBe("ALL");
   await expect.poll(() => decisionRequests.at(-1)?.searchParams.get("from")).toBe("2026-09-05");
   expect(decisionRequests.at(-1)?.searchParams.get("to")).toBe("2026-09-20");
   expect(decisionRequests.at(-1)?.searchParams.get("days")).toBe("16");

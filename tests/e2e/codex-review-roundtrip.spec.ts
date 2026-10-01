@@ -8,35 +8,6 @@ const metaWindow = {
   comparison: { from: "2026-07-28", to: "2026-08-26" },
 };
 
-const metaMetrics = {
-  spend: 100,
-  impressions: 10_000,
-  clicks: 250,
-  purchases: 8,
-  purchaseValue: 400,
-  providerRoas: 4,
-  cpa: 12.5,
-  ctr: 0.025,
-  cpc: 0.4,
-  cpm: 10,
-  averageDailyFrequency: null,
-};
-
-const metaReport = {
-  window: metaWindow,
-  connection: { connected: true, status: "ACTIVE", configured: true },
-  selectedAdAccounts: 1,
-  entityCounts: { campaigns: 1, ads: 2 },
-  lastInsightsSyncedAt: "2026-09-25T08:00:00.000Z",
-  attributionSettings: ["7d_click_1d_view"],
-  currencies: [{
-    currency: "USD",
-    current: metaMetrics,
-    comparison: metaMetrics,
-    change: Object.fromEntries(Object.keys(metaMetrics).map((key) => [key, 0])),
-  }],
-};
-
 const metaStatus = {
   connected: true,
   status: "ACTIVE",
@@ -161,7 +132,7 @@ const pixelWithoutUnderstanding = {
 
 test("single-currency Meta overview keeps its selected period and does not show a false no-delivery warning", async ({ page }) => {
   await installSignedInApiMock(page, {
-    "GET /v1/stores/store_test_1/analytics/advertising": { json: metaReport },
+    "GET /v1/stores/store_test_1/analytics/advertising/unified": { json: { ...unifiedOverviewFixture, window: metaWindow, filters: { provider: "META", accountId: null, currency: null } } },
     "GET /v1/stores/store_test_1/integrations/meta/status": { json: metaStatus },
     "GET /v1/stores/store_test_1/analytics/campaigns": { json: { window: metaWindow, pagination: { page: 1, limit: 8, total: 0, totalPages: 0 }, items: [] } },
   });
@@ -177,7 +148,7 @@ test("single-currency Meta overview keeps its selected period and does not show 
   expect(new URL(campaignsHref!, "http://stride.test").searchParams.get("days")).toBe("7");
 });
 
-test("Home renders completed missing checkout-abandonment understanding as unavailable instead of loading", async ({ page }) => {
+test("Home renders measured funnel stages without fabricating missing checkout-abandonment understanding", async ({ page }) => {
   const storeWithPixel = {
     ...testStore,
     pixelInstallation: { status: "ACTIVE", lastEventAt: "2026-09-25T08:00:00.000Z" },
@@ -192,8 +163,9 @@ test("Home renders completed missing checkout-abandonment understanding as unava
   });
 
   await page.goto("/app/overview");
-  const abandonment = page.locator(".v3-metric-card").filter({ has: page.getByText("Checkout abandonment", { exact: true }) });
-  await expect(abandonment).toContainText("Unavailable");
-  await expect(abandonment).toContainText("Checkout abandonment evidence is unavailable for this period");
-  await expect(abandonment).not.toContainText("Loading");
+  const funnel = page.locator(".home-storefront-funnel-card");
+  await expect(funnel.getByRole("img")).toHaveAttribute("aria-label", "Sessions: 20, Viewed product: 12, Added to cart: 5, Checkout: 3, Purchased: 2");
+  await expect(funnel.getByText("10.0%", { exact: true })).toBeVisible();
+  await expect(funnel.getByRole("status")).toHaveCount(0);
+  await expect(page.getByText("Checkout abandonment", { exact: true })).toHaveCount(0);
 });

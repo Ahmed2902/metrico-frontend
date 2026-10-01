@@ -19,6 +19,9 @@ import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatMoney, formatNumber, titleCase } from "@/shared/lib/format";
 import { AdvertisingNav } from "./AdvertisingNav";
+import { CreativeRetentionSummary } from "./CreativeRetentionSummary";
+import { MetaEntityQuickViewDrawer, type MetaQuickViewTarget } from "./MetaEntityQuickViewDrawer";
+import { advertisingDetailHref } from "../advertising-range";
 import { advertisingProviderFromQuery } from "./AdvertisingProviderScope";
 
 export type ProviderNeutralHierarchyLevel = "campaigns" | "groups" | "ads" | "assets";
@@ -44,6 +47,7 @@ export function ProviderNeutralHierarchyScreen({ level }: { level: ProviderNeutr
   const timeZone = store?.ianaTimezone ?? "UTC";
   const [period, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodFromSearchParams(searchParams, timeZone));
   const [page, setPage] = useState(1);
+  const [quickView, setQuickView] = useState<{ target: MetaQuickViewTarget; accountId: string; canonicalAccountId: string } | null>(null);
   const [limit, setLimit] = useState(DEFAULT_LIMIT);
   const scope = copy[level];
   const hasUrlPeriod = Boolean(searchParams.get("from") || searchParams.get("to") || searchParams.get("days"));
@@ -59,7 +63,7 @@ export function ProviderNeutralHierarchyScreen({ level }: { level: ProviderNeutr
     () => getUnifiedAdvertisingOverview(storeId!, catalogRequest),
   );
 
-  useEffect(() => setPage(1), [provider, accountId, currency, effectivePeriod.range.from, effectivePeriod.range.to, effectivePeriod.range.days]);
+  useEffect(() => { setPage(1); setQuickView(null); }, [provider, accountId, currency, effectivePeriod.range.from, effectivePeriod.range.to, effectivePeriod.range.days]);
 
   if (!store) return null;
 
@@ -144,8 +148,8 @@ export function ProviderNeutralHierarchyScreen({ level }: { level: ProviderNeutr
             {data.items.length ? (
               <div className="table-wrap">
                 <table className="v1-analytics-table">
-                  <thead><tr><th>{entityHeading(level)}</th><th>Provider / account</th><th>Status</th><th>Spend</th><th>Impressions</th><th>Clicks</th><th>CTR</th><th>CPC</th><th>Conversions</th><th>Provider ROAS</th><th>Signal</th></tr></thead>
-                  <tbody>{data.items.map((item) => <EntityRow key={item.entity.id} item={item} level={level} />)}</tbody>
+                  <thead><tr><th>{entityHeading(level)}</th><th>Provider / account</th><th>Status</th><th>Spend</th><th>Impressions</th><th>Clicks</th><th>CTR</th><th>CPC</th><th>Conversions</th><th>Provider ROAS</th><th>Signal</th><th>Inspect</th></tr></thead>
+                  <tbody>{data.items.map((item) => <EntityRow key={item.entity.id} item={item} level={level} range={{ ...effectivePeriod.range, currency }} onQuickView={() => setQuickView({ target: { level: level === "groups" ? "adsets" : level === "campaigns" ? "campaigns" : "ads", id: item.entity.id }, accountId: item.entity.account.providerEntityId, canonicalAccountId: item.entity.account.id })} />)}</tbody>
                 </table>
               </div>
             ) : <StatePanel title={`No ${scope.title.toLowerCase()} match this scope and range.`} description={emptyExplanation(level, provider)} />}
@@ -153,11 +157,12 @@ export function ProviderNeutralHierarchyScreen({ level }: { level: ProviderNeutr
           </section>
         </>
       ) : null}
+      <MetaEntityQuickViewDrawer target={quickView?.target ?? null} accountId={quickView?.accountId} range={{ ...effectivePeriod.range, canonicalAccountId: quickView?.canonicalAccountId, currency }} onClose={() => setQuickView(null)} />
     </div>
   );
 }
 
-function EntityRow({ item, level }: { item: UnifiedPaidEntityItem; level: ProviderNeutralHierarchyLevel }) {
+function EntityRow({ item, level, range, onQuickView }: { item: UnifiedPaidEntityItem; level: ProviderNeutralHierarchyLevel; range: import("@/modules/ads/ads-analytics.api").AdvertisingAnalyticsRange; onQuickView(): void }) {
   const entity = item.entity;
   const groupKind = typeof entity.metadata.groupKind === "string" ? entity.metadata.groupKind : null;
   const currency = item.currency;
@@ -174,6 +179,7 @@ function EntityRow({ item, level }: { item: UnifiedPaidEntityItem; level: Provid
       <td>{nullableNumber(item.current.providerConversions)}</td>
       <td>{formatRatio(item.current.providerRoas)}</td>
       <td>{item.intelligence.signals.length ? <div className="v1-table-primary"><strong>{item.intelligence.signals[0]?.conclusion}</strong><span>{item.intelligence.signals.slice(1, 2).map((signal) => titleCase(signal.code)).join(" · ")}</span></div> : item.intelligence.limitations.length ? titleCase(item.intelligence.limitations[0]!) : <span className="filter-result-count">No flagged deterioration</span>}</td>
+      <td>{entity.account.provider === "META" ? level === "assets" ? <div className="min-w-48"><CreativeRetentionSummary entityIsVideo={Boolean(entity.metadata.videoId) || Boolean(item.videoRetention && item.videoRetention.status !== "NOT_VIDEO")} retention={item.videoRetention ?? null} /><Link className="row-action" href={advertisingDetailHref(`/app/ads/creatives/${entity.id}`, { ...range, canonicalAccountId: entity.account.id }, entity.account.providerEntityId)}>{Boolean(entity.metadata.videoId) || Boolean(item.videoRetention && item.videoRetention.status !== "NOT_VIDEO") ? "Inspect retention ↗" : "Inspect creative ↗"}</Link></div> : <button className="row-action" type="button" onClick={onQuickView}>Quick view →</button> : <span className="filter-result-count">{level === "assets" ? "Format-specific diagnostics unavailable" : "Canonical metrics shown"}</span>}</td>
     </tr>
   );
 }

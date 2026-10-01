@@ -83,6 +83,7 @@ test("Advertising load and Refresh each issue one unified overview read", async 
   });
   await installSignedInApiMock(page, {
     "POST /v1/auth/refresh": () => { authRefreshCalls += 1; return { json: testSession }; },
+    "GET /v1/stores/store_test_1/analytics/unified/decisions": { json: unifiedDecisions },
     "GET /v1/stores/store_test_1/analytics/advertising/unified": (request) => {
       advertisingCalls += 1;
       freshFlags.push(new URL(request.url()).searchParams.get("fresh"));
@@ -96,7 +97,7 @@ test("Advertising load and Refresh each issue one unified overview read", async 
   expect(authRefreshCalls).toBe(0);
   expect(advertisingCalls).toBe(1);
   expect(freshFlags).toEqual([null]);
-  expect(businessRequests).toEqual(["GET /v1/stores/store_test_1/analytics/advertising/unified"]);
+  expect(businessRequests.sort()).toEqual(["GET /v1/stores/store_test_1/analytics/advertising/unified", "GET /v1/stores/store_test_1/analytics/unified/decisions"]);
 
   await page.getByRole("button", { name: "Refresh" }).click();
   await expect.poll(() => advertisingCalls).toBe(2);
