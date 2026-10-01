@@ -19,18 +19,18 @@ export function CalculatorPage({ calculator }: { calculator: CalculatorDefinitio
     ],
   };
 
-  return <main className="min-h-screen bg-[#09090b] text-white">
+  return <main className="public-site min-h-screen bg-[#fafaf8] text-[#202124]">
     <LandingNav />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(schema) }} />
-    <section className="mx-auto max-w-[1180px] px-6 pb-14 pt-20 md:pb-20 md:pt-28 lg:px-9">
-      <nav aria-label="Breadcrumb" className="mb-8 text-sm text-zinc-500"><Link href="/tools" className="hover:text-white">Free tools</Link><span aria-hidden="true"> / </span><span className="text-zinc-300">{calculator.title}</span></nav>
-      <span className="inline-flex rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-zinc-400">Free calculator</span>
-      <h1 className="mt-7 max-w-5xl text-5xl font-bold leading-[0.98] tracking-[-0.055em] sm:text-6xl md:text-7xl">{calculator.title}</h1>
-      <p className="mt-7 max-w-3xl text-lg leading-8 text-zinc-400 md:text-xl">{calculator.summary}</p>
+    <section className="mx-auto max-w-[1080px] px-5 pb-12 pt-16 sm:px-6 md:pb-16 md:pt-24">
+      <nav aria-label="Breadcrumb" className="mb-9 text-sm text-[#8a8d92]"><Link href="/tools" className="hover:text-[#202124]">Free tools</Link><span aria-hidden="true"> / </span><span className="text-[#595d64]">{calculator.title}</span></nav>
+      <p className="text-sm font-semibold text-[#4668d8]">Free calculator</p>
+      <h1 className="mt-6 max-w-5xl text-5xl leading-[0.98] tracking-[-0.055em] sm:text-6xl md:text-7xl">{calculator.title}</h1>
+      <p className="mt-7 max-w-3xl text-lg leading-8 text-[#595d64] md:text-xl md:leading-9">{calculator.summary}</p>
     </section>
-    <section className="mx-auto max-w-[1180px] px-6 pb-20 lg:px-9"><CalculatorClient calculator={calculator} />
-      <div className="mt-10 grid gap-4 md:grid-cols-2"><article className="rounded-[24px] border border-white/10 bg-white/[0.025] p-7"><h2 className="text-xl font-semibold">What this calculator can tell you</h2><p className="mt-4 leading-7 text-zinc-400">It calculates the formula from the values you enter. It does not verify that currencies, attribution semantics, product mappings, or cost inputs are compatible.</p></article><article className="rounded-[24px] border border-white/10 bg-white/[0.025] p-7"><h2 className="text-xl font-semibold">What Stride adds</h2><p className="mt-4 leading-7 text-zinc-400">Stride can apply the same decision logic to synchronized Shopify and paid-media evidence while preserving source, account, currency, mapping, inventory, and freshness boundaries.</p></article></div>
-      <div className="mt-10 flex flex-wrap gap-3"><Link href="/install" className="rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#09090b]">Start 14-day Pro trial</Link><Link href="/guides" className="rounded-full border border-white/15 px-6 py-3 text-sm font-semibold">Read the guides</Link></div>
+    <section className="mx-auto max-w-[1080px] px-5 pb-20 sm:px-6 md:pb-28"><CalculatorClient calculator={calculator} />
+      <div className="mt-10 grid border-y border-[#d9d9d4] md:grid-cols-2"><article className="py-7 md:pr-8"><h2 className="text-xl">What this calculator can tell you</h2><p className="mt-4 leading-7 text-[#595d64]">It calculates the formula from the values you enter. It does not verify that currencies, attribution semantics, product mappings, or cost inputs are compatible.</p></article><article className="border-t border-[#d9d9d4] py-7 md:border-l md:border-t-0 md:pl-8"><h2 className="text-xl">What Stride adds</h2><p className="mt-4 leading-7 text-[#595d64]">Stride can apply the same question to synchronized Shopify and supported paid-media data while keeping the relevant account, currency, mapping, and inventory context available.</p></article></div>
+      <div className="mt-9 flex flex-wrap gap-3"><Link href="/install" className="rounded-lg bg-[#202124] px-6 py-3 text-sm font-semibold text-white">Install on Shopify</Link><Link href="/guides" className="rounded-lg border border-[#d7d7d2] bg-white px-6 py-3 text-sm font-semibold">Read the guides</Link></div>
     </section>
     <LandingFooter />
   </main>;
