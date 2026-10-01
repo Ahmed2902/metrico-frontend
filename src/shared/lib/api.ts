@@ -1,5 +1,8 @@
 import { getAccessToken } from "@/modules/auth/auth.store";
-import { devStandaloneAuthEnabled } from "@/modules/session/dev-session";
+import {
+  developmentAutoSessionEnabled,
+  ensureDevelopmentAutoSession,
+} from "@/modules/session/dev-session";
 import { getShopifyIdToken, getShopifySessionKey } from "@/modules/shopify/shopify-app";
 import { clearApiResourceCache } from "./api-resource-cache";
 import { ApiRequestError, sendRequest } from "./api-core";
@@ -17,7 +20,9 @@ export function clearApiClientReadState() {
 }
 
 async function requestToken() {
-  if (devStandaloneAuthEnabled()) return getAccessToken();
+  if (developmentAutoSessionEnabled()) {
+    return (await ensureDevelopmentAutoSession()).accessToken;
+  }
   return getShopifyIdToken();
 }
 
@@ -27,10 +32,11 @@ async function execute<T>(path: string, init: RequestInit, retry: boolean): Prom
   try {
     return await sendRequest<T>(path, init, token);
   } catch (error) {
-    // The development bridge deliberately does not implement a second auth system.
-    // A stale local legacy token should send the developer back through /login instead
-    // of attempting Shopify App Bridge or silently refreshing a production session.
-    if (devStandaloneAuthEnabled()) throw error;
+    if (developmentAutoSessionEnabled()) {
+      if (!(error instanceof ApiRequestError) || error.status !== 401 || !retry) throw error;
+      const session = await ensureDevelopmentAutoSession(true);
+      return sendRequest<T>(path, init, session.accessToken);
+    }
 
     if (
       !(error instanceof ApiRequestError)
@@ -59,8 +65,8 @@ export function api<T>(path: string, init: RequestInit = {}, options: ApiOptions
     });
   }
 
-  const sessionKey = devStandaloneAuthEnabled()
-    ? `dev-legacy:${getAccessToken() ? "authenticated" : "anonymous"}`
+  const sessionKey = developmentAutoSessionEnabled()
+    ? `dev-auto:${getAccessToken() ? "authenticated" : "bootstrapping"}`
     : getShopifySessionKey();
   const key = `${sessionKey}\n${path}`;
   const existing = inFlightGets.get(key) as Promise<T> | undefined;
