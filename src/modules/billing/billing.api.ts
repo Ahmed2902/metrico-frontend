@@ -1,7 +1,7 @@
 import { storeApi } from "@/shared/lib/store-api";
 
 export type BillingPlanCode = "ESSENTIALS" | "PRO";
-export type BillingAdProvider = "META" | "TIKTOK";
+export type BillingAdProvider = "META" | "TIKTOK" | "GOOGLE_ADS";
 
 export type BillingState = {
   status: "TRIALING" | "ACTIVE" | "PAST_DUE" | "CANCELED" | "EXPIRED";
@@ -14,6 +14,7 @@ export type BillingState = {
     startedAt: string;
     endsAt: string;
     days: number;
+    grantsProEntitlements: boolean;
   };
   accessActive: boolean;
   currentPeriodEndsAt: string | null;
@@ -33,6 +34,8 @@ export type BillingState = {
     sessionExplorer: boolean;
     visitorJourneys: boolean;
     advancedAttribution: boolean;
+    crossChannelIntelligence: boolean;
+    serverSideConversions: "SELECTED_PROVIDER" | "ALL_CONFIGURED_PROVIDERS";
   }>;
   entitlements: {
     maxAdChannels: number | null;
@@ -40,6 +43,8 @@ export type BillingState = {
     sessionExplorer: boolean;
     visitorJourneys: boolean;
     advancedAttribution: boolean;
+    crossChannelIntelligence: boolean;
+    serverSideConversions: "SELECTED_PROVIDER" | "ALL_CONFIGURED_PROVIDERS";
   };
 };
 

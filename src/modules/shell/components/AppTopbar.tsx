@@ -160,7 +160,7 @@ export function AppTopbar({
             <span>{user?.email}</span>
             <Link href="/app/integrations" role="menuitem" onClick={closeProfile}>Connections</Link>
             <Link href="/app/settings" role="menuitem" onClick={closeProfile}>Settings</Link>
-            <button type="button" role="menuitem" onClick={() => { closeProfile(); void logout(); }}>Sign out</button>
+            <button type="button" role="menuitem" onClick={() => { closeProfile(); void logout(); }}>Return to Shopify</button>
           </div>
         </div>
       </div>

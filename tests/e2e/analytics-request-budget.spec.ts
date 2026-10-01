@@ -93,14 +93,14 @@ test("Advertising load and Refresh each issue one unified overview read", async 
   await page.goto("/app/ads?provider=ALL");
   await expect(page.getByRole("heading", { name: "Paid-media overview" })).toBeVisible();
   await expect(page.getByText("No provider data exists for this scope and range.")).toBeVisible();
-  expect(authRefreshCalls).toBe(1);
+  expect(authRefreshCalls).toBe(0);
   expect(advertisingCalls).toBe(1);
   expect(freshFlags).toEqual([null]);
   expect(businessRequests).toEqual(["GET /v1/stores/store_test_1/analytics/advertising/unified"]);
 
   await page.getByRole("button", { name: "Refresh" }).click();
   await expect.poll(() => advertisingCalls).toBe(2);
-  expect(authRefreshCalls).toBe(1);
+  expect(authRefreshCalls).toBe(0);
   expect(freshFlags).toEqual([null, "true"]);
   expect(requestCount(businessRequests, "GET /v1/stores/store_test_1/analytics/advertising/unified")).toBe(2);
 });
@@ -131,7 +131,7 @@ test("Home load and Refresh use one request per authoritative resource plus paid
   expect(homeCalls).toBe(1);
   expect(decisionCalls).toBe(1);
   expect(scopeCalls).toBe(1);
-  expect(authRefreshCalls).toBe(1);
+  expect(authRefreshCalls).toBe(0);
   expect(businessRequests).toEqual([
     "GET /v1/stores/store_test_1/analytics/dashboard",
     "GET /v1/stores/store_test_1/analytics/unified/home",
@@ -144,7 +144,7 @@ test("Home load and Refresh use one request per authoritative resource plus paid
   await expect.poll(() => homeCalls).toBe(2);
   await expect.poll(() => decisionCalls).toBe(2);
   await expect.poll(() => scopeCalls).toBe(2);
-  expect(authRefreshCalls).toBe(1);
+  expect(authRefreshCalls).toBe(0);
   expect(requestCount(businessRequests, "GET /v1/stores/store_test_1/analytics/dashboard")).toBe(2);
   expect(requestCount(businessRequests, "GET /v1/stores/store_test_1/analytics/unified/home")).toBe(2);
   expect(requestCount(businessRequests, "GET /v1/stores/store_test_1/analytics/unified/decisions")).toBe(2);

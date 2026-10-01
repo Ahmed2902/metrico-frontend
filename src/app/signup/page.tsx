@@ -1,7 +1,2 @@
-import "@/modules/auth/auth.css";
-import "@/modules/auth/auth-oauth.css";
-import { SignupForm } from "@/modules/auth/components/SignupForm";
-
-export default function SignupPage() {
-  return <SignupForm />;
-}
+import { redirect } from "next/navigation";
+export default function Page() { redirect("/install"); }

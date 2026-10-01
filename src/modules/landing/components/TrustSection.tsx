@@ -21,13 +21,13 @@ export function TrustSection() {
               <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/65 md:text-xl">Stride helps you make a better decision. It does not need to take the decision away from you.</p>
               <div className="mt-9 flex flex-wrap gap-3">
                 <TrackedLink
-                  href="/signup"
+                  href="/install"
                   className="inline-flex items-center gap-2 rounded-full bg-white px-7 py-3.5 text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:bg-zinc-100"
                   style={darkText}
                   event="integration_cta_click"
                   properties={{ origin: "trust" }}
                 >
-                  <span style={darkText}>Get started</span><span style={darkText} aria-hidden="true">↗</span>
+                  <span style={darkText}>Install on Shopify</span><span style={darkText} aria-hidden="true">↗</span>
                 </TrackedLink>
                 <a href="/security" className="inline-flex items-center gap-2 rounded-full border border-white/15 px-7 py-3.5 text-sm font-semibold text-white transition-all duration-200 hover:border-white/30">Security & data <span aria-hidden="true">→</span></a>
               </div>

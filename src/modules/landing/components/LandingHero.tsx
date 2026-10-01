@@ -67,8 +67,8 @@ export function LandingHero() {
           </p>
 
           <div className="mt-9 flex flex-wrap items-center gap-3">
-            <TrackedLink className="inline-flex items-center gap-2 rounded-full bg-white px-8 py-4 text-sm font-semibold shadow-2xl shadow-black/20 transition-all duration-200 hover:-translate-y-0.5 hover:bg-zinc-100" style={darkText} href="/signup" event="hero_install_click" properties={{ origin: "hero" }}>
-              <span style={darkText}>Get started</span><span style={darkText} aria-hidden="true">↗</span>
+            <TrackedLink className="inline-flex items-center gap-2 rounded-full bg-white px-8 py-4 text-sm font-semibold shadow-2xl shadow-black/20 transition-all duration-200 hover:-translate-y-0.5 hover:bg-zinc-100" style={darkText} href="/install" event="hero_install_click" properties={{ origin: "hero" }}>
+              <span style={darkText}>Install on Shopify</span><span style={darkText} aria-hidden="true">↗</span>
             </TrackedLink>
             <TrackedLink className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.035] px-8 py-4 text-sm font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:border-white/30 hover:bg-white/[0.07]" href="#product" event="hero_demo_click" properties={{ origin: "hero" }}>
               See the decision workspace <span aria-hidden="true">↓</span>

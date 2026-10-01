@@ -72,6 +72,7 @@ export function AttributionScreen() {
   if (!store) return null;
 
   const active = tab === "CHANNELS" ? sources : tab === "META_ADS" ? metaAds : tab === "PATHS" ? paths : mapping;
+  const availability = active.data?.dataQuality ?? sources.data?.dataQuality;
   const pagination = active.data?.pagination;
   const totalPages = pagination ? Math.max(1, Math.ceil(pagination.total / Math.max(1, pagination.limit))) : 1;
   const sourceRows = sources.data?.items ?? [];
@@ -96,6 +97,8 @@ export function AttributionScreen() {
         <Link href="/app/behavior/sessions">Sessions</Link>
         <Link className="active" href="/app/attribution">Attribution</Link>
       </nav>
+
+      {installed && availability && availability.state !== "READY" ? <StatePanel eyebrow="ATTRIBUTION AVAILABILITY" title="Some attribution data is unavailable." description={availability.limitations.join(" ") || "The attribution rollup is not ready for the selected period."} /> : null}
 
       {!installed ? <StatePanel eyebrow="STRIDE PIXEL REQUIRED" title="Install Stride Pixel before using journey attribution." description={pixel?.lastError ?? "Attribution is built from first-party journey touches joined to exact non-test, non-cancelled Shopify orders."} action={<Link className="primary-button" href="/app/integrations">Open Pixel setup</Link>} /> : null}
 

@@ -50,3 +50,5 @@ export type GoogleAdsSyncResult = {
     unmappedAds: number;
   };
 };
+
+export type AdvertisingSyncRequest = { provider: "META" | "TIKTOK" | "GOOGLE_ADS"; status: "QUEUED" | "RUNNING" | "COOLDOWN"; reconciliationId: string; queuedAt?: string; retryAt?: string };

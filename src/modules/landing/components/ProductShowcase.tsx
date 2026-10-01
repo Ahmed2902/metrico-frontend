@@ -17,17 +17,17 @@ const findings = [
   },
   {
     title: "Strong Shopify product has low mapped paid exposure",
-    detail: "High-confidence mappings show a smaller share of Meta spend than the product's Shopify revenue share.",
+    detail: "Exact product mappings show a smaller share of Meta spend than the product's Shopify revenue share.",
     severity: "OPPORTUNITY",
     tone: "good",
-    reason: "This is a candidate for a controlled paid-traffic test when mapping and economics coverage are strong enough. It is not labeled a high-CVR winner without storefront event data.",
+    reason: "This is a candidate for a controlled paid-traffic test when the product mapping, currency, and economics evidence required for the comparison are available. It is not labeled a high-CVR winner without storefront event evidence.",
   },
   {
     title: "Product-ad mapping needs review",
-    detail: "Several ads point to the product with medium or low mapping confidence.",
+    detail: "Several ads point to the product through shared or ambiguous mapping evidence rather than an exact product relationship.",
     severity: "DATA QUALITY",
     tone: "neutral",
-    reason: "Stride lowers confidence when mapping evidence is ambiguous. Merchant confirmation becomes future training data rather than pretending inferred attribution is exact.",
+    reason: "Stride keeps shared or ambiguous exposure separate instead of silently allocating it as exact product spend. Review the target evidence or confirm a mapping before using it in product-level economics.",
   },
 ] as const;
 
@@ -79,7 +79,7 @@ export function ProductShowcase() {
                     {findings.map((item, index) => <div className="border-b border-zinc-100 p-5 last:border-b-0" key={item.title}><div className="grid gap-4 md:grid-cols-[1fr_auto_auto] md:items-center"><div><strong className="text-base">{item.title}</strong><span className="mt-1 block text-sm leading-relaxed text-zinc-500">{item.detail}</span></div><strong className={item.tone === "good" ? "text-sm text-emerald-700" : item.tone === "warn" ? "text-sm text-amber-700" : "text-sm text-zinc-600"}>{item.severity}</strong><button type="button" aria-expanded={selected === index} onClick={() => review(index)} className="rounded-full border border-zinc-200 px-4 py-2 text-xs font-semibold transition-colors hover:bg-zinc-50">{selected === index ? "Hide evidence" : "View evidence"}</button></div>{selected === index ? <RecommendationReasoning item={item} /> : null}</div>)}
                   </section>
 
-                  <aside className="rounded-[26px] bg-[#111713] p-6 text-white"><span className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500">Evidence contract</span><strong className="mt-2 block text-2xl">Every conclusion has a boundary.</strong><div className="mt-8 space-y-4 border-t border-white/10 pt-6"><MiniFact label="Shopify" value="Business truth" /><MiniFact label="Meta" value="Provider attribution" /><MiniFact label="Mappings" value="Confidence labeled" /><MiniFact label="Inventory" value="Opt-in trust" /></div><p className="mt-8 text-sm leading-relaxed text-zinc-400">If history, mapping, costs, or inventory trust are insufficient, Stride says so instead of substituting a precise-looking answer.</p></aside>
+                  <aside className="rounded-[26px] bg-[#111713] p-6 text-white"><span className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500">Evidence contract</span><strong className="mt-2 block text-2xl">Every conclusion has a boundary.</strong><div className="mt-8 space-y-4 border-t border-white/10 pt-6"><MiniFact label="Shopify" value="Business truth" /><MiniFact label="Meta" value="Provider attribution" /><MiniFact label="Mappings" value="Exact / shared / unmapped" /><MiniFact label="Inventory" value="Observed store evidence" /></div><p className="mt-8 text-sm leading-relaxed text-zinc-400">If history, mapping, costs, inventory, currency, or source evidence required by a calculation is unavailable, Stride leaves the affected conclusion unavailable instead of substituting a precise-looking answer.</p></aside>
                 </div>
               </main>
             </div>

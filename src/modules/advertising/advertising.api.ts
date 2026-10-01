@@ -5,6 +5,7 @@ import type {
   GoogleAdsStatus,
   GoogleAdsSyncMode,
   GoogleAdsSyncResult,
+  AdvertisingSyncRequest,
 } from "./google-ads.types";
 
 export type AdvertisingProvider = "meta" | "tiktok";
@@ -48,7 +49,7 @@ export function configureGoogleAds(storeId: string, customerIds: string[]) {
 }
 
 export function syncGoogleAds(storeId: string, mode: GoogleAdsSyncMode) {
-  return googleAdsStoreApi<GoogleAdsSyncResult>(storeId, "/sync", {
+  return googleAdsStoreApi<GoogleAdsSyncResult | AdvertisingSyncRequest>(storeId, "/sync", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ mode }),

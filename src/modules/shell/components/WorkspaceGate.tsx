@@ -1,23 +1,13 @@
 "use client";
 
-import { useEffect } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import Link from "next/link";
 import { useSession } from "@/modules/session/SessionProvider";
 import { useWorkspaceTheme } from "../workspace-theme";
 import { Brand } from "./Brand";
 
 export function WorkspaceGate({ children }: { children: React.ReactNode }) {
-  const { ready, user } = useSession();
+  const { ready, user, error } = useSession();
   const { theme } = useWorkspaceTheme();
-  const pathname = usePathname();
-  const router = useRouter();
-
-  useEffect(() => {
-    if (!ready || user) return;
-    const next = pathname.startsWith("/app") ? pathname : "/app/overview";
-    router.replace(`/login?next=${encodeURIComponent(next)}`);
-  }, [pathname, ready, router, user]);
-
   if (!ready || !user) {
     const leaving = ready && !user;
     return (
@@ -42,9 +32,10 @@ export function WorkspaceGate({ children }: { children: React.ReactNode }) {
 
         <section className="workspace-session-status">
           <div className="workspace-session-status-card" role="status">
-            <span>{leaving ? "SESSION ENDED" : "SECURE WORKSPACE"}</span>
-            <h2>{leaving ? "Returning to sign in." : "Restoring your workspace."}</h2>
-            <p>{leaving ? "Your merchant session is not active. Stride is taking you back to the sign-in screen." : "Checking your secure session and preparing Operations. Provider credentials remain server-side."}</p>
+            <span>{leaving ? "SHOPIFY ACCESS" : "SECURE WORKSPACE"}</span>
+            <h2>{leaving ? "Open Stride in Shopify." : "Restoring your workspace."}</h2>
+            <p>{leaving ? (error ?? "Open the installed Stride app from Shopify Admin to access your store.") : "Checking your secure session and preparing Operations. Provider credentials remain server-side."}</p>
+            {leaving ? <><Link className="primary-button" href="/install">Open in Shopify</Link><button className="secondary-button" onClick={() => window.location.reload()}>Retry session</button></> : null}
             <div className="workspace-session-loader" aria-hidden="true"><i /><i /><i /></div>
             <div className="workspace-session-steps" aria-hidden="true">
               <div className="active"><i />Session</div>

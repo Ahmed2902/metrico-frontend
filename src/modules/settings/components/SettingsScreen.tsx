@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { openShopifyPlan } from "@/modules/shopify/shopify-app";
 import { useState } from "react";
 import { getGoogleAdsStatus } from "@/modules/advertising/advertising.api";
 import type { IntegrationSummary } from "@/modules/advertising/advertising.types";
@@ -51,7 +52,7 @@ export function SettingsScreen() {
     try {
       const portal = await getBillingPortal(activeStoreId);
       if (portal.url) {
-        window.location.assign(portal.url);
+        openShopifyPlan(portal.url);
         return;
       }
       setBillingActionMessage(portal.message);

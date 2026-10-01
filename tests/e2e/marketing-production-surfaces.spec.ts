@@ -9,7 +9,7 @@ const account = {
   currency: "USD",
 };
 
-const window = {
+const reportWindow = {
   days: 30,
   current: { from: "2026-09-01", to: "2026-09-30" },
   comparison: { from: "2026-08-02", to: "2026-08-31" },
@@ -44,7 +44,7 @@ const change = {
 function scopeOverview() {
   return {
     filters: { provider: "ALL", accountId: null, currency: null },
-    window,
+    window: reportWindow,
     accounts: [account],
     providerEvidence: [{
       provider: "META",
@@ -77,7 +77,7 @@ function hierarchy(kind: "CAMPAIGN" | "GROUP" | "AD" | "CREATIVE") {
     schemaVersion: "2.0",
     entityKind: kind,
     filters: { provider: "ALL", accountId: null, currency: null },
-    window,
+    window: reportWindow,
     attributionMeaning: "Provider-reported attribution",
     items: [{
       entity: {
@@ -117,7 +117,7 @@ function hierarchy(kind: "CAMPAIGN" | "GROUP" | "AD" | "CREATIVE") {
 const productAds = {
   schemaVersion: "2.0",
   filters: { provider: "ALL", accountId: null, currency: null },
-  window,
+  window: reportWindow,
   currency: "USD",
   truthModel: { commerce: "SHOPIFY", paidMedia: "PROVIDER_REPORTED_ATTRIBUTION", storefront: "STRIDE_PIXEL_FIRST_PARTY_OBSERVED" },
   mappingPolicy: {
@@ -301,7 +301,7 @@ test("Mappings renders mapping health and a contained production review table", 
 test("paid-media trend uses a structured empty state instead of loose raw copy", async ({ page }) => {
   await installSignedInApiMock(page, {
     "GET /v1/stores/store_test_1/analytics/advertising/unified": { json: scopeOverview() },
-    "GET /v1/stores/store_test_1/analytics/advertising/unified/daily": { json: { window, provider: "ALL", accounts: [account], points: [], methodology: "CANONICAL_PROVIDER_DAILY_FACTS_NO_CURRENCY_CONVERSION" } },
+    "GET /v1/stores/store_test_1/analytics/advertising/unified/daily": { json: { window: reportWindow, provider: "ALL", accounts: [account], points: [], methodology: "CANONICAL_PROVIDER_DAILY_FACTS_NO_CURRENCY_CONVERSION" } },
   });
   await page.goto("/app/ads?currency=USD");
   const state = page.locator(".paid-trend-state-empty");
