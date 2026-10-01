@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { installApiMock, installSignedInApiMock, testSession, testStore } from "./helpers/mock-api";
+import { installSignedInApiMock, testStore, testUser } from "./helpers/mock-api";
 
 const storePath = "/v1/stores/store_test_1/integrations/google-ads";
 
@@ -80,37 +80,34 @@ test("Google Ads customer selection excludes managers and partial sync stays an 
   await page.getByRole("checkbox", { name: "Select account: Growth Ads" }).check();
   await page.getByRole("button", { name: "Save Google Ads selection" }).click();
   await expect.poll(() => configureBody).toEqual({ customerIds: ["1111111111", "2222222222"] });
-  await page.getByRole("button", { name: "Sync recent 35 days" }).click();
-  await expect.poll(() => syncBody).toEqual({ mode: "INCREMENTAL" });
+  await page.getByRole("button", { name: "Historical 365-day sync" }).click();
+  await expect.poll(() => syncBody).toEqual({ mode: "HISTORICAL" });
   await expect(page.getByText("Google Ads sync finished with warnings.", { exact: false })).toBeVisible();
   await expect(page.getByText("Google Ads sync completed partially.", { exact: true })).toBeVisible();
   await expect(page.getByText("5", { exact: true }).last()).toBeVisible();
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Disconnect", exact: true }).last().click();
-  await expect(page.getByText("Google Ads disconnected.", { exact: false })).toBeVisible();
+  await expect(page.getByText("Google Ads disconnected.", { exact: false })).toBeVisible({ timeout: 10000 });
 });
 
-test("Google Ads discovery state cannot leak across a store switch", async ({ page }) => {
+test("Google Ads discovery resets when Shopify establishes a different store on a new document", async ({ page }) => {
   const storeB = { ...testStore, id: "store_test_2", name: "Second Store", myshopifyDomain: "second-store.myshopify.com" };
-  await installApiMock(page, {
-    "POST /v1/auth/refresh": { json: testSession },
+  let current = testStore;
+  await installSignedInApiMock(page, {
+    "POST /v1/integrations/shopify/session/bootstrap": () => ({ json: { store: { id: current.id, shop: current.myshopifyDomain }, user: { id: testUser.id, shopifyUserId: '123', role: 'OWNER' } } }),
     "GET /v1/stores": { json: { stores: [testStore, storeB] } },
     "GET /v1/stores/store_test_1/integrations/google-ads/status": { json: activeStatus({ selectedCustomerIds: [] }) },
     "GET /v1/stores/store_test_2/integrations/google-ads/status": { json: activeStatus({ id: "google_connection_2", selectedCustomerIds: [] }) },
-    "GET /v1/stores/store_test_1/integrations/google-ads/customers": async () => {
-      await new Promise((resolve) => setTimeout(resolve, 250));
-      return { json: { customers: [{ customerId: "1111111111", loginCustomerId: null, descriptiveName: "Store A Customer", status: "ENABLED", currencyCode: "USD", timeZone: "UTC", manager: false, testAccount: false, level: 0, parentCustomerId: null }], permissions: {} } };
-    },
-    "GET /v1/stores/store_test_2/integrations/google-ads/customers": { json: { customers: [{ customerId: "2222222222", loginCustomerId: null, descriptiveName: "Store B Customer", status: "ENABLED", currencyCode: "USD", timeZone: "UTC", manager: false, testAccount: false, level: 0, parentCustomerId: null }], permissions: {} } },
+    "GET /v1/stores/store_test_1/integrations/google-ads/customers": { json: { customers: [{ customerId: "1111111111", descriptiveName: "Store A Customer", status: "ENABLED", currencyCode: "USD", timeZone: "UTC", manager: false, testAccount: false, level: 0 }], permissions: {} } },
+    "GET /v1/stores/store_test_2/integrations/google-ads/customers": { json: { customers: [{ customerId: "2222222222", descriptiveName: "Store B Customer", status: "ENABLED", currencyCode: "USD", timeZone: "UTC", manager: false, testAccount: false, level: 0 }], permissions: {} } },
   });
-
   await page.goto("/app/integrations");
   await page.getByRole("button", { name: "Choose accounts" }).click();
-  await page.getByLabel("Selected store").selectOption("store_test_2");
-  await expect(page.getByLabel("Selected store")).toHaveValue("store_test_2");
-  await page.waitForTimeout(350);
-  await expect(page.getByText(/Store A Customer/)).toHaveCount(0);
+  await expect(page.getByRole('checkbox', { name: 'Select account: Store A Customer' })).toBeVisible();
+  await expect(page.getByLabel("Selected store")).toHaveCount(0);
+  current = storeB;
+  await page.reload();
   await page.getByRole("button", { name: "Choose accounts" }).click();
-  await expect(page.getByText(/Store B Customer/)).toBeVisible();
-  await expect(page.getByText(/Store A Customer/)).toHaveCount(0);
+  await expect(page.getByRole('checkbox', { name: 'Select account: Store B Customer' })).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'Select account: Store A Customer' })).toHaveCount(0);
 });

@@ -122,7 +122,7 @@ test("Product Ads full-detail link preserves the selected provider/account/curre
 
   await expect.poll(() => listRequests.at(-1)?.searchParams.get("from")).toBe("2026-09-01");
   await expect.poll(() => listRequests.at(-1)?.searchParams.get("to")).toBe("2026-09-15");
-  const detail = page.getByRole("link", { name: "Full detail ↗" });
+  const detail = page.getByRole("link", { name: "Detail ↗", exact: true });
   await expect(detail).toHaveAttribute("href", new RegExp(`provider=ALL.*accountId=${accountId}.*currency=USD.*from=2026-09-01.*to=2026-09-15`));
 });
 
@@ -133,7 +133,7 @@ test("unified findings render provider-neutral current/comparison values without
   });
 
   await page.goto("/app/intelligence?provider=ALL");
-  const decisionCard = page.locator("article.v1-recommendation-example").filter({ hasText: "Provider efficiency deteriorated" });
+  const decisionCard = page.getByRole("article").filter({ hasText: "Provider efficiency deteriorated" });
   await expect(decisionCard.getByText("Provider efficiency deteriorated", { exact: true })).toBeVisible();
   await expect(page.getByText("Provider attributed", { exact: true })).toBeVisible();
   await decisionCard.getByText("Values behind this finding", { exact: true }).click();

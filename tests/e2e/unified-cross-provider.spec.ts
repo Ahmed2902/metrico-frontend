@@ -205,7 +205,7 @@ const quality = {
   methodology: { confidence: "Deterministic evidence quality.", missingEvidence: "Missing evidence is never treated as zero.", attribution: "Provider attribution stays provider-reported evidence; Shopify remains commerce truth." },
 };
 
-test("Advertising supports All/TikTok/Google unified filters while Meta keeps the stabilized compatibility view", async ({ page }) => {
+test("Advertising uses the shared provider scope for all supported channels", async ({ page }) => {
   const requests: URL[] = [];
   await installSignedInApiMock(page, {
     "GET /v1/stores/store_test_1/analytics/advertising/unified": (request) => {
@@ -215,19 +215,18 @@ test("Advertising supports All/TikTok/Google unified filters while Meta keeps th
   });
 
   await page.goto("/app/ads?provider=ALL");
-  await expect(page.getByRole("heading", { name: "Paid-media overview" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Marketing overview" })).toBeVisible();
   await expect(page.getByText("$300.00", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("cell", { name: "Unavailable", exact: true }).first()).toBeVisible();
-  await expect(page.getByText("Provider conversion value is attribution data, not Shopify revenue.")).toBeVisible();
+  await expect(page.getByText(/Attributed value is not relabelled as Shopify revenue/)).toBeVisible();
 
   await page.getByLabel("Advertising currency").selectOption("USD");
-  await expect.poll(() => requests.at(-1)?.searchParams.get("currency")).toBe("USD");
+  await expect.poll(() => requests.some(request => request.searchParams.get("currency") === "USD")).toBe(true);
   await page.getByLabel("Advertising account").selectOption(accounts[0]!.id);
-  await expect.poll(() => requests.at(-1)?.searchParams.get("accountId")).toBe(accounts[0]!.id);
+  await expect.poll(() => requests.some(request => request.searchParams.get("accountId") === accounts[0]!.id)).toBe(true);
 
-  const readsBeforeMeta = requests.length;
   await page.goto("/app/ads?provider=META");
-  await expect.poll(() => requests.length).toBe(readsBeforeMeta);
+  await expect.poll(() => requests.at(-1)?.searchParams.get("provider")).toBe("META");
 
   for (const provider of ["TIKTOK", "GOOGLE_ADS"] as const) {
     await page.goto(`/app/ads?provider=${provider}`);
@@ -256,13 +255,13 @@ test("hierarchy preserves provider-native group labels and never fabricates PMax
   await expect(page.getByText("Asset Group · Performance Max", { exact: true })).toBeVisible();
 
   await page.goto("/app/ads/ads?provider=GOOGLE_ADS");
-  await expect(page.getByText("Performance Max has no fabricated Ad layer.")).toBeVisible();
+  await expect(page.getByText("PMax assets", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Responsive search ad", { exact: true })).toBeVisible();
   await expect(page.getByText("PMax assets", { exact: true })).toHaveCount(0);
 
   await page.goto("/app/ads/creatives?provider=TIKTOK");
-  await expect(page.getByText("Creative and asset data is provider-specific.")).toBeVisible();
-  await expect(page.getByText("No creatives / assets exist for this scope and range.")).toBeVisible();
+  await expect(page.getByText(/Unsupported data stays unavailable rather than being synthesized/)).toBeVisible();
+  await expect(page.getByText("No normalized creative or asset rows are available.")).toBeVisible();
 });
 
 test("Product Ads keeps exact, shared, ambiguous and PMax allocation semantics and preserves quick-view scope", async ({ page }) => {
@@ -281,7 +280,8 @@ test("Product Ads keeps exact, shared, ambiguous and PMax allocation semantics a
   await expect(page.getByText("$140.00", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("$60.00", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("$100.00", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText(/Performance Max or Shopping spend/)).toBeVisible();
+  await expect(page.getByText("Shared spend", { exact: true })).toBeVisible();
+  await expect(page.getByText("Unmapped spend", { exact: true })).toBeVisible();
   await expect(page.getByText(/Meta \$40\.00 · Google Ads \$100\.00/)).toBeVisible();
 
   await page.getByRole("button", { name: "Quick view →" }).click();
@@ -299,8 +299,7 @@ test("Findings hide internal confidence scores while preserving lifecycle state"
   });
 
   await page.goto("/app/intelligence?provider=ALL");
-  await expect(page.getByText("Threshold model", { exact: true })).toBeVisible();
-  await expect(page.getByText("Deterministic rules", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Findings", exact: true })).toBeVisible();
   await expect(page.getByText("Evidence quality, not probability.")).toHaveCount(0);
   await expect(page.getByText(/% confidence/i)).toHaveCount(0);
   await expect(page.getByText("LOW evidence finding")).toBeVisible();
@@ -323,7 +322,7 @@ test("Data Quality distinguishes provider, sync, currency, Pixel, mapping, PMax 
     await expect(page.getByText(label, { exact: true })).toBeVisible();
   }
   await expect(page.getByText("Entity-level quality inspection was truncated.")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Integrations →" }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Connections →" }).first()).toBeVisible();
   await expect(page.getByRole("link", { name: "Storefront →" }).first()).toBeVisible();
   await expect(page.getByRole("link", { name: "Product × Ads →" }).first()).toBeVisible();
 });

@@ -183,7 +183,7 @@ test("Product × Ads keeps Shopify commerce visible without an advertising accou
 
   const exactSummary = page.locator(".v1-hierarchy-summary > div").filter({ hasText: "Exact mapped spend" });
   await expect(exactSummary).toContainText("Unavailable");
-  await expect(page.getByText(/No selected advertising account is available for this scope/).first()).toBeVisible();
+  await expect(page.getByText("Total Product × Ads accounting is unavailable.", { exact: true })).toBeVisible();
 });
 
 test("Product × Ads detail preserves factual Shopify zero while paid metrics and product checkout abandonment remain unavailable", async ({ page }) => {

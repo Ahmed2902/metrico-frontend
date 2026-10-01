@@ -44,7 +44,7 @@ test("Intelligence load dedupes scope reads and Refresh only refreshes unified d
   ]));
   expect(businessRequests).toHaveLength(2);
 
-  await page.getByRole("button", { name: "Refresh findings" }).click();
+  await page.getByRole("button", { name: "Refresh", exact: true }).click();
   await expect.poll(() => decisionCalls).toBe(2);
 
   expect(authRefreshCalls).toBe(0);

@@ -1,62 +1,16 @@
-import { expect, test } from "@playwright/test";
-import { installApiMock, testSession, testStore } from "./helpers/mock-api";
-
-function signedInOverrides(onRefresh: () => void) {
-  return {
-    "POST /v1/auth/refresh": () => {
-      onRefresh();
-      return { json: testSession };
-    },
-    "GET /v1/stores": { json: { stores: [testStore] } },
-    "GET /v1/stores/store_test_1/status": { json: {} },
-    "GET /v1/stores/store_test_1/analytics/dashboard": {
-      status: 503,
-      json: { message: "Analytics unavailable in auth perf fixture", code: "ANALYTICS_UNAVAILABLE" },
-    },
-  } as const;
-}
-
-test("browser reload reuses a fresh tab access session without rotating refresh again", async ({ page }) => {
-  let refreshCalls = 0;
-  await installApiMock(page, signedInOverrides(() => {
-    refreshCalls += 1;
-  }));
-
-  await page.goto("/app/overview");
-  await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
-  expect(refreshCalls).toBe(1);
-
-  await page.reload();
-  await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
-
-  // sessionStorage keeps only the short-lived access session, so F5 does not
-  // rotate the PostgreSQL-backed refresh session while the JWT is still fresh.
-  expect(refreshCalls).toBe(1);
-});
-
-test("two tabs share one refresh rotation instead of racing the HttpOnly cookie", async ({ page, context }) => {
-  let refreshCalls = 0;
-  const overrides = signedInOverrides(() => {
-    refreshCalls += 1;
+import { expect, test } from '@playwright/test';
+import { installSignedInApiMock, testStore, testUser, testAccessToken } from './helpers/mock-api';
+test('reload bootstraps a fresh Shopify session without legacy refresh or persisted access tokens', async ({ page }) => {
+  let bootstraps = 0; let refreshes = 0;
+  await installSignedInApiMock(page, {
+    'POST /v1/integrations/shopify/session/bootstrap': () => { bootstraps++; return { json: { store: { id: testStore.id, shop: testStore.myshopifyDomain }, user: { id: testUser.id, shopifyUserId: '123', role: 'OWNER' } } }; },
+    'POST /v1/auth/refresh': () => { refreshes++; return { status: 410 }; },
   });
-
-  const secondPage = await context.newPage();
-  await Promise.all([
-    installApiMock(page, overrides),
-    installApiMock(secondPage, overrides),
-  ]);
-
-  await Promise.all([
-    page.goto("/app/overview"),
-    secondPage.goto("/app/overview"),
-  ]);
-  await Promise.all([
-    expect(page.getByRole("heading", { name: "Home" })).toBeVisible(),
-    expect(secondPage.getByRole("heading", { name: "Home" })).toBeVisible(),
-  ]);
-
-  // Web Locks serialize refresh and the peer-session handshake lets the waiter
-  // reuse the winner's access JWT, so only one DB-backed rotation is required.
-  expect(refreshCalls).toBe(1);
-  await secondPage.close();
+  await page.goto('/app/settings');
+  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+  expect(bootstraps).toBe(2); expect(refreshes).toBe(0);
+  const persisted = await page.evaluate(() => ({ local: { ...localStorage }, session: { ...sessionStorage } }));
+  expect(JSON.stringify(persisted)).not.toContain(testAccessToken);
 });

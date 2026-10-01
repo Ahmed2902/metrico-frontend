@@ -15,7 +15,7 @@ const SCOPED_NAV_KEYS = ["provider", "accountId", "currency", "from", "to", "day
 export function AppSidebar({ open = false, onClose }: { open?: boolean; onClose?: () => void }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { stores, store, error, selectStore } = useSession();
+  const { store, error } = useSession();
   const { theme } = useWorkspaceTheme();
   const shopifyActive = store?.shopifyConnection?.status === "ACTIVE";
   const pixelActive = store?.pixelInstallation?.status === "ACTIVE";
@@ -38,13 +38,7 @@ export function AppSidebar({ open = false, onClose }: { open?: boolean; onClose?
         <span>Store</span>
         {store ? (
           <>
-            <select
-              aria-label="Selected store"
-              value={store.id}
-              onChange={(event) => selectStore(event.target.value)}
-            >
-              {stores.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-            </select>
+            <strong title={store.name}>{store.name}</strong>
             <small title={store.myshopifyDomain}>{store.myshopifyDomain}</small>
           </>
         ) : <small>{error ? "Store unavailable" : "No store connected"}</small>}

@@ -143,7 +143,7 @@ export function AppTopbar({
             ref={profileTriggerRef}
             className="profile-avatar stride-v2-profile-avatar"
             type="button"
-            title={user?.email ?? "Account"}
+            title={user?.name || "Shopify account"}
             aria-label="Open account menu"
             aria-haspopup="menu"
             aria-expanded={profileOpen}
@@ -157,7 +157,7 @@ export function AppTopbar({
             hidden={!profileOpen}
           >
             <strong>{user?.name || "Merchant account"}</strong>
-            <span>{user?.email}</span>
+            <span>Shopify Admin session</span>
             <Link href="/app/integrations" role="menuitem" onClick={closeProfile}>Connections</Link>
             <Link href="/app/settings" role="menuitem" onClick={closeProfile}>Settings</Link>
             <button type="button" role="menuitem" onClick={() => { closeProfile(); void logout(); }}>Return to Shopify</button>

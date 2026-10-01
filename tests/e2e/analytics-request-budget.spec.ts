@@ -91,7 +91,7 @@ test("Advertising load and Refresh each issue one unified overview read", async 
   });
 
   await page.goto("/app/ads?provider=ALL");
-  await expect(page.getByRole("heading", { name: "Paid-media overview" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Marketing overview" })).toBeVisible();
   await expect(page.getByText("No provider data exists for this scope and range.")).toBeVisible();
   expect(authRefreshCalls).toBe(0);
   expect(advertisingCalls).toBe(1);

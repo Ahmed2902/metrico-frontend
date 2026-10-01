@@ -350,3 +350,18 @@
   .stride-workspace .integration-provider-zone .pipeline-card { padding: 14px; }
   .stride-workspace .pipeline-card-head { flex-wrap: wrap; }
 }
+
+/* Conversion setup and shared scheduler */
+.stride-workspace .integration-config-form { display: grid; gap: 14px; max-width: 680px; }
+.stride-workspace .integration-field { display: grid; gap: 6px; font-size: 13px; }
+.stride-workspace .integration-field :is(input, select) { width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid var(--ui-border); border-radius: 8px; color: var(--ui-text); background: var(--ui-surface); }
+.stride-workspace .integration-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.stride-workspace :is(.integration-destination-list, .integration-delivery-list) { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.stride-workspace :is(.integration-destination-list, .integration-delivery-list) > li { padding: 14px; border: 1px solid var(--ui-border); border-radius: 8px; overflow-wrap: anywhere; }
+.stride-workspace .integration-destination-list > li, .stride-workspace .integration-delivery-list > li > div { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: 12px; }
+.stride-workspace .integration-sync-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; }
+.stride-workspace .integration-sync-grid dl { display: grid; gap: 5px; font-size: 12px; }
+.stride-workspace .integration-sync-grid dd { margin: 0 0 8px; color: var(--ui-text-secondary); }
+.stride-workspace .developer-card code { overflow-wrap: anywhere; }
+
+.stride-workspace .stride-v2-store-switcher > strong { font-size: 13px; overflow-wrap: anywhere; }

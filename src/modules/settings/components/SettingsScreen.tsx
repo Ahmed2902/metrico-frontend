@@ -124,7 +124,7 @@ export function SettingsScreen() {
 
         <section className="surface-card settings-card">
           <div className="surface-card-head"><div><span>Account</span><h2>Current session</h2></div></div>
-          <dl className="settings-list"><div><dt>Name</dt><dd>{user?.name ?? "—"}</dd></div><div><dt>Email</dt><dd>{user?.email ?? "—"}</dd></div><div><dt>Store role</dt><dd>{store.role ?? "—"}</dd></div></dl>
+          <dl className="settings-list"><div><dt>Name</dt><dd>{user?.name ?? "—"}</dd></div><div><dt>Authentication</dt><dd>Shopify Admin</dd></div><div><dt>Store role</dt><dd>{store.role ?? "—"}</dd></div></dl>
         </section>
 
         <section className="surface-card settings-card settings-wide-card">
