@@ -146,7 +146,8 @@ export async function installApiMock(
     await route.fulfill({
       status: response.status ?? 200,
       contentType: "application/json",
-      headers: response.headers,
+      // Match the backend CORS contract so normal browsers can inspect Shopify's retry header.
+      headers: { "Access-Control-Expose-Headers": "X-Shopify-Retry-Invalid-Session-Request", ...response.headers },
       body: JSON.stringify(response.json ?? {}),
     });
   });
