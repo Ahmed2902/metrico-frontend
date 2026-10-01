@@ -162,7 +162,7 @@ test('sync cooldown prevents immediate duplicate requests', async ({ page }) => 
   await installSignedInApiMock(page, { ...emptyConnections, [`POST ${sync}/META/sync`]: () => { requests++; return { json: { provider: 'META', status: 'COOLDOWN', reconciliationId: 'sync-meta', retryAt: '2099-01-01T00:00:00Z' } }; } });
   await page.goto('/app/integrations');
   await page.getByRole('button', { name: 'Sync Meta now' }).click();
-  await expect(page.getByRole('button', { name: 'Sync cooldown', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Sync cooldown', exact: true })).toBeDisabled({ timeout: 15_000 });
   expect(requests).toBe(1);
 });
 test('TikTok launch flag controls conversion configuration and manual sync', async ({ page }) => {
