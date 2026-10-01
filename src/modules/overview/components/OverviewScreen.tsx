@@ -36,11 +36,14 @@ const PROVIDER_ORDER: Record<UnifiedProvider, number> = {
   GOOGLE_ADS: 2,
 };
 
+const BUSINESS_PULSE_TITLE = "Know what changed before you decide what to do.";
+const BUSINESS_PULSE_COPY = "Shopify truth, paid-media pressure, product economics, and first-party behavior in one operating view.";
+
 export function OverviewScreen() {
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { store, user } = useSession();
+  const { store } = useSession();
   const storeId = store?.id ?? null;
   const timeZone = store?.ianaTimezone ?? "UTC";
   const provider = advertisingProviderFromQuery(searchParams.get("provider"));
@@ -94,8 +97,7 @@ export function OverviewScreen() {
     .sort((a, b) => PROVIDER_ORDER[a.provider] - PROVIDER_ORDER[b.provider]);
   const scopeCurrencies = uniqueStrings((scopeCatalog.data?.providerEvidence ?? providerEvidence).map((row) => row.currency));
   const selectedPeriodLabel = analyticsPeriodLabel(period);
-  const firstName = user?.name?.trim().split(/\s+/)[0] || null;
-  const greeting = greetingForTimeZone(timeZone, firstName);
+  const pulseDescription = `${store.name} · ${selectedPeriodLabel}. ${BUSINESS_PULSE_COPY}`;
   const shopifySyncedAt = dashboard.data?.overview.availability.shopify.lastStoreSyncedAt
     ?? dashboard.data?.overview.availability.shopify.lastSyncedAt
     ?? null;
@@ -128,7 +130,7 @@ export function OverviewScreen() {
     if (dashboard.error) {
       return (
         <div className="feature-page stride-home-v2">
-          <PageHeader eyebrow="Home" title={greeting} description={`${store.name} · ${selectedPeriodLabel}`} actions={headerActions} />
+          <PageHeader eyebrow="Business pulse" title={BUSINESS_PULSE_TITLE} description={pulseDescription} actions={headerActions} />
           <StatePanel
             tone="error"
             title="Home could not be loaded."
@@ -138,14 +140,14 @@ export function OverviewScreen() {
         </div>
       );
     }
-    return <OverviewSkeleton greeting={greeting} storeName={store.name} periodLabel={selectedPeriodLabel} actions={headerActions} />;
+    return <OverviewSkeleton storeName={store.name} periodLabel={selectedPeriodLabel} actions={headerActions} />;
   }
 
   const data = dashboard.data.overview;
   if (!data.availability.shopify.connected) {
     return (
       <div className="feature-page stride-home-v2">
-        <PageHeader eyebrow="Home" title={greeting} description={`${store.name} · ${selectedPeriodLabel}`} actions={headerActions} />
+        <PageHeader eyebrow="Business pulse" title={BUSINESS_PULSE_TITLE} description={pulseDescription} actions={headerActions} />
         <StatePanel
           eyebrow="SHOPIFY REQUIRED"
           title="Connect Shopify to begin."
@@ -216,9 +218,9 @@ export function OverviewScreen() {
       />
 
       <PageHeader
-        eyebrow="Home"
-        title={greeting}
-        description={`${store.name} · ${selectedPeriodLabel}`}
+        eyebrow="Business pulse"
+        title={BUSINESS_PULSE_TITLE}
+        description={pulseDescription}
         actions={headerActions}
       />
 
@@ -250,7 +252,7 @@ export function OverviewScreen() {
 
       <section className="v3-metric-grid home-kpis-v2" aria-label="Business performance summary">
         <MetricCard
-          label="Net revenue"
+          label="Shopify net revenue"
           value={formatMoney(current.netOrderValue, data.currency)}
           change={commerceChange.netOrderValue}
           tone="commerce"
@@ -288,9 +290,9 @@ export function OverviewScreen() {
       <div className="home-primary-v2">
         <ChartCard
           className="home-performance-card"
-          eyebrow="Performance"
-          title="Business performance"
-          description="Daily Shopify evidence, with exact values on hover. No paid-media total is projected into days Stride did not observe."
+          eyebrow="Performance trend"
+          title="Revenue and commerce trend"
+          description="Daily Shopify evidence with exact values on hover. Stride never projects a paid-media period total into days it did not observe."
           action={<Link className="text-action" href={scopedRangeHref("/app/analytics", period.range, scopeExtras)}>Open analytics →</Link>}
         >
           {performance.available ? (
@@ -307,7 +309,7 @@ export function OverviewScreen() {
         <ChartCard
           className="home-decisions-card"
           eyebrow="Decision feed"
-          title="Needs attention"
+          title="What deserves attention"
           description={recommendations.length ? `${recommendations.length} current finding${recommendations.length === 1 ? "" : "s"} crossed Stride thresholds.` : "No current finding crossed a deterministic threshold."}
           action={
             <div className="home-card-actions">
@@ -512,19 +514,17 @@ export function OverviewScreen() {
 }
 
 function OverviewSkeleton({
-  greeting,
   storeName,
   periodLabel,
   actions,
 }: {
-  greeting: string;
   storeName: string;
   periodLabel: string;
   actions: ReactNode;
 }) {
   return (
     <div className="feature-page stride-home-v2 home-is-loading" aria-busy="true">
-      <PageHeader eyebrow="Home" title={greeting} description={`${storeName} · ${periodLabel}`} actions={actions} />
+      <PageHeader eyebrow="Business pulse" title={BUSINESS_PULSE_TITLE} description={`${storeName} · ${periodLabel}. ${BUSINESS_PULSE_COPY}`} actions={actions} />
       <section className="home-kpi-skeleton-grid" aria-label="Loading business performance">
         {Array.from({ length: 4 }, (_, index) => <div className="home-skeleton-card" key={index}><span /><strong /><small /></div>)}
       </section>
@@ -555,19 +555,6 @@ function findingEvidence(item: IntelligenceRecommendation) {
   const summary = item.summary?.trim();
   if (summary) return summary;
   return `Observed during ${item.observationStart} → ${item.observationEnd}.`;
-}
-
-function greetingForTimeZone(timeZone: string, firstName: string | null) {
-  let base = "Business overview";
-  try {
-    const hour = Number(new Intl.DateTimeFormat("en-US", { hour: "2-digit", hourCycle: "h23", timeZone }).format(new Date()));
-    if (hour < 12) base = "Good morning";
-    else if (hour < 18) base = "Good afternoon";
-    else base = "Good evening";
-  } catch {
-    base = "Business overview";
-  }
-  return firstName ? `${base}, ${firstName}` : base;
 }
 
 function scopedAdsHref(provider: UnifiedProvider | "ALL", range: AnalyticsPeriodSelection["range"], currency?: string | null) {
