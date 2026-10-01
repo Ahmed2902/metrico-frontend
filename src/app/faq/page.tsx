@@ -30,7 +30,7 @@ const faqPage: MarketingPage = {
     { question: "Does Stride use a first-party Pixel?", answer: "Stride Pixel can collect first-party storefront events when enabled by the merchant, including supported session and funnel behavior used in Stride's storefront analysis." },
     { question: "Does Stride automatically change my ad budgets?", answer: "No. The current product keeps campaign actions under merchant control." },
     { question: "What happens when required data is missing?", answer: "Stride can show a metric or recommendation as unavailable or incomplete instead of presenting missing information as a real zero." },
-    { question: "How much does Stride cost?", answer: `Essentials is ${STRIDE_PRICING.essentials}/month and Pro is ${STRIDE_PRICING.pro}/month. New stores start with a ${STRIDE_PRICING.trialDays}-day Pro trial.` },
+    { question: "How much does Stride cost?", answer: `Essentials at ${STRIDE_PRICING.essentials}/month and Pro at ${STRIDE_PRICING.pro}/month. New stores start with a ${STRIDE_PRICING.trialDays}-day Pro trial.` },
     { question: "How is billing handled?", answer: "Stride uses the Shopify app subscription flow. The active Shopify checkout is the final source for the subscription a merchant approves." },
     { question: "How can I delete my Stride data?", answer: "Disconnect supported providers and follow the verified request process on the Data Deletion page. Provider-controlled copies are handled through each provider's own privacy process." },
     { question: "Where can I read about security?", answer: "The Security page covers authentication, provider authorization, tenant boundaries, protected credentials, data handling, and responsible disclosure." },
