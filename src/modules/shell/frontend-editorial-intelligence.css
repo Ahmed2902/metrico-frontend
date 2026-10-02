@@ -864,3 +864,11 @@ html[data-stride-theme="dark"] .stride-workspace .stride-home-v2 .home-performan
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Merchant controls retain generous hit areas in the embedded workspace. */
+.stride-workspace .theme-toggle { min-width: 40px; min-height: 40px; }
+.stride-workspace .app-sidebar .nav-icon { width: 18px; height: 18px; }
+@media (max-width: 1100px) {
+  .stride-workspace .app-sidebar, .stride-workspace .stride-v2-sidebar { width: min(300px, calc(100vw - 40px)); }
+}

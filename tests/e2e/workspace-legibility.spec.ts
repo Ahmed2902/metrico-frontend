@@ -95,7 +95,7 @@ test("topbar controls keep production hit targets across themes", async ({ page 
   expect((await box(lightTheme)).height).toBeGreaterThanOrEqual(36);
 
   const darkSurface = await page.locator(".app-content").evaluate((element) => getComputedStyle(element.closest(".stride-workspace")!).backgroundColor);
-  expect(darkSurface).toBe("rgb(5, 5, 5)");
+  expect(darkSurface).toBe("rgb(13, 13, 12)");
 });
 
 test("tablet workspace uses an explicit navigation drawer instead of a full-width sidebar", async ({ page }) => {

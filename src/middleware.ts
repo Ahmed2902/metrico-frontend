@@ -1,7 +1,16 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 export function middleware(request: NextRequest) {
-  const response = NextResponse.next();
+  const document = process.env.NODE_ENV === "production" && request.method === "GET";
+  let response: NextResponse;
+  if (document && request.headers.get("X-Stride-Document-Source") !== "1") {
+    const target = request.nextUrl.clone();
+    target.pathname = "/internal/shopify-document";
+    target.search = "";
+    const headers = new Headers(request.headers);
+    headers.set("X-Stride-Document-Path", encodeURIComponent(request.nextUrl.pathname + request.nextUrl.search));
+    response = NextResponse.rewrite(target, { request: { headers } });
+  } else response = NextResponse.next();
   const shop = request.nextUrl.searchParams.get("shop")?.toLowerCase();
   const shopSource = shop && /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/.test(shop) ? ` https://${shop}` : "";
   response.headers.set("Content-Security-Policy", `frame-ancestors https://admin.shopify.com${shopSource};`);
@@ -12,4 +21,6 @@ export function middleware(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/app/:path*", "/mcp/authorize/:path*"] };
+// Next strips Flight headers before invoking middleware. Exclude RSC in the raw
+// matcher so client navigation keeps its component response rather than HTML.
+export const config = { matcher: [{ source: "/app/:path*", missing: [{ type: "header", key: "rsc", value: "1" }] }] };

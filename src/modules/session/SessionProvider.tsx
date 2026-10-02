@@ -99,12 +99,14 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     setReady(false);
 
     void (async () => {
+      let identityEstablished = false;
       try {
         if (localDevelopment) {
           const session = await ensureDevelopmentAutoSession();
           clearApiClientReadState();
           if (!active) return;
           setUser(session.user);
+          identityEstablished = true;
           await reloadStores(session.storeId);
           return;
         }
@@ -118,10 +120,11 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
           email: "",
           name: context.user.role === "OWNER" ? "Shopify owner" : "Shopify team member",
         });
+        identityEstablished = true;
         await reloadStores(context.store.id);
       } catch (err) {
         if (active) {
-          setUser(null);
+          if (!identityEstablished) setUser(null);
           setStores([]);
           setError(err instanceof Error ? err.message : "Stride session could not be loaded.");
         }

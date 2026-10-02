@@ -14,8 +14,8 @@ export function initializeShopifyApp(): Promise<ShopifyAppBridge> {
     let meta = document.querySelector<HTMLMetaElement>('meta[name="shopify-api-key"]');
     if (!meta) { meta = document.createElement('meta'); meta.name = 'shopify-api-key'; document.head.append(meta); }
     meta.content = apiKey;
-    // App layout loads the latest CDN script before interactive scripts. Wait for it rather
-    // than injecting a second, late script after hydration.
+    // The document route delivers the CDN script first. Wait for the initialized bridge
+    // rather than injecting a second script after hydration.
     const startedAt = Date.now();
     const check = () => {
       if (window.shopify?.idToken) { resolve(window.shopify); return; }

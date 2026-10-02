@@ -76,8 +76,8 @@ test("Overview uses unified same-currency economics and a provider-neutral paid-
   await expect(mer).toContainText("6.67×");
   await expect(contribution).toContainText("$600.00");
 
-  await expect(page.getByRole("heading", { name: "Business performance" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Needs attention" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Revenue and commerce trend" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What deserves attention" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Paid media" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Revenue" })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Orders" }).click();

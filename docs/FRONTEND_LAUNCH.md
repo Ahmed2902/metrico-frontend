@@ -34,25 +34,25 @@ Current-velocity days cover is observed runway evidence, **not a forecast**. Str
 - **Meta Ads — available/beta while real-store validation is ongoing.** OAuth, account selection, hierarchy, insights, catalogs, mappings, tracking setup and analytical surfaces exist. Wording should reflect operational maturity rather than pretend the provider is disconnected or unimplemented.
 - **Stride Pixel — beta until production extension + real-store journey validation passes.** Installation/status, behavioral analytics, sessions, journeys, attribution and operational-health UI exist; public wording must not imply causal measurement.
 - **TikTok Ads — integration foundation/beta where developer access is enabled.** OAuth/configuration/sync/monitor flows exist, but additional-provider identity/mapping expansion remains after the Shopify + Meta + Pixel V1 proof gate.
-- **Google Ads — not a current V1 advertising integration.** Do not advertise it as live merely because Google account OAuth exists for authentication.
+- **Google Ads — supported reporting and server-side conversion integration.** Merchant Google Ads OAuth is separate from merchant authentication. Verify real account permissions, reporting sync and conversion-action setup before claiming operational validation.
 
 ## Recommendation truth
 
-V1 recommendations are deterministic and read-only. They may say what evidence suggests the merchant should inspect or test next, and must expose confidence/quality/limitations when they matter.
+V1 recommendations are deterministic and read-only. They use calculated thresholds and source-labelled facts. Do not present internal evidence-quality/confidence scores to merchants or invent missing totals.
 
 Do not convert illustrative landing-page examples into claims of prediction. Any future autonomous provider write capability requires explicit merchant opt-in and separate safety/guardrail work.
 
-## Google account authentication
+## Shopify merchant authentication
 
-`Continue with Google` starts the backend-owned account OAuth flow at `/v1/auth/google/start`. The backend owns OAuth configuration, state, callback handling, account linking and session creation. The button is account authentication only; it must never be presented as Google Ads integration.
+Merchant authentication starts in Shopify Admin using App Bridge ID tokens and backend token exchange. Do not offer a separate password or Google account sign-in flow. Google OAuth is used only to connect Google Ads. Local development has an explicit backend development auto-session and must not ship as production authentication.
 
 ## Pricing contract
 
 The launch pricing contract is:
 
-- Essentials — $49/month
-- Pro — $99/month
-- every new store starts with a 14-day Pro trial
+- Essentials — $49.99 USD per 30 days
+- Pro — $84.99 USD per 30 days
+- eligible stores receive a Shopify-approved 14-day trial with Pro-equivalent features; returning-store eligibility is confirmed by Shopify
 - Essentials supports one active advertising channel and up to 10 current recommendations
 - Pro unlocks multiple advertising channels, Visitor Journeys, advanced attribution and up to 50 current recommendations
 
@@ -62,7 +62,7 @@ The landing page, structured metadata, frontend billing gates, backend billing c
 
 Track the meaningful funnel instead of vanity page events:
 
-`landing_view → pricing_view → signup_started → shopify_connect_started → shopify_connected → meta_connect_started → meta_connected → first_insight_viewed → first_recommendation_viewed`
+`landing_view → pricing_view → Shopify install → authenticated app open → hosted plan approval → provider connected → first finding viewed`
 
 Section-view events remain useful for diagnosing landing-page comprehension.
 
@@ -82,3 +82,4 @@ Every release that materially changes marketing, auth or provider setup should p
 - legal links and support contact verification
 - provider-status copy review against backend reality
 - source/truth-boundary copy review against ShopifyBackend issue #41
+

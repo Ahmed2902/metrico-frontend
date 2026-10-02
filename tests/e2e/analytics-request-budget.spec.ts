@@ -127,7 +127,7 @@ test("Home load and Refresh use one request per authoritative resource plus paid
   });
 
   await page.goto("/app/overview");
-  await expect(page.getByText("Net revenue", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Shopify net revenue", { exact: true }).first()).toBeVisible();
   await expect.poll(() => dashboardCalls).toBe(1);
   expect(homeCalls).toBe(1);
   expect(decisionCalls).toBe(1);

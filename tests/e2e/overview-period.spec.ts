@@ -113,11 +113,11 @@ test("Home period selector reloads the complete dashboard range and updates rang
   });
 
   await page.goto("/app/overview");
-  await expect(page.getByRole("heading", { name: /Good (morning|afternoon|evening)/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Know what changed before you decide what to do." })).toBeVisible();
   const period = page.getByLabel("Analytics period");
   await expect(period).toHaveValue("LAST_30");
   await expect(page.getByText("Period 30 Hero", { exact: true })).toBeVisible();
-  const revenueCard = page.getByRole("region", { name: "Business performance summary" }).getByRole("article").filter({ has: page.getByText("Net revenue", { exact: true }) });
+  const revenueCard = page.getByRole("region", { name: "Business performance summary" }).getByRole("article").filter({ has: page.getByText("Shopify net revenue", { exact: true }) });
   await expect(revenueCard).toContainText("$2,940.00");
   await expect.poll(() => requestedDays).toEqual([30]);
 

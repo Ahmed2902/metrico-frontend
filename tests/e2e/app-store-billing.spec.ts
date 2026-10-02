@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { installSignedInApiMock, testBillingState, testStore } from "./helpers/mock-api";
+import { installApiMock, installSignedInApiMock, testAccessToken, testBillingState, testStore, testUser } from "./helpers/mock-api";
 
 const shopifyBilling = { ...testBillingState, provider: "SHOPIFY", status: "EXPIRED", accessActive: false,
   trial: { ...testBillingState.trial, active: false }, verification: { source: "SHOPIFY_PARTNER_API", lastVerifiedAt: null, stale: false } };
@@ -68,4 +68,48 @@ test("members can inspect billing without subscription management controls", asy
   await page.goto("/app/billing");
   await expect(page.getByText("Ask your store owner to manage the subscription in Shopify.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Choose plan in Shopify" })).toHaveCount(0);
+});
+
+
+test("every embedded HTML document loads the latest App Bridge before framework scripts", async ({ request }) => {
+  for (const path of ["/app/billing", "/app/products/document-order", "/app/developer/mcp"]) {
+    const response = await request.get(path, { headers: { Accept: "text/html" } });
+    expect(response.status()).toBe(200);
+    const html = await response.text();
+    const firstScript = html.match(/<script\b[^>]*>/i)?.[0];
+    expect(firstScript).toBe('<script src="https://cdn.shopify.com/shopifycloud/app-bridge.js">');
+    expect(html.indexOf('name="shopify-api-key"')).toBeLessThan(html.indexOf(firstScript!));
+    expect(html.match(/<script\b[^>]*src="https:\/\/cdn.shopify.com\/shopifycloud\/app-bridge.js"/g)).toHaveLength(1);
+  }
+  const direct = await request.get("/internal/shopify-document?path=/app/billing");
+  expect(direct.status()).toBe(200);
+  expect(direct.headers()["content-security-policy"]).toBe("frame-ancestors https://admin.shopify.com;");
+  const flight = await request.get("/app/billing", { headers: { RSC: "1" } });
+  expect(flight.headers()["content-type"]).toContain("text/x-component");
+  expect(await flight.text()).not.toContain('<script src="https://cdn.shopify.com/shopifycloud/app-bridge.js">');
+  const rejected = await request.get("/internal/shopify-document?path=https://attacker.invalid/app", { headers: { Accept: "text/html" } });
+  expect(rejected.status()).toBe(503);
+});
+
+
+test("the first CDN script initializes authentication and survives client navigation", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await installApiMock(page, {
+    "POST /v1/integrations/shopify/session/bootstrap": { json: { store: { id: testStore.id, shop: testStore.myshopifyDomain }, user: { id: testUser.id, shopifyUserId: "123", role: "OWNER" } } },
+    "GET /v1/stores": { json: { stores: [testStore] } },
+  });
+  let loads = 0;
+  await page.route("https://cdn.shopify.com/shopifycloud/app-bridge.js", route => {
+    loads++;
+    return route.fulfill({ contentType: "application/javascript", body: `window.bridgeWasFirst = document.scripts[0] === document.currentScript; window.shopify = { idToken: async () => ${JSON.stringify(testAccessToken)} };` });
+  });
+  await page.goto("/app/billing");
+  await expect(page.getByRole("heading", { name: "Plan & billing", exact: true })).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { bridgeWasFirst: boolean }).bridgeWasFirst)).toBe(true);
+  await page.getByRole("navigation", { name: "Application navigation" }).getByRole("link", { name: "Settings", exact: true }).click();
+  await expect(page).toHaveURL(/\/app\/settings$/);
+  await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();
+  expect(loads).toBe(1);
+  expect(errors).toEqual([]);
 });

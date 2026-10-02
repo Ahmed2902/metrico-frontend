@@ -4,14 +4,14 @@
 
 `/app/billing` is available without an active subscription and shows the catalog, eligibility-qualified trial, renewal/cancellation state, owner/admin Shopify-hosted plan action, subscription refresh, Essentials channel selection and public support/privacy links. Legacy authentication entry pages continue to redirect to Shopify installation.
 
-Current Shopify App Bridge CDN is declared with Next `beforeInteractive`, with a server-rendered public API-key meta tag. Initialization waits for that SDK rather than injecting a duplicate after hydration. Embedded app and MCP authorization responses have Shopify framing policy, private/no-store headers and noindex. Public marketing/policy pages remain static.
+Production `/app` HTML documents are delivered through a fixed-origin document route that places the public API-key meta tag and current Shopify App Bridge CDN before every other script. Initialization waits for that SDK rather than injecting a duplicate after hydration. Embedded app responses have Shopify framing policy, private/no-store headers and noindex. RSC navigation and assets bypass the document route; local development retains its automatic local session. Public marketing/policy pages remain static.
 
 Privacy, terms, refund, cookies and data deletion pages describe Shopify authentication/billing and removal. Privacy describes advertising purchase disclosure and separate buyer permissions. These are implementation drafts: verify legal entity, actual subprocessors, retention, operating practices and monitored contacts before publication.
 
 ## Production configuration
 
 - `NEXT_PUBLIC_API_URL`: public HTTPS backend origin.
-- `NEXT_PUBLIC_SITE_URL`: public HTTPS frontend origin.
+- `NEXT_PUBLIC_SITE_URL`: required canonical public HTTPS origin of this exact frontend deployment. The server must be able to fetch its own documents at this origin; configure preview deployments with their own reachable origin rather than pointing them at a different release.
 - `NEXT_PUBLIC_SHOPIFY_API_KEY`: the public Shopify client ID, equal to backend `SHOPIFY_CLIENT_ID`; never a secret.
 - `NEXT_PUBLIC_SUPPORT_EMAIL`: real monitored mailbox, matching the listing and backend support configuration.
 - `NEXT_PUBLIC_SHOPIFY_APP_STORE_URL`: actual approved Shopify-owned listing/install URL when published.
@@ -22,9 +22,11 @@ Backend `SHOPIFY_APP_URL` must target this frontend `/app` route. The backend co
 
 Local lint, typecheck and production build pass. Focused production browser tests cover plan decline/recovery, external URL rejection, member restrictions, blocked browser storage, CSP, Shopify token bootstrap/retry, MCP authorization and conversion configuration.
 
-The broader current frontend suite remains red: local all-desktop run had 183 passing, 76 failing and 2 skipped. Many failures assert the previous green palette, prior headings/labels and former shell sizes after merged main's redesign. Others concern store-recovery UI and performance/chart/read contracts. This companion does not disable or weaken those gates. Exact PR CI remains the merge gate, and these failures need resolution together with the overlapping open UI/session PRs. Review current diff before merging overlapping public-page changes.
+The initial all-desktop run had 183 passing, 76 failing and 2 skipped. This companion repairs authenticated store recovery, restores merchant control hit areas and responsive drawer width, and aligns palette/text assertions with the merged editorial UI while retaining functional checks. A subsequent broad run reached 247 passing, 12 failing and 2 skipped; targeted repairs then passed 16 tests (1 feature-conditional skip). The configured production release-readiness run then passed 249 desktop tests (1 feature-conditional skip) and the mobile navigation test. Some older, non-release specs still expect retired overview charts and legacy advertising/Product Ads APIs; they require migration rather than pretending the old UI still ships. Review the overlap with current UI/session PRs before merging.
 
-Mocked Shopify bridge and API tests do not prove actual App Bridge CDN execution/document ordering, incognito embedded behavior, provider credentials, Partner plan state or live runtime smoke. Validate those in a linked Shopify development/review installation. Strict first-script ordering is still an explicit deployment review item because Next streaming emits framework scripts ahead of its `beforeInteractive` queue. See the backend requirement-by-requirement report.
+Production HTML regression tests check literal first-script ordering on static and dynamic app routes. A CDN script fixture establishes authentication from the script itself and checks that client navigation neither reinjects the SDK nor causes a browser hydration error. These tests do not prove real Shopify SDK initialization, incognito embedded behavior, provider credentials, Partner plan state or live runtime smoke. Validate those in a linked Shopify development/review installation. The backend audit keeps requirement 2.2.3 as needing live review. See its requirement-by-requirement report.
+
+Document delivery adds one internal HTTP fetch for full app-page loads and buffers their HTML (5 MB limit, 15-second timeout). It forwards no cookies or access tokens, allows only same-origin app paths and redirects, and returns a recoverable 503 when configuration or source delivery fails. Verify deployment routing, cold starts and actual load performance. RSC navigation and public pages avoid this extra fetch.
 
 ## Live reviewer journey
 

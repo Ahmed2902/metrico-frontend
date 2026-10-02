@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { installSignedInApiMock, testSession } from "./helpers/mock-api";
 
 const monitorPath = "/v1/stores/store_test_1/analytics/tiktok-monitor";
-const tiktokEnabled = process.env.NEXT_PUBLIC_ENABLE_TIKTOK === "true";
+const tiktokEnabled = process.env.NEXT_PUBLIC_ENABLE_TIKTOK !== "false";
 
 function response(level: "campaigns" | "groups" | "ads") {
   return {
@@ -110,5 +110,5 @@ test("TikTok monitor load, refresh and hierarchy switch each use one business re
   await expect(page.getByText("Test groups")).toBeVisible();
   expect(calls).toHaveLength(3);
 
-  expect(authRefreshCalls).toBe(1);
+  expect(authRefreshCalls).toBe(0);
 });

@@ -270,17 +270,17 @@ test("V3 Home prioritizes comparisons, charts, decisions and merchant trust", as
 
   await page.goto("/app/overview");
 
-  await expect(page.getByRole("heading", { name: /Good (morning|afternoon|evening)/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Know what changed before you decide what to do." })).toBeVisible();
   const summary = page.getByRole("region", { name: "Business performance summary" });
   await expect(summary.getByRole("article")).toHaveCount(4);
-  const revenue = summary.getByRole("article").filter({ has: page.getByText("Net revenue", { exact: true }) });
+  const revenue = summary.getByRole("article").filter({ has: page.getByText("Shopify net revenue", { exact: true }) });
   await expect(revenue).toContainText("$12,500.00");
   await expect(revenue).toContainText("↑ 25.0%");
   await expect(summary.getByRole("article").filter({ has: page.getByText("Paid spend", { exact: true }) })).toContainText("$2,500.00");
-  await expect(page.getByRole("heading", { name: "Business performance" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Revenue and commerce trend" })).toBeVisible();
   await expect(page.getByRole("img", { name: "Revenue daily trend" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Sessions funnel" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Needs attention" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What deserves attention" })).toBeVisible();
   await expect(page.getByText("Campaign efficiency weakened", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Products driving revenue" })).toBeVisible();
   await expect(page.getByText("Runner-up Product", { exact: true })).toBeVisible();

@@ -1,5 +1,4 @@
 import { Geist, Geist_Mono } from "next/font/google";
-import Script from "next/script";
 import "@/modules/shell/workspace-entry.css";
 import { AppShell } from "@/modules/shell/AppShell";
 
@@ -45,7 +44,6 @@ const themeBootstrap = `
 export default function ApplicationLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className={`${workspaceSans.variable} ${workspaceMono.variable}`}>
-      {process.env.NEXT_PUBLIC_SHOPIFY_API_KEY ? <Script id="stride-shopify-app-bridge" src="https://cdn.shopify.com/shopifycloud/app-bridge.js" strategy="beforeInteractive" /> : null}
       <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
       <AppShell>{children}</AppShell>
     </div>
