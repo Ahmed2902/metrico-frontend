@@ -1,5 +1,7 @@
 # Shopify App Store frontend companion
 
+Ahmed confirmed Essentials $49.99 USD and Pro $84.99 USD every 30 days, with 14 trial days on both plans for Shopify-eligible stores, on 2026-10-03 (Africa/Cairo). Source catalogs already match. [The listing package](SHOPIFY_APP_STORE_LISTING.md) supplies copy, pricing fields, public links, asset captions and an English screencast script. Contacts remain pending the domain; these documents do not create hosted plans or account approvals.
+
 ## Merchant changes
 
 `/app/billing` is available without an active subscription and shows the catalog, eligibility-qualified trial, renewal/cancellation state, owner/admin Shopify-hosted plan action, subscription refresh, Essentials channel selection and public support/privacy links. Legacy authentication entry pages continue to redirect to Shopify installation.
