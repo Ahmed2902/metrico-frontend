@@ -50,7 +50,7 @@ export function LandingNav() {
             View product
           </TrackedLink>
           <TrackedLink
-            className="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#17181b] px-5 text-sm font-semibold !text-white transition-colors hover:bg-[#2d2f34] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#536fd7] focus-visible:ring-offset-2"
+            className="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#17181b] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#2d2f34] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#536fd7] focus-visible:ring-offset-2"
             href="/install"
             event="hero_install_click"
             properties={{ origin: "navigation" }}
@@ -96,7 +96,7 @@ export function LandingNav() {
                 View product
               </TrackedLink>
               <TrackedLink
-                className="rounded-lg bg-[#17181b] px-5 py-3 text-center text-sm font-semibold !text-white"
+                className="rounded-lg bg-[#17181b] px-5 py-3 text-center text-sm font-semibold text-white"
                 href="/install"
                 event="hero_install_click"
                 properties={{ origin: "mobile_navigation" }}
