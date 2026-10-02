@@ -21,22 +21,22 @@ const outcomes = [
 
 export function ValueProps() {
   return (
-    <section id="outcomes" className="border-y border-[#e5e5e1] bg-white py-20 text-[#202124] md:py-28" data-track-view="value_props_view">
+    <section id="outcomes" className="border-y border-[#e4e5e7] bg-white py-20 text-[#17181b] md:py-24" data-track-view="value_props_view">
       <div className="mx-auto max-w-[1240px] px-5 sm:px-6 lg:px-8">
         <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
           <div className="max-w-xl">
-            <p className="text-sm font-semibold text-[#4668d8]">What Stride helps you decide</p>
-            <h2 className="mt-5 text-4xl font-semibold leading-[1.02] tracking-[-0.05em] sm:text-5xl md:text-6xl">Less time reading dashboards. More clarity on what needs a closer look.</h2>
-            <p className="mt-6 text-lg leading-8 text-[#595d64]">Stride is designed around merchant questions, not around showing every metric a provider can return.</p>
+            <p className="text-sm font-semibold text-[#536fd7]">What Stride helps you decide</p>
+            <h2 className="mt-4 text-4xl font-semibold leading-[1.04] tracking-[-0.04em] sm:text-5xl">Less time reading dashboards. More clarity on what needs a closer look.</h2>
+            <p className="mt-5 text-lg leading-8 text-[#5f636a]">Stride is designed around merchant questions, not around showing every metric a provider can return.</p>
           </div>
-          <div className="border-t border-[#d9d9d4]">
+          <div className="border-t border-[#d9dade]">
             {outcomes.map((outcome) => (
-              <article className="grid gap-4 border-b border-[#d9d9d4] py-8 sm:grid-cols-[72px_1fr] sm:py-10" key={outcome.number}>
+              <article className="grid gap-4 border-b border-[#d9dade] py-8 sm:grid-cols-[64px_1fr] sm:py-9" key={outcome.number}>
                 <span className="text-sm font-semibold text-[#9a9ca1]">{outcome.number}</span>
                 <div>
-                  <h3 className="max-w-2xl text-2xl font-semibold tracking-[-0.03em] md:text-3xl">{outcome.title}</h3>
-                  <p className="mt-4 max-w-2xl text-base leading-7 text-[#595d64] md:text-lg md:leading-8">{outcome.copy}</p>
-                  <span className="mt-5 inline-block text-sm font-medium text-[#4668d8]">{outcome.detail}</span>
+                  <h3 className="max-w-2xl text-2xl font-semibold tracking-[-0.025em] md:text-[1.7rem]">{outcome.title}</h3>
+                  <p className="mt-3.5 max-w-2xl text-base leading-7 text-[#5f636a] md:text-lg md:leading-8">{outcome.copy}</p>
+                  <span className="mt-4 inline-block text-sm font-medium text-[#536fd7]">{outcome.detail}</span>
                 </div>
               </article>
             ))}
