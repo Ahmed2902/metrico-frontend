@@ -2,11 +2,10 @@
 main:has(> .public-navigation) {
   --public-bg: #fafaf8;
   --public-surface: #ffffff;
-  --public-ink: #202124;
-  --public-muted: #595d64;
-  --public-line: #e5e5e1;
-  --public-accent: #4668d8;
-  --public-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --public-ink: #17181b;
+  --public-muted: #62666d;
+  --public-line: #e4e5e7;
+  --public-accent: #536fd7;
   background: var(--public-bg);
   color: var(--public-ink);
   overflow-x: clip;
@@ -16,8 +15,8 @@ main:has(> .public-navigation) {
 .public-site h2,
 main:has(> .public-navigation) h1,
 main:has(> .public-navigation) h2 {
-  font-family: var(--public-display);
-  font-weight: 600;
+  font-family: var(--sans);
+  font-weight: 700;
   text-wrap: balance;
 }
 
@@ -53,7 +52,7 @@ main:has(> .public-navigation) :focus-visible {
 
 .public-site ::selection,
 main:has(> .public-navigation) ::selection {
-  background: rgba(70, 104, 216, .18);
+  background: rgba(83, 111, 215, .18);
   color: var(--public-ink);
 }
 
