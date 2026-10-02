@@ -30,13 +30,13 @@ export function PublicMarketingPage({ page, path, parentLabel = "Stride", parent
     <main className="min-h-screen bg-[#fafaf8] text-[#17181b]">
       <LandingNav />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(schema) }} />
-      <section className="mx-auto max-w-[1240px] px-5 pb-18 pt-14 sm:px-6 md:pb-24 md:pt-20 lg:px-8">
+      <section className="mx-auto max-w-[1240px] px-5 pb-20 pt-14 sm:px-6 md:pb-24 md:pt-20 lg:px-8">
         <nav aria-label="Breadcrumb" className="mb-8 text-sm text-[#8a8d92]"><Link className="hover:text-[#17181b]" href={parentHref}>{parentLabel}</Link><span aria-hidden="true"> / </span><span className="text-[#5f636a]">{page.eyebrow}</span></nav>
         <p className="text-sm font-semibold text-[#536fd7]">{page.eyebrow}</p>
         <h1 className="mt-5 max-w-4xl text-4xl font-bold leading-[1.02] tracking-[-0.045em] sm:text-5xl md:text-6xl">{page.title}</h1>
         <p className="mt-6 max-w-3xl text-lg leading-8 text-[#5f636a] md:text-xl md:leading-9">{page.summary}</p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <Link href="/install" className="inline-flex min-h-12 items-center justify-center rounded-lg bg-[#17181b] px-6 text-sm font-semibold !text-white transition-colors hover:bg-[#2d2f34] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#536fd7] focus-visible:ring-offset-2">Install on Shopify</Link>
+          <Link href="/install" className="inline-flex min-h-12 items-center justify-center rounded-lg bg-[#17181b] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#2d2f34] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#536fd7] focus-visible:ring-offset-2">Install on Shopify</Link>
           <Link href="/pricing" className="inline-flex min-h-12 items-center justify-center rounded-lg border border-[#d9dade] bg-white px-6 text-sm font-semibold text-[#303238] transition-colors hover:bg-[#f4f5f7]">See pricing</Link>
         </div>
       </section>
@@ -53,7 +53,7 @@ export function PublicMarketingPage({ page, path, parentLabel = "Stride", parent
         </div>
       </section>
 
-      <section className="mx-auto grid max-w-[1240px] gap-10 px-5 py-18 sm:px-6 md:py-24 lg:grid-cols-[0.75fr_1.25fr] lg:gap-20 lg:px-8">
+      <section className="mx-auto grid max-w-[1240px] gap-10 px-5 py-20 sm:px-6 md:py-24 lg:grid-cols-[0.75fr_1.25fr] lg:gap-20 lg:px-8">
         <div><p className="text-sm font-semibold text-[#536fd7]">Common questions</p><h2 className="mt-4 text-3xl font-semibold tracking-[-0.035em] md:text-4xl">What merchants usually want to know.</h2></div>
         <div className="border-t border-[#d9dade]">
           {faq.map((item) => (
