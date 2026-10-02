@@ -1,0 +1,472 @@
+/* Merchant-facing integration surfaces.
+ * These rules intentionally load after the general provider workspace styles.
+ * They remove provider/debug chrome from purchase sharing and data freshness controls.
+ */
+
+.stride-workspace :is(.merchant-conversion-zone, .merchant-sync-zone) {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--ui-border) !important;
+  border-radius: 18px !important;
+  background: var(--ui-surface) !important;
+  box-shadow: none !important;
+}
+
+.stride-workspace :is(.merchant-conversion-zone, .merchant-sync-zone)::before,
+.stride-workspace :is(.merchant-conversion-zone, .merchant-sync-zone)::after {
+  display: none !important;
+}
+
+.stride-workspace :is(.merchant-conversion-header, .merchant-sync-header) {
+  display: grid !important;
+  grid-template-columns: 4px minmax(0, 1fr) auto !important;
+  align-items: center !important;
+  gap: 16px !important;
+  min-height: 0 !important;
+  padding: 22px 24px !important;
+  background: var(--ui-surface) !important;
+  border-bottom: 1px solid var(--ui-border) !important;
+}
+
+.stride-workspace :is(.merchant-conversion-header, .merchant-sync-header) .integration-zone-marker {
+  width: 4px;
+  height: 48px;
+  border-radius: 999px;
+  background: var(--ui-text) !important;
+  box-shadow: none !important;
+}
+
+.stride-workspace :is(.merchant-conversion-header, .merchant-sync-header) .integration-zone-copy {
+  min-width: 0;
+  max-width: 820px;
+}
+
+.stride-workspace :is(.merchant-conversion-header, .merchant-sync-header) .integration-zone-copy > span {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--ui-text-faint) !important;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+
+.stride-workspace :is(.merchant-conversion-header, .merchant-sync-header) .integration-zone-copy h2 {
+  margin: 0;
+  max-width: 760px;
+  color: var(--ui-text);
+  font-size: clamp(20px, 2vw, 26px);
+  font-weight: 680;
+  line-height: 1.18;
+  letter-spacing: -.025em;
+}
+
+.stride-workspace :is(.merchant-conversion-header, .merchant-sync-header) .integration-zone-copy p {
+  max-width: 760px;
+  margin: 8px 0 0;
+  color: var(--ui-text-muted);
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.stride-workspace :is(.merchant-conversion-body, .merchant-sync-body) {
+  display: grid;
+  gap: 16px;
+  padding: 18px !important;
+  background: var(--ui-canvas) !important;
+}
+
+.stride-workspace .merchant-conversion-card,
+.stride-workspace .merchant-sync-card {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--ui-border);
+  border-radius: 16px;
+  background: var(--ui-surface);
+  box-shadow: none;
+}
+
+.stride-workspace .merchant-card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.stride-workspace .merchant-card-heading > div:first-child {
+  min-width: 0;
+  max-width: 760px;
+}
+
+.stride-workspace .merchant-card-heading span {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--ui-text-faint);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.stride-workspace .merchant-card-heading h3 {
+  margin: 0;
+  color: var(--ui-text);
+  font-size: 17px;
+  font-weight: 660;
+  letter-spacing: -.015em;
+}
+
+.stride-workspace .merchant-card-heading p,
+.stride-workspace .merchant-empty-state p,
+.stride-workspace .merchant-ready-state p,
+.stride-workspace .merchant-permission-card p,
+.stride-workspace .merchant-auto-setup-action p,
+.stride-workspace .merchant-destination-card small {
+  margin: 5px 0 0;
+  color: var(--ui-text-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.stride-workspace .merchant-inline-notice {
+  padding: 11px 14px;
+  border: 1px solid var(--ui-success-border);
+  border-radius: 12px;
+  background: var(--ui-success-bg);
+  color: var(--ui-success);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.stride-workspace .merchant-muted {
+  margin: 0;
+  color: var(--ui-text-muted);
+  font-size: 12px;
+}
+
+.stride-workspace .merchant-destination-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.stride-workspace .merchant-destination-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: start;
+  padding: 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  background: var(--ui-surface-soft);
+}
+
+.stride-workspace .merchant-destination-card > div:first-child {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.stride-workspace .merchant-destination-card > div:first-child > span {
+  color: var(--ui-text-muted);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.stride-workspace .merchant-destination-card strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ui-text);
+  font-size: 13px;
+}
+
+.stride-workspace .merchant-destination-card > button {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.stride-workspace .merchant-empty-state,
+.stride-workspace .merchant-ready-state,
+.stride-workspace .merchant-permission-card,
+.stride-workspace .merchant-auto-setup-action {
+  padding: 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  background: var(--ui-surface-soft);
+}
+
+.stride-workspace .merchant-empty-state strong,
+.stride-workspace .merchant-ready-state strong,
+.stride-workspace .merchant-permission-card strong,
+.stride-workspace .merchant-auto-setup-action strong {
+  color: var(--ui-text);
+  font-size: 13px;
+}
+
+.stride-workspace .merchant-setup-grid {
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.stride-workspace .merchant-field {
+  min-width: 0;
+  display: grid;
+  gap: 7px;
+  color: var(--ui-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.stride-workspace .merchant-field > span {
+  color: var(--ui-text-secondary);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.stride-workspace .merchant-field select {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 38px 0 12px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: 10px;
+  background: var(--ui-surface);
+  color: var(--ui-text);
+}
+
+.stride-workspace .merchant-field small {
+  color: var(--ui-text-muted);
+  font-size: 11px;
+  font-weight: 450;
+  line-height: 1.5;
+}
+
+.stride-workspace .merchant-ready-state {
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+}
+
+.stride-workspace .merchant-ready-dot {
+  width: 8px;
+  height: 8px;
+  margin-top: 5px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--ui-success);
+}
+
+.stride-workspace .merchant-permission-card,
+.stride-workspace .merchant-auto-setup-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.stride-workspace .merchant-permission-card > div,
+.stride-workspace .merchant-auto-setup-action > div {
+  min-width: 0;
+  max-width: 680px;
+}
+
+.stride-workspace .merchant-permission-card > div > span {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--ui-text-faint);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.stride-workspace .merchant-auto-setup {
+  display: grid;
+  gap: 12px;
+}
+
+.stride-workspace .merchant-card-heading-row {
+  align-items: flex-end;
+}
+
+.stride-workspace .merchant-activity-controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.stride-workspace .merchant-field-compact {
+  width: 180px;
+}
+
+.stride-workspace .merchant-delivery-list {
+  display: grid;
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.stride-workspace .merchant-delivery-row {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(190px, .8fr) auto;
+  gap: 16px;
+  align-items: center;
+  padding: 14px 16px;
+  background: var(--ui-surface);
+}
+
+.stride-workspace .merchant-delivery-row + .merchant-delivery-row {
+  border-top: 1px solid var(--ui-border);
+}
+
+.stride-workspace .merchant-delivery-main,
+.stride-workspace .merchant-delivery-time {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.stride-workspace .merchant-delivery-main strong {
+  color: var(--ui-text);
+  font-size: 12.5px;
+}
+
+.stride-workspace .merchant-delivery-main span,
+.stride-workspace .merchant-delivery-time span,
+.stride-workspace .merchant-delivery-time small {
+  color: var(--ui-text-muted);
+  font-size: 11.5px;
+}
+
+.stride-workspace .merchant-delivery-error {
+  grid-column: 1 / -1;
+  margin: -4px 0 0;
+  color: var(--ui-danger);
+  font-size: 11.5px;
+}
+
+/* Advertising data freshness ---------------------------------------------- */
+.stride-workspace .merchant-sync-header > .secondary-button {
+  justify-self: end;
+  white-space: nowrap;
+}
+
+.stride-workspace .merchant-sync-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 12px;
+}
+
+.stride-workspace .merchant-sync-card {
+  display: grid;
+  gap: 13px;
+}
+
+.stride-workspace .merchant-sync-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.stride-workspace .merchant-sync-card-head h3 {
+  margin: 0;
+  color: var(--ui-text);
+  font-size: 14px;
+}
+
+.stride-workspace .merchant-sync-facts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.stride-workspace .merchant-sync-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ui-border);
+}
+
+.stride-workspace .merchant-sync-facts dt {
+  color: var(--ui-text-muted);
+  font-size: 11.5px;
+}
+
+.stride-workspace .merchant-sync-facts dd {
+  margin: 0;
+  color: var(--ui-text-secondary);
+  font-size: 11.5px;
+  text-align: right;
+}
+
+.stride-workspace .merchant-sync-message {
+  margin: 0;
+  color: var(--ui-text-muted);
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+@media (max-width: 900px) {
+  .stride-workspace .merchant-setup-grid {
+    grid-template-columns: 1fr;
+  }
+  .stride-workspace .merchant-card-heading-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .stride-workspace .merchant-activity-controls {
+    width: 100%;
+  }
+  .stride-workspace .merchant-field-compact {
+    width: min(100%, 240px);
+  }
+}
+
+@media (max-width: 700px) {
+  .stride-workspace :is(.merchant-conversion-header, .merchant-sync-header) {
+    grid-template-columns: 4px minmax(0, 1fr) !important;
+    padding: 18px !important;
+  }
+  .stride-workspace :is(.merchant-conversion-header, .merchant-sync-header) > .secondary-button {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .stride-workspace :is(.merchant-conversion-body, .merchant-sync-body) {
+    padding: 12px !important;
+  }
+  .stride-workspace .merchant-conversion-card,
+  .stride-workspace .merchant-sync-card {
+    padding: 16px;
+  }
+  .stride-workspace .merchant-permission-card,
+  .stride-workspace .merchant-auto-setup-action {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .stride-workspace .merchant-activity-controls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .stride-workspace .merchant-field-compact {
+    width: 100%;
+  }
+  .stride-workspace .merchant-delivery-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .stride-workspace .merchant-delivery-time {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .stride-workspace .merchant-delivery-row > .status-badge {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}
