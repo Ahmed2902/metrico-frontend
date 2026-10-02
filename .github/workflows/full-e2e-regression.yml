@@ -12,6 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
+      NEXT_PUBLIC_SHOPIFY_API_KEY: test-shopify-public-client
       NEXT_PUBLIC_API_URL: https://api.stride.test
       NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
       ENABLE_INTELLIGENCE_SCENARIO_UI: "true"
