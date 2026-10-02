@@ -24,9 +24,9 @@ export function LandingHero() {
             Shopify commerce + advertising intelligence
           </div>
 
-          <h1 className="mt-6 text-[clamp(3.25rem,5.4vw,5rem)] font-bold leading-[0.98] tracking-[-0.055em] text-[#17181b]">
-            <span className="block">Know what to promote.</span>
-            <span className="mt-1 block text-[#5a5e66]">Know what to fix.</span>
+          <h1 className="mt-6 text-[clamp(3.1rem,4.4vw,3.75rem)] font-bold leading-[0.98] tracking-[-0.055em] text-[#17181b]">
+            <span className="block sm:whitespace-nowrap">Know what to promote.</span>
+            <span className="mt-1 block text-[#5a5e66] sm:whitespace-nowrap">Know what to fix.</span>
           </h1>
 
           <p className="mt-7 max-w-[560px] text-lg leading-8 text-[#5f636a] md:text-xl md:leading-9">
