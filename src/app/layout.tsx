@@ -63,6 +63,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        {process.env.NEXT_PUBLIC_SHOPIFY_API_KEY ? <meta name="shopify-api-key" content={process.env.NEXT_PUBLIC_SHOPIFY_API_KEY} /> : null}
         <link rel="alternate" type="application/rss+xml" title="Stride Guides" href="/feed.xml" />
       </head>
       <body suppressHydrationWarning>

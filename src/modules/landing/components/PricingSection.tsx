@@ -62,7 +62,7 @@ export function PricingSection() {
           <div>
             <Pill className="mb-6">14-day Pro trial</Pill>
             <h2 className="text-5xl font-bold tracking-[-0.06em] sm:text-6xl md:text-7xl lg:text-[76px] lg:leading-[0.95]">Start with everything. Pay for the complexity you actually need.</h2>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-zinc-400 md:text-xl">Every new store starts with 14 days of Pro access. Essentials is a complete one-channel product; Pro is for brands that need multi-channel intelligence, visitor journeys, and advanced attribution.</p>
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-zinc-400 md:text-xl">Eligible stores receive 14 days of Pro access after approving a plan in Shopify. Essentials is a complete one-channel product; Pro is for brands that need multi-channel intelligence, visitor journeys, and advanced attribution.</p>
           </div>
 
           <div className="grid gap-5 md:grid-cols-2">
@@ -87,7 +87,7 @@ export function PricingSection() {
           {comparison.map(([capability, essentials, pro]) => <div key={capability} className="grid grid-cols-[1.5fr_.75fr_.75fr] gap-3 border-b border-white/[0.07] px-5 py-4 text-sm last:border-b-0 md:px-7"><span className="font-medium text-zinc-200">{capability}</span><span className="text-zinc-400">{essentials}</span><span className="text-zinc-300">{pro}</span></div>)}
         </div>
 
-        <p className="mt-8 max-w-4xl text-sm leading-relaxed text-zinc-500">Both launch plans cover one Shopify store. Advertising capabilities depend on the providers Stride has enabled for your deployment and the evidence each provider exposes; unsupported provider parity is never fabricated. Plan changes and billing are managed through the supported subscription flow.</p>
+        <p className="mt-8 max-w-4xl text-sm leading-relaxed text-zinc-500">Both launch plans cover one Shopify store. Advertising capabilities depend on the providers Stride has enabled for your deployment and the evidence each provider exposes; unsupported provider parity is never fabricated. Plan changes and app charges are managed through Shopify App Pricing. Trial eligibility, taxes and the exact charge are confirmed by Shopify before approval.</p>
       </div>
     </section>
   );

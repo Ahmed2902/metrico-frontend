@@ -83,7 +83,7 @@ export function SettingsScreen() {
 
       <div className="settings-grid">
         <section className="surface-card settings-card settings-wide-card">
-          <div className="surface-card-head"><div><span>Plan & billing</span><h2>Stride subscription</h2></div>{billing.data ? <StatusBadge status={billing.data.status} tone={billingTone(billing.data.status)} /> : null}</div>
+          <div className="surface-card-head"><div><span>Plan & billing</span><h2>Stride subscription</h2><Link href="/app/billing">View plans, trial and billing support</Link></div>{billing.data ? <StatusBadge status={billing.data.status} tone={billingTone(billing.data.status)} /> : null}</div>
           {billing.loading && !billing.data ? <StatePanel title="Loading subscription state…" /> : null}
           {billing.error && !billing.data ? <StatePanel tone="error" title="Subscription state could not be loaded." description={billing.error} action={<button className="secondary-button" type="button" onClick={() => void billing.reload()}>Retry</button>} /> : null}
           {billing.data ? (

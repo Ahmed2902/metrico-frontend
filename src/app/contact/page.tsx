@@ -25,7 +25,7 @@ export default function ContactPage() {
         <p>{supportEmail ? <a href={`mailto:${supportEmail}`}>{supportEmail}</a> : "Support email is not configured for this deployment."}</p>
       </section>
       <section><h2>Merchant support</h2><p>When contacting support about a connected store, include the store domain and a short description of the issue. Do not send provider access tokens, passwords, API keys, or other secrets by email.</p></section>
-      <section><h2>Privacy and deletion</h2><p>Use the account email when possible and identify the relevant store or workspace. Data-deletion requests follow the verification process described on the <a href="/data-deletion">Data Deletion</a> page.</p></section>
+      <section><h2>Privacy and deletion</h2><p>Identify the Shopify store and contact us as an authorized store owner or administrator. Data-deletion requests follow the verification process described on the <a href="/data-deletion">Data Deletion</a> page.</p></section>
       <section><h2>Security reports</h2><p>{supportEmail ? <>Use the same address with “Security report” in the subject and follow the <a href="/responsible-disclosure">Responsible Disclosure</a> guidance.</> : <>Follow the <a href="/responsible-disclosure">Responsible Disclosure</a> guidance. A monitored public mailbox must be configured before launch.</>}</p></section>
       <section><h2>Data-processing questions</h2><p>Contracting, privacy, and DPA questions can reference the public <a href="/data-processing">Data Processing Terms</a> and <a href="/subprocessors">Subprocessors</a> pages.</p></section>
     </LegalPage>

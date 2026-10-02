@@ -12,8 +12,10 @@ export default function RefundPolicyPage() {
     <LegalPage
       eyebrow="Refund policy"
       title="Billing should match the terms shown at purchase."
+      lastUpdated="October 2, 2026"
       intro="This page provides Stride's public baseline for subscription billing and refund requests. The checkout, order form, payment-provider terms, and applicable law can add or override account-specific rights."
     >
+      <section><h2>Shopify billing</h2><p>Stride app fees are approved and charged through Shopify. Stride does not collect payment-card details. Manage plans from Stride → Plan &amp; billing; uninstall the app in Shopify Admin to cancel. Approved adjustments to Shopify app charges are handled through Shopify&apos;s app-billing process.</p></section>
       <section><h2>Trials</h2><p>If the active checkout offers a free trial, the trial length and conversion to a paid subscription are the terms shown when the subscription is started. A merchant should cancel before the displayed trial deadline if it does not want the subscription to renew into a paid period.</p></section>
       <section><h2>Cancellation</h2><p>Cancellation stops future renewal according to the billing terms attached to the active subscription. Cancellation does not automatically make past subscription periods refundable when the service was available for use.</p></section>
       <section><h2>Incorrect or duplicate charges</h2><p>If you believe Stride charged the wrong amount, charged the same subscription more than once, or continued billing after a cancellation should have taken effect, contact support with the account email and billing reference. Do not send full card numbers or payment credentials.</p></section>
