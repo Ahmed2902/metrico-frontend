@@ -13,7 +13,35 @@ test('signal coverage is factual, accessible and protected matching stays approv
   await expect(panel.getByRole('checkbox', { name: 'Share permitted Shopify customer matching data' })).toBeDisabled();
   await expect(panel.getByText(/It does not measure whether the platform matched a customer/).first()).toBeVisible();
   await expect(panel.getByText(/Customer matching is awaiting Shopify/)).toBeVisible();
-  await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+  for (const theme of ['light', 'dark']) {
+    if (await page.locator('html').getAttribute('data-stride-theme') !== theme)
+      await page.getByRole('button', { name: `Switch to ${theme} mode` }).click();
+    const contrast = await panel.locator('p, small, dt, label, button').evaluateAll(elements => {
+      const rgb = (value: string): number[] => value.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0, 0];
+      const blend = (top: number[], bottom: number[]) => {
+        const alpha = top[3] ?? 1;
+        return top.slice(0, 3).map((v, i) => v * alpha + bottom[i]! * (1 - alpha));
+      };
+      const luminance = (color: number[]) => color.slice(0, 3).map(v => {
+        const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      }).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i]!, 0);
+      return elements.filter(el => el.getBoundingClientRect().height > 0).map(el => {
+        const ancestors: Element[] = []; let node: Element | null = el;
+        while (node) { ancestors.unshift(node); node = node.parentElement; }
+        let background = [255, 255, 255]; let opacity = 1;
+        for (const ancestor of ancestors) {
+          const style = getComputedStyle(ancestor);
+          background = blend(rgb(style.backgroundColor), background);
+          opacity *= Number(style.opacity);
+        }
+        const text = rgb(getComputedStyle(el).color); text[3] = (text[3] ?? 1) * opacity;
+        const foreground = blend(text, background);
+        const a = luminance(foreground), b = luminance(background);
+        return { text: el.textContent?.trim().slice(0, 50), ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) };
+      });
+    });
+    for (const item of contrast) expect(item.ratio, `${theme}: ${item.text}`).toBeGreaterThanOrEqual(4.5);
+  }
   await expect(page.locator('html')).toHaveAttribute('data-stride-theme', 'dark');
   await expect(panel.getByRole('button', { name: 'Refresh signals' })).toBeEnabled();
   await page.setViewportSize({ width: 390, height: 844 });
@@ -24,7 +52,8 @@ test('owner can opt into supported funnel sharing without customer approval', as
   let sent: unknown; let funnelEnabled = false;
   await installSignedInApiMock(page, { [`GET ${base}/signal-health`]: () => ({ json: { ...health, providers: health.providers.map(p => ({ ...p, destinations: p.destinations.map(d => ({ ...d, funnelEvents: funnelEnabled })) })) } }), [`PATCH ${base}/destinations/meta-destination/signals`]: request => { sent = request.postDataJSON(); funnelEnabled = true; return { json: { updated: true } }; } });
   await page.goto('/app/integrations');
-  await page.getByRole('checkbox', { name: 'Share storefront funnel events' }).click();
+  await page.getByRole('checkbox', { name: 'Share storefront funnel events' }).focus();
+  await page.keyboard.press('Space');
   await expect(page.getByRole('status').filter({ hasText: 'Signal sharing settings updated.' })).toBeVisible();
   await expect(page.getByRole('checkbox', { name: 'Share storefront funnel events' })).toBeChecked();
   expect(sent).toEqual({ enhancedMatching: false, funnelEvents: true });
