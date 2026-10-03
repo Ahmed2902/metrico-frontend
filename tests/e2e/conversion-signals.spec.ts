@@ -40,3 +40,14 @@ test('acquisition separates paid and organic observations and exposes exact evid
   await expect(panel.getByText(/Campaign 123 · Ad set 456 · Ad 789: 3 touches/)).toBeVisible();
   await expect(panel.getByText(/Showing the latest 10,000/)).toBeVisible();
 });
+
+test('legacy advertising URLs redirect before the Shopify document boundary and preserve embedded context', async ({ request }) => {
+  const response = await request.get('/app/ads/meta?shop=signal-test.myshopify.com&host=embedded-context', { maxRedirects: 0 });
+  expect(response.status()).toBe(307);
+  const target = new URL(response.headers().location);
+  expect(target.pathname).toBe('/app/ads');
+  expect(target.searchParams.get('shop')).toBe('signal-test.myshopify.com');
+  expect(target.searchParams.get('host')).toBe('embedded-context');
+  expect(response.headers()['content-security-policy']).toContain('https://signal-test.myshopify.com');
+  expect(response.headers()['cache-control']).toContain('no-store');
+});

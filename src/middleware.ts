@@ -3,7 +3,18 @@ import { NextResponse, type NextRequest } from "next/server";
 export function middleware(request: NextRequest) {
   const document = process.env.NODE_ENV === "production" && request.method === "GET";
   let response: NextResponse;
-  if (document && request.headers.get("X-Stride-Document-Source") !== "1") {
+  const legacyRoutes: Record<string, string> = {
+    "/app": "/app/overview",
+    "/app/ads/meta": "/app/ads",
+    "/app/ads/mappings": "/app/mappings",
+    "/app/recommendations": "/app/intelligence",
+  };
+  const legacyTarget = legacyRoutes[request.nextUrl.pathname];
+  if (legacyTarget && ["GET", "HEAD"].includes(request.method)) {
+    const target = request.nextUrl.clone();
+    target.pathname = legacyTarget;
+    response = NextResponse.redirect(target, 307);
+  } else if (document && request.headers.get("X-Stride-Document-Source") !== "1") {
     const target = request.nextUrl.clone();
     target.pathname = "/internal/shopify-document";
     target.search = "";
