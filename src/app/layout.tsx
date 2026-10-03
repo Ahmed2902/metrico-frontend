@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Geist } from "next/font/google";
 import "./globals.css";
 import "@/modules/landing/landing.css";
 import "@/modules/landing/production.css";
@@ -10,6 +11,7 @@ import "@/modules/auth/auth-reference-premium-tokens.css";
 import { SessionProvider } from "@/modules/session/SessionProvider";
 import { DEFAULT_DESCRIPTION, getSiteUrl } from "@/modules/marketing-site/seo";
 
+const publicSans = Geist({ subsets: ["latin"], variable: "--font-public-geist", display: "swap" });
 const siteUrl = getSiteUrl();
 const googleVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim();
 const bingVerification = process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION?.trim();
@@ -40,7 +42,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "Stride",
-    title: "Stride — Know what to promote. Know what to fix.",
+    title: "Stride — Know what’s working. Know what to do next.",
     description: DEFAULT_DESCRIPTION,
     images: [
       {
@@ -53,7 +55,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Stride — Know what to promote. Know what to fix.",
+    title: "Stride — Know what’s working. Know what to do next.",
     description: DEFAULT_DESCRIPTION,
     images: ["/opengraph-image"],
   },
@@ -66,7 +68,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <head>
         <link rel="alternate" type="application/rss+xml" title="Stride Guides" href="/feed.xml" />
       </head>
-      <body suppressHydrationWarning>
+      <body className={publicSans.variable} suppressHydrationWarning>
         <SessionProvider>{children}</SessionProvider>
       </body>
     </html>
