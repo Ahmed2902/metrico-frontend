@@ -1,3 +1,4 @@
+@import "../integrations/merchant-integrations.css";
 /*
  * Stride authenticated product stylesheet entry point.
  *
@@ -62,3 +63,4 @@
 .stride-workspace .product-detail-page .detail-product-identity > .status-badge-danger { color: var(--ui-danger); }
 .stride-workspace .product-detail-page .detail-product-identity > .status-badge-info { color: var(--ui-info); }
 .stride-workspace .product-detail-page .detail-product-identity > .status-badge-neutral { color: var(--ui-text-secondary); }
+

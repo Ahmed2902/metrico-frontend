@@ -1,4 +1,5 @@
 "use client";
+import { SignalQualityPanel } from "@/modules/conversions/SignalQualityPanel";
 
 import { ConversionDeliveryPanel } from "@/modules/conversions/ConversionDeliveryPanel";
 import { AdvertisingReconciliationPanel } from "./AdvertisingReconciliationPanel";
@@ -73,7 +74,8 @@ export function IntegrationsWorkspace({ oauthReturn }: { oauthReturn: Integratio
           oauthError={oauthReturn.googleAdsError}
         />
       ) : null}
-      {store ? <><AdvertisingReconciliationPanel key={`sync:${store.id}`} /><ConversionDeliveryPanel key={`capi:${store.id}`} /></> : null}
+      {store ? <><AdvertisingReconciliationPanel key={`sync:${store.id}`} /><ConversionDeliveryPanel key={`capi:${store.id}`} /><SignalQualityPanel key={`signals:${store.id}`} /></> : null}
     </div>
   );
 }
+

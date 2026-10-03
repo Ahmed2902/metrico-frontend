@@ -1,0 +1,40 @@
+import { test, expect } from '@playwright/test';
+import { installSignedInApiMock, testStore } from './helpers/mock-api';
+const base = `/v1/stores/${testStore.id}/conversion-delivery`;
+const coverage = { denominator: 10, clickId: 7, browserId: 9, email: 8, phone: 4, externalId: 8, userAgent: 9, ip: 0 };
+const health = { commercePurchases: 12, enhancedMatchingApproved: false, providers: [{ provider: 'META', destinations: [{ id: 'meta-destination', name: 'Store dataset', active: true, enhancedMatching: false, funnelEvents: false }], facts: [{ eventName: 'PURCHASE', status: 'DELIVERED', reasonCode: null, total: 10, lastDelivery: '2026-10-03T00:00:00Z', coverage }] }, { provider: 'TIKTOK', destinations: [], facts: [] }, { provider: 'GOOGLE_ADS', destinations: [], facts: [] }] };
+test('signal coverage is factual, accessible and protected matching stays approval-gated', async ({ page }) => {
+  await installSignedInApiMock(page, { [`GET ${base}/signal-health`]: { json: health } });
+  await page.goto('/app/integrations');
+  const panel = page.getByRole('region', { name: 'Conversion signal quality' });
+  await expect(panel.getByRole('heading', { name: 'Conversion signals', exact: true })).toBeVisible();
+  await expect(panel.getByText('70%', { exact: true })).toBeVisible();
+  await expect(panel.getByText('12 Shopify purchases', { exact: false })).toBeVisible();
+  await expect(panel.getByRole('checkbox', { name: 'Share permitted Shopify customer matching data' })).toBeDisabled();
+  await expect(panel.getByText(/It does not measure whether the platform matched a customer/).first()).toBeVisible();
+  await expect(panel.getByText(/Customer matching is awaiting Shopify/)).toBeVisible();
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(panel.getByRole('button', { name: 'Refresh signals' })).toBeEnabled();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(panel.getByRole('heading', { name: 'Conversion signals', exact: true })).toBeVisible();
+  expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+});
+test('owner can opt into supported funnel sharing without customer approval', async ({ page }) => {
+  let sent: unknown;
+  await installSignedInApiMock(page, { [`GET ${base}/signal-health`]: { json: health }, [`PATCH ${base}/destinations/meta-destination/signals`]: request => { sent = request.postDataJSON(); return { json: { updated: true } }; } });
+  await page.goto('/app/integrations');
+  await page.getByRole('checkbox', { name: 'Share storefront funnel events' }).check();
+  await expect(page.getByRole('status').filter({ hasText: 'Signal sharing settings updated.' })).toBeVisible();
+  expect(sent).toEqual({ enhancedMatching: false, funnelEvents: true });
+});
+test('acquisition separates paid and organic observations and exposes exact evidence', async ({ page }) => {
+  await installSignedInApiMock(page, { [`GET ${base}/acquisition`]: { json: { truncated: true, items: [{ channel: 'PAID_SOCIAL', provider: 'META', paid: true, touches: 10, exactAdTouches: 3, campaigns: [{ campaignId: '123', adSetId: '456', adId: '789', touches: 3 }] }, { channel: 'ORGANIC_SEARCH', provider: 'GOOGLE', paid: false, touches: 5, exactAdTouches: 0 }] } } });
+  await page.goto('/app/analytics');
+  const panel = page.getByRole('region', { name: 'Observed acquisition channels' });
+  await expect(panel.getByRole('cell', { name: 'organic search', exact: true })).toBeVisible();
+  await panel.getByRole('combobox').selectOption('PAID_SOCIAL');
+  await expect(panel.getByRole('cell', { name: 'organic search', exact: true })).toHaveCount(0);
+  await panel.getByText('View exact ad evidence').click();
+  await expect(panel.getByText(/Campaign 123 · Ad set 456 · Ad 789: 3 touches/)).toBeVisible();
+  await expect(panel.getByText(/Showing the latest 10,000/)).toBeVisible();
+});
