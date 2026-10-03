@@ -97,6 +97,38 @@ main:has(> .public-navigation) ::selection {
   filter: blur(28px);
 }
 
+.public-horizontal-accordion {
+  display: flex;
+  gap: 12px;
+}
+
+.public-horizontal-accordion > article {
+  flex: 1 1 0;
+  min-width: 0;
+  transition: flex-grow .65s cubic-bezier(.2,.8,.2,1), transform .65s cubic-bezier(.2,.8,.2,1), background-color .35s ease;
+}
+
+.public-horizontal-accordion > article:hover,
+.public-horizontal-accordion > article:focus-within,
+.public-horizontal-accordion > article:focus-visible {
+  flex-grow: 1.65;
+  transform: translateY(-4px);
+}
+
+@media (max-width: 900px) {
+  .public-horizontal-accordion {
+    flex-direction: column;
+  }
+
+  .public-horizontal-accordion > article,
+  .public-horizontal-accordion > article:hover,
+  .public-horizontal-accordion > article:focus-within,
+  .public-horizontal-accordion > article:focus-visible {
+    flex: none;
+    transform: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .public-site *,
   .public-site *::before,
