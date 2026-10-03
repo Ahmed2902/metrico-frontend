@@ -10,6 +10,7 @@ import { PricingSection } from "@/modules/landing/components/PricingSection";
 import { FAQSection } from "@/modules/landing/components/FAQSection";
 import { LandingFooter } from "@/modules/landing/components/LandingFooter";
 import { LandingAnalytics } from "@/modules/landing/components/LandingAnalytics";
+import { LandingMotion } from "@/modules/landing/components/LandingMotion";
 import { absoluteUrl, buildPublicMetadata, DEFAULT_DESCRIPTION, safeJsonLd } from "@/modules/marketing-site/seo";
 
 export const metadata: Metadata = buildPublicMetadata({
@@ -60,10 +61,11 @@ const organizationSchema = {
 
 export default function HomePage() {
   return (
-    <main className="bg-[#fafaf8] text-[#202124]">
+    <main className="public-site w-full max-w-full overflow-x-hidden bg-[#f7f7f5] text-[#111216]">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(softwareApplicationSchema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(organizationSchema) }} />
       <LandingAnalytics />
+      <LandingMotion />
       <LandingNav />
       <LandingHero />
       <IntegrationsSection />
