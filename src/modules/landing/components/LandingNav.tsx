@@ -6,7 +6,8 @@ import { Brand } from "@/modules/shell/components/Brand";
 import { TrackedLink } from "./TrackedLink";
 
 const links = [
-  ["Product", "/features"],
+  ["Product", "#product"],
+  ["Solutions", "/use-cases"],
   ["Integrations", "/integrations"],
   ["Pricing", "/pricing"],
   ["Resources", "/guides"],
@@ -20,18 +21,24 @@ export function LandingNav() {
     const handleKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
     window.addEventListener("resize", handleResize, { passive: true });
     window.addEventListener("keydown", handleKeyDown);
-    return () => { window.removeEventListener("resize", handleResize); window.removeEventListener("keydown", handleKeyDown); };
+    return () => {
+      window.removeEventListener("resize", handleResize);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, []);
 
   return (
-    <header className="public-navigation sticky top-0 z-50 border-b border-[#e4e5e7] bg-[#fafaf8]/95 text-[#17181b] backdrop-blur-xl">
-      <nav className="mx-auto flex h-[72px] max-w-[1240px] items-center justify-between gap-5 px-5 sm:px-6 lg:px-8" aria-label="Primary navigation">
-        <div className="shrink-0"><Brand href="/" /></div>
+    <header className="public-navigation sticky top-0 z-50 bg-transparent px-3 pt-3 text-[#111216] sm:px-5 sm:pt-4">
+      <nav
+        className="mx-auto flex h-[66px] max-w-[1180px] items-center justify-between gap-5 rounded-[18px] border border-black/[0.07] bg-white/90 px-4 shadow-[0_12px_36px_rgba(17,18,22,0.07)] backdrop-blur-xl sm:px-5 lg:px-6"
+        aria-label="Primary navigation"
+      >
+        <div className="shrink-0"><Brand href="/" compact /></div>
 
-        <div className="hidden items-center gap-8 lg:flex" aria-label="Public navigation">
+        <div className="hidden items-center gap-7 lg:flex" aria-label="Public navigation">
           {links.map(([label, href]) => (
             <Link
-              className="text-sm font-medium text-[#5f636a] transition-colors duration-200 hover:text-[#17181b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#536fd7] focus-visible:ring-offset-4"
+              className="text-[13px] font-semibold text-[#666a72] transition-colors duration-200 hover:text-[#111216] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5b70d6] focus-visible:ring-offset-4"
               href={href}
               key={href}
             >
@@ -40,17 +47,10 @@ export function LandingNav() {
           ))}
         </div>
 
-        <div className="hidden min-w-[220px] items-center justify-end gap-4 lg:flex">
+        <div className="hidden items-center gap-3 lg:flex">
+          <Link className="px-2 py-2 text-[13px] font-semibold text-[#555962] transition-colors hover:text-[#111216]" href="/demo">View demo</Link>
           <TrackedLink
-            className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#d9dade] bg-white px-4 text-sm font-semibold text-[#303238] transition-colors hover:bg-[#f4f5f7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#536fd7] focus-visible:ring-offset-2"
-            href="#product"
-            event="hero_demo_click"
-            properties={{ origin: "navigation" }}
-          >
-            View product
-          </TrackedLink>
-          <TrackedLink
-            className="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#17181b] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#2d2f34] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#536fd7] focus-visible:ring-offset-2"
+            className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#111216] px-5 text-[13px] font-semibold !text-white shadow-[0_8px_22px_rgba(17,18,22,0.14)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#25272d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5b70d6] focus-visible:ring-offset-2"
             href="/install"
             event="hero_install_click"
             properties={{ origin: "navigation" }}
@@ -60,7 +60,7 @@ export function LandingNav() {
         </div>
 
         <button
-          className="grid h-10 w-10 place-items-center rounded-lg border border-[#d9dade] bg-white text-[#17181b] transition-colors hover:bg-[#f4f5f7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#536fd7] lg:hidden"
+          className="grid h-10 w-10 place-items-center rounded-xl border border-black/[0.08] bg-[#f8f8f6] text-[#111216] transition-colors hover:bg-[#f0f0ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5b70d6] lg:hidden"
           type="button"
           aria-label={open ? "Close navigation" : "Open navigation"}
           aria-expanded={open}
@@ -76,35 +76,23 @@ export function LandingNav() {
       </nav>
 
       {open ? (
-        <div id="landing-mobile-menu" className="border-t border-[#e4e5e7] bg-[#fafaf8] px-5 py-5 text-[#17181b] lg:hidden">
-          <div className="mx-auto max-w-[1240px]">
-            <nav className="grid" aria-label="Mobile navigation">
-              {links.map(([label, href]) => (
-                <Link className="border-b border-[#e4e5e7] px-1 py-4 text-lg font-medium" href={href} key={href} onClick={() => setOpen(false)}>{label}</Link>
-              ))}
-              <Link className="border-b border-[#e4e5e7] px-1 py-4 text-lg font-medium" href="/use-cases" onClick={() => setOpen(false)}>Use cases</Link>
-              <Link className="border-b border-[#e4e5e7] px-1 py-4 text-lg font-medium" href="/faq" onClick={() => setOpen(false)}>FAQ</Link>
-            </nav>
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              <TrackedLink
-                className="rounded-lg border border-[#d9dade] bg-white px-5 py-3 text-center text-sm font-semibold text-[#303238]"
-                href="#product"
-                event="hero_demo_click"
-                properties={{ origin: "mobile_navigation" }}
-                onPointerDown={() => setOpen(false)}
-              >
-                View product
-              </TrackedLink>
-              <TrackedLink
-                className="rounded-lg bg-[#17181b] px-5 py-3 text-center text-sm font-semibold text-white"
-                href="/install"
-                event="hero_install_click"
-                properties={{ origin: "mobile_navigation" }}
-                onPointerDown={() => setOpen(false)}
-              >
-                Install on Shopify
-              </TrackedLink>
-            </div>
+        <div id="landing-mobile-menu" className="mx-auto mt-2 max-w-[1180px] rounded-[18px] border border-black/[0.07] bg-white p-5 shadow-[0_18px_45px_rgba(17,18,22,0.10)] lg:hidden">
+          <nav className="grid" aria-label="Mobile navigation">
+            {links.map(([label, href]) => (
+              <Link className="border-b border-[#ececea] px-1 py-4 text-base font-semibold text-[#25272d] last:border-b-0" href={href} key={href} onClick={() => setOpen(false)}>{label}</Link>
+            ))}
+          </nav>
+          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+            <Link className="rounded-xl border border-[#dedfe2] bg-white px-5 py-3 text-center text-sm font-semibold text-[#25272d]" href="/demo" onClick={() => setOpen(false)}>View demo</Link>
+            <TrackedLink
+              className="rounded-xl bg-[#111216] px-5 py-3 text-center text-sm font-semibold !text-white"
+              href="/install"
+              event="hero_install_click"
+              properties={{ origin: "mobile_navigation" }}
+              onPointerDown={() => setOpen(false)}
+            >
+              Install on Shopify
+            </TrackedLink>
           </div>
         </div>
       ) : null}
