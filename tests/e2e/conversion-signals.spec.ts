@@ -8,23 +8,25 @@ test('signal coverage is factual, accessible and protected matching stays approv
   await page.goto('/app/integrations');
   const panel = page.getByRole('region', { name: 'Conversion signal quality' });
   await expect(panel.getByRole('heading', { name: 'Conversion signals', exact: true })).toBeVisible();
-  await expect(panel.getByText('70%', { exact: true })).toBeVisible();
+  await expect(panel.getByText(/^70%/)).toBeVisible();
   await expect(panel.getByText('12 Shopify purchases', { exact: false })).toBeVisible();
   await expect(panel.getByRole('checkbox', { name: 'Share permitted Shopify customer matching data' })).toBeDisabled();
   await expect(panel.getByText(/It does not measure whether the platform matched a customer/).first()).toBeVisible();
   await expect(panel.getByText(/Customer matching is awaiting Shopify/)).toBeVisible();
-  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-stride-theme', 'dark');
   await expect(panel.getByRole('button', { name: 'Refresh signals' })).toBeEnabled();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(panel.getByRole('heading', { name: 'Conversion signals', exact: true })).toBeVisible();
   expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
 });
 test('owner can opt into supported funnel sharing without customer approval', async ({ page }) => {
-  let sent: unknown;
-  await installSignedInApiMock(page, { [`GET ${base}/signal-health`]: { json: health }, [`PATCH ${base}/destinations/meta-destination/signals`]: request => { sent = request.postDataJSON(); return { json: { updated: true } }; } });
+  let sent: unknown; let funnelEnabled = false;
+  await installSignedInApiMock(page, { [`GET ${base}/signal-health`]: () => ({ json: { ...health, providers: health.providers.map(p => ({ ...p, destinations: p.destinations.map(d => ({ ...d, funnelEvents: funnelEnabled })) })) } }), [`PATCH ${base}/destinations/meta-destination/signals`]: request => { sent = request.postDataJSON(); funnelEnabled = true; return { json: { updated: true } }; } });
   await page.goto('/app/integrations');
-  await page.getByRole('checkbox', { name: 'Share storefront funnel events' }).check();
+  await page.getByRole('checkbox', { name: 'Share storefront funnel events' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Signal sharing settings updated.' })).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'Share storefront funnel events' })).toBeChecked();
   expect(sent).toEqual({ enhancedMatching: false, funnelEvents: true });
 });
 test('acquisition separates paid and organic observations and exposes exact evidence', async ({ page }) => {

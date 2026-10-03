@@ -1,4 +1,3 @@
-@import "../integrations/merchant-integrations.css";
 /*
  * Stride authenticated product stylesheet entry point.
  *
@@ -40,6 +39,7 @@
 @import "./frontend-v2-theme.css";
 @import "../pixel/pixel-workspace.css";
 @import "../integrations/integration-surfaces.css";
+@import "../integrations/merchant-integrations.css";
 @import "./frontend-v2-marketing-production.css";
 
 /* Final visual authority. Landing demo and production /app now share one editorial language. */
