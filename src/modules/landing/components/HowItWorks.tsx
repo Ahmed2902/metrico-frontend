@@ -28,15 +28,14 @@ export function HowItWorks() {
         <div className="public-horizontal-accordion mt-16">
           {steps.map((step, index) => (
             <article
-              className="group min-h-[360px] cursor-default overflow-hidden rounded-[26px] border border-[#dfe1e5] bg-[#f7f7f5] p-7 outline-none focus-visible:ring-2 focus-visible:ring-[#5b70d6] focus-visible:ring-offset-4 sm:p-8"
-              tabIndex={0}
+              className="group min-h-[360px] cursor-default overflow-hidden rounded-[26px] border border-[#dfe1e5] bg-[#f7f7f5] p-7 sm:p-8"
               key={step.title}
             >
               <div className="flex h-full flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between gap-4">
                     <span className="text-sm font-semibold text-[#92959b]">0{index + 1}</span>
-                    <span className="h-2 w-2 rounded-full bg-[#5b70d6] opacity-35 transition-opacity duration-300 group-hover:opacity-100 group-focus:opacity-100" aria-hidden="true" />
+                    <span className="h-2 w-2 rounded-full bg-[#5b70d6] opacity-35 transition-opacity duration-300 group-hover:opacity-100" aria-hidden="true" />
                   </div>
                   <h3 className="mt-8 max-w-sm text-2xl font-semibold leading-tight tracking-[-0.035em] md:text-3xl">{step.title}</h3>
                   <p className="mt-5 max-w-md text-base leading-7 text-[#676b73]">{step.copy}</p>
