@@ -6,7 +6,7 @@ import { Brand } from "@/modules/shell/components/Brand";
 import { TrackedLink } from "./TrackedLink";
 
 const links = [
-  ["Product", "#product"],
+  ["Product", "/#product"],
   ["Solutions", "/use-cases"],
   ["Integrations", "/integrations"],
   ["Pricing", "/pricing"],
