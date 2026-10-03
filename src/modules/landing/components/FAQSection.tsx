@@ -11,21 +11,22 @@ const faqs = [
 
 export function FAQSection() {
   return (
-    <section id="faq" className="border-t border-[#e5e5e1] bg-white py-20 text-[#202124] md:py-28" data-track-view="faq_view">
-      <div className="mx-auto grid max-w-[1240px] gap-12 px-5 sm:px-6 lg:grid-cols-[0.75fr_1.25fr] lg:gap-20 lg:px-8">
+    <section id="faq" className="bg-white px-5 py-32 text-[#111216] sm:px-6 md:py-40" data-track-view="faq_view">
+      <div className="mx-auto grid max-w-[1180px] gap-12 lg:grid-cols-[0.72fr_1.28fr] lg:gap-20">
         <div>
-          <p className="text-sm font-semibold text-[#4668d8]">FAQ</p>
-          <h2 className="mt-5 text-4xl font-semibold tracking-[-0.05em] sm:text-5xl">Questions before you install.</h2>
-          <p className="mt-5 max-w-md text-lg leading-8 text-[#595d64]">Short answers about channels, setup, recommendations, and billing.</p>
-          <Link className="mt-7 inline-flex text-sm font-semibold text-[#4668d8] hover:text-[#3655bd]" href="/faq">See all questions →</Link>
+          <h2 className="max-w-md text-4xl font-semibold leading-[1.03] tracking-[-0.05em] sm:text-5xl">Questions worth answering before you install.</h2>
+          <p className="mt-6 max-w-md text-lg leading-8 text-[#696d75]">Setup, channels, recommendations, and billing—without turning the homepage into documentation.</p>
+          <Link className="mt-8 inline-flex text-sm font-semibold text-[#555a64] underline decoration-[#b8bbc1] underline-offset-4 transition-colors hover:text-[#111216]" href="/faq">See every question</Link>
         </div>
-        <div className="border-t border-[#d9d9d4]">
+
+        <div className="border-t border-[#dedfe2]">
           {faqs.map(([question, answer]) => (
-            <details className="group border-b border-[#d9d9d4] py-1" key={question}>
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-6 text-lg font-semibold tracking-[-0.02em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4668d8] focus-visible:ring-offset-2 [&::-webkit-details-marker]:hidden">
-                <span>{question}</span><span className="text-[#9a9ca1] transition-transform group-open:rotate-45" aria-hidden="true">+</span>
+            <details className="group border-b border-[#dedfe2]" key={question}>
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-6 text-lg font-semibold tracking-[-0.02em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5b70d6] focus-visible:ring-offset-2 [&::-webkit-details-marker]:hidden">
+                <span>{question}</span>
+                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-[#d7d9dd] text-[#858990] transition-all duration-300 group-open:rotate-45 group-open:bg-[#f3f4f8]" aria-hidden="true">+</span>
               </summary>
-              <p className="max-w-2xl pb-7 pr-10 text-base leading-7 text-[#595d64]">{answer}</p>
+              <p className="max-w-2xl pb-7 pr-10 text-base leading-7 text-[#676b73]">{answer}</p>
             </details>
           ))}
         </div>
