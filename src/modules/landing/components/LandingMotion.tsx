@@ -106,8 +106,8 @@ export function LandingMotion() {
 
   return (
     <>
-      <Script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js" strategy="afterInteractive" onLoad={initialize} />
-      <Script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/ScrollTrigger.min.js" strategy="afterInteractive" onLoad={initialize} />
+      <Script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js" strategy="afterInteractive" onReady={initialize} />
+      <Script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/ScrollTrigger.min.js" strategy="afterInteractive" onReady={initialize} />
     </>
   );
 }
