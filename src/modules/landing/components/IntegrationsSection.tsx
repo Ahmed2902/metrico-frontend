@@ -1,31 +1,24 @@
-const integrations = [
-  { mark: "S", name: "Shopify", copy: "Store, product, order, customer, and inventory context." },
-  { mark: "M", name: "Meta Ads", copy: "Supported account, campaign, ad-set, ad, and creative performance." },
-  { mark: "T", name: "TikTok Ads", copy: "Supported campaign, ad-group, ad, catalog, and performance data." },
-  { mark: "G", name: "Google Ads", copy: "Supported account, campaign, group, asset, and performance data." },
-] as const;
+const integrations = ["Shopify", "Meta Ads", "TikTok Ads", "Google Ads", "Stride Pixel"] as const;
 
 export function IntegrationsSection() {
-  return (
-    <section id="integrations" className="bg-[#fafaf8] py-20 text-[#17181b] md:py-24" data-track-view="integrations_view">
-      <div className="mx-auto max-w-[1240px] px-5 sm:px-6 lg:px-8">
-        <div className="max-w-3xl">
-          <p className="text-sm font-semibold text-[#536fd7]">Supported integrations</p>
-          <h2 className="mt-4 text-4xl font-semibold leading-[1.04] tracking-[-0.04em] sm:text-5xl">Bring store and advertising context into the same review.</h2>
-          <p className="mt-5 max-w-2xl text-lg leading-8 text-[#5f636a]">Stride connects Shopify with supported advertising channels. Availability can vary by provider capability and the accounts you authorize.</p>
-        </div>
+  const repeated = [...integrations, ...integrations];
 
-        <div className="mt-10 grid overflow-hidden rounded-2xl border border-[#dfe1e5] bg-white sm:grid-cols-2 lg:grid-cols-4">
-          {integrations.map((integration, index) => (
-            <article className={`p-7 lg:min-h-[210px] lg:p-8 ${index > 0 ? "sm:border-l sm:border-[#e7e8ea]" : ""} ${index === 2 ? "sm:border-l-0 lg:border-l" : ""} ${index > 1 ? "border-t border-[#e7e8ea] lg:border-t-0" : ""}`} key={integration.name}>
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#dfe1e5] bg-[#f8f9fb] text-sm font-bold text-[#303238]" aria-hidden="true">{integration.mark}</div>
-              <h3 className="mt-6 text-xl font-semibold tracking-[-0.02em]">{integration.name}</h3>
-              <p className="mt-3 text-sm leading-6 text-[#5f636a]">{integration.copy}</p>
-            </article>
-          ))}
+  return (
+    <section id="integrations" className="border-y border-black/[0.07] bg-white py-8 text-[#111216]" data-track-view="integrations_view">
+      <div className="mx-auto flex max-w-[1320px] items-center gap-8 overflow-hidden px-5 sm:px-6 lg:px-8">
+        <p className="shrink-0 text-xs font-semibold uppercase tracking-[0.14em] text-[#8a8d93]">Connected data from</p>
+        <div className="public-marquee min-w-0 flex-1 overflow-hidden [mask-image:linear-gradient(90deg,transparent,black_8%,black_92%,transparent)]">
+          <div className="public-marquee-track flex items-center gap-10 pr-10">
+            {repeated.map((name, index) => (
+              <div className="flex shrink-0 items-center gap-3" key={`${name}-${index}`}>
+                <span className="h-1.5 w-1.5 rounded-full bg-[#5b70d6]" aria-hidden="true" />
+                <span className="text-base font-semibold tracking-[-0.02em] text-[#303239]">{name}</span>
+              </div>
+            ))}
+          </div>
         </div>
-        <p className="mt-5 text-sm leading-6 text-[#7a7e85]">Integration names identify connected platforms, not customer endorsements.</p>
       </div>
+      <p className="mx-auto mt-4 max-w-[1320px] px-5 text-xs leading-5 text-[#93969b] sm:px-6 lg:px-8">Platform names identify supported connections and do not imply endorsement.</p>
     </section>
   );
 }
