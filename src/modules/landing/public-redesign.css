@@ -8,7 +8,7 @@ main:has(> .public-navigation) {
   --public-accent: #5b70d6;
   --public-accent-soft: #eef1ff;
   --public-dark: #111318;
-  --public-font: "Satoshi", "Avenir Next", "Helvetica Neue", "Segoe UI", sans-serif;
+  --public-font: var(--font-public-geist), "Avenir Next", "Helvetica Neue", "Segoe UI", sans-serif;
   background: var(--public-bg);
   color: var(--public-ink);
   overflow-x: hidden;
