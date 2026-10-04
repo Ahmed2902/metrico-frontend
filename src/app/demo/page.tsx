@@ -23,7 +23,7 @@ export default function DemoPage() {
               <h1 className="mt-5 max-w-4xl text-5xl font-semibold leading-[0.96] tracking-[-0.06em] sm:text-6xl md:text-7xl">Explore Stride before you install.</h1>
             </div>
             <div className="max-w-xl lg:justify-self-end">
-              <p className="text-lg leading-8 text-[#62666d]">Click through the same illustrative merchant workspace shown on the homepage. Review the overview, recommendations, advertising, products, and storefront journey without connecting a real store.</p>
+              <p className="text-lg leading-8 text-[#62666d]">Click through an illustrative merchant workspace. Review the overview, recommendations, advertising, products, and storefront journey without connecting a real store.</p>
               <p className="mt-4 text-sm leading-6 text-[#8a8e95]">All values are illustrative. No live merchant information is used on this page.</p>
             </div>
           </div>
