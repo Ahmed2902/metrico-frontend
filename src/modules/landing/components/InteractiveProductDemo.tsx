@@ -18,65 +18,59 @@ export function InteractiveProductDemo() {
   const [tab, setTab] = useState<DemoTab>("Overview");
 
   return (
-    <section id="product" className="bg-[#f7f7f5] px-5 py-32 text-[#111216] sm:px-6 md:py-40 lg:py-48" data-track-view="product_walkthrough_view">
-      <div className="mx-auto max-w-[1380px]">
-        <div className="mx-auto max-w-4xl text-center">
-          <h2 className="text-4xl font-semibold leading-[1.02] tracking-[-0.05em] sm:text-5xl md:text-6xl">Explore the actual decision workspace.</h2>
-          <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-[#686c74]">Click through a sample merchant workspace. The numbers are illustrative, but the analytics, evidence model, and decision structure mirror Stride.</p>
+    <div id="product" className="relative mt-16 w-full text-left sm:mt-20" data-track-view="product_walkthrough_view">
+      <div className="pointer-events-none absolute inset-x-[12%] -bottom-12 h-32 rounded-full bg-[#5b70d6]/14 blur-3xl" aria-hidden="true" />
+      <div className="relative overflow-hidden rounded-[28px] border border-black/[0.09] bg-white shadow-[0_30px_100px_rgba(24,24,27,0.13)]" data-demo-shell>
+        <div className="flex flex-col gap-4 border-b border-black/[0.08] px-5 py-5 md:flex-row md:items-center md:justify-between md:px-7">
+          <div className="flex items-center gap-3">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#111216] text-sm font-bold text-white">S</span>
+            <div><strong className="block text-sm">Illustrative Shopify store</strong><span className="text-xs text-[#8a8e95]">Sample workspace · last 30 days</span></div>
+          </div>
+          <div className="flex max-w-full gap-1 overflow-x-auto rounded-full bg-[#f2f2ef] p-1" role="tablist" aria-label="Interactive Stride demo">
+            {tabs.map((item) => (
+              <button
+                key={item}
+                type="button"
+                role="tab"
+                aria-selected={tab === item}
+                onClick={() => setTab(item)}
+                className={tab === item ? "min-h-10 whitespace-nowrap rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#111216] shadow-sm" : "min-h-10 whitespace-nowrap rounded-full px-4 py-2 text-xs font-medium text-[#777b82] transition hover:text-[#111216]"}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="mt-16 overflow-hidden rounded-[30px] border border-black/[0.09] bg-white shadow-[0_30px_100px_rgba(24,24,27,0.12)]" data-demo-shell>
-          <div className="flex flex-col gap-4 border-b border-black/[0.08] px-5 py-5 md:flex-row md:items-center md:justify-between md:px-7">
-            <div className="flex items-center gap-3">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#111216] text-sm font-bold text-white">S</span>
-              <div><strong className="block text-sm">Illustrative Shopify store</strong><span className="text-xs text-[#8a8e95]">Sample workspace · last 30 days</span></div>
-            </div>
-            <div className="flex max-w-full gap-1 overflow-x-auto rounded-full bg-[#f2f2ef] p-1" role="tablist" aria-label="Interactive Stride demo">
+        <div className="grid min-h-[620px] lg:grid-cols-[220px_1fr]">
+          <aside className="hidden border-r border-black/[0.08] bg-[#fafaf8] p-5 lg:block">
+            <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#a0a3a9]">Workspace</span>
+            <div className="mt-4 grid gap-1 text-sm">
               {tabs.map((item) => (
                 <button
                   key={item}
                   type="button"
-                  role="tab"
-                  aria-selected={tab === item}
                   onClick={() => setTab(item)}
-                  className={tab === item ? "min-h-10 whitespace-nowrap rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#111216] shadow-sm" : "min-h-10 whitespace-nowrap rounded-full px-4 py-2 text-xs font-medium text-[#777b82] transition hover:text-[#111216]"}
+                  className={tab === item ? "rounded-xl bg-white px-3 py-2.5 text-left font-semibold text-[#111216] shadow-sm ring-1 ring-black/5" : "rounded-xl px-3 py-2.5 text-left font-medium text-[#777b82] hover:bg-white hover:text-[#111216]"}
                 >
                   {item}
                 </button>
               ))}
             </div>
-          </div>
+            <div className="mt-8 border-t border-black/[0.08] pt-5"><span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#a0a3a9]">Data health</span><DemoHealth label="Shopify" /><DemoHealth label="Meta" /><DemoHealth label="Stride Pixel" /></div>
+          </aside>
 
-          <div className="grid min-h-[620px] lg:grid-cols-[220px_1fr]">
-            <aside className="hidden border-r border-black/[0.08] bg-[#fafaf8] p-5 lg:block">
-              <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#a0a3a9]">Workspace</span>
-              <div className="mt-4 grid gap-1 text-sm">
-                {tabs.map((item) => (
-                  <button
-                    key={item}
-                    type="button"
-                    onClick={() => setTab(item)}
-                    className={tab === item ? "rounded-xl bg-white px-3 py-2.5 text-left font-semibold text-[#111216] shadow-sm ring-1 ring-black/5" : "rounded-xl px-3 py-2.5 text-left font-medium text-[#777b82] hover:bg-white hover:text-[#111216]"}
-                  >
-                    {item}
-                  </button>
-                ))}
-              </div>
-              <div className="mt-8 border-t border-black/[0.08] pt-5"><span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#a0a3a9]">Data health</span><DemoHealth label="Shopify" /><DemoHealth label="Meta" /><DemoHealth label="Stride Pixel" /></div>
-            </aside>
-
-            <div className="p-5 md:p-8 lg:p-10">
-              {tab === "Overview" ? <OverviewDemo /> : null}
-              {tab === "Decisions" ? <DecisionsDemo /> : null}
-              {tab === "Advertising" ? <AdvertisingDemo /> : null}
-              {tab === "Products" ? <ProductsDemo /> : null}
-              {tab === "Storefront" ? <StorefrontDemo /> : null}
-            </div>
+          <div className="p-5 md:p-8 lg:p-10">
+            {tab === "Overview" ? <OverviewDemo /> : null}
+            {tab === "Decisions" ? <DecisionsDemo /> : null}
+            {tab === "Advertising" ? <AdvertisingDemo /> : null}
+            {tab === "Products" ? <ProductsDemo /> : null}
+            {tab === "Storefront" ? <StorefrontDemo /> : null}
           </div>
         </div>
-        <p className="mt-4 text-center text-xs text-[#8a8e95]">Illustrative demo data · no live merchant information is used on this page.</p>
       </div>
-    </section>
+      <p className="mt-4 text-center text-xs text-[#8a8e95]">Illustrative demo data · no live merchant information is used on this page.</p>
+    </div>
   );
 }
 
