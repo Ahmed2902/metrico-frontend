@@ -17,3 +17,6 @@ The readiness gate now executes every desktop Chromium test, followed by landing
 A static production-build metadata audit checks title, description, canonical, Open Graph image, one H1, image alt presence and Metrico title branding on 121 indexable pages. This does not measure ranking or certify deployed domain configuration.
 
 Live Shopify installation/billing, actual App Bridge runtime, provider OAuth verification, deployment/TLS and final approved App Store listing remain account/runtime gates. No PR is merged, listing submitted, social post published or prospect contacted.
+
+## Final PR review fixes
+Managed TikTok activation and permission actions remain unavailable even if a setup response mistakenly advertises permission support; Meta authorization is never used as a TikTok fallback. The manifest declares the static icon’s actual 1200×1200 dimensions. A desktop/mobile regression covers the unsupported-permission state. The completed browser gate now contains 281 passing desktop checks and 46 passing mobile checks, with 2 intentional desktop skips.

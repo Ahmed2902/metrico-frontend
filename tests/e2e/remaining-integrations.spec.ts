@@ -422,3 +422,16 @@ for (const mode of ['ready', 'permission', 'empty'] as const) {
     expect(await page.content()).not.toContain('accessToken');
   });
 }
+
+test('TikTok never presents an unsupported permission action even when setup flags disagree', async ({ page }) => {
+  test.skip(process.env.NEXT_PUBLIC_ENABLE_TIKTOK === 'false', 'TikTok launch feature disabled');
+  await installSignedInApiMock(page, {
+    ...emptyConnections,
+    [`GET ${setupOptions}`]: { json: { ...metaSetup, provider: 'TIKTOK', ready: false, needsPermission: true } },
+  });
+  await page.goto('/app/integrations');
+  await page.getByLabel('Ad channel for purchase sharing').selectOption('TIKTOK');
+  await expect(page.getByText('Automatic setup for TikTok is not available yet.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Continue with TikTok' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Continue with Meta' })).toHaveCount(0);
+});

@@ -117,7 +117,7 @@ export function ConversionDeliveryPanel() {
   }
 
   async function requestProviderPermission() {
-    if (!store || busy) return;
+    if (!store || busy || provider === 'TIKTOK') return;
     setBusy('permission'); setError(null); setNotice(null);
     try {
       await openProviderAuthorization(() => provider === 'GOOGLE_ADS' ? beginGoogleAdsInstall(store.id) : beginMetaPurchaseSharingPermission(store.id));
@@ -270,7 +270,7 @@ export function ConversionDeliveryPanel() {
                       description={friendlyError(options.error) ?? undefined}
                       action={<button className="secondary-button" onClick={() => void options.reload()}>Try again</button>}
                     />
-                  ) : !options.data?.automaticSetupAvailable ? (
+                  ) : provider === 'TIKTOK' || !options.data?.automaticSetupAvailable ? (
                     <div className="merchant-empty-state">
                       <strong>Automatic setup for {providerNames[provider]} is not available yet.</strong>
                       <p>Metrico will not ask you to paste API keys or technical IDs here. Keep the channel connected; one-click setup will replace the old manual flow.</p>
