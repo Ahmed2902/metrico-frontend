@@ -1,49 +1,34 @@
 const steps = [
   {
     title: "Install through Shopify",
-    copy: "Start from your Shopify store instead of creating a separate Stride account.",
-    detail: "Billing and launch stay inside the Shopify flow.",
+    copy: "Start from your Shopify store instead of creating a separate Stride account. Billing and launch stay inside the Shopify flow.",
   },
   {
-    title: "Connect supported ad accounts",
-    copy: "Authorize the channels and accounts you want Stride to review.",
-    detail: "Meta, TikTok, and Google Ads are handled as provider-aware connections.",
+    title: "Connect the evidence you want Stride to use",
+    copy: "Authorize supported ad accounts and storefront signals. Provider-specific capabilities stay explicit instead of being flattened into one fake model.",
   },
   {
-    title: "Review performance and recommendations",
-    copy: "Inspect what changed, open the relevant product or campaign, and decide what you want to do next.",
-    detail: "Stride provides evidence and recommendations; the merchant keeps control.",
+    title: "Review what changed and decide what happens next",
+    copy: "Open the campaign, product, or storefront evidence behind the recommendation. Stride explains; the merchant decides.",
   },
 ] as const;
 
 export function HowItWorks() {
   return (
-    <section id="how-it-works" className="bg-white px-5 py-32 text-[#111216] sm:px-6 md:py-40 lg:py-48">
-      <div className="mx-auto max-w-[1320px]">
-        <div className="grid gap-10 lg:grid-cols-[0.72fr_1.28fr] lg:items-end lg:gap-20">
-          <h2 className="max-w-2xl text-4xl font-semibold leading-[1.02] tracking-[-0.05em] sm:text-5xl md:text-6xl">From install to a useful decision without another setup maze.</h2>
-          <p className="max-w-2xl text-lg leading-8 text-[#666a72] lg:justify-self-end">The workflow stays simple: install Stride, connect the evidence you want it to use, then review what deserves attention.</p>
+    <section id="how-it-works" className="bg-[#f7f7f5] px-5 py-32 text-[#111216] sm:px-6 md:py-40 lg:py-48">
+      <div className="mx-auto grid max-w-[1320px] gap-14 lg:grid-cols-[0.8fr_1.2fr] lg:gap-24">
+        <div className="lg:sticky lg:top-32 lg:self-start">
+          <h2 className="max-w-xl text-4xl font-semibold leading-[1.01] tracking-[-0.055em] sm:text-5xl md:text-6xl">Useful on day one. Still understandable six months later.</h2>
+          <p className="mt-6 max-w-lg text-lg leading-8 text-[#686c74]">The setup path is deliberately short, and the product keeps every source visible after the initial connection.</p>
         </div>
 
-        <div className="public-horizontal-accordion mt-16">
+        <div className="border-t border-black/[0.1]">
           {steps.map((step, index) => (
-            <article
-              className="group min-h-[360px] cursor-default overflow-hidden rounded-[26px] border border-[#dfe1e5] bg-[#f7f7f5] p-7 sm:p-8"
-              key={step.title}
-            >
-              <div className="flex h-full flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between gap-4">
-                    <span className="text-sm font-semibold text-[#92959b]">0{index + 1}</span>
-                    <span className="h-2 w-2 rounded-full bg-[#5b70d6] opacity-35 transition-opacity duration-300 group-hover:opacity-100" aria-hidden="true" />
-                  </div>
-                  <h3 className="mt-8 max-w-sm text-2xl font-semibold leading-tight tracking-[-0.035em] md:text-3xl">{step.title}</h3>
-                  <p className="mt-5 max-w-md text-base leading-7 text-[#676b73]">{step.copy}</p>
-                </div>
-
-                <div className="mt-10 border-t border-[#dfe1e5] pt-5">
-                  <p className="max-w-md text-sm leading-6 text-[#858990]">{step.detail}</p>
-                </div>
+            <article className="grid gap-6 border-b border-black/[0.1] py-9 sm:grid-cols-[86px_1fr] sm:gap-8 sm:py-11" key={step.title}>
+              <span className="text-3xl font-semibold tracking-[-0.05em] text-[#c0c2c7]">0{index + 1}</span>
+              <div>
+                <h3 className="max-w-xl text-2xl font-semibold leading-tight tracking-[-0.035em] md:text-3xl">{step.title}</h3>
+                <p className="mt-4 max-w-2xl text-base leading-7 text-[#686c74]">{step.copy}</p>
               </div>
             </article>
           ))}
