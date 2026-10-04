@@ -29,6 +29,8 @@ test("merchant questions are concrete and easy to scan", async ({ page }) => {
   await expect(section.getByText("Prospecting · Broad", { exact: true })).toBeVisible();
   await expect(section.getByText("Protect stock", { exact: true })).toBeVisible();
   await expect(section.getByText(/checkout abandonment increased/i)).toBeVisible();
+  await expect(section.getByText("What Stride keeps visible", { exact: true })).toBeVisible();
+  await expect(section.getByText("1 needs review", { exact: true })).toBeVisible();
 });
 
 test("interactive product demo is the hero proof surface", async ({ page }) => {
@@ -65,12 +67,16 @@ test("Shopify onboarding order is explicit", async ({ page }) => {
 
 test("commercial and install paths keep canonical launch plans", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Essentials", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Pro", exact: true })).toBeVisible();
-  await expect(page.getByText("$49.99", { exact: true })).toBeVisible();
-  await expect(page.getByText("$84.99", { exact: true })).toBeVisible();
+  const pricing = page.locator("#pricing");
+  await expect(pricing.getByRole("heading", { name: "Essentials", exact: true })).toBeVisible();
+  await expect(pricing.getByRole("heading", { name: "Pro", exact: true })).toBeVisible();
+  await expect(pricing.getByText("$49.99", { exact: true })).toBeVisible();
+  await expect(pricing.getByText("$84.99", { exact: true })).toBeVisible();
   await expect(page.getByText("$149", { exact: true })).toHaveCount(0);
-  await expect(page.getByText(/configured server-side purchase delivery for the selected paid channel/i)).toBeVisible();
+  await expect(pricing.getByRole("heading", { name: "Compare features", exact: true })).toBeVisible();
+  await expect(pricing.getByRole("rowheader", { name: "Server-side purchase delivery", exact: true })).toBeVisible();
+  await expect(pricing.getByText("Selected paid channel", { exact: true })).toBeVisible();
+  await expect(pricing.getByText("Configured multi-channel", { exact: true })).toBeVisible();
 
   const schemaTexts = await page.locator('script[type="application/ld+json"]').allTextContents();
   const schemas = schemaTexts.map((schemaText) => JSON.parse(schemaText));
