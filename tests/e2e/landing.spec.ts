@@ -57,6 +57,29 @@ test("interactive product demo is the hero proof surface", async ({ page }) => {
   await expect(page.getByText("Stride workspace", { exact: true })).toHaveCount(0);
 });
 
+test("public demo route renders the interactive workspace", async ({ page }) => {
+  await page.goto("/demo");
+  await expect(page).toHaveURL(/\/demo$/);
+  await expect(page.getByRole("heading", { name: "Explore Stride before you install.", exact: true })).toBeVisible();
+  const demo = page.locator('[data-track-view="product_walkthrough_view"]');
+  await expect(demo.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
+  await expect(demo.getByText("Illustrative Shopify store", { exact: true })).toBeVisible();
+});
+
+test("public CTA text keeps contrast across shared page templates", async ({ page }) => {
+  await page.goto("/integrations/tiktok-events-api");
+  const darkInstall = page.getByRole("link", { name: "Install on Shopify", exact: true }).first();
+  await expect(darkInstall).toBeVisible();
+  await expect(darkInstall).toHaveCSS("background-color", "rgb(23, 24, 27)");
+  await expect(darkInstall).toHaveCSS("color", "rgb(255, 255, 255)");
+
+  await page.goto("/guides/inventory-aware-advertising");
+  const lightInstall = page.getByRole("link", { name: "Install on Shopify", exact: true }).last();
+  await expect(lightInstall).toBeVisible();
+  await expect(lightInstall).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(lightInstall).toHaveCSS("color", "rgb(32, 33, 36)");
+});
+
 test("Shopify onboarding order is explicit", async ({ page }) => {
   await page.goto("/");
   const section = page.locator("#how-it-works");
