@@ -36,8 +36,8 @@ export function PublicMarketingPage({ page, path, parentLabel = "Stride", parent
         <h1 className="mt-5 max-w-4xl text-4xl font-bold leading-[1.02] tracking-[-0.045em] sm:text-5xl md:text-6xl">{page.title}</h1>
         <p className="mt-6 max-w-3xl text-lg leading-8 text-[#5f636a] md:text-xl md:leading-9">{page.summary}</p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <Link href="/install" className="inline-flex min-h-12 items-center justify-center rounded-lg bg-[#17181b] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#2d2f34] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#536fd7] focus-visible:ring-offset-2">Install on Shopify</Link>
-          <Link href="/pricing" className="inline-flex min-h-12 items-center justify-center rounded-lg border border-[#d9dade] bg-white px-6 text-sm font-semibold text-[#303238] transition-colors hover:bg-[#f4f5f7]">See pricing</Link>
+          <Link href="/install" className="inline-flex min-h-12 items-center justify-center rounded-lg bg-[#17181b] px-6 text-sm font-semibold !text-white transition-colors hover:bg-[#2d2f34] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#536fd7] focus-visible:ring-offset-2">Install on Shopify</Link>
+          <Link href="/pricing" className="inline-flex min-h-12 items-center justify-center rounded-lg border border-[#d9dade] bg-white px-6 text-sm font-semibold !text-[#303238] transition-colors hover:bg-[#f4f5f7]">See pricing</Link>
         </div>
       </section>
 
