@@ -47,7 +47,7 @@ test("rejected Shopify sessions expose Shopify entry instead of manual domain se
     "POST /v1/integrations/shopify/session/bootstrap": { status: 401, json: { message: "Shopify session expired" } },
   });
   await page.goto("/app/integrations");
-  await expect(page.getByRole("heading", { name: "Open Stride in Shopify." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Open Metrico from Shopify." })).toBeVisible();
   await expect(page.getByRole("link", { name: "Open in Shopify" })).toHaveAttribute("href", "/install");
   await expect(page.getByLabel("Shopify store domain")).toHaveCount(0);
 });

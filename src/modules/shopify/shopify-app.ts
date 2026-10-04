@@ -5,7 +5,7 @@ let identity = 'shopify:uninitialized';
 export function getShopifySessionKey() { return identity; }
 export function setShopifySessionKey(shop: string, userId: string) { identity = `shopify:${shop}:${userId}`; }
 export function initializeShopifyApp(): Promise<ShopifyAppBridge> {
-  if (typeof window === 'undefined') return Promise.reject(new Error('Open Stride from Shopify Admin.'));
+  if (typeof window === 'undefined') return Promise.reject(new Error('Open Metrico from Shopify Admin.'));
   if (window.shopify?.idToken) return Promise.resolve(window.shopify);
   if (initialization) return initialization;
   initialization = new Promise<ShopifyAppBridge>((resolve, reject) => {
@@ -19,7 +19,7 @@ export function initializeShopifyApp(): Promise<ShopifyAppBridge> {
     const startedAt = Date.now();
     const check = () => {
       if (window.shopify?.idToken) { resolve(window.shopify); return; }
-      if (Date.now() - startedAt >= 10_000) { reject(new Error('Shopify could not initialize. Reopen Stride from Shopify Admin.')); return; }
+      if (Date.now() - startedAt >= 10_000) { reject(new Error('Shopify could not initialize. Reopen Metrico from Shopify Admin.')); return; }
       window.setTimeout(check, 50);
     };
     check();

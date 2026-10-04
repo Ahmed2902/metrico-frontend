@@ -63,7 +63,7 @@ test("Shopify token retry requires the server retry header and never calls legac
 test("invalid Shopify bootstrap exposes Shopify entry without legacy login redirect", async ({ page }) => {
   await installSignedInApiMock(page, { "POST /v1/integrations/shopify/session/bootstrap": { status: 401, json: { message: "Invalid Shopify session" } } });
   await page.goto("/app/reports");
-  await expect(page.getByRole("heading", { name: "Open Stride in Shopify." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Open Metrico from Shopify." })).toBeVisible();
   await expect(page.getByRole("link", { name: "Open in Shopify" })).toHaveAttribute("href", "/install");
   await expect(page).toHaveURL(/\/app\/reports$/);
 });

@@ -36,7 +36,7 @@ function providerError(provider: "Meta" | "TikTok", code: string) {
   const messages: Record<string, string> = {
     META_OAUTH_DENIED: "Meta authorization was cancelled or denied.",
     META_OAUTH_FAILED: "Meta could not finish the authorization exchange.",
-    META_ADS_READ_REQUIRED: "Meta did not grant the read-only ads permission Stride needs.",
+    META_ADS_READ_REQUIRED: "Meta did not grant the read-only ads permission Metrico needs.",
     INVALID_META_ACCESS_TOKEN: "Meta returned an invalid access token. Please reconnect.",
     TIKTOK_OAUTH_DENIED: "TikTok authorization was cancelled or denied.",
     TIKTOK_OAUTH_FAILED: "TikTok could not finish the authorization exchange.",
@@ -102,7 +102,7 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
   async function disconnectShopify() {
     if (!store || !canManageShopify || disconnectingShopify) return;
     const confirmed = window.confirm(
-      "Disconnect Shopify from Stride? This uninstalls the Shopify app, revokes its Shopify access, and disables the Stride Pixel for this store. Your already imported Stride data is not deleted by this action.",
+      "Disconnect Shopify from Metrico? This uninstalls the Shopify app, revokes its Shopify access, and disables the Metrico Pixel for this store. Your already imported Metrico data is not deleted by this action.",
     );
     if (!confirmed) return;
 
@@ -113,8 +113,8 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
       const result = await disconnectShopifyStore(store.id);
       setShopifyDisconnectNotice(
         result.providerUninstalled
-          ? "Shopify was disconnected and the app installation was revoked. Reinstall Stride through Shopify to use it again."
-          : "Stride stopped using this Shopify connection locally because the existing Shopify credential could not be used to uninstall the app. Reopen Stride through Shopify to restore access.",
+          ? "Shopify was disconnected and the app installation was revoked. Reinstall Metrico through Shopify to use it again."
+          : "Metrico stopped using this Shopify connection locally because the existing Shopify credential could not be used to uninstall the app. Reopen Metrico through Shopify to restore access.",
       );
     } catch (error) {
       setShopifyDisconnectError(error instanceof Error ? error.message : "Shopify could not be disconnected.");
@@ -128,7 +128,7 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
       <PageHeader
         eyebrow={oauthReturn.onboarding ? "Setup" : "Data sources"}
         title={oauthReturn.onboarding ? "Connect your data sources" : "Integrations"}
-        description="Connect each source once, then use this page to inspect health, sync data, repair access, and control what Stride can read."
+        description="Connect each source once, then use this page to inspect health, sync data, repair access, and control what Metrico can read."
         actions={connected ? <Link className="secondary-button" href="/app/overview">Open overview</Link> : undefined}
       />
 
@@ -142,7 +142,7 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
         {launchFeatures.tiktok && oauthReturn.tiktok ? <OAuthBanner provider="TikTok Ads" detail="Authorization is complete. Select the advertisers this store should use, then sync." /> : null}
         {oauthReturn.metaError ? <StatePanel tone="error" eyebrow="META ADS" title="Meta was not connected." description={providerError("Meta", oauthReturn.metaError)} /> : null}
         {launchFeatures.tiktok && oauthReturn.tiktokError ? <StatePanel tone="error" eyebrow="TIKTOK ADS" title="TikTok was not connected." description={providerError("TikTok", oauthReturn.tiktokError)} /> : null}
-        {oauthError ? <StatePanel tone="error" title="Stride could not reload the selected store." description={oauthError} /> : null}
+        {oauthError ? <StatePanel tone="error" title="Metrico could not reload the selected store." description={oauthError} /> : null}
         {shopifyDisconnectError ? <StatePanel tone="error" eyebrow="SHOPIFY" title="Shopify could not be disconnected." description={shopifyDisconnectError} /> : null}
         {shopifyDisconnectNotice ? <StatePanel eyebrow="SHOPIFY" title="Shopify disconnected." description={shopifyDisconnectNotice} /> : null}
       </div>
@@ -158,7 +158,7 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
             action={connected ? "Review sync" : "Connect"}
           />
           <ControlItem
-            label="Stride Pixel"
+            label="Metrico Pixel"
             status={store.pixelInstallation?.status ?? "NOT INSTALLED"}
             detail={pixelActive ? `Last event ${relativeTime(store.pixelInstallation?.lastEventAt)}` : store.pixelInstallation?.lastError ?? "No first-party events yet"}
             health={pixelActive ? "Receiving first-party behavior" : connected ? "Install or repair Pixel" : "Requires Shopify"}
@@ -190,11 +190,11 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
           provider="shopify"
           title="Shopify"
           kicker="Commerce source"
-          description="Products, variants, inventory, locations, orders and refunds. Shopify remains Stride's commerce truth."
+          description="Products, variants, inventory, locations, orders and refunds. Shopify remains Metrico's commerce truth."
           status={store?.shopifyConnection?.status ?? "NOT CONNECTED"}
         >
           {!store || !connected ? (
-            <StatePanel title="Open the installed Stride app from Shopify Admin." description="Shopify manages installation and store authentication." action={<Link className="secondary-button" href="/install">Shopify installation</Link>} />
+            <StatePanel title="Open the installed Metrico app from Shopify Admin." description="Shopify manages installation and store authentication." action={<Link className="secondary-button" href="/install">Shopify installation</Link>} />
           ) : null}
 
           {store && connected && status.loading ? <StatePanel eyebrow="SHOPIFY" title="Reading connection health…" /> : null}
@@ -238,17 +238,17 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
           ) : null}
         </ProviderZone>
 
-        <ProviderZone id="pixel-integration" provider="pixel" title="Stride Pixel" kicker="First-party observation" description="Observed storefront sessions, journeys, checkout behavior and privacy-bounded attribution evidence." status={store?.pixelInstallation?.status ?? "NOT INSTALLED"}>
+        <ProviderZone id="pixel-integration" provider="pixel" title="Metrico Pixel" kicker="First-party observation" description="Observed storefront sessions, journeys, checkout behavior and privacy-bounded attribution evidence." status={store?.pixelInstallation?.status ?? "NOT INSTALLED"}>
           {store && connected && status.data ? (
             <PixelIntegrationPanel key={`pixel:${store.id}`} />
           ) : store && connected && status.error ? (
-            <StatePanel tone="error" eyebrow="STRIDE PIXEL" title="Shopify connection health is required before Pixel setup." description={status.error} action={<button className="secondary-button" onClick={() => void status.reload()}>Retry Shopify status</button>} />
+            <StatePanel tone="error" eyebrow="METRICO PIXEL" title="Shopify connection health is required before Pixel setup." description={status.error} action={<button className="secondary-button" onClick={() => void status.reload()}>Retry Shopify status</button>} />
           ) : (
             <StatePanel
-              eyebrow="STRIDE PIXEL"
-              title={connected ? "Confirming Shopify before Pixel setup…" : "Connect Shopify before installing Stride Pixel."}
+              eyebrow="METRICO PIXEL"
+              title={connected ? "Confirming Shopify before Pixel setup…" : "Connect Shopify before installing Metrico Pixel."}
               description={connected
-                ? "Stride must confirm the active Shopify connection before Pixel setup can be changed."
+                ? "Metrico must confirm the active Shopify connection before Pixel setup can be changed."
                 : "The Pixel is installed through the connected Shopify app. Complete Shopify authorization first."}
             />
           )}

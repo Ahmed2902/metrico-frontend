@@ -1,16 +1,16 @@
-# Stride Insights / Analyst validation contract
+# Metrico Insights / Analyst validation contract
 
-The Insights experience is explanation-first, but it must remain grounded in existing verified Stride read models.
+The Insights experience is explanation-first, but it must remain grounded in existing verified Metrico read models.
 
 ## Non-negotiable rules
 
 1. Shopify commerce remains the source of truth for orders, refunds, revenue and product economics.
 2. Meta purchases / ROAS remain provider-attributed evidence and are never presented as Shopify order truth.
-3. Storefront behavior comes from Stride Pixel and is observational first-party evidence.
+3. Storefront behavior comes from Metrico Pixel and is observational first-party evidence.
 4. Inventory advice is only actionable when inventory intelligence is trusted.
 5. Multi-currency paid evidence stays isolated unless a defined conversion method exists.
 6. V1 explanations are deterministic. An LLM is not required to calculate or infer facts.
-7. Ask Stride may explain verified facts, but it must explicitly say when the requested fact cannot be established from current evidence.
+7. Ask Metrico may explain verified facts, but it must explicitly say when the requested fact cannot be established from current evidence.
 8. Cached Pixel evidence cannot produce current merchant conclusions after a failed refresh; the error state wins until fresh evidence is ready again.
 9. An unavailable decision engine can never be interpreted as an empty recommendation set or an all-clear.
 10. A material decline in contribution after ads must remain visible in the headline even when revenue itself is flat.
@@ -34,11 +34,11 @@ The default brief therefore follows this order:
 4. positive signals
 5. ordered next actions
 6. evidence / trust state
-7. Ask Stride follow-up questions
+7. Ask Metrico follow-up questions
 
-## Ask Stride V1
+## Ask Metrico V1
 
-Ask Stride V1 intentionally uses deterministic intent routing rather than a generative model. Supported question families include:
+Ask Metrico V1 intentionally uses deterministic intent routing rather than a generative model. Supported question families include:
 
 - priority / what should I fix first
 - general business performance
@@ -49,7 +49,7 @@ Ask Stride V1 intentionally uses deterministic intent routing rather than a gene
 - revenue / orders
 - data quality / trust
 
-Unknown questions receive a transparent fallback explaining the business areas Stride can currently answer instead of inventing an answer. Data-quality questions explain Shopify readiness, Meta connection scope, Pixel state, and inventory trust separately rather than compressing them into a single confidence claim.
+Unknown questions receive a transparent fallback explaining the business areas Metrico can currently answer instead of inventing an answer. Data-quality questions explain Shopify readiness, Meta connection scope, Pixel state, and inventory trust separately rather than compressing them into a single confidence claim.
 
 ## Regression expectations
 
@@ -65,7 +65,7 @@ Release-readiness tests cover:
 - cached Pixel conclusions/actions removed after a refresh failure
 - normalized Pixel error state remains visible to the merchant
 - same-currency advertising isolation
-- deterministic Ask Stride answers
+- deterministic Ask Metrico answers
 - decision-engine outage never becoming an all-clear
 - standalone negative contribution-after-ads headline
 - deterministic data-quality / trust answers

@@ -2,7 +2,7 @@ function resolveApiBaseUrl() {
   const configuredApiUrl = process.env.NEXT_PUBLIC_API_URL?.trim();
 
   if (!configuredApiUrl) {
-    throw new Error("NEXT_PUBLIC_API_URL is required. Configure the deployed Stride backend origin.");
+    throw new Error("NEXT_PUBLIC_API_URL is required. Configure the deployed Metrico backend origin.");
   }
 
   let parsedApiUrl: URL;

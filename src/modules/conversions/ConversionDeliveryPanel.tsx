@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { beginGoogleAdsInstall } from '@/modules/advertising/advertising.api';
 import { openProviderAuthorization } from '@/modules/shopify/shopify-app';
 import { launchFeatures } from '@/shared/config/features';
 import { useEffect, useMemo, useState } from 'react';
@@ -115,13 +116,13 @@ export function ConversionDeliveryPanel() {
     }
   }
 
-  async function requestMetaPermission() {
+  async function requestProviderPermission() {
     if (!store || busy) return;
     setBusy('permission'); setError(null); setNotice(null);
     try {
-      await openProviderAuthorization(() => beginMetaPurchaseSharingPermission(store.id));
+      await openProviderAuthorization(() => provider === 'GOOGLE_ADS' ? beginGoogleAdsInstall(store.id) : beginMetaPurchaseSharingPermission(store.id));
     } catch (err) {
-      setError(friendlyError(err instanceof Error ? err.message : null) ?? 'Meta permission could not be opened.');
+      setError(friendlyError(err instanceof Error ? err.message : null) ?? `${providerNames[provider]} permission could not be opened.`);
     } finally {
       setBusy(null);
     }
@@ -152,7 +153,7 @@ export function ConversionDeliveryPanel() {
           <span>Purchase sharing</span>
           <h2>Send confirmed Shopify purchases back to your ad channels</h2>
           <p>
-            Set this up once. When Stride can match an ad visit to a real Shopify order, it sends the purchase automatically and retries temporary failures in the background.
+            Set this up once. When Metrico can match an ad visit to a real Shopify order, it sends the purchase automatically and retries temporary failures in the background.
           </p>
         </div>
       </header>
@@ -182,7 +183,7 @@ export function ConversionDeliveryPanel() {
                 <div>
                   <span>Current setup</span>
                   <h3>Channels sharing purchases</h3>
-                  <p>No IDs or API keys are shown here. Stride keeps the technical connection details in the background.</p>
+                  <p>No IDs or API keys are shown here. Metrico keeps the technical connection details in the background.</p>
                 </div>
               </div>
 
@@ -220,7 +221,7 @@ export function ConversionDeliveryPanel() {
               ) : (
                 <div className="merchant-empty-state">
                   <strong>No channels are sharing purchases yet.</strong>
-                  <p>Choose a channel below and Stride will guide you through the shortest available setup.</p>
+                  <p>Choose a channel below and Metrico will guide you through the shortest available setup.</p>
                 </div>
               )}
             </section>
@@ -231,7 +232,7 @@ export function ConversionDeliveryPanel() {
                   <div>
                     <span>One-time setup</span>
                     <h3>Turn on purchase sharing</h3>
-                    <p>Choose the ad channel. Stride discovers what it can from the account you already connected.</p>
+                    <p>Choose the ad channel. Metrico discovers what it can from the account you already connected.</p>
                   </div>
                 </div>
 
@@ -272,37 +273,37 @@ export function ConversionDeliveryPanel() {
                   ) : !options.data?.automaticSetupAvailable ? (
                     <div className="merchant-empty-state">
                       <strong>Automatic setup for {providerNames[provider]} is not available yet.</strong>
-                      <p>Stride will not ask you to paste API keys or technical IDs here. Keep the channel connected; one-click setup will replace the old manual flow.</p>
+                      <p>Metrico will not ask you to paste API keys or technical IDs here. Keep the channel connected; one-click setup will replace the old manual flow.</p>
                     </div>
                   ) : options.data.needsAdAccountSelection ? (
                     <StatePanel
-                      title="Choose the Meta ad account you use for this store first."
-                      description="Once the ad account is selected, Stride can find the right purchase destination automatically."
-                      action={<Link className="secondary-button" href="/app/integrations#meta">Choose Meta account</Link>}
+                      title={`Choose the ${providerNames[provider]} ad account you use for this store first.`}
+                      description="Once the ad account is selected, Metrico can find the right purchase destination automatically."
+                      action={<Link className="secondary-button" href={provider === 'GOOGLE_ADS' ? '/app/integrations#google-ads' : '/app/integrations#meta'}>Choose {providerNames[provider]} account</Link>}
                     />
                   ) : options.data.needsPermission ? (
                     <div className="merchant-permission-card">
                       <div>
-                        <span>One Meta permission</span>
-                        <strong>Allow Stride to send confirmed purchases to Meta</strong>
-                        <p>Meta will ask you to approve this once. You won’t need to copy a token, API key, Pixel ID, or Dataset ID.</p>
+                        <span>One {providerNames[provider]} permission</span>
+                        <strong>Allow Metrico to send confirmed purchases to {providerNames[provider]}</strong>
+                        <p>{providerNames[provider]} will ask you to approve this once. You won’t need to copy a token, API key, Pixel ID, or Dataset ID.</p>
                       </div>
-                      <button className="primary-button" disabled={Boolean(busy)} onClick={() => void requestMetaPermission()}>
-                        {busy === 'permission' ? 'Opening Meta…' : 'Continue with Meta'}
+                      <button className="primary-button" disabled={Boolean(busy)} onClick={() => void requestProviderPermission()}>
+                        {busy === 'permission' ? `Opening ${providerNames[provider]}…` : `Continue with ${providerNames[provider]}`}
                       </button>
                     </div>
                   ) : options.data.options.length === 0 ? (
                     <StatePanel
-                      title="We couldn’t find a Meta destination for this store."
-                      description="Check that the selected Meta ad account has website tracking connected, then try again."
-                      action={<Link className="secondary-button" href="/app/integrations#meta">Check Meta connection</Link>}
+                      title={`We couldn’t find a ${providerNames[provider]} destination for this store.`}
+                      description={provider === 'GOOGLE_ADS' ? 'Choose a selected account with an enabled Purchase import action owned by that account. Website tags and manager-owned actions are not eligible here.' : 'Check that the selected Meta ad account has website tracking connected, then try again.'}
+                      action={<Link className="secondary-button" href={provider === 'GOOGLE_ADS' ? '/app/integrations#google-ads' : '/app/integrations#meta'}>Check {providerNames[provider]} connection</Link>}
                     />
                   ) : (
                     <div className="merchant-auto-setup">
                       <label className="merchant-field">
                         <span>Send purchases to</span>
                         <select
-                          aria-label="Meta purchase destination"
+                          aria-label={`${providerNames[provider]} purchase destination`}
                           value={effectiveOptionId}
                           onChange={(event) => setSelectedOptionId(event.target.value)}
                         >
@@ -312,12 +313,12 @@ export function ConversionDeliveryPanel() {
                             </option>
                           ))}
                         </select>
-                        <small>These choices come directly from the Meta account already connected to Stride.</small>
+                        <small>These choices come directly from the {providerNames[provider]} account already connected to Metrico.</small>
                       </label>
                       <div className="merchant-auto-setup-action">
                         <div>
                           <strong>After you turn this on, you’re done.</strong>
-                          <p>Stride sends matching Shopify purchases automatically and handles retries in the background.</p>
+                          <p>Metrico sends matching Shopify purchases automatically and handles retries in the background.</p>
                         </div>
                         <button className="primary-button" disabled={!effectiveOptionId || Boolean(busy)} onClick={() => void enableAutomatic()}>
                           {busy === 'enable' ? 'Turning on…' : 'Turn on purchase sharing'}
@@ -336,7 +337,7 @@ export function ConversionDeliveryPanel() {
                 <div>
                   <span>Activity</span>
                   <h3>Recent purchase sharing</h3>
-                  <p>Stride handles this automatically. This list is here so you can confirm what was sent and spot anything that needs attention.</p>
+                  <p>Metrico handles this automatically. This list is here so you can confirm what was sent and spot anything that needs attention.</p>
                 </div>
                 <div className="merchant-activity-controls">
                   <label className="merchant-field merchant-field-compact">

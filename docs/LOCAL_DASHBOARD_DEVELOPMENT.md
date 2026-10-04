@@ -1,6 +1,6 @@
 # Local dashboard development outside Shopify Admin
 
-Stride remains Shopify-native for production merchants. Local `next dev` now opens the real `/app` workspace automatically so dashboard UI can be tested without a manual sign-in flow or Shopify App Bridge.
+Metrico remains Shopify-native for production merchants. Local `next dev` now opens the real `/app` workspace automatically so dashboard UI can be tested without a manual sign-in flow or Shopify App Bridge.
 
 ## Frontend
 

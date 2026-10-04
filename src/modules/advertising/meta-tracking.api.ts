@@ -30,7 +30,7 @@ export function applyMetaTracking(
     },
     {
       // The provider endpoint deliberately uses POST for both preview and apply.
-      // A dry run cannot mutate Meta or Stride read models, so clearing the
+      // A dry run cannot mutate Meta or Metrico read models, so clearing the
       // completed analytical cache would only reintroduce tab-navigation lag.
       invalidateResourceCache: input.dryRun !== true,
     },

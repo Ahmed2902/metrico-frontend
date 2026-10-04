@@ -30,7 +30,7 @@ const productList = {
       title: "Cross-provider Product",
       handle: "cross-provider-product",
       status: "ACTIVE",
-      vendor: "Stride Goods",
+      vendor: "Metrico Goods",
       productType: "Hoodies",
       tracksInventory: true,
       totalInventory: 21,

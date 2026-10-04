@@ -41,7 +41,7 @@ export function ProfitabilityBridge({
             <span className={styles.kicker}>Economics</span>
             <h2>Revenue to contribution after ads</h2>
             <p>
-              Stride needs complete product-cost coverage before it can show a trustworthy contribution bridge.
+              Metrico needs complete product-cost coverage before it can show a trustworthy contribution bridge.
             </p>
           </div>
           <div className={styles.coverageCard}>
@@ -55,7 +55,7 @@ export function ProfitabilityBridge({
           <div>
             <strong>Profitability is intentionally withheld.</strong>
             <p>
-              Revenue and ad spend remain available, but Stride will not manufacture a margin estimate while product costs are incomplete.
+              Revenue and ad spend remain available, but Metrico will not manufacture a margin estimate while product costs are incomplete.
             </p>
           </div>
         </div>

@@ -55,7 +55,7 @@ export function McpConsent({ initialRequestId = '' }: { initialRequestId?: strin
   const [invalid, setInvalid] = useState(Boolean(initialRequestId && !requestIdPattern.test(initialRequestId)));
   return <section className="developer-card developer-card-wide" aria-label="Connect an AI client">
     <h2>Authorize an AI client</h2>
-    <p>Start OAuth in your AI client. Copy the request ID from its Stride authorization page and paste it here inside Shopify.</p>
+    <p>Start OAuth in your AI client. Copy the request ID from its Metrico authorization page and paste it here inside Shopify.</p>
     <form onSubmit={event => { event.preventDefault(); const id = input.trim(); setInvalid(!requestIdPattern.test(id)); if (requestIdPattern.test(id)) setRequestId(id); }}>
       <label className="integration-field">Authorization request ID<input required value={input} onChange={event => setInput(event.target.value)} autoComplete="off" /></label>
       <button className="secondary-button" type="submit">Review request</button>

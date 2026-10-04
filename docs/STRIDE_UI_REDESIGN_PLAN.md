@@ -1,7 +1,7 @@
-# Stride UI/UX Redesign Plan
+# Metrico UI/UX Redesign Plan
 
 ## Direction
-Stride should adopt the interaction quality and clarity of premium commerce analytics tools while keeping Stride's own visual identity. The goal is a calm, operator-focused workspace that answers: what happened, why it matters, and what to do next.
+Metrico should adopt the interaction quality and clarity of premium commerce analytics tools while keeping Metrico's own visual identity. The goal is a calm, operator-focused workspace that answers: what happened, why it matters, and what to do next.
 
 ## Global principles
 - Merchant-first wording; remove internal engineering terminology from primary UI.
@@ -19,7 +19,7 @@ Stride should adopt the interaction quality and clarity of premium commerce anal
 4. Product x Ads coverage: rename to "Product mapping coverage" and explicitly show mapped vs unmapped/shared spend.
 5. Storefront/product surfaces: prefer product/variant names and SKUs; raw Shopify IDs only as fallback/detail evidence.
 6. Rename "Referrer" to "Referring site" / "Traffic source" and display the hostname first.
-7. Meta tracking audit: rename "Tracking" to "Stride tracking" and statuses to Installed / Partially installed / Not installed. Distinguish existing UTM tags from missing Stride IDs.
+7. Meta tracking audit: rename "Tracking" to "Metrico tracking" and statuses to Installed / Partially installed / Not installed. Distinguish existing UTM tags from missing Metrico IDs.
 8. Unsupported creative shapes: explain "Automatic setup unavailable" and the concrete reason; group auto-fixable and manual-required rows.
 9. Remove the chat/free-text input from Insights. Insights should present deterministic, evidence-backed analysis and navigation, not a chat surface in V1.
 

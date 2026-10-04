@@ -66,7 +66,7 @@ export function TikTokAdsMonitorScreen() {
     return (
       <div className="feature-page paid-monitor-page">
         <PageHeader eyebrow="Paid demand · TikTok Ads" title="TikTok Ads monitor" description="Authorize TikTok and select an advertiser before opening provider monitoring." actions={<Link className="secondary-button" href="/app/ads">Paid overview</Link>} />
-        <StatePanel eyebrow="PROVIDER SETUP" title="TikTok Ads is not ready for monitoring." description="Authorize TikTok Ads and select at least one advertiser. Stride keeps this workspace read-only." action={<Link className="primary-button" href="/app/integrations">Open integrations</Link>} />
+        <StatePanel eyebrow="PROVIDER SETUP" title="TikTok Ads is not ready for monitoring." description="Authorize TikTok Ads and select at least one advertiser. Metrico keeps this workspace read-only." action={<Link className="primary-button" href="/app/integrations">Open integrations</Link>} />
       </div>
     );
   }
@@ -93,7 +93,7 @@ export function TikTokAdsMonitorScreen() {
       <PageHeader
         eyebrow="Paid demand · TikTok Ads"
         title="TikTok Ads monitor"
-        description="A bounded read of TikTok hierarchy and attributed performance. Stride does not download the advertiser's entire history for every interaction."
+        description="A bounded read of TikTok hierarchy and attributed performance. Metrico does not download the advertiser's entire history for every interaction."
         actions={<><Link className="secondary-button" href="/app/ads">All paid demand</Link><button className="secondary-button" type="button" disabled={resource.loading} onClick={() => void resource.reload()}>Refresh view</button></>}
       />
 
@@ -111,7 +111,7 @@ export function TikTokAdsMonitorScreen() {
       </section>
 
       <section className="metric-card-grid paid-monitor-metrics">
-        <Metric label="Spend" value={singleCurrency ? formatMoney(singleCurrency.spend, singleCurrency.currency ?? "USD") : currencyRows.length > 1 ? "Multiple currencies" : "—"} detail={currencyRows.length > 1 ? "Currencies stay isolated; Stride does not blend money." : `${data.window.days}-day provider-attributed spend`} />
+        <Metric label="Spend" value={singleCurrency ? formatMoney(singleCurrency.spend, singleCurrency.currency ?? "USD") : currencyRows.length > 1 ? "Multiple currencies" : "—"} detail={currencyRows.length > 1 ? "Currencies stay isolated; Metrico does not blend money." : `${data.window.days}-day provider-attributed spend`} />
         <Metric label="ROAS" value={singleCurrency?.roas == null ? "—" : `${singleCurrency.roas.toFixed(2)}×`} detail={currencyRows.length > 1 ? "Withheld across mixed currencies" : "Provider conversion value ÷ provider spend"} />
         <Metric label="Delivery" value={formatNumber(impressions)} detail={`${formatNumber(clicks)} clicks · ${formatNumber(conversions)} conversions`} />
         <Metric label="Structure" value={`${formatNumber(data.counts.campaigns)} / ${formatNumber(data.counts.ads)}`} detail="Campaigns / ads in selected advertisers" />
@@ -153,7 +153,7 @@ export function TikTokAdsMonitorScreen() {
         </div>
       </section>
 
-      <div className="provider-readonly-note"><span>Read-only monitoring</span><strong>Each load, tab change, page change, range change, and Refresh is one bounded business API request.</strong><p>TikTok execution remains in TikTok. Stride reads only the page and aggregate evidence required for this monitor.</p></div>
+      <div className="provider-readonly-note"><span>Read-only monitoring</span><strong>Each load, tab change, page change, range change, and Refresh is one bounded business API request.</strong><p>TikTok execution remains in TikTok. Metrico reads only the page and aggregate evidence required for this monitor.</p></div>
     </div>
   );
 }

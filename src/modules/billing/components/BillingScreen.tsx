@@ -70,7 +70,7 @@ export function BillingScreen() {
       </section> : null}
     </> : null}
     <section className="surface-card settings-card">
-      <h2>Cancellation, privacy & support</h2><p>Manage available plan changes in Shopify. To stop using Stride and cancel its Shopify subscription, uninstall it from Shopify Admin → Settings → Apps and sales channels. Deleting a connected ad account in Stride does not cancel your subscription.</p>
+      <h2>Cancellation, privacy & support</h2><p>Manage available plan changes in Shopify. To stop using Metrico and cancel its Shopify subscription, uninstall it from Shopify Admin → Settings → Apps and sales channels. Deleting a connected ad account in Metrico does not cancel your subscription.</p>
       <p>Need help with a charge or a customer privacy request?</p>
       <nav aria-label="Billing and privacy support" className="flex flex-wrap gap-4">{[["Support", "/contact"], ["Privacy policy", "/privacy"], ["Terms", "/terms"], ["Refund policy", "/refund-policy"], ["Data deletion", "/data-deletion"]].map(([label, href]) => <a href={href} target="_blank" rel="noopener noreferrer" key={href}>{label}</a>)}</nav>
     </section>

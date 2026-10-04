@@ -61,7 +61,7 @@ export function VisitorJourneyScreen({ anonymousVisitorId }: { anonymousVisitorI
         </div>
       </section>
 
-      <div className="data-footnote"><strong>Privacy:</strong> this view groups retained sessions by an anonymous visitor identifier. Stride does not turn it into a customer identity, and an observed traffic touch does not prove that it caused a purchase.</div>
+      <div className="data-footnote"><strong>Privacy:</strong> this view groups retained sessions by an anonymous visitor identifier. Metrico does not turn it into a customer identity, and an observed traffic touch does not prove that it caused a purchase.</div>
     </div>
   );
 }

@@ -51,7 +51,7 @@ test("scenario lab renders the current deterministic recommendation actions in t
   await expect(page.getByText("Workflow state is saved to this store and shared across sessions.")).toHaveCount(0);
 
   const firstCard = recommendationCards.first();
-  await firstCard.getByText("Why Stride flagged this", { exact: true }).click();
+  await firstCard.getByText("Why Metrico flagged this", { exact: true }).click();
   await expect(firstCard.getByText("Evidence translated", { exact: true })).toBeVisible();
   await expect(firstCard.getByText("Previous spend", { exact: true })).toBeVisible();
   await expect(firstCard.getByText("Current ROAS", { exact: true })).toBeVisible();

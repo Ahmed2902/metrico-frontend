@@ -103,7 +103,7 @@ export function CreativeRetentionDetailScreen({ creativeId }: { creativeId: stri
       {!retention ? (
         <StatePanel eyebrow="VIDEO RETENTION" title="Retention evidence is unavailable for this response." description="Re-sync Meta, then refresh this creative." />
       ) : retention.status === "NOT_VIDEO" ? (
-        <StatePanel eyebrow="VIDEO RETENTION" title="Not applicable to this creative." description="This is a non-video asset, so Stride does not calculate video plays, retention checkpoints or drop-off stages. Spend, CTR, ROAS and purchase evidence remain available." />
+        <StatePanel eyebrow="VIDEO RETENTION" title="Not applicable to this creative." description="This is a non-video asset, so Metrico does not calculate video plays, retention checkpoints or drop-off stages. Spend, CTR, ROAS and purchase evidence remain available." />
       ) : (
         <VideoRetentionSurface retention={retention} />
       )}
@@ -116,7 +116,7 @@ export function CreativeRetentionDetailScreen({ creativeId }: { creativeId: stri
       </section>
 
       <section className="v1-source-footer">
-        <div><span>Interpretation</span><strong>Observed Meta creative evidence</strong><small>{isVideo ? "Retention checkpoints describe where viewers stopped progressing through the video. They do not identify the semantic hook, body, proof or CTA, and they do not imply causality." : "This creative is non-video, so Stride limits interpretation to provider delivery evidence such as spend, CTR, ROAS and purchases. No video-retention claim is made."}</small></div>
+        <div><span>Interpretation</span><strong>Observed Meta creative evidence</strong><small>{isVideo ? "Retention checkpoints describe where viewers stopped progressing through the video. They do not identify the semantic hook, body, proof or CTA, and they do not imply causality." : "This creative is non-video, so Metrico limits interpretation to provider delivery evidence such as spend, CTR, ROAS and purchases. No video-retention claim is made."}</small></div>
         <SourceLegend />
       </section>
     </div>
@@ -160,7 +160,7 @@ function VideoRetentionSurface({ retention }: { retention: CreativeVideoRetentio
                 <TransitionRow stage="P95_TO_100" rate={current.transitions.p95To100} largest={current.largestDropStage === "P95_TO_100"} />
               </div>
               <div className="mt-5 rounded-xl border border-[var(--v3-border)] p-4 text-sm">
-                {diagnosisAvailable ? <><strong>Largest observed loss: {stageLabel(current.largestDropStage!)}</strong><p className="mt-1 opacity-70">{formatPercent(current.largestDropRate)} of viewers entering that measured stage did not reach the next available checkpoint.</p></> : <><strong>No stage diagnosis</strong><p className="mt-1 opacity-70">{retention.status === "INSUFFICIENT_PLAYS" ? `Stride waits for at least ${retention.minimumDiagnosticPlays} video plays before naming a largest drop-off stage.` : retention.status === "INCONSISTENT_PROVIDER_DATA" ? "Meta returned checkpoint counts that do not form a valid monotonic funnel." : "The available provider metrics are not sufficient for a stage diagnosis."}</p></>}
+                {diagnosisAvailable ? <><strong>Largest observed loss: {stageLabel(current.largestDropStage!)}</strong><p className="mt-1 opacity-70">{formatPercent(current.largestDropRate)} of viewers entering that measured stage did not reach the next available checkpoint.</p></> : <><strong>No stage diagnosis</strong><p className="mt-1 opacity-70">{retention.status === "INSUFFICIENT_PLAYS" ? `Metrico waits for at least ${retention.minimumDiagnosticPlays} video plays before naming a largest drop-off stage.` : retention.status === "INCONSISTENT_PROVIDER_DATA" ? "Meta returned checkpoint counts that do not form a valid monotonic funnel." : "The available provider metrics are not sufficient for a stage diagnosis."}</p></>}
               </div>
             </div>
           </div>

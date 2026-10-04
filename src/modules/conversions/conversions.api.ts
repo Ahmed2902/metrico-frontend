@@ -29,7 +29,7 @@ export type Destination = {
     loginCustomerId?: string;
     googleConsentMode?: 'ACCOUNT_DEFAULT' | 'GRANTED';
     testEventCode?: string;
-    authSource?: 'META_CONNECTION';
+    authSource?: 'META_CONNECTION' | 'GOOGLE_ADS_CONNECTION';
     adAccountId?: string;
   } | null;
 };

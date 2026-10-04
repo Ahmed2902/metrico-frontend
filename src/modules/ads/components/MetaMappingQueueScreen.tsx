@@ -79,7 +79,7 @@ export function MetaMappingQueueScreen() {
       {summary.data ? (
         <section className="v1-context-bar">
           <div className="v1-context-main"><SourceBadge source="MAPPED" /><strong>Merchant corrections win</strong><span>{formatNumber(confirmedTargets)} confirmed target{confirmedTargets === 1 ? "" : "s"} are preserved across automatic matching reruns.</span></div>
-          <div className="v1-context-caveat"><span>Stride never invents product-level spend allocation for shared or ambiguous ads.</span></div>
+          <div className="v1-context-caveat"><span>Metrico never invents product-level spend allocation for shared or ambiguous ads.</span></div>
         </section>
       ) : null}
 

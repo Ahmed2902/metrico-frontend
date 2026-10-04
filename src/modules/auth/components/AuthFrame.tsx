@@ -16,7 +16,7 @@ export function AuthFrame({
 }) {
   return (
     <main className="stride-auth">
-      <section className="stride-auth-visual" aria-label="Stride product overview">
+      <section className="stride-auth-visual" aria-label="Metrico product overview">
         <div className="stride-auth-top">
           <Brand tone="light" />
           <Link href="/">Back to product</Link>
@@ -36,7 +36,7 @@ export function AuthFrame({
             </div>
             <div className="stride-auth-product-body">
               <div className="stride-auth-product-nav">
-                <div className="stride-auth-product-wordmark">STRIDE</div>
+                <div className="stride-auth-product-wordmark">METRICO</div>
                 <span className="is-active">Overview</span>
                 <span>Inventory</span>
                 <span>Products</span>

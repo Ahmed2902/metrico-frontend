@@ -36,7 +36,7 @@ const lifecycleFilters: Array<{ value: LifecycleFilter; label: string }> = [
 
 const viewCopy: Record<IntelligenceView, { eyebrow: string; title: string; description: string }> = {
   all: { eyebrow: "Intelligence", title: "Findings", description: "Prioritized deterministic findings across commerce, inventory, paid media and storefront behavior." },
-  opportunities: { eyebrow: "Intelligence", title: "Opportunities", description: "Actions worth investigating because a deterministic Stride threshold was crossed." },
+  opportunities: { eyebrow: "Intelligence", title: "Opportunities", description: "Actions worth investigating because a deterministic Metrico threshold was crossed." },
   risks: { eyebrow: "Intelligence", title: "Risks", description: "Economics, delivery, inventory, mapping and data-availability signals that need attention." },
 };
 
@@ -166,12 +166,12 @@ export function IntelligenceScreen({ view = "all" }: { view?: IntelligenceView }
         </section>
       ) : null}
 
-      {snapshot.loading && !snapshot.data ? <StatePanel eyebrow="STRIDE" title="Loading current findings…" /> : null}
+      {snapshot.loading && !snapshot.data ? <StatePanel eyebrow="METRICO" title="Loading current findings…" /> : null}
       {snapshot.error ? <StatePanel tone="error" eyebrow="INTELLIGENCE" title="Findings could not be loaded." description={snapshot.error} action={<button className="secondary-button" onClick={() => void snapshot.reload()}>Retry</button>} /> : null}
       {lifecycleError ? <StatePanel tone="error" eyebrow="WORKFLOW" title="Workflow state could not be saved." description={lifecycleError} action={<button className="secondary-button" type="button" onClick={() => setLifecycleError(null)}>Dismiss</button>} /> : null}
 
       {snapshot.data?.evaluationBounds.truncated ? (
-        <StatePanel tone="warning" eyebrow="BOUNDED EVALUATION" title="This evaluation used bounded entity sets." description={`Stride evaluated up to ${formatNumber(snapshot.data.evaluationBounds.campaigns)} campaigns/groups/ads and ${formatNumber(snapshot.data.evaluationBounds.products)} products. Findings do not imply inspection beyond those reported bounds.`} />
+        <StatePanel tone="warning" eyebrow="BOUNDED EVALUATION" title="This evaluation used bounded entity sets." description={`Metrico evaluated up to ${formatNumber(snapshot.data.evaluationBounds.campaigns)} campaigns/groups/ads and ${formatNumber(snapshot.data.evaluationBounds.products)} products. Findings do not imply inspection beyond those reported bounds.`} />
       ) : null}
 
       {snapshot.data ? (

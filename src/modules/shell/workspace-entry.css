@@ -1,3 +1,4 @@
+@import "./frontend-session-gate.css";
 /*
  * Stride authenticated product stylesheet entry point.
  *
@@ -64,3 +65,5 @@
 .stride-workspace .product-detail-page .detail-product-identity > .status-badge-info { color: var(--ui-info); }
 .stride-workspace .product-detail-page .detail-product-identity > .status-badge-neutral { color: var(--ui-text-secondary); }
 
+
+@import "./metrico-brand.css";

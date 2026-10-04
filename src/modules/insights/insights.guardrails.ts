@@ -38,7 +38,7 @@ export function buildVerifiedMerchantBrief(input: BriefInput): MerchantBrief {
         id: "decision-engine-unavailable",
         tone: "warning",
         title: "Decision intelligence is temporarily unavailable",
-        body: "Stride can still explain the verified commerce and provider evidence below, but it cannot give an all-clear while the deterministic decision engine is unavailable.",
+        body: "Metrico can still explain the verified commerce and provider evidence below, but it cannot give an all-clear while the deterministic decision engine is unavailable.",
         href: "/app/intelligence",
         actionLabel: "Open decisions",
       },
@@ -50,7 +50,7 @@ export function buildVerifiedMerchantBrief(input: BriefInput): MerchantBrief {
         id: "action-decision-engine-unavailable",
         priority: 0,
         title: "Restore decision intelligence before treating the store as all-clear",
-        body: "The decision engine did not return evidence for this brief, so Stride will not infer that no action is needed.",
+        body: "The decision engine did not return evidence for this brief, so Metrico will not infer that no action is needed.",
         href: "/app/intelligence",
         actionLabel: "Open decisions",
       }];
@@ -89,14 +89,14 @@ export function answerVerifiedStrideQuestion(question: string, input: BriefInput
       topic: "priority",
       title: firstAction ? `Start with: ${firstAction.title}` : "Decision intelligence is temporarily unavailable",
       answer: firstAction
-        ? `${firstAction.body} The deterministic decision engine is currently unavailable, so this priority comes only from the other verified evidence Stride can still read.`
-        : "Stride cannot honestly give an all-clear or rank deterministic decisions while the decision engine is unavailable. Review data health or retry Decisions first.",
+        ? `${firstAction.body} The deterministic decision engine is currently unavailable, so this priority comes only from the other verified evidence Metrico can still read.`
+        : "Metrico cannot honestly give an all-clear or rank deterministic decisions while the decision engine is unavailable. Review data health or retry Decisions first.",
       details: brief.attention.slice(0, 4).map((item) => `${item.title}: ${item.body}`),
       actions: firstAction
         ? [{ label: firstAction.actionLabel, href: firstAction.href }, { label: "Open decisions", href: "/app/intelligence" }]
         : [{ label: "Open decisions", href: "/app/intelligence" }, { label: "Review data health", href: "/app/settings/data-quality" }],
       sources: brief.sources.filter((source) => source.state !== "unavailable").map((source) => source.label),
-      caveat: "Decision-engine evidence is unavailable, so Stride is not treating an empty recommendation set as proof that nothing needs attention.",
+      caveat: "Decision-engine evidence is unavailable, so Metrico is not treating an empty recommendation set as proof that nothing needs attention.",
     };
   }
 
@@ -134,23 +134,23 @@ function dataQualityAnswer(input: BriefInput): StrideAnswer {
   const metaConnected = overview.availability.meta.connected;
 
   const pixelDetail = pixelState === "ready"
-    ? `Stride Pixel evidence is available${input.pixel?.dataQuality.state ? ` and reports ${input.pixel.dataQuality.state.toLowerCase().replace("_", " ")} data quality` : ""}.`
+    ? `Metrico Pixel evidence is available${input.pixel?.dataQuality.state ? ` and reports ${input.pixel.dataQuality.state.toLowerCase().replace("_", " ")} data quality` : ""}.`
     : pixelState === "loading"
-      ? "Stride Pixel is active, but the current storefront evidence is still loading."
+      ? "Metrico Pixel is active, but the current storefront evidence is still loading."
       : pixelState === "error"
-        ? `Stride Pixel is active, but the current evidence could not be loaded${input.pixelError ? `: ${input.pixelError}` : "."}`
-        : "Stride Pixel is not active for this store.";
+        ? `Metrico Pixel is active, but the current evidence could not be loaded${input.pixelError ? `: ${input.pixelError}` : "."}`
+        : "Metrico Pixel is not active for this store.";
 
   return {
     topic: "general",
     title: "Data quality and trust",
     answer: shopifyReady
-      ? "Shopify commerce truth is ready. Stride keeps Meta attribution, Pixel behavior and inventory trust separate so missing or weaker evidence cannot silently become business truth."
+      ? "Shopify commerce truth is ready. Metrico keeps Meta attribution, Pixel behavior and inventory trust separate so missing or weaker evidence cannot silently become business truth."
       : "Shopify is connected, but order-history coverage still needs attention. Treat long-window commerce conclusions as incomplete until that source is ready.",
     details: [
       `Shopify commerce: ${shopifyReady ? "order-history coverage is ready for current commerce analysis" : "order-history coverage still needs attention"}.`,
       `Meta Ads: ${metaConnected ? `${overview.availability.meta.selectedAdAccounts} selected account${overview.availability.meta.selectedAdAccounts === 1 ? "" : "s"}; provider attribution remains separate from Shopify truth` : "not connected, so paid-media explanations are limited"}.`,
-      `Stride Pixel: ${pixelDetail}`,
+      `Metrico Pixel: ${pixelDetail}`,
       `Inventory: mode is ${inventoryMode.toLowerCase()}; ${inventoryMode === "TRUSTED" ? "stock evidence may drive deterministic inventory actions" : "inventory remains diagnostic and cannot drive restock actions"}.`,
     ],
     actions: [
@@ -158,16 +158,16 @@ function dataQualityAnswer(input: BriefInput): StrideAnswer {
       { label: "Review integrations", href: "/app/integrations" },
       { label: "Review inventory trust", href: "/app/settings/inventory" },
     ],
-    sources: ["Shopify commerce", "Meta Ads", "Stride Pixel", "Inventory trust mode"],
-    caveat: "Stride reports the state of each source separately. It does not fill missing evidence with assumptions or blend foreign-currency provider data into store-currency economics.",
+    sources: ["Shopify commerce", "Meta Ads", "Metrico Pixel", "Inventory trust mode"],
+    caveat: "Metrico reports the state of each source separately. It does not fill missing evidence with assumptions or blend foreign-currency provider data into store-currency economics.",
   };
 }
 
 function unsupportedAnswer(): StrideAnswer {
   return {
     topic: "general",
-    title: "I can’t answer that from Stride’s current verified evidence",
-    answer: "Ask Stride V1 only answers question families that map directly to data Stride already calculates. I won’t substitute a generic business brief and pretend it answered an unsupported question.",
+    title: "I can’t answer that from Metrico’s current verified evidence",
+    answer: "Ask Metrico V1 only answers question families that map directly to data Metrico already calculates. I won’t substitute a generic business brief and pretend it answered an unsupported question.",
     details: [
       "You can ask about overall performance, revenue and orders.",
       "You can ask about post-ad economics and paid-media efficiency.",

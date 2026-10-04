@@ -27,13 +27,13 @@ export function BillingFeatureGate({
   if (!store) return null;
   if (billing.loading || !billing.data) {
     if (billing.error) {
-      return <StatePanel tone="error" eyebrow="PLAN ACCESS" title="Stride could not verify plan access." description={billing.error} action={<button className="secondary-button" type="button" onClick={() => void billing.reload()}>Retry</button>} />;
+      return <StatePanel tone="error" eyebrow="PLAN ACCESS" title="Metrico could not verify plan access." description={billing.error} action={<button className="secondary-button" type="button" onClick={() => void billing.reload()}>Retry</button>} />;
     }
-    return <StatePanel eyebrow="PLAN ACCESS" title="Checking your Stride plan…" />;
+    return <StatePanel eyebrow="PLAN ACCESS" title="Checking your Metrico plan…" />;
   }
 
   if (!billing.data.accessActive) {
-    return <StatePanel tone="error" eyebrow="TRIAL ENDED" title="Choose a plan to continue." action={<Link className="secondary-button" href="/app/billing">Manage plan in Shopify</Link>} description={`Your Stride trial or subscription is no longer active. Essentials is ${STRIDE_PRICING.essentials}/month and Pro is ${STRIDE_PRICING.pro}/month.`} />;
+    return <StatePanel tone="error" eyebrow="TRIAL ENDED" title="Choose a plan to continue." action={<Link className="secondary-button" href="/app/billing">Manage plan in Shopify</Link>} description={`Your Metrico trial or subscription is no longer active. Essentials is ${STRIDE_PRICING.essentials}/month and Pro is ${STRIDE_PRICING.pro}/month.`} />;
   }
 
   if (!featureAllowed(billing.data, feature)) {

@@ -160,7 +160,7 @@ export function setAuthSession(session: CachedAuthSession, broadcast = true) {
 }
 
 /**
- * Ask already-open Stride tabs for their current short-lived access session.
+ * Ask already-open Metrico tabs for their current short-lived access session.
  * This avoids rotating the shared HttpOnly refresh cookie just because a new
  * tab was opened. The token is never persisted to localStorage.
  *

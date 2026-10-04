@@ -26,8 +26,8 @@ test("Journeys index opens a retained visitor journey and its session", async ({
     } },
   });
   await page.goto("/app/behavior/journeys");
-  await expect(page.getByRole("heading", { name: "Journeys", exact: true })).toBeVisible();
-  await page.getByRole("link", { name: "Open journey" }).click();
+  await expect(page.getByRole("heading", { name: "Sessions", exact: true })).toBeVisible();
+  await page.locator('a[href="/app/behavior/journeys/visitor_layout"]').click();
   await expect(page.getByRole("heading", { name: "Visitor visitor_layout" })).toBeVisible();
   await page.getByRole("link", { name: "Inspect session" }).click();
   await expect(page.getByRole("heading", { name: "Observed touches" })).toBeVisible();

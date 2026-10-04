@@ -1,23 +1,23 @@
-# Stride — App Store listing package
+# Metrico — App Store listing package
 
 Prepared for the current product. Ahmed confirmed the commercial terms on 2026-10-03 (Africa/Cairo). Publish after live validation of the linked Shopify installation and advertised providers. This document is not a submitted listing.
 
 ## Listing fields
 
-**App name:** Stride
+**App name:** Metrico
 
 **App card subtitle:** Connect product sales and ad spend to guide your next decision
 
 **App introduction:** See product sales, ad spend and stock together to decide what needs attention.
 
-**App details:** Stride connects Shopify commerce with your advertising activity so you can investigate products, campaigns and stock in one workspace. Review product-to-ad relationships, storefront behavior and calculated recommendations before deciding what to change. Start with one advertising channel or connect multiple channels on Pro. Recommendations are read-only; Stride does not change your campaign budgets automatically. Provider features require authorized accounts and completed setup.
+**App details:** Metrico connects Shopify commerce with your advertising activity so you can investigate products, campaigns and stock in one workspace. Review product-to-ad relationships, storefront behavior and calculated recommendations before deciding what to change. Start with one advertising channel or connect multiple channels on Pro. Recommendations are read-only; Metrico does not change your campaign budgets automatically. Provider features require authorized accounts and completed setup.
 
 **Features:**
 
 1. Connect Shopify product sales, refunds and inventory with advertising activity.
 2. Investigate campaigns, ads and product-to-ad relationships in one workspace.
 3. Review stock context alongside paid activity before changing your campaigns.
-4. Explore storefront sessions and purchase paths with the Stride Pixel.
+4. Explore storefront sessions and purchase paths with the Metrico Pixel.
 5. Use calculated, read-only recommendations to prioritize your next review.
 
 **Supported UI language:** English. Do not list languages unsupported by the complete merchant UI.
@@ -52,11 +52,11 @@ The domain and support/reviewer/emergency mailboxes are pending Ahmed's domain. 
 
 ## Asset capture sheet
 
-Capture real shipped UI with sensitive details removed. Do not use landing-page illustrations as production evidence or invent customer results. Prepare 3–6 desktop screenshots at 1600 × 900 (16:9), plus the approved Stride logo exported as a 1200 × 1200 icon.
+Capture real shipped UI with sensitive details removed. Do not use landing-page illustrations as production evidence or invent customer results. Prepare 3–6 desktop screenshots at 1600 × 900 (16:9), plus the approved Metrico logo exported as a 1200 × 1200 icon.
 
 | Route | Caption | Alt text |
 | --- | --- | --- |
-| `/app/overview` | See what needs your attention | Stride overview with commerce and connected advertising activity |
+| `/app/overview` | See what needs your attention | Metrico overview with commerce and connected advertising activity |
 | `/app/intelligence/product-ads` | Connect products with paid activity | Product-to-ad analysis with commerce, ads and mapping status |
 | `/app/inventory` | Put stock beside campaign decisions | Product stock and observed sales context |
 | `/app/ads/campaigns` | Investigate your campaigns | Campaign reporting for an authorized advertising account |
@@ -69,7 +69,7 @@ Optional mobile capture: actual Home and workspace navigation. Exclude browser c
 
 Record a functional walkthrough in the linked test installation, separate from promotional media:
 
-1. “Stride opens from Shopify Admin using your Shopify session. No separate password is needed.” Show installation and opening.
+1. “Metrico opens from Shopify Admin using your Shopify session. No separate password is needed.” Show installation and opening.
 2. “Plan & billing opens Shopify's hosted plans. Essentials uses one channel; Pro supports multiple channels. Shopify confirms trial eligibility.” Show decline recovery, approval and refresh.
 3. “Connections shows Shopify and your advertising account.” Show sync and reviewer-safe account selection.
 4. “Home brings commerce and advertising together.” Show actual populated and unavailable states.

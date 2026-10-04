@@ -1,4 +1,4 @@
-# Stride frontend post-merge backend contract
+# Metrico frontend post-merge backend contract
 
 Authoritative backend `main`: `b83c585647cb0ba678772db3ffa81160f0f96a5f` (merged PR #131).
 

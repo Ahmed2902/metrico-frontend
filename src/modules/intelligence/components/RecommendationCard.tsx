@@ -66,7 +66,7 @@ export function RecommendationCard({
       ) : null}
 
       <details className="mx-5 mb-4 overflow-hidden rounded-xl border border-[var(--ws-border)]">
-        <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Why Stride flagged this</summary>
+        <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Why Metrico flagged this</summary>
         <EvidencePanel recommendation={recommendation} />
       </details>
 
@@ -235,7 +235,7 @@ function ComparativeEvidence({
           <p>
             {currency
               ? `Spend, CPA, CPM and purchase value are shown in ${currency}.`
-              : "The evidence source did not provide a currency, so Stride does not assume one for monetary values."}
+              : "The evidence source did not provide a currency, so Metrico does not assume one for monetary values."}
           </p>
           {hasAttributedPurchases ? <p>Meta-attributed purchases can be fractional because they are provider attribution values, not literal Shopify order counts.</p> : null}
         </div>

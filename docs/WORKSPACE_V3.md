@@ -1,6 +1,6 @@
-# Stride Workspace V3
+# Metrico Workspace V3
 
-Stride V3 is an explanation-first commerce intelligence workspace. The interface should let a merchant answer three questions quickly:
+Metrico V3 is an explanation-first commerce intelligence workspace. The interface should let a merchant answer three questions quickly:
 
 1. What changed?
 2. Why does it matter?
@@ -45,7 +45,7 @@ V3 does not blend evidence models silently.
 
 - Shopify remains commerce truth for orders, refunds and product economics.
 - Meta provider ROAS / purchases remain provider attribution evidence.
-- Stride Pixel is first-party observed storefront evidence.
+- Metrico Pixel is first-party observed storefront evidence.
 - Product x Ads uses explicit mapping evidence.
 - Multi-currency advertising evidence remains isolated unless a defined conversion method exists.
 
@@ -67,4 +67,4 @@ Existing secondary/detail routes may continue using `AnalyticsKpi` and legacy ta
 The V3 implementation is intentionally split into two large changes:
 
 1. Refactor / redesign: shared visual system and existing workspace migration.
-2. New capabilities: Insights / Ask Stride and deterministic natural-language merchant explanations.
+2. New capabilities: Insights / Ask Metrico and deterministic natural-language merchant explanations.

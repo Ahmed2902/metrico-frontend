@@ -45,19 +45,19 @@ export function InsightsScreen() {
   if (!store) return null;
 
   if (dashboard.loading && !dashboard.data) {
-    return <div className="feature-page v3-insights-page"><PageHeader eyebrow="Business brief" title="Insights" description="Turning verified store data into clear business explanations." /><StatePanel title="Reading your business…" description="Stride is combining commerce, advertising, inventory, decisions and storefront signals into one brief." /></div>;
+    return <div className="feature-page v3-insights-page"><PageHeader eyebrow="Business brief" title="Insights" description="Turning verified store data into clear business explanations." /><StatePanel title="Reading your business…" description="Metrico is combining commerce, advertising, inventory, decisions and storefront signals into one brief." /></div>;
   }
 
   if (dashboard.error || !dashboard.data) {
-    return <div className="feature-page v3-insights-page"><PageHeader eyebrow="Business brief" title="Insights" description="Plain-English explanations grounded in Stride data." /><StatePanel tone="error" title="Insights could not be built." description={dashboard.error ?? "The business dashboard did not return enough evidence to generate the brief."} action={<button className="secondary-button" type="button" onClick={() => void dashboard.reload()}>Retry</button>} /></div>;
+    return <div className="feature-page v3-insights-page"><PageHeader eyebrow="Business brief" title="Insights" description="Plain-English explanations grounded in Metrico data." /><StatePanel tone="error" title="Insights could not be built." description={dashboard.error ?? "The business dashboard did not return enough evidence to generate the brief."} action={<button className="secondary-button" type="button" onClick={() => void dashboard.reload()}>Retry</button>} /></div>;
   }
 
   if (!dashboard.data.overview.availability.shopify.connected) {
-    return <div className="feature-page v3-insights-page"><PageHeader eyebrow="Business brief" title="Insights" description="Plain-English explanations grounded in verified Stride data." /><StatePanel eyebrow="SHOPIFY REQUIRED" title="Connect Shopify before Stride explains the business." description="Shopify orders, refunds and product economics establish the commerce source of truth first." action={<Link className="primary-button" href="/app/integrations">Connect Shopify</Link>} /></div>;
+    return <div className="feature-page v3-insights-page"><PageHeader eyebrow="Business brief" title="Insights" description="Plain-English explanations grounded in verified Metrico data." /><StatePanel eyebrow="SHOPIFY REQUIRED" title="Connect Shopify before Metrico explains the business." description="Shopify orders, refunds and product economics establish the commerce source of truth first." action={<Link className="primary-button" href="/app/integrations">Connect Shopify</Link>} /></div>;
   }
 
   if (!brief) {
-    return <div className="feature-page v3-insights-page"><PageHeader eyebrow="Business brief" title="Insights" description="Plain-English explanations grounded in Stride data." /><StatePanel tone="error" title="Insights could not be built." description="The current verified evidence was not sufficient to generate the brief." /></div>;
+    return <div className="feature-page v3-insights-page"><PageHeader eyebrow="Business brief" title="Insights" description="Plain-English explanations grounded in Metrico data." /><StatePanel tone="error" title="Insights could not be built." description="The current verified evidence was not sufficient to generate the brief." /></div>;
   }
 
   const refresh = async () => {
@@ -69,10 +69,10 @@ export function InsightsScreen() {
     <div className="feature-page v3-insights-page">
       <PageHeader eyebrow="Business brief" title="Insights" description="What changed, what needs attention, and what to do next — based on verified store data." actions={<><button className="secondary-button" type="button" disabled={dashboard.loading || pixel.loading} onClick={() => void refresh()}>Refresh brief</button><Link className="primary-button" href="/app/intelligence">Open decisions</Link></>} />
 
-      <section className="v3-insights-hero"><div className="v3-insights-hero-copy"><div className="v3-insights-kicker"><span className="v3-insights-status-dot" />Verified business brief</div><h2>{brief.headline}</h2><p>{brief.summary}</p><div className="v3-insights-meta"><span>{brief.period}</span><span>Facts calculated by Stride</span><span>Evidence-backed</span></div></div><div className="v3-insights-hero-actions"><Link href="/app/analytics">Performance</Link><Link href="/app/ads">Advertising</Link><Link href="/app/inventory">Inventory</Link><Link href="/app/behavior">Storefront</Link></div></section>
+      <section className="v3-insights-hero"><div className="v3-insights-hero-copy"><div className="v3-insights-kicker"><span className="v3-insights-status-dot" />Verified business brief</div><h2>{brief.headline}</h2><p>{brief.summary}</p><div className="v3-insights-meta"><span>{brief.period}</span><span>Facts calculated by Metrico</span><span>Evidence-backed</span></div></div><div className="v3-insights-hero-actions"><Link href="/app/analytics">Performance</Link><Link href="/app/ads">Advertising</Link><Link href="/app/inventory">Inventory</Link><Link href="/app/behavior">Storefront</Link></div></section>
 
       <main className="v3-insights-brief">
-        <BriefSection eyebrow="What changed" title="The business movement Stride can verify" description="Current period compared with the immediately preceding period." items={brief.changes} empty="No reliable period-over-period movement is available yet." />
+        <BriefSection eyebrow="What changed" title="The business movement Metrico can verify" description="Current period compared with the immediately preceding period." items={brief.changes} empty="No reliable period-over-period movement is available yet." />
         <BriefSection eyebrow="Needs attention" title="The issues worth looking at first" description="Decision-engine findings, economics pressure, inventory risk and data-quality warnings are prioritized here." items={brief.attention} empty="No urgent issue is currently surfaced from the evidence available to this brief." />
         <BriefSection eyebrow="Positive signals" title="What is moving in the right direction" description="Improvements stay visible so the brief is not only a list of problems." items={brief.positives} empty="No strong positive period-over-period signal crossed the explanation threshold yet." />
 

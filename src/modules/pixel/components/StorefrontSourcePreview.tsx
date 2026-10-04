@@ -38,7 +38,7 @@ export function StorefrontSourcePreview() {
           }))} />
           <p className="data-footnote compact">Source-touch evidence is descriptive and non-unique across sources: one observed session can contribute to multiple source bars. Meta remains combined here when the persisted attribution source does not identify Facebook vs Instagram; individual Sessions split the surface only when UTM/referrer evidence supports it.</p>
         </div>
-      ) : <StatePanel title={source.loading ? "Loading traffic sources…" : "No traffic-source evidence yet."} description="Sources appear after Stride Pixel has observed and rolled up storefront sessions." />}
+      ) : <StatePanel title={source.loading ? "Loading traffic sources…" : "No traffic-source evidence yet."} description="Sources appear after Metrico Pixel has observed and rolled up storefront sessions." />}
     </section>
   );
 }

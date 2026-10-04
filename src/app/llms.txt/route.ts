@@ -8,9 +8,9 @@ import { getSiteUrl } from "@/modules/marketing-site/seo";
 export function GET() {
   const base = getSiteUrl();
   const lines = [
-    "# Stride",
+    "# Metrico",
     "",
-    "> Commerce and advertising intelligence for Shopify brands. Stride connects Shopify commerce truth with supported paid-media evidence while preserving source, account, attribution, currency, product-mapping, and data-availability boundaries.",
+    "> Commerce and advertising intelligence for Shopify brands. Metrico connects Shopify commerce truth with supported paid-media evidence while preserving source, account, attribution, currency, product-mapping, and data-availability boundaries.",
     "",
     "This llms.txt file is an experimental discovery aid for systems that choose to read the emerging convention. It is not required for Google indexing and does not replace robots.txt, sitemap.xml, structured data, or normal crawlable HTML.",
     "",
@@ -57,7 +57,7 @@ export function GET() {
     "- First-party storefront observations remain distinct from provider attribution and are not presented as automatic causal proof.",
     "- Missing evidence is not intentionally coerced into factual zero.",
     "- Product-to-ad mappings preserve ambiguity when the evidence does not support a deterministic relationship.",
-    "- Stride V1 decision support is read-only with respect to campaign mutation; recommendations remain merchant-controlled.",
+    "- Metrico V1 decision support is read-only with respect to campaign mutation; recommendations remain merchant-controlled.",
     "",
   ];
 

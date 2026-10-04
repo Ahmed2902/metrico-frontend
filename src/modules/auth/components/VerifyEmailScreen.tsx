@@ -47,7 +47,7 @@ export function VerifyEmailScreen({ token, email, deliveryFailed = false }: { to
     <AuthFrame
       eyebrow="Email verification"
       title={status === "verified" ? "Email verified." : token ? "Verifying your email…" : "Check your inbox."}
-      description={status === "verified" ? "Your password account is ready to sign in." : "Stride requires verified email ownership before creating a password session."}
+      description={status === "verified" ? "Your password account is ready to sign in." : "Metrico requires verified email ownership before creating a password session."}
     >
       {status === "verifying" ? <div className="auth-field-hint">Validating the one-time verification link…</div> : null}
       {message ? <div className={status === "error" || deliveryFailed ? "auth-error" : "auth-field-hint"} role="status">{message}</div> : null}

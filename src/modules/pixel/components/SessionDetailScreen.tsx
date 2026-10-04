@@ -66,7 +66,7 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
             <div><strong>Checkout started</strong><span>{formatDateTime(data.checkoutStartedAt)}</span></div>
             <div><strong>Checkout completed</strong><span>{formatDateTime(data.checkoutCompletedAt)}</span></div>
             <div><strong>Order link</strong><span>{titleCase(data.orderLinkStatus)}</span></div>
-            <div><strong>Processed by Stride</strong><span>{formatDateTime(data.materializedAt)}</span></div>
+            <div><strong>Processed by Metrico</strong><span>{formatDateTime(data.materializedAt)}</span></div>
           </div>
           {data.order ? <div className="mt-4 rounded-xl border border-[var(--v3-border)] p-4"><div className="flex items-center justify-between gap-3"><strong>{data.order.name}</strong><StatusBadge status={data.order.isTest ? "TEST" : data.order.cancelledAt ? "CANCELLED" : "VALID ORDER"} tone={data.order.isTest || data.order.cancelledAt ? "warn" : "good"} /></div><div className="mt-2 text-sm opacity-75">{formatMoney(data.order.currentTotalAmount, data.order.currencyCode)} · {formatDateTime(data.order.shopifyCreatedAt)}</div></div> : null}
         </aside>

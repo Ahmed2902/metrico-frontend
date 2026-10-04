@@ -52,7 +52,7 @@ function bootstrapShopify() {
 }
 
 async function shopifyOnly(): Promise<never> {
-  throw new Error("Open Stride from Shopify Admin to sign in.");
+  throw new Error("Open Metrico from Shopify Admin to sign in.");
 }
 
 export function SessionProvider({ children }: { children: React.ReactNode }) {
@@ -126,7 +126,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         if (active) {
           if (!identityEstablished) setUser(null);
           setStores([]);
-          setError(err instanceof Error ? err.message : "Stride session could not be loaded.");
+          setError(err instanceof Error ? err.message : "Metrico session could not be loaded.");
         }
       } finally {
         if (active) setReady(true);

@@ -144,7 +144,7 @@ test('Meta permission step is plain English and never asks for a token or ID', a
     },
   });
   await page.goto('/app/integrations');
-  await expect(page.getByText('Allow Stride to send confirmed purchases to Meta')).toBeVisible();
+  await expect(page.getByText('Allow Metrico to send confirmed purchases to Meta')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Continue with Meta' })).toBeVisible();
   await expect(page.getByText(/API key, Pixel ID, or Dataset ID/)).toBeVisible();
   await expect(page.locator('input[type="password"]')).toHaveCount(0);
@@ -384,3 +384,41 @@ test('a successful ad-data status retry clears a failed manual-update error', as
   await expect(panel.getByText('We couldn’t check ad data updates.')).toHaveCount(0);
   await expect(panel.getByRole('button', { name: 'Update now' })).toBeEnabled();
 });
+
+for (const mode of ['ready', 'permission', 'empty'] as const) {
+  test(`Google managed purchase sharing handles ${mode} without exposing credentials`, async ({ page }) => {
+    let input: unknown;
+    await installSignedInApiMock(page, {
+      ...emptyConnections,
+      [`GET ${setupOptions}`]: request => ({ json: {
+        ...metaSetup, provider: new URL(request.url()).searchParams.get('provider'),
+        ready: mode === 'ready', needsPermission: mode === 'permission',
+        options: mode === 'ready' ? [{ id: '1234567890:55', name: 'Confirmed orders', accountName: 'Store Google Ads', adAccountId: '1234567890', lastActivityAt: null }] : [],
+      } }),
+      [`POST ${managedDestinations}`]: request => {
+        input = request.postDataJSON();
+        return { json: { id: 'google-destination', provider: 'GOOGLE_ADS', externalId: '55', displayName: 'Confirmed orders', status: 'ACTIVE', configJson: { authSource: 'GOOGLE_ADS_CONNECTION' } } };
+      },
+    });
+    await page.goto('/app/integrations');
+    await page.getByLabel('Ad channel for purchase sharing').selectOption('GOOGLE_ADS');
+    if (mode === 'ready') {
+      const choice = page.getByLabel('Google Ads purchase destination');
+      await expect(choice).toHaveValue('1234567890:55');
+      await choice.focus(); await expect(choice).toBeFocused();
+      await page.getByRole('button', { name: 'Turn on purchase sharing' }).click();
+      await expect(page.getByRole('status').filter({ hasText: 'Google Ads purchase sharing is on' })).toBeVisible();
+      expect(input).toEqual({ provider: 'GOOGLE_ADS', optionId: '1234567890:55' });
+    } else if (mode === 'permission') {
+      await expect(page.getByRole('button', { name: 'Continue with Google Ads' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Turn on purchase sharing' })).toHaveCount(0);
+    } else {
+      await expect(page.getByText(/Website tags and manager-owned actions are not eligible/)).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Check Google Ads connection' })).toHaveAttribute('href', '/app/integrations#google-ads');
+      await expect(page.getByRole('button', { name: 'Turn on purchase sharing' })).toHaveCount(0);
+    }
+    await expect(page.locator('input[type="password"]')).toHaveCount(0);
+    await expect(page.getByLabel('Conversion action ID')).toHaveCount(0);
+    expect(await page.content()).not.toContain('accessToken');
+  });
+}

@@ -46,9 +46,9 @@ export function PixelIntegrationPanel() {
         lastEventAt: result.lastEventAt,
         lastError: result.lastError,
       });
-      setNotice("Stride Pixel is installed. Storefront events will appear after eligible customer activity is received.");
+      setNotice("Metrico Pixel is installed. Storefront events will appear after eligible customer activity is received.");
     } catch (error) {
-      setMutationError(errorMessage(error, "Stride Pixel could not be installed"));
+      setMutationError(errorMessage(error, "Metrico Pixel could not be installed"));
     } finally {
       setInstalling(false);
     }
@@ -61,7 +61,7 @@ export function PixelIntegrationPanel() {
           <div className="provider-logo">P</div>
           <div>
             <span>First-party storefront evidence</span>
-            <h2>Stride Pixel</h2>
+            <h2>Metrico Pixel</h2>
             <p>Observed Shopify storefront behavior, session journeys, and exact provider-ID touch evidence.</p>
           </div>
         </div>
@@ -73,7 +73,7 @@ export function PixelIntegrationPanel() {
 
       {status.error && !installedResult ? <StatePanel tone="error" title="Pixel status could not be loaded." description={status.error} action={<button className="secondary-button" type="button" onClick={() => void status.reload()}>Retry</button>} /> : null}
       {mutationError ? <StatePanel tone="error" title="Pixel installation was not changed." description={mutationError} /> : null}
-      {notice ? <div className="oauth-success-banner"><div className="oauth-success-icon">✓</div><div><span>Stride Pixel</span><strong>{notice}</strong></div></div> : null}
+      {notice ? <div className="oauth-success-banner"><div className="oauth-success-icon">✓</div><div><span>Metrico Pixel</span><strong>{notice}</strong></div></div> : null}
 
       {data ? (
         <>
@@ -93,7 +93,7 @@ export function PixelIntegrationPanel() {
 
           <div className="provider-card-actions">
             <button className={installed ? "secondary-button" : "primary-button"} type="button" disabled={!canManage || installing || data.status === "PROVISIONING"} onClick={() => void install()}>
-              {installing ? "Installing…" : installed ? "Reinstall / repair pixel" : data.status === "PROVISIONING" ? "Installation in progress" : "Install Stride Pixel"}
+              {installing ? "Installing…" : installed ? "Reinstall / repair pixel" : data.status === "PROVISIONING" ? "Installation in progress" : "Install Metrico Pixel"}
             </button>
             <Link className="secondary-button" href="/app/behavior">Behavior analytics</Link>
             <Link className="secondary-button" href="/app/attribution">Journey attribution</Link>
@@ -104,7 +104,7 @@ export function PixelIntegrationPanel() {
 
           {!canManage ? <StatePanel eyebrow="READ ONLY" title="Only store Owners/Admins can install or repair the Pixel." description="You can inspect status, behavior analytics, attribution evidence, and pseudonymous sessions with your current store access." /> : null}
         </>
-      ) : status.loading ? <div className="surface-loading">Reading Stride Pixel installation state…</div> : null}
+      ) : status.loading ? <div className="surface-loading">Reading Metrico Pixel installation state…</div> : null}
     </section>
   );
 }

@@ -82,7 +82,7 @@ export function AppSidebar({ open = false, onClose }: { open?: boolean; onClose?
           <Link href={scopedWorkspaceHref("/app/settings/data-quality", searchParams)} onClick={onClose}>Details</Link>
         </div>
         <HealthRow label="Shopify" active={shopifyActive} detail={shopifyActive ? relativeTime(store?.shopifyConnection?.lastSyncedAt) : "Offline"} />
-        <HealthRow label="Stride Pixel" active={pixelActive} detail={pixelActive ? relativeTime(store?.pixelInstallation?.lastEventAt) : "Not active"} />
+        <HealthRow label="Metrico Pixel" active={pixelActive} detail={pixelActive ? relativeTime(store?.pixelInstallation?.lastEventAt) : "Not active"} />
         <Link className="text-action stride-v2-health-providers" href="/app/integrations" onClick={onClose}>Advertising connections →</Link>
       </div>
     </aside>

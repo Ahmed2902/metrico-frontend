@@ -14,7 +14,7 @@ export default function AlternativesPage() {
     <MarketingHub
       eyebrow="Alternatives"
       title="Choose an alternative because the job changed—not because the feature list got longer."
-      intro="Replacement searches work best when you define the mismatch first. These pages explain where Stride's Shopify × paid-media operating model differs without claiming that one platform is universally better. Verify current competitor features and pricing with the vendor."
+      intro="Replacement searches work best when you define the mismatch first. These pages explain where Metrico's Shopify × paid-media operating model differs without claiming that one platform is universally better. Verify current competitor features and pricing with the vendor."
       items={alternativePages.map((page) => ({ ...page, href: `/alternatives/${page.slug}` }))}
     />
   );

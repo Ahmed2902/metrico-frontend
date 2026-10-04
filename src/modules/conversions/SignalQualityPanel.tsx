@@ -111,7 +111,7 @@ const reasons: Record<string, string> = {
   ENTITLEMENT_BLOCKED: "Your current plan does not include this ad channel.",
   PROVIDER_REJECTED:
     "The ad platform rejected the event. Review sharing activity.",
-  PROVIDER_RETRY: "Stride will retry a temporary delivery failure.",
+  PROVIDER_RETRY: "Metrico will retry a temporary delivery failure.",
   EVENT_EXPIRED: "The event expired before it could be sent.",
   INSTALLATION_REVOKED: "Sharing stopped for an older Shopify installation.",
 };
@@ -500,7 +500,7 @@ export function SignalQualityPanel() {
                               Another integration shares these events
                             </option>
                             <option value="STRIDE_EXCLUSIVE">
-                              Stride owns sharing for this destination
+                              Metrico owns sharing for this destination
                             </option>
                           </select>
                         </label>
@@ -567,7 +567,7 @@ export function SignalQualityPanel() {
                         <p>
                           Tracking ownership:{" "}
                           {destination.overlapPolicy === "STRIDE_EXCLUSIVE"
-                            ? "Stride"
+                            ? "Metrico"
                             : destination.overlapPolicy === "OTHER_TRACKER"
                               ? "Another integration"
                               : "Review needed"}
@@ -581,14 +581,14 @@ export function SignalQualityPanel() {
                       <p className={styles.note}>
                         Review Shopify native integrations, theme scripts and
                         other tracking apps. They use different event IDs and
-                        can count the same action separately. Stride does not
+                        can count the same action separately. Metrico does not
                         switch them off automatically.
                       </p>
                     ) : null}
                     {provider.provider === "META" ? (
                       <p className={styles.note}>
-                        Browser pairing requires the Stride browser signals app
-                        embed in your live theme. It covers page views, product
+                        Browser pairing requires the Metrico browser signals app
+                        embed in your live theme. In Shopify, open Online Store → Themes → Customize → App embeds, enable Metrico browser signals and save. Return here to verify collection and pairing. It covers page views, product
                         views and cart additions. Checkout and Purchase remain
                         server-side. Existing Meta browser scripts and sensitive
                         page context prevent pairing.
@@ -597,7 +597,7 @@ export function SignalQualityPanel() {
                     {provider.provider !== "GOOGLE_ADS" ? (
                       <p className={styles.note}>
                         Choose the synced catalog linked to this destination in
-                        the ad platform. Only exact mappings are shared; Stride
+                        the ad platform. Only exact mappings are shared; Metrico
                         cannot infer the platform’s catalog association.
                       </p>
                     ) : null}
@@ -614,7 +614,7 @@ export function SignalQualityPanel() {
         })}
       </div>
       <p className={styles.note}>
-        Shopify remains the source of purchase truth. Stride uses observed,
+        Shopify remains the source of purchase truth. Metrico uses observed,
         consented evidence. Other tracking apps and native platform integrations
         may count events separately.
       </p>
@@ -703,7 +703,7 @@ export function AcquisitionPanel() {
         <p role="status">Loading acquisition channels…</p>
       ) : report.data?.items?.length === 0 ? (
         <p>
-          Channels will appear after Stride records permitted storefront visits.
+          Channels will appear after Metrico records permitted storefront visits.
         </p>
       ) : null}
       <div className={styles.tableScroll}>

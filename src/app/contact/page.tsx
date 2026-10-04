@@ -4,7 +4,7 @@ import { buildPublicMetadata } from "@/modules/marketing-site/seo";
 
 export const metadata: Metadata = buildPublicMetadata({
   title: "Contact",
-  description: "Contact Stride about merchant support, privacy, data processing, billing, or security.",
+  description: "Contact Metrico about merchant support, privacy, data processing, billing, or security.",
   path: "/contact",
 });
 
@@ -14,7 +14,7 @@ export default function ContactPage() {
   return (
     <LegalPage
       eyebrow="Contact"
-      title="Talk to the Stride team."
+      title="Talk to the Metrico team."
       intro={supportEmail
         ? "Questions about Shopify setup, provider connections, privacy, billing, security, or advertising intelligence can be routed through the support address below."
         : "This deployment does not have a public support mailbox configured yet. Configure a real monitored address before production launch."

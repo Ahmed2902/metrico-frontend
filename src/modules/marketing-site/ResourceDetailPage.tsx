@@ -8,38 +8,38 @@ export function ResourceDetailPage({ page, path, parentLabel, parentHref }: { pa
   const schema = {
     "@context": "https://schema.org",
     "@graph": [
-      { "@type": "WebPage", name: page.title, description: page.description, url: absoluteUrl(path), isPartOf: { "@type": "WebSite", name: "Stride", url: absoluteUrl("/") } },
+      { "@type": "WebPage", name: page.title, description: page.description, url: absoluteUrl(path), isPartOf: { "@type": "WebSite", name: "Metrico", url: absoluteUrl("/") } },
       { "@type": "BreadcrumbList", itemListElement: [
-        { "@type": "ListItem", position: 1, name: "Stride", item: absoluteUrl("/") },
+        { "@type": "ListItem", position: 1, name: "Metrico", item: absoluteUrl("/") },
         { "@type": "ListItem", position: 2, name: parentLabel, item: absoluteUrl(parentHref) },
         { "@type": "ListItem", position: 3, name: page.title, item: absoluteUrl(path) },
       ] },
     ],
   };
 
-  return <main className="min-h-screen bg-[#09090b] text-white">
+  return <main className="public-site min-h-screen bg-[#f7f6f2] text-[#24282d]">
     <LandingNav />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(schema) }} />
-    <section className="mx-auto max-w-[1180px] px-6 pb-16 pt-20 md:pb-24 md:pt-28 lg:px-9">
-      <nav aria-label="Breadcrumb" className="mb-8 text-sm text-zinc-500"><Link className="hover:text-white" href={parentHref}>{parentLabel}</Link><span aria-hidden="true"> / </span><span className="text-zinc-300">{page.eyebrow}</span></nav>
-      <span className="inline-flex rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-zinc-400">{page.eyebrow}</span>
-      <h1 className="mt-7 max-w-5xl text-5xl font-bold leading-[0.98] tracking-[-0.055em] sm:text-6xl md:text-7xl">{page.title}</h1>
-      <p className="mt-7 max-w-3xl text-lg leading-8 text-zinc-400 md:text-xl">{page.summary}</p>
+    <section className="mx-auto max-w-[1080px] px-5 pb-14 pt-16 sm:px-6 md:pb-20 md:pt-24">
+      <nav aria-label="Breadcrumb" className="mb-9 text-sm text-[#8a8d92]"><Link className="hover:text-[#24282d]" href={parentHref}>{parentLabel}</Link><span aria-hidden="true"> / </span><span className="text-[#595d64]">{page.eyebrow}</span></nav>
+      <p className="text-sm font-semibold text-[#355cde]">{page.eyebrow}</p>
+      <h1 className="mt-6 max-w-5xl text-5xl leading-[0.98] tracking-[-0.055em] sm:text-6xl md:text-7xl">{page.title}</h1>
+      <p className="mt-7 max-w-3xl text-lg leading-8 text-[#595d64] md:text-xl md:leading-9">{page.summary}</p>
     </section>
 
-    <section className="border-y border-white/10 bg-[#0d0d0f]"><div className="mx-auto grid max-w-[1180px] gap-px bg-white/10 md:grid-cols-3">
-      {page.points.map((point) => <article key={point.title} className="bg-[#0d0d0f] p-8 md:p-10"><h2 className="text-xl font-semibold tracking-[-0.02em]">{point.title}</h2><p className="mt-4 text-base leading-7 text-zinc-400">{point.body}</p></article>)}
+    <section className="border-y border-[#e5e5e1] bg-white"><div className="mx-auto max-w-[1080px] px-5 sm:px-6">
+      {page.points.map((point, index) => <article key={point.title} className="grid gap-4 border-b border-[#e5e5e1] py-8 last:border-b-0 md:grid-cols-[64px_.8fr_1.2fr] md:gap-8 md:py-10"><span className="text-sm font-semibold text-[#9a9ca1]">0{index + 1}</span><h2 className="text-2xl tracking-[-0.03em]">{point.title}</h2><p className="text-base leading-7 text-[#595d64]">{point.body}</p></article>)}
     </div></section>
 
-    <section className="mx-auto max-w-[920px] px-6 py-20 md:py-28">
+    <section className="mx-auto max-w-[920px] px-5 py-16 sm:px-6 md:py-24">
       <div className="space-y-14">
-        {page.sections.map((section, index) => <section key={section.title} className="scroll-mt-24">
-          <div className="flex gap-5"><span className="mt-1 font-mono text-xs text-zinc-600">{String(index + 1).padStart(2, "0")}</span><div className="min-w-0 flex-1"><h2 className="text-3xl font-bold tracking-[-0.04em]">{section.title}</h2><p className="mt-4 max-w-3xl leading-7 text-zinc-400">{section.intro}</p>
-            <ul className="mt-7 divide-y divide-white/10 border-y border-white/10">{section.bullets.map((item) => <li key={item} className="flex gap-3 py-4 leading-7 text-zinc-300"><span className="mt-[11px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#8fa89d]" aria-hidden="true" /><span>{item}</span></li>)}</ul>
+        {page.sections.map((section, index) => <section key={section.title} className="scroll-mt-24 border-t border-[#d9d9d4] pt-10 first:border-0 first:pt-0">
+          <div className="grid gap-5 md:grid-cols-[56px_1fr]"><span className="font-mono text-xs text-[#9a9ca1]">{String(index + 1).padStart(2, "0")}</span><div className="min-w-0"><h2 className="text-3xl tracking-[-0.04em]">{section.title}</h2><p className="mt-4 max-w-3xl leading-8 text-[#595d64]">{section.intro}</p>
+            <ul className="mt-7 divide-y divide-[#e5e5e1] border-y border-[#e5e5e1]">{section.bullets.map((item) => <li key={item} className="flex gap-3 py-4 leading-7 text-[#42454a]"><span className="mt-[11px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#355cde]" aria-hidden="true" /><span>{item}</span></li>)}</ul>
           </div></div>
         </section>)}
       </div>
-      <aside className="mt-20 rounded-[28px] border border-white/10 bg-white/[0.025] p-7 md:p-9"><span className="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">Use the live evidence</span><h2 className="mt-4 text-3xl font-bold tracking-[-0.04em]">Turn the framework into a Stride investigation.</h2><p className="mt-4 max-w-2xl leading-7 text-zinc-400">Templates and checklists help structure the question. Stride connects the live Shopify, paid-media, inventory, storefront, mapping, and recommendation evidence needed to answer it for your store.</p><div className="mt-7 flex flex-wrap gap-3"><Link href="/install" className="rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#09090b]">Start 14-day Pro trial</Link><Link href="/pricing" className="rounded-full border border-white/15 px-6 py-3 text-sm font-semibold">See pricing</Link></div></aside>
+      <aside className="mt-20 rounded-[20px] bg-[#24282d] p-7 text-white md:p-9"><p className="text-sm font-semibold text-[#aebcf0]">Use it on your store</p><h2 className="mt-4 text-3xl tracking-[-0.04em]">Turn the framework into a Metrico review.</h2><p className="mt-4 max-w-2xl leading-7 text-white/65">Templates and checklists structure the question. Metrico connects the Shopify and supported paid-media context needed to review it for your store.</p><div className="mt-7 flex flex-wrap gap-3"><Link href="/install" className="rounded-lg bg-white px-6 py-3 text-sm font-semibold !text-[#24282d]">Install on Shopify</Link><Link href="/pricing" className="rounded-lg border border-white/20 px-6 py-3 text-sm font-semibold !text-white">See pricing</Link></div></aside>
     </section>
     <LandingFooter />
   </main>;

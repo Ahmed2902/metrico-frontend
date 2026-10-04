@@ -176,7 +176,7 @@ export function GoogleAdsIntegrationPanel({
   async function disconnect() {
     if (!canManage || busy) return;
     const confirmed = window.confirm(
-      "Disconnect Google Ads from Stride? Google credentials and account selection will be cleared. Previously imported evidence remains subject to Stride's normal data-retention rules.",
+      "Disconnect Google Ads from Metrico? Google credentials and account selection will be cleared. Previously imported evidence remains subject to Metrico's normal data-retention rules.",
     );
     if (!confirmed) return;
     setBusy("disconnect");
@@ -188,7 +188,7 @@ export function GoogleAdsIntegrationPanel({
       setSelectedCustomerIds([]);
       setSyncResult(null);
       await status.reload();
-      setNotice("Google Ads disconnected. Stride no longer has reusable Google Ads credentials for this store.");
+      setNotice("Google Ads disconnected. Metrico no longer has reusable Google Ads credentials for this store.");
     } catch (requestError) {
       setError(describeGoogleAdsError(requestError, "Google Ads could not be disconnected."));
     } finally {
@@ -238,16 +238,16 @@ export function GoogleAdsIntegrationPanel({
           {!status.loading && !googleConnected ? (
             <div className="provider-coming-soon">
               <span>Connect provider</span>
-              <strong>Authorize Google Ads with read-only Stride workflows.</strong>
-              <p>Google Ads uses a separate OAuth grant from ordinary Google sign-in. Stride never exposes provider tokens to the browser.</p>
-              {entitlementPending ? <StatePanel eyebrow="PLAN CHECK" title="Checking advertising-channel entitlement…" description="Stride is verifying whether this store can add another paid-media provider before enabling Google Ads authorization." /> : null}
+              <strong>Authorize Google Ads with read-only Metrico workflows.</strong>
+              <p>Google Ads uses a separate OAuth grant from ordinary Google sign-in. Metrico never exposes provider tokens to the browser.</p>
+              {entitlementPending ? <StatePanel eyebrow="PLAN CHECK" title="Checking advertising-channel entitlement…" description="Metrico is verifying whether this store can add another paid-media provider before enabling Google Ads authorization." /> : null}
               {entitlementUnavailable ? <StatePanel tone="error" eyebrow="PLAN CHECK" title="Advertising-channel entitlement could not be verified." description={billing.error ?? "Retry the billing check before connecting another provider."} action={<button className="secondary-button" type="button" onClick={() => void billing.reload()}>Retry plan check</button>} /> : null}
               {connectBlockedReason ? <StatePanel eyebrow="ESSENTIALS LIMIT" title="One advertising provider is already in use." description={connectBlockedReason} /> : null}
               {canManage ? <button className="primary-button" type="button" disabled={connectDisabled} onClick={() => void connect()}>{connectBlockedReason ? "Pro required for another channel" : entitlementPending ? "Checking plan…" : entitlementUnavailable ? "Plan check required" : busy === "connect" ? "Opening Google…" : "Connect Google Ads"}</button> : <small>Owner or admin access is required to connect Google Ads.</small>}
             </div>
           ) : null}
 
-          {reauthRequired ? <StatePanel tone="warning" eyebrow="ACCESS" title="Google Ads needs reauthorization." description="Stride cannot refresh Google Ads access with the current credential. Reconnect before account discovery or sync." action={canManage ? <button className="primary-button" type="button" disabled={busy !== null} onClick={() => void connect()}>{busy === "connect" ? "Opening Google…" : "Reauthorize Google Ads"}</button> : undefined} /> : null}
+          {reauthRequired ? <StatePanel tone="warning" eyebrow="ACCESS" title="Google Ads needs reauthorization." description="Metrico cannot refresh Google Ads access with the current credential. Reconnect before account discovery or sync." action={canManage ? <button className="primary-button" type="button" disabled={busy !== null} onClick={() => void connect()}>{busy === "connect" ? "Opening Google…" : "Reauthorize Google Ads"}</button> : undefined} /> : null}
 
           {active && status.data ? (
             <>
@@ -293,7 +293,7 @@ export function GoogleAdsIntegrationPanel({
                         </span>
                         <StatusBadge status={customer.manager ? "MANAGER" : selectedCustomerIds.includes(customer.customerId) ? "SELECTED" : "AVAILABLE"} />
                       </label>
-                    )) : <StatePanel title="No selectable Google Ads customers were found." description="The connected Google identity did not expose a client customer account that Stride can ingest. Manager accounts are hierarchy context and cannot be selected as analytics accounts." />}
+                    )) : <StatePanel title="No selectable Google Ads customers were found." description="The connected Google identity did not expose a client customer account that Metrico can ingest. Manager accounts are hierarchy context and cannot be selected as analytics accounts." />}
                   </div>
                   <div className="mt-4"><button className="primary-button" type="button" disabled={busy !== null || selectedCustomerIds.length === 0} onClick={() => void saveSelection()}>{busy === "configure" ? "Saving selection…" : "Save Google Ads selection"}</button></div>
                 </section>
@@ -313,7 +313,7 @@ export function GoogleAdsIntegrationPanel({
               ) : null}
 
               <section className="mt-6 grid gap-3 md:grid-cols-2" aria-label="Google Ads evidence limitations">
-                <StatePanel eyebrow="PERFORMANCE MAX" title="Asset Groups are not fake ads." description="Performance Max uses Asset Groups. Stride does not invent Ad rows or divide PMax/Shopping spend across products without trustworthy product-level evidence." />
+                <StatePanel eyebrow="PERFORMANCE MAX" title="Asset Groups are not fake ads." description="Performance Max uses Asset Groups. Metrico does not invent Ad rows or divide PMax/Shopping spend across products without trustworthy product-level evidence." />
                 <StatePanel eyebrow="METRIC AVAILABILITY" title="Unavailable evidence stays unavailable." description="Period reach and normalized asset-level delivery can be unavailable. Google-attributed conversions/value remain provider evidence and are never relabeled as Shopify revenue." />
               </section>
             </>

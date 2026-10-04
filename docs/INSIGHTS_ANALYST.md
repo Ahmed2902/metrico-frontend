@@ -1,12 +1,12 @@
-# Stride Insights / Merchant Analyst
+# Metrico Insights / Merchant Analyst
 
-Stride Insights is the explanation layer on top of existing verified read models. It is intentionally not a second analytics engine.
+Metrico Insights is the explanation layer on top of existing verified read models. It is intentionally not a second analytics engine.
 
 ## Contract
 
 The merchant experience follows this order:
 
-1. calculate facts in existing Stride read models
+1. calculate facts in existing Metrico read models
 2. preserve source-of-truth boundaries
 3. identify deterministic movement / risk
 4. translate those facts into plain English
@@ -18,12 +18,12 @@ The explanation layer must never invent a missing metric, currency conversion, c
 
 - Shopify: commerce truth for orders, refunds, product economics and inventory
 - Meta: provider-attributed delivery, purchases, purchase value and ROAS
-- Stride Pixel: first-party observed sessions and funnel behavior
+- Metrico Pixel: first-party observed sessions and funnel behavior
 - Decision engine: deterministic recommendations and lifecycle state
 
 Provider attribution remains provider evidence. It is not relabeled as Shopify purchase truth.
 
-## V1 Ask Stride
+## V1 Ask Metrico
 
 V1 uses deterministic question classification and response builders. Supported intent families include:
 

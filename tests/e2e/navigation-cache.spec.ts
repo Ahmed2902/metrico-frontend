@@ -1,63 +1,20 @@
 import { expect, test } from "@playwright/test";
 import { installSignedInApiMock } from "./helpers/mock-api";
 
-const advertisingOverview = {
-  window: {
-    days: 30,
-    current: { from: "2026-08-08", to: "2026-09-06" },
-    comparison: { from: "2026-07-09", to: "2026-08-07" },
-  },
-  connection: { connected: true, status: "ACTIVE", configured: true },
-  selectedAdAccounts: 1,
-  entityCounts: { campaigns: 4, ads: 18 },
-  lastInsightsSyncedAt: "2026-09-06T22:00:00.000Z",
-  attributionSettings: ["7d_click_1d_view"],
-  currencies: [],
-};
-
-const emptyProducts = {
-  window: {
-    days: 30,
-    current: { from: "2026-08-08", to: "2026-09-06" },
-    comparison: { from: "2026-07-09", to: "2026-08-07" },
-  },
-  currency: "USD",
-  methodology: "SHOPIFY_PRODUCT_ORDER_COHORT_NET_OF_LINKED_REFUNDS",
-  items: [],
-  pagination: { page: 1, limit: 50, total: 0, totalPages: 0 },
-};
-
-test("returning to a recently visited analytics tab reuses its completed read", async ({ page }) => {
-  let advertisingCalls = 0;
+test("returning to a recently visited commerce tab reuses its completed read", async ({ page }) => {
   let productCalls = 0;
-
   await installSignedInApiMock(page, {
-    "GET /v1/stores/store_test_1/analytics/advertising": () => {
-      advertisingCalls += 1;
-      return { json: advertisingOverview };
-    },
-    "GET /v1/stores/store_test_1/analytics/products": () => {
-      productCalls += 1;
-      return { json: emptyProducts };
-    },
+    "GET /v1/stores/store_test_1/analytics/products": () => { productCalls++; return { json: { window: { days: 30, current: { from: "2026-09-01", to: "2026-09-30" }, comparison: { from: "2026-08-02", to: "2026-08-31" } }, currency: "USD", summary: { collections: 0, products: 0 }, items: [], pagination: { page: 1, limit: 50, total: 0, totalPages: 0 } } }; },
+    "GET /v1/stores/store_test_1/analytics/collections": { json: { window: { days: 30, current: { from: "2026-09-01", to: "2026-09-30" }, comparison: { from: "2026-08-02", to: "2026-08-31" } }, currency: "USD", summary: { collections: 0, products: 0 }, items: [], pagination: { page: 1, limit: 50, total: 0, totalPages: 0 } } },
   });
-
-  await page.goto("/app/ads");
-  await expect(page.getByRole("heading", { name: "Advertising" })).toBeVisible();
-  await expect(page.getByText("No Meta Insights in this window.")).toBeVisible();
-  expect(advertisingCalls).toBe(1);
-
-  await page.getByRole("link", { name: "Products", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Products" })).toBeVisible();
-  await expect(page.getByText("No products match this page.")).toBeVisible();
-  expect(productCalls).toBe(1);
-
-  await page.getByRole("link", { name: "Advertising", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Advertising" })).toBeVisible();
-  await expect(page.getByText("No Meta Insights in this window.")).toBeVisible();
-
-  // Give an accidental remount refetch enough time to hit the mocked endpoint.
+  await page.goto("/app/products");
+  await expect(page.getByRole("heading", { name: "Products", exact: true })).toBeVisible();
+  await expect.poll(() => productCalls).toBe(1);
+  await page.locator('a[href="/app/collections"]').first().click();
+  await expect(page.getByRole("heading", { name: "Collections", exact: true })).toBeVisible();
+  await page.locator('a[href="/app/products"]').first().click();
+  await expect(page.getByRole("heading", { name: "Products", exact: true })).toBeVisible();
+  await expect(page.getByText("Products could not be loaded.")).toHaveCount(0);
   await page.waitForTimeout(250);
-  expect(advertisingCalls).toBe(1);
   expect(productCalls).toBe(1);
 });

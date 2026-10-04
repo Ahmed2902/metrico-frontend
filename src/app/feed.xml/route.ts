@@ -29,7 +29,7 @@ export function GET() {
     })
     .join("");
 
-  const body = `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Stride Guides</title><link>${xml(base)}/guides</link><description>Shopify commerce and paid-media intelligence guides from Stride.</description><language>en</language><lastBuildDate>${new Date(`${latest}T00:00:00Z`).toUTCString()}</lastBuildDate>${items}</channel></rss>`;
+  const body = `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Metrico Guides</title><link>${xml(base)}/guides</link><description>Shopify commerce and paid-media intelligence guides from Metrico.</description><language>en</language><lastBuildDate>${new Date(`${latest}T00:00:00Z`).toUTCString()}</lastBuildDate>${items}</channel></rss>`;
 
   return new Response(body, {
     headers: {

@@ -45,8 +45,8 @@ export function IntegrationsWorkspace({ oauthReturn }: { oauthReturn: Integratio
         <StatePanel
           tone={googleOauthError ? "error" : undefined}
           eyebrow="GOOGLE ADS"
-          title={googleOauthError ? "Stride could not restore the connected store." : "Restoring the connected store…"}
-          description={googleOauthError ?? "Stride is selecting the store returned by Google before loading or mutating Google Ads state."}
+          title={googleOauthError ? "Metrico could not restore the connected store." : "Restoring the connected store…"}
+          description={googleOauthError ?? "Metrico is selecting the store returned by Google before loading or mutating Google Ads state."}
           action={googleOauthError ? (
             <button
               className="secondary-button"

@@ -94,8 +94,8 @@ export function BehaviorScreen() {
 
       {!installed ? (
         <StatePanel
-          eyebrow="STRIDE PIXEL REQUIRED"
-          title={!pixel ? "Install Stride Pixel to collect first-party storefront behavior." : `Stride Pixel is ${titleCase(pixel.status)}.`}
+          eyebrow="METRICO PIXEL REQUIRED"
+          title={!pixel ? "Install Metrico Pixel to collect first-party storefront behavior." : `Metrico Pixel is ${titleCase(pixel.status)}.`}
           description={pixel?.lastError ?? "Storefront intelligence becomes available after the Shopify Web Pixel is active and eligible customer events have been materialized."}
           action={<Link className="primary-button" href="/app/integrations">Open Pixel setup</Link>}
         />
@@ -257,7 +257,7 @@ function FunnelDiagnosis({ current, comparison, understanding, decisionsHref }: 
       <StatePanel
         eyebrow="CONVERSION INSIGHT"
         title="Funnel interpretation is not available yet."
-        description="Stride waits for enough storefront data before calling out abandonment and the largest funnel drop."
+        description="Metrico waits for enough storefront data before calling out abandonment and the largest funnel drop."
       />
     );
   }

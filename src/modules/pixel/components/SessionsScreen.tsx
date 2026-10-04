@@ -61,7 +61,7 @@ export function SessionsScreen() {
         <Link href="/app/attribution">Attribution</Link>
       </nav>
 
-      {!installed ? <StatePanel eyebrow="STRIDE PIXEL REQUIRED" title="Install Stride Pixel before exploring sessions." description={pixel?.lastError ?? "Sessions are built from retained storefront events after the Pixel is active."} action={<Link className="primary-button" href="/app/integrations">Open Pixel setup</Link>} /> : null}
+      {!installed ? <StatePanel eyebrow="METRICO PIXEL REQUIRED" title="Install Metrico Pixel before exploring sessions." description={pixel?.lastError ?? "Sessions are built from retained storefront events after the Pixel is active."} action={<Link className="primary-button" href="/app/integrations">Open Pixel setup</Link>} /> : null}
 
       {installed ? (
         <>

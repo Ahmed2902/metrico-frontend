@@ -1,94 +1,157 @@
+import Link from "next/link";
 import { STRIDE_PRICING } from "@/shared/config/pricing";
 import { TrackedLink } from "./TrackedLink";
-import { Pill } from "./LandingPrimitives";
 
 const plans = [
   {
     name: "Essentials",
-    price: `${STRIDE_PRICING.essentials}`,
-    note: "For a Shopify brand that wants the complete Stride decision layer around one paid-media channel.",
-    featured: false,
-    features: [
-      "1 Shopify store",
-      "1 supported ad channel — Meta, TikTok, or Google Ads",
-      "Shopify commerce, product, customer, and inventory analytics",
-      "Campaign + supported creative intelligence",
-      "Product × Ads + inventory-aware intelligence",
-      "Stride Pixel + funnel analytics + Session Explorer",
-      "Server-side purchase conversions for the selected ad channel",
-      "10 current recommendations",
-      "Read-only Stride MCP access",
+    price: STRIDE_PRICING.essentials,
+    description: "For a Shopify brand reviewing one supported paid-media channel.",
+    summary: "Everything you need to connect Shopify, one paid channel, and first-party storefront evidence.",
+    highlights: [
+      "1 Shopify store + 1 supported ad channel",
+      "Campaign, creative, Product × Ads, and inventory context",
+      "Metrico Pixel + Session Explorer",
+      "Up to 10 current recommendations",
     ],
   },
   {
     name: "Pro",
-    price: `${STRIDE_PRICING.pro}`,
-    note: "For growing brands using multiple paid channels and needing deeper first-party attribution and journey analysis.",
-    featured: true,
-    features: [
-      "Everything in Essentials",
+    price: STRIDE_PRICING.pro,
+    description: "For brands working across multiple supported paid channels and deeper first-party analysis.",
+    summary: "The full cross-channel decision layer with deeper visitor and attribution workflows.",
+    highlights: [
       "All supported ad channels",
       "Cross-channel paid-media intelligence",
-      "Multi-session Visitor Journeys",
-      "Advanced Attribution Paths and mapping evidence",
-      "Server-side purchase conversions across configured channels",
-      "50 current recommendations",
-      "Deeper cross-source investigation through Stride + MCP",
+      "Visitor Journeys + Advanced Attribution Paths",
+      "Up to 50 current recommendations",
     ],
   },
 ] as const;
 
-const comparison = [
-  ["Shopify commerce, products, orders, inventory", "Included", "Included"],
-  ["Paid-media channels", "1 supported channel", "All supported channels"],
-  ["Campaign + supported creative intelligence", "Included", "Included"],
-  ["Product × Ads + inventory-aware intelligence", "Included", "Included"],
-  ["Stride Pixel + funnel analytics", "Included", "Included"],
+const comparisonRows = [
+  ["Shopify stores", "1", "1"],
+  ["Supported ad channels", "1", "All supported"],
+  ["Campaign intelligence", "Included", "Included"],
+  ["Supported creative intelligence", "Included", "Included"],
+  ["Product × Ads", "Included", "Included"],
+  ["Inventory context", "Included", "Included"],
+  ["Metrico Pixel", "Included", "Included"],
   ["Session Explorer", "Included", "Included"],
+  ["Cross-channel paid-media intelligence", "—", "Included"],
   ["Visitor Journeys", "—", "Included"],
   ["Advanced Attribution Paths", "—", "Included"],
-  ["Server-side purchase conversions", "Selected channel", "Configured channels"],
-  ["Current recommendations", "10", "50"],
+  ["Current recommendations", "Up to 10", "Up to 50"],
   ["Read-only MCP", "Included", "Included"],
+  ["Server-side purchase delivery", "Selected paid channel", "Configured multi-channel"],
 ] as const;
 
-const darkText = { color: "#09090b" } as const;
-
-export function PricingSection() {
+export function PricingSection({ standalone = false }: { standalone?: boolean } = {}) {
+  const Heading = standalone ? "h1" : "h2";
   return (
-    <section id="pricing" className="bg-[#09090b] py-24 text-white md:py-32" data-track-view="pricing_view">
-      <div className="mx-auto max-w-[1460px] px-6 lg:px-9">
-        <div className="grid gap-10 lg:grid-cols-[0.72fr_1.28fr] lg:gap-20">
+    <section id="pricing" className="bg-white px-5 py-32 text-[#24282d] sm:px-6 md:py-40 lg:py-48" data-track-view="pricing_view">
+      <div className="mx-auto max-w-[1240px]">
+        <div className="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:items-end lg:gap-20">
           <div>
-            <Pill className="mb-6">14-day Pro trial</Pill>
-            <h2 className="text-5xl font-bold tracking-[-0.06em] sm:text-6xl md:text-7xl lg:text-[76px] lg:leading-[0.95]">Start with everything. Pay for the complexity you actually need.</h2>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-zinc-400 md:text-xl">Eligible stores receive 14 days of Pro access after approving a plan in Shopify. Essentials is a complete one-channel product; Pro is for brands that need multi-channel intelligence, visitor journeys, and advanced attribution.</p>
+            <Heading className="max-w-3xl text-4xl font-semibold leading-[1.01] tracking-[-0.055em] sm:text-5xl md:text-6xl">Two plans. Same product philosophy.</Heading>
           </div>
+          <div className="max-w-xl lg:justify-self-end">
+            <p className="text-lg leading-8 text-[#686c74]">Eligible stores can start a {STRIDE_PRICING.trialDays}-day trial confirmed by Shopify, with Pro-equivalent access. Shopify handles app billing. Pick the plan based on how many paid channels and first-party workflows you need.</p>
+            <Link className="mt-5 inline-flex text-sm font-semibold text-[#555a64] underline decoration-[#b8bbc1] underline-offset-4 transition-colors hover:text-[#24282d]" href="/pricing">See the full pricing page</Link>
+          </div>
+        </div>
 
-          <div className="grid gap-5 md:grid-cols-2">
-            {plans.map((plan) => (
-              <article key={plan.name} className={`flex flex-col rounded-[32px] border p-7 md:p-9 ${plan.featured ? "border-[#567565]/30 bg-[#00372e]" : "border-white/10 bg-white/[0.04]"}`}>
-                <div className="flex items-center justify-between gap-4"><h3 className="text-3xl font-semibold">{plan.name}</h3>{plan.featured ? <Pill tone="green">Multi-channel</Pill> : <Pill>One channel</Pill>}</div>
-                <div className="mt-8"><strong className="text-6xl font-bold tracking-[-0.06em]">{plan.price}</strong><span className="ml-2 text-sm text-white/50">/ month</span></div>
-                <p className="mt-5 min-h-[78px] text-base leading-relaxed text-white/65">{plan.note}</p>
-                <ul className="mt-8 space-y-4 border-t border-white/10 pt-7">
-                  {plan.features.map((feature) => <li key={feature} className="flex gap-3 text-sm text-white/75"><span className="mt-0.5 text-[#8fa89d]">✓</span><span>{feature}</span></li>)}
-                </ul>
-                <TrackedLink href="/install" className="mt-9 inline-flex items-center justify-center gap-2 rounded-full bg-white px-6 py-3.5 text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:bg-zinc-100" style={darkText} event="pricing_cta_click" properties={{ plan: plan.name.toLowerCase() }}>
-                  <span style={darkText}>Start 14-day Pro trial</span><span style={darkText} aria-hidden="true">↗</span>
-                </TrackedLink>
+        <div className="mt-16 grid gap-5 lg:grid-cols-2">
+          {plans.map((plan) => {
+            const featured = plan.name === "Pro";
+            return (
+              <article
+                className={`relative overflow-hidden rounded-[28px] border p-7 sm:p-9 ${featured ? "border-[#1e2026] bg-[#15171c] text-white shadow-[0_28px_80px_rgba(17,18,22,0.15)]" : "border-[#dcdee2] bg-[#fbfbfa] text-[#24282d] shadow-[0_18px_55px_rgba(17,18,22,0.05)]"}`}
+                key={plan.name}
+              >
+                {featured ? <div className="pointer-events-none absolute -right-20 -top-28 h-72 w-72 rounded-full bg-[#355cde]/18 blur-3xl" aria-hidden="true" /> : null}
+
+                <div className="relative flex h-full flex-col">
+                  <div className="flex items-center justify-between gap-4">
+                    <h3 className="text-2xl font-semibold tracking-[-0.03em]">{plan.name}</h3>
+                    {featured ? <span className="rounded-lg border border-white/10 bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-[#c9d0f8]">Best for multi-channel</span> : <span className="text-xs font-semibold text-[#7e828a]">For focused teams</span>}
+                  </div>
+
+                  <div className="mt-8 flex items-end gap-2">
+                    <strong className="text-6xl font-semibold tracking-[-0.055em]">{plan.price}</strong>
+                    <span className={`pb-2 text-sm ${featured ? "text-white/42" : "text-[#8a8e95]"}`}>USD / 30 days</span>
+                  </div>
+
+                  <p className={`mt-5 max-w-md text-base leading-7 ${featured ? "text-white/58" : "text-[#676b73]"}`}>{plan.description}</p>
+                  <p className={`mt-7 max-w-lg border-t pt-6 text-sm leading-6 ${featured ? "border-white/10 text-white/72" : "border-[#e1e3e6] text-[#4f535b]"}`}>{plan.summary}</p>
+
+                  <ul className="mt-7 space-y-0">
+                    {plan.highlights.map((feature) => (
+                      <li className={`grid grid-cols-[12px_1fr] gap-3 border-t py-3.5 text-sm leading-6 first:border-t-0 ${featured ? "border-white/8 text-white/70" : "border-[#e8e9eb] text-[#4f535b]"}`} key={feature}>
+                        <span className={`mt-2 h-1.5 w-1.5 rounded-full ${featured ? "bg-[#91a1ec]" : "bg-[#355cde]"}`} aria-hidden="true" />
+                        <span>{feature}</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <TrackedLink
+                    href="/install"
+                    className={featured ? "mt-8 inline-flex min-h-12 items-center justify-center rounded-xl bg-white px-6 text-sm font-semibold !text-[#15171c] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#f0f1f3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#91a1ec] focus-visible:ring-offset-2 focus-visible:ring-offset-[#15171c]" : "mt-8 inline-flex min-h-12 items-center justify-center rounded-xl bg-[#24282d] px-6 text-sm font-semibold !text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#27292f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#355cde] focus-visible:ring-offset-2"}
+                    event="pricing_cta_click"
+                    properties={{ plan: plan.name.toLowerCase() }}
+                  >
+                    Explore plans in Shopify
+                  </TrackedLink>
+                </div>
               </article>
-            ))}
+            );
+          })}
+        </div>
+
+        <div className="mt-24">
+          <div className="grid gap-6 border-b border-black/[0.1] pb-8 md:grid-cols-[1fr_auto] md:items-end">
+            <div>
+              <h3 className="text-3xl font-semibold tracking-[-0.04em] sm:text-4xl">Compare features</h3>
+              <p className="mt-3 max-w-2xl text-base leading-7 text-[#686c74]">The cards explain who each plan is for. This table shows the exact differences.</p>
+            </div>
+            <span className="text-sm text-[#8a8e95]">All plans use Shopify app billing.</span>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="min-w-[760px] w-full border-collapse text-left">
+              <thead>
+                <tr className="border-b border-black/[0.1]">
+                  <th className="w-[46%] px-0 py-5 text-xs font-semibold uppercase tracking-[0.1em] text-[#8d9096]">Feature</th>
+                  <th className="w-[27%] px-5 py-5 text-sm font-semibold">Essentials</th>
+                  <th className="w-[27%] px-5 py-5 text-sm font-semibold">Pro</th>
+                </tr>
+              </thead>
+              <tbody>
+                {comparisonRows.map(([feature, essentials, pro]) => (
+                  <tr className="border-b border-[#ececef]" key={feature}>
+                    <th scope="row" className="px-0 py-4 text-sm font-medium text-[#30333a]">{feature}</th>
+                    <td className={`px-5 py-4 text-sm ${essentials === "—" ? "text-[#b0b3b8]" : "text-[#5d6168]"}`}>{essentials}</td>
+                    <td className="px-5 py-4 text-sm font-medium text-[#30333a]">{pro}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="mt-8 flex flex-col gap-4 border-t border-black/[0.1] pt-7 sm:flex-row sm:items-center sm:justify-between">
+            <p className="max-w-2xl text-sm leading-6 text-[#747880]">Configured server-side purchase delivery depends on the supported paid channels you connect. Metrico only presents capabilities that are available for the connected provider and current plan.</p>
+            <TrackedLink
+              href="/install"
+              className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-[#24282d] px-5 text-sm font-semibold !text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#27292f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#355cde] focus-visible:ring-offset-2"
+              event="pricing_cta_click"
+              properties={{ plan: "comparison" }}
+            >
+              Explore plans in Shopify
+            </TrackedLink>
           </div>
         </div>
-
-        <div className="mt-16 overflow-hidden rounded-[28px] border border-white/10 bg-white/[0.025]">
-          <div className="grid grid-cols-[1.5fr_.75fr_.75fr] border-b border-white/10 px-5 py-4 text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500 md:px-7"><span>Capability</span><span>Essentials</span><span>Pro</span></div>
-          {comparison.map(([capability, essentials, pro]) => <div key={capability} className="grid grid-cols-[1.5fr_.75fr_.75fr] gap-3 border-b border-white/[0.07] px-5 py-4 text-sm last:border-b-0 md:px-7"><span className="font-medium text-zinc-200">{capability}</span><span className="text-zinc-400">{essentials}</span><span className="text-zinc-300">{pro}</span></div>)}
-        </div>
-
-        <p className="mt-8 max-w-4xl text-sm leading-relaxed text-zinc-500">Both launch plans cover one Shopify store. Advertising capabilities depend on the providers Stride has enabled for your deployment and the evidence each provider exposes; unsupported provider parity is never fabricated. Plan changes and app charges are managed through Shopify App Pricing. Trial eligibility, taxes and the exact charge are confirmed by Shopify before approval.</p>
       </div>
     </section>
   );
 }
+

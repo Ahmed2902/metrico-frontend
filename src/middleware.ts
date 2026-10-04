@@ -15,12 +15,12 @@ export function middleware(request: NextRequest) {
     const target = request.nextUrl.clone();
     target.pathname = legacyTarget;
     response = NextResponse.redirect(target, 307);
-  } else if (document && request.headers.get("X-Stride-Document-Source") !== "1") {
+  } else if (document && request.headers.get("X-Metrico-Document-Source") !== "1") {
     const target = request.nextUrl.clone();
     target.pathname = "/internal/shopify-document";
     target.search = "";
     const headers = new Headers(request.headers);
-    headers.set("X-Stride-Document-Path", encodeURIComponent(request.nextUrl.pathname + request.nextUrl.search));
+    headers.set("X-Metrico-Document-Path", encodeURIComponent(request.nextUrl.pathname + request.nextUrl.search));
     response = NextResponse.rewrite(target, { request: { headers } });
   } else response = NextResponse.next();
   const shop = request.nextUrl.searchParams.get("shop")?.toLowerCase();

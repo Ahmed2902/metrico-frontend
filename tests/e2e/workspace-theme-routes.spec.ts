@@ -16,30 +16,30 @@ const expectedThemeTokens = {
   light: {
     text3: "#71717a",
     text4: "#a1a1aa",
-    accent: "#2563eb",
-    commerce: "#2563eb",
+    accent: "#355cde",
+    commerce: "#355cde",
     paid: "#6d5bd0",
     profit: "#087955",
-    info: "#2563eb",
+    info: "#355cde",
     warning: "#a85f00",
     danger: "#b42336",
     v2Green: "#087955",
-    v2Blue: "#2563eb",
+    v2Blue: "#355cde",
     v2Amber: "#a85f00",
     v2Red: "#b42336",
   },
   dark: {
     text3: "#a3a3a0",
     text4: "#737370",
-    accent: "#78a7ff",
-    commerce: "#78a7ff",
+    accent: "#91a8ff",
+    commerce: "#91a8ff",
     paid: "#b9adff",
     profit: "#74d6aa",
-    info: "#78a7ff",
+    info: "#91a8ff",
     warning: "#f2bf69",
     danger: "#ff9aa7",
     v2Green: "#74d6aa",
-    v2Blue: "#78a7ff",
+    v2Blue: "#91a8ff",
     v2Amber: "#f2bf69",
     v2Red: "#ff9aa7",
   },
@@ -80,7 +80,7 @@ for (const route of appRoutes(path.join(process.cwd(), "src/app/app"))) {
     }
     await expect(page.locator(".app-content")).toBeVisible();
     await expect(page.locator(".app-content h1, .app-content .state-panel > strong").first()).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByText("Stride could not render this workspace view.")).toHaveCount(0);
+    await expect(page.getByText("Metrico could not render this workspace view.")).toHaveCount(0);
 
     for (const theme of ["light", "dark"] as const) {
       if (await page.locator("html").getAttribute("data-stride-theme") !== theme) {

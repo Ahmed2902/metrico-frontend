@@ -50,7 +50,7 @@ test("frontend v2 navigation, settings metadata, and controls remain readable", 
   await expect(badge).toBeVisible();
 
   const workspaceFontFamily = await workspace.evaluate((element) => getComputedStyle(element).fontFamily.toLowerCase());
-  expect(workspaceFontFamily).toContain("geist");
+  expect(workspaceFontFamily).toContain("productsans");
   expect(await fontSize(firstNav)).toBeGreaterThanOrEqual(13);
   expect((await box(firstNav)).height).toBeGreaterThanOrEqual(40);
 
@@ -95,7 +95,7 @@ test("topbar controls keep production hit targets across themes", async ({ page 
   expect((await box(lightTheme)).height).toBeGreaterThanOrEqual(36);
 
   const darkSurface = await page.locator(".app-content").evaluate((element) => getComputedStyle(element.closest(".stride-workspace")!).backgroundColor);
-  expect(darkSurface).toBe("rgb(13, 13, 12)");
+  expect(darkSurface).toBe("rgb(27, 31, 36)");
 });
 
 test("tablet workspace uses an explicit navigation drawer instead of a full-width sidebar", async ({ page }) => {

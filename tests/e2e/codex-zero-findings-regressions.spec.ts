@@ -121,8 +121,8 @@ const collectionMembership = {
   membershipSnapshot: "CURRENT",
   pagination: { page: 1, limit: 50, total: 51, totalPages: 2 },
   products: [
-    { position: 1, id: "product-1", shopifyProductId: "gid://shopify/Product/1", title: "Classic hoodie", handle: "classic-hoodie", productType: "Hoodie", vendor: "Stride", status: "ACTIVE", totalInventory: 12, tracksInventory: true, publishedAt: "2026-09-01T00:00:00.000Z" },
-    { position: 2, id: "product-2", shopifyProductId: "gid://shopify/Product/2", title: "Everyday tee", handle: "everyday-tee", productType: "T-shirt", vendor: "Stride", status: "ACTIVE", totalInventory: 3, tracksInventory: true, publishedAt: "2026-09-01T00:00:00.000Z" },
+    { position: 1, id: "product-1", shopifyProductId: "gid://shopify/Product/1", title: "Classic hoodie", handle: "classic-hoodie", productType: "Hoodie", vendor: "Metrico", status: "ACTIVE", totalInventory: 12, tracksInventory: true, publishedAt: "2026-09-01T00:00:00.000Z" },
+    { position: 2, id: "product-2", shopifyProductId: "gid://shopify/Product/2", title: "Everyday tee", handle: "everyday-tee", productType: "T-shirt", vendor: "Metrico", status: "ACTIVE", totalInventory: 3, tracksInventory: true, publishedAt: "2026-09-01T00:00:00.000Z" },
   ],
 };
 

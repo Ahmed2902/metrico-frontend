@@ -11,14 +11,14 @@ export async function GET(request: NextRequest) {
   const configuredOrigin = process.env.NEXT_PUBLIC_SITE_URL;
   if (!key || !configuredOrigin) return unavailable();
   try {
-    const encodedPath = request.headers.get("X-Stride-Document-Path");
+    const encodedPath = request.headers.get("X-Metrico-Document-Path");
     const path = encodedPath ? decodeURIComponent(encodedPath) : request.nextUrl.searchParams.get("path");
     if (!path) return unavailable();
     const origin = new URL(configuredOrigin).origin;
     const source = new URL(path, origin);
     if (source.origin !== origin || !/^\/app(?:\/|$)/.test(source.pathname)) return unavailable();
     const result = await fetch(source, {
-      headers: { "X-Stride-Document-Source": "1", Accept: "text/html" },
+      headers: { "X-Metrico-Document-Source": "1", Accept: "text/html" },
       cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(15_000),
     });
     if (result.status >= 300 && result.status < 400) {
@@ -43,7 +43,7 @@ export async function GET(request: NextRequest) {
 }
 
 function unavailable() {
-  return new NextResponse("Stride's Shopify document could not be loaded. Please reopen the app or contact support.", {
+  return new NextResponse("Metrico's Shopify document could not be loaded. Please reopen the app or contact support.", {
     status: 503, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow" },
   });
 }

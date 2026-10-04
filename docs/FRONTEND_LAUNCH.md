@@ -4,13 +4,13 @@ This document keeps the public landing page aligned with the product merchants c
 
 ## Product positioning
 
-Stride V1 is historical decision intelligence for paid growth.
+Metrico V1 is historical decision intelligence for paid growth.
 
 The landing page should preserve this mental model:
 
 1. Shopify provides commerce/operating truth.
 2. Meta provides provider-attributed paid-demand evidence.
-3. Stride deterministically connects products, ads, economics, inventory trust, first-party behavior and data quality without erasing source boundaries.
+3. Metrico deterministically connects products, ads, economics, inventory trust, first-party behavior and data quality without erasing source boundaries.
 4. The merchant receives explainable risks, opportunities, recommendations and investigation ideas backed by the evidence that exists today.
 
 Inventory is an important constraint, not the entire product.
@@ -26,13 +26,13 @@ Public copy must not present these as shipped V1 capabilities:
 - autonomous budget allocation
 - guaranteed future outcomes
 
-Current-velocity days cover is observed runway evidence, **not a forecast**. Stride Pixel attribution is descriptive observed evidence, **not causal lift**.
+Current-velocity days cover is observed runway evidence, **not a forecast**. Metrico Pixel attribution is descriptive observed evidence, **not causal lift**.
 
 ## Public provider status
 
 - **Shopify — available.** Catalog, variants, inventory, locations, orders, refunds and operating history are merchant-facing product surfaces.
 - **Meta Ads — available/beta while real-store validation is ongoing.** OAuth, account selection, hierarchy, insights, catalogs, mappings, tracking setup and analytical surfaces exist. Wording should reflect operational maturity rather than pretend the provider is disconnected or unimplemented.
-- **Stride Pixel — beta until production extension + real-store journey validation passes.** Installation/status, behavioral analytics, sessions, journeys, attribution and operational-health UI exist; public wording must not imply causal measurement.
+- **Metrico Pixel — beta until production extension + real-store journey validation passes.** Installation/status, behavioral analytics, sessions, journeys, attribution and operational-health UI exist; public wording must not imply causal measurement.
 - **TikTok Ads — integration foundation/beta where developer access is enabled.** OAuth/configuration/sync/monitor flows exist, but additional-provider identity/mapping expansion remains after the Shopify + Meta + Pixel V1 proof gate.
 - **Google Ads — supported reporting and server-side conversion integration.** Merchant Google Ads OAuth is separate from merchant authentication. Verify real account permissions, reporting sync and conversion-action setup before claiming operational validation.
 

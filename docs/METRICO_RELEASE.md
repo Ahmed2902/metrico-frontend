@@ -1,0 +1,19 @@
+# Metrico frontend release — 2026-10-04
+
+This combines conversion signals and Shopify billing with the editorial public site and the Shopify workspace gate. User-facing branding is Metrico; existing storage keys, CSS/protocol names and truth-model identifiers stay stable.
+
+## Merchant experience
+- Approved wordmark and icon assets, paper/charcoal/action-blue palette and self-hosted Manrope/Inter fonts.
+- Three-step overview onboarding derives connected, waiting, failed and ready states from existing resources. It adds no business API requests; the overview remains four reads, separately from billing.
+- Google managed setup chooses discovered destinations, exposes permission and ineligible-action states, and never asks for secrets.
+- The revenue chart preserves negative net-revenue values and keyboard navigation.
+- Install and pricing metadata now have correct canonical/heading semantics; application and legacy auth redirects are noindex. Static social-preview/icon files replace request-dependent image rendering. Every metadata image URL points to the static asset.
+
+## Security and quality
+Next.js 15.5.27, patched runtime overrides and production-audit CI gate. Production audit has no vulnerabilities at the check. Five high development-only lint-chain findings remain; npm has no patched braces release at this check. Do not pass untrusted glob input into the lint toolchain.
+
+The readiness gate now executes every desktop Chromium test, followed by landing, onboarding, conversion-signal and integration checks on mobile Chromium. Existing request-budget, tenant-isolation, contrast, keyboard and failure-state guards remain included. It runs the built production artifact.
+
+A static production-build metadata audit checks title, description, canonical, Open Graph image, one H1, image alt presence and Metrico title branding on 121 indexable pages. This does not measure ranking or certify deployed domain configuration.
+
+Live Shopify installation/billing, actual App Bridge runtime, provider OAuth verification, deployment/TLS and final approved App Store listing remain account/runtime gates. No PR is merged, listing submitted, social post published or prospect contacted.

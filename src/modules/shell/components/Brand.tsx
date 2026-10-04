@@ -1,6 +1,5 @@
 import Link from "next/link";
 import Image from "next/image";
-import blackLogo from "../../../../brandimages/rebranded/15_logo-horizontal_black-transparent.png";
 
 export function Brand({
   href = "/",
@@ -12,15 +11,14 @@ export function Brand({
   tone?: "dark" | "light";
 }) {
   return (
-    <Link className={`product-brand${compact ? " product-brand-compact" : ""}`} href={href} aria-label="Stride">
+    <Link className={`product-brand${compact ? " product-brand-compact" : ""}`} href={href} aria-label="Metrico">
       <Image
         className="brand-lockup"
-        src={blackLogo}
-        alt="Stride"
+        src={tone === "light" ? "/brand/wordmark-reverse.svg" : "/brand/wordmark.svg"}
+        alt="Metrico"
         width={compact ? 118 : 132}
-        height={compact ? 39 : 44}
+        height={compact ? 28 : 31}
         priority
-        style={{ filter: tone === "light" ? "invert(1)" : "none" }}
       />
     </Link>
   );

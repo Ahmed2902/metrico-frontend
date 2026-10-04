@@ -87,7 +87,7 @@ export function AdExposureDetailScreen({ adId }: { adId: string }) {
             <div><strong>{titleCase(data.scope.type)}</strong><span>{scopeDescription}</span></div>
             <div><strong>{data.scope.merchantConfirmed ? "Merchant-confirmed mapping" : "Deterministic mapping"}</strong><span>{data.scope.merchantConfirmed ? "A merchant-confirmed mapping participates in this scope." : "The current mapping relationship determines the scope used for this view."}</span></div>
             <div><strong>{titleCase(data.scope.attributionPrecision)}</strong><span>Attribution precision controls whether spend may be attached to one product or must remain shared at ad level.</span></div>
-            <div><strong>No predictive allocation</strong><span>Stride never splits shared multi-product or collection spend without provider-level allocation data.</span></div>
+            <div><strong>No predictive allocation</strong><span>Metrico never splits shared multi-product or collection spend without provider-level allocation data.</span></div>
           </div>
         </section>
 
@@ -131,7 +131,7 @@ export function AdExposureDetailScreen({ adId }: { adId: string }) {
               ))}</tbody>
             </table>
           </div>
-        ) : <StatePanel title="No deterministic Shopify product target is attached to this ad." description="This is expected for store-level, unresolved, or some collection-level exposure. Stride leaves provider spend unallocated." action={<Link className="primary-button" href={mappingHref}>Set Shopify target</Link>} />}
+        ) : <StatePanel title="No deterministic Shopify product target is attached to this ad." description="This is expected for store-level, unresolved, or some collection-level exposure. Metrico leaves provider spend unallocated." action={<Link className="primary-button" href={mappingHref}>Set Shopify target</Link>} />}
       </section>
 
       {data.targets.collections.length ? (
@@ -157,6 +157,6 @@ function describeScope(scope: AdExposureScopeType) {
     case "MULTI_PRODUCT": return "The creative promotes multiple products, so spend remains shared at ad level.";
     case "COLLECTION": return "The ad maps to a Shopify collection using current collection membership.";
     case "STORE": return "The ad targets the storefront rather than a specific Shopify product.";
-    default: return "Stride does not have a deterministic Shopify target for this ad.";
+    default: return "Metrico does not have a deterministic Shopify target for this ad.";
   }
 }

@@ -77,3 +77,4 @@ img, svg { max-width: 100%; }
   .ns-signal-marquee,
   .ns-brand-word { animation: none !important; }
 }
+:root { --paper: #f7f6f2; --ink: #24282d; --sans: var(--font-product), system-ui, sans-serif; }

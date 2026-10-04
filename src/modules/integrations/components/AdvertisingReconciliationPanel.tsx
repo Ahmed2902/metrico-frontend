@@ -80,9 +80,9 @@ export function AdvertisingReconciliationPanel() {
           ...current,
           [provider]: result.retryAt ? Date.parse(result.retryAt) : Date.now() + 300_000,
         }));
-        setNotice(`${providerNames[provider]} was updated recently. Stride will allow another manual update after ${result.retryAt ? at(result.retryAt) : 'a short wait'}.`);
+        setNotice(`${providerNames[provider]} was updated recently. Metrico will allow another manual update after ${result.retryAt ? at(result.retryAt) : 'a short wait'}.`);
       } else {
-        setNotice(`${providerNames[provider]} update requested. Stride will refresh the status automatically when it finishes.`);
+        setNotice(`${providerNames[provider]} update requested. Metrico will refresh the status automatically when it finishes.`);
       }
       await reload();
     } catch (err) {
@@ -101,7 +101,7 @@ export function AdvertisingReconciliationPanel() {
         <div className="integration-zone-copy">
           <span>Automatic updates</span>
           <h2>Ad data updates</h2>
-          <p>Stride refreshes reporting and product data from your connected ad channels in the background. You normally do not need to do anything here.</p>
+          <p>Metrico refreshes reporting and product data from your connected ad channels in the background. You normally do not need to do anything here.</p>
         </div>
         <button className="secondary-button" disabled={resource.loading} onClick={() => void reloadStatus()}>
           Check status
@@ -124,7 +124,7 @@ export function AdvertisingReconciliationPanel() {
         ) : resource.data?.providers.length === 0 ? (
           <div className="merchant-empty-state">
             <strong>No ad channels are ready for automatic updates yet.</strong>
-            <p>Connect an ad channel and choose the ad account used by this store. Stride will handle the update schedule after that.</p>
+            <p>Connect an ad channel and choose the ad account used by this store. Metrico will handle the update schedule after that.</p>
           </div>
         ) : (
           <div className="merchant-sync-grid">
@@ -146,7 +146,7 @@ export function AdvertisingReconciliationPanel() {
                     {item.manualRequestedAt ? <div><dt>Requested update</dt><dd>Waiting to start</dd></div> : null}
                   </dl>
 
-                  {item.lastError ? <p className="merchant-sync-message" role="status">The last update did not finish. Stride will retry automatically.</p> : null}
+                  {item.lastError ? <p className="merchant-sync-message" role="status">The last update did not finish. Metrico will retry automatically.</p> : null}
                   {item.suspendedReason ? <p className="merchant-sync-message">This connection needs attention before automatic updates can continue.</p> : null}
 
                   {canManage && (item.provider !== 'TIKTOK' || launchFeatures.tiktok) ? (
