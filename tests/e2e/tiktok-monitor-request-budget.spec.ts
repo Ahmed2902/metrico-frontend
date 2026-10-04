@@ -73,6 +73,12 @@ test("TikTok monitor is not a launch route while the feature is disabled", async
   const navigation = await page.goto("/app/ads/tiktok");
   expect(navigation?.status()).toBe(404);
   await expect(page.getByRole("heading", { name: "TikTok Ads monitor" })).toHaveCount(0);
+  await expect(page.locator(".app-content").getByRole("heading", { name: "This workspace view isn’t available." })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Primary navigation", exact: true })).toHaveCount(0);
+  const overview = page.getByRole("link", { name: "Return to overview" });
+  await overview.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/app\/overview$/);
 });
 
 test("TikTok monitor load, refresh and hierarchy switch each use one business request", async ({ page }) => {

@@ -67,7 +67,7 @@ for (const route of appRoutes(path.join(process.cwd(), "src/app/app"))) {
       await request.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ message: "Temporarily unavailable. Please retry.", code: "TEST_UNAVAILABLE" }) });
     });
     await page.setViewportSize({ width: 1440, height: 1000 });
-    await page.goto(route);
+    const navigation = await page.goto(route);
 
     const redirectTarget = redirectedRoutes[route];
     if (redirectTarget) {
@@ -75,7 +75,10 @@ for (const route of appRoutes(path.join(process.cwd(), "src/app/app"))) {
     }
 
     if (route === "/app/ads/tiktok" && !launchFeatures.tiktok) {
-      await expect(page.getByRole("heading", { name: "404" })).toBeVisible();
+      expect(navigation?.status()).toBe(404);
+      await expect(page.locator(".app-content").getByRole("heading", { name: "This workspace view isn’t available." })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Return to overview" })).toHaveAttribute("href", "/app/overview");
+      await expect(page.getByRole("navigation", { name: "Primary navigation", exact: true })).toHaveCount(0);
       return;
     }
     await expect(page.locator(".app-content")).toBeVisible();

@@ -6,6 +6,8 @@ Run `npm run build`, then `npm run test:public-audit` and `npm run audit:public 
 
 The homepage title includes Metrico, and `/install` is listed in the sitemap. Unknown public links and unknown guide slugs return a branded 404 with home, guides and contact recovery routes. Next retains the noindex directive for missing pages.
 
+Unavailable workspace routes use a separate recovery view inside the existing app shell, with keyboard-operable overview recovery. They do not insert public navigation or a marketing footer into the workspace. Existing disabled-provider route checks still require 404 status and no provider monitor.
+
 `npm run test:readiness` uses a cross-platform Node launcher. In CI it clears previous browser evidence before starting, then retains separate desktop/mobile JSON reports and trace folders under `artifacts/browser`, so the second phase cannot erase the first. The workflow always uploads existing evidence, including the public-site JSON report, for 14 days, even when a later gate fails. Desktop failure still fails the release before starting mobile; missing phases are not represented as passing.
 
 The two recovery regressions run on desktop and mobile. Existing request-budget, tenant isolation, provider failure, onboarding and keyboard gates remain in the full suite. This change adds no runtime dependencies, provider API calls or live submissions.
