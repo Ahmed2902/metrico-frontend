@@ -154,4 +154,3 @@ export function PricingSection({ standalone = false }: { standalone?: boolean } 
     </section>
   );
 }
-
