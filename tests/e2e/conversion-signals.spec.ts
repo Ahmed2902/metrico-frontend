@@ -330,7 +330,9 @@ test("paired Meta sharing requires explicit ownership and disabling the funnel a
   await expect(pairing).toBeDisabled();
   await page
     .getByRole("checkbox", { name: "Share storefront funnel events" })
-    .check();
+    .focus();
+  await page.keyboard.press("Space");
+  await expect(page.getByRole("checkbox", { name: "Share storefront funnel events" })).toBeChecked();
   await expect(
     page.getByRole("checkbox", { name: "Share storefront funnel events" }),
   ).toBeEnabled();
@@ -339,7 +341,9 @@ test("paired Meta sharing requires explicit ownership and disabling the funnel a
     .getByRole("combobox", { name: "Tracking ownership" })
     .selectOption("STRIDE_EXCLUSIVE");
   await expect(pairing).toBeEnabled();
-  await pairing.check();
+  await pairing.focus();
+  await page.keyboard.press("Space");
+  await expect(pairing).toBeChecked();
   await expect(pairing).toBeEnabled();
   expect(mutations.at(-1)).toMatchObject({ browserEvents: true });
   await page
@@ -351,7 +355,9 @@ test("paired Meta sharing requires explicit ownership and disabling the funnel a
   expect(mutations.at(-1)).toMatchObject({ catalogId: "catalog-a" });
   await page
     .getByRole("checkbox", { name: "Share storefront funnel events" })
-    .uncheck();
+    .focus();
+  await page.keyboard.press("Space");
+  await expect(page.getByRole("checkbox", { name: "Share storefront funnel events" })).not.toBeChecked();
   await expect(pairing).not.toBeChecked();
   await expect(pairing).toBeDisabled();
   expect(mutations.at(-1)).toMatchObject({
