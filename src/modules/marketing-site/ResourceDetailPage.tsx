@@ -39,7 +39,7 @@ export function ResourceDetailPage({ page, path, parentLabel, parentHref }: { pa
           </div></div>
         </section>)}
       </div>
-      <aside className="mt-20 rounded-[20px] bg-[#202124] p-7 text-white md:p-9"><p className="text-sm font-semibold text-[#aebcf0]">Use it on your store</p><h2 className="mt-4 text-3xl tracking-[-0.04em]">Turn the framework into a Stride review.</h2><p className="mt-4 max-w-2xl leading-7 text-white/65">Templates and checklists structure the question. Stride connects the Shopify and supported paid-media context needed to review it for your store.</p><div className="mt-7 flex flex-wrap gap-3"><Link href="/install" className="rounded-lg bg-white px-6 py-3 text-sm font-semibold text-[#202124]">Install on Shopify</Link><Link href="/pricing" className="rounded-lg border border-white/20 px-6 py-3 text-sm font-semibold">See pricing</Link></div></aside>
+      <aside className="mt-20 rounded-[20px] bg-[#202124] p-7 text-white md:p-9"><p className="text-sm font-semibold text-[#aebcf0]">Use it on your store</p><h2 className="mt-4 text-3xl tracking-[-0.04em]">Turn the framework into a Stride review.</h2><p className="mt-4 max-w-2xl leading-7 text-white/65">Templates and checklists structure the question. Stride connects the Shopify and supported paid-media context needed to review it for your store.</p><div className="mt-7 flex flex-wrap gap-3"><Link href="/install" className="rounded-lg bg-white px-6 py-3 text-sm font-semibold !text-[#202124]">Install on Shopify</Link><Link href="/pricing" className="rounded-lg border border-white/20 px-6 py-3 text-sm font-semibold !text-white">See pricing</Link></div></aside>
     </section>
     <LandingFooter />
   </main>;
