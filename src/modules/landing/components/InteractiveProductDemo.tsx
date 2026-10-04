@@ -1,92 +1,110 @@
-const walkthroughs = [
-  {
-    label: "Campaigns",
-    title: "Spot the campaign that changed before you touch the budget.",
-    copy: "Compare spend, efficiency, and available commerce context, then open the campaign that actually needs a closer look.",
-    action: "Review campaign",
-    primary: "Spend rising",
-    secondary: "Efficiency softening",
-  },
-  {
-    label: "Creatives",
-    title: "See which supported creatives are holding—and which deserve review.",
-    copy: "Use the delivery and engagement evidence each provider actually exposes instead of pretending every channel has the same creative model.",
-    action: "Inspect creative",
-    primary: "Delivery stable",
-    secondary: "Engagement weakening",
-  },
-  {
-    label: "Product × Ads",
-    title: "Put paid-media activity beside the product result.",
-    copy: "Connect mapped advertising to product sales and inventory context where the required evidence is available, while keeping unknown evidence unknown.",
-    action: "Review product",
-    primary: "Demand healthy",
-    secondary: "Inventory tightening",
-  },
-] as const;
+"use client";
+
+import { useState } from "react";
+
+const tabs = ["Overview", "Decisions", "Advertising", "Products", "Storefront"] as const;
+type DemoTab = (typeof tabs)[number];
+
+const metrics = [
+  { label: "Shopify revenue", value: "$182,430", change: "+8.4%" },
+  { label: "Meta spend", value: "$41,280", change: "+5.1%" },
+  { label: "Contribution after ads", value: "$38,900", change: "+12.7%" },
+  { label: "Blended MER", value: "4.42×", change: "+3.2%" },
+];
+
+const chart = [36, 42, 39, 51, 49, 58, 54, 64, 61, 72, 68, 78, 74, 86];
 
 export function InteractiveProductDemo() {
-  return (
-    <section id="product" className="relative overflow-hidden bg-[#111318] px-5 py-32 text-white sm:px-6 md:py-40 lg:py-48" data-track-view="product_walkthrough_view" data-gsap-split>
-      <div className="pointer-events-none absolute left-[12%] top-[8%] h-[460px] w-[460px] rounded-full bg-[#5b70d6]/10 blur-[120px]" aria-hidden="true" />
+  const [tab, setTab] = useState<DemoTab>("Overview");
 
-      <div className="relative mx-auto grid max-w-[1320px] gap-16 lg:grid-cols-[0.72fr_1.28fr] lg:gap-20">
-        <div className="lg:self-start" data-gsap-pin>
-          <div className="lg:sticky lg:top-32">
-            <h2 className="max-w-xl text-4xl font-semibold leading-[1.02] tracking-[-0.05em] sm:text-5xl md:text-6xl">The product should answer a question, not create another dashboard to decode.</h2>
-            <p className="mt-6 max-w-lg text-lg leading-8 text-white/58">Stride keeps campaign, creative, commerce, and inventory evidence close to the decision you are reviewing.</p>
-            <p className="mt-7 text-sm font-medium text-white/38">Illustrative interface. Availability varies by connected provider and evidence.</p>
+  return (
+    <section id="product" className="bg-[#f7f7f5] px-5 py-32 text-[#111216] sm:px-6 md:py-40 lg:py-48" data-track-view="product_walkthrough_view">
+      <div className="mx-auto max-w-[1380px]">
+        <div className="mx-auto max-w-4xl text-center">
+          <h2 className="text-4xl font-semibold leading-[1.02] tracking-[-0.05em] sm:text-5xl md:text-6xl">Explore the actual decision workspace.</h2>
+          <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-[#686c74]">Click through a sample merchant workspace. The numbers are illustrative, but the analytics, evidence model, and decision structure mirror Stride.</p>
+        </div>
+
+        <div className="mt-16 overflow-hidden rounded-[30px] border border-black/[0.09] bg-white shadow-[0_30px_100px_rgba(24,24,27,0.12)]" data-demo-shell>
+          <div className="flex flex-col gap-4 border-b border-black/[0.08] px-5 py-5 md:flex-row md:items-center md:justify-between md:px-7">
+            <div className="flex items-center gap-3">
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#111216] text-sm font-bold text-white">S</span>
+              <div><strong className="block text-sm">Illustrative Shopify store</strong><span className="text-xs text-[#8a8e95]">Sample workspace · last 30 days</span></div>
+            </div>
+            <div className="flex max-w-full gap-1 overflow-x-auto rounded-full bg-[#f2f2ef] p-1" role="tablist" aria-label="Interactive Stride demo">
+              {tabs.map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === item}
+                  onClick={() => setTab(item)}
+                  className={tab === item ? "min-h-10 whitespace-nowrap rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#111216] shadow-sm" : "min-h-10 whitespace-nowrap rounded-full px-4 py-2 text-xs font-medium text-[#777b82] transition hover:text-[#111216]"}
+                >
+                  {item}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid min-h-[620px] lg:grid-cols-[220px_1fr]">
+            <aside className="hidden border-r border-black/[0.08] bg-[#fafaf8] p-5 lg:block">
+              <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#a0a3a9]">Workspace</span>
+              <div className="mt-4 grid gap-1 text-sm">
+                {tabs.map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    onClick={() => setTab(item)}
+                    className={tab === item ? "rounded-xl bg-white px-3 py-2.5 text-left font-semibold text-[#111216] shadow-sm ring-1 ring-black/5" : "rounded-xl px-3 py-2.5 text-left font-medium text-[#777b82] hover:bg-white hover:text-[#111216]"}
+                  >
+                    {item}
+                  </button>
+                ))}
+              </div>
+              <div className="mt-8 border-t border-black/[0.08] pt-5"><span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#a0a3a9]">Data health</span><DemoHealth label="Shopify" /><DemoHealth label="Meta" /><DemoHealth label="Stride Pixel" /></div>
+            </aside>
+
+            <div className="p-5 md:p-8 lg:p-10">
+              {tab === "Overview" ? <OverviewDemo /> : null}
+              {tab === "Decisions" ? <DecisionsDemo /> : null}
+              {tab === "Advertising" ? <AdvertisingDemo /> : null}
+              {tab === "Products" ? <ProductsDemo /> : null}
+              {tab === "Storefront" ? <StorefrontDemo /> : null}
+            </div>
           </div>
         </div>
-
-        <div className="space-y-8 lg:space-y-12" data-gsap-rail>
-          {walkthroughs.map((item, index) => (
-            <article
-              className="group sticky overflow-hidden rounded-[28px] border border-white/10 bg-[#1a1d24] shadow-[0_32px_90px_rgba(0,0,0,0.24)]"
-              style={{ top: `${112 + index * 28}px` }}
-              key={item.label}
-              data-stack-card
-            >
-              <div className="grid min-h-[430px] md:grid-cols-[0.86fr_1.14fr]">
-                <div className="flex flex-col justify-between border-b border-white/10 p-7 sm:p-9 md:border-b-0 md:border-r">
-                  <div>
-                    <span className="text-sm font-semibold text-[#aeb8ef]">{item.label}</span>
-                    <h3 className="mt-5 text-3xl font-semibold leading-[1.05] tracking-[-0.04em]">{item.title}</h3>
-                    <p className="mt-5 text-base leading-7 text-white/55">{item.copy}</p>
-                  </div>
-                  <span className="mt-9 inline-flex w-max rounded-xl border border-white/12 bg-white/[0.06] px-3 py-2 text-xs font-semibold text-white/72">{item.action}</span>
-                </div>
-
-                <div className="relative overflow-hidden bg-[#f6f6f4] p-5 text-[#17191f] sm:p-7">
-                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_0%,rgba(91,112,214,0.14),transparent_35%)]" aria-hidden="true" />
-                  <div className="relative h-full rounded-2xl border border-black/[0.08] bg-white p-5 shadow-[0_20px_45px_rgba(17,19,24,0.08)] transition-transform duration-700 ease-out group-hover:scale-[1.025] sm:p-6">
-                    <div className="flex items-center justify-between gap-4 border-b border-[#ececef] pb-4">
-                      <div><span className="text-xs font-medium text-[#8b8e95]">Current review</span><strong className="mt-1 block text-base font-semibold">{item.action}</strong></div>
-                      <span className="rounded-lg bg-[#eef1ff] px-2.5 py-1.5 text-xs font-semibold text-[#5b70d6]">30 days</span>
-                    </div>
-
-                    <div className="mt-6 grid grid-cols-2 gap-3">
-                      <div className="rounded-xl bg-[#f7f7f5] p-4"><span className="text-xs text-[#8b8e95]">Primary signal</span><strong className="mt-2 block text-lg font-semibold">{item.primary}</strong></div>
-                      <div className="rounded-xl bg-[#f7f7f5] p-4"><span className="text-xs text-[#8b8e95]">Context</span><strong className="mt-2 block text-lg font-semibold">{item.secondary}</strong></div>
-                    </div>
-
-                    <div className="mt-6 rounded-xl border border-[#e6e7ea] p-4">
-                      <div className="flex items-center justify-between gap-4"><span className="text-xs font-medium text-[#8b8e95]">Evidence timeline</span><span className="text-xs text-[#a0a3a9]">Illustrative</span></div>
-                      <div className="mt-5 flex h-24 items-end gap-2" aria-hidden="true">
-                        {[42, 56, 48, 71, 64, 78, 69, 84, 76, 91].map((height, barIndex) => (
-                          <span className="flex-1 rounded-t-sm bg-[#dce1f7] last:bg-[#5b70d6]" style={{ height: `${height}%` }} key={`${item.label}-${barIndex}`} />
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="mt-5 flex items-center justify-between gap-4 text-xs text-[#8b8e95]"><span>Shopify + supported paid media</span><span>{index + 1} / {walkthroughs.length}</span></div>
-                  </div>
-                </div>
-              </div>
-            </article>
-          ))}
-        </div>
+        <p className="mt-4 text-center text-xs text-[#8a8e95]">Illustrative demo data · no live merchant information is used on this page.</p>
       </div>
     </section>
   );
 }
+
+function OverviewDemo() {
+  return <><DemoHeading eyebrow="Business pulse" title="Know what changed before you decide what to do." copy="Shopify truth, paid-media pressure, product economics, and first-party behavior in one operating view." /><div className="mt-7 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{metrics.map((item) => <DemoMetric key={item.label} {...item} />)}</div><div className="mt-5 grid gap-4 xl:grid-cols-[1.55fr_.85fr]"><div className="rounded-2xl border border-black/[0.09] p-5"><div className="flex items-center justify-between"><div><span className="text-xs font-semibold text-[#777b82]">Performance trend</span><strong className="mt-1 block">Revenue vs paid pressure</strong></div><span className="rounded-full bg-[#f2f2ef] px-3 py-1 text-xs text-[#686c74]">30 days</span></div><MiniLineChart /></div><div className="rounded-2xl border border-black/[0.09] p-5"><span className="text-xs font-semibold text-[#777b82]">What deserves attention</span><DemoDecision tone="warn" title="Checkout completion weakened" detail="Abandonment +11.2pp vs previous period" /><DemoDecision tone="good" title="Linen Shirt is underexposed" detail="18% revenue share · 7% mapped spend share" /></div></div></>;
+}
+
+function DecisionsDemo() {
+  return <><DemoHeading eyebrow="Decision feed" title="Prioritized findings with evidence, not mystery scores." copy="Every recommendation carries its rule, concrete evidence, source, limitations, and a merchant-controlled next action." /><div className="mt-7 grid gap-4"><DecisionCard severity="HIGH" action="REDUCE" title="Campaign efficiency weakened while spend increased" copy="Spend rose 31% while Meta ROAS fell 27% and CPA increased 34%." evidence="Meta provider · 18.4k impressions · current vs comparison period" /><DecisionCard severity="HIGH" action="INVESTIGATE" title="Checkout completion weakened" copy="Observed checkout abandonment increased from 27.4% to 41.8%." evidence="Stride Pixel + observed checkout completion · 486 checkout starts" /><DecisionCard severity="MEDIUM" action="TEST" title="Strong commerce contribution with low paid exposure" copy="Linen Shirt contributes 18% of product revenue but receives 7% of exact mapped Meta spend." evidence="Shopify + exact Product × Ads mapping" /></div></>;
+}
+
+function AdvertisingDemo() {
+  return <><DemoHeading eyebrow="Advertising" title="Understand delivery before changing budget." copy="Campaigns, ads, and creatives keep provider attribution explicit while Stride compares the current period with its baseline." /><div className="mt-7 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><DemoMetric label="Spend" value="$41.3k" change="+5.1%" /><DemoMetric label="Meta ROAS" value="3.18×" change="−8.7%" negative /><DemoMetric label="CPA" value="$27.40" change="+12.6%" negative /><DemoMetric label="CTR" value="1.86%" change="−4.2%" negative /></div><div className="mt-5 overflow-x-auto rounded-2xl border border-black/[0.09]"><table className="min-w-full text-left text-sm"><thead className="bg-[#fafaf8] text-xs text-[#777b82]"><tr><th className="p-4">Campaign</th><th className="p-4">Spend</th><th className="p-4">ROAS</th><th className="p-4">CPA</th><th className="p-4">Signal</th></tr></thead><tbody><DemoAdRow name="Prospecting · Broad" spend="$18,420" roas="2.31×" cpa="$34.20" signal="Investigate" /><DemoAdRow name="Retargeting · 30d" spend="$9,870" roas="5.12×" cpa="$18.70" signal="Healthy" /><DemoAdRow name="New arrivals" spend="$7,240" roas="3.84×" cpa="$24.10" signal="Hold" /></tbody></table></div></>;
+}
+
+function ProductsDemo() {
+  return <><DemoHeading eyebrow="Product intelligence" title="Connect demand, margin, inventory, and paid exposure." copy="Stride keeps exact mappings exact and never divides shared ad spend across products without evidence." /><div className="mt-7 overflow-x-auto rounded-2xl border border-black/[0.09]"><table className="min-w-full text-left text-sm"><thead className="bg-[#fafaf8] text-xs text-[#777b82]"><tr><th className="p-4">Product</th><th className="p-4">Revenue</th><th className="p-4">Contribution</th><th className="p-4">Mapped spend</th><th className="p-4">Stock cover</th><th className="p-4">Signal</th></tr></thead><tbody><DemoProductRow name="Linen Shirt" revenue="$32,840" contribution="$13,910" spend="$2,890" cover="18.2d" signal="Test more exposure" /><DemoProductRow name="Everyday Tote" revenue="$21,630" contribution="$4,120" spend="$6,970" cover="24.4d" signal="Margin pressure" /><DemoProductRow name="Classic Trouser" revenue="$18,920" contribution="$8,660" spend="$4,120" cover="4.3d" signal="Protect stock" /></tbody></table></div></>;
+}
+
+function StorefrontDemo() {
+  return <><DemoHeading eyebrow="First-party storefront" title="See where the buying journey actually leaks." copy="Stride Pixel turns events into sessions, funnels, product behavior, landing-page performance, and Shopify-linked purchase evidence." /><div className="mt-7 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><DemoMetric label="Sessions" value="18,492" change="+9.2%" /><DemoMetric label="View → cart" value="18.6%" change="−2.3pp" negative /><DemoMetric label="Cart abandonment" value="58.0%" change="+8.1pp" negative /><DemoMetric label="Checkout abandonment" value="38.2%" change="+6.7pp" negative /></div><div className="mt-5 rounded-2xl border border-black/[0.09] p-5"><span className="text-xs font-semibold text-[#777b82]">Observed funnel</span><div className="mt-5 grid gap-3">{[["Sessions","18,492",100],["Product viewers","13,388",72],["Added to cart","2,490",34],["Checkout started","1,701",23],["Linked purchase","1,051",14]].map(([label,value,width]) => <div key={String(label)}><div className="mb-1.5 flex justify-between text-sm"><strong>{label}</strong><span className="text-[#777b82]">{value}</span></div><div className="h-2 rounded-full bg-[#efefec]"><div className="h-2 rounded-full bg-[#5b70d6]" style={{ width: `${width}%` }} /></div></div>)}</div></div></>;
+}
+
+function DemoHeading({ eyebrow, title, copy }: { eyebrow: string; title: string; copy: string }) { return <div><span className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#9a9da4]">{eyebrow}</span><h3 className="mt-2 text-2xl font-semibold tracking-[-0.035em] md:text-3xl">{title}</h3><p className="mt-2 max-w-3xl text-sm leading-6 text-[#686c74]">{copy}</p></div>; }
+function DemoMetric({ label, value, change, negative = false }: { label: string; value: string; change: string; negative?: boolean }) { return <div className="rounded-2xl border border-black/[0.09] bg-white p-4"><span className="text-xs font-medium text-[#777b82]">{label}</span><strong className="mt-2 block text-2xl tracking-[-0.035em]">{value}</strong><span className={`mt-1 block text-xs font-semibold ${negative ? "text-[#aa5b5b]" : "text-[#3f7a5d]"}`}>{change} vs prior</span></div>; }
+function DemoHealth({ label }: { label: string }) { return <div className="mt-3 flex items-center justify-between text-xs"><span className="text-[#686c74]">{label}</span><span className="flex items-center gap-1.5 font-medium text-[#4f545c]"><i className="h-1.5 w-1.5 rounded-full bg-[#4f8a68]" />Ready</span></div>; }
+function DemoDecision({ tone, title, detail }: { tone: "warn" | "good"; title: string; detail: string }) { return <div className="mt-4 border-t border-black/[0.08] pt-4"><span className={tone === "warn" ? "text-[10px] font-bold uppercase tracking-wider text-[#9a641f]" : "text-[10px] font-bold uppercase tracking-wider text-[#3f7a5d]"}>{tone === "warn" ? "Investigate" : "Opportunity"}</span><strong className="mt-1 block text-sm">{title}</strong><small className="mt-1 block leading-5 text-[#777b82]">{detail}</small></div>; }
+function DecisionCard({ severity, action, title, copy, evidence }: { severity: string; action: string; title: string; copy: string; evidence: string }) { return <div className="rounded-2xl border border-black/[0.09] p-5"><div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-[#111216] px-2.5 py-1 text-[10px] font-bold text-white">{severity}</span><span className="rounded-full bg-[#f1f1ee] px-2.5 py-1 text-[10px] font-bold text-[#5f636a]">{action}</span></div><strong className="mt-3 block text-lg">{title}</strong><p className="mt-1.5 text-sm leading-6 text-[#686c74]">{copy}</p><small className="mt-3 block border-t border-black/[0.08] pt-3 text-[#777b82]">{evidence}</small></div>; }
+function DemoAdRow({ name, spend, roas, cpa, signal }: { name: string; spend: string; roas: string; cpa: string; signal: string }) { return <tr className="border-t border-black/[0.08]"><td className="p-4 font-semibold">{name}</td><td className="p-4">{spend}</td><td className="p-4">{roas}</td><td className="p-4">{cpa}</td><td className="p-4"><span className="rounded-full bg-[#f1f1ee] px-2.5 py-1 text-xs font-semibold">{signal}</span></td></tr>; }
+function DemoProductRow({ name, revenue, contribution, spend, cover, signal }: { name: string; revenue: string; contribution: string; spend: string; cover: string; signal: string }) { return <tr className="border-t border-black/[0.08]"><td className="p-4 font-semibold">{name}</td><td className="p-4">{revenue}</td><td className="p-4">{contribution}</td><td className="p-4">{spend}</td><td className="p-4">{cover}</td><td className="p-4"><span className="rounded-full bg-[#f1f1ee] px-2.5 py-1 text-xs font-semibold">{signal}</span></td></tr>; }
+function MiniLineChart() { const points = chart.map((value,index) => `${(index/(chart.length-1))*100},${100-value}`).join(" "); return <div className="mt-6 h-52 w-full"><svg viewBox="0 0 100 100" preserveAspectRatio="none" className="h-full w-full overflow-visible" aria-label="Illustrative revenue trend"><defs><linearGradient id="demo-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#5b70d6" stopOpacity=".18" /><stop offset="1" stopColor="#5b70d6" stopOpacity="0" /></linearGradient></defs><polygon points={`0,100 ${points} 100,100`} fill="url(#demo-fill)" /><polyline points={points} fill="none" stroke="#5b70d6" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinecap="round" strokeLinejoin="round" /></svg></div>; }
