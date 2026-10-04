@@ -80,3 +80,19 @@ test('legacy advertising URLs redirect before the Shopify document boundary and 
   expect(response.headers()['content-security-policy']).toContain('https://signal-test.myshopify.com');
   expect(response.headers()['cache-control']).toContain('no-store');
 });
+
+for (const funnelEvents of [true, false]) {
+  test(`members can see funnel sharing ${funnelEvents ? 'on' : 'off'} without mutation controls`, async ({ page }) => {
+    await installSignedInApiMock(page, {
+      'GET /v1/stores': { json: { stores: [{ ...testStore, role: 'MEMBER' }] } },
+      [`GET ${base}/signal-health`]: { json: { ...health, providers: health.providers.map(p => ({
+        ...p, destinations: p.destinations.map(d => ({ ...d, funnelEvents })),
+      })) } },
+    });
+    await page.goto('/app/integrations');
+    const panel = page.getByRole('region', { name: 'Conversion signal quality' });
+    await expect(panel.getByText(`Storefront funnel sharing ${funnelEvents ? 'on' : 'off'}`, { exact: true })).toBeVisible();
+    await expect(panel.getByText('Enhanced matching off', { exact: true })).toBeVisible();
+    await expect(panel.getByRole('checkbox')).toHaveCount(0);
+  });
+}
