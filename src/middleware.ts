@@ -8,6 +8,7 @@ export function middleware(request: NextRequest) {
     "/app/ads/meta": "/app/ads",
     "/app/ads/mappings": "/app/mappings",
     "/app/recommendations": "/app/intelligence",
+    "/app/behavior/journeys": "/app/behavior/sessions",
   };
   const legacyTarget = legacyRoutes[request.nextUrl.pathname];
   if (legacyTarget && ["GET", "HEAD"].includes(request.method)) {

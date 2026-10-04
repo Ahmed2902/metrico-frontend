@@ -9,6 +9,7 @@ const redirectedRoutes: Record<string, string> = {
   "/app/ads/meta": "/app/ads",
   "/app/ads/mappings": "/app/mappings",
   "/app/recommendations": "/app/intelligence",
+  "/app/behavior/journeys": "/app/behavior/sessions",
 };
 
 const expectedThemeTokens = {

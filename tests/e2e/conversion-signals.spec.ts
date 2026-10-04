@@ -226,16 +226,20 @@ test("acquisition separates paid and organic observations and exposes exact evid
   await expect(panel.getByText(/Showing the latest 10,000/)).toBeVisible();
 });
 
-test("legacy advertising URLs redirect before the Shopify document boundary and preserve embedded context", async ({
+for (const [source, destination] of [
+  ["/app/ads/meta", "/app/ads"],
+  ["/app/behavior/journeys", "/app/behavior/sessions"],
+] as const) {
+test(`legacy ${source} redirects before the Shopify document boundary and preserves embedded context`, async ({
   request,
 }) => {
   const response = await request.get(
-    "/app/ads/meta?shop=signal-test.myshopify.com&host=embedded-context",
+    `${source}?shop=signal-test.myshopify.com&host=embedded-context`,
     { maxRedirects: 0 },
   );
   expect(response.status()).toBe(307);
   const target = new URL(response.headers().location);
-  expect(target.pathname).toBe("/app/ads");
+  expect(target.pathname).toBe(destination);
   expect(target.searchParams.get("shop")).toBe("signal-test.myshopify.com");
   expect(target.searchParams.get("host")).toBe("embedded-context");
   expect(response.headers()["content-security-policy"]).toContain(
@@ -243,6 +247,7 @@ test("legacy advertising URLs redirect before the Shopify document boundary and 
   );
   expect(response.headers()["cache-control"]).toContain("no-store");
 });
+}
 
 for (const funnelEvents of [true, false]) {
   test(`members can see funnel sharing ${funnelEvents ? "on" : "off"} without mutation controls`, async ({
