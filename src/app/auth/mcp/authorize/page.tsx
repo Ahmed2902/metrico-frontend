@@ -14,7 +14,7 @@ export default async function McpAuthorizationHandoff({ searchParams }: { search
         <p className="mt-6 text-base leading-7 text-[#595d64]">Open Shopify Admin → Apps → Stride → Developer → MCP access. Paste this request ID, review the client and store, then approve or deny access.</p>
         <label className="mt-7 block text-sm font-semibold text-[#42454a]">Authorization request ID<input className="mt-2 w-full rounded-lg border border-[#d9d9d4] bg-[#fafaf8] p-3 font-mono text-sm text-[#202124] outline-none focus:border-[#4668d8] focus:ring-2 focus:ring-[#4668d8]/15" readOnly value={id} /></label>
         <p className="mt-4 text-sm leading-6 text-[#767a81]">The request expires after 10 minutes. Keep your AI client open and use the return link after your decision.</p>
-        <a className="mt-7 inline-flex min-h-12 items-center justify-center rounded-lg bg-[#202124] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#34363a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4668d8] focus-visible:ring-offset-2" href="https://admin.shopify.com" target="_blank" rel="noreferrer">Open Shopify Admin</a>
+        <a className="mt-7 inline-flex min-h-12 items-center justify-center rounded-lg bg-[#202124] px-6 text-sm font-semibold !text-white transition-colors hover:bg-[#34363a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4668d8] focus-visible:ring-offset-2" href="https://admin.shopify.com" target="_blank" rel="noreferrer">Open Shopify Admin</a>
       </> : <p className="mt-6 rounded-xl border border-[#d9d9d4] bg-[#fafaf8] p-5 text-sm leading-6 text-[#595d64]" role="alert">This authorization link is invalid. Start a new Stride connection in your AI client.</p>}
     </section>
   </main>;
