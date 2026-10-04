@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { launchFeatures } from "@/shared/config/features";
 
 export const dynamic = "force-dynamic";
 const bridgeUrl = "https://cdn.shopify.com/shopifycloud/app-bridge.js";
@@ -33,7 +34,10 @@ export async function GET(request: NextRequest) {
     if (html.length > 5_000_000 || !/<head(?:\s[^>]*)?>/i.test(html)) return unavailable();
     const escapedKey = key.replace(/[&<>"']/g, (value) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[value]!);
     const document = html.replace(/<head(?:\s[^>]*)?>/i, (head) => `${head}<meta name="shopify-api-key" content="${escapedKey}"><script src="${bridgeUrl}"></script>`);
-    return new NextResponse(document, { status: result.status, headers: {
+    // A loading boundary can start a 200 stream before the disabled page throws notFound.
+    // This document is already buffered; preserve the known disabled-route 404 policy.
+    const status = result.status === 200 && !launchFeatures.tiktok && source.pathname === "/app/ads/tiktok" ? 404 : result.status;
+    return new NextResponse(document, { status, headers: {
       "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-store, max-age=0",
       "Content-Security-Policy": result.headers.get("content-security-policy") ?? "frame-ancestors https://admin.shopify.com;",
       "Referrer-Policy": "strict-origin-when-cross-origin",
