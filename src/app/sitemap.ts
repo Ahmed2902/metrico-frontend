@@ -10,7 +10,7 @@ import { getSiteUrl } from "@/modules/marketing-site/seo";
 validateMarketingContent();
 
 const staticRoutes = [
-  "", "/demo", "/features", "/integrations", "/use-cases", "/compare", "/alternatives", "/pricing", "/faq", "/about", "/guides", "/glossary",
+  "", "/demo", "/install", "/features", "/integrations", "/use-cases", "/compare", "/alternatives", "/pricing", "/faq", "/about", "/guides", "/glossary",
   "/tools", "/templates", "/checklists", "/docs", "/for", "/changelog",
   "/privacy", "/terms", "/cookies", "/refund-policy", "/security", "/responsible-disclosure", "/accessibility",
   "/data-processing", "/subprocessors", "/data-deletion", "/contact",

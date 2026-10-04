@@ -11,8 +11,10 @@
     "seo:indexnow": "node scripts/submit-indexnow.mjs",
     "test:e2e": "playwright test",
     "test:intelligence-scenario-ui": "playwright test tests/e2e/intelligence-scenario-lab.spec.ts --project=chromium",
-    "test:readiness": "playwright test --project=chromium && playwright test tests/e2e/landing.spec.ts tests/e2e/metrico-ui-finish.spec.ts tests/e2e/metrico-onboarding.spec.ts tests/e2e/conversion-signals.spec.ts tests/e2e/remaining-integrations.spec.ts --project=mobile-chromium",
-    "test:shopify-integrations": "playwright test tests/e2e/app-store-billing.spec.ts tests/e2e/auth.spec.ts tests/e2e/auth-oauth.spec.ts tests/e2e/auth-refresh-performance.spec.ts tests/e2e/session-store.spec.ts tests/e2e/shopify-app-cutover.spec.ts tests/e2e/remaining-integrations.spec.ts --project=chromium"
+    "test:readiness": "node scripts/run-readiness.mjs",
+    "test:shopify-integrations": "playwright test tests/e2e/app-store-billing.spec.ts tests/e2e/auth.spec.ts tests/e2e/auth-oauth.spec.ts tests/e2e/auth-refresh-performance.spec.ts tests/e2e/session-store.spec.ts tests/e2e/shopify-app-cutover.spec.ts tests/e2e/remaining-integrations.spec.ts --project=chromium",
+    "audit:public": "python3 scripts/audit-public-site.py",
+    "test:public-audit": "python3 -m unittest discover -s scripts -p \"test_public_site_audit.py\""
   },
   "allowScripts": {
     "sharp": true,

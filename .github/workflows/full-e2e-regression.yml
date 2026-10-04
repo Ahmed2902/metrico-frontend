@@ -32,11 +32,20 @@ jobs:
       - name: Build production app
         run: npm run build
 
+      - name: Audit built public pages
+        run: npm run audit:public -- --site-url "$NEXT_PUBLIC_SITE_URL"
+
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: Run complete desktop Playwright regression
-        run: npx playwright test --project=chromium
+      - name: Run complete desktop and mobile release checks
+        run: npm run test:readiness
 
-      - name: Run mobile release checks
-        run: npx playwright test tests/e2e/landing.spec.ts --project=mobile-chromium --grep "mobile navigation exposes conversion-critical sections"
+      - name: Preserve release evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: metrico-readiness-${{ github.sha }}
+          path: artifacts/
+          retention-days: 14
+          if-no-files-found: warn

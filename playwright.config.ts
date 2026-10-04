@@ -1,12 +1,15 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const reportPhase = process.env.METRICO_E2E_PHASE === "mobile" ? "mobile" : "desktop";
+
 export default defineConfig({
   testDir: "./tests/e2e",
   timeout: 30_000,
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
-  reporter: process.env.CI ? "github" : "list",
+  reporter: process.env.CI ? [["github"], ["json", { outputFile: `artifacts/browser/${reportPhase}.json` }]] : "list",
+  outputDir: process.env.CI ? `artifacts/browser/${reportPhase}-traces` : "test-results",
   use: {
     baseURL: "http://127.0.0.1:3000",
     trace: "on-first-retry",

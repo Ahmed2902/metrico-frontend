@@ -9,7 +9,7 @@ concurrency:
 
 jobs:
   verify:
-    # Frontend V2 Phase 1 exact-head shared-foundation gate, including live shared primitive regressions; module redesigns remain deferred.
+    # Verify the built release and retain separate desktop/mobile evidence.
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -35,7 +35,19 @@ jobs:
         run: npm run typecheck
       - name: Build
         run: npm run build
+      - name: Test public-site audit failure cases
+        run: npm run test:public-audit
+      - name: Audit built public pages
+        run: npm run audit:public -- --site-url "$NEXT_PUBLIC_SITE_URL"
       - name: Install Chromium for release readiness
         run: npx playwright install --with-deps chromium
       - name: Run release readiness suite
         run: npm run test:readiness
+      - name: Preserve release evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: metrico-readiness-${{ github.sha }}
+          path: artifacts/
+          retention-days: 14
+          if-no-files-found: warn

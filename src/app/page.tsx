@@ -12,7 +12,7 @@ import { LandingAnalytics } from "@/modules/landing/components/LandingAnalytics"
 import { absoluteUrl, buildPublicMetadata, DEFAULT_DESCRIPTION, safeJsonLd } from "@/modules/marketing-site/seo";
 
 export const metadata: Metadata = buildPublicMetadata({
-  title: "Shopify Commerce & Advertising Intelligence",
+  title: "Metrico — Shopify Commerce & Advertising Intelligence",
   description: DEFAULT_DESCRIPTION,
   path: "/",
   keywords: [
