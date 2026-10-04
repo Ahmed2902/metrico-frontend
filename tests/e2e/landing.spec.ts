@@ -20,15 +20,36 @@ test("landing uses the approved public palette and supported integrations", asyn
   await expect(page.getByText("Google Ads", { exact: true }).first()).toBeVisible();
 });
 
-test("product walkthrough covers campaigns creatives and Product Ads", async ({ page }) => {
+test("merchant questions are concrete and easy to scan", async ({ page }) => {
+  await page.goto("/");
+  const section = page.locator("#outcomes");
+  await expect(section.getByRole("heading", { name: "Which campaign needs attention?", exact: true })).toBeVisible();
+  await expect(section.getByRole("heading", { name: "Which product should I push—or protect?", exact: true })).toBeVisible();
+  await expect(section.getByRole("heading", { name: "Where is the storefront funnel leaking?", exact: true })).toBeVisible();
+  await expect(section.getByText("Prospecting · Broad", { exact: true })).toBeVisible();
+  await expect(section.getByText("Protect stock", { exact: true })).toBeVisible();
+  await expect(section.getByText(/checkout abandonment increased/i)).toBeVisible();
+});
+
+test("interactive product demo restores the full merchant workspace", async ({ page }) => {
   await page.goto("/");
   const section = page.locator('[data-track-view="product_walkthrough_view"]');
-  await expect(section.getByRole("heading", { name: /product should answer a question/i })).toBeVisible();
-  await expect(section.getByText("Campaigns", { exact: true })).toBeVisible();
-  await expect(section.getByText("Creatives", { exact: true })).toBeVisible();
-  await expect(section.getByText("Product × Ads", { exact: true })).toBeVisible();
-  await expect(section.getByText(/illustrative interface/i)).toBeVisible();
-  await expect(section.locator("[data-stack-card]")).toHaveCount(3);
+  await expect(section.getByRole("heading", { name: "Explore the actual decision workspace.", exact: true })).toBeVisible();
+  await expect(section.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
+  await expect(section.getByText("Performance trend", { exact: true })).toBeVisible();
+
+  await section.getByRole("tab", { name: "Advertising" }).click();
+  await expect(section.getByRole("heading", { name: "Understand delivery before changing budget.", exact: true })).toBeVisible();
+  await expect(section.getByText("Prospecting · Broad", { exact: true })).toBeVisible();
+
+  await section.getByRole("tab", { name: "Products" }).click();
+  await expect(section.getByRole("heading", { name: "Connect demand, margin, inventory, and paid exposure.", exact: true })).toBeVisible();
+  await expect(section.getByText("Classic Trouser", { exact: true })).toBeVisible();
+
+  await section.getByRole("tab", { name: "Storefront" }).click();
+  await expect(section.getByRole("heading", { name: "See where the buying journey actually leaks.", exact: true })).toBeVisible();
+  await expect(section.getByText("Observed funnel", { exact: true })).toBeVisible();
+  await expect(section.locator("[data-stack-card]")).toHaveCount(0);
 });
 
 test("Shopify onboarding order is explicit", async ({ page }) => {
