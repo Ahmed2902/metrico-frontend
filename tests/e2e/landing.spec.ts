@@ -68,16 +68,22 @@ test("public demo route renders the interactive workspace", async ({ page }) => 
 
 test("public CTA text keeps contrast across shared page templates", async ({ page }) => {
   await page.goto("/integrations/tiktok-events-api");
-  const darkInstall = page.getByRole("link", { name: "Install on Shopify", exact: true }).first();
-  await expect(darkInstall).toBeVisible();
-  await expect(darkInstall).toHaveCSS("background-color", "rgb(23, 24, 27)");
-  await expect(darkInstall).toHaveCSS("color", "rgb(255, 255, 255)");
+  const integrationInstall = page.getByRole("link", { name: "Install on Shopify", exact: true }).first();
+  await expect(integrationInstall).toBeVisible();
+  await expect(integrationInstall).toHaveCSS("background-color", "rgb(23, 24, 27)");
+  await expect(integrationInstall).toHaveCSS("color", "rgb(255, 255, 255)");
+
+  await page.goto("/use-cases/first-party-storefront-intelligence");
+  const useCaseInstall = page.getByRole("link", { name: "Install on Shopify", exact: true }).first();
+  await expect(useCaseInstall).toBeVisible();
+  await expect(useCaseInstall).toHaveCSS("background-color", "rgb(23, 24, 27)");
+  await expect(useCaseInstall).toHaveCSS("color", "rgb(255, 255, 255)");
 
   await page.goto("/guides/inventory-aware-advertising");
-  const lightInstall = page.getByRole("link", { name: "Install on Shopify", exact: true }).last();
-  await expect(lightInstall).toBeVisible();
-  await expect(lightInstall).toHaveCSS("background-color", "rgb(255, 255, 255)");
-  await expect(lightInstall).toHaveCSS("color", "rgb(32, 33, 36)");
+  const guideInstall = page.getByRole("link", { name: "Install on Shopify", exact: true }).last();
+  await expect(guideInstall).toBeVisible();
+  await expect(guideInstall).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(guideInstall).toHaveCSS("color", "rgb(32, 33, 36)");
 });
 
 test("Shopify onboarding order is explicit", async ({ page }) => {
