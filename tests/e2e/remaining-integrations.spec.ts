@@ -339,3 +339,48 @@ test('TikTok launch flag controls merchant setup choices and manual updates', as
   await expect(page.getByRole('button', { name: 'Turn off', exact: true })).toBeVisible();
 });
 
+
+for (const authorizationUrl of ['javascript:alert(1)', 'http://www.facebook.com/oauth', 'https://username:password@www.facebook.com/oauth']) {
+  test(`Meta purchase permission rejects unsafe authorization URL: ${authorizationUrl}`, async ({ page }) => {
+    await installSignedInApiMock(page, {
+      ...emptyConnections,
+      [`GET ${setupOptions}`]: { json: { ...metaSetup, ready: false, needsPermission: true } },
+      [`POST ${metaPermission}`]: { json: { authorizationUrl } },
+    });
+    await page.goto('/app/integrations');
+    const panel = page.getByRole('region', { name: 'Purchase sharing', exact: true });
+    await panel.getByRole('button', { name: 'Continue with Meta' }).click();
+    await expect(panel.getByText('Provider authorization URL is invalid.')).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Continue with Meta' })).toBeEnabled();
+    await expect(page).toHaveURL(/\/app\/integrations$/);
+    await expect.poll(() => page.context().pages().length).toBe(1);
+  });
+}
+test('Meta purchase permission recovers when a browser blocks the authorization popup', async ({ page }) => {
+  let permissionRequests = 0;
+  await installSignedInApiMock(page, {
+    ...emptyConnections,
+    [`GET ${setupOptions}`]: { json: { ...metaSetup, ready: false, needsPermission: true } },
+    [`POST ${metaPermission}`]: () => { permissionRequests++; return { json: { authorizationUrl: 'https://www.facebook.com/oauth' } }; },
+  });
+  await page.addInitScript(() => { window.open = () => null; });
+  await page.goto('/app/integrations');
+  const panel = page.getByRole('region', { name: 'Purchase sharing', exact: true });
+  await panel.getByRole('button', { name: 'Continue with Meta' }).click();
+  await expect(panel.getByText('Allow popups to connect this advertising provider.')).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Continue with Meta' })).toBeEnabled();
+  expect(permissionRequests).toBe(0);
+});
+test('a successful ad-data status retry clears a failed manual-update error', async ({ page }) => {
+  await installSignedInApiMock(page, {
+    ...emptyConnections,
+    [`POST ${sync}/META/sync`]: { status: 503, json: { message: 'Provider temporarily unavailable', code: 'TEST_PROVIDER_UNAVAILABLE' } },
+  });
+  await page.goto('/app/integrations');
+  const panel = page.getByRole('region', { name: 'Ad data updates', exact: true });
+  await panel.getByRole('button', { name: 'Update now' }).click();
+  await expect(panel.getByText('Provider temporarily unavailable', { exact: false })).toBeVisible();
+  await panel.getByRole('button', { name: 'Try again' }).click();
+  await expect(panel.getByText('We couldn’t check ad data updates.')).toHaveCount(0);
+  await expect(panel.getByRole('button', { name: 'Update now' })).toBeEnabled();
+});

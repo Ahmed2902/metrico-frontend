@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { openProviderAuthorization } from '@/modules/shopify/shopify-app';
 import { launchFeatures } from '@/shared/config/features';
 import { useEffect, useMemo, useState } from 'react';
 import { useSession } from '@/modules/session/SessionProvider';
@@ -118,10 +119,10 @@ export function ConversionDeliveryPanel() {
     if (!store || busy) return;
     setBusy('permission'); setError(null); setNotice(null);
     try {
-      const result = await beginMetaPurchaseSharingPermission(store.id);
-      window.open(result.authorizationUrl, '_top');
+      await openProviderAuthorization(() => beginMetaPurchaseSharingPermission(store.id));
     } catch (err) {
       setError(friendlyError(err instanceof Error ? err.message : null) ?? 'Meta permission could not be opened.');
+    } finally {
       setBusy(null);
     }
   }

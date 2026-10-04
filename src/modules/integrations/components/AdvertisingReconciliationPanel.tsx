@@ -65,6 +65,11 @@ export function AdvertisingReconciliationPanel() {
     successes.current = next;
   }, [resource.data, reloadStores]);
 
+  async function reloadStatus() {
+    setError(null);
+    await reload();
+  }
+
   async function sync(provider: AdProvider) {
     if (!store || !canManage || busy) return;
     setBusy(provider); setError(null); setNotice(null);
@@ -98,7 +103,7 @@ export function AdvertisingReconciliationPanel() {
           <h2>Ad data updates</h2>
           <p>Stride refreshes reporting and product data from your connected ad channels in the background. You normally do not need to do anything here.</p>
         </div>
-        <button className="secondary-button" disabled={resource.loading} onClick={() => void reload()}>
+        <button className="secondary-button" disabled={resource.loading} onClick={() => void reloadStatus()}>
           Check status
         </button>
       </header>
@@ -110,7 +115,7 @@ export function AdvertisingReconciliationPanel() {
             tone="error"
             title="We couldn’t check ad data updates."
             description={friendlyError(error ?? resource.error) ?? 'Try again in a moment.'}
-            action={<button className="secondary-button" onClick={() => void reload()}>Try again</button>}
+            action={<button className="secondary-button" onClick={() => void reloadStatus()}>Try again</button>}
           />
         ) : null}
 
