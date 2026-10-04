@@ -1,4 +1,4 @@
-# Metrico frontend release — 2026-10-04
+# Metrico frontend release — 2026-10-05
 
 This combines conversion signals and Shopify billing with the editorial public site and the Shopify workspace gate. User-facing branding is Metrico; existing storage keys, CSS/protocol names and truth-model identifiers stay stable.
 
@@ -19,4 +19,9 @@ A static production-build metadata audit checks title, description, canonical, O
 Live Shopify installation/billing, actual App Bridge runtime, provider OAuth verification, deployment/TLS and final approved App Store listing remain account/runtime gates. No PR is merged, listing submitted, social post published or prospect contacted.
 
 ## Final PR review fixes
-Managed TikTok activation and permission actions remain unavailable even if a setup response mistakenly advertises permission support; Meta authorization is never used as a TikTok fallback. The manifest declares the static icon’s actual 1200×1200 dimensions. A desktop/mobile regression covers the unsupported-permission state. The completed browser gate now contains 281 passing desktop checks and 46 passing mobile checks, with 2 intentional desktop skips.
+Managed TikTok activation and permission actions remain unavailable even if a setup response mistakenly advertises permission support; Meta authorization is never used as a TikTok fallback. The manifest declares the static icon’s actual 1200×1200 dimensions. A desktop/mobile regression covers the unsupported-permission state. The new UI finish adds four regressions to each desktop/mobile gate; exact final counts are recorded in the release evidence.
+
+## Finished UI
+The approved taste direction now covers the public hero, product demo, pricing and footer; the workspace uses complete paper/charcoal tokens, clearer muted text, compact headings, tabular figures and 44px navigation controls. Overview setup shows readiness derived from existing resources. Mobile navigation contains keyboard focus, isolates the background and restores focus on close or desktop resize. A skip link and accessible demo tabs complete keyboard navigation. The public homepage removes its external GSAP reveal and unnecessary workspace-font preload.
+
+Local mobile Lighthouse on the production build reports performance 97, accessibility 100, best practices 100 and SEO 100; LCP 2.55 seconds, CLS 0. These are throttled local lab measurements, not deployed Core Web Vitals. The static metadata audit still passes all 121 indexable pages. See `METRICO_UI_FINISH.md` for design scope and verification.

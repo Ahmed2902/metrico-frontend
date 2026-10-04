@@ -30,17 +30,17 @@ export function LandingFooter() {
           <div>
             <Brand href="/" tone="light" />
             <p className="mt-5 max-w-xs text-sm leading-6 text-white/46">Commerce and advertising intelligence for Shopify merchants and lean brand teams.</p>
-            <p className="mt-3 text-xs text-white/28">Shopify · Meta Ads · TikTok Ads · Google Ads</p>
+            <p className="mt-3 text-xs text-white/75">Shopify · Meta Ads · TikTok Ads · Google Ads</p>
           </div>
           {footerGroups.map((group) => (
             <div key={group.label}>
               <strong className="text-sm font-semibold text-white/82">{group.label}</strong>
-              <div className="mt-4 space-y-3">{group.links.map(([label, href]) => <Link className="block text-sm text-white/42 transition-colors hover:text-white/80" href={href} key={href}>{label}</Link>)}</div>
+              <div className="mt-4 space-y-3">{group.links.map(([label, href]) => <Link className="block text-sm text-white/75 transition-colors hover:text-white/80" href={href} key={href}>{label}</Link>)}</div>
             </div>
           ))}
         </div>
 
-        <div className="flex flex-col gap-3 border-t border-white/10 pt-6 text-xs text-white/28 sm:flex-row sm:items-center sm:justify-between"><span>© 2026 Metrico</span><span>Merchant-controlled commerce and advertising intelligence.</span></div>
+        <div className="flex flex-col gap-3 border-t border-white/10 pt-6 text-xs text-white/75 sm:flex-row sm:items-center sm:justify-between"><span>© 2026 Metrico</span><span>Merchant-controlled commerce and advertising intelligence.</span></div>
       </div>
     </footer>
   );

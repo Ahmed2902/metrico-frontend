@@ -14,8 +14,8 @@ const redirectedRoutes: Record<string, string> = {
 
 const expectedThemeTokens = {
   light: {
-    text3: "#71717a",
-    text4: "#a1a1aa",
+    text3: "#616872",
+    text4: "#687079",
     accent: "#355cde",
     commerce: "#355cde",
     paid: "#6d5bd0",
@@ -29,8 +29,8 @@ const expectedThemeTokens = {
     v2Red: "#b42336",
   },
   dark: {
-    text3: "#a3a3a0",
-    text4: "#737370",
+    text3: "#b0b6c0",
+    text4: "#a4adb8",
     accent: "#91a8ff",
     commerce: "#91a8ff",
     paid: "#b9adff",

@@ -12,7 +12,7 @@ import { SessionProvider } from "@/modules/session/SessionProvider";
 import { DEFAULT_DESCRIPTION, getSiteUrl } from "@/modules/marketing-site/seo";
 
 const publicSans = localFont({ src: "./fonts/Manrope-Latin-Variable.woff2", variable: "--font-public-geist", display: "swap" });
-const productSans = localFont({ src: "./fonts/Inter-Latin-Variable.woff2", variable: "--font-product", display: "swap" });
+const productSans = localFont({ src: "./fonts/Inter-Latin-Variable.woff2", variable: "--font-product", display: "swap", preload: false });
 const siteUrl = getSiteUrl();
 const googleVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim();
 const bingVerification = process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION?.trim();

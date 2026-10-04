@@ -3,14 +3,12 @@ import { TrackedLink } from "./TrackedLink";
 
 export function LandingHero() {
   return (
-    <section id="top" className="relative isolate overflow-hidden bg-[#f7f6f2] px-5 pb-24 pt-24 text-[#24282d] sm:px-6 md:pb-32 md:pt-28 lg:pb-36 lg:pt-32">
-      <div className="public-ambient-grid pointer-events-none absolute inset-0 -z-20 opacity-55" aria-hidden="true" />
-      <div className="pointer-events-none absolute left-[58%] top-[14%] -z-10 h-[520px] w-[760px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(53,92,222,0.15),rgba(53,92,222,0.035)_44%,transparent_72%)] blur-3xl" aria-hidden="true" />
+    <section id="top" className="relative isolate overflow-hidden bg-[#f7f6f2] px-5 pb-16 pt-14 text-[#24282d] sm:px-6 md:pb-20 md:pt-20 lg:pb-24 lg:pt-20">
 
       <div className="mx-auto max-w-[1380px]">
         <div className="grid gap-10 lg:grid-cols-[1.1fr_.9fr] lg:items-end lg:gap-16">
           <div>
-            <h1 className="w-full max-w-5xl text-[clamp(3.2rem,5.6vw,5.9rem)] font-semibold leading-[0.93] tracking-[-0.065em] text-[#24282d]">
+            <h1 className="w-full max-w-5xl text-[clamp(2.4rem,4.1vw,3.8rem)] font-semibold leading-[1.08] tracking-[-0.055em] text-[#24282d]">
               <span className="block">Know what&apos;s working.</span>
               <span className="mt-2 block text-[#6b6f78]">Know what to do next.</span>
             </h1>
@@ -18,7 +16,7 @@ export function LandingHero() {
 
           <div className="max-w-xl lg:pb-1">
             <p className="text-lg leading-8 text-[#62666d] md:text-xl md:leading-9">
-              Metrico puts Shopify, paid media, inventory, and first-party storefront behavior in one decision workspace so the next investigation is obvious.
+              Metrico connects Shopify sales, paid media, inventory and storefront behavior so you can decide what to investigate next.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -40,7 +38,6 @@ export function LandingHero() {
               </TrackedLink>
             </div>
 
-            <p className="mt-5 text-sm leading-6 text-[#858990]">Eligible 14-day trial, confirmed by Shopify. Recommendations stay under merchant control.</p>
           </div>
         </div>
 

@@ -26,6 +26,8 @@ export function AppSidebar({ open = false, onClose }: { open?: boolean; onClose?
       id="stride-primary-navigation"
       className={`app-sidebar stride-v2-sidebar${open ? " mobile-open" : ""}`}
       aria-label="Primary workspace navigation"
+      role={open ? "dialog" : undefined}
+      aria-modal={open ? true : undefined}
     >
       <div className="stride-v2-sidebar-brand">
         <Brand href={scopedWorkspaceHref("/app/overview", searchParams)} tone={theme === "dark" ? "light" : "dark"} />

@@ -25,7 +25,7 @@ export function HowItWorks() {
         <div className="border-t border-black/[0.1]">
           {steps.map((step, index) => (
             <article className="grid gap-6 border-b border-black/[0.1] py-9 sm:grid-cols-[86px_1fr] sm:gap-8 sm:py-11" key={step.title}>
-              <span className="text-3xl font-semibold tracking-[-0.05em] text-[#c0c2c7]">0{index + 1}</span>
+              <span className="text-3xl font-semibold tracking-[-0.05em] text-[#646b74]">0{index + 1}</span>
               <div>
                 <h3 className="max-w-xl text-2xl font-semibold leading-tight tracking-[-0.035em] md:text-3xl">{step.title}</h3>
                 <p className="mt-4 max-w-2xl text-base leading-7 text-[#686c74]">{step.copy}</p>

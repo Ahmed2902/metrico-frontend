@@ -20,7 +20,7 @@ export function ValueProps() {
           <h2 className="max-w-4xl text-4xl font-semibold leading-[1.01] tracking-[-0.055em] sm:text-5xl md:text-6xl">The useful part is not seeing more data. It is knowing where to look next.</h2>
 
           <aside className="border-l-2 border-[#355cde] pl-6 lg:justify-self-end">
-            <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#8a8e95]">What Metrico keeps visible</span>
+            <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#646b74]">What Metrico keeps visible</span>
             <p className="mt-4 max-w-xl text-xl font-medium leading-8 tracking-[-0.02em] text-[#30333a]">The evidence that changes the decision stays close together.</p>
             <div className="mt-5 grid gap-3 text-sm leading-6 text-[#686c74] sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
               <span>Paid-media change</span>
@@ -40,15 +40,15 @@ export function ValueProps() {
             <div className="overflow-hidden rounded-[22px] border border-[#dadce0] bg-white shadow-[0_18px_55px_rgba(17,18,22,0.07)]">
               <div className="flex items-center justify-between gap-4 border-b border-[#ececef] bg-[#fafaf9] px-5 py-4 sm:px-6">
                 <div>
-                  <span className="text-xs font-medium text-[#8a8e95]">Campaign review</span>
+                  <span className="text-xs font-medium text-[#646b74]">Campaign review</span>
                   <strong className="mt-1 block text-sm font-semibold">One campaign needs a closer look</strong>
                 </div>
-                <span className="rounded-lg bg-[#fff3e8] px-3 py-1.5 text-xs font-semibold text-[#9a641f]">1 needs review</span>
+                <span className="rounded-lg bg-[#fff3e8] px-3 py-1.5 text-xs font-semibold text-[#845400]">1 needs review</span>
               </div>
-              <div className="grid grid-cols-[1fr_auto_auto_auto] gap-4 border-b border-[#ececef] px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9a9da4] sm:px-6"><span>Campaign</span><span>Spend</span><span>ROAS</span><span>Signal</span></div>
+              <div className="grid grid-cols-[1fr_auto_auto_auto] gap-4 border-b border-[#ececef] px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#646b74] sm:px-6"><span>Campaign</span><span>Spend</span><span>ROAS</span><span>Signal</span></div>
               {campaigns.map(([name, spend, roas, signal]) => (
                 <div className={`grid grid-cols-[1fr_auto_auto_auto] items-center gap-4 px-5 py-5 text-sm sm:px-6 ${signal === "Review" ? "bg-[#fffaf5]" : "border-t border-[#eeeeef]"}`} key={name}>
-                  <strong className="font-semibold">{name}</strong><span>{spend}</span><span>{roas}</span><span className={signal === "Review" ? "rounded-md bg-[#fff1e4] px-2.5 py-1.5 text-xs font-semibold text-[#9a641f]" : signal === "Healthy" ? "text-xs font-semibold text-[#3f7a5d]" : "text-xs font-semibold text-[#6f737a]"}>{signal}</span>
+                  <strong className="font-semibold">{name}</strong><span>{spend}</span><span>{roas}</span><span className={signal === "Review" ? "rounded-md bg-[#fff1e4] px-2.5 py-1.5 text-xs font-semibold text-[#845400]" : signal === "Healthy" ? "text-xs font-semibold text-[#3f7a5d]" : "text-xs font-semibold text-[#6f737a]"}>{signal}</span>
                 </div>
               ))}
             </div>
@@ -66,7 +66,7 @@ export function ValueProps() {
             <div className="rounded-[22px] border border-white/10 bg-white/[0.045] p-6 sm:p-7">
               <div className="flex items-start justify-between gap-5">
                 <div>
-                  <span className="text-xs text-white/42">Classic Trouser</span>
+                  <span className="text-xs text-white/75">Classic Trouser</span>
                   <strong className="mt-1.5 block text-2xl font-semibold tracking-[-0.035em]">Selling well. Stock is getting tight.</strong>
                 </div>
                 <span className="rounded-lg bg-[#3a2a18] px-3 py-1.5 text-xs font-semibold text-[#f0bd79]">Protect stock</span>
@@ -94,18 +94,18 @@ export function ValueProps() {
               <p className="mt-5 max-w-md text-base leading-7 text-[#686c74]">Metrico Pixel turns first-party events into an observed funnel, then keeps the weak step visible so you know where to investigate first.</p>
 
               <div className="mt-7 max-w-md rounded-[18px] border border-[#dce1f7] bg-[#f4f6ff] p-5">
-                <span className="text-xs font-semibold uppercase tracking-[0.1em] text-[#7c87bb]">What needs attention</span>
+                <span className="text-xs font-semibold uppercase tracking-[0.1em] text-[#47557f]">What needs attention</span>
                 <strong className="mt-2 block text-lg font-semibold tracking-[-0.02em] text-[#2c3975]">Checkout abandonment increased.</strong>
-                <p className="mt-2 text-sm leading-6 text-[#6570a0]">Start by reviewing the checkout step before changing acquisition spend.</p>
+                <p className="mt-2 text-sm leading-6 text-[#47557f]">Start by reviewing the checkout step before changing acquisition spend.</p>
               </div>
             </div>
 
             <div className="rounded-[22px] border border-[#e0e2e6] bg-[#fbfbfa] p-6 sm:p-7">
-              <div className="flex items-center justify-between gap-4 border-b border-[#dfe1e5] pb-4"><strong className="text-sm font-semibold">Observed funnel</strong><span className="text-xs text-[#92959b]">Illustrative</span></div>
+              <div className="flex items-center justify-between gap-4 border-b border-[#dfe1e5] pb-4"><strong className="text-sm font-semibold">Observed funnel</strong><span className="text-xs text-[#646b74]">Illustrative</span></div>
               <div className="mt-6 space-y-5">
                 {funnel.map(([label, value, width]) => (
                   <div key={label}>
-                    <div className="mb-2 flex items-center justify-between gap-4 text-sm"><span className="font-semibold">{label}</span><span className="text-[#777b82]">{value}</span></div>
+                    <div className="mb-2 flex items-center justify-between gap-4 text-sm"><span className="font-semibold">{label}</span><span className="text-[#646b74]">{value}</span></div>
                     <div className="h-1.5 rounded-full bg-[#eceef4]"><div className="h-1.5 rounded-full bg-[#355cde]" style={{ width: `${width}%` }} /></div>
                   </div>
                 ))}
@@ -119,5 +119,5 @@ export function ValueProps() {
 }
 
 function Metric({ label, value }: { label: string; value: string }) {
-  return <div className="px-4 first:pl-0 last:pr-0"><span className="text-[11px] text-white/38">{label}</span><strong className="mt-1.5 block text-lg font-semibold">{value}</strong></div>;
+  return <div className="px-4 first:pl-0 last:pr-0"><span className="text-[11px] text-white/75">{label}</span><strong className="mt-1.5 block text-lg font-semibold">{value}</strong></div>;
 }
