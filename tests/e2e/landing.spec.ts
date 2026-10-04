@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("landing leads with the merchant decision promise", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Know what's working. Know what to do next.", exact: true })).toBeVisible();
-  await expect(page.getByText(/brings shopify, advertising, inventory, and first-party storefront signals/i).first()).toBeVisible();
+  await expect(page.getByText(/puts Shopify, paid media, inventory, and first-party storefront behavior/i).first()).toBeVisible();
   await expect(page.getByRole("link", { name: /install on shopify/i }).first()).toBeVisible();
   await expect(page.getByText(/recommendations stay under merchant control/i)).toBeVisible();
   await expect(page.getByText(/historical decision intelligence/i)).toHaveCount(0);
@@ -23,41 +23,44 @@ test("landing uses the approved public palette and supported integrations", asyn
 test("merchant questions are concrete and easy to scan", async ({ page }) => {
   await page.goto("/");
   const section = page.locator("#outcomes");
-  await expect(section.getByRole("heading", { name: "Which campaign needs attention?", exact: true })).toBeVisible();
-  await expect(section.getByRole("heading", { name: "Which product should I push—or protect?", exact: true })).toBeVisible();
-  await expect(section.getByRole("heading", { name: "Where is the storefront funnel leaking?", exact: true })).toBeVisible();
+  await expect(section.getByRole("heading", { name: "Which campaign actually needs attention?", exact: true })).toBeVisible();
+  await expect(section.getByRole("heading", { name: "Which product should you push—and which one should you protect?", exact: true })).toBeVisible();
+  await expect(section.getByRole("heading", { name: "Where does the storefront journey start leaking?", exact: true })).toBeVisible();
   await expect(section.getByText("Prospecting · Broad", { exact: true })).toBeVisible();
   await expect(section.getByText("Protect stock", { exact: true })).toBeVisible();
   await expect(section.getByText(/checkout abandonment increased/i)).toBeVisible();
 });
 
-test("interactive product demo restores the full merchant workspace", async ({ page }) => {
+test("interactive product demo is the hero proof surface", async ({ page }) => {
   await page.goto("/");
-  const section = page.locator('[data-track-view="product_walkthrough_view"]');
-  await expect(section.getByRole("heading", { name: "Explore the actual decision workspace.", exact: true })).toBeVisible();
-  await expect(section.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
-  await expect(section.getByText("Performance trend", { exact: true })).toBeVisible();
+  const demo = page.locator('[data-track-view="product_walkthrough_view"]');
+  await expect(demo).toBeVisible();
+  await expect(demo.getByText("Illustrative Shopify store", { exact: true })).toBeVisible();
+  await expect(demo.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
+  await expect(demo.getByText("Performance trend", { exact: true })).toBeVisible();
 
-  await section.getByRole("tab", { name: "Advertising" }).click();
-  await expect(section.getByRole("heading", { name: "Understand delivery before changing budget.", exact: true })).toBeVisible();
-  await expect(section.getByText("Prospecting · Broad", { exact: true })).toBeVisible();
+  await demo.getByRole("tab", { name: "Advertising" }).click();
+  await expect(demo.getByRole("heading", { name: "Understand delivery before changing budget.", exact: true })).toBeVisible();
+  await expect(demo.getByText("Prospecting · Broad", { exact: true })).toBeVisible();
 
-  await section.getByRole("tab", { name: "Products" }).click();
-  await expect(section.getByRole("heading", { name: "Connect demand, margin, inventory, and paid exposure.", exact: true })).toBeVisible();
-  await expect(section.getByText("Classic Trouser", { exact: true })).toBeVisible();
+  await demo.getByRole("tab", { name: "Products" }).click();
+  await expect(demo.getByRole("heading", { name: "Connect demand, margin, inventory, and paid exposure.", exact: true })).toBeVisible();
+  await expect(demo.getByText("Classic Trouser", { exact: true })).toBeVisible();
 
-  await section.getByRole("tab", { name: "Storefront" }).click();
-  await expect(section.getByRole("heading", { name: "See where the buying journey actually leaks.", exact: true })).toBeVisible();
-  await expect(section.getByText("Observed funnel", { exact: true })).toBeVisible();
-  await expect(section.locator("[data-stack-card]")).toHaveCount(0);
+  await demo.getByRole("tab", { name: "Storefront" }).click();
+  await expect(demo.getByRole("heading", { name: "See where the buying journey actually leaks.", exact: true })).toBeVisible();
+  await expect(demo.getByText("Observed funnel", { exact: true })).toBeVisible();
+  await expect(page.locator('[data-track-view="product_walkthrough_view"]')).toHaveCount(1);
+  await expect(page.locator("[data-stack-card]")).toHaveCount(0);
+  await expect(page.getByText("Stride workspace", { exact: true })).toHaveCount(0);
 });
 
 test("Shopify onboarding order is explicit", async ({ page }) => {
   await page.goto("/");
   const section = page.locator("#how-it-works");
   await expect(section.getByRole("heading", { name: "Install through Shopify", exact: true })).toBeVisible();
-  await expect(section.getByRole("heading", { name: "Connect supported ad accounts", exact: true })).toBeVisible();
-  await expect(section.getByRole("heading", { name: "Review performance and recommendations", exact: true })).toBeVisible();
+  await expect(section.getByRole("heading", { name: "Connect the evidence you want Stride to use", exact: true })).toBeVisible();
+  await expect(section.getByRole("heading", { name: "Review what changed and decide what happens next", exact: true })).toBeVisible();
 });
 
 test("commercial and install paths keep canonical launch plans", async ({ page }) => {
