@@ -22,9 +22,9 @@ export default function InstallPage() {
         <h1 className="mt-6 text-5xl font-semibold leading-[0.98] tracking-[-0.055em] sm:text-6xl">Use Stride inside Shopify.</h1>
         <p className="mt-7 text-lg leading-8 text-[#595d64]">Shopify handles your store access and app subscription flow. If Stride is already installed, open Shopify Admin → Apps → Stride.</p>
         <div className="mt-9 flex flex-wrap gap-3">
-          {listing ? <a className="inline-flex min-h-12 items-center justify-center rounded-lg bg-[#202124] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#34363a]" href={listing}>Install on Shopify</a> : null}
-          <a className="inline-flex min-h-12 items-center justify-center rounded-lg border border-[#d7d7d2] bg-white px-6 text-sm font-semibold text-[#202124] transition-colors hover:bg-[#f4f4f0]" href="https://admin.shopify.com" target="_top">Open Shopify Admin</a>
-          <Link className="inline-flex min-h-12 items-center justify-center px-2 text-sm font-semibold text-[#4668d8]" href="/pricing">View plans</Link>
+          {listing ? <a className="inline-flex min-h-12 items-center justify-center rounded-lg bg-[#202124] px-6 text-sm font-semibold !text-white transition-colors hover:bg-[#34363a]" href={listing}>Install on Shopify</a> : null}
+          <a className="inline-flex min-h-12 items-center justify-center rounded-lg border border-[#d7d7d2] bg-white px-6 text-sm font-semibold !text-[#202124] transition-colors hover:bg-[#f4f4f0]" href="https://admin.shopify.com" target="_top">Open Shopify Admin</a>
+          <Link className="inline-flex min-h-12 items-center justify-center px-2 text-sm font-semibold !text-[#4668d8]" href="/pricing">View plans</Link>
         </div>
         {!listing ? <p className="mt-7 rounded-xl border border-[#d9d9d4] bg-white p-5 text-sm leading-6 text-[#595d64]">For development, install Stride on your development store through Shopify’s app dashboard. The public App Store listing will be linked here only after Shopify approval.</p> : null}
       </div>
