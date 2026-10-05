@@ -49,13 +49,13 @@ const comparisonRows = [
 export function PricingSection({ standalone = false }: { standalone?: boolean } = {}) {
   const Heading = standalone ? "h1" : "h2";
   return (
-    <section id="pricing" className="bg-white px-5 py-32 text-[#24282d] sm:px-6 md:py-40 lg:py-48" data-track-view="pricing_view">
+    <section id="pricing" className="bg-[#eeeeef] px-5 py-20 text-[#24282d] sm:px-6 md:py-24" data-track-view="pricing_view">
       <div className="mx-auto max-w-[1240px]">
-        <div className="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:items-end lg:gap-20">
+        <div className="mx-auto max-w-3xl text-center">
           <div>
-            <Heading className="max-w-3xl text-4xl font-semibold leading-[1.01] tracking-[-0.055em] sm:text-5xl md:text-6xl">Two plans. Same product philosophy.</Heading>
+            <Heading className="max-w-3xl text-3xl font-semibold leading-[1.2] tracking-[-0.04em] sm:text-4xl">Two plans. Same product philosophy.</Heading>
           </div>
-          <div className="max-w-xl lg:justify-self-end">
+          <div className="mx-auto mt-6 max-w-2xl">
             <p className="text-lg leading-8 text-[#686c74]">Eligible stores can start a {STRIDE_PRICING.trialDays}-day trial confirmed by Shopify, with Pro-equivalent access. Shopify handles app billing. Pick the plan based on how many paid channels and first-party workflows you need.</p>
             <Link className="mt-5 inline-flex text-sm font-semibold text-[#555a64] underline decoration-[#b8bbc1] underline-offset-4 transition-colors hover:text-[#24282d]" href="/pricing">See the full pricing page</Link>
           </div>
@@ -66,10 +66,9 @@ export function PricingSection({ standalone = false }: { standalone?: boolean } 
             const featured = plan.name === "Pro";
             return (
               <article
-                className={`relative overflow-hidden rounded-[28px] border p-7 sm:p-9 ${featured ? "border-[#1e2026] bg-[#15171c] text-white shadow-[0_28px_80px_rgba(17,18,22,0.15)]" : "border-[#dcdee2] bg-[#fbfbfa] text-[#24282d] shadow-[0_18px_55px_rgba(17,18,22,0.05)]"}`}
+                className={`relative overflow-hidden rounded-2xl border p-7 sm:p-9 ${featured ? "border-[#1e2026] bg-[#191919] text-white " : "border-[#dcdee2] bg-white text-[#24282d] "}`}
                 key={plan.name}
               >
-                {featured ? <div className="pointer-events-none absolute -right-20 -top-28 h-72 w-72 rounded-full bg-[#355cde]/18 blur-3xl" aria-hidden="true" /> : null}
 
                 <div className="relative flex h-full flex-col">
                   <div className="flex items-center justify-between gap-4">

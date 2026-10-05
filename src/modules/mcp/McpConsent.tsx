@@ -33,11 +33,10 @@ function ConsentRequest({ requestId }: { requestId: string }) {
   if (request.error || !data) return <StatePanel tone="error" title="Authorization request unavailable." description={request.error ?? 'Start a new connection in your AI client.'} action={<button className="secondary-button" onClick={() => void request.reload()}>Retry request</button>} />;
   return <section className="developer-card" aria-label="MCP authorization request">
     <h2>Allow {data.client.name} to read your store?</h2>
-    <p>Client: <code>{data.client.id}</code></p>
     <p>Store: <strong>{currentStore?.name ?? 'This request cannot access the current store'}</strong> {currentStore?.myshopifyDomain}</p>
-    <p>Callback: <code>{data.redirectUri}</code></p>
+    <details><summary>Connection details</summary><p>Assistant ID: <code>{data.client.id}</code></p><p>Return address: <code>{data.redirectUri}</code></p></details>
     <ul className="developer-list"><li>Read commerce, advertising, product, inventory and recommendation data.</li>
-      {data.scopes.includes('offline_access') ? <li>Keep access after this browser session through refresh tokens. Removing store membership stops access.</li> : null}
+      {data.scopes.includes('offline_access') ? <li>Stay connected between visits. Removing store membership stops access.</li> : null}
       <li>No advertising or commerce changes.</li></ul>
     <p>Expires: {new Date(data.expiresAt).toLocaleString()}</p>
     {expired ? <StatePanel tone="warning" title="This request has expired." description="Start authorization again in your AI client." /> : null}
@@ -54,8 +53,8 @@ export function McpConsent({ initialRequestId = '' }: { initialRequestId?: strin
   const [requestId, setRequestId] = useState(requestIdPattern.test(initialRequestId) ? initialRequestId : '');
   const [invalid, setInvalid] = useState(Boolean(initialRequestId && !requestIdPattern.test(initialRequestId)));
   return <section className="developer-card developer-card-wide" aria-label="Connect an AI client">
-    <h2>Authorize an AI client</h2>
-    <p>Start OAuth in your AI client. Copy the request ID from its Metrico authorization page and paste it here inside Shopify.</p>
+    <h2>Approve your assistant’s access</h2>
+    <p>When ChatGPT or Claude sends you to Metrico, copy the request ID shown there and paste it below. Check the assistant and store, then approve or decline.</p>
     <form onSubmit={event => { event.preventDefault(); const id = input.trim(); setInvalid(!requestIdPattern.test(id)); if (requestIdPattern.test(id)) setRequestId(id); }}>
       <label className="integration-field">Authorization request ID<input required value={input} onChange={event => setInput(event.target.value)} autoComplete="off" /></label>
       <button className="secondary-button" type="submit">Review request</button>

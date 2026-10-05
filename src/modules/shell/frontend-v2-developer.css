@@ -139,3 +139,23 @@
   .stride-workspace .developer-steps li { border-right: 0; border-bottom: 1px solid var(--ui-border); }
   .stride-workspace .developer-steps li:last-child { border-bottom: 0; }
 }
+
+.stride-workspace .mcp-connections { display: grid; gap: 16px; }
+.stride-workspace .mcp-address-controls { display: flex; align-items: end; gap: 12px; margin: 16px 0 8px; }
+.stride-workspace .mcp-address-controls label { flex: 1; min-width: 0; display: grid; gap: 6px; color: var(--ui-text-secondary); font-size: 12px; }
+.stride-workspace .mcp-address-controls input { width: 100%; min-width: 0; padding: 11px 12px; border: 1px solid var(--ui-border-strong); border-radius: var(--ui-radius-sm); background: var(--ui-canvas); color: var(--ui-text); font-size: 13px; }
+.stride-workspace .mcp-assistant { display: flex; flex-direction: column; align-items: flex-start; padding: 24px; }
+.stride-workspace .mcp-assistant h2, .stride-workspace .mcp-address h2 { font-size: 19px; }
+.stride-workspace .mcp-assistant p, .stride-workspace .mcp-address p { font-size: 13px; line-height: 1.65; }
+.stride-workspace .mcp-assistant ol { padding-left: 20px; margin: 18px 0 24px; color: var(--ui-text-secondary); font-size: 13px; line-height: 1.65; }
+.stride-workspace .mcp-assistant li + li { margin-top: 12px; }
+.stride-workspace .mcp-assistant .primary-button { margin-top: auto; gap: 12px; min-height: 44px; }
+.stride-workspace .mcp-help-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; color: var(--ui-accent); font-size: 12px; }
+.stride-workspace .mcp-setup-note { color: var(--ui-text-muted); font-size: 12px; line-height: 1.7; margin: 0; }
+.stride-workspace .mcp-address .mcp-setup-note { margin-top: 12px; }
+.stride-workspace .developer-card details { margin-top: 12px; overflow-wrap: anywhere; color: var(--ui-text-secondary); font-size: 12px; }
+.stride-workspace .developer-card summary { cursor: pointer; min-height: 36px; }
+@media (max-width: 760px) {
+  .stride-workspace .mcp-address-controls { flex-direction: column; align-items: stretch; }
+  .stride-workspace .mcp-assistant { padding: 20px; }
+}

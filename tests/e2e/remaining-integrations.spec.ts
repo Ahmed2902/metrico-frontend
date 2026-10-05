@@ -58,6 +58,42 @@ const emptyConnections = {
   [`GET ${sync}`]: { json: { providers: [state] } },
 };
 
+test('MCP assistant links and copy address guide setup without approving access', async ({ page }) => {
+  let approved = false;
+  await installSignedInApiMock(page, {
+    [`POST ${consentPath}/approve`]: () => { approved = true; return { json: {} }; },
+  });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: async (value: string) => { (window as Window & { copiedAddress?: string }).copiedAddress = value; },
+    } });
+  });
+  await page.goto('/app/developer/mcp');
+  await expect(page.getByRole('link', { name: 'Connect ChatGPT' })).toHaveAttribute('href', 'https://chatgpt.com/plugins');
+  await expect(page.getByRole('link', { name: 'Connect Claude' })).toHaveAttribute('href', 'https://claude.ai/settings/connectors');
+  await expect(page.getByRole('link', { name: 'Connect ChatGPT' })).toHaveAttribute('target', '_blank');
+  await page.getByRole('button', { name: 'Copy connection address' }).click();
+  await expect(page.getByRole('status')).toContainText('Connection address copied.');
+  expect(await page.evaluate(() => (window as Window & { copiedAddress?: string }).copiedAddress)).toBe('https://api.stride.test/mcp');
+  await expect(page.getByRole('button', { name: 'Approve read-only access' })).toHaveCount(0);
+  expect(approved).toBe(false);
+});
+
+test('MCP address stays copyable when clipboard permission is unavailable', async ({ page }) => {
+  await installSignedInApiMock(page);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: async () => { throw new Error('Clipboard unavailable'); },
+    } });
+  });
+  await page.goto('/app/developer/mcp');
+  await page.getByRole('button', { name: 'Copy connection address' }).click();
+  const address = page.getByLabel('Connection address', { exact: true });
+  await expect(address).toBeFocused();
+  expect(await address.evaluate((element: HTMLInputElement) => element.selectionEnd! - element.selectionStart!)).toBe('https://api.stride.test/mcp'.length);
+  await expect(page.getByRole('status')).toContainText('Select and copy the address above');
+});
+
 test('external MCP handoff does not authenticate or trust a supplied shop', async ({ page }) => {
   let calls = 0;
   await page.route('https://api.stride.test/**', route => { calls++; return route.fulfill({ status: 500 }); });

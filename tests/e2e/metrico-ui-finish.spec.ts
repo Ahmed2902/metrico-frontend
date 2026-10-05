@@ -68,5 +68,5 @@ test("setup progress describes available checks without treating a failed insigh
   // A later successful request must not require changing setup state independently.
   await page.route("**/v1/stores/store_test_1/analytics/unified/decisions*", route => route.fulfill({ json: decisions }));
   await page.reload();
-  await expect(setup.getByLabel("3 of 3 setup checks ready")).toBeVisible();
+  await expect(setup).toHaveCount(0);
 });

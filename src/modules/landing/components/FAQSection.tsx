@@ -11,10 +11,10 @@ const faqs = [
 
 export function FAQSection() {
   return (
-    <section id="faq" className="bg-white px-5 py-32 text-[#24282d] sm:px-6 md:py-40" data-track-view="faq_view">
+    <section id="faq" className="bg-white px-5 py-20 text-[#24282d] sm:px-6 md:py-24" data-track-view="faq_view">
       <div className="mx-auto grid max-w-[1180px] gap-12 lg:grid-cols-[0.72fr_1.28fr] lg:gap-20">
         <div>
-          <h2 className="max-w-md text-4xl font-semibold leading-[1.03] tracking-[-0.05em] sm:text-5xl">Questions worth answering before you install.</h2>
+          <h2 className="max-w-md text-3xl font-semibold leading-[1.2] tracking-[-0.04em] sm:text-4xl">Questions worth answering before you install.</h2>
           <p className="mt-6 max-w-md text-lg leading-8 text-[#696d75]">Setup, channels, recommendations, and billing—without turning the homepage into documentation.</p>
           <Link className="mt-8 inline-flex text-sm font-semibold text-[#555a64] underline decoration-[#b8bbc1] underline-offset-4 transition-colors hover:text-[#24282d]" href="/faq">See every question</Link>
         </div>

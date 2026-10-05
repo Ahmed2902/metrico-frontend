@@ -1,0 +1,57 @@
+/* Reference-led marketing surfaces; workspace tokens are scoped separately. */
+.metrico-public-container { width: min(100%, 1320px); margin-inline: auto; }
+.metrico-integration-strip { background: #191919; color: #f5f5f5; padding: 38px 24px; }
+.metrico-integration-logos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; gap: 32px; max-width: 1260px; margin: auto; }
+.metrico-integration-logo { display: flex; justify-content: center; align-items: center; gap: 12px; font-size: 20px; font-weight: 600; letter-spacing: -.035em; white-space: nowrap; }
+.metrico-integration-logo img { flex-shrink: 0; width: 30px; height: 30px; }
+.metrico-pixel-mark { filter: brightness(0) invert(1); }
+.metrico-outcomes { padding: 88px 24px 92px; background: #eeeeef; color: #171719; }
+.metrico-section-heading { text-align: center; max-width: 980px; margin: 0 auto 56px; }
+.metrico-section-heading > p { color: #60606a; font-size: 15px; margin: 0 0 18px; }
+.metrico-section-heading h2 { font-size: clamp(28px, 3vw, 42px); line-height: 1.28; letter-spacing: -.04em; font-weight: 600; margin: 0; }
+.metrico-section-heading h2 span { color: #64646b; }
+.metrico-outcome-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.metrico-outcome-card { display: flex; flex-direction: column; padding: 28px; border-radius: 16px; background: #ffffff; }
+.metrico-outline-number { color: transparent; -webkit-text-stroke: 1.2px #84848b; font-size: 62px; letter-spacing: -.055em; line-height: 1.15; margin-bottom: 34px; font-weight: 500; }
+.metrico-outcome-card h3 { font-size: 23px; line-height: 1.35; letter-spacing: -.035em; font-weight: 600; margin: 0 0 14px; }
+.metrico-outcome-card p { color: #60606a; font-size: 15px; line-height: 1.7; margin: 0 0 22px; }
+.metrico-outcome-card a { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; font-size: 13px; font-weight: 600; margin-top: auto; }
+.metrico-outcome-card a:hover { color: #355cde; }
+.metrico-how { background: #ffffff; padding: 80px 24px; color: #171719; }
+.metrico-how h2 { max-width: 700px; font-size: clamp(28px, 3vw, 40px); font-weight: 600; line-height: 1.2; letter-spacing: -.04em; margin: 0 0 40px; }
+.metrico-how ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; margin: 0; padding: 0; list-style: none; }
+.metrico-how li { border-top: 1px solid #d5d5da; padding-top: 20px; display: flex; align-items: flex-start; gap: 20px; }
+.metrico-how li > span { font-size: 14px; color: #696971; padding-top: 4px; }
+.metrico-how h3 { font-size: 19px; line-height: 1.4; font-weight: 600; margin: 0 0 12px; }
+.metrico-how p { font-size: 15px; line-height: 1.7; color: #60606a; margin: 0; }
+.metrico-public-footer { overflow: hidden; background: #f2f2f3; color: #171719; padding: 66px 24px 24px; }
+.metrico-footer-grid { display: grid; grid-template-columns: 2fr repeat(4, 1fr); gap: 36px; }
+.metrico-footer-intro p { color: #60606a; max-width: 330px; font-size: 15px; line-height: 1.7; margin: 20px 0; }
+.metrico-footer-install { display: inline-flex; align-items: center; gap: 22px; min-height: 44px; font-size: 14px; font-weight: 600; }
+.metrico-footer-grid nav h2 { font-size: 14px; line-height: 1.5; font-weight: 600; margin: 0 0 18px; }
+.metrico-footer-grid nav a { display: flex; align-items: center; min-height: 36px; font-size: 13px; line-height: 1.5; color: #60606a; }
+.metrico-footer-grid nav a:hover, .metrico-footer-install:hover { color: #355cde; }
+.metrico-footer-wordmark { color: #e2e2e5; font-size: clamp(70px, 19vw, 282px); font-weight: 650; letter-spacing: -.075em; line-height: 1.05; margin: 44px 0 10px; user-select: none; }
+.metrico-footer-bottom { border-top: 1px solid #d8d8dd; padding-top: 20px; display: flex; justify-content: space-between; gap: 20px; color: #66666e; font-size: 12px; }
+.metrico-public-footer a:focus-visible, .metrico-outcomes a:focus-visible { outline: 2px solid #355cde; outline-offset: 4px; border-radius: 4px; }
+@media (max-width: 1050px) {
+  .metrico-integration-logos { gap: 20px; }
+  .metrico-integration-logo { font-size: 16px; gap: 8px; }
+  .metrico-footer-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+  .metrico-footer-intro { grid-column: 1 / -1; }
+  .metrico-outcome-card { padding: 24px; }
+}
+@media (max-width: 760px) {
+  .metrico-integration-logos { display: flex; flex-wrap: wrap; justify-content: center; gap: 28px 32px; }
+  .metrico-integration-strip { padding: 30px 20px; }
+  .metrico-outcomes, .metrico-how { padding: 56px 20px; }
+  .metrico-section-heading { margin-bottom: 32px; }
+  .metrico-outcome-grid, .metrico-how ol { grid-template-columns: 1fr; gap: 16px; }
+  .metrico-outline-number { font-size: 52px; margin-bottom: 24px; }
+  .metrico-how li { padding: 24px 0; }
+  .metrico-public-footer { padding: 48px 20px 24px; }
+  .metrico-footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 20px; }
+  .metrico-footer-grid nav a { min-height: 44px; }
+  .metrico-footer-bottom { flex-direction: column; gap: 8px; }
+  .metrico-footer-wordmark { margin-top: 32px; }
+}

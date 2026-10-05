@@ -16,11 +16,17 @@ for (const scenario of ['waiting', 'ready', 'failed'] as const) {
     });
     await page.goto('/app/overview');
     const setup = page.getByRole('region', { name: 'Get started with Metrico' });
-    await expect(setup.getByRole('heading', { name: 'Your first useful insight' })).toBeVisible();
-    await expect(setup.getByRole('link', { name: 'Review connections' })).toHaveAttribute('href', '/app/integrations');
-    await expect(setup.getByRole('link', { name: 'Review data status' })).toHaveAttribute('href', '/app/settings/data-quality');
-    if (scenario === 'waiting') { await expect(setup.getByText('Waiting for data')).toBeVisible(); await expect(setup.getByRole('link', { name: 'Open Decisions' })).toHaveCount(0); }
-    else { await expect(setup.getByText(scenario === 'failed' ? 'Insights need attention' : 'Ready to explore')).toBeVisible(); await setup.getByRole('link', { name: 'Open Decisions' }).focus(); await expect(setup.getByRole('link', { name: 'Open Decisions' })).toBeFocused(); }
+    await expect.poll(() => requests.length).toBe(4);
+    if (scenario === 'ready') {
+      await expect(page.getByText('Nothing urgent right now.', { exact: true })).toBeVisible();
+      await expect(setup).toHaveCount(0);
+    } else {
+      await expect(setup.getByRole('heading', { name: 'Your first useful insight' })).toBeVisible();
+      await expect(setup.getByRole('link', { name: 'Review connections' })).toHaveAttribute('href', '/app/integrations');
+      await expect(setup.getByRole('link', { name: 'Review data status' })).toHaveAttribute('href', '/app/settings/data-quality');
+      if (scenario === 'waiting') { await expect(setup.getByText('Waiting for data')).toBeVisible(); await expect(setup.getByRole('link', { name: 'Open Decisions' })).toHaveCount(0); }
+      else { await expect(setup.getByText('Insights need attention')).toBeVisible(); await setup.getByRole('link', { name: 'Open Decisions' }).focus(); await expect(setup.getByRole('link', { name: 'Open Decisions' })).toBeFocused(); }
+    }
     expect([...new Set(requests)].sort()).toEqual([
       "/v1/stores/store_test_1/analytics/advertising/unified",
       "/v1/stores/store_test_1/analytics/dashboard",

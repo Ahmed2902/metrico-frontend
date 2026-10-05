@@ -30,28 +30,28 @@ html[data-stride-theme="dark"] .stride-workspace,
 .stride-dark .stride-workspace,
 .stride-theme.stride-dark .stride-workspace,
 .workspace-session-gate[data-theme="dark"] {
-  --ui-canvas: #1b1f24;
-  --ui-sidebar: #20242a;
-  --ui-surface: #24282d;
-  --ui-surface-raised: #2a2f35;
-  --ui-surface-soft: #262b31;
-  --ui-surface-muted: #30363d;
-  --ui-hover: #30363d;
-  --ui-border: #3b424a;
-  --ui-border-strong: #59616b;
+  --ui-canvas: #0b0b0c;
+  --ui-sidebar: #101011;
+  --ui-surface: #151516;
+  --ui-surface-raised: #1c1c1e;
+  --ui-surface-soft: #19191b;
+  --ui-surface-muted: #242426;
+  --ui-hover: #242426;
+  --ui-border: #46464b;
+  --ui-border-strong: #68686f;
   --ui-text: #f7f6f2;
-  --ui-text-secondary: #d1d5da;
-  --ui-text-muted: #b0b6c0;
-  --ui-text-faint: #a4adb8;
+  --ui-text-secondary: #e0e0e4;
+  --ui-text-muted: #c2c2c9;
+  --ui-text-faint: #b1b1bb;
   --ui-accent: #91a8ff;
   --ui-accent-hover: #b2c1ff;
-  --ui-accent-soft: #29334b;
+  --ui-accent-soft: #202335;
   --ui-accent-border: #52689e;
   --ui-info: #91a8ff;
-  --ui-info-bg: #29334b;
+  --ui-info-bg: #202335;
   --ui-info-border: #52689e;
   --ui-focus: #91a8ff;
-  --gate-canvas: #1b1f24;
+  --gate-canvas: #0b0b0c;
   --gate-text: #f7f6f2;
   --gate-blue: #91a8ff;
 }
