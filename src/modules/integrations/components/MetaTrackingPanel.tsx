@@ -137,7 +137,7 @@ export function MetaTrackingPanel() {
 
       <section className="v1-data-surface">
         <div className="v1-data-toolbar">
-          <div><span>Ad identity</span><h3>Stride tracking coverage</h3></div>
+          <div><span>Ad identity</span><h3>Metrico tracking coverage</h3></div>
           <StatusBadge status={data ? `${data.coverage.exactPercent}% INSTALLED` : "CHECKING"} tone={data?.coverage.exactPercent === 100 ? "good" : data?.coverage.exactPercent ? "warn" : "neutral"} />
         </div>
 
@@ -160,8 +160,8 @@ export function MetaTrackingPanel() {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <span className="text-xs font-semibold uppercase tracking-[0.14em] opacity-60">Manual setup · always available</span>
-                  <strong className="mt-1 block text-sm">Add the Stride identifiers in Meta Ads Manager.</strong>
-                  <p className="mt-1 max-w-3xl text-sm opacity-70">Existing UTM parameters can stay. These additional Stride IDs let storefront touches resolve back to the exact campaign, ad set and ad.</p>
+                  <strong className="mt-1 block text-sm">Add the Metrico identifiers in Meta Ads Manager.</strong>
+                  <p className="mt-1 max-w-3xl text-sm opacity-70">Existing UTM parameters can stay. These additional Metrico IDs let storefront touches resolve back to the exact campaign, ad set and ad.</p>
                 </div>
                 <button className="secondary-button" type="button" onClick={() => void copyTemplate()}>{copied ? "Copied" : "Copy template"}</button>
               </div>
@@ -172,8 +172,8 @@ export function MetaTrackingPanel() {
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <span className="text-xs font-semibold uppercase tracking-[0.14em] opacity-60">Automatic setup · optional</span>
-                  <strong className="mt-1 block text-sm">Install Stride tracking on supported ads</strong>
-                  <p className="mt-1 max-w-3xl text-sm opacity-70">Stride only adds tracking parameters here. It does not change budgets, bids, targeting, schedules or delivery status. Some creative formats must still be configured manually.</p>
+                  <strong className="mt-1 block text-sm">Install Metrico tracking on supported ads</strong>
+                  <p className="mt-1 max-w-3xl text-sm opacity-70">Metrico only adds tracking parameters here. It does not change budgets, bids, targeting, schedules or delivery status. Some creative formats must still be configured manually.</p>
                 </div>
                 {!data.managementPermissionGranted ? (
                   <button className="secondary-button" type="button" disabled={busy !== null} onClick={() => void requestPermission()}>{busy === "permission" ? "Opening Meta…" : "Authorize automatic setup"}</button>
@@ -198,8 +198,8 @@ export function MetaTrackingPanel() {
           <div className="v1-data-toolbar"><div><span>Per-ad setup</span><h3>Tracking audit</h3></div><span className="text-sm opacity-65">Existing URL parameters are preserved</span></div>
           <div className="table-wrap">
             <table className="v1-analytics-table">
-              <thead><tr><th>Ad</th><th>Stride tracking</th><th>Setup method</th><th>Existing URL parameters</th></tr></thead>
-              <tbody>{data.ads.map((ad) => <tr key={ad.metaAdId}><td><div className="v1-table-primary"><strong>{ad.name}</strong><span>{ad.metaAdId}</span></div></td><td><StatusBadge status={trackingStatusLabel(ad.trackingStatus)} tone={ad.trackingStatus === "EXACT" ? "good" : ad.trackingStatus === "PARTIAL" ? "warn" : "danger"} /></td><td>{ad.automaticSupported ? <StatusBadge status="AUTO-FIX AVAILABLE" tone="good" /> : <div className="v1-table-primary"><strong>Manual setup required</strong><span>{automaticSkipReason(ad.automaticSkipReason)}</span></div>}</td><td className="max-w-[30rem]"><div className="v1-table-primary"><strong>{ad.currentUrlTags ? "Parameters detected" : "No URL parameters"}</strong><span className="truncate">{ad.currentUrlTags ?? "Add the Stride template in Meta Ads Manager"}</span></div></td></tr>)}</tbody>
+              <thead><tr><th>Ad</th><th>Metrico tracking</th><th>Setup method</th><th>Existing URL parameters</th></tr></thead>
+              <tbody>{data.ads.map((ad) => <tr key={ad.metaAdId}><td><div className="v1-table-primary"><strong>{ad.name}</strong><span>{ad.metaAdId}</span></div></td><td><StatusBadge status={trackingStatusLabel(ad.trackingStatus)} tone={ad.trackingStatus === "EXACT" ? "good" : ad.trackingStatus === "PARTIAL" ? "warn" : "danger"} /></td><td>{ad.automaticSupported ? <StatusBadge status="AUTO-FIX AVAILABLE" tone="good" /> : <div className="v1-table-primary"><strong>Manual setup required</strong><span>{automaticSkipReason(ad.automaticSkipReason)}</span></div>}</td><td className="max-w-[30rem]"><div className="v1-table-primary"><strong>{ad.currentUrlTags ? "Parameters detected" : "No URL parameters"}</strong><span className="truncate">{ad.currentUrlTags ?? "Add the Metrico template in Meta Ads Manager"}</span></div></td></tr>)}</tbody>
             </table>
           </div>
         </section>
@@ -209,9 +209,9 @@ export function MetaTrackingPanel() {
         <section className="v1-data-surface">
           <div className="v1-data-toolbar"><div><span>Preview · no Meta writes yet</span><h3>Automatic tracking setup</h3></div><StatusBadge status="PREVIEW ONLY" tone="info" /></div>
           <div className="v1-evidence-list">
-            <div><strong>{formatNumber(preview.result.results.filter((item) => item.status === "PLANNED").length)} ready</strong><span>Supported ads where Stride would preserve existing URL parameters and add exact Meta IDs.</span></div>
+            <div><strong>{formatNumber(preview.result.results.filter((item) => item.status === "PLANNED").length)} ready</strong><span>Supported ads where Metrico would preserve existing URL parameters and add exact Meta IDs.</span></div>
             <div><strong>{formatNumber(preview.result.results.filter((item) => item.status === "MANUAL_REQUIRED").length)} manual</strong><span>These creative formats cannot be changed automatically.</span></div>
-            <div><strong>{formatNumber(preview.result.results.filter((item) => item.status === "SKIPPED").length)} already installed</strong><span>Ads that already have the full Stride tracking template remain untouched.</span></div>
+            <div><strong>{formatNumber(preview.result.results.filter((item) => item.status === "SKIPPED").length)} already installed</strong><span>Ads that already have the full Metrico tracking template remain untouched.</span></div>
             {preview.result.results.some((item) => item.status === "FAILED") ? <div><strong>{formatNumber(preview.result.results.filter((item) => item.status === "FAILED").length)} failed</strong><span>These ads will not be changed; inspect the failure before applying the remaining batch.</span></div> : null}
           </div>
           <label className="mt-4 flex items-start gap-3 rounded-xl border border-[var(--v3-border)] p-4 text-sm"><input className="mt-1" type="checkbox" checked={reviewAccepted} onChange={(event) => setReviewAccepted(event.target.checked)} /><span><strong className="block">I understand Meta may review ads after a creative assignment.</strong><span className="opacity-70">Apply uses exactly the {preview.adIds.length} ad{preview.adIds.length === 1 ? "" : "s"} included in this preview. Only tracking parameters are changed.</span></span></label>

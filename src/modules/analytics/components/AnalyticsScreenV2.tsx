@@ -96,7 +96,7 @@ export function AnalyticsScreen({ view }: { view: AnalyticsView }) {
         <PageHeader
           eyebrow="Analytics"
           title="Connect Shopify to open analytics."
-          description="Stride analytics starts with Shopify commerce truth, then layers paid-demand data and first-party behavior on top."
+          description="Metrico analytics starts with Shopify commerce truth, then layers paid-demand data and first-party behavior on top."
         />
         <StatePanel
           title="Shopify is required for commerce analytics."
@@ -247,7 +247,7 @@ function PerformanceView({ dashboard, tiktok }: {
         </section>
       </div>
 
-      <div className="analytics-note">Revenue and customer outcomes come from Shopify. Meta and TikTok outcomes remain provider-reported. Stride does not silently treat provider attribution as Shopify purchase truth.</div>
+      <div className="analytics-note">Revenue and customer outcomes come from Shopify. Meta and TikTok outcomes remain provider-reported. Metrico does not silently treat provider attribution as Shopify purchase truth.</div>
     </>
   );
 }
@@ -355,7 +355,7 @@ function AcquisitionView({ dashboard, customers, customerLoading, customerError,
         <div className="analytics-panel-head"><div><span>Channel comparison</span><h2>Provider outcomes stay separate</h2></div><Link className="text-action" href="/app/ads">Open advertising →</Link></div>
         <MetaChannelSummary overview={overview} meta={meta} />
         <TikTokChannelSummary monitor={tiktok} />
-        <div className="analytics-note">Stride does not add Meta and TikTok spend, ROAS, or conversions together when currencies or attribution models may differ.</div>
+        <div className="analytics-note">Metrico does not add Meta and TikTok spend, ROAS, or conversions together when currencies or attribution models may differ.</div>
       </section>
     </>
   );
@@ -396,7 +396,7 @@ function InventoryAnalyticsView({ data, loading, error }: {
           ]} />
         </section>
         <section className="analytics-panel">
-          <div className="analytics-panel-head"><div><span>Method</span><h2>What Stride understands</h2></div></div>
+          <div className="analytics-panel-head"><div><span>Method</span><h2>What Metrico understands</h2></div></div>
           <div className="analytics-bar-list">
             <InventoryStat label="Current available stock" value="Shopify current state" />
             <InventoryStat label="Committed + incoming" value="Shopify supply state" />

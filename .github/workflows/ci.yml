@@ -9,13 +9,18 @@ concurrency:
 
 jobs:
   verify:
-    # Frontend V2 Phase 1 exact-head shared-foundation gate, including live shared primitive regressions; module redesigns remain deferred.
+    # Verify the built release and retain separate desktop/mobile evidence.
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      matrix:
+        tiktok: ["true", "false"]
     env:
+      NEXT_PUBLIC_SHOPIFY_API_KEY: test-shopify-public-client
       NEXT_PUBLIC_API_URL: https://api.stride.test
       NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
       ENABLE_INTELLIGENCE_SCENARIO_UI: "true"
+      NEXT_PUBLIC_ENABLE_TIKTOK: ${{ matrix.tiktok }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -26,13 +31,31 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
       - name: Lint
         run: npm run lint
       - name: Typecheck
         run: npm run typecheck
       - name: Build
         run: npm run build
+      - name: Test public-site audit failure cases
+        run: npm run test:public-audit
+      - name: Audit built public pages
+        run: npm run audit:public -- --site-url "$NEXT_PUBLIC_SITE_URL"
       - name: Install Chromium for release readiness
         run: npx playwright install --with-deps chromium
       - name: Run release readiness suite
+        if: matrix.tiktok == 'true'
         run: npm run test:readiness
+      - name: Verify disabled-provider recovery
+        if: matrix.tiktok == 'false'
+        run: npx playwright test tests/e2e/workspace-theme-routes.spec.ts tests/e2e/tiktok-monitor-request-budget.spec.ts --grep '/app/ads/tiktok|TikTok monitor is not a launch' --project=chromium
+      - name: Preserve release evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: metrico-readiness-${{ github.sha }}-tiktok-${{ matrix.tiktok }}
+          path: artifacts/
+          retention-days: 14
+          if-no-files-found: warn

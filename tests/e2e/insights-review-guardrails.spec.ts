@@ -151,7 +151,7 @@ test("failed Pixel refresh removes cached storefront conclusions and actions fro
 
   await page.getByRole("button", { name: "Refresh brief" }).click();
 
-  const pixelSource = page.locator(".v3-insights-source").filter({ hasText: "Stride Pixel" });
+  const pixelSource = page.locator(".v3-insights-source").filter({ hasText: "Metrico Pixel" });
   await expect(pixelSource).toContainText(/temporarily unavailable/i);
   await expect(page.getByText("Largest funnel drop: product view → add to cart", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Inspect funnel →" })).toHaveCount(0);
@@ -183,5 +183,5 @@ test("negative contribution economics cannot fall through to a stable hero", asy
 
   await page.goto("/app/insights");
   await expect(page.getByRole("heading", { name: "Contribution after ads fell 20.0% versus the previous period" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Your current business picture is stable across the evidence Stride can verify" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Your current business picture is stable across the evidence Metrico can verify" })).toHaveCount(0);
 });

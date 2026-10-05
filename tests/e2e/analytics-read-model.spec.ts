@@ -145,7 +145,7 @@ const products = {
       title: "Server Product",
       handle: "server-product",
       status: "ACTIVE",
-      vendor: "Stride",
+      vendor: "Metrico",
       productType: "Apparel",
       tracksInventory: true,
       totalInventory: 20,

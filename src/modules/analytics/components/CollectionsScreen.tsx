@@ -221,7 +221,7 @@ export function CollectionsScreen() {
 
       {resource.loading && !data ? <StatePanel title="Loading collection performance…" /> : null}
       {resource.error ? <StatePanel tone="error" title="Collection analytics could not be loaded." description={resource.error} action={<button className="secondary-button" onClick={() => void resource.reload()}>Retry</button>} /> : null}
-      {behavior.error ? <StatePanel tone="error" eyebrow="STOREFRONT" title="Collection views are temporarily unavailable." description="Shopify sales remain visible. Stride will not estimate collection traffic while the exact Pixel read is unavailable." /> : null}
+      {behavior.error ? <StatePanel tone="error" eyebrow="STOREFRONT" title="Collection views are temporarily unavailable." description="Shopify sales remain visible. Metrico will not estimate collection traffic while the exact Pixel read is unavailable." /> : null}
 
       {data ? (
         <>
@@ -238,7 +238,7 @@ export function CollectionsScreen() {
 
           <section className="v1-data-surface collections-table-card commerce-primary-table">
             <div className="v1-data-toolbar">
-              <div><span>Shopify + Stride Pixel</span><h2>Collection performance</h2></div>
+              <div><span>Shopify + Metrico Pixel</span><h2>Collection performance</h2></div>
               <small className="filter-result-count">Revenue share can overlap across collections.</small>
             </div>
             {items.length ? (

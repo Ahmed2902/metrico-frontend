@@ -124,18 +124,18 @@ test("Reports load and Refresh each spend exactly one business API request", asy
   });
 
   await page.goto("/app/reports");
-  await expect(page.getByRole("heading", { name: "Reports" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Business brief" })).toBeVisible();
   await expect(page.getByText("Net order value", { exact: true }).first()).toBeVisible();
   await expect.poll(() => reportCalls).toBe(1);
 
-  expect(authRefreshCalls).toBe(1);
+  expect(authRefreshCalls).toBe(0);
   expect(freshFlags).toEqual([null]);
   expect(businessRequests).toEqual(["GET /v1/stores/store_test_1/analytics/report"]);
 
-  await page.getByRole("button", { name: "Refresh" }).click();
+  await page.getByRole("button", { name: "Refresh brief" }).click();
   await expect.poll(() => reportCalls).toBe(2);
 
-  expect(authRefreshCalls).toBe(1);
+  expect(authRefreshCalls).toBe(0);
   expect(freshFlags).toEqual([null, "true"]);
   expect(businessRequests).toEqual([
     "GET /v1/stores/store_test_1/analytics/report",

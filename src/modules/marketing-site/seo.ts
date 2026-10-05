@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 
-export const SITE_NAME = "Stride";
+export const SITE_NAME = "Metrico";
 export const SITE_TAGLINE = "Commerce and advertising intelligence for Shopify brands";
 export const DEFAULT_DESCRIPTION =
-  "Stride connects Shopify commerce truth with Meta, TikTok, and Google Ads evidence to help brands understand products, campaigns, creatives, inventory pressure, and paid-growth decisions.";
+  "Metrico connects Shopify commerce truth with Meta, TikTok, and Google Ads evidence to help brands understand products, campaigns, creatives, inventory pressure, and paid-growth decisions.";
 
 export function getSiteUrl() {
   const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
@@ -58,7 +58,7 @@ export function buildPublicMetadata({
       description,
       images: [
         {
-          url: absoluteUrl("/opengraph-image"),
+          url: absoluteUrl("/opengraph-image.png"),
           width: 1200,
           height: 630,
           alt: `${SITE_NAME} — ${SITE_TAGLINE}`,
@@ -69,7 +69,7 @@ export function buildPublicMetadata({
       card: "summary_large_image",
       title,
       description,
-      images: [absoluteUrl("/opengraph-image")],
+      images: [absoluteUrl("/opengraph-image.png")],
     },
   };
 }

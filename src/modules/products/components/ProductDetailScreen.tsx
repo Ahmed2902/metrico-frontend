@@ -132,7 +132,7 @@ export function ProductDetailScreen({ productId }: { productId: string }) {
             <div><dt>Added to cart</dt><dd>{formatNumber(behavior.data.current.addToCartSessions)}<small>{formatPercent(behavior.data.current.viewToCartRate)} of viewers</small></dd></div>
             <div><dt>Started checkout</dt><dd>{formatNumber(behavior.data.current.checkoutStartSessions)}</dd></div>
             <div><dt>Purchased</dt><dd>{formatNumber(behavior.data.current.linkedPurchaseSessions)}<small>{formatPercent(behavior.data.current.linkedPurchaseRate)} of sessions</small></dd></div>
-          </dl> : <p className="detail-empty">{behavior.error ? "Storefront behavior is temporarily unavailable." : behavior.loading ? "Loading observed sessions…" : "Connect Stride Pixel to see product conversion."}</p>}
+          </dl> : <p className="detail-empty">{behavior.error ? "Storefront behavior is temporarily unavailable." : behavior.loading ? "Loading observed sessions…" : "Connect Metrico Pixel to see product conversion."}</p>}
         </section>
         <section className="v1-data-surface">
           <div className="v1-data-toolbar"><div><span>Demand sources</span><h2>Where visitors came from</h2></div></div>
@@ -140,7 +140,7 @@ export function ProductDetailScreen({ productId }: { productId: string }) {
         </section>
       </div>
 
-      <section className="v1-source-footer"><div><span>Historical change</span><strong>{formatChange(data.change.netProductRevenue)} net product revenue vs comparison.</strong><small>Refund-linked product value and time-matched costs are handled by Stride&apos;s commerce model.</small></div><SourceBadge source="SHOPIFY" /></section>
+      <section className="v1-source-footer"><div><span>Historical change</span><strong>{formatChange(data.change.netProductRevenue)} net product revenue vs comparison.</strong><small>Refund-linked product value and time-matched costs are handled by Metrico&apos;s commerce model.</small></div><SourceBadge source="SHOPIFY" /></section>
     </div>
   );
 }

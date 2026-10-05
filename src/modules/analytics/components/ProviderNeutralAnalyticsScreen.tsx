@@ -198,7 +198,7 @@ function PerformanceView({ dashboard, paid, daily, currency }: { dashboard: Over
       <section className="analytics-panel"><div className="analytics-panel-head"><div><span>Paid demand</span><h2>Provider snapshots</h2></div><Link className="text-action" href="/app/analytics/acquisition">Deep dive →</Link></div><ProviderSnapshots rows={evidence} /></section>
     </div>
 
-    <div className="analytics-note">Provider attribution stays provider-reported. Shopify remains the commerce source of truth, and Stride does not add unlike attribution models or currencies into one fake revenue total.</div>
+    <div className="analytics-note">Provider attribution stays provider-reported. Shopify remains the commerce source of truth, and Metrico does not add unlike attribution models or currencies into one fake revenue total.</div>
   </>;
 }
 

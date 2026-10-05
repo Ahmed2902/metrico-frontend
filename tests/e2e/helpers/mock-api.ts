@@ -23,7 +23,7 @@ export const testUser = {
 
 export const testStore = {
   id: "store_test_1",
-  name: "Stride Test Store",
+  name: "Metrico Test Store",
   myshopifyDomain: "stride-test-store.myshopify.com",
   currencyCode: "USD",
   ianaTimezone: "America/New_York",
@@ -109,6 +109,7 @@ export async function installApiMock(
   page: Page,
   overrides: MockApiOverrides = {},
 ) {
+  await page.route("https://cdn.shopify.com/shopifycloud/app-bridge.js", (route) => route.fulfill({ contentType: "application/javascript", body: "/* Shopify SDK is replaced by the deterministic test ID-token bridge. */" }));
   // Older workspace fixtures expressed signed-in state via refresh; adapt those fixtures to Shopify.
   const legacySession = overrides["POST /v1/auth/refresh"];
   const authenticatedFixture = legacySession && (typeof legacySession === "function" || legacySession.status !== 401);

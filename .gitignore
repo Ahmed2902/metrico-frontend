@@ -3,4 +3,8 @@ node_modules
 .next
 test-results/
 playwright-report/
+artifacts/
+__pycache__/
 # .agents
+
+*.tsbuildinfo

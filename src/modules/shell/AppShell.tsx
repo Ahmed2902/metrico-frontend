@@ -19,14 +19,42 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!navigationOpen) return;
     const previousOverflow = document.body.style.overflow;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const sidebar = document.getElementById("stride-primary-navigation");
+    const desktop = window.matchMedia("(min-width: 961px)");
+    const onDesktop = () => { if (desktop.matches) setNavigationOpen(false); };
+    desktop.addEventListener("change", onDesktop);
+    const focusable = () => Array.from(sidebar?.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex="0"]') ?? [])
+      .filter((element) => element.getClientRects().length > 0 && element.tabIndex >= 0);
+    focusable()[0]?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setNavigationOpen(false);
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setNavigationOpen(false);
+      }
+      if (event.key !== "Tab") return;
+      const controls = focusable();
+      const first = controls[0];
+      const last = controls.at(-1);
+      if (!first || !last) return;
+      if (event.shiftKey && (document.activeElement === first || !sidebar?.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !sidebar?.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     document.body.style.overflow = "hidden";
     document.addEventListener("keydown", onKeyDown);
     return () => {
       document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", onKeyDown);
+      desktop.removeEventListener("change", onDesktop);
+      requestAnimationFrame(() => {
+        if (previousFocus?.isConnected && previousFocus.getClientRects().length) previousFocus.focus();
+        else document.getElementById("workspace-content")?.focus();
+      });
     };
   }, [navigationOpen]);
 
@@ -47,6 +75,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <WorkspaceThemeProvider>
       <WorkspaceGate>
         <div className="stride-workspace stride-v2 app-shell">
+          <a className="workspace-skip-link" href="#workspace-content" inert={navigationOpen || undefined}>Skip to workspace</a>
           <AppSidebar open={navigationOpen} onClose={() => setNavigationOpen(false)} />
           <button
             className={`stride-v2-sidebar-backdrop${navigationOpen ? " open" : ""}`}
@@ -56,9 +85,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             aria-hidden={!navigationOpen}
             tabIndex={navigationOpen ? 0 : -1}
           />
-          <div className="app-workspace">
+          <div className="app-workspace" inert={navigationOpen || undefined}>
             <AppTopbar navigationOpen={navigationOpen} onOpenNavigation={() => setNavigationOpen(true)} />
-            <main className="app-content">
+            <main className="app-content" id="workspace-content" tabIndex={-1}>
               <WorkspaceSectionNav />
               {storeDiscoveryFailed ? (
                 <div className="workspace-notice workspace-notice-warn" role="alert">

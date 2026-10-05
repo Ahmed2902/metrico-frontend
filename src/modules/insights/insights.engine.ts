@@ -91,7 +91,7 @@ export function buildMerchantBrief(input: BriefInput): MerchantBrief {
   }
 
   if (intelligence.available && intelligence.data.highPriorityCount > 0) {
-    summaryParts.push(`Stride has ${intelligence.data.highPriorityCount} high-priority decision${intelligence.data.highPriorityCount === 1 ? "" : "s"} waiting for review.`);
+    summaryParts.push(`Metrico has ${intelligence.data.highPriorityCount} high-priority decision${intelligence.data.highPriorityCount === 1 ? "" : "s"} waiting for review.`);
   }
 
   const changes: MerchantInsight[] = [
@@ -120,7 +120,7 @@ export function buildMerchantBrief(input: BriefInput): MerchantBrief {
       id: "advertising-currency",
       tone: "warning",
       title: `No ${overview.currency} Meta evidence in this window`,
-      body: "Stride is keeping foreign-currency advertising rows isolated instead of blending them into store-currency economics.",
+      body: "Metrico is keeping foreign-currency advertising rows isolated instead of blending them into store-currency economics.",
       href: "/app/ads",
       actionLabel: "Review advertising",
     });
@@ -167,7 +167,7 @@ export function buildMerchantBrief(input: BriefInput): MerchantBrief {
         id: "inventory-diagnostic",
         tone: "neutral",
         title: `${diagnosticInventoryRisk.length} low-cover variant${diagnosticInventoryRisk.length === 1 ? "" : "s"} are visible diagnostically`,
-        body: `Inventory mode is ${overview.availability.inventoryMode.toLowerCase()}. Stride will show the low-cover rows, but it will not turn them into restock recommendations until inventory is trusted.`,
+        body: `Inventory mode is ${overview.availability.inventoryMode.toLowerCase()}. Metrico will show the low-cover rows, but it will not turn them into restock recommendations until inventory is trusted.`,
         href: "/app/settings/inventory",
         actionLabel: "Review inventory trust",
       });
@@ -211,7 +211,7 @@ export function buildMerchantBrief(input: BriefInput): MerchantBrief {
       id: "pixel-quality",
       tone: "warning",
       title: "Storefront evidence has a data-quality limitation",
-      body: pixel.dataQuality.limitations[0] ?? "Stride Pixel data is not fully ready for confident storefront interpretation.",
+      body: pixel.dataQuality.limitations[0] ?? "Metrico Pixel data is not fully ready for confident storefront interpretation.",
       href: "/app/settings/data-quality",
       actionLabel: "Review data health",
     });
@@ -263,7 +263,7 @@ export function buildMerchantBrief(input: BriefInput): MerchantBrief {
       id: "positive-no-urgent",
       tone: "positive",
       title: "No urgent deterministic issue is currently surfaced",
-      body: "Stride has not found a high-priority decision or trusted stock/data-quality warning in the evidence available to this brief.",
+      body: "Metrico has not found a high-priority decision or trusted stock/data-quality warning in the evidence available to this brief.",
       href: "/app/intelligence",
       actionLabel: "Review all decisions",
     });
@@ -327,7 +327,7 @@ export function answerStrideQuestion(question: string, input: BriefInput): Strid
       topic,
       title: "Your post-ad economics",
       answer: contribution == null
-        ? "Stride can explain revenue and ad pressure, but it cannot make a reliable profit-style conclusion until product-cost coverage is stronger."
+        ? "Metrico can explain revenue and ad pressure, but it cannot make a reliable profit-style conclusion until product-cost coverage is stronger."
         : (revenueChange ?? 0) > HIGH_CHANGE && (contributionChange ?? 0) < -HIGH_CHANGE
           ? "Revenue increased, but contribution after ads decreased. That means topline growth did not translate into healthier post-ad economics in this period."
           : `Contribution after ads ${movementWord(contributionChange)} ${formatChangeMagnitude(contributionChange)} while revenue ${movementWord(revenueChange)} ${formatChangeMagnitude(revenueChange)}.`,
@@ -340,7 +340,7 @@ export function answerStrideQuestion(question: string, input: BriefInput): Strid
       ],
       actions: [{ label: "Open analytics", href: "/app/analytics" }, { label: "Review decisions", href: "/app/intelligence" }],
       sources: ["Shopify orders/refunds", "Product cost coverage", "Same-currency Meta spend"],
-      caveat: "Stride labels this as contribution after ads rather than accounting profit. Taxes, operating expenses and unmodeled costs are not silently inferred.",
+      caveat: "Metrico labels this as contribution after ads rather than accounting profit. Taxes, operating expenses and unmodeled costs are not silently inferred.",
     };
   }
 
@@ -351,8 +351,8 @@ export function answerStrideQuestion(question: string, input: BriefInput): Strid
         title: "Paid-media evidence is limited",
         answer: overview.availability.meta.connected
           ? `Meta is connected, but there is no ${overview.currency} provider row to combine with store-currency economics in this window.`
-          : "Meta is not connected, so Stride cannot explain paid-media performance yet.",
-        details: ["Stride does not combine foreign currencies into a fake blended total."],
+          : "Meta is not connected, so Metrico cannot explain paid-media performance yet.",
+        details: ["Metrico does not combine foreign currencies into a fake blended total."],
         actions: [{ label: "Open advertising", href: "/app/ads" }, { label: "Review integrations", href: "/app/integrations" }],
         sources: ["Meta provider connection state"],
       };
@@ -381,7 +381,7 @@ export function answerStrideQuestion(question: string, input: BriefInput): Strid
       return {
         topic,
         title: "Inventory context is unavailable",
-        answer: "Stride does not currently have the inventory read model needed to explain stock pressure.",
+        answer: "Metrico does not currently have the inventory read model needed to explain stock pressure.",
         details: [],
         actions: [{ label: "Open inventory", href: "/app/inventory" }],
         sources: ["Shopify inventory"],
@@ -392,8 +392,8 @@ export function answerStrideQuestion(question: string, input: BriefInput): Strid
         topic,
         title: "Inventory is visible, but not trusted for decisions",
         answer: diagnosticRisk.length
-          ? `Stride can see ${diagnosticRisk.length} low-cover variant${diagnosticRisk.length === 1 ? "" : "s"}, but inventory mode is ${overview.availability.inventoryMode.toLowerCase()}, so it will not recommend restocking from those rows.`
-          : `Inventory mode is ${overview.availability.inventoryMode.toLowerCase()}, so Stride is keeping stock data diagnostic instead of turning it into actions.`,
+          ? `Metrico can see ${diagnosticRisk.length} low-cover variant${diagnosticRisk.length === 1 ? "" : "s"}, but inventory mode is ${overview.availability.inventoryMode.toLowerCase()}, so it will not recommend restocking from those rows.`
+          : `Inventory mode is ${overview.availability.inventoryMode.toLowerCase()}, so Metrico is keeping stock data diagnostic instead of turning it into actions.`,
         details: diagnosticRisk.slice(0, 5).map((row) => `${variantLabel(row)}: ${row.daysCover?.toFixed(1)} days cover, ${integer(row.available)} available.`),
         actions: [{ label: "Review inventory trust", href: "/app/settings/inventory" }, { label: "Open inventory", href: "/app/inventory" }],
         sources: ["Shopify inventory diagnostic view"],
@@ -419,30 +419,30 @@ export function answerStrideQuestion(question: string, input: BriefInput): Strid
       return {
         topic,
         title: "Storefront evidence is still loading",
-        answer: "Stride Pixel is active, but the current behavior read has not finished yet. I will update this explanation when the evidence arrives.",
+        answer: "Metrico Pixel is active, but the current behavior read has not finished yet. I will update this explanation when the evidence arrives.",
         details: [],
         actions: [{ label: "Open Storefront", href: "/app/behavior" }],
-        sources: ["Stride Pixel request in progress"],
+        sources: ["Metrico Pixel request in progress"],
       };
     }
     if (state === "error") {
       return {
         topic,
         title: "Storefront evidence could not be loaded",
-        answer: input.pixelError ?? "Stride Pixel is active, but its current behavior evidence failed to load. This is a data-access problem, not evidence that the Pixel is inactive.",
+        answer: input.pixelError ?? "Metrico Pixel is active, but its current behavior evidence failed to load. This is a data-access problem, not evidence that the Pixel is inactive.",
         details: [],
         actions: [{ label: "Open Storefront", href: "/app/behavior" }, { label: "Review data health", href: "/app/settings/data-quality" }],
-        sources: ["Stride Pixel connection state"],
+        sources: ["Metrico Pixel connection state"],
       };
     }
     if (!pixel || state === "inactive") {
       return {
         topic,
         title: "Storefront behavior is not available in this brief",
-        answer: "Activate and collect Stride Pixel evidence before asking Stride to explain conversion and funnel behavior.",
+        answer: "Activate and collect Metrico Pixel evidence before asking Metrico to explain conversion and funnel behavior.",
         details: [],
         actions: [{ label: "Open Storefront", href: "/app/behavior" }, { label: "Review integrations", href: "/app/integrations" }],
-        sources: ["Stride Pixel"],
+        sources: ["Metrico Pixel"],
       };
     }
     const understanding = pixel.understanding?.current;
@@ -458,7 +458,7 @@ export function answerStrideQuestion(question: string, input: BriefInput): Strid
       answer: storefrontSummary(pixel),
       details,
       actions: [{ label: "Open Storefront", href: "/app/behavior" }, { label: "Inspect sessions", href: "/app/behavior/sessions" }],
-      sources: ["Stride Pixel first-party events", "Shopify-linked purchase truth"],
+      sources: ["Metrico Pixel first-party events", "Shopify-linked purchase truth"],
       caveat: "Funnel evidence shows where users drop. It does not prove why they dropped without additional qualitative evidence or experimentation.",
     };
   }
@@ -470,13 +470,13 @@ export function answerStrideQuestion(question: string, input: BriefInput): Strid
       topic,
       title: top ? `Start with: ${top.title}` : brief.actions[0]?.title ?? "No urgent action is currently surfaced",
       answer: top
-        ? `${top.decisionMessage ?? top.suggestedAction} This is the highest-ranked deterministic recommendation currently returned by Stride.`
+        ? `${top.decisionMessage ?? top.suggestedAction} This is the highest-ranked deterministic recommendation currently returned by Metrico.`
         : brief.actions[0]?.body ?? "The available evidence does not currently contain a high-priority deterministic recommendation.",
       details: brief.attention.slice(0, 4).map((item) => `${item.title}: ${item.body}`),
       actions: top
         ? [{ label: "Review decision", href: "/app/intelligence" }, ...brief.actions.slice(1, 3).map((item) => ({ label: item.actionLabel, href: item.href }))]
         : brief.actions.slice(0, 3).map((item) => ({ label: item.actionLabel, href: item.href })),
-      sources: ["Stride deterministic decision engine", "Commerce and provider evidence"],
+      sources: ["Metrico deterministic decision engine", "Commerce and provider evidence"],
     };
   }
 
@@ -570,11 +570,11 @@ function resolvedPixelState(input: BriefInput): PixelEvidenceState {
 }
 
 function pixelSource(pixel: PixelBehaviorOverview | null | undefined, state: PixelEvidenceState, error?: string | null): InsightSource {
-  if (state === "loading") return { label: "Stride Pixel", state: "warning", detail: "First-party storefront evidence is still loading." };
-  if (state === "error") return { label: "Stride Pixel", state: "warning", detail: error ?? "First-party storefront evidence could not be loaded." };
-  if (!pixel || state === "inactive") return { label: "Stride Pixel", state: "unavailable", detail: "No active first-party storefront evidence was included in this brief." };
+  if (state === "loading") return { label: "Metrico Pixel", state: "warning", detail: "First-party storefront evidence is still loading." };
+  if (state === "error") return { label: "Metrico Pixel", state: "warning", detail: error ?? "First-party storefront evidence could not be loaded." };
+  if (!pixel || state === "inactive") return { label: "Metrico Pixel", state: "unavailable", detail: "No active first-party storefront evidence was included in this brief." };
   return {
-    label: "Stride Pixel",
+    label: "Metrico Pixel",
     state: pixel.dataQuality.state === "READY" ? "ready" : "warning",
     detail: `First-party storefront evidence is ${pixel.dataQuality.state.toLowerCase().replace("_", " ")}.`,
   };
@@ -585,9 +585,9 @@ function briefHeadline(revenueChange: number | null, contributionChange: number 
   if ((revenueChange ?? 0) > HIGH_CHANGE && (contributionChange ?? 0) < -HIGH_CHANGE) return "Revenue is growing, but the economics underneath it weakened";
   if ((revenueChange ?? 0) < -HIGH_CHANGE) return "Revenue weakened versus the previous period";
   if ((contributionChange ?? 0) > HIGH_CHANGE && (revenueChange ?? 0) > 0) return "Growth and post-ad economics both improved";
-  if (recommendationCount > 0) return "The business is stable enough to read, but Stride found decisions worth attention";
+  if (recommendationCount > 0) return "The business is stable enough to read, but Metrico found decisions worth attention";
   if (inventoryRiskCount > 0) return "Performance is readable, with trusted supply pressure emerging in inventory";
-  return "Your current business picture is stable across the evidence Stride can verify";
+  return "Your current business picture is stable across the evidence Metrico can verify";
 }
 
 function advertisingSignal(currentRoas: number | null, roasChange: number | null, spendChange: number | null, cpaChange: number | null) {

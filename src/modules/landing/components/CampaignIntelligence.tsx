@@ -11,7 +11,7 @@ export function CampaignIntelligence() {
               Understand why performance changed.
             </h2>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/75 md:text-xl">
-              Stride compares observed Meta delivery across periods and makes the drivers visible: spend, ROAS, CPA, CTR, CPC, CPM, frequency, and the quality of the evidence behind the conclusion.
+              Metrico compares observed Meta delivery across periods and makes the drivers visible: spend, ROAS, CPA, CTR, CPC, CPM, frequency, and the quality of the evidence behind the conclusion.
             </p>
             <div className="mt-9 space-y-5 text-lg font-semibold">
               <OutcomeLine text="Separate Meta attribution from Shopify business truth." />

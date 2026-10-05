@@ -4,7 +4,7 @@ import { installSignedInApiMock, testStore } from "./helpers/mock-api";
 const secondStore = {
   ...testStore,
   id: "store_test_2",
-  name: "Second Stride Store",
+  name: "Second Metrico Store",
   myshopifyDomain: "second-stride-store.myshopify.com",
 };
 

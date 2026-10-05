@@ -67,7 +67,7 @@ export function MetaMappingReviewScreen() {
     return (
       <div className="feature-page v1-meta-hierarchy">
         <PageHeader eyebrow="Advertising · mapping evidence" title="Meta Mapping Review" description="Review and confirm how synced Meta ads relate to Shopify products, variants, and collections." />
-        <StatePanel eyebrow="META REQUIRED" title="Connect Meta Ads before reviewing mappings." description="Stride only reviews ads from the Meta accounts selected for this store." action={<Link className="primary-button" href="/app/integrations">Open integrations</Link>} />
+        <StatePanel eyebrow="META REQUIRED" title="Connect Meta Ads before reviewing mappings." description="Metrico only reviews ads from the Meta accounts selected for this store." action={<Link className="primary-button" href="/app/integrations">Open integrations</Link>} />
       </div>
     );
   }

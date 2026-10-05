@@ -16,7 +16,7 @@ export function IntelligenceScenarioScreen() {
       <PageHeader
         eyebrow="Internal test surface"
         title="Decision Engine Scenario Lab"
-        description="Visual verification of deterministic Stride findings. Every card below uses synthetic scenario data and is never merchant data."
+        description="Visual verification of deterministic Metrico findings. Every card below uses synthetic scenario data and is never merchant data."
         actions={<Link className="secondary-button" href="/app/intelligence">Back to live findings</Link>}
       />
 

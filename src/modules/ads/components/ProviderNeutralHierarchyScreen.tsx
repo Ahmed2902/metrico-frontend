@@ -134,7 +134,7 @@ export function ProviderNeutralHierarchyScreen({ level }: { level: ProviderNeutr
       {data ? (
         <>
           {level === "ads" && provider === "GOOGLE_ADS" && !data.items.length ? (
-            <StatePanel eyebrow="GOOGLE ADS" title="No canonical Ad rows exist in this scope." description="This can be normal for Performance Max: Stride keeps Asset Groups at the group level instead of fabricating an Ad layer." />
+            <StatePanel eyebrow="GOOGLE ADS" title="No canonical Ad rows exist in this scope." description="This can be normal for Performance Max: Metrico keeps Asset Groups at the group level instead of fabricating an Ad layer." />
           ) : null}
           {level === "assets" && !data.items.length ? (
             <StatePanel eyebrow="PROVIDER CAPABILITY" title="No normalized creative or asset rows are available." description="Providers expose different creative capabilities. Unsupported data stays unavailable rather than being synthesized." />

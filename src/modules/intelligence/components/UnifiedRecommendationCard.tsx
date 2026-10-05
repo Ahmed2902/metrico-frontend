@@ -67,7 +67,7 @@ export function UnifiedRecommendationCard({
 
         <div className="stride-decision-body">
           <section className="stride-decision-finding">
-            <span>What Stride found</span>
+            <span>What Metrico found</span>
             <p>{recommendation.summary}</p>
           </section>
           <section className="stride-decision-callout">

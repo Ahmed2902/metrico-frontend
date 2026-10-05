@@ -81,7 +81,7 @@ export function InventoryIntelligenceSettingsScreen() {
       <PageHeader
         eyebrow="Settings · inventory intelligence"
         title="Inventory Intelligence"
-        description="Tell Stride whether Shopify stock is reliable, how long replenishment normally takes, and what your business considers low stock."
+        description="Tell Metrico whether Shopify stock is reliable, how long replenishment normally takes, and what your business considers low stock."
         actions={settings.data ? <StatusBadge status={settings.data.inventoryIntelligenceMode} tone={settings.data.inventoryIntelligenceMode === "TRUSTED" ? "good" : settings.data.inventoryIntelligenceMode === "UNRELIABLE" ? "warn" : "neutral"} /> : undefined}
       />
 
@@ -190,7 +190,7 @@ function InventoryPlanningForm({
   return (
     <section className="v1-data-surface mt-4">
       <div className="v1-data-toolbar">
-        <div><span>Replenishment planning</span><h2>When should Stride tell you stock is getting tight?</h2></div>
+        <div><span>Replenishment planning</span><h2>When should Metrico tell you stock is getting tight?</h2></div>
       </div>
       <div className="grid gap-4 p-4 md:grid-cols-2">
         <label className="surface-card p-5">

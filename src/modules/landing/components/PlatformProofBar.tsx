@@ -5,12 +5,12 @@ const platforms = [
 
 export function PlatformProofBar() {
   return (
-    <section className="border-y border-white/10 bg-[#050705] text-white" aria-label="Stride platform coverage">
+    <section className="border-y border-white/10 bg-[#050705] text-white" aria-label="Metrico platform coverage">
       <div className="mx-auto max-w-[1460px] px-6 py-9 lg:px-9">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-xl">
             <p className="text-lg font-semibold tracking-tight text-white">Built around the systems already running your store.</p>
-            <p className="mt-1 text-sm text-zinc-500">Stride keeps Shopify commerce truth and Meta advertising evidence distinct, then connects them where the evidence supports it.</p>
+            <p className="mt-1 text-sm text-zinc-500">Metrico keeps Shopify commerce truth and Meta advertising evidence distinct, then connects them where the evidence supports it.</p>
           </div>
           <div className="grid flex-1 gap-3 sm:grid-cols-2 lg:max-w-2xl">
             {platforms.map((platform) => (

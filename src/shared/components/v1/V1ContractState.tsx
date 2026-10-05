@@ -10,7 +10,7 @@ type ContractSource =
   | "Provider"
   | "Shopify + Meta"
   | "Shopify + provider"
-  | "Stride";
+  | "Metrico";
 
 export function V1ContractState({
   eyebrow,
@@ -43,7 +43,7 @@ export function V1ContractState({
           <span>DATA CONTRACT</span>
           <h2>This surface is waiting for its production read model.</h2>
           <p>
-            Stride does not fill unavailable product surfaces with mocked merchant metrics. The route and interaction model stay explicit until the real response is available.
+            Metrico does not fill unavailable product surfaces with mocked merchant metrics. The route and interaction model stay explicit until the real response is available.
           </p>
         </div>
         <dl>

@@ -88,13 +88,13 @@ export function DataQualityScreen() {
       <PageHeader
         eyebrow="System"
         title="Data quality"
-        description="See exactly where provider connections, account scope, sync health, currencies, mappings, Shopify history, or Pixel operations limit what Stride can calculate."
+        description="See exactly where provider connections, account scope, sync health, currencies, mappings, Shopify history, or Pixel operations limit what Metrico can calculate."
         actions={<><AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={quality.loading} onChange={changePeriod} /><Link className="secondary-button" href="/app/integrations">Connections</Link><button className="secondary-button" type="button" onClick={() => void quality.reload()}>Refresh checks</button></>}
       />
       <AdvertisingProviderScope provider={provider} />
 
       <section className="v3-home-summary" aria-label="Data quality scope">
-        <div><span>Evidence scope</span><strong>{providerLabel(provider)}</strong><small>Missing evidence remains missing. Stride never substitutes zero.</small></div>
+        <div><span>Evidence scope</span><strong>{providerLabel(provider)}</strong><small>Missing evidence remains missing. Metrico never substitutes zero.</small></div>
         <div className="flex flex-wrap gap-2">
           <label className="v1-search"><span>Account</span><select aria-label="Data quality account" value={accountId ?? ""} onChange={(event) => setScope("accountId", event.target.value)}><option value="">All selected accounts</option>{(scopeCatalog.data?.accounts ?? []).map((account) => <option key={account.id} value={account.id}>{account.name} · {providerLabel(account.provider)}</option>)}</select></label>
           <label className="v1-search"><span>Currency</span><select aria-label="Data quality currency" value={currency ?? ""} onChange={(event) => setScope("currency", event.target.value)}><option value="">All currencies</option>{currencyOptions(currencies, currency).map((code) => <option key={code} value={code}>{code}</option>)}</select></label>

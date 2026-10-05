@@ -10,6 +10,7 @@ export type LandingEventName =
   | "campaign_intelligence_view"
   | "creative_intelligence_view"
   | "product_workspace_view"
+  | "product_walkthrough_view"
   | "product_demo_review_click"
   | "decision_outcomes_view"
   | "integrations_view"

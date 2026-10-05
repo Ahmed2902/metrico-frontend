@@ -26,7 +26,7 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <AuthFrame eyebrow="Password recovery" title="Reset your password." description="Enter your account email. For privacy, Stride returns the same result whether or not an account exists.">
+    <AuthFrame eyebrow="Password recovery" title="Reset your password." description="Enter your account email. For privacy, Metrico returns the same result whether or not an account exists.">
       {submitted ? (
         <>
           <div className="auth-field-hint" role="status">If an eligible account exists for that address, a password-reset email has been requested. The link expires in 30 minutes.</div>

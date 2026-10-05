@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { unifiedHome, decisions } from "./helpers/home-fixture";
 import { installSignedInApiMock } from "./helpers/mock-api";
 
 test.use({ locale: "en-US", timezoneId: "America/Los_Angeles" });
@@ -118,7 +119,13 @@ async function installOverviewMock(
   performanceJson: unknown = performance,
   overviewJson: unknown = overview,
 ) {
+  const paid = unifiedHome(true);
+  if ((overviewJson as typeof overview).profitability.current.cogs === null) { paid.blendedEconomics.current.evidenceAvailable = false; paid.blendedEconomics.current.contributionAfterAdvertising = null; }
+  paid.blendedEconomics.current = { ...paid.blendedEconomics.current, compatiblePaidSpend: 60, mer: 5, contributionAfterAdvertising: (overviewJson as typeof overview).profitability.current.cogs === null ? null : 120 };
   await installSignedInApiMock(page, {
+    "GET /v1/stores/store_test_1/analytics/unified/home": { json: paid },
+    "GET /v1/stores/store_test_1/analytics/advertising/unified": { json: paid },
+    "GET /v1/stores/store_test_1/analytics/unified/decisions": { json: decisions },
     "GET /v1/stores/store_test_1/analytics/dashboard": {
       json: dashboard({ available: true, data: performanceJson }, overviewJson),
     },
@@ -137,32 +144,33 @@ test("overview renders dashboard-owned daily performance without another busines
 
   await page.goto("/app/overview");
 
-  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Revenue and paid spend over time" })).toBeVisible();
-  await expect(page.getByRole("img", { name: /daily net order value and meta spend/i })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Revenue to contribution after ads" })).toBeVisible();
-  await expect(page.getByRole("img", { name: /revenue, costs, ad spend, and contribution after ads/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Know what changed before you decide what to do." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Revenue and commerce trend" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Revenue daily trend" })).toBeVisible();
   await expect(page.getByText("$300.00").first()).toBeVisible();
-  await expect(page.getByText("$60.00").first()).toBeVisible();
+  await expect(page.locator(".v3-metric-card").filter({ has: page.getByText("Paid spend", { exact: true }) })).toContainText("$60.00");
   await expect(page.getByText("5.00×").first()).toBeVisible();
-  await expect(page.getByText(/shopify uses the merchant-local order date/i)).toBeVisible();
   await expect(page.getByText("Sep 2", { exact: true })).toBeVisible();
   await expect(page.getByText("Sep 4", { exact: true })).toBeVisible();
-  await expect(page.getByText("Ad spend share of revenue")).toBeVisible();
-  expect(businessRequests).toEqual(["GET /v1/stores/store_test_1/analytics/dashboard"]);
+  expect(businessRequests.filter((key) => !key.endsWith("/billing")).sort()).toEqual([
+    "GET /v1/stores/store_test_1/analytics/dashboard",
+    "GET /v1/stores/store_test_1/analytics/unified/home",
+    "GET /v1/stores/store_test_1/analytics/unified/decisions",
+    "GET /v1/stores/store_test_1/analytics/advertising/unified",
+  ].sort());
+  expect(businessRequests.some((key) => key.includes("/performance"))).toBe(false);
 });
 
 test("performance points expose keyboard-accessible daily operating context", async ({ page }) => {
   await installOverviewMock(page);
   await page.goto("/app/overview");
 
-  const point = page.locator('circle[data-performance-date="2026-09-02"]');
-  await point.focus();
-
-  await expect(page.getByRole("status")).toContainText("Wed, Sep 2, 2026");
-  await expect(page.getByRole("status")).toContainText("$100.00");
-  await expect(page.getByRole("status")).toContainText("$20.00");
-  await expect(page.getByRole("status")).toContainText("MER 5.00×");
+  const chart = page.getByRole("group", { name: /Revenue chart/ });
+  await chart.focus(); await page.keyboard.press("Home");
+  await expect(chart.locator('[aria-live="polite"]')).toContainText("Wed, Sep 2");
+  await expect(chart.locator('[aria-live="polite"]')).toContainText("$100.00 revenue");
+  await page.keyboard.press("ArrowRight");
+  await expect(chart.locator('[aria-live="polite"]')).toContainText("Thu, Sep 3");
 });
 
 test("negative net order value stays inside the chart instead of rendering below the SVG", async ({ page }) => {
@@ -187,6 +195,8 @@ test("negative net order value stays inside the chart instead of rendering below
 
   await page.goto("/app/overview");
 
+  await page.getByRole("group", { name: /Revenue chart/ }).focus();
+  await page.keyboard.press("Home"); await page.keyboard.press("ArrowRight");
   const point = page.locator('circle[data-performance-date="2026-09-03"]');
   await expect(point).toBeVisible();
   const cy = Number(await point.getAttribute("cy"));
@@ -212,9 +222,8 @@ test("profitability bridge withholds contribution when product costs are incompl
 
   await page.goto("/app/overview");
 
-  await expect(page.getByText("Profitability is intentionally withheld.")).toBeVisible();
-  await expect(page.getByText(/will not manufacture a margin estimate/i)).toBeVisible();
-  await expect(page.getByText("42.0%")).toBeVisible();
+  await expect(page.locator(".v3-metric-card").filter({ has: page.getByText("Contribution after ads", { exact: true }) })).toContainText("Unavailable");
+  await expect(page.getByText(/Requires compatible paid and cost evidence/).first()).toBeVisible();
 });
 
 test("a performance-series failure is isolated inside the dashboard response", async ({ page }) => {
@@ -226,8 +235,8 @@ test("a performance-series failure is isolated inside the dashboard response", a
 
   await page.goto("/app/overview");
 
-  await expect(page.getByText("The performance trend is temporarily unavailable.")).toBeVisible();
-  await expect(page.getByText("Net order value")).toBeVisible();
-  await expect(page.getByText("What needs attention")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Retry trend" })).toBeVisible();
+  await expect(page.getByText("Performance trend is temporarily unavailable.")).toBeVisible();
+  await expect(page.getByText("Shopify net revenue", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What deserves attention" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Refresh", exact: true })).toBeEnabled();
 });

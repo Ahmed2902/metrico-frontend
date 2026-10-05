@@ -2,13 +2,13 @@ const useCases = [
   {
     label: "Campaign efficiency changes",
     title: "See the historical drivers before changing spend.",
-    copy: "Stride can show when spend, Meta ROAS, CPA, CTR, CPC, CPM, or frequency moved enough to deserve investigation.",
+    copy: "Metrico can show when spend, Meta ROAS, CPA, CTR, CPC, CPM, or frequency moved enough to deserve investigation.",
     tone: "bg-[#004c3f] text-white",
   },
   {
     label: "A commerce winner is underexposed",
     title: "Find controlled-test candidates with explicit mapping evidence.",
-    copy: "When Shopify outcomes are strong and high-confidence mapped Meta exposure is low, Stride can surface an opportunity to investigate—not a guaranteed scale instruction.",
+    copy: "When Shopify outcomes are strong and high-confidence mapped Meta exposure is low, Metrico can surface an opportunity to investigate—not a guaranteed scale instruction.",
     tone: "bg-[#171923] text-white",
   },
   {

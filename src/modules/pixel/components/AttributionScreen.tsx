@@ -100,7 +100,7 @@ export function AttributionScreen() {
 
       {installed && availability && availability.state !== "READY" ? <StatePanel eyebrow="ATTRIBUTION AVAILABILITY" title="Some attribution data is unavailable." description={availability.limitations.join(" ") || "The attribution rollup is not ready for the selected period."} /> : null}
 
-      {!installed ? <StatePanel eyebrow="STRIDE PIXEL REQUIRED" title="Install Stride Pixel before using journey attribution." description={pixel?.lastError ?? "Attribution is built from first-party journey touches joined to exact non-test, non-cancelled Shopify orders."} action={<Link className="primary-button" href="/app/integrations">Open Pixel setup</Link>} /> : null}
+      {!installed ? <StatePanel eyebrow="METRICO PIXEL REQUIRED" title="Install Metrico Pixel before using journey attribution." description={pixel?.lastError ?? "Attribution is built from first-party journey touches joined to exact non-test, non-cancelled Shopify orders."} action={<Link className="primary-button" href="/app/integrations">Open Pixel setup</Link>} /> : null}
 
       {installed ? (
         <>
@@ -123,7 +123,7 @@ export function AttributionScreen() {
               <button className={tab === "MAPPING" ? "filter-chip active" : "filter-chip"} type="button" disabled={!advancedAllowed} title={!advancedAllowed ? "Pro feature" : undefined} onClick={() => changeTab("MAPPING")}>Mapping evidence{advancedAllowed ? "" : " · Pro"}</button>
             </div>
 
-            {billing.error ? <StatePanel tone="error" eyebrow="PLAN ACCESS" title="Stride could not verify advanced attribution access." description={billing.error} action={<button className="secondary-button" type="button" onClick={() => void billing.reload()}>Retry plan status</button>} /> : null}
+            {billing.error ? <StatePanel tone="error" eyebrow="PLAN ACCESS" title="Metrico could not verify advanced attribution access." description={billing.error} action={<button className="secondary-button" type="button" onClick={() => void billing.reload()}>Retry plan status</button>} /> : null}
             {billing.data && billing.data.accessActive && !advancedAllowed ? <StatePanel eyebrow="PRO" title="Journey paths and Pixel-assisted mapping evidence are available on Pro." description="Source-level and exact-ad attribution remain available. Pro adds cross-session path analysis and first-party Product × Ads mapping evidence." /> : null}
 
             {active.error ? <StatePanel tone="error" title={`${tabTitle(tab)} could not be loaded.`} description={active.error} action={<button className="secondary-button" type="button" onClick={() => void active.reload()}>Retry</button>} /> : null}
@@ -166,7 +166,7 @@ function ProviderSummary({ provider, label, icon, rows }: { provider: "meta" | "
         <div><span>Metrics</span><strong>{available ? "Source-level" : "Unavailable"}</strong></div>
         <div><span>Overlap</span><strong>{available ? "Not summed" : "Unavailable"}</strong></div>
       </div>
-      {available ? <p className="mt-3 text-xs opacity-70">{labels.join(" · ")}. Source rows can overlap across the same journey, so Stride does not infer unique provider totals in the browser.</p> : null}
+      {available ? <p className="mt-3 text-xs opacity-70">{labels.join(" · ")}. Source rows can overlap across the same journey, so Metrico does not infer unique provider totals in the browser.</p> : null}
     </article>
   );
 }

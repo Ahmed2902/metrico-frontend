@@ -149,7 +149,7 @@ export function MetaIntegrationPanel({
         <div className="provider-coming-soon">
           <span>Connect provider</span>
           <strong>Authorize Meta with read-only advertising access.</strong>
-          <p>Stride can connect with ads_read for the core advertising workflow. Business/catalog permissions only become necessary when you choose those optional assets. ads_management remains optional and is requested separately only if you choose automatic tracking setup.</p>
+          <p>Metrico can connect with ads_read for the core advertising workflow. Business/catalog permissions only become necessary when you choose those optional assets. ads_management remains optional and is requested separately only if you choose automatic tracking setup.</p>
           {effectiveConnectBlockedReason ? <StatePanel eyebrow="ESSENTIALS LIMIT" title="One advertising channel is already in use." description={effectiveConnectBlockedReason} /> : null}
           {canManage ? <button className="primary-button" type="button" disabled={busy !== null || connectChecking || Boolean(effectiveConnectBlockedReason)} onClick={() => void connect()}>{connectChecking ? "Checking channel access…" : effectiveConnectBlockedReason ? "Pro required for another channel" : busy === "connect" ? "Opening Meta…" : "Connect Meta Ads"}</button> : <small>An owner or admin must connect providers.</small>}
         </div>

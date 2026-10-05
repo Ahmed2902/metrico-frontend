@@ -252,7 +252,7 @@ export function PerformanceTrendChart({ data }: { data: PerformanceAnalytics }) 
 
           <div className={styles.methodology}>
             <span>Why the dates can differ</span>
-            <p>Shopify uses the merchant-local order date. Meta stays on its provider reporting date; Stride never silently converts excluded advertising currencies.</p>
+            <p>Shopify uses the merchant-local order date. Meta stays on its provider reporting date; Metrico never silently converts excluded advertising currencies.</p>
           </div>
         </>
       ) : (

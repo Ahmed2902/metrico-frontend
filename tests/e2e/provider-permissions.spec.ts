@@ -136,7 +136,7 @@ test("owner can see explicit Pixel and Meta setup actions plus Pixel operational
 
   await page.goto("/app/integrations");
 
-  await expect(page.getByRole("button", { name: "Install Stride Pixel" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Install Metrico Pixel" })).toBeEnabled();
   await expect(page.getByRole("button", { name: "Connect Meta Ads" })).toBeEnabled();
   await expect(page.getByText("Pixel worker and ingestion state")).toBeVisible();
   await expect(page.getByText("128")).toBeVisible();
@@ -239,7 +239,7 @@ test("a new Shopify document clears previous privileged integration state before
   await expect(page.getByLabel("Selected store")).toHaveCount(0);
   currentStore = secondStore;
   await page.reload();
-  await expect(page.getByRole("main").getByText(secondStore.myshopifyDomain, { exact: true })).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Primary workspace navigation" }).getByText(secondStore.myshopifyDomain, { exact: true })).toBeVisible();
   await expect(page.getByText("gid://shopify/Order/123", { exact: true })).toHaveCount(0);
   await expect(page.getByText("11111111-1111-4111-8111-111111111111")).toHaveCount(0);
   expect(wrongStoreDetailReads).toBe(0);
@@ -256,7 +256,7 @@ test("member access stays read-only and never calls Owner/Admin operational endp
 
   await page.goto("/app/integrations");
 
-  await expect(page.getByRole("button", { name: "Install Stride Pixel" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Install Metrico Pixel" })).toBeDisabled();
   await expect(page.getByText(/only store owners\/admins can install or repair the pixel/i)).toBeVisible();
   await expect(page.getByRole("button", { name: "Connect Meta Ads" })).toHaveCount(0);
   await expect(page.getByText("Pixel worker and ingestion state")).toHaveCount(0);
@@ -278,7 +278,7 @@ test("Pixel installation failure remains a recoverable integration error", async
   });
 
   await page.goto("/app/integrations");
-  await page.getByRole("button", { name: "Install Stride Pixel" }).click();
+  await page.getByRole("button", { name: "Install Metrico Pixel" }).click();
 
   await expect(page.getByText("Pixel installation was not changed.")).toBeVisible();
   await expect(page.getByText("Shopify Web Pixel API unavailable")).toBeVisible();

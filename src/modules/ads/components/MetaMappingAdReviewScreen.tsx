@@ -89,7 +89,7 @@ export function MetaMappingAdReviewScreen({ adId }: { adId: string }) {
     return (
       <div className="feature-page">
         <PageHeader eyebrow="Mappings" title="Review mapping" description="Connect Meta Ads before reviewing what an ad promotes." actions={<Link className="secondary-button" href="/app/mappings">Back to mappings</Link>} />
-        <StatePanel eyebrow="META REQUIRED" title="Meta Ads is not connected." description="Stride needs the selected Meta account before it can connect ads to Shopify products or collections." action={<Link className="primary-button" href="/app/integrations">Open integrations</Link>} />
+        <StatePanel eyebrow="META REQUIRED" title="Meta Ads is not connected." description="Metrico needs the selected Meta account before it can connect ads to Shopify products or collections." action={<Link className="primary-button" href="/app/integrations">Open integrations</Link>} />
       </div>
     );
   }
@@ -97,7 +97,7 @@ export function MetaMappingAdReviewScreen({ adId }: { adId: string }) {
   if (mapping.loading && !mapping.data) {
     return (
       <div className="feature-page">
-        <PageHeader eyebrow="Mappings" title="Review mapping" description="Loading the Shopify target Stride currently associates with this ad." actions={<Link className="secondary-button" href="/app/mappings">Back to mappings</Link>} />
+        <PageHeader eyebrow="Mappings" title="Review mapping" description="Loading the Shopify target Metrico currently associates with this ad." actions={<Link className="secondary-button" href="/app/mappings">Back to mappings</Link>} />
         <StatePanel title="Loading this ad’s mapping…" />
       </div>
     );
@@ -128,7 +128,7 @@ export function MetaMappingAdReviewScreen({ adId }: { adId: string }) {
     setNotice(null);
     try {
       await confirmMetaAdMapping(storeId, ad.metaAdId);
-      setNotice("Confirmed. Stride will preserve this target across automatic mapping reruns.");
+      setNotice("Confirmed. Metrico will preserve this target across automatic mapping reruns.");
       await reloadEvidence();
     } catch (error) {
       setMutationError(errorMessage(error, "The current mapping could not be confirmed."));
@@ -192,7 +192,7 @@ export function MetaMappingAdReviewScreen({ adId }: { adId: string }) {
       <PageHeader
         eyebrow="Mappings · merchant review"
         title={ad.name}
-        description="Confirm what Stride believes this ad promotes, or replace it with the Shopify target you know is correct. Your correction becomes durable merchant-confirmed evidence; it does not edit the Meta ad."
+        description="Confirm what Metrico believes this ad promotes, or replace it with the Shopify target you know is correct. Your correction becomes durable merchant-confirmed evidence; it does not edit the Meta ad."
         actions={<><Link className="secondary-button" href="/app/mappings">Back to mappings</Link><Link className="secondary-button" href="/app/ads/ads">Advertising</Link><button className="secondary-button" type="button" disabled={mapping.loading || suggestions.loading} onClick={() => void reloadEvidence()}>Refresh evidence</button></>}
       />
 
@@ -208,7 +208,7 @@ export function MetaMappingAdReviewScreen({ adId }: { adId: string }) {
 
       <div className="grid gap-4 xl:grid-cols-[1fr_1fr]">
         <section className="v1-data-surface">
-          <div className="v1-data-toolbar"><div><span>What Stride currently believes</span><h2>{titleCase(ad.targetScope)} target</h2></div><StatusBadge status={confirmed ? "MERCHANT CONFIRMED" : "AUTOMATIC"} tone={confirmed ? "good" : "info"} /></div>
+          <div className="v1-data-toolbar"><div><span>What Metrico currently believes</span><h2>{titleCase(ad.targetScope)} target</h2></div><StatusBadge status={confirmed ? "MERCHANT CONFIRMED" : "AUTOMATIC"} tone={confirmed ? "good" : "info"} /></div>
           <div className="v1-evidence-list p-4">
             <div><strong>Shopify target</strong><span>{mappingTargetLabels(ad).join(" · ") || scopeFallback(ad.targetScope)}</span></div>
             <div><strong>Evidence source</strong><span>{mappingSources(ad).map(titleCase).join(", ") || "No active target mapping source"}</span></div>
@@ -219,7 +219,7 @@ export function MetaMappingAdReviewScreen({ adId }: { adId: string }) {
         </section>
 
         <section className="v1-data-surface">
-          <div className="v1-data-toolbar"><div><span>Why Stride matched it</span><h2>Evidence & possible matches</h2></div><StatusBadge status={suggestions.loading ? "LOADING" : suggestions.error ? "UNAVAILABLE" : "READY"} tone={suggestions.error ? "warn" : "neutral"} /></div>
+          <div className="v1-data-toolbar"><div><span>Why Metrico matched it</span><h2>Evidence & possible matches</h2></div><StatusBadge status={suggestions.loading ? "LOADING" : suggestions.error ? "UNAVAILABLE" : "READY"} tone={suggestions.error ? "warn" : "neutral"} /></div>
           {suggestions.error ? <StatePanel tone="error" title="Mapping evidence could not be loaded." description={suggestions.error} action={<button className="secondary-button" type="button" onClick={() => void suggestions.reload()}>Retry</button>} /> : null}
           {suggestions.data ? <div className="grid gap-3 p-4">
             <div className="v1-evidence-list">
@@ -236,7 +236,7 @@ export function MetaMappingAdReviewScreen({ adId }: { adId: string }) {
       <section className="v1-data-surface">
         <div className="v1-data-toolbar"><div><span>Merchant correction</span><h2>Choose what this ad promotes</h2></div><StatusBadge status={canManage ? "EDITABLE" : "READ ONLY"} tone={canManage ? "info" : "neutral"} /></div>
         {!canManage ? <StatePanel eyebrow="READ ONLY" title="Only store Owners/Admins can change mappings." description="You can still inspect the current target and evidence." /> : <div className="grid gap-4 p-4">
-          <p className="m-0 max-w-3xl text-sm opacity-75">Saving a correction makes your selection merchant-confirmed evidence. Stride preserves it across automatic mapping reruns. This changes Stride’s understanding only; it does not change the Meta campaign, ad set, creative, budget or delivery.</p>
+          <p className="m-0 max-w-3xl text-sm opacity-75">Saving a correction makes your selection merchant-confirmed evidence. Metrico preserves it across automatic mapping reruns. This changes Metrico’s understanding only; it does not change the Meta campaign, ad set, creative, budget or delivery.</p>
           <div className="inventory-filter-row" aria-label="Mapping target type">
             <button className={manualMode === "PRODUCT" ? "filter-chip active" : "filter-chip"} type="button" onClick={() => setManualMode("PRODUCT")}>Products / variants</button>
             <button className={manualMode === "COLLECTION" ? "filter-chip active" : "filter-chip"} type="button" onClick={() => setManualMode("COLLECTION")}>Shopify collections</button>

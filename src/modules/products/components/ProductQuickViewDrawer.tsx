@@ -161,7 +161,7 @@ export function ProductQuickViewDrawer({ productId, range, onClose }: { productI
 
               <section className="drawer-kpi-grid">
                 <DrawerKpi label="Net revenue" value={formatMoney(data.current.netProductRevenue, data.currency)} detail={`${formatNumber(data.current.orderCount)} orders`} />
-                <DrawerKpi label="Storefront sessions" value={behaviorCurrent ? formatNumber(behaviorCurrent.sessions) : behavior.loading ? "…" : "Unavailable"} detail={behaviorCurrent ? `${formatNumber(behaviorCurrent.productViewSessions)} product-view sessions` : "Requires active Stride Pixel"} />
+                <DrawerKpi label="Storefront sessions" value={behaviorCurrent ? formatNumber(behaviorCurrent.sessions) : behavior.loading ? "…" : "Unavailable"} detail={behaviorCurrent ? `${formatNumber(behaviorCurrent.productViewSessions)} product-view sessions` : "Requires active Metrico Pixel"} />
                 <DrawerKpi label="Conversion" value={behaviorCurrent ? formatPercent(behaviorCurrent.linkedPurchaseRate) : behavior.loading ? "…" : "Unavailable"} detail={behaviorCurrent ? `${formatPercent(behaviorCurrent.addToCartRate)} add-to-cart rate` : "Observed first-party sessions"} />
                 <DrawerKpi
                   label="Mapped ad spend"

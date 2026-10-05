@@ -16,7 +16,7 @@ const signals = [
 ] as const;
 
 const outcomes = [
-  ["01", "See what changed", "Stride keeps Shopify business truth and Meta-attributed evidence separate, then compares the historical signals that actually moved."],
+  ["01", "See what changed", "Metrico keeps Shopify business truth and Meta-attributed evidence separate, then compares the historical signals that actually moved."],
   ["02", "Understand why it matters", "Observed drivers, mapping confidence, data quality, economics coverage, and inventory trust explain whether a finding is safe to act on."],
   ["03", "Know what to inspect next", "Deterministic rules surface risks and opportunities with supporting evidence and a suggested investigation or controlled test."],
 ] as const;
@@ -32,7 +32,7 @@ export function AIIntelligenceSection() {
               Know what changed — and what deserves investigation next.
             </h2>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-zinc-400 md:text-xl">
-              Stride V1 reads Shopify commerce history and Meta paid-media evidence together, preserves where every number came from, and turns observed changes into explainable risks, opportunities, and recommendations.
+              Metrico V1 reads Shopify commerce history and Meta paid-media evidence together, preserves where every number came from, and turns observed changes into explainable risks, opportunities, and recommendations.
             </p>
           </div>
 
@@ -63,7 +63,7 @@ export function AIIntelligenceSection() {
         </div>
       </div>
 
-      <div className="mt-16 border-y border-white/10 bg-[#0d100e] py-5" aria-label="Signals Stride V1 uses">
+      <div className="mt-16 border-y border-white/10 bg-[#0d100e] py-5" aria-label="Signals Metrico V1 uses">
         <div className="ns-signal-marquee flex w-max items-center px-3">
           {[0, 1].map((copy) => (
             <div key={copy} className="flex shrink-0 items-center gap-3 pr-3" aria-hidden={copy === 1}>

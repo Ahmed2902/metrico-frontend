@@ -195,7 +195,7 @@ const quality = {
     { code: "PROVIDER_NOT_SELECTED", status: "BLOCKED", surface: "PAID_MEDIA", message: "A provider account must be selected.", provider: "TIKTOK" },
     { code: "PARTIAL_SYNC", status: "WARNING", surface: "PAID_MEDIA", message: "The latest provider sync completed partially.", provider: "GOOGLE_ADS", accountId: accounts[2]!.id },
     { code: "CURRENCY_MISMATCH", status: "WARNING", surface: "PAID_MEDIA", message: "Some selected advertising evidence uses another currency." },
-    { code: "PIXEL_STALE", status: "WARNING", surface: "STOREFRONT", message: "Stride Pixel has not observed an event recently." },
+    { code: "PIXEL_STALE", status: "WARNING", surface: "STOREFRONT", message: "Metrico Pixel has not observed an event recently." },
     { code: "AMBIGUOUS_MAPPING", status: "WARNING", surface: "PRODUCT_ADS", message: "Ambiguous product mapping remains unallocated." },
     { code: "PMAX_PRODUCT_ALLOCATION_LIMITATION", status: "WARNING", surface: "PRODUCT_ADS", message: "PMax spend without exact mapping remains shared or unmapped.", provider: "GOOGLE_ADS" },
     { code: "QUALITY_AUDIT_BOUNDED", status: "WARNING", surface: "DATA_QUALITY", message: "Entity-level inspection is bounded.", metrics: { maxPerEntityType: 100 } },

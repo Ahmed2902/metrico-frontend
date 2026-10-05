@@ -13,7 +13,7 @@ const sourceLabel: Record<MetricSource, string> = {
   TIKTOK: "TikTok attributed",
   GOOGLE: "Google attributed",
   PROVIDER: "Provider attributed",
-  STRIDE: "Stride derived",
+  STRIDE: "Metrico derived",
   MAPPED: "Mapped data",
 };
 

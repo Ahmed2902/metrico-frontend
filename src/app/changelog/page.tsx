@@ -2,15 +2,31 @@ import { LandingFooter } from "@/modules/landing/components/LandingFooter";
 import { LandingNav } from "@/modules/landing/components/LandingNav";
 import { buildPublicMetadata } from "@/modules/marketing-site/seo";
 
-export const metadata = buildPublicMetadata({ title: "Stride Changelog", description: "Product release notes for Stride's Shopify commerce, paid-media, Pixel, attribution, intelligence, MCP, and conversion-delivery capabilities.", path: "/changelog", keywords: ["Stride changelog", "Stride release notes", "Shopify analytics updates"] });
+export const metadata = buildPublicMetadata({
+  title: "Metrico Changelog",
+  description: "Product release notes for Metrico's Shopify commerce, paid-media, Pixel, attribution, intelligence, MCP, and conversion-delivery capabilities.",
+  path: "/changelog",
+  keywords: ["Metrico changelog", "Metrico release notes", "Shopify analytics updates"],
+});
 
 const releases = [
-  { date: "September 2026", title: "Provider-neutral paid-media foundation", items: ["Unified advertising account → campaign → group → ad → creative/asset operating model for supported providers.", "Meta, TikTok, and Google Ads evidence kept provider/account/currency scoped instead of silently blended.", "Product × Ads mappings keep exact, shared, and unavailable evidence distinct."] },
-  { date: "September 2026", title: "First-party storefront intelligence", items: ["Stride Pixel storefront sessions, funnels, product/collection behavior, and landing-page evidence.", "Session Explorer for individual pseudonymous sessions.", "Pro Visitor Journeys and advanced Attribution Paths for deeper cross-session investigation."] },
-  { date: "September 2026", title: "Decision intelligence and external advisor access", items: ["Deterministic recommendation lifecycle around commerce, paid-media, product mapping, inventory, and storefront evidence.", "Read-only MCP advisor surface for supported external AI clients with store, subscription, provider, and attribution entitlements preserved.", "Merchant-facing presentation focuses on concrete evidence, limitations, and next actions rather than internal confidence/evidence-quality scores."] },
-  { date: "September 2026", title: "Server-side purchase conversion delivery", items: ["Shopify-backed Purchase delivery architecture for Meta Conversions API, TikTok Events API, and Google Data Manager destinations.", "Consent-aware click-identifier handling and Shopify orders as purchase-value truth.", "Essentials follows its selected paid channel; Pro supports configured channels according to plan entitlements."] },
+  { date: "September 2026", title: "More paid-media channels", items: ["Added the shared Metrico advertising workspace for supported providers.", "Expanded supported Meta, TikTok, and Google Ads account and performance views.", "Improved Product × Ads handling so exact, shared, and unavailable mappings stay visibly different."] },
+  { date: "September 2026", title: "First-party storefront analysis", items: ["Added Metrico Pixel storefront sessions, funnels, product and collection behavior, and landing-page views.", "Added Session Explorer for individual pseudonymous sessions.", "Added Pro Visitor Journeys and advanced Attribution Paths for deeper cross-session review."] },
+  { date: "September 2026", title: "Recommendations and external advisor access", items: ["Added merchant-controlled recommendations across commerce, paid media, product mapping, inventory, and storefront behavior.", "Added read-only MCP advisor access for supported external AI clients, subject to store and plan permissions.", "Simplified merchant-facing recommendations around what changed, why it matters, and what to review next."] },
+  { date: "September 2026", title: "Server-side purchase conversion delivery", items: ["Added Shopify-backed purchase delivery support for configured Meta, TikTok, and Google destinations.", "Purchase values remain based on Shopify orders and supported consent-aware identifiers.", "Essentials follows its selected paid channel; Pro supports configured channels according to plan entitlements."] },
 ] as const;
 
 export default function ChangelogPage() {
-  return <main className="min-h-screen bg-[#09090b] text-white"><LandingNav /><section className="mx-auto max-w-[980px] px-6 py-20 md:py-28"><span className="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">Changelog</span><h1 className="mt-5 text-5xl font-bold tracking-[-0.055em] sm:text-6xl md:text-7xl">What Stride is shipping.</h1><p className="mt-6 max-w-3xl text-lg leading-8 text-zinc-400">Release notes focus on meaningful product capabilities and truth-boundary changes. Provider availability can still depend on deployment configuration and external authorization.</p><div className="mt-16 space-y-14">{releases.map((release) => <article key={release.title} className="grid gap-5 border-t border-white/10 pt-8 md:grid-cols-[180px_1fr]"><time className="text-sm text-zinc-500">{release.date}</time><div><h2 className="text-2xl font-semibold tracking-[-0.03em]">{release.title}</h2><ul className="mt-5 space-y-3">{release.items.map((item) => <li key={item} className="flex gap-3 leading-7 text-zinc-400"><span className="mt-[11px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#8fa89d]" /><span>{item}</span></li>)}</ul></div></article>)}</div></section><LandingFooter /></main>;
+  return <main className="public-site min-h-screen bg-[#f7f6f2] text-[#24282d]"><LandingNav />
+    <section className="mx-auto max-w-[980px] px-5 py-16 sm:px-6 md:py-24">
+      <p className="text-sm font-semibold text-[#355cde]">Changelog</p>
+      <h1 className="mt-6 text-5xl leading-[0.98] tracking-[-0.055em] sm:text-6xl md:text-7xl">What Metrico is shipping.</h1>
+      <p className="mt-7 max-w-3xl text-lg leading-8 text-[#595d64]">Product updates for Shopify merchants. Provider availability can still depend on the integrations enabled for the deployment and the accounts you authorize.</p>
+      <div className="mt-16">
+        {releases.map((release) => <article key={release.title} className="grid gap-5 border-t border-[#d9d9d4] py-9 md:grid-cols-[180px_1fr] md:py-10">
+          <time className="text-sm text-[#8a8d92]">{release.date}</time>
+          <div><h2 className="text-2xl tracking-[-0.03em]">{release.title}</h2><ul className="mt-5 divide-y divide-[#e5e5e1] border-y border-[#e5e5e1]">{release.items.map((item) => <li key={item} className="flex gap-3 py-4 leading-7 text-[#595d64]"><span className="mt-[11px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#355cde]" aria-hidden="true" /><span>{item}</span></li>)}</ul></div>
+        </article>)}
+      </div>
+    </section><LandingFooter /></main>;
 }

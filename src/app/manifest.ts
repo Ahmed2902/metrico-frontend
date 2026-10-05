@@ -2,15 +2,15 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Stride",
-    short_name: "Stride",
-    description: "Historical commerce and advertising decision intelligence for Shopify brands.",
+    name: "Metrico",
+    short_name: "Metrico",
+    description: "Shopify commerce and advertising intelligence for products, campaigns, creatives, and merchant-controlled recommendations.",
     start_url: "/",
     display: "standalone",
-    background_color: "#0b0b0c",
-    theme_color: "#0F3D36",
+    background_color: "#f7f6f2",
+    theme_color: "#24282d",
     icons: [
-      { src: "/icon", sizes: "64x64", type: "image/png" },
+      { src: "/icon.png", sizes: "1200x1200", type: "image/png" },
     ],
   };
 }

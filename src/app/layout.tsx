@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
+import localFont from "next/font/local";
 import "./globals.css";
 import "@/modules/landing/landing.css";
 import "@/modules/landing/production.css";
 import "@/modules/landing/visual-polish.css";
 import "@/modules/landing/visual-polish-mobile.css";
+import "@/modules/landing/public-redesign.css";
 import "@/modules/auth/auth-reference-premium.css";
 import "@/modules/auth/auth-reference-premium-tokens.css";
 import { SessionProvider } from "@/modules/session/SessionProvider";
 import { DEFAULT_DESCRIPTION, getSiteUrl } from "@/modules/marketing-site/seo";
 
+const publicSans = localFont({ src: "./fonts/Manrope-Latin-Variable.woff2", variable: "--font-public-geist", display: "swap" });
+const productSans = localFont({ src: "./fonts/Inter-Latin-Variable.woff2", variable: "--font-product", display: "swap", preload: false });
 const siteUrl = getSiteUrl();
 const googleVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim();
 const bingVerification = process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION?.trim();
@@ -16,8 +20,8 @@ const bingVerification = process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION?.trim();
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Stride — Shopify Commerce & Advertising Intelligence",
-    template: "%s · Stride",
+    default: "Metrico — Shopify Commerce & Advertising Intelligence",
+    template: "%s · Metrico",
   },
   description: DEFAULT_DESCRIPTION,
   keywords: [
@@ -38,23 +42,23 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    siteName: "Stride",
-    title: "Stride — Know what deserves more",
+    siteName: "Metrico",
+    title: "Metrico — Know what’s working. Know what to do next.",
     description: DEFAULT_DESCRIPTION,
     images: [
       {
-        url: "/opengraph-image",
+        url: "/opengraph-image.png",
         width: 1200,
         height: 630,
-        alt: "Stride commerce and advertising intelligence",
+        alt: "Metrico commerce and advertising intelligence",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Stride — Know What Deserves More",
+    title: "Metrico — Know what’s working. Know what to do next.",
     description: DEFAULT_DESCRIPTION,
-    images: ["/opengraph-image"],
+    images: ["/opengraph-image.png"],
   },
   robots: { index: true, follow: true },
 };
@@ -63,9 +67,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <link rel="alternate" type="application/rss+xml" title="Stride Guides" href="/feed.xml" />
+        {process.env.NEXT_PUBLIC_SHOPIFY_API_KEY ? <meta name="shopify-api-key" content={process.env.NEXT_PUBLIC_SHOPIFY_API_KEY} /> : null}
+        <link rel="alternate" type="application/rss+xml" title="Metrico Guides" href="/feed.xml" />
       </head>
-      <body suppressHydrationWarning>
+      <body className={`${publicSans.variable} ${productSans.variable}`} suppressHydrationWarning>
         <SessionProvider>{children}</SessionProvider>
       </body>
     </html>

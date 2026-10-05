@@ -1,13 +1,13 @@
-# Stride Frontend
+# Metrico Frontend
 
-Merchant-facing frontend for Stride V1 historical decision intelligence.
+Merchant-facing frontend for Metrico V1 historical decision intelligence.
 
-Stride keeps four evidence layers explicit instead of collapsing them into one metric:
+Metrico keeps four evidence layers explicit instead of collapsing them into one metric:
 
 1. Shopify commerce truth
 2. Meta/TikTok provider-attributed advertising evidence
 3. deterministic Product × Ads / shared-exposure evidence
-4. privacy-minimized Stride Pixel behavior, journeys, and descriptive attribution
+4. privacy-minimized Metrico Pixel behavior, journeys, and descriptive attribution
 
 V1 explains what happened, why the observed evidence matters, what to inspect next, and how trustworthy the conclusion is. It does **not** claim causal incrementality, forecasting, MMM optimization, or autonomous budget allocation.
 
@@ -25,7 +25,7 @@ V1 explains what happened, why the observed evidence matters, what to inspect ne
 Requirements:
 
 - Node.js 22
-- Stride backend on port `3001`
+- Metrico backend on port `3001`
 - Shopify development store for provider E2E testing
 
 Create `.env.local`:
@@ -88,7 +88,7 @@ Production uses the same pattern with the stable HTTPS frontend origin. `NEXT_PU
 - TikTok OAuth/configuration/sync and bounded monitor where provider access is enabled
 - provider-attributed evidence remains labelled as provider evidence
 
-### Stride Pixel
+### Metrico Pixel
 
 - install / repair and provider status
 - operational ingestion/worker health for Owner/Admin
@@ -145,7 +145,7 @@ The frontend must preserve backend truth boundaries:
 - Shopify orders/revenue/refunds/inventory are commerce truth.
 - Meta/TikTok conversions and ROAS remain provider-attributed claims.
 - shared/multi-product exposure never invents per-product spend allocation.
-- Stride Pixel behavior/attribution is observed first-party evidence, not commerce truth and not causal lift.
+- Metrico Pixel behavior/attribution is observed first-party evidence, not commerce truth and not causal lift.
 - current-velocity inventory cover is not a forecast.
 - recommendations are deterministic/read-only in V1 and expose evidence, limitations and confidence.
 

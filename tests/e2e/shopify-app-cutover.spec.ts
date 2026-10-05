@@ -23,7 +23,7 @@ test('a rejected Shopify session shows retry without redirecting into legacy log
     'POST /v1/integrations/shopify/session/bootstrap': { status: 401, json: { error: { message: 'Shopify session expired', code: 'SHOPIFY_SESSION_INVALID' } } },
   });
   await page.goto('/app/settings');
-  await expect(page.getByRole('heading', { name: 'Open Stride in Shopify.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Open Metrico from Shopify.' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Retry session' })).toBeVisible();
   await expect(page).toHaveURL(/\/app\/settings/);
 });
@@ -45,7 +45,7 @@ test('expired ID tokens retry once only when the backend requests refresh', asyn
 test('login and signup lead to Shopify entry without standalone account forms', async ({ page }) => {
   await page.goto('/login');
   await expect(page).toHaveURL(/\/install/);
-  await expect(page.getByRole('heading', { name: 'Use Stride inside Shopify.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Use Metrico inside Shopify.' })).toBeVisible();
   await page.goto('/signup');
   await expect(page).toHaveURL(/\/install/);
   await expect(page.getByLabel('Password', { exact: true })).toHaveCount(0);

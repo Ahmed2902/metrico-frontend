@@ -45,10 +45,10 @@ export function LoginForm({ nextPath = "/app/overview" }: { nextPath?: string })
   return (
     <AuthFrame
       eyebrow={developmentAuth ? "Local development" : "Merchant sign in"}
-      title={developmentAuth ? "Open the local Stride workspace." : "Welcome back."}
+      title={developmentAuth ? "Open the local Metrico workspace." : "Welcome back."}
       description={developmentAuth
         ? "Use an existing local legacy account to inspect the real dashboard outside Shopify Admin. This path only exists when the development bridge is explicitly enabled."
-        : "Sign in to continue to your Stride operations workspace."}
+        : "Sign in to continue to your Metrico operations workspace."}
     >
       {developmentAuth ? (
         <div className="auth-field-hint" role="note">
@@ -71,7 +71,7 @@ export function LoginForm({ nextPath = "/app/overview" }: { nextPath?: string })
       </form>
       {developmentAuth
         ? <p className="auth-switch">Production merchant access still uses Shopify App Bridge only.</p>
-        : <p className="auth-switch">New to Stride? <Link href="/signup">Create your account</Link></p>}
+        : <p className="auth-switch">New to Metrico? <Link href="/signup">Create your account</Link></p>}
     </AuthFrame>
   );
 }

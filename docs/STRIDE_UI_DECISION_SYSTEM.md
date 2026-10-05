@@ -1,8 +1,8 @@
-# Stride UI Decision System
+# Metrico UI Decision System
 
 ## Product objective
 
-Stride should not try to reproduce Shopify Analytics or Meta Ads Manager with a different color palette. Both products are mature inside their own domains. Stride earns its UI advantage by making cross-source decisions easier to understand than either platform can make them alone.
+Metrico should not try to reproduce Shopify Analytics or Meta Ads Manager with a different color palette. Both products are mature inside their own domains. Metrico earns its UI advantage by making cross-source decisions easier to understand than either platform can make them alone.
 
 The core question for every important screen is:
 
@@ -20,7 +20,7 @@ Every major analytical surface should answer these questions in order:
 
 Numbers without context are supporting evidence, not the product.
 
-## Stride-specific advantages to visualize
+## Metrico-specific advantages to visualize
 
 Prioritize visuals that combine datasets or preserve evidence boundaries:
 
@@ -39,7 +39,7 @@ Generic single-source charts should exist only when they materially improve comp
 
 - The backend owns analytical truth. Do not build store-wide business metrics from paginated or sampled frontend lists.
 - Never silently blend incompatible currencies, attribution models, dates, or evidence levels.
-- Keep Shopify, Meta, mapped, and Stride-derived values visually identifiable where provenance matters.
+- Keep Shopify, Meta, mapped, and Metrico-derived values visually identifiable where provenance matters.
 - If evidence is incomplete, say so in the surface. Do not manufacture a score, margin, attribution, prediction, or recommendation to keep the UI visually full.
 - A missing number with a useful reason is better than a precise-looking guess.
 
@@ -87,7 +87,7 @@ Action language requires a defensible rule, merchant-specific target, or validat
 
 ## Visual style
 
-Stride should feel like a premium operating console, not a landing page inside the application.
+Metrico should feel like a premium operating console, not a landing page inside the application.
 
 - Dense enough for professionals, but never zoomed-out or tiny.
 - Strong hierarchy rather than excessive borders.
@@ -110,7 +110,7 @@ Tables should support scanning with strong primary labels, subdued IDs/context, 
 
 ## What not to optimize for
 
-Do not optimize Stride for:
+Do not optimize Metrico for:
 
 - the number of charts;
 - the number of KPI cards;

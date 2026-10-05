@@ -134,7 +134,7 @@ export function AnalyticsScreen({ view }: { view: AnalyticsView }) {
         <PageHeader
           eyebrow="Analytics"
           title="Connect Shopify to open analytics."
-          description="Stride analytics starts with Shopify commerce truth, then layers paid-demand data and first-party behavior on top."
+          description="Metrico analytics starts with Shopify commerce truth, then layers paid-demand data and first-party behavior on top."
         />
         <StatePanel
           title="Shopify is required for commerce analytics."
@@ -498,7 +498,7 @@ function InventoryAnalyticsView({ data, loading, error }: {
           ]} />
         </section>
         <section className="analytics-panel">
-          <div className="analytics-panel-head"><div><span>Method</span><h2>What Stride understands</h2></div></div>
+          <div className="analytics-panel-head"><div><span>Method</span><h2>What Metrico understands</h2></div></div>
           <div className="analytics-bar-list">
             <InventoryStat label="Current available stock" value="Shopify current state" />
             <InventoryStat label="Committed + incoming" value="Shopify supply state" />
@@ -561,7 +561,7 @@ function ProviderEvidenceCards({ rows }: { rows: ProviderRow[] }) {
 function TruthNote({ commerceCurrency, paidCurrency }: { commerceCurrency: string; paidCurrency?: string }) {
   return (
     <div className="analytics-note">
-      Shopify commerce remains {commerceCurrency}. Paid-media values use the selected provider currency{paidCurrency ? ` (${paidCurrency})` : ""}. Stride does not silently FX-convert currencies or relabel provider-attributed outcomes as Shopify revenue.
+      Shopify commerce remains {commerceCurrency}. Paid-media values use the selected provider currency{paidCurrency ? ` (${paidCurrency})` : ""}. Metrico does not silently FX-convert currencies or relabel provider-attributed outcomes as Shopify revenue.
     </div>
   );
 }

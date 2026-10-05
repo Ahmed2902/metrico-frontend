@@ -5,7 +5,7 @@ let identity = 'shopify:uninitialized';
 export function getShopifySessionKey() { return identity; }
 export function setShopifySessionKey(shop: string, userId: string) { identity = `shopify:${shop}:${userId}`; }
 export function initializeShopifyApp(): Promise<ShopifyAppBridge> {
-  if (typeof window === 'undefined') return Promise.reject(new Error('Open Stride from Shopify Admin.'));
+  if (typeof window === 'undefined') return Promise.reject(new Error('Open Metrico from Shopify Admin.'));
   if (window.shopify?.idToken) return Promise.resolve(window.shopify);
   if (initialization) return initialization;
   initialization = new Promise<ShopifyAppBridge>((resolve, reject) => {
@@ -14,13 +14,15 @@ export function initializeShopifyApp(): Promise<ShopifyAppBridge> {
     let meta = document.querySelector<HTMLMetaElement>('meta[name="shopify-api-key"]');
     if (!meta) { meta = document.createElement('meta'); meta.name = 'shopify-api-key'; document.head.append(meta); }
     meta.content = apiKey;
-    const script = document.createElement('script');
-    script.src = 'https://cdn.shopify.com/shopifycloud/app-bridge.js';
-    script.async = true;
-    const timer = window.setTimeout(() => { script.remove(); reject(new Error('Shopify could not initialize. Reopen Stride from Shopify Admin.')); }, 10_000);
-    script.onload = () => { window.clearTimeout(timer); if (window.shopify?.idToken) resolve(window.shopify); else { script.remove(); reject(new Error('Open Stride from Shopify Admin.')); } };
-    script.onerror = () => { window.clearTimeout(timer); script.remove(); reject(new Error('Shopify App Bridge could not load. Please retry.')); };
-    document.head.append(script);
+    // The document route delivers the CDN script first. Wait for the initialized bridge
+    // rather than injecting a second script after hydration.
+    const startedAt = Date.now();
+    const check = () => {
+      if (window.shopify?.idToken) { resolve(window.shopify); return; }
+      if (Date.now() - startedAt >= 10_000) { reject(new Error('Shopify could not initialize. Reopen Metrico from Shopify Admin.')); return; }
+      window.setTimeout(check, 50);
+    };
+    check();
   }).catch((error) => { initialization = null; throw error; });
   return initialization;
 }

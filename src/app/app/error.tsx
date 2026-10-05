@@ -22,7 +22,7 @@ export default function WorkspaceError({
       <StatePanel
         tone="error"
         eyebrow="UNEXPECTED UI ERROR"
-        title="Stride could not render this workspace view."
+        title="Metrico could not render this workspace view."
         description={error.digest ? `Error reference: ${error.digest}` : "No provider changes were made by this rendering failure."}
         action={<button className="primary-button" type="button" onClick={reset}>Retry this view</button>}
       />

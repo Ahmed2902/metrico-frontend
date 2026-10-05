@@ -108,7 +108,7 @@ export function AppTopbar({
       <div className="stride-v2-topbar-context">
         <span>
           <i className={active ? "stride-v2-health-dot active" : "stride-v2-health-dot"} aria-hidden="true" />
-          {store?.name ?? "Stride workspace"}
+          {store?.name ?? "Metrico workspace"}
         </span>
         <small aria-live="polite">{syncContext}</small>
       </div>

@@ -163,7 +163,7 @@ export const decisionAndPaidMediaGuides: Guide[] = [
     faqs: [
       { question: "Why do Meta Ads and Shopify report different purchase revenue?", answer: "Meta attributes purchases under its measurement rules; Shopify records store transactions. Attribution windows, identity, modeled conversions, refunds, time zones, and order timing can all produce differences." },
       { question: "Should I trust Shopify or Meta for ROAS?", answer: "Define the question first. Meta ROAS is useful for Meta's attributed performance; a store-revenue-to-spend ratio answers a broader business-efficiency question. Do not silently treat them as the same metric." },
-      { question: "Can one Stride user connect multiple Meta ad accounts?", answer: "The data model can represent multiple advertising accounts, but every analysis should remain scoped to an account the merchant is authorized to use." },
+      { question: "Can one Metrico user connect multiple Meta ad accounts?", answer: "The data model can represent multiple advertising accounts, but every analysis should remain scoped to an account the merchant is authorized to use." },
     ],
     related: ["meta-ads-attribution-shopify", "shopify-ad-analytics", "creative-analytics"],
   },

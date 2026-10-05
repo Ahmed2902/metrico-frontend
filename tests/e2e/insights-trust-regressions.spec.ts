@@ -137,7 +137,7 @@ test("Insights requires Shopify commerce truth before generating merchant conclu
 
   await page.goto("/app/insights");
   await expect(page.getByRole("heading", { name: "Insights" })).toBeVisible();
-  await expect(page.getByText("Connect Shopify before Stride explains the business.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Connect Shopify before Metrico explains the business.", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Connect Shopify" })).toBeVisible();
   await expect(page.locator(".v3-insights-hero")).toHaveCount(0);
 });
@@ -165,7 +165,7 @@ test("a failed Pixel refresh overrides cached storefront evidence", async ({ pag
 
   await page.getByRole("button", { name: "Refresh brief" }).click();
 
-  const pixelSource = page.locator(".v3-insights-source").filter({ hasText: "Stride Pixel" });
+  const pixelSource = page.locator(".v3-insights-source").filter({ hasText: "Metrico Pixel" });
   await expect(pixelSource).toContainText(/temporarily unavailable/i);
   await expect(page.getByText("Largest funnel drop: product view → add to cart", { exact: true })).toHaveCount(0);
   await expect(page.getByText(/Observed storefront conversion improved/)).toHaveCount(0);
@@ -187,5 +187,5 @@ test("missing comparison data is never described as stable performance", async (
   await page.goto("/app/insights");
   await expect(page.getByRole("heading", { name: "Current results are available, but the comparison period is not ready yet" })).toBeVisible();
   await expect(page.getByText(/Net revenue is \$2,000\.00 for the current period/)).toBeVisible();
-  await expect(page.getByText("Your current business picture is stable across the evidence Stride can verify", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Your current business picture is stable across the evidence Metrico can verify", { exact: true })).toHaveCount(0);
 });

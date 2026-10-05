@@ -60,11 +60,12 @@ export function HomePerformanceChart({
   const plotWidth = width - left - right;
   const plotHeight = height - top - bottom;
   const max = Math.max(...values, 1);
+  const min = Math.min(...values, 0);
   const xFor = (index: number) => left + (index / Math.max(1, values.length - 1)) * plotWidth;
-  const yFor = (value: number) => top + plotHeight - (Math.max(0, value) / max) * plotHeight;
+  const yFor = (value: number) => top + plotHeight - ((value - min) / (max - min)) * plotHeight;
   const path = values.map((value, index) => `${index === 0 ? "M" : "L"}${xFor(index).toFixed(1)},${yFor(value).toFixed(1)}`).join(" ");
-  const area = `M${left},${top + plotHeight} L${values.map((value, index) => `${xFor(index).toFixed(1)},${yFor(value).toFixed(1)}`).join(" L")} L${left + plotWidth},${top + plotHeight} Z`;
-  const ticks = [1, .75, .5, .25, 0].map((ratio) => max * ratio);
+  const area = `M${left},${yFor(0)} L${values.map((value, index) => `${xFor(index).toFixed(1)},${yFor(value).toFixed(1)}`).join(" L")} L${left + plotWidth},${yFor(0)} Z`;
+  const ticks = [1, .75, .5, .25, 0].map((ratio) => min + (max - min) * ratio);
   const inspectionIndex = activeIndex ?? values.length - 1;
   const inspectionPoint = points[inspectionIndex]!;
   const inspectionValue = values[inspectionIndex]!;
@@ -158,7 +159,7 @@ export function HomePerformanceChart({
           {activeIndex != null ? (
             <>
               <line x1={xFor(inspectionIndex)} x2={xFor(inspectionIndex)} y1={top} y2={top + plotHeight} stroke="var(--ui-border-strong)" strokeDasharray="3 4" />
-              <circle cx={xFor(inspectionIndex)} cy={yFor(inspectionValue)} r="5" fill="var(--ui-surface)" stroke={metric.tone} strokeWidth="2.5" />
+              <circle data-performance-date={inspectionPoint.date} cx={xFor(inspectionIndex)} cy={yFor(inspectionValue)} r="5" fill="var(--ui-surface)" stroke={metric.tone} strokeWidth="2.5" />
             </>
           ) : (
             <circle cx={xFor(values.length - 1)} cy={yFor(values.at(-1)!)} r="4" fill="var(--ui-surface)" stroke={metric.tone} strokeWidth="2" />

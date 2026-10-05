@@ -109,7 +109,7 @@ export function CollectionQuickViewDrawer({ collectionId, range, onClose }: { co
                 <DrawerKpi label="Net revenue" value={formatMoney(data.current.netProductRevenue, data.currency)} detail={`${formatNumber(data.current.orderCount)} orders`} />
                 <DrawerKpi label="Net units" value={formatNumber(data.current.netUnits)} detail={`${formatNumber(data.current.refundedUnits)} refunded`} />
                 <DrawerKpi label="Return rate" value={formatPercent(returnRate)} detail="Refunded units ÷ sold units" />
-                <DrawerKpi label="Storefront views" value={behavior.data ? formatNumber(behavior.data.current.collectionViewSessions) : behavior.loading ? "…" : "Unavailable"} detail={behavior.data ? `${formatPercent(behavior.data.current.linkedPurchaseRate)} observed purchase rate` : "Requires Stride Pixel"} />
+                <DrawerKpi label="Storefront views" value={behavior.data ? formatNumber(behavior.data.current.collectionViewSessions) : behavior.loading ? "…" : "Unavailable"} detail={behavior.data ? `${formatPercent(behavior.data.current.linkedPurchaseRate)} observed purchase rate` : "Requires Metrico Pixel"} />
               </section>
 
               <section className="drawer-section"><div className="drawer-section-head"><div><span>Sales trend</span><h3>Net collection revenue</h3></div><small>Current membership applied to the selected period</small></div>{data.daily.length ? <SimpleLineChart labels={data.daily.map((point) => point.date)} series={[{ key: "revenue", label: "Net revenue", values: data.daily.map((point) => point.netProductRevenue), tone: "commerce" }]} yLabel={data.currency} /> : <p className="drawer-muted-copy">No collection revenue was returned for this period.</p>}</section>

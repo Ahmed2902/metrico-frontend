@@ -1,8 +1,8 @@
-# Stride Workspace V2
+# Metrico Workspace V2
 
 ## Product principle
 
-Stride is not a second Shopify Admin and it is not a generic analytics dashboard.
+Metrico is not a second Shopify Admin and it is not a generic analytics dashboard.
 
 The workspace should help a merchant answer four questions quickly:
 
@@ -22,7 +22,7 @@ Permanent sidebar navigation is intentionally limited to:
 - **Advertising** — Meta performance with Campaigns / Ad sets / Ads / Creatives as tabs.
 - **Products** — Shopify product economics, inventory and paid exposure context.
 - **Mappings** — merchant confirmation/override of Meta ad → Shopify product/variant/collection targets.
-- **Storefront** — Stride Pixel behavior with Sessions and Attribution as contextual subviews.
+- **Storefront** — Metrico Pixel behavior with Sessions and Attribution as contextual subviews.
 - **Integrations** — Shopify, Meta and Pixel connection/setup health.
 - **Settings** — data quality, inventory trust and workspace configuration.
 
@@ -36,10 +36,10 @@ Rules:
 
 - merchant-confirmed evidence wins over automatic inference until the merchant changes it;
 - exact deterministic mappings are preferred to inferred mappings;
-- shared/multi-product spend remains shared unless Stride has evidence to allocate it;
-- Stride must not fabricate product-level spend allocation;
-- Shopify Collections remain Shopify-owned in V1; Stride reads, analyzes and maps to them but does not create/edit/delete them;
-- a future Stride-only grouping feature should be called **Product Groups**, not Collections.
+- shared/multi-product spend remains shared unless Metrico has evidence to allocate it;
+- Metrico must not fabricate product-level spend allocation;
+- Shopify Collections remain Shopify-owned in V1; Metrico reads, analyzes and maps to them but does not create/edit/delete them;
+- a future Metrico-only grouping feature should be called **Product Groups**, not Collections.
 
 ## Visual system
 
@@ -102,7 +102,7 @@ Each finding should communicate:
 - deterministic rule/basis;
 - merchant lifecycle state (open/reviewed/resolved/dismissed).
 
-V1 remains advisory. Stride does not automatically change budgets or delivery.
+V1 remains advisory. Metrico does not automatically change budgets or delivery.
 
 ### Advertising
 
@@ -118,7 +118,7 @@ Shopify Collections and Inventory are contextual product subviews.
 
 ### Storefront
 
-Storefront represents first-party Stride Pixel evidence. Behavior overview, Sessions and Attribution are one conceptual workspace. Attribution remains descriptive observed-journey evidence, not causal lift or incrementality.
+Storefront represents first-party Metrico Pixel evidence. Behavior overview, Sessions and Attribution are one conceptual workspace. Attribution remains descriptive observed-journey evidence, not causal lift or incrementality.
 
 ## Migration rule
 

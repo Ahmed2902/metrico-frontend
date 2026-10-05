@@ -147,7 +147,7 @@ export function ProductsScreen() {
 
           {behavior.error ? (
             <div className="commerce-v2-inline-status" role="status">
-              <span>Storefront behavior is unavailable. Shopify commerce remains visible; Stride does not estimate missing Pixel data.</span>
+              <span>Storefront behavior is unavailable. Shopify commerce remains visible; Metrico does not estimate missing Pixel data.</span>
               <button className="text-action" type="button" onClick={() => void behavior.reload()}>Retry</button>
             </div>
           ) : null}

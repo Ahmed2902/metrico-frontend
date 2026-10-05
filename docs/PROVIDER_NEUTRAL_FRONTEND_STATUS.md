@@ -1,6 +1,6 @@
 # Provider-neutral frontend integration status
 
-Frontend PR #75 extends the approved Stride workspace direction without replacing its stabilization fixes.
+Frontend PR #75 extends the approved Metrico workspace direction without replacing its stabilization fixes.
 
 ## Frozen backend targets
 

@@ -241,7 +241,7 @@ export function ShopifyDataPipeline({
       <div className="pipeline-card-head">
         <div>
           <span>Shopify data</span>
-          <h3>{catalogNeedsAttention ? "The latest Shopify catalog sync needs attention." : ready ? "Your Shopify data is ready." : "Sync the data Stride needs to analyze your store."}</h3>
+          <h3>{catalogNeedsAttention ? "The latest Shopify catalog sync needs attention." : ready ? "Your Shopify data is ready." : "Sync the data Metrico needs to analyze your store."}</h3>
           <p>
             Sync data refreshes catalog and inventory. During first setup it also starts the independent order/refund
             history import, so neither provider job blocks the other.

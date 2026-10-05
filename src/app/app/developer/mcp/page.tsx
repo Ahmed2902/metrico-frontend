@@ -21,13 +21,13 @@ export default async function McpDeveloperPage({ searchParams }: { searchParams:
       <PageHeader
         eyebrow="Developer"
         title="MCP access"
-        description="Connect supported AI clients to Stride's read-only Model Context Protocol server without exposing merchant write operations."
+        description="Connect supported AI clients to Metrico's read-only Model Context Protocol server without exposing merchant write operations."
       />
 
       <section className="developer-hero" aria-label="MCP endpoint">
         <div>
           <span>Remote server</span>
-          <h2>Stride MCP endpoint</h2>
+          <h2>Metrico MCP endpoint</h2>
           <p>Use this HTTPS endpoint when configuring a compatible remote MCP client.</p>
         </div>
         <StatusBadge status="READ ONLY" tone="good" />
@@ -51,7 +51,7 @@ export default async function McpDeveloperPage({ searchParams }: { searchParams:
         <article className="developer-card">
           <span>Available context</span>
           <h2>What clients can inspect</h2>
-          <p>MCP exposes the same normalized read layer used by the Stride workspace.</p>
+          <p>MCP exposes the same normalized read layer used by the Metrico workspace.</p>
           <ul className="developer-list">
             {tools.map((tool) => <li key={tool}>{tool}</li>)}
           </ul>
@@ -62,9 +62,9 @@ export default async function McpDeveloperPage({ searchParams }: { searchParams:
           <h2>Connect an MCP client</h2>
           <ol className="developer-list developer-steps">
             <li><b>1</b><div><strong>Open remote MCP settings</strong><p>Use your MCP client&apos;s remote MCP or custom connector configuration.</p></div></li>
-            <li><b>2</b><div><strong>Add the Stride endpoint</strong><p>Paste the server URL shown above without adding a store ID.</p></div></li>
-            <li><b>3</b><div><strong>Complete OAuth</strong><p>Authorize the Stride store your account is allowed to access.</p></div></li>
-            <li><b>4</b><div><strong>Verify tools</strong><p>Confirm the client reports Stride read tools as available before analysis.</p></div></li>
+            <li><b>2</b><div><strong>Add the Metrico endpoint</strong><p>Paste the server URL shown above without adding a store ID.</p></div></li>
+            <li><b>3</b><div><strong>Complete OAuth</strong><p>Authorize the Metrico store your account is allowed to access.</p></div></li>
+            <li><b>4</b><div><strong>Verify tools</strong><p>Confirm the client reports Metrico read tools as available before analysis.</p></div></li>
           </ol>
         </article>
       </section>

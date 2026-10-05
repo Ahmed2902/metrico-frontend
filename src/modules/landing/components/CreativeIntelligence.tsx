@@ -10,7 +10,7 @@ export function CreativeIntelligence() {
             <h2 className="text-5xl font-bold tracking-[-0.06em] sm:text-6xl md:text-7xl lg:text-[78px] lg:leading-[0.95]">See the symptoms before you call it fatigue.</h2>
           </div>
           <p className="max-w-2xl text-lg leading-relaxed text-zinc-400 md:text-xl lg:justify-self-end">
-            Stride V1 looks at historical exposure, engagement, efficiency, and creative context. It surfaces evidence to review—not a made-up probability that a creative will fail next week.
+            Metrico V1 looks at historical exposure, engagement, efficiency, and creative context. It surfaces evidence to review—not a made-up probability that a creative will fail next week.
           </p>
         </div>
 
@@ -39,7 +39,7 @@ export function CreativeIntelligence() {
         </div>
 
         <div className="mt-8 flex flex-col gap-4 rounded-[28px] border border-white/10 bg-[#131313] p-6 md:flex-row md:items-center md:justify-between md:p-8">
-          <strong className="max-w-3xl text-2xl font-semibold tracking-tight md:text-3xl">Stride helps separate observed creative weakness from campaign, audience, product, and data-quality context.</strong>
+          <strong className="max-w-3xl text-2xl font-semibold tracking-tight md:text-3xl">Metrico helps separate observed creative weakness from campaign, audience, product, and data-quality context.</strong>
           <span className="rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 text-xs font-semibold text-zinc-300">Stable · Review · More data</span>
         </div>
       </div>

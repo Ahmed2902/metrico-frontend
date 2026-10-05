@@ -26,6 +26,7 @@ import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatMoney, formatNumber, titleCase } from "@/shared/lib/format";
 import { getOverviewDashboard } from "../overview.api";
+import { MerchantSetup } from "./MerchantSetup";
 import { HomeFreshness, paidFreshnessItems } from "./HomeFreshness";
 import { HomePerformanceChart } from "./HomePerformanceChart";
 import { HomeStorefrontFunnel } from "./HomeStorefrontFunnel";
@@ -148,10 +149,11 @@ export function OverviewScreen() {
     return (
       <div className="feature-page stride-home-v2">
         <PageHeader eyebrow="Business pulse" title={BUSINESS_PULSE_TITLE} description={pulseDescription} actions={headerActions} />
+        <MerchantSetup connected={false} synced={false} paidStatus="optional" insightStatus="loading" findings={0} />
         <StatePanel
           eyebrow="SHOPIFY REQUIRED"
           title="Connect Shopify to begin."
-          description="Products, orders, refunds, inventory and costs establish Stride’s commerce source of truth."
+          description="Products, orders, refunds, inventory and costs establish Metrico’s commerce source of truth."
           action={<Link className="primary-button" href="/app/integrations">Connect Shopify</Link>}
         />
       </div>
@@ -224,6 +226,14 @@ export function OverviewScreen() {
         actions={headerActions}
       />
 
+      <MerchantSetup
+        connected={data.availability.shopify.connected}
+        synced={Boolean(shopifySyncedAt)}
+        paidStatus={unifiedHome.error ? "blocked" : unifiedHome.loading ? "loading" : !(unified?.accounts.length) ? "optional" : providerEvidence.some((row) => !row.current.evidenceAvailable) ? "blocked" : "ready"}
+        insightStatus={decisions.error ? "blocked" : decisions.loading ? "loading" : "ready"}
+        findings={recommendations.length}
+      />
+
       <section className="advertising-provider-scope home-paid-scope" aria-label="Home paid-media currency scope">
         <label>
           <span>Paid currency</span>
@@ -239,7 +249,7 @@ export function OverviewScreen() {
       {foreignPaidScope ? (
         <div className="home-inline-notice" role="status">
           <span>Paid-media scope is {currency}; Shopify commerce remains {data.currency}.</span>
-          <span>Stride shows the {currency} paid evidence but does not invent an FX conversion, so MER and contribution after ads stay unavailable across currencies.</span>
+          <span>Metrico shows the {currency} paid evidence but does not invent an FX conversion, so MER and contribution after ads stay unavailable across currencies.</span>
         </div>
       ) : null}
 
@@ -292,7 +302,7 @@ export function OverviewScreen() {
           className="home-performance-card"
           eyebrow="Performance trend"
           title="Revenue and commerce trend"
-          description="Daily Shopify evidence with exact values on hover. Stride never projects a paid-media period total into days it did not observe."
+          description="Daily Shopify evidence with exact values on hover. Metrico never projects a paid-media period total into days it did not observe."
           action={<Link className="text-action" href={scopedRangeHref("/app/analytics", period.range, scopeExtras)}>Open analytics →</Link>}
         >
           {performance.available ? (
@@ -310,7 +320,7 @@ export function OverviewScreen() {
           className="home-decisions-card"
           eyebrow="Decision feed"
           title="What deserves attention"
-          description={recommendations.length ? `${recommendations.length} current finding${recommendations.length === 1 ? "" : "s"} crossed Stride thresholds.` : "No current finding crossed a deterministic threshold."}
+          description={recommendations.length ? `${recommendations.length} current finding${recommendations.length === 1 ? "" : "s"} crossed Metrico thresholds.` : "No current finding crossed a deterministic threshold."}
           action={
             <div className="home-card-actions">
               {recommendations.length ? <span className="home-finding-count">{recommendations.length}</span> : null}
@@ -352,7 +362,7 @@ export function OverviewScreen() {
           ) : (
             <div className="home-calm-state">
               <span className="home-calm-mark" aria-hidden="true">✓</span>
-              <div><strong>Nothing urgent right now.</strong><p>No current deterministic finding crossed a Stride rule threshold.</p></div>
+              <div><strong>Nothing urgent right now.</strong><p>No current deterministic finding crossed a Metrico rule threshold.</p></div>
             </div>
           )}
         </ChartCard>
@@ -365,7 +375,7 @@ export function OverviewScreen() {
           className="home-products-card"
           eyebrow="Commerce"
           title="Products driving revenue"
-          description="Top Shopify products, connected directly to the inventory context Stride sees elsewhere on Home."
+          description="Top Shopify products, connected directly to the inventory context Metrico sees elsewhere on Home."
           action={<Link className="text-action" href={scopedRangeHref("/app/analytics/products", period.range, scopeExtras)}>Product analytics →</Link>}
         >
           {topProductsSection?.available ? (

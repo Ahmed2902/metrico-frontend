@@ -18,14 +18,14 @@ export function GoogleCallbackScreen({ errorCode }: { errorCode?: string }) {
       router.replace("/app/overview");
       return;
     }
-    setSessionError("Google was authorized, but Stride could not restore the session. Please try again.");
+    setSessionError("Google was authorized, but Metrico could not restore the session. Please try again.");
   }, [errorCode, ready, router, user]);
 
   return (
     <AuthFrame
       eyebrow="Google sign in"
       title={error ? "Google sign-in needs attention." : "Connecting your account…"}
-      description={error ? "Your provider credentials stay on the server. Retry the sign-in flow to create a fresh session." : "Google is authorized. Stride is restoring your secure merchant session."}
+      description={error ? "Your provider credentials stay on the server. Retry the sign-in flow to create a fresh session." : "Google is authorized. Metrico is restoring your secure merchant session."}
     >
       {error ? (
         <>

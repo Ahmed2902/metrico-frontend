@@ -9,38 +9,39 @@ const redirectedRoutes: Record<string, string> = {
   "/app/ads/meta": "/app/ads",
   "/app/ads/mappings": "/app/mappings",
   "/app/recommendations": "/app/intelligence",
+  "/app/behavior/journeys": "/app/behavior/sessions",
 };
 
 const expectedThemeTokens = {
   light: {
-    text3: "#5d6b78",
-    text4: "#7a8793",
-    accent: "#0a7455",
-    commerce: "#0a7455",
-    paid: "#654fc2",
-    profit: "#087451",
-    info: "#235f9d",
-    warning: "#845400",
-    danger: "#a32936",
-    v2Green: "#087451",
-    v2Blue: "#235f9d",
-    v2Amber: "#845400",
-    v2Red: "#a32936",
+    text3: "#616872",
+    text4: "#687079",
+    accent: "#355cde",
+    commerce: "#355cde",
+    paid: "#6d5bd0",
+    profit: "#087955",
+    info: "#355cde",
+    warning: "#a85f00",
+    danger: "#b42336",
+    v2Green: "#087955",
+    v2Blue: "#355cde",
+    v2Amber: "#a85f00",
+    v2Red: "#b42336",
   },
   dark: {
-    text3: "#9e9e9e",
-    text4: "#757575",
-    accent: "#77ddb4",
-    commerce: "#77ddb4",
-    paid: "#c0b8e8",
-    profit: "#7dddb4",
-    info: "#9cc8f2",
-    warning: "#e6bf72",
-    danger: "#ff9ca7",
-    v2Green: "#7dddb4",
-    v2Blue: "#9cc8f2",
-    v2Amber: "#e6bf72",
-    v2Red: "#ff9ca7",
+    text3: "#b0b6c0",
+    text4: "#a4adb8",
+    accent: "#91a8ff",
+    commerce: "#91a8ff",
+    paid: "#b9adff",
+    profit: "#74d6aa",
+    info: "#91a8ff",
+    warning: "#f2bf69",
+    danger: "#ff9aa7",
+    v2Green: "#74d6aa",
+    v2Blue: "#91a8ff",
+    v2Amber: "#f2bf69",
+    v2Red: "#ff9aa7",
   },
 } as const;
 
@@ -66,7 +67,7 @@ for (const route of appRoutes(path.join(process.cwd(), "src/app/app"))) {
       await request.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ message: "Temporarily unavailable. Please retry.", code: "TEST_UNAVAILABLE" }) });
     });
     await page.setViewportSize({ width: 1440, height: 1000 });
-    await page.goto(route);
+    const navigation = await page.goto(route);
 
     const redirectTarget = redirectedRoutes[route];
     if (redirectTarget) {
@@ -74,12 +75,15 @@ for (const route of appRoutes(path.join(process.cwd(), "src/app/app"))) {
     }
 
     if (route === "/app/ads/tiktok" && !launchFeatures.tiktok) {
-      await expect(page.getByRole("heading", { name: "404" })).toBeVisible();
+      expect(navigation?.status()).toBe(404);
+      await expect(page.locator(".app-content").getByRole("heading", { name: "This workspace view isn’t available." })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Return to overview" })).toHaveAttribute("href", "/app/overview");
+      await expect(page.getByRole("navigation", { name: "Primary navigation", exact: true })).toHaveCount(0);
       return;
     }
     await expect(page.locator(".app-content")).toBeVisible();
     await expect(page.locator(".app-content h1, .app-content .state-panel > strong").first()).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByText("Stride could not render this workspace view.")).toHaveCount(0);
+    await expect(page.getByText("Metrico could not render this workspace view.")).toHaveCount(0);
 
     for (const theme of ["light", "dark"] as const) {
       if (await page.locator("html").getAttribute("data-stride-theme") !== theme) {

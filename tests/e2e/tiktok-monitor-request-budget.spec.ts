@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { installSignedInApiMock, testSession } from "./helpers/mock-api";
 
 const monitorPath = "/v1/stores/store_test_1/analytics/tiktok-monitor";
-const tiktokEnabled = process.env.NEXT_PUBLIC_ENABLE_TIKTOK === "true";
+const tiktokEnabled = process.env.NEXT_PUBLIC_ENABLE_TIKTOK !== "false";
 
 function response(level: "campaigns" | "groups" | "ads") {
   return {
@@ -73,6 +73,12 @@ test("TikTok monitor is not a launch route while the feature is disabled", async
   const navigation = await page.goto("/app/ads/tiktok");
   expect(navigation?.status()).toBe(404);
   await expect(page.getByRole("heading", { name: "TikTok Ads monitor" })).toHaveCount(0);
+  await expect(page.locator(".app-content").getByRole("heading", { name: "This workspace view isn’t available." })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Primary navigation", exact: true })).toHaveCount(0);
+  const overview = page.getByRole("link", { name: "Return to overview" });
+  await overview.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/app\/overview$/);
 });
 
 test("TikTok monitor load, refresh and hierarchy switch each use one business request", async ({ page }) => {
@@ -110,5 +116,5 @@ test("TikTok monitor load, refresh and hierarchy switch each use one business re
   await expect(page.getByText("Test groups")).toBeVisible();
   expect(calls).toHaveLength(3);
 
-  expect(authRefreshCalls).toBe(1);
+  expect(authRefreshCalls).toBe(0);
 });

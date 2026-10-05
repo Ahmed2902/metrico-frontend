@@ -126,7 +126,7 @@ export function CollectionDetailScreen({ collectionId }: { collectionId: string 
               })}
             </div>
           ) : <StatePanel title="No products match this picker." description="Products already visible on the current collection page are hidden from this list. The backend also ignores duplicate memberships safely." />}
-          <div className="flex flex-wrap items-center justify-between gap-3 p-4"><p className="text-sm opacity-65">This writes the membership to Shopify first, then updates Stride&apos;s local collection membership.</p><div className="flex gap-2"><button className="secondary-button" type="button" disabled={adding} onClick={() => { setPickerOpen(false); setSelectedProductIds([]); }}>Cancel</button><button className="primary-button" type="button" disabled={adding || selectedProductIds.length === 0} onClick={() => void addSelectedProducts()}>{adding ? "Adding…" : `Add ${selectedProductIds.length || ""} selected`}</button></div></div>
+          <div className="flex flex-wrap items-center justify-between gap-3 p-4"><p className="text-sm opacity-65">This writes the membership to Shopify first, then updates Metrico&apos;s local collection membership.</p><div className="flex gap-2"><button className="secondary-button" type="button" disabled={adding} onClick={() => { setPickerOpen(false); setSelectedProductIds([]); }}>Cancel</button><button className="primary-button" type="button" disabled={adding || selectedProductIds.length === 0} onClick={() => void addSelectedProducts()}>{adding ? "Adding…" : `Add ${selectedProductIds.length || ""} selected`}</button></div></div>
         </section>
       ) : null}
 
@@ -142,7 +142,7 @@ export function CollectionDetailScreen({ collectionId }: { collectionId: string 
         <div className="flex items-center justify-between gap-3 px-4 py-3"><span className="text-sm opacity-70">Page {data.pagination.page} of {data.pagination.totalPages}</span><div className="flex gap-2"><button className="secondary-button" type="button" disabled={data.pagination.page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>Previous</button><button className="secondary-button" type="button" disabled={data.pagination.page >= data.pagination.totalPages} onClick={() => setPage((value) => value + 1)}>Next</button></div></div>
       </section>
 
-      <p className="data-footnote compact">Collection membership is Shopify current state. Stride does not reconstruct historical collection membership from today&apos;s membership list.</p>
+      <p className="data-footnote compact">Collection membership is Shopify current state. Metrico does not reconstruct historical collection membership from today&apos;s membership list.</p>
     </div>
   );
 }

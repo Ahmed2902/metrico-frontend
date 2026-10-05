@@ -29,7 +29,7 @@ export function HomeStorefrontFunnel({ range }: { range: AnalyticsRange }) {
       action={<Link className="text-action" href={scopedHref("/app/behavior", range)}>Open Pixels →</Link>}
     >
       {!installed ? (
-        <StatePanel title="Stride Pixel is not active." description="Connect the Pixel to add first-party storefront conversion flow to Home." action={<Link className="secondary-button" href="/app/integrations">Pixel setup</Link>} />
+        <StatePanel title="Metrico Pixel is not active." description="Connect the Pixel to add first-party storefront conversion flow to Home." action={<Link className="secondary-button" href="/app/integrations">Pixel setup</Link>} />
       ) : resource.error ? (
         <StatePanel tone="error" title="Storefront funnel could not be loaded." description={resource.error} action={<button className="secondary-button" type="button" onClick={() => void resource.reload()}>Retry</button>} />
       ) : resource.loading && !resource.data ? (

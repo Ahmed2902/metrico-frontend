@@ -1,0 +1,149 @@
+.public-site,
+main:has(> .public-navigation) {
+  --public-bg: #f7f6f2;
+  --public-surface: #ffffff;
+  --public-ink: #24282d;
+  --public-muted: #62666d;
+  --public-line: #e4e5e7;
+  --public-accent: #355cde;
+  --public-accent-soft: #eef1ff;
+  --public-dark: #111318;
+  --public-font: var(--font-public-geist), "Avenir Next", "Helvetica Neue", "Segoe UI", sans-serif;
+  background: var(--public-bg);
+  color: var(--public-ink);
+  overflow-x: hidden;
+  width: 100%;
+  max-width: 100%;
+}
+
+.public-site h1,
+.public-site h2,
+.public-site h3,
+.public-site p,
+.public-site li,
+.public-site a,
+.public-site button,
+.public-site input,
+.public-site textarea,
+.public-site select,
+main:has(> .public-navigation) h1,
+main:has(> .public-navigation) h2,
+main:has(> .public-navigation) h3,
+main:has(> .public-navigation) p,
+main:has(> .public-navigation) li,
+main:has(> .public-navigation) a,
+main:has(> .public-navigation) button,
+main:has(> .public-navigation) input,
+main:has(> .public-navigation) textarea,
+main:has(> .public-navigation) select {
+  font-family: var(--public-font);
+}
+
+.public-site h1,
+.public-site h2,
+main:has(> .public-navigation) h1,
+main:has(> .public-navigation) h2 {
+  text-wrap: balance;
+}
+
+.public-site p,
+main:has(> .public-navigation) p {
+  text-wrap: pretty;
+}
+
+.public-site :focus-visible,
+main:has(> .public-navigation) :focus-visible {
+  outline-color: var(--public-accent);
+  outline-offset: 3px;
+}
+
+.public-site ::selection,
+main:has(> .public-navigation) ::selection {
+  background: rgba(91, 112, 214, .2);
+  color: var(--public-ink);
+}
+
+.public-ambient-grid {
+  background-image:
+    linear-gradient(rgba(17, 18, 22, .035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(17, 18, 22, .035) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, .65), transparent 82%);
+}
+
+@keyframes stridePublicMarquee {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+
+.public-marquee-track {
+  width: max-content;
+  animation: stridePublicMarquee 26s linear infinite;
+  will-change: transform;
+}
+
+.public-marquee:hover .public-marquee-track {
+  animation-play-state: paused;
+}
+
+.public-bento-glow::after {
+  position: absolute;
+  inset: auto -14% -38% 34%;
+  height: 72%;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(91, 112, 214, .22), rgba(91, 112, 214, 0) 68%);
+  content: "";
+  pointer-events: none;
+  filter: blur(28px);
+}
+
+.public-horizontal-accordion {
+  display: flex;
+  gap: 12px;
+}
+
+.public-horizontal-accordion > article {
+  flex: 1 1 0;
+  min-width: 0;
+  transition: flex-grow .65s cubic-bezier(.2,.8,.2,1), transform .65s cubic-bezier(.2,.8,.2,1), background-color .35s ease;
+}
+
+.public-horizontal-accordion > article:hover,
+.public-horizontal-accordion > article:focus-within,
+.public-horizontal-accordion > article:focus-visible {
+  flex-grow: 1.65;
+  transform: translateY(-4px);
+}
+
+@media (max-width: 900px) {
+  .public-horizontal-accordion {
+    flex-direction: column;
+  }
+
+  .public-horizontal-accordion > article,
+  .public-horizontal-accordion > article:hover,
+  .public-horizontal-accordion > article:focus-within,
+  .public-horizontal-accordion > article:focus-visible {
+    flex: none;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .public-site *,
+  .public-site *::before,
+  .public-site *::after,
+  main:has(> .public-navigation) *,
+  main:has(> .public-navigation) *::before,
+  main:has(> .public-navigation) *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+
+  .public-marquee-track {
+    animation: none !important;
+    transform: none !important;
+  }
+}

@@ -1,3 +1,4 @@
+@import "./frontend-session-gate.css";
 /*
  * Stride authenticated product stylesheet entry point.
  *
@@ -39,6 +40,7 @@
 @import "./frontend-v2-theme.css";
 @import "../pixel/pixel-workspace.css";
 @import "../integrations/integration-surfaces.css";
+@import "../integrations/merchant-integrations.css";
 @import "./frontend-v2-marketing-production.css";
 
 /* Final visual authority. Landing demo and production /app now share one editorial language. */
@@ -62,3 +64,6 @@
 .stride-workspace .product-detail-page .detail-product-identity > .status-badge-danger { color: var(--ui-danger); }
 .stride-workspace .product-detail-page .detail-product-identity > .status-badge-info { color: var(--ui-info); }
 .stride-workspace .product-detail-page .detail-product-identity > .status-badge-neutral { color: var(--ui-text-secondary); }
+
+
+@import "./metrico-brand.css";

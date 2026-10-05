@@ -1,4 +1,4 @@
-# Stride Intensive Testing Checklist
+# Metrico Intensive Testing Checklist
 
 This checklist is the launch-candidate frontend preflight for PR #37.
 
@@ -222,7 +222,7 @@ Validate campaign → ad set → ad → creative hierarchy against Meta Ads Mana
 - currency
 - text search is clearly current-page-only
 
-If Meta returns multiple currencies, Stride must never silently combine them.
+If Meta returns multiple currencies, Metrico must never silently combine them.
 
 ## Tracking setup
 
@@ -258,14 +258,14 @@ Validate:
 - manual product/variant override persists
 - manual collection override persists
 - manual target pickers can reach catalog entities beyond the first 100 results and preserve selected targets while changing pages
-- override changes Stride evidence only; it does not mutate Meta
+- override changes Metrico evidence only; it does not mutate Meta
 - Product × Ads totals use same-currency evidence only
 - mapping coverage denominator/numerator make sense for the chosen window
 - mapping/search filters are clearly current-page-only where the backend does not expose server-side search
 
 ---
 
-# 7. Stride Pixel
+# 7. Metrico Pixel
 
 ## Installation
 
@@ -324,7 +324,7 @@ These are important even with a test store.
 - call sync twice quickly
 - reload after OAuth return
 - use browser back/forward around OAuth return
-- open two Stride tabs and switch selected store in one
+- open two Metrico tabs and switch selected store in one
 - log out in one tab and attempt a protected action in the other
 - temporarily block backend requests in DevTools and use Retry
 - throttle network and check skeleton/loading states

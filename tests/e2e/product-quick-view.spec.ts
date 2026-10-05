@@ -30,7 +30,7 @@ const productList = {
       title: "Classic Black Hoodie",
       handle: "classic-black-hoodie",
       status: "ACTIVE",
-      vendor: "Stride Goods",
+      vendor: "Metrico Goods",
       productType: "Hoodies",
       tracksInventory: true,
       totalInventory: 21,

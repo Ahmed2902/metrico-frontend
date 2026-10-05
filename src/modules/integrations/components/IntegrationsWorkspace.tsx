@@ -1,4 +1,5 @@
 "use client";
+import { SignalQualityPanel } from "@/modules/conversions/SignalQualityPanel";
 
 import { ConversionDeliveryPanel } from "@/modules/conversions/ConversionDeliveryPanel";
 import { AdvertisingReconciliationPanel } from "./AdvertisingReconciliationPanel";
@@ -44,8 +45,8 @@ export function IntegrationsWorkspace({ oauthReturn }: { oauthReturn: Integratio
         <StatePanel
           tone={googleOauthError ? "error" : undefined}
           eyebrow="GOOGLE ADS"
-          title={googleOauthError ? "Stride could not restore the connected store." : "Restoring the connected store…"}
-          description={googleOauthError ?? "Stride is selecting the store returned by Google before loading or mutating Google Ads state."}
+          title={googleOauthError ? "Metrico could not restore the connected store." : "Restoring the connected store…"}
+          description={googleOauthError ?? "Metrico is selecting the store returned by Google before loading or mutating Google Ads state."}
           action={googleOauthError ? (
             <button
               className="secondary-button"
@@ -73,7 +74,8 @@ export function IntegrationsWorkspace({ oauthReturn }: { oauthReturn: Integratio
           oauthError={oauthReturn.googleAdsError}
         />
       ) : null}
-      {store ? <><AdvertisingReconciliationPanel key={`sync:${store.id}`} /><ConversionDeliveryPanel key={`capi:${store.id}`} /></> : null}
+      {store ? <><AdvertisingReconciliationPanel key={`sync:${store.id}`} /><ConversionDeliveryPanel key={`capi:${store.id}`} /><SignalQualityPanel key={`signals:${store.id}`} /></> : null}
     </div>
   );
 }
+

@@ -159,8 +159,8 @@ export function TikTokIntegrationPanel({
         <div className="provider-coming-soon">
           <span>Connect provider</span>
           <strong>Authorize TikTok Marketing API data.</strong>
-          <p>Stride imports selected advertiser data and keeps every read scoped to the merchant&apos;s configured advertisers.</p>
-          <p className="data-footnote compact">If TikTok rejects authorization, the error above now includes Stride&apos;s backend code and TikTok&apos;s provider code when available. The developer app must also have the exact configured redirect URL and advertiser read access.</p>
+          <p>Metrico imports selected advertiser data and keeps every read scoped to the merchant&apos;s configured advertisers.</p>
+          <p className="data-footnote compact">If TikTok rejects authorization, the error above now includes Metrico&apos;s backend code and TikTok&apos;s provider code when available. The developer app must also have the exact configured redirect URL and advertiser read access.</p>
           {effectiveConnectBlockedReason ? <StatePanel eyebrow="ESSENTIALS LIMIT" title="One advertising channel is already in use." description={effectiveConnectBlockedReason} /> : null}
           {canManage ? <button className="primary-button" type="button" disabled={busy !== null || connectChecking || Boolean(effectiveConnectBlockedReason)} onClick={() => void connect()}>{connectChecking ? "Checking channel access…" : effectiveConnectBlockedReason ? "Pro required for another channel" : busy === "connect" ? "Opening TikTok…" : "Connect TikTok Ads"}</button> : <small>An owner or admin must connect providers.</small>}
         </div>
