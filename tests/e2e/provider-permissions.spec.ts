@@ -59,7 +59,7 @@ const secondShopifyStatus = {
 const pixelNotInstalled = {
   status: "NOT_INSTALLED",
   collectorUrl: "https://backend.example.com/v1/pixel/collect",
-  requiredShopifyScopes: ["write_pixels"],
+  requiredShopifyScopes: ["write_pixels", "read_pixels", "read_customer_events"],
 };
 
 const pixelHealth = {
@@ -137,6 +137,8 @@ test("owner can see explicit Pixel and Meta setup actions plus Pixel operational
   await page.goto("/app/integrations");
 
   await expect(page.getByRole("button", { name: "Install Metrico Pixel" })).toBeEnabled();
+  await expect(page.getByText("Required Shopify scopes")).toHaveCount(0);
+  await expect(page.getByText(/write_pixels|read_pixels|read_customer_events/)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Connect Meta Ads" })).toBeEnabled();
   await expect(page.getByText("Pixel worker and ingestion state")).toBeVisible();
   await expect(page.getByText("128")).toBeVisible();

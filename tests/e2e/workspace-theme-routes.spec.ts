@@ -29,8 +29,8 @@ const expectedThemeTokens = {
     v2Red: "#b42336",
   },
   dark: {
-    text3: "#b0b6c0",
-    text4: "#a4adb8",
+    text3: "#c2c2c9",
+    text4: "#b1b1bb",
     accent: "#91a8ff",
     commerce: "#91a8ff",
     paid: "#b9adff",
@@ -112,8 +112,8 @@ for (const route of appRoutes(path.join(process.cwd(), "src/app/app"))) {
       expect(tokens, `${route} / ${theme} Frontend V2 semantic tokens`).toEqual(expectedThemeTokens[theme]);
 
       const surfaces = page.locator(".app-content .state-panel, .app-content .surface-card, .app-content .v1-data-surface");
-      for (const surface of await surfaces.all()) {
-        const appearance = await surface.evaluate(element => {
+      // Read one DOM snapshot; asynchronous recovery can replace a loading panel.
+      const appearances = await surfaces.evaluateAll(elements => elements.map(element => {
           const style = getComputedStyle(element);
           const canvas = document.createElement("canvas");
           canvas.width = 1; canvas.height = 1;
@@ -123,7 +123,8 @@ for (const route of appRoutes(path.join(process.cwd(), "src/app/app"))) {
           context.fillStyle = style.backgroundColor; context.fillRect(0, 0, 1, 1);
           const [r, g, b, alpha] = context.getImageData(0, 0, 1, 1).data;
           return { brightness: (r + g + b) / 3, alpha, foreground: style.color, background: style.backgroundColor };
-        });
+      }));
+      for (const appearance of appearances) {
         expect(appearance.alpha).toBe(255);
         expect(appearance.foreground).not.toBe(appearance.background);
         // Error/warning panels keep semantic tint; all surfaces still follow the selected theme.

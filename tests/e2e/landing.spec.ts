@@ -23,14 +23,13 @@ test("landing uses the approved public palette and supported integrations", asyn
 test("merchant questions are concrete and easy to scan", async ({ page }) => {
   await page.goto("/");
   const section = page.locator("#outcomes");
-  await expect(section.getByRole("heading", { name: "Which campaign actually needs attention?", exact: true })).toBeVisible();
-  await expect(section.getByRole("heading", { name: "Which product should you push—and which one should you protect?", exact: true })).toBeVisible();
-  await expect(section.getByRole("heading", { name: "Where does the storefront journey start leaking?", exact: true })).toBeVisible();
-  await expect(section.getByText("Prospecting · Broad", { exact: true })).toBeVisible();
-  await expect(section.getByText("Protect stock", { exact: true })).toBeVisible();
-  await expect(section.getByText(/checkout abandonment increased/i)).toBeVisible();
-  await expect(section.getByText("What Metrico keeps visible", { exact: true })).toBeVisible();
-  await expect(section.getByText("1 needs review", { exact: true })).toBeVisible();
+  await expect(section.getByRole("heading", { name: "Your best-selling product is running out.", exact: true })).toBeVisible();
+  await expect(section.getByRole("heading", { name: "Your ad spend looks good. Your store tells another story.", exact: true })).toBeVisible();
+  await expect(section.getByRole("heading", { name: "People arrive. Where do they leave?", exact: true })).toBeVisible();
+  for (const link of await section.getByRole("link").all()) {
+    const response = await page.request.get((await link.getAttribute("href"))!);
+    expect(response.ok()).toBe(true);
+  }
 });
 
 test("interactive product demo is the hero proof surface", async ({ page }) => {
@@ -80,7 +79,7 @@ test("public CTA text keeps contrast across shared page templates", async ({ pag
   await expect(useCaseInstall).toHaveCSS("color", "rgb(255, 255, 255)");
 
   await page.goto("/guides/inventory-aware-advertising");
-  const guideInstall = page.getByRole("link", { name: "Install on Shopify", exact: true }).last();
+  const guideInstall = page.locator("article").getByRole("link", { name: "Install on Shopify", exact: true });
   await expect(guideInstall).toBeVisible();
   await expect(guideInstall).toHaveCSS("background-color", "rgb(255, 255, 255)");
   await expect(guideInstall).toHaveCSS("color", "rgb(36, 40, 45)");
@@ -89,9 +88,25 @@ test("public CTA text keeps contrast across shared page templates", async ({ pag
 test("Shopify onboarding order is explicit", async ({ page }) => {
   await page.goto("/");
   const section = page.locator("#how-it-works");
-  await expect(section.getByRole("heading", { name: "Install through Shopify", exact: true })).toBeVisible();
-  await expect(section.getByRole("heading", { name: "Connect the evidence you want Metrico to use", exact: true })).toBeVisible();
-  await expect(section.getByRole("heading", { name: "Review what changed and decide what happens next", exact: true })).toBeVisible();
+  await expect(section.getByRole("heading", { name: "Start inside Shopify", exact: true })).toBeVisible();
+  await expect(section.getByRole("heading", { name: "Connect your ad accounts", exact: true })).toBeVisible();
+  await expect(section.getByRole("heading", { name: "Find your next move", exact: true })).toBeVisible();
+});
+
+test("reference-led landing surfaces load their marks and fit narrow screens", async ({ page }) => {
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    const strip = page.locator("#integrations");
+    await expect(strip).toHaveCSS("background-color", "rgb(25, 25, 25)");
+    const marks = strip.locator("img");
+    await expect(marks).toHaveCount(5);
+    for (const mark of await marks.all()) {
+      await expect.poll(() => mark.evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth > 0)).toBe(true);
+    }
+    await expect(page.locator(".metrico-footer-wordmark")).toHaveText("metrico");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  }
 });
 
 test("commercial and install paths keep canonical launch plans", async ({ page }) => {

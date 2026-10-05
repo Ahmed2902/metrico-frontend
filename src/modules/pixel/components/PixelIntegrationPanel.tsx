@@ -84,11 +84,6 @@ export function PixelIntegrationPanel() {
             <div><span>Collector</span><strong>{data.collectorUrl ? "Configured" : "Unavailable"}</strong></div>
           </div>
 
-          <div className="scope-row">
-            <span>Required Shopify scopes</span>
-            <div>{data.requiredShopifyScopes.map((scope) => <code key={scope}>{scope}</code>)}</div>
-          </div>
-
           {data.lastError ? <StatePanel tone="error" eyebrow="LAST INSTALLATION ERROR" title="Shopify Pixel needs attention." description={data.lastError} /> : null}
 
           <div className="provider-card-actions">
