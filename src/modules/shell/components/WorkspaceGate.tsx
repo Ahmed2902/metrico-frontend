@@ -23,11 +23,14 @@ export function WorkspaceGate({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="workspace-session-story-copy">
-            <span className="workspace-session-eyebrow">OPERATING INTELLIGENCE</span>
+            <span className="workspace-session-eyebrow">
+              OPERATING INTELLIGENCE
+            </span>
             <h1>Know what changed before you decide what to do.</h1>
             <p>
-              Shopify commerce truth, paid-media pressure, product economics, and first-party
-              behavior — brought into one focused operating view.
+              Shopify commerce truth, paid-media pressure, product economics,
+              and first-party behavior — brought into one focused operating
+              view.
             </p>
           </div>
 
@@ -55,7 +58,11 @@ export function WorkspaceGate({ children }: { children: React.ReactNode }) {
             <div className="workspace-session-status-line">
               <i aria-hidden="true" />
               <span>
-                {localFailure ? "LOCAL DEVELOPMENT" : failed ? "SHOPIFY ACCESS" : "SECURE WORKSPACE"}
+                {localFailure
+                  ? "LOCAL DEVELOPMENT"
+                  : failed
+                    ? "SHOPIFY ACCESS"
+                    : "SECURE WORKSPACE"}
               </span>
             </div>
 
@@ -70,26 +77,41 @@ export function WorkspaceGate({ children }: { children: React.ReactNode }) {
             {localFailure ? (
               <>
                 <p>
-                  No sign-in is required in development. Metrico is trying to open a real local
-                  store through the development session bridge.
+                  No sign-in is required in development. Metrico is trying to
+                  open a real local store through the development session
+                  bridge.
                 </p>
                 <div className="workspace-session-error" role="alert">
                   <small>SETUP ERROR</small>
-                  <strong>{error ?? "The development session could not be created."}</strong>
+                  <strong>
+                    {error ?? "The development session could not be created."}
+                  </strong>
                 </div>
-                <button className="workspace-session-primary" onClick={() => window.location.reload()}>
+                <button
+                  className="workspace-session-primary"
+                  onClick={() => window.location.reload()}
+                >
                   Retry local workspace
                 </button>
                 <p className="workspace-session-footnote">
-                  The development bridge is local-only and never replaces Shopify authentication in production.
+                  The development bridge is local-only and never replaces
+                  Shopify authentication in production.
                 </p>
               </>
             ) : failed ? (
               <>
-                <p>{error ?? "Open the installed Metrico app from Shopify Admin to access this store."}</p>
+                <p>
+                  {error ??
+                    "Open the installed Metrico app from Shopify Admin to access this store."}
+                </p>
                 <div className="workspace-session-actions">
-                  <Link className="workspace-session-primary" href="/install">Open in Shopify</Link>
-                  <button className="workspace-session-secondary" onClick={() => window.location.reload()}>
+                  <Link className="workspace-session-primary" href="/install">
+                    Open in Shopify
+                  </Link>
+                  <button
+                    className="workspace-session-secondary"
+                    onClick={() => window.location.reload()}
+                  >
                     Retry session
                   </button>
                 </div>
@@ -97,8 +119,8 @@ export function WorkspaceGate({ children }: { children: React.ReactNode }) {
             ) : (
               <>
                 <p>
-                  Restoring the merchant session and checking the store context before any workspace
-                  data is requested.
+                  Restoring the merchant session and checking the store context
+                  before any workspace data is requested.
                 </p>
                 <div className="workspace-session-loader" aria-hidden="true">
                   <i />
@@ -106,9 +128,18 @@ export function WorkspaceGate({ children }: { children: React.ReactNode }) {
                   <i />
                 </div>
                 <div className="workspace-session-steps" aria-hidden="true">
-                  <div className="active"><i />Session</div>
-                  <div><i />Workspace</div>
-                  <div><i />Data health</div>
+                  <div className="active">
+                    <i />
+                    Session
+                  </div>
+                  <div>
+                    <i />
+                    Workspace
+                  </div>
+                  <div>
+                    <i />
+                    Data health
+                  </div>
                 </div>
               </>
             )}

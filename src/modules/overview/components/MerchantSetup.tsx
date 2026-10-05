@@ -16,6 +16,8 @@ export function MerchantSetup({ connected, synced, paidStatus, insightStatus, fi
     !synced ? "waiting" : insightStatus === "blocked" ? "blocked" : insightStatus === "loading" ? "loading" : "ready",
   ];
   const readyCount = states.filter((state) => state === "ready").length;
+  if (readyCount === states.length) return null;
+
   const steps = [
     { title: "Connect your store", status: connected ? "Connected" : "Action needed", copy: connected ? "Shopify is your commerce source of truth. Add the ad channels you use." : "Open the installed app through Shopify, then check your connections.", href: "/app/integrations", action: "Review connections" },
     { title: "Check your data", status: !synced ? "Awaiting Shopify data" : paidStatus === "loading" ? "Checking ad data" : paidStatus === "blocked" ? "Ad data needs attention" : "Shopify data available", copy: !synced ? "The first Shopify update has not completed. Check progress and any setup issue." : paidStatus === "blocked" ? "Shopify data is available. Review the ad connection or account selection to add paid-media evidence." : paidStatus === "optional" ? "You can start with Shopify. Connect an ad account when you want paid-media context." : "Review freshness and coverage before acting on a finding.", href: "/app/settings/data-quality", action: "Review data status" },

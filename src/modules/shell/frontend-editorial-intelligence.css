@@ -369,6 +369,21 @@ html[data-stride-theme="dark"] .stride-workspace,
   display: none;
 }
 
+/* Override the older underline-tab layout on every analytics route. */
+.stride-workspace .analytics-page .analytics-tabs {
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid var(--ui-border) !important;
+  background: var(--ui-surface-muted) !important;
+}
+
+.stride-workspace .analytics-page .analytics-tabs a {
+  min-height: 36px;
+  padding: 0 16px;
+  flex: 0 0 auto;
+}
+
 /* Page hierarchy ------------------------------------------------------------ */
 .stride-workspace .feature-page {
   gap: 22px;
