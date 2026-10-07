@@ -4,9 +4,8 @@ test("landing leads with the merchant decision promise", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Know what's working. Know what to do next.", exact: true })).toBeVisible();
   const hero = page.locator("#top");
-  await expect(hero.getByText(/Send consented shopping events to Meta and TikTok/)).toBeVisible();
-  await expect(hero.getByText(/Meta Conversions API \(CAPI\)/)).toBeVisible();
-  await expect(page.locator("#outcomes").getByRole("heading", { name: "Give your ad platforms more of the picture." })).toBeVisible();
+  await expect(hero.getByText(/Connect Shopify and your ads to track sales/)).toBeVisible();
+  await expect(page.locator("#outcomes").getByText(/Meta CAPI and TikTok Events API/)).toBeVisible();
   await expect(page.getByRole("link", { name: /install on shopify/i }).first()).toBeVisible();
   await expect(page.getByText(/recommendations stay under merchant control/i)).toBeVisible();
   await expect(page.getByText(/historical decision intelligence/i)).toHaveCount(0);
@@ -26,9 +25,9 @@ test("landing uses the approved public palette and supported integrations", asyn
 test("merchant questions are concrete and easy to scan", async ({ page }) => {
   await page.goto("/");
   const section = page.locator("#outcomes");
-  await expect(section.getByRole("heading", { name: "Your best-selling product is running out.", exact: true })).toBeVisible();
-  await expect(section.getByRole("heading", { name: "Your ad spend looks good. Your store tells another story.", exact: true })).toBeVisible();
-  await expect(section.getByRole("heading", { name: "People arrive. Where do they leave?", exact: true })).toBeVisible();
+  await expect(section.getByRole("heading", { name: "Keep your spend in step with your stock.", exact: true })).toBeVisible();
+  await expect(section.getByRole("heading", { name: "See what your ads leave behind.", exact: true })).toBeVisible();
+  await expect(section.getByRole("heading", { name: "Help your ad platforms see the sale.", exact: true })).toBeVisible();
   for (const link of await section.getByRole("link").all()) {
     const response = await page.request.get((await link.getAttribute("href"))!);
     expect(response.ok()).toBe(true);
@@ -113,6 +112,7 @@ test("reference-led landing surfaces load their marks and fit narrow screens", a
       await expect.poll(() => mark.evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth > 0)).toBe(true);
     }
     await expect(page.locator(".metrico-footer-wordmark")).toHaveText("metrico");
+    await expect(page.locator(".metrico-footer-wordmark")).toHaveCSS("text-align", "center");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   }
 });

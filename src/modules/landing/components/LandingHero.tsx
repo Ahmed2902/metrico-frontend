@@ -9,10 +9,8 @@ export function LandingHero() {
           <p className="metrico-hero-eyebrow">Server-side tracking. Clearer Shopify decisions.</p>
           <h1>Know what&apos;s working.<br />Know what to do next.</h1>
           <p className="metrico-hero-description">
-            Send consented shopping events to Meta and TikTok, and purchases to Google Ads.
-            See your Shopify sales, ad spend and inventory together to know where to focus next.
+            Connect Shopify and your ads to track sales, understand profit and find your next move.
           </p>
-          <p className="metrico-hero-channels">Meta Conversions API (CAPI) · TikTok Events API · Google purchase tracking</p>
           <div className="metrico-hero-actions">
             <TrackedLink className="metrico-hero-install" href="/install" event="hero_install_click" properties={{ origin: "hero" }}>
               Install on Shopify
