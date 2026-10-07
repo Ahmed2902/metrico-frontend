@@ -100,6 +100,11 @@ test("reference-led landing surfaces load their marks and fit narrow screens", a
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
+    if (process.env.CI) {
+      const prefix = `artifacts/browser/${test.info().project.name}-${width}`;
+      await page.screenshot({ path: `${prefix}-landing-header.png` });
+      await page.locator("#outcomes").screenshot({ path: `${prefix}-landing-features.png` });
+    }
     const strip = page.locator("#integrations");
     await expect(strip).toHaveCSS("background-color", "rgb(25, 25, 25)");
     const marks = strip.locator("img");
