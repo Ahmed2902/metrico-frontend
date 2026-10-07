@@ -3,7 +3,10 @@ import { expect, test } from "@playwright/test";
 test("landing leads with the merchant decision promise", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Know what's working. Know what to do next.", exact: true })).toBeVisible();
-  await expect(page.getByText(/connects Shopify sales, paid media, inventory and storefront behavior/i).first()).toBeVisible();
+  const hero = page.locator("#top");
+  await expect(hero.getByText(/Send consented shopping events to Meta and TikTok/)).toBeVisible();
+  await expect(hero.getByText(/Meta Conversions API \(CAPI\)/)).toBeVisible();
+  await expect(page.locator("#outcomes").getByRole("heading", { name: "Give your ad platforms more of the picture." })).toBeVisible();
   await expect(page.getByRole("link", { name: /install on shopify/i }).first()).toBeVisible();
   await expect(page.getByText(/recommendations stay under merchant control/i)).toBeVisible();
   await expect(page.getByText(/historical decision intelligence/i)).toHaveCount(0);
