@@ -29,6 +29,12 @@ export function PixelIntegrationPanel() {
   const canManage = store.role === "OWNER" || store.role === "ADMIN";
   const data = installedResult ?? status.data;
   const installed = data?.status === "ACTIVE";
+  const publicClientId = process.env.NEXT_PUBLIC_SHOPIFY_API_KEY?.trim();
+  const themeEditorUrl = publicClientId && /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/i.test(store.myshopifyDomain)
+    ? `https://${store.myshopifyDomain}/admin/themes/current/editor?${new URLSearchParams({
+        context: "apps", template: "index", activateAppId: `${publicClientId}/browser-signals`,
+      })}`
+    : null;
 
   async function install() {
     if (!storeId || !canManage || installing) return;
@@ -95,6 +101,15 @@ export function PixelIntegrationPanel() {
             <Link className="secondary-button" href="/app/behavior/sessions">Session explorer</Link>
           </div>
 
+          <StatePanel
+            eyebrow="OPTIONAL BROWSER PAIRING"
+            title="Enable the Metrico browser signals app embed"
+            description="For browser and server purchase pairing, open your published theme, enable Metrico browser signals under App embeds, then click Save. Return to Signal quality to choose your pairing settings and verify events. The Metrico Pixel above collects storefront events independently. Before enabling pairing, check whether another app already sends events to the same ad destination."
+            action={themeEditorUrl ? (
+              <a className="secondary-button" href={themeEditorUrl} target="_blank" rel="noopener noreferrer">Open Shopify theme editor</a>
+            ) : <span>In Shopify: Online Store → Themes → Customize → App embeds.</span>}
+          />
+          <Link className="secondary-button" href="/app/integrations#signal-quality">Check signal quality and pairing</Link>
           <PixelOperationalHealthPanel />
 
           {!canManage ? <StatePanel eyebrow="READ ONLY" title="Only store Owners/Admins can install or repair the Pixel." description="You can inspect status, behavior analytics, attribution evidence, and pseudonymous sessions with your current store access." /> : null}

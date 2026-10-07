@@ -177,7 +177,7 @@ export function SignalQualityPanel() {
   }
   if (!store || !billing.data?.accessActive) return null;
   return (
-    <section className={styles.panel} aria-label="Conversion signal quality">
+    <section id="signal-quality" className={styles.panel} aria-label="Conversion signal quality">
       <div className={styles.heading}>
         <div>
           <h2>Conversion signals</h2>

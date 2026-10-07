@@ -285,3 +285,17 @@ test("integration providers are visibly separated and topbar controls keep contr
     expect(visual.visibility).toBe("visible");
   }
 });
+
+
+test("browser pairing onboarding opens the merchant's theme editor with the current app client ID", async ({ page }) => {
+  await installApiMock(page, baseOverrides());
+  await page.goto("/app/integrations");
+  const editor = page.getByRole("link", { name: "Open Shopify theme editor" });
+  await expect(editor).toBeVisible();
+  const url = new URL((await editor.getAttribute("href"))!);
+  expect(url.hostname).toBe(testStore.myshopifyDomain);
+  expect(url.pathname).toBe("/admin/themes/current/editor");
+  expect(url.searchParams.get("activateAppId")).toBe(`${process.env.NEXT_PUBLIC_SHOPIFY_API_KEY}/browser-signals`);
+  await expect(editor).toHaveAttribute("rel", "noopener noreferrer");
+  await expect(page.getByText(/enable Metrico browser signals under App embeds, then click Save/)).toBeVisible();
+});

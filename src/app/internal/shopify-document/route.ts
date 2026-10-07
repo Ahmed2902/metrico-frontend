@@ -9,7 +9,7 @@ const bridgeUrl = "https://cdn.shopify.com/shopifycloud/app-bridge.js";
 // RSC requests and static assets continue through Next normally.
 export async function GET(request: NextRequest) {
   const key = process.env.NEXT_PUBLIC_SHOPIFY_API_KEY;
-  const configuredOrigin = process.env.NEXT_PUBLIC_SITE_URL;
+  const configuredOrigin = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL;
   if (!key || !configuredOrigin) return unavailable();
   try {
     const encodedPath = request.headers.get("X-Metrico-Document-Path");

@@ -1,0 +1,70 @@
+name: Publish containers
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-container-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Require production public configuration
+        env:
+          SHOPIFY_KEY: ${{ vars.NEXT_PUBLIC_SHOPIFY_API_KEY }}
+          SUPPORT_EMAIL: ${{ vars.NEXT_PUBLIC_SUPPORT_EMAIL }}
+        run: |
+          test -n "$SHOPIFY_KEY" || { echo "Configure NEXT_PUBLIC_SHOPIFY_API_KEY repository variable."; exit 1; }
+          test -n "$SUPPORT_EMAIL" || { echo "Configure NEXT_PUBLIC_SUPPORT_EMAIL repository variable."; exit 1; }
+      - name: Determine immutable release tag
+        id: release
+        run: echo "tag=sha-$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish standalone frontend
+        id: frontend
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: ghcr.io/ahmed2902/metrico-frontend:${{ steps.release.outputs.tag }}
+          build-args: |
+            NEXT_PUBLIC_API_URL=${{ vars.NEXT_PUBLIC_API_URL || 'https://api.metrico.live' }}
+            NEXT_PUBLIC_SITE_URL=${{ vars.NEXT_PUBLIC_SITE_URL || 'https://metrico.live' }}
+            NEXT_PUBLIC_APP_URL=${{ vars.NEXT_PUBLIC_APP_URL || 'https://app.metrico.live' }}
+            NEXT_PUBLIC_SHOPIFY_API_KEY=${{ vars.NEXT_PUBLIC_SHOPIFY_API_KEY }}
+            NEXT_PUBLIC_SUPPORT_EMAIL=${{ vars.NEXT_PUBLIC_SUPPORT_EMAIL }}
+            NEXT_PUBLIC_SHOPIFY_APP_STORE_URL=${{ vars.NEXT_PUBLIC_SHOPIFY_APP_STORE_URL }}
+            NEXT_PUBLIC_ENABLE_TIKTOK=${{ vars.NEXT_PUBLIC_ENABLE_TIKTOK || 'true' }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+      - name: Record deployable image digest
+        env:
+          FRONTEND_DIGEST: ${{ steps.frontend.outputs.digest }}
+        run: echo "FRONTEND_IMAGE=ghcr.io/ahmed2902/metrico-frontend@$FRONTEND_DIGEST" >> "$GITHUB_STEP_SUMMARY"
