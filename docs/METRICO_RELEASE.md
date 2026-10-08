@@ -2,6 +2,10 @@
 
 This combines conversion signals and Shopify billing with the editorial public site and the Shopify workspace gate. User-facing branding is Metrico; existing storage keys, CSS/protocol names and truth-model identifiers stay stable.
 
+## Container publication handoff
+
+The publication workflow verifies main-push CI for the exact checked-out release commit, including manual retries; missing, pending, failed or unrelated runs cannot publish. The guard has Node regression tests in CI. Configure public Shopify client ID and monitored support email as repository variables before merging/publishing. Provider/database secrets remain backend runtime values. Follow the backend [ordered deployment walkthrough](https://github.com/Ahmed2902/ShopifyBackend/blob/codex/metrico-aws-containers/docs/DEPLOYMENT_OWNER_STEPS.md) together with backend PRs #154/#155; no production deployment or merge is performed by these changes.
+
 ## Merchant experience
 - Approved wordmark and icon assets, paper/charcoal/action-blue palette and self-hosted Manrope/Inter fonts.
 - Three-step overview onboarding derives connected, waiting, failed and ready states from existing resources. It adds no business API requests; the overview remains four reads, separately from billing.
