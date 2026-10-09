@@ -6,6 +6,9 @@ export default defineConfig({
   testDir: "./tests/e2e",
   timeout: 30_000,
   fullyParallel: true,
+  // GitHub's two-core runner otherwise defaults to one worker. Keep the full
+  // desktop/mobile suite, using both cores rather than duplicating runner jobs.
+  workers: process.env.CI ? 2 : undefined,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? [["github"], ["json", { outputFile: `artifacts/browser/${reportPhase}.json` }]] : "list",
