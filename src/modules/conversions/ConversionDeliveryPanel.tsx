@@ -270,16 +270,16 @@ export function ConversionDeliveryPanel() {
                       description={friendlyError(options.error) ?? undefined}
                       action={<button className="secondary-button" onClick={() => void options.reload()}>Try again</button>}
                     />
-                  ) : provider === 'TIKTOK' || !options.data?.automaticSetupAvailable ? (
+                  ) : !options.data?.automaticSetupAvailable || (provider === 'TIKTOK' && options.data.needsPermission) ? (
                     <div className="merchant-empty-state">
-                      <strong>Automatic setup for {providerNames[provider]} is not available yet.</strong>
-                      <p>Metrico will not ask you to paste API keys or technical IDs here. Keep the channel connected; one-click setup will replace the old manual flow.</p>
+                      <strong>Purchase sharing for {providerNames[provider]} is waiting for channel approval.</strong>
+                      <p>Your reporting connection can stay active. Metrico will offer automatic destination selection once purchase-sharing permission is available. No API keys or technical IDs are needed here.</p>
                     </div>
                   ) : options.data.needsAdAccountSelection ? (
                     <StatePanel
                       title={`Choose the ${providerNames[provider]} ad account you use for this store first.`}
                       description="Once the ad account is selected, Metrico can find the right purchase destination automatically."
-                      action={<Link className="secondary-button" href={provider === 'GOOGLE_ADS' ? '/app/integrations#google-ads' : '/app/integrations#meta'}>Choose {providerNames[provider]} account</Link>}
+                      action={<Link className="secondary-button" href={provider === 'GOOGLE_ADS' ? '/app/integrations#google-ads' : provider === 'TIKTOK' ? '/app/integrations#tiktok' : '/app/integrations#meta'}>Choose {providerNames[provider]} account</Link>}
                     />
                   ) : options.data.needsPermission ? (
                     <div className="merchant-permission-card">
@@ -295,8 +295,8 @@ export function ConversionDeliveryPanel() {
                   ) : options.data.options.length === 0 ? (
                     <StatePanel
                       title={`We couldn’t find a ${providerNames[provider]} destination for this store.`}
-                      description={provider === 'GOOGLE_ADS' ? 'Choose a selected account with an enabled Purchase import action owned by that account. Website tags and manager-owned actions are not eligible here.' : 'Check that the selected Meta ad account has website tracking connected, then try again.'}
-                      action={<Link className="secondary-button" href={provider === 'GOOGLE_ADS' ? '/app/integrations#google-ads' : '/app/integrations#meta'}>Check {providerNames[provider]} connection</Link>}
+                      description={provider === 'GOOGLE_ADS' ? 'Choose a selected account with an enabled Purchase import action owned by that account. Website tags and manager-owned actions are not eligible here.' : `Check that the selected ${providerNames[provider]} ad account has website tracking connected, then try again.`}
+                      action={<Link className="secondary-button" href={provider === 'GOOGLE_ADS' ? '/app/integrations#google-ads' : provider === 'TIKTOK' ? '/app/integrations#tiktok' : '/app/integrations#meta'}>Check {providerNames[provider]} connection</Link>}
                     />
                   ) : (
                     <div className="merchant-auto-setup">
@@ -387,4 +387,3 @@ export function ConversionDeliveryPanel() {
     </section>
   );
 }
-

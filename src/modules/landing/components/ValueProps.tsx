@@ -1,25 +1,50 @@
 import Link from "next/link";
+
 const outcomes = [
-  { title: "Your best-selling product is running out.", body: "See stock cover beside product demand and paid exposure. Review availability before putting more budget behind it.", link: "/product/inventory-ad-intelligence", label: "Understand stock pressure" },
-  { title: "Your ad spend looks good. Your store tells another story.", body: "Compare campaign reporting with Shopify sales, product margins and refunds. Keep each source clear as you review the result.", link: "/product/product-ad-intelligence", label: "Connect products and ads" },
-  { title: "People arrive. Where do they leave?", body: "Follow the observed storefront funnel from product views to checkout. Find the step worth investigating before changing your campaigns.", link: "/product/stride-pixel", label: "Explore the customer journey" },
+  {
+    label: "Server-side tracking",
+    title: "Help your ad platforms see the sale.",
+    body: "Share consented shopping events through Meta CAPI and TikTok Events API, and Shopify purchases with Google Ads.",
+    href: "/product/server-side-conversions",
+    link: "Explore tracking",
+  },
+  {
+    label: "Product profitability",
+    title: "See what your ads leave behind.",
+    body: "Bring sales, refunds, product costs and ad spend together. Know which products deserve more of your budget.",
+    href: "/product/product-ad-intelligence",
+    link: "Explore product intelligence",
+  },
+  {
+    label: "Inventory & demand",
+    title: "Keep your spend in step with your stock.",
+    body: "See product demand alongside availability. Spot stock pressure before putting more spend behind a product.",
+    href: "/product/inventory-ad-intelligence",
+    link: "Explore inventory intelligence",
+  },
 ] as const;
+
 export function ValueProps() {
   return (
-    <section id="outcomes" className="metrico-outcomes" data-track-view="value_props_view">
+    <section id="outcomes" className="metrico-outcomes" data-track-view="value_props_view" aria-labelledby="outcomes-title">
       <div className="metrico-public-container">
-        <header className="metrico-section-heading">
-          <p>See the store behind the numbers</p>
-          <h2>More data isn’t the missing piece.<br /><span>Knowing what needs attention is.</span></h2>
+        <header className="metrico-outcomes-heading">
+          <p>A clearer view of your business</p>
+          <h2 id="outcomes-title">Track the sale.<br /><span>Understand what comes next.</span></h2>
         </header>
-        <div className="metrico-outcome-grid">
-          {outcomes.map((outcome, index) => (
-            <article className="metrico-outcome-card" key={outcome.title}>
-              <span className="metrico-outline-number" aria-hidden="true">0{index + 1}</span>
-              <h3>{outcome.title}</h3><p>{outcome.body}</p>
-              <Link href={outcome.link}>{outcome.label} <span aria-hidden="true">↗</span></Link>
+        <div className="metrico-feature-grid">
+          {outcomes.map((outcome) => (
+            <article className="metrico-feature" key={outcome.href}>
+              <p className="metrico-feature-label">{outcome.label}</p>
+              <h3>{outcome.title}</h3>
+              <p>{outcome.body}</p>
+              <Link href={outcome.href}>{outcome.link} <span aria-hidden="true">↗</span></Link>
             </article>
           ))}
+        </div>
+        <div className="metrico-outcomes-more">
+          <p>See where shoppers leave, too.</p>
+          <Link href="/product/stride-pixel">Explore the customer journey <span aria-hidden="true">↗</span></Link>
         </div>
       </div>
     </section>

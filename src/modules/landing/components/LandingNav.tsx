@@ -28,9 +28,9 @@ export function LandingNav() {
   }, []);
 
   return (
-    <header className="public-navigation sticky top-0 z-50 bg-transparent px-3 pt-3 text-[#24282d] sm:px-5 sm:pt-4">
+    <header className="public-navigation metrico-navigation sticky top-0 z-50 text-[#24282d]">
       <nav
-        className="mx-auto flex h-[66px] max-w-[1180px] items-center justify-between gap-5 rounded-[18px] border border-black/[0.07] bg-white/90 px-4 shadow-[0_12px_36px_rgba(17,18,22,0.07)] backdrop-blur-xl sm:px-5 lg:px-6"
+        className="metrico-navigation-inner"
         aria-label="Primary navigation"
       >
         <div className="shrink-0"><Brand href="/" compact /></div>
@@ -38,7 +38,7 @@ export function LandingNav() {
         <div className="hidden items-center gap-7 lg:flex" aria-label="Public navigation">
           {links.map(([label, href]) => (
             <Link
-              className="text-[13px] font-semibold text-[#666a72] transition-colors duration-200 hover:text-[#24282d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#355cde] focus-visible:ring-offset-4"
+              className="text-sm font-medium text-[#24282d] transition-colors duration-200 hover:text-[#24282d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#355cde] focus-visible:ring-offset-4"
               href={href}
               key={href}
             >
@@ -48,9 +48,9 @@ export function LandingNav() {
         </div>
 
         <div className="hidden items-center gap-3 lg:flex">
-          <Link className="px-2 py-2 text-[13px] font-semibold text-[#555962] transition-colors hover:text-[#24282d]" href="/demo">View demo</Link>
+          <Link className="px-2 py-2 text-sm font-medium text-[#555962] transition-colors hover:text-[#24282d]" href="/demo">View demo</Link>
           <TrackedLink
-            className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#24282d] px-5 text-[13px] font-semibold !text-white shadow-[0_8px_22px_rgba(17,18,22,0.14)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#25272d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#355cde] focus-visible:ring-offset-2"
+            className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#24282d] px-5 text-sm font-semibold !text-white shadow-[0_8px_22px_rgba(17,18,22,0.14)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#25272d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#355cde] focus-visible:ring-offset-2"
             href="/install"
             event="hero_install_click"
             properties={{ origin: "navigation" }}

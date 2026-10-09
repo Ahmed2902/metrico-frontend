@@ -17,6 +17,8 @@ export const metadata: Metadata = buildPublicMetadata({
   path: "/",
   keywords: [
     "Shopify advertising analytics",
+    "Meta Conversions API",
+    "Shopify server-side tracking",
     "Shopify ad intelligence",
     "product ad performance",
     "creative intelligence",
@@ -40,6 +42,8 @@ const softwareApplicationSchema = {
     "Product-to-ad performance review",
     "Inventory-aware promotion review where supported",
     "Metrico Pixel storefront behavior analysis",
+    "Consented server-side shopping events for Meta CAPI and TikTok Events API",
+    "Server-side Shopify purchase delivery to Google Ads",
     "Merchant-controlled recommendations",
     "Read-only MCP advisor access",
   ],

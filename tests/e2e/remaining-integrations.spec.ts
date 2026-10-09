@@ -202,13 +202,13 @@ test('Google and TikTok do not fall back to developer credential forms', async (
   });
   await page.goto('/app/integrations');
   await page.getByLabel('Ad channel for purchase sharing').selectOption('GOOGLE_ADS');
-  await expect(page.getByText('Automatic setup for Google Ads is not available yet.')).toBeVisible();
+  await expect(page.getByText('Purchase sharing for Google Ads is waiting for channel approval.')).toBeVisible();
   await expect(page.getByText(/API keys or technical IDs/)).toBeVisible();
   await expect(page.getByLabel('Conversion action ID')).toHaveCount(0);
   await expect(page.getByLabel('Google Ads customer ID (10 digits)')).toHaveCount(0);
   if (process.env.NEXT_PUBLIC_ENABLE_TIKTOK !== 'false') {
     await page.getByLabel('Ad channel for purchase sharing').selectOption('TIKTOK');
-    await expect(page.getByText('Automatic setup for TikTok is not available yet.')).toBeVisible();
+    await expect(page.getByText('Purchase sharing for TikTok is waiting for channel approval.')).toBeVisible();
     await expect(page.getByLabel('Pixel / dataset ID')).toHaveCount(0);
   }
 });
@@ -467,7 +467,31 @@ test('TikTok never presents an unsupported permission action even when setup fla
   });
   await page.goto('/app/integrations');
   await page.getByLabel('Ad channel for purchase sharing').selectOption('TIKTOK');
-  await expect(page.getByText('Automatic setup for TikTok is not available yet.')).toBeVisible();
+  await expect(page.getByText('Purchase sharing for TikTok is waiting for channel approval.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Continue with TikTok' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Continue with Meta' })).toHaveCount(0);
+});
+
+
+test('approved TikTok purchase sharing selects an advertiser-owned destination without credentials', async ({ page }) => {
+  test.skip(process.env.NEXT_PUBLIC_ENABLE_TIKTOK === 'false', 'TikTok disabled');
+  let input: unknown;
+  await installSignedInApiMock(page, {
+    ...emptyConnections,
+    [`GET ${setupOptions}`]: { json: { ...metaSetup, provider: 'TIKTOK', options: [{
+      id: 'advertiser:pixel-code', name: 'Store purchases', accountName: 'Store TikTok',
+      adAccountId: 'advertiser', lastActivityAt: null,
+    }] } },
+    [`POST ${managedDestinations}`]: request => {
+      input = request.postDataJSON();
+      return { json: { id: 'tik-destination', provider: 'TIKTOK', externalId: 'pixel-code', displayName: 'Store purchases', status: 'ACTIVE', configJson: { authSource: 'TIKTOK_CONNECTION' } } };
+    },
+  });
+  await page.goto('/app/integrations');
+  await page.getByLabel('Ad channel for purchase sharing').selectOption('TIKTOK');
+  await expect(page.getByLabel('TikTok purchase destination')).toHaveValue('advertiser:pixel-code');
+  await page.getByRole('button', { name: 'Turn on purchase sharing' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'TikTok purchase sharing is on' })).toBeVisible();
+  expect(input).toEqual({ provider: 'TIKTOK', optionId: 'advertiser:pixel-code' });
+  await expect(page.locator('input[type="password"]')).toHaveCount(0);
 });

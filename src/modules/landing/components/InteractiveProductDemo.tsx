@@ -32,13 +32,8 @@ export function InteractiveProductDemo() {
 
   return (
     <div id="product" className="relative mt-16 w-full text-left sm:mt-20" data-track-view="product_walkthrough_view">
-      <div className="relative overflow-hidden rounded-[28px] border border-black/[0.09] bg-white shadow-[0_30px_100px_rgba(24,24,27,0.13)]" data-demo-shell>
-        <div className="flex flex-col gap-4 border-b border-black/[0.08] px-5 py-5 md:flex-row md:items-center md:justify-between md:px-7">
-          <div className="flex items-center gap-3">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#24282d] text-sm font-bold text-white">m</span>
-            <div><strong className="block text-sm">Illustrative Shopify store</strong><span className="text-xs text-[#646b74]">Sample workspace · last 30 days</span></div>
-          </div>
-          <div className="flex max-w-full gap-1 overflow-x-auto rounded-full bg-[#f2f2ef] p-1" role="tablist" aria-label="Interactive Metrico demo">
+      <div className="metrico-demo-tabs-wrap">
+          <div className="metrico-demo-tabs" role="tablist" aria-label="Interactive Metrico demo">
             {tabs.map((item) => (
               <button
                 key={item}
@@ -50,12 +45,20 @@ export function InteractiveProductDemo() {
                 tabIndex={tab === item ? 0 : -1}
                 onKeyDown={(event) => navigateTabs(event, item)}
                 onClick={() => setTab(item)}
-                className={tab === item ? "min-h-10 whitespace-nowrap rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#24282d] shadow-sm" : "min-h-10 whitespace-nowrap rounded-full px-4 py-2 text-xs font-medium text-[#646b74] transition hover:text-[#24282d]"}
+                className={tab === item ? "min-h-10 whitespace-nowrap rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#24282d] shadow-sm" : "min-h-10 whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium text-[#646b74] transition hover:text-[#24282d]"}
               >
                 {item}
               </button>
             ))}
           </div>
+      </div>
+      <div className="relative overflow-hidden rounded-[12px] border border-black/[0.09] bg-white shadow-[0_30px_100px_rgba(24,24,27,0.13)]" data-demo-shell>
+        <div className="flex flex-col gap-4 bg-[#191b1c] px-5 py-4 text-white md:flex-row md:items-center md:justify-between md:px-7">
+          <div className="flex items-center gap-3">
+            <span className="grid h-9 w-9 place-items-center rounded-lg bg-[#f7f6f2] text-sm font-bold text-[#24282d]">m</span>
+            <div><strong className="block text-sm">Illustrative Shopify store</strong><span className="text-xs text-[#e0e1e2]">Sample workspace · last 30 days</span></div>
+          </div>
+          <span className="text-sm text-[#e0e1e2]">Interactive preview</span>
         </div>
 
         <div className="grid min-h-[620px] lg:grid-cols-[220px_1fr]">

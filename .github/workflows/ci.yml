@@ -2,9 +2,11 @@ name: CI
 
 on:
   pull_request:
+  push:
+    branches: [main]
 
 concurrency:
-  group: frontend-ci-pr-${{ github.event.pull_request.number }}
+  group: frontend-ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -31,6 +33,9 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
+      - name: Verify container publication gate
+        run: node --test scripts/require-main-ci.test.mjs
+
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
       - name: Lint
@@ -51,6 +56,17 @@ jobs:
       - name: Verify disabled-provider recovery
         if: matrix.tiktok == 'false'
         run: npx playwright test tests/e2e/workspace-theme-routes.spec.ts tests/e2e/tiktok-monitor-request-budget.spec.ts --grep '/app/ads/tiktok|TikTok monitor is not a launch' --project=chromium
+      - name: Verify standalone production container
+        if: matrix.tiktok == 'true'
+        run: |
+          docker build --tag metrico-frontend:ci --build-arg NEXT_PUBLIC_SHOPIFY_API_KEY=test-shopify-public-client --build-arg NEXT_PUBLIC_SUPPORT_EMAIL=ci@metrico.live .
+          docker run -d --name metrico-frontend-smoke -p 127.0.0.1:3002:3000 metrico-frontend:ci
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3002/api/health >/dev/null; then exit 0; fi
+            sleep 2
+          done
+          docker logs metrico-frontend-smoke
+          exit 1
       - name: Preserve release evidence
         if: always()
         uses: actions/upload-artifact@v4
