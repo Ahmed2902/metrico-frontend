@@ -23,7 +23,6 @@ jobs:
       NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
       ENABLE_INTELLIGENCE_SCENARIO_UI: "true"
       NEXT_PUBLIC_ENABLE_TIKTOK: ${{ matrix.tiktok }}
-      NEXT_PUBLIC_SUPPORT_EMAIL: ci@metrico.live
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - name: Checkout
