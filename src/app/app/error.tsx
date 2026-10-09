@@ -1,5 +1,7 @@
 "use client";
 
+import { captureException } from "@sentry/nextjs";
+import { useEffect } from "react";
 import Link from "next/link";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
@@ -11,6 +13,8 @@ export default function WorkspaceError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  useEffect(() => { captureException(error); }, [error]);
+
   return (
     <div className="feature-page">
       <PageHeader
