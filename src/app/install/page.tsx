@@ -1,3 +1,4 @@
+import { SHOPIFY_LISTING_URL } from "@/shared/config/shopify";
 import { buildPublicMetadata } from "@/modules/marketing-site/seo";
 import Link from "next/link";
 import { LandingNav } from "@/modules/landing/components/LandingNav";
@@ -5,17 +6,8 @@ import { LandingFooter } from "@/modules/landing/components/LandingFooter";
 
 export const metadata = buildPublicMetadata({ title: "Install Metrico on Shopify", description: "Install Metrico, connect advertising accounts and review Shopify commerce and purchase signals in one workspace.", path: "/install" });
 
-function appStoreUrl() {
-  try {
-    const url = new URL(process.env.NEXT_PUBLIC_SHOPIFY_APP_STORE_URL ?? "");
-    return url.protocol === "https:" && url.hostname === "apps.shopify.com" && !url.username && !url.password ? url.toString() : null;
-  } catch {
-    return null;
-  }
-}
-
 export default function InstallPage() {
-  const listing = appStoreUrl();
+  const listing = SHOPIFY_LISTING_URL;
   return <main className="min-h-screen bg-[#f7f6f2] text-[#24282d]"><LandingNav />
     <section className="mx-auto grid max-w-[1100px] gap-12 px-5 py-16 sm:px-6 md:py-24 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20 lg:px-8">
       <div>
@@ -27,7 +19,7 @@ export default function InstallPage() {
           <a className="inline-flex min-h-12 items-center justify-center rounded-lg border border-[#d7d7d2] bg-white px-6 text-sm font-semibold !text-[#24282d] transition-colors hover:bg-[#f4f4f0]" href="https://admin.shopify.com" target="_top">Open Shopify Admin</a>
           <Link className="inline-flex min-h-12 items-center justify-center px-2 text-sm font-semibold !text-[#355cde]" href="/pricing">View plans</Link>
         </div>
-        {!listing ? <p className="mt-7 rounded-xl border border-[#d9d9d4] bg-white p-5 text-sm leading-6 text-[#595d64]">For development, install Metrico on your development store through Shopify’s app dashboard. The public App Store listing will be linked here only after Shopify approval.</p> : null}
+        {!listing ? <p className="mt-7 rounded-xl border border-[#d9d9d4] bg-white p-5 text-sm leading-6 text-[#595d64]">Metrico’s Shopify App Store listing is coming soon. Once it is available, you can install Metrico here. Already installed? Open Metrico from Shopify Admin.</p> : null}
       </div>
 
       <div className="rounded-[20px] border border-[#d9d9d4] bg-white p-7 md:p-9">

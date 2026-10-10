@@ -18,7 +18,7 @@ jobs:
   publish:
     outputs:
       release_sha: ${{ steps.release.outputs.sha }}
-      azure_image: ghcr.io/ahmed2902/metrico-frontend@${{ steps.frontend.outputs.digest }}
+      azure_image: ghcr.io/ahmed2902/metrico-frontend:${{ steps.release.outputs.azure_tag }}
     if: >-
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
@@ -38,7 +38,9 @@ jobs:
         env:
           SHOPIFY_KEY: ${{ vars.NEXT_PUBLIC_SHOPIFY_API_KEY }}
           SUPPORT_EMAIL: ${{ vars.NEXT_PUBLIC_SUPPORT_EMAIL }}
+          NEXT_PUBLIC_SHOPIFY_APP_STORE_URL: ${{ vars.NEXT_PUBLIC_SHOPIFY_APP_STORE_URL }}
         run: |
+          node scripts/require-shopify-listing.mjs
           test -n "$SHOPIFY_KEY" || { echo "Configure NEXT_PUBLIC_SHOPIFY_API_KEY repository variable."; exit 1; }
           test -n "$SUPPORT_EMAIL" || { echo "Configure NEXT_PUBLIC_SUPPORT_EMAIL repository variable."; exit 1; }
       - name: Determine immutable release tag
@@ -46,6 +48,7 @@ jobs:
         run: |
           echo "tag=sha-$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "azure_tag=release-$(git rev-parse HEAD)-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
       - name: Require successful main CI for this commit
         uses: actions/github-script@v8
         env:
@@ -69,7 +72,9 @@ jobs:
           context: .
           platforms: linux/amd64
           push: true
-          tags: ghcr.io/ahmed2902/metrico-frontend:${{ steps.release.outputs.tag }}
+          tags: |
+            ghcr.io/ahmed2902/metrico-frontend:${{ steps.release.outputs.tag }}
+            ghcr.io/ahmed2902/metrico-frontend:${{ steps.release.outputs.azure_tag }}
           build-args: |
             NEXT_PUBLIC_SENTRY_DSN=${{ vars.NEXT_PUBLIC_SENTRY_DSN }}
             NEXT_PUBLIC_API_URL=${{ vars.NEXT_PUBLIC_API_URL || 'https://api.metrico.live' }}
@@ -84,7 +89,9 @@ jobs:
       - name: Record deployable image digest
         env:
           FRONTEND_DIGEST: ${{ steps.frontend.outputs.digest }}
-        run: echo "FRONTEND_IMAGE=ghcr.io/ahmed2902/metrico-frontend@$FRONTEND_DIGEST" >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          echo "FRONTEND_IMAGE=ghcr.io/ahmed2902/metrico-frontend:${{ steps.release.outputs.azure_tag }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "FRONTEND_DIGEST=ghcr.io/ahmed2902/metrico-frontend@$FRONTEND_DIGEST" >> "$GITHUB_STEP_SUMMARY"
 
   deploy:
     name: Deploy frontend to Azure

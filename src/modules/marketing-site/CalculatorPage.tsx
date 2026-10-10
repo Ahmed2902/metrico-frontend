@@ -1,3 +1,4 @@
+import { SHOPIFY_INSTALL_URL } from "@/shared/config/shopify";
 import Link from "next/link";
 import { LandingFooter } from "@/modules/landing/components/LandingFooter";
 import { LandingNav } from "@/modules/landing/components/LandingNav";
@@ -30,7 +31,7 @@ export function CalculatorPage({ calculator }: { calculator: CalculatorDefinitio
     </section>
     <section className="mx-auto max-w-[1080px] px-5 pb-20 sm:px-6 md:pb-28"><CalculatorClient calculator={calculator} />
       <div className="mt-10 grid border-y border-[#d9d9d4] md:grid-cols-2"><article className="py-7 md:pr-8"><h2 className="text-xl">What this calculator can tell you</h2><p className="mt-4 leading-7 text-[#595d64]">It calculates the formula from the values you enter. It does not verify that currencies, attribution semantics, product mappings, or cost inputs are compatible.</p></article><article className="border-t border-[#d9d9d4] py-7 md:border-l md:border-t-0 md:pl-8"><h2 className="text-xl">What Metrico adds</h2><p className="mt-4 leading-7 text-[#595d64]">Metrico can apply the same question to synchronized Shopify and supported paid-media data while keeping the relevant account, currency, mapping, and inventory context available.</p></article></div>
-      <div className="mt-9 flex flex-wrap gap-3"><Link href="/install" className="rounded-lg bg-[#24282d] px-6 py-3 text-sm font-semibold !text-white">Install on Shopify</Link><Link href="/guides" className="rounded-lg border border-[#d7d7d2] bg-white px-6 py-3 text-sm font-semibold !text-[#24282d]">Read the guides</Link></div>
+      <div className="mt-9 flex flex-wrap gap-3"><Link href={SHOPIFY_INSTALL_URL} className="rounded-lg bg-[#24282d] px-6 py-3 text-sm font-semibold !text-white">Install on Shopify</Link><Link href="/guides" className="rounded-lg border border-[#d7d7d2] bg-white px-6 py-3 text-sm font-semibold !text-[#24282d]">Read the guides</Link></div>
     </section>
     <LandingFooter />
   </main>;
