@@ -1,7 +1,9 @@
 import { api } from '@/shared/lib/api';
+import { sendRequest } from '@/shared/lib/api-core';
 export type McpAuthorizationRequest = {
   id: string; client: { id: string; name: string }; redirectUri: string;
   scopes: string[]; expiresAt: string;
+  returnViaAuthorizationWindow?: boolean;
   stores: Array<{ id: string; name: string; myshopifyDomain: string; role: string }>;
 };
 export const requestIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -11,6 +13,19 @@ export function getMcpAuthorizationRequest(id: string) {
 export function decideMcpAuthorization(id: string, storeId: string, approve: boolean) {
   return api<{ redirectUrl: string }>(`/v1/mcp/oauth/authorization-requests/${encodeURIComponent(id)}/${approve ? 'approve' : 'deny'}`, {
     method: 'POST', body: JSON.stringify(approve ? { storeId } : {}),
+  });
+}
+
+export type McpAuthorizationResult =
+  | { status: 'PENDING' }
+  | { status: 'COMPLETE'; redirectUrl: string; redirectUri: string };
+
+export function getMcpAuthorizationResult(id: string, returnToken: string, signal: AbortSignal) {
+  // This capability belongs to the original OAuth window. No Shopify session,
+  // merchant login, cookies or browser storage are needed on the handoff page.
+  return sendRequest<McpAuthorizationResult>(`/oauth/authorization-requests/${encodeURIComponent(id)}/result`, {
+    method: 'POST', body: JSON.stringify({ returnToken }), signal,
+    cache: 'no-store', referrerPolicy: 'no-referrer',
   });
 }
 // Match the server-validated registered callback; only OAuth result parameters may change.

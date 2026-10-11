@@ -127,6 +127,18 @@ export function OverviewScreen() {
     </>
   );
 
+  if (dashboard.errorCode === 'SUBSCRIPTION_REQUIRED') {
+    return <div className="feature-page stride-home-v2">
+      <PageHeader eyebrow="Business pulse" title={BUSINESS_PULSE_TITLE} description={pulseDescription} />
+      <StatePanel
+        eyebrow="PLAN REQUIRED"
+        title="Choose a plan to get started."
+        description="Complete plan approval in Shopify to activate your Metrico subscription or eligible trial."
+        action={<Link className="primary-button" href="/app/billing">Choose a plan</Link>}
+      />
+    </div>;
+  }
+
   if (!dashboard.data) {
     if (dashboard.error) {
       return (

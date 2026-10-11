@@ -8,6 +8,7 @@ import {
   readApiResource,
   writeApiResource,
 } from "@/shared/lib/api-resource-cache";
+import { ApiRequestError } from "@/shared/lib/api-core";
 import { errorMessage } from "@/shared/lib/error-message";
 
 type ResourceState<T> = {
@@ -15,6 +16,7 @@ type ResourceState<T> = {
   data: T | null;
   loading: boolean;
   error: string | null;
+  errorCode: string | null;
 };
 
 export type ResourceLoadOptions = {
@@ -57,7 +59,7 @@ export function useApiResource<T>(
       // background. `loading` means the screen has no usable data yet or the
       // merchant explicitly requested a refresh.
       loading: Boolean(key && !cached),
-      error: null,
+      error: null, errorCode: null,
     };
   });
 
@@ -68,27 +70,27 @@ export function useApiResource<T>(
   const load = useCallback(async (fresh: boolean) => {
     const version = ++requestVersion.current;
     if (!key) {
-      setState({ key: null, data: null, loading: false, error: null });
+      setState({ key: null, data: null, loading: false, error: null, errorCode: null });
       return;
     }
 
     if (!fresh) {
       const cached = readApiResource<T>(key);
       if (cached) {
-        setState({ key, data: cached.data, loading: false, error: null });
+        setState({ key, data: cached.data, loading: false, error: null, errorCode: null });
         if (!cached.stale) return;
       } else {
         setState((current) =>
           current.key === key
-            ? { ...current, loading: true, error: null }
-            : { key, data: null, loading: true, error: null },
+            ? { ...current, loading: true, error: null, errorCode: null }
+            : { key, data: null, loading: true, error: null, errorCode: null },
         );
       }
     } else {
       setState((current) =>
         current.key === key
-          ? { ...current, loading: true, error: null }
-          : { key, data: null, loading: true, error: null },
+          ? { ...current, loading: true, error: null, errorCode: null }
+          : { key, data: null, loading: true, error: null, errorCode: null },
       );
     }
 
@@ -113,7 +115,7 @@ export function useApiResource<T>(
       if (version !== requestVersion.current) return;
 
       writeApiResource(key, data);
-      setState({ key, data, loading: false, error: null });
+      setState({ key, data, loading: false, error: null, errorCode: null });
     } catch (error) {
       if (requestEpoch !== apiResourceCacheEpoch()) {
         restartAfterInvalidation();
@@ -122,10 +124,11 @@ export function useApiResource<T>(
       if (version !== requestVersion.current) return;
 
       const message = errorMessage(error);
+      const errorCode = error instanceof ApiRequestError ? error.code ?? null : null;
       setState((current) =>
         current.key === key && current.data !== null
-          ? { ...current, loading: false, error: message }
-          : { key, data: null, loading: false, error: message },
+          ? { ...current, loading: false, error: message, errorCode }
+          : { key, data: null, loading: false, error: message, errorCode },
       );
     }
   }, [key]);
@@ -146,13 +149,14 @@ export function useApiResource<T>(
   const visibleState = state.key === key
     ? state
     : visibleCached
-      ? { key, data: visibleCached.data, loading: false, error: null }
-      : { key, data: null, loading: Boolean(key), error: null };
+      ? { key, data: visibleCached.data, loading: false, error: null, errorCode: null }
+      : { key, data: null, loading: Boolean(key), error: null, errorCode: null };
 
   return {
     data: visibleState.data,
     loading: visibleState.loading,
     error: visibleState.error,
+    errorCode: visibleState.errorCode,
     reload,
   };
 }

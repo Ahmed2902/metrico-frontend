@@ -4,6 +4,20 @@ import { installApiMock, installSignedInApiMock, testAccessToken, testBillingSta
 const shopifyBilling = { ...testBillingState, provider: "SHOPIFY", status: "EXPIRED", accessActive: false,
   trial: { ...testBillingState.trial, active: false }, verification: { source: "SHOPIFY_PARTNER_API", lastVerifiedAt: null, stale: false } };
 
+test("a fresh install on Home offers plan selection instead of a dashboard failure", async ({ page }) => {
+  await installSignedInApiMock(page, {
+    "GET /v1/stores/store_test_1/analytics/dashboard": {
+      status: 402, json: { code: "SUBSCRIPTION_REQUIRED", message: "Choose a plan to continue using paid features." },
+    },
+    "GET /v1/stores/store_test_1/billing": { json: shopifyBilling },
+  });
+  await page.goto("/app");
+  await expect(page.getByText("Choose a plan to get started.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Home could not be loaded.", { exact: true })).toHaveCount(0);
+  await page.getByRole("link", { name: "Choose a plan", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Choose plan in Shopify" })).toBeVisible();
+});
+
 test("a declined or missing subscription can choose a plan and recover after Shopify approval", async ({ page }) => {
   let approved = false;
   await installSignedInApiMock(page, {

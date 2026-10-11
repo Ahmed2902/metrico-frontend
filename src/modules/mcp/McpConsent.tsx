@@ -10,7 +10,7 @@ function ConsentRequest({ requestId }: { requestId: string }) {
   const request = useApiResource(store ? `mcp-consent:${store.id}:${requestId}` : null, () => getMcpAuthorizationRequest(requestId));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<{ url: string; approved: boolean } | null>(null);
+  const [result, setResult] = useState<{ url: string; approved: boolean; returnViaAuthorizationWindow: boolean } | null>(null);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const timer = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(timer); }, []);
   const data = request.data;
@@ -22,13 +22,15 @@ function ConsentRequest({ requestId }: { requestId: string }) {
     setBusy(true); setError(null);
     try {
       const response = await decideMcpAuthorization(requestId, store.id, approve);
-      setResult({ url: validatedMcpReturnUrl(response.redirectUrl, data.redirectUri), approved: approve });
+      setResult({ url: validatedMcpReturnUrl(response.redirectUrl, data.redirectUri), approved: approve, returnViaAuthorizationWindow: Boolean(data.returnViaAuthorizationWindow) });
     } catch (err) { setError(err instanceof Error ? err.message : 'Authorization could not be completed.'); }
     finally { setBusy(false); }
   }
   if (result) return <StatePanel tone={result.approved ? 'success' : 'warning'} title={result.approved ? 'MCP access approved.' : 'MCP access declined.'}
-    description="Return to your AI client to finish the connection. This request can only be used once."
-    action={<a className="primary-button" href={result.url} target="_blank" rel="noreferrer">Return to AI client</a>} />;
+    description={result.returnViaAuthorizationWindow
+      ? 'Go back to the authorization window your AI client opened. It will finish the connection automatically. If you closed that window, start a new connection in your AI client.'
+      : 'Return to your AI client to finish the connection. This request can only be used once.'}
+    action={result.returnViaAuthorizationWindow ? undefined : <a className="primary-button" href={result.url} target="_blank" rel="noreferrer">Return to AI client</a>} />;
   if (request.loading && !data) return <StatePanel title="Loading authorization request…" />;
   if (request.error || !data) return <StatePanel tone="error" title="Authorization request unavailable." description={request.error ?? 'Start a new connection in your AI client.'} action={<button className="secondary-button" onClick={() => void request.reload()}>Retry request</button>} />;
   return <section className="developer-card" aria-label="MCP authorization request">
