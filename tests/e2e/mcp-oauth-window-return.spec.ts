@@ -56,6 +56,20 @@ test('a declined request returns access_denied in the original window', async ({
   await expect(page).toHaveURL(/error=access_denied&state=client-state/);
 });
 
+test('a denial at the pending deadline is retrieved before the original window expires locally', async ({ page }) => {
+  await page.clock.install();
+  let denied = false;
+  await page.route(resultPath, route => route.fulfill({ json: denied
+    ? { status: 'COMPLETE', redirectUri, redirectUrl: `${redirectUri}?error=access_denied&state=client-state` }
+    : { status: 'PENDING' } }));
+  await page.route(`${redirectUri}**`, route => route.fulfill({ body: 'Declined at deadline' }));
+  await page.goto(`/auth/mcp/authorize?request_id=${id}#return_token=${capability}`);
+  await expect(page.getByRole('status')).toContainText('Waiting for your decision');
+  denied = true;
+  await page.clock.fastForward(10 * 60_000 + 4000);
+  await expect(page).toHaveURL(/error=access_denied&state=client-state/);
+});
+
 test('expired capabilities stop polling and show a restart instruction', async ({ page }) => {
   let calls = 0;
   await page.route(resultPath, route => {

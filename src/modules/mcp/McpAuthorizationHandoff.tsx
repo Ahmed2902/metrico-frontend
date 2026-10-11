@@ -28,11 +28,6 @@ export function McpAuthorizationHandoff({ requestId }: { requestId: string }) {
     let controller: AbortController | undefined;
     async function poll() {
       if (stopped) return;
-      if (Date.now() >= deadline.current!) {
-        setError(true);
-        setMessage('This connection has expired. Start a new connection in your AI client.');
-        return;
-      }
       controller = new AbortController();
       const timeout = window.setTimeout(() => controller?.abort(), 10_000);
       try {
@@ -53,10 +48,22 @@ export function McpAuthorizationHandoff({ requestId }: { requestId: string }) {
           window.location.replace(callback);
           return;
         }
+        // Make one final poll before expiring locally: approval or denial may
+        // have completed immediately before the pending-request deadline.
+        if (Date.now() >= deadline.current!) {
+          setError(true);
+          setMessage('This connection has expired. Start a new connection in your AI client.');
+          return;
+        }
         setError(false);
         setMessage('Waiting for your decision in Shopify. Keep this window open.');
       } catch (err) {
         if (stopped) return;
+        if (Date.now() >= deadline.current!) {
+          setError(true);
+          setMessage('This connection has expired. Start a new connection in your AI client.');
+          return;
+        }
         if (err instanceof ApiRequestError && [400, 401, 403, 404].includes(err.status)) {
           setError(true);
           setMessage('This connection is no longer available. Start a new connection in your AI client.');
