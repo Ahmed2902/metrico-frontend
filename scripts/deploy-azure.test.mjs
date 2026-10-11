@@ -152,7 +152,10 @@ test('frontend release installs all HTTP probes when Azure has no readiness prob
   await deployAzure(h.config, h.dependencies);
   const probes = h.mutations[0].properties.template.containers[0].probes;
   assert.deepEqual(probes.map((probe) => probe.type), ['Startup', 'Readiness', 'Liveness']);
-  for (const probe of probes) assert.deepEqual(probe.httpGet, { path: '/api/health', port: 3000, scheme: 'HTTP' });
+  for (const probe of probes) {
+    assert.deepEqual(probe.httpGet, { path: '/api/health', port: 3000, scheme: 'HTTP' });
+    assert.ok(probe.failureThreshold >= 1 && probe.failureThreshold <= 10);
+  }
   assert.equal(probes[0].periodSeconds * probes[0].failureThreshold, 300);
 });
 

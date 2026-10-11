@@ -4,7 +4,7 @@ The frontend deployment now installs HTTP Startup, Readiness and Liveness probes
 
 | Probe | Initial delay | Period | Timeout | Failure threshold |
 |---|---:|---:|---:|---:|
-| Startup | 10 seconds | 10 seconds | 5 seconds | 30 |
+| Startup | 10 seconds | 30 seconds | 5 seconds | 10 |
 | Readiness | 10 seconds | 10 seconds | 5 seconds | 3 |
 | Liveness | 30 seconds | 10 seconds | 5 seconds | 6 |
 

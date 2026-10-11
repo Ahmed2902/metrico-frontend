@@ -128,10 +128,10 @@ export function frontendHealthProbes() {
     type,
     httpGet: { path: '/api/health', port: 3000, scheme: 'HTTP' },
     initialDelaySeconds: type === 'Liveness' ? 30 : 10,
-    periodSeconds: 10,
+    periodSeconds: type === 'Startup' ? 30 : 10,
     timeoutSeconds: 5,
     successThreshold: 1,
-    failureThreshold: type === 'Startup' ? 30 : type === 'Liveness' ? 6 : 3,
+    failureThreshold: type === 'Startup' ? 10 : type === 'Liveness' ? 6 : 3,
   }));
 }
 
