@@ -13,9 +13,11 @@ test("rejects missing, unsafe and generic destinations", () => {
     assert.equal(parseShopifyListing(value), null);
   }
 });
-test("production publication fails before building when the listing is unavailable", () => {
-  for (const [value, success] of [["", false], ["https://apps.shopify.com", false], [fixture, true]]) {
-    const result = spawnSync(process.execPath, [new URL("./require-shopify-listing.mjs", import.meta.url).pathname], { env: { ...process.env, NEXT_PUBLIC_SHOPIFY_APP_STORE_URL: value }, encoding: "utf8" });
-    assert.equal(result.status === 0, success);
+test("publishes before listing approval, but rejects malformed configured listing URLs", () => {
+  for (const [value, success] of [["", true], ["   ", true], ["https://apps.shopify.com", false], ["https://apps.shopify.com/search", false], ["https://evil.example/metrico", false], [fixture, true]]) {
+    const result = spawnSync(process.execPath, [new URL("./require-shopify-listing.mjs", import.meta.url).pathname], {
+      env: { ...process.env, NEXT_PUBLIC_SHOPIFY_APP_STORE_URL: value }, encoding: "utf8"
+    });
+    assert.equal(result.status === 0, success, `listing=${value}: ${result.stderr}`);
   }
 });
