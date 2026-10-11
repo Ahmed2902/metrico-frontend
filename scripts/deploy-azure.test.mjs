@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { azureCommand, deployAzure, deploymentConfig } from './deploy-azure.mjs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { azureCommand, azurePatchCommand, frontendReleasePatch, deployAzure, deploymentConfig } from './deploy-azure.mjs';
 
 const sha = 'a'.repeat(40);
 test('empty Azure query output means the revision has not been created yet', () => {
@@ -68,7 +69,18 @@ function harness(config = deploymentConfig(environment()), options = {}) {
   let updated = false;
   let reads = 0;
   let mainReads = 0;
+  const snapshot = {
+    id: `/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/${config.group}/providers/Microsoft.App/containerApps/${config.app}`,
+    location: 'northeurope',
+    template: { containers: structuredClone(initial.containers), scale: { minReplicas: 0, maxReplicas: 2 } },
+  };
   const dependencies = {
+    patchAzure: async (id, body) => {
+      assert.equal(id, snapshot.id);
+      mutations.push(body);
+      updated = true;
+      initial.containers[0].probes = body.properties.template.containers[0].probes;
+    },
     azure: async (args, mutation = false) => {
       if (mutation) {
         mutations.push(args);
@@ -76,6 +88,7 @@ function harness(config = deploymentConfig(environment()), options = {}) {
         return null;
       }
       if (args[1] === 'show') {
+        if (args.includes('{id:id,location:location,template:properties.template}')) return snapshot;
         if (!updated) return initial;
         reads++;
         if (options.oldReady) return initial;
@@ -114,18 +127,83 @@ for (const service of ['backend', 'frontend']) {
     assert.equal(result.revision, h.config.revision);
     assert.equal(result.previousRevision, 'old');
     assert.equal(h.mutations.length, 1);
-    const args = h.mutations[0];
-    assert.equal(args[args.indexOf('--image') + 1], h.config.image);
-    assert.equal(args[args.indexOf('--container-name') + 1], service);
-    assert.ok(args.includes(`SENTRY_RELEASE=${service}-${sha}`));
-    assert.ok(
-      !args.some((value) => /replace-env|remove-env|secret|registry-password|command/.test(value)),
-    );
+    if (service === 'frontend') {
+      const template = h.mutations[0].properties.template;
+      assert.equal(template.containers[0].image, h.config.image);
+      assert.equal(template.revisionSuffix, h.config.suffix);
+      assert.deepEqual(template.scale, { minReplicas: 0, maxReplicas: 2 });
+    } else {
+      const args = h.mutations[0];
+      assert.equal(args[args.indexOf('--image') + 1], h.config.image);
+      assert.equal(args[args.indexOf('--container-name') + 1], service);
+      assert.ok(args.includes(`SENTRY_RELEASE=${service}-${sha}`));
+      assert.ok(!args.some((value) => /replace-env|remove-env|secret|registry-password|command/.test(value)));
+    }
     assert.deepEqual(h.httpCalls, [
       [`https://${app(h.config).fqdn}${h.config.path}`, h.config.status],
     ]);
   });
 }
+
+test('frontend release installs all HTTP probes when Azure has no readiness probe', async () => {
+  const h = harness(deploymentConfig(environment('frontend')), {
+    configure: (value) => { value.containers[0].probes = []; },
+  });
+  await deployAzure(h.config, h.dependencies);
+  const probes = h.mutations[0].properties.template.containers[0].probes;
+  assert.deepEqual(probes.map((probe) => probe.type), ['Startup', 'Readiness', 'Liveness']);
+  for (const probe of probes) assert.deepEqual(probe.httpGet, { path: '/api/health', port: 3000, scheme: 'HTTP' });
+  assert.equal(probes[0].periodSeconds * probes[0].failureThreshold, 300);
+});
+
+test('frontend patch preserves settings and secret references without changing the source snapshot', () => {
+  const config = deploymentConfig(environment('frontend'));
+  const snapshot = {
+    id: `/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/${config.group}/providers/Microsoft.App/containerApps/${config.app}`,
+    location: 'northeurope',
+    template: {
+      revisionSuffix: 'old',
+      scale: { minReplicas: 0, maxReplicas: 3 },
+      volumes: [{ name: 'example', storageName: 'existing', storageType: 'AzureFile' }],
+      containers: [{ name: 'frontend', resources: { cpu: 0.5, memory: '1Gi' },
+        env: [{ name: 'API_URL', value: 'https://api.metrico.live' },
+          { name: 'TOKEN', secretRef: 'existing-token' },
+          { name: 'SENTRY_RELEASE', secretRef: 'old-release' }],
+        volumeMounts: [{ volumeName: 'example', mountPath: '/existing' }] }],
+    },
+  };
+  const before = structuredClone(snapshot);
+  const body = frontendReleasePatch(snapshot, config, 'frontend');
+  assert.deepEqual(snapshot, before);
+  const container = body.properties.template.containers[0];
+  assert.deepEqual(container.env.slice(0, 2), snapshot.template.containers[0].env.slice(0, 2));
+  assert.deepEqual(container.env[2], { name: 'SENTRY_RELEASE', value: `frontend-${sha}` });
+  assert.deepEqual(container.resources, snapshot.template.containers[0].resources);
+  assert.deepEqual(container.volumeMounts, snapshot.template.containers[0].volumeMounts);
+  assert.deepEqual(body.properties.template.volumes, snapshot.template.volumes);
+  assert.deepEqual(body.properties.template.scale, snapshot.template.scale);
+  assert.equal(body.properties.configuration, undefined);
+  assert.throws(() => frontendReleasePatch({ ...snapshot, id: snapshot.id.replace(config.app, 'another-app') }, config, 'frontend'));
+  assert.throws(() => frontendReleasePatch(snapshot, config, 'another-container'));
+});
+
+test('frontend template patch is private and deleted after both success and failure', () => {
+  for (const fail of [false, true]) {
+    let file;
+    const execute = (_command, args) => {
+      file = args[args.indexOf('--body') + 1].slice(1);
+      assert.equal(statSync(file).mode & 0o777, 0o600);
+      assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), { fixture: 'private-value' });
+      assert.ok(!args.some((item) => item.includes('private-value')));
+      if (fail) throw new Error('private-value');
+      return '';
+    };
+    if (fail) assert.throws(() => azurePatchCommand('/fixture', { fixture: 'private-value' }, execute),
+      (error) => !error.message.includes('private-value'));
+    else azurePatchCommand('/fixture', { fixture: 'private-value' }, execute);
+    assert.equal(existsSync(file), false);
+  }
+});
 for (const main of [() => 'c'.repeat(40), (count) => (count === 1 ? sha : 'c'.repeat(40))]) {
   test('does not mutate Azure when main advances before deployment', async () => {
     const h = harness(undefined, { main });
@@ -218,3 +296,4 @@ for (const overrides of [
     assert.throws(() => deploymentConfig({ ...environment(), ...overrides }));
   });
 }
+
