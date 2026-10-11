@@ -77,7 +77,7 @@ test('expired capabilities stop polling and show a restart instruction', async (
     return route.fulfill({ status: 400, json: { code: 'MCP_INVALID_RETURN', message: 'Restart connection' } });
   });
   await page.goto(`/auth/mcp/authorize?request_id=${id}#return_token=${capability}`);
-  await expect(page.getByRole('alert')).toContainText('Start a new connection');
+  await expect(page.getByRole('alert').filter({ hasText: 'Start a new connection' })).toBeVisible();
   await page.waitForTimeout(4500);
   expect(calls).toBe(1);
 });
@@ -87,6 +87,6 @@ test('unsafe callback results do not leave the original window', async ({ page }
     status: 'COMPLETE', redirectUri, redirectUrl: 'https://attacker.example/callback?code=opaque',
   } }));
   await page.goto(`/auth/mcp/authorize?request_id=${id}#return_token=${capability}`);
-  await expect(page.getByRole('alert')).toContainText('callback could not be verified');
+  await expect(page.getByRole('alert').filter({ hasText: 'callback could not be verified' })).toBeVisible();
   await expect(page).toHaveURL(/\/auth\/mcp\/authorize\?request_id=/);
 });
