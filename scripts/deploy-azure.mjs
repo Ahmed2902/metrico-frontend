@@ -207,14 +207,8 @@ export async function deployAzure(
     containers: existing.containers?.map((item) => ({ ...item, probes: frontendHealthProbes() })),
   } : existing;
   const container = validateApp(validation, config);
-  let snapshot;
-  let patch;
-  if (config.service === 'frontend') {
-    if (!patchAzure) throw new Error('Frontend deployment requires the template patch adapter.');
-    snapshot = await azure(['containerapp', 'show', ...base, '--query',
-      '{id:id,location:location,template:properties.template}']);
-    patch = frontendReleasePatch(snapshot, config, container);
-  }
+  if (config.service === 'frontend' && !patchAzure)
+    throw new Error('Frontend deployment requires the template patch adapter.');
   // Recheck after Azure reads, immediately before the only resource mutation.
   if ((await latestMain()) !== config.sha) {
     log('Skipping outdated release; main advanced during preflight.');
@@ -224,6 +218,11 @@ export async function deployAzure(
     `Deploying ${config.service} release ${config.sha}; previous ready revision: ${existing.ready ?? 'none'}.`,
   );
   if (config.service === 'frontend') {
+    // Read the full template only after the remote main check. No network request
+    // separates this fresh snapshot from the PATCH; do not replay preflight settings.
+    const snapshot = await azure(['containerapp', 'show', ...base, '--query',
+      '{id:id,location:location,template:properties.template}']);
+    const patch = frontendReleasePatch(snapshot, config, container);
     await patchAzure(snapshot.id, patch);
   } else await azure(
     [

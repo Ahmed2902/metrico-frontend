@@ -107,6 +107,7 @@ function harness(config = deploymentConfig(environment()), options = {}) {
     },
     latestMain: async () => {
       mainReads++;
+      if (mainReads === 2) options.afterMainCheck?.(snapshot);
       return options.main?.(mainReads) ?? sha;
     },
     healthyHttp: async (url, status) => {
@@ -157,6 +158,18 @@ test('frontend release installs all HTTP probes when Azure has no readiness prob
     assert.ok(probe.failureThreshold >= 1 && probe.failureThreshold <= 10);
   }
   assert.equal(probes[0].periodSeconds * probes[0].failureThreshold, 300);
+});
+
+test('frontend reads the current template after the remote main check', async () => {
+  const h = harness(deploymentConfig(environment('frontend')), {
+    afterMainCheck: (snapshot) => {
+      snapshot.template.containers[0].env = [{ name: 'OPERATOR_SETTING', value: 'updated-during-check' }];
+      snapshot.template.scale = { minReplicas: 1, maxReplicas: 4 };
+    },
+  });
+  await deployAzure(h.config, h.dependencies);
+  assert.equal(h.mutations[0].properties.template.containers[0].env[0].value, 'updated-during-check');
+  assert.deepEqual(h.mutations[0].properties.template.scale, { minReplicas: 1, maxReplicas: 4 });
 });
 
 test('frontend patch preserves settings and secret references without changing the source snapshot', () => {
