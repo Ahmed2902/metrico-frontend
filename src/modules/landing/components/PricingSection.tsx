@@ -1,3 +1,4 @@
+import "./pricing.css";
 import Link from "next/link";
 import { STRIDE_PRICING } from "@/shared/config/pricing";
 import { TrackedLink } from "./TrackedLink";
@@ -49,105 +50,71 @@ const comparisonRows = [
 export function PricingSection({ standalone = false }: { standalone?: boolean } = {}) {
   const Heading = standalone ? "h1" : "h2";
   return (
-    <section id="pricing" className="bg-[#eeeeef] px-5 py-20 text-[#24282d] sm:px-6 md:py-24" data-track-view="pricing_view">
-      <div className="mx-auto max-w-[1240px]">
-        <div className="mx-auto max-w-3xl text-center">
-          <div>
-            <Heading className="max-w-3xl text-3xl font-semibold leading-[1.2] tracking-[-0.04em] sm:text-4xl">Two plans. Same product philosophy.</Heading>
-          </div>
-          <div className="mx-auto mt-6 max-w-2xl">
-            <p className="text-lg leading-8 text-[#686c74]">Eligible stores can start a {STRIDE_PRICING.trialDays}-day trial confirmed by Shopify, with Pro-equivalent access. Shopify handles app billing. Pick the plan based on how many paid channels and first-party workflows you need.</p>
-            <Link className="mt-5 inline-flex text-sm font-semibold text-[#555a64] underline decoration-[#b8bbc1] underline-offset-4 transition-colors hover:text-[#24282d]" href="/pricing">See the full pricing page</Link>
-          </div>
-        </div>
+    <section id="pricing" className="metrico-pricing" data-track-view="pricing_view">
+      <div className="metrico-pricing-container">
+        <header className="metrico-pricing-heading">
+          <Heading>Two plans. Same product philosophy.</Heading>
+          <p>Choose the paid channels and storefront insights your team needs. Shopify handles app billing.</p>
+          <span className="metrico-pricing-trial">Eligible stores get a {STRIDE_PRICING.trialDays}-day trial with Pro-equivalent access, confirmed by Shopify.</span>
+          {!standalone ? <Link href="/pricing">See the full pricing page <span aria-hidden="true">↗</span></Link> : null}
+        </header>
 
-        <div className="mt-16 grid gap-5 lg:grid-cols-2">
+        <div className="metrico-plan-grid">
           {plans.map((plan) => {
             const featured = plan.name === "Pro";
             return (
-              <article
-                className={`relative overflow-hidden rounded-2xl border p-7 sm:p-9 ${featured ? "border-[#1e2026] bg-[#191919] text-white " : "border-[#dcdee2] bg-white text-[#24282d] "}`}
-                key={plan.name}
-              >
-
-                <div className="relative flex h-full flex-col">
-                  <div className="flex items-center justify-between gap-4">
-                    <h3 className="text-2xl font-semibold tracking-[-0.03em]">{plan.name}</h3>
-                    {featured ? <span className="rounded-lg border border-white/10 bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-[#c9d0f8]">Best for multi-channel</span> : <span className="text-xs font-semibold text-[#646b74]">For focused teams</span>}
-                  </div>
-
-                  <div className="mt-8 flex items-end gap-2">
-                    <strong className="text-6xl font-semibold tracking-[-0.055em]">{plan.price}</strong>
-                    <span className={`pb-2 text-sm ${featured ? "text-white/75" : "text-[#646b74]"}`}>USD / 30 days</span>
-                  </div>
-
-                  <p className={`mt-5 max-w-md text-base leading-7 ${featured ? "text-white/58" : "text-[#676b73]"}`}>{plan.description}</p>
-                  <p className={`mt-7 max-w-lg border-t pt-6 text-sm leading-6 ${featured ? "border-white/10 text-white/72" : "border-[#e1e3e6] text-[#4f535b]"}`}>{plan.summary}</p>
-
-                  <ul className="mt-7 space-y-0">
-                    {plan.highlights.map((feature) => (
-                      <li className={`grid grid-cols-[12px_1fr] gap-3 border-t py-3.5 text-sm leading-6 first:border-t-0 ${featured ? "border-white/8 text-white/70" : "border-[#e8e9eb] text-[#4f535b]"}`} key={feature}>
-                        <span className={`mt-2 h-1.5 w-1.5 rounded-full ${featured ? "bg-[#91a1ec]" : "bg-[#355cde]"}`} aria-hidden="true" />
-                        <span>{feature}</span>
-                      </li>
-                    ))}
-                  </ul>
-
-                  <TrackedLink
-                    href="/install"
-                    className={featured ? "mt-8 inline-flex min-h-12 items-center justify-center rounded-xl bg-white px-6 text-sm font-semibold !text-[#15171c] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#f0f1f3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#91a1ec] focus-visible:ring-offset-2 focus-visible:ring-offset-[#15171c]" : "mt-8 inline-flex min-h-12 items-center justify-center rounded-xl bg-[#24282d] px-6 text-sm font-semibold !text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#27292f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#355cde] focus-visible:ring-offset-2"}
-                    event="pricing_cta_click"
-                    properties={{ plan: plan.name.toLowerCase() }}
-                  >
-                    Explore plans in Shopify
-                  </TrackedLink>
+              <article className={`metrico-plan${featured ? " metrico-plan-pro" : ""}`} key={plan.name}>
+                <header className="metrico-plan-heading">
+                  <h3>{plan.name}</h3>
+                  <span>{featured ? "For multi-channel teams" : "For focused teams"}</span>
+                </header>
+                <div className="metrico-plan-price">
+                  <strong>{plan.price}</strong>
+                  <span>USD<span>per 30 days</span></span>
                 </div>
+                <p className="metrico-plan-description">{plan.description}</p>
+                <p className="metrico-plan-summary">{plan.summary}</p>
+                <ul className="metrico-plan-features">
+                  {plan.highlights.map((feature) => (
+                    <li key={feature}>
+                      <svg viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true"><path d="m3 8 3 3 7-7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                      <span>{feature}</span>
+                    </li>
+                  ))}
+                </ul>
+                <TrackedLink href="/install" className="metrico-plan-cta" event="pricing_cta_click" properties={{ plan: plan.name.toLowerCase() }}>
+                  Explore plans in Shopify <span aria-hidden="true">↗</span>
+                </TrackedLink>
               </article>
             );
           })}
         </div>
 
-        <div className="mt-24">
-          <div className="grid gap-6 border-b border-black/[0.1] pb-8 md:grid-cols-[1fr_auto] md:items-end">
-            <div>
-              <h3 className="text-3xl font-semibold tracking-[-0.04em] sm:text-4xl">Compare features</h3>
-              <p className="mt-3 max-w-2xl text-base leading-7 text-[#686c74]">The cards explain who each plan is for. This table shows the exact differences.</p>
-            </div>
-            <span className="text-sm text-[#646b74]">All plans use Shopify app billing.</span>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="min-w-[760px] w-full border-collapse text-left">
-              <thead>
-                <tr className="border-b border-black/[0.1]">
-                  <th className="w-[46%] px-0 py-5 text-xs font-semibold uppercase tracking-[0.1em] text-[#646b74]">Feature</th>
-                  <th className="w-[27%] px-5 py-5 text-sm font-semibold">Essentials</th>
-                  <th className="w-[27%] px-5 py-5 text-sm font-semibold">Pro</th>
+        <div className="metrico-comparison">
+          <header className="metrico-comparison-heading">
+            <div><h3>Compare features</h3><p>The same foundation. More depth with Pro.</p></div>
+            <span>All plans use Shopify app billing.</span>
+          </header>
+          <table className="metrico-comparison-table">
+            <caption className="sr-only">Metrico Essentials and Pro feature comparison</caption>
+            <colgroup><col className="metrico-comparison-label" /><col /><col className="metrico-comparison-pro" /></colgroup>
+            <thead><tr><th scope="col">Feature</th><th scope="col">Essentials</th><th scope="col">Pro</th></tr></thead>
+            <tbody>
+              {comparisonRows.map(([feature, essentials, pro], index) => (
+                <tr className={index === 0 || index === 6 || index === 8 || index === 11 ? "metrico-comparison-group" : undefined} key={feature}>
+                  <th scope="row">{feature}</th>
+                  <td>{essentials === "—" ? <><span aria-hidden="true">—</span><span className="sr-only">Not included</span></> : essentials}</td>
+                  <td>{pro}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {comparisonRows.map(([feature, essentials, pro]) => (
-                  <tr className="border-b border-[#ececef]" key={feature}>
-                    <th scope="row" className="px-0 py-4 text-sm font-medium text-[#30333a]">{feature}</th>
-                    <td className={`px-5 py-4 text-sm ${essentials === "—" ? "text-[#646b74]" : "text-[#5d6168]"}`}>{essentials}</td>
-                    <td className="px-5 py-4 text-sm font-medium text-[#30333a]">{pro}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="mt-8 flex flex-col gap-4 border-t border-black/[0.1] pt-7 sm:flex-row sm:items-center sm:justify-between">
-            <p className="max-w-2xl text-sm leading-6 text-[#646b74]">Configured server-side purchase delivery depends on the supported paid channels you connect. Metrico only presents capabilities that are available for the connected provider and current plan.</p>
-            <TrackedLink
-              href="/install"
-              className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-[#24282d] px-5 text-sm font-semibold !text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#27292f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#355cde] focus-visible:ring-offset-2"
-              event="pricing_cta_click"
-              properties={{ plan: "comparison" }}
-            >
-              Explore plans in Shopify
+              ))}
+            </tbody>
+          </table>
+          <footer className="metrico-comparison-footer">
+            <p>Server-side purchase delivery depends on your connected providers and plan. Metrico shows the capabilities available for your store.</p>
+            <TrackedLink href="/install" className="metrico-comparison-cta" event="pricing_cta_click" properties={{ plan: "comparison" }}>
+              Explore plans in Shopify <span aria-hidden="true">↗</span>
             </TrackedLink>
-          </div>
+          </footer>
         </div>
       </div>
     </section>

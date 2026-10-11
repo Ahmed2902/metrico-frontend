@@ -1,4 +1,45 @@
+import { mkdirSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import { parseShopifyListing } from "../../src/shared/config/shopify-listing.mjs";
+
+test("install buttons use the configured Shopify listing across public pages", async ({ page }) => {
+  const listing = parseShopifyListing(process.env.NEXT_PUBLIC_SHOPIFY_APP_STORE_URL);
+  const destination = listing ?? "/install";
+  for (const path of ["/", "/pricing", "/integrations/meta-capi", "/guides/inventory-aware-advertising"]) {
+    await page.goto(path);
+    const links = page.getByRole("link", { name: /Install on Shopify|Explore plans in Shopify/i });
+    expect(await links.count()).toBeGreaterThan(0);
+    for (const link of await links.all()) await expect(link).toHaveAttribute("href", destination);
+  }
+  if (listing) {
+    await page.route("https://apps.shopify.com/**", route => route.fulfill({ contentType: "text/html", body: "<h1>Shopify listing test destination</h1>" }));
+    await page.getByRole("link", { name: "Install on Shopify", exact: true }).first().click();
+    await expect(page).toHaveURL(listing);
+    await expect(page.getByRole("heading", { name: "Shopify listing test destination" })).toBeVisible();
+  } else {
+    await page.goto("/install");
+    await expect(page.getByText(/Shopify App Store listing is coming soon/)).toBeVisible();
+  }
+});
+
+test("pricing stays aligned and the comparison fits the viewport", async ({ page, isMobile }, testInfo) => {
+  await page.goto("/pricing");
+  const cards = page.locator(".metrico-plan");
+  await expect(cards).toHaveCount(2);
+  await expect(cards.nth(0)).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(cards.nth(1)).toHaveCSS("background-color", "rgb(25, 25, 25)");
+  const table = page.getByRole("table", { name: "Metrico Essentials and Pro feature comparison" });
+  await expect(table.getByRole("columnheader", { name: "Essentials", exact: true })).toBeVisible();
+  await expect(table.getByRole("columnheader", { name: "Pro", exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  mkdirSync("artifacts/visual", { recursive: true });
+  await page.locator("#pricing").screenshot({ path: `artifacts/visual/pricing-${testInfo.project.name}.png` });
+  if (!isMobile) {
+    const first = await cards.nth(0).locator(".metrico-plan-cta").boundingBox();
+    const second = await cards.nth(1).locator(".metrico-plan-cta").boundingBox();
+    expect(Math.abs(first!.y - second!.y)).toBeLessThan(2);
+  }
+});
 
 test("landing leads with the merchant decision promise", async ({ page }) => {
   await page.goto("/");
