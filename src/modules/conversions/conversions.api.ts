@@ -71,6 +71,23 @@ export function getConversionDestinations(storeId: string) {
   return storeApi<{ items: Destination[] }>(storeId, '/conversion-delivery/destinations');
 }
 
+export type TrackingTestResult = {
+  provider: AdProvider;
+  status: 'TEST_EVENT_ACCEPTED' | 'VALIDATION_PASSED';
+  testId: string;
+  providerRequestId: string | null;
+  checkedAt: string;
+  liveDeliveryVerified: false;
+  validationWarningCount: number;
+};
+
+export function testTrackingDestination(storeId: string, id: string, testEventCode?: string) {
+  return storeApi<TrackingTestResult>(storeId, `/conversion-delivery/destinations/${encodeURIComponent(id)}/test`, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(testEventCode ? { testEventCode } : {}),
+  });
+}
+
 export function getManagedConversionOptions(storeId: string, provider: AdProvider) {
   return storeApi<ManagedConversionOptions>(
     storeId,

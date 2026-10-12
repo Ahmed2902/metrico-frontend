@@ -79,10 +79,10 @@ export function analyticsPeriodPreset(
   const today = storeDate(timeZone, now);
   const label = ANALYTICS_PERIOD_OPTIONS.find((option) => option.key === key)?.label ?? "Last 30 days";
 
-  if (key === "LAST_7") return { key, label, range: { days: 7 } };
-  if (key === "LAST_14") return { key, label, range: { days: 14 } };
-  if (key === "LAST_30") return { key, label, range: { days: 30 } };
-  if (key === "LAST_90") return { key, label, range: { days: 90 } };
+  if (["LAST_7", "LAST_14", "LAST_30", "LAST_90"].includes(key)) {
+    const days = Number(key.slice(5));
+    return { key, label, range: { days, from: addDays(today, -(days - 1)), to: today } };
+  }
 
   if (key === "TODAY") {
     return { key, label, range: { days: 1, from: today, to: today } };

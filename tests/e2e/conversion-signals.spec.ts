@@ -48,6 +48,7 @@ test("signal coverage is factual, accessible and protected matching stays approv
     [`GET ${base}/signal-health`]: { json: health },
   });
   await page.goto("/app/integrations");
+  await page.getByText("Advanced tracking settings and diagnostics", { exact: true }).click();
   const panel = page.getByRole("region", { name: "Conversion signal quality" });
   await expect(
     panel.getByRole("heading", { name: "Conversion signals", exact: true }),
@@ -165,6 +166,7 @@ test("owner can opt into supported funnel sharing without customer approval", as
     },
   });
   await page.goto("/app/integrations");
+  await page.getByText("Advanced tracking settings and diagnostics", { exact: true }).click();
   await page
     .getByRole("checkbox", { name: "Share storefront funnel events" })
     .focus();
@@ -268,6 +270,7 @@ for (const funnelEvents of [true, false]) {
       },
     });
     await page.goto("/app/integrations");
+  await page.getByText("Advanced tracking settings and diagnostics", { exact: true }).click();
     const panel = page.getByRole("region", {
       name: "Conversion signal quality",
     });
@@ -329,6 +332,7 @@ test("paired Meta sharing requires explicit ownership and disabling the funnel a
     },
   });
   await page.goto("/app/integrations");
+  await page.getByText("Advanced tracking settings and diagnostics", { exact: true }).click();
   const pairing = page.getByRole("checkbox", {
     name: "Pair Meta storefront browser and server events",
   });
@@ -407,6 +411,7 @@ test("browser failures and ambiguous catalog mappings have explanations without 
     },
   });
   await page.goto("/app/integrations");
+  await page.getByText("Advanced tracking settings and diagnostics", { exact: true }).click();
   await expect(
     page.getByText("12 of 20 observed item lines", { exact: false }),
   ).toBeVisible();
