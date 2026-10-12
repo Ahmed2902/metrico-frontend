@@ -450,7 +450,7 @@ for (const mode of ['ready', 'permission', 'empty'] as const) {
       await expect(page.getByRole('button', { name: 'Turn on purchase sharing' })).toHaveCount(0);
     } else {
       await expect(page.getByText(/Website tags and manager-owned actions are not eligible/)).toBeVisible();
-      await expect(page.getByRole('link', { name: 'Check Google Ads connection' })).toHaveAttribute('href', '/app/integrations#google-ads');
+      await expect(page.getByRole('link', { name: 'Review selected Google Ads account' })).toHaveAttribute('href', '/app/integrations#google-ads');
       await expect(page.getByRole('button', { name: 'Turn on purchase sharing' })).toHaveCount(0);
     }
     await expect(page.locator('input[type="password"]')).toHaveCount(0);
