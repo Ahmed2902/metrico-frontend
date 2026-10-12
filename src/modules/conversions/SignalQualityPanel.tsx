@@ -55,11 +55,12 @@ type FunnelFact = {
   acknowledged: number;
   browserReported: number;
 };
-type SignalHealth = {
+export type SignalHealth = {
   commercePurchases: number;
   enhancedMatchingApproved: boolean;
   providers: Array<{
     provider: AdProvider;
+    purchases?: { orders: number; accepted: number; waiting: number; failed: number; notQueued: number };
     connection?: {
       status: string;
       tokenExpired?: boolean;
@@ -79,7 +80,7 @@ const labels = {
   phone: "Phone",
   externalId: "Customer identifier",
   userAgent: "Browser context",
-  ip: "Purchase IP context",
+  ip: "Shopper network context",
 } as const;
 function countCoverage(facts: Fact[]) {
   return facts.reduce<Coverage>(
@@ -106,6 +107,7 @@ const reasons: Record<string, string> = {
   SHOPIFY_MATCHING_API_UPGRADE_REQUIRED:
     "Update the Shopify connection API version to enable verified customer matching.",
   CONSENT_BLOCKED: "The shopper withdrew advertising permission.",
+  WAITING_FOR_MATCH: "Waiting briefly for permitted matching information.",
   MISSING_MATCH_IDENTIFIER: "No permitted matching identifier is available.",
   CONNECTION_REAUTH_REQUIRED: "Reconnect this ad channel to resume sharing.",
   ENTITLEMENT_BLOCKED: "Your current plan does not include this ad channel.",

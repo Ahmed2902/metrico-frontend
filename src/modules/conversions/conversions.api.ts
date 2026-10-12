@@ -52,6 +52,7 @@ export type ManagedConversionOptions = {
 };
 
 export type ConversionDelivery = {
+  reasonCode?: string | null;
   id: string;
   provider: AdProvider;
   shopifyOrderId: string | null;
@@ -135,3 +136,17 @@ export function getConversionDeliveries(storeId: string, provider: AdProvider | 
   );
 }
 
+
+export type PurchaseTestOrder = { id: string; name: string; shopifyCreatedAt: string; currentTotalAmount: string | null; currencyCode: string };
+export type PurchaseTestResult = { id: string; provider: AdProvider; status: string; reasonCode: string | null; lastError?: string | null; providerRequestId?: string | null; testOnly: true; googleValidationOnly: boolean };
+export function getPurchaseTestOrders(storeId: string) {
+  return storeApi<{ orders: PurchaseTestOrder[] }>(storeId, '/conversion-delivery/test-orders');
+}
+export function queuePurchaseTest(storeId: string, destinationId: string, orderId: string, testEventCode?: string) {
+  return storeApi<PurchaseTestResult>(storeId, `/conversion-delivery/destinations/${encodeURIComponent(destinationId)}/test-purchase`, {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ orderId, ...(testEventCode ? { testEventCode } : {}) }),
+  });
+}
+export function getPurchaseTestResult(storeId: string, id: string) {
+  return storeApi<PurchaseTestResult>(storeId, `/conversion-delivery/tests/${encodeURIComponent(id)}`);
+}

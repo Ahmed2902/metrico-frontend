@@ -1,0 +1,54 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { getPurchaseTestOrders, getPurchaseTestResult, queuePurchaseTest, providerNames, type Destination, type PurchaseTestOrder, type PurchaseTestResult } from './conversions.api';
+import { StatePanel } from '@/shared/components/ui/StatePanel';
+
+export function PurchaseCheckoutTest({ storeId, destination, testCode }: { storeId: string; destination: Destination; testCode: string }) {
+  const [orders, setOrders] = useState<PurchaseTestOrder[] | null>(null);
+  const [orderId, setOrderId] = useState('');
+  const [result, setResult] = useState<PurchaseTestResult | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const google = destination.provider === 'GOOGLE_ADS';
+  const pending = result && ['PENDING', 'PROCESSING', 'RETRY'].includes(result.status);
+  useEffect(() => {
+    if (!pending || !result?.id) return;
+    let active = true;
+    const timer = setTimeout(() => {
+      void getPurchaseTestResult(storeId, result.id).then(value => { if (active) { setResult(value); setError(null); } })
+        .catch(err => { if (active) setError(err instanceof Error ? err.message : 'Test status could not be checked.'); });
+    }, 5000);
+    return () => { active = false; clearTimeout(timer); };
+  }, [pending, result, storeId]);
+  async function loadOrders() {
+    setBusy(true); setError(null);
+    try { const value = await getPurchaseTestOrders(storeId); setOrders(value.orders); setOrderId(value.orders[0]?.id ?? ''); }
+    catch (err) { setError(err instanceof Error ? err.message.replace(/\s*\([A-Z0-9_]+\)\s*$/, '') : 'Test orders could not be loaded.'); }
+    finally { setBusy(false); }
+  }
+  async function run() {
+    if (!orderId || busy || (!google && !testCode.trim())) return;
+    setBusy(true); setError(null);
+    try { setResult(await queuePurchaseTest(storeId, destination.id, orderId, google ? undefined : testCode.trim())); }
+    catch (err) { setError(err instanceof Error ? err.message.replace(/\s*\([A-Z0-9_]+\)\s*$/, '') : 'Checkout test could not start.'); }
+    finally { setBusy(false); }
+  }
+  return <details className="mt-5"><summary className="cursor-pointer font-medium">Test a complete checkout · Development stores</summary>
+    <div className="mt-3" aria-label="Development-store checkout test">
+      <p>Accept advertising consent on your storefront, complete a Shopify test-payment checkout, then load the synchronized order below. This uses the normal Metrico queue and worker.</p>
+      <p className="merchant-muted mt-2">{google ? 'Google validates the purchase request without uploading it.' : `The purchase is sent with your ${providerNames[destination.provider]} test code. Use a dedicated test tracking source and confirm it in Test Events.`} These deliveries are excluded from Metrico’s live tracking totals.</p>
+      <button className="secondary-button mt-3" disabled={busy || Boolean(pending)} onClick={() => void loadOrders()}>Load test orders</button>
+      {orders ? orders.length ? <label className="merchant-field mt-3"><span>Test-payment order</span><select value={orderId} onChange={event => { setOrderId(event.target.value); setResult(null); }} disabled={Boolean(pending)}>
+        {orders.map(order => <option key={order.id} value={order.id}>{order.name} · {order.currentTotalAmount} {order.currencyCode}</option>)}
+      </select></label> : <p className="merchant-muted mt-3">No recent test orders are synchronized. Complete a test checkout, wait for Shopify synchronization, then load again.</p> : null}
+      {orders?.length ? <button className="secondary-button mt-3" disabled={busy || Boolean(pending) || !orderId || (!google && !testCode.trim())} onClick={() => void run()}>{busy ? 'Starting…' : 'Run checkout test'}</button> : null}
+      {error ? <StatePanel tone="error" title="Checkout test needs attention." description={error} /> : null}
+      {result ? <div role="status" className="merchant-inline-notice mt-3"><strong>{result.status === 'DELIVERED' ? 'Channel accepted the checkout test.' : result.reasonCode === 'VALIDATION_PASSED' ? 'Google purchase validation passed. No conversion was uploaded.' : result.reasonCode === 'VALIDATION_WARNINGS' ? 'Google returned validation warnings.' : pending ? 'Checkout test queued or retrying.' : 'Checkout test needs attention.'}</strong>
+        <p>{result.lastError ?? (result.status === 'DELIVERED' ? 'Confirm the matching Purchase in the channel’s Test Events screen. Acceptance is not proof of ad attribution.' : 'This test does not count as a live purchase delivery.')}</p>
+        <details className="mt-2"><summary className="cursor-pointer">Checkout test reference</summary><p className="break-all">{result.id}</p>{result.providerRequestId ? <p className="break-all">{result.providerRequestId}</p> : null}</details>
+        {error && pending ? <button className="secondary-button mt-2" onClick={() => { void getPurchaseTestResult(storeId, result.id).then(setResult).catch(() => undefined); }}>Check test status again</button> : null}
+      </div> : null}
+    </div>
+  </details>;
+}

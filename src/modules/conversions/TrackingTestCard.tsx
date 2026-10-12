@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
+import { PurchaseCheckoutTest } from './PurchaseCheckoutTest';
 import { StatePanel } from '@/shared/components/ui/StatePanel';
 import { providerNames, testTrackingDestination, type Destination, type TrackingTestResult } from './conversions.api';
 
@@ -36,5 +37,6 @@ export function TrackingTestCard({ storeId, destination }: { storeId: string; de
       {result.validationWarningCount > 0 ? <p>Google returned {result.validationWarningCount} warning(s). Review the destination in Google Ads before treating the setup as ready.</p> : null}
       <details className="mt-3"><summary className="cursor-pointer">Test reference</summary><p className="break-all">{result.testId}</p>{result.providerRequestId ? <p className="break-all">{result.providerRequestId}</p> : null}<p>{new Date(result.checkedAt).toLocaleString()}</p></details>
     </div> : null}
+    <PurchaseCheckoutTest key={`${storeId}:${destination.id}`} storeId={storeId} destination={destination} testCode={code} />
   </section>;
 }

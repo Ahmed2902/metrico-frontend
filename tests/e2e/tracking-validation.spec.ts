@@ -71,3 +71,41 @@ test('Last 30 days includes today in the store timezone and contains exactly 30 
   await expect(panel.getByRole('status')).toContainText('Last event received:');
   await expect(panel.getByRole('status')).toContainText('This checks collection in Metrico.');
  });
+
+test('checkout test uses a synchronized test order and waits for worker acknowledgment', async ({ page }) => {
+  let body: unknown;
+  const orderId = '22222222-2222-4222-8222-222222222222';
+  const testId = '33333333-3333-4333-8333-333333333333';
+  await installSignedInApiMock(page, { ...overrides,
+    [`GET ${base}/test-orders`]: { json: { orders: [{ id: orderId, name: '#1001', currentTotalAmount: '15.00', currencyCode: 'USD' }] } },
+    [`POST ${base}/destinations/${destination.id}/test-purchase`]: request => {
+      body = request.postDataJSON();
+      return { json: { id: testId, provider: 'META', status: 'PENDING', testOnly: true } };
+    },
+    [`GET ${base}/tests/${testId}`]: { json: { id: testId, provider: 'META', status: 'DELIVERED', providerRequestId: 'real-test-receipt', testOnly: true } },
+  });
+  await page.goto('/app/integrations');
+  const panel = page.getByRole('region', { name: 'Meta tracking test' });
+  await panel.getByText('Test a complete checkout · Development stores', { exact: true }).click();
+  await panel.getByRole('button', { name: 'Load test orders' }).click();
+  await expect(panel.getByLabel('Test-payment order')).toHaveValue(orderId);
+  await expect(panel.getByRole('button', { name: 'Run checkout test' })).toBeDisabled();
+  await panel.getByLabel('Meta test code').fill('TEST123');
+  await panel.getByRole('button', { name: 'Run checkout test' }).click();
+  await expect(panel.getByRole('status')).toContainText('Checkout test queued or retrying.');
+  await expect(panel.getByRole('status')).toContainText('Channel accepted the checkout test.', { timeout: 15000 });
+  expect(body).toEqual({ orderId, testEventCode: 'TEST123' });
+  await expect(panel.getByRole('status')).toContainText('Acceptance is not proof of ad attribution.');
+});
+
+test('purchase health separates Shopify orders, delivery acceptance and missing eligibility', async ({ page }) => {
+  await installSignedInApiMock(page, { ...overrides,
+    [`GET ${base}/signal-health`]: { json: { commercePurchases: 100, providers: [{ provider: 'META', purchases: { orders: 100, accepted: 80, waiting: 5, failed: 3, notQueued: 12 }, destinations: [], facts: [] }] } },
+  });
+  await page.goto('/app/integrations');
+  const panel = page.getByRole('region', { name: 'Purchase tracking health' });
+  await expect(panel).toContainText('Shopify purchases');
+  await expect(panel).toContainText('80');
+  await expect(panel).toContainText('Some purchases have not been queued.');
+  await expect(panel).toContainText('does not confirm ad attribution');
+});
