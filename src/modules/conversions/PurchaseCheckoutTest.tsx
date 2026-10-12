@@ -36,7 +36,7 @@ export function PurchaseCheckoutTest({ storeId, destination, testCode }: { store
   }
   return <details className="mt-5"><summary className="cursor-pointer font-medium">Test a complete checkout · Development stores</summary>
     <div className="mt-3" aria-label="Development-store checkout test">
-      <p>Accept advertising consent on your storefront, complete a Shopify test-payment checkout, then load the synchronized order below. This uses the normal Metrico queue and worker.</p>
+      <p>Accept advertising consent on your storefront, complete a Shopify test-payment checkout, then load the synchronized order below. This checks Shopify order capture, matching and channel delivery.</p>
       <p className="merchant-muted mt-2">{google ? 'Google validates the purchase request without uploading it.' : `The purchase is sent with your ${providerNames[destination.provider]} test code. Use a dedicated test tracking source and confirm it in Test Events.`} These deliveries are excluded from Metrico’s live tracking totals.</p>
       <button className="secondary-button mt-3" disabled={busy || Boolean(pending)} onClick={() => void loadOrders()}>Load test orders</button>
       {orders ? orders.length ? <label className="merchant-field mt-3"><span>Test-payment order</span><select value={orderId} onChange={event => { setOrderId(event.target.value); setResult(null); }} disabled={Boolean(pending)}>

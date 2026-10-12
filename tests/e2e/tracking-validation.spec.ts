@@ -98,7 +98,7 @@ test('checkout test uses a synchronized test order and waits for worker acknowle
   await expect(panel.getByRole('status')).toContainText('Acceptance is not proof of ad attribution.');
 });
 
-test('purchase health separates Shopify orders, delivery acceptance and missing eligibility', async ({ page }) => {
+test('purchase health separates Shopify orders, delivery acceptance and missing eligibility', async ({ page }, testInfo) => {
   await installSignedInApiMock(page, { ...overrides,
     [`GET ${base}/signal-health`]: { json: { commercePurchases: 100, providers: [{ provider: 'META', purchases: { orders: 100, accepted: 80, waiting: 5, failed: 3, notQueued: 12 }, destinations: [], facts: [] }] } },
   });
@@ -108,4 +108,5 @@ test('purchase health separates Shopify orders, delivery acceptance and missing 
   await expect(panel).toContainText('80');
   await expect(panel).toContainText('Some purchases have not been queued.');
   await expect(panel).toContainText('does not confirm ad attribution');
+  await panel.screenshot({ path: testInfo.outputPath('purchase-tracking-health.png') });
 });
