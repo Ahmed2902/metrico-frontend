@@ -334,10 +334,10 @@ export function ConversionDeliveryPanel() {
                 </div>
               </section>
             ) : (
-              <p className="merchant-muted">Only store owners and admins can change purchase sharing.</p>
+              <p className="merchant-muted">Only store owners and admins can change purchase sharing. Use the activity channel selector below to inspect purchase health.</p>
             )}
 
-            <PurchaseTrackingHealth storeId={store.id} provider={provider} />
+            <PurchaseTrackingHealth storeId={store.id} provider={canManage ? provider : filter || destinations.data?.items.find(item => item.status === 'ACTIVE')?.provider || provider} />
 
             {canManage && activeProviderDestination ? <TrackingTestCard key={activeProviderDestination.id} storeId={store.id} destination={activeProviderDestination} /> : null}
 

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { installSignedInApiMock } from './helpers/mock-api';
+import { installSignedInApiMock, testStore } from './helpers/mock-api';
 const base = '/v1/stores/store_test_1/conversion-delivery';
 const destination = { id: '11111111-1111-4111-8111-111111111111', provider: 'META', externalId: 'pixel-123', displayName: 'Store tracking', status: 'ACTIVE', configJson: { authSource: 'META_CONNECTION', adAccountId: 'act_123' } };
 const overrides = {
@@ -109,4 +109,55 @@ test('purchase health separates Shopify orders, delivery acceptance and missing 
   await expect(panel).toContainText('Some purchases have not been queued.');
   await expect(panel).toContainText('does not confirm ad attribution');
   await panel.screenshot({ path: testInfo.outputPath('purchase-tracking-health.png') });
+});
+
+
+test('Google checkout validation remains validation-only even with a delivered terminal status', async ({ page }) => {
+  await installSignedInApiMock(page, { ...overrides,
+    [`GET ${base}/destinations`]: { json: { items: [{ ...destination, provider: 'GOOGLE_ADS' }] } },
+    [`GET ${base}/test-orders`]: { json: { orders: [{ id: 'order', name: '#1', currentTotalAmount: '15', currencyCode: 'USD' }] } },
+    [`POST ${base}/destinations/${destination.id}/test-purchase`]: { json: { id: 'test', provider: 'GOOGLE_ADS', status: 'DELIVERED', reasonCode: 'VALIDATION_PASSED', googleValidationOnly: true, testOnly: true } },
+  });
+  await page.goto('/app/integrations');
+  await page.getByLabel('Ad channel for purchase sharing').selectOption('GOOGLE_ADS');
+  const panel = page.getByRole('region', { name: 'Google Ads tracking test' });
+  await panel.getByText('Test a complete checkout · Development stores', { exact: true }).click();
+  await panel.getByRole('button', { name: 'Load test orders' }).click();
+  await panel.getByRole('button', { name: 'Run checkout test' }).click();
+  await expect(panel.getByRole('status')).toContainText('No conversion was uploaded.');
+  await expect(panel.getByRole('status')).not.toContainText('Channel accepted the checkout test.');
+  await expect(panel.getByRole('status')).not.toContainText('Test Events screen');
+});
+
+test('a successful manual checkout-status retry clears an earlier polling error', async ({ page }) => {
+  let checks = 0;
+  await installSignedInApiMock(page, { ...overrides,
+    [`GET ${base}/test-orders`]: { json: { orders: [{ id: 'order', name: '#1', currentTotalAmount: '15', currencyCode: 'USD' }] } },
+    [`POST ${base}/destinations/${destination.id}/test-purchase`]: { json: { id: 'test', provider: 'META', status: 'PENDING', testOnly: true } },
+    [`GET ${base}/tests/test`]: () => ++checks === 1 ? { status: 503, json: { error: { message: 'Temporary status outage' } } } : { json: { id: 'test', provider: 'META', status: 'DELIVERED', testOnly: true } },
+  });
+  await page.goto('/app/integrations');
+  const panel = page.getByRole('region', { name: 'Meta tracking test' });
+  await panel.getByLabel('Meta test code').fill('TEST123');
+  await panel.getByText('Test a complete checkout · Development stores', { exact: true }).click();
+  await panel.getByRole('button', { name: 'Load test orders' }).click();
+  await panel.getByRole('button', { name: 'Run checkout test' }).click();
+  await panel.getByRole('button', { name: 'Check test status again' }).click({ timeout: 15000 });
+  await expect(panel.getByRole('status')).toContainText('Channel accepted the checkout test.');
+  await expect(panel).not.toContainText('Temporary status outage');
+  await expect(panel.getByRole('button', { name: 'Check test status again' })).toHaveCount(0);
+});
+
+test('read-only members can inspect their active channel and change purchase health with the activity filter', async ({ page }) => {
+  await installSignedInApiMock(page, { ...overrides,
+    'GET /v1/stores': { json: { stores: [{ ...testStore, role: 'MEMBER' }] } },
+    [`GET ${base}/destinations`]: { json: { items: [{ ...destination, provider: 'GOOGLE_ADS' }] } },
+    [`GET ${base}/signal-health`]: { json: { commercePurchases: 1, providers: ['META', 'GOOGLE_ADS'].map(provider => ({ provider, purchases: { orders: 1, accepted: 0, waiting: 0, failed: 0, notQueued: 1 }, destinations: [], facts: [] })) } },
+  });
+  await page.goto('/app/integrations');
+  const health = page.getByRole('region', { name: 'Purchase tracking health' });
+  await expect(health).toContainText('Are your purchases reaching Google Ads?');
+  await page.getByLabel('Purchase sharing activity channel').selectOption('META');
+  await expect(health).toContainText('Are your purchases reaching Meta?');
+  await expect(page.getByRole('button', { name: 'Turn on purchase sharing' })).toHaveCount(0);
 });

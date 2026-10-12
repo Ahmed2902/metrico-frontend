@@ -12,6 +12,7 @@ export function PurchaseCheckoutTest({ storeId, destination, testCode }: { store
   const [error, setError] = useState<string | null>(null);
   const google = destination.provider === 'GOOGLE_ADS';
   const pending = result && ['PENDING', 'PROCESSING', 'RETRY'].includes(result.status);
+  const validationOnly = google || result?.googleValidationOnly === true || ['VALIDATION_PASSED', 'VALIDATION_WARNINGS'].includes(result?.reasonCode ?? '');
   useEffect(() => {
     if (!pending || !result?.id) return;
     let active = true;
@@ -25,6 +26,13 @@ export function PurchaseCheckoutTest({ storeId, destination, testCode }: { store
     setBusy(true); setError(null);
     try { const value = await getPurchaseTestOrders(storeId); setOrders(value.orders); setOrderId(value.orders[0]?.id ?? ''); }
     catch (err) { setError(err instanceof Error ? err.message.replace(/\s*\([A-Z0-9_]+\)\s*$/, '') : 'Test orders could not be loaded.'); }
+    finally { setBusy(false); }
+  }
+  async function refreshStatus() {
+    if (!result?.id || busy) return;
+    setBusy(true);
+    try { const value = await getPurchaseTestResult(storeId, result.id); setResult(value); setError(null); }
+    catch (err) { setError(err instanceof Error ? err.message : 'Test status could not be checked.'); }
     finally { setBusy(false); }
   }
   async function run() {
@@ -44,10 +52,10 @@ export function PurchaseCheckoutTest({ storeId, destination, testCode }: { store
       </select></label> : <p className="merchant-muted mt-3">No recent test orders are synchronized. Complete a test checkout, wait for Shopify synchronization, then load again.</p> : null}
       {orders?.length ? <button className="secondary-button mt-3" disabled={busy || Boolean(pending) || !orderId || (!google && !testCode.trim())} onClick={() => void run()}>{busy ? 'Starting…' : 'Run checkout test'}</button> : null}
       {error ? <StatePanel tone="error" title="Checkout test needs attention." description={error} /> : null}
-      {result ? <div role="status" className="merchant-inline-notice mt-3"><strong>{result.status === 'DELIVERED' ? 'Channel accepted the checkout test.' : result.reasonCode === 'VALIDATION_PASSED' ? 'Google purchase validation passed. No conversion was uploaded.' : result.reasonCode === 'VALIDATION_WARNINGS' ? 'Google returned validation warnings.' : pending ? 'Checkout test queued or retrying.' : 'Checkout test needs attention.'}</strong>
-        <p>{result.lastError ?? (result.status === 'DELIVERED' ? 'Confirm the matching Purchase in the channel’s Test Events screen. Acceptance is not proof of ad attribution.' : 'This test does not count as a live purchase delivery.')}</p>
+      {result ? <div role="status" className="merchant-inline-notice mt-3"><strong>{pending ? 'Checkout test queued or retrying.' : validationOnly ? result.reasonCode === 'VALIDATION_WARNINGS' ? 'Google returned validation warnings.' : result.reasonCode === 'VALIDATION_PASSED' || result.status === 'DELIVERED' ? 'Google purchase validation passed. No conversion was uploaded.' : 'Google purchase validation needs attention.' : result.status === 'DELIVERED' ? 'Channel accepted the checkout test.' : 'Checkout test needs attention.'}</strong>
+        <p>{result.lastError ?? (validationOnly ? 'No conversion was uploaded. This checks the purchase request, not live delivery or attribution.' : result.status === 'DELIVERED' ? 'Confirm the matching Purchase in the channel’s Test Events screen. Acceptance is not proof of ad attribution.' : 'This test does not count as a live purchase delivery.')}</p>
         <details className="mt-2"><summary className="cursor-pointer">Checkout test reference</summary><p className="break-all">{result.id}</p>{result.providerRequestId ? <p className="break-all">{result.providerRequestId}</p> : null}</details>
-        {error && pending ? <button className="secondary-button mt-2" onClick={() => { void getPurchaseTestResult(storeId, result.id).then(setResult).catch(() => undefined); }}>Check test status again</button> : null}
+        {error && pending ? <button className="secondary-button mt-2" disabled={busy} onClick={() => void refreshStatus()}>Check test status again</button> : null}
       </div> : null}
     </div>
   </details>;
