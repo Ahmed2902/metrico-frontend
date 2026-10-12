@@ -122,6 +122,7 @@ test("creative list surfaces observed retention, including video inferred from p
 });
 
 test("creative detail keeps the 95% checkpoint and canonical scope on its return link", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-10-12T12:00:00Z") });
   await installSignedInApiMock(page, {
     "GET /v1/stores/store_test_1/analytics/creatives/creative_internal_1": {
       json: {
@@ -149,7 +150,7 @@ test("creative detail keeps the 95% checkpoint and canonical scope on its return
   await expect(page.getByText(/largest observed loss: 50% → 75%/i)).toBeVisible();
   expect(detailRequests.at(-1)?.searchParams.get("accountId")).toBe("act_1");
   expect(detailRequests.at(-1)?.searchParams.has("canonicalAccountId")).toBe(false);
-  await expect(page.getByRole("link", { name: "Back to creatives" })).toHaveAttribute("href", "/app/ads/creatives?days=30&provider=META&accountId=11111111-1111-4111-8111-111111111111&currency=USD");
+  await expect(page.getByRole("link", { name: "Back to creatives" })).toHaveAttribute("href", "/app/ads/creatives?from=2026-09-13&to=2026-10-12&days=30&provider=META&accountId=11111111-1111-4111-8111-111111111111&currency=USD");
 });
 
 test("non-video creatives never receive fabricated retention metrics", async ({ page }) => {
