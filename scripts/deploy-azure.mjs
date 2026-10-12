@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { appendFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { appendFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
@@ -122,10 +123,70 @@ export function validateApp(app, config) {
 const appQuery =
   '{mode:properties.configuration.activeRevisionsMode,external:properties.configuration.ingress.external,port:properties.configuration.ingress.targetPort,fqdn:properties.configuration.ingress.fqdn,registries:properties.configuration.registries[].{server:server,passwordSecretRef:passwordSecretRef},scale:properties.template.scale,latest:properties.latestRevisionName,ready:properties.latestReadyRevisionName,containers:properties.template.containers[].{name:name,image:image,command:command,args:args,probes:probes}}';
 
+export function frontendHealthProbes() {
+  return ['Startup', 'Readiness', 'Liveness'].map((type) => ({
+    type,
+    httpGet: { path: '/api/health', port: 3000, scheme: 'HTTP' },
+    initialDelaySeconds: type === 'Liveness' ? 30 : 10,
+    periodSeconds: type === 'Startup' ? 30 : 10,
+    timeoutSeconds: 5,
+    successThreshold: 1,
+    failureThreshold: type === 'Startup' ? 10 : type === 'Liveness' ? 6 : 3,
+  }));
+}
+
+export function frontendReleasePatch(snapshot, config, containerName) {
+  const parts = snapshot?.id?.split('/');
+  if (
+    config.service !== 'frontend' || !parts || parts.length !== 9 ||
+    parts[1]?.toLowerCase() !== 'subscriptions' ||
+    !/^[a-f0-9-]{36}$/i.test(parts[2] ?? '') ||
+    parts[3]?.toLowerCase() !== 'resourcegroups' ||
+    parts[4]?.toLowerCase() !== config.group.toLowerCase() ||
+    parts[5]?.toLowerCase() !== 'providers' ||
+    parts[6]?.toLowerCase() !== 'microsoft.app' ||
+    parts[7]?.toLowerCase() !== 'containerapps' ||
+    parts[8]?.toLowerCase() !== config.app.toLowerCase() ||
+    !snapshot.location || snapshot.template?.containers?.length !== 1 ||
+    snapshot.template.containers[0].name !== containerName
+  ) throw new Error('Cannot safely prepare the existing frontend Container App template.');
+  const container = structuredClone(snapshot.template.containers[0]);
+  if (container.command?.length || container.args?.length)
+    throw new Error('Clear Azure command and arguments overrides before enabling deployment.');
+  container.image = config.image;
+  container.probes = frontendHealthProbes();
+  container.env = (container.env ?? []).filter((item) => item.name !== 'SENTRY_RELEASE');
+  container.env.push({ name: 'SENTRY_RELEASE', value: `frontend-${config.sha}` });
+  return {
+    location: snapshot.location,
+    properties: {
+      template: { ...structuredClone(snapshot.template), revisionSuffix: config.suffix, containers: [container] },
+    },
+  };
+}
+
+export function azurePatchCommand(resourceId, body, execute = execFileSync) {
+  // Container arrays replace rather than merge. Preserve the full existing template;
+  // never print it or put its environment values in process arguments.
+  const directory = mkdtempSync(join(tmpdir(), 'metrico-azure-release-'));
+  const path = join(directory, 'patch.json');
+  try {
+    writeFileSync(path, JSON.stringify(body), { mode: 0o600 });
+    return azureCommand([
+      'rest', '--method', 'patch', '--url',
+      `https://management.azure.com${resourceId}?api-version=2025-07-01`,
+      '--headers', 'Content-Type=application/json', '--body', `@${path}`,
+    ], true, execute);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+
 export async function deployAzure(
   config,
   {
     azure,
+    patchAzure,
     latestMain,
     healthyHttp,
     sleep = () => setTimeout(10_000),
@@ -140,7 +201,14 @@ export async function deployAzure(
   const base = ['--name', config.app, '--resource-group', config.group];
   const show = () => azure(['containerapp', 'show', ...base, '--query', appQuery]);
   const existing = await show();
-  const container = validateApp(existing, config);
+  // Frontend probes are owned by this release instead of requiring manual setup.
+  const validation = config.service === 'frontend' ? {
+    ...existing,
+    containers: existing.containers?.map((item) => ({ ...item, probes: frontendHealthProbes() })),
+  } : existing;
+  const container = validateApp(validation, config);
+  if (config.service === 'frontend' && !patchAzure)
+    throw new Error('Frontend deployment requires the template patch adapter.');
   // Recheck after Azure reads, immediately before the only resource mutation.
   if ((await latestMain()) !== config.sha) {
     log('Skipping outdated release; main advanced during preflight.');
@@ -149,7 +217,14 @@ export async function deployAzure(
   log(
     `Deploying ${config.service} release ${config.sha}; previous ready revision: ${existing.ready ?? 'none'}.`,
   );
-  await azure(
+  if (config.service === 'frontend') {
+    // Read the full template only after the remote main check. No network request
+    // separates this fresh snapshot from the PATCH; do not replay preflight settings.
+    const snapshot = await azure(['containerapp', 'show', ...base, '--query',
+      '{id:id,location:location,template:properties.template}']);
+    const patch = frontendReleasePatch(snapshot, config, container);
+    await patchAzure(snapshot.id, patch);
+  } else await azure(
     [
       'containerapp',
       'update',
@@ -260,7 +335,8 @@ async function main() {
       return false;
     }
   };
-  const result = await deployAzure(config, { azure, latestMain, healthyHttp });
+  const patchAzure = async (resourceId, body) => azurePatchCommand(resourceId, body);
+  const result = await deployAzure(config, { azure, patchAzure, latestMain, healthyHttp });
   if (process.env.GITHUB_STEP_SUMMARY) {
     appendFileSync(
       process.env.GITHUB_STEP_SUMMARY,
@@ -277,3 +353,4 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     process.exitCode = 1;
   });
 }
+
