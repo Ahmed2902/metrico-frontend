@@ -18,7 +18,7 @@ function statusLabel(item: { status: string; manualRequestedAt: string | null; l
   if (item.status === 'BACKOFF') return 'Retrying';
   if (item.status === 'SUSPENDED') return 'Needs attention';
   if (item.manualRequestedAt) return 'Queued';
-  return item.lastSucceededAt ? 'Ready' : 'Waiting';
+  return item.lastSucceededAt ? 'Reporting updated' : 'Waiting';
 }
 
 export function AdvertisingReconciliationPanel() {
@@ -101,7 +101,7 @@ export function AdvertisingReconciliationPanel() {
         <div className="integration-zone-copy">
           <span>Automatic updates</span>
           <h2>Ad data updates</h2>
-          <p>Metrico refreshes reporting and product data from your connected ad channels in the background. You normally do not need to do anything here.</p>
+          <p>Metrico refreshes ad reporting in the background. These updates are separate from sending store events to your ad channels.</p>
         </div>
         <button className="secondary-button" disabled={resource.loading} onClick={() => void reloadStatus()}>
           Check status

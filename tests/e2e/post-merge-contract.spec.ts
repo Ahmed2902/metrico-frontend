@@ -222,6 +222,7 @@ test("unified Decisions does not try to bypass the backend entitlement cap with 
 });
 
 test("lifecycle treats a relative-window scoped occurrenceKey as opaque, sends it unchanged for every action, and refetches after successful writes", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-10-12T12:00:00Z") });
   const opaque = "u1|META|11111111-1111-4111-8111-111111111111|EUR|2026-08-26|2026-09-24|30|canonical|key|with|pipes";
   let lifecycleState = "OPEN";
   let lifecycleUpdatedAt: string | null = null;
@@ -237,8 +238,8 @@ test("lifecycle treats a relative-window scoped occurrenceKey as opaque, sends i
       expect(url.searchParams.get("accountId")).toBe(accountId);
       expect(url.searchParams.get("currency")).toBe("EUR");
       expect(url.searchParams.get("days")).toBe("30");
-      expect(url.searchParams.has("from")).toBe(false);
-      expect(url.searchParams.has("to")).toBe(false);
+      expect(url.searchParams.get("from")).toBe("2026-09-13");
+      expect(url.searchParams.get("to")).toBe("2026-10-12");
       return { json: decisionResponse([recommendation(opaque, lifecycleState, lifecycleUpdatedAt)], { provider: "META", accountId, currency: "EUR" }) };
     },
     "PATCH /v1/stores/store_test_1/intelligence/recommendations/lifecycle": (request) => {

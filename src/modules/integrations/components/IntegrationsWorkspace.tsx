@@ -74,7 +74,7 @@ export function IntegrationsWorkspace({ oauthReturn }: { oauthReturn: Integratio
           oauthError={oauthReturn.googleAdsError}
         />
       ) : null}
-      {store ? <><AdvertisingReconciliationPanel key={`sync:${store.id}`} /><ConversionDeliveryPanel key={`capi:${store.id}`} /><SignalQualityPanel key={`signals:${store.id}`} /></> : null}
+      {store ? <><AdvertisingReconciliationPanel key={`sync:${store.id}`} /><ConversionDeliveryPanel key={`capi:${store.id}`} /><details className="merchant-conversion-card"><summary className="cursor-pointer text-base font-semibold">Advanced tracking settings and diagnostics</summary><SignalQualityPanel key={`signals:${store.id}`} /></details></> : null}
     </div>
   );
 }

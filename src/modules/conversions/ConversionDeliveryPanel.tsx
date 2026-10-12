@@ -10,6 +10,8 @@ import { getBillingState } from '@/modules/billing/billing.api';
 import { StatePanel } from '@/shared/components/ui/StatePanel';
 import { StatusBadge } from '@/shared/components/ui/StatusBadge';
 import { useApiResource } from '@/shared/hooks/useApiResource';
+import { TrackingTestCard } from './TrackingTestCard';
+import { StorefrontTrackingCheck } from './StorefrontTrackingCheck';
 import {
   beginMetaPurchaseSharingPermission,
   disableConversionDestination,
@@ -178,12 +180,14 @@ export function ConversionDeliveryPanel() {
             {notice ? <div className="merchant-inline-notice" role="status">{notice}</div> : null}
             {error ? <StatePanel tone="error" title="Purchase sharing needs attention." description={error} /> : null}
 
+            <StorefrontTrackingCheck key={store.id} storeId={store.id} />
+
             <section className="merchant-conversion-card merchant-conversion-summary">
               <div className="merchant-card-heading">
                 <div>
                   <span>Current setup</span>
                   <h3>Channels sharing purchases</h3>
-                  <p>No IDs or API keys are shown here. Metrico keeps the technical connection details in the background.</p>
+                  <p>Reporting shows ad performance. Purchase sharing sends eligible store purchases to the channel. You set up and test sharing below.</p>
                 </div>
               </div>
 
@@ -230,7 +234,7 @@ export function ConversionDeliveryPanel() {
               <section className="merchant-conversion-card merchant-conversion-setup">
                 <div className="merchant-card-heading">
                   <div>
-                    <span>One-time setup</span>
+                    <span>Step 1 · Choose a channel</span>
                     <h3>Turn on purchase sharing</h3>
                     <p>Choose the ad channel. Metrico discovers what it can from the account you already connected.</p>
                   </div>
@@ -294,9 +298,9 @@ export function ConversionDeliveryPanel() {
                     </div>
                   ) : options.data.options.length === 0 ? (
                     <StatePanel
-                      title={`We couldn’t find a ${providerNames[provider]} destination for this store.`}
-                      description={provider === 'GOOGLE_ADS' ? 'Choose a selected account with an enabled Purchase import action owned by that account. Website tags and manager-owned actions are not eligible here.' : `Check that the selected ${providerNames[provider]} ad account has website tracking connected, then try again.`}
-                      action={<Link className="secondary-button" href={provider === 'GOOGLE_ADS' ? '/app/integrations#google-ads' : provider === 'TIKTOK' ? '/app/integrations#tiktok' : '/app/integrations#meta'}>Check {providerNames[provider]} connection</Link>}
+                      title={`No purchase-sharing destination was found in your selected ${providerNames[provider]} account.`}
+                      description={provider === 'GOOGLE_ADS' ? 'Choose a selected account with an enabled Purchase import action owned by that account. Website tags and manager-owned actions are not eligible here.' : `Your reporting connection is separate from purchase sharing. Create or link a website pixel/dataset in ${providerNames[provider]} Events Manager, give this account access, then refresh destinations here.`}
+                      action={<Link className="secondary-button" href={provider === 'GOOGLE_ADS' ? '/app/integrations#google-ads' : provider === 'TIKTOK' ? '/app/integrations#tiktok' : '/app/integrations#meta'}>Review selected {providerNames[provider]} account</Link>}
                     />
                   ) : (
                     <div className="merchant-auto-setup">
@@ -317,8 +321,8 @@ export function ConversionDeliveryPanel() {
                       </label>
                       <div className="merchant-auto-setup-action">
                         <div>
-                          <strong>After you turn this on, you’re done.</strong>
-                          <p>Metrico sends matching Shopify purchases automatically and handles retries in the background.</p>
+                          <strong>Step 2 · Turn on sharing</strong>
+                          <p>Then run a test below. Metrico sends eligible Shopify purchases automatically and retries temporary failures.</p>
                         </div>
                         <button className="primary-button" disabled={!effectiveOptionId || Boolean(busy)} onClick={() => void enableAutomatic()}>
                           {busy === 'enable' ? 'Turning on…' : 'Turn on purchase sharing'}
@@ -331,6 +335,8 @@ export function ConversionDeliveryPanel() {
             ) : (
               <p className="merchant-muted">Only store owners and admins can change purchase sharing.</p>
             )}
+
+            {canManage && activeProviderDestination ? <TrackingTestCard key={activeProviderDestination.id} storeId={store.id} destination={activeProviderDestination} /> : null}
 
             <section className="merchant-conversion-card merchant-delivery-activity">
               <div className="merchant-card-heading merchant-card-heading-row">

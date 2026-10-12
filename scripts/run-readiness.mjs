@@ -12,6 +12,7 @@ const mobileSpecs = [
   "tests/e2e/public-recovery.spec.ts",
   "tests/e2e/metrico-onboarding.spec.ts",
   "tests/e2e/conversion-signals.spec.ts",
+  "tests/e2e/tracking-validation.spec.ts",
   "tests/e2e/remaining-integrations.spec.ts",
 ];
 

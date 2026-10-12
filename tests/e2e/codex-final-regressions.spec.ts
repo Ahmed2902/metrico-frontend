@@ -214,6 +214,7 @@ test("product quick-view Decisions use the unified selected evidence window", as
 });
 
 test("Meta ad-set quick view full-detail link uses the existing ad-sets route and keeps its period", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-10-12T12:00:00Z") });
   await installSignedInApiMock(page, {
     "GET /v1/stores/store_test_1/integrations/meta/status": { json: metaStatus },
     "GET /v1/stores/store_test_1/analytics/advertising/unified/groups": { json: {
@@ -226,5 +227,5 @@ test("Meta ad-set quick view full-detail link uses the existing ad-sets route an
   await page.getByRole("button", { name: "Quick view →" }).click();
   const drawer = page.getByRole("dialog", { name: "Retargeting Ad Set" });
   await expect(drawer).toBeVisible();
-  await expect(drawer.getByRole("link", { name: "Open full detail" })).toHaveAttribute("href", "/app/ads/ad-sets/adset_internal_1?days=30&provider=META&accountId=11111111-1111-4111-8111-111111111111&metaAccountId=act_1");
+  await expect(drawer.getByRole("link", { name: "Open full detail" })).toHaveAttribute("href", "/app/ads/ad-sets/adset_internal_1?from=2026-09-13&to=2026-10-12&days=30&provider=META&accountId=11111111-1111-4111-8111-111111111111&metaAccountId=act_1");
 });
