@@ -294,9 +294,9 @@ export function ConversionDeliveryPanel() {
                     </div>
                   ) : options.data.options.length === 0 ? (
                     <StatePanel
-                      title={`We couldn’t find a ${providerNames[provider]} destination for this store.`}
-                      description={provider === 'GOOGLE_ADS' ? 'Choose a selected account with an enabled Purchase import action owned by that account. Website tags and manager-owned actions are not eligible here.' : `Check that the selected ${providerNames[provider]} ad account has website tracking connected, then try again.`}
-                      action={<Link className="secondary-button" href={provider === 'GOOGLE_ADS' ? '/app/integrations#google-ads' : provider === 'TIKTOK' ? '/app/integrations#tiktok' : '/app/integrations#meta'}>Check {providerNames[provider]} connection</Link>}
+                      title={`No purchase-sharing destination was found in your selected ${providerNames[provider]} account.`}
+                      description={provider === 'GOOGLE_ADS' ? 'Choose a selected account with an enabled Purchase import action owned by that account. Website tags and manager-owned actions are not eligible here.' : `Your reporting connection is separate from purchase sharing. Create or link a website pixel/dataset in ${providerNames[provider]} Events Manager, give this account access, then refresh destinations here.`}
+                      action={<Link className="secondary-button" href={provider === 'GOOGLE_ADS' ? '/app/integrations#google-ads' : provider === 'TIKTOK' ? '/app/integrations#tiktok' : '/app/integrations#meta'}>Review selected {providerNames[provider]} account</Link>}
                     />
                   ) : (
                     <div className="merchant-auto-setup">

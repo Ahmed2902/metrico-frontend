@@ -81,7 +81,7 @@ export function ProductsScreen() {
       <PageHeader
         eyebrow="Commerce"
         title="Products"
-        description={data ? `${formatNumber(data.pagination.total)} products · ${periodLabel}` : `Shopify product performance · ${periodLabel}`}
+        description={data ? `${formatNumber(data.pagination.total)} products · ${periodLabel}${period.range.from ? "" : " · through yesterday"}` : `Shopify product performance · ${periodLabel}`}
         actions={
           <>
             <AnalyticsPeriodSelect
