@@ -31,7 +31,7 @@ import {
 const providers: AdProvider[] = [
   'META',
   ...(launchFeatures.tiktok ? ['TIKTOK' as const] : []),
-  'GOOGLE_ADS',
+  ...(launchFeatures.googleAds ? ['GOOGLE_ADS' as const] : []),
 ];
 
 const at = (value: string | null) => (value ? new Date(value).toLocaleString() : '—');
