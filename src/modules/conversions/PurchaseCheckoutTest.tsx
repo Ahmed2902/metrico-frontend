@@ -117,7 +117,7 @@ export function PurchaseCheckoutTest({ storeId, destinations, codes, enabledProv
           return <div key={item.destinationId ?? item.provider} role="status" aria-label={`${name} checkout result`} className="merchant-inline-notice"><strong>{title}</strong>
             <p>{item.error ?? item.message ?? result?.lastError ?? (validationOnly ? 'No conversion was uploaded. This checks the purchase request, not live delivery or attribution.' : result?.status === 'DELIVERED' ? 'Confirm the matching server Purchase in the channel’s Test Events screen. Acceptance is not proof of ad attribution.' : 'This test does not count as a live purchase delivery.')}</p>
             {item.pollingError ? <p>{item.pollingError}</p> : null}
-            {result ? <details className="mt-2"><summary className="cursor-pointer">{name} checkout test reference</summary><p className="break-all">{result.id}</p>{result.providerRequestId ? <p className="break-all">{result.providerRequestId}</p> : null}</details> : null}
+            {result ? <details className="mt-2"><summary className="cursor-pointer">{name} checkout test reference</summary><p className="break-all">Internal test: {result.id}</p><p className="break-all">Provider event ID: {result.eventKey}</p>{result.providerRequestId ? <p className="break-all">{result.providerRequestId}</p> : null}</details> : null}
           </div>;
         })}
         {results.some(item => item.pollingError && isPending(item.result)) ? <button className="secondary-button mt-2" onClick={() => void refreshStatus(true)}>Check test status again</button> : null}
