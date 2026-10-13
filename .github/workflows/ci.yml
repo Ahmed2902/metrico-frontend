@@ -43,6 +43,9 @@ jobs:
       - name: Lint
         if: matrix.tiktok == 'true'
         run: npm run lint
+      - name: Verify touched-channel checkout routing
+        if: matrix.tiktok == 'true'
+        run: node --experimental-strip-types --test tests/unit/checkout-test-routing.test.mjs
       - name: Typecheck
         if: matrix.tiktok == 'true'
         run: npm run typecheck
@@ -97,3 +100,4 @@ jobs:
           path: artifacts/
           retention-days: 14
           if-no-files-found: warn
+
