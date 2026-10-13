@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { launchFeatures } from "@/shared/config/features";
 import { useState } from "react";
 import { getBillingPortal, getBillingState, selectEssentialsAdProvider, type BillingAdProvider } from "../billing.api";
 import { useSession } from "@/modules/session/SessionProvider";
@@ -65,7 +66,7 @@ export function BillingScreen() {
       </div>
       {data.accessActive && data.effectivePlan === "ESSENTIALS" ? <section className="surface-card settings-card">
         <h2>Your Essentials advertising channel</h2><p>Choose one connected channel to use with Essentials. Other connections remain saved.</p>
-        <div className="mt-4 flex flex-wrap gap-3">{([['META', 'Meta'], ['TIKTOK', 'TikTok'], ['GOOGLE_ADS', 'Google Ads']] as const).map(([provider, label]) => <button className="secondary-button" aria-pressed={data.essentialsAdProvider === provider} disabled={!canManage || busy} key={provider} onClick={() => void chooseChannel(provider)}>{label}</button>)}</div>
+        <div className="mt-4 flex flex-wrap gap-3">{([['META', 'Meta'], ['TIKTOK', 'TikTok'], ['GOOGLE_ADS', 'Google Ads']] as const).filter(([provider]) => launchFeatures.googleAds || provider !== 'GOOGLE_ADS').map(([provider, label]) => <button className="secondary-button" aria-pressed={data.essentialsAdProvider === provider} disabled={!canManage || busy} key={provider} onClick={() => void chooseChannel(provider)}>{label}</button>)}</div>
         <Link href="/app/integrations">Manage connected channels</Link>
       </section> : null}
     </> : null}
