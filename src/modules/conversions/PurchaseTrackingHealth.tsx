@@ -18,7 +18,7 @@ export function PurchaseTrackingHealth({ storeId, provider }: { storeId: string;
         {([['Shopify purchases', data.orders], ['Accepted by channel', data.accepted], ['Queued or retrying', data.waiting], ['Needs attention', data.failed], ['Not queued', data.notQueued]] as const).map(([label, value]) => <div key={label}><dt className="merchant-muted text-sm">{label}</dt><dd className="text-2xl font-semibold mt-1">{value}</dd></div>)}
       </dl>
       <p className="merchant-muted mt-4">Acceptance confirms the channel received a purchase; it does not confirm ad attribution. Test orders are excluded.</p>
-      {data.notQueued > 0 ? <p className="merchant-muted mt-2">Some purchases have not been queued. Sharing needs an active destination, advertising permission and usable matching information, within the delivery window.</p> : null}
+      {data.notQueued > 0 ? <p className="merchant-muted mt-2">Some purchases have not been queued. Only purchases with an eligible recorded paid touch for this channel are routed here. Others can correctly remain unqueued. Delivery also needs an active destination, advertising permission and usable matching information.</p> : null}
       {data.orders === 0 ? <p className="merchant-muted mt-2">No live orders are recorded yet. Use the development-store checkout test below to check your setup.</p> : null}
     </> : <p className="merchant-muted">{health.loading ? 'Checking purchase delivery…' : 'Purchase reconciliation will appear after the backend update is deployed.'}</p>}
   </section>;
