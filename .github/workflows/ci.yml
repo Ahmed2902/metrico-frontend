@@ -45,7 +45,7 @@ jobs:
         run: npm run lint
       - name: Verify touched-channel checkout routing
         if: matrix.tiktok == 'true'
-        run: node --experimental-strip-types --test tests/unit/checkout-test-routing.test.mjs
+        run: node --experimental-strip-types --test tests/unit/checkout-test-routing.test.mjs tests/unit/launch-advertising-policy.test.mjs tests/unit/launch-provider-surfaces.test.mjs
       - name: Typecheck
         if: matrix.tiktok == 'true'
         run: npm run typecheck

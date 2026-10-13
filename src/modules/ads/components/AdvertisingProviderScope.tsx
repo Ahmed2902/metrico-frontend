@@ -11,11 +11,11 @@ const providers: Array<{ value: AdvertisingProviderFilter; label: string }> = ([
   { value: "TIKTOK", label: "TikTok" },
   { value: "GOOGLE_ADS", label: "Google" },
 ] as Array<{ value: AdvertisingProviderFilter; label: string }>).filter(
-  ({ value }) => launchFeatures.googleAds || value !== "GOOGLE_ADS",
+  ({ value }) => (launchFeatures.googleAds || value !== "GOOGLE_ADS") && (launchFeatures.tiktok || value !== "TIKTOK"),
 );
 
 export function advertisingProviderFromQuery(value: string | null): AdvertisingProviderFilter {
-  if (value === "META" || value === "TIKTOK" || (launchFeatures.googleAds && value === "GOOGLE_ADS")) return value;
+  if (value === "META" || (launchFeatures.tiktok && value === "TIKTOK") || (launchFeatures.googleAds && value === "GOOGLE_ADS")) return value;
   return "ALL";
 }
 
