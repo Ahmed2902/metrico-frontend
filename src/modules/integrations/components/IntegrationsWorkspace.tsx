@@ -8,6 +8,7 @@ import { useSession } from "@/modules/session/SessionProvider";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import type { ProviderOAuthReturn } from "./IntegrationsScreen";
 import { GoogleAdsIntegrationPanel } from "./GoogleAdsIntegrationPanel";
+import { launchFeatures } from "@/shared/config/features";
 import { IntegrationsScreen } from "./IntegrationsScreen";
 
 export type IntegrationsOAuthReturn = ProviderOAuthReturn & {
@@ -17,7 +18,7 @@ export type IntegrationsOAuthReturn = ProviderOAuthReturn & {
 
 export function IntegrationsWorkspace({ oauthReturn }: { oauthReturn: IntegrationsOAuthReturn }) {
   const { store, reloadStores } = useSession();
-  const hasGoogleOAuthReturn = Boolean(oauthReturn.googleAds || oauthReturn.googleAdsError);
+  const hasGoogleOAuthReturn = launchFeatures.googleAds && Boolean(oauthReturn.googleAds || oauthReturn.googleAdsError);
   const handledGoogleOAuth = useRef(false);
   const [googleOauthReady, setGoogleOauthReady] = useState(!hasGoogleOAuthReturn);
   const [googleOauthError, setGoogleOauthError] = useState<string | null>(null);
@@ -67,7 +68,7 @@ export function IntegrationsWorkspace({ oauthReturn }: { oauthReturn: Integratio
   return (
     <div className="integrations-workspace-shell">
       <IntegrationsScreen oauthReturn={oauthReturn} />
-      {store ? (
+      {store && launchFeatures.googleAds ? (
         <GoogleAdsIntegrationPanel
           key={store.id}
           oauthConnected={oauthReturn.googleAds}
