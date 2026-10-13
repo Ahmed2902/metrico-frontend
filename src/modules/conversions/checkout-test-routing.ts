@@ -11,6 +11,16 @@ export type CheckoutChannelResult = {
   pollingError?: string;
 };
 
+// A receipt belongs to the destination/configuration tested, not just its provider.
+// Sorting avoids resetting the form when the same API items arrive in a new order.
+export function trackingSetupKey(storeId: string, destinations: Destination[]): string {
+  return JSON.stringify([storeId, destinations.filter(item => item.status === 'ACTIVE')
+    .map(item => [item.id, item.provider, item.externalId, item.configJson?.customerId,
+      item.configJson?.loginCustomerId, item.configJson?.googleConsentMode,
+      item.configJson?.authSource, item.configJson?.adAccountId])
+    .sort((left, right) => String(left[0]).localeCompare(String(right[0])))]);
+}
+
 export const routingExplanations: Record<string, string> = {
   NO_PAID_TOUCH: 'No eligible paid touch for this channel.',
   AMBIGUOUS_TOUCH: 'The recorded source signals conflict. Metrico will not guess which channel should receive this purchase.',
