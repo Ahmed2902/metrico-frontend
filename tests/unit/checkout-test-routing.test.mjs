@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { runTouchedCheckoutTests } from '../../src/modules/conversions/checkout-test-routing.ts';
+import { runTouchedCheckoutTests, trackingSetupKey } from '../../src/modules/conversions/checkout-test-routing.ts';
 
 const providers = ['META', 'TIKTOK', 'GOOGLE_ADS'];
 function fixture(touched = providers) {
@@ -106,4 +106,16 @@ test('a disabled launch channel cannot be queued', async () => {
   const results = await runTouchedCheckoutTests(input);
   assert.deepEqual(calls.map(item => item.destinationId), ['META', 'GOOGLE_ADS']);
   assert.match(results[1].message, /not available/);
+});
+
+
+test('test state identity changes when a destination is disabled or replaced', () => {
+  const { input } = fixture();
+  const key = trackingSetupKey('store', input.destinations);
+  assert.equal(trackingSetupKey('store', [...input.destinations].reverse()), key);
+  assert.notEqual(trackingSetupKey('another-store', input.destinations), key);
+  assert.notEqual(trackingSetupKey('store', input.destinations.map(item => item.provider === 'META' ? { ...item, status: 'DISABLED' } : item)), key);
+  assert.notEqual(trackingSetupKey('store', input.destinations.map(item => item.provider === 'META' ? { ...item, id: 'replacement' } : item)), key);
+  assert.notEqual(trackingSetupKey('store', input.destinations.map(item => item.provider === 'META' ? { ...item, externalId: 'another-dataset' } : item)), key);
+  assert.notEqual(trackingSetupKey('store', input.destinations.map(item => item.provider === 'GOOGLE_ADS' ? { ...item, configJson: { customerId: 'new-account' } } : item)), key);
 });
