@@ -1,5 +1,7 @@
 'use client';
 
+import { PurchaseRoutingDetails } from './PurchaseRoutingPreview';
+
 import Link from 'next/link';
 import { beginGoogleAdsInstall } from '@/modules/advertising/advertising.api';
 import { openProviderAuthorization } from '@/modules/shopify/shopify-app';
@@ -385,6 +387,7 @@ export function ConversionDeliveryPanel() {
                         {item.deliveredAt ? <small>Sent {at(item.deliveredAt)}</small> : item.status === 'RETRY' ? <small>Retry scheduled {at(item.nextAttemptAt)}</small> : null}
                       </div>
                       <StatusBadge status={deliveryLabel(item.status)} />
+                      {item.sourceOrderId ? <PurchaseRoutingDetails storeId={store.id} orderId={item.sourceOrderId} /> : null}
                       {item.lastError ? <p className="merchant-delivery-error" role="status">{item.reasonCode === 'SOURCE_ROUTE_BLOCKED' ? 'Delivery withheld: no retained eligible paid touch for this channel. This does not mean Shopify order capture failed.' : item.reasonCode === 'WAITING_FOR_MATCH' ? 'Waiting briefly for permitted matching information. No action is needed yet.' : item.reasonCode === 'MISSING_MATCH_IDENTIFIER' ? 'This event could not be matched with the available permitted information. Check sharing setup and customer matching permissions.' : friendlyError(item.lastError)}</p> : null}
                     </article>
                   ))}

@@ -182,6 +182,7 @@ for (const provider of ['META', 'TIKTOK', 'GOOGLE_ADS'] as const) {
   await expect(source).toContainText('Merchant-supplied URL tags; not verified platform attribution.');
   await expect(panel).toContainText('This isolated test bypasses live source routing');
   if (provider === 'GOOGLE_ADS') await expect(panel).toContainText('Google validates only; no conversion is uploaded.');
+  if (provider === 'META') await panel.screenshot({ path: `artifacts/browser/source-routing-${test.info().project.name}.png` });
  });
 }
 test('a direct checkout is not silently attributed to the connected Meta account', async ({ page }) => {

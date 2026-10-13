@@ -34,3 +34,8 @@ export function PurchaseRoutingPreview({ storeId, orderId }: { storeId: string; 
     <button className="secondary-button mt-3" onClick={() => setRefresh(x => x + 1)}>Refresh source check</button>
   </section>;
 }
+
+export function PurchaseRoutingDetails({ storeId, orderId }: { storeId: string; orderId: string }) {
+  const [open, setOpen] = useState(false);
+  return <div className="mt-2"><button className="secondary-button" aria-expanded={open} onClick={() => setOpen(value => !value)}>{open ? 'Hide source check' : 'Why this channel?'}</button>{open ? <PurchaseRoutingPreview storeId={storeId} orderId={orderId} /> : null}</div>;
+}
