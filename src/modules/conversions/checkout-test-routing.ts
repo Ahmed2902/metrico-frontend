@@ -70,3 +70,22 @@ export async function runTouchedCheckoutTests(input: {
   // One failed channel must not hide a successful test on another channel.
   return Promise.all(jobs);
 }
+
+// A retry reuses the delivery row but replaces its provider event ID. Never let a
+// poll from another tab/attempt certify the checkout attempt shown in this panel.
+export function reconcileCheckoutTestResult(
+  item: CheckoutChannelResult,
+  result: PurchaseTestResult,
+): CheckoutChannelResult {
+  const previous = item.result;
+  if (!previous || previous.id !== result.id || previous.eventKey !== result.eventKey ||
+      item.provider !== result.provider) {
+    return {
+      ...item,
+      result: undefined,
+      pollingError: undefined,
+      error: 'This checkout test was replaced by another attempt. Run the checkout test again to obtain a current receipt.',
+    };
+  }
+  return { ...item, result, pollingError: undefined };
+}

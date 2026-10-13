@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getConversionDestinations, getPurchaseRouting, getPurchaseTestOrders, getPurchaseTestResult, queuePurchaseTest, providerNames, type AdProvider, type Destination, type PurchaseTestOrder, type PurchaseTestResult } from './conversions.api';
-import { runTouchedCheckoutTests, type CheckoutChannelResult, type TestCodes } from './checkout-test-routing';
+import { reconcileCheckoutTestResult, runTouchedCheckoutTests, type CheckoutChannelResult, type TestCodes } from './checkout-test-routing';
 import { PurchaseRoutingPreview } from './PurchaseRoutingPreview';
 import { StatePanel } from '@/shared/components/ui/StatePanel';
 
@@ -38,7 +38,8 @@ export function PurchaseCheckoutTest({ storeId, destinations, codes, enabledProv
       }));
       if (epoch.current === requestEpoch) setResults(current => current.map(item => {
         const update = updates.find(value => value.id === item.result?.id);
-        return update ? { ...item, result: update.result ?? item.result, pollingError: update.pollingError } : item;
+        return update?.result ? reconcileCheckoutTestResult(item, update.result)
+          : update ? { ...item, pollingError: update.pollingError } : item;
       }));
     } finally { polling.current = false; }
   }, [results, storeId]);
@@ -98,7 +99,7 @@ export function PurchaseCheckoutTest({ storeId, destinations, codes, enabledProv
       {orders ? orders.length ? <label className="merchant-field mt-3"><span>Test-payment order</span><select value={orderId} onChange={event => { epoch.current += 1; setOrderId(event.target.value); setResults([]); setError(null); }} disabled={busy || pending}>
         {orders.map(order => <option key={order.id} value={order.id}>{order.name} · {order.currentTotalAmount} {order.currencyCode}</option>)}
       </select></label> : <p className="merchant-muted mt-3">No recent test orders are synchronized. Complete a test checkout, wait for Shopify synchronization, then load again.</p> : null}
-      {orders?.length && orderId ? <PurchaseRoutingPreview key={orderId} storeId={storeId} orderId={orderId} /> : null}
+      {orders?.length && orderId ? <PurchaseRoutingPreview key={orderId} storeId={storeId} orderId={orderId} enabledProviders={enabledProviders} /> : null}
       {orders?.length ? <>
         <p className="merchant-muted mt-3">Check B · Test every eligible touched channel. The source check is refreshed before testing. Channels without a paid touch, enabled sharing or a required test code are skipped. Meta/TikTok acceptance needs confirmation of a Server Purchase in Events Manager → Test Events; a test-only identifier does not validate real customer matching or attribution.</p>
         <button className="secondary-button mt-3" disabled={busy || pending || !orderId || !canTest} onClick={() => void run()}>{busy ? 'Starting…' : 'Run checkout test'}</button>
