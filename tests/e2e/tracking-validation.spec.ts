@@ -291,3 +291,30 @@ test('checkout results retain another channel success when one channel fails', a
   await expect(panel.getByRole('status', { name: 'Meta checkout result' })).toContainText('No permitted matching identifier');
   await expect(panel.getByRole('status', { name: 'TikTok checkout result' })).toContainText('channel accepted');
 });
+
+
+test('disabling a destination clears its old connection and checkout receipts', async ({ page }) => {
+  let disabled = false;
+  await installSignedInApiMock(page, { ...overrides,
+    [`GET ${base}/destinations`]: () => ({ json: { items: [{ ...destination, status: disabled ? 'DISABLED' : 'ACTIVE' }] } }),
+    [`POST ${base}/destinations/${destination.id}/test`]: { json: { provider: 'META', status: 'TEST_EVENT_ACCEPTED', testId: 'sample', checkedAt: '2026-10-13T08:00:00Z', validationWarningCount: 0 } },
+    [`GET ${base}/test-orders`]: { json: { orders: [{ id: 'order', name: '#1001', currentTotalAmount: '100', currencyCode: 'USD' }] } },
+    [`POST ${base}/destinations/${destination.id}/test-purchase`]: { json: { id: 'test', provider: 'META', status: 'DELIVERED', testOnly: true } },
+    [`POST ${base}/destinations/${destination.id}/disable`]: () => { disabled = true; return { json: { ...destination, status: 'DISABLED' } }; },
+  });
+  await page.goto('/app/integrations');
+  const panel = page.getByRole('region', { name: 'All-channel tracking test' });
+  await panel.getByLabel('Meta test code').fill('META123');
+  await panel.getByRole('button', { name: 'Send Meta test event' }).click();
+  await expect(panel).toContainText('Meta accepted the test request.');
+  await panel.getByText('Test a complete checkout · Development stores', { exact: true }).click();
+  await panel.getByRole('button', { name: 'Load test orders' }).click();
+  await panel.getByRole('button', { name: 'Run checkout test' }).click();
+  await expect(panel.getByRole('status', { name: 'Meta checkout result' })).toContainText('channel accepted');
+  page.once('dialog', dialog => void dialog.accept());
+  await page.getByRole('button', { name: 'Turn off', exact: true }).click();
+  await expect(panel.getByLabel('Meta test code')).toBeDisabled();
+  await expect(panel.getByLabel('Meta test code')).toHaveValue('');
+  await expect(panel).not.toContainText('Meta accepted the test request.');
+  await expect(panel.getByRole('region', { name: 'Checkout test results' })).toHaveCount(0);
+});
