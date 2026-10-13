@@ -1,8 +1,8 @@
 import Link from "next/link";
 
 const faqs = [
-  ["Does Metrico include server-side tracking?", "Yes. Metrico supports Meta Conversions API (CAPI), TikTok Events API and Google server-side purchase delivery. Meta and TikTok can also receive consented product, cart and checkout events when enabled. You connect the destination and choose what to share; delivery requires customer consent and the channel’s permissions."],
-  ["What does Metrico connect?", "Metrico connects your Shopify store with supported advertising channels. The public product currently covers supported Meta Ads, TikTok Ads, and Google Ads capabilities when those integrations are enabled and authorized."],
+  ["Does Metrico include server-side tracking?", "Yes. Metrico supports Meta Conversions API (CAPI) and TikTok Events API. Meta and TikTok can also receive consented product, cart and checkout events when enabled. You connect the destination and choose what to share; delivery requires customer consent and the channel’s permissions."],
+  ["What does Metrico connect?", "Metrico connects your Shopify store with supported advertising channels. The public product currently covers supported Meta Ads and TikTok Ads capabilities when those integrations are enabled and authorized."],
   ["What does Metrico help me review?", "Metrico helps you review products, campaigns, supported creatives, Product × Ads relationships, and inventory context where the required data is available."],
   ["Does Metrico change my campaigns automatically?", "No. Metrico is a review and recommendation workspace. Campaign changes remain under merchant control."],
   ["How does setup work?", "Install Metrico through Shopify, connect the supported advertising accounts you want to use, then review the available commerce and advertising views inside Metrico."],
