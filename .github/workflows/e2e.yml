@@ -1,0 +1,63 @@
+name: Frontend E2E
+
+# Browser diagnostics are available on demand without blocking container publication.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        tiktok: ["true", "false"]
+    env:
+      NEXT_PUBLIC_SHOPIFY_API_KEY: test-shopify-public-client
+      NEXT_PUBLIC_API_URL: https://api.stride.test
+      NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+      ENABLE_INTELLIGENCE_SCENARIO_UI: "true"
+      NEXT_PUBLIC_ENABLE_TIKTOK: ${{ matrix.tiktok }}
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Restore Next.js compiler cache
+        uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: ${{ runner.os }}-next-tiktok-${{ matrix.tiktok }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-next-tiktok-${{ matrix.tiktok }}-${{ hashFiles('package-lock.json') }}-
+      - name: Build
+        run: npm run build
+      - name: Install Chromium for release readiness
+        run: npx playwright install --with-deps chromium
+      - name: Run release readiness suite
+        if: matrix.tiktok == 'true'
+        run: npm run test:readiness
+      - name: Verify disabled-provider recovery
+        if: matrix.tiktok == 'false'
+        run: npx playwright test tests/e2e/workspace-theme-routes.spec.ts tests/e2e/tiktok-monitor-request-budget.spec.ts --grep '/app/ads/tiktok|TikTok monitor is not a launch' --project=chromium
+      - name: Preserve browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: metrico-e2e-${{ github.sha }}-tiktok-${{ matrix.tiktok }}
+          path: artifacts/browser/
+          retention-days: 14
+          if-no-files-found: warn
