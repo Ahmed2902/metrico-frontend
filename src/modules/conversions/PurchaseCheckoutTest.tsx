@@ -75,7 +75,7 @@ export function PurchaseCheckoutTest({ storeId, destinations, codes, enabledProv
         routing, destinations: currentDestinations.items, codes, enabledProviders,
         queue: (destinationId, code) => queuePurchaseTest(storeId, destinationId, orderId, code),
       });
-      if (epoch.current === requestEpoch) setResults(value);
+      if (epoch.current === requestEpoch) setResults(value.filter(item => enabledProviders.includes(item.provider)));
     } catch (error) {
       if (epoch.current === requestEpoch) setError(error instanceof Error ? error.message : 'Checkout test could not start.');
     } finally { actionLock.current = false; if (epoch.current === requestEpoch) setBusy(false); }
@@ -90,19 +90,19 @@ export function PurchaseCheckoutTest({ storeId, destinations, codes, enabledProv
       </ol>
       <details className="mt-3"><summary className="cursor-pointer">No campaign? Test source recognition with a tagged visit</summary>
         <p className="mt-2">Add one of these query strings to your storefront URL before browsing and completing a new checkout. Close all incognito windows before each independent channel test.</p>
-        {(['meta', 'tiktok', 'google'] as const).map(source => <code key={source} className="block break-all mt-2">?utm_source={source}&amp;utm_medium=paid_social&amp;utm_campaign=metrico-routing-test</code>)}
+        {(['meta', 'tiktok', 'google'] as const).filter(source => enabledProviders.includes(source === 'meta' ? 'META' : source === 'tiktok' ? 'TIKTOK' : 'GOOGLE_ADS')).map(source => <code key={source} className="block break-all mt-2">?utm_source={source}&amp;utm_medium=paid_social&amp;utm_campaign=metrico-routing-test</code>)}
         <p className="merchant-muted mt-2">These labels check source recognition; they do not simulate a real ad click or supply a platform click identifier.</p>
       </details>
-      <p className="merchant-muted mt-2">Meta and TikTok use their separate Test Events codes. Google validates only; no conversion is uploaded. These tests are excluded from Metrico’s live tracking totals.</p>
+      <p className="merchant-muted mt-2">Meta and TikTok use separate Test Events codes. If permitted matching evidence is missing, the provider receives an isolated synthetic test identifier. The checkout value and items still come from Shopify. These tests do not count as live conversions or prove ad attribution.</p>
       <button className="secondary-button mt-3" disabled={busy || pending} onClick={() => void loadOrders()}>Load test orders</button>
       {orders ? orders.length ? <label className="merchant-field mt-3"><span>Test-payment order</span><select value={orderId} onChange={event => { epoch.current += 1; setOrderId(event.target.value); setResults([]); setError(null); }} disabled={busy || pending}>
         {orders.map(order => <option key={order.id} value={order.id}>{order.name} · {order.currentTotalAmount} {order.currencyCode}</option>)}
       </select></label> : <p className="merchant-muted mt-3">No recent test orders are synchronized. Complete a test checkout, wait for Shopify synchronization, then load again.</p> : null}
       {orders?.length && orderId ? <PurchaseRoutingPreview key={orderId} storeId={storeId} orderId={orderId} /> : null}
       {orders?.length ? <>
-        <p className="merchant-muted mt-3">Check B · Test every eligible touched channel. The source check is refreshed before testing. Channels without a paid touch, enabled sharing or a required test code are skipped. Meta/TikTok acceptance still needs confirmation of the server Purchase in Events Manager → Test Events; it is not proof of ad attribution. Google validates only; no conversion is uploaded.</p>
+        <p className="merchant-muted mt-3">Check B · Test every eligible touched channel. The source check is refreshed before testing. Channels without a paid touch, enabled sharing or a required test code are skipped. Meta/TikTok acceptance needs confirmation of a Server Purchase in Events Manager → Test Events; a test-only identifier does not validate real customer matching or attribution.</p>
         <button className="secondary-button mt-3" disabled={busy || pending || !orderId || !canTest} onClick={() => void run()}>{busy ? 'Starting…' : 'Run checkout test'}</button>
-        {!canTest ? <p className="merchant-muted mt-2">Enable purchase sharing and enter a Meta or TikTok test code, or enable Google validation.</p> : null}
+        {!canTest ? <p className="merchant-muted mt-2">Enable purchase sharing and enter the Meta or TikTok Test Events code.</p> : null}
       </> : null}
       {error ? <StatePanel tone="error" title="Checkout test needs attention." description={error} /> : null}
       {results.length ? <section className="mt-3 space-y-3" aria-label="Checkout test results">
