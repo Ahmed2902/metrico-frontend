@@ -10,10 +10,10 @@ export const metadata = buildPublicMetadata({
 });
 
 const releases = [
-  { date: "September 2026", title: "More paid-media channels", items: ["Added the shared Metrico advertising workspace for supported providers.", "Expanded supported Meta, TikTok, and Google Ads account and performance views.", "Improved Product × Ads handling so exact, shared, and unavailable mappings stay visibly different."] },
+  { date: "September 2026", title: "More paid-media channels", items: ["Added the shared Metrico advertising workspace for supported providers.", "Expanded supported Meta and TikTok account and performance views.", "Improved Product × Ads handling so exact, shared, and unavailable mappings stay visibly different."] },
   { date: "September 2026", title: "First-party storefront analysis", items: ["Added Metrico Pixel storefront sessions, funnels, product and collection behavior, and landing-page views.", "Added Session Explorer for individual pseudonymous sessions.", "Added Pro Visitor Journeys and advanced Attribution Paths for deeper cross-session review."] },
   { date: "September 2026", title: "Recommendations and external advisor access", items: ["Added merchant-controlled recommendations across commerce, paid media, product mapping, inventory, and storefront behavior.", "Added read-only MCP advisor access for supported external AI clients, subject to store and plan permissions.", "Simplified merchant-facing recommendations around what changed, why it matters, and what to review next."] },
-  { date: "September 2026", title: "Server-side purchase conversion delivery", items: ["Added Shopify-backed purchase delivery support for configured Meta, TikTok, and Google destinations.", "Purchase values remain based on Shopify orders and supported consent-aware identifiers.", "Essentials follows its selected paid channel; Pro supports configured channels according to plan entitlements."] },
+  { date: "September 2026", title: "Server-side purchase conversion delivery", items: ["Added Shopify-backed purchase delivery support for configured Meta and TikTok destinations.", "Purchase values remain based on Shopify orders and supported consent-aware identifiers.", "Essentials follows its selected paid channel; Pro supports configured channels according to plan entitlements."] },
 ] as const;
 
 export default function ChangelogPage() {
