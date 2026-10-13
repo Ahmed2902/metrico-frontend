@@ -10,6 +10,7 @@ import { getBillingState } from '@/modules/billing/billing.api';
 import { StatePanel } from '@/shared/components/ui/StatePanel';
 import { StatusBadge } from '@/shared/components/ui/StatusBadge';
 import { useApiResource } from '@/shared/hooks/useApiResource';
+import { PurchaseTrackingHealth } from './PurchaseTrackingHealth';
 import { TrackingTestCard } from './TrackingTestCard';
 import { StorefrontTrackingCheck } from './StorefrontTrackingCheck';
 import {
@@ -333,8 +334,10 @@ export function ConversionDeliveryPanel() {
                 </div>
               </section>
             ) : (
-              <p className="merchant-muted">Only store owners and admins can change purchase sharing.</p>
+              <p className="merchant-muted">Only store owners and admins can change purchase sharing. Use the activity channel selector below to inspect purchase health.</p>
             )}
+
+            <PurchaseTrackingHealth storeId={store.id} provider={canManage ? provider : filter || destinations.data?.items.find(item => item.status === 'ACTIVE')?.provider || provider} />
 
             {canManage && activeProviderDestination ? <TrackingTestCard key={activeProviderDestination.id} storeId={store.id} destination={activeProviderDestination} /> : null}
 
@@ -366,7 +369,7 @@ export function ConversionDeliveryPanel() {
               ) : deliveries.data?.items.length === 0 ? (
                 <div className="merchant-empty-state">
                   <strong>No purchases have been shared yet.</strong>
-                  <p>When an eligible Shopify order can be matched to an ad visit, it will appear here automatically.</p>
+                  <p>Eligible Shopify purchases appear here when advertising permission and usable matching information are available. The channel decides whether they are attributed to an ad.</p>
                 </div>
               ) : (
                 <div className="merchant-delivery-list">
@@ -381,7 +384,7 @@ export function ConversionDeliveryPanel() {
                         {item.deliveredAt ? <small>Sent {at(item.deliveredAt)}</small> : item.status === 'RETRY' ? <small>Retry scheduled {at(item.nextAttemptAt)}</small> : null}
                       </div>
                       <StatusBadge status={deliveryLabel(item.status)} />
-                      {item.lastError ? <p className="merchant-delivery-error" role="status">{friendlyError(item.lastError)}</p> : null}
+                      {item.lastError ? <p className="merchant-delivery-error" role="status">{item.reasonCode === 'WAITING_FOR_MATCH' ? 'Waiting briefly for permitted matching information. No action is needed yet.' : item.reasonCode === 'MISSING_MATCH_IDENTIFIER' ? 'This event could not be matched with the available permitted information. Check sharing setup and customer matching permissions.' : friendlyError(item.lastError)}</p> : null}
                     </article>
                   ))}
                 </div>
