@@ -13,6 +13,7 @@ export function PurchaseCheckoutTest({ storeId, destination, testCode }: { store
   const [error, setError] = useState<string | null>(null);
   const google = destination.provider === 'GOOGLE_ADS';
   const pending = result && ['PENDING', 'PROCESSING', 'RETRY'].includes(result.status);
+  const sourceTag = destination.provider === 'META' ? 'meta' : destination.provider === 'TIKTOK' ? 'tiktok' : 'google';
   const validationOnly = google || result?.googleValidationOnly === true || ['VALIDATION_PASSED', 'VALIDATION_WARNINGS'].includes(result?.reasonCode ?? '');
   useEffect(() => {
     if (!pending || !result?.id) return;
@@ -46,6 +47,7 @@ export function PurchaseCheckoutTest({ storeId, destination, testCode }: { store
   return <details className="mt-5"><summary className="cursor-pointer font-medium">Test a complete checkout · Development stores</summary>
     <div className="mt-3" aria-label="Development-store checkout test">
       <ol className="list-decimal pl-5 space-y-2"><li>Use your Shopify development store with test payments enabled.</li><li>Accept advertising consent on your storefront, complete a Shopify test-payment checkout, then load the synchronized order below. Load the order below after synchronization.</li><li>Check A explains source routing. Check B sends an isolated request to your selected channel.</li></ol>
+      <details className="mt-3"><summary className="cursor-pointer">No campaign? Test source recognition with a tagged visit</summary><p className="mt-2">On this development store, add the following to your storefront URL before browsing and completing a new checkout:</p><code className="block break-all mt-2">?utm_source={sourceTag}&amp;utm_medium=cpc&amp;utm_campaign=metrico-routing-test</code><p className="merchant-muted mt-2">These are test source labels, not a real ad click. They check source routing only. Google receipt testing needs a genuine click identifier or approved customer matching; source tags alone do not supply those.</p></details>
       <p className="merchant-muted mt-2">{google ? 'Google validates the purchase request without uploading it.' : `The purchase is sent with your ${providerNames[destination.provider]} test code. Use a dedicated test tracking source and confirm it in Test Events.`} These deliveries are excluded from Metrico’s live tracking totals.</p>
       <button className="secondary-button mt-3" disabled={busy || Boolean(pending)} onClick={() => void loadOrders()}>Load test orders</button>
       {orders ? orders.length ? <label className="merchant-field mt-3"><span>Test-payment order</span><select value={orderId} onChange={event => { setOrderId(event.target.value); setResult(null); }} disabled={Boolean(pending)}>
