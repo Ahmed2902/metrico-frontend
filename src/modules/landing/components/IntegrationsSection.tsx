@@ -1,7 +1,9 @@
 import Image from "next/image";
+import { launchFeatures } from "@/shared/config/features";
 const integrations = [
   { name: "Shopify", icon: "shopify" }, { name: "Meta Ads", icon: "meta" },
-  { name: "TikTok Ads", icon: "tiktok" }, { name: "Google Ads", icon: "google-ads" },
+  { name: "TikTok Ads", icon: "tiktok" },
+  ...(launchFeatures.googleAds ? [{ name: "Google Ads", icon: "google-ads" }] : []),
 ] as const;
 export function IntegrationsSection() {
   return (
