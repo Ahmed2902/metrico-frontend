@@ -26,7 +26,7 @@ Prepared for the current product. Ahmed confirmed the commercial terms on 2026-1
 
 ## Integration and storefront requirements
 
-Shopify order/product/inventory access is required. Advertising integrations need authorized provider accounts and API permissions. Publish Meta, TikTok or Google Ads as an integration only after connection, account selection and core reporting work in the review installation.
+Shopify order/product/inventory access is required. Advertising integrations need authorized provider accounts and API permissions. Advertise Meta and TikTok only after their connection, test events and relevant review flows work. Google Ads is withheld via NEXT_PUBLIC_ENABLE_GOOGLE_ADS (off by default), and must not appear in submitted listing copy, screenshots or reviewer instructions until the Google production flow has been independently validated.
 
 Pixel features require a supported Shopify Online Store and the deployed extension. Set sales-channel requirements accordingly; do not imply verified headless or POS support. Purchase-conversion destinations need provider configuration and permitted buyer consent.
 

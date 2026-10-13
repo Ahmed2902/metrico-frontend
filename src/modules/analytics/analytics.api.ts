@@ -1,3 +1,5 @@
+import { launchFeatures } from "@/shared/config/features";
+import { assertLaunchProviderQuery, launchAdvertisingResponse, readLaunchScopedReport, isLaunchProviderVisible } from "./launch-advertising-policy";
 import { storeApi } from "@/shared/lib/store-api";
 import { withQuery } from "@/shared/lib/query";
 import {
@@ -135,10 +137,11 @@ export function getUnifiedAdvertisingOverview(
   query: UnifiedAnalyticsRange = {},
   options: AnalyticsReadOptions = {},
 ) {
+  assertLaunchProviderQuery(query.provider, launchFeatures);
   return storeApi<UnifiedOverview>(
     storeId,
     unifiedRangePath(`${base}/advertising/unified`, query, options),
-  );
+  ).then(value => launchAdvertisingResponse(value, launchFeatures));
 }
 
 export function getUnifiedPaidEntities(
@@ -147,9 +150,10 @@ export function getUnifiedPaidEntities(
   query: UnifiedAnalyticsListQuery = {},
   options: AnalyticsReadOptions = {},
 ) {
-  return storeApi<UnifiedPaidEntityList>(
+  return getLaunchScopedAdvertisingRead<UnifiedPaidEntityList>(
     storeId,
     unifiedListPath(`${base}/advertising/unified/${kind}`, query, options),
+    query, options,
   );
 }
 
@@ -158,9 +162,10 @@ export function getUnifiedProductAds(
   query: UnifiedAnalyticsListQuery = {},
   options: AnalyticsReadOptions = {},
 ) {
-  return storeApi<UnifiedProductAdsList>(
+  return getLaunchScopedAdvertisingRead<UnifiedProductAdsList>(
     storeId,
     unifiedListPath(`${base}/product-ads/unified`, query, options),
+    query, options,
   );
 }
 
@@ -170,9 +175,10 @@ export function getUnifiedProductAdsDetail(
   query: UnifiedAnalyticsRange = {},
   options: AnalyticsReadOptions = {},
 ) {
-  return storeApi<UnifiedProductAdsDetail>(
+  return getLaunchScopedAdvertisingRead<UnifiedProductAdsDetail>(
     storeId,
     unifiedRangePath(`${base}/product-ads/unified/${encodeURIComponent(productId)}`, query, options),
+    query, options,
   );
 }
 
@@ -181,7 +187,9 @@ export function getUnifiedHome(
   query: UnifiedAnalyticsRange = {},
   options: AnalyticsReadOptions = {},
 ) {
-  return storeApi<UnifiedOverview>(storeId, unifiedRangePath(`${base}/unified/home`, query, options));
+  assertLaunchProviderQuery(query.provider, launchFeatures);
+  return storeApi<UnifiedOverview>(storeId, unifiedRangePath(`${base}/unified/home`, query, options))
+    .then(value => launchAdvertisingResponse(value, launchFeatures));
 }
 
 export function getUnifiedDecisions(
@@ -189,9 +197,10 @@ export function getUnifiedDecisions(
   query: UnifiedAnalyticsRange = {},
   options: AnalyticsReadOptions = {},
 ) {
-  return storeApi<UnifiedDecisionResponse>(
+  return getLaunchScopedAdvertisingRead<UnifiedDecisionResponse>(
     storeId,
     unifiedRangePath(`${base}/unified/decisions`, query, options),
+    query, options,
   );
 }
 
@@ -200,8 +209,31 @@ export function getUnifiedDataQuality(
   query: UnifiedAnalyticsRange = {},
   options: AnalyticsReadOptions = {},
 ) {
-  return storeApi<UnifiedDataQualityResponse>(
+  return getLaunchScopedAdvertisingRead<UnifiedDataQualityResponse>(
     storeId,
     unifiedRangePath(`${base}/unified/data-quality`, query, options),
+    query, options,
+    value => ({ ...value, items: value.items.filter(item => !item.provider || isLaunchProviderVisible(item.provider, launchFeatures)) }),
   );
+}
+
+// Verify ALL against the full selected-account scope before returning derived
+// reports. Explicit enabled-channel reads keep the backend's exact accounting.
+export function getLaunchScopedAdvertisingRead<T>(
+  storeId: string,
+  path: string,
+  query: UnifiedAnalyticsRange = {},
+  options: AnalyticsReadOptions = {},
+  mapResponse: (value: T) => T = value => value,
+): Promise<T> {
+  assertLaunchProviderQuery(query.provider, launchFeatures);
+  const readReport = () => storeApi<T>(storeId, path).then(mapResponse);
+  if ((!query.provider || query.provider === "ALL") && (!launchFeatures.googleAds || !launchFeatures.tiktok)) {
+    return readLaunchScopedReport(
+      () => getUnifiedAdvertisingOverview(storeId, query, options),
+      readReport,
+      launchFeatures,
+    );
+  }
+  return readReport().then(value => launchAdvertisingResponse(value, launchFeatures));
 }

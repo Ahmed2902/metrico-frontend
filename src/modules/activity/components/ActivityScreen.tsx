@@ -10,6 +10,7 @@ import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { launchFeatures } from "@/shared/config/features";
+import { isLaunchProviderVisible } from "@/modules/analytics/launch-advertising-policy";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { useStoreResource } from "@/shared/hooks/useStoreResource";
 import { formatMoney, formatNumber, relativeTime } from "@/shared/lib/format";
@@ -21,14 +22,14 @@ export function ActivityScreen() {
   const integrations = useStoreResource<{ integrations: IntegrationSummary }>(store ? "/integrations" : null);
   const syncRuns = useStoreResource<{ syncRuns: SyncRun[] }>(store ? "/integrations/sync-runs?limit=50" : null);
   const googleAds = useApiResource(
-    store ? `activity-google-ads:${store.id}` : null,
+    store && launchFeatures.googleAds ? `activity-google-ads:${store.id}` : null,
     () => getGoogleAdsStatus(store!.id),
   );
 
   if (!store) return null;
 
   const providerState = integrations.data?.integrations;
-  const visibleSyncRuns = (syncRuns.data?.syncRuns ?? []).filter((run) => launchFeatures.tiktok || run.provider !== "TIKTOK");
+  const visibleSyncRuns = (syncRuns.data?.syncRuns ?? []).filter((run) => isLaunchProviderVisible(run.provider, launchFeatures));
   const googleStatus = googleAds.data?.status ?? (googleAds.loading ? "LOADING" : googleAds.error ? "UNAVAILABLE" : "NOT CONNECTED");
   const googleCustomers = googleAds.data?.selectedCustomerIds.length ?? null;
   const googleSummary = googleAds.loading
@@ -38,7 +39,7 @@ export function ActivityScreen() {
       : googleAds.data
         ? `${formatNumber(googleCustomers)} selected customer${googleCustomers === 1 ? "" : "s"} · ${relativeTime(googleAds.data.lastSyncedAt)}`
         : "Not connected";
-  const providerDescription = "A merchant-readable trail of commerce and provider synchronization, with live connection health for Shopify, Meta, TikTok, and Google Ads where available. Provider secrets and raw payloads stay in the backend.";
+  const providerDescription = "A merchant-readable trail of commerce and provider synchronization, with live connection health for the enabled Shopify and advertising connections. Provider secrets and raw payloads stay in the backend.";
 
   return (
     <div className="feature-page activity-page">
@@ -46,19 +47,19 @@ export function ActivityScreen() {
         eyebrow="Monitoring"
         title="Activity"
         description={providerDescription}
-        actions={<button className="secondary-button" onClick={() => { void orders.reload(); void integrations.reload(); void syncRuns.reload(); void googleAds.reload(); }}>Refresh activity</button>}
+        actions={<button className="secondary-button" onClick={() => { void orders.reload(); void integrations.reload(); void syncRuns.reload(); if (launchFeatures.googleAds) void googleAds.reload(); }}>Refresh activity</button>}
       />
 
       <section className="overview-health-row" aria-label="Source health summary">
         <div><span>Shopify</span><StatusBadge status={providerState?.shopify?.status ?? "NOT CONNECTED"} /><small>Last sync {relativeTime(providerState?.shopify?.lastSyncedAt)}</small></div>
         <div><span>Meta Ads</span><StatusBadge status={providerState?.meta?.status ?? "NOT CONNECTED"} /><small>{formatNumber(providerState?.meta?.adAccounts.length)} selected accounts</small></div>
         {launchFeatures.tiktok ? <div><span>TikTok Ads</span><StatusBadge status={providerState?.tiktok?.status ?? "NOT CONNECTED"} /><small>{formatNumber(providerState?.tiktok?.advertisers.length)} selected advertisers</small></div> : null}
-        <div><span>Google Ads</span><StatusBadge status={googleStatus} /><small>{googleSummary}</small></div>
+        {launchFeatures.googleAds ? <div><span>Google Ads</span><StatusBadge status={googleStatus} /><small>{googleSummary}</small></div> : null}
         <div><span>Recent sync runs</span><strong>{formatNumber(visibleSyncRuns.length)}</strong><small>Legacy integration run feed</small></div>
         <div><span>Recent orders</span><strong>{formatNumber(orders.data?.total)}</strong><small>Shopify commerce history</small></div>
       </section>
 
-      {googleAds.error ? (
+      {launchFeatures.googleAds && googleAds.error ? (
         <div className="commerce-v2-inline-status" role="status">
           <span>Google Ads connection health could not be read. The provider is shown as unavailable, not disconnected. {googleAds.error}</span>
           <button className="text-action" type="button" onClick={() => void googleAds.reload()}>Retry Google Ads</button>
@@ -83,7 +84,7 @@ export function ActivityScreen() {
               ))}
             </div>
           ) : <StatePanel title="No provider sync runs yet." description="Connect a provider and run its first import from Connections." />}
-          <p className="data-footnote compact">This run feed is supplied by the legacy integration-run endpoint. Google Ads live connection and last-sync state are shown separately and are not inferred into this feed.</p>
+          <p className="data-footnote compact">This run feed shows synchronization activity for enabled connections.</p>
         </section>
 
         <aside className="surface-card pipeline-health-card">
@@ -93,7 +94,7 @@ export function ActivityScreen() {
               <div><span>Shopify commerce</span><StatusBadge status={providerState?.shopify?.status ?? "NOT CONNECTED"} /><small>{relativeTime(providerState?.shopify?.lastSyncedAt)}</small></div>
               <div><span>Meta paid demand</span><StatusBadge status={providerState?.meta?.status ?? "NOT CONNECTED"} /><small>{providerState?.meta?.adAccounts.map((item) => item.name).join(", ") || "No selected account"}</small></div>
               {launchFeatures.tiktok ? <div><span>TikTok paid demand</span><StatusBadge status={providerState?.tiktok?.status ?? "NOT CONNECTED"} /><small>{providerState?.tiktok?.advertisers.map((item) => item.name).join(", ") || "No selected advertiser"}</small></div> : null}
-              <div><span>Google paid demand</span><StatusBadge status={googleStatus} /><small>{googleSummary}</small></div>
+              {launchFeatures.googleAds ? <div><span>Google paid demand</span><StatusBadge status={googleStatus} /><small>{googleSummary}</small></div> : null}
               <div><span>Decision layer</span><strong>Read-only</strong><small>Sync activity never mutates campaign budgets.</small></div>
             </div>
           )}

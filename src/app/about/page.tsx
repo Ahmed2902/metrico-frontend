@@ -17,7 +17,7 @@ const aboutPage: MarketingPage = {
   summary: "Shopify tells you what happened in the store. Advertising platforms tell you what happened in their campaigns. Metrico brings the useful parts together so a small brand team can understand what deserves attention without maintaining a custom analytics stack.",
   points: [
     { title: "Shopify at the center", body: "Product, order, and inventory context comes from the store so advertising performance stays connected to what the business is actually selling." },
-    { title: "Supported ad channels", body: "Meta Ads, TikTok Ads, and Google Ads connect to the same Metrico workflow while channel-specific differences remain visible." },
+    { title: "Supported ad channels", body: "Meta Ads and TikTok Ads connect to the same Metrico workflow while channel-specific differences remain visible." },
     { title: "Merchant-controlled decisions", body: "Metrico helps you review products, campaigns, creatives, and recommendations. The decision to change a campaign stays with the merchant." },
   ],
   faqs: [

@@ -18,14 +18,14 @@ const faqPage: MarketingPage = {
   summary: "Straight answers about what Metrico connects, what merchants can review, how plans work, and which actions stay under your control.",
   points: [
     { title: "Built around Shopify", body: "Metrico uses Shopify for store-side commerce context and connects supported advertising channels for paid-media analysis." },
-    { title: "Channel limits stay visible", body: "Meta, TikTok, and Google Ads do not expose identical capabilities, so Metrico only shows the views supported by the connected provider." },
+    { title: "Channel limits stay visible", body: "Meta and TikTok Ads do not expose identical capabilities, so Metrico only shows the views supported by the connected provider." },
     { title: "You stay in control", body: "Metrico provides analysis and recommendations for review. It does not silently change your campaigns or budgets." },
   ],
   faqs: [
     { question: "What does Metrico do?", answer: "Metrico connects Shopify with supported advertising channels so merchants can review products, campaigns, supported creatives, Product × Ads relationships, inventory context, and recommendations in one product." },
     { question: "Does Metrico replace Shopify Analytics?", answer: "No. Shopify remains the core commerce source. Metrico adds advertising context and merchant-focused review workflows around it." },
-    { question: "Does Metrico replace Meta Ads Manager, Google Ads, or TikTok Ads?", answer: "No. Those platforms remain the place for provider-specific campaign management. Metrico helps you review their supported performance data beside Shopify context." },
-    { question: "Which advertising providers does Metrico support?", answer: "Metrico supports configured Meta Ads, TikTok Ads, and Google Ads capabilities. Actual availability depends on the integrations enabled for the deployment, provider approval, and the accounts you authorize." },
+    { question: "Does Metrico replace Meta Ads Manager or TikTok Ads?", answer: "No. Those platforms remain the place for provider-specific campaign management. Metrico helps you review their supported performance data beside Shopify context." },
+    { question: "Which advertising providers does Metrico support?", answer: "Metrico supports configured Meta Ads and TikTok Ads capabilities. Actual availability depends on the integrations enabled for the deployment, provider approval, and the accounts you authorize." },
     { question: "What is Product × Ads?", answer: "Product × Ads connects supported advertising activity with Shopify products where Metrico has a usable mapping. Shared or unclear relationships remain shared or unmapped instead of being forced onto one product." },
     { question: "Does Metrico use a first-party Pixel?", answer: "Metrico Pixel can collect first-party storefront events when enabled by the merchant, including supported session and funnel behavior used in Metrico's storefront analysis." },
     { question: "Does Metrico automatically change my ad budgets?", answer: "No. The current product keeps campaign actions under merchant control." },

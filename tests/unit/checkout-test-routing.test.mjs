@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { runTouchedCheckoutTests, trackingSetupKey } from '../../src/modules/conversions/checkout-test-routing.ts';
+import { reconcileCheckoutTestResult, runTouchedCheckoutTests, trackingSetupKey } from '../../src/modules/conversions/checkout-test-routing.ts';
 
 const providers = ['META', 'TIKTOK', 'GOOGLE_ADS'];
 function fixture(touched = providers) {
@@ -16,7 +16,7 @@ function fixture(touched = providers) {
     enabledProviders: providers,
     queue: async (destinationId, code) => {
       calls.push({ destinationId, code });
-      return { id: destinationId, provider: destinationId, status: 'PENDING', testOnly: true, googleValidationOnly: destinationId === 'GOOGLE_ADS' };
+      return { id: destinationId, eventKey: `event:${destinationId}`, provider: destinationId, status: 'PENDING', testOnly: true, googleValidationOnly: destinationId === 'GOOGLE_ADS' };
     },
   };
   return { input, calls };
@@ -118,4 +118,18 @@ test('test state identity changes when a destination is disabled or replaced', (
   assert.notEqual(trackingSetupKey('store', input.destinations.map(item => item.provider === 'META' ? { ...item, id: 'replacement' } : item)), key);
   assert.notEqual(trackingSetupKey('store', input.destinations.map(item => item.provider === 'META' ? { ...item, externalId: 'another-dataset' } : item)), key);
   assert.notEqual(trackingSetupKey('store', input.destinations.map(item => item.provider === 'GOOGLE_ADS' ? { ...item, configJson: { customerId: 'new-account' } } : item)), key);
+});
+
+test('a terminal checkout receipt must belong to the same provider event attempt', () => {
+  const queued = { id: 'reused-row', eventKey: 'test:first', provider: 'TIKTOK', status: 'PENDING', testOnly: true, googleValidationOnly: false };
+  const item = { provider: 'TIKTOK', destinationId: 'destination', result: queued };
+  const delivered = { ...queued, status: 'DELIVERED', providerRequestId: 'receipt-first' };
+  assert.deepEqual(reconcileCheckoutTestResult(item, delivered), { ...item, result: delivered, pollingError: undefined });
+  const replacement = reconcileCheckoutTestResult(item, { ...delivered, eventKey: 'test:second', providerRequestId: 'receipt-second' });
+  assert.equal(replacement.result, undefined);
+  assert.match(replacement.error, /replaced by another attempt/);
+  assert.equal(replacement.pollingError, undefined);
+  for (const mismatch of [{ id: 'other-row' }, { provider: 'META' }]) {
+    assert.equal(reconcileCheckoutTestResult(item, { ...delivered, ...mismatch }).result, undefined);
+  }
 });

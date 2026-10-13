@@ -1,18 +1,21 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { launchFeatures } from "@/shared/config/features";
 
 export type AdvertisingProviderFilter = "ALL" | "META" | "TIKTOK" | "GOOGLE_ADS";
 
-const providers: Array<{ value: AdvertisingProviderFilter; label: string }> = [
+const providers: Array<{ value: AdvertisingProviderFilter; label: string }> = ([
   { value: "ALL", label: "All" },
   { value: "META", label: "Meta" },
   { value: "TIKTOK", label: "TikTok" },
   { value: "GOOGLE_ADS", label: "Google" },
-];
+] as Array<{ value: AdvertisingProviderFilter; label: string }>).filter(
+  ({ value }) => (launchFeatures.googleAds || value !== "GOOGLE_ADS") && (launchFeatures.tiktok || value !== "TIKTOK"),
+);
 
 export function advertisingProviderFromQuery(value: string | null): AdvertisingProviderFilter {
-  if (value === "META" || value === "TIKTOK" || value === "GOOGLE_ADS") return value;
+  if (value === "META" || (launchFeatures.tiktok && value === "TIKTOK") || (launchFeatures.googleAds && value === "GOOGLE_ADS")) return value;
   return "ALL";
 }
 

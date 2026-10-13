@@ -1,6 +1,6 @@
 import type { AnalyticsRange } from "@/modules/analytics/analytics.types";
 import type { AdvertisingProviderFilter } from "@/modules/ads/components/AdvertisingProviderScope";
-import { storeApi } from "@/shared/lib/store-api";
+import { getLaunchScopedAdvertisingRead } from "@/modules/analytics/analytics.api";
 
 export type AdvertisingDailyPoint = {
   date: string;
@@ -33,5 +33,5 @@ export function getAdvertisingDaily(
   params.set("provider", query.provider);
   if (query.accountId) params.set("accountId", query.accountId);
   if (query.currency) params.set("currency", query.currency);
-  return storeApi<AdvertisingDailyResponse>(storeId, `/analytics/advertising/unified/daily?${params.toString()}`);
+  return getLaunchScopedAdvertisingRead<AdvertisingDailyResponse>(storeId, `/analytics/advertising/unified/daily?${params.toString()}`, query);
 }

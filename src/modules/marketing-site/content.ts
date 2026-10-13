@@ -1,3 +1,5 @@
+import { launchFeatures } from "@/shared/config/features";
+
 export type MarketingPage = {
   slug: string;
   eyebrow: string;
@@ -13,7 +15,7 @@ export const productPages: MarketingPage[] = [
     slug: "ad-intelligence",
     eyebrow: "Advertising intelligence",
     title: "Understand paid growth beside what is happening in your Shopify store.",
-    description: "Review supported Meta, TikTok, and Google Ads performance beside Shopify commerce context.",
+    description: "Review supported Meta and TikTok Ads performance beside Shopify commerce context.",
     summary: "Metrico brings store and advertising performance into one review so merchants can move from a campaign result to the product and business context behind it.",
     points: [
       { title: "See paid performance", body: "Review supported spend, delivery, attributed outcomes, and efficiency metrics from the advertising accounts you connect." },
@@ -89,7 +91,7 @@ export const productPages: MarketingPage[] = [
     slug: "server-side-conversions",
     eyebrow: "Server-side conversions",
     title: "Send eligible Shopify-backed purchases to configured ad platforms.",
-    description: "Metrico can deliver eligible purchase events to configured Meta, TikTok, and Google destinations where supported.",
+    description: "Metrico can deliver eligible purchase events to configured Meta and TikTok destinations where supported.",
     summary: "Metrico uses linked Shopify orders for eligible purchase delivery and can use permitted provider identifiers from the associated storefront session when configured.",
     points: [
       { title: "Shopify-backed purchase values", body: "Eligible purchase value, currency, time, and order identity come from the Shopify order used by Metrico." },
@@ -97,7 +99,7 @@ export const productPages: MarketingPage[] = [
       { title: "Plan-aware destinations", body: "Essentials follows its selected supported paid channel. Pro can use configured supported destinations across its allowed channels." },
     ],
     faqs: [
-      { question: "Which destinations can Metrico support?", answer: "The current product includes configured Meta Conversions API, TikTok Events API, and Google server-side purchase delivery paths where available." },
+      { question: "Which destinations can Metrico support?", answer: "The current product includes configured Meta Conversions API and TikTok Events API purchase delivery paths where available." },
       { question: "Does this guarantee deduplication with every other tracking integration?", answer: "No. Deduplication with unrelated third-party integrations depends on how those integrations and the destination platform identify the same event." },
     ],
   },
@@ -204,7 +206,7 @@ export const integrationPages: MarketingPage[] = [
       { title: "Configured delivery", body: "Server-side delivery is only available after the required Google destination settings are configured." },
     ],
   },
-];
+].filter((page) => launchFeatures.googleAds || !["google-ads", "google-data-manager"].includes(page.slug));
 
 export const useCasePages: MarketingPage[] = [
   {
@@ -270,7 +272,7 @@ export const useCasePages: MarketingPage[] = [
   {
     slug: "multi-channel-ad-analytics",
     eyebrow: "Use case",
-    title: "Review Meta, TikTok, and Google Ads in one Metrico workflow.",
+    title: "Review Meta and TikTok Ads beside Shopify commerce in one Metrico workflow.",
     description: "Multi-channel paid-media analysis for Shopify brands using supported connected providers.",
     summary: "Move across supported advertising channels without pretending they all expose identical structures or metrics.",
     points: [

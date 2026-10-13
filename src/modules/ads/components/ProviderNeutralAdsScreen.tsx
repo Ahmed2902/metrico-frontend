@@ -111,7 +111,7 @@ export function ProviderNeutralAdsScreen() {
         eyebrow="Marketing"
         title={provider === "ALL" ? "Marketing overview" : `${providerLabel(provider)} performance`}
         description={provider === "ALL"
-          ? "Paid-media performance across Meta, TikTok and Google, with Shopify commerce truth kept separate from provider attribution."
+          ? "Paid-media performance across enabled channels, with Shopify commerce truth kept separate from provider attribution."
           : `${providerLabel(provider)} delivery and attributed outcomes, while Shopify remains the separate commerce source of truth.`}
         actions={
           <>

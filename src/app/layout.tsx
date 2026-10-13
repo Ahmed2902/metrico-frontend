@@ -31,7 +31,6 @@ export const metadata: Metadata = {
     "advertising intelligence",
     "Meta Ads analytics",
     "TikTok Ads analytics",
-    "Google Ads analytics",
     "campaign intelligence",
     "creative analytics",
     "product ad performance",
