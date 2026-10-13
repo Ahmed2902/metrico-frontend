@@ -4,7 +4,7 @@ const outcomes = [
   {
     label: "Server-side tracking",
     title: "Help your ad platforms see the sale.",
-    body: "Share consented shopping events through Meta CAPI and TikTok Events API, and Shopify purchases with Google Ads.",
+    body: "Share eligible, consented Shopify shopping events through Meta CAPI and TikTok Events API.",
     href: "/product/server-side-conversions",
     link: "Explore tracking",
   },
