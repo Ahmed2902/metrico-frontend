@@ -21,8 +21,8 @@ export function TrackingTestCard({ storeId, destination }: { storeId: string; de
     finally { setBusy(false); }
   }
   return <section className="merchant-conversion-card mt-5" aria-label={`${name} tracking test`}>
-    <div className="merchant-card-heading"><div><span>Step 3 · Check your setup</span><h3>Test {name} sharing</h3>
-      <p>{google ? 'Check that Google accepts your sharing setup without uploading a conversion.' : `Send a sample event to ${name}’s Test Events view. It won’t be recorded as a Shopify sale in Metrico.`}</p>
+    <div className="merchant-card-heading"><div><span>Step 3 · Test connection, source and checkout</span><h3>Test {name} sharing</h3>
+      <p>{google ? 'Check that Google accepts your sharing setup without uploading a conversion.' : `Connection check: send a sample event to ${name}’s Test Events view. It won’t be recorded as a Shopify sale in Metrico.`}</p>
     </div></div>
     {!google ? <div className="merchant-field max-w-xl">
       <label htmlFor={inputId}>{name} test code</label>

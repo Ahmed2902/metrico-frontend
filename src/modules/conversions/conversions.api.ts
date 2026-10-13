@@ -51,7 +51,14 @@ export type ManagedConversionOptions = {
   options: ManagedConversionOption[];
 };
 
+export type PaidTouch = { provider: AdProvider; observedAt: string; basis: string; campaign: string | null; ad: string | null };
+export type RoutingSummary = { policy: string; windowDays: number; eligibleProviders: AdProvider[]; touches: PaidTouch[]; lastPaidTouch: PaidTouch | null; reason: string; ambiguousTouches: number };
+export type PurchaseRouting = { order: { id: string; name: string; isTest: boolean }; routing: RoutingSummary; channels: Array<{ provider: AdProvider; sourceEligible: boolean; enabled: boolean; decision: string }> };
+export function getPurchaseRouting(storeId: string, orderId: string) { return storeApi<PurchaseRouting>(storeId, `/conversion-delivery/orders/${encodeURIComponent(orderId)}/routing`); }
+
 export type ConversionDelivery = {
+  sourceOrderId?: string | null;
+  routingEvidence?: RoutingSummary | null;
   reasonCode?: string | null;
   id: string;
   provider: AdProvider;

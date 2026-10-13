@@ -161,3 +161,38 @@ test('read-only members can inspect their active channel and change purchase hea
   await expect(health).toContainText('Are your purchases reaching Meta?');
   await expect(page.getByRole('button', { name: 'Turn on purchase sharing' })).toHaveCount(0);
 });
+
+const emptyRouting = { policy: 'OBSERVED_PAID_TOUCHES_V1', windowDays: 30, eligibleProviders: [], touches: [], lastPaidTouch: null, reason: 'NO_PAID_TOUCH', ambiguousTouches: 0 };
+for (const provider of ['META', 'TIKTOK', 'GOOGLE_ADS'] as const) {
+ test(`${provider} checkout guide separates paid source, destination and isolated receipt test`, async ({ page }) => {
+  const touch = { provider, observedAt: '2026-10-13T08:00:00Z', basis: 'UTM', campaign: 'review-test', ad: null };
+  await installSignedInApiMock(page, { ...overrides,
+   [`GET ${base}/destinations`]: { json: { items: [{ ...destination, provider }] } },
+   [`GET ${base}/test-orders`]: { json: { orders: [{ id: 'order', name: '#1', currentTotalAmount: '15', currencyCode: 'USD' }] } },
+   [`GET ${base}/orders/order/routing`]: { json: { order: { id: 'order', name: '#1', isTest: true }, routing: { ...emptyRouting, eligibleProviders: [provider], touches: [touch], lastPaidTouch: touch, reason: 'PAID_TOUCH_FOUND' }, channels: ['META', 'TIKTOK', 'GOOGLE_ADS'].map(p => ({ provider: p, sourceEligible: p === provider, enabled: true, decision: p === provider ? 'SOURCE_ELIGIBLE' : 'NO_PAID_TOUCH' })) } },
+  });
+  await page.goto('/app/integrations');
+  await page.getByLabel('Ad channel for purchase sharing').selectOption(provider);
+  const names = { META: 'Meta', TIKTOK: 'TikTok', GOOGLE_ADS: 'Google Ads' };
+  const panel = page.getByRole('region', { name: `${names[provider]} tracking test` });
+  await panel.getByText('Test a complete checkout · Development stores', { exact: true }).click();
+  await panel.getByRole('button', { name: 'Load test orders' }).click();
+  const source = panel.getByRole('region', { name: 'Purchase source check' });
+  await expect(source).toContainText(`Last recorded paid touch: ${names[provider]}`);
+  await expect(source).toContainText('Merchant-supplied URL tags; not verified platform attribution.');
+  await expect(panel).toContainText('This isolated test bypasses live source routing');
+  if (provider === 'GOOGLE_ADS') await expect(panel).toContainText('Google validates only; no conversion is uploaded.');
+ });
+}
+test('a direct checkout is not silently attributed to the connected Meta account', async ({ page }) => {
+ await installSignedInApiMock(page, { ...overrides,
+  [`GET ${base}/test-orders`]: { json: { orders: [{ id: 'order', name: '#1', currentTotalAmount: '15', currencyCode: 'USD' }] } },
+  [`GET ${base}/orders/order/routing`]: { json: { order: { id: 'order', name: '#1', isTest: true }, routing: emptyRouting, channels: ['META', 'TIKTOK', 'GOOGLE_ADS'].map(provider => ({ provider, sourceEligible: false, enabled: true, decision: 'NO_PAID_TOUCH' })) } },
+ });
+ await page.goto('/app/integrations');
+ const panel = page.getByRole('region', { name: 'Meta tracking test' });
+ await panel.getByText('Test a complete checkout · Development stores', { exact: true }).click();
+ await panel.getByRole('button', { name: 'Load test orders' }).click();
+ await expect(panel.getByRole('region', { name: 'Purchase source check' })).toContainText('Last recorded paid touch: Unknown');
+ await expect(panel).toContainText('A direct visit is not automatically assigned to your connected ad account.');
+});

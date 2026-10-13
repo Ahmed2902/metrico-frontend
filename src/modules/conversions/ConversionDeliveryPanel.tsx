@@ -345,7 +345,7 @@ export function ConversionDeliveryPanel() {
               <div className="merchant-card-heading merchant-card-heading-row">
                 <div>
                   <span>Activity</span>
-                  <h3>Recent purchase sharing</h3>
+                  <h3>Recent event deliveries</h3>
                   <p>Metrico handles this automatically. This list is here so you can confirm what was sent and spot anything that needs attention.</p>
                 </div>
                 <div className="merchant-activity-controls">
@@ -365,10 +365,10 @@ export function ConversionDeliveryPanel() {
               {deliveries.error ? (
                 <StatePanel tone="error" title="We couldn’t load recent purchase sharing." description={friendlyError(deliveries.error) ?? undefined} />
               ) : deliveries.loading && !deliveries.data ? (
-                <p className="merchant-muted">Loading recent purchases…</p>
+                <p className="merchant-muted">Loading recent event deliveries…</p>
               ) : deliveries.data?.items.length === 0 ? (
                 <div className="merchant-empty-state">
-                  <strong>No purchases have been shared yet.</strong>
+                  <strong>No events have been shared yet.</strong>
                   <p>Eligible Shopify purchases appear here when advertising permission and usable matching information are available. The channel decides whether they are attributed to an ad.</p>
                 </div>
               ) : (
@@ -377,14 +377,15 @@ export function ConversionDeliveryPanel() {
                     <article className="merchant-delivery-row" key={item.id}>
                       <div className="merchant-delivery-main">
                         <strong>{item.shopifyOrderId ? `Order ${item.shopifyOrderId}` : item.eventName.toLowerCase().replaceAll('_', ' ')}</strong>
-                        <span>{providerNames[item.provider]}{item.value !== null && item.currencyCode ? ` · ${item.value} ${item.currencyCode}` : ''}</span>
+                        <span>Destination: {providerNames[item.provider]}{item.value !== null && item.currencyCode ? ` · ${item.value} ${item.currencyCode}` : ''}</span>
+                        <small className="merchant-muted">{item.routingEvidence?.policy === "OBSERVED_PAID_TOUCHES_V1" ? `Recorded paid sources: ${item.routingEvidence.eligibleProviders.map(p => providerNames[p]).join(", ")}. Delivery is not ad attribution.` : "Historical delivery: source-based routing was not recorded."}</small>
                       </div>
                       <div className="merchant-delivery-time">
                         <span>{at(item.eventAt)}</span>
                         {item.deliveredAt ? <small>Sent {at(item.deliveredAt)}</small> : item.status === 'RETRY' ? <small>Retry scheduled {at(item.nextAttemptAt)}</small> : null}
                       </div>
                       <StatusBadge status={deliveryLabel(item.status)} />
-                      {item.lastError ? <p className="merchant-delivery-error" role="status">{item.reasonCode === 'WAITING_FOR_MATCH' ? 'Waiting briefly for permitted matching information. No action is needed yet.' : item.reasonCode === 'MISSING_MATCH_IDENTIFIER' ? 'This event could not be matched with the available permitted information. Check sharing setup and customer matching permissions.' : friendlyError(item.lastError)}</p> : null}
+                      {item.lastError ? <p className="merchant-delivery-error" role="status">{item.reasonCode === 'SOURCE_ROUTE_BLOCKED' ? 'Delivery withheld: no retained eligible paid touch for this channel. This does not mean Shopify order capture failed.' : item.reasonCode === 'WAITING_FOR_MATCH' ? 'Waiting briefly for permitted matching information. No action is needed yet.' : item.reasonCode === 'MISSING_MATCH_IDENTIFIER' ? 'This event could not be matched with the available permitted information. Check sharing setup and customer matching permissions.' : friendlyError(item.lastError)}</p> : null}
                     </article>
                   ))}
                 </div>
