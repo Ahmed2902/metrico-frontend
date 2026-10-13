@@ -1,4 +1,5 @@
 import { STRIDE_PRICING } from "@/shared/config/pricing";
+import { launchFeatures } from "@/shared/config/features";
 import type { MarketingPage } from "./content";
 
 export type ResourceSection = {
@@ -158,7 +159,7 @@ export const checklistPages: ResourcePage[] = [
       { title: "Validation", intro: "Run through the provider boundary explicitly.", bullets: ["TikTok advertiser selected", "Currency recorded", "Hierarchy sync healthy", "Daily metrics present for expected dates", "Catalog/product mappings reviewed", "Unsupported creative parity clearly unavailable", "ttclid consent handling verified", "Events API destination tested if enabled"] },
     ],
   },
-];
+].filter((page) => launchFeatures.googleAds || page.slug !== "google-ads-shopify");
 
 export const docsPages: ResourcePage[] = [
   {
@@ -224,7 +225,7 @@ export const docsPages: ResourcePage[] = [
       { title: "Derived evidence", body: "Reports and recommendations depend on the freshness of the source facts they compose." },
     ], sections: [{ title: "Before acting", intro: "Check these when a number looks surprising.", bullets: ["Source last synchronized time", "Provider connection state", "Selected account/provider/currency", "Requested date range", "Order-history completeness", "Mapping availability", "Any explicit data-quality limitation"] }]
   },
-];
+].filter((page) => launchFeatures.googleAds || page.slug !== "connect-google-ads");
 
 export const audiencePages: ResourcePage[] = [
   {
