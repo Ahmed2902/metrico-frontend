@@ -272,7 +272,7 @@ export const useCasePages: MarketingPage[] = [
   {
     slug: "multi-channel-ad-analytics",
     eyebrow: "Use case",
-    title: "Review Meta, TikTok, and Google Ads in one Metrico workflow.",
+    title: "Review Meta and TikTok Ads beside Shopify commerce in one Metrico workflow.",
     description: "Multi-channel paid-media analysis for Shopify brands using supported connected providers.",
     summary: "Move across supported advertising channels without pretending they all expose identical structures or metrics.",
     points: [
