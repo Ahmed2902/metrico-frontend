@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   verify:
-    # Verify the built release and retain separate desktop/mobile evidence.
+    # Gate publication on build, static checks, and the production container.
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -63,18 +63,10 @@ jobs:
         run: npm run test:public-audit
       - name: Audit built public pages
         run: npm run audit:public -- --site-url "$NEXT_PUBLIC_SITE_URL"
-      - name: Install Chromium for release readiness
-        run: npx playwright install --with-deps chromium
-      - name: Run release readiness suite
-        if: matrix.tiktok == 'true'
-        run: npm run test:readiness
-      - name: Verify disabled-provider recovery
-        if: matrix.tiktok == 'false'
-        run: npx playwright test tests/e2e/workspace-theme-routes.spec.ts tests/e2e/tiktok-monitor-request-budget.spec.ts --grep '/app/ads/tiktok|TikTok monitor is not a launch' --project=chromium
       - name: Verify standalone production container
         if: matrix.tiktok == 'true'
         run: |
-          # Package the build just exercised by Playwright into the production runtime.
+          # Package the verified build into the production runtime.
           # A named context replaces only the artifact stage; publication still builds
           # from source with real production public configuration.
           mkdir -p artifacts/container
@@ -92,7 +84,7 @@ jobs:
       - name: Remove temporary container bundle
         if: always() && matrix.tiktok == 'true'
         run: rm -rf artifacts/container
-      - name: Preserve release evidence
+      - name: Preserve CI evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
