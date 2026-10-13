@@ -29,10 +29,10 @@ function renderSurface(file, exportName, googleAds) {
   };
   const source = readFileSync(new URL(file, import.meta.url), 'utf8');
   const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText;
-  const module = { exports: {} };
+  const fixtureModule = { exports: {} };
   const require = id => id === 'react/jsx-runtime' ? { jsx, jsxs: jsx } : common;
-  new Function('require', 'module', 'exports', compiled)(require, module, module.exports);
-  const tree = module.exports[exportName]();
+  new Function('require', 'module', 'exports', compiled)(require, fixtureModule, fixtureModule.exports);
+  const tree = fixtureModule.exports[exportName]();
   return { tree, requests, get googleCalls() { return googleCalls; } };
 }
 
