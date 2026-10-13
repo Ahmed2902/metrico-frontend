@@ -5,12 +5,14 @@ import { launchFeatures } from "@/shared/config/features";
 
 export type AdvertisingProviderFilter = "ALL" | "META" | "TIKTOK" | "GOOGLE_ADS";
 
-const providers: Array<{ value: AdvertisingProviderFilter; label: string }> = [
+const providers: Array<{ value: AdvertisingProviderFilter; label: string }> = ([
   { value: "ALL", label: "All" },
   { value: "META", label: "Meta" },
   { value: "TIKTOK", label: "TikTok" },
   { value: "GOOGLE_ADS", label: "Google" },
-].filter(({ value }) => launchFeatures.googleAds || value !== "GOOGLE_ADS");
+] as Array<{ value: AdvertisingProviderFilter; label: string }>).filter(
+  ({ value }) => launchFeatures.googleAds || value !== "GOOGLE_ADS",
+);
 
 export function advertisingProviderFromQuery(value: string | null): AdvertisingProviderFilter {
   if (value === "META" || value === "TIKTOK" || (launchFeatures.googleAds && value === "GOOGLE_ADS")) return value;
