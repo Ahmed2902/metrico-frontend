@@ -1,67 +1,127 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { getPurchaseTestOrders, getPurchaseTestResult, queuePurchaseTest, providerNames, type Destination, type PurchaseTestOrder, type PurchaseTestResult } from './conversions.api';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { getConversionDestinations, getPurchaseRouting, getPurchaseTestOrders, getPurchaseTestResult, queuePurchaseTest, providerNames, type AdProvider, type Destination, type PurchaseTestOrder, type PurchaseTestResult } from './conversions.api';
+import { runTouchedCheckoutTests, type CheckoutChannelResult, type TestCodes } from './checkout-test-routing';
 import { PurchaseRoutingPreview } from './PurchaseRoutingPreview';
 import { StatePanel } from '@/shared/components/ui/StatePanel';
 
-export function PurchaseCheckoutTest({ storeId, destination, testCode }: { storeId: string; destination: Destination; testCode: string }) {
+const isPending = (result?: PurchaseTestResult) => Boolean(result && ['PENDING', 'PROCESSING', 'RETRY'].includes(result.status));
+
+export function PurchaseCheckoutTest({ storeId, destinations, codes, enabledProviders }: {
+  storeId: string;
+  destinations: Destination[];
+  codes: TestCodes;
+  enabledProviders: AdProvider[];
+}) {
   const [orders, setOrders] = useState<PurchaseTestOrder[] | null>(null);
   const [orderId, setOrderId] = useState('');
-  const [result, setResult] = useState<PurchaseTestResult | null>(null);
+  const [results, setResults] = useState<CheckoutChannelResult[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const google = destination.provider === 'GOOGLE_ADS';
-  const pending = result && ['PENDING', 'PROCESSING', 'RETRY'].includes(result.status);
-  const sourceTag = destination.provider === 'META' ? 'meta' : destination.provider === 'TIKTOK' ? 'tiktok' : 'google';
-  const validationOnly = google || result?.googleValidationOnly === true || ['VALIDATION_PASSED', 'VALIDATION_WARNINGS'].includes(result?.reasonCode ?? '');
+  const actionLock = useRef(false);
+  const polling = useRef(false);
+  const epoch = useRef(0);
+  const pending = results.some(item => isPending(item.result));
+  const canTest = destinations.some(item => item.status === 'ACTIVE' && enabledProviders.includes(item.provider) && (item.provider === 'GOOGLE_ADS' || codes[item.provider].trim()));
+  useEffect(() => () => { epoch.current += 1; }, []);
+
+  const refreshStatus = useCallback(async (manual = false) => {
+    const targets = results.filter(item => isPending(item.result) && (manual || !item.pollingError));
+    if (!targets.length || polling.current) return;
+    polling.current = true;
+    const requestEpoch = epoch.current;
+    try {
+      const updates = await Promise.all(targets.map(async item => {
+        try { return { id: item.result!.id, result: await getPurchaseTestResult(storeId, item.result!.id), pollingError: undefined }; }
+        catch (error) { return { id: item.result!.id, pollingError: error instanceof Error ? error.message : 'Test status could not be checked.' }; }
+      }));
+      if (epoch.current === requestEpoch) setResults(current => current.map(item => {
+        const update = updates.find(value => value.id === item.result?.id);
+        return update ? { ...item, result: update.result ?? item.result, pollingError: update.pollingError } : item;
+      }));
+    } finally { polling.current = false; }
+  }, [results, storeId]);
+
   useEffect(() => {
-    if (!pending || !result?.id) return;
-    let active = true;
-    const timer = setTimeout(() => {
-      void getPurchaseTestResult(storeId, result.id).then(value => { if (active) { setResult(value); setError(null); } })
-        .catch(err => { if (active) setError(err instanceof Error ? err.message : 'Test status could not be checked.'); });
-    }, 5000);
-    return () => { active = false; clearTimeout(timer); };
-  }, [pending, result, storeId]);
+    if (!results.some(item => isPending(item.result) && !item.pollingError)) return;
+    const timer = setTimeout(() => { void refreshStatus(); }, 5000);
+    return () => clearTimeout(timer);
+  }, [results, refreshStatus]);
+
   async function loadOrders() {
+    if (actionLock.current || pending) return;
+    actionLock.current = true;
     setBusy(true); setError(null);
-    try { const value = await getPurchaseTestOrders(storeId); setOrders(value.orders); setOrderId(value.orders[0]?.id ?? ''); }
-    catch (err) { setError(err instanceof Error ? err.message.replace(/\s*\([A-Z0-9_]+\)\s*$/, '') : 'Test orders could not be loaded.'); }
-    finally { setBusy(false); }
-  }
-  async function refreshStatus() {
-    if (!result?.id || busy) return;
-    setBusy(true);
-    try { const value = await getPurchaseTestResult(storeId, result.id); setResult(value); setError(null); }
-    catch (err) { setError(err instanceof Error ? err.message : 'Test status could not be checked.'); }
-    finally { setBusy(false); }
+    const requestEpoch = ++epoch.current;
+    try {
+      const value = await getPurchaseTestOrders(storeId);
+      if (epoch.current !== requestEpoch) return;
+      setOrders(value.orders); setOrderId(value.orders[0]?.id ?? ''); setResults([]);
+    } catch (error) {
+      if (epoch.current === requestEpoch) setError(error instanceof Error ? error.message : 'Test orders could not be loaded.');
+    } finally { actionLock.current = false; if (epoch.current === requestEpoch) setBusy(false); }
   }
   async function run() {
-    if (!orderId || busy || (!google && !testCode.trim())) return;
-    setBusy(true); setError(null);
-    try { setResult(await queuePurchaseTest(storeId, destination.id, orderId, google ? undefined : testCode.trim())); }
-    catch (err) { setError(err instanceof Error ? err.message.replace(/\s*\([A-Z0-9_]+\)\s*$/, '') : 'Checkout test could not start.'); }
-    finally { setBusy(false); }
+    if (!orderId || actionLock.current || pending || !canTest) return;
+    actionLock.current = true;
+    setBusy(true); setError(null); setResults([]);
+    const requestEpoch = ++epoch.current;
+    try {
+      // Never reuse a preview or destination list from an earlier order or setup.
+      const [routing, currentDestinations] = await Promise.all([getPurchaseRouting(storeId, orderId), getConversionDestinations(storeId)]);
+      if (epoch.current !== requestEpoch) return;
+      const value = await runTouchedCheckoutTests({
+        routing, destinations: currentDestinations.items, codes, enabledProviders,
+        queue: (destinationId, code) => queuePurchaseTest(storeId, destinationId, orderId, code),
+      });
+      if (epoch.current === requestEpoch) setResults(value);
+    } catch (error) {
+      if (epoch.current === requestEpoch) setError(error instanceof Error ? error.message : 'Checkout test could not start.');
+    } finally { actionLock.current = false; if (epoch.current === requestEpoch) setBusy(false); }
   }
+
   return <details className="mt-5"><summary className="cursor-pointer font-medium">Test a complete checkout · Development stores</summary>
     <div className="mt-3" aria-label="Development-store checkout test">
-      <ol className="list-decimal pl-5 space-y-2"><li>Use your Shopify development store with test payments enabled.</li><li>Accept advertising consent on your storefront, complete a Shopify test-payment checkout, then load the synchronized order below. Load the order below after synchronization.</li><li>Check A explains source routing. Check B sends an isolated request to your selected channel.</li></ol>
-      <details className="mt-3"><summary className="cursor-pointer">No campaign? Test source recognition with a tagged visit</summary><p className="mt-2">On this development store, add the following to your storefront URL before browsing and completing a new checkout:</p><code className="block break-all mt-2">?utm_source={sourceTag}&amp;utm_medium=cpc&amp;utm_campaign=metrico-routing-test</code><p className="merchant-muted mt-2">These are test source labels, not a real ad click. They check source routing only. Google receipt testing needs a genuine click identifier or approved customer matching; source tags alone do not supply those.</p></details>
-      <p className="merchant-muted mt-2">{google ? 'Google validates the purchase request without uploading it.' : `The purchase is sent with your ${providerNames[destination.provider]} test code. Use a dedicated test tracking source and confirm it in Test Events.`} These deliveries are excluded from Metrico’s live tracking totals.</p>
-      <button className="secondary-button mt-3" disabled={busy || Boolean(pending)} onClick={() => void loadOrders()}>Load test orders</button>
-      {orders ? orders.length ? <label className="merchant-field mt-3"><span>Test-payment order</span><select value={orderId} onChange={event => { setOrderId(event.target.value); setResult(null); }} disabled={Boolean(pending)}>
+      <ol className="list-decimal pl-5 space-y-2">
+        <li>Use your Shopify development store with test payments enabled.</li>
+        <li>Accept advertising consent on your storefront, complete a Shopify test-payment checkout, wait for synchronization, then load the order below.</li>
+        <li>Check A shows retained paid touches. One checkout-test button checks every eligible touched channel with sharing enabled and the required test code.</li>
+      </ol>
+      <details className="mt-3"><summary className="cursor-pointer">No campaign? Test source recognition with a tagged visit</summary>
+        <p className="mt-2">Add one of these query strings to your storefront URL before browsing and completing a new checkout. Close all incognito windows before each independent channel test.</p>
+        {(['meta', 'tiktok', 'google'] as const).map(source => <code key={source} className="block break-all mt-2">?utm_source={source}&amp;utm_medium=paid_social&amp;utm_campaign=metrico-routing-test</code>)}
+        <p className="merchant-muted mt-2">These labels check source recognition; they do not simulate a real ad click or supply a platform click identifier.</p>
+      </details>
+      <p className="merchant-muted mt-2">Meta and TikTok use their separate Test Events codes. Google validates only; no conversion is uploaded. These tests are excluded from Metrico’s live tracking totals.</p>
+      <button className="secondary-button mt-3" disabled={busy || pending} onClick={() => void loadOrders()}>Load test orders</button>
+      {orders ? orders.length ? <label className="merchant-field mt-3"><span>Test-payment order</span><select value={orderId} onChange={event => { epoch.current += 1; setOrderId(event.target.value); setResults([]); setError(null); }} disabled={busy || pending}>
         {orders.map(order => <option key={order.id} value={order.id}>{order.name} · {order.currentTotalAmount} {order.currencyCode}</option>)}
       </select></label> : <p className="merchant-muted mt-3">No recent test orders are synchronized. Complete a test checkout, wait for Shopify synchronization, then load again.</p> : null}
       {orders?.length && orderId ? <PurchaseRoutingPreview key={orderId} storeId={storeId} orderId={orderId} /> : null}
-      {orders?.length ? <p className="merchant-muted mt-3">Check B · Provider receipt. This isolated test bypasses live source routing; success does not prove the order came from an ad. {google ? 'Google validates only; no conversion is uploaded.' : 'After acceptance, confirm the server Purchase in Events Manager → Test Events.'}</p> : null}
-      {orders?.length ? <button className="secondary-button mt-3" disabled={busy || Boolean(pending) || !orderId || (!google && !testCode.trim())} onClick={() => void run()}>{busy ? 'Starting…' : 'Run checkout test'}</button> : null}
+      {orders?.length ? <>
+        <p className="merchant-muted mt-3">Check B · Test every eligible touched channel. The source check is refreshed before testing. Channels without a paid touch, enabled sharing or a required test code are skipped. Meta/TikTok acceptance still needs confirmation of the server Purchase in Events Manager → Test Events; it is not proof of ad attribution. Google validates only; no conversion is uploaded.</p>
+        <button className="secondary-button mt-3" disabled={busy || pending || !orderId || !canTest} onClick={() => void run()}>{busy ? 'Starting…' : 'Run checkout test'}</button>
+        {!canTest ? <p className="merchant-muted mt-2">Enable purchase sharing and enter a Meta or TikTok test code, or enable Google validation.</p> : null}
+      </> : null}
       {error ? <StatePanel tone="error" title="Checkout test needs attention." description={error} /> : null}
-      {result ? <div role="status" className="merchant-inline-notice mt-3"><strong>{pending ? 'Checkout test queued or retrying.' : validationOnly ? result.reasonCode === 'VALIDATION_WARNINGS' ? 'Google returned validation warnings.' : result.reasonCode === 'VALIDATION_PASSED' || result.status === 'DELIVERED' ? 'Google purchase validation passed. No conversion was uploaded.' : 'Google purchase validation needs attention.' : result.status === 'DELIVERED' ? 'Channel accepted the checkout test.' : 'Checkout test needs attention.'}</strong>
-        <p>{result.lastError ?? (validationOnly ? 'No conversion was uploaded. This checks the purchase request, not live delivery or attribution.' : result.status === 'DELIVERED' ? 'Confirm the matching Purchase in the channel’s Test Events screen. Acceptance is not proof of ad attribution.' : 'This test does not count as a live purchase delivery.')}</p>
-        <details className="mt-2"><summary className="cursor-pointer">Checkout test reference</summary><p className="break-all">{result.id}</p>{result.providerRequestId ? <p className="break-all">{result.providerRequestId}</p> : null}</details>
-        {error && pending ? <button className="secondary-button mt-2" disabled={busy} onClick={() => void refreshStatus()}>Check test status again</button> : null}
-      </div> : null}
+      {results.length ? <section className="mt-3 space-y-3" aria-label="Checkout test results">
+        {results.map(item => {
+          const result = item.result;
+          const name = providerNames[item.provider];
+          const validationOnly = item.provider === 'GOOGLE_ADS' || result?.googleValidationOnly;
+          const title = !result ? item.error ? `${name}: checkout test needs attention.` : `${name}: not tested.`
+            : isPending(result) ? `${name}: checkout test queued or retrying.`
+            : validationOnly ? result.reasonCode === 'VALIDATION_WARNINGS' ? 'Google returned validation warnings.' : result.reasonCode === 'VALIDATION_PASSED' || result.status === 'DELIVERED' ? 'Google purchase validation passed. No conversion was uploaded.' : 'Google purchase validation needs attention.'
+            : result.status === 'DELIVERED' ? `${name}: channel accepted the checkout test.` : `${name}: checkout test needs attention.`;
+          return <div key={item.destinationId ?? item.provider} role="status" aria-label={`${name} checkout result`} className="merchant-inline-notice"><strong>{title}</strong>
+            <p>{item.error ?? item.message ?? result?.lastError ?? (validationOnly ? 'No conversion was uploaded. This checks the purchase request, not live delivery or attribution.' : result?.status === 'DELIVERED' ? 'Confirm the matching server Purchase in the channel’s Test Events screen. Acceptance is not proof of ad attribution.' : 'This test does not count as a live purchase delivery.')}</p>
+            {item.pollingError ? <p>{item.pollingError}</p> : null}
+            {result ? <details className="mt-2"><summary className="cursor-pointer">{name} checkout test reference</summary><p className="break-all">{result.id}</p>{result.providerRequestId ? <p className="break-all">{result.providerRequestId}</p> : null}</details> : null}
+          </div>;
+        })}
+        {results.some(item => item.pollingError && isPending(item.result)) ? <button className="secondary-button mt-2" onClick={() => void refreshStatus(true)}>Check test status again</button> : null}
+      </section> : null}
     </div>
   </details>;
 }
