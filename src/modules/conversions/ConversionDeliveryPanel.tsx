@@ -14,6 +14,7 @@ import { StatusBadge } from '@/shared/components/ui/StatusBadge';
 import { useApiResource } from '@/shared/hooks/useApiResource';
 import { PurchaseTrackingHealth } from './PurchaseTrackingHealth';
 import { TrackingTestCard } from './TrackingTestCard';
+import { trackingSetupKey } from './checkout-test-routing';
 import { StorefrontTrackingCheck } from './StorefrontTrackingCheck';
 import {
   beginMetaPurchaseSharingPermission,
@@ -341,7 +342,7 @@ export function ConversionDeliveryPanel() {
 
             <PurchaseTrackingHealth storeId={store.id} provider={canManage ? provider : filter || destinations.data?.items.find(item => item.status === 'ACTIVE')?.provider || provider} />
 
-            {canManage && activeProviderDestination ? <TrackingTestCard key={activeProviderDestination.id} storeId={store.id} destination={activeProviderDestination} /> : null}
+            {canManage && destinations.data ? <TrackingTestCard key={trackingSetupKey(store.id, destinations.data.items)} storeId={store.id} destinations={destinations.data.items} enabledProviders={providers} /> : null}
 
             <section className="merchant-conversion-card merchant-delivery-activity">
               <div className="merchant-card-heading merchant-card-heading-row">
@@ -400,3 +401,4 @@ export function ConversionDeliveryPanel() {
     </section>
   );
 }
+
