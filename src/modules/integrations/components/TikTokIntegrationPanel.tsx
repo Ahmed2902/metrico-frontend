@@ -20,6 +20,7 @@ import { useStoreResource } from "@/shared/hooks/useStoreResource";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { relativeTime } from "@/shared/lib/format";
+import { TikTokTrackingPanel } from "./TikTokTrackingPanel";
 import { useGoogleAdsChannelBlock } from "../useGoogleAdsChannelBlock";
 
 function catalogId(catalog: TikTokAssets["catalogs"][number]) {
@@ -181,6 +182,8 @@ export function TikTokIntegrationPanel({
             </div>
           ) : null}
 
+          <TikTokTrackingPanel key={`${store?.id}:${status.data?.lastSyncedAt}:${status.data?.selectedAdvertiserIds.join(",")}`} />
+
           {assets ? (
             <div className="mt-6 grid gap-5 lg:grid-cols-3">
               <AssetGroup title="Business Center">
@@ -214,3 +217,4 @@ function AssetGroup({ title, children }: { title: string; children: React.ReactN
 function CheckRow({ checked, label, onChange }: { checked: boolean; label: string; onChange(checked: boolean): void }) {
   return <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-[var(--v3-border)] px-3 py-2.5 text-sm"><input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} /><span>{label}</span></label>;
 }
+
