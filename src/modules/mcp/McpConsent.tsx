@@ -38,7 +38,7 @@ function ConsentRequest({ requestId }: { requestId: string }) {
     <p>Store: <strong>{currentStore?.name ?? 'This request cannot access the current store'}</strong> {currentStore?.myshopifyDomain}</p>
     <details><summary>Connection details</summary><p>Assistant ID: <code>{data.client.id}</code></p><p>Return address: <code>{data.redirectUri}</code></p></details>
     <ul className="developer-list"><li>Read commerce, advertising, product, inventory and recommendation data.</li>
-      {data.scopes.includes('offline_access') ? <li>Stay connected between visits. Removing store membership stops access.</li> : null}
+      <li>Stay connected between visits with renewable read-only access. Removing store membership stops access.</li>
       <li>No advertising or commerce changes.</li></ul>
     <p>Expires: {new Date(data.expiresAt).toLocaleString()}</p>
     {expired ? <StatePanel tone="warning" title="This request has expired." description="Start authorization again in your AI client." /> : null}
