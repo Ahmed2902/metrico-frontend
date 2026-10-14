@@ -10,9 +10,9 @@ function harness({ role = "OWNER", previewResult } = {}) {
   const states = [false, null, null, null, false, false, false]; let position = 0;
   const calls = []; const jsx = (type, props) => ({ type, props });
   const common = { useState: initial => { const i = position++; if (!(i in states)) states[i] = initial; return [states[i], v => { states[i] = v; }]; }, useSession: () => ({ store: { id: "store-a", role } }), useApiResource: () => ({ data: base, reload: async () => {} }), errorMessage: e => e.message, StatePanel: () => {}, applyTikTokTracking: async (storeId, input) => { calls.push({ storeId, input }); return previewResult; } };
-  const module = { exports: {} }; const require = id => id === "react/jsx-runtime" ? { jsx, jsxs: jsx } : common;
-  new Function("require", "module", "exports", compiled)(require, module, module.exports);
-  return { calls, render: () => { position = 0; return module.exports.TikTokTrackingPanel(); } };
+  const fixtureModule = { exports: {} }; const require = id => id === "react/jsx-runtime" ? { jsx, jsxs: jsx } : common;
+  new Function("require", "module", "exports", compiled)(require, fixtureModule, fixtureModule.exports);
+  return { calls, render: () => { position = 0; return fixtureModule.exports.TikTokTrackingPanel(); } };
 }
 function nodes(node) { if (!node || typeof node !== "object") return []; return [node, ...Object.values(node).flatMap(nodes)]; }
 function text(node) { if (typeof node === "string") return node; if (!node || typeof node !== "object") return ""; return Object.values(node).map(text).join(" "); }
