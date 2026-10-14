@@ -20,10 +20,12 @@ export function TikTokTrackingPanel() {
   const [accepted, setAccepted] = useState(false);
   const [smart, setSmart] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [excluded, setExcluded] = useState<string[]>([]);
+  const [selectedIds, setSelectedIds] = useState<string[] | null>(null);
   if (!storeId || !canManage) return null;
   const data = audit.data;
-  const target = (data?.ads ?? []).filter(ad => ad.automaticSupported && ad.trackingStatus !== "EXACT" && !excluded.includes(ad.tiktokAdId)).slice(0, 50).map(ad => ad.tiktokAdId);
+  const eligible = (data?.ads ?? []).filter(ad => ad.automaticSupported && ad.trackingStatus !== "EXACT");
+  const selected = selectedIds === null ? eligible.slice(0, 50).map(ad => ad.tiktokAdId) : eligible.filter(ad => selectedIds.includes(ad.tiktokAdId)).map(ad => ad.tiktokAdId);
+  const target = selected;
   const template = smart ? data?.manualConfiguration.smartPlusUrlParameters : data?.manualConfiguration.urlParameters;
   async function copy() {
     if (!template) return;
@@ -75,9 +77,9 @@ export function TikTokTrackingPanel() {
       <section className="rounded-2xl border border-[var(--v3-border)] p-4">
         <span className="text-xs uppercase">Automatic setup · optional</span><h3>Install tracking on supported TikTok ads</h3>
         <p className="data-footnote compact">Metrico adds URL identifiers while preserving existing parameters. TikTok may review edited ads. Ad-update access must be approved for Metrico and authorized by the merchant; TikTok checks permission when installing.</p>
-        <details className="mt-3"><summary>Choose ads for automatic setup</summary><div className="mt-3 max-h-64 overflow-y-auto">{data.ads.filter(ad => ad.automaticSupported && ad.trackingStatus !== "EXACT").map(ad => <label key={ad.tiktokAdId} className="flex gap-3 py-2"><input type="checkbox" checked={!excluded.includes(ad.tiktokAdId)} disabled={busy} onChange={e => { const checked = e.target.checked; setExcluded(current => checked ? current.filter(id => id !== ad.tiktokAdId) : [...current, ad.tiktokAdId]); setPreview(null); setAccepted(false); }} />{ad.name} · {ad.tiktokAdId}</label>)}</div></details>
-        <div className="mt-4 flex flex-wrap gap-3"><button className="primary-button" type="button" disabled={busy || !target.length} onClick={() => void createPreview()}>{busy ? "Working…" : `Preview ${target.length} eligible ads`}</button><button className="secondary-button" type="button" disabled={busy} onClick={() => void reconnect()}>Authorize automatic setup</button><button className="secondary-button" type="button" disabled={busy} onClick={() => { setPreview(null); setAccepted(false); void audit.reload(); }}>Refresh coverage</button></div>
-        <p className="data-footnote compact">Batches contain up to 50 ads. Unsupported formats remain available through manual setup.</p>
+        <details className="mt-3"><summary>Choose ads for automatic setup · {selected.length} of 50 selected</summary><div className="mt-3 max-h-64 overflow-y-auto">{data.ads.filter(ad => ad.automaticSupported && ad.trackingStatus !== "EXACT").map(ad => <label key={ad.tiktokAdId} className="flex gap-3 py-2"><input type="checkbox" checked={selected.includes(ad.tiktokAdId)} disabled={busy || (selected.length >= 50 && !selected.includes(ad.tiktokAdId))} onChange={e => { const checked = e.target.checked; setSelectedIds(checked ? [...selected, ad.tiktokAdId] : selected.filter(id => id !== ad.tiktokAdId)); setPreview(null); setAccepted(false); }} />{ad.name} · {ad.tiktokAdId}</label>)}</div></details>
+        <div className="mt-4 flex flex-wrap gap-3"><button className="primary-button" type="button" disabled={busy || !target.length} onClick={() => void createPreview()}>{busy ? "Working…" : `Preview ${target.length} eligible ads`}</button><button className="secondary-button" type="button" disabled={busy} onClick={() => void reconnect()}>Authorize automatic setup</button><button className="secondary-button" type="button" disabled={busy} onClick={() => { setPreview(null); setAccepted(false); setSelectedIds(null); void audit.reload(); }}>Refresh coverage</button></div>
+        <p className="data-footnote compact">Select up to 50 ads. Uncheck an ad to choose another. Unsupported formats remain available through manual setup.</p>
       </section>
     </> : null}
     {preview ? <section className="rounded-2xl border border-[var(--v3-border)] p-4" aria-label="TikTok tracking preview"><h3>Review tracking changes</h3>
