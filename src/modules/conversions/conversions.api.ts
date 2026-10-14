@@ -144,8 +144,8 @@ export function getConversionDeliveries(storeId: string, provider: AdProvider | 
 }
 
 
-export type PurchaseTestOrder = { id: string; name: string; shopifyCreatedAt: string; currentTotalAmount: string | null; currencyCode: string };
-export type PurchaseTestResult = { id: string; eventKey: string; provider: AdProvider; status: string; reasonCode: string | null; lastError?: string | null; providerRequestId?: string | null; testOnly: true; googleValidationOnly: boolean };
+export type PurchaseTestOrder = { id: string; name: string; shopifyCreatedAt: string; purchaseEventAt?: string; currentTotalAmount: string | null; currencyCode: string };
+export type PurchaseTestResult = { id: string; eventKey: string; provider: AdProvider; status: string; reasonCode: string | null; lastError?: string | null; providerRequestId?: string | null; eventAt?: string; deliveredAt?: string | null; matchCoverage?: Record<string, boolean> | null; shopifyOrderId?: string | null; value?: string | null; currencyCode?: string | null; testOnly: true; googleValidationOnly: boolean };
 export function getPurchaseTestOrders(storeId: string) {
   return storeApi<{ orders: PurchaseTestOrder[] }>(storeId, '/conversion-delivery/test-orders');
 }

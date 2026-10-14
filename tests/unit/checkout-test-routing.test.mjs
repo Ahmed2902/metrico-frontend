@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { reconcileCheckoutTestResult, runTouchedCheckoutTests, trackingSetupKey } from '../../src/modules/conversions/checkout-test-routing.ts';
+import { checkoutMatchingSummary, purchaseEventTimeLabel, reconcileCheckoutTestResult, runTouchedCheckoutTests, trackingSetupKey } from '../../src/modules/conversions/checkout-test-routing.ts';
 
 const providers = ['META', 'TIKTOK', 'GOOGLE_ADS'];
 function fixture(touched = providers) {
@@ -132,4 +132,20 @@ test('a terminal checkout receipt must belong to the same provider event attempt
   for (const mismatch of [{ id: 'other-row' }, { provider: 'META' }]) {
     assert.equal(reconcileCheckoutTestResult(item, { ...delivered, ...mismatch }).result, undefined);
   }
+});
+
+test('diagnostic fallback never certifies real customer matching', () => {
+  assert.match(checkoutMatchingSummary({ reasonCode: 'TEST_ONLY_MATCH_IDENTIFIER', matchCoverage: { externalId: true } }), /diagnostic identifier.*Real customer matching was not checked/);
+  assert.match(checkoutMatchingSummary({ reasonCode: null, matchCoverage: { email: true, phone: false, ip: true, userAgent: true } }), /hashed email, IP address, user agent/);
+  assert.doesNotMatch(checkoutMatchingSummary({ reasonCode: null, matchCoverage: { email: true, phone: false } }), /hashed phone/);
+  assert.match(checkoutMatchingSummary({ reasonCode: null, matchCoverage: null }), /not available/);
+  assert.match(checkoutMatchingSummary({ reasonCode: null, matchCoverage: { email: false } }), /No supported matching signals/);
+});
+
+test('purchase timestamps use the supplied purchase instant and handle older response contracts', () => {
+  assert.equal(purchaseEventTimeLabel(undefined), null);
+  assert.equal(purchaseEventTimeLabel('not-a-date'), null);
+  const instant = '2026-10-13T11:38:46.000Z';
+  assert.equal(purchaseEventTimeLabel(instant), new Date(instant).toLocaleString(undefined, { timeZoneName: 'short' }));
+  assert.match(purchaseEventTimeLabel(instant), /2026/);
 });

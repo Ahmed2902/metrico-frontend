@@ -11,6 +11,25 @@ export type CheckoutChannelResult = {
   pollingError?: string;
 };
 
+export function purchaseEventTimeLabel(value?: string | null): string | null {
+  if (!value) return null;
+  const time = new Date(value);
+  return Number.isFinite(time.getTime()) ? time.toLocaleString(undefined, { timeZoneName: 'short' }) : null;
+}
+
+export function checkoutMatchingSummary(result: PurchaseTestResult): string {
+  if (result.reasonCode === 'TEST_ONLY_MATCH_IDENTIFIER')
+    return 'A diagnostic identifier was used. Real customer matching was not checked.';
+  if (!result.matchCoverage) return 'Matching signal details are not available for this attempt.';
+  const labels: Record<string, string> = {
+    clickId: 'click identifier', browserId: 'browser identifier', email: 'hashed email',
+    phone: 'hashed phone', externalId: 'customer identifier', ip: 'IP address', userAgent: 'user agent',
+  };
+  const included = Object.entries(labels).filter(([key]) => result.matchCoverage?.[key] === true).map(([, label]) => label);
+  return included.length ? `Matching signals prepared: ${included.join(', ')}. Platform matching and ad attribution still need verification.`
+    : 'No supported matching signals were recorded for this attempt.';
+}
+
 // A receipt belongs to the destination/configuration tested, not just its provider.
 // Sorting avoids resetting the form when the same API items arrive in a new order.
 export function trackingSetupKey(storeId: string, destinations: Destination[]): string {

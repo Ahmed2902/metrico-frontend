@@ -60,6 +60,7 @@ export function McpConnections({ endpoint }: { endpoint: string }) {
         ))}
       </div>
       <p className="mcp-setup-note">The buttons open your assistant’s connection settings in a new tab. Finish setup there; opening the page does not grant access. Available setup options depend on your assistant account and team permissions.</p>
+      <p className="mcp-setup-note">If your assistant asks you to sign in again, reconnect Metrico in that assistant and approve a new request here. New connections support automatic renewal; a connection created without renewal support needs this one-time reconnection. Temporary service errors can be retried.</p>
     </section>
   );
 }

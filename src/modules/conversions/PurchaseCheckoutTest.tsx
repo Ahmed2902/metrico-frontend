@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getConversionDestinations, getPurchaseRouting, getPurchaseTestOrders, getPurchaseTestResult, queuePurchaseTest, providerNames, type AdProvider, type Destination, type PurchaseTestOrder, type PurchaseTestResult } from './conversions.api';
-import { reconcileCheckoutTestResult, runTouchedCheckoutTests, type CheckoutChannelResult, type TestCodes } from './checkout-test-routing';
+import { checkoutMatchingSummary, purchaseEventTimeLabel, reconcileCheckoutTestResult, runTouchedCheckoutTests, type CheckoutChannelResult, type TestCodes } from './checkout-test-routing';
 import { PurchaseRoutingPreview } from './PurchaseRoutingPreview';
 import { StatePanel } from '@/shared/components/ui/StatePanel';
 
@@ -23,6 +23,8 @@ export function PurchaseCheckoutTest({ storeId, destinations, codes, enabledProv
   const polling = useRef(false);
   const epoch = useRef(0);
   const pending = results.some(item => isPending(item.result));
+  const selectedOrder = orders?.find(order => order.id === orderId);
+  const selectedPurchaseTime = purchaseEventTimeLabel(selectedOrder?.purchaseEventAt ?? selectedOrder?.shopifyCreatedAt);
   const canTest = destinations.some(item => item.status === 'ACTIVE' && enabledProviders.includes(item.provider) && (item.provider === 'GOOGLE_ADS' || codes[item.provider].trim()));
   useEffect(() => () => { epoch.current += 1; }, []);
 
@@ -95,10 +97,12 @@ export function PurchaseCheckoutTest({ storeId, destinations, codes, enabledProv
         <p className="merchant-muted mt-2">These labels check source recognition; they do not simulate a real ad click or supply a platform click identifier.</p>
       </details>
       <p className="merchant-muted mt-2">Meta and TikTok use separate Test Events codes. If permitted matching evidence is missing, the provider receives an isolated synthetic test identifier. The checkout value and items still come from Shopify. These tests do not count as live conversions or prove ad attribution.</p>
+      <p className="merchant-muted mt-2">Each completed test rerun uses a new event ID and can appear as another entry in Test Events. Live purchase retries keep the same event ID. Retesting an order preserves its original purchase time.</p>
       <button className="secondary-button mt-3" disabled={busy || pending} onClick={() => void loadOrders()}>Load test orders</button>
       {orders ? orders.length ? <label className="merchant-field mt-3"><span>Test-payment order</span><select value={orderId} onChange={event => { epoch.current += 1; setOrderId(event.target.value); setResults([]); setError(null); }} disabled={busy || pending}>
-        {orders.map(order => <option key={order.id} value={order.id}>{order.name} · {order.currentTotalAmount} {order.currencyCode}</option>)}
+        {orders.map(order => <option key={order.id} value={order.id}>{order.name} · {order.currentTotalAmount} {order.currencyCode} · {purchaseEventTimeLabel(order.purchaseEventAt ?? order.shopifyCreatedAt) ?? 'Time unavailable'}</option>)}
       </select></label> : <p className="merchant-muted mt-3">No recent test orders are synchronized. Complete a test checkout, wait for Shopify synchronization, then load again.</p> : null}
+      {selectedPurchaseTime ? <p className="merchant-muted mt-2">Selected purchase time: <strong>{selectedPurchaseTime}</strong>. Select the exact order you just placed before testing.</p> : null}
       {orders?.length && orderId ? <PurchaseRoutingPreview key={orderId} storeId={storeId} orderId={orderId} enabledProviders={enabledProviders} /> : null}
       {orders?.length ? <>
         <p className="merchant-muted mt-3">Check B · Test every eligible touched channel. The source check is refreshed before testing. Channels without a paid touch, enabled sharing or a required test code are skipped. Meta/TikTok acceptance needs confirmation of a Server Purchase in Events Manager → Test Events; a test-only identifier does not validate real customer matching or attribution.</p>
@@ -118,7 +122,13 @@ export function PurchaseCheckoutTest({ storeId, destinations, codes, enabledProv
           return <div key={item.destinationId ?? item.provider} role="status" aria-label={`${name} checkout result`} className="merchant-inline-notice"><strong>{title}</strong>
             <p>{item.error ?? item.message ?? result?.lastError ?? (validationOnly ? 'No conversion was uploaded. This checks the purchase request, not live delivery or attribution.' : result?.status === 'DELIVERED' ? 'Confirm the matching server Purchase in the channel’s Test Events screen. Acceptance is not proof of ad attribution.' : 'This test does not count as a live purchase delivery.')}</p>
             {item.pollingError ? <p>{item.pollingError}</p> : null}
-            {result ? <details className="mt-2"><summary className="cursor-pointer">{name} checkout test reference</summary><p className="break-all">Internal test: {result.id}</p><p className="break-all">Provider event ID: {result.eventKey}</p>{result.providerRequestId ? <p className="break-all">{result.providerRequestId}</p> : null}</details> : null}
+            {result?.status === 'DELIVERED' && !validationOnly ? <p>{checkoutMatchingSummary(result)}</p> : null}
+            {result ? <details className="mt-2"><summary className="cursor-pointer">{name} checkout test reference</summary><p className="break-all">Internal test: {result.id}</p><p className="break-all">Provider event ID: {result.eventKey}</p>
+              {result.shopifyOrderId ? <p className="break-all">Shopify order: {result.shopifyOrderId}</p> : null}
+              {result.value != null && result.currencyCode ? <p>Purchase value: {result.value} {result.currencyCode}</p> : null}
+              {purchaseEventTimeLabel(result.eventAt) ? <p>Purchase time sent: {purchaseEventTimeLabel(result.eventAt)} <span className="block">UTC: {result.eventAt}</span></p> : null}
+              {purchaseEventTimeLabel(result.deliveredAt) ? <p>Accepted at: {purchaseEventTimeLabel(result.deliveredAt)}</p> : null}
+              {result.providerRequestId ? <p className="break-all">{result.providerRequestId}</p> : null}</details> : null}
           </div>;
         })}
         {results.some(item => item.pollingError && isPending(item.result)) ? <button className="secondary-button mt-2" onClick={() => void refreshStatus(true)}>Check test status again</button> : null}
