@@ -1,8 +1,6 @@
 "use client";
-import { SignalQualityPanel } from "@/modules/conversions/SignalQualityPanel";
 
-import { ConversionDeliveryPanel } from "@/modules/conversions/ConversionDeliveryPanel";
-import { AdvertisingReconciliationPanel } from "./AdvertisingReconciliationPanel";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
@@ -18,6 +16,10 @@ export type IntegrationsOAuthReturn = ProviderOAuthReturn & {
 
 export function IntegrationsWorkspace({ oauthReturn }: { oauthReturn: IntegrationsOAuthReturn }) {
   const { store, reloadStores } = useSession();
+  const router = useRouter();
+  useEffect(() => {
+    if (window.location.hash === "#signal-quality") router.replace("/app/events#advanced-events");
+  }, [router]);
   const hasGoogleOAuthReturn = launchFeatures.googleAds && Boolean(oauthReturn.googleAds || oauthReturn.googleAdsError);
   const handledGoogleOAuth = useRef(false);
   const [googleOauthReady, setGoogleOauthReady] = useState(!hasGoogleOAuthReturn);
@@ -75,8 +77,9 @@ export function IntegrationsWorkspace({ oauthReturn }: { oauthReturn: Integratio
           oauthError={oauthReturn.googleAdsError}
         />
       ) : null}
-      {store ? <><AdvertisingReconciliationPanel key={`sync:${store.id}`} /><ConversionDeliveryPanel key={`capi:${store.id}`} /><details className="merchant-conversion-card"><summary className="cursor-pointer text-base font-semibold">Advanced tracking settings and diagnostics</summary><SignalQualityPanel key={`signals:${store.id}`} /></details></> : null}
+
     </div>
   );
 }
+
 
