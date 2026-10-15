@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { getBillingState } from "@/modules/billing/billing.api";
 import { PixelIntegrationPanel } from "@/modules/pixel/components/PixelIntegrationPanel";
@@ -137,7 +138,7 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
       {shopifyDisconnectNotice ? <p className={styles.notice} role="status">{shopifyDisconnectNotice}</p> : null}
       <div className={styles.grid}>
         <section id="shopify-integration" className={styles.card} aria-label="Shopify connection">
-          <div className={styles.cardHeader}><div className={styles.identity}><span className={styles.logo} aria-hidden="true">S</span><div><h2>Shopify</h2><p>Orders, products and refunds</p></div></div><StatusBadge status={connected ? "Connected" : "Not connected"} tone={connected ? "good" : "neutral"} /></div>
+          <div className={styles.cardHeader}><div className={styles.identity}><span className={`${styles.logo} ${styles.logoBrand}`} aria-hidden="true"><Image src="/brand/providers/shopify.svg" width={24} height={24} alt="" /></span><div><h2>Shopify</h2><p>Orders, products and refunds</p></div></div><StatusBadge status={connected ? "Connected" : "Not connected"} tone={connected ? "good" : "neutral"} /></div>
           {connected && store ? <><p><strong>{store.name}</strong><br />{store.myshopifyDomain}</p><p className={styles.muted}>Last refresh: {relativeTime(connection?.lastSyncedAt ?? store.shopifyConnection?.lastSyncedAt)}</p>
             <TrackingDisclosure title="Manage Shopify connection">
               {status.loading ? <p role="status">Loading Shopify details…</p> : null}

@@ -21,6 +21,7 @@ import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { relativeTime } from "@/shared/lib/format";
 import { MetaTrackingPanel } from "./MetaTrackingPanel";
 import Link from "next/link";
+import Image from "next/image";
 import { getBillingState } from "@/modules/billing/billing.api";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { getConversionDestinations } from "@/modules/conversions/conversions.api";
@@ -151,7 +152,7 @@ export function MetaIntegrationPanel({
   return (
     <section id="meta-integration" className={styles.card} aria-label="Meta connection">
       <div className={styles.cardHeader}>
-        <div className={styles.identity}><span className={styles.logo} aria-hidden="true">M</span><div><h2>Meta</h2><p>Facebook and Instagram ads</p></div></div>
+        <div className={styles.identity}><span className={`${styles.logo} ${styles.logoBrand}`} aria-hidden="true"><Image src="/brand/providers/meta.svg" width={24} height={24} alt="" /></span><div><h2>Meta</h2><p>Facebook and Instagram ads</p></div></div>
         <StatusBadge status={needsReconnect ? "Reconnect required" : connected ? hasAccounts ? "Connected" : "Finish setup" : "Not connected"} tone={needsReconnect ? "warn" : connected && hasAccounts ? "good" : "neutral"} />
       </div>
       {status.loading && !status.data ? <p role="status">Checking your Meta connection…</p> : null}

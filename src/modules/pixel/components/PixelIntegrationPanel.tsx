@@ -64,7 +64,7 @@ export function PixelIntegrationPanel() {
   return (
     <section id="pixel-integration" className={styles.card} aria-label="Metrico Pixel connection">
       <div className={styles.cardHeader}><div className={styles.identity}><span className={styles.logo} aria-hidden="true">P</span><div><h2>Metrico Pixel</h2><p>Store visits, carts and checkout activity</p></div></div><StatusBadge status={status.loading && !data ? "Checking" : installed ? "Enabled" : "Not enabled"} tone={installed ? "good" : "neutral"} /></div>
-      <p>Enable storefront tracking through your Shopify connection. Events appear after permitted customer activity.</p>
+      <p>{installed ? "Storefront tracking is enabled. Events appear after permitted customer activity." : "Enable storefront tracking through your Shopify connection. Events appear after permitted customer activity."}</p>
       {status.error && !installedResult ? <StatePanel tone="error" title="We couldn’t check storefront tracking." action={<button className="secondary-button" onClick={() => void status.reload()}>Try again</button>} /> : null}
       {mutationError ? <StatePanel tone="error" title="Tracking was not changed." description={mutationError} /> : null}
       {notice ? <p role="status" className={styles.notice}>{notice}</p> : null}
@@ -73,9 +73,9 @@ export function PixelIntegrationPanel() {
       </MerchantAction> : <>
         <p className={styles.muted}>Last activity: {relativeTime(data?.lastEventAt)}</p>
         <Link className="secondary-button" href="/app/events">View events</Link>
-        <MerchantAction optional title="Enable the Shopify app embed for browser signals and cart recovery" steps={["Open your published theme in Shopify’s theme editor.", "Under App embeds, enable Metrico browser signals, then click Save.", "Return to Metrico. If you enable Meta browser pairing, first review other trackers using the same pixel."]} after="The embed can provide browser signals and a cart backup. This page cannot verify whether you saved the theme setting.">
+        <TrackingDisclosure title="Enable Shopify app embed (optional)"><MerchantAction optional title="Enable the Shopify app embed for browser signals and cart recovery" steps={["Open your published theme in Shopify’s theme editor.", "Under App embeds, enable Metrico browser signals, then click Save.", "Return to Metrico. If you enable Meta browser pairing, first review other trackers using the same pixel."]} after="The embed can provide browser signals and a cart backup. This page cannot verify whether you saved the theme setting.">
           {themeEditorUrl ? <a className="secondary-button" href={themeEditorUrl} target="_blank" rel="noopener noreferrer">Open Shopify theme editor</a> : <p>In Shopify, open Online Store → Themes → your current theme → App embeds.</p>}
-        </MerchantAction>
+        </MerchantAction></TrackingDisclosure>
         <TrackingDisclosure title="Repair or inspect installation"><p className={styles.muted}>Repair only when tracking has stopped or Shopify reports an installation problem.</p>{data?.lastError ? <p role="status">{data.lastError}</p> : null}<button className="secondary-button" disabled={!canManage || installing} onClick={() => void install()}>{installing ? "Repairing…" : "Repair tracking"}</button><dl><dt>Shopify pixel ID</dt><dd>{data?.shopifyWebPixelId ?? "Unavailable"}</dd><dt>Installed</dt><dd>{relativeTime(data?.installedAt)}</dd></dl></TrackingDisclosure>
       </>}
       {!canManage ? <p className={styles.muted}>Ask a store owner or admin to enable or repair tracking.</p> : null}

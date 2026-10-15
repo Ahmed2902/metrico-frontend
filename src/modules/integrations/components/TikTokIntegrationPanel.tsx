@@ -22,6 +22,7 @@ import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { relativeTime } from "@/shared/lib/format";
 import { TikTokTrackingPanel } from "./TikTokTrackingPanel";
 import Link from "next/link";
+import Image from "next/image";
 import { getBillingState } from "@/modules/billing/billing.api";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { getConversionDestinations } from "@/modules/conversions/conversions.api";
@@ -162,7 +163,7 @@ export function TikTokIntegrationPanel({
   return (
     <section id="tiktok-integration" className={styles.card} aria-label="TikTok connection">
       <div className={styles.cardHeader}>
-        <div className={styles.identity}><span className={styles.logo} aria-hidden="true">T</span><div><h2>TikTok</h2><p>TikTok ads and store events</p></div></div>
+        <div className={styles.identity}><span className={`${styles.logo} ${styles.logoBrand}`} aria-hidden="true"><Image src="/brand/providers/tiktok.svg" width={24} height={24} alt="" /></span><div><h2>TikTok</h2><p>TikTok ads and store events</p></div></div>
         <StatusBadge status={needsReconnect ? "Reconnect required" : connected ? hasAccounts ? "Connected" : "Finish setup" : "Not connected"} tone={needsReconnect ? "warn" : connected && hasAccounts ? "good" : "neutral"} />
       </div>
       {status.loading && !status.data ? <p role="status">Checking your TikTok connection…</p> : null}

@@ -42,10 +42,13 @@ test("connections show four focused cards and do not mount testing or diagnostic
   await expect(page.getByRole("heading", { name: "Connections", exact: true })).toBeVisible();
   for (const name of ["Shopify connection", "Metrico Pixel connection", "Meta connection", "TikTok connection"]) await expect(page.getByRole("region", { name, exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Test your ad channels" })).toHaveCount(0);
-  await expect(page.getByText("Enable the Shopify app embed for browser signals and cart recovery")).toBeVisible();
+  await expect(page.getByText("Enable Shopify app embed (optional)", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Conversion signals" })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2)).toBe(true);
   await page.screenshot({ path: `artifacts/browser/tracking-pages/connections-${info.project.name}.png`, fullPage: true });
+  await page.getByText("Enable Shopify app embed (optional)", { exact: true }).click();
+  await expect(page.getByText("Enable the Shopify app embed for browser signals and cart recovery", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open Shopify theme editor", exact: true })).toBeVisible();
 });
 
 test("live activation requires a deliberate ownership confirmation", async ({ page }) => {
@@ -67,6 +70,12 @@ test("Events explain acceptance and preview without test controls", async ({ pag
   await page.goto("/app/events");
   await expect(page.getByRole("heading", { name: "Events", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Delivery results", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Preview is on", exact: true })).toBeVisible();
+  const table = page.getByRole("table");
+  expect(await table.locator("..").evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+  const purchaseCells = table.getByRole("row").filter({ hasText: "Purchases" }).getByRole("cell");
+  await expect(purchaseCells.nth(1)).toHaveText("3");
+  await expect(purchaseCells.nth(2)).toHaveText("1");
   await expect(page.getByRole("img", { name: "14 recorded event deliveries. Counts are listed beside the chart." })).toBeVisible();
   await expect(page.getByText("Customer matching is waiting for Shopify approval.", { exact: false })).toBeVisible();
   await expect(page.getByRole("button", { name: "Send Meta test event" })).toHaveCount(0);

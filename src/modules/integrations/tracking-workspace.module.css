@@ -69,3 +69,13 @@
 @media(prefers-reduced-motion:reduce) { .page * { scroll-behavior:auto; transition:none; } }
 
 .disclosureBody code { white-space:normal; overflow-wrap:anywhere; }
+
+/* Override the workspace's broad 760px table minimum for this compact summary. */
+.page .table { min-width:0; table-layout:fixed; width:100%; border-collapse:collapse; }
+.page .table th:first-child, .page .table td:first-child { width:50%; }
+.page .table th:not(:first-child), .page .table td:not(:first-child) { width:25%; }
+.page .table caption, .page .table th, .page .table td { white-space:normal; overflow-wrap:anywhere; }
+.page .table caption { width:auto; max-width:100%; }
+.logoBrand { background:#252a30; border-color:#252a30; }
+
+.page .table th, .page .table td { padding:.75rem .3rem; }
