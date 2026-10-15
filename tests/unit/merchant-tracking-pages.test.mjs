@@ -24,6 +24,8 @@ function harness(file, exportName, options = {}) {
   const sessionStore = { id: "store-a", name: "Test store", myshopifyDomain: "test.myshopify.com", role, shopifyConnection: { status: "ACTIVE" }, metaConnection: { status: "ACTIVE" } };
   const named = Object.fromEntries(["TrackingTestCard", "StorefrontTrackingCheck", "ConversionDeliveryPanel", "SignalQualityPanel", "IntegrationsScreen", "MetaIntegrationPanel", "TikTokIntegrationPanel", "ChannelSharingSetup", "StatePanel", "TrackingNavigation", "MerchantAction", "TrackingDisclosure", "PageHeader", "StatusBadge", "PixelIntegrationPanel"].map(name => [name, function Stub() {}]));
   const resources = {
+    signals: options.signals,
+    "delivery-health": { items: [] },
     billing: { accessActive: true, entitlements: { serverSideConversions: "ALL_CONFIGURED_PROVIDERS" } },
     "conversion-destinations": { items: options.destinations ?? [destination] },
     "conversion-setup": { automaticSetupAvailable: true, needsPermission: false, needsAdAccountSelection: false, options: [{ id: "option-a", name: "Store pixel", accountName: "Store ads" }] },
@@ -38,6 +40,7 @@ function harness(file, exportName, options = {}) {
     useGoogleAdsChannelBlock: () => ({ checking: false }),
     launchFeatures: { tiktok: true, googleAds: false, reviewTesting: options.review ?? true },
     providerNames: { META: "Meta", TIKTOK: "TikTok", GOOGLE_ADS: "Google Ads" },
+    summarizeEventDelivery, eventActivity, deliveryCategories,
     relativeTime: () => "Recently", trackingSetupKey: () => "test-setup",
     useStoreResource: () => ({ data: { status: "ACTIVE", configured: true, adAccounts: [{ metaAccountId: "a", name: "Store ads" }], catalogs: [], connection: {} }, reload: async () => {} }),
     useShopifyResource: () => ({ data: null }),
@@ -129,3 +132,31 @@ test("the Testing screen rejects members and the server route returns 404 when d
   const route = harness("../../src/app/app/testing/page.tsx", "default", { review: false });
   assert.throws(() => route.render(), /NOT_FOUND/);
 });
+
+function eventStatusFixture(status, facts) {
+  return { commercePurchases: 1, enhancedMatchingApproved: false, providers: [{
+    provider: "META", connection: { status, permissionAvailable: true },
+    destinations: [{ active: true, deliveryMode: "LIVE", funnelEvents: true }], facts, funnel: [],
+  }] };
+}
+for (const status of ["DISCONNECTED", "UNINSTALLED", "REAUTH_REQUIRED"]) {
+  test(`Events offers connection recovery for ${status}`, () => {
+    const h = harness("../../src/modules/conversions/EventsScreen.tsx", "EventsScreen", {
+      signals: eventStatusFixture(status, [fact("DELIVERED", 1)]),
+    });
+    const view = h.render();
+    assert.match(text(view), /Event sharing needs your attention/);
+    assert.ok(nodes(view).some(n => n.type === h.named.MerchantAction && /Restore your Meta connection/.test(n.props.title)));
+    assert.doesNotMatch(text(view), /Events are reaching Meta/);
+  });
+}
+for (const successful of [0, 1]) {
+  test(`Events heading flags terminal failures with ${successful} successful deliveries`, () => {
+    const h = harness("../../src/modules/conversions/EventsScreen.tsx", "EventsScreen", {
+      signals: eventStatusFixture("ACTIVE", [fact("DEAD", 1), fact("DELIVERED", successful)]),
+    });
+    const view = h.render();
+    assert.match(text(view), /Event sharing needs your attention/);
+    assert.doesNotMatch(text(view), /Events are reaching Meta|Waiting for eligible customer activity/);
+  });
+}
