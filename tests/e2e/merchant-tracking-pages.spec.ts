@@ -20,6 +20,7 @@ async function setup(page: Page, role = "OWNER") {
       const body = request.postDataJSON(); writes.push({ path: new URL(request.url()).pathname, body }); mode = body.deliveryMode;
       return { json: { updated: true } };
     },
+    [`GET ${scope}/conversion-delivery/delivery-health`]: { json: { items: [{ provider: "META", alerts: [] }] } },
     [`GET ${scope}/conversion-delivery/signal-health`]: () => ({ json: {
       commercePurchases: 3, enhancedMatchingApproved: false, providers: [{ provider: "META", connection: { status: "ACTIVE", permissionAvailable: true },
         destinations: [{ id: "dest-meta", name: "Store website pixel", active: true, deliveryMode: mode, enhancedMatching: false, funnelEvents: true }],

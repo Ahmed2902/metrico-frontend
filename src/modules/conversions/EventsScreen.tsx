@@ -26,23 +26,28 @@ export function EventsScreen() {
   const billing = useApiResource(store ? `billing:${store.id}` : null, () => getBillingState(store!.id));
   const active = billing.data?.accessActive === true;
   const health = useApiResource(store && active ? `signals:${store.id}` : null, () => storeApi<SignalHealth>(store!.id, "/conversion-delivery/signal-health"));
+  const monitoring = useApiResource(store && active && canManage ? `delivery-health:${store.id}` : null,
+    () => storeApi<{ items: Array<{ provider: AdProvider; alerts: string[] }> }>(store!.id, "/conversion-delivery/delivery-health"));
   const [selection, setSelection] = useState<AdProvider | "">("");
   const [advanced, setAdvanced] = useState(false);
   const providers = health.data?.providers.filter(p => (launchFeatures.tiktok || p.provider !== "TIKTOK") && (launchFeatures.googleAds || p.provider !== "GOOGLE_ADS")) ?? [];
   const provider = providers.find(p => p.provider === selection) ?? providers.find(p => p.destinations.some(d => d.active)) ?? providers[0];
   const summary = summarizeEventDelivery(provider?.facts ?? []);
   const reload = health.reload;
+  const reloadMonitoring = monitoring.reload;
   useEffect(() => {
     if (!active || !store) return;
-    const timer = window.setInterval(() => { if (document.visibilityState === "visible") void reload(); }, summary.waiting ? 15000 : 60000);
+    const timer = window.setInterval(() => { if (document.visibilityState === "visible") { void reload(); if (canManage) void reloadMonitoring(); } }, summary.waiting ? 15000 : 60000);
     return () => window.clearInterval(timer);
-  }, [active, store, summary.waiting, reload]);
+  }, [active, store, summary.waiting, reload, canManage, reloadMonitoring]);
   useEffect(() => {
     const openAdvanced = () => { if (["#advanced-events", "#signal-quality"].includes(window.location.hash)) setAdvanced(true); };
     openAdvanced(); window.addEventListener("hashchange", openAdvanced);
     return () => window.removeEventListener("hashchange", openAdvanced);
   }, []);
   const destinationLink = `/app/integrations#${provider?.provider === "TIKTOK" ? "tiktok-integration" : provider?.provider === "GOOGLE_ADS" ? "google-ads-integration" : "meta-integration"}`;
+  const operationalIssue = Boolean(monitoring.data?.items.find(item => item.provider === provider?.provider)?.alerts.length);
+  const monitoringUnavailable = canManage && Boolean(monitoring.error);
   const live = provider?.destinations.some(d => d.active && (d.deliveryMode ?? "LIVE") === "LIVE");
   const preview = provider?.destinations.some(d => d.active && d.deliveryMode === "SHADOW");
   const connectionIssue = provider?.connection && (provider.connection.tokenExpired || provider.connection.permissionAvailable === false || provider.connection.status === "REAUTH_REQUIRED");
@@ -51,7 +56,7 @@ export function EventsScreen() {
   const maxObserved = Math.max(1, ...activity.map(row => row.observed));
   function details() { setAdvanced(true); window.setTimeout(() => document.getElementById("advanced-events")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); }
   return <div className={`feature-page ${styles.page}`}>
-    <PageHeader eyebrow="Tracking" title="Events" description="See what your store records and what each ad platform receives." actions={<button className="secondary-button" disabled={health.loading} onClick={() => void health.reload()}>Refresh events</button>} />
+    <PageHeader eyebrow="Tracking" title="Events" description="See what your store records and what each ad platform receives." actions={<button className="secondary-button" disabled={health.loading} onClick={() => { void health.reload(); if (canManage) void monitoring.reload(); }}>Refresh events</button>} />
     <TrackingNavigation current="events" />
     {!store ? <StatePanel title="Connect your Shopify store first." action={<Link href="/app/integrations" className="primary-button">Open Connections</Link>} />
       : billing.error ? <StatePanel tone="error" title="We couldn’t check event access." action={<button className="secondary-button" onClick={() => void billing.reload()}>Try again</button>} />
@@ -63,7 +68,9 @@ export function EventsScreen() {
               {provider ? <div className={styles.section}>
                 <div className={styles.toolbar}><label className={styles.field}><span>Ad platform</span><select aria-label="Event platform" value={provider.provider} onChange={e => setSelection(e.target.value as AdProvider)}>{providers.map(p => <option key={p.provider} value={p.provider}>{providerNames[p.provider]}</option>)}</select></label><p className={styles.muted}>Last 30 days · Test deliveries excluded</p></div>
                 <section className={styles.card} aria-label="Event sharing status">
-                  <div className={styles.cardHeader}><div><h2>{connectionIssue ? "Event sharing needs your attention" : summary.received ? `Events are reaching ${providerNames[provider.provider]}` : preview ? "Preview is collecting delivery decisions" : live ? "Waiting for eligible customer activity" : "Finish event-sharing setup"}</h2><p>Last successful delivery: {latest ? relativeTime(latest) : "None recorded yet"}</p></div><StatusBadge status={connectionIssue || summary.failed ? "Needs attention" : preview && !live ? "Preview only" : live ? "Live sharing enabled" : "Not sharing"} tone={connectionIssue || summary.failed ? "warn" : summary.received ? "good" : "neutral"} /></div>
+                  <div className={styles.cardHeader}><div><h2>{connectionIssue || operationalIssue ? "Event sharing needs your attention" : summary.received ? `Events are reaching ${providerNames[provider.provider]}` : preview ? "Preview is collecting delivery decisions" : live ? "Waiting for eligible customer activity" : "Finish event-sharing setup"}</h2><p>Last successful delivery: {latest ? relativeTime(latest) : "None recorded yet"}</p></div><StatusBadge status={connectionIssue || summary.failed || operationalIssue ? "Needs attention" : monitoringUnavailable ? "Delivery check unavailable" : preview && !live ? "Preview only" : live ? "Live sharing enabled" : "Not sharing"} tone={connectionIssue || summary.failed || operationalIssue || monitoringUnavailable ? "warn" : summary.received ? "good" : "neutral"} /></div>
+                  {monitoringUnavailable ? <StatePanel tone="error" title="Delivery monitoring could not be loaded." description="The activity counts below remain available, but the operational delivery check is unavailable." action={<button className="secondary-button" onClick={() => void monitoring.reload()}>Retry delivery check</button>} /> : null}
+                  {operationalIssue ? <p role="status" className={styles.notice}>Purchase delivery needs attention. Review the connection and waiting events under Advanced details. <button className="secondary-button" onClick={details}>Review delivery details</button></p> : null}
                   <dl className={styles.metrics}><div><dt>Received by platform</dt><dd>{summary.received.toLocaleString()}</dd></div><div><dt>Waiting to send</dt><dd>{summary.waiting.toLocaleString()}</dd></div><div><dt>Needs attention</dt><dd>{summary.failed.toLocaleString()}</dd></div></dl>
                   {connectionIssue ? <MerchantAction title={`Restore your ${providerNames[provider.provider]} connection`} steps={["Open the platform’s connection card and choose Reconnect or Update account access.", "Approve the requested access using the account that manages this store’s ads and pixel."]} after="Metrico will check access again before retrying eligible events."><Link href={destinationLink} className="primary-button">Review connection</Link></MerchantAction>
                     : !live ? <MerchantAction title={preview ? "Enable live sharing when you’re ready" : "Choose a pixel for this platform"} steps={["Open the platform card in Connections and finish ad account and pixel selection.", "Review other tracking apps using the same pixel, then explicitly enable live sharing."]} after="Future eligible events can be sent. Preview records are not platform acknowledgements."><Link href={destinationLink} className="primary-button">{preview ? "Review sharing setup" : "Choose a pixel"}</Link></MerchantAction>

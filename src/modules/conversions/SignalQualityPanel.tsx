@@ -223,6 +223,7 @@ export function SignalQualityPanel() {
       ) : health.loading && !health.data ? (
         <p role="status">Loading conversion signals…</p>
       ) : null}
+      {canManage && delivery.error ? <StatePanel tone="error" title="Delivery monitoring is unavailable" description={delivery.error} action={<button className="secondary-button" onClick={() => void delivery.reload()}>Retry delivery check</button>} /> : null}
       {health.data ? (
         <p>
           {health.data.commercePurchases} Shopify purchases recorded in the last
@@ -244,6 +245,8 @@ export function SignalQualityPanel() {
           const sharing = provider.destinations.some(d => d.active && (d.deliveryMode ?? "LIVE") === "LIVE");
           const preview = provider.destinations.some(d => d.active && d.deliveryMode === "SHADOW");
           const failures = provider.facts.filter((f) => f.reasonCode && f.status !== "SKIPPED");
+          const operationalIssue = Boolean(delivery.data?.items.find(item => item.provider === provider.provider)?.alerts.length);
+          const monitoringUnavailable = canManage && Boolean(delivery.error);
           const browserIssue = provider.facts.some((f) => f.browserReasonCode);
           const connectionIssue =
             provider.connection &&
@@ -278,14 +281,14 @@ export function SignalQualityPanel() {
                 <h3>{providerNames[provider.provider]}</h3>
                 <StatusBadge
                   status={
-                    failures.length || connectionIssue || browserIssue
+                    failures.length || connectionIssue || browserIssue || operationalIssue
                       ? "Needs attention"
-                      : sharing
+                      : monitoringUnavailable ? "Delivery check unavailable" : sharing
                         ? "Sharing active"
                         : preview ? "Preview only" : connected ? "Sharing paused" : "Not sharing"
                   }
                   tone={
-                    failures.length || connectionIssue || browserIssue
+                    failures.length || connectionIssue || browserIssue || operationalIssue || monitoringUnavailable
                       ? "warn"
                       : sharing
                         ? "good"
@@ -800,4 +803,5 @@ export function AcquisitionPanel() {
     </section>
   );
 }
+
 
