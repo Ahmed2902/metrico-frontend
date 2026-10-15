@@ -36,6 +36,7 @@ type Fact = {
   };
 };
 type SignalDestination = {
+  deliveryMode?: "LIVE" | "SHADOW" | "PAUSED";
   id: string;
   name: string | null;
   active: boolean;
@@ -142,6 +143,11 @@ export function SignalQualityPanel() {
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const canManage = store?.role === "OWNER" || store?.role === "ADMIN";
+  const delivery = useApiResource(
+    store && canManage && billing.data?.accessActive ? `delivery-health:${store.id}` : null,
+    () => storeApi<{ items: Array<{ provider: AdProvider; eligible: number; acknowledged: number; shadow: number;
+      pending: number; retrying: number; terminal: number; alerts: string[] }> }>(store!.id, "/conversion-delivery/delivery-health"),
+  );
   async function update(
     id: string,
     enhancedMatching: boolean,
@@ -150,6 +156,7 @@ export function SignalQualityPanel() {
       browserEvents?: boolean;
       overlapPolicy?: SignalDestination["overlapPolicy"];
       catalogId?: string | null;
+      deliveryMode?: SignalDestination["deliveryMode"];
     } = {},
   ) {
     if (!store || !canManage || busy) return;
@@ -167,6 +174,7 @@ export function SignalQualityPanel() {
         },
       );
       await health.reload();
+      await delivery.reload();
       setMessage("Signal sharing settings updated.");
     } catch (error) {
       setMessage(
@@ -192,7 +200,7 @@ export function SignalQualityPanel() {
         <button
           className="secondary-button"
           disabled={health.loading}
-          onClick={() => void health.reload()}
+          onClick={() => { void health.reload(); void delivery.reload(); }}
         >
           Refresh signals
         </button>
@@ -215,6 +223,7 @@ export function SignalQualityPanel() {
       ) : health.loading && !health.data ? (
         <p role="status">Loading conversion signals…</p>
       ) : null}
+      {canManage && delivery.error ? <StatePanel tone="error" title="Delivery monitoring is unavailable" description={delivery.error} action={<button className="secondary-button" onClick={() => void delivery.reload()}>Retry delivery check</button>} /> : null}
       {health.data ? (
         <p>
           {health.data.commercePurchases} Shopify purchases recorded in the last
@@ -231,9 +240,13 @@ export function SignalQualityPanel() {
           const sent = purchases
             .filter((f) => f.status === "DELIVERED")
             .reduce((n, f) => n + f.total, 0);
-          const total = purchases.reduce((n, f) => n + f.total, 0);
+          const total = purchases.filter(f => f.status !== "SKIPPED").reduce((n, f) => n + f.total, 0);
           const connected = provider.destinations.some((d) => d.active);
-          const failures = provider.facts.filter((f) => f.reasonCode);
+          const sharing = provider.destinations.some(d => d.active && (d.deliveryMode ?? "LIVE") === "LIVE");
+          const preview = provider.destinations.some(d => d.active && d.deliveryMode === "SHADOW");
+          const failures = provider.facts.filter((f) => f.reasonCode && f.status !== "SKIPPED");
+          const operationalIssue = Boolean(delivery.data?.items.find(item => item.provider === provider.provider)?.alerts.length);
+          const monitoringUnavailable = canManage && Boolean(delivery.error);
           const browserIssue = provider.facts.some((f) => f.browserReasonCode);
           const connectionIssue =
             provider.connection &&
@@ -268,16 +281,16 @@ export function SignalQualityPanel() {
                 <h3>{providerNames[provider.provider]}</h3>
                 <StatusBadge
                   status={
-                    failures.length || connectionIssue || browserIssue
+                    failures.length || connectionIssue || browserIssue || operationalIssue
                       ? "Needs attention"
-                      : connected
+                      : monitoringUnavailable ? "Delivery check unavailable" : sharing
                         ? "Sharing active"
-                        : "Not sharing"
+                        : preview ? "Preview only" : connected ? "Sharing paused" : "Not sharing"
                   }
                   tone={
-                    failures.length || connectionIssue || browserIssue
+                    failures.length || connectionIssue || browserIssue || operationalIssue || monitoringUnavailable
                       ? "warn"
-                      : connected
+                      : sharing
                         ? "good"
                         : "neutral"
                   }
@@ -287,6 +300,13 @@ export function SignalQualityPanel() {
                 {sent} of {total} queued purchases acknowledged by the platform
                 in the last 30 days.
               </p>
+              {delivery.data?.items.filter(item => item.provider === provider.provider).map(item => (
+                <div key={item.provider}>
+                  <p>{item.acknowledged} of {item.eligible} recorded eligible events acknowledged. {item.shadow} preview events were not sent.</p>
+                  <p>{item.pending + item.retrying} events waiting; {item.terminal} terminal failures.</p>
+                  {item.alerts.length ? <p role="status">Delivery needs attention. Review waiting events, failures and connection permissions.</p> : null}
+                </div>
+              ))}
               {connectionIssue ? (
                 <p>
                   Reconnect this ad channel or review its sharing permissions.
@@ -437,6 +457,17 @@ export function SignalQualityPanel() {
                   <div className={styles.settings} key={destination.id}>
                     {canManage ? (
                       <>
+                        <label className={styles.selectLabel}>
+                          Event sharing
+                          <select value={destination.deliveryMode ?? "LIVE"} disabled={Boolean(busy)}
+                            onChange={event => void update(destination.id, destination.enhancedMatching, destination.funnelEvents,
+                              { deliveryMode: event.target.value as SignalDestination["deliveryMode"] })}>
+                            <option value="LIVE">Send live events</option>
+                            <option value="SHADOW">Preview without live sending</option>
+                            <option value="PAUSED">Pause live sharing</option>
+                          </select>
+                        </label>
+                        <p className={styles.note}>Preview records eligible events without sending them. Paused sharing holds live deliveries. Explicit checkout tests remain separate.</p>
                         <label>
                           <input
                             type="checkbox"
@@ -556,6 +587,7 @@ export function SignalQualityPanel() {
                       </>
                     ) : (
                       <>
+                        <p>Event sharing: {destination.deliveryMode === "SHADOW" ? "Preview only" : destination.deliveryMode === "PAUSED" ? "Paused" : "Live"}</p>
                         <p>
                           {destination.enhancedMatching
                             ? "Enhanced matching active"
@@ -616,6 +648,9 @@ export function SignalQualityPanel() {
           );
         })}
       </div>
+      <p className={styles.note}>
+        Completed Shopify checkouts count as purchases, including cash on delivery. Order revenue and estimated profit are adjusted for recorded cancellations, returns and refunds. Checkout completion does not confirm collected payment.
+      </p>
       <p className={styles.note}>
         Shopify remains the source of purchase truth. Metrico uses observed,
         consented evidence. Other tracking apps and native platform integrations
@@ -768,3 +803,5 @@ export function AcquisitionPanel() {
     </section>
   );
 }
+
+

@@ -84,6 +84,7 @@ jobs:
             NEXT_PUBLIC_SUPPORT_EMAIL=${{ vars.NEXT_PUBLIC_SUPPORT_EMAIL }}
             NEXT_PUBLIC_SHOPIFY_APP_STORE_URL=${{ vars.NEXT_PUBLIC_SHOPIFY_APP_STORE_URL }}
             NEXT_PUBLIC_ENABLE_TIKTOK=${{ vars.NEXT_PUBLIC_ENABLE_TIKTOK || 'true' }}
+            NEXT_PUBLIC_ENABLE_REVIEW_TESTING=${{ vars.NEXT_PUBLIC_ENABLE_REVIEW_TESTING || 'true' }}
           cache-from: type=gha,scope=frontend
           cache-to: type=gha,mode=max,scope=frontend
       - name: Record deployable image digest
@@ -150,3 +151,4 @@ jobs:
           AZURE_CONTAINER_APP: ${{ vars.AZURE_CONTAINER_APP }}
           AZURE_CORE_OUTPUT: none
         run: node scripts/deploy-azure.mjs
+

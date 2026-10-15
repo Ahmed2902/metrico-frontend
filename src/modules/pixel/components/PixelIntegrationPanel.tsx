@@ -10,7 +10,8 @@ import { errorMessage } from "@/shared/lib/error-message";
 import { relativeTime } from "@/shared/lib/format";
 import { getPixelStatus, installPixel } from "../pixel.api";
 import type { PixelInstallResult } from "../pixel.types";
-import { PixelOperationalHealthPanel } from "./PixelOperationalHealthPanel";
+import { MerchantAction, TrackingDisclosure } from "@/modules/integrations/components/TrackingWorkspace";
+import styles from "@/modules/integrations/tracking-workspace.module.css";
 
 export function PixelIntegrationPanel() {
   const { store, updatePixelInstallation } = useSession();
@@ -61,60 +62,23 @@ export function PixelIntegrationPanel() {
   }
 
   return (
-    <section className="integration-provider-card">
-      <div className="provider-card-top">
-        <div className="provider-identity">
-          <div className="provider-logo">P</div>
-          <div>
-            <span>First-party storefront evidence</span>
-            <h2>Metrico Pixel</h2>
-            <p>Observed Shopify storefront behavior, session journeys, and exact provider-ID touch evidence.</p>
-          </div>
-        </div>
-        <StatusBadge
-          status={status.loading && !data ? "CHECKING" : data?.status ?? "NOT_INSTALLED"}
-          tone={installed ? "good" : data?.status === "ERROR" ? "danger" : data?.status === "PROVISIONING" ? "warn" : "neutral"}
-        />
-      </div>
-
-      {status.error && !installedResult ? <StatePanel tone="error" title="Pixel status could not be loaded." description={status.error} action={<button className="secondary-button" type="button" onClick={() => void status.reload()}>Retry</button>} /> : null}
-      {mutationError ? <StatePanel tone="error" title="Pixel installation was not changed." description={mutationError} /> : null}
-      {notice ? <div className="oauth-success-banner"><div className="oauth-success-icon">✓</div><div><span>Metrico Pixel</span><strong>{notice}</strong></div></div> : null}
-
-      {data ? (
-        <>
-          <div className="provider-detail-row">
-            <div><span>Installation</span><strong>{data.status === "NOT_INSTALLED" ? "Not installed" : relativeTime(data.installedAt)}</strong></div>
-            <div><span>Last event</span><strong>{relativeTime(data.lastEventAt)}</strong></div>
-            <div><span>Shopify pixel ID</span><strong>{data.shopifyWebPixelId ?? "—"}</strong></div>
-            <div><span>Collector</span><strong>{data.collectorUrl ? "Configured" : "Unavailable"}</strong></div>
-          </div>
-
-          {data.lastError ? <StatePanel tone="error" eyebrow="LAST INSTALLATION ERROR" title="Shopify Pixel needs attention." description={data.lastError} /> : null}
-
-          <div className="provider-card-actions">
-            <button className={installed ? "secondary-button" : "primary-button"} type="button" disabled={!canManage || installing || data.status === "PROVISIONING"} onClick={() => void install()}>
-              {installing ? "Installing…" : installed ? "Reinstall / repair pixel" : data.status === "PROVISIONING" ? "Installation in progress" : "Install Metrico Pixel"}
-            </button>
-            <Link className="secondary-button" href="/app/behavior">Behavior analytics</Link>
-            <Link className="secondary-button" href="/app/attribution">Journey attribution</Link>
-            <Link className="secondary-button" href="/app/behavior/sessions">Session explorer</Link>
-          </div>
-
-          <StatePanel
-            eyebrow="OPTIONAL BROWSER PAIRING"
-            title="Enable the Metrico browser signals app embed"
-            description="For browser and server purchase pairing, open your published theme, enable Metrico browser signals under App embeds, then click Save. Return to Signal quality to choose your pairing settings and verify events. The Metrico Pixel above collects storefront events independently. Before enabling pairing, check whether another app already sends events to the same ad destination."
-            action={themeEditorUrl ? (
-              <a className="secondary-button" href={themeEditorUrl} target="_blank" rel="noopener noreferrer">Open Shopify theme editor</a>
-            ) : <span>In Shopify: Online Store → Themes → Customize → App embeds.</span>}
-          />
-          <Link className="secondary-button" href="/app/integrations#signal-quality">Check signal quality and pairing</Link>
-          <PixelOperationalHealthPanel />
-
-          {!canManage ? <StatePanel eyebrow="READ ONLY" title="Only store Owners/Admins can install or repair the Pixel." description="You can inspect status, behavior analytics, attribution evidence, and pseudonymous sessions with your current store access." /> : null}
-        </>
-      ) : status.loading ? <div className="surface-loading">Reading Metrico Pixel installation state…</div> : null}
+    <section id="pixel-integration" className={styles.card} aria-label="Metrico Pixel connection">
+      <div className={styles.cardHeader}><div className={styles.identity}><span className={styles.logo} aria-hidden="true">P</span><div><h2>Metrico Pixel</h2><p>Store visits, carts and checkout activity</p></div></div><StatusBadge status={status.loading && !data ? "Checking" : installed ? "Enabled" : "Not enabled"} tone={installed ? "good" : "neutral"} /></div>
+      <p>{installed ? "Storefront tracking is enabled. Events appear after permitted customer activity." : "Enable storefront tracking through your Shopify connection. Events appear after permitted customer activity."}</p>
+      {status.error && !installedResult ? <StatePanel tone="error" title="We couldn’t check storefront tracking." action={<button className="secondary-button" onClick={() => void status.reload()}>Try again</button>} /> : null}
+      {mutationError ? <StatePanel tone="error" title="Tracking was not changed." description={mutationError} /> : null}
+      {notice ? <p role="status" className={styles.notice}>{notice}</p> : null}
+      {!installed ? <MerchantAction title="Enable tracking for this store" steps={["Choose Enable tracking below. Metrico installs its Shopify pixel.", "Open the storefront and visit a product after your privacy choices allow tracking."]} after="Your first permitted activity will appear on the Events page.">
+        <button className="primary-button" disabled={!canManage || installing || status.loading || data?.status === "PROVISIONING"} onClick={() => void install()}>{installing ? "Enabling…" : data?.status === "PROVISIONING" ? "Enabling in Shopify…" : "Enable tracking"}</button>
+      </MerchantAction> : <>
+        <p className={styles.muted}>Last activity: {relativeTime(data?.lastEventAt)}</p>
+        <Link className="secondary-button" href="/app/events">View events</Link>
+        <TrackingDisclosure title="Enable Shopify app embed (optional)"><MerchantAction optional title="Enable the Shopify app embed for browser signals and cart recovery" steps={["Open your published theme in Shopify’s theme editor.", "Under App embeds, enable Metrico browser signals, then click Save.", "Return to Metrico. If you enable Meta browser pairing, first review other trackers using the same pixel."]} after="The embed can provide browser signals and a cart backup. This page cannot verify whether you saved the theme setting.">
+          {themeEditorUrl ? <a className="secondary-button" href={themeEditorUrl} target="_blank" rel="noopener noreferrer">Open Shopify theme editor</a> : <p>In Shopify, open Online Store → Themes → your current theme → App embeds.</p>}
+        </MerchantAction></TrackingDisclosure>
+        <TrackingDisclosure title="Repair or inspect installation"><p className={styles.muted}>Repair only when tracking has stopped or Shopify reports an installation problem.</p>{data?.lastError ? <p role="status">{data.lastError}</p> : null}<button className="secondary-button" disabled={!canManage || installing} onClick={() => void install()}>{installing ? "Repairing…" : "Repair tracking"}</button><dl><dt>Shopify pixel ID</dt><dd>{data?.shopifyWebPixelId ?? "Unavailable"}</dd><dt>Installed</dt><dd>{relativeTime(data?.installedAt)}</dd></dl></TrackingDisclosure>
+      </>}
+      {!canManage ? <p className={styles.muted}>Ask a store owner or admin to enable or repair tracking.</p> : null}
     </section>
   );
 }

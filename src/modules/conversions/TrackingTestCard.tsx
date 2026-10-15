@@ -31,7 +31,7 @@ export function TrackingTestCard({ storeId, destinations, enabledProviders }: {
     } finally { setBusy(null); }
   }
   return <section className="merchant-conversion-card mt-5" aria-label="All-channel tracking test">
-    <div className="merchant-card-heading"><div><span>Step 3 · Test connection, source and checkout</span><h3>Test your ad channels</h3>
+    <div className="merchant-card-heading"><div><span>Platform checks</span><h3>Test your ad channels</h3>
       <p>Enter the Meta and TikTok Test Events codes below. Connection checks are separate from the paid-source checkout test.</p>
     </div></div>
     <div className="grid gap-4 lg:grid-cols-2">
@@ -48,7 +48,7 @@ export function TrackingTestCard({ storeId, destinations, enabledProviders }: {
               readOnly={google} disabled={!available || (!google && !destination)} maxLength={google ? undefined : 255} autoComplete="off"
               onChange={event => { if (!google) { setCodes(value => ({ ...value, [provider]: event.target.value })); setResults(value => ({ ...value, [provider]: undefined })); } }}
               placeholder="Paste your Test Events code" aria-describedby={`${inputId}-${provider}-help`} />
-            <small id={`${inputId}-${provider}-help`}>{!available ? 'This channel is not available in this release.' : !destination ? 'Turn on purchase sharing for this channel in Step 1 first.' : google ? 'Uses your configured conversion action. Validation only; no test conversion is uploaded.' : `In ${name} Events Manager, open your website tracking source → Test Events and copy the test code.`}</small>
+            <small id={`${inputId}-${provider}-help`}>{!available ? 'This channel is not available in this release.' : !destination ? 'In Connections, select a pixel for this channel first. Tests can run while live sharing is in preview.' : google ? 'Uses your configured conversion action. Validation only; no test conversion is uploaded.' : `In ${name} Events Manager, open your website tracking source → Test Events and copy the test code.`}</small>
           </div>
           <button className="secondary-button mt-3" disabled={Boolean(busy) || !available || !destination || (!google && !codes[provider].trim())} onClick={() => { if (destination) void run(destination); }}>{busy === provider ? 'Checking…' : google ? 'Validate Google setup' : `Send ${name} test event`}</button>
           {errors[provider] ? <StatePanel tone="error" title={`${name} test needs attention.`} description={errors[provider]} /> : null}

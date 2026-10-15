@@ -20,6 +20,14 @@ import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { relativeTime } from "@/shared/lib/format";
 import { MetaTrackingPanel } from "./MetaTrackingPanel";
+import Link from "next/link";
+import Image from "next/image";
+import { getBillingState } from "@/modules/billing/billing.api";
+import { useApiResource } from "@/shared/hooks/useApiResource";
+import { getConversionDestinations } from "@/modules/conversions/conversions.api";
+import { ChannelSharingSetup } from "@/modules/conversions/ChannelSharingSetup";
+import { MerchantAction, TrackingDisclosure } from "./TrackingWorkspace";
+import styles from "../tracking-workspace.module.css";
 import { useGoogleAdsChannelBlock } from "../useGoogleAdsChannelBlock";
 
 export function MetaIntegrationPanel({
@@ -32,6 +40,8 @@ export function MetaIntegrationPanel({
   const { store, reloadStores } = useSession();
   const canManage = store?.role === "OWNER" || store?.role === "ADMIN";
   const status = useStoreResource<MetaStatus>(store ? "/integrations/meta/status" : null, oauthConnected ? 1 : 0);
+  const billing = useApiResource(store ? `billing:${store.id}` : null, () => getBillingState(store!.id));
+  const sharingSetup = useApiResource(store && billing.data?.accessActive && status.data?.configured === true ? `conversion-destinations:${store.id}` : null, () => getConversionDestinations(store!.id));
   const [assets, setAssets] = useState<MetaAssets | null>(null);
   const [businessId, setBusinessId] = useState("");
   const [accountIds, setAccountIds] = useState<string[]>([]);
@@ -39,6 +49,7 @@ export function MetaIntegrationPanel({
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [manageOpen, setManageOpen] = useState(oauthConnected);
 
   useEffect(() => {
     if (!status.data) return;
@@ -46,6 +57,12 @@ export function MetaIntegrationPanel({
     setAccountIds(status.data.adAccounts.map((account) => account.metaAccountId));
     setCatalogIds(status.data.catalogs.map((catalog) => catalog.metaCatalogId));
   }, [status.data]);
+
+  useEffect(() => {
+    const openLinkedSetup = () => { if (window.location.hash === "#meta-integration" || window.location.hash === "#meta") setManageOpen(true); };
+    openLinkedSetup(); window.addEventListener("hashchange", openLinkedSetup);
+    return () => window.removeEventListener("hashchange", openLinkedSetup);
+  }, []);
 
   const connected = status.data?.connected === true || store?.metaConnection?.status === "ACTIVE" || store?.metaConnection?.status === "REAUTH_REQUIRED";
   const googleChannel = useGoogleAdsChannelBlock("Meta", connected);
@@ -108,7 +125,7 @@ export function MetaIntegrationPanel({
           await configureMetaCatalogs(store.id, catalogIds);
         }
       },
-      "Meta assets saved. Sync the provider to refresh campaigns, creatives, performance, and Shopify mappings.",
+      "Ad account selection saved. You can now select the pixel below.",
     );
   }
 
@@ -126,79 +143,54 @@ export function MetaIntegrationPanel({
     );
   }
 
+  const savedAccountIds = status.data?.adAccounts.map(a => a.metaAccountId) ?? [];
+  const accountSelectionSaved = JSON.stringify([...accountIds].sort()) === JSON.stringify([...savedAccountIds].sort());
+  const hasAccounts = status.data?.configured === true;
+  const pixel = sharingSetup.data?.items.find(item => item.provider === "META" && item.status === "ACTIVE");
+  const pixelMode = pixel?.configJson?.deliveryMode ?? "LIVE";
+  const needsReconnect = (status.data?.status ?? store?.metaConnection?.status) === "REAUTH_REQUIRED";
   return (
-    <section className="integration-provider-card meta-provider-card">
-      <div className="provider-card-top">
-        <div className="provider-identity">
-          <div className="provider-logo provider-logo-meta">M</div>
-          <div>
-            <span>Paid-demand source</span>
-            <h2>Meta Ads</h2>
-            <p>Campaigns, ad sets, ads, creatives, daily Insights, optional commerce catalogs, Shopify product mappings, and exact paid-touch tracking setup.</p>
-          </div>
-        </div>
-        <StatusBadge status={status.data?.status ?? store?.metaConnection?.status ?? "DISCONNECTED"} />
+    <section id="meta-integration" className={styles.card} aria-label="Meta connection">
+      <div className={styles.cardHeader}>
+        <div className={styles.identity}><span className={`${styles.logo} ${styles.logoBrand}`} aria-hidden="true"><Image src="/brand/providers/meta.svg" width={24} height={24} alt="" /></span><div><h2>Meta</h2><p>Facebook and Instagram ads</p></div></div>
+        <StatusBadge status={needsReconnect ? "Reconnect required" : connected ? hasAccounts ? "Connected" : "Finish setup" : "Not connected"} tone={needsReconnect ? "warn" : connected && hasAccounts ? "good" : "neutral"} />
       </div>
-
-      {status.loading ? <div className="surface-loading">Reading Meta connection…</div> : null}
-      {status.error ? <StatePanel tone="error" title="Meta status could not be loaded." description={status.error} action={<button className="secondary-button" onClick={() => void status.reload()}>Retry</button>} /> : null}
-      {error ? <StatePanel tone="error" title="Meta action failed." description={error} /> : null}
-      {notice ? <div className="oauth-success-banner"><div className="oauth-success-icon">✓</div><div><span>Meta</span><strong>{notice}</strong></div></div> : null}
-
-      {!connected ? (
-        <div className="provider-coming-soon">
-          <span>Connect provider</span>
-          <strong>Authorize Meta with read-only advertising access.</strong>
-          <p>Metrico can connect with ads_read for the core advertising workflow. Business/catalog permissions only become necessary when you choose those optional assets. ads_management remains optional and is requested separately only if you choose automatic tracking setup.</p>
-          {effectiveConnectBlockedReason ? <StatePanel eyebrow="ESSENTIALS LIMIT" title="One advertising channel is already in use." description={effectiveConnectBlockedReason} /> : null}
-          {canManage ? <button className="primary-button" type="button" disabled={busy !== null || connectChecking || Boolean(effectiveConnectBlockedReason)} onClick={() => void connect()}>{connectChecking ? "Checking channel access…" : effectiveConnectBlockedReason ? "Pro required for another channel" : busy === "connect" ? "Opening Meta…" : "Connect Meta Ads"}</button> : <small>An owner or admin must connect providers.</small>}
-        </div>
-      ) : (
-        <>
-          <div className="provider-detail-row">
-            <div><span>Selected ad accounts</span><strong>{status.data?.adAccounts.length ?? 0}</strong></div>
-            <div><span>Selected catalogs</span><strong>{status.data?.catalogs.length ?? 0}</strong></div>
-            <div><span>Last sync</span><strong>{relativeTime(status.data?.connection?.lastSyncedAt)}</strong></div>
-            <div><span>API version</span><strong>{status.data?.connection?.apiVersion ?? "—"}</strong></div>
-          </div>
-
-          {canManage ? (
-            <div className="mt-6 flex flex-wrap gap-3">
-              <button className="secondary-button" type="button" disabled={busy !== null} onClick={() => void discover()}>{busy === "assets" ? "Loading assets…" : assets ? "Refresh available assets" : "Choose assets"}</button>
-              <button className="primary-button" type="button" disabled={busy !== null || !status.data?.configured} onClick={() => void syncAll()}>{busy === "sync" ? "Syncing Meta…" : "Sync Meta data"}</button>
-              <button className="secondary-button" type="button" disabled={busy !== null} onClick={() => void connect()}>Reauthorize read access</button>
-            </div>
-          ) : null}
-
-          {assets ? (
-            <div className="mt-6 grid gap-5 lg:grid-cols-3">
-              <AssetGroup title="Business">
-                <select className="w-full rounded-xl border border-[var(--v3-border)] bg-[var(--v3-surface)] px-3 py-3 text-sm text-[var(--v3-text)]" value={businessId} onChange={(event) => setBusinessId(event.target.value)}>
-                  <option value="">No business selected</option>
-                  {assets.businesses.map((business) => <option value={business.id} key={business.id}>{business.name ?? business.id}</option>)}
-                </select>
-              </AssetGroup>
-              <AssetGroup title="Ad accounts">
-                {assets.adAccounts.map((account) => <CheckRow key={account.id} checked={accountIds.includes(account.id)} label={`${account.name}${account.currency ? ` · ${account.currency}` : ""}`} onChange={(checked) => setAccountIds((current) => checked ? [...new Set([...current, account.id])] : current.filter((id) => id !== account.id))} />)}
-              </AssetGroup>
-              <AssetGroup title="Commerce catalogs">
-                {assets.catalogs.length ? assets.catalogs.map((catalog) => <CheckRow key={catalog.id} checked={catalogIds.includes(catalog.id)} label={`${catalog.name}${catalog.productCount != null ? ` · ${catalog.productCount} items` : ""}`} onChange={(checked) => setCatalogIds((current) => checked ? [...new Set([...current, catalog.id])] : current.filter((id) => id !== catalog.id))} />) : <span className="text-sm text-[var(--v3-text-3)]">No accessible catalogs found. Ads can still be connected without catalogs.</span>}
-              </AssetGroup>
-              <div className="lg:col-span-3"><button className="primary-button" type="button" disabled={busy !== null || accountIds.length === 0} onClick={() => void saveAssets()}>{busy === "configure" ? "Saving…" : "Save Meta selection"}</button></div>
-            </div>
-          ) : null}
-
-          <MetaTrackingPanel />
-        </>
-      )}
+      {status.loading && !status.data ? <p role="status">Checking your Meta connection…</p> : null}
+      {status.error ? <StatePanel tone="error" title="We couldn’t check Meta." description={status.error} action={<button className="secondary-button" onClick={() => void status.reload()}>Try again</button>} /> : null}
+      {error ? <StatePanel tone="error" title="Your Meta setup was not changed." description={error} /> : null}
+      {notice ? <p role="status" className={styles.notice}>{notice}</p> : null}
+      {!connected ? <>
+        <p>Connect your account, choose this store’s ad account, then select its pixel. No tokens or technical IDs to copy.</p>
+        {effectiveConnectBlockedReason ? <p className={styles.notice}>{effectiveConnectBlockedReason}</p> : null}
+        <MerchantAction title="Sign in with the account that manages your ads" steps={["Continue to Meta and sign in.", "Approve the requested reporting access. You’ll choose the ad account and pixel when you return."]} after="This card will show your account selection step.">
+          {canManage ? <button className="primary-button" disabled={busy !== null || connectChecking || Boolean(effectiveConnectBlockedReason)} onClick={() => void connect()}>{busy === "connect" ? "Opening Meta…" : connectChecking ? "Checking access…" : "Connect Meta"}</button> : <p>Ask a store owner or admin to connect Meta.</p>}
+        </MerchantAction>
+      </> : <>
+        <p>{status.data?.adAccounts.map(a => a.name).join(", ") || "Choose the ad account used by this store"}</p>
+        {hasAccounts && billing.data?.accessActive ? sharingSetup.error ? <p className={styles.notice}>We couldn’t check the pixel selection. <button className="secondary-button" onClick={() => void sharingSetup.reload()}>Try again</button></p> : sharingSetup.loading && !sharingSetup.data ? <p role="status">Checking pixel setup…</p> : !pixel ? <p className={styles.notice}>Your ad account is connected. Finish setup below to choose the pixel for store events.</p> : pixelMode === "SHADOW" ? <p className={styles.notice}>Pixel selected · Preview only. Review sharing below to enable live events.</p> : pixelMode === "PAUSED" ? <p className={styles.notice}>Event sharing is paused. You can review and resume it below.</p> : <p className={styles.muted}>Live event sharing is enabled. <Link href="/app/events">View delivery results</Link></p> : null}
+        {needsReconnect ? <MerchantAction title="Restore your Meta access" steps={["Reconnect using the login that manages your store’s ad account.", "Approve access and return to Metrico."]} after="Metrico will check the connection again.">{canManage ? <button className="primary-button" disabled={Boolean(busy)} onClick={() => void connect()}>Reconnect Meta</button> : <p>Ask a store owner or admin to reconnect.</p>}</MerchantAction> : null}
+        {canManage ? <div className={styles.actions}><button className={hasAccounts ? "secondary-button" : "primary-button"} disabled={Boolean(busy)} onClick={() => { setManageOpen(!manageOpen); if (!assets && !hasAccounts) void discover(); }}>{manageOpen ? "Close setup" : hasAccounts ? !pixel ? "Finish setup" : pixelMode !== "LIVE" ? "Review sharing" : "Manage connection" : "Choose ad account"}</button></div> : <p className={styles.muted}>Only a store owner or admin can change this connection.</p>}
+        {manageOpen && canManage ? <div className={styles.fields}>
+          <h3>1. Choose your ad account</h3>
+          <p className={styles.muted}>Use the account that runs ads for this Shopify store. Catalogs are optional.</p>
+          <button className="secondary-button" disabled={Boolean(busy)} onClick={() => void discover()}>{busy === "assets" ? "Loading accounts…" : assets ? "Refresh available accounts" : "Choose or change accounts"}</button>
+          {assets ? <div className={styles.fields}>
+            {assets.businesses.length ? <label className={styles.field}><span>Business (optional)</span><select aria-label="Meta business" value={businessId} onChange={e => setBusinessId(e.target.value)}><option value="">No business selected</option>{assets.businesses.map(b => <option value={b.id} key={b.id}>{b.name ?? b.id}</option>)}</select></label> : null}
+            <fieldset className={styles.fields}><legend>Ad accounts</legend>
+              {assets.adAccounts.length ? assets.adAccounts.map(account => <CheckRow key={account.id} checked={accountIds.includes(account.id)} label={`${account.name}${account.currency ? ` · ${account.currency}` : ""}`} onChange={checked => setAccountIds(current => checked ? [...new Set([...current, account.id])] : current.filter(id => id !== account.id))} />) : <MerchantAction title="Give this login access to the ad account" steps={["Open Meta business settings and check that this login can access the store’s ad account.", "Return here and refresh available accounts."]} after="The account will appear by name when it is accessible." />}
+            </fieldset>
+            <TrackingDisclosure title="Product catalog (optional)"><p className={styles.muted}>Select a catalog only if you use it with this store’s ads. You can share purchases without a catalog.</p>{assets.catalogs.length ? assets.catalogs.map(catalog => <CheckRow key={catalog.id} checked={catalogIds.includes(catalog.id)} label={catalog.name} onChange={checked => setCatalogIds(current => checked ? [...new Set([...current, catalog.id])] : current.filter(id => id !== catalog.id))} />) : <p>No accessible catalogs. You can continue without one.</p>}</TrackingDisclosure>
+            <button className="primary-button" disabled={Boolean(busy) || !accountIds.length} onClick={() => void saveAssets()}>{busy === "configure" ? "Saving…" : "Save ad account selection"}</button>
+          </div> : null}
+          {hasAccounts && accountSelectionSaved ? <><h3>2. Choose the pixel for store events</h3><ChannelSharingSetup key={`META:${store?.id}:${savedAccountIds.join(",")}`} provider="META" onChange={sharingSetup.reload} /></> : <p className={styles.muted}>After saving the ad account, the pixel selection appears here.</p>}
+          <TrackingDisclosure title="Campaign reporting setup (optional)"><MerchantAction optional title="Add campaign tracking to your ads" steps={["Use the automatic setup below when the channel allows it, or follow the manual URL instructions.", "Review the preview before applying changes to ads."]} after="Metrico can recognize the available campaign details on later visits. This does not prove that an ad caused a purchase." /><MetaTrackingPanel /></TrackingDisclosure>
+          <TrackingDisclosure title="Connection details and report refresh"><p className={styles.muted}>Last report refresh: {relativeTime(status.data?.connection?.lastSyncedAt)}</p><div className={styles.actions}><button className="secondary-button" disabled={Boolean(busy) || !hasAccounts} onClick={() => void syncAll()}>{busy === "sync" ? "Refreshing…" : "Refresh campaign reports"}</button><button className="secondary-button" disabled={Boolean(busy)} onClick={() => void connect()}>Update account access</button></div><p className={styles.muted}>Granted access</p><code>{status.data?.connection?.scopes?.join(", ") || "No permission details available"}</code></TrackingDisclosure>
+        </div> : null}
+      </>}
     </section>
   );
 }
 
-function AssetGroup({ title, children }: { title: string; children: React.ReactNode }) {
-  return <div className="rounded-2xl border border-[var(--v3-border)] bg-[var(--v3-surface)] p-4 text-[var(--v3-text)]"><strong className="mb-3 block text-sm">{title}</strong><div className="space-y-2">{children}</div></div>;
-}
-
 function CheckRow({ checked, label, onChange }: { checked: boolean; label: string; onChange(checked: boolean): void }) {
-  return <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-[var(--v3-border)] px-3 py-2.5 text-sm"><input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} /><span>{label}</span></label>;
+  return <label className={styles.check}><input type="checkbox" checked={checked} onChange={event => onChange(event.target.checked)} /><span>{label}</span></label>;
 }

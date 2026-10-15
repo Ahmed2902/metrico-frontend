@@ -25,6 +25,9 @@ export type Destination = {
   displayName: string | null;
   status: 'ACTIVE' | 'DISABLED';
   configJson: {
+    deliveryMode?: 'LIVE' | 'SHADOW' | 'PAUSED';
+    enhancedMatching?: boolean;
+    funnelEvents?: boolean;
     customerId?: string;
     loginCustomerId?: string;
     googleConsentMode?: 'ACCOUNT_DEFAULT' | 'GRANTED';
@@ -157,3 +160,5 @@ export function queuePurchaseTest(storeId: string, destinationId: string, orderI
 export function getPurchaseTestResult(storeId: string, id: string) {
   return storeApi<PurchaseTestResult>(storeId, `/conversion-delivery/tests/${encodeURIComponent(id)}`);
 }
+
+

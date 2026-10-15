@@ -1,9 +1,9 @@
 "use client";
-import { STRIDE_PRICING } from "@/shared/config/pricing";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { getBillingState, type BillingState } from "@/modules/billing/billing.api";
+import { getBillingState } from "@/modules/billing/billing.api";
 import { PixelIntegrationPanel } from "@/modules/pixel/components/PixelIntegrationPanel";
 import { useSession } from "@/modules/session/SessionProvider";
 import { disconnectShopifyStore } from "@/modules/shopify/shopify.api";
@@ -15,10 +15,12 @@ import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { trackProductEvent } from "@/shared/lib/analytics";
-import { formatNumber, relativeTime } from "@/shared/lib/format";
+import { relativeTime } from "@/shared/lib/format";
 import { MetaIntegrationPanel } from "./MetaIntegrationPanel";
 import { ShopifyDataPipeline } from "./ShopifyDataPipeline";
 import { ShopifyPrivacyPanel } from "./ShopifyPrivacyPanel";
+import { TrackingDisclosure, TrackingNavigation, MerchantAction } from "./TrackingWorkspace";
+import styles from "../tracking-workspace.module.css";
 import { TikTokIntegrationPanel } from "./TikTokIntegrationPanel";
 
 export type ProviderOAuthReturn = {
@@ -62,6 +64,7 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
   const [shopifyDisconnectError, setShopifyDisconnectError] = useState<string | null>(null);
   const [shopifyDisconnectNotice, setShopifyDisconnectNotice] = useState<string | null>(null);
   const handledOAuth = useRef(false);
+  const [oauthRetry, setOauthRetry] = useState(0);
 
   useEffect(() => {
     if (!hasOAuthReturn || handledOAuth.current) return;
@@ -72,13 +75,12 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
           trackProductEvent("shopify_connected", { source: "app", onboarding: Boolean(oauthReturn.onboarding) });
         }
         await reloadStores(oauthReturn.storeId);
+        setOauthReady(true);
       } catch (error) {
         setOauthError(error instanceof Error ? error.message : "Unable to reload the selected store");
-      } finally {
-        setOauthReady(true);
       }
     })();
-  }, [hasOAuthReturn, oauthReturn, reloadStores]);
+  }, [hasOAuthReturn, oauthReturn, reloadStores, oauthRetry]);
 
   const status = useShopifyResource<ShopifyStatus>(oauthReady && store ? "/status" : null);
   const billing = useApiResource(
@@ -90,7 +92,6 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
   const oneChannelPlan = billing.data?.entitlements.maxAdChannels === 1;
   const metaConnected = countsAsConnected(store?.metaConnection?.status);
   const tiktokConnected = launchFeatures.tiktok && countsAsConnected(store?.tiktokConnection?.status);
-  const pixelActive = store?.pixelInstallation?.status === "ACTIVE";
   const canManageShopify = store?.role === "OWNER" || store?.role === "ADMIN";
   const metaConnectBlocked = launchFeatures.tiktok && oneChannelPlan && !metaConnected && tiktokConnected
     ? "Essentials includes one advertising channel and TikTok is already connected. Upgrade to Pro to connect Meta and TikTok at the same time."
@@ -123,172 +124,36 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
     }
   }
 
+  if (!oauthReady) return <div className="feature-page"><StatePanel tone={oauthError ? "error" : undefined} title={oauthError ? "We couldn’t finish your connection." : "Finishing your connection…"} description={oauthError ?? "Selecting the correct Shopify store before loading your accounts."} action={oauthError ? <button className="secondary-button" onClick={() => { handledOAuth.current = false; setOauthError(null); setOauthRetry(value => value + 1); }}>Try again</button> : undefined} /></div>;
   return (
-    <div className="feature-page integrations-page">
-      <PageHeader
-        eyebrow={oauthReturn.onboarding ? "Setup" : "Data sources"}
-        title={oauthReturn.onboarding ? "Connect your data sources" : "Integrations"}
-        description="Connect each source once, then use this page to inspect health, sync data, repair access, and control what Metrico can read."
-        actions={connected ? <Link className="secondary-button" href="/app/overview">Open overview</Link> : undefined}
-      />
-
-      <div className="integration-notices">
-        {billing.loading ? <StatePanel eyebrow="PLAN" title="Reading trial and plan access…" /> : null}
-        {billing.error ? <StatePanel tone="error" eyebrow="PLAN" title="Plan access could not be verified." description={billing.error} action={<button className="secondary-button" onClick={() => void billing.reload()}>Retry plan status</button>} /> : null}
-        {billing.data ? <BillingBanner billing={billing.data} /> : null}
-
-        {oauthReturn.shopify ? <OAuthBanner provider="Shopify" detail={`${oauthReturn.shop ?? store?.myshopifyDomain ?? "Your store"} is authorized. Sync commerce data before relying on analytics.`} /> : null}
-        {oauthReturn.meta ? <OAuthBanner provider="Meta Ads" detail="Authorization is complete. Select the ad accounts this store should use, then sync." /> : null}
-        {launchFeatures.tiktok && oauthReturn.tiktok ? <OAuthBanner provider="TikTok Ads" detail="Authorization is complete. Select the advertisers this store should use, then sync." /> : null}
-        {oauthReturn.metaError ? <StatePanel tone="error" eyebrow="META ADS" title="Meta was not connected." description={providerError("Meta", oauthReturn.metaError)} /> : null}
-        {launchFeatures.tiktok && oauthReturn.tiktokError ? <StatePanel tone="error" eyebrow="TIKTOK ADS" title="TikTok was not connected." description={providerError("TikTok", oauthReturn.tiktokError)} /> : null}
-        {oauthError ? <StatePanel tone="error" title="Metrico could not reload the selected store." description={oauthError} /> : null}
-        {shopifyDisconnectError ? <StatePanel tone="error" eyebrow="SHOPIFY" title="Shopify could not be disconnected." description={shopifyDisconnectError} /> : null}
-        {shopifyDisconnectNotice ? <StatePanel eyebrow="SHOPIFY" title="Shopify disconnected." description={shopifyDisconnectNotice} /> : null}
-      </div>
-
-      {store ? (
-        <section className="integration-control-center" aria-label="Connection control center">
-          <ControlItem
-            label="Shopify"
-            status={store.shopifyConnection?.status ?? "NOT CONNECTED"}
-            detail={connected ? `Last sync ${relativeTime(connection?.lastSyncedAt ?? store.shopifyConnection?.lastSyncedAt)}` : "Commerce source unavailable"}
-            health={connected ? "Commerce truth connected" : "Connect Shopify first"}
-            href="#shopify-integration"
-            action={connected ? "Review sync" : "Connect"}
-          />
-          <ControlItem
-            label="Metrico Pixel"
-            status={store.pixelInstallation?.status ?? "NOT INSTALLED"}
-            detail={pixelActive ? `Last event ${relativeTime(store.pixelInstallation?.lastEventAt)}` : store.pixelInstallation?.lastError ?? "No first-party events yet"}
-            health={pixelActive ? "Receiving first-party behavior" : connected ? "Install or repair Pixel" : "Requires Shopify"}
-            href="#pixel-integration"
-            action={pixelActive ? "Review health" : "Set up"}
-          />
-          <ControlItem
-            label="Meta Ads"
-            status={store.metaConnection?.status ?? "NOT CONNECTED"}
-            detail={metaConnected ? `Last sync ${relativeTime(store.metaConnection?.lastSyncedAt)}` : "Paid-media source unavailable"}
-            health={store.metaConnection?.status === "REAUTH_REQUIRED" ? "Reauthorization required" : metaConnected ? "Connected" : "Connect Meta"}
-            href="#meta-integration"
-            action={metaConnected ? "Review tracking" : "Connect"}
-          />
-          {launchFeatures.tiktok ? <ControlItem
-            label="TikTok Ads"
-            status={store.tiktokConnection?.status ?? "NOT CONNECTED"}
-            detail={tiktokConnected ? `Last sync ${relativeTime(store.tiktokConnection?.lastSyncedAt)}` : "Optional paid channel"}
-            health={store.tiktokConnection?.status === "REAUTH_REQUIRED" ? "Reauthorization required" : tiktokConnected ? "Connected" : "Optional"}
-            href="#tiktok-integration"
-            action={tiktokConnected ? "Review" : "Connect"}
-          /> : null}
+    <div className={`feature-page ${styles.page}`}>
+      <PageHeader title="Connections" eyebrow="Store setup" description="Connect your store and ad accounts. We’ll show you any steps you need to finish in Shopify, Meta or TikTok." actions={<Link className="secondary-button" href="/app/events">View events</Link>} />
+      <TrackingNavigation current="connections" />
+      {billing.error ? <StatePanel tone="error" title="We couldn’t check your plan." action={<button className="secondary-button" onClick={() => void billing.reload()}>Try again</button>} /> : null}
+      {billing.data && !billing.data.accessActive ? <StatePanel title="Your plan needs attention before paid connections can be used." action={<Link className="secondary-button" href="/app/billing">Review plan</Link>} /> : null}
+      {oauthReturn.shopify || oauthReturn.meta || oauthReturn.tiktok ? <p className={styles.notice} role="status">Sign-in complete. Finish account and pixel selection in the relevant card below.</p> : null}
+      {oauthReturn.metaError ? <StatePanel tone="error" title="Meta was not connected." description={providerError("Meta", oauthReturn.metaError)} /> : null}
+      {launchFeatures.tiktok && oauthReturn.tiktokError ? <StatePanel tone="error" title="TikTok was not connected." description={providerError("TikTok", oauthReturn.tiktokError)} /> : null}
+      {shopifyDisconnectError ? <StatePanel tone="error" title="Shopify was not disconnected." description={shopifyDisconnectError} /> : null}
+      {shopifyDisconnectNotice ? <p className={styles.notice} role="status">{shopifyDisconnectNotice}</p> : null}
+      <div className={styles.grid}>
+        <section id="shopify-integration" className={styles.card} aria-label="Shopify connection">
+          <div className={styles.cardHeader}><div className={styles.identity}><span className={`${styles.logo} ${styles.logoBrand}`} aria-hidden="true"><Image src="/brand/providers/shopify.svg" width={24} height={24} alt="" /></span><div><h2>Shopify</h2><p>Orders, products and refunds</p></div></div><StatusBadge status={connected ? "Connected" : "Not connected"} tone={connected ? "good" : "neutral"} /></div>
+          {connected && store ? <><p><strong>{store.name}</strong><br />{store.myshopifyDomain}</p><p className={styles.muted}>Last refresh: {relativeTime(connection?.lastSyncedAt ?? store.shopifyConnection?.lastSyncedAt)}</p>
+            <TrackingDisclosure title="Manage Shopify connection">
+              {status.loading ? <p role="status">Loading Shopify details…</p> : null}
+              {status.error ? <StatePanel tone="error" title="Shopify details could not be loaded." action={<button className="secondary-button" onClick={() => void status.reload()}>Try again</button>} /> : null}
+              {status.data ? <ShopifyDataPipeline key={store.id} status={status.data} reloadStatus={status.reload} /> : null}
+              <TrackingDisclosure title="Privacy and data requests"><ShopifyPrivacyPanel key={store.id} /></TrackingDisclosure>
+              {canManageShopify ? <button className="secondary-button" disabled={disconnectingShopify} onClick={() => void disconnectShopify()}>{disconnectingShopify ? "Disconnecting…" : "Disconnect Shopify"}</button> : <p>Only owners and admins can change the Shopify connection.</p>}
+            </TrackingDisclosure>
+          </> : <MerchantAction title="Install or reopen Metrico through Shopify" steps={["Open the Metrico installation page and choose your Shopify store.", "Approve the installation, then open Metrico from Shopify Admin."]} after="Your store name and Connected status will appear here."><Link href="/install" className="primary-button">Connect Shopify</Link></MerchantAction>}
         </section>
-      ) : null}
-
-      <div className="integration-provider-stack">
-        <ProviderZone
-          id="shopify-integration"
-          provider="shopify"
-          title="Shopify"
-          kicker="Commerce source"
-          description="Products, variants, inventory, locations, orders and refunds. Shopify remains Metrico's commerce truth."
-          status={store?.shopifyConnection?.status ?? "NOT CONNECTED"}
-        >
-          {!store || !connected ? (
-            <StatePanel title="Open the installed Metrico app from Shopify Admin." description="Shopify manages installation and store authentication." action={<Link className="secondary-button" href="/install">Shopify installation</Link>} />
-          ) : null}
-
-          {store && connected && status.loading ? <StatePanel eyebrow="SHOPIFY" title="Reading connection health…" /> : null}
-          {store && connected && status.error ? <StatePanel tone="error" eyebrow="SHOPIFY" title="Connection health could not be loaded." description={status.error} action={<button className="secondary-button" onClick={() => void status.reload()}>Retry status</button>} /> : null}
-
-          {store && connected && status.data ? (
-            <>
-              <section className="integration-provider-card shopify-provider-card">
-                <div className="provider-card-top">
-                  <div className="provider-identity">
-                    <div className="provider-logo provider-logo-shopify">S</div>
-                    <div><span>Connected store</span><h2>{status.data.store.name}</h2><p>{status.data.store.myshopifyDomain}</p></div>
-                  </div>
-                  <div className="provider-card-status-actions">
-                    <StatusBadge status={connection?.status ?? "DISCONNECTED"} />
-                    {canManageShopify ? <button className="secondary-button" type="button" disabled={disconnectingShopify} onClick={() => void disconnectShopify()}>{disconnectingShopify ? "Disconnecting…" : "Disconnect"}</button> : null}
-                  </div>
-                </div>
-                <div className="provider-stat-grid">
-                  <div><span>Products</span><strong>{formatNumber(status.data.counts.products)}</strong></div>
-                  <div><span>Variants</span><strong>{formatNumber(status.data.counts.variants)}</strong></div>
-                  <div><span>Inventory</span><strong>{formatNumber(status.data.counts.inventoryLevels)}</strong></div>
-                  <div><span>Locations</span><strong>{formatNumber(status.data.counts.locations)}</strong></div>
-                  <div><span>Orders</span><strong>{formatNumber(status.data.counts.orders)}</strong></div>
-                </div>
-                <div className="provider-detail-row">
-                  <div><span>API version</span><strong>{connection?.apiVersion ?? "—"}</strong></div>
-                  <div><span>Installed</span><strong>{relativeTime(connection?.installedAt)}</strong></div>
-                  <div><span>Last sync</span><strong>{relativeTime(connection?.lastSyncedAt)}</strong></div>
-                  <div><span>Reconciled</span><strong>{relativeTime(connection?.lastReconciledAt)}</strong></div>
-                </div>
-                <details className="integration-scope-details"><summary>Granted Shopify scopes <span>{connection?.scopes.length ?? 0}</span></summary><div>{connection?.scopes.map((scope) => <code key={scope}>{scope}</code>)}</div></details>
-              </section>
-
-              <ShopifyDataPipeline key={`shopify-pipeline:${store.id}`} status={status.data} reloadStatus={status.reload} />
-
-              <section className="integration-data-links" aria-label="Imported Shopify surfaces"><div><span>Imported data</span><strong>Open Shopify data</strong></div><nav><Link href="/app/products">Products</Link><Link href="/app/inventory">Inventory</Link><Link href="/app/orders">Orders</Link><Link href="/app/locations">Locations</Link></nav></section>
-
-              <ShopifyPrivacyPanel key={`shopify-privacy:${store.id}`} />
-            </>
-          ) : null}
-        </ProviderZone>
-
-        <ProviderZone id="pixel-integration" provider="pixel" title="Metrico Pixel" kicker="First-party observation" description="Observed storefront sessions, journeys, checkout behavior and privacy-bounded attribution evidence." status={store?.pixelInstallation?.status ?? "NOT INSTALLED"}>
-          {store && connected && status.data ? (
-            <PixelIntegrationPanel key={`pixel:${store.id}`} />
-          ) : store && connected && status.error ? (
-            <StatePanel tone="error" eyebrow="METRICO PIXEL" title="Shopify connection health is required before Pixel setup." description={status.error} action={<button className="secondary-button" onClick={() => void status.reload()}>Retry Shopify status</button>} />
-          ) : (
-            <StatePanel
-              eyebrow="METRICO PIXEL"
-              title={connected ? "Confirming Shopify before Pixel setup…" : "Connect Shopify before installing Metrico Pixel."}
-              description={connected
-                ? "Metrico must confirm the active Shopify connection before Pixel setup can be changed."
-                : "The Pixel is installed through the connected Shopify app. Complete Shopify authorization first."}
-            />
-          )}
-        </ProviderZone>
-
-        {store ? (
-          <ProviderZone id="meta-integration" provider="meta" title="Meta Ads" kicker="Paid-media evidence" description="Campaign, ad-set, ad and creative performance reported by Meta, kept distinct from Shopify commerce truth." status={store.metaConnection?.status ?? "NOT CONNECTED"}>
-            <MetaIntegrationPanel key={`meta:${store.id}`} oauthConnected={oauthReturn.meta} connectBlockedReason={metaConnectBlocked} />
-          </ProviderZone>
-        ) : null}
-
-        {launchFeatures.tiktok && store ? (
-          <ProviderZone id="tiktok-integration" provider="tiktok" title="TikTok Ads" kicker="Paid-media evidence" description="TikTok advertiser data and provider-attributed performance for stores that use TikTok as a paid channel." status={store.tiktokConnection?.status ?? "NOT CONNECTED"}>
-            <TikTokIntegrationPanel key={`tiktok:${store.id}`} oauthConnected={oauthReturn.tiktok} connectBlockedReason={tiktokConnectBlocked} />
-          </ProviderZone>
-        ) : null}
+        {connected && store ? <PixelIntegrationPanel key={`pixel:${store.id}`} /> : <section className={styles.card}><h2>Metrico Pixel</h2><p>Connect Shopify first. You can then enable storefront tracking here.</p></section>}
+        {store && connected ? <MetaIntegrationPanel key={`meta:${store.id}`} oauthConnected={oauthReturn.meta} connectBlockedReason={metaConnectBlocked} /> : <section className={styles.card}><h2>Meta</h2><p>Connect Shopify first, then connect your Facebook and Instagram ad account.</p></section>}
+        {launchFeatures.tiktok ? store && connected ? <TikTokIntegrationPanel key={`tiktok:${store.id}`} oauthConnected={oauthReturn.tiktok} connectBlockedReason={tiktokConnectBlocked} /> : <section className={styles.card}><h2>TikTok</h2><p>Connect Shopify first, then choose your TikTok ad account and pixel.</p></section> : null}
       </div>
+      <p className={`${styles.muted} ${styles.spaced}`}>Connected means account access is available. The Events page shows whether events have actually reached a platform.</p>
     </div>
   );
-}
-
-function ControlItem({ label, status, detail, health, href, action }: { label: string; status: string; detail: string; health: string; href: string; action: string }) {
-  const tone = status === "ACTIVE" ? "good" : status === "REAUTH_REQUIRED" || status === "ERROR" ? "warn" : "neutral";
-  return <article className="integration-control-item"><span>{label}</span><StatusBadge status={status} tone={tone} /><strong>{health}</strong><small>{detail}</small><a className="text-action" href={href}>{action} →</a></article>;
-}
-
-function ProviderZone({ id, provider, title, kicker, description, status, children }: { id: string; provider: "shopify" | "pixel" | "meta" | "tiktok"; title: string; kicker: string; description: string; status?: string; children: React.ReactNode }) {
-  return <section id={id} className={`integration-provider-zone integration-provider-zone-${provider}`}><header className="integration-zone-header"><div className="integration-zone-marker" aria-hidden="true" /><div className="integration-zone-copy"><span>{kicker}</span><h2>{title}</h2><p>{description}</p></div>{status ? <StatusBadge status={status} /> : null}</header><div className="integration-zone-body">{children}</div></section>;
-}
-
-function BillingBanner({ billing }: { billing: BillingState }) {
-  const trialEnd = new Date(billing.trial.endsAt).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
-  if (!billing.accessActive) {
-    return <StatePanel tone="error" eyebrow="TRIAL ENDED" title="Choose a paid plan to continue paid features." description={`Your 14-day Pro trial ended on ${trialEnd}. Essentials is ${STRIDE_PRICING.essentials}/month; Pro is ${STRIDE_PRICING.pro}/month.`} />;
-  }
-  const planName = billing.effectivePlan === "PRO" ? "Pro" : "Essentials";
-  const channelLabel = launchFeatures.tiktok ? `${billing.entitlements.maxAdChannels ?? "All"} ad channels` : "Meta Ads";
-  return <section className="integration-plan-banner"><div><span>{billing.trial.active ? "Trial" : "Plan"}</span><strong>{billing.trial.active ? "Pro trial" : planName}</strong><p>{billing.trial.active ? `Full Pro access through ${trialEnd}.` : `${planName} permissions are enforced by the backend.`}</p></div><div className="integration-plan-facts"><span>{channelLabel}</span><span>{billing.entitlements.recommendationLimit} recommendations</span><span>{billing.entitlements.visitorJourneys ? "Visitor journeys" : "Session Explorer"}</span></div><StatusBadge status={billing.status} tone={billing.trial.active ? "info" : undefined} /></section>;
-}
-
-function OAuthBanner({ provider, detail }: { provider: string; detail: string }) {
-  return <div className="oauth-success-banner"><div className="oauth-success-icon">✓</div><div><span>{provider} connected</span><strong>Authorization complete.</strong><p>{detail}</p></div></div>;
 }

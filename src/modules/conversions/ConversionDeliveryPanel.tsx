@@ -54,7 +54,7 @@ function destinationName(item: Destination) {
   return item.displayName || `${providerNames[item.provider]} purchase sharing`;
 }
 
-export function ConversionDeliveryPanel() {
+export function ConversionDeliveryPanel({ view = 'all' }: { view?: 'all' | 'activity' | 'testing' }) {
   const { store } = useSession();
   const billing = useApiResource(store ? `billing:${store.id}` : null, () => getBillingState(store!.id));
   const active = billing.data?.accessActive === true;
@@ -75,13 +75,13 @@ export function ConversionDeliveryPanel() {
     () => getConversionDestinations(store!.id),
   );
   const options = useApiResource(
-    store && active && canManage && canConfigure
+    store && active && view === 'all' && canManage && canConfigure
       ? `conversion-setup:${store.id}:${provider}`
       : null,
     () => getManagedConversionOptions(store!.id, provider),
   );
   const deliveries = useApiResource(
-    store && active ? `conversion-deliveries:${store.id}:${filter}` : null,
+    store && active && view !== 'testing' ? `conversion-deliveries:${store.id}:${filter}` : null,
     () => getConversionDeliveries(store!.id, filter),
   );
 
@@ -100,12 +100,12 @@ export function ConversionDeliveryPanel() {
   }, [provider]);
 
   useEffect(() => {
-    if (!active || !store) return;
+    if (!active || !store || view === 'testing') return;
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') void reloadDeliveries();
     }, pending ? 15_000 : 60_000);
     return () => window.clearInterval(timer);
-  }, [active, store, pending, reloadDeliveries]);
+  }, [active, store, pending, reloadDeliveries, view]);
 
   async function enableAutomatic() {
     if (!store || !effectiveOptionId || busy) return;
@@ -153,7 +153,7 @@ export function ConversionDeliveryPanel() {
 
   return (
     <section className="integration-provider-zone merchant-conversion-zone" aria-label="Purchase sharing">
-      <header className="integration-zone-header merchant-conversion-header">
+      {view === 'all' ? <header className="integration-zone-header merchant-conversion-header">
         <div className="integration-zone-marker" aria-hidden="true" />
         <div className="integration-zone-copy">
           <span>Purchase sharing</span>
@@ -162,7 +162,7 @@ export function ConversionDeliveryPanel() {
             Set this up once. When Metrico can match an ad visit to a real Shopify order, it sends the purchase automatically and retries temporary failures in the background.
           </p>
         </div>
-      </header>
+      </header> : null}
 
       <div className="integration-zone-body merchant-conversion-body">
         {billing.loading ? (
@@ -184,9 +184,9 @@ export function ConversionDeliveryPanel() {
             {notice ? <div className="merchant-inline-notice" role="status">{notice}</div> : null}
             {error ? <StatePanel tone="error" title="Purchase sharing needs attention." description={error} /> : null}
 
-            <StorefrontTrackingCheck key={store.id} storeId={store.id} />
+            {view !== 'activity' ? <StorefrontTrackingCheck key={store.id} storeId={store.id} /> : null}
 
-            <section className="merchant-conversion-card merchant-conversion-summary">
+            {view === 'all' ? <section className="merchant-conversion-card merchant-conversion-summary">
               <div className="merchant-card-heading">
                 <div>
                   <span>Current setup</span>
@@ -232,9 +232,9 @@ export function ConversionDeliveryPanel() {
                   <p>Choose a channel below and Metrico will guide you through the shortest available setup.</p>
                 </div>
               )}
-            </section>
+            </section> : null}
 
-            {canManage ? (
+            {view === 'all' ? canManage ? (
               <section className="merchant-conversion-card merchant-conversion-setup">
                 <div className="merchant-card-heading">
                   <div>
@@ -287,7 +287,7 @@ export function ConversionDeliveryPanel() {
                     <StatePanel
                       title={`Choose the ${providerNames[provider]} ad account you use for this store first.`}
                       description="Once the ad account is selected, Metrico can find the right purchase destination automatically."
-                      action={<Link className="secondary-button" href={provider === 'GOOGLE_ADS' ? '/app/integrations#google-ads' : provider === 'TIKTOK' ? '/app/integrations#tiktok' : '/app/integrations#meta'}>Choose {providerNames[provider]} account</Link>}
+                      action={<Link className="secondary-button" href={provider === 'GOOGLE_ADS' ? '/app/integrations#google-ads-integration' : provider === 'TIKTOK' ? '/app/integrations#tiktok-integration' : '/app/integrations#meta-integration'}>Choose {providerNames[provider]} account</Link>}
                     />
                   ) : options.data.needsPermission ? (
                     <div className="merchant-permission-card">
@@ -304,7 +304,7 @@ export function ConversionDeliveryPanel() {
                     <StatePanel
                       title={`No purchase-sharing destination was found in your selected ${providerNames[provider]} account.`}
                       description={provider === 'GOOGLE_ADS' ? 'Choose a selected account with an enabled Purchase import action owned by that account. Website tags and manager-owned actions are not eligible here.' : `Your reporting connection is separate from purchase sharing. Create or link a website pixel/dataset in ${providerNames[provider]} Events Manager, give this account access, then refresh destinations here.`}
-                      action={<Link className="secondary-button" href={provider === 'GOOGLE_ADS' ? '/app/integrations#google-ads' : provider === 'TIKTOK' ? '/app/integrations#tiktok' : '/app/integrations#meta'}>Review selected {providerNames[provider]} account</Link>}
+                      action={<Link className="secondary-button" href={provider === 'GOOGLE_ADS' ? '/app/integrations#google-ads-integration' : provider === 'TIKTOK' ? '/app/integrations#tiktok-integration' : '/app/integrations#meta-integration'}>Review selected {providerNames[provider]} account</Link>}
                     />
                   ) : (
                     <div className="merchant-auto-setup">
@@ -338,13 +338,13 @@ export function ConversionDeliveryPanel() {
               </section>
             ) : (
               <p className="merchant-muted">Only store owners and admins can change purchase sharing. Use the activity channel selector below to inspect purchase health.</p>
-            )}
+            ) : null}
 
-            <PurchaseTrackingHealth storeId={store.id} provider={canManage ? provider : filter || destinations.data?.items.find(item => item.status === 'ACTIVE')?.provider || provider} />
+            {view === 'all' ? <PurchaseTrackingHealth storeId={store.id} provider={canManage ? provider : filter || destinations.data?.items.find(item => item.status === 'ACTIVE')?.provider || provider} /> : null}
 
-            {canManage && destinations.data ? <TrackingTestCard key={trackingSetupKey(store.id, destinations.data.items)} storeId={store.id} destinations={destinations.data.items} enabledProviders={providers} /> : null}
+            {view !== 'activity' && canManage && destinations.data ? <TrackingTestCard key={trackingSetupKey(store.id, destinations.data.items)} storeId={store.id} destinations={destinations.data.items} enabledProviders={providers} /> : null}
 
-            <section className="merchant-conversion-card merchant-delivery-activity">
+            {view !== 'testing' ? <section className="merchant-conversion-card merchant-delivery-activity">
               <div className="merchant-card-heading merchant-card-heading-row">
                 <div>
                   <span>Activity</span>
@@ -394,11 +394,12 @@ export function ConversionDeliveryPanel() {
                   ))}
                 </div>
               )}
-            </section>
+            </section> : null}
           </>
         )}
       </div>
     </section>
   );
 }
+
 

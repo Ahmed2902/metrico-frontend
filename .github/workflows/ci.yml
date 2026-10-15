@@ -16,13 +16,18 @@ jobs:
     timeout-minutes: 25
     strategy:
       matrix:
-        tiktok: ["true", "false"]
+        include:
+          - tiktok: "true"
+            reviewTesting: "true"
+          - tiktok: "false"
+            reviewTesting: "false"
     env:
       NEXT_PUBLIC_SHOPIFY_API_KEY: test-shopify-public-client
       NEXT_PUBLIC_API_URL: https://api.stride.test
       NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
       ENABLE_INTELLIGENCE_SCENARIO_UI: "true"
       NEXT_PUBLIC_ENABLE_TIKTOK: ${{ matrix.tiktok }}
+      NEXT_PUBLIC_ENABLE_REVIEW_TESTING: ${{ matrix.reviewTesting }}
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - name: Checkout
@@ -43,9 +48,9 @@ jobs:
       - name: Lint
         if: matrix.tiktok == 'true'
         run: npm run lint
-      - name: Verify touched-channel checkout routing
+      - name: Verify merchant tracking and checkout flows
         if: matrix.tiktok == 'true'
-        run: node --experimental-strip-types --test tests/unit/checkout-test-routing.test.mjs tests/unit/launch-advertising-policy.test.mjs tests/unit/launch-provider-surfaces.test.mjs tests/unit/checkout-test-receipt.test.mjs
+        run: node --experimental-strip-types --test --test-concurrency=1 tests/unit/*.test.mjs
       - name: Typecheck
         if: matrix.tiktok == 'true'
         run: npm run typecheck
@@ -58,6 +63,19 @@ jobs:
             ${{ runner.os }}-next-tiktok-${{ matrix.tiktok }}-${{ hashFiles('package-lock.json') }}-
       - name: Build
         run: npm run build
+      - name: Verify merchant tracking pages on desktop and mobile
+        if: matrix.tiktok == 'true'
+        run: |
+          npx playwright install --with-deps chromium
+          npx playwright test tests/e2e/merchant-tracking-pages.spec.ts --project=chromium --project=mobile-chromium --workers=2
+      - name: Save merchant tracking previews
+        if: always() && matrix.tiktok == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: merchant-tracking-previews
+          path: artifacts/browser/tracking-pages
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Test public-site audit failure cases
         if: matrix.tiktok == 'true'
         run: npm run test:public-audit
@@ -92,4 +110,5 @@ jobs:
           path: artifacts/
           retention-days: 14
           if-no-files-found: warn
+
 
