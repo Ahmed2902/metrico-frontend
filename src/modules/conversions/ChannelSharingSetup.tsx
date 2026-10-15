@@ -14,7 +14,7 @@ import styles from "@/modules/integrations/tracking-workspace.module.css";
 import { beginMetaPurchaseSharingPermission, enableManagedConversionDestination, getConversionDestinations,
   getManagedConversionOptions, providerNames, type AdProvider, type Destination } from "./conversions.api";
 
-export function ChannelSharingSetup({ provider }: { provider: AdProvider }) {
+export function ChannelSharingSetup({ provider, onChange }: { provider: AdProvider; onChange?: () => void | Promise<unknown> }) {
   const { store } = useSession();
   const canManage = store?.role === "OWNER" || store?.role === "ADMIN";
   const billing = useApiResource(store ? `billing:${store.id}` : null, () => getBillingState(store!.id));
@@ -47,7 +47,7 @@ export function ChannelSharingSetup({ provider }: { provider: AdProvider }) {
       setMessage((saved.configJson?.deliveryMode ?? "LIVE") === "LIVE"
         ? "Pixel selected. Live sharing is already enabled for this destination."
         : "Pixel selected. Preview is on; no live events are sent until you enable sharing below.");
-      await destinations.reload();
+      await Promise.all([destinations.reload(), onChange?.()]);
     });
   }
   async function activate(item: Destination) {
@@ -58,7 +58,7 @@ export function ChannelSharingSetup({ provider }: { provider: AdProvider }) {
         body: JSON.stringify({ enhancedMatching: item.configJson?.enhancedMatching === true,
           funnelEvents: provider !== "GOOGLE_ADS", overlapPolicy: "STRIDE_EXCLUSIVE", deliveryMode: "LIVE" }),
       });
-      await destinations.reload();
+      await Promise.all([destinations.reload(), onChange?.()]);
       setMessage("Live event sharing is enabled. Events will appear after eligible customer activity.");
     });
   }

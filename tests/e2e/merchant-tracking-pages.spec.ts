@@ -51,7 +51,7 @@ test("live activation requires a deliberate ownership confirmation", async ({ pa
   const state = await setup(page);
   await page.goto("/app/integrations");
   const meta = page.getByRole("region", { name: "Meta connection", exact: true });
-  await meta.getByRole("button", { name: "Manage connection", exact: true }).click();
+  await meta.getByRole("button", { name: /Manage connection|Review sharing|Finish setup/ }).click();
   const activate = meta.getByRole("button", { name: "Enable live event sharing", exact: true });
   await expect(activate).toBeDisabled();
   expect(state.writes).toHaveLength(0);

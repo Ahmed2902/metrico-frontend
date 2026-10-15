@@ -21,6 +21,10 @@ import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { relativeTime } from "@/shared/lib/format";
 import { TikTokTrackingPanel } from "./TikTokTrackingPanel";
+import Link from "next/link";
+import { getBillingState } from "@/modules/billing/billing.api";
+import { useApiResource } from "@/shared/hooks/useApiResource";
+import { getConversionDestinations } from "@/modules/conversions/conversions.api";
 import { ChannelSharingSetup } from "@/modules/conversions/ChannelSharingSetup";
 import { MerchantAction, TrackingDisclosure } from "./TrackingWorkspace";
 import styles from "../tracking-workspace.module.css";
@@ -49,6 +53,8 @@ export function TikTokIntegrationPanel({
   const { store, reloadStores } = useSession();
   const canManage = store?.role === "OWNER" || store?.role === "ADMIN";
   const status = useStoreResource<TikTokStatus>(store ? "/integrations/tiktok/status" : null, oauthConnected ? 1 : 0);
+  const billing = useApiResource(store ? `billing:${store.id}` : null, () => getBillingState(store!.id));
+  const sharingSetup = useApiResource(store && billing.data?.accessActive && Boolean(status.data?.selectedAdvertiserIds.length) ? `conversion-destinations:${store.id}` : null, () => getConversionDestinations(store!.id));
   const [assets, setAssets] = useState<TikTokAssets | null>(null);
   const [businessCenterId, setBusinessCenterId] = useState("");
   const [advertiserIds, setAdvertiserIds] = useState<string[]>([]);
@@ -150,6 +156,8 @@ export function TikTokIntegrationPanel({
   const savedAccountIds = status.data?.selectedAdvertiserIds ?? [];
   const accountSelectionSaved = JSON.stringify([...advertiserIds].sort()) === JSON.stringify([...savedAccountIds].sort());
   const hasAccounts = Boolean(status.data?.selectedAdvertiserIds.length);
+  const pixel = sharingSetup.data?.items.find(item => item.provider === "TIKTOK" && item.status === "ACTIVE");
+  const pixelMode = pixel?.configJson?.deliveryMode ?? "LIVE";
   const needsReconnect = (status.data?.status ?? store?.tiktokConnection?.status) === "REAUTH_REQUIRED";
   return (
     <section id="tiktok-integration" className={styles.card} aria-label="TikTok connection">
@@ -169,8 +177,9 @@ export function TikTokIntegrationPanel({
         </MerchantAction>
       </> : <>
         <p>{status.data?.selectedAdvertiserIds.length ? `${status.data.selectedAdvertiserIds.length} selected ad account${status.data.selectedAdvertiserIds.length === 1 ? "" : "s"}` : "Choose the ad account used by this store"}</p>
+        {hasAccounts && billing.data?.accessActive ? sharingSetup.error ? <p className={styles.notice}>We couldn’t check the pixel selection. <button className="secondary-button" onClick={() => void sharingSetup.reload()}>Try again</button></p> : sharingSetup.loading && !sharingSetup.data ? <p role="status">Checking pixel setup…</p> : !pixel ? <p className={styles.notice}>Your ad account is connected. Finish setup below to choose the pixel for store events.</p> : pixelMode === "SHADOW" ? <p className={styles.notice}>Pixel selected · Preview only. Review sharing below to enable live events.</p> : pixelMode === "PAUSED" ? <p className={styles.notice}>Event sharing is paused. You can review and resume it below.</p> : <p className={styles.muted}>Live event sharing is enabled. <Link href="/app/events">View delivery results</Link></p> : null}
         {needsReconnect ? <MerchantAction title="Restore your TikTok access" steps={["Reconnect using the login that manages your store’s ad account.", "Approve access and return to Metrico."]} after="Metrico will check the connection again.">{canManage ? <button className="primary-button" disabled={Boolean(busy)} onClick={() => void connect()}>Reconnect TikTok</button> : <p>Ask a store owner or admin to reconnect.</p>}</MerchantAction> : null}
-        {canManage ? <div className={styles.actions}><button className={hasAccounts ? "secondary-button" : "primary-button"} disabled={Boolean(busy)} onClick={() => { setManageOpen(!manageOpen); if (!assets && !hasAccounts) void discover(); }}>{manageOpen ? "Close setup" : hasAccounts ? "Manage connection" : "Choose ad account"}</button></div> : <p className={styles.muted}>Only a store owner or admin can change this connection.</p>}
+        {canManage ? <div className={styles.actions}><button className={hasAccounts ? "secondary-button" : "primary-button"} disabled={Boolean(busy)} onClick={() => { setManageOpen(!manageOpen); if (!assets && !hasAccounts) void discover(); }}>{manageOpen ? "Close setup" : hasAccounts ? !pixel ? "Finish setup" : pixelMode !== "LIVE" ? "Review sharing" : "Manage connection" : "Choose ad account"}</button></div> : <p className={styles.muted}>Only a store owner or admin can change this connection.</p>}
         {manageOpen && canManage ? <div className={styles.fields}>
           <h3>1. Choose your ad account</h3>
           <p className={styles.muted}>Use the account that runs ads for this Shopify store. Catalogs are optional.</p>
@@ -183,7 +192,7 @@ export function TikTokIntegrationPanel({
             <TrackingDisclosure title="Product catalog (optional)"><p className={styles.muted}>Select a catalog only if you use it with this store’s ads. You can share purchases without a catalog.</p>{assets.catalogs.length ? assets.catalogs.map(catalog => <CheckRow key={catalogId(catalog)} checked={catalogIds.includes(catalogId(catalog))} label={catalog.name} onChange={checked => setCatalogIds(current => checked ? [...new Set([...current, catalogId(catalog)])] : current.filter(id => id !== catalogId(catalog)))} />) : <p>No accessible catalogs. You can continue without one.</p>}</TrackingDisclosure>
             <button className="primary-button" disabled={Boolean(busy) || !advertiserIds.length} onClick={() => void saveAssets()}>{busy === "configure" ? "Saving…" : "Save ad account selection"}</button>
           </div> : null}
-          {hasAccounts && accountSelectionSaved ? <><h3>2. Choose the pixel for store events</h3><ChannelSharingSetup key={`TIKTOK:${store?.id}:${savedAccountIds.join(",")}`} provider="TIKTOK" /></> : <p className={styles.muted}>After saving the ad account, the pixel selection appears here.</p>}
+          {hasAccounts && accountSelectionSaved ? <><h3>2. Choose the pixel for store events</h3><ChannelSharingSetup key={`TIKTOK:${store?.id}:${savedAccountIds.join(",")}`} provider="TIKTOK" onChange={sharingSetup.reload} /></> : <p className={styles.muted}>After saving the ad account, the pixel selection appears here.</p>}
           <TrackingDisclosure title="Campaign reporting setup (optional)"><MerchantAction optional title="Add campaign tracking to your ads" steps={["Use the automatic setup below when the channel allows it, or follow the manual URL instructions.", "Review the preview before applying changes to ads."]} after="Metrico can recognize the available campaign details on later visits. This does not prove that an ad caused a purchase." /><TikTokTrackingPanel /></TrackingDisclosure>
           <TrackingDisclosure title="Connection details and report refresh"><p className={styles.muted}>Last report refresh: {relativeTime(status.data?.lastSyncedAt)}</p><div className={styles.actions}><button className="secondary-button" disabled={Boolean(busy) || !hasAccounts} onClick={() => void syncAll()}>{busy === "sync" ? "Refreshing…" : "Refresh campaign reports"}</button><button className="secondary-button" disabled={Boolean(busy)} onClick={() => void connect()}>Update account access</button></div><p className={styles.muted}>Granted access</p><code>{status.data?.scopes?.join(", ") || "No permission details available"}</code></TrackingDisclosure>
         </div> : null}
