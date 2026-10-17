@@ -20,6 +20,10 @@ export function providerStoreApi<T>(
   return api<T>(`/v1/stores/${storeId}/integrations/${provider}${path}`, init, options);
 }
 
+export function disconnectProvider(storeId: string, provider: AdvertisingProvider) {
+  return providerStoreApi<{ disconnected: true }>(storeId, provider, "/disconnect", { method: "POST" });
+}
+
 export async function beginProviderInstall(storeId: string, provider: AdvertisingProvider) {
   return providerStoreApi<{ authorizationUrl: string }>(storeId, provider, "/install", { method: "POST" });
 }
