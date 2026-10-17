@@ -116,7 +116,7 @@ export function MetaManualConnectionPanel({
           <legend>CAPI test credentials</legend>
           <label className={styles.field} htmlFor={`${id}-dataset`}><span>Meta dataset or pixel ID</span><input id={`${id}-dataset`} name="datasetId" required inputMode="numeric" pattern="[0-9]+" maxLength={64} /></label>
           <label className={styles.field} htmlFor={`${id}-capi-token`}><span>Meta CAPI access token</span><input id={`${id}-capi-token`} name="accessToken" type="password" required minLength={8} maxLength={4096} autoComplete="off" spellCheck={false} /></label>
-          <label className={styles.field} htmlFor={`${id}-test-code`}><span>Meta test event code</span><input id={`${id}-test-code`} name="testEventCode" required pattern="[A-Za-z0-9_-]+" maxLength={255} /><small>Copy it from this dataset’s Test events tab in Meta Events Manager.</small></label>
+          <div className={styles.field}><label htmlFor={`${id}-test-code`}>Meta test event code</label><input id={`${id}-test-code`} name="testEventCode" required pattern="[A-Za-z0-9_-]+" maxLength={255} aria-describedby={`${id}-test-code-help`} /><small id={`${id}-test-code-help`}>Copy it from this dataset’s Test events tab in Meta Events Manager.</small></div>
           <button className="secondary-button" type="submit">{busy === "capi" ? "Saving preview…" : "Save CAPI token in preview"}</button>
         </fieldset>
       </form>

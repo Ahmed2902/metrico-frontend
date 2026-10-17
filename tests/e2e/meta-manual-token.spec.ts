@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { installSignedInApiMock, testStore } from "./helpers/mock-api";
+import { installSignedInApiMock, testStore, testSession } from "./helpers/mock-api";
 
 const scope = `/v1/stores/${testStore.id}`;
 async function setup(page: Page, role = "OWNER", initiallyConnected = false, rejectToken = false) {
@@ -7,6 +7,7 @@ async function setup(page: Page, role = "OWNER", initiallyConnected = false, rej
   const requests: Array<{ path: string; body: Record<string, unknown> }> = [];
   const destination = { id: "manual-dataset", provider: "META", externalId: "987654321", status: "ACTIVE", configJson: { deliveryMode: "SHADOW" } };
   await installSignedInApiMock(page, {
+    "POST /v1/auth/dev-session": { json: { ...testSession, storeId: testStore.id } },
     "GET /v1/stores": () => ({ json: { stores: [{ ...testStore, role, metaConnection: { status: connected ? "ACTIVE" : "DISCONNECTED", lastSyncedAt: null } }] } }),
     [`GET ${scope}/integrations/shopify/status`]: { json: { store: testStore, connection: { status: "ACTIVE", scopes: [] }, counts: { products: 0, variants: 0, orders: 0, locations: 0, inventoryLevels: 0 } } },
     [`GET ${scope}/integrations/meta/status`]: () => ({ json: { connected, configured: false, status: connected ? "ACTIVE" : "DISCONNECTED", adAccounts: [], catalogs: [], connection: connected ? { scopes: ["ads_read"], lastSyncedAt: null } : null } }),
@@ -30,6 +31,7 @@ async function setup(page: Page, role = "OWNER", initiallyConnected = false, rej
   });
   await page.goto("/app/integrations");
   const card = page.getByRole("region", { name: "Meta connection", exact: true });
+  await expect(card).toBeVisible();
   if (role !== "MEMBER") await card.getByText("Manual token testing", { exact: true }).click();
   return { card, requests };
 }
