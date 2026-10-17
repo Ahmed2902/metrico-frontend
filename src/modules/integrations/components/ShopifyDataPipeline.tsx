@@ -243,8 +243,7 @@ export function ShopifyDataPipeline({
           <span>Shopify data</span>
           <h3>{catalogNeedsAttention ? "The latest Shopify catalog sync needs attention." : ready ? "Your Shopify data is ready." : "Sync the data Metrico needs to analyze your store."}</h3>
           <p>
-            Sync data refreshes catalog and inventory. During first setup it also starts the independent order/refund
-            history import, so neither provider job blocks the other.
+            Sync your products and inventory. On first setup, Metrico also imports past orders and refunds in the background.
           </p>
         </div>
         <StatusBadge status={pipelineStatus} tone={pipelineTone} />
@@ -271,7 +270,7 @@ export function ShopifyDataPipeline({
       ) : null}
 
       <div className="pipeline-actions pipeline-actions-primary">
-        {!canManage ? <span>Only store Owners/Admins can run imports.</span> : null}
+        {!canManage ? <span>Ask a store owner or admin to refresh Shopify data.</span> : null}
         <button className="primary-button" type="button" disabled={!canManage || syncing} onClick={() => void syncData()}>
           {syncing ? syncResult?.status.toUpperCase() === "PENDING" ? "Sync queued…" : "Syncing data…" : "Sync data"}
         </button>

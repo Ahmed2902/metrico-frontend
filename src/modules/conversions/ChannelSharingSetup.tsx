@@ -11,7 +11,7 @@ import { storeApi } from "@/shared/lib/store-api";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { MerchantAction } from "@/modules/integrations/components/TrackingWorkspace";
 import styles from "@/modules/integrations/tracking-workspace.module.css";
-import { beginMetaPurchaseSharingPermission, enableManagedConversionDestination, getConversionDestinations,
+import { disableConversionDestination, beginMetaPurchaseSharingPermission, enableManagedConversionDestination, getConversionDestinations,
   getManagedConversionOptions, providerNames, type AdProvider, type Destination } from "./conversions.api";
 
 export function ChannelSharingSetup({ provider, onChange }: { provider: AdProvider; onChange?: () => void | Promise<unknown> }) {
@@ -50,6 +50,16 @@ export function ChannelSharingSetup({ provider, onChange }: { provider: AdProvid
       await Promise.all([destinations.reload(), onChange?.()]);
     });
   }
+  async function disconnectPixel(item: Destination) {
+    if (!store || !canManage || busy) return;
+    if (!window.confirm(`Disconnect this ${name} pixel? Event sharing to this pixel will stop. Your ${name} account and campaign reports stay connected.`)) return;
+    await perform(async () => {
+      await disableConversionDestination(store.id, item.id);
+      setChanging(false); setSelection(""); setOwnershipReviewed(false);
+      setMessage("Pixel disconnected. Your account and campaign reports stay connected.");
+      await Promise.all([destinations.reload(), onChange?.()]);
+    });
+  }
   async function activate(item: Destination) {
     if (!store || !ownershipReviewed) return;
     await perform(async () => {
@@ -81,7 +91,7 @@ export function ChannelSharingSetup({ provider, onChange }: { provider: AdProvid
     {destinations.error ? <StatePanel tone="error" title="Your pixel selection could not be loaded." action={<button className="secondary-button" onClick={() => void destinations.reload()}>Try again</button>} /> : null}
     {destination && !changing ? <>
       <p><strong>{destination.displayName || `${name} pixel`}</strong> · {mode === "LIVE" ? "Live sharing enabled" : mode === "SHADOW" ? "Preview only" : "Sharing paused"}</p>
-      <div className={styles.actions}><button className="secondary-button" disabled={busy} onClick={() => { setChanging(true); setSelection(""); }}>Change pixel</button><Link href="/app/events" className="text-action">View events →</Link></div>
+      <div className={styles.actions}><button className="secondary-button" disabled={busy} onClick={() => { setChanging(true); setSelection(""); }}>Change pixel</button><button className="secondary-button" disabled={busy} onClick={() => void disconnectPixel(destination)}>Disconnect pixel</button><Link href="/app/events" className="text-action">View events →</Link></div>
       {mode !== "LIVE" ? <MerchantAction title="Check other tracking apps before enabling sharing" steps={[
         "In Shopify, review Apps and sales channels for Meta, TikTok or other tracking apps.",
         `If another integration sends the same events to this ${name} pixel, turn off that overlapping sharing first. You can keep its reporting connection.`,

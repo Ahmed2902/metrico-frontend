@@ -45,7 +45,7 @@
 .stride-workspace .pipeline-card-head > div > span { font-size: 11px; font-weight: 650; color: var(--ui-text-secondary); }
 .stride-workspace .pipeline-card-head h3 { margin: 0; font-size: 16px; line-height: 1.4; color: var(--ui-text); }
 .stride-workspace .pipeline-card-head p { max-width: 85ch; margin: 0; font-size: 12px; line-height: 1.7; color: var(--ui-text-muted); }
-.stride-workspace .pipeline-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.stride-workspace .pipeline-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
 .stride-workspace .pipeline-step {
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr);
@@ -66,11 +66,11 @@
   font-size: 11px;
   font-weight: 700;
 }
-.stride-workspace .pipeline-step > div:nth-child(2) { display: grid; gap: 6px; }
+.stride-workspace .pipeline-step > div:nth-child(2) { display: grid; min-width: 0; gap: 6px; }
 .stride-workspace .pipeline-step span:not(.status-badge) { font-size: 11px; line-height: 1.5; color: var(--ui-text-muted); }
 .stride-workspace .pipeline-step strong { font-size: 12px; line-height: 1.5; color: var(--ui-text); }
 .stride-workspace .pipeline-step > .status-badge { grid-column: 2; justify-self: start; }
-.stride-workspace .pipeline-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.stride-workspace .pipeline-actions { margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .stride-workspace :is(.pipeline-action-note, .pipeline-actions > span) { color: var(--ui-text-muted); font-size: 12px; }
 .stride-workspace .pipeline-advanced-actions { padding: 12px 14px; border: 1px solid var(--ui-border); border-radius: 8px; }
 .stride-workspace .pipeline-advanced-actions summary { cursor: pointer; font-size: 12px; font-weight: 600; }
@@ -78,7 +78,7 @@
 .stride-workspace .pipeline-advanced-actions p { margin: 12px 0 0; font-size: 12px; line-height: 1.6; color: var(--ui-text-muted); }
 .stride-workspace .pipeline-error { display: grid; gap: 6px; font-size: 12px; color: var(--ui-danger); }
 
-.stride-workspace .meta-tracking-workflow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.stride-workspace .meta-tracking-workflow { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 10px; }
 .stride-workspace .meta-tracking-workflow-step {
   display: flex;
   align-items: start;
@@ -91,7 +91,7 @@
 }
 .stride-workspace .meta-tracking-workflow-number { display: grid; place-items: center; flex: 0 0 26px; height: 26px; border-radius: 50%; background: var(--ui-surface-muted); color: var(--ui-text-secondary); font-size: 11px; font-weight: 700; }
 .stride-workspace .meta-tracking-workflow-step.active { border-color: color-mix(in srgb, var(--provider-accent, var(--ui-accent)) 44%, var(--ui-border)); }
-.stride-workspace .meta-tracking-workflow-step > div { display: grid; gap: 5px; }
+.stride-workspace .meta-tracking-workflow-step > div { display: grid; min-width: 0; gap: 5px; }
 .stride-workspace .meta-tracking-workflow-step strong { font-size: 12px; line-height: 1.5; color: var(--ui-text); }
 .stride-workspace .meta-tracking-workflow-step small { font-size: 11px; line-height: 1.6; color: var(--ui-text-muted); }
 
@@ -326,7 +326,6 @@
 }
 
 @media (max-width: 1100px) {
-  .stride-workspace :is(.pipeline-steps, .meta-tracking-workflow) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 700px) {
   .stride-workspace .integration-zone-header { grid-template-columns: 4px minmax(0, 1fr); }
@@ -334,7 +333,6 @@
   .stride-workspace .integration-provider-zone .integration-data-links { align-items: stretch; flex-direction: column; }
 }
 @media (max-width: 640px) {
-  .stride-workspace :is(.pipeline-steps, .meta-tracking-workflow) { grid-template-columns: 1fr; }
   .stride-workspace .integration-provider-zone .pipeline-card { padding: 14px; }
   .stride-workspace .pipeline-card-head { flex-wrap: wrap; }
 }

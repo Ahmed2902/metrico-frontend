@@ -42,7 +42,7 @@ function harness(file, exportName, options = {}) {
     providerNames: { META: "Meta", TIKTOK: "TikTok", GOOGLE_ADS: "Google Ads" },
     summarizeEventDelivery, eventActivity, deliveryCategories,
     relativeTime: () => "Recently", trackingSetupKey: () => "test-setup",
-    useStoreResource: () => ({ data: { status: "ACTIVE", configured: true, adAccounts: [{ metaAccountId: "a", name: "Store ads" }], catalogs: [], connection: {} }, reload: async () => {} }),
+    useStoreResource: () => ({ data: { connected: true, status: "ACTIVE", configured: true, adAccounts: [{ metaAccountId: "a", name: "Store ads" }], catalogs: [], connection: {} }, reload: async () => {} }),
     useShopifyResource: () => ({ data: null }),
     useApiResource: key => { keys.push(key); return { data: key ? resources[key.split(":")[0]] : null, loading: false, reload: async () => {} }; },
     storeApi: async (storeId, path, input) => { calls.push({ storeId, path, input }); },

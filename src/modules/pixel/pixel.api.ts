@@ -17,6 +17,10 @@ export function getPixelStatus(storeId: string) {
   return storeApi<PixelStatus>(storeId, `${base}/status`);
 }
 
+export function disconnectPixel(storeId: string) {
+  return storeApi<PixelStatus & { remotePixelRemoved: boolean }>(storeId, `${base}/disconnect`, { method: "POST" });
+}
+
 export function installPixel(storeId: string) {
   return storeApi<PixelInstallResult>(storeId, `${base}/install`, { method: "POST" });
 }
