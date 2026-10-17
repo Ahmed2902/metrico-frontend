@@ -163,6 +163,17 @@ test("members cannot disconnect accounts or storefront tracking", async ({ page 
 
 test("expanded Shopify and Meta steps fit inside their connection cards", async ({ page }, info) => {
   await setup(page);
+  await page.route(`**${scope}/integrations/shopify/status`, route => route.fulfill({ json: {
+    store: testStore, connection: { status: "ACTIVE", installedAt: timestamp, lastSyncedAt: timestamp, scopes: [] },
+    counts: { products: 2, variants: 2, inventoryLevels: 2, locations: 1, orders: 3 },
+    orderHistory: { status: "SUCCEEDED", recordsWritten: 6 },
+  } }));
+  await page.route(`**${scope}/integrations/meta/tracking`, route => route.fulfill({ json: {
+    requiredMetaPermissionForAutomaticSetup: "ads_management", managementPermissionGranted: false,
+    coverage: { total: 0, exact: 0, partial: 0, missing: 0, exactPercent: 0 }, ads: [],
+    manualConfiguration: { mode: "MANUAL", urlParameters: "metrico_campaign_id={{campaign.id}}&metrico_adset_id={{adset.id}}&metrico_ad_id={{ad.id}}", requiredMetaPermission: null,
+      parameters: { campaign: "metrico_campaign_id", adSet: "metrico_adset_id", ad: "metrico_ad_id" }, note: "Keep your existing URL parameters." },
+  } }));
   await page.goto("/app/integrations");
   const shopify = page.getByRole("region", { name: "Shopify connection", exact: true });
   await shopify.getByText("Manage Shopify connection", { exact: true }).click();
@@ -171,6 +182,8 @@ test("expanded Shopify and Meta steps fit inside their connection cards", async 
   await meta.getByRole("button", { name: /Manage connection|Review sharing|Finish setup/ }).click();
   await meta.getByText("Campaign reporting setup (optional)", { exact: true }).click();
   await expect(meta.locator(".meta-tracking-workflow")).toBeVisible();
+  await expect(meta.getByRole("button", { name: "Copy template", exact: true })).toBeVisible();
+  await expect(meta.getByText("Meta tracking coverage could not be loaded.", { exact: true })).toHaveCount(0);
   for (const list of [shopify.locator(".pipeline-steps"), meta.locator(".meta-tracking-workflow")]) {
     const widths = await list.locator(":scope > div").evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().width));
     expect(widths.every(width => width >= 200)).toBe(true);
