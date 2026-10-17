@@ -1,13 +1,18 @@
 import { expect, test, type Page } from "@playwright/test";
-import { installSignedInApiMock, testStore, testSession } from "./helpers/mock-api";
+import { installSignedInApiMock, testStore, testSession, testBillingState } from "./helpers/mock-api";
 
 const scope = `/v1/stores/${testStore.id}`;
-async function setup(page: Page, role = "OWNER", initiallyConnected = false, rejectToken = false) {
+async function setup(page: Page, role = "OWNER", initiallyConnected = false, rejectToken = false, selectedProvider: "META" | "TIKTOK" | null = null) {
   let connected = initiallyConnected;
   const requests: Array<{ path: string; body: Record<string, unknown> }> = [];
   const destination = { id: "manual-dataset", provider: "META", externalId: "987654321", status: "ACTIVE", configJson: { deliveryMode: "SHADOW" } };
   await installSignedInApiMock(page, {
     "POST /v1/auth/dev-session": { json: { ...testSession, storeId: testStore.id } },
+    [`GET ${scope}/billing`]: { json: selectedProvider ? {
+      ...testBillingState, essentialsAdProvider: selectedProvider,
+      entitlements: { ...testBillingState.entitlements, maxAdChannels: 1, serverSideConversions: "SELECTED_PROVIDER" },
+    } : testBillingState },
+    [`GET ${scope}/integrations/google-ads/status`]: { json: { status: "DISCONNECTED" } },
     "GET /v1/stores": () => ({ json: { stores: [{ ...testStore, role, metaConnection: { status: connected ? "ACTIVE" : "DISCONNECTED", lastSyncedAt: null } }] } }),
     [`GET ${scope}/integrations/shopify/status`]: { json: { store: testStore, connection: { status: "ACTIVE", scopes: [] }, counts: { products: 0, variants: 0, orders: 0, locations: 0, inventoryLevels: 0 } } },
     [`GET ${scope}/integrations/meta/status`]: () => ({ json: { connected, configured: false, status: connected ? "ACTIVE" : "DISCONNECTED", adAccounts: [], catalogs: [], connection: connected ? { scopes: ["ads_read"], lastSyncedAt: null } : null } }),
@@ -81,4 +86,12 @@ test("failed manual verification preserves the connected account and clears cred
 test("members cannot access manual credential forms", async ({ page }) => {
   const { card } = await setup(page, "MEMBER");
   await expect(card.getByText("Manual token testing", { exact: true })).toHaveCount(0);
+});
+
+test("CAPI respects the selected-provider entitlement even when TikTok is disconnected", async ({ page }) => {
+  const { card, requests } = await setup(page, "OWNER", false, false, "TIKTOK");
+  await expect(card.getByText("Server events require an active plan that includes Meta.", { exact: false })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Save CAPI token in preview", exact: true })).toBeDisabled();
+  await expect(card.getByRole("button", { name: "Verify and save reporting token", exact: true })).toBeEnabled();
+  expect(requests).toEqual([]);
 });

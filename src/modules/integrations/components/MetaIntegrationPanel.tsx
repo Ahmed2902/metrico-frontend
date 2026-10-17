@@ -210,6 +210,7 @@ export function MetaIntegrationPanel({
       {store && canManage ? <MetaManualConnectionPanel key={store.id} storeId={store.id}
         disabled={Boolean(busy) || billing.loading || billing.data?.accessActive !== true || connectChecking}
         blockedReason={effectiveConnectBlockedReason} reportingConnected={connected}
+        capiAllowed={billing.data?.accessActive === true && (billing.data.entitlements.serverSideConversions === "ALL_CONFIGURED_PROVIDERS" || billing.data.essentialsAdProvider === "META")}
         onChange={async () => {
           setDisconnectedStoreId(null); setAssets(null); setAccountIds([]); setCatalogIds([]); setBusinessId(""); setManageOpen(true);
           await Promise.all([status.reload(), sharingSetup.reload(), reloadStores(store.id)]);

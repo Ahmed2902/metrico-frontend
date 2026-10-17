@@ -8,12 +8,13 @@ import { StatePanel } from "@/shared/components/ui/StatePanel";
 import styles from "../tracking-workspace.module.css";
 
 export function MetaManualConnectionPanel({
-  storeId, disabled, blockedReason, reportingConnected, onChange,
+  storeId, disabled, blockedReason, reportingConnected, capiAllowed, onChange,
 }: {
   storeId: string;
   disabled: boolean;
   blockedReason?: string | null;
   reportingConnected: boolean;
+  capiAllowed: boolean;
   onChange(): Promise<unknown>;
 }) {
   const id = useId();
@@ -23,6 +24,7 @@ export function MetaManualConnectionPanel({
   const [reporting, setReporting] = useState<ManualMetaTokenResult | null>(null);
   const [capiTest, setCapiTest] = useState<{ destinationId: string; testEventCode: string } | null>(null);
   const unavailable = disabled || Boolean(blockedReason) || busy !== null;
+  const capiUnavailable = unavailable || !capiAllowed;
 
   async function saveReporting(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -49,7 +51,7 @@ export function MetaManualConnectionPanel({
 
   async function saveCapi(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (unavailable) return;
+    if (capiUnavailable) return;
     const form = event.currentTarget;
     const fields = new FormData(form);
     const testEventCode = String(fields.get("testEventCode") ?? "").trim();
@@ -71,7 +73,7 @@ export function MetaManualConnectionPanel({
   }
 
   async function sendTest() {
-    if (!capiTest || unavailable) return;
+    if (!capiTest || capiUnavailable) return;
     setBusy("test"); setError(null); setNotice(null);
     try {
       const result = await testTrackingDestination(storeId, capiTest.destinationId, capiTest.testEventCode);
@@ -111,8 +113,9 @@ export function MetaManualConnectionPanel({
 
       <form onSubmit={saveCapi} className={styles.fields} aria-label="Manual Meta CAPI connection" autoComplete="off">
         <h3>Server events token</h3>
+        {!capiAllowed ? <p className={styles.notice}>Server events require an active plan that includes Meta. <Link href="/app/billing">Review plan</Link></p> : null}
         <p className={styles.muted}>Use the dataset ID and Conversions API token from Events Manager. Reporting access is not required for this test. Saving starts this destination in preview mode.</p>
-        <fieldset disabled={unavailable} className={styles.fields}>
+        <fieldset disabled={capiUnavailable} className={styles.fields}>
           <legend>CAPI test credentials</legend>
           <label className={styles.field} htmlFor={`${id}-dataset`}><span>Meta dataset or pixel ID</span><input id={`${id}-dataset`} name="datasetId" required inputMode="numeric" pattern="[0-9]+" maxLength={64} /></label>
           <label className={styles.field} htmlFor={`${id}-capi-token`}><span>Meta CAPI access token</span><input id={`${id}-capi-token`} name="accessToken" type="password" required minLength={8} maxLength={4096} autoComplete="off" spellCheck={false} /></label>
@@ -121,7 +124,7 @@ export function MetaManualConnectionPanel({
         </fieldset>
       </form>
       {capiTest ? <div className={styles.actions}>
-        <button className="primary-button" type="button" disabled={unavailable} onClick={() => void sendTest()}>{busy === "test" ? "Sending test…" : "Send Meta test event"}</button>
+        <button className="primary-button" type="button" disabled={capiUnavailable} onClick={() => void sendTest()}>{busy === "test" ? "Sending test…" : "Send Meta test event"}</button>
         <Link href="/app/events" className="text-action">Review event settings</Link>
       </div> : null}
       <p className={styles.muted}>Credentials are encrypted on the server and cleared from these fields after submission. They are not saved in browser storage.</p>
