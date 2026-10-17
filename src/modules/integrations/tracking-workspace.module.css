@@ -27,6 +27,8 @@
 .field { display:grid; gap:.45rem; font-size:.9rem; }
 .field > span { font-weight:600; }
 .field select { width:100%; min-width:0; padding:.7rem; background:var(--v3-surface); color:var(--v3-text); border:1px solid var(--v3-border); border-radius:.5rem; }
+.field input { width:100%; min-width:0; padding:.7rem; background:var(--v3-surface); color:var(--v3-text); border:1px solid var(--v3-border); border-radius:.5rem; }
+.field input:focus-visible { outline:2px solid var(--v3-text); outline-offset:3px; }
 .field small { color:var(--v3-text-2); line-height:1.6; }
 .check { display:flex; align-items:flex-start; gap:.65rem; font-size:.9rem; line-height:1.6; }
 .check input { margin-top:.3rem; flex-shrink:0; }
@@ -79,3 +81,4 @@
 .logoBrand { background:#252a30; border-color:#252a30; }
 
 .page .table th, .page .table td { padding:.75rem .3rem; }
+

@@ -67,7 +67,7 @@ jobs:
         if: matrix.tiktok == 'true'
         run: |
           npx playwright install --with-deps chromium
-          npx playwright test tests/e2e/merchant-tracking-pages.spec.ts --project=chromium --project=mobile-chromium --workers=2
+          npx playwright test tests/e2e/merchant-tracking-pages.spec.ts tests/e2e/meta-manual-token.spec.ts --project=chromium --project=mobile-chromium --workers=2
       - name: Save merchant tracking previews
         if: always() && matrix.tiktok == 'true'
         uses: actions/upload-artifact@v4
@@ -110,5 +110,6 @@ jobs:
           path: artifacts/
           retention-days: 14
           if-no-files-found: warn
+
 
 

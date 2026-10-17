@@ -21,6 +21,7 @@ import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { relativeTime } from "@/shared/lib/format";
 import { MetaTrackingPanel } from "./MetaTrackingPanel";
+import { MetaManualConnectionPanel } from "./MetaManualConnectionPanel";
 import Link from "next/link";
 import Image from "next/image";
 import { getBillingState } from "@/modules/billing/billing.api";
@@ -179,7 +180,7 @@ export function MetaIntegrationPanel({
       {error ? <StatePanel tone="error" title="Meta needs attention." description={error} /> : null}
       {notice ? <p role="status" className={styles.notice}>{notice}</p> : null}
       {!connected ? <>
-        <p>Connect your account, choose this store’s ad account, then select its pixel. No tokens or technical IDs to copy.</p>
+        <p>Connect your account, choose this store’s ad account, then select its pixel. You can also test credentials under Manual token testing below.</p>
         {effectiveConnectBlockedReason ? <p className={styles.notice}>{effectiveConnectBlockedReason}</p> : null}
         <MerchantAction title="Sign in with the account that manages your ads" steps={["Continue to Meta and sign in.", "Approve the requested reporting access. You’ll choose the ad account and pixel when you return."]} after="This card will show your account selection step.">
           {canManage ? <button className="primary-button" disabled={busy !== null || connectChecking || Boolean(effectiveConnectBlockedReason)} onClick={() => void connect()}>{busy === "connect" ? "Opening Meta…" : connectChecking ? "Checking access…" : "Connect Meta"}</button> : <p>Ask a store owner or admin to connect Meta.</p>}
@@ -206,6 +207,13 @@ export function MetaIntegrationPanel({
           <TrackingDisclosure title="Connection details and report refresh"><p className={styles.muted}>Last report refresh: {relativeTime(status.data?.connection?.lastSyncedAt)}</p><div className={styles.actions}><button className="secondary-button" disabled={Boolean(busy) || !hasAccounts} onClick={() => void syncAll()}>{busy === "sync" ? "Refreshing…" : "Refresh campaign reports"}</button><button className="secondary-button" disabled={Boolean(busy)} onClick={() => void connect()}>Update account access</button></div><p className={styles.muted}>Need access to another ad account? Choose Update account access and approve it in Meta. To use a different login, choose Disconnect Meta account first.</p></TrackingDisclosure>
         </div> : null}
       </>}
+      {store && canManage ? <MetaManualConnectionPanel key={store.id} storeId={store.id}
+        disabled={Boolean(busy) || billing.loading || billing.data?.accessActive !== true || connectChecking}
+        blockedReason={effectiveConnectBlockedReason} reportingConnected={connected}
+        onChange={async () => {
+          setDisconnectedStoreId(null); setAssets(null); setAccountIds([]); setCatalogIds([]); setBusinessId(""); setManageOpen(true);
+          await Promise.all([status.reload(), sharingSetup.reload(), reloadStores(store.id)]);
+        }} /> : null}
     </section>
   );
 }
@@ -213,3 +221,4 @@ export function MetaIntegrationPanel({
 function CheckRow({ checked, label, onChange }: { checked: boolean; label: string; onChange(checked: boolean): void }) {
   return <label className={styles.check}><input type="checkbox" checked={checked} onChange={event => onChange(event.target.checked)} /><span>{label}</span></label>;
 }
+
