@@ -1,7 +1,4 @@
-import { AcquisitionPanel } from "@/modules/conversions/SignalQualityPanel";
-import { ProviderNeutralAnalyticsScreen } from "@/modules/analytics/components/ProviderNeutralAnalyticsScreen";
-
-export default function AnalyticsPage() {
-  return <><ProviderNeutralAnalyticsScreen view="overview" /><AcquisitionPanel /></>;
+import { CommerceWorkspace } from "@/modules/commerce/CommerceWorkspace";
+export default function Page() {
+  return <CommerceWorkspace view="sales" />;
 }
-

@@ -1,5 +1,4 @@
-import { redirect } from "next/navigation";
-
-export default function LegacyMetaAdsMonitorPage() {
-  redirect("/app/ads");
+import { notFound } from "next/navigation";
+export default function RetiredPage() {
+  notFound();
 }

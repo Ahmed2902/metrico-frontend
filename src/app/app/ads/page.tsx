@@ -1,5 +1,4 @@
-import { ProviderNeutralAdsScreen } from "@/modules/ads/components/ProviderNeutralAdsScreen";
-
-export default function AdsPage() {
-  return <ProviderNeutralAdsScreen />;
+import { notFound } from "next/navigation";
+export default function RetiredPage() {
+  notFound();
 }

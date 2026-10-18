@@ -1,5 +1,4 @@
-import { SettingsScreen } from "@/modules/settings/components/SettingsScreen";
-
-export default function SettingsPage() {
-  return <SettingsScreen />;
+import { CommerceConnection } from "@/modules/commerce/CommerceConnection";
+export default function Page() {
+  return <CommerceConnection />;
 }

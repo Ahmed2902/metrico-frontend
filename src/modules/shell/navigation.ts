@@ -46,61 +46,46 @@ export type NavGroup = {
 export const primaryNav: NavItem[] = [
   { label: "Home", href: "/app/overview", icon: "overview" },
   {
-    label: "Commerce",
+    label: "Findings",
+    href: "/app/intelligence",
+    icon: "spark",
+    children: [
+      { label: "Needs attention", href: "/app/intelligence" },
+      { label: "Bought together", href: "/app/intelligence/opportunities" },
+    ],
+  },
+  {
+    label: "Products",
     href: "/app/products",
     icon: "products",
     children: [
       { label: "Products", href: "/app/products" },
       { label: "Collections", href: "/app/collections" },
-      { label: "Inventory", href: "/app/inventory" },
       { label: "Orders", href: "/app/orders" },
-      { label: "Locations", href: "/app/locations" },
     ],
   },
+  { label: "Inventory", href: "/app/inventory", icon: "inventory" },
   {
     label: "Analytics",
     href: "/app/analytics",
     icon: "analytics",
     children: [
-      { label: "Performance", href: "/app/analytics" },
-      { label: "Products", href: "/app/analytics/products" },
-      { label: "Acquisition", href: "/app/analytics/acquisition" },
-      { label: "Inventory", href: "/app/analytics/inventory" },
+      { label: "Sales changes", href: "/app/analytics" },
+      { label: "Refunds", href: "/app/analytics/refunds" },
+      { label: "Discounts", href: "/app/analytics/discounts" },
     ],
   },
   {
-    label: "Pixels",
+    label: "Storefront",
     href: "/app/behavior",
     icon: "activity",
     children: [
-      { label: "Overview", href: "/app/behavior" },
+      { label: "Funnel", href: "/app/behavior" },
       { label: "Sessions", href: "/app/behavior/sessions" },
-      { label: "Attribution", href: "/app/attribution" },
+      { label: "Sources & paths", href: "/app/attribution" },
     ],
   },
-  {
-    label: "Marketing",
-    href: "/app/ads",
-    icon: "ads",
-    children: [
-      { label: "Overview", href: "/app/ads" },
-      { label: "Campaigns", href: "/app/ads/campaigns" },
-      { label: "Groups", href: "/app/ads/groups" },
-      { label: "Ads", href: "/app/ads/ads" },
-      { label: "Creatives / assets", href: "/app/ads/creatives" },
-      { label: "Product × Ads", href: "/app/intelligence/product-ads" },
-      { label: "Mappings", href: "/app/mappings" },
-    ],
-  },
-  {
-    label: "Intelligence",
-    href: "/app/intelligence",
-    icon: "spark",
-    children: [
-      { label: "Findings", href: "/app/intelligence" },
-      { label: "Business brief", href: "/app/insights" },
-    ],
-  },
+  { label: "Weekly briefs", href: "/app/reports", icon: "reports" },
 ];
 
 /* Kept for the sidebar API; major workspaces now live in the single primary group. */
@@ -109,10 +94,15 @@ export const navGroups: NavGroup[] = [];
 export const utilityNav: NavItem[] = [
   { label: "Plan & billing", href: "/app/billing", icon: "settings" },
   { label: "Connections", href: "/app/integrations", icon: "integrations" },
-  { label: "Events", href: "/app/events", icon: "activity" },
-  ...(launchFeatures.reviewTesting ? [{ label: "Testing", href: "/app/testing", icon: "quality" as const }] : []),
+  ...(launchFeatures.reviewTesting
+    ? [{ label: "Testing", href: "/app/testing", icon: "quality" as const }]
+    : []),
   { label: "Developer", href: "/app/developer/mcp", icon: "settings" },
-  { label: "Data quality", href: "/app/settings/data-quality", icon: "quality" },
+  {
+    label: "Data quality",
+    href: "/app/settings/data-quality",
+    icon: "quality",
+  },
   { label: "Settings", href: "/app/settings", icon: "settings" },
 ];
 
@@ -127,56 +117,56 @@ export const supportNav: NavItem[] = [
 
 export function childActive(pathname: string, href: string) {
   if (href === "/app/analytics") return pathname === href;
-  if (href === "/app/ads") return pathname === href || pathname === "/app/ads/meta" || pathname === "/app/ads/tiktok";
+  if (href === "/app/ads")
+    return (
+      pathname === href ||
+      pathname === "/app/ads/meta" ||
+      pathname === "/app/ads/tiktok"
+    );
   if (href === "/app/ads/groups") {
-    return pathname === href || pathname.startsWith(`${href}/`) || pathname === "/app/ads/ad-sets" || pathname.startsWith("/app/ads/ad-sets/");
+    return (
+      pathname === href ||
+      pathname.startsWith(`${href}/`) ||
+      pathname === "/app/ads/ad-sets" ||
+      pathname.startsWith("/app/ads/ad-sets/")
+    );
   }
-  if (href === "/app/products") return pathname === href || /^\/app\/products\/[^/]+$/.test(pathname);
+  if (href === "/app/products")
+    return pathname === href || /^\/app\/products\/[^/]+$/.test(pathname);
   if (href === "/app/behavior") return pathname === href;
-  if (href === "/app/behavior/sessions") return pathname === href || pathname.startsWith(`${href}/`);
-  if (href === "/app/attribution") return pathname === href || pathname.startsWith(`${href}/`);
+  if (href === "/app/behavior/sessions")
+    return pathname === href || pathname.startsWith(`${href}/`);
+  if (href === "/app/attribution")
+    return pathname === href || pathname.startsWith(`${href}/`);
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 export function primaryActiveHref(pathname: string) {
-  if (pathname.startsWith("/app/billing")) return "/app/billing";
-  if (pathname.startsWith("/app/developer")) return "/app/developer/mcp";
-  if (pathname.startsWith("/app/events")) return "/app/events";
-  if (pathname.startsWith("/app/testing")) return "/app/testing";
-  if (pathname.startsWith("/app/integrations")) return "/app/integrations";
-  if (pathname.startsWith("/app/settings/data-quality")) return "/app/settings/data-quality";
-  if (pathname.startsWith("/app/settings")) return "/app/settings";
-
-  if (pathname.startsWith("/app/insights") || pathname.startsWith("/app/intelligence") && !pathname.startsWith("/app/intelligence/product-ads")) {
+  if (
+    pathname.startsWith("/app/intelligence") ||
+    pathname.startsWith("/app/recommendations")
+  )
     return "/app/intelligence";
-  }
-
   if (
-    pathname.startsWith("/app/ads") ||
-    pathname === "/app/mappings" ||
-    pathname.startsWith("/app/ads/mappings") ||
-    pathname.startsWith("/app/intelligence/product-ads")
-  ) return "/app/ads";
-
-  if (pathname.startsWith("/app/behavior") || pathname.startsWith("/app/attribution")) {
-    return "/app/behavior";
-  }
-
-  if (
-    pathname.startsWith("/app/analytics") ||
-    pathname.startsWith("/app/customers") ||
-    pathname.startsWith("/app/reports")
-  ) return "/app/analytics";
-
+    pathname.startsWith("/app/reports") ||
+    pathname.startsWith("/app/insights")
+  )
+    return "/app/reports";
+  if (pathname.startsWith("/app/inventory")) return "/app/inventory";
   if (
     pathname.startsWith("/app/products") ||
     pathname.startsWith("/app/collections") ||
-    pathname.startsWith("/app/inventory") ||
     pathname.startsWith("/app/orders") ||
     pathname.startsWith("/app/locations")
-  ) return "/app/products";
-
-  return "/app/overview";
+  )
+    return "/app/products";
+  if (pathname.startsWith("/app/analytics")) return "/app/analytics";
+  if (
+    pathname.startsWith("/app/behavior") ||
+    pathname.startsWith("/app/attribution")
+  )
+    return "/app/behavior";
+  return pathname === "/app" ? "/app/overview" : pathname;
 }
 
 export function activePrimaryNavItem(pathname: string) {
@@ -192,4 +182,3 @@ export function allNavItems() {
     ...supportNav,
   ];
 }
-
