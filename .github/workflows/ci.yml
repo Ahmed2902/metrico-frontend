@@ -36,8 +36,8 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
       - name: Lint
         run: npm run lint
-      - name: Verify Shopify-only product contract
-        run: node --test tests/unit/shopify-commerce.test.mjs
+      - name: Verify merchant contracts and retained compatibility
+        run: node --experimental-strip-types --test --test-concurrency=1 tests/unit/*.test.mjs
       - name: Typecheck
         run: npm run typecheck
       - name: Restore Next.js compiler cache
