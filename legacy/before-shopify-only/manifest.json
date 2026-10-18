@@ -1,0 +1,365 @@
+{
+  "sourceCommit": "a06b73ca9416c9deb0c9456725df2b37b605dbdd",
+  "files": [
+    {
+      "originalPath": ".github/workflows/ci.yml",
+      "archivedPath": "legacy/before-shopify-only/.github/workflows/ci.yml.disabled",
+      "sha256": "506a1423f47a4816c978ebbe1d79a62ca50ef48bb080265ea233f84c4dd086f2"
+    },
+    {
+      "originalPath": "playwright.config.ts",
+      "archivedPath": "legacy/before-shopify-only/playwright.config.ts.disabled",
+      "sha256": "c90abae4b36820092d45dca3db2276779768b8c32c74321082f16966ca8420b9"
+    },
+    {
+      "originalPath": "src/app/app/activity/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/app/activity/page.tsx.disabled",
+      "sha256": "d5aac4dbef8db77f2b7794eecdbd04589bd762a7583c150acdc4be32d77ab966"
+    },
+    {
+      "originalPath": "src/app/app/ads/ad-sets/[adSetId]/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/app/ads/ad-sets/[adSetId]/page.tsx.disabled",
+      "sha256": "4f33836a907ee27803aef58acec98e084869a274d4e2779baa8dd6587762bbb2"
+    },
+    {
+      "originalPath": "src/app/app/ads/ad-sets/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/app/ads/ad-sets/page.tsx.disabled",
+      "sha256": "bd1b25f452458a89b6fe6ee9b7b92963453cff86b4cfc5e32bc75beca067bb49"
+    },
+    {
+      "originalPath": "src/app/app/ads/ads/[adId]/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/app/ads/ads/[adId]/page.tsx.disabled",
+      "sha256": "be5424a2e673ca9dcf5660880adac7811836ec6819a59c51f05692e8ab524f74"
+    },
+    {
+      "originalPath": "src/app/app/ads/ads/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/app/ads/ads/page.tsx.disabled",
+      "sha256": "516fdc2ab6e7b011f95ae6491c84635430495cd0b5be1f588acbd839fa150311"
+    },
+    {
+      "originalPath": "src/app/app/ads/campaigns/[campaignId]/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/app/ads/campaigns/[campaignId]/page.tsx.disabled",
+      "sha256": "2280598035df971c9885d5cd6f4b4b7dbff02d33a31b9d6aa64a6ae7ef7e8ced"
+    },
+    {
+      "originalPath": "src/app/app/ads/campaigns/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/app/ads/campaigns/page.tsx.disabled",
+      "sha256": "32c377a6eac54b903f227d785790e3d14575481b57ce3fc2007d4d2c8c84900e"
+    },
+    {
+      "originalPath": "src/app/app/ads/creatives/[creativeId]/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/app/ads/creatives/[creativeId]/page.tsx.disabled",
+      "sha256": "6e40568a751bdfbad65a68921730387380e81cfd0bb12a40cb1e9606a471aaad"
+    },
+    {
+      "originalPath": "src/app/app/ads/creatives/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/app/ads/creatives/page.tsx.disabled",
+      "sha256": "ac28c35adfe131248d91afd99f878f4cfdf188f5c9184c14e6659e22a66f21a2"
+    },
+    {
+      "originalPath": "src/app/app/ads/groups/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/app/ads/groups/page.tsx.disabled",
+      "sha256": "3535122fc6d7319cc1c6ac8b8b005797b727203c3eaa58c87e24a5b40a4d61bf"
+    },
+    {
+      "originalPath": "src/app/app/ads/mappings/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/app/ads/mappings/page.tsx.disabled",
+      "sha256": "5cd510c9cbd2b5d533f5a756e2be93cad7c194b89958531d89e5e366e9e57db1"
+    },
+    {
+      "originalPath": "src/app/app/ads/meta/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/app/ads/meta/page.tsx.disabled",
+      "sha256": "91cb1e430e8704538900bd4888c46b1a1b317b8da8d79ba36514b3e3f29c44c9"
+    },
+    {
+      "originalPath": "src/app/app/ads/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/app/ads/page.tsx.disabled",
+      "sha256": "64fffcdc0d6cb92f59f8e8be087e55f504c13334d94e71ec0a37cb47f315ac82"
+    },
+    {
+      "originalPath": "src/app/app/ads/tiktok/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/app/ads/tiktok/page.tsx.disabled",
+      "sha256": "63e19ee28ba51a44dbe9b0b3b3f13bccfa439108e787346842a2167c96f661a1"
+    },
+    {
+      "originalPath": "src/app/app/analytics/acquisition/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/app/analytics/acquisition/page.tsx.disabled",
+      "sha256": "8ad2d6839119ae109c36fa0495510d1d8d91dc8cfda101c4deda24b1a222a8a1"
+    },
+    {
+      "originalPath": "src/app/app/analytics/inventory/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/app/analytics/inventory/page.tsx.disabled",
+      "sha256": "0a898e0799e5aa4296a19cf8f6ae1c8dd7ed8887c9146e82caa28c797aadb964"
+    },
+    {
+      "originalPath": "src/app/app/analytics/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/app/analytics/page.tsx.disabled",
+      "sha256": "d84b8c8e6ba9122e5ae740eb884b8ac6cb19d4abd4d68decd14a67bd5a205c41"
+    },
+    {
+      "originalPath": "src/app/app/analytics/products/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/app/analytics/products/page.tsx.disabled",
+      "sha256": "d71bc0364b176427cade9b3a4e518f6e66af8a9037603849572806ebbb354a26"
+    },
+    {
+      "originalPath": "src/app/app/events/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/app/events/page.tsx.disabled",
+      "sha256": "da5583dff9b4c97b7aad403724378840ad64391891d507335f15e84d553e10ee"
+    },
+    {
+      "originalPath": "src/app/app/insights/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/app/insights/page.tsx.disabled",
+      "sha256": "9d237945478ec5ae65558e979fd8d3ae98aa463956c8a458b087ec281d0da665"
+    },
+    {
+      "originalPath": "src/app/app/integrations/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/app/integrations/page.tsx.disabled",
+      "sha256": "337efdc03650f9ec8c58c730aa7dc16f79a0ddbf0a1df4ad8d4fd6eb3e675476"
+    },
+    {
+      "originalPath": "src/app/app/intelligence/opportunities/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/app/intelligence/opportunities/page.tsx.disabled",
+      "sha256": "d7279a6264643afb1ed5eb201877835d36d67f79b5da82331fcd7169c04dfcb0"
+    },
+    {
+      "originalPath": "src/app/app/intelligence/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/app/intelligence/page.tsx.disabled",
+      "sha256": "05671170716c272cae927a9cba2f94c1dc27b03b6492d1fa15992abb37bc4cf8"
+    },
+    {
+      "originalPath": "src/app/app/intelligence/product-ads/[productId]/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/app/intelligence/product-ads/[productId]/page.tsx.disabled",
+      "sha256": "915c423521dd15b043e5c115339cb1a32a7bc0694a53efa0b1f81aa92656ab54"
+    },
+    {
+      "originalPath": "src/app/app/intelligence/product-ads/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/app/intelligence/product-ads/page.tsx.disabled",
+      "sha256": "072983f3f5cbf231adad6d5fdc618927fb955e0e94b48d5337925b966846120b"
+    },
+    {
+      "originalPath": "src/app/app/intelligence/risks/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/app/intelligence/risks/page.tsx.disabled",
+      "sha256": "48f75ce643f39c5031aafd48a278931e79909632b09211f3c9284ca0efc6da1a"
+    },
+    {
+      "originalPath": "src/app/app/intelligence/scenarios/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/app/intelligence/scenarios/page.tsx.disabled",
+      "sha256": "9cc29362dbd618760d9cf472a60a4264845b0b1269507d310a71bcf0989cd7f8"
+    },
+    {
+      "originalPath": "src/app/app/inventory/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/app/inventory/page.tsx.disabled",
+      "sha256": "ba5c358666c0d8d926fa4f6f0053c64eeb6e5bea9ad550de665006639eb2ca18"
+    },
+    {
+      "originalPath": "src/app/app/mappings/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/app/mappings/page.tsx.disabled",
+      "sha256": "08a8ef693466d207de06545ef56b6cbfc9732b9a9c1febb8e0990e429b072527"
+    },
+    {
+      "originalPath": "src/app/app/overview/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/app/overview/page.tsx.disabled",
+      "sha256": "cedbcc0b36a9bb1ff8edb1f9b7032f2806ccafc3f9362bd22448f921fd6a9a45"
+    },
+    {
+      "originalPath": "src/app/app/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/app/page.tsx.disabled",
+      "sha256": "4211264ae7fbdfa76a2f589e293ad1ece7b8abeeb6a9e492625deb564db64c3e"
+    },
+    {
+      "originalPath": "src/app/app/products/[productId]/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/app/products/[productId]/page.tsx.disabled",
+      "sha256": "9b113d02dff4f5a1504c7a17215a02fadfac2a91a2429cf9b46d1c22fe8b0b8a"
+    },
+    {
+      "originalPath": "src/app/app/products/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/app/products/page.tsx.disabled",
+      "sha256": "50d98b9e1e90aba963724ef7e3471d964958f8889e0f1d08851740e51edf8940"
+    },
+    {
+      "originalPath": "src/app/app/recommendations/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/app/recommendations/page.tsx.disabled",
+      "sha256": "463da1089cbed90457ff10e7b7f8402cf2aef027b07c0e5c64f9cfb54a6aedd1"
+    },
+    {
+      "originalPath": "src/app/app/reports/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/app/reports/page.tsx.disabled",
+      "sha256": "27bc8cb4cd227eca0920658cda76a4ea7e397b04f725c88c369420744b455914"
+    },
+    {
+      "originalPath": "src/app/app/settings/data-quality/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/app/settings/data-quality/page.tsx.disabled",
+      "sha256": "6745f7d44e96c522fdc6a392f13dc1a04eef527fab29a6ad9c264607ead7c208"
+    },
+    {
+      "originalPath": "src/app/app/settings/inventory/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/app/settings/inventory/page.tsx.disabled",
+      "sha256": "d2d396bde060d012a175c6582371592fbaf73dc1cd074ca27ae54c0ddbc9cec8"
+    },
+    {
+      "originalPath": "src/app/app/settings/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/app/settings/page.tsx.disabled",
+      "sha256": "ab7e491d801c9d2a0a989228ec2bd597adb2dd93bfdf69db05cf89336b3bb9c0"
+    },
+    {
+      "originalPath": "src/app/app/testing/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/app/testing/page.tsx.disabled",
+      "sha256": "27a296551b21cf1a43d3162515a36ff0ff0360a70e059341f798b192387e86e8"
+    },
+    {
+      "originalPath": "src/app/demo/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/demo/page.tsx.disabled",
+      "sha256": "3b74affb29700f4a0099a064d5a271238ea5375bb1f786aac22f530309600cb9"
+    },
+    {
+      "originalPath": "src/app/docs/[slug]/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/docs/[slug]/page.tsx.disabled",
+      "sha256": "68dc571f527b7e0aef3e81c175f5bea8868007b491e6af10b424e57c9b9c131d"
+    },
+    {
+      "originalPath": "src/app/docs/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/docs/page.tsx.disabled",
+      "sha256": "977b39c601ee3bccc1369f8f33e8453a6a88f67ca0527368a5aa722fab735a23"
+    },
+    {
+      "originalPath": "src/app/faq/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/faq/page.tsx.disabled",
+      "sha256": "b2cc800380078bac5a6bdb271ca468fae0024c26ce8e5872f32bc6f65085ac48"
+    },
+    {
+      "originalPath": "src/app/features/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/features/page.tsx.disabled",
+      "sha256": "ac47662bde5d792197781514d4659767bbc1accd31c17a980f35f6951d739994"
+    },
+    {
+      "originalPath": "src/app/integrations/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/integrations/page.tsx.disabled",
+      "sha256": "3a8cca6d5ace94c08a8a5145e1ec43ca3034e114761a86520d1dca05d70992fa"
+    },
+    {
+      "originalPath": "src/app/internal/shopify-document/route.ts",
+      "archivedPath": "legacy/before-shopify-only/src/app/internal/shopify-document/route.ts.disabled",
+      "sha256": "7ad45e6432e5297ace69a3275a22a0140de42de7140975a444355accf5ee88b5"
+    },
+    {
+      "originalPath": "src/app/layout.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/layout.tsx.disabled",
+      "sha256": "579dcff53d6cfafd977a9e7a2c05b439b5c17264e53050045c9ebf96d59a13da"
+    },
+    {
+      "originalPath": "src/app/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/page.tsx.disabled",
+      "sha256": "541970dc9c9d7a5ff9d6f2a15a7de60f8e60f762c58b13b18c3c7056264dcc2c"
+    },
+    {
+      "originalPath": "src/app/pricing/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/pricing/page.tsx.disabled",
+      "sha256": "de34e8d1ddd5e5c4a382df39aac81467085ebff22fc6b3cb83350825e6b5af16"
+    },
+    {
+      "originalPath": "src/app/privacy/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/privacy/page.tsx.disabled",
+      "sha256": "434caebe42f5da9b102d7834d54007c19535500edacbbb221eb2df44abcb6e3b"
+    },
+    {
+      "originalPath": "src/app/security/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/security/page.tsx.disabled",
+      "sha256": "058f45815064e3bd509807236ac1541aa1e6e6ff050c9b5dd060fd580ae7beb4"
+    },
+    {
+      "originalPath": "src/app/sitemap.ts",
+      "archivedPath": "legacy/before-shopify-only/src/app/sitemap.ts.disabled",
+      "sha256": "d8aaa49dec30601989896e1b0d454f9e79d08ebfcd828ac591154efbd65e5cbc"
+    },
+    {
+      "originalPath": "src/app/subprocessors/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/subprocessors/page.tsx.disabled",
+      "sha256": "f8415ce52bdcb08ef14cf288d005cae83779fa3898500dda2eff6b2abf9ede2a"
+    },
+    {
+      "originalPath": "src/app/terms/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/terms/page.tsx.disabled",
+      "sha256": "f2ae0c1dcb26df286b5afe142108999a1861a16c50a48bd63920d9dd7f1935bd"
+    },
+    {
+      "originalPath": "src/app/use-cases/page.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/app/use-cases/page.tsx.disabled",
+      "sha256": "50b05457f02c9bbb61830bb98ef8492eb0d3146882dac60d69b90c52e5b315f1"
+    },
+    {
+      "originalPath": "src/modules/billing/components/BillingScreen.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/modules/billing/components/BillingScreen.tsx.disabled",
+      "sha256": "700adb168fa3a7097d69b1cc431ac313ef98cab82e4595314913e6fab6d55eab"
+    },
+    {
+      "originalPath": "src/modules/landing/components/LandingFooter.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/modules/landing/components/LandingFooter.tsx.disabled",
+      "sha256": "861baa5f9a25cfc7a66f00dec32d79dc89f55a8ee71e677893890b39deaa47f6"
+    },
+    {
+      "originalPath": "src/modules/landing/components/LandingNav.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/modules/landing/components/LandingNav.tsx.disabled",
+      "sha256": "6b01216a0da615e5069650cfad32848ab674ec26cf29bf38cdc72e310c920d6a"
+    },
+    {
+      "originalPath": "src/modules/landing/components/PricingSection.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/modules/landing/components/PricingSection.tsx.disabled",
+      "sha256": "d433913a6e3a5365103d15db60cba081b52c196efaae1d9978651fe642be2483"
+    },
+    {
+      "originalPath": "src/modules/marketing-site/GuideArticle.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/modules/marketing-site/GuideArticle.tsx.disabled",
+      "sha256": "1a0beaa85fb28f2d92d33192f7e399b1de84737ba42b193a3f3203858a00db92"
+    },
+    {
+      "originalPath": "src/modules/marketing-site/ResourceDetailPage.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/modules/marketing-site/ResourceDetailPage.tsx.disabled",
+      "sha256": "72b430178200998e45d5b57f8df3d419d8dda4727688e6a5705f4576540651c6"
+    },
+    {
+      "originalPath": "src/modules/marketing-site/content.ts",
+      "archivedPath": "legacy/before-shopify-only/src/modules/marketing-site/content.ts.disabled",
+      "sha256": "c24e84473cc672a654bdf9cbbc2ab25769197d7aecd3ae73eb90546c38c5d801"
+    },
+    {
+      "originalPath": "src/modules/marketing-site/seo.ts",
+      "archivedPath": "legacy/before-shopify-only/src/modules/marketing-site/seo.ts.disabled",
+      "sha256": "fd3c530ca1c5354e753f6def6cf6c23a0b3288d590be24302e79d5b98f25f623"
+    },
+    {
+      "originalPath": "src/modules/mcp/McpConsent.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/modules/mcp/McpConsent.tsx.disabled",
+      "sha256": "138da26edcee1c19efd95a1b30db503b46af201c784f1bbe5d1119c71784b75f"
+    },
+    {
+      "originalPath": "src/modules/pixel/components/AttributionScreen.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/modules/pixel/components/AttributionScreen.tsx.disabled",
+      "sha256": "553c9fa08115517023b869801d417388dfe757e56376297af3cc7495b4ed730d"
+    },
+    {
+      "originalPath": "src/modules/pixel/components/PixelIntegrationPanel.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/modules/pixel/components/PixelIntegrationPanel.tsx.disabled",
+      "sha256": "d3a71f4b3f59dd1d4f316d5268f9f5065c15547e8bf4849ad240a7175c9116f5"
+    },
+    {
+      "originalPath": "src/modules/shell/components/WorkspaceGate.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/modules/shell/components/WorkspaceGate.tsx.disabled",
+      "sha256": "fc3f39d0568143e846dd5396a6ff74012168cee4f089f6f578b0afdd06d60c22"
+    },
+    {
+      "originalPath": "src/modules/shell/components/WorkspaceSectionNav.tsx",
+      "archivedPath": "legacy/before-shopify-only/src/modules/shell/components/WorkspaceSectionNav.tsx.disabled",
+      "sha256": "c945dec480c406f81c8a9a6e58230438f604b02cc40b9d6c3d23517e9cd5a67b"
+    },
+    {
+      "originalPath": "src/modules/shell/navigation.ts",
+      "archivedPath": "legacy/before-shopify-only/src/modules/shell/navigation.ts.disabled",
+      "sha256": "13031702feb9a168d53c4cd99cdb80bb3f8cd27ea21d68c0aae9884893c88d37"
+    },
+    {
+      "originalPath": "src/shared/config/features.ts",
+      "archivedPath": "legacy/before-shopify-only/src/shared/config/features.ts.disabled",
+      "sha256": "52d7132f2ce312c33581f50b4faa7ff05d4ade748ed359dac59ca8574a237bff"
+    }
+  ]
+}
