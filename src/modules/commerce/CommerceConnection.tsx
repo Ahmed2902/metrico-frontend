@@ -5,6 +5,7 @@ import { useStoreResource } from "@/shared/hooks/useStoreResource";
 import type { ShopifyStatus } from "@/modules/shopify/shopify.types";
 import { ShopifyDataPipeline } from "@/modules/integrations/components/ShopifyDataPipeline";
 import { PixelIntegrationPanel } from "@/modules/pixel/components/PixelIntegrationPanel";
+import { MakeMetaImportPanel } from "./MakeMetaImportPanel";
 import "./commerce.css";
 
 export function CommerceConnection() {
@@ -53,7 +54,10 @@ export function CommerceConnection() {
       )}
       <section className="commerce-panel">
         <h2>Optional storefront analytics</h2>
-        <p>Enable permitted visitor activity for storefront reporting. Your six core commerce analyses work without this optional pixel.</p>
+        <p>
+          Enable permitted visitor activity for storefront reporting. Your six
+          core commerce analyses work without this optional pixel.
+        </p>
         <PixelIntegrationPanel />
       </section>
       <section className="commerce-panel">
@@ -68,6 +72,7 @@ export function CommerceConnection() {
           <Link href="/data-deletion">Privacy and data deletion</Link>
         </p>
       </section>
+      <MakeMetaImportPanel key={store?.id ?? "no-store"} />
     </div>
   );
 }
