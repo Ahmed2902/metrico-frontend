@@ -18,6 +18,36 @@ async function setup(
       json: { ...testSession, storeId: testStore.id },
     },
     "GET /v1/stores": { json: { stores: [{ ...testStore, role }] } },
+    "GET /v1/stores/store_test_1/integrations/shopify/status": {
+      json: {
+        store: testStore,
+        connection: {
+          status: "ACTIVE",
+          scopes: ["read_orders"],
+          apiVersion: "2026-07",
+          installedAt: "2026-09-01",
+          lastSyncedAt: "2026-10-18",
+        },
+        counts: {
+          products: 2,
+          variants: 2,
+          inventoryLevels: 2,
+          locations: 1,
+          orders: 300,
+        },
+        orderHistory: {
+          status: "SUCCEEDED",
+          recordsRead: 300,
+          recordsWritten: 300,
+          finishedAt: "2026-10-18",
+          lastError: null,
+        },
+        reconciliation: null,
+      },
+    },
+    "GET /v1/stores/store_test_1/pixel/status": {
+      json: { status: "NOT_INSTALLED" },
+    },
     [`GET ${apiPath}`]: () => ({
       json: {
         enabled,
@@ -81,7 +111,13 @@ test("optional import setup is explicit, maps account/day data and shows the key
   await expect(
     page.getByText(/not independently verified by Metrico/),
   ).toBeVisible();
+  await page
+    .getByText("Step-by-step Make instructions", { exact: true })
+    .click();
   await expect(page.getByText(/Account ID/).first()).toBeVisible();
+  await page
+    .getByText("Step-by-step Make instructions", { exact: true })
+    .click();
   await page.screenshot({
     path: `artifacts/browser/make-import-${info.project.name}.png`,
     fullPage: true,

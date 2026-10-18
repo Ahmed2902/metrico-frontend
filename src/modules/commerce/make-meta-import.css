@@ -48,3 +48,14 @@
 .commerce-import code {
   overflow-wrap: anywhere;
 }
+
+.commerce-import-guide {
+  margin: 24px 0;
+  border-top: 1px solid var(--commerce-line);
+  border-bottom: 1px solid var(--commerce-line);
+  padding: 18px 0;
+}
+.commerce-import-guide summary {
+  cursor: pointer;
+  font-weight: 600;
+}

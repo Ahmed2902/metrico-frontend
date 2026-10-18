@@ -178,9 +178,9 @@ export function CommerceMarketing({
           <article>
             <h3>Does Metrico connect to advertising platforms?</h3>
             <p>
-              No. Core analysis uses Shopify. An optional automation receiver can
-              accept Meta reports through Make. Metrico does not connect directly
-              to advertising accounts or send conversion events.
+              No. Core analysis uses Shopify. An optional automation receiver
+              can accept Meta reports through Make. Metrico does not connect
+              directly to advertising accounts or send conversion events.
             </p>
           </article>
           <article>

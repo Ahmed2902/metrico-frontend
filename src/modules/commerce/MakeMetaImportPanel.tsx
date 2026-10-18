@@ -142,7 +142,8 @@ export function MakeMetaImportPanel() {
       </div>
       <p>
         Connect Meta inside your own Make account, then send account-level daily
-        reports here. Your Shopify analyses work independently. This import only reads reports. Metrico does not send pixel or conversion events.
+        reports here. Your Shopify analyses work independently. This import only
+        reads reports. Metrico does not send pixel or conversion events.
       </p>
       {open ? (
         <>
@@ -231,72 +232,75 @@ export function MakeMetaImportPanel() {
               </p>
             </div>
           ) : null}
-          <ol className="commerce-import-steps">
-            <li>
-              <strong>Check this receiver first.</strong> In Make, add{" "}
-              <strong>HTTP → Make a request</strong>. Use POST, URL below, API
-              key authentication stored in Credentials (placement: Header;
-              parameter: Authorization; key: Bearer YOUR_IMPORT_KEY), and JSON
-              body <code>{"{}"}</code>. Run once. Expect{" "}
-              <code>kind: connection_check</code> and <code>savedRows: 0</code>.
-              This checks Make → Metrico only.
-            </li>
-            <li>
-              <code className="commerce-import-url">{ingress}/check</code>
-              <button
-                type="button"
-                className="secondary-button"
-                onClick={() => void copy(ingress + "/check")}
-              >
-                Copy check URL
-              </button>
-            </li>
-            <li>
-              <strong>Connect Meta separately.</strong> Create another scenario
-              with <strong>Facebook Insights → Get Insights</strong>. Create the
-              standard Make connection; leave custom developer credentials off.
-              Authorize the independent Facebook account and choose its ad
-              account. A personal account without an accessible ad account
-              cannot complete this reporting test.
-            </li>
-            <li>
-              <strong>Use account-level daily data.</strong> Choose level{" "}
-              <strong>Account</strong>, period <strong>Yesterday</strong>, time
-              increment <strong>1 day</strong>, no breakdowns or filters.
-              Request account ID, account name, account currency, date start,
-              date stop, spend, impressions and clicks. Run once and inspect the
-              actual output.
-            </li>
-            <li>
-              <strong>Forward each output bundle.</strong> Add HTTP → Make a
-              request after Get Insights. POST to the daily URL, use the same
-              Authorization header, JSON body type and map the fields below from
-              Get Insights. Set observed_at with{" "}
-              <code>
-                {'formatDate(now; "YYYY-MM-DDTHH:mm:ss.SSSZ"; "UTC")'}
-              </code>
-              . Use the JSON data-structure editor so values are escaped
-              correctly.
-            </li>
-            <li>
-              <code className="commerce-import-url">{ingress}/daily</code>
-              <button
-                type="button"
-                className="secondary-button"
-                onClick={() => void copy(ingress + "/daily")}
-              >
-                Copy daily URL
-              </button>
-              <pre>{mapping}</pre>
-            </li>
-            <li>
-              <strong>Verify here.</strong> Run once, then refresh this panel.
-              Expect a saved account/day row. Re-running replaces that row with
-              the newer snapshot; it never adds spend to the old value. No
-              output from Meta means no report to import; do not invent a
-              zero-spend row.
-            </li>
-          </ol>
+          <details className="commerce-import-guide">
+            <summary>Step-by-step Make instructions</summary>
+            <ol className="commerce-import-steps">
+              <li>
+                <strong>Check this receiver first.</strong> In Make, add{" "}
+                <strong>HTTP → Make a request</strong>. Use POST, URL below, API
+                key authentication stored in Credentials (placement: Header;
+                parameter: Authorization; key: Bearer YOUR_IMPORT_KEY), and JSON
+                body <code>{"{}"}</code>. Run once. Expect{" "}
+                <code>kind: connection_check</code> and{" "}
+                <code>savedRows: 0</code>. This checks Make → Metrico only.
+              </li>
+              <li>
+                <code className="commerce-import-url">{ingress}/check</code>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={() => void copy(ingress + "/check")}
+                >
+                  Copy check URL
+                </button>
+              </li>
+              <li>
+                <strong>Connect Meta separately.</strong> Create another
+                scenario with <strong>Facebook Insights → Get Insights</strong>.
+                Create the standard Make connection; leave custom developer
+                credentials off. Authorize the independent Facebook account and
+                choose its ad account. A personal account without an accessible
+                ad account cannot complete this reporting test.
+              </li>
+              <li>
+                <strong>Use account-level daily data.</strong> Choose level{" "}
+                <strong>Account</strong>, period <strong>Yesterday</strong>,
+                time increment <strong>1 day</strong>, no breakdowns or filters.
+                Request account ID, account name, account currency, date start,
+                date stop, spend, impressions and clicks. Run once and inspect
+                the actual output.
+              </li>
+              <li>
+                <strong>Forward each output bundle.</strong> Add HTTP → Make a
+                request after Get Insights. POST to the daily URL, use the same
+                Authorization header, JSON body type and map the fields below
+                from Get Insights. Set observed_at with{" "}
+                <code>
+                  {'formatDate(now; "YYYY-MM-DDTHH:mm:ss.SSSZ"; "UTC")'}
+                </code>
+                . Use the JSON data-structure editor so values are escaped
+                correctly.
+              </li>
+              <li>
+                <code className="commerce-import-url">{ingress}/daily</code>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={() => void copy(ingress + "/daily")}
+                >
+                  Copy daily URL
+                </button>
+                <pre>{mapping}</pre>
+              </li>
+              <li>
+                <strong>Verify here.</strong> Run once, then refresh this panel.
+                Expect a saved account/day row. Re-running replaces that row
+                with the newer snapshot; it never adds spend to the old value.
+                No output from Meta means no report to import; do not invent a
+                zero-spend row.
+              </li>
+            </ol>
+          </details>
           <p>
             Receiver last checked:{" "}
             {status.data?.lastCheckedAt
