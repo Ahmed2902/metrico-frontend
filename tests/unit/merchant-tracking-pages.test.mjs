@@ -130,7 +130,9 @@ test("legacy review controls reject members and the Make testing route stays ava
   const view = h.render(); assert.match(text(view), /owners and admins/);
   assert.equal(nodes(view).some(n => n.type === h.named.ConversionDeliveryPanel), false);
   const route = harness("../../src/app/app/testing/page.tsx", "default", { review: false });
-  const makeView=route.render(); assert.equal(makeView.type,route.named.MakeCapiWorkspace); assert.equal(makeView.props.testing,true);
+  assert.throws(() => route.render(), /NOT_FOUND/);
+  const makeRoute = harness("../../src/app/app/make-meta/testing/page.tsx", "default", { review: false });
+  const makeView = makeRoute.render(); assert.equal(makeView.type, makeRoute.named.MakeCapiWorkspace); assert.equal(makeView.props.testing, true);
 });
 
 function eventStatusFixture(status, facts) {

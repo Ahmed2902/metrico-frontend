@@ -130,37 +130,18 @@ async function setup(
   });
   return calls;
 }
-test("merchant-owned setup, explicit tests and purchase-first limits work on desktop and mobile", async ({
+test("saved Make setup, explicit tests and purchase-first limits work without merchant credentials", async ({
   page,
 }, info) => {
-  const calls = await setup(page);
+  const calls = await setup(page, "OWNER", true);
   const requests: string[] = [];
   page.on("request", (r) => {
     if (r.url().includes("/automation/make-meta"))
       requests.push(r.method() + " " + r.url());
   });
-  await page.goto("/app/integrations");
-  await expect(
-    page.getByRole("button", { name: "Connect Meta through Make" }),
-  ).toBeVisible();
-  expect(requests).toEqual([]);
-  await page.getByRole("button", { name: "Connect Meta through Make" }).click();
-  await page.getByLabel("Make region").selectOption("eu2");
-  await page.getByLabel("Make team ID").fill("111");
-  await page.getByLabel("Make API token").fill("merchant-owned-private-token");
-  await page.getByRole("button", { name: "Connect my Make workspace" }).click();
+  await page.goto("/app/make-meta/testing");
+  await expect(page.getByLabel("Make team ID")).toHaveCount(0);
   await expect(page.getByLabel("Make API token")).toHaveCount(0);
-  expect(calls[0]).toEqual({
-    path: "connect",
-    body: {
-      zone: "eu2",
-      teamId: 111,
-      apiToken: "merchant-owned-private-token",
-    },
-  });
-  await page
-    .getByRole("button", { name: "Create my two Make scenarios" })
-    .click();
   await expect(
     page.getByRole("link", { name: "Open my Insights scenario" }),
   ).toHaveAttribute("href", "https://eu2.make.com/111/scenarios/301/edit");
@@ -214,8 +195,7 @@ test("members see saved status without authorization or send controls", async ({
   page,
 }) => {
   await setup(page, "MEMBER", true);
-  await page.goto("/app/integrations");
-  await page.getByRole("button", { name: "Connect Meta through Make" }).click();
+  await page.goto("/app/make-meta/testing");
   await expect(
     page.getByText("Ad account: act_999", { exact: true }),
   ).toBeVisible();
@@ -233,8 +213,7 @@ test("an explicit empty report test is successful without invented sales", async
   page,
 }) => {
   const calls = await setup(page, "OWNER", true);
-  await page.goto("/app/integrations");
-  await page.getByRole("button", { name: "Connect Meta through Make" }).click();
+  await page.goto("/app/make-meta/testing");
   await page.getByRole("button", { name: "Test Insights import" }).click();
   await expect(
     page.getByRole("status").filter({ hasText: "Saved 0 daily rows" }),

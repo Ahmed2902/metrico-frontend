@@ -1,4 +1,5 @@
-import { MakeMetaWorkspace } from "@/modules/commerce/MakeMetaWorkspace";
-export default function Page() {
-  return <MakeMetaWorkspace overview />;
+import { redirect } from "next/navigation";
+
+export default function LegacyMetaAdsMonitorPage() {
+  redirect("/app/ads");
 }

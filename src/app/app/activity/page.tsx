@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation";
+import { ActivityScreen } from "@/modules/activity/components/ActivityScreen";
 
 export default function ActivityPage() {
-  redirect("/app/settings/data-quality");
+  return <ActivityScreen />;
 }

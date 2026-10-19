@@ -52,6 +52,7 @@ export const primaryNav: NavItem[] = [
     children: [
       { label: "Needs attention", href: "/app/intelligence" },
       { label: "Bought together", href: "/app/intelligence/opportunities" },
+      { label: "Advertising findings", href: "/app/intelligence/advertising" },
     ],
   },
   {
@@ -65,22 +66,33 @@ export const primaryNav: NavItem[] = [
     ],
   },
   { label: "Inventory", href: "/app/inventory", icon: "inventory" },
-  ...(launchFeatures.makeMeta
-    ? [
-        {
-          label: "Meta Ads",
-          href: "/app/ads",
-          icon: "ads" as const,
-          children: [
-            { label: "Overview", href: "/app/ads" },
-            { label: "Campaigns", href: "/app/ads/campaigns" },
-            { label: "Ad sets", href: "/app/ads/ad-sets" },
-            { label: "Ads", href: "/app/ads/ads" },
-            { label: "CAPI events", href: "/app/events" },
-          ],
-        },
-      ]
-    : []),
+  {
+    label: "Marketing",
+    href: "/app/ads",
+    icon: "ads",
+    children: [
+      { label: "Overview", href: "/app/ads" },
+      { label: "Campaigns", href: "/app/ads/campaigns" },
+      { label: "Groups", href: "/app/ads/groups" },
+      { label: "Ads", href: "/app/ads/ads" },
+      { label: "Creatives", href: "/app/ads/creatives" },
+      { label: "Product × Ads", href: "/app/intelligence/product-ads" },
+      { label: "Mappings", href: "/app/mappings" },
+      { label: "Events", href: "/app/events" },
+    ],
+  },
+  {
+    label: "Make reports",
+    href: "/app/make-meta",
+    icon: "reports",
+    children: [
+      { label: "Overview", href: "/app/make-meta" },
+      { label: "Campaigns", href: "/app/make-meta/campaigns" },
+      { label: "Ad sets", href: "/app/make-meta/ad-sets" },
+      { label: "Ads", href: "/app/make-meta/ads" },
+      { label: "CAPI events", href: "/app/make-meta/events" },
+    ],
+  },
   {
     label: "Analytics",
     href: "/app/analytics",
@@ -89,6 +101,10 @@ export const primaryNav: NavItem[] = [
       { label: "Sales changes", href: "/app/analytics" },
       { label: "Refunds", href: "/app/analytics/refunds" },
       { label: "Discounts", href: "/app/analytics/discounts" },
+      { label: "Business overview", href: "/app/analytics/overview" },
+      { label: "Performance", href: "/app/analytics/performance" },
+      { label: "Product economics", href: "/app/analytics/products" },
+      { label: "Acquisition", href: "/app/analytics/acquisition" },
     ],
   },
   {
@@ -113,7 +129,7 @@ export const utilityNav: NavItem[] = [
   ...(launchFeatures.makeMeta || launchFeatures.reviewTesting
     ? [
         {
-          label: "Meta testing",
+          label: "Testing",
           href: "/app/testing",
           icon: "quality" as const,
         },
@@ -164,6 +180,12 @@ export function childActive(pathname: string, href: string) {
 }
 
 export function primaryActiveHref(pathname: string) {
+  if (pathname.startsWith("/app/make-meta")) return "/app/make-meta";
+  if (
+    pathname.startsWith("/app/intelligence/product-ads") ||
+    pathname.startsWith("/app/mappings")
+  )
+    return "/app/ads";
   if (
     pathname.startsWith("/app/ads") ||
     pathname === "/app/events" ||

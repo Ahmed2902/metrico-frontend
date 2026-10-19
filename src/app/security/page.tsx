@@ -76,10 +76,11 @@ export default function SecurityPage() {
       <section>
         <h2>Merchant-controlled actions</h2>
         <p>
-          Commerce findings and MCP access are read-only. Metrico does not
-          connect advertising accounts or deliver advertising conversion events.
-          When a feature can modify a provider, that capability must stay inside
-          an explicit authorization and merchant-action boundary.
+          Commerce findings and MCP access are read-only. Separately authorized
+          Meta and TikTok connections can read advertising reports and deliver
+          permitted conversion events when the merchant enables sharing. When a
+          feature can modify a provider, that capability must stay inside an
+          explicit authorization and merchant-action boundary.
         </p>
       </section>
       <section>

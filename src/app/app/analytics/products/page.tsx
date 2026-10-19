@@ -1,4 +1,5 @@
-import { CommerceWorkspace } from "@/modules/commerce/CommerceWorkspace";
-export default function Page() {
-  return <CommerceWorkspace view="products" />;
+import { AnalyticsScreen } from "@/modules/analytics/components/AnalyticsScreenV2";
+
+export default function ProductAnalyticsPage() {
+  return <AnalyticsScreen view="products" />;
 }

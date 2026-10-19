@@ -22,20 +22,11 @@ export async function GET(request: NextRequest) {
     const source = new URL(path, origin);
     if (source.origin !== origin || !/^\/app(?:\/|$)/.test(source.pathname))
       return unavailable();
-    // Keep unsupported routes retired without blocking the Make-backed Meta workspace.
-    const makeMetaRoute =
-      launchFeatures.makeMeta &&
-      (/^\/app\/ads(?:\/(?:meta|campaigns(?:\/[^/]+)?|ad-sets(?:\/[^/]+)?|groups|ads(?:\/[^/]+)?))?\/?$/.test(
-        source.pathname,
-      ) ||
-        source.pathname === "/app/testing");
     if (
-      !makeMetaRoute &&
-      /^\/app\/(?:ads(?:\/|$)|mappings(?:\/|$)|testing(?:\/|$)|intelligence\/(?:product-ads|scenarios)(?:\/|$))/.test(
-        source.pathname,
-      )
+      (!launchFeatures.tiktok && source.pathname === "/app/ads/tiktok") ||
+      (!launchFeatures.reviewTesting && source.pathname === "/app/testing")
     )
-      return new NextResponse("This route has been retired.", { status: 404 });
+      return new NextResponse("This route is unavailable.", { status: 404 });
     const result = await fetch(source, {
       headers: { "X-Metrico-Document-Source": "1", Accept: "text/html" },
       cache: "no-store",

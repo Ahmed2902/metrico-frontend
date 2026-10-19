@@ -60,9 +60,10 @@ export default function TermsPage() {
       <section>
         <h2>Provider writes and merchant control</h2>
         <p>
-          Commerce findings and MCP access are read-only. Metrico does not
-          connect advertising accounts or deliver advertising conversion events.
-          A feature that can write to a provider must identify the action and
+          Commerce findings and MCP access are read-only. Separately authorized
+          Meta and TikTok connections can read advertising reports and deliver
+          permitted conversion events when the merchant enables sharing. A
+          feature that can write to a provider must identify the action and
           operate inside the authorization boundary implemented for that
           feature. You remain responsible for the changes you approve.
         </p>

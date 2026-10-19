@@ -142,7 +142,8 @@ function ConsentRequest({ requestId }: { requestId: string }) {
       <ul className="developer-list">
         <li>
           Read Shopify sales, products, inventory, refunds and commerce
-          findings.
+          findings, plus authorized advertising reports, storefront evidence and
+          recommendations.
         </li>
         <li>
           Stay connected between visits with renewable read-only access.

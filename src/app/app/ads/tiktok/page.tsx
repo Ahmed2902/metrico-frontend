@@ -1,4 +1,8 @@
 import { notFound } from "next/navigation";
-export default function RetiredPage() {
-  notFound();
+import { TikTokAdsMonitorScreen } from "@/modules/ads/components/TikTokAdsMonitorScreen";
+import { launchFeatures } from "@/shared/config/features";
+
+export default function TikTokAdsMonitorPage() {
+  if (!launchFeatures.tiktok) notFound();
+  return <TikTokAdsMonitorScreen />;
 }
