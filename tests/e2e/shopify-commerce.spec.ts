@@ -299,5 +299,5 @@ test("optional storefront analytics enables through Shopify without advertising 
   await page.getByRole("button", { name: "Enable tracking", exact: true }).click();
   await expect(page.getByText("Metrico Pixel is installed. Storefront events will appear after eligible customer activity is received.")).toBeVisible();
   await expect(page.getByRole("link", { name: "View storefront activity" })).toBeVisible();
-  await expect(page.getByText(/Meta browser pairing|ad account and pixel/)).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Metrico Pixel connection" }).getByText(/Meta browser pairing|ad account and pixel/)).toHaveCount(0);
 });

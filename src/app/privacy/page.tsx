@@ -127,6 +127,18 @@ export default function PrivacyPage() {
           by an advertising platform, its own privacy and deletion process also
           applies.
         </p>
+        <p>
+          The current optional Meta connection uses the merchant&apos;s own Make
+          workspace. Make processes selected account/ad reports and, when the
+          merchant enables CAPI, permitted event names, stable event IDs, page
+          URLs, event times, purchase facts, Meta click/browser identifiers and
+          browser context. Marketing and data-sharing consent are required in
+          addition to analytics consent. Metrico encrypts the Make API token and
+          retained matching context. The Make transport does not send customer
+          email/phone matching fields. Disconnecting stops new requests;
+          previously delivered information and scenario history are also subject
+          to Make&apos;s and Meta&apos;s retention and deletion controls.
+        </p>
       </section>
       <section>
         <h2>Google account and advertising data</h2>

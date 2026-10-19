@@ -67,9 +67,11 @@ export default function SubprocessorsPage() {
         <h2>Connected commerce and ad platforms</h2>
         <p>
           Shopify is the commerce platform a merchant authorizes Metrico to
-          connect to. Advertising connections are retired in the current
-          version. They are not described as Metrico subprocessors merely
-          because the merchant chooses to exchange data with them; each
+          connect to. Merchants can optionally authorize Meta through their own
+          Make workspace. Make processes the selected advertising reports and,
+          when enabled, permitted conversion events before forwarding them to
+          Meta. The merchant chooses the Make region and controls its Meta
+          connections. Each
           platform&apos;s own terms and privacy roles continue to apply.
         </p>
       </section>

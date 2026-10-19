@@ -5,7 +5,7 @@ import { useStoreResource } from "@/shared/hooks/useStoreResource";
 import type { ShopifyStatus } from "@/modules/shopify/shopify.types";
 import { ShopifyDataPipeline } from "@/modules/integrations/components/ShopifyDataPipeline";
 import { PixelIntegrationPanel } from "@/modules/pixel/components/PixelIntegrationPanel";
-import { MakeMetaImportPanel } from "./MakeMetaImportPanel";
+import { MakeMetaPanel } from "./MakeMetaPanel";
 import "./commerce.css";
 
 export function CommerceConnection() {
@@ -21,7 +21,8 @@ export function CommerceConnection() {
           <h1>Your store is the source.</h1>
           <p>
             Metrico reads orders, refunds, products and tracked inventory. No
-            advertising accounts, CSV uploads or supplier setup.
+            CSV uploads or supplier setup. Connect your own Meta account through
+            Make below for advertising reports and permitted conversion sharing.
           </p>
         </div>
       </header>
@@ -72,7 +73,7 @@ export function CommerceConnection() {
           <Link href="/data-deletion">Privacy and data deletion</Link>
         </p>
       </section>
-      <MakeMetaImportPanel key={store?.id ?? "no-store"} />
+      <MakeMetaPanel key={store?.id ?? "no-store"} />
     </div>
   );
 }

@@ -5,6 +5,10 @@ import {
   testSession,
 } from "./helpers/mock-api";
 test.setTimeout(60_000);
+test.skip(
+  true,
+  "Legacy key-import UI is preserved in source; the active merchant-owned flow is tested in make-meta-connection.spec.ts.",
+);
 const apiPath = "/v1/stores/store_test_1/automation/meta-insights";
 const testKey = "mtr_import_" + "A".repeat(43);
 
