@@ -41,9 +41,13 @@ type MakeStatus = {
 };
 type Action = (path: string, body?: unknown, method?: string) => Promise<void>;
 
-export function MakeMetaPanel() {
+export function MakeMetaPanel({
+  initialOpen = false,
+}: {
+  initialOpen?: boolean;
+}) {
   const { store } = useSession();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initialOpen);
   const status = useStoreResource<MakeStatus>(open ? root : null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

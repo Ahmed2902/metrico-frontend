@@ -65,6 +65,22 @@ export const primaryNav: NavItem[] = [
     ],
   },
   { label: "Inventory", href: "/app/inventory", icon: "inventory" },
+  ...(launchFeatures.makeMeta
+    ? [
+        {
+          label: "Meta Ads",
+          href: "/app/ads",
+          icon: "ads" as const,
+          children: [
+            { label: "Overview", href: "/app/ads" },
+            { label: "Campaigns", href: "/app/ads/campaigns" },
+            { label: "Ad sets", href: "/app/ads/ad-sets" },
+            { label: "Ads", href: "/app/ads/ads" },
+            { label: "CAPI events", href: "/app/events" },
+          ],
+        },
+      ]
+    : []),
   {
     label: "Analytics",
     href: "/app/analytics",
@@ -94,8 +110,14 @@ export const navGroups: NavGroup[] = [];
 export const utilityNav: NavItem[] = [
   { label: "Plan & billing", href: "/app/billing", icon: "settings" },
   { label: "Connections", href: "/app/integrations", icon: "integrations" },
-  ...(launchFeatures.reviewTesting
-    ? [{ label: "Testing", href: "/app/testing", icon: "quality" as const }]
+  ...(launchFeatures.makeMeta || launchFeatures.reviewTesting
+    ? [
+        {
+          label: "Meta testing",
+          href: "/app/testing",
+          icon: "quality" as const,
+        },
+      ]
     : []),
   { label: "Developer", href: "/app/developer/mcp", icon: "settings" },
   {
@@ -142,6 +164,12 @@ export function childActive(pathname: string, href: string) {
 }
 
 export function primaryActiveHref(pathname: string) {
+  if (
+    pathname.startsWith("/app/ads") ||
+    pathname === "/app/events" ||
+    pathname === "/app/testing"
+  )
+    return "/app/ads";
   if (
     pathname.startsWith("/app/intelligence") ||
     pathname.startsWith("/app/recommendations")

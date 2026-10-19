@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
-export default function RetiredPage() {
-  notFound();
+import { MakeMetaWorkspace } from "@/modules/commerce/MakeMetaWorkspace";
+export default function Page() {
+  return <MakeMetaWorkspace overview />;
 }

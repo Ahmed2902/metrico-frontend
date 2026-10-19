@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
-export default function RetiredPage() {
-  notFound();
+import { MakeCapiWorkspace } from "@/modules/commerce/MakeCapiWorkspace";
+export default function Page() {
+  return <MakeCapiWorkspace testing />;
 }

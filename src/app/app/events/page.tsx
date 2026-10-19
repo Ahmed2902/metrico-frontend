@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import { MakeCapiWorkspace } from "@/modules/commerce/MakeCapiWorkspace";
 export default function Page() {
-  redirect("/app/behavior");
+  return <MakeCapiWorkspace />;
 }

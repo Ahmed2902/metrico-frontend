@@ -22,7 +22,15 @@ export async function GET(request: NextRequest) {
     const source = new URL(path, origin);
     if (source.origin !== origin || !/^\/app(?:\/|$)/.test(source.pathname))
       return unavailable();
+    // Keep unsupported routes retired without blocking the Make-backed Meta workspace.
+    const makeMetaRoute =
+      launchFeatures.makeMeta &&
+      (/^\/app\/ads(?:\/(?:meta|campaigns(?:\/[^/]+)?|ad-sets(?:\/[^/]+)?|groups|ads(?:\/[^/]+)?))?\/?$/.test(
+        source.pathname,
+      ) ||
+        source.pathname === "/app/testing");
     if (
+      !makeMetaRoute &&
       /^\/app\/(?:ads(?:\/|$)|mappings(?:\/|$)|testing(?:\/|$)|intelligence\/(?:product-ads|scenarios)(?:\/|$))/.test(
         source.pathname,
       )
