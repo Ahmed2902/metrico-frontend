@@ -136,7 +136,7 @@ export function MakeMerchantPocPanel() {
       {error ? <p role="alert">{error}</p> : null}
       {created ? (
         <div role="status">
-          <p>Make credential request created. Open the authorization link using the recipient's account.</p>
+          <p>Make credential request created. Open the authorization link using the recipient&apos;s account.</p>
           <a href={created.authorizationUrl} target="_blank" rel="noopener noreferrer" className="secondary-button">
             Open Make authorization ↗
           </a>
