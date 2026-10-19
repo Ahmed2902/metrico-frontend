@@ -1,0 +1,61 @@
+.commerce-import-actions,
+.commerce-import-secret {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0;
+}
+.commerce-import-secret {
+  padding: 18px;
+  border: 1px solid var(--commerce-line);
+  border-radius: 12px;
+}
+.commerce-import-secret label,
+.commerce-import-secret p {
+  flex-basis: 100%;
+}
+.commerce-import-secret input {
+  max-width: 100%;
+  width: 360px;
+  padding: 10px;
+  background: transparent;
+  color: inherit;
+  border: 1px solid var(--commerce-line);
+  border-radius: 8px;
+}
+.commerce-import-steps {
+  padding-left: 22px;
+  line-height: 1.7;
+}
+.commerce-import-steps li {
+  margin: 16px 0;
+  padding-left: 6px;
+}
+.commerce-import pre {
+  overflow: auto;
+  max-width: 100%;
+  padding: 18px;
+  border: 1px solid var(--commerce-line);
+  border-radius: 10px;
+  font-size: 12px;
+}
+.commerce-import-url {
+  display: block;
+  overflow-wrap: anywhere;
+  margin: 10px 0;
+}
+.commerce-import code {
+  overflow-wrap: anywhere;
+}
+
+.commerce-import-guide {
+  margin: 24px 0;
+  border-top: 1px solid var(--commerce-line);
+  border-bottom: 1px solid var(--commerce-line);
+  padding: 18px 0;
+}
+.commerce-import-guide summary {
+  cursor: pointer;
+  font-weight: 600;
+}

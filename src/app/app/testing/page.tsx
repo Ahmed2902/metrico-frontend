@@ -1,8 +1,4 @@
-import { notFound } from "next/navigation";
-import { launchFeatures } from "@/shared/config/features";
-import { ReviewTestingScreen } from "@/modules/conversions/ReviewTestingScreen";
-
-export default function TestingPage() {
-  if (!launchFeatures.reviewTesting) notFound();
-  return <ReviewTestingScreen />;
+import { MakeCapiWorkspace } from "@/modules/commerce/MakeCapiWorkspace";
+export default function Page() {
+  return <MakeCapiWorkspace testing />;
 }

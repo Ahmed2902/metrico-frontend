@@ -1,5 +1,5 @@
-import { ProviderNeutralAnalyticsScreen } from "@/modules/analytics/components/ProviderNeutralAnalyticsScreen";
+import { redirect } from "next/navigation";
 
 export default function AcquisitionAnalyticsPage() {
-  return <ProviderNeutralAnalyticsScreen view="acquisition" />;
+  redirect("/app/attribution");
 }

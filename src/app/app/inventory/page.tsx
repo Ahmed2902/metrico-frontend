@@ -1,5 +1,4 @@
-import { InventoryScreen } from "@/modules/inventory/components/InventoryScreen";
-
-export default function InventoryPage() {
-  return <InventoryScreen />;
+import { CommerceWorkspace } from "@/modules/commerce/CommerceWorkspace";
+export default function Page() {
+  return <CommerceWorkspace view="inventory" />;
 }

@@ -1,3 +1,4 @@
-import { EventsScreen } from "@/modules/conversions/EventsScreen";
-
-export default function EventsPage() { return <EventsScreen />; }
+import { MakeCapiWorkspace } from "@/modules/commerce/MakeCapiWorkspace";
+export default function Page() {
+  return <MakeCapiWorkspace />;
+}

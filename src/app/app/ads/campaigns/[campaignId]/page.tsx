@@ -1,10 +1,9 @@
-import { MetaEntityDetailScreen } from "@/modules/ads/components/MetaEntityDetailScreen";
-
-export default async function CampaignDetailPage({
+import { MakeMetaWorkspace } from "@/modules/commerce/MakeMetaWorkspace";
+export default async function Page({
   params,
 }: {
   params: Promise<{ campaignId: string }>;
 }) {
   const { campaignId } = await params;
-  return <MetaEntityDetailScreen kind="campaign" entityId={campaignId} />;
+  return <MakeMetaWorkspace level="campaign" entityId={campaignId} />;
 }

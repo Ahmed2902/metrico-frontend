@@ -17,7 +17,10 @@ export function WorkspaceGate({ children }: { children: React.ReactNode }) {
 
     return (
       <main className="workspace-session-gate" data-theme={theme}>
-        <section className="workspace-session-story" aria-label="Metrico Operations">
+        <section
+          className="workspace-session-story"
+          aria-label="Metrico Operations"
+        >
           <div className="workspace-session-brand">
             <Brand tone={theme === "dark" ? "light" : "dark"} />
           </div>
@@ -28,22 +31,24 @@ export function WorkspaceGate({ children }: { children: React.ReactNode }) {
             </span>
             <h1>Know what changed before you decide what to do.</h1>
             <p>
-              Shopify commerce truth, paid-media pressure, product economics,
-              and first-party behavior — brought into one focused operating
-              view.
+              Shopify sales changes, product availability, refunds, and
+              first-party behavior — brought into one focused operating view.
             </p>
           </div>
 
-          <div className="workspace-session-signal" aria-label="Metrico data model">
+          <div
+            className="workspace-session-signal"
+            aria-label="Metrico data model"
+          >
             <div>
               <small>SHOPIFY</small>
               <strong>Commerce truth</strong>
               <span>Revenue, orders, products</span>
             </div>
             <div>
-              <small>PAID MEDIA</small>
-              <strong>Provider evidence</strong>
-              <span>Spend, campaigns, creatives</span>
+              <small>INVENTORY</small>
+              <strong>Variant availability</strong>
+              <span>Stock, movement, runway</span>
             </div>
             <div>
               <small>METRICO</small>

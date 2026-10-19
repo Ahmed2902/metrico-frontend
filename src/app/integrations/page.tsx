@@ -1,14 +1,18 @@
-import { MarketingHub } from "@/modules/marketing-site/MarketingHub";
-import { integrationPages } from "@/modules/marketing-site/content";
+import { CommerceMarketing } from "@/modules/commerce/CommerceMarketing";
 import { buildPublicMetadata } from "@/modules/marketing-site/seo";
-
 export const metadata = buildPublicMetadata({
-  title: "Shopify Advertising Integrations",
-  description: "Connect Shopify with supported Meta Ads and TikTok Ads capabilities in Metrico.",
+  title: "Metrico — Integrations",
+  description:
+    "Install Metrico through Shopify. No advertising-account approval, spreadsheet import, costs or supplier information are required for the core product.",
   path: "/integrations",
-  keywords: ["Shopify integrations", "Meta Ads Shopify", "TikTok Ads Shopify"],
 });
-
-export default function IntegrationsPage() {
-  return <MarketingHub eyebrow="Integrations" title="Connect Shopify with the ad channels you use." intro="Review supported Meta Ads and TikTok Ads performance beside Shopify commerce context. Channel-specific capabilities stay clear when providers differ." items={integrationPages.map((page) => ({ ...page, href: `/integrations/${page.slug}` }))} />;
+export default function Page() {
+  return (
+    <CommerceMarketing
+      heading={"One connection.\nYour Shopify store."}
+      intro={
+        "Install Metrico through Shopify. No advertising-account approval, spreadsheet import, costs or supplier information are required for the core product."
+      }
+    />
+  );
 }

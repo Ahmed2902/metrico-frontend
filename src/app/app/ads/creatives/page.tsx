@@ -1,5 +1,4 @@
-import { ProviderNeutralHierarchyScreen } from "@/modules/ads/components/ProviderNeutralHierarchyScreen";
-
-export default function CreativesPage() {
-  return <ProviderNeutralHierarchyScreen level="assets" />;
+import { notFound } from "next/navigation";
+export default function RetiredPage() {
+  notFound();
 }

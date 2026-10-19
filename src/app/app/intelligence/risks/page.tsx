@@ -1,5 +1,4 @@
-import { IntelligenceScreen } from "@/modules/intelligence/components/IntelligenceScreen";
-
-export default function RisksPage() {
-  return <IntelligenceScreen view="risks" />;
+import { CommerceWorkspace } from "@/modules/commerce/CommerceWorkspace";
+export default function Page() {
+  return <CommerceWorkspace view="findings" />;
 }
