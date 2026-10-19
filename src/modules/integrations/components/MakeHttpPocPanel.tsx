@@ -7,11 +7,13 @@ import { storeApi } from "@/shared/lib/store-api";
 import { errorMessage } from "@/shared/lib/error-message";
 import styles from "../tracking-workspace.module.css";
 
+type Account = "A" | "B";
 type Status = {
   available: boolean;
-  mode: "EXISTING_META_TEST_CONNECTION";
+  mode: "TWO_FIXED_META_TEST_CONNECTIONS";
   merchantOAuth: false;
   persistsData: false;
+  accounts: Record<Account, { ready: boolean; accountId: string | null }>;
 };
 
 type Insight = {
@@ -27,7 +29,10 @@ type Insight = {
 };
 
 type Result = {
-  mode: "EXISTING_META_TEST_CONNECTION";
+  mode: "TWO_FIXED_META_TEST_CONNECTIONS";
+  selected: Account;
+  accountId: string;
+  verifiedWithRows: boolean;
   merchantOAuth: false;
   persistsData: false;
   fetchedAt: string;
@@ -42,6 +47,7 @@ const endpoint = "/automation/make-meta/http-poc";
 export function MakeHttpPocPanel() {
   const { store } = useSession();
   const status = useStoreResource<Status>(store ? endpoint : null);
+  const [selected, setSelected] = useState<Account>("A");
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -50,51 +56,73 @@ export function MakeHttpPocPanel() {
     return null;
   }
 
+  const account = status.data.accounts[selected];
   async function run() {
-    if (!store || pending) return;
+    if (!store || pending || !account?.ready) return;
     setPending(true);
     setResult(null);
     setError(null);
     try {
       const response = await storeApi<Result>(store.id, endpoint, {
         method: "POST",
-        body: "{}",
+        body: JSON.stringify({ account: selected }),
         cache: "no-store",
       });
       setResult(response);
     } catch (e) {
-      setError(errorMessage(e, "Make did not return a valid Insights response."));
+      setError(errorMessage(e, "Make did not return a verified report for this account."));
     } finally {
       setPending(false);
     }
   }
 
   return (
-    <section className={styles.card} aria-label="Make HTTP proof of concept">
+    <section className={styles.card} aria-label="Make HTTP account switching test">
       <div className={styles.cardHeader}>
         <div>
-          <h2>Make HTTP connection test</h2>
-          <p>Developer test · existing Meta test account only</p>
+          <h2>Make A/B Meta account test</h2>
+          <p>Development only · two independent Facebook reporting connections</p>
         </div>
       </div>
       <p>
-        This tests Metrico backend → Make webhook → Meta Insights → Metrico.
-        It does not log a merchant into Facebook, switch Meta accounts, send CAPI
-        events, or save data to your dashboards.
+        Choose A, then B, then A again. Metrico sends the selector to Make,
+        which routes to the corresponding fixed Facebook connection.
+        Each returned report must match the expected ad account or Metrico rejects it.
+        This does not authorize new merchants, send CAPI events, or save reports.
       </p>
-      <button type="button" className="secondary-button" disabled={pending} onClick={() => void run()}>
-        {pending ? "Reading Meta insights…" : "Run HTTP Insights test"}
+      <label>
+        Select Meta test account
+        <select value={selected} disabled={pending} onChange={(event) => {
+          setSelected(event.target.value as Account);
+          setError(null);
+          setResult(null);
+        }}>
+          <option value="A">Account A — original connection</option>
+          <option value="B">Account B — second Facebook login</option>
+        </select>
+      </label>
+      <p>
+        Expected Meta ad account: <strong>{account?.accountId ?? "Not configured"}</strong>
+        {" · "}{account?.ready ? "Configured for this test store" : "Unavailable until backend configuration is set"}
+      </p>
+      <button type="button" className="secondary-button" disabled={pending || !account?.ready} onClick={() => void run()}>
+        {pending ? "Fetching insights…" : `Fetch Account ${selected} insights`}
       </button>
       {error ? <p role="alert">{error}</p> : null}
       {result ? (
         <div role="status" aria-live="polite">
           <p>
-            Make responded at {new Date(result.fetchedAt).toLocaleString()}.
-            {" "}{result.count} ad-level report{result.count === 1 ? "" : "s"} returned.
+            Selected <strong>{result.selected}</strong>, verified expected account
+            {" "}<strong>{result.accountId}</strong>.
+            Make returned {result.count} ad report{result.count === 1 ? "" : "s"}.
           </p>
-          {result.count === 0 ? (
-            <p>Request completed, but this test account has no ad reports for yesterday. This alone does not prove an Ads account with data works.</p>
+          {!result.verifiedWithRows ? (
+            <p>The selected branch responded, but no ad rows were returned.
+              Account-level data isolation cannot be verified with an empty report.</p>
           ) : (
+            <p>All returned report rows matched this account. Repeat with the other account to check separation.</p>
+          )}
+          {result.count > 0 ? (
             <div style={{ overflowX: "auto" }}>
               <table>
                 <thead>
@@ -120,7 +148,7 @@ export function MakeHttpPocPanel() {
               </table>
               {result.count > 20 ? <p>Showing 20 of {result.count} records.</p> : null}
             </div>
-          )}
+          ) : null}
           <p>{result.note}</p>
         </div>
       ) : null}
