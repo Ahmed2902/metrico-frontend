@@ -17,6 +17,8 @@ import { useApiResource } from "@/shared/hooks/useApiResource";
 import { trackProductEvent } from "@/shared/lib/analytics";
 import { relativeTime } from "@/shared/lib/format";
 import { MetaIntegrationPanel } from "./MetaIntegrationPanel";
+import { MakeHttpPocPanel } from "./MakeHttpPocPanel";
+import { MakeMerchantPocPanel } from "./MakeMerchantPocPanel";
 import { ShopifyDataPipeline } from "./ShopifyDataPipeline";
 import { ShopifyPrivacyPanel } from "./ShopifyPrivacyPanel";
 import { TrackingDisclosure, TrackingNavigation, MerchantAction } from "./TrackingWorkspace";
@@ -152,6 +154,8 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
         {connected && store ? <PixelIntegrationPanel key={`pixel:${store.id}`} /> : <section className={styles.card}><h2>Metrico Pixel</h2><p>Connect Shopify first. You can then enable storefront tracking here.</p></section>}
         {store && connected ? <MetaIntegrationPanel key={`meta:${store.id}`} oauthConnected={oauthReturn.meta} connectBlockedReason={metaConnectBlocked} /> : <section className={styles.card}><h2>Meta</h2><p>Connect Shopify first, then connect your Facebook and Instagram ad account.</p></section>}
         {launchFeatures.tiktok ? store && connected ? <TikTokIntegrationPanel key={`tiktok:${store.id}`} oauthConnected={oauthReturn.tiktok} connectBlockedReason={tiktokConnectBlocked} /> : <section className={styles.card}><h2>TikTok</h2><p>Connect Shopify first, then choose your TikTok ad account and pixel.</p></section> : null}
+        {store && connected && canManageShopify ? <MakeHttpPocPanel key={`make-http:${store.id}`} /> : null}
+        {store && connected && canManageShopify ? <MakeMerchantPocPanel key={`make-merchant:${store.id}`} /> : null}
       </div>
       <p className={`${styles.muted} ${styles.spaced}`}>Connected means account access is available. The Events page shows whether events have actually reached a platform.</p>
     </div>
