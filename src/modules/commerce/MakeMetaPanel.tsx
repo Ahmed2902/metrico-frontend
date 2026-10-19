@@ -534,8 +534,9 @@ function MakeSettings({
             checked={overlap}
             onChange={(e) => setOverlap(e.target.checked)}
           />
-          I have disabled other server-side senders for this pixel, including
-          Shopify&apos;s native CAPI, to avoid duplicate conversions.
+          I have disabled other browser and server trackers for this pixel,
+          including Shopify&apos;s native Meta tracking, to avoid duplicate
+          conversions.
         </label>
       ) : null}
       <p>

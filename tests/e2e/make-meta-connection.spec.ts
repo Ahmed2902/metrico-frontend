@@ -183,7 +183,7 @@ test("merchant-owned setup, explicit tests and purchase-first limits work on des
   await expect(save).toBeDisabled();
   await page
     .getByRole("checkbox", {
-      name: /I have disabled other server-side senders/,
+      name: /I have disabled other browser and server trackers/,
     })
     .check();
   await save.click();
