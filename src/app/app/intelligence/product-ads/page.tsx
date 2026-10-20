@@ -1,4 +1,5 @@
-import { notFound } from "next/navigation";
-export default function RetiredPage() {
-  notFound();
+import { ProductAdsScreen } from "@/modules/analytics/components/ProductAdsScreen";
+
+export default function ProductAdsPage() {
+  return <ProductAdsScreen />;
 }

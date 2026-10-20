@@ -1,9 +1,10 @@
-import { MakeMetaWorkspace } from "@/modules/commerce/MakeMetaWorkspace";
-export default async function Page({
+import { MetaEntityDetailScreen } from "@/modules/ads/components/MetaEntityDetailScreen";
+
+export default async function AdSetDetailPage({
   params,
 }: {
   params: Promise<{ adSetId: string }>;
 }) {
   const { adSetId } = await params;
-  return <MakeMetaWorkspace level="adset" entityId={adSetId} />;
+  return <MetaEntityDetailScreen kind="adset" entityId={adSetId} />;
 }

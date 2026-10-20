@@ -2,11 +2,11 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 const read = p => readFileSync(new URL('../../'+p, import.meta.url), 'utf8');
-test('merchant navigation and launch policy have no advertising setup', () => {
+test('native marketing, Make reports and commerce features coexist in navigation', () => {
  const nav = read('src/modules/shell/navigation.ts');
- assert.doesNotMatch(nav, /label: "Marketing"|label: "Product × Ads"|label: "Mappings"/);
- assert.match(read('src/shared/config/features.ts'), /tiktok: false/);
- assert.match(read('src/shared/config/features.ts'), /googleAds: false/);
+ for (const label of ['Marketing','Product × Ads','Mappings','Make reports','Weekly briefs','Refunds']) assert.ok(nav.includes(label), label);
+ assert.match(read('src/shared/config/features.ts'), /NEXT_PUBLIC_ENABLE_TIKTOK/);
+ assert.match(read('src/shared/config/features.ts'), /NEXT_PUBLIC_ENABLE_GOOGLE_ADS === "true"/);
 });
 test('public product explains all six analyses without requiring manual input', () => {
  const source = read('src/modules/commerce/CommerceMarketing.tsx');

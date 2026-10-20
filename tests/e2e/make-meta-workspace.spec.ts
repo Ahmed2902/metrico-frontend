@@ -124,9 +124,9 @@ test("Meta overview, hierarchy and detail routes are active and use saved data",
   page,
 }, info) => {
   const requests = await setup(page);
-  await page.goto("/app/ads");
+  await page.goto("/app/make-meta");
   await expect(
-    page.getByRole("heading", { name: "Meta Ads", exact: true }),
+    page.getByRole("heading", { name: "Meta via Make", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Campaign alpha", exact: true }),
@@ -134,7 +134,7 @@ test("Meta overview, hierarchy and detail routes are active and use saved data",
   await page.getByLabel("Reporting window").selectOption("28");
   await expect(page).toHaveURL(/days=28/);
   await page
-    .getByRole("navigation", { name: "Meta Ads views" })
+    .getByRole("navigation", { name: "Make reports views" })
     .getByRole("link", { name: "Campaigns", exact: true })
     .click();
   await expect(
@@ -142,14 +142,14 @@ test("Meta overview, hierarchy and detail routes are active and use saved data",
   ).toBeVisible();
   await expect(page.getByLabel("Reporting window")).toHaveValue("28");
   await page
-    .getByRole("navigation", { name: "Meta Ads views" })
+    .getByRole("navigation", { name: "Make reports views" })
     .getByRole("link", { name: "Ad sets", exact: true })
     .click();
   await expect(
     page.getByRole("link", { name: "Ad set alpha", exact: true }),
   ).toBeVisible();
   await page
-    .getByRole("navigation", { name: "Meta Ads views" })
+    .getByRole("navigation", { name: "Make reports views" })
     .getByRole("link", { name: "Ads", exact: true })
     .click();
   await page.getByRole("link", { name: "Ad alpha", exact: true }).click();
@@ -180,7 +180,7 @@ test("Events opens the Make delivery ledger instead of redirecting to storefront
   page,
 }) => {
   const requests = await setup(page);
-  await page.goto("/app/events");
+  await page.goto("/app/make-meta/events");
   await expect(
     page.getByRole("heading", { name: "Meta CAPI events" }),
   ).toBeVisible();
@@ -196,7 +196,7 @@ test("Make testing is available to members without mutation controls", async ({
   page,
 }) => {
   await setup(page, "MEMBER");
-  await page.goto("/app/testing");
+  await page.goto("/app/make-meta/testing");
   await expect(
     page.getByRole("heading", { name: "Meta connection & CAPI testing" }),
   ).toBeVisible();

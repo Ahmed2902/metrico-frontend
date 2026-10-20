@@ -35,7 +35,7 @@ export function WorkspaceSectionNav() {
       {workspace.children.map((child) => {
         const active = childActive(pathname, child.href);
         const href =
-          workspace.href === "/app/ads"
+          workspace.href === "/app/ads" || workspace.href === "/app/make-meta"
             ? preserveMarketingScope(child.href, searchParams)
             : child.href;
         return (

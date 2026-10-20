@@ -422,6 +422,15 @@ export function CommerceWorkspace({
 
   return (
     <div className="commerce-workspace">
+      {productId ? (
+        <p>
+          <Link
+            href={`/app/products/${encodeURIComponent(productId)}/economics`}
+          >
+            Product economics & detailed analytics →
+          </Link>
+        </p>
+      ) : null}
       <header className="commerce-heading">
         <div>
           <span className="commerce-eyebrow">
@@ -535,7 +544,12 @@ export function CommerceWorkspace({
                             (f) => (f.state ?? "OPEN") === "OPEN",
                           ).length
                         }{" "}
-                        open {data.findings.filter((f) => (f.state ?? "OPEN") === "OPEN").length === 1 ? "finding" : "findings"}
+                        open{" "}
+                        {data.findings.filter(
+                          (f) => (f.state ?? "OPEN") === "OPEN",
+                        ).length === 1
+                          ? "finding"
+                          : "findings"}
                       </h2>
                     </div>
                     <Link href="/app/intelligence">Review findings</Link>

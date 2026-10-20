@@ -1,4 +1,5 @@
-import { MakeMetaWorkspace } from "@/modules/commerce/MakeMetaWorkspace";
-export default function Page() {
-  return <MakeMetaWorkspace overview />;
+import { ProviderNeutralAdsScreen } from "@/modules/ads/components/ProviderNeutralAdsScreen";
+
+export default function AdsPage() {
+  return <ProviderNeutralAdsScreen />;
 }

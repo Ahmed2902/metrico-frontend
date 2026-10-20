@@ -128,7 +128,7 @@ export default function PrivacyPage() {
           applies.
         </p>
         <p>
-          The current optional Meta connection uses the merchant&apos;s own Make
+          An optional Meta transport uses the merchant&apos;s own Make
           workspace. Make processes selected account/ad reports and, when the
           merchant enables CAPI, permitted event names, stable event IDs, page
           URLs, event times, purchase facts, Meta click/browser identifiers and

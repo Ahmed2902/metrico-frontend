@@ -129,10 +129,10 @@ function MakeMetaReport({
   const title = entityId
     ? (data?.items[0]?.name ?? `${titles[level]} detail`)
     : overview
-      ? "Meta Ads"
+      ? "Meta via Make"
       : titles[level];
   const href = (kind: Level, id: string) =>
-    `/app/ads/${routes[kind]}/${encodeURIComponent(id)}?days=${days}${data?.accountId ? `&accountId=${encodeURIComponent(data.accountId)}` : ""}`;
+    `/app/make-meta/${routes[kind]}/${encodeURIComponent(id)}?days=${days}${data?.accountId ? `&accountId=${encodeURIComponent(data.accountId)}` : ""}`;
   return (
     <div className="commerce-workspace">
       <header className="commerce-heading">
@@ -147,7 +147,7 @@ function MakeMetaReport({
             spends no Make execution credits.
           </p>
         </div>
-        <Link className="secondary-button" href="/app/integrations">
+        <Link className="secondary-button" href="/app/make-meta/testing">
           Manage Meta connection
         </Link>
       </header>
@@ -222,7 +222,7 @@ function MakeMetaReport({
                 and run the Insights test. An account with no advertising
                 activity can return no rows successfully.
               </p>
-              <Link href="/app/integrations">Open connection setup →</Link>
+              <Link href="/app/make-meta/testing">Open connection setup →</Link>
             </section>
           ) : (
             <>
@@ -351,7 +351,7 @@ function MakeMetaReport({
                       </Link>
                     </p>
                   ) : null}
-                  <Link href={`/app/ads/${routes[level]}`}>
+                  <Link href={`/app/make-meta/${routes[level]}`}>
                     Back to {titles[level].toLowerCase()} →
                   </Link>
                 </section>

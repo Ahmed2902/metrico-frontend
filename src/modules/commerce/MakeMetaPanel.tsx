@@ -43,8 +43,10 @@ type Action = (path: string, body?: unknown, method?: string) => Promise<void>;
 
 export function MakeMetaPanel({
   initialOpen = false,
+  allowManualWorkspaceSetup = false,
 }: {
   initialOpen?: boolean;
+  allowManualWorkspaceSetup?: boolean;
 }) {
   const { store } = useSession();
   const [open, setOpen] = useState(initialOpen);
@@ -142,7 +144,7 @@ export function MakeMetaPanel({
               settings.
             </p>
           ) : null}
-          {!c?.connected && canManage ? (
+          {!c?.connected && canManage && allowManualWorkspaceSetup ? (
             <form
               className="make-meta-form"
               onSubmit={(event) => {
@@ -207,6 +209,14 @@ export function MakeMetaPanel({
                 {busy ? "Connecting…" : "Connect my Make workspace"}
               </button>
             </form>
+          ) : null}
+          {!c?.connected && canManage && !allowManualWorkspaceSetup ? (
+            <p>
+              No verified Make reporting connection is configured. Use
+              Connections for the native Meta login or the allowlisted webhook
+              experiment. Merchant self-service Make authorization is not
+              available yet; no team ID or API token is required here.
+            </p>
           ) : null}
           {c?.connected ? (
             <>

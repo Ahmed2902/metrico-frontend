@@ -56,7 +56,9 @@ function MakeCapiView({ testing }: { testing: boolean }) {
               : "Track consented events from Shopify through your Make scenario to Meta. Delivered means Meta acknowledged the matching event; it does not prove attribution or matching quality."}
           </p>
         </div>
-        <Link href={testing ? "/app/events" : "/app/testing"}>
+        <Link
+          href={testing ? "/app/make-meta/events" : "/app/make-meta/testing"}
+        >
           {testing ? "View live delivery ledger →" : "Test or manage sharing →"}
         </Link>
       </header>
@@ -196,9 +198,9 @@ function MakeCapiView({ testing }: { testing: boolean }) {
           ) : null}
           {canManage ? (
             <p>
-              Use <Link href="/app/testing">Meta testing</Link> to verify the
-              connection, run a synthetic test, pause sharing or change attempt
-              limits.
+              Use <Link href="/app/make-meta/testing">Meta testing</Link> to
+              verify the connection, run a synthetic test, pause sharing or
+              change attempt limits.
             </p>
           ) : (
             <p>

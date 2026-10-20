@@ -194,3 +194,78 @@ test("expanded Shopify and Meta steps fit inside their connection cards", async 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2)).toBe(true);
   await page.screenshot({ path: `artifacts/browser/tracking-pages/expanded-connections-${info.project.name}.png`, fullPage: true });
 });
+
+test("native connections retain the A/B webhook experiment without merchant API credentials", async ({
+  page,
+}) => {
+  await setup(page);
+  const selected: string[] = [];
+  const endpoint = `${scope}/automation/make-meta/http-poc`;
+  await page.route(`**${endpoint}`, async (route) => {
+    if (route.request().method() === "GET")
+      return route.fulfill({
+        json: {
+          available: true, merchantAuthorization: { configured: false, method: "MAKE_CREDENTIAL_REQUESTS", requiresMakeLogin: true, needsPartnerOrEnterprise: true, attachesToMetrico: false },
+          mode: "TWO_FIXED_META_TEST_CONNECTIONS",
+          persistsData: false,
+          merchantOAuth: false,
+          accounts: {
+            A: { ready: true, accountId: "11111" },
+            B: { ready: true, accountId: "22222" },
+          },
+        },
+      });
+    const { account } = route.request().postDataJSON();
+    selected.push(account);
+    const id = account === "A" ? "11111" : "22222";
+    return route.fulfill({
+      json: {
+        mode: "TWO_FIXED_META_TEST_CONNECTIONS",
+        selected: account,
+        accountId: id,
+        verifiedWithRows: true,
+        persistsData: false,
+        merchantOAuth: false,
+        count: 1,
+        insights: [
+          {
+            dateStart: "2026-10-18",
+            accountId: id,
+            campaignName: `Campaign ${account}`,
+            adName: `Ad ${account}`,
+            accountCurrency: "EGP",
+            spend: "10",
+            impressions: "100",
+            clicks: "2",
+            ctr: "2",
+          },
+        ],
+        note: "Each returned row matched its selected account.",
+      },
+    });
+  });
+  await page.goto("/app/integrations");
+  for (const name of ["Meta connection", "TikTok connection"])
+    await expect(page.getByRole("region", { name, exact: true })).toBeVisible();
+  await expect(page.getByLabel("Make team ID")).toHaveCount(0);
+  await expect(page.getByLabel("Make API token")).toHaveCount(0);
+  const panel = page.getByRole("region", {
+    name: "Make HTTP account switching test",
+  });
+  for (const account of ["A", "B", "A"]) {
+    await panel.getByLabel("Select Meta test account").selectOption(account);
+    await panel
+      .getByRole("button", { name: `Fetch Account ${account} insights` })
+      .click();
+    await expect(
+      panel.getByRole("cell", { name: `Campaign ${account}`, exact: true }),
+    ).toBeVisible();
+    await expect(
+      panel.getByRole("cell", {
+        name: `Campaign ${account === "A" ? "B" : "A"}`,
+        exact: true,
+      }),
+    ).toHaveCount(0);
+  }
+  expect(selected).toEqual(["A", "B", "A"]);
+});

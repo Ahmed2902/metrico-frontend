@@ -31,6 +31,7 @@ import type {
 const PAGE_SIZE = 50;
 
 type AttributionTab = "CHANNELS" | "META_ADS" | "PATHS" | "MAPPING";
+type SourceRow = PixelAttributionList["items"][number];
 
 export function AttributionScreen() {
   const { store } = useSession();
@@ -109,6 +110,7 @@ export function AttributionScreen() {
   const totalPages = pagination
     ? Math.max(1, Math.ceil(pagination.total / Math.max(1, pagination.limit)))
     : 1;
+  const sourceRows = sources.data?.items ?? [];
   const lastRolledUpAt =
     active.data?.dataQuality?.lastRolledUpAt ??
     sources.data?.dataQuality?.lastRolledUpAt;
@@ -118,11 +120,17 @@ export function AttributionScreen() {
       <PageHeader
         eyebrow="Storefront attribution"
         title="Attribution"
-        description="Review observed traffic sources and first-party paths before Shopify-linked purchases. These observations do not establish causation."
+        description="Compare observed traffic sources and exact Meta-ad touches before Shopify-linked purchases. Journey evidence is descriptive; it does not claim causal lift or replace Shopify commerce truth."
         actions={
           <>
             <Link className="primary-button" href="/app/behavior/sessions">
               Inspect sessions
+            </Link>
+            <Link className="secondary-button" href="/app/ads">
+              Open Marketing
+            </Link>
+            <Link className="secondary-button" href="/app/mappings">
+              Mapping review
             </Link>
             <button
               className="secondary-button"
@@ -179,7 +187,7 @@ export function AttributionScreen() {
           <section className="v1-context-bar attribution-context-bar">
             <div className="v1-context-main">
               <SourceBadge source="STRIDE" label="First-party journey" />
-              <strong>Observed traffic sources and journeys</strong>
+              <strong>Observed provider and source journeys</strong>
               <span>
                 {range.from} → {range.to} · last storefront event{" "}
                 {relativeTime(pixel?.lastEventAt)}
@@ -188,6 +196,30 @@ export function AttributionScreen() {
             <div className="v1-context-caveat">
               <span>Journey rollup {relativeTime(lastRolledUpAt)}</span>
             </div>
+          </section>
+
+          <section
+            className="attribution-provider-grid"
+            aria-label="Paid source attribution summary"
+          >
+            <ProviderSummary
+              provider="meta"
+              label="Meta"
+              icon="M"
+              rows={providerRows(sourceRows, ["META", "FACEBOOK", "INSTAGRAM"])}
+            />
+            <ProviderSummary
+              provider="tiktok"
+              label="TikTok"
+              icon="♪"
+              rows={providerRows(sourceRows, ["TIKTOK"])}
+            />
+            <ProviderSummary
+              provider="google"
+              label="Google"
+              icon="G"
+              rows={providerRows(sourceRows, ["GOOGLE", "GOOGLE_ADS"])}
+            />
           </section>
 
           <section className="v1-data-surface attribution-surface">
@@ -206,6 +238,15 @@ export function AttributionScreen() {
               </button>
               <button
                 className={
+                  tab === "META_ADS" ? "filter-chip active" : "filter-chip"
+                }
+                type="button"
+                onClick={() => changeTab("META_ADS")}
+              >
+                Exact Meta ads
+              </button>
+              <button
+                className={
                   tab === "PATHS" ? "filter-chip active" : "filter-chip"
                 }
                 type="button"
@@ -214,6 +255,17 @@ export function AttributionScreen() {
                 onClick={() => changeTab("PATHS")}
               >
                 Journey paths{advancedAllowed ? "" : " · Pro"}
+              </button>
+              <button
+                className={
+                  tab === "MAPPING" ? "filter-chip active" : "filter-chip"
+                }
+                type="button"
+                disabled={!advancedAllowed}
+                title={!advancedAllowed ? "Pro feature" : undefined}
+                onClick={() => changeTab("MAPPING")}
+              >
+                Mapping evidence{advancedAllowed ? "" : " · Pro"}
               </button>
             </div>
 
@@ -237,8 +289,8 @@ export function AttributionScreen() {
             {billing.data && billing.data.accessActive && !advancedAllowed ? (
               <StatePanel
                 eyebrow="PRO"
-                title="Multi-session journey paths are available on Pro."
-                description="Source-level observations remain available. Pro adds first-party path exploration."
+                title="Journey paths and Pixel-assisted mapping evidence are available on Pro."
+                description="Source-level and exact-ad attribution remain available. Pro adds cross-session path analysis and first-party Product × Ads mapping evidence."
               />
             ) : null}
 
@@ -321,6 +373,67 @@ export function AttributionScreen() {
     setTab(next);
     setPage(1);
   }
+}
+
+function ProviderSummary({
+  provider,
+  label,
+  icon,
+  rows,
+}: {
+  provider: "meta" | "tiktok" | "google";
+  label: string;
+  icon: string;
+  rows: SourceRow[];
+}) {
+  const available = rows.length > 0;
+  const labels = rows.map((row) =>
+    sourceLabel(row.source ?? row.dimensionKey.replace(/^source:/, "")),
+  );
+  return (
+    <article
+      className={`attribution-provider-card attribution-provider-${provider}`}
+    >
+      <div className="attribution-provider-identity">
+        <i aria-hidden="true">{icon}</i>
+        <div>
+          <span>Observed source</span>
+          <strong>{label}</strong>
+        </div>
+      </div>
+      <div className="attribution-provider-metrics">
+        <div>
+          <span>Source rows</span>
+          <strong>
+            {available ? formatNumber(rows.length) : "Unavailable"}
+          </strong>
+        </div>
+        <div>
+          <span>Metrics</span>
+          <strong>{available ? "Source-level" : "Unavailable"}</strong>
+        </div>
+        <div>
+          <span>Overlap</span>
+          <strong>{available ? "Not summed" : "Unavailable"}</strong>
+        </div>
+      </div>
+      {available ? (
+        <p className="mt-3 text-xs opacity-70">
+          {labels.join(" · ")}. Source rows can overlap across the same journey,
+          so Metrico does not infer unique provider totals in the browser.
+        </p>
+      ) : null}
+    </article>
+  );
+}
+
+function providerRows(rows: SourceRow[], aliases: string[]) {
+  const normalized = new Set(aliases.map((value) => value.toUpperCase()));
+  return rows.filter((item) =>
+    normalized.has(
+      (item.source ?? item.dimensionKey.replace(/^source:/, "")).toUpperCase(),
+    ),
+  );
 }
 
 function SourceAttributionTable({ data }: { data: PixelAttributionList }) {
@@ -636,6 +749,11 @@ function MappingEvidenceTable({
                         status={item.suggestion.status}
                         tone={mappingSuggestionTone(item.suggestion.status)}
                       />
+                    </td>
+                    <td>
+                      <Link className="row-action" href="/app/mappings">
+                        Review mapping ↗
+                      </Link>
                     </td>
                   </tr>
                 );

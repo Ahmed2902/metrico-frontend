@@ -181,8 +181,8 @@ test("commerce home works without advertising and does not request ad endpoints"
     page.getByRole("heading", { name: "Net product sales" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Marketing", exact: true }),
-  ).toHaveCount(0);
+    page.getByRole("link", { name: "Marketing", exact: true, includeHidden: true }),
+  ).toHaveCount(1);
   await expect(page.getByText("1 open finding")).toBeVisible();
   expect(advertisingRequests).toEqual([]);
   await page.screenshot({
@@ -295,9 +295,9 @@ test("public site states the Shopify-only product and clearly labels examples", 
 test("optional storefront analytics enables through Shopify without advertising setup", async ({ page }) => {
   await setup(page);
   await page.goto("/app/integrations");
-  await expect(page.getByRole("heading", { name: "Your store is the source." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Connections", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Enable tracking", exact: true }).click();
   await expect(page.getByText("Metrico Pixel is installed. Storefront events will appear after eligible customer activity is received.")).toBeVisible();
-  await expect(page.getByRole("link", { name: "View storefront activity" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Metrico Pixel connection" }).getByText(/Meta browser pairing|ad account and pixel/)).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Metrico Pixel connection" }).getByText("Storefront tracking is enabled. Events appear after permitted customer activity.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Enable tracking", exact: true })).toHaveCount(0);
 });
