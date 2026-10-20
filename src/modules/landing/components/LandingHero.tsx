@@ -6,7 +6,7 @@ export function LandingHero() {
     <section id="top" className="metrico-hero">
       <div className="metrico-hero-container">
         <div className="metrico-hero-copy">
-          <p className="metrico-hero-eyebrow">Server-side tracking. Clearer Shopify decisions.</p>
+          <p className="metrico-hero-eyebrow">Commerce intelligence. Clearer Shopify decisions.</p>
           <h1>Know what&apos;s working.<br />Know what to do next.</h1>
           <p className="metrico-hero-description">
             Understand Shopify sales, margins, refunds and stock automatically. Add connected advertising and consented tracking when you need them.

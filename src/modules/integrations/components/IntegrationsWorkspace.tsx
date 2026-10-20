@@ -18,7 +18,7 @@ export function IntegrationsWorkspace({ oauthReturn }: { oauthReturn: Integratio
   const { store, reloadStores } = useSession();
   const router = useRouter();
   useEffect(() => {
-    if (window.location.hash === "#signal-quality") router.replace("/app/events#advanced-events");
+    if (window.location.hash === "#signal-quality") router.replace("/app/behavior");
   }, [router]);
   const hasGoogleOAuthReturn = launchFeatures.googleAds && Boolean(oauthReturn.googleAds || oauthReturn.googleAdsError);
   const handledGoogleOAuth = useRef(false);

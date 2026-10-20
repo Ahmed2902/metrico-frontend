@@ -44,7 +44,6 @@ const comparisonRows = [
   ["Advanced Attribution Paths", "—", "Included"],
   ["Current recommendations", "Up to 10", "Up to 50"],
   ["Read-only MCP", "Included", "Included"],
-  ["Server-side purchase delivery", "Selected paid channel", "Configured multi-channel"],
 ] as const;
 
 export function PricingSection({ standalone = false }: { standalone?: boolean } = {}) {
@@ -110,7 +109,7 @@ export function PricingSection({ standalone = false }: { standalone?: boolean } 
             </tbody>
           </table>
           <footer className="metrico-comparison-footer">
-            <p>Server-side purchase delivery depends on your connected providers and plan. Metrico shows the capabilities available for your store.</p>
+            <p>Available reporting depends on your authorized accounts and data coverage. Shopify remains the source for store revenue.</p>
             <TrackedLink href="/install" className="metrico-comparison-cta" event="pricing_cta_click" properties={{ plan: "comparison" }}>
               Explore plans in Shopify <span aria-hidden="true">↗</span>
             </TrackedLink>

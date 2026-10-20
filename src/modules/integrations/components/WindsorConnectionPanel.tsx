@@ -350,11 +350,7 @@ export function WindsorConnectionPanel() {
         <p role="status">{connection.lastError}</p>
       ) : null}
       <p className={styles.muted}>
-        Insights only. This connection does not send CAPI events. Existing
-        storefront tracking and conversion delivery remain managed separately.
-        Disconnecting here stops Metrico’s imports; revoke Windsor’s Facebook
-        permission in Facebook to revoke the provider itself.
-      </p>
+        Reporting imports run through Metrico’s backend. Conversion delivery is unavailable in this release.</p>
     </section>
   );
 }

@@ -1,4 +1,3 @@
-import { launchFeatures } from "@/shared/config/features";
 
 export type NavIconName =
   | "overview"
@@ -117,8 +116,6 @@ export const navGroups: NavGroup[] = [];
 export const utilityNav: NavItem[] = [
   { label: "Plan & billing", href: "/app/billing", icon: "settings" },
   { label: "Connections", href: "/app/integrations", icon: "integrations" },
-  { label: "Events", href: "/app/events", icon: "activity" },
-  ...(launchFeatures.reviewTesting ? [{ label: "Testing", href: "/app/testing", icon: "quality" as const }] : []),
   { label: "Developer", href: "/app/developer/mcp", icon: "settings" },
   { label: "Data quality", href: "/app/settings/data-quality", icon: "quality" },
   { label: "Commerce coverage", href: "/app/settings/data-quality/commerce", icon: "quality" },
@@ -152,8 +149,7 @@ export function childActive(pathname: string, href: string) {
 export function primaryActiveHref(pathname: string) {
   if (pathname.startsWith("/app/billing")) return "/app/billing";
   if (pathname.startsWith("/app/developer")) return "/app/developer/mcp";
-  if (pathname.startsWith("/app/events")) return "/app/events";
-  if (pathname.startsWith("/app/testing")) return "/app/testing";
+  if (pathname.startsWith("/app/events")) return "/app/behavior";
   if (pathname.startsWith("/app/integrations")) return "/app/integrations";
   if (pathname.startsWith("/app/settings/data-quality")) return "/app/settings/data-quality";
   if (pathname.startsWith("/app/settings")) return "/app/settings";

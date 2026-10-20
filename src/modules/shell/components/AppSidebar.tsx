@@ -65,7 +65,7 @@ export function AppSidebar({ open = false, onClose }: { open?: boolean; onClose?
         <section className="stride-nav-group">
           <span className="stride-v2-nav-label">System</span>
           <div className="stride-v2-nav-list">
-            {utilityNav.filter(item => item.href !== "/app/testing" || store?.role === "OWNER" || store?.role === "ADMIN").map((item) => (
+            {utilityNav.map((item) => (
               <NavLink
                 key={item.href}
                 item={item}

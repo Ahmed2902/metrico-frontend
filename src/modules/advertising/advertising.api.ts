@@ -68,31 +68,6 @@ export function getMetaStatus(storeId: string) {
   return providerStoreApi<MetaStatus>(storeId, "meta", "/status");
 }
 
-export type ManualMetaTokenResult = {
-  connectionMethod: "MANUAL_TOKEN";
-  scopes: string[];
-  tokenExpiresAt: string | null;
-  accessibleAdAccounts: number;
-};
-
-export function connectManualMetaToken(storeId: string, input: {
-  accessToken: string; appId: string; appSecret: string;
-}) {
-  return providerStoreApi<ManualMetaTokenResult>(storeId, "meta", "/manual-token", {
-    method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify(input),
-  });
-}
-
-export function connectManualMetaCapi(storeId: string, input: {
-  accessToken: string; datasetId: string; testEventCode: string;
-}) {
-  return providerStoreApi<import("@/modules/conversions/conversions.api").Destination>(storeId, "meta", "/manual-capi", {
-    method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify(input),
-  });
-}
-
 export function getTikTokStatus(storeId: string) {
   return providerStoreApi<TikTokStatus>(storeId, "tiktok", "/status");
 }

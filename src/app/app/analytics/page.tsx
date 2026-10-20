@@ -1,4 +1,4 @@
-import { AcquisitionPanel } from "@/modules/conversions/SignalQualityPanel";
+import { AcquisitionPanel } from "@/modules/analytics/components/AcquisitionPanel";
 import { ProviderNeutralAnalyticsScreen } from "@/modules/analytics/components/ProviderNeutralAnalyticsScreen";
 
 export default function AnalyticsPage() {

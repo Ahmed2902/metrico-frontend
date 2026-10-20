@@ -44,7 +44,7 @@ export function AdvertisingProviderScope({ provider }: { provider: AdvertisingPr
         <small>Provider attribution remains separate from Shopify commerce truth.</small>
       </div>
       <div className="currency-switcher" role="group" aria-label="Advertising provider">
-        <Link className="text-action" href="/app/ads?source=make">Meta via Make</Link>
+        <Link className="text-action" href="/app/ads?source=windsor">Meta via Windsor</Link>
         {providers.map((item) => (
           <button
             key={item.value}

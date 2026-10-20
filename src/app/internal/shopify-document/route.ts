@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
       return unavailable();
     if (
       (!launchFeatures.tiktok && source.pathname === "/app/ads/tiktok") ||
-      (!launchFeatures.reviewTesting && source.pathname === "/app/testing")
+      source.pathname === "/app/testing"
     )
       return new NextResponse("This route is unavailable.", { status: 404 });
     const result = await fetch(source, {

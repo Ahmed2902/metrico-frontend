@@ -2,10 +2,10 @@ import Link from "next/link";
 
 const outcomes = [
   {
-    label: "Server-side tracking",
-    title: "Help your ad platforms see the sale.",
-    body: "Share eligible, consented Shopify shopping events through Meta CAPI and TikTok Events API.",
-    href: "/product/server-side-conversions",
+    label: "Storefront attribution",
+    title: "Understand where your sales begin.",
+    body: "Connect observed storefront visits and campaign tags with Shopify orders.",
+    href: "/product/stride-pixel",
     link: "Explore tracking",
   },
   {

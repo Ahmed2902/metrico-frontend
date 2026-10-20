@@ -35,7 +35,7 @@ export type BillingState = {
     visitorJourneys: boolean;
     advancedAttribution: boolean;
     crossChannelIntelligence: boolean;
-    serverSideConversions: "SELECTED_PROVIDER" | "ALL_CONFIGURED_PROVIDERS";
+    serverSideConversions: "NONE" | "SELECTED_PROVIDER" | "ALL_CONFIGURED_PROVIDERS";
   }>;
   entitlements: {
     maxAdChannels: number | null;
@@ -44,7 +44,7 @@ export type BillingState = {
     visitorJourneys: boolean;
     advancedAttribution: boolean;
     crossChannelIntelligence: boolean;
-    serverSideConversions: "SELECTED_PROVIDER" | "ALL_CONFIGURED_PROVIDERS";
+    serverSideConversions: "NONE" | "SELECTED_PROVIDER" | "ALL_CONFIGURED_PROVIDERS";
   };
 };
 

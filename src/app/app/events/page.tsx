@@ -1,5 +1,2 @@
-import { EventsScreen } from "@/modules/conversions/EventsScreen";
-import { MakeDeliveryPanel } from "@/modules/conversions/MakeDeliveryPanel";
-export default async function EventsPage({ searchParams }: { searchParams: Promise<{ source?: string }> }) {
-  return (await searchParams).source === "make" ? <MakeDeliveryPanel /> : <EventsScreen />;
-}
+import { redirect } from "next/navigation";
+export default function EventsPage() { redirect("/app/behavior"); }

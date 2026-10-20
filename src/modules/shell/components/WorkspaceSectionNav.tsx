@@ -32,7 +32,7 @@ export function WorkspaceSectionNav() {
         return (
           <Link
             key={child.href}
-            href={searchParams.get("source") === "make" && ["/app/ads/creatives", "/app/intelligence/product-ads", "/app/mappings"].includes(child.href) ? child.href : href}
+            href={href}
             className={active ? "stride-workspace-tab active" : "stride-workspace-tab"}
             aria-current={active ? "page" : undefined}
           >
@@ -55,3 +55,4 @@ function preserveMarketingScope(pathname: string, searchParams: ReadonlyURLSearc
 }
 
 type ReadonlyURLSearchParams = ReturnType<typeof useSearchParams>;
+

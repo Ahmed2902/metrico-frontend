@@ -17,10 +17,7 @@ import { useApiResource } from "@/shared/hooks/useApiResource";
 import { trackProductEvent } from "@/shared/lib/analytics";
 import { relativeTime } from "@/shared/lib/format";
 import { MetaIntegrationPanel } from "./MetaIntegrationPanel";
-import { MakeConnectionPanel } from "./MakeConnectionPanel";
 import { WindsorConnectionPanel } from "./WindsorConnectionPanel";
-import { MakeHttpPocPanel } from "./MakeHttpPocPanel";
-import { MakeMerchantPocPanel } from "./MakeMerchantPocPanel";
 import { ShopifyDataPipeline } from "./ShopifyDataPipeline";
 import { ShopifyPrivacyPanel } from "./ShopifyPrivacyPanel";
 import { TrackingDisclosure, TrackingNavigation, MerchantAction } from "./TrackingWorkspace";
@@ -131,11 +128,11 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
   if (!oauthReady) return <div className="feature-page"><StatePanel tone={oauthError ? "error" : undefined} title={oauthError ? "We couldn’t finish your connection." : "Finishing your connection…"} description={oauthError ?? "Selecting the correct Shopify store before loading your accounts."} action={oauthError ? <button className="secondary-button" onClick={() => { handledOAuth.current = false; setOauthError(null); setOauthRetry(value => value + 1); }}>Try again</button> : undefined} /></div>;
   return (
     <div className={`feature-page ${styles.page}`}>
-      <PageHeader title="Connections" eyebrow="Store setup" description="Connect your store and ad accounts. We’ll show you any steps you need to finish in Shopify, Meta or TikTok." actions={<Link className="secondary-button" href="/app/events">View events</Link>} />
+      <PageHeader title="Connections" eyebrow="Store setup" description="Connect your store and ad accounts. We’ll show you any steps you need to finish in Shopify, Meta or TikTok." actions={<Link className="secondary-button" href="/app/behavior">View store activity</Link>} />
       <TrackingNavigation current="connections" />
       {billing.error ? <StatePanel tone="error" title="We couldn’t check your plan." action={<button className="secondary-button" onClick={() => void billing.reload()}>Try again</button>} /> : null}
       {billing.data && !billing.data.accessActive ? <StatePanel title="Your plan needs attention before paid connections can be used." action={<Link className="secondary-button" href="/app/billing">Review plan</Link>} /> : null}
-      {oauthReturn.shopify || oauthReturn.meta || oauthReturn.tiktok ? <p className={styles.notice} role="status">Sign-in complete. Finish account and pixel selection in the relevant card below.</p> : null}
+      {oauthReturn.shopify || oauthReturn.meta || oauthReturn.tiktok ? <p className={styles.notice} role="status">Sign-in complete. Finish account selection in the relevant card below.</p> : null}
       {oauthReturn.metaError ? <StatePanel tone="error" title="Meta was not connected." description={providerError("Meta", oauthReturn.metaError)} /> : null}
       {launchFeatures.tiktok && oauthReturn.tiktokError ? <StatePanel tone="error" title="TikTok was not connected." description={providerError("TikTok", oauthReturn.tiktokError)} /> : null}
       {shopifyDisconnectError ? <StatePanel tone="error" title="Shopify was not disconnected." description={shopifyDisconnectError} /> : null}
@@ -155,13 +152,10 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
         </section>
         {connected && store ? <PixelIntegrationPanel key={`pixel:${store.id}`} /> : <section className={styles.card}><h2>Metrico Pixel</h2><p>Connect Shopify first. You can then enable storefront tracking here.</p></section>}
         {store && connected ? <MetaIntegrationPanel key={`meta:${store.id}`} oauthConnected={oauthReturn.meta} connectBlockedReason={metaConnectBlocked} /> : <section className={styles.card}><h2>Meta</h2><p>Connect Shopify first, then connect your Facebook and Instagram ad account.</p></section>}
-        {launchFeatures.tiktok ? store && connected ? <TikTokIntegrationPanel key={`tiktok:${store.id}`} oauthConnected={oauthReturn.tiktok} connectBlockedReason={tiktokConnectBlocked} /> : <section className={styles.card}><h2>TikTok</h2><p>Connect Shopify first, then choose your TikTok ad account and pixel.</p></section> : null}
+        {launchFeatures.tiktok ? store && connected ? <TikTokIntegrationPanel key={`tiktok:${store.id}`} oauthConnected={oauthReturn.tiktok} connectBlockedReason={tiktokConnectBlocked} /> : <section className={styles.card}><h2>TikTok</h2><p>Connect Shopify first, then choose your TikTok ad account.</p></section> : null}
         {store && connected ? <WindsorConnectionPanel key={`windsor:${store.id}`} /> : null}
-        {store && connected ? <MakeConnectionPanel key={`make:${store.id}`} /> : null}
-        {store && connected && canManageShopify ? <MakeHttpPocPanel key={`make-http:${store.id}`} /> : null}
-        {store && connected && canManageShopify ? <MakeMerchantPocPanel key={`make-merchant:${store.id}`} /> : null}
       </div>
-      <p className={`${styles.muted} ${styles.spaced}`}>Connected means account access is available. The Events page shows whether events have actually reached a platform.</p>
+      <p className={`${styles.muted} ${styles.spaced}`}>Connected means account access is available. Windsor imports reporting data. Store activity and attribution are collected separately; conversion delivery is unavailable in this release.</p>
     </div>
   );
 }

@@ -2,21 +2,16 @@
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { useSession } from "@/modules/session/SessionProvider";
-import { launchFeatures } from "@/shared/config/features";
 import styles from "../tracking-workspace.module.css";
 
-export function TrackingNavigation({ current }: { current: "connections" | "events" | "testing" }) {
-  const { store } = useSession();
-  const canManage = store?.role === "OWNER" || store?.role === "ADMIN";
+export function TrackingNavigation({ current }: { current: "connections" | "events" }) {
   const links = [
     { key: "connections", href: "/app/integrations", label: "Connections" },
-    { key: "events", href: "/app/events", label: "Events" },
-    ...(launchFeatures.reviewTesting && canManage ? [{ key: "testing", href: "/app/testing", label: "Testing" }] : []),
+    { key: "events", href: "/app/behavior", label: "Store activity" },
   ];
   return <nav className={styles.navigation} aria-label="Tracking pages">{links.map(link =>
     <Link key={link.key} href={link.href} aria-current={current === link.key ? "page" : undefined}>{link.label}</Link>,
-  )}<Link className="secondary-button" href="/app/events?source=make">Make CAPI deliveries</Link></nav>;
+  )}</nav>;
 }
 
 export function MerchantAction({ title, steps, after, children, optional = false }: {
