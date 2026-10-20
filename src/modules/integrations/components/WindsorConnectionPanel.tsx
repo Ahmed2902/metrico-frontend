@@ -29,6 +29,7 @@ export function WindsorConnectionPanel() {
   const status = useStoreResource<WindsorStatus>("/automation/windsor-meta");
   const { reload } = status;
   const checking = useRef(false);
+  const attempt = useRef(0);
   const [busy, setBusy] = useState(false);
   const [polling, setPolling] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -42,6 +43,7 @@ export function WindsorConnectionPanel() {
     mounted.current = true;
     return () => {
       mounted.current = false;
+      attempt.current += 1;
     };
   }, []);
   const endpoint = `/v1/stores/${store?.id}/automation/windsor-meta`;
@@ -49,12 +51,13 @@ export function WindsorConnectionPanel() {
   const checkConnection = useCallback(async () => {
     if (checking.current) return;
     checking.current = true;
+    const currentAttempt = attempt.current;
     try {
       const result = await api<WindsorStatus>(`${endpoint}/complete`, {
         method: "POST",
         body: "{}",
       });
-      if (mounted.current && result.connection?.connected) {
+      if (mounted.current && currentAttempt === attempt.current && result.connection?.connected) {
         setPolling(false);
         setAuthorizationUrl(null);
         setNotice(
@@ -65,7 +68,7 @@ export function WindsorConnectionPanel() {
     } catch (e) {
       if (e instanceof ApiRequestError && e.code === "WINDSOR_CHECK_COOLDOWN")
         return;
-      if (mounted.current) {
+      if (mounted.current && currentAttempt === attempt.current) {
         setPolling(false);
         setError(
           e instanceof Error ? e.message : "Connection could not be checked.",
@@ -83,6 +86,7 @@ export function WindsorConnectionPanel() {
     const timer = window.setInterval(() => {
       if (++attempts > 20) {
         setPolling(false);
+        setAuthorizationUrl(null);
         window.clearInterval(timer);
         return;
       }
@@ -125,10 +129,13 @@ export function WindsorConnectionPanel() {
 
   async function connect() {
     if (busy) return;
+    attempt.current += 1;
+    setPolling(false);
+    setAuthorizationUrl(null);
     // Open during the click so browser popup protection does not discard the handoff.
     const popup = window.open(
       "about:blank",
-      "metrico-windsor",
+      "_blank",
       "popup,width=760,height=850",
     );
     if (popup) popup.opener = null;
@@ -153,7 +160,9 @@ export function WindsorConnectionPanel() {
         popup?.close();
         return;
       }
-      setAuthorizationUrl(result.authorizationUrl);
+      // Windsor co-user links are single-use. Only offer the link when the
+      // popup was blocked; never offer to reopen a link already navigated to.
+      setAuthorizationUrl(popup ? null : result.authorizationUrl);
       setPolling(true);
       if (popup) popup.location.href = result.authorizationUrl;
       await status.reload();
@@ -226,7 +235,9 @@ export function WindsorConnectionPanel() {
               ? "Working…"
               : connection?.connected
                 ? "Connect another Facebook account"
-                : "Connect Meta"}
+                : connection?.pending
+                  ? "Start new connection"
+                  : "Connect Meta"}
           </button>
           {authorizationUrl ? (
             <p>
@@ -234,6 +245,7 @@ export function WindsorConnectionPanel() {
                 href={authorizationUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => setAuthorizationUrl(null)}
               >
                 Open Facebook connection →
               </a>
@@ -246,6 +258,10 @@ export function WindsorConnectionPanel() {
                 {polling
                   ? "Checking automatically…"
                   : "Return here when finished."}
+              </p>
+              <p className={styles.muted}>
+                If Windsor says “Token is invalid” or its window was closed,
+                choose Start new connection to request a fresh link.
               </p>
               <button
                 className="secondary-button"
@@ -325,6 +341,7 @@ export function WindsorConnectionPanel() {
               className="secondary-button"
               disabled={busy}
               onClick={() => {
+                attempt.current += 1;
                 setPolling(false);
                 setAuthorizationUrl(null);
                 void action("", "DELETE");

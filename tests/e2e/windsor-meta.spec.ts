@@ -28,18 +28,25 @@ type Connection = {
   accounts: Array<{id: string; name: string}>; reportingEnabled: boolean;
   lastSyncAt: string | null; nextSyncAt: string; lastError: string | null;
 };
-async function setup(page: Parameters<typeof installSignedInApiMock>[0], role = "OWNER") {
+async function setup(page: Parameters<typeof installSignedInApiMock>[0], role = "OWNER", popupOpens = false) {
   let connection: Connection | null = null;
   const calls: Array<{method: string; path: string; body: unknown}> = [];
   const state = () => ({ configured: true, connection, capiSupported: false });
-  await page.addInitScript(() => { window.open = () => null; });
+  await page.addInitScript(opens => {
+    window.open = () => opens ? {
+      opener: null,
+      location: { href: "about:blank" },
+      close() {},
+    } as unknown as Window : null;
+  }, popupOpens);
   await installSignedInApiMock(page, {
     "GET /v1/stores": { json: { stores: [{ ...testStore, role }] } },
     [`GET ${root}`]: () => ({ json: state() }),
     [`POST ${root}/authorize`]: request => {
       calls.push({ method: request.method(), path: "authorize", body: request.postDataJSON() });
       connection = { connected: false, pending: true, accountId: null, accounts: [], reportingEnabled: false, lastSyncAt: null, nextSyncAt: "2026-10-20", lastError: null };
-      return { json: { ...state(), authorizationUrl: "https://onboard.windsor.ai/merchant-link?access_token=test-session-only" } };
+      const attempt = calls.filter(call => call.path === "authorize").length;
+      return { json: { ...state(), authorizationUrl: `https://onboard.windsor.ai/merchant-link?access_token=test-session-${attempt}` } };
     },
     [`POST ${root}/complete`]: () => {
       connection = { ...connection!, pending: false, connected: true, accounts: [{ id: "111", name: "Merchant A account" }] };
@@ -76,6 +83,36 @@ test("merchant connects without credentials, completion is checked automatically
   expect(calls.find(c => c.path === "authorize")?.body).toEqual({});
   expect(calls.find(c => c.path === "account")?.body).toEqual({ accountId: "111" });
   expect(calls.filter(c => c.path === "sync")).toHaveLength(1);
+});
+
+test("a successful popup handoff hides the consumed link and offers a fresh authorization attempt", async ({ page }) => {
+  await page.clock.install();
+  const calls = await setup(page, "OWNER", true);
+  await page.goto("/app/integrations");
+  const card = page.getByRole("region", { name: "Meta via Windsor connection" });
+  await card.getByRole("button", { name: "Connect Meta", exact: true }).click();
+  await expect(card.getByRole("button", { name: "Start new connection", exact: true })).toBeEnabled();
+  await expect(card.getByRole("link", { name: "Open Facebook connection" })).toHaveCount(0);
+  await card.getByRole("button", { name: "Start new connection", exact: true }).click();
+  await expect.poll(() => calls.filter(call => call.path === "authorize").length).toBe(2);
+  await expect(card.getByRole("link", { name: "Open Facebook connection" })).toHaveCount(0);
+});
+
+test("a blocked popup exposes a single-use fallback and retries replace it with a fresh link", async ({ page }) => {
+  await page.clock.install();
+  const calls = await setup(page);
+  await page.goto("/app/integrations");
+  const card = page.getByRole("region", { name: "Meta via Windsor connection" });
+  await card.getByRole("button", { name: "Connect Meta", exact: true }).click();
+  const link = card.getByRole("link", { name: "Open Facebook connection" });
+  await expect(link).toHaveAttribute("href", /test-session-1$/);
+  // Prevent external navigation while exercising the real React click handler.
+  await link.evaluate(element => element.addEventListener("click", event => event.preventDefault()));
+  await link.click();
+  await expect(link).toHaveCount(0);
+  await card.getByRole("button", { name: "Start new connection", exact: true }).click();
+  await expect(link).toHaveAttribute("href", /test-session-2$/);
+  expect(calls.filter(call => call.path === "authorize")).toHaveLength(2);
 });
 
 test("members can inspect the connection but cannot start authorization", async ({ page }) => {
