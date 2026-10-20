@@ -195,7 +195,8 @@ test("members see saved status without authorization or send controls", async ({
   page,
 }) => {
   await setup(page, "MEMBER", true);
-  await page.goto("/app/make-meta/testing");
+  await page.goto("/app/integrations");
+  await page.getByRole("button", { name: "Connect Meta through Make", exact: true }).click();
   await expect(
     page.getByText("Ad account: act_999", { exact: true }),
   ).toBeVisible();

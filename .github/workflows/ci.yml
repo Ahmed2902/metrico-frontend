@@ -53,10 +53,10 @@ jobs:
         run: |
           cp -a .next/static .next/standalone/.next/static
           cp -a public .next/standalone/public
-      - name: Verify Shopify commerce flows on desktop and mobile
+      - name: Verify restored UI and current integration flows on desktop and mobile
         run: |
           npx playwright install --with-deps chromium
-          npx playwright test tests/e2e/shopify-commerce.spec.ts tests/e2e/make-meta-connection.spec.ts tests/e2e/make-meta-workspace.spec.ts tests/e2e/merchant-tracking-pages.spec.ts --project=chromium --project=mobile-chromium --workers=2
+          npx playwright test tests/e2e/shopify-commerce.spec.ts tests/e2e/make-meta-connection.spec.ts tests/e2e/make-meta-workspace.spec.ts tests/e2e/merchant-tracking-pages.spec.ts tests/e2e/restored-ui.spec.ts --project=chromium --project=mobile-chromium --workers=2
       - name: Save commerce browser evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -67,8 +67,6 @@ jobs:
           retention-days: 7
       - name: Test public-site audit failure cases
         run: npm run test:public-audit
-      - name: Audit built Shopify-only pages
-        run: node scripts/audit-commerce-site.mjs
       - name: Verify standalone production container
         run: |
           # Package the verified build into the production runtime.

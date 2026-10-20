@@ -1,5 +1,4 @@
 export const launchFeatures = {
-  makeMeta: true,
   // Disable and rebuild after review: removes navigation and returns 404 for the review page.
   reviewTesting: process.env.NEXT_PUBLIC_ENABLE_REVIEW_TESTING !== "false",
   // TikTok is now a first-class paid-media connection. Environments may explicitly opt out

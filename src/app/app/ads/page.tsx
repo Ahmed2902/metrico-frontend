@@ -1,5 +1,6 @@
 import { ProviderNeutralAdsScreen } from "@/modules/ads/components/ProviderNeutralAdsScreen";
-
-export default function AdsPage() {
-  return <ProviderNeutralAdsScreen />;
+import { MakeReportsPanel } from "@/modules/ads/components/MakeReportsPanel";
+export default async function AdsPage({ searchParams }: { searchParams: Promise<{ source?: string }> }) {
+  const query = await searchParams;
+  return query.source === "make" ? <MakeReportsPanel overview /> : <ProviderNeutralAdsScreen />;
 }

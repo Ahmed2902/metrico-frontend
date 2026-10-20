@@ -27,6 +27,7 @@ import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatMoney, formatNumber, titleCase } from "@/shared/lib/format";
 import { getOverviewDashboard } from "../overview.api";
 import { MerchantSetup } from "./MerchantSetup";
+import { CommercePulse } from "./CommercePulse";
 import { HomeFreshness, paidFreshnessItems } from "./HomeFreshness";
 import { HomePerformanceChart } from "./HomePerformanceChart";
 import { HomeStorefrontFunnel } from "./HomeStorefrontFunnel";
@@ -529,6 +530,8 @@ export function OverviewScreen() {
           </div>
         ) : null}
       </ChartCard>
+
+      <CommercePulse />
 
       <ProductQuickViewDrawer productId={quickViewProductId} range={period.range} onClose={() => setQuickViewProductId(null)} />
     </div>

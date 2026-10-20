@@ -134,7 +134,7 @@ test("Meta overview, hierarchy and detail routes are active and use saved data",
   await page.getByLabel("Reporting window").selectOption("28");
   await expect(page).toHaveURL(/days=28/);
   await page
-    .getByRole("navigation", { name: "Make reports views" })
+    .getByRole("navigation", { name: "Marketing views" })
     .getByRole("link", { name: "Campaigns", exact: true })
     .click();
   await expect(
@@ -142,14 +142,14 @@ test("Meta overview, hierarchy and detail routes are active and use saved data",
   ).toBeVisible();
   await expect(page.getByLabel("Reporting window")).toHaveValue("28");
   await page
-    .getByRole("navigation", { name: "Make reports views" })
-    .getByRole("link", { name: "Ad sets", exact: true })
+    .getByRole("navigation", { name: "Marketing views" })
+    .getByRole("link", { name: "Groups", exact: true })
     .click();
   await expect(
     page.getByRole("link", { name: "Ad set alpha", exact: true }),
   ).toBeVisible();
   await page
-    .getByRole("navigation", { name: "Make reports views" })
+    .getByRole("navigation", { name: "Marketing views" })
     .getByRole("link", { name: "Ads", exact: true })
     .click();
   await page.getByRole("link", { name: "Ad alpha", exact: true }).click();
@@ -192,23 +192,10 @@ test("Events opens the Make delivery ledger instead of redirecting to storefront
   ).toBeVisible();
   expect(requests.every((r) => r.startsWith("GET "))).toBe(true);
 });
-test("Make testing is available to members without mutation controls", async ({
-  page,
-}) => {
+test("Make testing redirects to the canonical member-safe Testing screen", async ({ page }) => {
   await setup(page, "MEMBER");
   await page.goto("/app/make-meta/testing");
-  await expect(
-    page.getByRole("heading", { name: "Meta connection & CAPI testing" }),
-  ).toBeVisible();
-  await expect(
-    page.getByText(
-      "A store owner or admin can connect Meta and change sharing settings.",
-    ),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Connect my Make workspace" }),
-  ).toHaveCount(0);
-  await expect(
-    page.getByRole("button", { name: "Send synthetic CAPI test" }),
-  ).toHaveCount(0);
+  await expect(page).toHaveURL(/\/app\/testing$/);
+  await expect(page.getByText("Testing is available to store owners and admins.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Send synthetic CAPI test" })).toHaveCount(0);
 });

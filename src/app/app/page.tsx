@@ -1,4 +1,5 @@
-import { CommerceWorkspace } from "@/modules/commerce/CommerceWorkspace";
-export default function Page() {
-  return <CommerceWorkspace view="home" />;
+import { redirect } from "next/navigation";
+
+export default function ApplicationIndexPage() {
+  redirect("/app/overview");
 }

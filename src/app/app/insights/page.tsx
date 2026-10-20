@@ -1,4 +1,5 @@
-import { CommerceWorkspace } from "@/modules/commerce/CommerceWorkspace";
-export default function Page() {
-  return <CommerceWorkspace view="briefs" />;
+import { InsightsScreen } from "@/modules/insights/components/InsightsScreen";
+
+export default function InsightsPage() {
+  return <InsightsScreen />;
 }

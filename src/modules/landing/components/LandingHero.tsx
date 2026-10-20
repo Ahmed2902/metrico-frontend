@@ -9,7 +9,7 @@ export function LandingHero() {
           <p className="metrico-hero-eyebrow">Server-side tracking. Clearer Shopify decisions.</p>
           <h1>Know what&apos;s working.<br />Know what to do next.</h1>
           <p className="metrico-hero-description">
-            Connect Shopify and your ads to track sales, understand profit and find your next move.
+            Understand Shopify sales, margins, refunds and stock automatically. Add connected advertising and consented tracking when you need them.
           </p>
           <div className="metrico-hero-actions">
             <TrackedLink className="metrico-hero-install" href="/install" event="hero_install_click" properties={{ origin: "hero" }}>

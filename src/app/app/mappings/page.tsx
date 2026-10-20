@@ -20,19 +20,10 @@ export default async function MappingsPage({
         eyebrow="Commerce × paid media"
         title="Mappings"
         description="Review the Shopify targets attached to Meta ads. Confirm or correct automatic matches; shared and ambiguous exposure stays separate instead of being guessed onto products."
-        actions={
-          <>
-            <Link className="secondary-button" href="/app/ads">
-              Marketing overview
-            </Link>
-            <Link
-              className="secondary-button"
-              href="/app/intelligence/product-ads"
-            >
-              Product × Ads
-            </Link>
-          </>
-        }
+        actions={<>
+          <Link className="secondary-button" href="/app/ads">Marketing overview</Link>
+          <Link className="secondary-button" href="/app/intelligence/product-ads">Product × Ads</Link>
+        </>}
       />
       <MetaMappingQueueBoundary />
     </div>

@@ -28,9 +28,9 @@ export default defineConfig({
     // CI already builds immediately before Playwright. Exercise that exact production artifact
     // instead of Next's mutable dev cache, which can be corrupted by a long route-heavy suite.
     // Local `test:e2e` remains convenient and keeps using the dev server when no build exists.
-    command: process.env.CI
+    command: process.env.PLAYWRIGHT_START_COMMAND ?? (process.env.CI
       ? "HOSTNAME=127.0.0.1 node .next/standalone/server.js"
-      : "npm run dev -- --hostname 127.0.0.1",
+      : "npm run dev -- --hostname 127.0.0.1"),
     url: "http://127.0.0.1:3000",
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

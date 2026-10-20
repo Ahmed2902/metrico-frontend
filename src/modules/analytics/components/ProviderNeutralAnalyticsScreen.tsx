@@ -33,6 +33,9 @@ const tabs = [
   { href: "/app/analytics/products", label: "Products" },
   { href: "/app/analytics/acquisition", label: "Acquisition", view: "acquisition" as const },
   { href: "/app/analytics/inventory", label: "Inventory" },
+  { href: "/app/analytics/sales", label: "Sales changes" },
+  { href: "/app/analytics/refunds", label: "Refunds" },
+  { href: "/app/analytics/discounts", label: "Discounts" },
 ];
 
 export function ProviderNeutralAnalyticsScreen({ view }: { view: ProviderNeutralAnalyticsView }) {

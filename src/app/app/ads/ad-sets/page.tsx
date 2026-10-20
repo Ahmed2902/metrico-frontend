@@ -1,5 +1,6 @@
 import { ProviderNeutralHierarchyScreen } from "@/modules/ads/components/ProviderNeutralHierarchyScreen";
-
-export default function AdSetsPage() {
-  return <ProviderNeutralHierarchyScreen level="groups" />;
+import { MakeReportsPanel } from "@/modules/ads/components/MakeReportsPanel";
+export default async function Page({ searchParams }: { searchParams: Promise<{ source?: string }> }) {
+  const query = await searchParams;
+  return query.source === "make" ? <MakeReportsPanel level="adset" /> : <ProviderNeutralHierarchyScreen level="groups" />;
 }

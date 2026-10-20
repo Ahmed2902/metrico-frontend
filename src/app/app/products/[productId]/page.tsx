@@ -1,9 +1,11 @@
-import { CommerceWorkspace } from "@/modules/commerce/CommerceWorkspace";
-export default async function Page({
+import { CommerceAnalysisPanel } from "@/modules/analytics/components/CommerceAnalysisPanel";
+import { ProductDetailScreen } from "@/modules/products/components/ProductDetailScreen";
+
+export default async function ProductDetailPage({
   params,
 }: {
   params: Promise<{ productId: string }>;
 }) {
   const { productId } = await params;
-  return <CommerceWorkspace view="products" productId={productId} />;
+  return <><ProductDetailScreen productId={productId} /><CommerceAnalysisPanel view="products" productId={productId} embedded /></>;
 }

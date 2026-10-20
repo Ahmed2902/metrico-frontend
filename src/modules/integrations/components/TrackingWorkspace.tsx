@@ -16,7 +16,7 @@ export function TrackingNavigation({ current }: { current: "connections" | "even
   ];
   return <nav className={styles.navigation} aria-label="Tracking pages">{links.map(link =>
     <Link key={link.key} href={link.href} aria-current={current === link.key ? "page" : undefined}>{link.label}</Link>,
-  )}</nav>;
+  )}<Link className="secondary-button" href="/app/events?source=make">Make CAPI deliveries</Link></nav>;
 }
 
 export function MerchantAction({ title, steps, after, children, optional = false }: {

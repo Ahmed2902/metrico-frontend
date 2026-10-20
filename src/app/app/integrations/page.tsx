@@ -20,18 +20,9 @@ export default async function IntegrationsPage({
         meta: value("meta") === "connected",
         tiktok: value("tiktok") === "connected",
         googleAds: googleAdsStatus === "connected",
-        metaError:
-          value("meta") === "error"
-            ? (value("metaError") ?? "META_OAUTH_FAILED")
-            : undefined,
-        tiktokError:
-          value("tiktok") === "error"
-            ? (value("tiktokError") ?? "TIKTOK_OAUTH_FAILED")
-            : undefined,
-        googleAdsError:
-          googleAdsStatus === "error"
-            ? (value("code") ?? "GOOGLE_ADS_OAUTH_FAILED")
-            : undefined,
+        metaError: value("meta") === "error" ? value("metaError") ?? "META_OAUTH_FAILED" : undefined,
+        tiktokError: value("tiktok") === "error" ? value("tiktokError") ?? "TIKTOK_OAUTH_FAILED" : undefined,
+        googleAdsError: googleAdsStatus === "error" ? value("code") ?? "GOOGLE_ADS_OAUTH_FAILED" : undefined,
         storeId: value("storeId"),
         shop: value("shop"),
         onboarding: value("onboarding") === "1",
