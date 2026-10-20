@@ -108,6 +108,8 @@ function MakeMetaReport({
         : "",
     ),
     [page, setPage] = useState(1);
+  const source = search.get("source") === "windsor" ? "windsor" : "make";
+  const provider = source === "windsor" ? "Windsor" : "Make";
   const params = new URLSearchParams({
     days: String(days),
     level,
@@ -116,27 +118,41 @@ function MakeMetaReport({
   if (account) params.set("accountId", account);
   if (entityId) params.set("entityId", entityId);
   const resource = useStoreResource<Report>(
-    `/automation/make-meta/insights?${params}`,
+    `/automation/${source}-meta/insights?${params}`,
   );
   const data = resource.data;
   function changeScope(nextDays: number, nextAccount: string) {
     setDays(nextDays);
     setAccount(nextAccount);
     setPage(1);
-    const query = new URLSearchParams({ source: "make", days: String(nextDays) });
+    const query = new URLSearchParams({ source, days: String(nextDays) });
     if (nextAccount) query.set("accountId", nextAccount);
     router.replace(`${pathname}?${query}`, { scroll: false });
   }
   const title = entityId
     ? (data?.items[0]?.name ?? `${titles[level]} detail`)
     : overview
-      ? "Meta via Make"
+      ? `Meta via ${provider}`
       : titles[level];
   const href = (kind: Level, id: string) =>
-    `/app/ads/${routes[kind]}/${encodeURIComponent(id)}?source=make&days=${days}${data?.accountId ? `&accountId=${encodeURIComponent(data.accountId)}` : ""}`;
+    `/app/ads/${routes[kind]}/${encodeURIComponent(id)}?source=${source}&days=${days}${data?.accountId ? `&accountId=${encodeURIComponent(data.accountId)}` : ""}`;
   return (
     <div className="feature-page analysis-page">
-      <PageHeader eyebrow="Marketing · Meta via Make" title={title} description="Saved Meta reports, with Shopify commerce kept separate. Viewing or refreshing saved data spends no Make execution credits." actions={<><Link className="secondary-button" href="/app/ads">Native connections</Link><Link className="secondary-button" href="/app/integrations">Manage Meta connection</Link></>} />
+      <PageHeader
+        eyebrow={`Marketing · Meta via ${provider}`}
+        title={title}
+        description={`Saved Meta reports via ${provider}, with Shopify commerce kept separate. Viewing saved reports makes no provider calls.`}
+        actions={
+          <>
+            <Link className="secondary-button" href="/app/ads">
+              Native connections
+            </Link>
+            <Link className="secondary-button" href="/app/integrations">
+              Manage Meta connection
+            </Link>
+          </>
+        }
+      />
       <div className="filter-bar analysis-controls">
         <label>
           Reporting window
@@ -204,9 +220,9 @@ function MakeMetaReport({
             <section className="commerce-empty">
               <h2>No imported Meta reports yet</h2>
               <p>
-                Connect your own Meta account through Make, verify the assets
-                and run the Insights test. An account with no advertising
-                activity can return no rows successfully.
+                Connect your own Meta account through {provider} and import
+                insights. An account with no advertising activity can return no
+                rows successfully.
               </p>
               <Link href="/app/integrations">Open connection setup →</Link>
             </section>
@@ -337,7 +353,9 @@ function MakeMetaReport({
                       </Link>
                     </p>
                   ) : null}
-                  <Link href={`/app/ads/${routes[level]}?source=make&days=${days}${data?.accountId ? `&accountId=${encodeURIComponent(data.accountId)}` : ""}`}>
+                  <Link
+                    href={`/app/ads/${routes[level]}?source=${source}&days=${days}${data?.accountId ? `&accountId=${encodeURIComponent(data.accountId)}` : ""}`}
+                  >
                     Back to {titles[level].toLowerCase()} →
                   </Link>
                 </section>
