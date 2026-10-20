@@ -149,7 +149,7 @@ export function childActive(pathname: string, href: string) {
 export function primaryActiveHref(pathname: string) {
   if (pathname.startsWith("/app/billing")) return "/app/billing";
   if (pathname.startsWith("/app/developer")) return "/app/developer/mcp";
-  if (pathname.startsWith("/app/events")) return "/app/events";
+  if (pathname.startsWith("/app/events")) return "/app/behavior";
   if (pathname.startsWith("/app/integrations")) return "/app/integrations";
   if (pathname.startsWith("/app/settings/data-quality")) return "/app/settings/data-quality";
   if (pathname.startsWith("/app/settings")) return "/app/settings";

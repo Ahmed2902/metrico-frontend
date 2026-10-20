@@ -106,7 +106,8 @@ test("Windsor hierarchy navigation preserves source and account and only reads s
       } };
     },
   });
-  await page.goto("/app/ads?source=windsor&accountId=111&days=28");
+  await page.goto("/app/ads?accountId=111&days=28");
+  await expect(page).toHaveURL(/source=windsor/);
   await expect(page.getByRole("heading", { name: "Meta via Windsor", exact: true })).toBeVisible();
   for (const [name, path, level] of [["Campaigns", "campaigns", "campaign"], ["Groups", "groups", "adset"], ["Ads", "ads", "ad"]]) {
     await page.getByRole("navigation", { name: "Marketing views" }).getByRole("link", { name, exact: true }).click();

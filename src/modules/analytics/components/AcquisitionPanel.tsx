@@ -149,5 +149,3 @@ export function AcquisitionPanel() {
     </section>
   );
 }
-
-
