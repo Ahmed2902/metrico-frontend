@@ -1,5 +1,5 @@
 import { storeApi } from '@/shared/lib/store-api';
-import type { AdProvider } from '@/modules/conversions/conversions.api';
+import type { AdProvider } from '@/modules/advertising/provider-labels';
 export type ReconciliationState = {
   id: string; provider: AdProvider; status: 'IDLE' | 'RUNNING' | 'BACKOFF' | 'SUSPENDED';
   nextDailyAt: string | null; nextCatalogAt: string | null; manualRequestedAt: string | null;

@@ -56,7 +56,7 @@ jobs:
       - name: Verify restored UI and current integration flows on desktop and mobile
         run: |
           npx playwright install --with-deps chromium
-          npx playwright test tests/e2e/shopify-commerce.spec.ts tests/e2e/make-meta-connection.spec.ts tests/e2e/make-meta-workspace.spec.ts tests/e2e/windsor-meta.spec.ts tests/e2e/merchant-tracking-pages.spec.ts tests/e2e/restored-ui.spec.ts --project=chromium --project=mobile-chromium --workers=2
+          npx playwright test tests/e2e/shopify-commerce.spec.ts tests/e2e/windsor-meta.spec.ts tests/e2e/restored-ui.spec.ts --project=chromium --project=mobile-chromium --workers=2
       - name: Save commerce browser evidence
         if: always()
         uses: actions/upload-artifact@v4

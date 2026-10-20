@@ -1,13 +1,13 @@
 import { ProviderNeutralAdsScreen } from "@/modules/ads/components/ProviderNeutralAdsScreen";
-import { MakeReportsPanel } from "@/modules/ads/components/MakeReportsPanel";
+import { WindsorReportsPanel } from "@/modules/ads/components/WindsorReportsPanel";
 export default async function AdsPage({
   searchParams,
 }: {
   searchParams: Promise<{ source?: string }>;
 }) {
   const query = await searchParams;
-  return query.source === "make" || query.source === "windsor" ? (
-    <MakeReportsPanel overview />
+  return query.source !== "native" ? (
+    <WindsorReportsPanel overview />
   ) : (
     <ProviderNeutralAdsScreen />
   );

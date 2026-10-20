@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 export const SITE_NAME = "Metrico";
 export const SITE_TAGLINE = "Commerce and advertising intelligence for Shopify brands";
 export const DEFAULT_DESCRIPTION =
-  "Metrico combines server-side tracking for Meta and TikTok with Shopify sales, ad spend, product margins and inventory to help brands decide what to do next.";
+  "Metrico combines Shopify sales, Meta reporting, storefront attribution, product margins and inventory to help brands decide what to do next.";
 
 export function getSiteUrl() {
   const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();

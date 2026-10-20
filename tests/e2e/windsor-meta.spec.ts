@@ -2,6 +2,27 @@ import { expect, test } from "@playwright/test";
 import { installSignedInApiMock, testStore } from "./helpers/mock-api";
 
 const root = "/v1/stores/store_test_1/automation/windsor-meta";
+
+test("connections omit retired transports and conversion setup without background requests", async ({ page }) => {
+  const forbidden: string[] = [];
+  page.on("request", request => {
+    const path = new URL(request.url()).pathname;
+    if (/\/automation\/make-meta|\/conversion-delivery|\/manual-token|\/manual-capi/.test(path)) forbidden.push(path);
+  });
+  await installSignedInApiMock(page, {
+    [`GET ${root}`]: { json: { configured: true, connection: null, capiSupported: false } },
+  });
+  await page.goto("/app/integrations");
+  await expect(page.getByRole("region", { name: "Meta via Windsor connection" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Testing", exact: true })).toHaveCount(0);
+  await expect(page.getByText("Manual token testing", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Make", { exact: true })).toHaveCount(0);
+  expect(forbidden).toEqual([]);
+  for (const path of ["/app/testing", "/app/make-meta", "/app/intelligence/scenarios"]) {
+    expect((await page.goto(path))?.status()).toBe(404);
+  }
+});
+
 type Connection = {
   connected: boolean; pending: boolean; accountId: string | null;
   accounts: Array<{id: string; name: string}>; reportingEnabled: boolean;

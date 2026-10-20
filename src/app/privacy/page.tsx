@@ -114,30 +114,10 @@ export default function PrivacyPage() {
         </p>
       </section>
       <section>
-        <h2>Advertising purchase sharing</h2>
+        <h2>Advertising reporting and attribution</h2>
+        <p>Metrico does not send conversion events to advertising platforms in this release. Consented storefront identifiers are retained for first-party attribution. Previously shared data remains subject to the receiving platform’s privacy and deletion controls.</p>
         <p>
-          When a merchant configures server-side conversions, Metrico can send a
-          Shopify purchase amount, currency, time and consented advertising
-          click identifier to the selected Meta, TikTok or Google Ads
-          destination. Analytics consent alone does not permit this sharing: the
-          updated Shopify pixel also requires marketing and sale-of-data
-          permission. Missing permission prevents delivery, and historical
-          events are not assumed to authorize advertising disclosure. A queued
-          conversion is checked again before sending. For data already received
-          by an advertising platform, its own privacy and deletion process also
-          applies.
-        </p>
-        <p>
-          An optional Meta transport uses the merchant&apos;s own Make
-          workspace. Make processes selected account/ad reports and, when the
-          merchant enables CAPI, permitted event names, stable event IDs, page
-          URLs, event times, purchase facts, Meta click/browser identifiers and
-          browser context. Marketing and data-sharing consent are required in
-          addition to analytics consent. Metrico encrypts the Make API token and
-          retained matching context. The Make transport does not send customer
-          email/phone matching fields. Disconnecting stops new requests;
-          previously delivered information and scenario history are also subject
-          to Make&apos;s and Meta&apos;s retention and deletion controls.
+          Meta reporting can be authorized through Windsor.ai. Metrico’s backend retrieves selected account reports and stores them in its database. Windsor’s and Meta’s own privacy and deletion processes also apply. Conversion delivery is unavailable in this release; Metrico continues to collect permitted first-party storefront evidence for analytics and attribution.
         </p>
       </section>
       <section>

@@ -6,7 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "@/modules/session/SessionProvider";
 import { useStoreResource } from "@/shared/hooks/useStoreResource";
 import "@/modules/analytics/analysis-panels.css";
-import "@/modules/integrations/make-connection.css";
+import "@/modules/integrations/windsor-reports.css";
 
 type Metrics = {
   spend: string | null;
@@ -66,7 +66,7 @@ const number = (v: string | null | undefined) =>
       ? Number(v).toLocaleString(undefined, { maximumFractionDigits: 4 })
       : v;
 
-export function MakeReportsPanel({
+export function WindsorReportsPanel({
   level = "campaign",
   entityId,
   overview = false,
@@ -79,7 +79,7 @@ export function MakeReportsPanel({
   return (
     <Suspense fallback={<p>Loading Meta reports…</p>}>
       {
-        <MakeMetaReport
+        <WindsorMetaReport
           key={`${store?.id ?? "no-store"}:${level}:${entityId ?? "overview"}`}
           level={level}
           entityId={entityId}
@@ -89,7 +89,7 @@ export function MakeReportsPanel({
     </Suspense>
   );
 }
-function MakeMetaReport({
+function WindsorMetaReport({
   level,
   entityId,
   overview,
@@ -108,8 +108,8 @@ function MakeMetaReport({
         : "",
     ),
     [page, setPage] = useState(1);
-  const source = search.get("source") === "windsor" ? "windsor" : "make";
-  const provider = source === "windsor" ? "Windsor" : "Make";
+  const source = "windsor";
+  const provider = "Windsor";
   const params = new URLSearchParams({
     days: String(days),
     level,
@@ -144,7 +144,7 @@ function MakeMetaReport({
         description={`Saved Meta reports via ${provider}, with Shopify commerce kept separate. Viewing saved reports makes no provider calls.`}
         actions={
           <>
-            <Link className="secondary-button" href="/app/ads">
+            <Link className="secondary-button" href="/app/ads?source=native">
               Native connections
             </Link>
             <Link className="secondary-button" href="/app/integrations">
@@ -402,7 +402,7 @@ function MakeMetaReport({
                     unreported.
                   </p>
                   {data.observations.map((o) => (
-                    <details key={o.date} className="make-native-observation">
+                    <details key={o.date} className="windsor-native-observation">
                       <summary>{o.date}</summary>
                       <dl className="commerce-evidence">
                         {Object.entries(o.metrics)

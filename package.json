@@ -10,7 +10,6 @@
     "typecheck": "tsc --noEmit",
     "seo:indexnow": "node scripts/submit-indexnow.mjs",
     "test:e2e": "playwright test",
-    "test:intelligence-scenario-ui": "playwright test tests/e2e/intelligence-scenario-lab.spec.ts --project=chromium",
     "test:readiness": "node scripts/run-readiness.mjs",
     "test:shopify-integrations": "playwright test tests/e2e/app-store-billing.spec.ts tests/e2e/auth.spec.ts tests/e2e/auth-oauth.spec.ts tests/e2e/auth-refresh-performance.spec.ts tests/e2e/session-store.spec.ts tests/e2e/shopify-app-cutover.spec.ts tests/e2e/remaining-integrations.spec.ts --project=chromium",
     "audit:public": "python3 scripts/audit-public-site.py",

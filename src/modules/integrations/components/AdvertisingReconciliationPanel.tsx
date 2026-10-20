@@ -6,7 +6,7 @@ import { useSession } from '@/modules/session/SessionProvider';
 import { StatePanel } from '@/shared/components/ui/StatePanel';
 import { StatusBadge } from '@/shared/components/ui/StatusBadge';
 import { useApiResource } from '@/shared/hooks/useApiResource';
-import { providerNames, type AdProvider } from '@/modules/conversions/conversions.api';
+import { providerNames, type AdProvider } from '@/modules/advertising/provider-labels';
 import { getAdvertisingReconciliation, requestAdvertisingSync } from '../advertising-reconciliation.api';
 
 const at = (value: string | null) => (value ? new Date(value).toLocaleString() : 'Not yet');

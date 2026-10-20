@@ -88,22 +88,6 @@ export const productPages: MarketingPage[] = [
     ],
   },
   {
-    slug: "server-side-conversions",
-    eyebrow: "Server-side conversions",
-    title: "Send eligible Shopify-backed purchases to configured ad platforms.",
-    description: "Metrico can deliver eligible purchase events to configured Meta and TikTok destinations where supported.",
-    summary: "Metrico uses linked Shopify orders for eligible purchase delivery and can use permitted provider identifiers from the associated storefront session when configured.",
-    points: [
-      { title: "Shopify-backed purchase values", body: "Eligible purchase value, currency, time, and order identity come from the Shopify order used by Metrico." },
-      { title: "Consent-aware matching", body: "Supported provider identifiers are only used when the applicable storefront consent allows their use." },
-      { title: "Plan-aware destinations", body: "Essentials follows its selected supported paid channel. Pro can use configured supported destinations across its allowed channels." },
-    ],
-    faqs: [
-      { question: "Which destinations can Metrico support?", answer: "The current product includes configured Meta Conversions API and TikTok Events API purchase delivery paths where available." },
-      { question: "Does this guarantee deduplication with every other tracking integration?", answer: "No. Deduplication with unrelated third-party integrations depends on how those integrations and the destination platform identify the same event." },
-    ],
-  },
-  {
     slug: "mcp-advisor",
     eyebrow: "Read-only MCP",
     title: "Use Metrico from a supported AI client.",
@@ -168,42 +152,6 @@ export const integrationPages: MarketingPage[] = [
       { title: "Supported Google views", body: "Review available account, campaign, group, asset, and daily performance information." },
       { title: "Product mapping limits", body: "Product-level analysis is only shown where Metrico has a usable relationship between the ad activity and Shopify products." },
       { title: "Shopify context", body: "Compare Google advertising activity with the relevant store-side product and commerce context." },
-    ],
-  },
-  {
-    slug: "meta-capi",
-    eyebrow: "Meta Conversions API",
-    title: "Send eligible Shopify-backed purchases to Meta server-side.",
-    description: "Configure server-side purchase delivery to a supported Meta destination.",
-    summary: "Metrico can use eligible linked Shopify orders and permitted Meta identifiers for configured server-side purchase delivery.",
-    points: [
-      { title: "Shopify order values", body: "Eligible purchase value and order details come from the Shopify order used by Metrico." },
-      { title: "Consent-aware identifiers", body: "Supported Meta click identifiers are used only when the applicable storefront consent permits it." },
-      { title: "Configured destination", body: "Delivery requires a supported Meta destination to be configured for the store." },
-    ],
-  },
-  {
-    slug: "tiktok-events-api",
-    eyebrow: "TikTok Events API",
-    title: "Send eligible Shopify-backed purchases to TikTok server-side.",
-    description: "Configure server-side purchase delivery to a supported TikTok destination.",
-    summary: "Metrico can queue eligible linked Shopify purchases to a configured TikTok destination using permitted TikTok identifiers where available.",
-    points: [
-      { title: "Shopify order values", body: "Eligible purchase fields come from the linked Shopify order." },
-      { title: "Consent-aware identifiers", body: "Supported TikTok click identifiers are used only when permitted by the applicable storefront consent." },
-      { title: "Delivery status", body: "Configured destination and delivery status remain available for operational review." },
-    ],
-  },
-  {
-    slug: "google-data-manager",
-    eyebrow: "Google server-side conversions",
-    title: "Send eligible Shopify-backed purchases to Google Ads server-side.",
-    description: "Configure supported Google Ads server-side purchase delivery through Metrico.",
-    summary: "Metrico can use the authorized Google Ads connection, configured conversion action, linked Shopify order, and permitted Google click identifiers for supported delivery.",
-    points: [
-      { title: "Conversion action", body: "Choose the supported Google conversion action and account context for the destination." },
-      { title: "Consent-aware identifiers", body: "Supported Google click identifiers are used only when permitted by the applicable storefront consent." },
-      { title: "Configured delivery", body: "Server-side delivery is only available after the required Google destination settings are configured." },
     ],
   },
 ].filter((page) => launchFeatures.googleAds || !["google-ads", "google-data-manager"].includes(page.slug));

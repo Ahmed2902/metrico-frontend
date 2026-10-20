@@ -1,5 +1,5 @@
 import { AdExposureDetailScreen } from "@/modules/ads/components/AdExposureDetailScreen";
-import { MakeReportsPanel } from "@/modules/ads/components/MakeReportsPanel";
+import { WindsorReportsPanel } from "@/modules/ads/components/WindsorReportsPanel";
 export default async function Page({
   params,
   searchParams,
@@ -8,8 +8,8 @@ export default async function Page({
   searchParams: Promise<{ source?: string }>;
 }) {
   const [entity, query] = await Promise.all([params, searchParams]);
-  return query.source === "make" || query.source === "windsor" ? (
-    <MakeReportsPanel level="ad" entityId={entity.adId} />
+  return query.source === "windsor" ? (
+    <WindsorReportsPanel level="ad" entityId={entity.adId} />
   ) : (
     <AdExposureDetailScreen adId={entity.adId} />
   );
