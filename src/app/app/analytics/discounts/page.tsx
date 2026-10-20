@@ -1,2 +1,2 @@
-import { CommerceWorkspace } from "@/modules/commerce/CommerceWorkspace";
-export default function Page() { return <CommerceWorkspace view="discounts" />; }
+import { CommerceAnalysisPanel } from "@/modules/analytics/components/CommerceAnalysisPanel";
+export default function Page() { return <CommerceAnalysisPanel view="discounts" />; }

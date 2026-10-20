@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { launchFeatures } from "@/shared/config/features";
 
@@ -28,6 +29,7 @@ export function AdvertisingProviderScope({ provider }: { provider: AdvertisingPr
     const params = new URLSearchParams(searchParams.toString());
     if (next === "ALL") params.delete("provider");
     else params.set("provider", next);
+    params.delete("source");
     params.delete("accountId");
     params.delete("currency");
     const query = params.toString();
@@ -42,6 +44,7 @@ export function AdvertisingProviderScope({ provider }: { provider: AdvertisingPr
         <small>Provider attribution remains separate from Shopify commerce truth.</small>
       </div>
       <div className="currency-switcher" role="group" aria-label="Advertising provider">
+        <Link className="text-action" href="/app/ads?source=make">Meta via Make</Link>
         {providers.map((item) => (
           <button
             key={item.value}

@@ -22,7 +22,7 @@ function harness(file, exportName, options = {}) {
   const calls = [], keys = [];
   const destination = { id: "dest-a", provider: "META", displayName: "Store pixel", status: "ACTIVE", configJson: { deliveryMode: "SHADOW", enhancedMatching: false } };
   const sessionStore = { id: "store-a", name: "Test store", myshopifyDomain: "test.myshopify.com", role, shopifyConnection: { status: "ACTIVE" }, metaConnection: { status: "ACTIVE" } };
-  const named = Object.fromEntries(["MakeCapiWorkspace", "TrackingTestCard", "StorefrontTrackingCheck", "ConversionDeliveryPanel", "SignalQualityPanel", "IntegrationsScreen", "MetaIntegrationPanel", "TikTokIntegrationPanel", "ChannelSharingSetup", "StatePanel", "TrackingNavigation", "MerchantAction", "TrackingDisclosure", "PageHeader", "StatusBadge", "PixelIntegrationPanel"].map(name => [name, function Stub() {}]));
+  const named = Object.fromEntries(["MakeConnectionPanel", "TrackingTestCard", "StorefrontTrackingCheck", "ConversionDeliveryPanel", "SignalQualityPanel", "IntegrationsScreen", "MetaIntegrationPanel", "TikTokIntegrationPanel", "ChannelSharingSetup", "StatePanel", "TrackingNavigation", "MerchantAction", "TrackingDisclosure", "PageHeader", "StatusBadge", "PixelIntegrationPanel"].map(name => [name, function Stub() {}]));
   const resources = {
     signals: options.signals,
     "delivery-health": { items: [] },
@@ -125,14 +125,13 @@ test("Testing does not request live delivery history", () => {
   assert.equal(h.keys.some(k => k?.startsWith("conversion-deliveries:")), false);
   assert.equal(h.keys.some(k => k?.startsWith("conversion-setup:")), false);
 });
-test("legacy review controls reject members and the Make testing route stays available", () => {
+test("review controls reject members and obey the review feature flag", () => {
   const h = harness("../../src/modules/conversions/ReviewTestingScreen.tsx", "ReviewTestingScreen", { role: "MEMBER" });
   const view = h.render(); assert.match(text(view), /owners and admins/);
   assert.equal(nodes(view).some(n => n.type === h.named.ConversionDeliveryPanel), false);
   const route = harness("../../src/app/app/testing/page.tsx", "default", { review: false });
   assert.throws(() => route.render(), /NOT_FOUND/);
-  const makeRoute = harness("../../src/app/app/make-meta/testing/page.tsx", "default", { review: false });
-  const makeView = makeRoute.render(); assert.equal(makeView.type, makeRoute.named.MakeCapiWorkspace); assert.equal(makeView.props.testing, true);
+
 });
 
 function eventStatusFixture(status, facts) {

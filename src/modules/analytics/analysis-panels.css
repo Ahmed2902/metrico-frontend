@@ -1,0 +1,36 @@
+/* Data-specific layouts inside the original Metrico component system. */
+.analysis-page { min-width: 0; font-variant-numeric: tabular-nums; }
+.analysis-page .analysis-card { padding: 22px; margin-block: 20px; min-width: 0; }
+.analysis-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.analysis-controls label, .analysis-search { display: grid; gap: 6px; font-size: 12px; color: var(--ui-text-muted); }
+.analysis-page select, .analysis-page input { color: var(--ui-text); background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: 8px; padding: 9px 12px; min-height: 38px; font: inherit; }
+.analysis-page .table-scroll { overflow-x: auto; max-width: 100%; }
+.analysis-page table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+.analysis-page th, .analysis-page td { padding: 14px 12px; border-bottom: 1px solid var(--ui-border); vertical-align: top; }
+.analysis-page th { font-size: 11px; color: var(--ui-text-muted); font-weight: 600; }
+.analysis-page td small { display: block; margin-top: 5px; color: var(--ui-text-muted); }
+.analysis-period, .analysis-note, .commerce-footer { font-size: 12px; color: var(--ui-text-muted); line-height: 1.65; }
+.analysis-period, .commerce-footer, .commerce-inline-links { display: flex; flex-wrap: wrap; gap: 16px; padding-block: 12px; }
+.analysis-grid, .commerce-pairs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; }
+.commerce-movement, .commerce-finding-preview { border-top: 1px solid var(--ui-border); padding-block: 14px; }
+.commerce-movement { display: flex; justify-content: space-between; gap: 16px; }
+.commerce-finding-preview h3 { font-size: 14px; margin-block: 7px; }
+.commerce-finding-preview p, .commerce-pairs p, .analysis-card p { font-size: 13px; line-height: 1.65; }
+.commerce-evidence { display: grid; grid-template-columns: repeat(auto-fit,minmax(160px,1fr)); gap: 12px; font-size: 12px; }
+.commerce-evidence dt { color: var(--ui-text-muted); }
+.commerce-evidence dd { margin: 5px 0 0; overflow-wrap: anywhere; }
+.commerce-finding-top, .commerce-finding-actions, .analysis-filters, .table-pagination { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.commerce-finding-top { justify-content: space-between; }
+.commerce-finding-actions { margin-top: 16px; }
+.commerce-finding-actions label { display: grid; gap: 5px; font-size: 12px; }
+.commerce-next, .commerce-brief { border-top: 1px solid var(--ui-border); padding-block: 14px; }
+.commerce-brief summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+.commerce-brief summary:focus-visible { outline: 2px solid var(--ui-info); outline-offset: 4px; }
+.commerce-brief-metrics { display: flex; flex-wrap: wrap; gap: 20px; padding-block: 14px; }
+.commerce-empty { padding: 24px; border: 1px solid var(--ui-border); border-radius: 12px; }
+.commerce-skeleton { padding: 28px; background: var(--ui-surface); border-radius: 12px; }
+.commerce-status { font-size: 11px; color: var(--ui-text-muted); }
+.analysis-embedded { margin-top: 28px; }
+.analysis-embedded > .v3-chart-head { margin-bottom: 20px; }
+.analysis-embedded .v3-chart-head h2 { font-size: 20px; }
+@media (max-width:760px) { .analysis-grid, .commerce-pairs { grid-template-columns: minmax(0,1fr); } .analysis-page .page-header { align-items: start; flex-direction: column; } .analysis-controls { width: 100%; } .analysis-page .v3-chart-head { flex-wrap: wrap; } .analysis-page .analysis-card { padding: 16px; } }

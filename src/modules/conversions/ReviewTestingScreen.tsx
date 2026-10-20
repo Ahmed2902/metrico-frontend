@@ -7,6 +7,7 @@ import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { MerchantAction, TrackingNavigation } from "@/modules/integrations/components/TrackingWorkspace";
 import styles from "@/modules/integrations/tracking-workspace.module.css";
+import { MakeConnectionPanel } from "@/modules/integrations/components/MakeConnectionPanel";
 import { ConversionDeliveryPanel } from "./ConversionDeliveryPanel";
 
 export function ReviewTestingScreen() {
@@ -27,6 +28,7 @@ export function ReviewTestingScreen() {
             "Use the connected development store for checkout tests. Do not enter real customer details for a synthetic test.",
           ]} after="Use the checks below to inspect storefront collection, send an explicit test, and review the platform’s result."><Link className="secondary-button" href="/app/integrations">Review connections</Link><Link className="secondary-button" href="/app/events">View live events separately</Link></MerchantAction>
           <ConversionDeliveryPanel key={store.id} view="testing" />
+          <MakeConnectionPanel key={`make-test:${store.id}`} initialOpen />
         </div>}
   </div>;
 }

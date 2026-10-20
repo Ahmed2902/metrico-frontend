@@ -1,10 +1,4 @@
-import { ProductDetailScreen } from "@/modules/products/components/ProductDetailScreen";
-
-export default async function ProductDetailPage({
-  params,
-}: {
-  params: Promise<{ productId: string }>;
-}) {
-  const { productId } = await params;
-  return <ProductDetailScreen productId={productId} />;
+import { redirect } from "next/navigation";
+export default async function Page({ params }: { params: Promise<{ productId: string }> }) {
+  redirect(`/app/products/${encodeURIComponent((await params).productId)}`);
 }
