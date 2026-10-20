@@ -80,20 +80,21 @@ test("Windsor hierarchy navigation preserves source and account and only reads s
         source: "META_VIA_WINDSOR", accountId: "111", accounts: [{ accountId: "111", currency: "EGP" }], currency: "EGP",
         window: { from: "2026-09-22", to: "2026-10-19", days: 28 }, lastSyncAt: "2026-10-20T08:00:00Z", lastError: null, reportingEnabled: true,
         coverage: { accountDays: 1, requestedDays: 28, adObservations: 1 }, summary: metrics,
-        items: [{ id: level === "ad" ? "33" : level === "adset" ? "22" : "11", name: "Merchant A report", currency: "EGP", campaignId: "11", campaignName: "Campaign A", adsetId: "22", adsetName: "Ad set A", daysObserved: 1, metrics }],
+        items: [{ id: level === "ad" ? "33" : level === "adset" ? "22" : "11", name: `${level} report`, currency: "EGP", campaignId: "11", campaignName: "Campaign A", adsetId: "22", adsetName: "Ad set A", daysObserved: 1, metrics }],
         pagination: { page: 1, pageSize: 25, total: 1 }, series: [{ date: "2026-10-19", metrics, reach: "80" }], observations: [], limitations: ["Saved Windsor reports only."],
       } };
     },
   });
   await page.goto("/app/ads?source=windsor&accountId=111&days=28");
   await expect(page.getByRole("heading", { name: "Meta via Windsor", exact: true })).toBeVisible();
-  for (const name of ["Campaigns", "Groups", "Ads"]) {
+  for (const [name, path, level] of [["Campaigns", "campaigns", "campaign"], ["Groups", "groups", "adset"], ["Ads", "ads", "ad"]]) {
     await page.getByRole("navigation", { name: "Marketing views" }).getByRole("link", { name, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/app/ads/${path}\\?`));
     await expect(page).toHaveURL(/source=windsor/);
     await expect(page).toHaveURL(/accountId=111/);
-    await expect(page.getByRole("link", { name: "Merchant A report", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: `${level} report`, exact: true })).toBeVisible();
   }
-  await page.getByRole("link", { name: "Merchant A report", exact: true }).click();
+  await page.getByRole("link", { name: "ad report", exact: true }).click();
   await expect(page).toHaveURL(/\/ads\/33\?source=windsor/);
   await page.getByRole("button", { name: "Refresh saved reports" }).click();
   expect(calls.length).toBeGreaterThan(3);
