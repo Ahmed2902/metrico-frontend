@@ -22,6 +22,8 @@ test("original dashboard and Commerce navigation remain the main UI in both them
   await page.evaluate(() => { localStorage.setItem("stride-workspace-theme-v2", "dark"); });
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-stride-theme", "dark");
+  await expect(page.getByRole("heading", { name: "Revenue and commerce trend" })).toBeVisible();
+  await expect(page.getByText("Everyday T-shirt / Medium: unavailable stock", { exact: true })).toBeVisible();
   await page.screenshot({ path: `artifacts/browser/restored-home-dark-${info.project.name}.png`, fullPage: true });
   // The existing theme control remains available; all original charts use shared theme tokens.
   await page.goto("/app/products");
