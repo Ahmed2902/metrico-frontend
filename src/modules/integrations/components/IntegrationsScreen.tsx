@@ -18,6 +18,7 @@ import { trackProductEvent } from "@/shared/lib/analytics";
 import { relativeTime } from "@/shared/lib/format";
 import { MetaIntegrationPanel } from "./MetaIntegrationPanel";
 import { MakeConnectionPanel } from "./MakeConnectionPanel";
+import { WindsorConnectionPanel } from "./WindsorConnectionPanel";
 import { MakeHttpPocPanel } from "./MakeHttpPocPanel";
 import { MakeMerchantPocPanel } from "./MakeMerchantPocPanel";
 import { ShopifyDataPipeline } from "./ShopifyDataPipeline";
@@ -155,6 +156,7 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
         {connected && store ? <PixelIntegrationPanel key={`pixel:${store.id}`} /> : <section className={styles.card}><h2>Metrico Pixel</h2><p>Connect Shopify first. You can then enable storefront tracking here.</p></section>}
         {store && connected ? <MetaIntegrationPanel key={`meta:${store.id}`} oauthConnected={oauthReturn.meta} connectBlockedReason={metaConnectBlocked} /> : <section className={styles.card}><h2>Meta</h2><p>Connect Shopify first, then connect your Facebook and Instagram ad account.</p></section>}
         {launchFeatures.tiktok ? store && connected ? <TikTokIntegrationPanel key={`tiktok:${store.id}`} oauthConnected={oauthReturn.tiktok} connectBlockedReason={tiktokConnectBlocked} /> : <section className={styles.card}><h2>TikTok</h2><p>Connect Shopify first, then choose your TikTok ad account and pixel.</p></section> : null}
+        {store && connected ? <WindsorConnectionPanel key={`windsor:${store.id}`} /> : null}
         {store && connected ? <MakeConnectionPanel key={`make:${store.id}`} /> : null}
         {store && connected && canManageShopify ? <MakeHttpPocPanel key={`make-http:${store.id}`} /> : null}
         {store && connected && canManageShopify ? <MakeMerchantPocPanel key={`make-merchant:${store.id}`} /> : null}
@@ -163,3 +165,4 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
     </div>
   );
 }
+
