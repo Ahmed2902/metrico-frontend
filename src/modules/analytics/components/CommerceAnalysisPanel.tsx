@@ -1,6 +1,8 @@
 "use client";
 
 import { ProductIdentity } from "@/shared/components/ui/ProductIdentity";
+import { usePathname } from "next/navigation";
+import { AnalyticsSectionNav } from "./AnalyticsSectionNav";
 import { AnalyticsPeriodSelect, analyticsPeriodPreset, type AnalyticsPeriodSelection } from "@/shared/components/analytics/AnalyticsPeriodSelect";
 import Link from "next/link";
 import { MetricCard } from "@/shared/components/analytics/MetricCard";
@@ -93,6 +95,7 @@ export function CommerceAnalysisPanel({
   embedded?: boolean;
 }) {
   const { store } = useSession();
+  const pathname = usePathname();
   const [period, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodPreset("LAST_30", store?.ianaTimezone ?? "UTC"));
   const rangeQuery = new URLSearchParams({ from: period.range.from!, to: period.range.to! }).toString();
   const [search, setSearch] = useState("");
@@ -420,6 +423,7 @@ export function CommerceAnalysisPanel({
         </p>
       ) : null}
       {embedded ? <div className="v1-data-toolbar"><div><span>Automatic Shopify analysis</span><h2>{identity.title}</h2><p>{identity.description}</p></div>{tools}</div> : <PageHeader eyebrow="Shopify analysis" title={identity.title} description={identity.description} actions={tools} />}
+      {!embedded && pathname.startsWith("/app/analytics") ? <AnalyticsSectionNav period={period} /> : null}
       {message ? (
         <div className="state-panel" role="alert">
           {message}
