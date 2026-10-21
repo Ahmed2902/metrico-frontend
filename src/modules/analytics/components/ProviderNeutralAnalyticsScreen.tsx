@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { AnalyticsSectionNav } from "./AnalyticsSectionNav";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { getAdvertisingDaily, type AdvertisingDailyResponse } from "@/modules/ads/advertising-daily.api";
@@ -28,15 +29,6 @@ export type ProviderNeutralAnalyticsView = "overview" | "acquisition";
 
 type PaidEvidenceRow = UnifiedEvidenceRow & { provider: string; currency: string | null };
 
-const tabs = [
-  { href: "/app/analytics", label: "Performance", view: "overview" as const },
-  { href: "/app/analytics/products", label: "Products" },
-  { href: "/app/analytics/acquisition", label: "Acquisition", view: "acquisition" as const },
-  { href: "/app/analytics/inventory", label: "Inventory" },
-  { href: "/app/analytics/sales", label: "Sales changes" },
-  { href: "/app/analytics/refunds", label: "Refunds" },
-  { href: "/app/analytics/discounts", label: "Discounts" },
-];
 
 export function ProviderNeutralAnalyticsScreen({ view }: { view: ProviderNeutralAnalyticsView }) {
   const pathname = usePathname();
@@ -131,9 +123,7 @@ export function ProviderNeutralAnalyticsScreen({ view }: { view: ProviderNeutral
         actions={<><AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={loading} onChange={changePeriod} /><button className="secondary-button" type="button" disabled={loading} onClick={() => void refresh()}>{loading ? "Refreshing…" : "Refresh analytics"}</button></>}
       />
 
-      <nav className="analytics-tabs" aria-label="Analytics sections">
-        {tabs.map((tab) => <Link key={tab.href} className={tab.view === view ? "active" : ""} href={tabHref(tab.href, searchParams)}>{tab.label}</Link>)}
-      </nav>
+      <AnalyticsSectionNav period={period} />
 
       <AdvertisingProviderScope provider={provider} />
 
