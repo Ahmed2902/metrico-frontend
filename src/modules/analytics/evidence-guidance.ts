@@ -77,7 +77,7 @@ export function summarizeMarketingEvidence(items: UnifiedQualityItem[]) {
 export function compactEvidenceGuidance(items: UnifiedQualityItem[]) {
   const groups = new Map<string, { item: UnifiedQualityItem; count: number }>();
   for (const item of items) {
-    const key = [item.code, item.status, item.provider ?? "ALL", item.message].join(":");
+    const key = JSON.stringify([item.code, item.status, item.provider ?? "ALL", item.message, item.metrics ?? {}]);
     const group = groups.get(key);
     if (group) group.count += 1;
     else groups.set(key, { item, count: 1 });
