@@ -400,11 +400,17 @@ function providerRows(rows: SourceRow[], aliases: string[]) {
 }
 
 function SourceAttributionTable({ data }: { data: PixelAttributionList }) {
-  if (!data.items.length)
+  // Retired Google paid-provider sources may remain in historical first-party data.
+  // Do not present them as an active Metrico advertising integration.
+  const visibleItems = data.items.filter((item) => {
+    const source = (item.source ?? item.dimensionKey.replace(/^source:/, "")).toUpperCase();
+    return source !== "GOOGLE" && source !== "GOOGLE_ADS";
+  });
+  if (!visibleItems.length)
     return (
       <StatePanel
-        title="No source attribution is available for this period."
-        description="Rows appear after first-party sessions are rolled up and eligible Shopify purchases can be linked."
+        title="No supported source attribution is available for this period."
+        description="Meta, TikTok and other active first-party source rows appear after sessions are rolled up and eligible Shopify purchases can be linked."
       />
     );
   return (
@@ -425,7 +431,7 @@ function SourceAttributionTable({ data }: { data: PixelAttributionList }) {
           </tr>
         </thead>
         <tbody>
-          {data.items.map((item) => {
+          {visibleItems.map((item) => {
             const source =
               item.source ?? item.dimensionKey.replace(/^source:/, "");
             return (
