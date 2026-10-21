@@ -251,4 +251,3 @@ function uniqueCurrencies(values: Array<string | null>) { return [...new Set(val
 function currencyOptions(values: string[], selected?: string) { return selected && !values.includes(selected) ? [selected, ...values] : values; }
 function providerLabel(provider: string) { if (provider === "ALL") return "All providers"; if (provider === "GOOGLE_ADS") return "Google Ads"; if (provider === "TIKTOK") return "TikTok"; if (provider === "META") return "Meta"; return provider; }
 function providerClass(provider: string) { return provider === "GOOGLE_ADS" ? "google" : provider.toLowerCase(); }
-function tabHref(path: string, searchParams: ReturnType<typeof useSearchParams>) { const query = searchParams.toString(); return query ? `${path}?${query}` : path; }
