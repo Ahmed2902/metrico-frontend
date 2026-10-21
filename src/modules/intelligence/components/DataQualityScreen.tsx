@@ -6,6 +6,7 @@ import { useState } from "react";
 import { AdvertisingProviderScope, advertisingProviderFromQuery } from "@/modules/ads/components/AdvertisingProviderScope";
 import { getUnifiedAdvertisingOverview, getUnifiedDataQuality, unifiedRangeKey } from "@/modules/analytics/analytics.api";
 import type { UnifiedQualityItem } from "@/modules/analytics/unified-analytics.types";
+import { compactEvidenceGuidance, evidenceGuidance } from "@/modules/analytics/evidence-guidance";
 import { PixelOperationalHealthPanel } from "@/modules/pixel/components/PixelOperationalHealthPanel";
 import { useSession } from "@/modules/session/SessionProvider";
 import {
@@ -78,16 +79,8 @@ export function DataQualityScreen() {
   }
 
   const findings = quality.data?.items ?? [];
-  // Many per-account checks carry the same explanation. Group identical findings
-  // in the UI while retaining the underlying checks for summary totals.
-  const findingGroups = new Map<string, { finding: UnifiedQualityItem; count: number }>();
-  for (const finding of findings) {
-    const key = JSON.stringify([finding.code, finding.provider, finding.status, finding.message, finding.metrics]);
-    const existing = findingGroups.get(key);
-    if (existing) existing.count += 1;
-    else findingGroups.set(key, { finding, count: 1 });
-  }
-  const groupedFindings = [...findingGroups.values()];
+  // Fold duplicate account checks while preserving distinct provider and metric evidence.
+  const groupedFindings = compactEvidenceGuidance(findings);
   const blocked = findings.filter((item) => item.status === "BLOCKED").length;
   const warnings = findings.filter((item) => item.status === "WARNING").length;
   const healthy = findings.filter((item) => item.status === "HEALTHY").length;
@@ -131,12 +124,12 @@ export function DataQualityScreen() {
               <table className="v1-analytics-table">
                 <thead><tr><th>Status</th><th>Area</th><th>Check</th><th>What it means</th><th>Evidence</th><th>Next step</th></tr></thead>
                 <tbody>
-                  {groupedFindings.map(({ finding, count }, index) => (
+                  {groupedFindings.map(({ item: finding, count }, index) => (
                     <tr key={`${finding.code}:${finding.provider ?? "all"}:${finding.accountId ?? index}`}>
                       <td><StatusBadge status={finding.status} tone={dataQualityTone(finding.status)} /></td>
                       <td><div className="v1-table-primary"><strong>{titleCase(finding.surface)}</strong><span>{finding.provider ? providerLabel(finding.provider) : "Cross-source"}{count > 1 ? ` · ${count} accounts` : ""}</span></div></td>
-                      <td><strong>{titleCase(finding.code)}</strong></td>
-                      <td>{finding.message}</td>
+                      <td><strong>{evidenceGuidance(finding).title}</strong></td>
+                      <td>{evidenceGuidance(finding).explanation}</td>
                       <td>{metricSummary(finding.metrics)}</td>
                       <td><RepairAction finding={finding} scope={request} /></td>
                     </tr>
