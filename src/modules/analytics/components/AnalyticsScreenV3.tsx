@@ -2,6 +2,7 @@
 
 import { ProductIdentity } from "@/shared/components/ui/ProductIdentity";
 import Link from "next/link";
+import { AnalyticsSectionNav } from "./AnalyticsSectionNav";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { AdvertisingProviderScope, advertisingProviderFromQuery } from "@/modules/ads/components/AdvertisingProviderScope";
@@ -58,12 +59,6 @@ type ProductLeaderboardAnalytics = {
   items: Array<ProductAnalyticsRow & { rank: number }>;
 };
 
-const analyticsTabs: Array<{ view: AnalyticsView; href: string; label: string }> = [
-  { view: "overview", href: "/app/analytics", label: "Performance" },
-  { view: "products", href: "/app/analytics/products", label: "Products" },
-  { view: "acquisition", href: "/app/analytics/acquisition", label: "Acquisition" },
-  { view: "inventory", href: "/app/analytics/inventory", label: "Inventory" },
-];
 
 export function AnalyticsScreen({ view }: { view: AnalyticsView }) {
   const pathname = usePathname();
@@ -186,13 +181,7 @@ export function AnalyticsScreen({ view }: { view: AnalyticsView }) {
         }
       />
 
-      <nav className="analytics-tabs" aria-label="Analytics sections">
-        {analyticsTabs.map((tab) => (
-          <Link className={tab.view === view ? "active" : ""} href={tabHref(tab.href, period, searchParams)} key={tab.view}>
-            {tab.label}
-          </Link>
-        ))}
-      </nav>
+      <AnalyticsSectionNav period={period} />
 
       {paidView ? (
         <>
