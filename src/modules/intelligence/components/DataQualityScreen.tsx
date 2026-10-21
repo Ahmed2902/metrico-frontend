@@ -190,13 +190,20 @@ function repairHref(target: RepairTarget, finding: UnifiedQualityItem, scope: Re
 function metricSummary(metrics?: Record<string, unknown>) {
   if (!metrics || !Object.keys(metrics).length) return "—";
   return Object.entries(metrics)
-    .filter(([key]) => !key.toLowerCase().endsWith("id"))
+    .slice(0, 6)
+    .map(([key, value]) => {
+      // Never display raw provider/account/customer identifiers in merchant tables.
+      // Counts are useful; opaque UUIDs and external IDs are not.
+      if (/ids?$/i.test(key)) {
+        if (!Array.isArray(value)) return null;
+        const label = key.replace(/Ids?$/i, "").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
+        return `${label} accounts: ${formatNumber(value.length)}`;
+      }
+      if (Array.isArray(value)) return `${titleCase(key)}: ${formatNumber(value.length)} items`;
+      return `${titleCase(key)}: ${primitive(value)}`;
+    })
+    .filter((value): value is string => value !== null)
     .slice(0, 4)
-    .map(([key, value]) =>
-      /accounts/i.test(key) && Array.isArray(value)
-        ? `${titleCase(key)}: ${value.length} accounts`
-        : `${titleCase(key)}: ${primitive(value)}`,
-    )
     .join(" · ") || "—";
 }
 
