@@ -728,7 +728,7 @@ export function CommerceAnalysisPanel({
                 <ul>{data.methodology.map((method) => <li key={method}>{method}</li>)}</ul>
               </details>
               <div className="commerce-coverage-footer">
-                <p>Inventory quantities reflect observed Shopify balances; purchasing lead times and future demand aren't assumed.</p>
+                <p>Inventory quantities reflect observed Shopify balances; purchasing lead times and future demand are not assumed.</p>
                 <Link className="secondary-button" href="/app/integrations">Review Shopify sync →</Link>
               </div>
             </section>
