@@ -35,5 +35,5 @@ test("every Analytics route uses the same compact navigation and secondary views
   }
 
   await page.getByRole("combobox", { name: "More analytics views" }).selectOption("/app/analytics/refunds");
-  await expect(page).toHaveURL(/\\/app\\/analytics\\/refunds/);
+  await expect(page).toHaveURL(new RegExp("/app/analytics/refunds"));
 });
