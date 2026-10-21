@@ -67,7 +67,7 @@ export default function SubprocessorsPage() {
         <h2>Connected commerce and ad platforms</h2>
         <p>
           Shopify is the commerce platform a merchant authorizes Metrico to
-          connect to. Merchants can authorize Meta reporting through Windsor.ai and supported native advertising connections. Metrico’s backend retrieves authorized reports and stores them in its database. Conversion delivery is unavailable in this release. Each platform&apos;s own terms and privacy roles continue
+          connect to. Merchants can authorize Direct Meta connections and commerce intelligence.ai and supported native advertising connections. Metrico’s backend retrieves authorized reports and stores them in its database. Conversion delivery is unavailable in this release. Each platform&apos;s own terms and privacy roles continue
           to apply.
         </p>
       </section>

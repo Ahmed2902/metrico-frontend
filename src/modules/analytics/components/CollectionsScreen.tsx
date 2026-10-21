@@ -1,5 +1,6 @@
 "use client";
 
+import { ProductIdentity } from "@/shared/components/ui/ProductIdentity";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -206,7 +207,7 @@ export function CollectionsScreen() {
                   <div className="grid max-h-[360px] gap-2 overflow-y-auto sm:grid-cols-2">
                     {productOptions.map(({ product }) => {
                       const selected = selectedProductIds.includes(product.id);
-                      return <label key={product.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${selected ? "border-[var(--ws-accent)] bg-[var(--ws-accent-soft)]" : "border-[var(--ws-border)]"}`}><input type="checkbox" aria-label={`Select ${product.title}`} checked={selected} onChange={() => toggleProduct(product.id)} /><div className="min-w-0"><strong className="block truncate text-sm">{product.title}</strong><span className="block truncate text-xs opacity-60">{product.vendor ?? "Shopify product"}{product.totalInventory != null ? ` · ${formatNumber(product.totalInventory)} inventory` : ""}</span></div></label>;
+                      return <label key={product.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${selected ? "border-[var(--ws-accent)] bg-[var(--ws-accent-soft)]" : "border-[var(--ws-border)]"}`}><input type="checkbox" aria-label={`Select ${product.title}`} checked={selected} onChange={() => toggleProduct(product.id)} /><div className="min-w-0"><strong className="block truncate text-sm"><ProductIdentity productId={product.id} title={product.title} /></strong><span className="block truncate text-xs opacity-60">{product.vendor ?? "Shopify product"}{product.totalInventory != null ? ` · ${formatNumber(product.totalInventory)} inventory` : ""}</span></div></label>;
                     })}
                   </div>
                   <div className="flex items-center justify-between"><span className="text-xs opacity-60">Page {productPage} of {productResource.data.pagination.totalPages || 1}</span><div className="flex gap-2"><button className="secondary-button" type="button" disabled={productPage <= 1} onClick={() => setProductPage((value) => Math.max(1, value - 1))}>Previous</button><button className="secondary-button" type="button" disabled={!productResource.data.pagination.totalPages || productPage >= productResource.data.pagination.totalPages} onClick={() => setProductPage((value) => value + 1)}>Next</button></div></div>

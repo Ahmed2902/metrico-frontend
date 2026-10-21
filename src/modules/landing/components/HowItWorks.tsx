@@ -1,6 +1,6 @@
 const steps = [
   { title: "Start inside Shopify", copy: "Install Metrico and open it from your store. Shopify handles your app subscription." },
-  { title: "Connect your ad accounts", copy: "Connect Meta through Windsor and turn on storefront analytics. Review ad reporting alongside your Shopify sales." },
+  { title: "Connect your ad accounts", copy: "Connect Meta directly after a guided invitation and turn on storefront analytics. Review ad reporting alongside your Shopify sales." },
   { title: "Find your next move", copy: "Review campaigns, product demand and customer journeys together. Every recommendation leads back to the evidence. Recommendations stay under merchant control." },
 ] as const;
 export function HowItWorks() {

@@ -1,5 +1,6 @@
 "use client";
 
+import { ProductIdentity } from "@/shared/components/ui/ProductIdentity";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -375,7 +376,7 @@ function ProductAnalyticsView({ data, loading, error }: {
               return (
                 <tr key={row.product.id}>
                   <td><strong>#{row.rank}</strong></td>
-                  <td><strong>{row.product.title}</strong><small>{row.product.vendor ?? "No vendor"} · {row.product.productType ?? "No type"}</small></td>
+                  <td><strong><ProductIdentity productId={row.product.id} title={row.product.title} /></strong><small>{row.product.vendor ?? "No vendor"} · {row.product.productType ?? "No type"}</small></td>
                   <td><strong>{formatMoney(row.current.netProductRevenue, data.currency)}</strong></td>
                   <td>{formatChange(row.change.netProductRevenue)}</td>
                   <td>{formatNumber(row.current.netUnits)}</td>
@@ -517,7 +518,7 @@ function InventoryAnalyticsView({ data, loading, error }: {
               const state = inventoryState(row);
               return (
                 <tr key={row.inventoryItemId}>
-                  <td><strong>{row.product.title}</strong><small>{row.variant.displayName ?? row.variant.title} · {row.variant.sku ?? "No SKU"}</small></td>
+                  <td><strong><ProductIdentity productId={row.product.id} title={row.product.title} /></strong><small>{row.variant.displayName ?? row.variant.title} · {row.variant.sku ?? "No SKU"}</small></td>
                   <td>{formatNumber(row.available)}</td>
                   <td>{formatNumber(row.committed)}</td>
                   <td>{formatNumber(row.incoming)}</td>

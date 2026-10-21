@@ -1,6 +1,6 @@
 # Merchant connections, events and review testing
 
-This frontend replaces the mixed Connections workspace with three pages. It builds on the delivery-mode controls in frontend #120 and requires backend #174 for the completed-checkout policy, preview mode and delivery health. Ahmed merges manually; no deployment or platform setting is changed by this PR.
+The workspace separates account connections, live event delivery and reviewer testing while retaining Shopify commerce intelligence and direct Meta/TikTok reporting. Native Meta onboarding is limited to invited app-role pilot users until Meta grants broader access. Backend delivery remains controlled by merchant activation and the deployment-level conversion kill switch.
 
 ## Connections — /app/integrations
 
@@ -8,7 +8,7 @@ Four cards cover Shopify, Metrico Pixel, Meta and TikTok. TikTok follows its exi
 
 - Shopify: install or reopen Metrico through Shopify Admin. Imported-data refresh, privacy requests and disconnect remain under Manage Shopify connection.
 - Metrico Pixel: Enable tracking installs the Shopify Web Pixel. Permitted customer activity is needed before event counts appear. For browser signals and cart recovery, the merchant must open the published theme, enable Metrico browser signals under App embeds, and Save. The app does not claim to verify this theme setting.
-- Meta/TikTok: authorize the account, choose the store's ad account, then choose an accessible pixel by name. No normal setup flow asks for a token or raw technical ID. Unsaved account changes hide pixel selection until saved, preventing a selection against stale account context.
+- Meta/TikTok: authorize the account, choose the store's ad account, then choose an accessible pixel by name. Meta's invitation acceptance steps are shown directly under its connection card. No normal setup flow asks for a token or raw technical ID. Unsaved account changes hide pixel selection until saved, preventing a selection against stale account context.
 - A new destination remains in preview. Live activation requires an explicit review of other trackers and confirmation. It enables supported storefront sharing while preserving existing protected-matching preferences. Connecting account access alone does not imply events were received.
 - Optional product catalogs, campaign URL tracking, report refresh and permission details are disclosed on demand. Their components are not mounted until expanded. Automatic ad edits retain the existing preview/approval workflow; connecting a card never applies ad changes automatically.
 
@@ -24,16 +24,16 @@ Required setup and access actions link back to the relevant connection. Missing 
 
 ## Testing — /app/testing
 
-The page guides owners/admins through storefront checks and explicit isolated tests. Members see a read-only access notice and no test controls. Existing backend owner/admin authorization, development-store restrictions, consent and isolated test codes remain authoritative. The frontend flag is a display/release control, not a substitute for backend authorization.
+The page guides owners/admins through storefront checks and explicit isolated tests. Members see a read-only access notice and no test controls. Existing backend owner/admin authorization, development-store restrictions, consent and isolated test codes remain authoritative. Hiding the Testing link is not a security boundary; owner/admin and development-store checks in the backend remain authoritative.
 
 Testing does not fetch live delivery history or setup options. Test acceptance does not demonstrate real-customer matching, ad attribution or processed platform deduplication. Test results are excluded from normal Events counts by the existing backend contract.
 
 ### Remove after app review
 
-Set `NEXT_PUBLIC_ENABLE_REVIEW_TESTING=false` and rebuild/redeploy the frontend. This removes Testing from navigation and makes /app/testing return 404. The default remains enabled for the current review period. No approval is guessed or detected automatically. Owner/admin backend diagnostic endpoints retain their existing authorization; this frontend flag does not disable API endpoints.
+After Shopify app review, remove the Testing navigation entry and route in a separate reviewed code change. Do not rely on an unused environment flag to disable the route, and do not disable CAPI delivery merely to hide reviewer tools. Backend diagnostic endpoints must retain their own owner/admin, development-store and permission checks.
 
 ## Compatibility and validation
 
 The public OAuth route and backend contracts stay the same. Existing signal-quality links point to /app/events#advanced-events; old #signal-quality bookmarks are redirected by the workspace. Direct connection anchors remain available.
 
-CI runs all unit tests and builds two feature configurations: TikTok/review Testing enabled, and both disabled. Focused tests verify chart accounting, Shopify purchase truth, owner-only activation, no automatic live send on pixel selection, invalid-option rejection, store scoping, OAuth restoration, unsaved-account protection, separation of tests/history/settings, and the disabled review route. Browser checks use mocked APIs and synthetic identities and cannot validate real provider outcomes.
+CI runs TypeScript, lint, production build, unit contracts and desktop/mobile browser checks. Focused checks cover native Meta authorization, explicit test-event dispatch, owner-only activation, Shopify purchase truth, store scoping, OAuth restoration and separation of live Events from Testing. Browser mocks do not validate real provider permissions or event acknowledgement.

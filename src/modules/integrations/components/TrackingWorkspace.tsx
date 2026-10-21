@@ -1,14 +1,18 @@
 "use client";
 
+import { useSession } from "@/modules/session/SessionProvider";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import styles from "../tracking-workspace.module.css";
 
-export function TrackingNavigation({ current }: { current: "connections" | "events" }) {
+export function TrackingNavigation({ current }: { current: "connections" | "events" | "testing" }) {
+  const { store } = useSession();
+  const canManage = store?.role === "OWNER" || store?.role === "ADMIN";
   const links = [
     { key: "connections", href: "/app/integrations", label: "Connections" },
-    { key: "events", href: "/app/behavior", label: "Store activity" },
-  ];
+    { key: "events", href: "/app/events", label: "Events" },
+    { key: "testing", href: "/app/testing", label: "Testing" },
+  ].filter(link => link.key !== "testing" || canManage);
   return <nav className={styles.navigation} aria-label="Tracking pages">{links.map(link =>
     <Link key={link.key} href={link.href} aria-current={current === link.key ? "page" : undefined}>{link.label}</Link>,
   )}</nav>;

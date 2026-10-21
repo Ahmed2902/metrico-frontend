@@ -43,7 +43,7 @@ export type NavGroup = {
  * direct links keep working while the visible information architecture stays compact.
  */
 export const primaryNav: NavItem[] = [
-  { label: "Home", href: "/app/overview", icon: "overview" },
+  { label: "Overview", href: "/app/overview", icon: "overview" },
   {
     label: "Commerce",
     href: "/app/products",

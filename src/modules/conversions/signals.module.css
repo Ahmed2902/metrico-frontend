@@ -1,0 +1,136 @@
+.panel {
+  margin-block: 2rem;
+  padding: clamp(1rem, 3vw, 2rem);
+  color: var(--ui-text, inherit);
+  background: var(--ui-surface, transparent);
+  border: 1px solid var(--ui-border, #80808055);
+  border-radius: 16px;
+}
+.heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.heading h2,
+.heading h3 {
+  margin: 0 0 0.5rem;
+}
+.heading p {
+  max-width: 65ch;
+  margin: 0 0 1.5rem;
+}
+.providers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+.provider {
+  padding: 1.25rem;
+  border: 1px solid var(--ui-border, #80808055);
+  border-radius: 12px;
+  min-width: 0;
+}
+.provider .heading {
+  flex-wrap: wrap;
+}
+.coverage {
+  margin-block: 1.5rem;
+}
+.coverage > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.75rem;
+  border-bottom: 1px solid var(--ui-border, #80808033);
+}
+.coverage dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.coverage small {
+  display: block;
+  font-size: 0.8rem;
+  opacity: 0.75;
+}
+.note {
+  font-size: 0.875rem;
+  line-height: 1.6;
+  opacity: 0.8;
+}
+.settings {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+.settings label {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  cursor: pointer;
+  min-height: 44px;
+}
+.settings .selectLabel {
+  display: grid;
+  gap: 0.5rem;
+}
+.settings select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.5rem;
+  color: inherit;
+  background: var(--ui-surface, transparent);
+  border: 1px solid var(--ui-border, #80808055);
+}
+.settings input {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  accent-color: var(--ui-accent, #6877c4);
+}
+.tableScroll {
+  overflow-x: auto;
+}
+.tableScroll table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.tableScroll caption {
+  text-align: left;
+  font-size: 0.875rem;
+  padding-block: 1rem;
+}
+.tableScroll th,
+.tableScroll td {
+  padding: 0.875rem;
+  border-bottom: 1px solid var(--ui-border, #80808033);
+}
+.heading select {
+  display: block;
+  min-height: 44px;
+  padding: 0.5rem;
+  color: inherit;
+  background: var(--ui-surface, transparent);
+  border: 1px solid var(--ui-border, #80808055);
+}
+.panel :is(button, input, select):focus-visible {
+  outline: 2px solid var(--ui-accent, #6877c4);
+  outline-offset: 3px;
+}
+@media (max-width: 1100px) {
+  .providers {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .heading {
+    flex-direction: column;
+  }
+  .tableScroll th,
+  .tableScroll td {
+    padding: 0.5rem;
+  }
+}

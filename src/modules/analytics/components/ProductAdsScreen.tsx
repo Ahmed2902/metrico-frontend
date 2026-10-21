@@ -1,5 +1,6 @@
 "use client";
 
+import { ProductIdentity } from "@/shared/components/ui/ProductIdentity";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -158,7 +159,7 @@ export function ProductAdsScreen() {
                     const noSelectedAccount = item.mapping.limitations.includes("NO_SELECTED_ADVERTISING_ACCOUNT");
                     return (
                       <tr key={item.product.id}>
-                        <td><button className="product-row-button" type="button" onClick={() => setSelectedProductId(item.product.id)}><div className="product-cell"><div className="product-avatar">{item.product.title.slice(0, 1).toUpperCase()}</div><div className="v1-table-primary"><strong>{item.product.title}</strong><span>{item.product.status}</span></div></div></button></td>
+                        <td><button className="product-row-button" type="button" onClick={() => setSelectedProductId(item.product.id)}><div className="product-cell"><div className="product-avatar">{item.product.title.slice(0, 1).toUpperCase()}</div><div className="v1-table-primary"><strong><ProductIdentity productId={item.product.id} title={item.product.title} /></strong><span>{item.product.status}</span></div></div></button></td>
                         <td><div className="v1-table-primary"><strong>{mappingLabel(item.mapping)}</strong><span>{noSelectedAccount ? "Paid-media mapping unavailable" : `${formatNumber(item.mapping.exactMappedAdCount)} exact ads`}</span></div></td>
                         <td><MetricWithChange value={nullableMoney(item.current.commerce.netProductRevenue, data.currency)} change={item.change.commerce.netProductRevenue} source="SHOPIFY" /></td>
                         <td>{item.current.intelligence.contributionAfterAds == null ? "Unavailable" : <strong>{formatMoney(item.current.intelligence.contributionAfterAds, data.currency)}</strong>}</td>

@@ -1,13 +1,14 @@
 "use client";
 
+import { ProductIdentity } from "@/shared/components/ui/ProductIdentity";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import type { AnalyticsRange } from "@/modules/analytics/analytics.types";
 import { AnalyticsKpi } from "@/modules/analytics/components/AnalyticsKpi";
 import { formatChange, formatPercent } from "@/modules/analytics/analytics.formatters";
 import { useSession } from "@/modules/session/SessionProvider";
-import { analyticsPeriodFromSearchParams } from "@/shared/components/analytics/AnalyticsPeriodSelect";
+import { AnalyticsPeriodSelect, applyAnalyticsPeriodToParams, analyticsPeriodFromSearchParams } from "@/shared/components/analytics/AnalyticsPeriodSelect";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
@@ -35,6 +36,7 @@ type DimensionTab = "PRODUCT" | "COLLECTION" | "LANDING_PAGE";
 
 export function BehaviorScreen() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const { store } = useSession();
   const storeId = store?.id ?? null;
   const [dimension, setDimension] = useState<DimensionTab>("PRODUCT");
@@ -80,7 +82,7 @@ export function BehaviorScreen() {
         eyebrow="Storefront"
         title="Storefront"
         description="See how shoppers move from session to product, cart, checkout and purchase — and where the biggest drop-offs happen."
-        actions={<>
+        actions={<><AnalyticsPeriodSelect value={requestedPeriod} timeZone={timeZone} disabled={overview.loading || list.loading} onChange={next => { setPage(1); const params = applyAnalyticsPeriodToParams(new URLSearchParams(searchParams.toString()), next); router.replace(`/app/behavior?${params}`); }} />
           <Link className="secondary-button" href="/app/integrations">Pixel setup</Link>
           <button className="secondary-button" type="button" disabled={!installed} onClick={() => void Promise.all([overview.reload(), list.reload()])}>Refresh</button>
         </>}
@@ -320,7 +322,7 @@ function DimensionTable({ dimension, items }: { dimension: DimensionTab; items: 
           const href = dimension === "PRODUCT" && item.product ? `/app/products/${item.product.id}` : null;
           return (
             <tr key={item.dimensionKey}>
-              <td><div className="table-primary"><strong>{label}</strong><span title={dimensionRawIdentity(item, dimension) ?? undefined}>{dimensionIdentity(item, dimension)}</span></div></td>
+              <td><div className="table-primary"><strong><ProductIdentity productId={item.product?.id} title={label} /></strong><span title={dimensionRawIdentity(item, dimension) ?? undefined}>{dimensionIdentity(item, dimension)}</span></div></td>
               <td>{formatNumber(item.current.sessions)}</td>
               <td>{formatNumber(dimension === "COLLECTION" ? item.current.collectionViews : dimension === "LANDING_PAGE" ? item.current.pageViews : item.current.productViews)}</td>
               <td>{formatNumber(item.current.addToCartSessions)}</td>

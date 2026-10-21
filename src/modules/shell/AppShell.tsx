@@ -1,5 +1,6 @@
 "use client";
 
+import { ProductMediaProvider } from "@/modules/products/ProductMediaProvider";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
@@ -119,7 +120,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {/* A failed store-discovery read is unknown state, not a genuinely empty account.
                   Suppress store-dependent children until retry succeeds so they cannot render
                   misleading Connect Shopify / zero-data states underneath the discovery error. */}
-              {storeDiscoveryFailed ? null : children}
+              {storeDiscoveryFailed ? null : <ProductMediaProvider key={store?.id ?? "none"} storeId={store?.id}>{children}</ProductMediaProvider>}
             </main>
           </div>
         </div>

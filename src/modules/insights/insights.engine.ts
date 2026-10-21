@@ -489,7 +489,7 @@ export function answerStrideQuestion(question: string, input: BriefInput): Strid
         `Blended MER is ${ratio(overview.blended.current.mer)} (${changePhrase(overview.blended.change.mer)}).`,
         `Contribution after ads is ${overview.profitability.current.contributionAfterAds == null ? "unavailable" : money(overview.profitability.current.contributionAfterAds, overview.currency)} (${changePhrase(overview.profitability.change.contributionAfterAds)}).`,
       ],
-      actions: [{ label: "Open analytics", href: "/app/analytics" }, { label: "Open Home", href: "/app/overview" }],
+      actions: [{ label: "Open analytics", href: "/app/analytics" }, { label: "Open Overview", href: "/app/overview" }],
       sources: ["Shopify commerce truth", "Same-currency blended metrics"],
     };
   }
