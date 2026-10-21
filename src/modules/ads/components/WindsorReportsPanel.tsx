@@ -26,7 +26,7 @@ type Report = {
   window: { from: string; to: string; days: number };
   lastSyncAt: string | null;
   lastError: string | null;
-  reportingEnabled: boolean;
+  deliveryMode: "WINDSOR_DESTINATION";
   coverage: {
     accountDays: number;
     requestedDays: number;
@@ -109,7 +109,6 @@ function WindsorMetaReport({
     ),
     [page, setPage] = useState(1);
   const source = "windsor";
-  const provider = "Windsor";
   const params = new URLSearchParams({
     days: String(days),
     level,
@@ -132,21 +131,18 @@ function WindsorMetaReport({
   const title = entityId
     ? (data?.items[0]?.name ?? `${titles[level]} detail`)
     : overview
-      ? `Meta via ${provider}`
+      ? "Meta"
       : titles[level];
   const href = (kind: Level, id: string) =>
     `/app/ads/${routes[kind]}/${encodeURIComponent(id)}?source=${source}&days=${days}${data?.accountId ? `&accountId=${encodeURIComponent(data.accountId)}` : ""}`;
   return (
     <div className="feature-page analysis-page">
       <PageHeader
-        eyebrow={`Marketing · Meta via ${provider}`}
+        eyebrow="Marketing · Meta"
         title={title}
-        description={`Saved Meta reports via ${provider}, with Shopify commerce kept separate. Viewing saved reports makes no provider calls.`}
+        description="Meta performance from scheduled Windsor reports. Shopify sales remain separate."
         actions={
           <>
-            <Link className="secondary-button" href="/app/ads?source=native">
-              Native connections
-            </Link>
             <Link className="secondary-button" href="/app/integrations">
               Manage Meta connection
             </Link>
@@ -205,24 +201,22 @@ function WindsorMetaReport({
           <p className="analysis-note">
             {data.window.from} → {data.window.to} ·{" "}
             {data.currency ?? "Currency not reported"} ·{" "}
-            {data.coverage.accountDays}/{data.coverage.requestedDays} account
-            days observed · Last import:{" "}
+            {data.coverage.accountDays}/{data.coverage.requestedDays} report
+            days observed · Last data delivery:{" "}
             {data.lastSyncAt
               ? new Date(data.lastSyncAt).toLocaleString()
               : "None yet"}{" "}
-            · Automatic reporting {data.reportingEnabled ? "on" : "paused"}
+            · Scheduled delivery through Windsor.ai
           </p>
           {data.lastError ? (
-            <p role="status">Last import notice: {data.lastError}</p>
+            <p role="status">Data notice: {data.lastError}</p>
           ) : null}
           {!data.accountId ||
           (!data.coverage.accountDays && !data.coverage.adObservations) ? (
             <section className="commerce-empty">
-              <h2>No imported Meta reports yet</h2>
+              <h2>No Meta reports delivered yet</h2>
               <p>
-                Connect your own Meta account through {provider} and import
-                insights. An account with no advertising activity can return no
-                rows successfully.
+                Connect Meta, then reports will appear after Windsor delivers data to Supabase. Accounts with no advertising activity may have no report rows.
               </p>
               <Link href="/app/integrations">Open connection setup →</Link>
             </section>
@@ -252,7 +246,7 @@ function WindsorMetaReport({
                     <p>
                       {entityId
                         ? "From this entity’s ad/day observations"
-                        : "From account/day reports"}
+                        : "From exported ad/day observations"}
                     </p>
                   </article>
                 ))}
@@ -371,7 +365,6 @@ function WindsorMetaReport({
                         <th>Impressions</th>
                         <th>Clicks</th>
                         <th>CTR</th>
-                        {!entityId ? <th>Account reach that day</th> : null}
                       </tr>
                     </thead>
                     <tbody>
@@ -387,7 +380,6 @@ function WindsorMetaReport({
                             {number(row.metrics.ctr)}
                             {row.metrics.ctr !== null ? "%" : ""}
                           </td>
-                          {!entityId ? <td>{number(row.reach)}</td> : null}
                         </tr>
                       ))}
                     </tbody>

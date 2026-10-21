@@ -16,8 +16,8 @@ import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { trackProductEvent } from "@/shared/lib/analytics";
 import { relativeTime } from "@/shared/lib/format";
-import { MetaIntegrationPanel } from "./MetaIntegrationPanel";
-import { WindsorConnectionPanel } from "./WindsorConnectionPanel";
+import { MetaIntegrationPanel, type MetaConnectionStatus } from "./MetaIntegrationPanel";
+import { useStoreResource } from "@/shared/hooks/useStoreResource";
 import { ShopifyDataPipeline } from "./ShopifyDataPipeline";
 import { ShopifyPrivacyPanel } from "./ShopifyPrivacyPanel";
 import { TrackingDisclosure, TrackingNavigation, MerchantAction } from "./TrackingWorkspace";
@@ -91,7 +91,10 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
   const connected = store?.shopifyConnection?.status === "ACTIVE";
   const connection = status.data?.connection;
   const oneChannelPlan = billing.data?.entitlements.maxAdChannels === 1;
-  const metaConnected = countsAsConnected(store?.metaConnection?.status);
+  const metaStatus = useStoreResource<MetaConnectionStatus>(oauthReady && connected && store ? "/automation/windsor-meta" : null);
+  const metaConnected = metaStatus.data
+    ? Boolean(metaStatus.data.connection?.accountId)
+    : Boolean(store?.windsorMetaConnection?.authorizedAt && store.windsorMetaConnection.accountId);
   const tiktokConnected = launchFeatures.tiktok && countsAsConnected(store?.tiktokConnection?.status);
   const canManageShopify = store?.role === "OWNER" || store?.role === "ADMIN";
   const metaConnectBlocked = launchFeatures.tiktok && oneChannelPlan && !metaConnected && tiktokConnected
@@ -151,11 +154,10 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
           </> : <MerchantAction title="Install or reopen Metrico through Shopify" steps={["Open the Metrico installation page and choose your Shopify store.", "Approve the installation, then open Metrico from Shopify Admin."]} after="Your store name and Connected status will appear here."><Link href="/install" className="primary-button">Connect Shopify</Link></MerchantAction>}
         </section>
         {connected && store ? <PixelIntegrationPanel key={`pixel:${store.id}`} /> : <section className={styles.card}><h2>Metrico Pixel</h2><p>Connect Shopify first. You can then enable storefront tracking here.</p></section>}
-        {store && connected ? <MetaIntegrationPanel key={`meta:${store.id}`} oauthConnected={oauthReturn.meta} connectBlockedReason={metaConnectBlocked} /> : <section className={styles.card}><h2>Meta</h2><p>Connect Shopify first, then connect your Facebook and Instagram ad account.</p></section>}
+        {store && connected ? <MetaIntegrationPanel key={`meta:${store.id}`} connectBlockedReason={metaConnectBlocked} /> : <section className={styles.card}><h2>Meta</h2><p>Connect Shopify first, then connect your Facebook and Instagram ad account.</p></section>}
         {launchFeatures.tiktok ? store && connected ? <TikTokIntegrationPanel key={`tiktok:${store.id}`} oauthConnected={oauthReturn.tiktok} connectBlockedReason={tiktokConnectBlocked} /> : <section className={styles.card}><h2>TikTok</h2><p>Connect Shopify first, then choose your TikTok ad account.</p></section> : null}
-        {store && connected ? <WindsorConnectionPanel key={`windsor:${store.id}`} /> : null}
       </div>
-      <p className={`${styles.muted} ${styles.spaced}`}>Connected means account access is available. Windsor imports reporting data. Store activity and attribution are collected separately; conversion delivery is unavailable in this release.</p>
+      <p className={`${styles.muted} ${styles.spaced}`}>Meta reports are delivered through Windsor.ai. Store activity and attribution are collected separately.</p>
     </div>
   );
 }

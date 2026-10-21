@@ -22,6 +22,7 @@ export type SessionStore = {
   role?: StoreRole;
   shopifyConnection: SessionConnection | null;
   metaConnection: SessionConnection | null;
+  windsorMetaConnection?: { authorizedAt: string | null; accountId: string | null } | null;
   tiktokConnection: SessionConnection | null;
   pixelInstallation: SessionPixelInstallation | null;
 };
