@@ -1,9 +1,9 @@
 "use client";
 
 import { ProductIdentity } from "@/shared/components/ui/ProductIdentity";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { AnalyticsSectionNav } from "./AnalyticsSectionNav";
-import { AnalyticsPeriodSelect, analyticsPeriodPreset, type AnalyticsPeriodSelection } from "@/shared/components/analytics/AnalyticsPeriodSelect";
+import { AnalyticsPeriodSelect, analyticsPeriodFromSearchParams, type AnalyticsPeriodSelection } from "@/shared/components/analytics/AnalyticsPeriodSelect";
 import Link from "next/link";
 import { MetricCard } from "@/shared/components/analytics/MetricCard";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
@@ -96,7 +96,8 @@ export function CommerceAnalysisPanel({
 }) {
   const { store } = useSession();
   const pathname = usePathname();
-  const [period, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodPreset("LAST_30", store?.ianaTimezone ?? "UTC"));
+  const searchParams = useSearchParams();
+  const [period, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodFromSearchParams(searchParams, store?.ianaTimezone ?? "UTC"));
   const rangeQuery = new URLSearchParams({ from: period.range.from!, to: period.range.to! }).toString();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
