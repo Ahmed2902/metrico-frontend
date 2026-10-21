@@ -628,11 +628,6 @@ function analyticsRangeQuery(period: AnalyticsPeriodSelection) {
   return params.toString();
 }
 
-function tabHref(path: string, period: AnalyticsPeriodSelection, source: Pick<URLSearchParams, "toString">) {
-  const params = applyAnalyticsPeriodToParams(new URLSearchParams(source.toString()), period).toString();
-  return params ? `${path}?${params}` : path;
-}
-
 function isLoading(view: AnalyticsView, dashboard: boolean, products: boolean, customers: boolean, inventory: boolean) {
   if (view === "overview") return dashboard;
   if (view === "products") return products;
