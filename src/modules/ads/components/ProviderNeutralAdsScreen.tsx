@@ -158,7 +158,18 @@ export function ProviderNeutralAdsScreen() {
           </section>
 
           {limitations.length ? (
-            <StatePanel tone={limitations.some((item) => item.status === "BLOCKED") ? "error" : "warning"} eyebrow="DATA AVAILABILITY" title={`${limitations.length} limitation${limitations.length === 1 ? "" : "s"} in this scope`} description={limitations.slice(0, 3).map((item) => item.message).join(" · ")} action={<Link className="secondary-button" href={scopedHref("/app/settings/data-quality")}>Inspect data availability</Link>} />
+            <section className="marketing-evidence-notice" aria-label="Paid-media data availability">
+              <div className="marketing-evidence-copy">
+                <span>Data availability</span>
+                <strong>Some paid-media metrics are not available yet</strong>
+                <p>Advertising activity has not been observed for every selected account and period. Missing spend, reach or return cannot safely be treated as zero.</p>
+              </div>
+              <details className="marketing-evidence-reasons">
+                <summary>Review {limitations.length} evidence limitation{limitations.length === 1 ? "" : "s"}</summary>
+                <ul>{limitations.map((item, index) => <li key={`${item.code ?? "limitation"}:${item.provider ?? "all"}:${index}`}>{item.message}</li>)}</ul>
+              </details>
+              <Link className="secondary-button" href={scopedHref("/app/settings/data-quality")}>Inspect data availability →</Link>
+            </section>
           ) : null}
 
           <section className="v1-data-surface" aria-label="Marketing findings">
