@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { getUnifiedAdvertisingOverview, getUnifiedDecisions, unifiedRangeKey } from "@/modules/analytics/analytics.api";
+import { compactEvidenceGuidance, evidenceGuidance, summarizeMarketingEvidence } from "@/modules/analytics/evidence-guidance";
 import { formatChange, formatPercent, formatRatio } from "@/modules/analytics/analytics.formatters";
 import type { UnifiedEvidenceRow } from "@/modules/analytics/unified-analytics.types";
 import { useSession } from "@/modules/session/SessionProvider";
@@ -84,6 +85,8 @@ export function ProviderNeutralAdsScreen() {
   const economics = data?.blendedEconomics.current;
   const errorTitle = `${providerLabel(provider)} advertising could not be loaded.`;
   const limitations = data?.dataQuality.items.filter((item) => item.status !== "HEALTHY") ?? [];
+  const limitationGroups = compactEvidenceGuidance(limitations);
+  const overviewReasons = summarizeMarketingEvidence(limitations);
   const spendRanking = selectedEvidence
     .filter((row) => row.current.spend != null && row.currency)
     .map((row) => ({
@@ -158,7 +161,24 @@ export function ProviderNeutralAdsScreen() {
           </section>
 
           {limitations.length ? (
-            <StatePanel tone={limitations.some((item) => item.status === "BLOCKED") ? "error" : "warning"} eyebrow="DATA AVAILABILITY" title={`${limitations.length} limitation${limitations.length === 1 ? "" : "s"} in this scope`} description={limitations.slice(0, 3).map((item) => item.message).join(" · ")} action={<Link className="secondary-button" href={scopedHref("/app/settings/data-quality")}>Inspect data availability</Link>} />
+            <section className="marketing-evidence-notice" aria-label="Paid-media data availability">
+              <div className="marketing-evidence-copy">
+                <span>Data availability</span>
+                <strong>Why some advertising metrics say Unavailable</strong>
+                <ul className="marketing-evidence-summary">{overviewReasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
+              </div>
+              <details className="marketing-evidence-reasons">
+                <summary>See {limitationGroups.length} affected check{limitationGroups.length === 1 ? "" : "s"}</summary>
+                <ul>{limitationGroups.map(({ item, count }) => {
+                  const guidance = evidenceGuidance(item);
+                  return <li key={`${item.code}:${item.provider ?? "all"}:${item.status}`}>
+                    <strong>{item.provider === "META" ? "Meta · " : item.provider === "TIKTOK" ? "TikTok · " : ""}{guidance.title}{count > 1 ? ` · ${count} accounts` : ""}</strong>
+                    <span>{guidance.explanation}</span>
+                  </li>;
+                })}</ul>
+              </details>
+              <Link className="secondary-button" href={scopedHref("/app/settings/data-quality")}>Inspect data availability →</Link>
+            </section>
           ) : null}
 
           <section className="v1-data-surface" aria-label="Marketing findings">

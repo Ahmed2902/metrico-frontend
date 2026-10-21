@@ -93,20 +93,32 @@ export async function waitForShopifySync(
   return result;
 }
 
+/** The Shopify read API validates ISO instants, not calendar-date strings or days. */
+export function shopifyProductSalesParams(range: number | ShopifyProductSalesRange = 30) {
+  const params = new URLSearchParams();
+  if (typeof range !== "number" && range.from && range.to) {
+    const from = /^\d{4}-\d{2}-\d{2}$/.test(range.from)
+      ? `${range.from}T00:00:00.000Z` : range.from;
+    const to = /^\d{4}-\d{2}-\d{2}$/.test(range.to)
+      ? `${range.to}T23:59:59.999Z` : range.to;
+    params.set("from", from);
+    params.set("to", to);
+  } else {
+    const days = Math.max(1, Math.min(365, Math.trunc(typeof range === "number" ? range : range.days ?? 30)));
+    const to = new Date();
+    const from = new Date(to.getTime() - days * 86_400_000);
+    params.set("from", from.toISOString());
+    params.set("to", to.toISOString());
+  }
+  return params;
+}
+
 export function getShopifyProductSales(
   storeId: string,
   productId: string,
   range: number | ShopifyProductSalesRange = 30,
 ) {
-  const params = new URLSearchParams();
-  if (typeof range === "number") {
-    params.set("days", String(range));
-  } else if (range.from && range.to) {
-    params.set("from", range.from);
-    params.set("to", range.to);
-  } else {
-    params.set("days", String(range.days ?? 30));
-  }
+  const params = shopifyProductSalesParams(range);
   return shopifyStoreApi<ProductSales>(storeId, `/products/${encodeURIComponent(productId)}/sales?${params.toString()}`);
 }
 

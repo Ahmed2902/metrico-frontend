@@ -145,7 +145,7 @@ test("refund, discount, basket and weekly brief surfaces show their evidence", a
   await page.goto("/app/reports/briefs");
   await page.getByText("Week of 2026-10-05").click();
   await expect(
-    page.getByText(/This stored brief does not silently update/),
+    page.getByText(/Historical briefs do not change when later refunds arrive/),
   ).toBeVisible();
 });
 test("incomplete data is not presented as an absence of problems", async ({

@@ -66,10 +66,8 @@ export const primaryNav: NavItem[] = [
       { label: "Products", href: "/app/analytics/products" },
       { label: "Acquisition", href: "/app/analytics/acquisition" },
       { label: "Inventory", href: "/app/analytics/inventory" },
-      { label: "Sales changes", href: "/app/analytics/sales" },
-      { label: "Product health", href: "/app/analytics/merchandising" },
-      { label: "Refunds", href: "/app/analytics/refunds" },
-      { label: "Discounts", href: "/app/analytics/discounts" },
+      // Secondary analysis lives in the shared Analytics “More analysis” control.
+      // Deep routes remain valid; keep the sidebar focused on four primary jobs.
     ],
   },
   {
@@ -118,7 +116,7 @@ export const utilityNav: NavItem[] = [
   { label: "Connections", href: "/app/integrations", icon: "integrations" },
   { label: "Developer", href: "/app/developer/mcp", icon: "settings" },
   { label: "Data quality", href: "/app/settings/data-quality", icon: "quality" },
-  { label: "Commerce coverage", href: "/app/settings/data-quality/commerce", icon: "quality" },
+  // Commerce coverage is reachable inside Data quality without another system sidebar item.
   { label: "Settings", href: "/app/settings", icon: "settings" },
 ];
 

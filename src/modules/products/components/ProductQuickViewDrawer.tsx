@@ -182,7 +182,7 @@ export function ProductQuickViewDrawer({ productId, range, onClose }: { productI
 
               <section className="drawer-section">
                 <div className="drawer-section-head"><div><span>Variants</span><h3>Sales and inventory</h3></div><small>{periodLabel}</small></div>
-                {sales.error ? <StatePanel tone="error" title="Variant sales could not be loaded." description={sales.error} /> : null}
+                {sales.error ? <StatePanel tone="error" title="Variant sales could not be loaded." description={sales.error} action={<button className="secondary-button" type="button" onClick={() => void sales.reload()}>Retry variant sales</button>} /> : null}
                 <div className="drawer-variant-list">
                   {item.variants.map((variant) => {
                     const variantSales = salesByVariant.get(variant.id);

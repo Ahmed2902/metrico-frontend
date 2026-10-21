@@ -1,7 +1,9 @@
 "use client";
 
 import { ProductIdentity } from "@/shared/components/ui/ProductIdentity";
-import { AnalyticsPeriodSelect, analyticsPeriodPreset, type AnalyticsPeriodSelection } from "@/shared/components/analytics/AnalyticsPeriodSelect";
+import { usePathname, useSearchParams } from "next/navigation";
+import { AnalyticsSectionNav } from "./AnalyticsSectionNav";
+import { AnalyticsPeriodSelect, analyticsPeriodFromSearchParams, type AnalyticsPeriodSelection } from "@/shared/components/analytics/AnalyticsPeriodSelect";
 import Link from "next/link";
 import { MetricCard } from "@/shared/components/analytics/MetricCard";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
@@ -93,7 +95,9 @@ export function CommerceAnalysisPanel({
   embedded?: boolean;
 }) {
   const { store } = useSession();
-  const [period, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodPreset("LAST_30", store?.ianaTimezone ?? "UTC"));
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const [period, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodFromSearchParams(searchParams, store?.ianaTimezone ?? "UTC"));
   const rangeQuery = new URLSearchParams({ from: period.range.from!, to: period.range.to! }).toString();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
@@ -420,6 +424,7 @@ export function CommerceAnalysisPanel({
         </p>
       ) : null}
       {embedded ? <div className="v1-data-toolbar"><div><span>Automatic Shopify analysis</span><h2>{identity.title}</h2><p>{identity.description}</p></div>{tools}</div> : <PageHeader eyebrow="Shopify analysis" title={identity.title} description={identity.description} actions={tools} />}
+      {!embedded && pathname.startsWith("/app/analytics") ? <AnalyticsSectionNav period={period} /> : null}
       {message ? (
         <div className="state-panel" role="alert">
           {message}
@@ -654,104 +659,79 @@ export function CommerceAnalysisPanel({
             </section>
           ) : null}
           {view === "briefs" ? (
-            <section className="v1-data-surface analysis-card">
-              <h2>Completed weeks</h2>
-              {briefs.error ? <p role="alert">{briefs.error}</p> : null}
-              {briefs.loading ? (
-                <p role="status">Reading weekly briefs…</p>
-              ) : null}
-              {briefs.data?.items.map((b) => (
-                <details className="commerce-brief" key={b.id}>
-                  <summary>
-                    <span>Week of {b.week}</span>
-                    <strong>
-                      {new Intl.NumberFormat("en", {
-                        style: "currency",
-                        currency: b.snapshot.currency,
-                        maximumFractionDigits: 2,
-                      }).format(b.snapshot.current.net)}
-                    </strong>
-                    <span>{b.snapshot.current.orders} paid orders</span>
-                  </summary>
-                  <p>
-                    Sales period {b.snapshot.window.from} to{" "}
-                    {b.snapshot.window.to}. Evidence captured{" "}
-                    {new Date(b.generatedAt).toLocaleDateString()}.
-                  </p>
-                  <p>
-                    {b.snapshot.findings.length} supported findings at
-                    evaluation.
-                  </p>
-                  {b.snapshot.findings.slice(0, 8).map((f) => (
-                    <p key={f.key}>
-                      <strong>{f.title}</strong> — {f.summary}
-                    </p>
-                  ))}
-                  <p className="analysis-note">
-                    This stored brief does not silently update after later
-                    refunds. Current inventory observations are not backdated
-                    into a historical brief.
-                  </p>
-                </details>
-              ))}
-              {briefs.data && !briefs.data.items.length ? (
-                <Empty
-                  title="Your first weekly brief is being prepared"
-                  detail="Metrico generates the latest completed week automatically after a successful evaluation. No report configuration is required."
-                />
-              ) : null}
+            <section className="v1-data-surface analysis-card commerce-briefs-section">
+              <div className="v1-data-toolbar">
+                <div><span>Store history</span><h2>Completed weekly briefs</h2><p>Shopify-grounded snapshots saved at the time each week was evaluated.</p></div>
+                <span className="commerce-section-count">{briefs.data?.items.length ?? 0} completed</span>
+              </div>
+              {briefs.error ? <div className="commerce-inline-error" role="alert">{briefs.error} <button className="secondary-button" onClick={() => void briefs.reload()}>Retry</button></div> : null}
+              {briefs.loading && !briefs.data ? <p role="status">Reading weekly briefs…</p> : null}
+              <div className="commerce-brief-list">
+                {briefs.data?.items.map((brief) => (
+                  <details className="commerce-brief-card" key={brief.id}>
+                    <summary className="commerce-brief-heading">
+                      <span className="commerce-brief-date">Week of {brief.week}</span>
+                      <strong className="commerce-brief-revenue">
+                        {new Intl.NumberFormat("en", { style: "currency", currency: brief.snapshot.currency, maximumFractionDigits: 2 }).format(brief.snapshot.current.net)}
+                      </strong>
+                      <span className="commerce-brief-stat">{brief.snapshot.current.orders} paid orders</span>
+                      <span className="commerce-brief-stat">{brief.snapshot.findings.length} findings</span>
+                      <span className="commerce-brief-expand">Details</span>
+                    </summary>
+                    <div className="commerce-brief-body">
+                      <p className="analysis-note">Sales period {brief.snapshot.window.from} – {brief.snapshot.window.to} · Captured {new Date(brief.generatedAt).toLocaleDateString()}.</p>
+                      {brief.snapshot.findings.length ? (
+                        <div className="commerce-brief-findings">
+                          {brief.snapshot.findings.slice(0, 8).map((finding) => (
+                            <article className="commerce-brief-finding" key={finding.key}>
+                              <span>{finding.category.toLowerCase()}</span>
+                              <strong>{finding.title}</strong>
+                              <p>{finding.summary}</p>
+                            </article>
+                          ))}
+                        </div>
+                      ) : <p className="commerce-brief-empty">No findings crossed a supported threshold in this weekly snapshot.</p>}
+                      <p className="analysis-note">Historical briefs do not change when later refunds arrive. Current inventory is not backdated.</p>
+                    </div>
+                  </details>
+                ))}
+              </div>
+              {briefs.data && !briefs.data.items.length ? <Empty title="Your first weekly brief is being prepared" detail="Metrico saves the most recent completed week after a successful evaluation. No setup is needed." /> : null}
             </section>
           ) : null}
           {view === "quality" ? (
-            <section className="v1-data-surface analysis-card">
-              <h2>Automatic data checks</h2>
-              <dl className="commerce-evidence">
+            <section className="v1-data-surface analysis-card commerce-coverage-section">
+              <div className="v1-data-toolbar">
+                <div><span>Shopify readiness</span><h2>Commerce data coverage</h2><p>What we can evaluate using synced Shopify orders and inventory.</p></div>
+                <span className={data.readiness.complete ? "commerce-coverage-state ready" : "commerce-coverage-state limited"}>
+                  {data.readiness.complete ? "Evaluation complete" : "Limited evidence"}
+                </span>
+              </div>
+              <div className="commerce-coverage-stats" aria-label="Commerce evidence summary">
+                <div><span>Orders evaluated</span><strong>{data.readiness.evaluatedOrders}</strong><small>Eligible orders in this analysis</small></div>
+                <div><span>Variants checked</span><strong>{data.readiness.evaluatedVariants}</strong><small>Across the synced catalog</small></div>
+                <div><span>Fresh stock balances</span><strong>{data.variants.filter((variant) => variant.coverage === "FRESH").length}</strong><small>Trusted for current inventory</small></div>
+                <div><span>Unknown / stale stock</span><strong>{data.variants.filter((variant) => variant.coverage === "STALE" || variant.coverage === "UNKNOWN").length}</strong><small>Not silently treated as zero</small></div>
+              </div>
+              <div className="commerce-coverage-context">
                 <div>
-                  <dt>Evaluation</dt>
-                  <dd>{data.readiness.complete ? "Complete" : "Limited"}</dd>
+                  <span className="commerce-coverage-label">Order history available since</span>
+                  <strong>{data.readiness.historyFrom ?? "Unknown"}</strong>
+                  <p>This date limits how far back the analysis can reliably compare sales.</p>
                 </div>
                 <div>
-                  <dt>Orders evaluated</dt>
-                  <dd>{data.readiness.evaluatedOrders}</dd>
+                  <span className="commerce-coverage-label">Readiness notes</span>
+                  {data.readiness.limitations.length ? <ul>{data.readiness.limitations.map((limitation) => <li key={limitation}>{limitation}</li>)}</ul> : <p>There are no current coverage limitations for this evaluation.</p>}
                 </div>
-                <div>
-                  <dt>Variants evaluated</dt>
-                  <dd>{data.readiness.evaluatedVariants}</dd>
-                </div>
-                <div>
-                  <dt>Order-access coverage starts</dt>
-                  <dd>{data.readiness.historyFrom}</dd>
-                </div>
-                <div>
-                  <dt>Fresh inventory balances</dt>
-                  <dd>
-                    {data.variants.filter((v) => v.coverage === "FRESH").length}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Stale or unknown balances</dt>
-                  <dd>
-                    {
-                      data.variants.filter(
-                        (v) =>
-                          v.coverage === "STALE" || v.coverage === "UNKNOWN",
-                      ).length
-                    }
-                  </dd>
-                </div>
-              </dl>
-              <ul>
-                {data.readiness.limitations.map((l) => (
-                  <li key={l}>{l}</li>
-                ))}
-              </ul>
-              <h3>How these numbers work</h3>
-              <ul>
-                {data.methodology.map((m) => (
-                  <li key={m}>{m}</li>
-                ))}
-              </ul>
-              <Link href="/app/integrations">Open Shopify connection</Link>
+              </div>
+              <details className="commerce-methodology">
+                <summary>How we calculate these metrics</summary>
+                <ul>{data.methodology.map((method) => <li key={method}>{method}</li>)}</ul>
+              </details>
+              <div className="commerce-coverage-footer">
+                <p>Inventory quantities reflect observed Shopify balances; purchasing lead times and future demand are not assumed.</p>
+                <Link className="secondary-button" href="/app/integrations">Review Shopify sync →</Link>
+              </div>
             </section>
           ) : null}
           <footer className="commerce-footer">
@@ -853,17 +833,16 @@ function FindingCard({
   onState: (state: string) => void;
 }) {
   return (
-    <article className="v3-chart-card analysis-card commerce-finding">
+    <article className="commerce-finding-card">
       <div className="commerce-finding-top">
-        <span>{f.category.toLowerCase()}</span>
-        <span>
-          {f.severity === "HIGH" ? "Priority" : "Review"} ·{" "}
-          {(f.state ?? "OPEN").toLowerCase()}
+        <span className="commerce-finding-category">{f.category.toLowerCase()}</span>
+        <span className={f.severity === "HIGH" ? "commerce-finding-priority high" : "commerce-finding-priority"}>
+          {f.severity === "HIGH" ? "Priority" : "Review"} · {(f.state ?? "OPEN").toLowerCase()}
         </span>
       </div>
       <h2>{f.title}</h2>
-      <p>{f.summary}</p>
-      <details>
+      <p className="commerce-finding-summary">{f.summary}</p>
+      <details className="commerce-evidence-toggle">
         <summary>Inspect evidence</summary>
         <dl className="commerce-evidence">
           {Object.entries(f.evidence).map(([key, value]) => (

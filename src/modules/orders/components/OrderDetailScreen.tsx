@@ -86,8 +86,8 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
           {data.cancelledAt ? <div className="order-cancel-note"><span>Cancelled {formatDateTime(data.cancelledAt)}</span><strong>{titleCase(data.cancelReason)}</strong></div> : null}
         </section>
 
-        <details className="surface-card order-metadata-card detail-disclosure">
-          <summary>Order information</summary>
+        <section className="surface-card order-metadata-card">
+          <div className="surface-card-head"><div><span>Details</span><h2>Order information</h2></div></div>
           <dl className="metadata-list">
             <div><dt>Shopify ID</dt><dd>{data.shopifyOrderId}</dd></div>
             <div><dt>Created</dt><dd>{formatDateTime(data.shopifyCreatedAt)}</dd></div>
@@ -97,7 +97,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
             <div><dt>Presentment</dt><dd>{data.presentmentCurrencyCode ?? "—"}</dd></div>
             <div><dt>Source</dt><dd>{data.sourceName ?? "—"}</dd></div>
           </dl>
-        </details>
+        </section>
       </div>
 
       <section className="surface-card refund-section">

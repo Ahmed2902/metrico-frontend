@@ -6,6 +6,7 @@ import { useState } from "react";
 import { AdvertisingProviderScope, advertisingProviderFromQuery } from "@/modules/ads/components/AdvertisingProviderScope";
 import { getUnifiedAdvertisingOverview, getUnifiedDataQuality, unifiedRangeKey } from "@/modules/analytics/analytics.api";
 import type { UnifiedQualityItem } from "@/modules/analytics/unified-analytics.types";
+import { compactEvidenceGuidance, evidenceGuidance } from "@/modules/analytics/evidence-guidance";
 import { PixelOperationalHealthPanel } from "@/modules/pixel/components/PixelOperationalHealthPanel";
 import { useSession } from "@/modules/session/SessionProvider";
 import {
@@ -78,6 +79,8 @@ export function DataQualityScreen() {
   }
 
   const findings = quality.data?.items ?? [];
+  // Fold duplicate account checks while preserving distinct provider and metric evidence.
+  const groupedFindings = compactEvidenceGuidance(findings);
   const blocked = findings.filter((item) => item.status === "BLOCKED").length;
   const warnings = findings.filter((item) => item.status === "WARNING").length;
   const healthy = findings.filter((item) => item.status === "HEALTHY").length;
@@ -89,7 +92,7 @@ export function DataQualityScreen() {
         eyebrow="System"
         title="Data quality"
         description="See exactly where provider connections, account scope, sync health, currencies, mappings, Shopify history, or Pixel operations limit what Metrico can calculate."
-        actions={<><AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={quality.loading} onChange={changePeriod} /><Link className="secondary-button" href="/app/integrations">Connections</Link><button className="secondary-button" type="button" onClick={() => void quality.reload()}>Refresh checks</button></>}
+        actions={<><AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={quality.loading} onChange={changePeriod} /><Link className="secondary-button" href="/app/settings/data-quality/commerce">Commerce coverage</Link><button className="secondary-button" type="button" onClick={() => void quality.reload()}>Refresh checks</button></>}
       />
       <AdvertisingProviderScope provider={provider} />
 
@@ -116,17 +119,17 @@ export function DataQualityScreen() {
           {quality.data.evaluationBounds.truncated ? <StatePanel tone="warning" eyebrow="BOUNDED AUDIT" title="Entity-level quality inspection was truncated." description={`The backend intentionally audits at most ${formatNumber(quality.data.evaluationBounds.maxPerEntityType)} rows per entity type and reports this warning instead of implying exhaustive coverage.`} /> : null}
 
           <section className="v1-data-surface commerce-primary-table">
-            <div className="v1-data-toolbar"><div><span>Truth boundaries</span><h2>Evidence checks</h2></div><StatusBadge status={blocked ? "BLOCKED" : warnings ? "ATTENTION" : "HEALTHY"} tone={blocked ? "danger" : warnings ? "warn" : "good"} /></div>
+            <div className="v1-data-toolbar"><div><span>Truth boundaries</span><h2>Evidence checks</h2><p>{findings.length === groupedFindings.length ? "One row per reported evidence check." : `${findings.length} checks grouped into ${groupedFindings.length} distinct explanations.`}</p></div><StatusBadge status={blocked ? "BLOCKED" : warnings ? "ATTENTION" : "HEALTHY"} tone={blocked ? "danger" : warnings ? "warn" : "good"} /></div>
             {findings.length ? <div className="table-wrap">
               <table className="v1-analytics-table">
-                <thead><tr><th>Status</th><th>Surface</th><th>Check</th><th>Explanation</th><th>Metrics</th><th>Repair</th></tr></thead>
+                <thead><tr><th>Status</th><th>Area</th><th>Check</th><th>What it means</th><th>Evidence</th><th>Next step</th></tr></thead>
                 <tbody>
-                  {findings.map((finding, index) => (
+                  {groupedFindings.map(({ item: finding, count }, index) => (
                     <tr key={`${finding.code}:${finding.provider ?? "all"}:${finding.accountId ?? index}`}>
                       <td><StatusBadge status={finding.status} tone={dataQualityTone(finding.status)} /></td>
-                      <td><div className="v1-table-primary"><strong>{titleCase(finding.surface)}</strong><span>{finding.provider ? providerLabel(finding.provider) : "Cross-source"}</span></div></td>
-                      <td><strong>{titleCase(finding.code)}</strong></td>
-                      <td>{finding.message}</td>
+                      <td><div className="v1-table-primary"><strong>{titleCase(finding.surface)}</strong><span>{finding.provider ? providerLabel(finding.provider) : "Cross-source"}{count > 1 ? ` · ${count} accounts` : ""}</span></div></td>
+                      <td><strong>{evidenceGuidance(finding).title}</strong></td>
+                      <td>{evidenceGuidance(finding).explanation}</td>
                       <td>{metricSummary(finding.metrics)}</td>
                       <td><RepairAction finding={finding} scope={request} /></td>
                     </tr>
@@ -187,9 +190,21 @@ function repairHref(target: RepairTarget, finding: UnifiedQualityItem, scope: Re
 function metricSummary(metrics?: Record<string, unknown>) {
   if (!metrics || !Object.keys(metrics).length) return "—";
   return Object.entries(metrics)
+    .slice(0, 6)
+    .map(([key, value]) => {
+      // Never display raw provider/account/customer identifiers in merchant tables.
+      // Counts are useful; opaque UUIDs and external IDs are not.
+      if (/ids?$/i.test(key)) {
+        if (!Array.isArray(value)) return null;
+        const label = key.replace(/Ids?$/i, "").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
+        return `${label} accounts: ${formatNumber(value.length)}`;
+      }
+      if (Array.isArray(value)) return `${titleCase(key)}: ${formatNumber(value.length)} items`;
+      return `${titleCase(key)}: ${primitive(value)}`;
+    })
+    .filter((value): value is string => value !== null)
     .slice(0, 4)
-    .map(([key, value]) => `${titleCase(key)}: ${primitive(value)}`)
-    .join(" · ");
+    .join(" · ") || "—";
 }
 
 function primitive(value: unknown) {

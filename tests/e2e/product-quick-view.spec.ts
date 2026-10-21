@@ -191,7 +191,7 @@ test("product drawer keeps variant sales on the selected explicit date range", a
 
   await page.getByRole("button", { name: "View →" }).click();
   await expect(page.getByRole("dialog", { name: "Classic Black Hoodie" })).toBeVisible();
-  await expect.poll(() => salesRequests.at(-1)?.searchParams.get("from")).toBe("2026-07-01");
-  expect(salesRequests.at(-1)?.searchParams.get("to")).toBe("2026-07-15");
+  await expect.poll(() => salesRequests.at(-1)?.searchParams.get("from")).toBe("2026-07-01T00:00:00.000Z");
+  expect(salesRequests.at(-1)?.searchParams.get("to")).toBe("2026-07-15T23:59:59.999Z");
   expect(salesRequests.at(-1)?.searchParams.get("days")).toBeNull();
 });

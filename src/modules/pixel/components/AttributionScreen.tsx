@@ -15,7 +15,6 @@ import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatNumber, relativeTime, titleCase } from "@/shared/lib/format";
 import {
-  getPixelAttributionMetaAds,
   getPixelAttributionPaths,
   getPixelAttributionSources,
   getPixelMappingEvidence,
@@ -30,7 +29,7 @@ import type {
 
 const PAGE_SIZE = 50;
 
-type AttributionTab = "CHANNELS" | "META_ADS" | "PATHS" | "MAPPING";
+type AttributionTab = "CHANNELS" | "PATHS" | "MAPPING";
 type SourceRow = PixelAttributionList["items"][number];
 
 export function AttributionScreen() {
@@ -65,17 +64,6 @@ export function AttributionScreen() {
         limit: PAGE_SIZE,
       }),
   );
-  const metaAds = useApiResource<PixelAttributionList>(
-    storeId && installed && tab === "META_ADS"
-      ? `pixel-attribution-meta:${storeId}:${page}:${rangeKey}`
-      : null,
-    () =>
-      getPixelAttributionMetaAds(storeId!, {
-        ...range,
-        page,
-        limit: PAGE_SIZE,
-      }),
-  );
   const paths = useApiResource<PixelAttributionPaths>(
     storeId && installed && advancedAllowed && tab === "PATHS"
       ? `pixel-attribution-paths:${storeId}:${page}:${rangeKey}`
@@ -97,14 +85,7 @@ export function AttributionScreen() {
 
   if (!store) return null;
 
-  const active =
-    tab === "CHANNELS"
-      ? sources
-      : tab === "META_ADS"
-        ? metaAds
-        : tab === "PATHS"
-          ? paths
-          : mapping;
+  const active = tab === "CHANNELS" ? sources : tab === "PATHS" ? paths : mapping;
   const availability = active.data?.dataQuality ?? sources.data?.dataQuality;
   const pagination = active.data?.pagination;
   const totalPages = pagination
@@ -120,7 +101,7 @@ export function AttributionScreen() {
       <PageHeader
         eyebrow="Storefront attribution"
         title="Attribution"
-        description="Compare observed traffic sources and exact Meta-ad touches before Shopify-linked purchases. Journey evidence is descriptive; it does not claim causal lift or replace Shopify commerce truth."
+        description="Review Meta and TikTok traffic sources and observed journeys before Shopify-linked purchases. This first-party evidence does not claim causal lift or replace Shopify revenue."
         actions={
           <>
             <Link className="primary-button" href="/app/behavior/sessions">
@@ -214,12 +195,6 @@ export function AttributionScreen() {
               icon="♪"
               rows={providerRows(sourceRows, ["TIKTOK"])}
             />
-            <ProviderSummary
-              provider="google"
-              label="Google"
-              icon="G"
-              rows={providerRows(sourceRows, ["GOOGLE", "GOOGLE_ADS"])}
-            />
           </section>
 
           <section className="v1-data-surface attribution-surface">
@@ -235,15 +210,6 @@ export function AttributionScreen() {
                 onClick={() => changeTab("CHANNELS")}
               >
                 Channels & sources
-              </button>
-              <button
-                className={
-                  tab === "META_ADS" ? "filter-chip active" : "filter-chip"
-                }
-                type="button"
-                onClick={() => changeTab("META_ADS")}
-              >
-                Exact Meta ads
               </button>
               <button
                 className={
@@ -290,7 +256,7 @@ export function AttributionScreen() {
               <StatePanel
                 eyebrow="PRO"
                 title="Journey paths and Pixel-assisted mapping evidence are available on Pro."
-                description="Source-level and exact-ad attribution remain available. Pro adds cross-session path analysis and first-party Product × Ads mapping evidence."
+                description="Source-level attribution remains available for supported channels. Pro adds cross-session path analysis and first-party Product × Ads mapping evidence."
               />
             ) : null}
 
@@ -322,9 +288,6 @@ export function AttributionScreen() {
 
             {tab === "CHANNELS" && sources.data ? (
               <SourceAttributionTable data={sources.data} />
-            ) : null}
-            {tab === "META_ADS" && metaAds.data ? (
-              <ExactMetaAttributionTable data={metaAds.data} />
             ) : null}
             {tab === "PATHS" && paths.data ? (
               <PathTable data={paths.data} />
@@ -381,7 +344,7 @@ function ProviderSummary({
   icon,
   rows,
 }: {
-  provider: "meta" | "tiktok" | "google";
+  provider: "meta" | "tiktok";
   label: string;
   icon: string;
   rows: SourceRow[];
@@ -437,11 +400,17 @@ function providerRows(rows: SourceRow[], aliases: string[]) {
 }
 
 function SourceAttributionTable({ data }: { data: PixelAttributionList }) {
-  if (!data.items.length)
+  // Retired Google paid-provider sources may remain in historical first-party data.
+  // Do not present them as an active Metrico advertising integration.
+  const visibleItems = data.items.filter((item) => {
+    const source = (item.source ?? item.dimensionKey.replace(/^source:/, "")).toUpperCase();
+    return source !== "GOOGLE" && source !== "GOOGLE_ADS";
+  });
+  if (!visibleItems.length)
     return (
       <StatePanel
-        title="No source attribution is available for this period."
-        description="Rows appear after first-party sessions are rolled up and eligible Shopify purchases can be linked."
+        title="No supported source attribution is available for this period."
+        description="Meta, TikTok and other active first-party source rows appear after sessions are rolled up and eligible Shopify purchases can be linked."
       />
     );
   return (
@@ -462,7 +431,7 @@ function SourceAttributionTable({ data }: { data: PixelAttributionList }) {
           </tr>
         </thead>
         <tbody>
-          {data.items.map((item) => {
+          {visibleItems.map((item) => {
             const source =
               item.source ?? item.dimensionKey.replace(/^source:/, "");
             return (
@@ -489,74 +458,6 @@ function SourceAttributionTable({ data }: { data: PixelAttributionList }) {
               </tr>
             );
           })}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-function ExactMetaAttributionTable({ data }: { data: PixelAttributionList }) {
-  if (!data.items.length)
-    return (
-      <StatePanel
-        title="No exact Meta-ad attribution evidence yet."
-        description="Exact-ad rows appear when first-party journey touches resolve to a synced Meta ad and an eligible Shopify purchase."
-      />
-    );
-  return (
-    <div className="table-wrap">
-      <table className="v1-analytics-table">
-        <thead>
-          <tr>
-            <th>Meta ad</th>
-            <th>Touched sessions</th>
-            <th>Linked purchases</th>
-            <th>Touch → purchase</th>
-            <th>First touch</th>
-            <th>Last touch</th>
-            <th>Assists</th>
-            <th>Cross-session</th>
-            <th>Avg journey</th>
-            <th>vs prior purchases</th>
-            <th />
-          </tr>
-        </thead>
-        <tbody>
-          {data.items.map((item) => (
-            <tr key={item.dimensionKey}>
-              <td>
-                <div className="v1-table-primary">
-                  <strong>
-                    {item.ad?.name ??
-                      item.metaAdExternalId ??
-                      "Unresolved Meta ad"}
-                  </strong>
-                  <span>{item.metaAdExternalId ?? item.dimensionKey}</span>
-                </div>
-              </td>
-              <td>{formatNumber(item.current.touchedSessions)}</td>
-              <td>{formatNumber(item.current.linkedPurchaseSessions)}</td>
-              <td>{formatPercent(item.current.touchToPurchaseRate)}</td>
-              <td>{formatNumber(item.current.firstTouchPurchaseSessions)}</td>
-              <td>{formatNumber(item.current.lastTouchPurchaseSessions)}</td>
-              <td>{formatNumber(item.current.assistedPurchaseSessions)}</td>
-              <td>{formatNumber(item.current.crossSessionPurchaseSessions)}</td>
-              <td>{formatDuration(item.current.averageJourneyToPurchaseMs)}</td>
-              <td>{formatChange(item.change.linkedPurchaseSessions)}</td>
-              <td>
-                {item.ad ? (
-                  <Link
-                    className="row-action"
-                    href={`/app/ads/ads/${item.ad.id}`}
-                  >
-                    Inspect ad ↗
-                  </Link>
-                ) : (
-                  ""
-                )}
-              </td>
-            </tr>
-          ))}
         </tbody>
       </table>
     </div>
@@ -811,7 +712,6 @@ function Pagination({
 
 function tabTitle(tab: AttributionTab) {
   if (tab === "CHANNELS") return "Source attribution";
-  if (tab === "META_ADS") return "Exact Meta-ad attribution";
   if (tab === "PATHS") return "Journey paths";
   return "Mapping evidence";
 }
