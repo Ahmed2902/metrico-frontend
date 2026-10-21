@@ -1,203 +1,336 @@
 "use client";
 
-import { openProviderAuthorization } from "@/modules/shopify/shopify-app";
-
-import { useEffect, useState } from "react";
-import { useSession } from "@/modules/session/SessionProvider";
-import {
-  beginProviderInstall,
-  disconnectProvider,
-  configureMeta,
-  configureMetaCatalogs,
-  getMetaAssets,
-  resolveProviderMappings,
-  syncProviderCatalogs,
-  syncProviderHierarchy,
-  syncProviderInsights,
-} from "@/modules/advertising/advertising.api";
-import type { MetaAssets, MetaStatus } from "@/modules/advertising/advertising.types";
-import { useStoreResource } from "@/shared/hooks/useStoreResource";
-import { StatePanel } from "@/shared/components/ui/StatePanel";
-import { StatusBadge } from "@/shared/components/ui/StatusBadge";
-import { relativeTime } from "@/shared/lib/format";
-import { MetaTrackingPanel } from "./MetaTrackingPanel";
+import Link from "next/link";
 import Image from "next/image";
-import { MerchantAction, TrackingDisclosure } from "./TrackingWorkspace";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useSession } from "@/modules/session/SessionProvider";
+import { useStoreResource } from "@/shared/hooks/useStoreResource";
+import { api, ApiRequestError } from "@/shared/lib/api";
+import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import styles from "../tracking-workspace.module.css";
-import { useGoogleAdsChannelBlock } from "../useGoogleAdsChannelBlock";
 
-export function MetaIntegrationPanel({
-  oauthConnected = false,
-  connectBlockedReason,
-}: {
-  oauthConnected?: boolean;
-  connectBlockedReason?: string | null;
-}) {
+export type MetaConnectionStatus = {
+  configured: boolean;
+  capiSupported: boolean;
+  connection: null | {
+    connected: boolean;
+    pending: boolean;
+    authorizationExpiresAt: string | null;
+    accounts: Array<{ id: string; name: string }>;
+    accountId: string | null;
+    lastError: string | null;
+  };
+};
+
+export function MetaIntegrationPanel({ connectBlockedReason }: { connectBlockedReason?: string | null }) {
   const { store, reloadStores } = useSession();
-  const canManage = store?.role === "OWNER" || store?.role === "ADMIN";
-  const status = useStoreResource<MetaStatus>(store ? "/integrations/meta/status" : null, oauthConnected ? 1 : 0);
-  const [assets, setAssets] = useState<MetaAssets | null>(null);
-  const [businessId, setBusinessId] = useState("");
-  const [accountIds, setAccountIds] = useState<string[]>([]);
-  const [catalogIds, setCatalogIds] = useState<string[]>([]);
-  const [busy, setBusy] = useState<string | null>(null);
+  const status = useStoreResource<MetaConnectionStatus>("/automation/windsor-meta");
+  const { reload } = status;
+  const checking = useRef(false);
+  const attempt = useRef(0);
+  const [busy, setBusy] = useState(false);
+  const [polling, setPolling] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [manageOpen, setManageOpen] = useState(oauthConnected);
-  const [disconnectedStoreId, setDisconnectedStoreId] = useState<string | null>(null);
-
+  const [authorizationUrl, setAuthorizationUrl] = useState<string | null>(null);
+  const [account, setAccount] = useState("");
+  const mounted = useRef(true);
+  const canManage = store?.role === "OWNER" || store?.role === "ADMIN";
+  const connection = status.data?.connection;
   useEffect(() => {
-    if (!status.data) return;
-    setBusinessId(status.data.connection?.metaBusinessId ?? "");
-    setAccountIds(status.data.adAccounts.map((account) => account.metaAccountId));
-    setCatalogIds(status.data.catalogs.map((catalog) => catalog.metaCatalogId));
-  }, [status.data]);
-
-  useEffect(() => {
-    const openLinkedSetup = () => { if (window.location.hash === "#meta-integration" || window.location.hash === "#meta") setManageOpen(true); };
-    openLinkedSetup(); window.addEventListener("hashchange", openLinkedSetup);
-    return () => window.removeEventListener("hashchange", openLinkedSetup);
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      attempt.current += 1;
+    };
   }, []);
+  const endpoint = `/v1/stores/${store?.id}/automation/windsor-meta`;
 
-  const connected = disconnectedStoreId !== store?.id && (status.data ? (status.data.connected || status.data.status === "REAUTH_REQUIRED") : store?.metaConnection?.status === "ACTIVE" || store?.metaConnection?.status === "REAUTH_REQUIRED");
-  const googleChannel = useGoogleAdsChannelBlock("Meta", connected);
-  const effectiveConnectBlockedReason = connectBlockedReason ?? googleChannel.blockedReason;
-  const connectChecking = googleChannel.checking && !effectiveConnectBlockedReason;
+  const checkConnection = useCallback(async () => {
+    if (checking.current) return;
+    checking.current = true;
+    const currentAttempt = attempt.current;
+    try {
+      const result = await api<MetaConnectionStatus>(`${endpoint}/complete`, {
+        method: "POST",
+        body: "{}",
+      });
+      if (mounted.current && currentAttempt === attempt.current && result.connection?.connected) {
+        setPolling(false);
+        setAuthorizationUrl(null);
+        setNotice(
+          "Facebook authorization complete.",
+        );
+        if (result.connection.accounts.length === 1 && !result.connection.accountId) {
+          await api(`${endpoint}/account`, { method: "POST", body: JSON.stringify({ accountId: result.connection.accounts[0].id }) });
+        }
+        await reload();
+        await reloadStores();
+      }
+    } catch (e) {
+      if (e instanceof ApiRequestError && e.code === "WINDSOR_CHECK_COOLDOWN")
+        return;
+      if (mounted.current && currentAttempt === attempt.current) {
+        setPolling(false);
+        setError(
+          e instanceof Error ? e.message : "Connection could not be checked.",
+        );
+      }
+    } finally {
+      checking.current = false;
+    }
+  }, [endpoint, reload, reloadStores]);
 
-  async function action(label: string, work: () => Promise<unknown>, message?: string) {
-    if (!store) return;
-    setBusy(label);
+  useEffect(() => {
+    if (!connection?.pending || !canManage) return;
+    setPolling(true);
+    let attempts = 0;
+    // No background calls once the bounded connection check ends.
+    const timer = window.setInterval(() => {
+      if (++attempts > 20) {
+        setPolling(false);
+        setAuthorizationUrl(null);
+        window.clearInterval(timer);
+        return;
+      }
+      if (document.visibilityState === "visible") void checkConnection();
+    }, 15000);
+    return () => window.clearInterval(timer);
+  }, [connection?.pending, connection?.authorizationExpiresAt, canManage, checkConnection]);
+
+  async function action(path: string, method = "POST", body: object = {}) {
+    setBusy(true);
     setError(null);
     setNotice(null);
     try {
-      await work();
+      await api<MetaConnectionStatus>(
+        `${endpoint}${path}`,
+        {
+          method,
+          ...(method === "DELETE" ? {} : { body: JSON.stringify(body) }),
+        },
+      );
+      if (!mounted.current) return;
       await status.reload();
-      await reloadStores(store.id);
-      if (message) setNotice(message);
-    } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : "Meta request failed");
+      await reloadStores();
+    } catch (e) {
+      if (mounted.current)
+        setError(
+          e instanceof Error
+            ? e.message
+            : "Windsor could not complete this action.",
+        );
     } finally {
-      setBusy(null);
+      if (mounted.current) setBusy(false);
     }
-  }
-
-  async function disconnect() {
-    if (!store || !canManage || busy) return;
-    if (!window.confirm("Disconnect the entire Meta account from this store? Campaign refresh and Meta event sharing will stop. Your historical reports stay available. You can then connect a different login.")) return;
-    setBusy("disconnect"); setError(null); setNotice(null);
-    try {
-      await disconnectProvider(store.id, "meta");
-      setDisconnectedStoreId(store.id);
-      setAssets(null); setAccountIds([]); setCatalogIds([]); setBusinessId(""); setManageOpen(false);
-      setNotice("Meta account disconnected. Connect again to use a different login. If Meta remembers your old login, switch accounts on its sign-in page.");
-    } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : "Unable to disconnect Meta");
-      return;
-    } finally { setBusy(null); }
-    // A refresh failure must not undo the committed disconnected state.
-    await Promise.allSettled([status.reload(), reloadStores(store.id)]);
   }
 
   async function connect() {
-    if (!store || effectiveConnectBlockedReason || connectChecking) return;
-    setBusy("connect");
+    if (busy) return;
+    attempt.current += 1;
+    setPolling(false);
+    setAuthorizationUrl(null);
+    // Open during the click so browser popup protection does not discard the handoff.
+    const popup = window.open(
+      "about:blank",
+      "_blank",
+      "popup,width=760,height=850",
+    );
+    if (popup) popup.opener = null;
+    setBusy(true);
     setError(null);
+    setNotice(null);
     try {
-      await openProviderAuthorization(() => beginProviderInstall(store.id, "meta"));
-      setBusy(null);
-    } catch (requestError) {
-      setBusy(null);
-      setError(requestError instanceof Error ? requestError.message : "Unable to start Meta authorization");
-    }
-  }
-
-  async function discover() {
-    if (!store) return;
-    setBusy("assets");
-    setError(null);
-    try {
-      const result = await getMetaAssets(store.id);
-      setAssets(result);
-      if (!businessId && result.businesses.length === 1) setBusinessId(result.businesses[0]!.id);
-    } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : "Unable to discover Meta assets");
+      const result = await api<MetaConnectionStatus & { authorizationUrl: string }>(
+        `${endpoint}/authorize`,
+        { method: "POST", body: "{}" },
+      );
+      const url = new URL(result.authorizationUrl);
+      if (
+        url.protocol !== "https:" ||
+        url.hostname !== "onboard.windsor.ai" ||
+        url.username ||
+        url.password ||
+        url.port
+      )
+        throw new Error("The connection link was invalid.");
+      if (!mounted.current) {
+        popup?.close();
+        return;
+      }
+      // Windsor co-user links are single-use. Only offer the link when the
+      // popup was blocked; never offer to reopen a link already navigated to.
+      setAuthorizationUrl(popup ? null : result.authorizationUrl);
+      setPolling(true);
+      if (popup) popup.location.href = result.authorizationUrl;
+      await status.reload();
+    } catch (e) {
+      popup?.close();
+      if (mounted.current)
+        setError(
+          e instanceof Error ? e.message : "Connection could not start.",
+        );
     } finally {
-      setBusy(null);
+      if (mounted.current) setBusy(false);
     }
   }
 
-  async function saveAssets() {
-    if (!store) return;
-    await action(
-      "configure",
-      async () => {
-        await configureMeta(store.id, { metaBusinessId: businessId || null, adAccountIds: accountIds });
-        const hadCatalogSelection = Boolean(status.data?.catalogs.length);
-        if (catalogIds.length > 0 || hadCatalogSelection) {
-          await configureMetaCatalogs(store.id, catalogIds);
-        }
-      },
-      "Ad account selection saved.",
-    );
-  }
-
-  async function syncAll() {
-    if (!store) return;
-    await action(
-      "sync",
-      async () => {
-        await syncProviderHierarchy(store.id, "meta");
-        if (status.data?.catalogs.length || catalogIds.length) await syncProviderCatalogs(store.id, "meta");
-        await syncProviderInsights(store.id, "meta", 35);
-        await resolveProviderMappings(store.id, "meta");
-      },
-      "Meta data and Shopify product mappings are up to date.",
-    );
-  }
-
-  const hasAccounts = status.data?.configured === true;
-  const needsReconnect = connected && (status.data?.status ?? store?.metaConnection?.status) === "REAUTH_REQUIRED";
   return (
     <section id="meta-integration" className={styles.card} aria-label="Meta connection">
       <div className={styles.cardHeader}>
-        <div className={styles.identity}><span className={`${styles.logo} ${styles.logoBrand}`} aria-hidden="true"><Image src="/brand/providers/meta.svg" width={24} height={24} alt="" /></span><div><h2>Meta</h2><p>Facebook and Instagram ads</p></div></div>
-        <StatusBadge status={needsReconnect ? "Reconnect required" : connected ? hasAccounts ? "Connected" : "Finish setup" : "Not connected"} tone={needsReconnect ? "warn" : connected && hasAccounts ? "good" : "neutral"} />
+        <div className={styles.identity}>
+          <span className={styles.logo} aria-hidden="true"><Image src="/brand/providers/meta.svg" width={24} height={24} alt="" /></span>
+          <div><h2>Meta</h2><p>Facebook and Instagram advertising insights</p></div>
+        </div>
+        <StatusBadge
+          status={
+            connection?.accountId
+              ? "Connected"
+              : connection?.connected
+                ? "Select account"
+                : connection?.pending
+                  ? "Waiting for Facebook"
+                  : "Not connected"
+          }
+          tone={connection?.accountId ? "good" : "neutral"}
+        />
       </div>
-      {status.loading && !status.data ? <p role="status">Checking your Meta connection…</p> : null}
-      {status.error ? <StatePanel tone="error" title="We couldn’t check Meta." description={status.error} action={<button className="secondary-button" onClick={() => void status.reload()}>Try again</button>} /> : null}
-      {error ? <StatePanel tone="error" title="Meta needs attention." description={error} /> : null}
-      {notice ? <p role="status" className={styles.notice}>{notice}</p> : null}
-      {!connected ? <>
-        <p>Connect your account and choose this store’s ad account for reporting.</p>
-        {effectiveConnectBlockedReason ? <p className={styles.notice}>{effectiveConnectBlockedReason}</p> : null}
-        <MerchantAction title="Sign in with the account that manages your ads" steps={["Continue to Meta and sign in.", "Approve the requested reporting access. You’ll choose the ad account when you return."]} after="This card will show your account selection step.">
-          {canManage ? <button className="primary-button" disabled={busy !== null || connectChecking || Boolean(effectiveConnectBlockedReason)} onClick={() => void connect()}>{busy === "connect" ? "Opening Meta…" : connectChecking ? "Checking access…" : "Connect Meta"}</button> : <p>Ask a store owner or admin to connect Meta.</p>}
-        </MerchantAction>
-      </> : <>
-        <p>{status.data?.adAccounts.map(a => a.name).join(", ") || "Choose the ad account used by this store"}</p>
-        {needsReconnect ? <MerchantAction title="Restore your Meta access" steps={["Reconnect using the login that manages your store’s ad account.", "Approve access and return to Metrico."]} after="Metrico will check the connection again.">{canManage ? <button className="primary-button" disabled={Boolean(busy)} onClick={() => void connect()}>Reconnect Meta</button> : <p>Ask a store owner or admin to reconnect.</p>}</MerchantAction> : null}
-        {canManage ? <div className={styles.actions}><button className={hasAccounts ? "secondary-button" : "primary-button"} disabled={Boolean(busy)} onClick={() => { setManageOpen(!manageOpen); if (!assets && !hasAccounts) void discover(); }}>{manageOpen ? "Close setup" : hasAccounts ? "Manage connection" : "Choose ad account"}</button><button className="secondary-button" disabled={Boolean(busy)} onClick={() => void disconnect()}>{busy === "disconnect" ? "Disconnecting…" : "Disconnect Meta account"}</button></div> : <p className={styles.muted}>Only a store owner or admin can change this connection.</p>}
-        {manageOpen && canManage ? <div className={styles.fields}>
-          <h3>1. Choose your ad account</h3>
-          <p className={styles.muted}>Use the account that runs ads for this Shopify store. Catalogs are optional.</p>
-          <button className="secondary-button" disabled={Boolean(busy)} onClick={() => void discover()}>{busy === "assets" ? "Loading accounts…" : assets ? "Refresh available accounts" : "Choose or change accounts"}</button>
-          {assets ? <div className={styles.fields}>
-            {assets.businesses.length ? <label className={styles.field}><span>Business (optional)</span><select aria-label="Meta business" value={businessId} onChange={e => setBusinessId(e.target.value)}><option value="">No business selected</option>{assets.businesses.map(b => <option value={b.id} key={b.id}>{b.name ?? b.id}</option>)}</select></label> : null}
-            <fieldset className={styles.fields}><legend>Ad accounts</legend>
-              {assets.adAccounts.length ? assets.adAccounts.map(account => <CheckRow key={account.id} checked={accountIds.includes(account.id)} label={`${account.name}${account.currency ? ` · ${account.currency}` : ""}`} onChange={checked => setAccountIds(current => checked ? [...new Set([...current, account.id])] : current.filter(id => id !== account.id))} />) : <MerchantAction title="Give this login access to the ad account" steps={["Open Meta business settings and check that this login can access the store’s ad account.", "Return here and refresh available accounts."]} after="The account will appear by name when it is accessible." />}
-            </fieldset>
-            <TrackingDisclosure title="Product catalog (optional)"><p className={styles.muted}>Select a catalog only if you use it with this store’s ads. Catalogs are optional for reporting.</p>{assets.catalogs.length ? assets.catalogs.map(catalog => <CheckRow key={catalog.id} checked={catalogIds.includes(catalog.id)} label={catalog.name} onChange={checked => setCatalogIds(current => checked ? [...new Set([...current, catalog.id])] : current.filter(id => id !== catalog.id))} />) : <p>No accessible catalogs. You can continue without one.</p>}</TrackingDisclosure>
-            <button className="primary-button" disabled={Boolean(busy) || !accountIds.length} onClick={() => void saveAssets()}>{busy === "configure" ? "Saving…" : "Save ad account selection"}</button>
-          </div> : null}
-          <TrackingDisclosure title="Campaign reporting setup (optional)"><MerchantAction optional title="Add campaign tracking to your ads" steps={["Use the automatic setup below when the channel allows it, or follow the manual URL instructions.", "Review the preview before applying changes to ads."]} after="Metrico can recognize the available campaign details on later visits. This does not prove that an ad caused a purchase." /><MetaTrackingPanel /></TrackingDisclosure>
-          <TrackingDisclosure title="Connection details and report refresh"><p className={styles.muted}>Last report refresh: {relativeTime(status.data?.connection?.lastSyncedAt)}</p><div className={styles.actions}><button className="secondary-button" disabled={Boolean(busy) || !hasAccounts} onClick={() => void syncAll()}>{busy === "sync" ? "Refreshing…" : "Refresh campaign reports"}</button><button className="secondary-button" disabled={Boolean(busy)} onClick={() => void connect()}>Update account access</button></div><p className={styles.muted}>Need access to another ad account? Choose Update account access and approve it in Meta. To use a different login, choose Disconnect Meta account first.</p></TrackingDisclosure>
-        </div> : null}
-      </>}
+      <p>
+        Sign in with your own Facebook account through Windsor and choose the ad
+        account for this store.
+      </p>
+      {status.loading && !status.data ? (
+        <p role="status">Loading connection…</p>
+      ) : null}
+      {status.error ? (
+        <p role="alert">
+          {status.error}{" "}
+          <button
+            className="secondary-button"
+            onClick={() => void status.reload()}
+          >
+            Retry
+          </button>
+        </p>
+      ) : null}
+      {status.data && !status.data.configured ? (
+        <p role="status">
+          Meta connection is temporarily unavailable. Please try again later.
+        </p>
+      ) : null}
+      {connectBlockedReason ? <p role="status">{connectBlockedReason}</p> : null}
+      {error ? <p role="alert">{error}</p> : null}
+      {notice ? <p role="status">{notice}</p> : null}
+      {!canManage ? (
+        <p>Only store owners and admins can change this connection.</p>
+      ) : (
+        <>
+          <button
+            className="primary-button"
+            disabled={busy || !status.data?.configured || Boolean(connectBlockedReason)}
+            onClick={() => void connect()}
+          >
+            {busy
+              ? "Working…"
+              : connection?.connected
+                ? "Connect another Facebook account"
+                : connection?.pending
+                  ? "Start new connection"
+                  : "Connect Meta"}
+          </button>
+          {authorizationUrl ? (
+            <p>
+              <a
+                href={authorizationUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setAuthorizationUrl(null)}
+              >
+                Open Facebook connection →
+              </a>
+            </p>
+          ) : null}
+          {connection?.pending ? (
+            <>
+              <p>
+                Approve Facebook access and click Finish in Windsor.{" "}
+                {polling
+                  ? "Checking automatically…"
+                  : "Return here when finished."}
+              </p>
+              <p className={styles.muted}>
+                If Windsor says “Token is invalid” or its window was closed,
+                choose Start new connection to request a fresh link.
+              </p>
+            </>
+          ) : null}
+          {connection?.connected && connection.accounts.length ? (
+            <div>
+              <label>
+                Ad account for this store
+                <select
+                  value={account || connection.accountId || ""}
+                  onChange={(e) => setAccount(e.target.value)}
+                >
+                  <option value="" disabled>
+                    Select an account
+                  </option>
+                  {connection.accounts.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name} · {a.id}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                className="secondary-button"
+                disabled={busy || !(account || connection.accountId)}
+                onClick={() =>
+                  void action("/account", "POST", {
+                    accountId: account || connection.accountId,
+                  })
+                }
+              >
+                Use selected account
+              </button>
+            </div>
+          ) : null}
+          {connection?.accountId ? (
+            <>
+              <p>
+                Selected account:{" "}
+                {connection.accounts.find((a) => a.id === connection.accountId)
+                  ?.name ?? connection.accountId}{" "}
+                · {connection.accountId}
+              </p>
+            </>
+          ) : null}
+          {connection?.connected || connection?.pending ? (
+            <button
+              className="secondary-button"
+              disabled={busy}
+              onClick={() => {
+                attempt.current += 1;
+                setPolling(false);
+                setAuthorizationUrl(null);
+                void action("", "DELETE");
+              }}
+            >
+              Disconnect Meta account
+            </button>
+          ) : null}
+        </>
+      )}
+      {connection?.accountId ? (
+        <p>
+          Reports appear after the scheduled data delivery. <Link href="/app/ads?source=windsor">View Meta insights →</Link>
+        </p>
+      ) : null}
+      {connection?.lastError ? (
+        <p role="status">{connection.lastError}</p>
+      ) : null}
+      <p className={styles.muted}>
+        Connection provided by Windsor.ai.</p>
     </section>
   );
 }
-
-function CheckRow({ checked, label, onChange }: { checked: boolean; label: string; onChange(checked: boolean): void }) {
-  return <label className={styles.check}><input type="checkbox" checked={checked} onChange={event => onChange(event.target.checked)} /><span>{label}</span></label>;
-}
-
