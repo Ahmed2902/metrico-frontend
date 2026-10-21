@@ -76,6 +76,7 @@ test("the normal Meta button uses Windsor, selects the only authorized account a
   await card.getByRole("button", { name: "Connect Meta", exact: true }).click();
   await expect(card.getByRole("link", { name: "Open Facebook connection" })).toHaveAttribute("href", /onboard\.windsor\.ai\/merchant-link/);
   await page.reload();
+  await expect(card.getByText(/Checking automatically/)).toBeVisible();
   await page.clock.runFor(15_000);
   await expect(card.getByRole("link", { name: "View Meta insights" })).toHaveAttribute("href", "/app/ads?source=windsor");
   await expect(card.getByRole("textbox")).toHaveCount(0);
@@ -124,6 +125,7 @@ test("merchants choose between authorized accounts and changing Facebook login c
   await page.goto("/app/integrations");
   const card = page.getByRole("region", { name: "Meta connection", exact: true });
   await card.getByRole("button", { name: "Connect Meta", exact: true }).click();
+  await expect(card.getByText(/Checking automatically/)).toBeVisible();
   await page.clock.runFor(15_000);
   const select = card.getByLabel("Ad account for this store");
   await expect(select).toBeVisible();
@@ -134,6 +136,7 @@ test("merchants choose between authorized accounts and changing Facebook login c
   allowed.splice(0, allowed.length, { id: "333", name: "New login first" }, { id: "444", name: "New login second" });
   await card.getByRole("button", { name: "Connect another Facebook account", exact: true }).click();
   await expect(card.getByRole("button", { name: "Start new connection", exact: true })).toBeEnabled();
+  await expect(card.getByText(/Checking automatically/)).toBeVisible();
   await page.clock.runFor(15_000);
   await expect(select).toHaveValue("");
   await expect(select.getByRole("option", { name: "Second account · 222", exact: true })).toHaveCount(0);
