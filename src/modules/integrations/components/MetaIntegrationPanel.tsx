@@ -130,6 +130,7 @@ export function MetaIntegrationPanel({ connectBlockedReason }: { connectBlockedR
     attempt.current += 1;
     setPolling(false);
     setAuthorizationUrl(null);
+    setAccount("");
     // Open during the click so browser popup protection does not discard the handoff.
     const popup = window.open(
       "about:blank",
@@ -264,7 +265,7 @@ export function MetaIntegrationPanel({ connectBlockedReason }: { connectBlockedR
               </p>
             </>
           ) : null}
-          {connection?.connected && connection.accounts.length ? (
+          {connection?.connected && (connection.accounts.length > 1 || !connection.accountId) ? (
             <div>
               <label>
                 Ad account for this store
@@ -313,6 +314,7 @@ export function MetaIntegrationPanel({ connectBlockedReason }: { connectBlockedR
                 attempt.current += 1;
                 setPolling(false);
                 setAuthorizationUrl(null);
+                setAccount("");
                 void action("", "DELETE");
               }}
             >

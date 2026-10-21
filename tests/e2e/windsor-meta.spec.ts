@@ -28,7 +28,7 @@ type Connection = {
   accounts: Array<{id: string; name: string}>;
   lastError: string | null;
 };
-async function setup(page: Parameters<typeof installSignedInApiMock>[0], role = "OWNER", popupOpens = false) {
+async function setup(page: Parameters<typeof installSignedInApiMock>[0], role = "OWNER", popupOpens = false, authorizedAccounts = [{ id: "111", name: "Merchant A account" }]) {
   let connection: Connection | null = null;
   const calls: Array<{method: string; path: string; body: unknown}> = [];
   const state = () => ({ configured: true, connection, capiSupported: false });
@@ -49,7 +49,7 @@ async function setup(page: Parameters<typeof installSignedInApiMock>[0], role = 
       return { json: { ...state(), authorizationUrl: `https://onboard.windsor.ai/merchant-link?access_token=test-session-${attempt}` } };
     },
     [`POST ${root}/complete`]: () => {
-      connection = { ...connection!, pending: false, connected: true, accounts: [{ id: "111", name: "Merchant A account" }] };
+      connection = { ...connection!, pending: false, connected: true, accounts: [...authorizedAccounts] };
       return { json: state() };
     },
     [`POST ${root}/account`]: request => {
@@ -75,6 +75,7 @@ test("the normal Meta button uses Windsor, selects the only authorized account a
   await expect(page.getByRole("heading", { name: "Meta via Windsor", exact: true })).toHaveCount(0);
   await card.getByRole("button", { name: "Connect Meta", exact: true }).click();
   await expect(card.getByRole("link", { name: "Open Facebook connection" })).toHaveAttribute("href", /onboard\.windsor\.ai\/merchant-link/);
+  await page.reload();
   await page.clock.runFor(15_000);
   await expect(card.getByRole("link", { name: "View Meta insights" })).toHaveAttribute("href", "/app/ads?source=windsor");
   await expect(card.getByRole("textbox")).toHaveCount(0);
@@ -114,6 +115,31 @@ test("a blocked popup exposes a single-use fallback and retries replace it with 
   await card.getByRole("button", { name: "Start new connection", exact: true }).click();
   await expect(link).toHaveAttribute("href", /test-session-2$/);
   expect(calls.filter(call => call.path === "authorize")).toHaveLength(2);
+});
+
+test("merchants choose between authorized accounts and changing Facebook login clears the previous choice", async ({ page }) => {
+  await page.clock.install();
+  const allowed = [{ id: "111", name: "First account" }, { id: "222", name: "Second account" }];
+  const calls = await setup(page, "OWNER", false, allowed);
+  await page.goto("/app/integrations");
+  const card = page.getByRole("region", { name: "Meta connection", exact: true });
+  await card.getByRole("button", { name: "Connect Meta", exact: true }).click();
+  await page.clock.runFor(15_000);
+  const select = card.getByLabel("Ad account for this store");
+  await expect(select).toBeVisible();
+  expect(calls.filter(call => call.path === "account")).toHaveLength(0);
+  await select.selectOption("222");
+  await card.getByRole("button", { name: "Use selected account", exact: true }).click();
+  await expect(card.getByRole("link", { name: "View Meta insights" })).toBeVisible();
+  allowed.splice(0, allowed.length, { id: "333", name: "New login first" }, { id: "444", name: "New login second" });
+  await card.getByRole("button", { name: "Connect another Facebook account", exact: true }).click();
+  await expect(card.getByRole("button", { name: "Start new connection", exact: true })).toBeEnabled();
+  await page.clock.runFor(15_000);
+  await expect(select).toHaveValue("");
+  await expect(select.getByRole("option", { name: "Second account · 222", exact: true })).toHaveCount(0);
+  await select.selectOption("444");
+  await card.getByRole("button", { name: "Use selected account", exact: true }).click();
+  await expect.poll(() => calls.filter(call => call.path === "account").at(-1)?.body).toEqual({ accountId: "444" });
 });
 
 test("members can inspect the connection but cannot start authorization", async ({ page }) => {
