@@ -78,6 +78,16 @@ export function DataQualityScreen() {
   }
 
   const findings = quality.data?.items ?? [];
+  // Many per-account checks carry the same explanation. Group identical findings
+  // in the UI while retaining the underlying checks for summary totals.
+  const findingGroups = new Map<string, { finding: UnifiedQualityItem; count: number }>();
+  for (const finding of findings) {
+    const key = JSON.stringify([finding.code, finding.provider, finding.status, finding.message, finding.metrics]);
+    const existing = findingGroups.get(key);
+    if (existing) existing.count += 1;
+    else findingGroups.set(key, { finding, count: 1 });
+  }
+  const groupedFindings = [...findingGroups.values()];
   const blocked = findings.filter((item) => item.status === "BLOCKED").length;
   const warnings = findings.filter((item) => item.status === "WARNING").length;
   const healthy = findings.filter((item) => item.status === "HEALTHY").length;
@@ -89,7 +99,7 @@ export function DataQualityScreen() {
         eyebrow="System"
         title="Data quality"
         description="See exactly where provider connections, account scope, sync health, currencies, mappings, Shopify history, or Pixel operations limit what Metrico can calculate."
-        actions={<><AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={quality.loading} onChange={changePeriod} /><Link className="secondary-button" href="/app/integrations">Connections</Link><button className="secondary-button" type="button" onClick={() => void quality.reload()}>Refresh checks</button></>}
+        actions={<><AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={quality.loading} onChange={changePeriod} /><Link className="secondary-button" href="/app/settings/data-quality/commerce">Commerce coverage</Link><button className="secondary-button" type="button" onClick={() => void quality.reload()}>Refresh checks</button></>}
       />
       <AdvertisingProviderScope provider={provider} />
 
@@ -116,15 +126,15 @@ export function DataQualityScreen() {
           {quality.data.evaluationBounds.truncated ? <StatePanel tone="warning" eyebrow="BOUNDED AUDIT" title="Entity-level quality inspection was truncated." description={`The backend intentionally audits at most ${formatNumber(quality.data.evaluationBounds.maxPerEntityType)} rows per entity type and reports this warning instead of implying exhaustive coverage.`} /> : null}
 
           <section className="v1-data-surface commerce-primary-table">
-            <div className="v1-data-toolbar"><div><span>Truth boundaries</span><h2>Evidence checks</h2></div><StatusBadge status={blocked ? "BLOCKED" : warnings ? "ATTENTION" : "HEALTHY"} tone={blocked ? "danger" : warnings ? "warn" : "good"} /></div>
+            <div className="v1-data-toolbar"><div><span>Truth boundaries</span><h2>Evidence checks</h2><p>{findings.length === groupedFindings.length ? "One row per reported evidence check." : `${findings.length} checks grouped into ${groupedFindings.length} distinct explanations.`}</p></div><StatusBadge status={blocked ? "BLOCKED" : warnings ? "ATTENTION" : "HEALTHY"} tone={blocked ? "danger" : warnings ? "warn" : "good"} /></div>
             {findings.length ? <div className="table-wrap">
               <table className="v1-analytics-table">
-                <thead><tr><th>Status</th><th>Surface</th><th>Check</th><th>Explanation</th><th>Metrics</th><th>Repair</th></tr></thead>
+                <thead><tr><th>Status</th><th>Area</th><th>Check</th><th>What it means</th><th>Evidence</th><th>Next step</th></tr></thead>
                 <tbody>
-                  {findings.map((finding, index) => (
+                  {groupedFindings.map(({ finding, count }, index) => (
                     <tr key={`${finding.code}:${finding.provider ?? "all"}:${finding.accountId ?? index}`}>
                       <td><StatusBadge status={finding.status} tone={dataQualityTone(finding.status)} /></td>
-                      <td><div className="v1-table-primary"><strong>{titleCase(finding.surface)}</strong><span>{finding.provider ? providerLabel(finding.provider) : "Cross-source"}</span></div></td>
+                      <td><div className="v1-table-primary"><strong>{titleCase(finding.surface)}</strong><span>{finding.provider ? providerLabel(finding.provider) : "Cross-source"}{count > 1 ? ` · ${count} accounts` : ""}</span></div></td>
                       <td><strong>{titleCase(finding.code)}</strong></td>
                       <td>{finding.message}</td>
                       <td>{metricSummary(finding.metrics)}</td>
@@ -187,9 +197,14 @@ function repairHref(target: RepairTarget, finding: UnifiedQualityItem, scope: Re
 function metricSummary(metrics?: Record<string, unknown>) {
   if (!metrics || !Object.keys(metrics).length) return "—";
   return Object.entries(metrics)
+    .filter(([key]) => !key.toLowerCase().endsWith("id"))
     .slice(0, 4)
-    .map(([key, value]) => `${titleCase(key)}: ${primitive(value)}`)
-    .join(" · ");
+    .map(([key, value]) =>
+      /accounts/i.test(key) && Array.isArray(value)
+        ? `${titleCase(key)}: ${value.length} accounts`
+        : `${titleCase(key)}: ${primitive(value)}`,
+    )
+    .join(" · ") || "—";
 }
 
 function primitive(value: unknown) {
