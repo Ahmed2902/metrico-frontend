@@ -69,7 +69,19 @@ test("attribution exposes provider-neutral sources and Pro mapping without Meta-
       },
     },
     "GET /v1/stores/store_test_1/pixel/attribution/sources": {
-      json: attributionList("SOURCE", []),
+      json: attributionList("SOURCE", [{
+        dimensionKey: "source:META",
+        source: "META",
+        current: { ...zeroMetrics, touchedSessions: 7 },
+        comparison: zeroMetrics,
+        change: {},
+      }, {
+        dimensionKey: "source:GOOGLE_ADS",
+        source: "GOOGLE_ADS",
+        current: { ...zeroMetrics, touchedSessions: 3 },
+        comparison: zeroMetrics,
+        change: {},
+      }]),
     },
     "GET /v1/stores/store_test_1/pixel/attribution/meta-ads": () => {
       exactMetaReads += 1;
@@ -161,6 +173,9 @@ test("attribution exposes provider-neutral sources and Pro mapping without Meta-
   const mapping = page.getByRole("button", { name: "Mapping evidence" });
   await expect(exactMeta).toHaveCount(0);
   await expect(page.locator(".attribution-provider-google")).toHaveCount(0);
+  // Historical paid Google touches must not reintroduce the retired provider UI.
+  await expect(page.getByRole("cell", { name: "Google Ads" })).toHaveCount(0);
+  await expect(page.getByRole("cell", { name: "Meta" }).first()).toBeVisible();
   await expect(page.getByText("Meta", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("TikTok", { exact: true }).first()).toBeVisible();
   await expect(mapping).toBeVisible();
