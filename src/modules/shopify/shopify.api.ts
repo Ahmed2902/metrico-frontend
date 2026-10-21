@@ -97,9 +97,9 @@ export async function waitForShopifySync(
 export function shopifyProductSalesParams(range: number | ShopifyProductSalesRange = 30) {
   const params = new URLSearchParams();
   if (typeof range !== "number" && range.from && range.to) {
-    const from = /^\\d{4}-\\d{2}-\\d{2}$/.test(range.from)
+    const from = /^\d{4}-\d{2}-\d{2}$/.test(range.from)
       ? `${range.from}T00:00:00.000Z` : range.from;
-    const to = /^\\d{4}-\\d{2}-\\d{2}$/.test(range.to)
+    const to = /^\d{4}-\d{2}-\d{2}$/.test(range.to)
       ? `${range.to}T23:59:59.999Z` : range.to;
     params.set("from", from);
     params.set("to", to);
