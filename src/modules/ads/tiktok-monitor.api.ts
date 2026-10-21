@@ -52,6 +52,8 @@ export function getTikTokMonitor(
   storeId: string,
   input: {
     days: number;
+    from?: string;
+    to?: string;
     level: TikTokMonitorLevel;
     page: number;
     limit?: number;
@@ -65,5 +67,6 @@ export function getTikTokMonitor(
     limit: String(input.limit ?? 50),
   });
   if (input.fresh) query.set("fresh", "true");
+  if (input.from && input.to) { query.set("from", input.from); query.set("to", input.to); }
   return storeApi<TikTokMonitorResponse>(storeId, `/analytics/tiktok-monitor?${query.toString()}`);
 }

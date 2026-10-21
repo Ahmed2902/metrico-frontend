@@ -1,5 +1,6 @@
 "use client";
 
+import { ProductIdentity } from "@/shared/components/ui/ProductIdentity";
 import Link from "next/link";
 import { useSession } from "@/modules/session/SessionProvider";
 import { useShopifyResource } from "@/modules/shopify/hooks/useShopifyResource";
@@ -60,7 +61,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
             <thead><tr><th>Product</th><th>Quantity</th><th>Unit price</th><th>Discount</th><th>Line total</th><th aria-label="Product details" /></tr></thead>
             <tbody>{data.lineItems.map((item) => (
               <tr key={item.id}>
-                <td><div className="table-primary"><strong>{item.title}</strong><span>{item.variantTitle ?? item.variant?.displayName ?? "Default variant"} · {item.sku ?? item.variant?.sku ?? "No SKU"}</span></div></td>
+                <td><div className="table-primary"><strong><ProductIdentity productId={item.product?.id} title={item.title} /></strong><span>{item.variantTitle ?? item.variant?.displayName ?? "Default variant"} · {item.sku ?? item.variant?.sku ?? "No SKU"}</span></div></td>
                 <td className="numeric-cell"><div className="table-primary"><strong>{item.currentQuantity}</strong><span>{item.quantity} ordered · {item.refundableQuantity} refundable</span></div></td>
                 <td>{formatMoney(item.originalUnitPrice, data.currencyCode)}</td>
                 <td>{formatMoney(item.totalDiscount, data.currencyCode)}</td>

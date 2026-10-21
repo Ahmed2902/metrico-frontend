@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { launchFeatures } from "@/shared/config/features";
 
@@ -44,7 +43,6 @@ export function AdvertisingProviderScope({ provider }: { provider: AdvertisingPr
         <small>Provider attribution remains separate from Shopify commerce truth.</small>
       </div>
       <div className="currency-switcher" role="group" aria-label="Advertising provider">
-        <Link className="text-action" href="/app/ads?source=windsor">Meta via Windsor</Link>
         {providers.map((item) => (
           <button
             key={item.value}

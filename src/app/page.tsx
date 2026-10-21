@@ -42,7 +42,7 @@ const softwareApplicationSchema = {
     "Metrico Pixel storefront behavior analysis",
     "Automatic sales-change, availability, refund and discount analysis",
     "Basket associations and weekly business briefs",
-    "Saved Meta reporting imported through Windsor",
+    "Direct Meta reporting and server-side conversions",
     "Merchant-controlled recommendations",
     "Read-only MCP advisor access",
   ],

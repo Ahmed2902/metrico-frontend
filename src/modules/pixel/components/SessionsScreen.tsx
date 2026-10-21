@@ -1,5 +1,6 @@
 "use client";
 
+import { ProductIdentity } from "@/shared/components/ui/ProductIdentity";
 import Link from "next/link";
 import { useState } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
@@ -119,7 +120,7 @@ function SessionTable({ rows }: { rows: PixelJourneySession[] }) {
       <td><div className="table-primary"><strong>{formatDateTime(session.startedAt)}</strong><span>{formatDuration(session.startedAt, session.endedAt)} · {formatNumber(session.eventCount)} events</span></div></td>
       <td><div className="table-primary"><strong>{sources.map(sourceLabel).join(" → ") || "Unknown"}</strong><span>{session.touches.length} touch{session.touches.length === 1 ? "" : "es"}{exactTouches ? ` · ${exactTouches} exact Meta` : ""}</span></div></td>
       <td><div className="table-primary"><strong>{formatNumber(session.pageViewCount)} pages · {formatNumber(session.productViewCount)} product views</strong><span>{formatNumber(session.addToCartCount)} add to cart · {formatNumber(session.searchCount)} searches</span></div></td>
-      <td>{session.products.length ? <div className="table-primary"><strong>{firstProduct?.product?.title ?? "Unmatched product"}</strong><span>{session.products.length > 1 ? `+${session.products.length - 1} more` : firstProduct?.product ? titleCase(firstProduct.resolutionStatus) : "Could not match to Shopify product"}</span></div> : "—"}</td>
+      <td>{session.products.length ? <div className="table-primary"><strong><ProductIdentity productId={firstProduct?.product?.id} title={firstProduct?.product?.title ?? "Unmatched product"} /></strong><span>{session.products.length > 1 ? `+${session.products.length - 1} more` : firstProduct?.product ? titleCase(firstProduct.resolutionStatus) : "Could not match to Shopify product"}</span></div> : "—"}</td>
       <td><StatusBadge status={session.checkoutCompletedAt ? "COMPLETED" : session.checkoutStartedAt ? "STARTED" : "NONE"} tone={session.checkoutCompletedAt ? "good" : session.checkoutStartedAt ? "warn" : "neutral"} /></td>
       <td><StatusBadge status={session.orderLinkStatus} tone={session.orderLinkStatus === "LINKED" ? "good" : session.orderLinkStatus === "PENDING" ? "warn" : "neutral"} /></td>
       <td>{session.dataQualityFlags.length ? <StatusBadge status={`${session.dataQualityFlags.length} FLAG${session.dataQualityFlags.length === 1 ? "" : "S"}`} tone="warn" /> : <StatusBadge status="CLEAN" tone="good" />}</td>

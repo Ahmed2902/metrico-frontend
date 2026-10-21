@@ -1,5 +1,6 @@
 "use client";
 
+import { ProductIdentity } from "@/shared/components/ui/ProductIdentity";
 import Link from "next/link";
 import { useEffect, useMemo, useRef } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
@@ -68,7 +69,7 @@ export function ProductAdsQuickViewDrawer({ productId, range, provider, accountI
         {ads.loading && !data ? <StatePanel title="Loading product values…" /> : null}
         {ads.error ? <StatePanel tone="error" title="Product × Ads details could not be loaded." description={ads.error} action={<button className="secondary-button" type="button" onClick={() => void ads.reload()}>Retry</button>} /> : null}
         {data ? <>
-          <section className="drawer-product-heading"><div className="drawer-product-avatar">{data.product.title.slice(0, 1).toUpperCase()}</div><div><div className="flex flex-wrap items-center gap-2"><strong>{data.product.title}</strong><StatusBadge status={mappingStatus(data.mapping)} tone={data.mapping.merchantConfirmed ? "good" : !paidScopeUnavailable && data.mapping.exactMappedAdCount ? "info" : "neutral"} /></div><span>{paidScopeUnavailable ? "Paid-media mapping unavailable" : `${formatNumber(data.mapping.exactMappedAdCount)} exact mapped ad${data.mapping.exactMappedAdCount === 1 ? "" : "s"}`}</span></div></section>
+          <section className="drawer-product-heading"><div className="drawer-product-avatar">{data.product.title.slice(0, 1).toUpperCase()}</div><div><div className="flex flex-wrap items-center gap-2"><strong><ProductIdentity productId={data.product.id} title={data.product.title} /></strong><StatusBadge status={mappingStatus(data.mapping)} tone={data.mapping.merchantConfirmed ? "good" : !paidScopeUnavailable && data.mapping.exactMappedAdCount ? "info" : "neutral"} /></div><span>{paidScopeUnavailable ? "Paid-media mapping unavailable" : `${formatNumber(data.mapping.exactMappedAdCount)} exact mapped ad${data.mapping.exactMappedAdCount === 1 ? "" : "s"}`}</span></div></section>
 
           <section className="drawer-kpi-grid">
             <DrawerKpi label="Shopify revenue" value={nullableMoney(data.current.commerce.netProductRevenue, data.currency)} detail={data.current.commerce.netUnits == null ? "Units unavailable" : `${formatNumber(data.current.commerce.netUnits)} net units`} />

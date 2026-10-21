@@ -1,5 +1,6 @@
 "use client";
 
+import { ProductIdentity } from "@/shared/components/ui/ProductIdentity";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -147,7 +148,7 @@ export function OverviewScreen() {
           <PageHeader eyebrow="Business pulse" title={BUSINESS_PULSE_TITLE} description={pulseDescription} actions={headerActions} />
           <StatePanel
             tone="error"
-            title="Home could not be loaded."
+            title="Overview could not be loaded."
             description={dashboard.error}
             action={<button className="secondary-button" type="button" onClick={() => void dashboard.reload()}>Retry</button>}
           />
@@ -247,10 +248,10 @@ export function OverviewScreen() {
         findings={recommendations.length}
       />
 
-      <section className="advertising-provider-scope home-paid-scope" aria-label="Home paid-media currency scope">
+      <section className="advertising-provider-scope home-paid-scope" aria-label="Overview paid-media currency scope">
         <label>
           <span>Paid currency</span>
-          <select aria-label="Home paid-media currency" value={currency ?? ""} onChange={(event) => changeCurrency(event.target.value)}>
+          <select aria-label="Overview paid-media currency" value={currency ?? ""} onChange={(event) => changeCurrency(event.target.value)}>
             <option value="">Store-compatible ({data.currency})</option>
             {currencyOptions(scopeCurrencies, currency).map((code) => <option key={code} value={code}>{code}</option>)}
           </select>
@@ -388,7 +389,7 @@ export function OverviewScreen() {
           className="home-products-card"
           eyebrow="Commerce"
           title="Products driving revenue"
-          description="Top Shopify products, connected directly to the inventory context Metrico sees elsewhere on Home."
+          description="Top Shopify products, connected directly to the inventory context Metrico sees elsewhere on Overview."
           action={<Link className="text-action" href={scopedRangeHref("/app/analytics/products", period.range, scopeExtras)}>Product analytics →</Link>}
         >
           {topProductsSection?.available ? (
@@ -414,7 +415,7 @@ export function OverviewScreen() {
                           <td>
                             <button className="home-entity-button inline-flex items-center gap-2.5" type="button" onClick={() => setQuickViewProductId(row.product.id)}>
                               <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md border border-[var(--ui-border)] bg-[var(--ui-surface-soft)] text-[10px] font-bold text-[var(--ui-text-muted)]" aria-hidden="true">{row.product.title.slice(0, 1).toUpperCase()}</span>
-                              <span className="truncate">{row.product.title}</span>
+                              <span className="truncate"><ProductIdentity productId={row.product.id} title={row.product.title} /></span>
                             </button>
                           </td>
                           <td>{formatMoney(row.netRevenue, data.currency)}</td>
@@ -518,7 +519,7 @@ export function OverviewScreen() {
         ) : (
           <div className="home-calm-state">
             <span className="home-calm-mark" aria-hidden="true">＋</span>
-            <div><strong>No paid-media evidence yet.</strong><p>Connect Meta, TikTok or Google Ads to add paid-media context to Home.</p></div>
+            <div><strong>No paid-media evidence yet.</strong><p>Connect Meta, TikTok or Google Ads to add paid-media context to Overview.</p></div>
           </div>
         )}
 

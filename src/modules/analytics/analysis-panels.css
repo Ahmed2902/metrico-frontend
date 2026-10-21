@@ -34,3 +34,18 @@
 .analysis-embedded > .v3-chart-head { margin-bottom: 20px; }
 .analysis-embedded .v3-chart-head h2 { font-size: 20px; }
 @media (max-width:760px) { .analysis-grid, .commerce-pairs { grid-template-columns: minmax(0,1fr); } .analysis-page .page-header { align-items: start; flex-direction: column; } .analysis-controls { width: 100%; } .analysis-page .v3-chart-head { flex-wrap: wrap; } .analysis-page .analysis-card { padding: 16px; } }
+
+/* Commerce analysis follows the same product table hierarchy as Products. */
+.stride-workspace .analysis-page { width: 100%; min-width: 0; }
+.stride-workspace .analysis-page .analysis-card { margin-block: 20px; border: 1px solid var(--ui-border); border-radius: 14px; background: var(--ui-surface); box-shadow: none; padding: 0; overflow: hidden; }
+.stride-workspace .analysis-page .analysis-card > .v1-data-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 22px; border-bottom: 1px solid var(--ui-border); }
+.stride-workspace .analysis-page .v1-data-toolbar h2 { margin: 4px 0 0; font-size: 17px; line-height: 1.4; letter-spacing: -.02em; }
+.stride-workspace .analysis-page .analysis-card > p, .stride-workspace .analysis-page .analysis-card > .analysis-filters, .stride-workspace .analysis-page .analysis-card > .commerce-empty { margin: 16px 22px; }
+.stride-workspace .analysis-page .analysis-card > .table-pagination { margin: 0; padding: 14px 22px; border-top: 1px solid var(--ui-border); justify-content: flex-end; }
+.stride-workspace .analysis-page .analysis-card > .table-pagination > span { margin-right: auto; }
+.stride-workspace .analysis-page .premium-table { min-width: 680px; }
+.stride-workspace .analysis-page .premium-table th { padding: 12px 18px; background: var(--ui-surface-subtle, var(--ui-surface)); color: var(--ui-text-muted); font-weight: 500; white-space: nowrap; }
+.stride-workspace .analysis-page .premium-table td { padding: 15px 18px; vertical-align: middle; font-variant-numeric: tabular-nums; }
+.stride-workspace .analysis-page .premium-table tbody tr:hover { background: var(--ui-surface-hover, rgb(127 127 127 / .04)); }
+.stride-workspace .analysis-page .commerce-finding { padding: 22px; }
+@media(max-width:760px) { .stride-workspace .analysis-page .analysis-card > .v1-data-toolbar { align-items: flex-start; padding: 16px; } .analysis-search { width: 100%; } }

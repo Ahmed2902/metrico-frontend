@@ -1,5 +1,6 @@
 "use client";
 
+import { ProductIdentity } from "@/shared/components/ui/ProductIdentity";
 import Link from "next/link";
 import { useState } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
@@ -122,7 +123,7 @@ export function CollectionDetailScreen({ collectionId }: { collectionId: string 
             <div className="max-h-96 overflow-auto border-y border-[var(--ws-border)]">
               {pickerItems.map((item) => {
                 const checked = selectedProductIds.includes(item.product.id);
-                return <label className="flex cursor-pointer items-center justify-between gap-4 border-b border-[var(--ws-border)] px-4 py-3 last:border-b-0" key={item.product.id}><div className="flex min-w-0 items-center gap-3"><input type="checkbox" checked={checked} onChange={() => toggleProduct(item.product.id)} /><div className="table-primary"><strong>{item.product.title}</strong><span>{item.product.vendor ?? "No vendor"}{item.product.productType ? ` · ${item.product.productType}` : ""}</span></div></div><StatusBadge status={item.product.status} /></label>;
+                return <label className="flex cursor-pointer items-center justify-between gap-4 border-b border-[var(--ws-border)] px-4 py-3 last:border-b-0" key={item.product.id}><div className="flex min-w-0 items-center gap-3"><input type="checkbox" checked={checked} onChange={() => toggleProduct(item.product.id)} /><div className="table-primary"><strong><ProductIdentity productId={item.product.id} title={item.product.title} /></strong><span>{item.product.vendor ?? "No vendor"}{item.product.productType ? ` · ${item.product.productType}` : ""}</span></div></div><StatusBadge status={item.product.status} /></label>;
               })}
             </div>
           ) : <StatePanel title="No products match this picker." description="Products already visible on the current collection page are hidden from this list. The backend also ignores duplicate memberships safely." />}
@@ -136,7 +137,7 @@ export function CollectionDetailScreen({ collectionId }: { collectionId: string 
           <div className="table-wrap"><table className="v1-analytics-table"><thead><tr><th>Position</th><th>Product</th><th>Status</th><th>Vendor</th><th>Type</th><th>Inventory</th><th /></tr></thead><tbody>{data.products.map((product, index) => {
             const inventory = product.tracksInventory ? Number(product.totalInventory ?? 0) : null;
             const tone = inventory == null ? "neutral" : inventory <= 0 ? "danger" : inventory <= 5 ? "warn" : "good";
-            return <tr key={product.id}><td>{product.position ?? ((data.pagination.page - 1) * data.pagination.limit) + index + 1}</td><td><div className="v1-table-primary"><strong>{product.title}</strong><span>{product.handle ?? product.shopifyProductId}</span></div></td><td><StatusBadge status={product.status} /></td><td>{product.vendor ?? "—"}</td><td>{product.productType ?? "—"}</td><td>{inventory == null ? <StatusBadge status="UNTRACKED" tone="neutral" /> : <StatusBadge status={formatNumber(inventory)} tone={tone} />}</td><td><Link className="row-action" href={`/app/products/${product.id}`}>Inspect product ↗</Link></td></tr>;
+            return <tr key={product.id}><td>{product.position ?? ((data.pagination.page - 1) * data.pagination.limit) + index + 1}</td><td><div className="v1-table-primary"><strong><ProductIdentity productId={product.id} title={product.title} /></strong><span>{product.handle ?? product.shopifyProductId}</span></div></td><td><StatusBadge status={product.status} /></td><td>{product.vendor ?? "—"}</td><td>{product.productType ?? "—"}</td><td>{inventory == null ? <StatusBadge status="UNTRACKED" tone="neutral" /> : <StatusBadge status={formatNumber(inventory)} tone={tone} />}</td><td><Link className="row-action" href={`/app/products/${product.id}`}>Inspect product ↗</Link></td></tr>;
           })}</tbody></table></div>
         ) : <StatePanel title="This collection has no synchronized products on this page." description="If Shopify recently changed the collection, run a Shopify sync and refresh this page." />}
         <div className="flex items-center justify-between gap-3 px-4 py-3"><span className="text-sm opacity-70">Page {data.pagination.page} of {data.pagination.totalPages}</span><div className="flex gap-2"><button className="secondary-button" type="button" disabled={data.pagination.page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>Previous</button><button className="secondary-button" type="button" disabled={data.pagination.page >= data.pagination.totalPages} onClick={() => setPage((value) => value + 1)}>Next</button></div></div>

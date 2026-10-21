@@ -117,7 +117,7 @@ export default function PrivacyPage() {
         <h2>Advertising reporting and attribution</h2>
         <p>Metrico does not send conversion events to advertising platforms in this release. Consented storefront identifiers are retained for first-party attribution. Previously shared data remains subject to the receiving platform’s privacy and deletion controls.</p>
         <p>
-          Meta reporting can be authorized through Windsor.ai. Metrico’s backend retrieves selected account reports and stores them in its database. Windsor’s and Meta’s own privacy and deletion processes also apply. Conversion delivery is unavailable in this release; Metrico continues to collect permitted first-party storefront evidence for analytics and attribution.
+          Meta reporting is authorized directly through Metrico’s Meta app. Metrico stores selected-account reports and sends permitted conversion events when sharing is enabled. Meta’s own privacy and deletion processes also apply. Metrico collects permitted first-party storefront evidence for analytics and attribution.
         </p>
       </section>
       <section>

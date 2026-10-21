@@ -1,5 +1,6 @@
 "use client";
 
+import "./analytics-period.css";
 import { useMemo, useState } from "react";
 
 export const ANALYTICS_PERIOD_OPTIONS = [
@@ -172,7 +173,11 @@ export function AnalyticsPeriodSelect({
   const [customFrom, setCustomFrom] = useState(value.range.from ?? addDays(today, -29));
   const [customTo, setCustomTo] = useState(value.range.to ?? today);
   const customDays = customFrom && customTo ? inclusiveDays(customFrom, customTo) : 0;
-  const customError = customDays < 1
+  const customError = !validIsoDate(customFrom) || !validIsoDate(customTo)
+    ? "Choose a valid start and end date."
+    : customTo > today
+    ? "End date cannot be in the future."
+    : customDays < 1
     ? "End date must be on or after the start date."
     : customDays > 365
       ? "Choose a range of 365 days or less."
@@ -216,11 +221,11 @@ export function AnalyticsPeriodSelect({
         <div className="analytics-custom-range" role="group" aria-label="Custom analytics date range">
           <label>
             <span>From</span>
-            <input type="date" max={today} value={customFrom} onChange={(event) => setCustomFrom(event.target.value)} />
+            <input type="date" disabled={disabled} max={today} value={customFrom} onChange={(event) => setCustomFrom(event.target.value)} />
           </label>
           <label>
             <span>To</span>
-            <input type="date" max={today} value={customTo} onChange={(event) => setCustomTo(event.target.value)} />
+            <input type="date" disabled={disabled} max={today} value={customTo} onChange={(event) => setCustomTo(event.target.value)} />
           </label>
           {customError ? <small role="alert">{customError}</small> : <small>{customDays} day{customDays === 1 ? "" : "s"}</small>}
           <div>
@@ -228,7 +233,7 @@ export function AnalyticsPeriodSelect({
             <button
               className="primary-button"
               type="button"
-              disabled={Boolean(customError) || !customFrom || !customTo}
+              disabled={disabled || Boolean(customError) || !customFrom || !customTo}
               onClick={() => {
                 onChange(customAnalyticsPeriod(customFrom, customTo));
                 setCustomOpen(false);

@@ -1,5 +1,7 @@
 "use client";
 
+import { ProductIdentity } from "@/shared/components/ui/ProductIdentity";
+import { AnalyticsPeriodSelect, analyticsPeriodPreset, type AnalyticsPeriodSelection } from "@/shared/components/analytics/AnalyticsPeriodSelect";
 import Link from "next/link";
 import { MetricCard } from "@/shared/components/analytics/MetricCard";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
@@ -91,7 +93,8 @@ export function CommerceAnalysisPanel({
   embedded?: boolean;
 }) {
   const { store } = useSession();
-  const [days, setDays] = useState(7);
+  const [period, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodPreset("LAST_30", store?.ianaTimezone ?? "UTC"));
+  const rangeQuery = new URLSearchParams({ from: period.range.from!, to: period.range.to! }).toString();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const [category, setCategory] = useState("ALL");
@@ -99,7 +102,7 @@ export function CommerceAnalysisPanel({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const resource = useStoreResource<CommerceSnapshot>(
-    `/commerce/snapshot?days=${days}`,
+    `/commerce/snapshot?${rangeQuery}`,
   );
   const briefs = useStoreResource<{
     items: {
@@ -173,7 +176,7 @@ export function CommerceAnalysisPanel({
     setMessage(null);
     try {
       await api(
-        `/v1/stores/${store.id}/commerce/snapshot?days=${days}&fresh=true`,
+        `/v1/stores/${store.id}/commerce/snapshot?${rangeQuery}&fresh=true`,
       );
       await resource.reload();
     } catch (error) {
@@ -208,20 +211,7 @@ export function CommerceAnalysisPanel({
   }
   const tools = (
     <div className="filter-bar analysis-controls">
-      <label>
-        Compare{" "}
-        <select
-          aria-label="Analysis period"
-          value={days}
-          onChange={(e) => {
-            setDays(Number(e.target.value));
-            setPage(0);
-          }}
-        >
-          <option value={7}>7 completed days</option>
-          <option value={28}>28 completed days</option>
-        </select>
-      </label>
+      <AnalyticsPeriodSelect value={period} timeZone={store?.ianaTimezone ?? "UTC"} disabled={busy || resource.loading} onChange={next => { setPeriod(next); setPage(0); }} />
       <button
         className="secondary-button"
         onClick={() => void refresh()}
@@ -308,8 +298,8 @@ export function CommerceAnalysisPanel({
     </div>
   ) : null;
   const productTable = (
-    <section className="v3-chart-card analysis-card">
-      <div className="v3-chart-head">
+    <section className="v1-data-surface analysis-card">
+      <div className="v1-data-toolbar">
         <div>
           <span>Shopify product sales</span>
           <h2>
@@ -320,8 +310,8 @@ export function CommerceAnalysisPanel({
         </div>
         {searchBox}
       </div>
-      <div className="table-scroll">
-        <table>
+      <div className="table-wrap">
+        <table className="premium-table">
           <thead>
             <tr>
               <th>Product</th>
@@ -356,8 +346,8 @@ export function CommerceAnalysisPanel({
     </section>
   );
   const variantTable = (
-    <section className="v3-chart-card analysis-card">
-      <div className="v3-chart-head">
+    <section className="v1-data-surface analysis-card">
+      <div className="v1-data-toolbar">
         <div>
           <span>Observed Shopify inventory</span>
           <h2>Variant availability & movement</h2>
@@ -383,8 +373,8 @@ export function CommerceAnalysisPanel({
           </button>
         ))}
       </div>
-      <div className="table-scroll">
-        <table>
+      <div className="table-wrap">
+        <table className="premium-table">
           <thead>
             <tr>
               <th>Product / variant</th>
@@ -419,7 +409,7 @@ export function CommerceAnalysisPanel({
   );
 
   return (
-    <div className={embedded ? "analysis-page analysis-embedded" : "feature-page analysis-page"}>
+    <div className={embedded ? "analysis-page analysis-embedded" : "feature-page analysis-page commerce-table-page"}>
       {productId ? (
         <p>
           <Link
@@ -429,7 +419,7 @@ export function CommerceAnalysisPanel({
           </Link>
         </p>
       ) : null}
-      {embedded ? <div className="v3-chart-head"><div><span>Automatic Shopify analysis</span><h2>{identity.title}</h2><p>{identity.description}</p></div>{tools}</div> : <PageHeader eyebrow="Shopify analysis" title={identity.title} description={identity.description} actions={tools} />}
+      {embedded ? <div className="v1-data-toolbar"><div><span>Automatic Shopify analysis</span><h2>{identity.title}</h2><p>{identity.description}</p></div>{tools}</div> : <PageHeader eyebrow="Shopify analysis" title={identity.title} description={identity.description} actions={tools} />}
       {message ? (
         <div className="state-panel" role="alert">
           {message}
@@ -560,8 +550,8 @@ export function CommerceAnalysisPanel({
             : null}
           {view === "inventory" || productId ? variantTable : null}
           {view === "refunds" ? (
-            <section className="v3-chart-card analysis-card">
-              <div className="v3-chart-head">
+            <section className="v1-data-surface analysis-card">
+              <div className="v1-data-toolbar">
                 <div>
                   <span>Matched 30-day follow-up</span>
                   <h2>Product refund cohorts</h2>
@@ -576,8 +566,8 @@ export function CommerceAnalysisPanel({
                 Recent cohort: orders sold 30–59 days ago. Earlier cohort: 60–89
                 days ago. Both count unit refunds within 30 days of sale.
               </p>
-              <div className="table-scroll">
-                <table>
+              <div className="table-wrap">
+                <table className="premium-table">
                   <thead>
                     <tr>
                       <th>Product</th>
@@ -617,8 +607,8 @@ export function CommerceAnalysisPanel({
             </section>
           ) : null}
           {view === "opportunities" ? (
-            <section className="v3-chart-card analysis-card">
-              <div className="v3-chart-head">
+            <section className="v1-data-surface analysis-card">
+              <div className="v1-data-toolbar">
                 <div>
                   <span>Observed basket associations</span>
                   <h2>Worth testing together</h2>
@@ -664,7 +654,7 @@ export function CommerceAnalysisPanel({
             </section>
           ) : null}
           {view === "briefs" ? (
-            <section className="v3-chart-card analysis-card">
+            <section className="v1-data-surface analysis-card">
               <h2>Completed weeks</h2>
               {briefs.error ? <p role="alert">{briefs.error}</p> : null}
               {briefs.loading ? (
@@ -713,7 +703,7 @@ export function CommerceAnalysisPanel({
             </section>
           ) : null}
           {view === "quality" ? (
-            <section className="v3-chart-card analysis-card">
+            <section className="v1-data-surface analysis-card">
               <h2>Automatic data checks</h2>
               <dl className="commerce-evidence">
                 <div>
@@ -818,7 +808,7 @@ function ProductRow({
   return (
     <tr>
       <td>
-        <Link href={`/app/products/${p.id}`}>{p.title}</Link>
+        <Link href={`/app/products/${p.id}`}><ProductIdentity productId={p.id} title={p.title} /></Link>
         <small>
           Unit effect {signed(p.quantityEffect, money)} · Price/mix{" "}
           {signed(p.priceMixEffect, money)}
@@ -837,7 +827,7 @@ function VariantRow({ variant: v }: { variant: VariantAnalysis }) {
   return (
     <tr>
       <td>
-        <Link href={`/app/products/${v.productId}`}>{v.productTitle}</Link>
+        <Link href={`/app/products/${v.productId}`}><ProductIdentity productId={v.productId} title={v.productTitle} /></Link>
         <small>
           {v.title}
           {v.backorders ? " · Continues selling without stock" : ""}

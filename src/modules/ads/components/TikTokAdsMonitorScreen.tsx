@@ -1,5 +1,6 @@
 "use client";
 
+import { AnalyticsPeriodSelect, analyticsPeriodPreset, analyticsPeriodRangeKey, type AnalyticsPeriodSelection } from "@/shared/components/analytics/AnalyticsPeriodSelect";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
@@ -15,19 +16,18 @@ import {
   type TikTokMonitorMetric,
 } from "../tiktok-monitor.api";
 
-const ranges = [7, 14, 30] as const;
 const PAGE_SIZE = 50;
 
 export function TikTokAdsMonitorScreen() {
   const { store } = useSession();
   const storeId = store?.id ?? null;
-  const [days, setDays] = useState<(typeof ranges)[number]>(14);
+  const [period, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodPreset("LAST_30", store?.ianaTimezone ?? "UTC"));
   const [level, setLevel] = useState<TikTokMonitorLevel>("campaigns");
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState("");
   const resource = useApiResource(
-    storeId ? `tiktok-monitor:${storeId}:${days}:${level}:${page}` : null,
-    ({ fresh }) => getTikTokMonitor(storeId!, { days, level, page, limit: PAGE_SIZE, fresh }),
+    storeId ? `tiktok-monitor:${storeId}:${analyticsPeriodRangeKey(period)}:${level}:${page}` : null,
+    ({ fresh }) => getTikTokMonitor(storeId!, { ...period.range, days: period.range.days ?? 30, level, page, limit: PAGE_SIZE, fresh }),
   );
 
   const filteredItems = useMemo(() => {
@@ -83,8 +83,8 @@ export function TikTokAdsMonitorScreen() {
     setPage(1);
     setQuery("");
   };
-  const changeDays = (next: (typeof ranges)[number]) => {
-    setDays(next);
+  const changePeriod = (next: AnalyticsPeriodSelection) => {
+    setPeriod(next);
     setPage(1);
   };
 
@@ -104,9 +104,7 @@ export function TikTokAdsMonitorScreen() {
         </div>
         <div className="paid-monitor-hero-meta">
           <StatusBadge status={data.connection.status} />
-          <div className="range-switch" aria-label="Reporting range">
-            {ranges.map((range) => <button className={days === range ? "active" : ""} type="button" key={range} onClick={() => changeDays(range)}>{range}d</button>)}
-          </div>
+          <AnalyticsPeriodSelect value={period} timeZone={store.ianaTimezone ?? "UTC"} disabled={resource.loading} onChange={changePeriod} />
         </div>
       </section>
 

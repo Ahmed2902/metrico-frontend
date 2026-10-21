@@ -16,8 +16,7 @@ import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { trackProductEvent } from "@/shared/lib/analytics";
 import { relativeTime } from "@/shared/lib/format";
-import { MetaIntegrationPanel, type MetaConnectionStatus } from "./MetaIntegrationPanel";
-import { useStoreResource } from "@/shared/hooks/useStoreResource";
+import { MetaIntegrationPanel } from "./MetaIntegrationPanel";
 import { ShopifyDataPipeline } from "./ShopifyDataPipeline";
 import { ShopifyPrivacyPanel } from "./ShopifyPrivacyPanel";
 import { TrackingDisclosure, TrackingNavigation, MerchantAction } from "./TrackingWorkspace";
@@ -91,10 +90,7 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
   const connected = store?.shopifyConnection?.status === "ACTIVE";
   const connection = status.data?.connection;
   const oneChannelPlan = billing.data?.entitlements.maxAdChannels === 1;
-  const metaStatus = useStoreResource<MetaConnectionStatus>(oauthReady && connected && store ? "/automation/windsor-meta" : null);
-  const metaConnected = metaStatus.data
-    ? Boolean(metaStatus.data.connection?.accountId)
-    : Boolean(store?.windsorMetaConnection?.authorizedAt && store.windsorMetaConnection.accountId);
+  const metaConnected = countsAsConnected(store?.metaConnection?.status);
   const tiktokConnected = launchFeatures.tiktok && countsAsConnected(store?.tiktokConnection?.status);
   const canManageShopify = store?.role === "OWNER" || store?.role === "ADMIN";
   const metaConnectBlocked = launchFeatures.tiktok && oneChannelPlan && !metaConnected && tiktokConnected
@@ -131,7 +127,7 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
   if (!oauthReady) return <div className="feature-page"><StatePanel tone={oauthError ? "error" : undefined} title={oauthError ? "We couldn’t finish your connection." : "Finishing your connection…"} description={oauthError ?? "Selecting the correct Shopify store before loading your accounts."} action={oauthError ? <button className="secondary-button" onClick={() => { handledOAuth.current = false; setOauthError(null); setOauthRetry(value => value + 1); }}>Try again</button> : undefined} /></div>;
   return (
     <div className={`feature-page ${styles.page}`}>
-      <PageHeader title="Connections" eyebrow="Store setup" description="Connect your store and ad accounts. We’ll show you any steps you need to finish in Shopify, Meta or TikTok." actions={<Link className="secondary-button" href="/app/behavior">View store activity</Link>} />
+      <PageHeader title="Connections" eyebrow="Store setup" description="Connect your store and ad accounts. We’ll show you any steps you need to finish in Shopify, Meta or TikTok." actions={<Link className="secondary-button" href="/app/testing">Test connection</Link>} />
       <TrackingNavigation current="connections" />
       {billing.error ? <StatePanel tone="error" title="We couldn’t check your plan." action={<button className="secondary-button" onClick={() => void billing.reload()}>Try again</button>} /> : null}
       {billing.data && !billing.data.accessActive ? <StatePanel title="Your plan needs attention before paid connections can be used." action={<Link className="secondary-button" href="/app/billing">Review plan</Link>} /> : null}
@@ -154,10 +150,10 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
           </> : <MerchantAction title="Install or reopen Metrico through Shopify" steps={["Open the Metrico installation page and choose your Shopify store.", "Approve the installation, then open Metrico from Shopify Admin."]} after="Your store name and Connected status will appear here."><Link href="/install" className="primary-button">Connect Shopify</Link></MerchantAction>}
         </section>
         {connected && store ? <PixelIntegrationPanel key={`pixel:${store.id}`} /> : <section className={styles.card}><h2>Metrico Pixel</h2><p>Connect Shopify first. You can then enable storefront tracking here.</p></section>}
-        {store && connected ? <MetaIntegrationPanel key={`meta:${store.id}`} connectBlockedReason={metaConnectBlocked} /> : <section className={styles.card}><h2>Meta</h2><p>Connect Shopify first, then connect your Facebook and Instagram ad account.</p></section>}
+        {store && connected ? <MetaIntegrationPanel key={`meta:${store.id}`} oauthConnected={oauthReturn.meta} connectBlockedReason={metaConnectBlocked} /> : <section className={styles.card}><h2>Meta</h2><p>Connect Shopify first, then connect your Facebook and Instagram ad account.</p></section>}
         {launchFeatures.tiktok ? store && connected ? <TikTokIntegrationPanel key={`tiktok:${store.id}`} oauthConnected={oauthReturn.tiktok} connectBlockedReason={tiktokConnectBlocked} /> : <section className={styles.card}><h2>TikTok</h2><p>Connect Shopify first, then choose your TikTok ad account.</p></section> : null}
       </div>
-      <p className={`${styles.muted} ${styles.spaced}`}>Meta reports are delivered through Windsor.ai. Store activity and attribution are collected separately.</p>
+      <p className={`${styles.muted} ${styles.spaced}`}>Meta connects directly through Metrico’s Meta app. Each merchant authorizes their own Facebook account.</p>
     </div>
   );
 }

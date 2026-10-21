@@ -1,2 +1,2 @@
-import { redirect } from "next/navigation";
-export default function EventsPage() { redirect("/app/behavior"); }
+import { EventsScreen } from "@/modules/conversions/EventsScreen";
+export default function Page() { return <EventsScreen />; }

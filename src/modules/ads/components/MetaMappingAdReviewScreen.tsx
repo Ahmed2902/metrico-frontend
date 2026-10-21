@@ -1,5 +1,6 @@
 "use client";
 
+import { ProductIdentity } from "@/shared/components/ui/ProductIdentity";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
@@ -228,7 +229,7 @@ export function MetaMappingAdReviewScreen({ adId }: { adId: string }) {
               <div><strong>Possible text matches</strong><span>{formatNumber(suggestions.data.suggestions.length)} · never applied without review</span></div>
               <div><strong>Evidence summary</strong><span>{evidenceSummary(suggestions.data.evidence)}</span></div>
             </div>
-            {suggestions.data.suggestions.length ? <div className="grid gap-2">{suggestions.data.suggestions.map((item) => <div className="surface-card p-3 text-sm" key={`${item.productId}:${item.productTitle}`}><div className="flex items-center justify-between gap-3"><strong>{item.productTitle}</strong><StatusBadge status="REVIEW" tone="info" /></div><small className="mt-1 block opacity-70">Creative-text match · review before using</small></div>)}</div> : null}
+            {suggestions.data.suggestions.length ? <div className="grid gap-2">{suggestions.data.suggestions.map((item) => <div className="surface-card p-3 text-sm" key={`${item.productId}:${item.productTitle}`}><div className="flex items-center justify-between gap-3"><strong><ProductIdentity productId={item.productId} title={item.productTitle} /></strong><StatusBadge status="REVIEW" tone="info" /></div><small className="mt-1 block opacity-70">Creative-text match · review before using</small></div>)}</div> : null}
           </div> : suggestions.loading ? <StatePanel title="Reading mapping evidence…" /> : null}
         </section>
       </div>
