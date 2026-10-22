@@ -12,9 +12,14 @@ export function WorkspaceSectionNav() {
   const workspace = activePrimaryNavItem(pathname);
   if (!workspace?.children?.length) return null;
 
-  // The consolidated analytics screen still owns its in-view tabs. Suppressing the shell tabs
-  // there avoids two competing navigation planes; other Analytics child routes use shell tabs.
-  if (["/app/analytics", "/app/analytics/products", "/app/analytics/acquisition", "/app/analytics/inventory"].includes(pathname)) return null;
+  // Analytics owns one shared eight-view navigation across all routes, including secondary analyses.
+  // Events has its own Connections / Events / Testing navigation; don't attach Pixels tabs to it.
+  if (
+    pathname === "/app/analytics" ||
+    pathname.startsWith("/app/analytics/") ||
+    pathname === "/app/events" ||
+    pathname.startsWith("/app/events/")
+  ) return null;
 
   const workspaceKey = workspace.label.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 

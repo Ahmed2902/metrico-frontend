@@ -227,3 +227,31 @@
   .stride-workspace .home-storefront-labels strong { font-size: 10px; }
   .stride-workspace .home-storefront-labels span { font-size: 8.5px; }
 }
+
+/* Single, complete Analytics navigation: eight views, one row, touch-scroll on narrow screens. */
+.stride-workspace .analytics-tabs.analytics-compact-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  width: max-content;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  overscroll-behavior-x: contain;
+}
+.stride-workspace .analytics-tabs.analytics-compact-tabs > a {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  text-align: center;
+}
+@media (max-width: 760px) {
+  .stride-workspace .analytics-tabs.analytics-compact-tabs {
+    width: 100%;
+    padding-bottom: 5px;
+  }
+}
