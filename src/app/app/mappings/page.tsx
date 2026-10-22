@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation";
+import { MarketingProductLinks } from "@/modules/ads/components/MarketingProductLinks";
 
 export default function MappingsPage() {
-  redirect("/app/ads/campaigns");
+  return <MarketingProductLinks />;
 }

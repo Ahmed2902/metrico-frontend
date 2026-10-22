@@ -85,12 +85,10 @@ export const primaryNav: NavItem[] = [
     href: "/app/ads",
     icon: "ads",
     children: [
-      { label: "Overview", href: "/app/ads" },
+      { label: "Summary", href: "/app/ads" },
       { label: "Campaigns", href: "/app/ads/campaigns" },
-      { label: "Groups", href: "/app/ads/groups" },
       { label: "Ads", href: "/app/ads/ads" },
-      { label: "Creatives / assets", href: "/app/ads/creatives" },
-      { label: "Product × Ads", href: "/app/intelligence/product-ads" },
+      { label: "Product links", href: "/app/ads/product-links" },
     ],
   },
   {

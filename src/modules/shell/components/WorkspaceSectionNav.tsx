@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { activePrimaryNavItem, childActive } from "../navigation";
 
-const MARKETING_SCOPE_KEYS = ["source", "provider", "accountId", "currency", "from", "to", "days"] as const;
+const MARKETING_SCOPE_KEYS = ["source", "provider", "accountId", "currency", "from", "to", "days", "period"] as const;
 
 export function WorkspaceSectionNav() {
   const pathname = usePathname();

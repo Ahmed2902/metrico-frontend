@@ -1,4 +1,4 @@
-import { launchFeatures } from "@/shared/config/features";
+import { marketingFeatures as launchFeatures } from "@/shared/config/features";
 import { assertLaunchProviderQuery, launchAdvertisingResponse, readLaunchScopedReport, isLaunchProviderVisible } from "./launch-advertising-policy";
 import { storeApi } from "@/shared/lib/store-api";
 import { withQuery } from "@/shared/lib/query";
@@ -57,6 +57,10 @@ function unifiedListPath(path: string, query: UnifiedAnalyticsListQuery = {}, op
     to: query.to,
     page: query.page,
     limit: query.limit,
+    campaignId: query.campaignId,
+    groupId: query.groupId,
+    search: query.search,
+    linkState: query.linkState,
     fresh: options.fresh ? "true" : undefined,
   });
 }
@@ -66,7 +70,7 @@ export function unifiedRangeKey(query: UnifiedAnalyticsRange = {}) {
 }
 
 export function unifiedListKey(query: UnifiedAnalyticsListQuery = {}) {
-  return `${unifiedRangeKey(query)}:${query.page ?? 1}:${query.limit ?? 50}`;
+  return `${unifiedRangeKey(query)}:${query.page ?? 1}:${query.limit ?? 50}:${query.campaignId ?? ''}:${query.groupId ?? ''}:${query.search ?? ''}:${query.linkState ?? ''}`;
 }
 
 export function getOverviewAnalytics(

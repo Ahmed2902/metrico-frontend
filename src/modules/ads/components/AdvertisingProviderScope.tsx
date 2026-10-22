@@ -5,12 +5,14 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 export type AdvertisingProviderFilter = "ALL" | "META" | "TIKTOK" | "GOOGLE_ADS";
 
 const providers: Array<{ value: AdvertisingProviderFilter; label: string }> = [
+  { value: "ALL", label: "All channels" },
+  { value: "META", label: "Meta" },
   { value: "TIKTOK", label: "TikTok" },
+  { value: "GOOGLE_ADS", label: "Google Ads" },
 ];
 
-export function advertisingProviderFromQuery(_value: string | null): AdvertisingProviderFilter {
-  void _value;
-  return "TIKTOK";
+export function advertisingProviderFromQuery(value: string | null): AdvertisingProviderFilter {
+  return providers.some(item => item.value === value) ? value as AdvertisingProviderFilter : "ALL";
 }
 
 export function AdvertisingProviderScope({ provider }: { provider: AdvertisingProviderFilter }) {

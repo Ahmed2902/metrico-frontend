@@ -1,2 +1,2 @@
-import { ProviderNeutralHierarchyScreen } from "@/modules/ads/components/ProviderNeutralHierarchyScreen";
-export default function Page() { return <ProviderNeutralHierarchyScreen level="ads" />; }
+import { MarketingAdsLibrary } from "@/modules/ads/components/MarketingAdsLibrary";
+export default function Page() { return <MarketingAdsLibrary />; }
