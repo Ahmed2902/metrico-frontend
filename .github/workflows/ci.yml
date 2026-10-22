@@ -47,18 +47,24 @@ jobs:
           key: ${{ runner.os }}-next-commerce-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
           restore-keys: |
             ${{ runner.os }}-next-commerce-${{ hashFiles('package-lock.json') }}-
+      # Production deployment rebuilds Next.js with real production public
+      # configuration. Browser/build/container smoke checks run on PRs only,
+      # avoiding a second, test-config build for every merge to main.
       - name: Build
+        if: github.event_name == 'pull_request'
         run: npm run build
       - name: Prepare verified standalone server
+        if: github.event_name == 'pull_request'
         run: |
           cp -a .next/static .next/standalone/.next/static
           cp -a public .next/standalone/public
       - name: Verify restored UI and current integration flows on desktop and mobile
+        if: github.event_name == 'pull_request'
         run: |
           npx playwright install --with-deps chromium
           npx playwright test tests/e2e/shopify-commerce.spec.ts tests/e2e/merchant-tracking-pages.spec.ts tests/e2e/native-meta.spec.ts tests/e2e/restored-ui.spec.ts tests/e2e/commerce-navigation-dedup.spec.ts tests/e2e/product-quick-view.spec.ts tests/e2e/frontend-v2-attribution.spec.ts --project=chromium --project=mobile-chromium --workers=2
       - name: Save commerce browser evidence
-        if: always()
+        if: ${{ always() && github.event_name == 'pull_request' }}
         uses: actions/upload-artifact@v4
         with:
           name: commerce-browser-evidence
@@ -68,6 +74,7 @@ jobs:
       - name: Test public-site audit failure cases
         run: npm run test:public-audit
       - name: Verify standalone production container
+        if: github.event_name == 'pull_request'
         run: |
           # Package the verified build into the production runtime.
           # A named context replaces only the artifact stage; publication still builds
@@ -85,7 +92,7 @@ jobs:
           docker logs metrico-frontend-smoke
           exit 1
       - name: Remove temporary container bundle
-        if: always()
+        if: ${{ always() && github.event_name == 'pull_request' }}
         run: rm -rf artifacts/container
       - name: Preserve CI evidence
         if: always()
