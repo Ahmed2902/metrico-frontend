@@ -102,7 +102,7 @@ export const testSession = {
 
 function keyFor(request: Request) {
   const url = new URL(request.url());
-  return `${request.method().toUpperCase()} ${url.pathname}`;
+  return `${request.method().toUpperCase()} ${url.pathname.replace(/^\/api\/backend(?=\/v1\/)/, "")}`;
 }
 
 export async function installApiMock(
@@ -116,9 +116,10 @@ export async function installApiMock(
   if (authenticatedFixture) {
     await page.addInitScript((token) => { window.shopify = { idToken: async () => token }; }, testAccessToken);
   }
-  await page.route(`${API_ORIGIN}/**`, async (route) => {
+  await page.route((url) => url.href.startsWith(`${API_ORIGIN}/`) || url.pathname.startsWith("/api/backend/v1/"), async (route) => {
     const request = route.request();
     const url = new URL(request.url());
+    url.pathname = url.pathname.replace(/^\/api\/backend(?=\/v1\/)/, "");
     const key = keyFor(request);
     const fallbackKey = `* ${url.pathname}`;
     const resolver = overrides[key] ?? overrides[fallbackKey];

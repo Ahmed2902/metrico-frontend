@@ -1,4 +1,4 @@
-import { apiUrl } from "./api-url";
+import { apiRequestUrl } from "./api-url";
 
 export class ApiRequestError extends Error {
   status: number;
@@ -34,7 +34,7 @@ export async function sendRequest<T>(
     headers.set("Content-Type", "application/json");
   }
 
-  const url = apiUrl(path);
+  const url = apiRequestUrl(path);
   const request = { ...init, headers, credentials: "omit" as const };
   // Azure revision rollouts can cause short-lived network / 502-504 failures.
   // Only retry reads and Shopify's idempotent session bootstrap. All other
