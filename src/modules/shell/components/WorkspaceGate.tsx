@@ -14,6 +14,7 @@ export function WorkspaceGate({ children }: { children: React.ReactNode }) {
   if (!ready || !user) {
     const failed = ready && !user;
     const localFailure = failed && localDevelopment;
+    const networkFailure = failed && !localFailure && /failed to fetch|networkerror|load failed|fetch failed|temporarily unavailable/i.test(error ?? "");
 
     return (
       <main className="workspace-session-gate" data-theme={theme}>
@@ -69,9 +70,11 @@ export function WorkspaceGate({ children }: { children: React.ReactNode }) {
             <h2>
               {localFailure
                 ? "Local workspace needs attention."
-                : failed
-                  ? "Open Metrico from Shopify."
-                  : "Preparing your workspace."}
+                : networkFailure
+                  ? "Metrico could not reach its API."
+                  : failed
+                    ? "Open Metrico from Shopify."
+                    : "Preparing your workspace."}
             </h2>
 
             {localFailure ? (
