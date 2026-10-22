@@ -18,7 +18,7 @@ export function ChannelSharingSetup({ provider, onChange }: { provider: AdProvid
   const { store } = useSession();
   const canManage = store?.role === "OWNER" || store?.role === "ADMIN";
   const billing = useApiResource(store ? `billing:${store.id}` : null, () => getBillingState(store!.id));
-  const allowed = billing.data?.accessActive === true &&
+  const allowed = provider === "TIKTOK" && billing.data?.accessActive === true &&
     (billing.data.entitlements.serverSideConversions === "ALL_CONFIGURED_PROVIDERS" || billing.data.essentialsAdProvider === provider);
   const destinations = useApiResource(store && allowed ? `conversion-destinations:${store.id}` : null, () => getConversionDestinations(store!.id));
   const options = useApiResource(store && allowed && canManage ? `conversion-setup:${store.id}:${provider}` : null, () => getManagedConversionOptions(store!.id, provider));
@@ -78,7 +78,7 @@ export function ChannelSharingSetup({ provider, onChange }: { provider: AdProvid
       await openProviderAuthorization(() => provider === "GOOGLE_ADS" ? beginGoogleAdsInstall(store.id) : beginMetaPurchaseSharingPermission(store.id));
     });
   }
-  if (!store) return null;
+  if (!store || provider !== "TIKTOK") return null;
   if (billing.loading) return <p className={styles.muted}>Checking event-sharing access…</p>;
   if (billing.error) return <StatePanel tone="error" title="We couldn’t check your plan." description={billing.error} action={<button className="secondary-button" onClick={() => void billing.reload()}>Try again</button>} />;
   if (!allowed) return <StatePanel title="Event sharing needs an active plan with this channel." action={<Link href="/app/billing" className="secondary-button">Review plan</Link>} />;
@@ -93,7 +93,7 @@ export function ChannelSharingSetup({ provider, onChange }: { provider: AdProvid
       <p><strong>{destination.displayName || `${name} pixel`}</strong> · {mode === "LIVE" ? "Live sharing enabled" : mode === "SHADOW" ? "Preview only" : "Sharing paused"}</p>
       <div className={styles.actions}><button className="secondary-button" disabled={busy} onClick={() => { setChanging(true); setSelection(""); }}>Change pixel</button><button className="secondary-button" disabled={busy} onClick={() => void disconnectPixel(destination)}>Disconnect pixel</button><Link href="/app/events" className="text-action">View events →</Link></div>
       {mode !== "LIVE" ? <MerchantAction title="Check other tracking apps before enabling sharing" steps={[
-        "In Shopify, review Apps and sales channels for Meta, TikTok or other tracking apps.",
+        "In Shopify, review Apps and sales channels for TikTok or other tracking apps.",
         `If another integration sends the same events to this ${name} pixel, turn off that overlapping sharing first. You can keep its reporting connection.`,
         "Confirm below, then enable Metrico event sharing.",
       ]} after="Metrico can send eligible purchases and supported storefront events. Your pixel’s Events Manager may take time to update.">
@@ -107,7 +107,7 @@ export function ChannelSharingSetup({ provider, onChange }: { provider: AdProvid
       : unavailable.needsPermission ? <MerchantAction title={`Allow Metrico to send events to ${name}`} steps={[`Continue to ${name} using the login that manages this store’s pixel.`, "Approve event-sharing access, then return to Metrico to choose the pixel."]} after="The available pixels will appear here. You do not need to copy access tokens or IDs."><button className="primary-button" disabled={busy} onClick={() => void permission()}>{busy ? "Opening…" : `Continue with ${name}`}</button></MerchantAction>
       : !unavailable.options.length ? <MerchantAction title={`Make a website pixel available in ${name}`} steps={[`Open ${name} Events Manager and create or choose the website pixel for this store.`, "Give the connected business and ad account access to it, then return and refresh the list."]} after="Choose the pixel by its name below."><button className="secondary-button" onClick={() => void options.reload()}>Refresh pixels</button></MerchantAction>
       : <div className={styles.fields}>
-        <label className={styles.field}><span>{provider === "GOOGLE_ADS" ? "Purchase destination" : `${name} pixel`}</span><select value={selection} onChange={e => setSelection(e.target.value)} aria-label={`${name} pixel`}><option value="">Choose the pixel used by this store</option>{unavailable.options.map(o => <option key={o.id} value={o.id}>{o.name}{o.accountName ? ` — ${o.accountName}` : ""}</option>)}</select><small>Use the pixel linked to this store’s ads. Saving a new destination starts in preview.</small></label>
+        <label className={styles.field}><span>{`${name} pixel`}</span><select value={selection} onChange={e => setSelection(e.target.value)} aria-label={`${name} pixel`}><option value="">Choose the pixel used by this store</option>{unavailable.options.map(o => <option key={o.id} value={o.id}>{o.name}{o.accountName ? ` — ${o.accountName}` : ""}</option>)}</select><small>Use the pixel linked to this store’s ads. Saving a new destination starts in preview.</small></label>
         <div className={styles.actions}><button className="primary-button" disabled={busy || !selection} onClick={() => void savePixel()}>{busy ? "Saving…" : "Save pixel"}</button>{destination ? <button className="secondary-button" onClick={() => setChanging(false)}>Cancel</button> : null}</div>
       </div>}
   </section>;

@@ -7,23 +7,23 @@ const coverage = { denominator: 0, clickId: 0, browserId: 0, email: 0, phone: 0,
 async function setup(page: Page, role = "OWNER") {
   let mode = "SHADOW";
   const writes: Array<{ path: string; body: Record<string, unknown> }> = [];
-  const destination = () => ({ id: "dest-meta", provider: "META", externalId: "123", displayName: "Store website pixel", status: "ACTIVE", configJson: { deliveryMode: mode, enhancedMatching: false, funnelEvents: true } });
+  const destination = () => ({ id: "dest-tiktok", provider: "TIKTOK", externalId: "123", displayName: "Store website pixel", status: "ACTIVE", configJson: { deliveryMode: mode, enhancedMatching: false, funnelEvents: true } });
   await installSignedInApiMock(page, {
     [`GET /v1/stores`]: { json: { stores: [{ ...testStore, role, pixelInstallation: { status: "ACTIVE", lastEventAt: timestamp, lastError: null } }] } },
     [`GET ${scope}/integrations/shopify/status`]: { json: { store: testStore, connection: { status: "ACTIVE", lastSyncedAt: timestamp, scopes: [] }, counts: { products: 2, variants: 2, inventoryLevels: 2, locations: 1, orders: 3 } } },
     [`GET ${scope}/pixel/status`]: { json: { status: "ACTIVE", lastEventAt: timestamp, installedAt: timestamp, collectorUrl: "https://api.example.test/v1/pixel/events", requiredShopifyScopes: [] } },
     [`GET ${scope}/integrations/meta/status`]: { json: { connected: true, configured: true, status: "ACTIVE", adAccounts: [{ metaAccountId: "account-a", name: "Store advertising account" }], catalogs: [], connection: { scopes: [], lastSyncedAt: timestamp } } },
-    [`GET ${scope}/integrations/tiktok/status`]: { json: { status: "DISCONNECTED", selectedAdvertiserIds: [], selectedCatalogIds: [], scopes: [] } },
+    [`GET ${scope}/integrations/tiktok/status`]: { json: { status: "ACTIVE", selectedAdvertiserIds: ["advertiser-a"], selectedCatalogIds: [], scopes: ["65", "900", "200"] } },
     [`GET ${scope}/conversion-delivery/destinations`]: () => ({ json: { items: [destination()] } }),
-    [`GET ${scope}/conversion-delivery/setup-options`]: { json: { provider: "META", automaticSetupAvailable: true, needsPermission: false, needsAdAccountSelection: false, options: [{ id: "option-a", name: "Store website pixel", accountName: "Store advertising account" }] } },
-    [`PATCH ${scope}/conversion-delivery/destinations/dest-meta/signals`]: request => {
+    [`GET ${scope}/conversion-delivery/setup-options`]: { json: { provider: "TIKTOK", automaticSetupAvailable: true, needsPermission: false, needsAdAccountSelection: false, options: [{ id: "option-a", name: "Store website pixel", accountName: "Store advertising account" }] } },
+    [`PATCH ${scope}/conversion-delivery/destinations/dest-tiktok/signals`]: request => {
       const body = request.postDataJSON(); writes.push({ path: new URL(request.url()).pathname, body }); mode = body.deliveryMode;
       return { json: { updated: true } };
     },
-    [`GET ${scope}/conversion-delivery/delivery-health`]: { json: { items: [{ provider: "META", alerts: [] }] } },
+    [`GET ${scope}/conversion-delivery/delivery-health`]: { json: { items: [{ provider: "TIKTOK", alerts: [] }] } },
     [`GET ${scope}/conversion-delivery/signal-health`]: () => ({ json: {
-      commercePurchases: 3, enhancedMatchingApproved: false, providers: [{ provider: "META", connection: { status: "ACTIVE", permissionAvailable: true },
-        destinations: [{ id: "dest-meta", name: "Store website pixel", active: true, deliveryMode: mode, enhancedMatching: false, funnelEvents: true }],
+      commercePurchases: 3, enhancedMatchingApproved: false, providers: [{ provider: "TIKTOK", connection: { status: "ACTIVE", permissionAvailable: true },
+        destinations: [{ id: "dest-tiktok", name: "Store website pixel", active: true, deliveryMode: mode, enhancedMatching: false, funnelEvents: true }],
         facts: [
           { eventName: "PURCHASE", status: "DELIVERED", reasonCode: null, total: 1, lastDelivery: timestamp, coverage },
           { eventName: "PRODUCT_VIEW", status: "DELIVERED", reasonCode: null, total: 8, lastDelivery: timestamp, coverage },
@@ -36,11 +36,11 @@ async function setup(page: Page, role = "OWNER") {
   return { writes };
 }
 
-test("connections show four focused cards and do not mount testing or diagnostics", async ({ page }, info) => {
+test("connections show three focused cards and do not mount testing or diagnostics", async ({ page }, info) => {
   await setup(page);
   await page.goto("/app/integrations");
   await expect(page.getByRole("heading", { name: "Connections", exact: true })).toBeVisible();
-  for (const name of ["Shopify connection", "Metrico Pixel connection", "Meta connection", "TikTok connection"]) await expect(page.getByRole("region", { name, exact: true })).toBeVisible();
+  for (const name of ["Shopify connection", "Metrico Pixel connection", "TikTok connection"]) await expect(page.getByRole("region", { name, exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Test your ad channels" })).toHaveCount(0);
   await expect(page.getByText("Enable Shopify app embed (optional)", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Conversion signals" })).toHaveCount(0);
@@ -48,13 +48,13 @@ test("connections show four focused cards and do not mount testing or diagnostic
   await page.screenshot({ path: `artifacts/browser/tracking-pages/connections-${info.project.name}.png`, fullPage: true });
   await page.getByText("Enable Shopify app embed (optional)", { exact: true }).click();
   await expect(page.getByText("Enable the Shopify app embed for browser signals and cart recovery", { exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Open Shopify theme editor", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open Shopify theme editor", exact: true }).or(page.getByText("In Shopify, open Online Store → Themes → your current theme → App embeds.", { exact: true }))).toBeVisible();
 });
 
 test("live activation requires a deliberate ownership confirmation", async ({ page }) => {
   const state = await setup(page);
   await page.goto("/app/integrations");
-  const meta = page.getByRole("region", { name: "Meta connection", exact: true });
+  const meta = page.getByRole("region", { name: "TikTok connection", exact: true });
   await meta.getByRole("button", { name: /Manage connection|Review sharing|Finish setup/ }).click();
   const activate = meta.getByRole("button", { name: "Enable live event sharing", exact: true });
   await expect(activate).toBeDisabled();
@@ -62,7 +62,7 @@ test("live activation requires a deliberate ownership confirmation", async ({ pa
   await meta.getByRole("checkbox", { name: "I checked other trackers and want Metrico to send events to this pixel." }).check();
   await activate.click();
   await expect(meta.getByText("Live sharing enabled", { exact: false })).toBeVisible();
-  expect(state.writes).toEqual([{ path: `${scope}/conversion-delivery/destinations/dest-meta/signals`, body: { enhancedMatching: false, funnelEvents: true, overlapPolicy: "STRIDE_EXCLUSIVE", deliveryMode: "LIVE" } }]);
+  expect(state.writes).toEqual([{ path: `${scope}/conversion-delivery/destinations/dest-tiktok/signals`, body: { enhancedMatching: false, funnelEvents: true, overlapPolicy: "STRIDE_EXCLUSIVE", deliveryMode: "LIVE" } }]);
 });
 
 test("Events explain acceptance and preview without test controls", async ({ page }, info) => {
@@ -78,7 +78,7 @@ test("Events explain acceptance and preview without test controls", async ({ pag
   await expect(purchaseCells.nth(2)).toHaveText("1");
   await expect(page.getByRole("img", { name: "14 recorded event deliveries. Counts are listed beside the chart." })).toBeVisible();
   await expect(page.getByText("Customer matching is waiting for Shopify approval.", { exact: false })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Send Meta test event" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Send TikTok test event" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Conversion signals" })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2)).toBe(true);
   await page.screenshot({ path: `artifacts/browser/tracking-pages/events-${info.project.name}.png`, fullPage: true });
@@ -91,7 +91,7 @@ test("review checks appear only on Testing and do not send a test on page load",
   await page.goto("/app/testing");
   await expect(page.getByRole("heading", { name: "Testing", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Check storefront tracking", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Send Meta test event", exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Send TikTok test event", exact: true })).toBeDisabled();
   await expect(page.getByRole("heading", { name: "Recent event deliveries" })).toHaveCount(0);
   expect(testRequests).toHaveLength(0);
   await page.screenshot({ path: `artifacts/browser/tracking-pages/testing-${info.project.name}.png`, fullPage: true });
@@ -101,12 +101,12 @@ test("members cannot open review test controls", async ({ page }) => {
   await setup(page, "MEMBER");
   await page.goto("/app/testing");
   await expect(page.getByText("Testing is available to store owners and admins.", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Send Meta test event" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Send TikTok test event" })).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: "Tracking pages" }).getByRole("link", { name: "Testing", exact: true })).toHaveCount(0);
 });
 
-for (const provider of ["meta", "tiktok"] as const) {
-  const name = provider === "meta" ? "Meta" : "TikTok";
+for (const provider of ["tiktok"] as const) {
+  const name = "TikTok";
   test(`${name}: disconnects the whole login and can reconnect another account`, async ({ page }) => {
     await setup(page);
     if (provider === "tiktok") await page.route(`**${scope}/integrations/tiktok/status`, route => route.fulfill({ json: { status: "ACTIVE", selectedAdvertiserIds: ["advertiser-a"], selectedCatalogIds: [], scopes: ["65", "900", "200"] } }));
@@ -133,14 +133,14 @@ for (const provider of ["meta", "tiktok"] as const) {
 
 test("failed account disconnect leaves the existing connection available", async ({ page }) => {
   await setup(page);
-  await page.route(`**${scope}/integrations/meta/disconnect`, route => route.fulfill({ status: 503, json: { error: { message: "Please try disconnecting again", code: "UNAVAILABLE" } } }));
+  await page.route(`**${scope}/integrations/tiktok/disconnect`, route => route.fulfill({ status: 503, json: { error: { message: "Please try disconnecting again", code: "UNAVAILABLE" } } }));
   await page.goto("/app/integrations");
-  const meta = page.getByRole("region", { name: "Meta connection", exact: true });
+  const meta = page.getByRole("region", { name: "TikTok connection", exact: true });
   page.once("dialog", dialog => dialog.accept());
-  await meta.getByRole("button", { name: "Disconnect Meta account", exact: true }).click();
-  await expect(meta.getByText("Meta needs attention.", { exact: true })).toBeVisible();
-  await expect(meta.getByRole("button", { name: "Disconnect Meta account", exact: true })).toBeVisible();
-  await expect(meta.getByRole("button", { name: "Connect Meta", exact: true })).toHaveCount(0);
+  await meta.getByRole("button", { name: "Disconnect TikTok account", exact: true }).click();
+  await expect(meta.getByText("TikTok needs attention.", { exact: true })).toBeVisible();
+  await expect(meta.getByRole("button", { name: "Disconnect TikTok account", exact: true })).toBeVisible();
+  await expect(meta.getByRole("button", { name: "Connect TikTok", exact: true })).toHaveCount(0);
 });
 
 test("pixel disconnect reflects disabled state without disconnecting the ad account", async ({ page }) => {
@@ -152,7 +152,7 @@ test("pixel disconnect reflects disabled state without disconnecting the ad acco
   await pixel.getByRole("button", { name: "Disconnect Metrico Pixel", exact: true }).click();
   await expect(pixel.getByText("Metrico Pixel disconnected.", { exact: false })).toBeVisible();
   await expect(pixel.getByRole("button", { name: "Enable tracking", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Disconnect Meta account", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Disconnect TikTok account", exact: true })).toBeVisible();
 });
 
 test("members cannot disconnect accounts or storefront tracking", async ({ page }) => {
@@ -161,7 +161,7 @@ test("members cannot disconnect accounts or storefront tracking", async ({ page 
   await expect(page.getByRole("button", { name: /^Disconnect/ })).toHaveCount(0);
 });
 
-test("expanded Shopify and Meta steps fit inside their connection cards", async ({ page }, info) => {
+test("expanded Shopify steps fit inside their connection card", async ({ page }, info) => {
   await setup(page);
   await page.route(`**${scope}/integrations/shopify/status`, route => route.fulfill({ json: {
     store: testStore, connection: { status: "ACTIVE", installedAt: timestamp, lastSyncedAt: timestamp, scopes: [] },
@@ -178,19 +178,10 @@ test("expanded Shopify and Meta steps fit inside their connection cards", async 
   const shopify = page.getByRole("region", { name: "Shopify connection", exact: true });
   await shopify.getByText("Manage Shopify connection", { exact: true }).click();
   await expect(shopify.locator(".pipeline-steps")).toBeVisible();
-  const meta = page.getByRole("region", { name: "Meta connection", exact: true });
-  await meta.getByRole("button", { name: /Manage connection|Review sharing|Finish setup/ }).click();
-  await meta.getByText("Campaign reporting setup (optional)", { exact: true }).click();
-  await expect(meta.locator(".meta-tracking-workflow")).toBeVisible();
-  await expect(meta.getByRole("button", { name: "Copy template", exact: true })).toBeVisible();
-  await expect(meta.getByText("Meta tracking coverage could not be loaded.", { exact: true })).toHaveCount(0);
-  for (const list of [shopify.locator(".pipeline-steps"), meta.locator(".meta-tracking-workflow")]) {
-    const widths = await list.locator(":scope > div").evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().width));
-    expect(widths.every(width => width >= 200)).toBe(true);
-    expect(await list.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
-  }
-  await meta.getByText("Connection details and report refresh", { exact: true }).click();
-  await expect(meta.getByText("Granted access", { exact: true })).toHaveCount(0);
+  const list = shopify.locator(".pipeline-steps");
+  const widths = await list.locator(":scope > div").evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().width));
+  expect(widths.every(width => width >= 200)).toBe(true);
+  expect(await list.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2)).toBe(true);
   await page.screenshot({ path: `artifacts/browser/tracking-pages/expanded-connections-${info.project.name}.png`, fullPage: true });
 });

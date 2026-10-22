@@ -6,7 +6,10 @@ export function middleware(request: NextRequest) {
   const legacyRoutes: Record<string, string> = {
     "/app": "/app/overview",
     "/app/ads/meta": "/app/ads",
-    "/app/ads/mappings": "/app/mappings",
+    "/app/ads/mappings": "/app/ads/campaigns",
+    "/app/mappings": "/app/ads/campaigns",
+    "/app/analytics/overview": "/app/analytics",
+    "/app/settings/data-quality/advertising": "/app/settings/data-quality",
     "/app/recommendations": "/app/intelligence",
     "/app/behavior/journeys": "/app/behavior/sessions",
   };

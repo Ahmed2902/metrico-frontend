@@ -1,6 +1,5 @@
 'use client';
 
-import { launchFeatures } from '@/shared/config/features';
 import { useEffect, useRef, useState } from 'react';
 import { useSession } from '@/modules/session/SessionProvider';
 import { StatePanel } from '@/shared/components/ui/StatePanel';
@@ -121,14 +120,14 @@ export function AdvertisingReconciliationPanel() {
 
         {resource.loading && !resource.data ? (
           <p className="merchant-muted">Checking your connected ad channels…</p>
-        ) : resource.data?.providers.length === 0 ? (
+        ) : resource.data && !resource.data.providers.some(item => item.provider === 'TIKTOK') ? (
           <div className="merchant-empty-state">
             <strong>No ad channels are ready for automatic updates yet.</strong>
             <p>Connect an ad channel and choose the ad account used by this store. Metrico will handle the update schedule after that.</p>
           </div>
         ) : (
           <div className="merchant-sync-grid">
-            {resource.data?.providers.map((item) => {
+            {resource.data?.providers.filter(item => item.provider === 'TIKTOK').map((item) => {
               const coolingDown = (cooldowns[item.provider] ?? 0) > now;
               const label = statusLabel(item);
               return (
@@ -149,7 +148,7 @@ export function AdvertisingReconciliationPanel() {
                   {item.lastError ? <p className="merchant-sync-message" role="status">The last update did not finish. Metrico will retry automatically.</p> : null}
                   {item.suspendedReason ? <p className="merchant-sync-message">This connection needs attention before automatic updates can continue.</p> : null}
 
-                  {canManage && (item.provider !== 'TIKTOK' || launchFeatures.tiktok) ? (
+                  {canManage ? (
                     <button
                       className="secondary-button"
                       disabled={Boolean(busy) || item.status === 'RUNNING' || item.status === 'SUSPENDED' || Boolean(item.manualRequestedAt) || coolingDown}

@@ -79,7 +79,8 @@ export type ConversionDelivery = {
 };
 
 export function getConversionDestinations(storeId: string) {
-  return storeApi<{ items: Destination[] }>(storeId, '/conversion-delivery/destinations');
+  return storeApi<{ items: Destination[] }>(storeId, '/conversion-delivery/destinations')
+    .then(data => ({ ...data, items: data.items.filter(item => item.provider === 'TIKTOK') }));
 }
 
 export type TrackingTestResult = {
@@ -139,11 +140,12 @@ export function disableConversionDestination(storeId: string, id: string) {
   );
 }
 
-export function getConversionDeliveries(storeId: string, provider: AdProvider | '') {
+export function getConversionDeliveries(storeId: string, _provider: AdProvider | '') {
+  void _provider;
   return storeApi<{ items: ConversionDelivery[] }>(
     storeId,
-    `/conversion-delivery/deliveries?limit=50${provider ? `&provider=${provider}` : ''}`,
-  );
+    `/conversion-delivery/deliveries?limit=50&provider=TIKTOK`,
+  ).then(data => ({ ...data, items: data.items.filter(item => item.provider === 'TIKTOK') }));
 }
 
 

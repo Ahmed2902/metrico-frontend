@@ -91,7 +91,6 @@ export const primaryNav: NavItem[] = [
       { label: "Ads", href: "/app/ads/ads" },
       { label: "Creatives / assets", href: "/app/ads/creatives" },
       { label: "Product × Ads", href: "/app/intelligence/product-ads" },
-      { label: "Mappings", href: "/app/mappings" },
     ],
   },
   {
@@ -198,3 +197,4 @@ export function allNavItems() {
     ...supportNav,
   ];
 }
+

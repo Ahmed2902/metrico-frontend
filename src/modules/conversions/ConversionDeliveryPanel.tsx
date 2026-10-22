@@ -3,9 +3,6 @@
 import { PurchaseRoutingDetails } from './PurchaseRoutingPreview';
 
 import Link from 'next/link';
-import { beginGoogleAdsInstall } from '@/modules/advertising/advertising.api';
-import { openProviderAuthorization } from '@/modules/shopify/shopify-app';
-import { launchFeatures } from '@/shared/config/features';
 import { useEffect, useMemo, useState } from 'react';
 import { useSession } from '@/modules/session/SessionProvider';
 import { getBillingState } from '@/modules/billing/billing.api';
@@ -17,7 +14,6 @@ import { TrackingTestCard } from './TrackingTestCard';
 import { trackingSetupKey } from './checkout-test-routing';
 import { StorefrontTrackingCheck } from './StorefrontTrackingCheck';
 import {
-  beginMetaPurchaseSharingPermission,
   disableConversionDestination,
   enableManagedConversionDestination,
   getConversionDeliveries,
@@ -28,11 +24,7 @@ import {
   type Destination,
 } from './conversions.api';
 
-const providers: AdProvider[] = [
-  'META',
-  ...(launchFeatures.tiktok ? ['TIKTOK' as const] : []),
-  ...(launchFeatures.googleAds ? ['GOOGLE_ADS' as const] : []),
-];
+const providers: AdProvider[] = ['TIKTOK'];
 
 const at = (value: string | null) => (value ? new Date(value).toLocaleString() : '—');
 const friendlyError = (value: string | null | undefined) =>
@@ -58,7 +50,7 @@ export function ConversionDeliveryPanel({ view = 'all' }: { view?: 'all' | 'acti
   const { store } = useSession();
   const billing = useApiResource(store ? `billing:${store.id}` : null, () => getBillingState(store!.id));
   const active = billing.data?.accessActive === true;
-  const [provider, setProvider] = useState<AdProvider>('META');
+  const [provider, setProvider] = useState<AdProvider>('TIKTOK');
   const [filter, setFilter] = useState<AdProvider | ''>('');
   const [selectedOptionId, setSelectedOptionId] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
@@ -117,18 +109,6 @@ export function ConversionDeliveryPanel({ view = 'all' }: { view?: 'all' | 'acti
       await deliveries.reload();
     } catch (err) {
       setError(friendlyError(err instanceof Error ? err.message : null) ?? 'Purchase sharing could not be enabled.');
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  async function requestProviderPermission() {
-    if (!store || busy || provider === 'TIKTOK') return;
-    setBusy('permission'); setError(null); setNotice(null);
-    try {
-      await openProviderAuthorization(() => provider === 'GOOGLE_ADS' ? beginGoogleAdsInstall(store.id) : beginMetaPurchaseSharingPermission(store.id));
-    } catch (err) {
-      setError(friendlyError(err instanceof Error ? err.message : null) ?? `${providerNames[provider]} permission could not be opened.`);
     } finally {
       setBusy(null);
     }
@@ -287,24 +267,13 @@ export function ConversionDeliveryPanel({ view = 'all' }: { view?: 'all' | 'acti
                     <StatePanel
                       title={`Choose the ${providerNames[provider]} ad account you use for this store first.`}
                       description="Once the ad account is selected, Metrico can find the right purchase destination automatically."
-                      action={<Link className="secondary-button" href={provider === 'GOOGLE_ADS' ? '/app/integrations#google-ads-integration' : provider === 'TIKTOK' ? '/app/integrations#tiktok-integration' : '/app/integrations#meta-integration'}>Choose {providerNames[provider]} account</Link>}
+                      action={<Link className="secondary-button" href={'/app/integrations#tiktok-integration'}>Choose {providerNames[provider]} account</Link>}
                     />
-                  ) : options.data.needsPermission ? (
-                    <div className="merchant-permission-card">
-                      <div>
-                        <span>One {providerNames[provider]} permission</span>
-                        <strong>Allow Metrico to send confirmed purchases to {providerNames[provider]}</strong>
-                        <p>{providerNames[provider]} will ask you to approve this once. You won’t need to copy a token, API key, Pixel ID, or Dataset ID.</p>
-                      </div>
-                      <button className="primary-button" disabled={Boolean(busy)} onClick={() => void requestProviderPermission()}>
-                        {busy === 'permission' ? `Opening ${providerNames[provider]}…` : `Continue with ${providerNames[provider]}`}
-                      </button>
-                    </div>
                   ) : options.data.options.length === 0 ? (
                     <StatePanel
                       title={`No purchase-sharing destination was found in your selected ${providerNames[provider]} account.`}
                       description={provider === 'GOOGLE_ADS' ? 'Choose a selected account with an enabled Purchase import action owned by that account. Website tags and manager-owned actions are not eligible here.' : `Your reporting connection is separate from purchase sharing. Create or link a website pixel/dataset in ${providerNames[provider]} Events Manager, give this account access, then refresh destinations here.`}
-                      action={<Link className="secondary-button" href={provider === 'GOOGLE_ADS' ? '/app/integrations#google-ads-integration' : provider === 'TIKTOK' ? '/app/integrations#tiktok-integration' : '/app/integrations#meta-integration'}>Review selected {providerNames[provider]} account</Link>}
+                      action={<Link className="secondary-button" href={'/app/integrations#tiktok-integration'}>Review selected {providerNames[provider]} account</Link>}
                     />
                   ) : (
                     <div className="merchant-auto-setup">

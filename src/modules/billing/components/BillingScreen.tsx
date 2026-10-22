@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { launchFeatures } from "@/shared/config/features";
 import { useState } from "react";
 import {
   getBillingPortal,
@@ -183,14 +182,12 @@ export function BillingScreen() {
               <div className="mt-4 flex flex-wrap gap-3">
                 {(
                   [
-                    ["META", "Meta"],
                     ["TIKTOK", "TikTok"],
-                    ["GOOGLE_ADS", "Google Ads"],
                   ] as const
                 )
                   .filter(
                     ([provider]) =>
-                      launchFeatures.googleAds || provider !== "GOOGLE_ADS",
+                      provider === "TIKTOK",
                   )
                   .map(([provider, label]) => (
                     <button

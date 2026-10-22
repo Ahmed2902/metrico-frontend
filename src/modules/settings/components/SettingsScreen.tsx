@@ -132,7 +132,6 @@ export function SettingsScreen() {
           {integrations.error ? <StatePanel tone="error" title="Provider state could not be loaded." description={integrations.error} /> : (
             <div className="preference-grid settings-provider-grid">
               <div><span>Shopify</span><StatusBadge status={providerState?.shopify?.status ?? "NOT CONNECTED"} /><small>Products, inventory, orders, refunds, and store economics.</small></div>
-              <div><span>Meta Ads</span><StatusBadge status={providerState?.meta?.status ?? "NOT CONNECTED"} /><small>{formatNumber(providerState?.meta?.adAccounts.length)} selected ad accounts · synced {relativeTime(providerState?.meta?.lastSyncedAt)}</small></div>
               {launchFeatures.tiktok ? <div><span>TikTok</span><StatusBadge status={providerState?.tiktok?.status ?? "NOT CONNECTED"} /><small>{formatNumber(providerState?.tiktok?.advertisers.length)} selected advertisers · synced {relativeTime(providerState?.tiktok?.lastSyncedAt)}</small></div> : null}
               {launchFeatures.googleAds ? <div><span>Google Ads</span><StatusBadge status={googleAds.data?.status ?? "NOT CONNECTED"} /><small>{formatNumber(googleAds.data?.selectedCustomerIds.length)} selected customers · synced {relativeTime(googleAds.data?.lastSyncedAt)}</small></div> : null}
               <div><span>Attribution boundary</span><strong>Source-labelled</strong><small>Provider-attributed value never replaces Shopify commerce truth.</small></div>

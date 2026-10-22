@@ -212,7 +212,7 @@ export function PixelIntegrationPanel() {
               steps={[
                 "Open your published theme in Shopify’s theme editor.",
                 "Under App embeds, enable Metrico browser signals, then click Save.",
-                "Return to Metrico. If you enable Meta browser pairing, first review other trackers using the same pixel.",
+                "Return to Metrico and review TikTok event sharing in Connections.",
               ]}
               after="The embed can provide browser signals and a cart backup. This page cannot verify whether you saved the theme setting."
             >

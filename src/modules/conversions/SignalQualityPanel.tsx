@@ -1,6 +1,5 @@
 "use client";
 import { useState } from "react";
-import { launchFeatures } from "@/shared/config/features";
 import { useSession } from "@/modules/session/SessionProvider";
 import { getBillingState } from "@/modules/billing/billing.api";
 import { useApiResource } from "@/shared/hooks/useApiResource";
@@ -232,7 +231,7 @@ export function SignalQualityPanel() {
         </p>
       ) : null}
       <div className={styles.providers}>
-        {health.data?.providers?.filter((p) => launchFeatures.googleAds || p.provider !== "GOOGLE_ADS").map((provider) => {
+        {health.data?.providers?.filter((p) => p.provider === "TIKTOK").map((provider) => {
           const purchases = provider.facts.filter(
             (f) => f.eventName === "PURCHASE",
           );
