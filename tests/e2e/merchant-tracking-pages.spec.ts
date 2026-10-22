@@ -62,7 +62,7 @@ test("live activation requires a deliberate ownership confirmation", async ({ pa
   await meta.getByRole("checkbox", { name: "I checked other trackers and want Metrico to send events to this pixel." }).check();
   await activate.click();
   await expect(meta.getByText("Live sharing enabled", { exact: false })).toBeVisible();
-  expect(state.writes).toEqual([{ path: `${scope}/conversion-delivery/destinations/dest-tiktok/signals`, body: { enhancedMatching: false, funnelEvents: true, overlapPolicy: "STRIDE_EXCLUSIVE", deliveryMode: "LIVE" } }]);
+  expect(state.writes).toEqual([{ path: `/api/backend${scope}/conversion-delivery/destinations/dest-tiktok/signals`, body: { enhancedMatching: false, funnelEvents: true, overlapPolicy: "STRIDE_EXCLUSIVE", deliveryMode: "LIVE" } }]);
 });
 
 test("Events explain acceptance and preview without test controls", async ({ page }, info) => {

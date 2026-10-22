@@ -12,7 +12,7 @@ concurrency:
 jobs:
   verify:
     # Gate publication on build, static checks, and the production container.
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
       NEXT_PUBLIC_SHOPIFY_API_KEY: test-shopify-public-client
@@ -58,10 +58,20 @@ jobs:
         run: |
           cp -a .next/static .next/standalone/.next/static
           cp -a public .next/standalone/public
+      - name: Restore Playwright browsers
+        if: github.event_name == 'pull_request'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('package-lock.json') }}
+      - name: Install Chromium
+        if: github.event_name == 'pull_request'
+        # Ubuntu's hosted image already has Chromium's shared libraries. Avoid
+        # apt installing unrelated fonts; browser launch still validates dependencies.
+        run: npx playwright install chromium
       - name: Verify restored UI and current integration flows on desktop and mobile
         if: github.event_name == 'pull_request'
         run: |
-          npx playwright install --with-deps chromium
           npx playwright test tests/e2e/shopify-commerce.spec.ts tests/e2e/merchant-tracking-pages.spec.ts tests/e2e/native-meta.spec.ts tests/e2e/restored-ui.spec.ts tests/e2e/commerce-navigation-dedup.spec.ts tests/e2e/product-quick-view.spec.ts tests/e2e/frontend-v2-attribution.spec.ts --project=chromium --project=mobile-chromium --workers=2
       - name: Save commerce browser evidence
         if: github.event_name == 'pull_request' && always()
