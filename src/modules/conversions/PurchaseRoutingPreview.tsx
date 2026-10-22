@@ -3,11 +3,10 @@
 import { useEffect, useState } from 'react';
 import { getPurchaseRouting, providerNames, type AdProvider, type PurchaseRouting } from './conversions.api';
 
-import { launchFeatures } from '@/shared/config/features';
 
 import { routingExplanations } from './checkout-test-routing';
 
-const launchProviders: AdProvider[] = ['META', ...(launchFeatures.tiktok ? ['TIKTOK' as const] : []), ...(launchFeatures.googleAds ? ['GOOGLE_ADS' as const] : [])];
+const launchProviders: AdProvider[] = ['TIKTOK'];
 
 export function PurchaseRoutingPreview({ storeId, orderId, enabledProviders = launchProviders }: { storeId: string; orderId: string; enabledProviders?: AdProvider[] }) {
   const [data, setData] = useState<PurchaseRouting | null>(null);
@@ -31,8 +30,8 @@ export function PurchaseRoutingPreview({ storeId, orderId, enabledProviders = la
       {data.routing.reason === 'NO_PAID_TOUCH' ? <p className="merchant-muted mt-2">A direct visit is not automatically assigned to your connected ad account.</p> : null}
       {visibleTouches.length ? <ol className="mt-3 space-y-2">{visibleTouches.map((touch, i) => <li key={`${touch.provider}:${touch.observedAt}:${i}`}><strong>{providerNames[touch.provider]}</strong> · {new Date(touch.observedAt).toLocaleString()}{touch.campaign ? ` · Campaign label / ID: ${touch.campaign}` : ''}{touch.ad ? ` · Ad label / ID: ${touch.ad}` : ''}<small className="block merchant-muted">{touch.basis === 'UTM' ? 'Merchant-supplied URL tags; not verified platform attribution.' : 'Recorded click or ad-link evidence; not verified campaign credit.'}</small></li>)}</ol> : <p className="merchant-muted mt-2">No retained eligible paid touches are available.</p>}
       <ul className="mt-3 space-y-2">{data.channels.filter(channel => enabledProviders.includes(channel.provider)).map(channel => <li key={channel.provider}><strong>{providerNames[channel.provider]}: </strong>{channel.decision === 'SOURCE_ELIGIBLE' ? 'Source eligible. Matching, consent, account and plan checks still apply.' : routingExplanations[channel.decision] ?? 'No eligible paid touch for this channel.'}</li>)}</ul>
-      <p className="merchant-muted mt-3">Metrico routes to eligible touched channels, not every connected account. TikTok → Meta can route to both; a direct return can retain the earlier paid touch. The lookback is up to 30 days of retained evidence. Conflicting evidence blocks automatic routing.</p>
-      {data.order.isTest ? <p className="merchant-muted mt-2">This is a test order. The checkout test below checks eligible touched channels with sharing enabled. Meta/TikTok use Test Events.{enabledProviders.includes('GOOGLE_ADS') ? ' Google validates without uploading a conversion.' : ''}</p> : null}
+      <p className="merchant-muted mt-3">Metrico routes to eligible touched channels, not every connected account. A direct return can retain an earlier TikTok paid touch. The lookback is up to 30 days of retained evidence. Conflicting evidence blocks automatic routing.</p>
+      {data.order.isTest ? <p className="merchant-muted mt-2">This is a test order. The checkout test below checks eligible touched channels with sharing enabled. TikTok uses Test Events.{enabledProviders.includes('GOOGLE_ADS') ? ' Google validates without uploading a conversion.' : ''}</p> : null}
     </>}
     <button className="secondary-button mt-3" onClick={() => setRefresh(x => x + 1)}>Refresh source check</button>
   </section>;

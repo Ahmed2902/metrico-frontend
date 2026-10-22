@@ -1,0 +1,6 @@
+.demo-data-toolbar,.demo-empty-invite{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:16px 20px;border:1px solid var(--ws-border);background:var(--ws-surface);border-radius:12px;margin-bottom:16px}
+.demo-data-heading{display:flex;align-items:center;gap:10px;font-size:14px}
+.demo-data-description p,.demo-empty-invite p{margin:5px 0 0;font-size:12px;color:var(--ws-text-muted);line-height:1.5}
+.demo-empty-invite strong{font-size:14px}
+.demo-catalog-notice{font-size:12px;line-height:1.6;color:var(--ws-text-muted);margin:0 0 16px}
+@media(max-width:640px){.demo-data-toolbar,.demo-empty-invite{align-items:flex-start;flex-direction:column;padding:14px;gap:12px}.demo-data-toolbar .currency-switcher{width:100%;display:flex}.demo-data-toolbar .currency-switcher button{flex:1}}

@@ -16,7 +16,7 @@ import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { trackProductEvent } from "@/shared/lib/analytics";
 import { relativeTime } from "@/shared/lib/format";
-import { MetaIntegrationPanel } from "./MetaIntegrationPanel";
+// MetaIntegrationPanel is intentionally unmounted for the TikTok-only review.
 import { ShopifyDataPipeline } from "./ShopifyDataPipeline";
 import { ShopifyPrivacyPanel } from "./ShopifyPrivacyPanel";
 import { TrackingDisclosure, TrackingNavigation, MerchantAction } from "./TrackingWorkspace";
@@ -25,21 +25,15 @@ import { TikTokIntegrationPanel } from "./TikTokIntegrationPanel";
 
 export type ProviderOAuthReturn = {
   shopify: boolean;
-  meta: boolean;
   tiktok: boolean;
-  metaError?: string;
   tiktokError?: string;
   storeId?: string;
   shop?: string;
   onboarding?: boolean;
 };
 
-function providerError(provider: "Meta" | "TikTok", code: string) {
+function providerError(provider: "TikTok", code: string) {
   const messages: Record<string, string> = {
-    META_OAUTH_DENIED: "Meta authorization was cancelled or denied.",
-    META_OAUTH_FAILED: "Meta could not finish the authorization exchange.",
-    META_ADS_READ_REQUIRED: "Meta did not grant the read-only ads permission Metrico needs.",
-    INVALID_META_ACCESS_TOKEN: "Meta returned an invalid access token. Please reconnect.",
     TIKTOK_OAUTH_DENIED: "TikTok authorization was cancelled or denied.",
     TIKTOK_OAUTH_FAILED: "TikTok could not finish the authorization exchange.",
     TIKTOK_ADVERTISER_ACCESS_REQUIRED: "TikTok did not grant access to an advertiser account.",
@@ -48,15 +42,12 @@ function providerError(provider: "Meta" | "TikTok", code: string) {
   return `${messages[code] ?? `${provider} could not be connected.`} (${code})`;
 }
 
-function countsAsConnected(status: string | null | undefined) {
-  return status === "ACTIVE" || status === "REAUTH_REQUIRED";
-}
 
 export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuthReturn }) {
   const { store, reloadStores } = useSession();
   const hasTikTokOAuthReturn = launchFeatures.tiktok && Boolean(oauthReturn.tiktok || oauthReturn.tiktokError);
   const hasOAuthReturn = Boolean(
-    oauthReturn.shopify || oauthReturn.meta || oauthReturn.metaError || hasTikTokOAuthReturn,
+    oauthReturn.shopify || hasTikTokOAuthReturn,
   );
   const [oauthReady, setOauthReady] = useState(!hasOAuthReturn);
   const [oauthError, setOauthError] = useState<string | null>(null);
@@ -89,17 +80,7 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
   );
   const connected = store?.shopifyConnection?.status === "ACTIVE";
   const connection = status.data?.connection;
-  const oneChannelPlan = billing.data?.entitlements.maxAdChannels === 1;
-  const metaConnected = countsAsConnected(store?.metaConnection?.status);
-  const tiktokConnected = launchFeatures.tiktok && countsAsConnected(store?.tiktokConnection?.status);
   const canManageShopify = store?.role === "OWNER" || store?.role === "ADMIN";
-  const metaConnectBlocked = launchFeatures.tiktok && oneChannelPlan && !metaConnected && tiktokConnected
-    ? "Essentials includes one advertising channel and TikTok is already connected. Upgrade to Pro to connect Meta and TikTok at the same time."
-    : null;
-  const tiktokConnectBlocked = oneChannelPlan && !tiktokConnected && metaConnected
-    ? "Essentials includes one advertising channel and Meta is already connected. Upgrade to Pro to connect Meta and TikTok at the same time."
-    : null;
-
   async function disconnectShopify() {
     if (!store || !canManageShopify || disconnectingShopify) return;
     const confirmed = window.confirm(
@@ -127,12 +108,11 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
   if (!oauthReady) return <div className="feature-page"><StatePanel tone={oauthError ? "error" : undefined} title={oauthError ? "We couldn’t finish your connection." : "Finishing your connection…"} description={oauthError ?? "Selecting the correct Shopify store before loading your accounts."} action={oauthError ? <button className="secondary-button" onClick={() => { handledOAuth.current = false; setOauthError(null); setOauthRetry(value => value + 1); }}>Try again</button> : undefined} /></div>;
   return (
     <div className={`feature-page ${styles.page}`}>
-      <PageHeader title="Connections" eyebrow="Store setup" description="Connect your store and ad accounts. We’ll show you any steps you need to finish in Shopify, Meta or TikTok." actions={<Link className="secondary-button" href="/app/testing">Test connection</Link>} />
+      <PageHeader title="Connections" eyebrow="Store setup" description="Connect your store and ad accounts. We’ll show you any steps you need to finish in Shopify or TikTok." actions={<Link className="secondary-button" href="/app/testing">Test connection</Link>} />
       <TrackingNavigation current="connections" />
       {billing.error ? <StatePanel tone="error" title="We couldn’t check your plan." action={<button className="secondary-button" onClick={() => void billing.reload()}>Try again</button>} /> : null}
       {billing.data && !billing.data.accessActive ? <StatePanel title="Your plan needs attention before paid connections can be used." action={<Link className="secondary-button" href="/app/billing">Review plan</Link>} /> : null}
-      {oauthReturn.shopify || oauthReturn.meta || oauthReturn.tiktok ? <p className={styles.notice} role="status">Sign-in complete. Finish account selection in the relevant card below.</p> : null}
-      {oauthReturn.metaError ? <StatePanel tone="error" title="Meta was not connected." description={providerError("Meta", oauthReturn.metaError)} /> : null}
+      {oauthReturn.shopify || oauthReturn.tiktok ? <p className={styles.notice} role="status">Sign-in complete. Finish account selection in the relevant card below.</p> : null}
       {launchFeatures.tiktok && oauthReturn.tiktokError ? <StatePanel tone="error" title="TikTok was not connected." description={providerError("TikTok", oauthReturn.tiktokError)} /> : null}
       {shopifyDisconnectError ? <StatePanel tone="error" title="Shopify was not disconnected." description={shopifyDisconnectError} /> : null}
       {shopifyDisconnectNotice ? <p className={styles.notice} role="status">{shopifyDisconnectNotice}</p> : null}
@@ -150,10 +130,8 @@ export function IntegrationsScreen({ oauthReturn }: { oauthReturn: ProviderOAuth
           </> : <MerchantAction title="Install or reopen Metrico through Shopify" steps={["Open the Metrico installation page and choose your Shopify store.", "Approve the installation, then open Metrico from Shopify Admin."]} after="Your store name and Connected status will appear here."><Link href="/install" className="primary-button">Connect Shopify</Link></MerchantAction>}
         </section>
         {connected && store ? <PixelIntegrationPanel key={`pixel:${store.id}`} /> : <section className={styles.card}><h2>Metrico Pixel</h2><p>Connect Shopify first. You can then enable storefront tracking here.</p></section>}
-        {store && connected ? <MetaIntegrationPanel key={`meta:${store.id}`} oauthConnected={oauthReturn.meta} connectBlockedReason={metaConnectBlocked} /> : <section className={styles.card}><h2>Meta</h2><p>Connect Shopify first, then connect your Facebook and Instagram ad account.</p></section>}
-        {launchFeatures.tiktok ? store && connected ? <TikTokIntegrationPanel key={`tiktok:${store.id}`} oauthConnected={oauthReturn.tiktok} connectBlockedReason={tiktokConnectBlocked} /> : <section className={styles.card}><h2>TikTok</h2><p>Connect Shopify first, then choose your TikTok ad account.</p></section> : null}
+        {launchFeatures.tiktok ? store && connected ? <TikTokIntegrationPanel key={`tiktok:${store.id}`} oauthConnected={oauthReturn.tiktok} /> : <section className={styles.card}><h2>TikTok</h2><p>Connect Shopify first, then choose your TikTok ad account.</p></section> : null}
       </div>
-      <p className={`${styles.muted} ${styles.spaced}`}>Meta connects directly through Metrico’s Meta app. Each merchant authorizes their own Facebook account.</p>
     </div>
   );
 }

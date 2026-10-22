@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { dataMode, subscribeDataMode } from "@/modules/demo/demo-mode";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
 import { syncShopifyStore, waitForShopifySync } from "@/modules/shopify/shopify.api";
 import { relativeTime } from "@/shared/lib/format";
@@ -16,6 +17,7 @@ export function AppTopbar({
   onOpenNavigation?: () => void;
 }) {
   const { user, store, logout, markShopifySynced } = useSession();
+  const mode = useSyncExternalStore(subscribeDataMode, () => dataMode(store?.id), () => "live" as const);
   const { theme, toggleTheme } = useWorkspaceTheme();
   const [syncing, setSyncing] = useState(false);
   const [syncStage, setSyncStage] = useState<"queued" | "running" | null>(null);
@@ -52,7 +54,7 @@ export function AppTopbar({
   }, [profileOpen]);
 
   async function sync() {
-    if (!store || !active || syncing) return;
+    if (!store || !active || syncing || mode === "demo") return;
     setSyncing(true);
     setSyncStage("queued");
     setSyncError(null);
@@ -122,7 +124,8 @@ export function AppTopbar({
         <button
           className="secondary-button stride-v2-sync-button"
           type="button"
-          disabled={!active || syncing}
+          disabled={!active || syncing || mode === "demo"}
+          title={mode === "demo" ? "Switch to Live Data to synchronize Shopify." : undefined}
           onClick={() => void sync()}
           aria-busy={syncing}
         >

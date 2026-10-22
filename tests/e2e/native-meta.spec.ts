@@ -1,47 +1,46 @@
 import { expect, test } from '@playwright/test';
-import { installSignedInApiMock, testStore } from './helpers/mock-api';
+import { installSignedInApiMock } from './helpers/mock-api';
 import { commerceSnapshot } from './helpers/commerce-fixture';
 
 const scope = '/v1/stores/store_test_1';
-const destination = { id: 'dest-native', provider: 'META', externalId: '123', displayName: 'Store dataset', status: 'ACTIVE', configJson: { authSource: 'META_CONNECTION', deliveryMode: 'SHADOW', adAccountId: 'act_123' } };
+const destination = { id: 'dest-native', provider: 'TIKTOK', externalId: '123', displayName: 'Store dataset', status: 'ACTIVE', configJson: { deliveryMode: 'SHADOW', adAccountId: 'act_123' } };
 
-test('Meta uses native authorization and explains manual invitation onboarding', async ({ page }) => {
+test('review connections hide Meta and Google even with existing saved accounts', async ({ page }) => {
   const requests: string[] = [];
-  page.on('request', request => { requests.push(request.url()); });
+  page.on('request', request => requests.push(request.url()));
   await installSignedInApiMock(page, {
-    [`GET ${scope}/integrations/meta/status`]: { json: { connected: false, configured: false, status: 'DISCONNECTED', connection: null, adAccounts: [], catalogs: [] } },
+    [`POST ${scope}/integrations/tiktok/install`]: { status: 409, json: { error: { code: 'TIKTOK_REVIEW_TEST', message: 'TikTok authorization reached.' } } },
     [`GET ${scope}/integrations/tiktok/status`]: { json: { status: 'DISCONNECTED', selectedAdvertiserIds: [], selectedCatalogIds: [], scopes: [] } },
-    [`POST ${scope}/integrations/meta/install`]: { status: 409, json: { error: { code: 'META_PILOT_TEST', message: 'Native authorization reached.' } } },
   });
-  await page.goto('/app/integrations');
-  const meta = page.getByRole('region', { name: 'Meta connection', exact: true });
-  await expect(meta.getByText('Meta connections are manually onboarded')).toBeVisible();
-  await meta.getByText('How to accept your Meta invitation', { exact: true }).click();
-  await expect(meta.getByText('Find metrico and click Accept.')).toBeVisible();
-  await meta.getByRole('button', { name: 'Connect Meta', exact: true }).click();
-  await expect.poll(() => requests.some(url => url.endsWith('/integrations/meta/install'))).toBe(true);
-  expect(requests.some(url => /windsor|make-meta|co-user-login/.test(url))).toBe(false);
-  await expect(page.getByRole('navigation', { name: 'Tracking pages' }).getByRole('link', { name: 'Testing' })).toBeVisible();
-  await expect(page.locator('#stride-primary-navigation').getByRole('link', { name: 'Testing', exact: true })).toHaveCount(0);
+  await page.goto('/app/integrations?meta=connected&metaError=META_OAUTH_FAILED');
+  await expect(page.getByRole('region', { name: 'TikTok connection', exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Meta connection', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Connect Meta|Connect Google/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Connect TikTok', exact: true }).click();
+  await expect.poll(() => requests.some(url => url.endsWith('/integrations/tiktok/install'))).toBe(true);
+  expect(requests.some(url => /integrations\/(meta|google)/.test(url))).toBe(false);
+  await expect(page.getByText('Meta was not connected.', { exact: true })).toHaveCount(0);
 });
 
 test('Testing sends only an explicitly requested native test event', async ({ page }) => {
   const writes: unknown[] = [];
   await installSignedInApiMock(page, {
-    [`GET ${scope}/conversion-delivery/destinations`]: { json: { items: [destination] } },
+    [`GET ${scope}/conversion-delivery/destinations`]: { json: { items: [destination, { ...destination, id: 'retired-meta', provider: 'META' }, { ...destination, id: 'retired-google', provider: 'GOOGLE_ADS' }] } },
     [`GET ${scope}/conversion-delivery/test-orders`]: { json: { orders: [] } },
     [`POST ${scope}/conversion-delivery/destinations/dest-native/test`]: request => {
       writes.push(request.postDataJSON());
-      return { json: { provider: 'META', status: 'TEST_EVENT_ACCEPTED', testId: 'test-native', providerRequestId: 'receipt-123', checkedAt: '2026-10-21T08:00:00Z', liveDeliveryVerified: false } };
+      return { json: { provider: 'TIKTOK', status: 'TEST_EVENT_ACCEPTED', testId: 'test-native', providerRequestId: 'receipt-123', checkedAt: '2026-10-21T08:00:00Z', liveDeliveryVerified: false } };
     },
   });
   await page.goto('/app/testing');
-  const send = page.getByRole('button', { name: 'Send Meta test event', exact: true });
+  const send = page.getByRole('button', { name: 'Send TikTok test event', exact: true });
   await expect(send).toBeDisabled();
   expect(writes).toEqual([]);
-  await page.getByLabel('Meta test code', { exact: true }).fill('TEST_NATIVE');
+  await expect(page.getByLabel('Meta test code', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Send Meta|Validate Google/ })).toHaveCount(0);
+  await page.getByLabel('TikTok test code', { exact: true }).fill('TEST_NATIVE');
   await send.click();
-  await expect(page.getByText('Meta accepted the test request.', { exact: false })).toBeVisible();
+  await expect(page.getByText('TikTok accepted the test request.', { exact: false })).toBeVisible();
   expect(writes).toEqual([{ testEventCode: 'TEST_NATIVE' }]);
 });
 
@@ -78,3 +77,4 @@ test('Availability shares the date picker, preserves exact dates and batches pro
   await page.evaluate(() => { document.documentElement.setAttribute('data-stride-theme', 'dark'); document.documentElement.classList.add('stride-dark'); document.documentElement.classList.remove('stride-light'); });
   await page.screenshot({ path: `artifacts/browser/native-availability-dark-${info.project.name}.png`, fullPage: true });
 });
+

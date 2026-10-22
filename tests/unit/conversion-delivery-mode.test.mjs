@@ -8,13 +8,13 @@ function harness(role = "OWNER", mode = "SHADOW", { alerts = [], deliveryError =
   const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
   const calls = []; const resourceKeys = []; const states = []; let position = 0;
   const destination = { id: "destination-a", active: true, enhancedMatching: false, funnelEvents: true, deliveryMode: mode };
-  const health = { commercePurchases: 1, enhancedMatchingApproved: false, providers: [{ provider: "META", destinations: [destination], facts: [] }] };
+  const health = { commercePurchases: 1, enhancedMatchingApproved: false, providers: [{ provider: "TIKTOK", destinations: [destination], facts: [] }] };
   const jsx = (type, props) => ({ type, props });
   const common = {
     launchFeatures: { googleAds: false }, providerNames: { META: "Meta", TIKTOK: "TikTok" },
     useState: initial => { const i = position++; if (!(i in states)) states[i] = initial; return [states[i], v => { states[i] = v; }]; },
     useSession: () => ({ store: { id: "store-a", role } }), getBillingState: () => {},
-    useApiResource: key => { resourceKeys.push(key); return { error: key?.startsWith("delivery-health:") ? deliveryError : null, data: key?.startsWith("billing:") ? { accessActive: true } : key?.startsWith("signals:") ? health : key?.startsWith("delivery-health:") ? { items: [{ provider: "META", eligible: 10, acknowledged: 4, shadow: 6, pending: 0, retrying: 0, terminal: 0, alerts }] } : undefined, reload: async () => {} }; },
+    useApiResource: key => { resourceKeys.push(key); return { error: key?.startsWith("delivery-health:") ? deliveryError : null, data: key?.startsWith("billing:") ? { accessActive: true } : key?.startsWith("signals:") ? health : key?.startsWith("delivery-health:") ? { items: [{ provider: "TIKTOK", eligible: 10, acknowledged: 4, shadow: 6, pending: 0, retrying: 0, terminal: 0, alerts }] } : undefined, reload: async () => {} }; },
     storeApi: async (storeId, path, input) => { calls.push({ storeId, path, input }); }, StatePanel: () => {}, StatusBadge: () => {},
   };
   const fixtureModule = { exports: {} }; const require = id => id === "react/jsx-runtime" ? { jsx, jsxs: jsx } : id.endsWith('.css') ? { default: {} } : common;

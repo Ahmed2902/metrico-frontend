@@ -32,7 +32,7 @@ export function TrackingTestCard({ storeId, destinations, enabledProviders }: {
   }
   return <section className="merchant-conversion-card mt-5" aria-label="All-channel tracking test">
     <div className="merchant-card-heading"><div><span>Platform checks</span><h3>Test your ad channels</h3>
-      <p>Enter the Meta and TikTok Test Events codes below. Connection checks are separate from the paid-source checkout test.</p>
+      <p>Enter the TikTok Test Events code below. Connection checks are separate from the paid-source checkout test.</p>
     </div></div>
     <div className="grid gap-4 lg:grid-cols-2">
       {checkoutProviders.filter(provider => enabledProviders.includes(provider)).map(provider => {

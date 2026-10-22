@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getBillingState } from "@/modules/billing/billing.api";
 import { useSession } from "@/modules/session/SessionProvider";
-import { launchFeatures } from "@/shared/config/features";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
@@ -30,7 +29,7 @@ export function EventsScreen() {
     () => storeApi<{ items: Array<{ provider: AdProvider; alerts: string[] }> }>(store!.id, "/conversion-delivery/delivery-health"));
   const [selection, setSelection] = useState<AdProvider | "">("");
   const [advanced, setAdvanced] = useState(false);
-  const providers = health.data?.providers.filter(p => (launchFeatures.tiktok || p.provider !== "TIKTOK") && (launchFeatures.googleAds || p.provider !== "GOOGLE_ADS")) ?? [];
+  const providers = health.data?.providers.filter(p => p.provider === "TIKTOK") ?? [];
   const provider = providers.find(p => p.provider === selection) ?? providers.find(p => p.destinations.some(d => d.active)) ?? providers[0];
   const summary = summarizeEventDelivery(provider?.facts ?? []);
   const reload = health.reload;
@@ -45,7 +44,7 @@ export function EventsScreen() {
     openAdvanced(); window.addEventListener("hashchange", openAdvanced);
     return () => window.removeEventListener("hashchange", openAdvanced);
   }, []);
-  const destinationLink = `/app/integrations#${provider?.provider === "TIKTOK" ? "tiktok-integration" : provider?.provider === "GOOGLE_ADS" ? "google-ads-integration" : "meta-integration"}`;
+  const destinationLink = "/app/integrations#tiktok-integration";
   const operationalIssue = Boolean(monitoring.data?.items.find(item => item.provider === provider?.provider)?.alerts.length);
   const monitoringUnavailable = canManage && Boolean(monitoring.error);
   const live = provider?.destinations.some(d => d.active && (d.deliveryMode ?? "LIVE") === "LIVE");
@@ -83,7 +82,6 @@ export function EventsScreen() {
                   <section className={styles.card}><h2>Store activity</h2><div className={styles.tableWrap}><table className={styles.table}><caption>Observed activity and received deliveries are different measures. Visits blocked before collection cannot be counted. Purchases come from Shopify; organic orders can correctly remain unsent.</caption><thead><tr><th>Event</th><th>Recorded</th><th>Received</th></tr></thead><tbody>{activity.map(row => <tr key={row.eventName}><td>{row.label}<div className={styles.volume} aria-hidden="true"><svg viewBox="0 0 100 4" preserveAspectRatio="none"><rect width={row.observed / maxObserved * 100} height="4" /></svg></div></td><td>{row.observed.toLocaleString()}</td><td>{row.received.toLocaleString()}</td></tr>)}</tbody></table></div></section>
                 </div>
                 {!health.data?.enhancedMatchingApproved ? <p className={styles.notice}>Customer matching is waiting for Shopify approval. There is nothing for you to enable for that approval right now. Other permitted event sharing can still operate.</p> : provider.destinations.some(d => d.active && !d.enhancedMatching) ? <p className={styles.notice}>Optional: enable permitted customer matching under Advanced details if you want to share approved customer identifiers. <button className="secondary-button" onClick={details}>Review matching settings</button></p> : null}
-                {provider.destinations.some(d => d.active && d.browserEvents) ? <MerchantAction title="Enable the app embed for Meta browser pairing" steps={["In Shopify’s theme editor, open App embeds for the published theme.", "Enable Metrico browser signals and click Save."]} after="The embed can attempt browser pairing when consent and browser access permit. This page does not verify the theme setting."><Link className="secondary-button" href="/app/integrations#pixel-integration">Open embed instructions</Link></MerchantAction> : null}
                 <p className={styles.muted}>Completed checkouts, including cash on delivery, count as booked order value and estimated profit. Confirmed cancellations, returns and refunds adjust reporting; they do not create another Purchase event.</p>
               </div> : health.data ? <StatePanel title="No event-sharing channels are available yet." action={<Link className="primary-button" href="/app/integrations">Open Connections</Link>} /> : null}
               <section id="advanced-events" className={styles.section} aria-label="Advanced event details">

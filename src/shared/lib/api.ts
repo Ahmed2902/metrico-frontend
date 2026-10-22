@@ -1,3 +1,4 @@
+import { requestDataMode, supportsDemoRead } from "@/modules/demo/demo-mode";
 import { getAccessToken } from "@/modules/auth/auth.store";
 import {
   developmentAutoSessionEnabled,
@@ -53,8 +54,27 @@ async function execute<T>(path: string, init: RequestInit, retry: boolean): Prom
 
 export function api<T>(path: string, init: RequestInit = {}, options: ApiOptions = {}): Promise<T> {
   const method = (init.method ?? "GET").toUpperCase();
+  const mode = requestDataMode(path);
+  // Capture the mode before token refresh/async work, preventing a late live response from
+  // being interpreted as demo (or the reverse) during a toggle.
+  if (mode === "demo" && !["GET", "HEAD", "OPTIONS"].includes(method)) {
+    return Promise.reject(new ApiRequestError("Demo data is read-only. Switch to Live Data to make changes.", 409, "DEMO_READ_ONLY"));
+  }
+  if (mode === "demo" && supportsDemoRead(path)) {
+    const headers = new Headers(init.headers);
+    headers.set("X-Metrico-Data-Mode", "demo");
+    init = { ...init, headers };
+  }
   const canCoalesce = method === "GET" && init.body === undefined && init.signal === undefined;
-  const request = () => execute<T>(path, init, options.retryOnUnauthorized !== false);
+  const request = () => execute<T>(path, init, options.retryOnUnauthorized !== false).then((result) => {
+    if (mode === "demo" && supportsDemoRead(path)) {
+      const metadata = (result as { dataMode?: { mode?: string; simulated?: boolean; readOnly?: boolean } } | null)?.dataMode;
+      if (metadata?.mode !== "DEMO" || metadata.simulated !== true || metadata.readOnly !== true) {
+        throw new ApiRequestError("The server did not return labeled demo data. Switch to Live Data or retry after the backend is updated.", 502, "DEMO_RESPONSE_REQUIRED");
+      }
+    }
+    return result;
+  });
 
   if (!canCoalesce) {
     return request().then((result) => {
@@ -68,7 +88,7 @@ export function api<T>(path: string, init: RequestInit = {}, options: ApiOptions
   const sessionKey = developmentAutoSessionEnabled()
     ? `dev-auto:${getAccessToken() ? "authenticated" : "bootstrapping"}`
     : getShopifySessionKey();
-  const key = `${sessionKey}\n${path}`;
+  const key = `${sessionKey}\n${mode}\n${path}`;
   const existing = inFlightGets.get(key) as Promise<T> | undefined;
   if (existing) return existing;
 
@@ -80,3 +100,4 @@ export function api<T>(path: string, init: RequestInit = {}, options: ApiOptions
 }
 
 export { ApiRequestError } from "./api-core";
+

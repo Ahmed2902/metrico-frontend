@@ -19,9 +19,9 @@ export function ReviewTestingScreen() {
         : <div className={styles.section}>
           <p className={styles.notice}>Test results confirm acceptance of a test request. They do not prove real ad attribution, customer matching or platform deduplication. Test deliveries are excluded from live event totals.</p>
           <MerchantAction title="Finish setup before running a test" steps={[
-            "In Connections, enable Metrico Pixel and select the ad account and pixel for each channel being reviewed.",
-            "For browser pairing or cart recovery, enable Metrico browser signals under App embeds in your published Shopify theme, then click Save.",
-            "Open the platform’s Events Manager and its Test Events view. Copy its test code when the test below asks for it.",
+            "In Connections, enable Metrico Pixel and select the TikTok ad account and pixel.",
+            "For cart recovery, enable Metrico browser signals under App embeds in your published Shopify theme, then click Save.",
+            "Open TikTok Events Manager and its Test Events view. Copy its test code when the test below asks for it.",
             "Use the connected development store for checkout tests. Do not enter real customer details for a synthetic test.",
           ]} after="Use the checks below to inspect storefront collection, send an explicit test, and review the platform’s result."><Link className="secondary-button" href="/app/integrations">Review connections</Link><Link className="secondary-button" href="/app/events">View live events separately</Link></MerchantAction>
           <ConversionDeliveryPanel key={store.id} view="testing" />

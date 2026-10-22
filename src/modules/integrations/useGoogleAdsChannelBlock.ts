@@ -3,6 +3,7 @@
 import { getGoogleAdsStatus } from "@/modules/advertising/advertising.api";
 import { getBillingState } from "@/modules/billing/billing.api";
 import { useSession } from "@/modules/session/SessionProvider";
+import { launchFeatures } from "@/shared/config/features";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 
 function countsAsConnected(status: string | null | undefined) {
@@ -54,7 +55,7 @@ export function useGoogleAdsChannelBlock(
     () => getBillingState(storeId!),
   );
   const google = useApiResource(
-    storeId ? `google-ads-status:${storeId}` : null,
+    storeId && launchFeatures.googleAds ? `google-ads-status:${storeId}` : null,
     () => getGoogleAdsStatus(storeId!),
   );
 
@@ -67,8 +68,8 @@ export function useGoogleAdsChannelBlock(
     billingHasData: Boolean(billing.data),
     maxAdChannels: billing.data?.entitlements.maxAdChannels,
     billingHasError: Boolean(billing.error),
-    googleHasData: Boolean(google.data),
-    googleStatus: google.data?.status,
+    googleHasData: !launchFeatures.googleAds || Boolean(google.data),
+    googleStatus: launchFeatures.googleAds ? google.data?.status : "DISCONNECTED",
     googleHasError: Boolean(google.error),
   });
 }

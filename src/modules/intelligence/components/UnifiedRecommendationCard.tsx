@@ -1,3 +1,6 @@
+"use client";
+
+import { useDemoData } from "@/modules/demo/DemoDataContext";
 import Link from "next/link";
 import type { RecommendationLifecycleState } from "@/modules/intelligence/intelligence.types";
 import { SourceBadge } from "@/shared/components/ui/SourceBadge";
@@ -20,6 +23,8 @@ export function UnifiedRecommendationCard({
   navigationScope?: RecommendationNavigationScope;
   onLifecycleChange?: (next: RecommendationLifecycleState) => void | Promise<void>;
 }) {
+  const { mode } = useDemoData();
+  if (mode === "demo") onLifecycleChange = undefined;
   const href = recommendationHref(recommendation, navigationScope);
   const entityLabel = recommendationEntityLabel(recommendation);
   const provider = providerFromEvidence(recommendation.evidence);
