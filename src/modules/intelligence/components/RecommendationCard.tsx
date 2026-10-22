@@ -1,3 +1,6 @@
+"use client";
+
+import { useDemoData } from "@/modules/demo/DemoDataContext";
 import Link from "next/link";
 import type { RecommendationLifecycleState } from "@/modules/recommendations/recommendation-lifecycle";
 import { SourceBadge } from "@/shared/components/ui/SourceBadge";
@@ -27,6 +30,8 @@ export function RecommendationCard({
   onLifecycleChange?: (next: RecommendationLifecycleState) => void | Promise<void>;
   scenarioMode?: boolean;
 }) {
+  const { mode } = useDemoData();
+  const readOnly = mode === "demo";
   const kind = recommendationKind(recommendation);
   const entityHref = scenarioMode ? null : recommendationHref(recommendation);
   const entityLabel = recommendationEntityLabel(recommendation);
@@ -73,7 +78,7 @@ export function RecommendationCard({
       <div className="v1-recommendation-example-actions">
         <div className="flex flex-wrap items-center gap-2">
           {entityHref ? <Link href={entityHref}>Inspect {entityLabel} →</Link> : null}
-          {!scenarioMode && onLifecycleChange ? (
+          {!scenarioMode && !readOnly && onLifecycleChange ? (
             <>
               {resolvedLifecycleState === "OPEN" ? <button className="secondary-button" type="button" disabled={lifecyclePending} onClick={() => void onLifecycleChange("REVIEWED")}>Mark reviewed</button> : null}
               {resolvedLifecycleState !== "RESOLVED" ? <button className="secondary-button" type="button" disabled={lifecyclePending} onClick={() => void onLifecycleChange("RESOLVED")}>Resolve</button> : null}
@@ -83,7 +88,7 @@ export function RecommendationCard({
           ) : null}
         </div>
         <span className="text-xs opacity-70">
-          {scenarioMode
+          {scenarioMode || readOnly
             ? "Synthetic scenario only · no merchant workflow state is written."
             : lifecyclePending
               ? "Saving workflow state…"

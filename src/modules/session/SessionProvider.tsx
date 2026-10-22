@@ -1,5 +1,6 @@
 "use client";
 
+import { useDemoData } from "@/modules/demo/DemoDataContext";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 import type { AuthUser, RegisterInput, RegisterResult } from "@/modules/auth/auth.api";
@@ -205,6 +206,21 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
 export function useSession() {
   const value = useContext(SessionContext);
-  if (!value) throw new Error("useSession must be used inside SessionProvider");
-  return value;
+  const { mode } = useDemoData();
+  // The simulation's read surfaces must remain explorable without a real TikTok or Pixel
+  // connection. Project availability only inside the demo view; authentication, stored session
+  // state, the top bar and all operational pages retain the actual merchant connections.
+  const view = useMemo(() => mode === "demo" && value?.store ? {
+    ...value,
+    store: {
+      ...value.store,
+      shopifyConnection: { status: "ACTIVE" as const, lastSyncedAt: null },
+      tiktokConnection: { status: "ACTIVE" as const, lastSyncedAt: null },
+      metaConnection: null,
+      pixelInstallation: { status: "ACTIVE" as const, lastEventAt: null, lastError: null },
+    },
+  } : value, [value, mode]);
+  if (!view) throw new Error("useSession must be used inside SessionProvider");
+  return view;
 }
+

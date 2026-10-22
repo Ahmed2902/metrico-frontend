@@ -1,5 +1,6 @@
 "use client";
 
+import { useDemoData } from "@/modules/demo/DemoDataContext";
 import { ProductIdentity } from "@/shared/components/ui/ProductIdentity";
 import { usePathname, useSearchParams } from "next/navigation";
 import { AnalyticsSectionNav } from "./AnalyticsSectionNav";
@@ -94,6 +95,7 @@ export function CommerceAnalysisPanel({
   productId?: string;
   embedded?: boolean;
 }) {
+  const { mode } = useDemoData();
   const { store } = useSession();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -537,7 +539,7 @@ export function CommerceAnalysisPanel({
                   <FindingCard
                     key={f.key}
                     finding={f}
-                    disabled={busy || (store?.role !== "OWNER" && store?.role !== "ADMIN")}
+                    disabled={mode === "demo" || busy || (store?.role !== "OWNER" && store?.role !== "ADMIN")}
                     onState={(next) => void changeState(f.key, next)}
                   />
                 ))}
@@ -893,3 +895,4 @@ function FindingCard({
     </article>
   );
 }
+

@@ -1,5 +1,6 @@
 "use client";
 
+import { useDemoData } from "@/modules/demo/DemoDataContext";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   apiResourceCacheEpoch,
@@ -47,6 +48,8 @@ export function useApiResource<T>(
   loader: (options: ResourceLoadOptions) => Promise<T>,
   refreshKey = 0,
 ) {
+  const { scope } = useDemoData();
+  key = key ? `${scope}:${key}` : null;
   const loaderRef = useRef(loader);
   const requestVersion = useRef(0);
   const previousRefreshKey = useRef(refreshKey);
