@@ -34,11 +34,27 @@ export async function sendRequest<T>(
     headers.set("Content-Type", "application/json");
   }
 
-  const response = await fetch(apiUrl(path), {
-    ...init,
-    headers,
-    credentials: "omit",
-  });
+  const url = apiUrl(path);
+  const request = { ...init, headers, credentials: "omit" as const };
+  // Azure revision rollouts can cause short-lived network / 502-504 failures.
+  // Only retry reads and Shopify's idempotent session bootstrap. All other
+  // writes, auth failures, and explicit aborts are returned immediately.
+  const method = (init.method ?? "GET").toUpperCase();
+  const safeToRetry = (method === "GET" || method === "HEAD" ||
+    (method === "POST" && path === "/v1/integrations/shopify/session/bootstrap"))
+    && init.body == null;
+  let response: Response | undefined;
+  for (let attempt = 0; attempt <= (safeToRetry ? 2 : 0); attempt++) {
+    if (init.signal?.aborted) throw init.signal.reason ?? new DOMException("Aborted", "AbortError");
+    try {
+      response = await fetch(url, request);
+      if (![502, 503, 504].includes(response.status) || attempt === 2 || !safeToRetry) break;
+    } catch (error) {
+      if (!safeToRetry || !(error instanceof TypeError) || attempt === 2 || init.signal?.aborted) throw error;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)));
+  }
+  if (!response) throw new Error("Metrico API is temporarily unavailable. Please retry.");
 
   if (response.status === 204) return undefined as T;
 
