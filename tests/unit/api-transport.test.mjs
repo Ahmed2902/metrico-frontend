@@ -1,0 +1,102 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import ts from "typescript";
+
+function load(file, imports = {}, globals = {}) {
+  const source = readFileSync(new URL(file, import.meta.url), "utf8");
+  const compiled = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
+  }).outputText;
+  const fixtureModule = { exports: {} };
+  new Function("require", "module", "exports", ...Object.keys(globals), compiled)(
+    (id) => {
+      assert.ok(id in imports, `Unexpected import: ${id}`);
+      return imports[id];
+    }, fixtureModule, fixtureModule.exports, ...Object.values(globals),
+  );
+  return fixtureModule.exports;
+}
+
+function transport(fetch) {
+  const requests = [];
+  const apiModule = load("../../src/shared/lib/api-core.ts", {
+    "./api-url": { apiRequestUrl: (path) => `/api/backend${path}` },
+  }, {
+    fetch: async (...args) => { requests.push(args); return fetch(...args); },
+    setTimeout: (done) => { done(); },
+  });
+  return { ...apiModule, requests };
+}
+
+test("browser app requests use the same origin while OAuth links retain the public backend", () => {
+  const urls = load("../../src/shared/lib/api-url.ts", {}, {
+    window: {},
+    process: { env: { NEXT_PUBLIC_API_URL: "https://api.metrico.live", NODE_ENV: "production" } },
+  });
+  assert.equal(urls.apiRequestUrl("/v1/integrations/shopify/session/bootstrap"), "/api/backend/v1/integrations/shopify/session/bootstrap");
+  assert.equal(urls.apiRequestUrl("/v1/stores/store/analytics?days=30"), "/api/backend/v1/stores/store/analytics?days=30");
+  assert.equal(urls.apiUrl("/v1/auth/google/start"), "https://api.metrico.live/v1/auth/google/start");
+  assert.equal(urls.apiRequestUrl("/oauth/authorization-requests/test/result"), "https://api.metrico.live/oauth/authorization-requests/test/result");
+});
+
+test("server reads and the Next rewrite target use deployment configuration", async () => {
+  const urls = load("../../src/shared/lib/api-url.ts", {}, {
+    window: undefined,
+    process: { env: { NEXT_PUBLIC_API_URL: "https://api.metrico.live", NODE_ENV: "production" } },
+  });
+  assert.equal(urls.apiRequestUrl("/v1/stores"), "https://api.metrico.live/v1/stores");
+  const { default: config } = load("../../next.config.ts", {
+    "@sentry/nextjs/config": { withSentryConfig: (config) => config },
+    "./src/shared/lib/api-url": urls,
+  });
+  assert.deepEqual(await config.rewrites(), [{
+    source: "/api/backend/v1/:path*",
+    destination: "https://api.metrico.live/v1/:path*",
+  }]);
+});
+
+test("session bootstrap recovers from a transient network failure and preserves the Shopify token", async () => {
+  let count = 0;
+  const api = transport(async () => {
+    if (++count === 1) throw new TypeError("Failed to fetch");
+    return Response.json({ store: { id: "store" } });
+  });
+  assert.deepEqual(await api.sendRequest("/v1/integrations/shopify/session/bootstrap", { method: "POST" }, "shopify-token"), { store: { id: "store" } });
+  assert.equal(api.requests.length, 2);
+  for (const [url, request] of api.requests) {
+    assert.equal(url, "/api/backend/v1/integrations/shopify/session/bootstrap");
+    assert.equal(request.headers.get("Authorization"), "Bearer shopify-token");
+    assert.equal(request.credentials, "omit");
+  }
+});
+
+test("demo reads preserve their isolation header through a rollout retry", async () => {
+  let count = 0;
+  const api = transport(async () => ++count === 1 ? new Response(null, { status: 503 }) : Response.json({ dataMode: { mode: "DEMO", simulated: true, readOnly: true } }));
+  await api.sendRequest("/v1/stores/store/analytics/dashboard", { headers: { "X-Metrico-Data-Mode": "demo" } }, "token");
+  assert.equal(api.requests.length, 2);
+  assert.ok(api.requests.every(([, request]) => request.headers.get("X-Metrico-Data-Mode") === "demo"));
+});
+
+test("an invalid Shopify session remains an auth error with its retry signal", async () => {
+  const api = transport(async () => Response.json({ error: { code: "INVALID_SESSION", message: "Expired session" } }, { status: 401, headers: { "X-Shopify-Retry-Invalid-Session-Request": "1" } }));
+  await assert.rejects(api.sendRequest("/v1/stores"), (error) => error instanceof api.ApiRequestError && error.status === 401 && error.shopifySessionRetry);
+  assert.equal(api.requests.length, 1);
+});
+
+test("a provider test event is never resent after an ambiguous network failure", async () => {
+  const api = transport(async () => { throw new TypeError("Failed to fetch"); });
+  await assert.rejects(api.sendRequest("/v1/stores/store/conversion-delivery/destinations/test", { method: "POST", body: JSON.stringify({ testEventCode: "TEST" }) }), /Failed to fetch/);
+  assert.equal(api.requests.length, 1);
+});
+
+test("aborted reads issue no requests and rollout retries have a fixed bound", async () => {
+  const controller = new AbortController();
+  controller.abort();
+  const api = transport(async () => new Response(null, { status: 502 }));
+  await assert.rejects(api.sendRequest("/v1/stores", { signal: controller.signal }), { name: "AbortError" });
+  assert.equal(api.requests.length, 0);
+  await assert.rejects(api.sendRequest("/v1/stores"), (error) => error.status === 502);
+  assert.equal(api.requests.length, 3);
+});

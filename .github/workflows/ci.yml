@@ -41,6 +41,7 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
       - name: Restore Next.js compiler cache
+        if: github.event_name == 'pull_request'
         uses: actions/cache@v4
         with:
           path: .next/cache
@@ -48,6 +49,7 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-next-commerce-${{ hashFiles('package-lock.json') }}-
       - name: Build
+        if: github.event_name == 'pull_request'
         run: npm run build
       # The merged commit is re-checked, but browser and Docker smoke tests are
       # executed once against its PR head instead of again before image publication.

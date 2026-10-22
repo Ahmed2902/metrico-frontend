@@ -32,3 +32,12 @@ export function apiUrl(path: string) {
   const baseUrl = resolveApiBaseUrl();
   return `${baseUrl}${path.startsWith("/") ? path : `/${path}`}`;
 }
+
+export function apiRequestUrl(path: string) {
+  const normalized = path.startsWith("/") ? path : `/${path}`;
+  if (typeof window !== "undefined" && normalized.startsWith("/v1/")) {
+    return `/api/backend${normalized}`;
+  }
+  return apiUrl(path);
+}
+
