@@ -1,0 +1,97 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { getProductAnalyticsDetail, getUnifiedPaidEntities, unifiedListKey } from "@/modules/analytics/analytics.api";
+import type { UnifiedPaidEntityItem, Pagination, UnifiedAnalyticsListQuery } from "@/modules/analytics/unified-analytics.types";
+import { replaceMetaAdProductMappings } from "@/modules/advertising/meta-mapping.api";
+import { providerStoreApi } from "@/modules/advertising/advertising.api";
+import { ProductIdentity } from "@/shared/components/ui/ProductIdentity";
+import { StatePanel } from "@/shared/components/ui/StatePanel";
+import { useApiResource } from "@/shared/hooks/useApiResource";
+import { storeApi } from "@/shared/lib/store-api";
+import { errorMessage } from "@/shared/lib/error-message";
+import { adProductLinks, ChannelBadge, MarketingAdMedia, MarketingHeader, MarketingPagination, MarketingSearch, MarketingState, marketingListRequest, marketingStyles as s, useMarketingScope, type MarketingScope } from "./MarketingWorkspace";
+
+type CatalogProduct = { id: string; title: string; imageUrl: string | null };
+
+export function MarketingProductLinks() {
+  const scope = useMarketingScope();
+  const storeId = scope.store?.id;
+  const rawState = scope.params.get("linkState");
+  const linkState = rawState === "NEEDS_REVIEW" || rawState === "LINKED" ? rawState : "ALL";
+  const query: UnifiedAnalyticsListQuery = { ...marketingListRequest(scope), linkState };
+  const resource = useApiResource(storeId ? `unified-ads:${storeId}:${unifiedListKey(query)}` : null,
+    ({ fresh }) => getUnifiedPaidEntities(storeId!, "ads", query, { fresh }));
+  const items = resource.data?.items ?? [];
+  const selected = items.find(item => item.entity.id === scope.params.get("ad")) ?? items[0];
+  if (!scope.store) return null;
+  return <div className={`feature-page ${s.page}`}>
+    <MarketingHeader scope={scope} title="Link ads to products" description="Tell Metrico which Shopify products each ad promotes." refresh={() => void resource.reload()} busy={resource.loading} />
+    <MarketingSearch scope={scope} placeholder="Find an ad"><select aria-label="Product link filter" value={linkState} onChange={event => scope.update({ linkState: event.target.value, ad: undefined })}><option value="ALL">All ads</option><option value="NEEDS_REVIEW">Needs review</option><option value="LINKED">Linked ads</option></select></MarketingSearch>
+    <MarketingState resource={resource} title="Product links" />
+    {items.length ? <div className={s.mappingLayout}>
+      <section className={s.mappingQueue} aria-label="Ad review queue"><h2>{linkState === "NEEDS_REVIEW" ? "Needs review" : linkState === "LINKED" ? "Linked ads" : "Your ads"} · {resource.data?.pagination.total}</h2>
+        {items.map(item => <button className={s.queueButton} key={item.entity.id} type="button" aria-pressed={selected?.entity.id === item.entity.id} onClick={() => scope.update({ ad: item.entity.id })}><MarketingAdMedia item={item} compact /><span><strong>{item.entity.name}</strong><small>{item.entity.account.name}</small><small>{adProductLinks(item).length ? "Product linked" : "Needs product link"}</small></span></button>)}
+      </section>
+      {selected ? <ProductLinkEditor key={`${storeId}:${scope.mode}:${selected.entity.id}`} item={selected} scope={scope} onSaved={resource.reload} next={() => scope.update({ ad: items[(items.indexOf(selected) + 1) % items.length]?.entity.id })} /> : null}
+    </div> : resource.data ? <StatePanel title={linkState === "NEEDS_REVIEW" ? "No product links need review in this view." : "No ads match this view."} description="Try another channel, reporting period or search." /> : null}
+    {resource.data ? <MarketingPagination data={resource.data.pagination} scope={scope} busy={resource.loading} /> : null}
+    <p className={s.note}>Product links describe what an ad promotes. Shared product spend is kept separate instead of being guessed across products. <Link href={scope.href("/app/intelligence/product-ads")}>View product results →</Link></p>
+  </div>;
+}
+
+function ProductLinkEditor({ item, scope, onSaved, next }: { item: UnifiedPaidEntityItem; scope: MarketingScope; onSaved(): Promise<unknown>; next(): void }) {
+  const current = adProductLinks(item);
+  const [productId, setProductId] = useState(current[0]?.productId ?? "");
+  const [variantId, setVariantId] = useState(current[0]?.variantId ?? "");
+  const [search, setSearch] = useState("");
+  const [submittedSearch, setSubmittedSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const storeId = scope.store!.id;
+  const products = useApiResource(`marketing-catalog:${storeId}:${page}:${submittedSearch}`, () => {
+    const params = new URLSearchParams({ page: String(page), limit: "12", search: submittedSearch });
+    return storeApi<{ items: CatalogProduct[]; pagination: Pagination }>(storeId, `/analytics/products/catalog?${params}`);
+  });
+  const detail = useApiResource(productId ? `marketing-link-product:${storeId}:${productId}` : null,
+    () => getProductAnalyticsDetail(storeId, productId, { days: 30 }));
+  const editableChannel = item.entity.account.provider === "TIKTOK" || item.entity.account.provider === "META";
+  const canManage = scope.store?.role === "OWNER" || scope.store?.role === "ADMIN";
+  const canSave = scope.mode === "live" && canManage && editableChannel;
+  const landingPage = typeof item.entity.metadata.landingPageUrl === "string" && /^https?:\/\//i.test(item.entity.metadata.landingPageUrl) ? item.entity.metadata.landingPageUrl : null;
+  async function save() {
+    if (!canSave || !productId || busy) return;
+    setBusy(true); setError(null); setNotice(null);
+    try {
+      if (item.entity.account.provider === "META") {
+        await replaceMetaAdProductMappings(storeId, item.entity.providerEntityId, [{ productId, variantId: variantId || null, granularity: variantId ? "VARIANT" : "PRODUCT" }]);
+      } else {
+        await providerStoreApi(storeId, "tiktok", `/mappings/ads/${encodeURIComponent(item.entity.providerEntityId)}`, { method: "PUT", body: JSON.stringify({ productId, variantId: variantId || null }) });
+      }
+      setNotice("Product link confirmed. Metrico will keep it when automatic linking runs again.");
+      await onSaved();
+    } catch (cause) { setError(errorMessage(cause, "The product link could not be saved.")); }
+    finally { setBusy(false); }
+  }
+  return <section className={s.detail} aria-label="Review product link">
+    <div className={s.reviewPreview}><MarketingAdMedia item={item} /><div className={s.detailHeader}><h2>{item.entity.name}</h2><ChannelBadge provider={item.entity.account.provider} /><p className={s.note}>{item.entity.campaign?.name}</p>
+    {landingPage ? <a className={s.textLink} href={landingPage} target="_blank" rel="noopener noreferrer">Open ad landing page ↗</a> : null}
+    {current.length ? <div><h3>Currently linked</h3>{current.map(link => <p key={`${link.productId}:${link.variantId}`} className={s.note}>{link.title}{link.variantTitle ? ` · ${link.variantTitle}` : " · All variants"}{link.confirmed ? " · Confirmed" : " · Automatic link"}</p>)}</div> : null}
+    </div></div>
+    <h3>Which product is shown in this ad?</h3>
+    {current.length > 1 ? <p className={s.note}>This ad has several product links. Confirming below replaces them with one product. <Link href={scope.href("/app/intelligence/product-ads")}>Review shared product results →</Link></p> : null}
+    <form className={s.productSearch} onSubmit={event => { event.preventDefault(); setSubmittedSearch(search.trim()); setPage(1); }}><input aria-label="Search your Shopify products" placeholder="Search your Shopify products" type="search" maxLength={150} value={search} onChange={event => setSearch(event.target.value)} /><button className="secondary-button" type="submit">Search</button></form>
+    <MarketingState resource={products} title="Shopify products" />
+    <div className={s.productOptions} role="radiogroup" aria-label="Shopify product">{products.data?.items.map(product => <label className={s.productOption} key={product.id}><ProductIdentity productId={product.id} title={product.title} imageUrl={product.imageUrl} /><input type="radio" name={`product-${item.entity.id}`} checked={productId === product.id} onChange={() => { setProductId(product.id); setVariantId(""); setError(null); setNotice(null); }} aria-label={product.title} /></label>)}</div>
+    {products.data && !products.data.items.length ? <p className={s.note}>No products match this search.</p> : null}
+    {products.data && products.data.pagination.totalPages > 1 ? <div className={s.pagination}><span>Products · page {page} of {products.data.pagination.totalPages}</span><div><button className="secondary-button" disabled={page <= 1 || products.loading} onClick={() => setPage(value => value - 1)}>Previous products</button><button className="secondary-button" disabled={page >= products.data.pagination.totalPages || products.loading} onClick={() => setPage(value => value + 1)}>Next products</button></div></div> : null}
+    {productId ? <><label className={s.note}>Variant<select aria-label="Product variant" value={variantId} onChange={event => setVariantId(event.target.value)}><option value="">All variants of this product</option>{detail.data?.product.variants.map(variant => <option key={variant.id} value={variant.id}>{variant.title}</option>)}</select></label><MarketingState resource={detail} title="Product variants" /></> : null}
+    {error ? <p role="alert">{error}</p> : null}{notice ? <p role="status">{notice}</p> : null}
+    <div className={s.actions}><button className="secondary-button" onClick={next} disabled={busy}>Skip for now</button><button className="primary-button" onClick={() => void save()} disabled={!canSave || !productId || busy || Boolean(variantId && (!detail.data || detail.error))}>{busy ? "Saving…" : "Confirm product link"}</button></div>
+    {!canSave ? <p className={s.note}>{scope.mode === "demo" ? "Demo Data is read-only. Switch to Live Data to save product links." : !canManage ? "Only store owners and admins can change product links." : "Manual product linking is available for Meta and TikTok. This channel’s existing product links are shown for reference."}</p> : null}
+    <details className={s.advanced}><summary>Link details</summary><div><dl><dt>Ad ID</dt><dd>{item.entity.providerEntityId}</dd><dt>Account</dt><dd>{item.entity.account.name}</dd></dl></div></details>
+  </section>;
+}

@@ -17,6 +17,10 @@ export type UnifiedAnalyticsRange = {
 export type UnifiedAnalyticsListQuery = UnifiedAnalyticsRange & {
   page?: number;
   limit?: number;
+  campaignId?: string;
+  groupId?: string;
+  search?: string;
+  linkState?: 'ALL' | 'NEEDS_REVIEW' | 'LINKED';
 };
 
 export type UnifiedQualityItem = {

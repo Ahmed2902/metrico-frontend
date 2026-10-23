@@ -1,2 +1,2 @@
-import { ProviderNeutralHierarchyScreen } from "@/modules/ads/components/ProviderNeutralHierarchyScreen";
-export default function Page() { return <ProviderNeutralHierarchyScreen level="campaigns" />; }
+import { MarketingCampaigns } from "@/modules/ads/components/MarketingCampaigns";
+export default function Page() { return <MarketingCampaigns />; }

@@ -10,7 +10,7 @@ import { Brand } from "./Brand";
 import { NavIcon } from "./NavIcon";
 import { ShellIcon } from "./ShellIcon";
 
-const SCOPED_NAV_KEYS = ["provider", "accountId", "currency", "from", "to", "days"] as const;
+const SCOPED_NAV_KEYS = ["provider", "accountId", "currency", "from", "to", "days", "period"] as const;
 
 export function AppSidebar({ open = false, onClose }: { open?: boolean; onClose?: () => void }) {
   const pathname = usePathname();
