@@ -96,11 +96,9 @@ export const primaryNav: NavItem[] = [
     href: "/app/intelligence",
     icon: "spark",
     children: [
-      { label: "Findings", href: "/app/intelligence" },
+      { label: "Actions", href: "/app/intelligence" },
       { label: "Business brief", href: "/app/insights" },
-      { label: "Commerce findings", href: "/app/intelligence/commerce" },
       { label: "Bought together", href: "/app/intelligence/baskets" },
-      { label: "Weekly briefs", href: "/app/reports/briefs" },
     ],
   },
 ];
@@ -133,7 +131,8 @@ export function childActive(pathname: string, href: string) {
     return pathname === href || pathname.startsWith(`${href}/`) || pathname === "/app/ads/ad-sets" || pathname.startsWith("/app/ads/ad-sets/");
   }
   if (href === "/app/inventory") return pathname === href;
-  if (href === "/app/intelligence") return pathname === href;
+  if (href === "/app/intelligence") return pathname === href || ["/app/intelligence/commerce", "/app/intelligence/opportunities", "/app/intelligence/risks", "/app/intelligence/advertising", "/app/intelligence/advertising/risks"].includes(pathname);
+  if (href === "/app/insights") return pathname === href || pathname === "/app/reports/briefs";
   if (href === "/app/products") return pathname === href || /^\/app\/products\/[^/]+$/.test(pathname);
   if (href === "/app/behavior") return pathname === href;
   if (href === "/app/behavior/sessions") return pathname === href || pathname.startsWith(`${href}/`);

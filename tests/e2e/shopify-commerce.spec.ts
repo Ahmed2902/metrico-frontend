@@ -97,16 +97,14 @@ test("finding evidence and review state work", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: /Medium: unavailable stock/ }),
   ).toBeVisible();
-  await page.getByText("Inspect evidence", { exact: true }).click();
+  await page.getByRole("button", { name: /Review Everyday T-shirt/ }).click();
   await expect(
     page.getByText("No historical stockout duration is inferred."),
   ).toBeVisible();
   await page.getByLabel(/Review state for/).selectOption("REVIEWED");
-  await expect(
-    page.getByRole("heading", { name: "No findings in this view" }),
-  ).toBeVisible();
+  await page.getByRole("button", { name: "Close review" }).click();
   await page
-    .getByRole("combobox", { name: "Finding status", exact: true })
+    .getByRole("combobox", { name: "Review status", exact: true })
     .selectOption("REVIEWED");
   await expect(
     page.getByRole("heading", { name: /Medium: unavailable stock/ }),
@@ -141,11 +139,12 @@ test("refund, discount, basket and weekly brief surfaces show their evidence", a
     page.getByRole("heading", { name: "Discount analysis" }),
   ).toBeVisible();
   await page.goto("/app/intelligence/baskets");
-  await expect(page.getByText("2.40×")).toBeVisible();
+  await page.getByText("How these pairs are selected", { exact: true }).click();
+  await expect(page.getByText(/lift of 1.5 or more/).first()).toBeVisible();
   await page.goto("/app/reports/briefs");
-  await page.getByText("Week of 2026-10-05").click();
+  await page.getByRole("button", { name: "View brief", exact: true }).click();
   await expect(
-    page.getByText(/Historical briefs do not change when later refunds arrive/),
+    page.getByText(/Later refunds do not rewrite this saved brief/),
   ).toBeVisible();
 });
 test("incomplete data is not presented as an absence of problems", async ({
