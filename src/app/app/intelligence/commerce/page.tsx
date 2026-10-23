@@ -1,2 +1,2 @@
-import { CommerceAnalysisPanel } from "@/modules/analytics/components/CommerceAnalysisPanel";
-export default function Page() { return <CommerceAnalysisPanel view="findings" />; }
+import { IntelligenceScreen } from "@/modules/intelligence/components/IntelligenceScreen";
+export default function Page() { return <IntelligenceScreen commerceOnly />; }

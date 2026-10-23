@@ -72,7 +72,7 @@ jobs:
       - name: Verify restored UI and current integration flows on desktop and mobile
         if: github.event_name == 'pull_request'
         run: |
-          npx playwright test tests/e2e/shopify-commerce.spec.ts tests/e2e/merchant-tracking-pages.spec.ts tests/e2e/native-meta.spec.ts tests/e2e/restored-ui.spec.ts tests/e2e/commerce-navigation-dedup.spec.ts tests/e2e/product-quick-view.spec.ts tests/e2e/frontend-v2-attribution.spec.ts tests/e2e/marketing-workspace.spec.ts --project=chromium --project=mobile-chromium --workers=2
+          npx playwright test tests/e2e/shopify-commerce.spec.ts tests/e2e/merchant-tracking-pages.spec.ts tests/e2e/native-meta.spec.ts tests/e2e/restored-ui.spec.ts tests/e2e/commerce-navigation-dedup.spec.ts tests/e2e/product-quick-view.spec.ts tests/e2e/frontend-v2-attribution.spec.ts tests/e2e/marketing-workspace.spec.ts tests/e2e/intelligence-workspace.spec.ts --project=chromium --project=mobile-chromium --workers=2
       - name: Save commerce browser evidence
         if: github.event_name == 'pull_request' && always()
         uses: actions/upload-artifact@v4

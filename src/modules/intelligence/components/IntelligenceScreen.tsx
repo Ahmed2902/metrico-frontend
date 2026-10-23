@@ -1,222 +1,550 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useRef, useState } from "react";
-import { AdvertisingProviderScope, advertisingProviderFromQuery } from "@/modules/ads/components/AdvertisingProviderScope";
-import { getUnifiedAdvertisingOverview, getUnifiedDecisions, unifiedRangeKey } from "@/modules/analytics/analytics.api";
-import type { IntelligenceRecommendation, RecommendationLifecycleState } from "@/modules/intelligence/intelligence.types";
-import { useRecommendationLifecycle } from "@/modules/recommendations/recommendation-lifecycle";
-import { useSession } from "@/modules/session/SessionProvider";
+import { useEffect, useRef, useState } from "react";
 import {
-  AnalyticsPeriodSelect,
-  analyticsPeriodFromSearchParams,
-  applyAnalyticsPeriodToParams,
-  type AnalyticsPeriodSelection,
-} from "@/shared/components/analytics/AnalyticsPeriodSelect";
-import { PageHeader } from "@/shared/components/ui/PageHeader";
+  getUnifiedDecisions,
+  unifiedRangeKey,
+} from "@/modules/analytics/analytics.api";
+import { useRecommendationLifecycle } from "@/modules/recommendations/recommendation-lifecycle";
+import { useProductImage } from "@/modules/products/ProductMediaProvider";
+import { ProductThumbnail } from "@/shared/components/ui/ProductThumbnail";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { useApiResource } from "@/shared/hooks/useApiResource";
-import { errorMessage } from "@/shared/lib/error-message";
-import { formatNumber } from "@/shared/lib/format";
-import { recommendationsForView, type IntelligenceView } from "../intelligence.selectors";
-import { IntelligenceNav } from "./IntelligenceNav";
+import { api } from "@/shared/lib/api";
+import { formatMoney, formatNumber, titleCase } from "@/shared/lib/format";
+import type { IntelligenceView } from "../intelligence.selectors";
+import type { RecommendationLifecycleState } from "../intelligence.types";
+import {
+  actionEvidence,
+  commerceAction,
+  decisionAction,
+  evidenceLabel,
+  groupActions,
+  isActiveAction,
+  type ActionGroup,
+  type MerchantAction,
+} from "../merchant-intelligence";
+import {
+  useCommerceSnapshot,
+  IntelligenceHeader,
+  IntelligenceState,
+  ReviewPanel,
+  styles,
+  useIntelligenceScope,
+  type IntelligenceScope,
+} from "./IntelligenceWorkspace";
 import { UnifiedRecommendationCard } from "./UnifiedRecommendationCard";
 
-type LifecycleFilter = "ACTIVE" | RecommendationLifecycleState | "ALL";
-
-const lifecycleFilters: Array<{ value: LifecycleFilter; label: string }> = [
-  { value: "ACTIVE", label: "Active" },
-  { value: "OPEN", label: "Open" },
-  { value: "REVIEWED", label: "Reviewed" },
-  { value: "RESOLVED", label: "Resolved" },
-  { value: "DISMISSED", label: "Dismissed" },
-  { value: "ALL", label: "All" },
-];
-
-const viewCopy: Record<IntelligenceView, { eyebrow: string; title: string; description: string }> = {
-  all: { eyebrow: "Intelligence", title: "Findings", description: "Prioritized deterministic findings across commerce, inventory, paid media and storefront behavior." },
-  opportunities: { eyebrow: "Intelligence", title: "Opportunities", description: "Actions worth investigating because a deterministic Metrico threshold was crossed." },
-  risks: { eyebrow: "Intelligence", title: "Risks", description: "Economics, delivery, inventory, mapping and data-availability signals that need attention." },
-};
-
-export function IntelligenceScreen({ view = "all" }: { view?: IntelligenceView }) {
-  const searchParams = useSearchParams();
-  const pathname = usePathname();
-  const router = useRouter();
-  const provider = advertisingProviderFromQuery(searchParams.get("provider"));
-  const accountId = searchParams.get("accountId") ?? undefined;
-  const currency = searchParams.get("currency")?.toUpperCase() || undefined;
-  const { store } = useSession();
-  const storeId = store?.id ?? null;
-  const activeStoreIdRef = useRef(storeId);
-  activeStoreIdRef.current = storeId;
-  const timeZone = store?.ianaTimezone ?? "UTC";
-  const [period, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodFromSearchParams(searchParams, timeZone));
-  const [lifecycleFilter, setLifecycleFilter] = useState<LifecycleFilter>("ACTIVE");
-  const [lifecycleError, setLifecycleError] = useState<string | null>(null);
-  const request = { ...period.range, provider, accountId, currency };
-  const catalogRequest = { ...period.range, provider };
-
-  const snapshot = useApiResource(
-    storeId ? `unified-decisions:${storeId}:${unifiedRangeKey(request)}` : null,
-    ({ fresh }) => getUnifiedDecisions(storeId!, request, { fresh }),
+export function IntelligenceScreen({
+  view = "all",
+  commerceOnly = false,
+}: {
+  view?: IntelligenceView;
+  commerceOnly?: boolean;
+}) {
+  const scope = useIntelligenceScope();
+  if (!scope.store) return null;
+  return (
+    <ActionsWorkspace
+      key={`${scope.store.id}:${scope.mode}:${unifiedRangeKey(scope.request)}`}
+      scope={scope}
+      view={view}
+      commerceOnly={commerceOnly}
+    />
   );
-  const scopeCatalog = useApiResource(
-    storeId ? `unified-advertising:${storeId}:${unifiedRangeKey(catalogRequest)}` : null,
-    () => getUnifiedAdvertisingOverview(storeId!, catalogRequest),
+}
+function ActionsWorkspace({
+  scope,
+  view,
+  commerceOnly,
+}: {
+  scope: IntelligenceScope;
+  view: IntelligenceView;
+  commerceOnly: boolean;
+}) {
+  const storeId = scope.store!.id;
+  const decisions = useApiResource(
+    `unified-decisions:${storeId}:${unifiedRangeKey(scope.request)}`,
+    ({ fresh }) => getUnifiedDecisions(storeId, scope.request, { fresh }),
   );
-  const recommendations = useMemo(() => snapshot.data?.recommendations ?? [], [snapshot.data?.recommendations]);
-  const lifecycle = useRecommendationLifecycle(storeId, recommendations);
-  const viewItems = useMemo(() => recommendationsForView(recommendations, view), [recommendations, view]);
-  const lifecycleCounts = useMemo(() => {
-    const counts: Record<RecommendationLifecycleState, number> = { OPEN: 0, REVIEWED: 0, RESOLVED: 0, DISMISSED: 0 };
-    for (const recommendation of viewItems) counts[lifecycle.getState(recommendation)] += 1;
-    return counts;
-  }, [lifecycle, viewItems]);
-  const items = useMemo(() => viewItems.filter((recommendation) => {
-    const state = lifecycle.getState(recommendation);
-    if (lifecycleFilter === "ALL") return true;
-    if (lifecycleFilter === "ACTIVE") return state === "OPEN" || state === "REVIEWED";
-    return state === lifecycleFilter;
-  }), [lifecycle, lifecycleFilter, viewItems]);
-  const urgentCount = useMemo(() => viewItems.filter((item) => item.severity === "CRITICAL" || item.severity === "HIGH").length, [viewItems]);
-  const growthCount = useMemo(() => viewItems.filter((item) => item.decisionAction === "SCALE" || item.decisionAction === "TEST").length, [viewItems]);
-  const defensiveCount = useMemo(() => viewItems.filter((item) => item.decisionAction === "PAUSE" || item.decisionAction === "REDUCE").length, [viewItems]);
-  const copy = viewCopy[view];
-
-  if (!store) return null;
-
-  function replaceParams(params: URLSearchParams) {
-    const query = params.toString();
-    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
-  }
-
-  function changePeriod(next: AnalyticsPeriodSelection) {
-    setPeriod(next);
-    replaceParams(applyAnalyticsPeriodToParams(new URLSearchParams(searchParams.toString()), next));
-  }
-
-  function setScope(name: "accountId" | "currency", value: string) {
-    const params = new URLSearchParams(searchParams.toString());
-    if (value) params.set(name, value);
-    else params.delete(name);
-    replaceParams(params);
-  }
-
-  async function changeLifecycle(recommendation: IntelligenceRecommendation, next: RecommendationLifecycleState) {
-    const mutationStoreId = storeId;
-    if (!mutationStoreId) return;
-    setLifecycleError(null);
+  const commerce = useCommerceSnapshot(scope);
+  const lifecycle = useRecommendationLifecycle(
+    storeId,
+    decisions.data?.recommendations ?? [],
+  );
+  const [kind, setKind] = useState(
+    view === "all" ? "ALL" : view === "risks" ? "RISK" : "OPPORTUNITY",
+  );
+  const [status, setStatus] = useState("ACTIVE");
+  const [source, setSource] = useState(commerceOnly ? "commerce" : "ALL");
+  const [selected, setSelected] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState<string | null>(null);
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+  const actions = [
+    ...(decisions.error ? [] : (decisions.data?.recommendations ?? [])).map(
+      (item) => decisionAction(item, lifecycle.getState(item)),
+    ),
+    ...(commerce.error ? [] : (commerce.data?.findings ?? [])).map((item) =>
+      commerceAction(item, commerce.data?.products),
+    ),
+  ];
+  const visible = actions.filter(
+    (item) =>
+      (kind === "ALL" || item.kind === kind) &&
+      (source === "ALL" || item.source === source) &&
+      (status === "ALL" ||
+        (status === "ACTIVE" ? isActiveAction(item) : item.state === status)),
+  );
+  const groups = groupActions(visible);
+  const priorities =
+    status === "ACTIVE" || status === "OPEN" ? groups.slice(0, 3) : [];
+  const others = groups.slice(priorities.length);
+  const selectedGroup = selected
+    ? groupActions(actions).find((item) => item.key === selected)
+    : null;
+  const canEdit =
+    scope.mode !== "demo" &&
+    ["OWNER", "ADMIN"].includes(scope.store!.role ?? "");
+  const incomplete = Boolean(
+    decisions.error ||
+    commerce.error ||
+    decisions.data?.evaluationBounds?.truncated ||
+    decisions.data?.dataQuality?.items?.some(
+      (item) => item.status !== "HEALTHY",
+    ) ||
+    (commerce.data && !commerce.data.readiness.complete),
+  );
+  const loading = decisions.loading || commerce.loading;
+  const refresh = () => {
+    void decisions.reload();
+    void commerce.reload();
+  };
+  async function changeState(
+    item: MerchantAction,
+    next: RecommendationLifecycleState,
+  ) {
+    if (!canEdit || saving) return;
+    setError(null);
+    setSaving(item.id);
     try {
-      await lifecycle.setState(recommendation, next);
-      if (activeStoreIdRef.current !== mutationStoreId) return;
-      await snapshot.reload();
-    } catch (error) {
-      if (activeStoreIdRef.current !== mutationStoreId) return;
-      setLifecycleError(errorMessage(error, "Decision workflow state could not be saved."));
-      await snapshot.reload();
+      if (item.recommendation)
+        await lifecycle.setState(item.recommendation, next);
+      else
+        await api(`/v1/stores/${storeId}/commerce/findings`, {
+          method: "PATCH",
+          body: JSON.stringify({ key: item.finding!.key, state: next }),
+        });
+      if (!alive.current) return;
+      if (item.recommendation) await decisions.reload();
+      else await commerce.reload();
+    } catch (cause) {
+      if (alive.current)
+        setError(
+          cause instanceof Error
+            ? cause.message
+            : "Review state could not be saved. Please retry.",
+        );
+    } finally {
+      if (alive.current) setSaving(null);
     }
   }
-
-  const currencies = [...new Set(scopeCatalog.data?.providerEvidence.map((entry) => entry.currency).filter((value): value is string => Boolean(value)) ?? [])];
-  const activeCount = lifecycleCounts.OPEN + lifecycleCounts.REVIEWED;
-
+  function filters(next: () => void) {
+    next();
+    setPage(1);
+  }
   return (
-    <div className="feature-page v1-recommendations-page intelligence-inbox-page">
-      <PageHeader
-        eyebrow={copy.eyebrow}
-        title={copy.title}
-        description={copy.description}
-        actions={
-          <>
-            <AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={snapshot.loading} onChange={changePeriod} />
-            <button className="secondary-button" type="button" onClick={() => void snapshot.reload()}>Refresh</button>
-          </>
-        }
+    <div className={styles.page}>
+      <IntelligenceHeader
+        scope={scope}
+        title="What needs your attention"
+        description="Start with these priorities, then review the rest."
+        refresh={refresh}
+        busy={loading}
       />
-
-      <IntelligenceNav />
-      <AdvertisingProviderScope provider={provider} />
-
-      <section className="advertising-provider-scope" aria-label="Finding scope">
-        <label>
-          <span>Account</span>
-          <select aria-label="Decision account" value={accountId ?? ""} onChange={(event) => setScope("accountId", event.target.value)}>
-            <option value="">All selected accounts</option>
-            {(scopeCatalog.data?.accounts ?? []).map((account) => <option key={account.id} value={account.id}>{account.name} · {providerLabel(account.provider)}</option>)}
-          </select>
-        </label>
-        <label>
-          <span>Currency</span>
-          <select aria-label="Decision currency" value={currency ?? ""} onChange={(event) => setScope("currency", event.target.value)}>
-            <option value="">All currencies</option>
-            {currencyOptions(currencies, currency).map((code) => <option key={code} value={code}>{code}</option>)}
-          </select>
-        </label>
-        <Link className="text-action" href="/app/settings/data-quality">Data availability →</Link>
-      </section>
-
-      {snapshot.data ? (
-        <section className="intelligence-summary-strip" aria-label="Finding summary">
-          <div><span>Active findings</span><strong>{formatNumber(activeCount)}</strong><small>Open or under review</small></div>
-          <div data-tone={urgentCount ? "danger" : "neutral"}><span>High priority</span><strong>{formatNumber(urgentCount)}</strong><small>Critical or high severity</small></div>
-          <div data-tone={growthCount ? "good" : "neutral"}><span>Growth moves</span><strong>{formatNumber(growthCount)}</strong><small>Scale or test actions</small></div>
-          <div data-tone={defensiveCount ? "warn" : "neutral"}><span>Defensive moves</span><strong>{formatNumber(defensiveCount)}</strong><small>Pause or reduce actions</small></div>
-        </section>
+      <p className={styles.note}>
+        Advertising findings follow your channel and account selection. Shopify
+        findings cover the whole store.{" "}
+        {scope.mode === "demo" ? "Demo Data is simulated and read-only." : null}
+      </p>
+      <IntelligenceState resource={decisions} title="Advertising findings" />
+      <IntelligenceState resource={commerce} title="Commerce findings" />
+      {incomplete ? (
+        <aside className={styles.notice} role="status">
+          Some data is unavailable or incomplete. These findings cover only the
+          evidence Metrico could evaluate.{" "}
+          <Link href="/app/settings/data-quality">
+            Review data availability →
+          </Link>
+          {commerce.data?.readiness.reason ? (
+            <p>{commerce.data.readiness.reason}</p>
+          ) : null}
+        </aside>
       ) : null}
-
-      {snapshot.loading && !snapshot.data ? <StatePanel eyebrow="METRICO" title="Loading current findings…" /> : null}
-      {snapshot.error ? <StatePanel tone="error" eyebrow="INTELLIGENCE" title="Findings could not be loaded." description={snapshot.error} action={<button className="secondary-button" onClick={() => void snapshot.reload()}>Retry</button>} /> : null}
-      {lifecycleError ? <StatePanel tone="error" eyebrow="WORKFLOW" title="Workflow state could not be saved." description={lifecycleError} action={<button className="secondary-button" type="button" onClick={() => setLifecycleError(null)}>Dismiss</button>} /> : null}
-
-      {snapshot.data?.evaluationBounds.truncated ? (
-        <StatePanel tone="warning" eyebrow="BOUNDED EVALUATION" title="This evaluation used bounded entity sets." description={`Metrico evaluated up to ${formatNumber(snapshot.data.evaluationBounds.campaigns)} campaigns/groups/ads and ${formatNumber(snapshot.data.evaluationBounds.products)} products. Findings do not imply inspection beyond those reported bounds.`} />
+      {error && !selectedGroup ? (
+        <p className={styles.error} role="alert">
+          {error}
+        </p>
       ) : null}
-
-      {snapshot.data ? (
-        <section className="v1-data-surface intelligence-inbox-surface">
-          <div className="v1-data-toolbar">
-            <div><span>Findings</span><h2>{formatNumber(items.length)} shown · {formatNumber(activeCount)} active</h2></div>
-            <small className="filter-result-count">{snapshot.data.window.current.from} → {snapshot.data.window.current.to}</small>
+      <div className={styles.toolbar}>
+        <div className={styles.tabs} role="group" aria-label="Finding type">
+          {[
+            ["ALL", "All"],
+            ["RISK", "Risks"],
+            ["OPPORTUNITY", "Opportunities"],
+          ].map(([value, label]) => (
+            <button
+              key={value}
+              aria-pressed={kind === value}
+              onClick={() => filters(() => setKind(value))}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className={styles.controls}>
+          <select
+            aria-label="Finding source"
+            value={source}
+            onChange={(event) => filters(() => setSource(event.target.value))}
+          >
+            <option value="ALL">All findings</option>
+            <option value="decision">Advertising & tracking</option>
+            <option value="commerce">Shopify commerce</option>
+          </select>
+          <select
+            aria-label="Review status"
+            value={status}
+            onChange={(event) => filters(() => setStatus(event.target.value))}
+          >
+            {[
+              ["ACTIVE", "Needs review"],
+              ["OPEN", "Open"],
+              ["REVIEWED", "Reviewed"],
+              ["RESOLVED", "Resolved"],
+              ["DISMISSED", "Dismissed"],
+              ["ALL", "All statuses"],
+            ].map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+      {decisions.data || commerce.data ? (
+        <>
+          <div className={styles.summary}>
+            <strong>
+              {priorities.length}{" "}
+              {priorities.length === 1 ? "priority" : "priorities"}
+            </strong>
+            <span>
+              {others.length} other {others.length === 1 ? "item" : "items"} ·{" "}
+              {visible.length} findings
+            </span>
+            {others.length ? (
+              <a href="#other-findings">View the rest ↓</a>
+            ) : null}
           </div>
-
-          {viewItems.length ? (
-            <>
-              <div className="inventory-filter-row" aria-label="Decision status filters">
-                {lifecycleFilters.map((filter) => {
-                  const count = filter.value === "ALL" ? viewItems.length : filter.value === "ACTIVE" ? activeCount : lifecycleCounts[filter.value];
-                  return <button key={filter.value} className={lifecycleFilter === filter.value ? "filter-chip active" : "filter-chip"} type="button" onClick={() => setLifecycleFilter(filter.value)}>{filter.label} · {count}</button>;
-                })}
+          {priorities.length ? (
+            <section className={styles.panel} aria-label="Top priorities">
+              <div className={styles.panelHeading}>
+                <h2>Start here</h2>
+                <span className={styles.note}>Highest priority first</span>
               </div>
-              {items.length ? (
-                <div className="grid gap-2 p-3">
-                  {items.map((recommendation) => (
-                    <UnifiedRecommendationCard
-                      key={recommendation.occurrenceKey}
-                      recommendation={recommendation}
-                      lifecycleState={lifecycle.getState(recommendation)}
-                      lifecyclePending={lifecycle.isPending(recommendation)}
-                      navigationScope={request}
-                      onLifecycleChange={(next) => changeLifecycle(recommendation, next)}
-                    />
-                  ))}
-                </div>
-              ) : <StatePanel title={`No ${lifecycleFilter.toLowerCase()} findings in this view.`} description="Change the workflow filter to review another lifecycle state." />}
-            </>
-          ) : <StatePanel title="Nothing matches this view right now." description="No eligible deterministic finding crossed the current rule thresholds for this provider/account/currency/date scope." />}
-        </section>
+              {priorities.map((group) => (
+                <ActionRow
+                  key={group.key}
+                  group={group}
+                  currency={commerce.data?.currency}
+                  review={() => {
+                    setError(null);
+                    setSelected(group.key);
+                  }}
+                />
+              ))}
+            </section>
+          ) : null}
+          {others.length ? (
+            <section
+              className={styles.panel}
+              id="other-findings"
+              aria-label="Other findings"
+            >
+              <div className={styles.panelHeading}>
+                <h2>{priorities.length ? "Other findings" : "Findings"}</h2>
+                <span className={styles.note}>{others.length} items</span>
+              </div>
+              {others.slice((page - 1) * 15, page * 15).map((group) => (
+                <ActionRow
+                  key={group.key}
+                  group={group}
+                  currency={commerce.data?.currency}
+                  review={() => {
+                    setError(null);
+                    setSelected(group.key);
+                  }}
+                />
+              ))}
+              {others.length > 15 ? (
+                <footer className={styles.pagination}>
+                  <span>
+                    Page {page} of {Math.ceil(others.length / 15)}
+                  </span>
+                  <button
+                    className="secondary-button"
+                    disabled={page === 1}
+                    onClick={() => setPage((value) => value - 1)}
+                  >
+                    Previous
+                  </button>
+                  <button
+                    className="secondary-button"
+                    disabled={page * 15 >= others.length}
+                    onClick={() => setPage((value) => value + 1)}
+                  >
+                    Next
+                  </button>
+                </footer>
+              ) : null}
+            </section>
+          ) : null}
+          {!groups.length && !loading ? (
+            <StatePanel
+              title={
+                incomplete
+                  ? "No findings in the available data"
+                  : "No findings in this view"
+              }
+              description={
+                incomplete
+                  ? "Some sources could not be evaluated. This is not an all-clear; review data availability or retry."
+                  : "Try another review status or finding type. No supported finding matched these filters."
+              }
+            />
+          ) : null}
+        </>
+      ) : null}
+      <p className={styles.note}>
+        Review suggestions before making changes. Metrico has not changed your
+        ads. <Link href="/app/settings/data-quality">Data availability →</Link>
+      </p>
+      {selectedGroup ? (
+        <ReviewPanel
+          title="Review finding"
+          close={() => {
+            setSelected(null);
+            setError(null);
+          }}
+        >
+          {error ? (
+            <p className={styles.error} role="alert">
+              {error}
+            </p>
+          ) : null}
+          <p className={styles.note}>
+            {selectedGroup.items.length} related{" "}
+            {selectedGroup.items.length === 1 ? "finding" : "findings"} for{" "}
+            {selectedGroup.primary.entity}.
+          </p>
+          {!canEdit ? (
+            <p className={styles.notice}>
+              {scope.mode === "demo"
+                ? "Demo Data is read-only. Switch to Live Data to save a review."
+                : "Only store owners and admins can update review status."}
+            </p>
+          ) : null}
+          {selectedGroup.items.map((item) => (
+            <section className={styles.reviewItem} key={item.id}>
+              {item.recommendation ? (
+                <UnifiedRecommendationCard
+                  recommendation={item.recommendation}
+                  lifecycleState={item.state}
+                  lifecyclePending={saving !== null}
+                  navigationScope={scope.request}
+                  onLifecycleChange={
+                    canEdit ? (next) => changeState(item, next) : undefined
+                  }
+                />
+              ) : (
+                <>
+                  <span className={styles.eyebrow}>
+                    Shopify commerce · {titleCase(item.state)}
+                  </span>
+                  <h3>{item.title}</h3>
+                  <p>{item.summary}</p>
+                  <div className={styles.next}>
+                    <span>Suggested next step</span>
+                    <strong>{item.next}</strong>
+                  </div>
+                  <h4>Supporting numbers</h4>
+                  <dl className={styles.evidence}>
+                    {Object.entries(item.finding!.evidence).map(
+                      ([key, value]) => (
+                        <div key={key}>
+                          <dt>{evidenceLabel(key)}</dt>
+                          <dd>
+                            {value === null
+                              ? "Unavailable"
+                              : typeof value === "number"
+                                ? formatNumber(value)
+                                : value}
+                          </dd>
+                        </div>
+                      ),
+                    )}
+                  </dl>
+                  {item.finding!.limitations.length ? (
+                    <aside className={styles.notice}>
+                      <strong>Limits of this finding</strong>
+                      <ul>
+                        {item.finding!.limitations.map((value) => (
+                          <li key={value}>{value}</li>
+                        ))}
+                      </ul>
+                    </aside>
+                  ) : null}
+                  <p className={styles.note}>
+                    Observed {commerce.data?.window.from}–
+                    {commerce.data?.window.to}. Compared with{" "}
+                    {commerce.data?.window.previousFrom}–
+                    {commerce.data?.window.previousTo}.
+                  </p>
+                  <div className={styles.reviewActions}>
+                    {item.productId ? (
+                      <Link
+                        className="secondary-button"
+                        href={scope.href(`/app/products/${item.productId}`)}
+                      >
+                        View product
+                      </Link>
+                    ) : null}
+                    {canEdit ? (
+                      <label>
+                        Review state
+                        <select
+                          aria-label={`Review state for ${item.title}`}
+                          disabled={saving !== null}
+                          value={item.state}
+                          onChange={(event) =>
+                            void changeState(
+                              item,
+                              event.target
+                                .value as RecommendationLifecycleState,
+                            )
+                          }
+                        >
+                          {["OPEN", "REVIEWED", "RESOLVED", "DISMISSED"].map(
+                            (value) => (
+                              <option key={value} value={value}>
+                                {titleCase(value)}
+                              </option>
+                            ),
+                          )}
+                        </select>
+                      </label>
+                    ) : null}
+                  </div>
+                </>
+              )}
+            </section>
+          ))}
+        </ReviewPanel>
       ) : null}
     </div>
   );
 }
-
-function providerLabel(provider: string) {
-  if (provider === "GOOGLE_ADS") return "Google Ads";
-  if (provider === "TIKTOK") return "TikTok";
-  return "Meta";
+function ActionRow({
+  group,
+  currency,
+  review,
+}: {
+  group: ActionGroup;
+  currency?: string;
+  review(): void;
+}) {
+  const item = group.primary;
+  const image = useProductImage(item.productId);
+  const evidence = actionEvidence(item);
+  const recCurrency =
+    typeof item.recommendation?.evidence.currency === "string"
+      ? item.recommendation.evidence.currency
+      : item.source === "commerce"
+        ? currency
+        : undefined;
+  return (
+    <article className={styles.actionRow}>
+      <div className={styles.identity}>
+        {item.productId ? (
+          <ProductThumbnail src={image} title={item.entity} />
+        ) : (
+          <span className={styles.actionMark} aria-hidden="true">
+            {item.source === "commerce" ? "S" : "↗"}
+          </span>
+        )}
+        <div>
+          <h3>{item.title}</h3>
+          <p>{item.entity}</p>
+          {group.items.length > 1 ? (
+            <button className={styles.related} onClick={review}>
+              +{group.items.length - 1} related{" "}
+              {group.items.length === 2 ? "finding" : "findings"}
+            </button>
+          ) : null}
+        </div>
+      </div>
+      <div className={styles.rowEvidence}>
+        {evidence.length ? (
+          <dl>
+            {evidence.map(([key, value]) => (
+              <div key={key}>
+                <dt>{evidenceLabel(key)}</dt>
+                <dd>{evidenceValue(key, value, recCurrency)}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <p>{item.summary}</p>
+        )}
+        <p className={styles.suggestion}>{item.next}</p>
+      </div>
+      <div className={styles.rowActions}>
+        {item.severity === "HIGH" || item.severity === "CRITICAL" ? (
+          <span className={styles.priority}>High priority</span>
+        ) : (
+          <span className={styles.note}>{titleCase(item.state)}</span>
+        )}
+        <button
+          className="secondary-button"
+          aria-label={`Review ${item.title}`}
+          onClick={review}
+        >
+          Review
+        </button>
+      </div>
+    </article>
+  );
 }
-
-function currencyOptions(values: string[], selected?: string) {
-  return selected && !values.includes(selected) ? [selected, ...values] : values;
+function evidenceValue(key: string, value: unknown, currency?: string) {
+  if (value === null || value === undefined) return "Unavailable";
+  if (typeof value !== "number")
+    return String(value).replaceAll("_", " ").toLowerCase();
+  if (!Number.isFinite(value)) return "Unavailable";
+  if (/roas/i.test(key)) return `${value.toFixed(2)}×`;
+  if (/rate|share|ctr|coverage/i.test(key))
+    return `${(value * 100).toFixed(1)}%`;
+  if (/spend|revenue|contribution|value|cpc|cpm/i.test(key))
+    return currency
+      ? formatMoney(value, currency)
+      : `${formatNumber(value)} · currency unavailable`;
+  return formatNumber(value);
 }
