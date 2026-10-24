@@ -1,4 +1,4 @@
-import { api } from "@/shared/lib/api";
+import { api, clearApiClientReadState } from "@/shared/lib/api";
 import type {
   ProductSales,
   ShopifyBackfillStart,
@@ -143,4 +143,43 @@ export function normalizeShopDomain(input: string) {
     }
   }
   return trimmed.includes(".") ? trimmed : `${trimmed}.myshopify.com`;
+}
+
+/** Sync the complete Shopify dataset and wait until both imports have finished. */
+export async function syncAllShopifyData(
+  storeId: string,
+  onStatus?: (result: { status: string }) => void,
+  options: { pollIntervalMs?: number; timeoutMs?: number } = {},
+) {
+  const pollIntervalMs = options.pollIntervalMs ?? DEFAULT_SYNC_POLL_INTERVAL_MS;
+  const timeoutMs = options.timeoutMs ?? 300_000;
+  const startedAt = Date.now();
+  const jobs = await Promise.allSettled([
+    syncShopifyStore(storeId).then((accepted) =>
+      waitForShopifySync(storeId, accepted, { onStatus, pollIntervalMs, timeoutMs })),
+    (async () => {
+      let result: ShopifyBackfillStatus = await startShopifyOrderBackfill(storeId);
+      onStatus?.(result);
+      while (!isTerminalShopifySyncStatus(result.status)) {
+        if (Date.now() - startedAt >= timeoutMs) {
+          throw new Error("Order import is still running. Open Connections to check its status.");
+        }
+        await new Promise<void>((resolve) => globalThis.setTimeout(resolve, pollIntervalMs));
+        result = await getShopifyOrderBackfill(storeId, result.syncRunId);
+        onStatus?.(result);
+      }
+      return result;
+    })(),
+  ]);
+  // Queue acknowledgements invalidate reads before data arrives; invalidate again after ingestion.
+  clearApiClientReadState();
+  const labels = ["Products and inventory", "Orders and refunds"];
+  const errors = jobs.flatMap((job, index) => {
+    if (job.status === "rejected") {
+      return [`${labels[index]}: ${job.reason instanceof Error ? job.reason.message : "Sync failed"}`];
+    }
+    return job.value.status.toUpperCase() === "SUCCEEDED"
+      ? [] : [`${labels[index]}: ${job.value.lastError || "Sync completed with warnings"}`];
+  });
+  if (errors.length) throw new Error(errors.join(" · "));
 }
