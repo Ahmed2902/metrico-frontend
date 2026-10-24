@@ -70,8 +70,8 @@ test("attribution exposes provider-neutral sources and Pro mapping without Meta-
     },
     "GET /v1/stores/store_test_1/pixel/attribution/sources": {
       json: attributionList("SOURCE", [{
-        dimensionKey: "source:META",
-        source: "META",
+        dimensionKey: "source:TIKTOK",
+        source: "TIKTOK",
         current: { ...zeroMetrics, touchedSessions: 7 },
         comparison: zeroMetrics,
         change: {},
@@ -175,11 +175,10 @@ test("attribution exposes provider-neutral sources and Pro mapping without Meta-
   await expect(page.locator(".attribution-provider-google")).toHaveCount(0);
   // Historical paid Google touches must not reintroduce the retired provider UI.
   await expect(page.getByRole("cell", { name: "Google Ads" })).toHaveCount(0);
-  await expect(page.getByRole("cell", { name: "Meta" }).first()).toBeVisible();
-  await expect(page.getByText("Meta", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Meta" })).toHaveCount(0);
+  await expect(page.getByText("Meta", { exact: true })).toHaveCount(0);
   await expect(page.getByText("TikTok", { exact: true }).first()).toBeVisible();
-  await expect(mapping).toBeVisible();
-  await expect(mapping).toBeEnabled();
+  await expect(mapping).toHaveCount(0);
   expect(exactMetaReads).toBe(0);
   await page.screenshot({ path: testInfo.outputPath("attribution-desktop.png"), fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -187,12 +186,7 @@ test("attribution exposes provider-neutral sources and Pro mapping without Meta-
   await page.screenshot({ path: testInfo.outputPath("attribution-mobile.png"), fullPage: true });
   await page.setViewportSize({ width: 1280, height: 720 });
 
-  await mapping.click();
-  await expect(page.getByText("Classic Hoodie")).toBeVisible();
-  await expect(page.getByText("REVIEW SUGGESTION")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Review mapping ↗" })).toHaveAttribute("href", "/app/mappings");
-  await expect(page.getByRole("columnheader", { name: /confidence/i })).toHaveCount(0);
-  await expect(page.getByText(/confidence cap/i)).toHaveCount(0);
-  await expect(page.getByText("72%", { exact: true })).toHaveCount(0);
-  expect(mappingReads).toBeGreaterThan(0);
+  await page.getByLabel("Attribution period").selectOption("90");
+  await expect(page.getByLabel("Attribution period")).toHaveValue("90");
+  expect(mappingReads).toBe(0);
 });

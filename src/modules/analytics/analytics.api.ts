@@ -141,6 +141,7 @@ export function getUnifiedAdvertisingOverview(
   query: UnifiedAnalyticsRange = {},
   options: AnalyticsReadOptions = {},
 ) {
+  if (!launchFeatures.meta && !launchFeatures.googleAds && (!query.provider || query.provider === "ALL")) query = { ...query, provider: "TIKTOK" };
   assertLaunchProviderQuery(query.provider, launchFeatures);
   return storeApi<UnifiedOverview>(
     storeId,
@@ -154,6 +155,7 @@ export function getUnifiedPaidEntities(
   query: UnifiedAnalyticsListQuery = {},
   options: AnalyticsReadOptions = {},
 ) {
+  if (!launchFeatures.meta && !launchFeatures.googleAds && (!query.provider || query.provider === "ALL")) query = { ...query, provider: "TIKTOK" };
   return getLaunchScopedAdvertisingRead<UnifiedPaidEntityList>(
     storeId,
     unifiedListPath(`${base}/advertising/unified/${kind}`, query, options),
@@ -166,6 +168,7 @@ export function getUnifiedProductAds(
   query: UnifiedAnalyticsListQuery = {},
   options: AnalyticsReadOptions = {},
 ) {
+  if (!launchFeatures.meta && !launchFeatures.googleAds && (!query.provider || query.provider === "ALL")) query = { ...query, provider: "TIKTOK" };
   return getLaunchScopedAdvertisingRead<UnifiedProductAdsList>(
     storeId,
     unifiedListPath(`${base}/product-ads/unified`, query, options),
@@ -179,6 +182,7 @@ export function getUnifiedProductAdsDetail(
   query: UnifiedAnalyticsRange = {},
   options: AnalyticsReadOptions = {},
 ) {
+  if (!launchFeatures.meta && !launchFeatures.googleAds && (!query.provider || query.provider === "ALL")) query = { ...query, provider: "TIKTOK" };
   return getLaunchScopedAdvertisingRead<UnifiedProductAdsDetail>(
     storeId,
     unifiedRangePath(`${base}/product-ads/unified/${encodeURIComponent(productId)}`, query, options),
@@ -191,6 +195,7 @@ export function getUnifiedHome(
   query: UnifiedAnalyticsRange = {},
   options: AnalyticsReadOptions = {},
 ) {
+  if (!launchFeatures.meta && !launchFeatures.googleAds && (!query.provider || query.provider === "ALL")) query = { ...query, provider: "TIKTOK" };
   assertLaunchProviderQuery(query.provider, launchFeatures);
   return storeApi<UnifiedOverview>(storeId, unifiedRangePath(`${base}/unified/home`, query, options))
     .then(value => launchAdvertisingResponse(value, launchFeatures));
@@ -201,6 +206,7 @@ export function getUnifiedDecisions(
   query: UnifiedAnalyticsRange = {},
   options: AnalyticsReadOptions = {},
 ) {
+  if (!launchFeatures.meta && !launchFeatures.googleAds && (!query.provider || query.provider === "ALL")) query = { ...query, provider: "TIKTOK" };
   return getLaunchScopedAdvertisingRead<UnifiedDecisionResponse>(
     storeId,
     unifiedRangePath(`${base}/unified/decisions`, query, options),
@@ -213,6 +219,7 @@ export function getUnifiedDataQuality(
   query: UnifiedAnalyticsRange = {},
   options: AnalyticsReadOptions = {},
 ) {
+  if (!launchFeatures.meta && !launchFeatures.googleAds && (!query.provider || query.provider === "ALL")) query = { ...query, provider: "TIKTOK" };
   return getLaunchScopedAdvertisingRead<UnifiedDataQualityResponse>(
     storeId,
     unifiedRangePath(`${base}/unified/data-quality`, query, options),

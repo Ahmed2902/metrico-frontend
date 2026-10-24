@@ -1,5 +1,8 @@
 "use client";
 
+import "@/shared/styles/merchant-pages.css";
+import { MerchantBars } from "@/shared/components/analytics/MerchantCharts";
+
 import { useDemoData } from "@/modules/demo/DemoDataContext";
 import { ProductIdentity } from "@/shared/components/ui/ProductIdentity";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -90,16 +93,22 @@ export function CommerceAnalysisPanel({
   view = "sales",
   productId,
   embedded = false,
+  selectedPeriod,
 }: {
   view?: CommerceAnalysisView;
   productId?: string;
   embedded?: boolean;
+  selectedPeriod?: AnalyticsPeriodSelection;
 }) {
   const { mode } = useDemoData();
   const { store } = useSession();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [period, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodFromSearchParams(searchParams, store?.ianaTimezone ?? "UTC"));
+  const [localPeriod, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodFromSearchParams(searchParams, store?.ianaTimezone ?? "UTC"));
+  useEffect(() => {
+    setPeriod(analyticsPeriodFromSearchParams(searchParams, store?.ianaTimezone ?? "UTC"));
+  }, [searchParams, store?.ianaTimezone]);
+  const period = selectedPeriod ?? localPeriod;
   const rangeQuery = new URLSearchParams({ from: period.range.from!, to: period.range.to! }).toString();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
@@ -217,7 +226,7 @@ export function CommerceAnalysisPanel({
   }
   const tools = (
     <div className="filter-bar analysis-controls">
-      <AnalyticsPeriodSelect value={period} timeZone={store?.ianaTimezone ?? "UTC"} disabled={busy || resource.loading} onChange={next => { setPeriod(next); setPage(0); }} />
+      {!selectedPeriod ? <AnalyticsPeriodSelect value={period} timeZone={store?.ianaTimezone ?? "UTC"} disabled={busy || resource.loading} onChange={next => { setPeriod(next); setPage(0); }} /> : null}
       <button
         className="secondary-button"
         onClick={() => void refresh()}
@@ -352,19 +361,25 @@ export function CommerceAnalysisPanel({
     </section>
   );
   const variantTable = (
-    <section className="v1-data-surface analysis-card">
+    <section className="v1-data-surface analysis-card merchant-inventory">
+      <div className="merchant-stats" aria-label="Inventory priorities">
+        <div><span>Out of stock</span><strong>{data?.variants.filter(v => v.coverage === "FRESH" && v.available !== null && v.available <= 0).length ?? "—"}</strong><small>Variants with fresh stock data</small></div>
+        <div><span>Running low</span><strong>{data?.variants.filter(v => v.daysCover !== null && v.daysCover > 0 && v.daysCover <= 14).length ?? "—"}</strong><small>14 days of stock or fewer</small></div>
+        <div><span>Slow moving</span><strong>{data?.variants.filter(v => v.slow).length ?? "—"}</strong><small>Based on observed sales</small></div>
+      </div>
+      <MerchantBars title="Available stock by variant" note="Shopify stock balances for variants in this analysis. These are current quantities, not a forecast." points={[...(data?.variants ?? [])].filter(v => v.available !== null).sort((a,b) => (a.available ?? 0) - (b.available ?? 0)).slice(0,8).map(v => ({ label: `${v.productTitle} · ${v.title}`, value: v.available! }))} />
       <div className="v1-data-toolbar">
         <div>
           <span>Observed Shopify inventory</span>
-          <h2>Variant availability & movement</h2>
+          <h2>Stock to review</h2>
         </div>
         {searchBox}
       </div>
       <div className="analysis-filters" aria-label="Inventory filter">
         {[
           ["ALL", "All variants"],
-          ["GAPS", "Unavailable stock"],
-          ["RUNWAY", "Short runway"],
+          ["GAPS", "Out of stock"],
+          ["RUNWAY", "Running low"],
           ["SLOW", "Slow movement"],
         ].map(([id, label]) => (
           <button
@@ -386,8 +401,8 @@ export function CommerceAnalysisPanel({
               <th>Product / variant</th>
               <th>Available</th>
               <th>Sold / 28 days</th>
-              <th>Stock runway</th>
-              <th>Coverage</th>
+              <th>Days of stock</th>
+              <th>Status</th>
             </tr>
           </thead>
           <tbody>
@@ -415,7 +430,7 @@ export function CommerceAnalysisPanel({
   );
 
   return (
-    <div className={embedded ? "analysis-page analysis-embedded" : "feature-page analysis-page commerce-table-page"}>
+    <div className={embedded ? "analysis-page analysis-embedded" : "feature-page analysis-page commerce-table-page merchant-page"}>
       {productId ? (
         <p>
           <Link
@@ -726,10 +741,10 @@ export function CommerceAnalysisPanel({
                   {data.readiness.limitations.length ? <ul>{data.readiness.limitations.map((limitation) => <li key={limitation}>{limitation}</li>)}</ul> : <p>There are no current coverage limitations for this evaluation.</p>}
                 </div>
               </div>
-              <details className="commerce-methodology">
-                <summary>How we calculate these metrics</summary>
+              <section className="commerce-methodology">
+                <h3>How we calculate these metrics</h3>
                 <ul>{data.methodology.map((method) => <li key={method}>{method}</li>)}</ul>
-              </details>
+              </section>
               <div className="commerce-coverage-footer">
                 <p>Inventory quantities reflect observed Shopify balances; purchasing lead times and future demand are not assumed.</p>
                 <Link className="secondary-button" href="/app/integrations">Review Shopify sync →</Link>
@@ -817,9 +832,9 @@ function VariantRow({ variant: v }: { variant: VariantAnalysis }) {
       </td>
       <td>{v.available ?? "Unknown"}</td>
       <td>{v.sold28}</td>
-      <td>{v.daysCover === null ? "Unavailable" : `${v.daysCover} days`}</td>
+      <td>{v.daysCover === null ? "Not enough evidence" : `${new Intl.NumberFormat("en", { maximumFractionDigits: 0 }).format(v.daysCover)} days`}</td>
       <td>
-        <span className="commerce-status">{v.coverage.toLowerCase()}</span>
+        <span className="commerce-status">{v.coverage !== "FRESH" ? "Check stock data" : v.available !== null && v.available <= 0 ? "Out of stock" : v.daysCover !== null && v.daysCover <= 14 ? "Running low" : "Available"}</span>
         {v.slow ? <small>Slow movement</small> : null}
       </td>
     </tr>

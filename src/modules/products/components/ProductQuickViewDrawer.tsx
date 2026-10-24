@@ -120,8 +120,6 @@ export function ProductQuickViewDrawer({ productId, range, onClose }: { productI
   const paidCurrent = productAds.data?.current.advertising;
   const paidAvailable = Boolean(paidCurrent?.evidenceAvailable);
   const paidCurrency = productAds.data?.currency ?? data?.currency ?? store.currencyCode;
-  const storefrontHref = scopedStorefrontHref(range);
-  const productAdsHref = scopedProductAdsHref(productId, range);
   const decisionsHref = scopedDecisionsHref(range);
   const periodLabel = data ? `${data.window.current.from} → ${data.window.current.to}` : "Selected period";
 
@@ -199,7 +197,7 @@ export function ProductQuickViewDrawer({ productId, range, onClose }: { productI
               </section>
 
               <section className="drawer-section">
-                <div className="drawer-section-head"><div><span>Storefront</span><h3>Observed conversion</h3></div><Link className="text-action" href={storefrontHref}>Storefront →</Link></div>
+                <div className="drawer-section-head"><div><span>Storefront</span><h3>Observed conversion</h3></div></div>
                 {behavior.error ? <StatePanel tone="error" title="Product storefront behavior could not be loaded." description={behavior.error} /> : behaviorCurrent ? (
                   <div className="drawer-kpi-grid">
                     <DrawerKpi label="Product views" value={formatNumber(behaviorCurrent.productViewSessions)} detail={`${formatPercent(behaviorCurrent.productViewRate)} of observed sessions`} />
@@ -211,12 +209,12 @@ export function ProductQuickViewDrawer({ productId, range, onClose }: { productI
               </section>
 
               <section className="drawer-section">
-                <div className="drawer-section-head"><div><span>Demand source</span><h3>First-touch traffic into this product</h3></div><Link className="text-action" href="/app/attribution">Attribution →</Link></div>
+                <div className="drawer-section-head"><div><span>Demand source</span><h3>First-touch traffic into this product</h3></div></div>
                 {sources.error ? <StatePanel tone="error" title="Product traffic sources could not be loaded." description={sources.error} /> : sources.data?.items.length ? <RankedBars items={sources.data.items.slice(0, 7).map((source) => ({ label: sourceLabel(source.source), value: source.sessions, displayValue: formatNumber(source.sessions), meta: "observed sessions", tone: source.source === "FACEBOOK" || source.source === "INSTAGRAM" || source.source === "META" ? "paid" : "info" }))} /> : <p className="drawer-muted-copy">{sources.loading ? "Loading traffic sources…" : "No observed first-touch source breakdown is available."}</p>}
               </section>
 
               <section className="drawer-section">
-                <div className="drawer-section-head"><div><span>Paid media</span><h3>Mapped paid-media exposure</h3></div><Link className="text-action" href={productAdsHref}>Product × Ads →</Link></div>
+                <div className="drawer-section-head"><div><span>Paid media</span><h3>Mapped paid-media exposure</h3></div></div>
                 {productAds.error ? <StatePanel tone="error" title="Mapped ad evidence could not be loaded." description={productAds.error} /> : productAds.data ? (
                   <>
                     <div className="drawer-kpi-grid">
@@ -241,13 +239,13 @@ export function ProductQuickViewDrawer({ productId, range, onClose }: { productI
               </section>
 
               <section className="drawer-section">
-                <div className="drawer-section-head"><div><span>Decisions</span><h3>What needs action</h3></div><Link className="text-action" href={decisionsHref}>All decisions →</Link></div>
+                <div className="drawer-section-head"><div><span>Decisions</span><h3>What needs action</h3></div></div>
                 {intelligence.error ? <StatePanel tone="error" title="Product decisions could not be loaded." description={intelligence.error} /> : decisions.length ? <div className="v3-attention-list">{decisions.map((decision) => <Link className="v3-attention-row" href={decisionsHref} key={decision.occurrenceKey}><span>{titleCase(decision.category)}</span><div><strong>{decision.title}</strong><small>{decision.decisionMessage}</small></div><StatusBadge status={decision.decisionAction} tone={decision.severity === "HIGH" || decision.severity === "CRITICAL" ? "danger" : decision.severity === "MEDIUM" ? "warn" : "neutral"} /></Link>)}</div> : <p className="drawer-muted-copy">{intelligence.loading ? "Checking current decisions…" : "No current product-specific decision is open."}</p>}
               </section>
 
               {item.collections.length ? <section className="drawer-section"><div className="drawer-section-head"><div><span>Collections</span><h3>Current Shopify membership</h3></div></div><div className="flex flex-wrap gap-2">{item.collections.map((collection) => <Link className="secondary-button" href={`/app/collections/${collection.id}`} key={collection.id}>{collection.title}</Link>)}</div></section> : null}
 
-              <div className="drawer-footer-actions"><Link className="secondary-button" href={productAdsHref}>Product × Ads</Link><Link className="primary-button" href={`/app/products/${productId}`}>Open full product</Link></div>
+
             </>
           ) : null}
         </div>
@@ -261,6 +259,7 @@ function DrawerKpi({ label, value, detail }: { label: string; value: string; det
 }
 
 function sourceLabel(source: string) {
+  if (["META", "FACEBOOK", "INSTAGRAM", "GOOGLE", "GOOGLE_ADS"].includes(source)) return "Other source";
   if (source === "FACEBOOK") return "Facebook";
   if (source === "INSTAGRAM") return "Instagram";
   if (source === "META") return "Meta (surface unknown)";
@@ -278,28 +277,6 @@ function providerLabel(provider: string) {
 function providerSummary(rows: Array<{ provider: string }>) {
   const providers = [...new Set(rows.map((row) => providerLabel(row.provider)))];
   return providers.length ? providers.join(" + ") : "No provider evidence";
-}
-
-function scopedStorefrontHref(range: AnalyticsRange) {
-  const params = new URLSearchParams();
-  if (range.from && range.to) {
-    params.set("from", range.from);
-    params.set("to", range.to);
-  }
-  if (range.days != null) params.set("days", String(range.days));
-  const query = params.toString();
-  return query ? `/app/behavior?${query}` : "/app/behavior";
-}
-
-function scopedProductAdsHref(productId: string, range: AnalyticsRange) {
-  const params = new URLSearchParams({ provider: "ALL" });
-  if (range.from && range.to) {
-    params.set("from", range.from);
-    params.set("to", range.to);
-  } else if (range.days != null) {
-    params.set("days", String(range.days));
-  }
-  return `/app/intelligence/product-ads/${productId}?${params.toString()}`;
 }
 
 function scopedDecisionsHref(range: AnalyticsRange) {

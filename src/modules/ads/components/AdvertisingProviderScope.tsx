@@ -1,18 +1,23 @@
 "use client";
 
+import { marketingFeatures } from "@/shared/config/features";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 export type AdvertisingProviderFilter = "ALL" | "META" | "TIKTOK" | "GOOGLE_ADS";
 
-const providers: Array<{ value: AdvertisingProviderFilter; label: string }> = [
+const allProviders: Array<{ value: AdvertisingProviderFilter; label: string }> = [
   { value: "ALL", label: "All channels" },
   { value: "META", label: "Meta" },
   { value: "TIKTOK", label: "TikTok" },
   { value: "GOOGLE_ADS", label: "Google Ads" },
 ];
 
+const providers = allProviders.filter(item => item.value === "TIKTOK" || (item.value === "META" && Boolean(marketingFeatures.meta)) || (item.value === "GOOGLE_ADS" && Boolean(marketingFeatures.googleAds)) || (item.value === "ALL" && (Boolean(marketingFeatures.meta) || Boolean(marketingFeatures.googleAds))));
+
+export const advertisingProviderOptions = providers;
+
 export function advertisingProviderFromQuery(value: string | null): AdvertisingProviderFilter {
-  return providers.some(item => item.value === value) ? value as AdvertisingProviderFilter : "ALL";
+  return providers.some(item => item.value === value) ? value as AdvertisingProviderFilter : "TIKTOK";
 }
 
 export function AdvertisingProviderScope({ provider }: { provider: AdvertisingProviderFilter }) {

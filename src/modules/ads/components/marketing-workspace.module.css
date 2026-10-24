@@ -9,7 +9,7 @@
 .page :is(button, a, summary, input, select):focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 3px; }
 .filters { position: relative; font-size: .8rem; }
 .filters summary { cursor: pointer; padding: .7rem; color: var(--ui-text-muted); }
-.filters > div { position: absolute; right: 0; top: 100%; z-index: 8; display: grid; gap: .8rem; background: var(--ui-surface-raised); border: 1px solid var(--ui-border); border-radius: .7rem; box-shadow: var(--ui-shadow-md); padding: 1rem; width: min(20rem, 82vw); }
+.filters > div { display: flex; flex-wrap: wrap; gap: .8rem; background: transparent; }
 .filters label { display: grid; gap: .4rem; color: var(--ui-text-secondary); }
 .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: .75rem; padding: 1.5rem .5rem; }
 .metrics > div { display: grid; gap: .5rem; padding-inline: 1.5rem; border-inline-end: 1px solid var(--ui-border); }
@@ -50,7 +50,7 @@
 .detailMetrics strong { font-size: 1.1rem; font-weight: 550; font-variant-numeric: tabular-nums; }
 .detailMetrics small { display: block; color: var(--ui-text-muted); margin-top: .3rem; }
 .group { border: 1px solid var(--ui-border); border-radius: .6rem; background: var(--ui-surface); }
-.group summary { padding: 1rem; cursor: pointer; font-size: .9rem; font-weight: 550; }
+.group h3 { padding: 1rem; font-size: .9rem; font-weight: 550; margin: 0; }
 .adRow { display: flex; gap: .8rem; padding: 1rem; border-top: 1px solid var(--ui-border); align-items: center; text-decoration: none; }
 .adRow > div:nth-child(2) { display: grid; gap: .45rem; min-width: 0; flex: 1; }
 .adRow strong { font-size: .85rem; overflow-wrap: anywhere; }
@@ -106,3 +106,10 @@
 @media (max-width: 1150px) { .adGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .split { grid-template-columns: 1fr; } .detail { padding-inline: 0; border-inline: 0; border-top: 1px solid var(--ui-border); padding-top: 1.5rem; } }
 @media (max-width: 760px) { .header { gap: 1rem; } .controls { justify-content: flex-start; width: 100%; } .overview, .mappingLayout { grid-template-columns: 1fr; } .mappingQueue { max-height: 24rem; overflow-y: auto; } .metrics { padding: 1rem .25rem; } .metrics > div { padding-inline: .7rem; } .metrics strong { font-size: 1.3rem; } .metrics span { font-size: .7rem; } .campaignRow { padding: 1rem; gap: .75rem; flex-wrap: wrap; } .campaignIdentity { flex-basis: calc(100% - 2rem); } .number { min-width: 5rem; } .panelHeading { padding: 1rem; } .adGrid { grid-template-columns: 1fr; } .filters > div { right: auto; left: 0; } .pagination { flex-wrap: wrap; } .detailMetrics { gap: 1.25rem; } }
 @media (prefers-reduced-motion: reduce) { .page * { transition: none !important; } }
+
+.targetTypes { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: .5rem; margin: 1rem 0; }
+.targetTypes button { border: 1px solid var(--ui-border); border-radius: 8px; padding: .8rem .4rem; color: var(--ui-text-muted); background: var(--ui-surface); font-size: .8rem; }
+.targetTypes button[aria-pressed="true"] { color: var(--ui-text); background: var(--ui-bg); border-color: var(--ui-text-muted); }
+.targetUrl { display: grid; gap: .6rem; font-size: .84rem; margin: 1rem 0; }
+.selectedProducts { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.selectedProducts button { padding: .5rem .7rem; border: 1px solid var(--ui-border); border-radius: 7px; text-align: left; font-size: .8rem; }

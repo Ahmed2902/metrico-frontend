@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { getUnifiedPaidEntities, unifiedListKey } from "@/modules/analytics/analytics.api";
 import type { UnifiedPaidEntityItem } from "@/modules/analytics/unified-analytics.types";
@@ -49,7 +48,7 @@ function CampaignDetail({ item, scope }: { item: UnifiedPaidEntityItem; scope: M
     <div className={s.detailHeader}><p className={s.note}>Campaign / {item.entity.account.name}</p><h2>{item.entity.name}</h2><ChannelBadge provider={item.entity.account.provider} /></div>
     <div className={s.detailMetrics}><span><strong>{spend(item)}</strong><small>Spend</small></span><span><strong>{item.current.providerConversions === null ? "Unavailable" : formatNumber(item.current.providerConversions)}</strong><small>Reported conversions</small></span><span><strong>{formatRatio(item.current.providerRoas)}</strong><small>Reported ROAS</small></span></div>
     <h3>Ad groups</h3><MarketingState resource={groups} title="Ad groups" />
-    {groups.data?.items.map(group => <GroupAds key={group.entity.id} group={group} scope={scope} />)}
+    {groups.data?.items.map(group => <GroupAds key={`${group.entity.id}:${scope.period.range.from}:${scope.period.range.to}:${scope.provider}:${scope.request.accountId}:${scope.request.currency}`} group={group} scope={scope} />)}
     {groups.data && !groups.data.items.length ? <StatePanel title="No ad groups are available yet." description="Sync this channel to load its campaign structure." /> : null}
     {groups.data && groups.data.pagination.totalPages > 1 ? <div className={s.pagination}><button className="secondary-button" disabled={page <= 1} onClick={() => scope.update({ groupPage: String(page - 1) })}>Previous groups</button><button className="secondary-button" disabled={page >= groups.data.pagination.totalPages} onClick={() => scope.update({ groupPage: String(page + 1) })}>Next groups</button></div> : null}
     <EntityDetails item={item} />
@@ -57,26 +56,27 @@ function CampaignDetail({ item, scope }: { item: UnifiedPaidEntityItem; scope: M
 }
 
 function GroupAds({ group, scope }: { group: UnifiedPaidEntityItem; scope: MarketingScope }) {
-  const query = { ...scope.request, campaignId: group.entity.campaign?.id, groupId: group.entity.id, page: 1, limit: 6 };
-  // Read only when expanded. Large campaign hierarchies do not fan out requests on mount.
-  const [open, setOpen] = useState(false);
-  const ads = useApiResource(open ? `unified-ads:${scope.store!.id}:${unifiedListKey(query)}` : null,
+  const [page, setPage] = useState(1);
+  const query = { ...scope.request, campaignId: group.entity.campaign?.id, groupId: group.entity.id, page, limit: 12 };
+  const ads = useApiResource(`unified-ads:${scope.store!.id}:${unifiedListKey(query)}`,
     ({ fresh }) => getUnifiedPaidEntities(scope.store!.id, "ads", query, { fresh }));
-  return <details className={s.group} onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary>{group.entity.name} <span className={s.note}> · {group.entity.metadata.groupKind === "ASSET_GROUP" ? "Asset group" : group.entity.account.provider === "META" ? "Ad set" : "Ad group"}</span></summary>
+  return <section className={s.group}>
+    <h3>{group.entity.name} <span className={s.note}> · {group.entity.metadata.groupKind === "ASSET_GROUP" ? "Asset group" : group.entity.account.provider === "META" ? "Ad set" : "Ad group"}</span></h3>
     <MarketingState resource={ads} title="Ads" />
-    {ads.data?.items.map(ad => <Link key={ad.entity.id} className={s.adRow} href={scope.href("/app/ads/ads", { campaignId: group.entity.campaign?.id, groupId: group.entity.id })}><MarketingAdMedia item={ad} compact /><div><strong>{ad.entity.name}</strong><small>{spend(ad)} spent · {formatRatio(ad.current.providerRoas)} ROAS</small></div><span aria-hidden="true">→</span></Link>)}
-    {ads.data && !ads.data.items.length ? <p className={s.note}>No individual ads are available. Some campaign types, including Performance Max, report at asset-group level.</p> : null}
-    <Link className={s.adRow} href={scope.href("/app/ads/ads", { campaignId: group.entity.campaign?.id, groupId: group.entity.id })}>Open this group’s ads →</Link>
-  </details>;
+    {ads.data?.items.map(ad => <article key={ad.entity.id} className={s.adRow}><MarketingAdMedia item={ad} compact /><div><strong>{ad.entity.name}</strong><small>{spend(ad)} spent · {formatRatio(ad.current.providerRoas)} ROAS</small><EntityDetails item={ad} /></div></article>)}
+    {ads.data && !ads.data.items.length ? <p className={s.note}>No individual ads were imported for this group.</p> : null}
+    {ads.data && ads.data.pagination.totalPages > 1 ? <div className={s.pagination}><span>Ads · page {page} of {ads.data.pagination.totalPages}</span><div><button className="secondary-button" disabled={page <= 1 || ads.loading} onClick={() => setPage(value => value - 1)}>Previous ads</button><button className="secondary-button" disabled={page >= ads.data.pagination.totalPages || ads.loading} onClick={() => setPage(value => value + 1)}>Next ads</button></div></div> : null}
+  </section>;
 }
 
 export function EntityDetails({ item }: { item: UnifiedPaidEntityItem }) {
-  return <details className={s.advanced}><summary>View detailed metrics</summary><div><dl>
+  return <section className={s.advanced}><h3>Ad results</h3><div><dl>
     <dt>Impressions</dt><dd>{item.current.impressions === null ? "Unavailable" : formatNumber(item.current.impressions)}</dd>
     <dt>Clicks</dt><dd>{item.current.clicks === null ? "Unavailable" : formatNumber(item.current.clicks)}</dd>
+    <dt>Reported conversions</dt><dd>{item.current.providerConversions == null ? "Unavailable" : formatNumber(item.current.providerConversions)}</dd>
+    <dt>Reported conversion value</dt><dd>{item.currency && item.current.providerConversionValue != null ? formatMoney(item.current.providerConversionValue, item.currency) : "Unavailable"}</dd>
     <dt>Channel ID</dt><dd>{item.entity.providerEntityId}</dd>
     <dt>Account</dt><dd>{item.entity.account.name}</dd>
-  </dl>{item.intelligence.signals.map(signal => <p className={s.note} key={signal.code}>{signal.conclusion}</p>)}{item.intelligence.limitations.length ? <p className={s.note}>Some comparisons or observations are unavailable. <Link href="/app/settings/data-quality">View data availability →</Link></p> : null}</div></details>;
+  </dl>{item.intelligence.signals.map(signal => <p className={s.note} key={signal.code}>{signal.conclusion}</p>)}{item.intelligence.limitations.length ? <p className={s.note}>{item.intelligence.limitations.join(" · ")}</p> : null}</div></section>;
 }
 export function spend(item: UnifiedPaidEntityItem) { return item.currency && item.current.spend !== null ? formatMoney(item.current.spend, item.currency) : "Unavailable"; }

@@ -119,7 +119,7 @@ test("inventory has automatic coverage and no supplier forms", async ({
     page.getByRole("heading", { name: "Availability & runway" }),
   ).toBeVisible();
   await page
-    .getByRole("button", { name: "Unavailable stock", exact: true })
+    .getByRole("button", { name: "Out of stock", exact: true })
     .click();
   await expect(page.getByText("Black / Medium", { exact: true })).toBeVisible();
   await expect(

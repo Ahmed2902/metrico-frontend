@@ -519,7 +519,7 @@ export function OverviewScreen() {
         ) : (
           <div className="home-calm-state">
             <span className="home-calm-mark" aria-hidden="true">＋</span>
-            <div><strong>No paid-media evidence yet.</strong><p>Connect Meta, TikTok or Google Ads to add paid-media context to Overview.</p></div>
+            <div><strong>No paid-media evidence yet.</strong><p>Connect TikTok to add advertising results to Overview.</p></div>
           </div>
         )}
 

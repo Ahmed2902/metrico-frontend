@@ -1,6 +1,7 @@
 "use client";
 
 import { ProductIdentity } from "@/shared/components/ui/ProductIdentity";
+import { marketingFeatures } from "@/shared/config/features";
 import Link from "next/link";
 import { useSession } from "@/modules/session/SessionProvider";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
@@ -12,7 +13,7 @@ import { formatDateTime, formatMoney, formatNumber, titleCase } from "@/shared/l
 import { getPixelSession } from "../pixel-journey.api";
 import type { PixelJourneySession, PixelSessionTouch } from "../pixel-journey.types";
 
-export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
+export function SessionDetailScreen({ sessionId, embedded = false }: { sessionId: string; embedded?: boolean }) {
   const { store } = useSession();
   const storeId = store?.id ?? null;
   const session = useApiResource(
@@ -39,7 +40,7 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
         eyebrow="Storefront session"
         title={`Session ${shortId(data.browserSessionId)}`}
         description="Observed storefront activity, traffic sources, product interactions and checkout progress for one privacy-bounded browser session."
-        actions={<><Link className="secondary-button" href="/app/behavior/sessions">Back to sessions</Link>{data.anonymousVisitorId ? <Link className="secondary-button" href={`/app/behavior/journeys/${encodeURIComponent(data.anonymousVisitorId)}`}>Visitor journey</Link> : null}<button className="secondary-button" type="button" onClick={() => void session.reload()}>Refresh</button></>}
+        actions={<>{!embedded ? <Link className="secondary-button" href="/app/behavior/sessions">Back to sessions</Link> : null}{!embedded && data.anonymousVisitorId ? <Link className="secondary-button" href={`/app/behavior/journeys/${encodeURIComponent(data.anonymousVisitorId)}`}>Visitor journey</Link> : null}<button className="secondary-button" type="button" onClick={() => void session.reload()}>Refresh</button></>}
       />
 
       <section className="v1-context-bar">
@@ -91,7 +92,7 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
 }
 
 function TouchRow({ touch }: { touch: PixelSessionTouch }) {
-  return <div><strong>#{touch.ordinal} · {sourceLabel(touch.source)}</strong><span>{formatDateTime(touch.eventAt)} · {touch.metaAd?.name ?? touch.utmCampaign ?? safeHost(touch.referrerUrl) ?? safePath(touch.landingPageUrl) ?? "Observed touch"} · {resolutionLabel(touch.metaResolutionStatus)}</span>{touch.metaAd ? <Link className="row-action" href={`/app/ads/ads/${touch.metaAd.id}`}>Inspect Meta ad →</Link> : null}</div>;
+  return <div><strong>#{touch.ordinal} · {sourceLabel(touch.source)}</strong><span>{formatDateTime(touch.eventAt)} · {touch.metaAd?.name ?? touch.utmCampaign ?? safeHost(touch.referrerUrl) ?? safePath(touch.landingPageUrl) ?? "Observed touch"} · {resolutionLabel(touch.metaResolutionStatus)}</span>{Boolean(marketingFeatures.meta) && touch.metaAd ? <Link className="row-action" href={`/app/ads/ads/${touch.metaAd.id}`}>Inspect Meta ad →</Link> : null}</div>;
 }
 
 function SessionKpi({ label, value, detail }: { label: string; value: string; detail: string }) {
@@ -105,6 +106,7 @@ function compactSources(data: PixelJourneySession) {
 }
 
 function sourceLabel(source: string) {
+  if (["META", "GOOGLE", "GOOGLE_ADS", "FACEBOOK", "INSTAGRAM"].includes(source)) return "Other source";
   if (source === "REFERRER") return "Referring site";
   if (source === "UTM") return "Campaign link";
   return titleCase(source);
