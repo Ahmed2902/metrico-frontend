@@ -1,5 +1,11 @@
-import { IntelligenceScreen } from "@/modules/intelligence/components/IntelligenceScreen";
-
-export default function IntelligenceFeedPage() {
-  return <IntelligenceScreen view="all" />;
+import {
+  redirectWorkspace,
+  type WorkspaceSearch,
+} from "@/shared/lib/workspace-redirect";
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: WorkspaceSearch;
+}) {
+  return redirectWorkspace("/app/overview", searchParams);
 }

@@ -1,4 +1,3 @@
-
 export type NavIconName =
   | "overview"
   | "analytics"
@@ -50,131 +49,110 @@ export const primaryNav: NavItem[] = [
     icon: "products",
     children: [
       { label: "Products", href: "/app/products" },
-      { label: "Collections", href: "/app/collections" },
       { label: "Inventory", href: "/app/inventory" },
       { label: "Orders", href: "/app/orders" },
-    ],
-  },
-  {
-    label: "Analytics",
-    href: "/app/analytics",
-    icon: "analytics",
-    children: [
-      { label: "Overview", href: "/app/analytics" },
-      { label: "Products", href: "/app/analytics/products" },
-      { label: "Customers", href: "/app/analytics/acquisition" },
-      // Secondary analysis lives in the shared Analytics “More analysis” control.
-      // Deep routes remain valid; keep the sidebar focused on four primary jobs.
+      { label: "Reporting", href: "/app/reports" },
     ],
   },
   {
     label: "Pixels",
-    href: "/app/behavior",
+    href: "/app/behavior/sessions",
     icon: "activity",
     children: [
-      { label: "Overview", href: "/app/behavior" },
       { label: "Sessions", href: "/app/behavior/sessions" },
       { label: "Attribution", href: "/app/attribution" },
     ],
   },
   {
     label: "Marketing",
-    href: "/app/ads",
+    href: "/app/ads/campaigns",
     icon: "ads",
     children: [
-      { label: "Summary", href: "/app/ads" },
       { label: "Campaigns", href: "/app/ads/campaigns" },
-      { label: "Ads", href: "/app/ads/ads" },
-      { label: "Product links", href: "/app/ads/product-links" },
-    ],
-  },
-  {
-    label: "Intelligence",
-    href: "/app/intelligence",
-    icon: "spark",
-    children: [
-      { label: "Actions", href: "/app/intelligence" },
-      { label: "Business brief", href: "/app/insights" },
-      { label: "Bought together", href: "/app/intelligence/baskets" },
+      { label: "Ads & destinations", href: "/app/ads/ads" },
     ],
   },
 ];
-
-/* Kept for the sidebar API; major workspaces now live in the single primary group. */
 export const navGroups: NavGroup[] = [];
-
 export const utilityNav: NavItem[] = [
-  { label: "Plan & billing", href: "/app/billing", icon: "settings" },
   { label: "Connections", href: "/app/integrations", icon: "integrations" },
-  { label: "Developer", href: "/app/developer/mcp", icon: "settings" },
-  { label: "Data quality", href: "/app/settings/data-quality", icon: "quality" },
-  // Commerce coverage is reachable inside Data quality without another system sidebar item.
-  { label: "Settings", href: "/app/settings", icon: "settings" },
+  { label: "Settings & billing", href: "/app/settings", icon: "settings" },
+  { label: "AI assistants", href: "/app/developer/mcp", icon: "spark" },
 ];
-
-/* Legacy routes remain reachable through consolidated workspace views and direct URLs. */
-export const supportNav: NavItem[] = [
-  { label: "Customers", href: "/app/customers", icon: "customers" },
-  { label: "Orders", href: "/app/orders", icon: "orders" },
-  { label: "Locations", href: "/app/locations", icon: "locations" },
-  { label: "Historical report", href: "/app/reports", icon: "reports" },
-  { label: "Activity", href: "/app/activity", icon: "activity" },
-];
+export const supportNav: NavItem[] = [];
 
 export function childActive(pathname: string, href: string) {
   if (href === "/app/analytics") return pathname === href;
-  if (href === "/app/ads") return pathname === href || pathname === "/app/ads/meta" || pathname === "/app/ads/tiktok";
+  if (href === "/app/ads")
+    return (
+      pathname === href ||
+      pathname === "/app/ads/meta" ||
+      pathname === "/app/ads/tiktok"
+    );
   if (href === "/app/ads/groups") {
-    return pathname === href || pathname.startsWith(`${href}/`) || pathname === "/app/ads/ad-sets" || pathname.startsWith("/app/ads/ad-sets/");
+    return (
+      pathname === href ||
+      pathname.startsWith(`${href}/`) ||
+      pathname === "/app/ads/ad-sets" ||
+      pathname.startsWith("/app/ads/ad-sets/")
+    );
   }
   if (href === "/app/inventory") return pathname === href;
-  if (href === "/app/intelligence") return pathname === href || ["/app/intelligence/commerce", "/app/intelligence/opportunities", "/app/intelligence/risks", "/app/intelligence/advertising", "/app/intelligence/advertising/risks"].includes(pathname);
-  if (href === "/app/insights") return pathname === href || pathname === "/app/reports/briefs";
-  if (href === "/app/products") return pathname === href || /^\/app\/products\/[^/]+$/.test(pathname);
+  if (href === "/app/intelligence")
+    return (
+      pathname === href ||
+      [
+        "/app/intelligence/commerce",
+        "/app/intelligence/opportunities",
+        "/app/intelligence/risks",
+        "/app/intelligence/advertising",
+        "/app/intelligence/advertising/risks",
+      ].includes(pathname)
+    );
+  if (href === "/app/insights")
+    return pathname === href || pathname === "/app/reports/briefs";
+  if (href === "/app/products")
+    return pathname === href || /^\/app\/products\/[^/]+$/.test(pathname);
   if (href === "/app/behavior") return pathname === href;
-  if (href === "/app/behavior/sessions") return pathname === href || pathname.startsWith(`${href}/`);
-  if (href === "/app/attribution") return pathname === href || pathname.startsWith(`${href}/`);
+  if (href === "/app/behavior/sessions")
+    return pathname === href || pathname.startsWith(`${href}/`);
+  if (href === "/app/attribution")
+    return pathname === href || pathname.startsWith(`${href}/`);
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 export function primaryActiveHref(pathname: string) {
-  if (pathname.startsWith("/app/billing")) return "/app/billing";
+  if (
+    pathname.startsWith("/app/integrations") ||
+    pathname.startsWith("/app/events") ||
+    pathname.startsWith("/app/settings/data-quality")
+  )
+    return "/app/integrations";
+  if (
+    pathname.startsWith("/app/settings") ||
+    pathname.startsWith("/app/billing") ||
+    pathname.startsWith("/app/activity")
+  )
+    return "/app/settings";
   if (pathname.startsWith("/app/developer")) return "/app/developer/mcp";
-  if (pathname.startsWith("/app/events")) return "/app/behavior";
-  if (pathname.startsWith("/app/integrations")) return "/app/integrations";
-  if (pathname.startsWith("/app/settings/data-quality")) return "/app/settings/data-quality";
-  if (pathname.startsWith("/app/settings")) return "/app/settings";
-
-  if (pathname.startsWith("/app/reports/briefs")) return "/app/intelligence";
-  if (pathname.startsWith("/app/insights") || pathname.startsWith("/app/intelligence") && !pathname.startsWith("/app/intelligence/product-ads")) {
-    return "/app/intelligence";
-  }
-
+  if (pathname.startsWith("/app/ads")) return "/app/ads/campaigns";
   if (
-    pathname.startsWith("/app/ads") ||
-    pathname === "/app/mappings" ||
-    pathname.startsWith("/app/ads/mappings") ||
-    pathname.startsWith("/app/intelligence/product-ads")
-  ) return "/app/ads";
-
-  if (pathname.startsWith("/app/behavior") || pathname.startsWith("/app/attribution")) {
-    return "/app/behavior";
-  }
-
+    pathname.startsWith("/app/behavior") ||
+    pathname.startsWith("/app/attribution")
+  )
+    return "/app/behavior/sessions";
   if (
-    pathname.startsWith("/app/analytics") ||
-    pathname.startsWith("/app/customers") ||
-    pathname.startsWith("/app/reports")
-  ) return "/app/analytics";
-
-  if (
-    pathname.startsWith("/app/products") ||
-    pathname.startsWith("/app/collections") ||
-    pathname.startsWith("/app/inventory") ||
-    pathname.startsWith("/app/orders") ||
-    pathname.startsWith("/app/locations")
-  ) return "/app/products";
-
+    [
+      "/app/products",
+      "/app/inventory",
+      "/app/orders",
+      "/app/reports",
+      "/app/collections",
+      "/app/customers",
+      "/app/analytics",
+    ].some((prefix) => pathname.startsWith(prefix))
+  )
+    return "/app/products";
   return "/app/overview";
 }
 

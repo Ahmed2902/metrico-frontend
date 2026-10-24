@@ -1,11 +1,11 @@
-import { BillingFeatureGate } from "@/modules/billing/components/BillingFeatureGate";
-import { VisitorJourneyScreen } from "@/modules/pixel/components/VisitorJourneyScreen";
-
-export default async function PseudonymousVisitorJourneyPage({
-  params,
+import {
+  redirectWorkspace,
+  type WorkspaceSearch,
+} from "@/shared/lib/workspace-redirect";
+export default async function Page({
+  searchParams,
 }: {
-  params: Promise<{ anonymousVisitorId: string }>;
+  searchParams: WorkspaceSearch;
 }) {
-  const { anonymousVisitorId } = await params;
-  return <BillingFeatureGate feature="VISITOR_JOURNEYS"><VisitorJourneyScreen anonymousVisitorId={anonymousVisitorId} /></BillingFeatureGate>;
+  return redirectWorkspace("/app/behavior/sessions", searchParams);
 }

@@ -1,311 +1,250 @@
 "use client";
-
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { getInventoryAnalytics } from "@/modules/analytics/analytics.api";
+import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import type { InventoryAnalyticsList } from "@/modules/analytics/analytics.types";
-import { getInventoryPlanningSettings } from "@/modules/intelligence/intelligence.api";
-import { ProductQuickViewDrawer } from "@/modules/products/components/ProductQuickViewDrawer";
-import { getProductMedia } from "@/modules/products/product-media.api";
+import { getInventoryAnalytics } from "@/modules/analytics/analytics.api";
 import { useSession } from "@/modules/session/SessionProvider";
 import { useShopifyResource } from "@/modules/shopify/hooks/useShopifyResource";
 import type { LocationRow } from "@/modules/shopify/shopify.types";
+import { useApiResource } from "@/shared/hooks/useApiResource";
 import {
-  AnalyticsPeriodSelect,
-  analyticsPeriodLabel,
-  analyticsPeriodPreset,
-  analyticsPeriodRangeKey,
-  type AnalyticsPeriodSelection,
-} from "@/shared/components/analytics/AnalyticsPeriodSelect";
-import { PageHeader } from "@/shared/components/ui/PageHeader";
-import { ProductThumbnail } from "@/shared/components/ui/ProductThumbnail";
+  WorkspacePage,
+  ReportPanel,
+  PaginationControls,
+} from "@/shared/components/merchant/Workspace";
+import { ProductIdentity } from "@/shared/components/ui/ProductIdentity";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
-import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatNumber } from "@/shared/lib/format";
-
-const PAGE_SIZE = 100;
-const DEFAULT_LOW_STOCK_THRESHOLD = 5;
-const DEFAULT_RESTOCK_LEAD_TIME_DAYS = 14;
-const OVERSTOCK_DAYS_COVER = 90;
-
-type InventoryRow = InventoryAnalyticsList["items"][number];
-type InventoryState = "SOLD_OUT" | "STOCKOUT_RISK" | "HEALTHY" | "OVERSTOCKED" | "DEAD_STOCK" | "UNTRACKED";
-type StateFilter = "ALL" | InventoryState;
-type ColumnKey = "stock" | "available" | "incoming" | "stockout" | "reorder" | "velocity" | "locations";
-
-const DEFAULT_COLUMNS: Record<ColumnKey, boolean> = {
-  stock: true,
-  available: true,
-  incoming: true,
-  stockout: true,
-  reorder: true,
-  velocity: true,
-  locations: true,
-};
-
 export function InventoryScreen() {
   const { store } = useSession();
-  const storeId = store?.id ?? null;
-  const connected = store?.shopifyConnection?.status === "ACTIVE";
-  const timeZone = store?.ianaTimezone ?? "UTC";
-  const [period, setPeriod] = useState<AnalyticsPeriodSelection>(() => analyticsPeriodPreset("LAST_30", timeZone));
+  const params = useSearchParams();
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState("");
-  const [stateFilter, setStateFilter] = useState<StateFilter>("ALL");
-  const [tracking, setTracking] = useState<"all" | "tracked" | "untracked">("all");
-  const [locationId, setLocationId] = useState("");
-  const [columns, setColumns] = useState(DEFAULT_COLUMNS);
-  const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
-  const periodKey = analyticsPeriodRangeKey(period);
-
+  const [location, setLocation] = useState(params.get("locationId") ?? "");
+  const [filter, setFilter] = useState("ALL");
   const inventory = useApiResource(
-    storeId ? `inventory-analytics:${storeId}:${periodKey}:${page}` : null,
-    () => getInventoryAnalytics(storeId!, { ...period.range, page, limit: PAGE_SIZE }),
+    store ? `inventory:${store.id}:${page}` : null,
+    () => getInventoryAnalytics(store!.id, { page, limit: 50 }),
   );
-  const planning = useApiResource(
-    storeId ? `inventory-planning:${storeId}` : null,
-    () => getInventoryPlanningSettings(storeId!),
+  const locations = useShopifyResource<LocationRow[]>(
+    store ? "/locations" : null,
   );
-  const planningReady = Boolean(planning.data);
-  const lowStockThreshold = planning.data?.inventoryLowStockThreshold ?? DEFAULT_LOW_STOCK_THRESHOLD;
-  const restockLeadTimeDays = planning.data?.inventoryRestockLeadTimeDays ?? DEFAULT_RESTOCK_LEAD_TIME_DAYS;
-  const locations = useShopifyResource<LocationRow[]>(connected ? "/locations" : null);
-  const analytics = inventory.data;
-  const trusted = analytics?.inventoryMode === "TRUSTED";
-  const productIds = useMemo(() => [...new Set((analytics?.items ?? []).map((row) => row.product.id))], [analytics?.items]);
-  const productIdsKey = productIds.join(",");
-  const media = useApiResource(
-    storeId && productIds.length ? `inventory-product-media:${storeId}:${productIdsKey}` : null,
-    () => getProductMedia(storeId!, productIds),
-  );
-  const imageByProduct = useMemo(
-    () => new Map((media.data?.items ?? []).map((item) => [item.productId, item.imageUrl])),
-    [media.data?.items],
-  );
-
-  const stateById = useMemo(() => new Map((analytics?.items ?? []).map((row) => [
-    row.inventoryItemId,
-    inventoryState(row, Boolean(trusted), planningReady, restockLeadTimeDays, lowStockThreshold),
-  ])), [analytics?.items, lowStockThreshold, planningReady, restockLeadTimeDays, trusted]);
-
-  const stateCounts = useMemo(() => {
-    const result: Record<Exclude<InventoryState, "UNTRACKED">, number> = {
-      SOLD_OUT: 0,
-      STOCKOUT_RISK: 0,
-      HEALTHY: 0,
-      OVERSTOCKED: 0,
-      DEAD_STOCK: 0,
-    };
-    for (const state of stateById.values()) {
-      if (state !== "UNTRACKED") result[state] += 1;
-    }
-    return result;
-  }, [stateById]);
-
-  const rows = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    return (analytics?.items ?? []).filter((row) => {
-      const locationLevel = locationId ? row.locations.find((level) => level.location.id === locationId) : null;
-      if (tracking === "tracked" && !row.tracked) return false;
-      if (tracking === "untracked" && row.tracked) return false;
-      if (locationId && !locationLevel) return false;
-      if (stateFilter !== "ALL" && stateById.get(row.inventoryItemId) !== stateFilter) return false;
-      if (!needle) return true;
-      return `${row.product.title} ${row.variant.title} ${row.variant.displayName ?? ""} ${row.variant.sku ?? ""}`.toLowerCase().includes(needle);
-    });
-  }, [analytics?.items, locationId, query, stateById, stateFilter, tracking]);
-
-  if (!connected) {
-    return <div className="feature-page"><PageHeader eyebrow="Commerce" title="Inventory" description="Know what is sold out, what is running low, and when current observed sales velocity suggests reordering." /><StatePanel title="Connect Shopify to load inventory." action={<Link className="primary-button" href="/app/integrations">Connect Shopify</Link>} /></div>;
-  }
-
-  const selectedLocation = locationId ? locations.data?.find((location) => location.id === locationId) ?? null : null;
-  const periodLabel = analyticsPeriodLabel(period);
-  const untrackedCount = [...stateById.values()].filter((state) => state === "UNTRACKED").length;
-
-  function clearFilters() {
-    setStateFilter("ALL");
-    setTracking("all");
-    setLocationId("");
-    setQuery("");
-  }
-
-  function exportCurrentPage() {
-    if (!analytics) return;
-    const header = ["Product", "Variant", "SKU", "State", "Location scope", "On hand", "Available", "Incoming", "Estimated stockout", "Units sold", "Units/day", "Days cover", "Reorder suggestion"];
-    const values = rows.map((row) => {
-      const locationLevel = selectedLocation ? row.locations.find((level) => level.location.id === selectedLocation.id) ?? null : null;
-      const onHand = locationLevel?.onHand ?? row.onHand;
-      const available = locationLevel?.available ?? row.available;
-      const incoming = locationLevel?.incoming ?? row.incoming;
-      const plan = restockPlan(row.available, row.unitsPerDay, row.tracked, Boolean(trusted), planningReady, restockLeadTimeDays, lowStockThreshold);
-      return [row.product.title, row.variant.displayName ?? row.variant.title, row.variant.sku ?? "", stateLabel(stateById.get(row.inventoryItemId) ?? "UNTRACKED"), selectedLocation?.name ?? "All locations", onHand, available, incoming, estimatedStockout(row, Boolean(trusted)), row.unitsSoldInWindow, row.unitsPerDay, row.daysCover ?? "", `${plan.label}: ${plan.detail}`];
-    });
-    const csv = [header, ...values].map((line) => line.map(csvCell).join(",")).join("\n");
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = `stride-inventory-${analytics.window.current.from}-${analytics.window.current.to}.csv`;
-    anchor.click();
-    URL.revokeObjectURL(url);
-  }
-
+  const rows = (inventory.data?.items ?? [])
+    .flatMap<
+      InventoryAnalyticsList["items"][number] & {
+        level:
+          InventoryAnalyticsList["items"][number]["locations"][number] | null;
+      }
+    >((row) =>
+      row.locations.length
+        ? row.locations.map((level) => ({ ...row, level }))
+        : [{ ...row, level: null }],
+    )
+    .filter(
+      (row) =>
+        (!location || row.level?.location.id === location) &&
+        (filter !== "LOW" ||
+          (row.tracked && (row.level?.available ?? row.available) <= 5)) &&
+        `${row.product.title} ${row.variant.title} ${row.variant.sku ?? ""}`
+          .toLowerCase()
+          .includes(query.toLowerCase()),
+    );
+  if (!store) return null;
   return (
-    <div className="feature-page inventory-page commerce-table-page">
-      <PageHeader
-        eyebrow="Commerce"
-        title="Inventory"
-        description={analytics ? `${periodLabel} · ${formatNumber(analytics.pagination.total)} inventory items · current Shopify stock with observed depletion and reorder context.` : "Current Shopify stock with observed depletion and reorder context."}
-        actions={
-          <>
-            <AnalyticsPeriodSelect value={period} timeZone={timeZone} disabled={inventory.loading} onChange={(next) => { setPeriod(next); setPage(1); }} />
-            <Link className="secondary-button" href="/app/settings/inventory">Planning settings</Link>
-            <button className="secondary-button" type="button" onClick={() => void Promise.all([inventory.reload(), planning.reload(), media.reload()])}>Refresh</button>
-          </>
+    <WorkspacePage
+      title="Inventory"
+      description="Current stock by product, variant and location."
+    >
+      <ReportPanel
+        title="Stock"
+        action={
+          <button
+            className="secondary-button"
+            onClick={() => void inventory.reload()}
+          >
+            Refresh stock
+          </button>
         }
-      />
-
-      {planning.error ? <StatePanel tone="error" eyebrow="PLANNING SETTINGS" title="Inventory planning settings could not be loaded." description="Restock guidance and threshold-based risk are paused until your configured settings are available." action={<button className="secondary-button" type="button" onClick={() => void planning.reload()}>Retry planning settings</button>} /> : null}
-
-      {analytics ? (
-        <section className="inventory-kpi-grid" aria-label="Inventory state summary for loaded page">
-          <InventoryKpi label="Sold out" value={stateCounts.SOLD_OUT} detail="loaded page" tone="danger" />
-          <InventoryKpi label="Stockout risk" value={stateCounts.STOCKOUT_RISK} detail={`≤ ${lowStockThreshold} units or ≤ ${restockLeadTimeDays}d cover`} tone="warn" />
-          <InventoryKpi label="Healthy" value={stateCounts.HEALTHY} detail="loaded page" tone="good" />
-          <InventoryKpi label="Overstocked" value={stateCounts.OVERSTOCKED} detail={`> ${OVERSTOCK_DAYS_COVER}d cover`} tone="info" />
-          <InventoryKpi label="Dead stock" value={stateCounts.DEAD_STOCK} detail={`no observed sales · ${periodLabel}`} tone="warn" />
-        </section>
-      ) : null}
-
-      {analytics && (analytics.inventoryMode !== "TRUSTED" || !planningReady) ? (
-        <StatePanel
-          tone="warning"
-          eyebrow="INVENTORY PLANNING"
-          title={analytics.inventoryMode !== "TRUSTED" ? "Velocity-based planning is limited." : "Planning settings are still loading."}
-          description={analytics.inventoryMode !== "TRUSTED" ? "Current Shopify stock stays visible, but velocity-based stockout and lead-time planning require trusted inventory. Threshold-based states remain available when settings load." : "Observed velocity is available; reorder guidance resumes as soon as your inventory planning settings are available."}
-          action={<Link className="secondary-button" href="/app/settings/inventory">Open planning settings</Link>}
-        />
-      ) : null}
-
-      <section className="operating-toolbar" aria-label="Inventory controls">
-        <div className="operating-toolbar-group">
-          <div className="filter-search inventory-search"><span aria-hidden="true">⌕</span><input aria-label="Search inventory" placeholder="Search product, variant, or SKU…" value={query} onChange={(event) => setQuery(event.target.value)} /></div>
-          <select aria-label="Location" value={locationId} onChange={(event) => setLocationId(event.target.value)}><option value="">All locations</option>{locations.data?.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}</select>
-          <select aria-label="Inventory state" value={stateFilter} onChange={(event) => setStateFilter(event.target.value as StateFilter)}><option value="ALL">All states</option><option value="SOLD_OUT">Sold out</option><option value="STOCKOUT_RISK">Stockout risk</option><option value="HEALTHY">Healthy</option><option value="OVERSTOCKED">Overstocked</option><option value="DEAD_STOCK">Dead stock</option><option value="UNTRACKED">Untracked</option></select>
-          <select aria-label="Inventory tracking" value={tracking} onChange={(event) => setTracking(event.target.value as "all" | "tracked" | "untracked")}><option value="all">All tracking</option><option value="tracked">Tracked</option><option value="untracked">Untracked</option></select>
-          {(stateFilter !== "ALL" || tracking !== "all" || locationId || query) ? <button className="filter-clear" type="button" onClick={clearFilters}>Clear filters</button> : null}
+      >
+        <div className="report-toolbar">
+          <input
+            type="search"
+            aria-label="Search inventory"
+            placeholder="Search product, variant or SKU"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <select
+            aria-label="Location"
+            value={location}
+            onChange={(e) => setLocation(e.target.value)}
+          >
+            <option value="">All locations</option>
+            {locations.data?.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Inventory filter"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+          >
+            <option value="ALL">All stock</option>
+            <option value="LOW">Low stock (5 or fewer)</option>
+          </select>
         </div>
-        <div className="operating-toolbar-group">
-          <span className="filter-result-count">{formatNumber(rows.length)} shown · {untrackedCount ? `${formatNumber(untrackedCount)} untracked` : "all loaded items tracked"}</span>
-          <details className="table-options"><summary>Columns</summary><div className="table-options-menu">{(Object.keys(columns) as ColumnKey[]).map((key) => <label key={key}><input type="checkbox" checked={columns[key]} onChange={() => setColumns((current) => ({ ...current, [key]: !current[key] }))} />{columnLabel(key)}</label>)}</div></details>
-          <button className="secondary-button" type="button" disabled={!analytics} onClick={exportCurrentPage}>Export CSV</button>
-        </div>
-      </section>
-
-      {selectedLocation ? <StatePanel eyebrow="LOCATION VIEW" title={`Showing current stock for ${selectedLocation.name}.`} description="Stock quantity columns use this location. Status, velocity, depletion timing and reorder guidance remain store-wide because sales velocity is not attributed to one inventory location." /> : null}
-
-      <section className="surface-card table-surface inventory-data-card commerce-primary-table">
-        {inventory.loading && !analytics ? <div className="surface-loading">Loading Shopify inventory…</div> : inventory.error ? <StatePanel tone="error" title="Inventory could not be loaded." description={inventory.error} action={<button className="secondary-button" onClick={() => void inventory.reload()}>Retry</button>} /> : rows.length ? (
-          <div className="table-wrap">
-            <table className="premium-table inventory-table">
-              <thead><tr><th>Product / variant</th><th>Status</th>{columns.stock ? <th>{selectedLocation ? "Location stock" : "Stock"}</th> : null}{columns.available ? <th>{selectedLocation ? "Available" : "Available"}</th> : null}{columns.incoming ? <th>Incoming</th> : null}{columns.stockout ? <th>Stockout</th> : null}{columns.reorder ? <th>Reorder</th> : null}{columns.velocity ? <th>Cover / velocity</th> : null}{columns.locations ? <th>Locations</th> : null}<th /></tr></thead>
-              <tbody>{rows.map((row) => {
-                const locationLevel = selectedLocation ? row.locations.find((level) => level.location.id === selectedLocation.id) ?? null : null;
-                const available = locationLevel?.available ?? row.available;
-                const onHand = locationLevel?.onHand ?? row.onHand;
-                const incoming = locationLevel?.incoming ?? row.incoming;
-                const state = stateById.get(row.inventoryItemId) ?? "UNTRACKED";
-                const plan = restockPlan(row.available, row.unitsPerDay, row.tracked, Boolean(trusted), planningReady, restockLeadTimeDays, lowStockThreshold);
-                return (
-                  <tr key={row.inventoryItemId}>
-                    <td><button className="product-row-button" type="button" onClick={() => setSelectedProductId(row.product.id)}><div className="product-cell inventory-product-cell"><ProductThumbnail src={imageByProduct.get(row.product.id)} title={row.product.title} /><div className="table-primary"><strong>{row.product.title}</strong><span>{row.variant.displayName ?? row.variant.title} · {row.variant.sku ?? "No SKU"}</span></div></div></button></td>
-                    <td><div className="table-primary"><StatusBadge status={stateLabel(state).toUpperCase()} tone={stateTone(state)} /><span>{stateDetail(row, state, lowStockThreshold, restockLeadTimeDays)}</span></div></td>
-                    {columns.stock ? <td className="numeric-cell"><strong>{row.tracked ? formatNumber(onHand) : "—"}</strong><small>{row.tracked ? `${formatNumber(locationLevel?.committed ?? row.committed)} committed` : "untracked"}</small></td> : null}
-                    {columns.available ? <td className="numeric-cell"><strong>{row.tracked ? formatNumber(available) : "—"}</strong></td> : null}
-                    {columns.incoming ? <td className="numeric-cell">{row.tracked ? formatNumber(incoming) : "—"}</td> : null}
-                    {columns.stockout ? <td><div className="table-primary"><strong>{estimatedStockout(row, Boolean(trusted))}</strong><span>{trusted ? "observed velocity" : "planning limited"}</span></div></td> : null}
-                    {columns.reorder ? <td><div className="table-primary"><strong>{plan.label}</strong><span>{plan.detail}</span></div></td> : null}
-                    {columns.velocity ? <td><div className="table-primary"><strong>{row.daysCover == null ? "—" : `${row.daysCover.toFixed(1)} days`}</strong><span>{row.unitsPerDay > 0 ? `${row.unitsPerDay.toFixed(2)}/day · ${formatNumber(row.unitsSoldInWindow)} sold` : `No observed sales · ${periodLabel}`}</span></div></td> : null}
-                    {columns.locations ? <td>{selectedLocation ? locationLevel?.location.name ?? "—" : row.locations.length ? row.locations.map((level) => level.location.name).join(", ") : "—"}</td> : null}
-                    <td><button className="row-action" type="button" onClick={() => setSelectedProductId(row.product.id)}>Quick view →</button></td>
+        {inventory.error ? (
+          <StatePanel
+            tone="error"
+            title="Inventory could not be loaded."
+            action={
+              <button onClick={() => void inventory.reload()}>Retry</button>
+            }
+          />
+        ) : inventory.loading && !inventory.data ? (
+          <p className="report-empty">Loading inventory…</p>
+        ) : (
+          <div className="report-table-wrap">
+            <table className="report-table">
+              <thead>
+                <tr>
+                  <th>Product / variant</th>
+                  <th>SKU</th>
+                  <th>Location</th>
+                  <th className="num">On hand</th>
+                  <th className="num">Available</th>
+                  <th className="num">Committed</th>
+                  <th className="num">Incoming</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr
+                    key={`${row.inventoryItemId}:${row.level?.location.id ?? "all"}`}
+                  >
+                    <td>
+                      <Link href={`/app/products/${row.product.id}`}>
+                        <ProductIdentity
+                          productId={row.product.id}
+                          title={row.product.title}
+                        />
+                      </Link>
+                      <small>
+                        {row.variant.displayName ?? row.variant.title}
+                      </small>
+                    </td>
+                    <td>{row.variant.sku ?? "—"}</td>
+                    <td>{row.level?.location.name ?? "All locations"}</td>
+                    {[
+                      row.level?.onHand ?? row.onHand,
+                      row.level?.available ?? row.available,
+                      row.level?.committed ?? row.committed,
+                      row.level?.incoming ?? row.incoming,
+                    ].map((value, i) => (
+                      <td
+                        className="num"
+                        key={i}
+                        style={
+                          i === 1 && row.tracked && value <= 5
+                            ? {
+                                color:
+                                  value <= 0
+                                    ? "var(--ui-danger)"
+                                    : "var(--ui-warning)",
+                              }
+                            : undefined
+                        }
+                      >
+                        {row.tracked ? formatNumber(value) : "Untracked"}
+                      </td>
+                    ))}
                   </tr>
-                );
-              })}</tbody>
+                ))}
+              </tbody>
             </table>
+            {!rows.length ? (
+              <p className="report-empty">No stock matches these filters.</p>
+            ) : null}
           </div>
-        ) : <StatePanel title="No inventory items match these filters." description="Clear a filter or move through the catalog to see more inventory." />}
-        {analytics ? <Pagination page={analytics.pagination.page} totalPages={analytics.pagination.totalPages} total={analytics.pagination.total} onPage={setPage} /> : null}
-      </section>
-
-      <ProductQuickViewDrawer productId={selectedProductId} range={period.range} onClose={() => setSelectedProductId(null)} />
-    </div>
+        )}
+        {inventory.data ? (
+          <PaginationControls
+            page={page}
+            pages={inventory.data.pagination.totalPages}
+            total={inventory.data.pagination.total}
+            onChange={setPage}
+            busy={inventory.loading}
+          />
+        ) : null}
+      </ReportPanel>
+      <ReportPanel title="Locations">
+        {locations.error ? (
+          <StatePanel
+            tone="error"
+            title="Locations could not be loaded."
+            action={
+              <button onClick={() => void locations.reload()}>Retry</button>
+            }
+          />
+        ) : (
+          <div className="report-table-wrap">
+            <table className="report-table">
+              <thead>
+                <tr>
+                  <th>Location</th>
+                  <th>Address</th>
+                  <th className="num">Available</th>
+                  <th className="num">On hand</th>
+                  <th className="num">Incoming</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {locations.data?.map((item) => (
+                  <tr key={item.id}>
+                    <td>{item.name}</td>
+                    <td>{address(item.addressJson)}</td>
+                    <td className="num">
+                      {formatNumber(item.availableInventory)}
+                    </td>
+                    <td className="num">
+                      {formatNumber(item.onHandInventory)}
+                    </td>
+                    <td className="num">
+                      {formatNumber(item.incomingInventory)}
+                    </td>
+                    <td>
+                      <StatusBadge
+                        status={item.isActive ? "ACTIVE" : "INACTIVE"}
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {!locations.data?.length ? (
+              <p className="report-empty">
+                {locations.loading
+                  ? "Loading locations…"
+                  : "No locations imported yet."}
+              </p>
+            ) : null}
+          </div>
+        )}
+      </ReportPanel>
+    </WorkspacePage>
   );
 }
-
-function inventoryState(row: InventoryRow, trusted: boolean, settingsReady: boolean, leadTimeDays: number, lowStockThreshold: number): InventoryState {
-  if (!row.tracked) return "UNTRACKED";
-  if (row.available <= 0) return "SOLD_OUT";
-  if (row.unitsSoldInWindow === 0) return "DEAD_STOCK";
-  if ((settingsReady && row.available <= lowStockThreshold) || (trusted && row.daysCover != null && row.daysCover <= leadTimeDays)) return "STOCKOUT_RISK";
-  if (trusted && row.daysCover != null && row.daysCover > OVERSTOCK_DAYS_COVER) return "OVERSTOCKED";
-  return "HEALTHY";
-}
-
-function stateLabel(state: InventoryState) {
-  return ({ SOLD_OUT: "Sold out", STOCKOUT_RISK: "Stockout risk", HEALTHY: "Healthy", OVERSTOCKED: "Overstocked", DEAD_STOCK: "Dead stock", UNTRACKED: "Untracked" } as Record<InventoryState, string>)[state];
-}
-
-function stateTone(state: InventoryState): "danger" | "warn" | "good" | "info" | "neutral" {
-  if (state === "SOLD_OUT") return "danger";
-  if (state === "STOCKOUT_RISK" || state === "DEAD_STOCK") return "warn";
-  if (state === "HEALTHY") return "good";
-  if (state === "OVERSTOCKED") return "info";
-  return "neutral";
-}
-
-function stateDetail(row: InventoryRow, state: InventoryState, lowStockThreshold: number, leadTimeDays: number) {
-  if (state === "SOLD_OUT") return "no available stock";
-  if (state === "DEAD_STOCK") return "stock with no observed sales";
-  if (state === "OVERSTOCKED") return `more than ${OVERSTOCK_DAYS_COVER} days cover`;
-  if (state === "STOCKOUT_RISK") return row.available <= lowStockThreshold ? `at/below ${lowStockThreshold}-unit threshold` : `within ${leadTimeDays}-day lead time`;
-  if (state === "UNTRACKED") return "Shopify tracking is off";
-  return "no current stock warning";
-}
-
-function estimatedStockout(row: InventoryRow, trusted: boolean) {
-  if (!row.tracked) return "Not tracked";
-  if (row.available <= 0) return "Now";
-  if (!trusted) return "Not estimated";
-  if (row.unitsPerDay <= 0 || row.daysCover == null) return "No observed depletion";
-  return `~${row.daysCover.toFixed(row.daysCover < 10 ? 1 : 0)} days`;
-}
-
-function restockPlan(available: number, unitsPerDay: number, tracked: boolean, trusted: boolean, settingsReady: boolean, leadTimeDays: number, lowStockThreshold: number) {
-  if (!tracked) return { label: "Planning unavailable", detail: "Shopify does not track inventory for this variant." };
-  if (!settingsReady) return { label: "Planning unavailable", detail: "Load planning settings before calculating a reorder point." };
-  if (available <= 0) return { label: "Restock now", detail: "Variant is currently sold out." };
-  if (!trusted) return available <= lowStockThreshold ? { label: "Review now", detail: `Current stock is at/below your ${lowStockThreshold}-unit threshold.` } : { label: "Planning off", detail: "Mark inventory trusted to use velocity-based lead-time planning." };
-  if (unitsPerDay <= 0) return { label: available <= lowStockThreshold ? "Review now" : "No observed demand", detail: `No depletion observed; threshold is ${lowStockThreshold} units.` };
-  const reorderPoint = Math.ceil(unitsPerDay * leadTimeDays + lowStockThreshold);
-  if (available <= reorderPoint) return { label: "Restock now", detail: `At/below the ${formatNumber(reorderPoint)}-unit reorder point.` };
-  const daysUntilOrder = Math.max(0, Math.floor((available - reorderPoint) / unitsPerDay));
-  return { label: `Order in ~${daysUntilOrder}d`, detail: `Reorder point ${formatNumber(reorderPoint)} units.` };
-}
-
-function columnLabel(key: ColumnKey) {
-  return ({ stock: "Stock / committed", available: "Available", incoming: "Incoming", stockout: "Estimated stockout", reorder: "Reorder suggestion", velocity: "Days cover / velocity", locations: "Locations" } as Record<ColumnKey, string>)[key];
-}
-
-function csvCell(value: unknown) {
-  const text = String(value ?? "");
-  return `"${text.replaceAll('"', '""')}"`;
-}
-
-function InventoryKpi({ label, value, detail, tone }: { label: string; value: number; detail: string; tone: "danger" | "warn" | "good" | "info" | "neutral" }) {
-  return <article className={`inventory-kpi inventory-kpi-${tone}`}><div className="inventory-kpi-label"><span>{label}</span><i aria-hidden="true">i</i></div><div className="inventory-kpi-value"><strong>{formatNumber(value)}</strong><small>{detail}</small></div><div className="inventory-kpi-accent"><i /></div></article>;
-}
-
-function Pagination({ page, totalPages, total, onPage }: { page: number; totalPages: number; total: number; onPage(page: number): void }) {
-  return <div className="table-pagination"><span>{formatNumber(total)} inventory items · page {page}{totalPages ? ` of ${totalPages}` : ""}</span><div className="flex gap-2"><button className="secondary-button" type="button" disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous</button><button className="secondary-button" type="button" disabled={!totalPages || page >= totalPages} onClick={() => onPage(page + 1)}>Next</button></div></div>;
+function address(value: unknown) {
+  if (!value || typeof value !== "object") return "—";
+  const a = value as Record<string, unknown>;
+  return (
+    [a.city, a.province, a.country]
+      .filter((v) => typeof v === "string")
+      .join(", ") || "—"
+  );
 }

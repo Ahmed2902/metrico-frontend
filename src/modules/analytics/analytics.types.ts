@@ -7,6 +7,9 @@ export type AnalyticsRange = {
 };
 
 export type AnalyticsListQuery = AnalyticsRange & {
+  collectionId?: string;
+  search?: string;
+  status?: string;
   page?: number;
   limit?: number;
 };
@@ -150,8 +153,26 @@ export type CollectionAnalyticsList = {
       sortOrder?: string | null;
       productCount: number;
     };
-    current: Pick<ProductMetrics, "orderCount" | "soldUnits" | "refundedUnits" | "netUnits" | "productRevenue" | "refunds" | "netProductRevenue">;
-    comparison: Pick<ProductMetrics, "orderCount" | "soldUnits" | "refundedUnits" | "netUnits" | "productRevenue" | "refunds" | "netProductRevenue">;
+    current: Pick<
+      ProductMetrics,
+      | "orderCount"
+      | "soldUnits"
+      | "refundedUnits"
+      | "netUnits"
+      | "productRevenue"
+      | "refunds"
+      | "netProductRevenue"
+    >;
+    comparison: Pick<
+      ProductMetrics,
+      | "orderCount"
+      | "soldUnits"
+      | "refundedUnits"
+      | "netUnits"
+      | "productRevenue"
+      | "refunds"
+      | "netProductRevenue"
+    >;
     change: Record<string, number | null>;
   }>;
 };
@@ -340,22 +361,23 @@ export type ProductAdsItem = {
   };
 };
 
-export type ProductAdsDetail = Omit<ProductAdsList, "items" | "pagination"> & ProductAdsItem & {
-  mappings: Array<{
-    confidence: number;
-    merchantConfirmed: boolean;
-    sources: string[];
-    ad: {
-      id: string;
-      metaAdId: string;
-      name: string;
-      [key: string]: unknown;
-    };
-    variants: Array<{
-      id: string;
-      shopifyVariantId: string;
-      title: string;
-      [key: string]: unknown;
+export type ProductAdsDetail = Omit<ProductAdsList, "items" | "pagination"> &
+  ProductAdsItem & {
+    mappings: Array<{
+      confidence: number;
+      merchantConfirmed: boolean;
+      sources: string[];
+      ad: {
+        id: string;
+        metaAdId: string;
+        name: string;
+        [key: string]: unknown;
+      };
+      variants: Array<{
+        id: string;
+        shopifyVariantId: string;
+        title: string;
+        [key: string]: unknown;
+      }>;
     }>;
-  }>;
-};
+  };

@@ -1,5 +1,11 @@
-import { AnalyticsScreen } from "@/modules/analytics/components/AnalyticsScreenV2";
-
-export default function InventoryAnalyticsPage() {
-  return <AnalyticsScreen view="inventory" />;
+import {
+  redirectWorkspace,
+  type WorkspaceSearch,
+} from "@/shared/lib/workspace-redirect";
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: WorkspaceSearch;
+}) {
+  return redirectWorkspace("/app/inventory", searchParams);
 }

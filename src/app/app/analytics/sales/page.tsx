@@ -1,2 +1,11 @@
-import { CommerceAnalysisPanel } from "@/modules/analytics/components/CommerceAnalysisPanel";
-export default function Page() { return <CommerceAnalysisPanel view="sales" />; }
+import {
+  redirectWorkspace,
+  type WorkspaceSearch,
+} from "@/shared/lib/workspace-redirect";
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: WorkspaceSearch;
+}) {
+  return redirectWorkspace("/app/reports", searchParams);
+}

@@ -1,11 +1,9 @@
-import { CommerceAnalysisPanel } from "@/modules/analytics/components/CommerceAnalysisPanel";
 import { ProductDetailScreen } from "@/modules/products/components/ProductDetailScreen";
-
-export default async function ProductDetailPage({
+export default async function Page({
   params,
 }: {
   params: Promise<{ productId: string }>;
 }) {
   const { productId } = await params;
-  return <><ProductDetailScreen productId={productId} /><CommerceAnalysisPanel view="products" productId={productId} embedded /></>;
+  return <ProductDetailScreen productId={productId} />;
 }

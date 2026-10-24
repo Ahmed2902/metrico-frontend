@@ -1,2 +1,16 @@
-import { MetaEntityDetailScreen } from "@/modules/ads/components/MetaEntityDetailScreen";
-export default async function Page({params}: {params: Promise<{adSetId: string}>}) { const entity = await params; return <MetaEntityDetailScreen kind="adset" entityId={entity.adSetId} />; }
+import {
+  redirectWorkspace,
+  type WorkspaceSearch,
+} from "@/shared/lib/workspace-redirect";
+export default async function Page({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ adSetId: string }>;
+  searchParams: WorkspaceSearch;
+}) {
+  const value = await params;
+  return redirectWorkspace("/app/ads/campaigns", searchParams, {
+    groupId: value.adSetId,
+  });
+}

@@ -17,7 +17,11 @@ export function AppTopbar({
   onOpenNavigation?: () => void;
 }) {
   const { user, store, logout, markShopifySynced } = useSession();
-  const mode = useSyncExternalStore(subscribeDataMode, () => dataMode(store?.id), () => "live" as const);
+  const mode = useSyncExternalStore(
+    subscribeDataMode,
+    () => dataMode(store?.id),
+    () => "live" as const,
+  );
   const { theme, toggleTheme } = useWorkspaceTheme();
   const [syncing, setSyncing] = useState(false);
   const [syncStage, setSyncStage] = useState<"queued" | "running" | null>(null);
@@ -25,6 +29,7 @@ export function AppTopbar({
   const [profileOpen, setProfileOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
   const profileTriggerRef = useRef<HTMLButtonElement>(null);
+  const canManage = store?.role === "OWNER" || store?.role === "ADMIN";
   const active = store?.shopifyConnection?.status === "ACTIVE";
   const initials =
     user?.name?.trim().slice(0, 2).toUpperCase() ??
@@ -39,7 +44,11 @@ export function AppTopbar({
       requestAnimationFrame(() => profileTriggerRef.current?.focus());
     };
     const onPointerDown = (event: PointerEvent) => {
-      if (profileRef.current && !profileRef.current.contains(event.target as Node)) setProfileOpen(false);
+      if (
+        profileRef.current &&
+        !profileRef.current.contains(event.target as Node)
+      )
+        setProfileOpen(false);
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") closeAndRestoreFocus();
@@ -54,7 +63,7 @@ export function AppTopbar({
   }, [profileOpen]);
 
   async function sync() {
-    if (!store || !active || syncing || mode === "demo") return;
+    if (!store || !canManage || !active || syncing || mode === "demo") return;
     setSyncing(true);
     setSyncStage("queued");
     setSyncError(null);
@@ -71,16 +80,22 @@ export function AppTopbar({
     }
   }
 
-  const syncLabel = syncStage === "queued" ? "Queued…" : syncStage === "running" ? "Syncing…" : "Sync";
-  const syncContext = syncStage === "queued"
-    ? "Shopify sync queued"
-    : syncStage === "running"
-      ? "Syncing Shopify products, inventory, orders and refunds"
-      : syncError
-        ? "Shopify sync needs attention"
-        : active
-          ? `Shopify synced ${relativeTime(store?.shopifyConnection?.lastSyncedAt)}`
-          : "Connect Shopify to establish business truth";
+  const syncLabel =
+    syncStage === "queued"
+      ? "Queued…"
+      : syncStage === "running"
+        ? "Syncing…"
+        : "Sync";
+  const syncContext =
+    syncStage === "queued"
+      ? "Shopify sync queued"
+      : syncStage === "running"
+        ? "Syncing Shopify products, inventory, orders and refunds"
+        : syncError
+          ? "Shopify sync needs attention"
+          : active
+            ? `Shopify synced ${relativeTime(store?.shopifyConnection?.lastSyncedAt)}`
+            : "Connect Shopify to establish business truth";
 
   const closeProfile = () => setProfileOpen(false);
 
@@ -99,7 +114,12 @@ export function AppTopbar({
 
       <div className="stride-v2-topbar-context">
         <span>
-          <i className={active ? "stride-v2-health-dot active" : "stride-v2-health-dot"} aria-hidden="true" />
+          <i
+            className={
+              active ? "stride-v2-health-dot active" : "stride-v2-health-dot"
+            }
+            aria-hidden="true"
+          />
           {store?.name ?? "Metrico workspace"}
         </span>
         <small aria-live="polite">{syncContext}</small>
@@ -107,15 +127,23 @@ export function AppTopbar({
 
       <div className="stride-v2-topbar-actions">
         {syncError ? (
-          <Link className="stride-v2-sync-error" href="/app/integrations" title={syncError}>
+          <Link
+            className="stride-v2-sync-error"
+            href="/app/integrations"
+            title={syncError}
+          >
             Sync needs attention
           </Link>
         ) : null}
         <button
           className="secondary-button stride-v2-sync-button"
           type="button"
-          disabled={!active || syncing || mode === "demo"}
-          title={mode === "demo" ? "Switch to Live Data to synchronize Shopify." : "Sync Shopify products, inventory, orders and refunds"}
+          disabled={!canManage || !active || syncing || mode === "demo"}
+          title={
+            mode === "demo"
+              ? "Switch to Live Data to synchronize Shopify."
+              : "Sync Shopify products, inventory, orders and refunds"
+          }
           onClick={() => void sync()}
           aria-busy={syncing}
         >
@@ -151,9 +179,26 @@ export function AppTopbar({
           >
             <strong>{user?.name || "Merchant account"}</strong>
             <span>Shopify Admin session</span>
-            <Link href="/app/integrations" role="menuitem" onClick={closeProfile}>Connections</Link>
-            <Link href="/app/settings" role="menuitem" onClick={closeProfile}>Settings</Link>
-            <button type="button" role="menuitem" onClick={() => { closeProfile(); void logout(); }}>Return to Shopify</button>
+            <Link
+              href="/app/integrations"
+              role="menuitem"
+              onClick={closeProfile}
+            >
+              Connections
+            </Link>
+            <Link href="/app/settings" role="menuitem" onClick={closeProfile}>
+              Settings
+            </Link>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                closeProfile();
+                void logout();
+              }}
+            >
+              Return to Shopify
+            </button>
           </div>
         </div>
       </div>

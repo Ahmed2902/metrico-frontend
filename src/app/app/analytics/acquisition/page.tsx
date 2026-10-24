@@ -1,5 +1,11 @@
-import { ProviderNeutralAnalyticsScreen } from "@/modules/analytics/components/ProviderNeutralAnalyticsScreen";
-
-export default function AcquisitionAnalyticsPage() {
-  return <ProviderNeutralAnalyticsScreen view="acquisition" />;
+import {
+  redirectWorkspace,
+  type WorkspaceSearch,
+} from "@/shared/lib/workspace-redirect";
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: WorkspaceSearch;
+}) {
+  return redirectWorkspace("/app/reports", searchParams);
 }

@@ -1,5 +1,11 @@
-import { ActivityScreen } from "@/modules/activity/components/ActivityScreen";
-
-export default function ActivityPage() {
-  return <ActivityScreen />;
+import {
+  redirectWorkspace,
+  type WorkspaceSearch,
+} from "@/shared/lib/workspace-redirect";
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: WorkspaceSearch;
+}) {
+  return redirectWorkspace("/app/settings", searchParams);
 }

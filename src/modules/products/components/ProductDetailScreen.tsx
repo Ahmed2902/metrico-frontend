@@ -1,146 +1,401 @@
 "use client";
-
 import Link from "next/link";
-import { getProductAnalyticsDetail, getProductInventoryHistory } from "@/modules/analytics/analytics.api";
-import { AnalyticsKpi } from "@/modules/analytics/components/AnalyticsKpi";
-import { formatChange, formatPercent } from "@/modules/analytics/analytics.formatters";
-import { useSession } from "@/modules/session/SessionProvider";
+import {
+  getProductAnalyticsDetail,
+  getProductInventoryHistory,
+  getUnifiedProductAdsDetail,
+} from "@/modules/analytics/analytics.api";
+import type { CommerceSnapshot } from "@/modules/analytics/commerce-analysis.types";
+import { getPixelBehaviorProduct } from "@/modules/pixel/pixel.api";
 import { getShopifyProductSales } from "@/modules/shopify/shopify.api";
-import { PageHeader } from "@/shared/components/ui/PageHeader";
-import { SourceBadge } from "@/shared/components/ui/SourceBadge";
-import { StatePanel } from "@/shared/components/ui/StatePanel";
-import { StatusBadge } from "@/shared/components/ui/StatusBadge";
-import { useApiResource } from "@/shared/hooks/useApiResource";
-import { formatDate, formatMoney, formatNumber } from "@/shared/lib/format";
-import { SimpleLineChart } from "@/shared/components/analytics/SimpleLineChart";
-import { RankedBars } from "@/shared/components/analytics/RankedBars";
-import { ProductThumbnail } from "@/shared/components/ui/ProductThumbnail";
+import { useSession } from "@/modules/session/SessionProvider";
 import { getProductMedia } from "../product-media.api";
-import { getPixelBehaviorProduct, getPixelBehaviorProductSources } from "@/modules/pixel/pixel.api";
-
+import { useApiResource } from "@/shared/hooks/useApiResource";
+import { useStoreResource } from "@/shared/hooks/useStoreResource";
+import {
+  WorkspacePage,
+  MetricStrip,
+  ReportPanel,
+  ReportGrid,
+  useReportPeriod,
+} from "@/shared/components/merchant/Workspace";
+import { SimpleLineChart } from "@/shared/components/analytics/SimpleLineChart";
+import { MerchantBars } from "@/shared/components/analytics/MerchantCharts";
+import { Delta } from "@/shared/components/analytics/Delta";
+import { ProductIdentity } from "@/shared/components/ui/ProductIdentity";
+import { ProductThumbnail } from "@/shared/components/ui/ProductThumbnail";
+import { StatusBadge } from "@/shared/components/ui/StatusBadge";
+import { StatePanel } from "@/shared/components/ui/StatePanel";
+import { formatMoney, formatNumber } from "@/shared/lib/format";
 export function ProductDetailScreen({ productId }: { productId: string }) {
   const { store } = useSession();
-  const storeId = store?.id ?? null;
+  const report = useReportPeriod();
+  const id = store?.id;
   const product = useApiResource(
-    storeId ? `product-analytics-detail:${storeId}:${productId}` : null,
-    () => getProductAnalyticsDetail(storeId!, productId, { days: 30 }),
+    id ? `product-detail:${id}:${productId}:${report.key}` : null,
+    () => getProductAnalyticsDetail(id!, productId, report.range),
   );
-  const sales = useApiResource(
-    storeId ? `product-shopify-sales:${storeId}:${productId}` : null,
-    () => getShopifyProductSales(storeId!, productId, 30),
+  const variantSales = useApiResource(
+    id ? `product-variant-sales:${id}:${productId}:${report.key}` : null,
+    () => getShopifyProductSales(id!, productId, report.range),
   );
-  const media = useApiResource(storeId ? `product-media:${storeId}:${productId}` : null, () => getProductMedia(storeId!, [productId]));
-  const history = useApiResource(storeId ? `product-stock:${storeId}:${productId}:30` : null, () => getProductInventoryHistory(storeId!, productId, { days: 30 }));
-  const pixelReady = store?.pixelInstallation?.status === "ACTIVE";
-  const behavior = useApiResource(storeId && pixelReady ? `product-behavior:${storeId}:${productId}:30` : null, () => getPixelBehaviorProduct(storeId!, productId, { days: 30 }));
-  const sources = useApiResource(storeId && pixelReady ? `product-sources:${storeId}:${productId}:30` : null, () => getPixelBehaviorProductSources(storeId!, productId, { days: 30 }));
-
+  const media = useApiResource(
+    id ? `product-media:${id}:${productId}` : null,
+    () => getProductMedia(id!, [productId]),
+  );
+  const history = useApiResource(
+    id ? `product-stock:${id}:${productId}:${report.key}` : null,
+    () => getProductInventoryHistory(id!, productId, report.range),
+  );
+  const behavior = useApiResource(
+    id && store?.pixelInstallation?.status === "ACTIVE"
+      ? `product-conversion:${id}:${productId}:${report.key}`
+      : null,
+    () => getPixelBehaviorProduct(id!, productId, report.range),
+  );
+  const paid = useApiResource(
+    id ? `product-paid:${id}:${productId}:${report.key}` : null,
+    () => getUnifiedProductAdsDetail(id!, productId, report.range),
+  );
+  const commerce = useStoreResource<CommerceSnapshot>(
+    id
+      ? `/commerce/snapshot?${new URLSearchParams({ from: report.range.from!, to: report.range.to! })}`
+      : null,
+  );
   if (!store) return null;
-
-  if (product.loading && !product.data) {
-    return <div className="feature-page"><StatePanel eyebrow="PRODUCT" title="Loading product performance…" /></div>;
-  }
-  if (product.error || !product.data) {
-    return <div className="feature-page"><StatePanel tone="error" title="Product analytics could not be loaded." description={product.error ?? "Product not found."} action={<Link className="secondary-button" href="/app/products">Back to products</Link>} /></div>;
-  }
-
-  const data = product.data;
-  const item = data.product;
-  const variantSales = new Map((sales.data?.variants ?? []).filter((row) => row.variantId).map((row) => [row.variantId!, row]));
-
+  const d = product.data;
+  if (!d)
+    return (
+      <WorkspacePage title="Product" actions={report.control}>
+        <StatePanel
+          title={
+            product.loading
+              ? "Loading product…"
+              : "Product could not be loaded."
+          }
+          tone={product.error ? "error" : undefined}
+          action={<button onClick={() => void product.reload()}>Retry</button>}
+        />
+      </WorkspacePage>
+    );
+  const p = d.product;
+  const money = (v: number | string | null | undefined) =>
+    v == null ? "—" : formatMoney(v, d.currency);
+  const behaviorData = behavior.data?.current;
+  const pairs = (commerce.data?.pairs ?? []).filter(
+    (pair) => pair.a === productId || pair.b === productId,
+  );
+  const ads = paid.data?.mapping.evidence ?? [];
+  const variantById = new Map(
+    (variantSales.data?.variants ?? [])
+      .filter((v) => v.variantId)
+      .map((v) => [v.variantId!, v]),
+  );
+  const productCommerce = commerce.data?.products.find(
+    (p) => p.id === productId,
+  );
   return (
-    <div className="feature-page product-detail-page">
-      <PageHeader
-        eyebrow={`Product · ${item.status}`}
-        title={item.title}
-        description={`${item.vendor ?? "No vendor"}${item.productType ? ` · ${item.productType}` : ""} · ${item.variants.length} variant${item.variants.length === 1 ? "" : "s"}`}
-        actions={<><Link className="secondary-button" href="/app/products">← Products</Link><Link className="secondary-button" href={`/app/intelligence/product-ads/${productId}`}>Product × Ads</Link><button className="secondary-button" type="button" disabled={product.loading} onClick={() => void Promise.all([product.reload(), sales.reload(), media.reload(), history.reload(), behavior.reload(), sources.reload()])}>Refresh</button></>}
-      />
-
-      <section className="v1-context-bar">
-        <div className="v1-context-main"><SourceBadge source="SHOPIFY" /><strong>{data.window.current.from} → {data.window.current.to}</strong><span>Last 30 days</span></div>
-        <div className="v1-context-caveat"><span>Compared with</span><strong>{data.window.comparison.from} → {data.window.comparison.to}</strong></div>
-      </section>
-
-      <section className="v1-kpi-grid">
-        <AnalyticsKpi source="SHOPIFY" label="Net product revenue" value={formatMoney(data.current.netProductRevenue, data.currency)} change={data.change.netProductRevenue} detail={`${formatMoney(data.current.refunds, data.currency)} refunded`} />
-        <AnalyticsKpi source="SHOPIFY" label="Net units" value={formatNumber(data.current.netUnits)} change={data.change.netUnits} detail={`${formatNumber(data.current.orderCount)} orders`} />
-        <AnalyticsKpi source="SHOPIFY" label="Contribution before ads" value={data.current.contributionBeforeAds == null ? "Unavailable" : formatMoney(data.current.contributionBeforeAds, data.currency)} change={data.change.contributionBeforeAds} detail={`${formatPercent(data.current.costCoverage)} unit-cost coverage`} />
-        <AnalyticsKpi source="SHOPIFY" label="Current inventory" value={item.tracksInventory ? formatNumber(item.totalInventory) : "Untracked"} detail="Current Shopify quantity" />
-      </section>
-
-      <div className="v1-overview-grid">
-        <section className="v1-data-surface">
-          <div className="v1-data-toolbar"><div><span>Sales performance</span><h2>Net revenue over time</h2></div><SourceBadge source="SHOPIFY" /></div>
-          {data.daily.length ? (
-            <>
-            <div className="detail-chart"><SimpleLineChart height={230} labels={data.daily.map((day) => day.date)} series={[{key: "revenue", label: "Net revenue", values: data.daily.map((day) => day.netProductRevenue), tone: "commerce", format: (value) => formatMoney(value, data.currency)}]} yLabel={data.currency} /></div>
-            <details className="detail-disclosure"><summary>View daily sales breakdown <span>{data.daily.length} days</span></summary>
-            <div className="table-wrap detail-history-table"><table className="v1-analytics-table"><thead><tr><th>Date</th><th>Orders</th><th>Sold units</th><th>Refunded units</th><th>Net units</th><th>Net product revenue</th></tr></thead><tbody>
-              {data.daily.slice().reverse().map((day) => <tr key={day.date}><td>{formatDate(`${day.date}T00:00:00Z`)}</td><td>{formatNumber(day.orderCount)}</td><td>{formatNumber(day.soldUnits)}</td><td>{formatNumber(day.refundedUnits)}</td><td>{formatNumber(day.netUnits)}</td><td>{formatMoney(day.netProductRevenue, data.currency)}</td></tr>)}
-            </tbody></table></div>
-            </details></>
-          ) : <StatePanel title="No non-test product demand in the current window." />}
-        </section>
-
-        <aside className="v1-data-surface">
-          <div className="detail-product-identity"><ProductThumbnail src={media.data?.items[0]?.imageUrl} title={item.title} /><div><strong>{item.title}</strong><span>{item.vendor ?? "Shopify product"}</span></div><StatusBadge status={item.status} /></div>
-          <div className="provider-detail-row">
-            <div><span>Handle</span><strong>{item.handle ?? "—"}</strong></div>
-            <div><span>Inventory</span><strong>{item.tracksInventory ? "Tracked" : "Untracked"}</strong></div>
-            <div><span>Collections</span><strong>{formatNumber(item.collections.length)}</strong></div>
-            <div><span>Tags</span><strong>{formatNumber(item.tags.length)}</strong></div>
-          </div>
-          {item.collections.length ? <div className="scope-row"><span>Collections</span><div>{item.collections.map((collection) => <Link className="detail-tag" href={`/app/collections/${collection.id}`} key={collection.id}>{collection.title}</Link>)}</div></div> : null}
-          {item.tags.length ? <div className="scope-row"><span>Tags</span><div>{item.tags.slice(0, 16).map((tag) => <span className="detail-tag" key={tag}>{tag}</span>)}</div></div> : null}
-        </aside>
+    <WorkspacePage title={p.title} actions={report.control}>
+      <div className="report-breadcrumb">
+        <Link href="/app/products">Products</Link> / {p.title}
       </div>
-
-      <section className="surface-card table-surface product-variants-card">
-        <div className="surface-card-head"><div><span>Variants</span><h2>Sales and inventory by variant</h2></div><span className="surface-meta">{item.variants.length} variant{item.variants.length === 1 ? "" : "s"}</span></div>
-        {sales.error ? <StatePanel tone="error" title="Variant sales could not be loaded." description={sales.error} action={<button className="secondary-button" type="button" onClick={() => void sales.reload()}>Retry sales</button>} /> : null}
-        <div className="table-wrap">
-          <table className="premium-table">
-            <thead><tr><th>Variant</th><th>SKU</th><th>Net sales</th><th>Units sold</th><th>Price</th><th>Inventory</th><th>Availability</th></tr></thead>
-            <tbody>{item.variants.map((variant) => {
-              const sold = variantSales.get(variant.id);
-              return (
-                <tr key={variant.id}>
-                  <td><div className="table-primary"><strong>{variant.displayName ?? variant.title}</strong><span>{variant.sku ?? "No SKU"}</span></div></td>
-                  <td>{variant.sku ?? "—"}</td>
-                  <td>{sold ? formatMoney(sold.netSales, sales.data?.currencyCode ?? data.currency) : sales.loading ? "Loading…" : "—"}</td>
-                  <td>{sold ? formatNumber(sold.currentUnits) : sales.loading ? "…" : "—"}</td>
-                  <td>{formatMoney(variant.price, data.currency)}</td>
-                  <td>{item.tracksInventory ? formatNumber(variant.inventoryQuantity) : "Untracked"}</td>
-                  <td><StatusBadge status={variant.availableForSale ? "AVAILABLE" : "NOT AVAILABLE"} tone={variant.availableForSale ? "good" : "neutral"} /></td>
+      <div className="report-product-header">
+        <ProductThumbnail
+          title={p.title}
+          src={media.data?.items[0]?.imageUrl}
+        />
+        <div>
+          <StatusBadge status={p.status} />
+          <p className="report-note">
+            {p.vendor}
+            {p.productType ? ` · ${p.productType}` : ""}
+          </p>
+        </div>
+      </div>
+      <MetricStrip
+        items={[
+          {
+            label: "Net product sales",
+            value: money(d.current.netProductRevenue),
+            detail: <Delta compact value={d.change.netProductRevenue} />,
+          },
+          {
+            label: "Units sold",
+            value: formatNumber(d.current.netUnits),
+            tone: "info",
+          },
+          { label: "Orders", value: formatNumber(d.current.orderCount) },
+          {
+            label: "In stock",
+            value: p.tracksInventory
+              ? formatNumber(p.totalInventory)
+              : "Untracked",
+          },
+          { label: "Refunds", value: money(d.current.refunds), tone: "danger" },
+        ]}
+      />
+      <ReportGrid className="report-grid-wide">
+        <ReportPanel title="Net sales over time">
+          <div className="report-body">
+            <SimpleLineChart
+              height={220}
+              labels={d.daily.map((day) => day.date)}
+              series={[
+                {
+                  key: "sales",
+                  label: "Net product sales",
+                  values: d.daily.map((day) => day.netProductRevenue),
+                  tone: "commerce",
+                  format: (v) => money(v),
+                },
+              ]}
+            />
+          </div>
+        </ReportPanel>
+        <ReportPanel title="Product details">
+          <dl className="report-facts">
+            <div>
+              <dt>Price</dt>
+              <dd>
+                {p.variants.length === 1
+                  ? money(p.variants[0]!.price)
+                  : p.variants.length
+                    ? `${money(Math.min(...p.variants.map((v) => Number(v.price))))}–${money(Math.max(...p.variants.map((v) => Number(v.price))))}`
+                    : "—"}
+              </dd>
+            </div>
+            <div>
+              <dt>Variants</dt>
+              <dd>{p.variants.length}</dd>
+            </div>
+            <div>
+              <dt>Collections</dt>
+              <dd>{p.collections.map((c) => c.title).join(", ") || "—"}</dd>
+            </div>
+            <div>
+              <dt>Tags</dt>
+              <dd>{p.tags.join(", ") || "—"}</dd>
+            </div>
+            <div>
+              <dt>Contribution before ads</dt>
+              <dd>{money(d.current.contributionBeforeAds)}</dd>
+            </div>
+            <div>
+              <dt>Discounts</dt>
+              <dd>
+                {productCommerce
+                  ? money(productCommerce.current.discounts)
+                  : "—"}
+              </dd>
+            </div>
+            <div>
+              <dt>Product costs</dt>
+              <dd>{money(d.current.cogs)}</dd>
+            </div>
+          </dl>
+        </ReportPanel>
+      </ReportGrid>
+      <ReportPanel title="Variants">
+        <div className="report-table-wrap">
+          <table className="report-table">
+            <thead>
+              <tr>
+                <th>Variant</th>
+                <th>SKU</th>
+                <th>Price</th>
+                <th>Compare-at price</th>
+                <th>Net sales</th>
+                <th>Units sold</th>
+                <th>Stock</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {p.variants.map((v) => (
+                <tr key={v.id}>
+                  <td>{v.displayName ?? v.title}</td>
+                  <td>{v.sku ?? "—"}</td>
+                  <td>{money(v.price)}</td>
+                  <td>{money(v.compareAtPrice)}</td>
+                  <td>
+                    {variantById.has(v.id)
+                      ? formatMoney(
+                          variantById.get(v.id)!.netSales,
+                          variantSales.data?.currencyCode ?? d.currency,
+                        )
+                      : "—"}
+                  </td>
+                  <td>
+                    {variantById.has(v.id)
+                      ? formatNumber(variantById.get(v.id)!.currentUnits)
+                      : "—"}
+                  </td>
+                  <td>
+                    {p.tracksInventory
+                      ? formatNumber(v.inventoryQuantity)
+                      : "Untracked"}
+                  </td>
+                  <td>
+                    <StatusBadge
+                      status={v.availableForSale ? "AVAILABLE" : "UNAVAILABLE"}
+                    />
+                  </td>
                 </tr>
-              );
-            })}</tbody>
+              ))}
+            </tbody>
           </table>
         </div>
-      </section>
-
-      <div className="product-insight-grid">
-        <section className="v1-data-surface">
-          <div className="v1-data-toolbar"><div><span>Stock history</span><h2>Available inventory</h2></div><SourceBadge source="SHOPIFY" /></div>
-          {history.error ? <StatePanel tone="error" title="Stock history is unavailable." action={<button className="secondary-button" onClick={() => void history.reload()}>Retry</button>} /> : history.data?.points.length ? <div className="detail-chart"><SimpleLineChart height={210} labels={history.data.points.map((point) => point.date)} series={[{key: "stock", label: "Available units", values: history.data.points.map((point) => point.available), tone: "info"}]} yLabel="Units" /><p className="detail-caption">Latest observed balances carried forward between stock updates.</p></div> : <p className="detail-empty">{history.loading ? "Loading stock history…" : "No stock snapshots in this period."}</p>}
-        </section>
-        <section className="v1-data-surface">
-          <div className="v1-data-toolbar"><div><span>Storefront</span><h2>Product conversion</h2></div><Link className="text-action" href="/app/behavior?days=30">Explore →</Link></div>
-          {behavior.data ? <dl className="detail-funnel">
-            <div><dt>Product-view sessions</dt><dd>{formatNumber(behavior.data.current.productViewSessions)}</dd></div>
-            <div><dt>Added to cart</dt><dd>{formatNumber(behavior.data.current.addToCartSessions)}<small>{formatPercent(behavior.data.current.viewToCartRate)} of viewers</small></dd></div>
-            <div><dt>Started checkout</dt><dd>{formatNumber(behavior.data.current.checkoutStartSessions)}</dd></div>
-            <div><dt>Purchased</dt><dd>{formatNumber(behavior.data.current.linkedPurchaseSessions)}<small>{formatPercent(behavior.data.current.linkedPurchaseRate)} of sessions</small></dd></div>
-          </dl> : <p className="detail-empty">{behavior.error ? "Storefront behavior is temporarily unavailable." : behavior.loading ? "Loading observed sessions…" : "Connect Metrico Pixel to see product conversion."}</p>}
-        </section>
-        <section className="v1-data-surface">
-          <div className="v1-data-toolbar"><div><span>Demand sources</span><h2>Where visitors came from</h2></div></div>
-          {sources.data?.items.length ? <div className="detail-chart"><RankedBars items={sources.data.items.slice(0, 5).map((source) => ({label: source.source.replaceAll("_", " ").toLowerCase(), value: source.sessions, displayValue: formatNumber(source.sessions), tone: "info"}))} /></div> : <p className="detail-empty">{sources.error ? "Traffic sources are temporarily unavailable." : sources.loading ? "Loading traffic sources…" : "No first-touch traffic observed in this period."}</p>}
-        </section>
-      </div>
-
-      <section className="v1-source-footer"><div><span>Historical change</span><strong>{formatChange(data.change.netProductRevenue)} net product revenue vs comparison.</strong><small>Refund-linked product value and time-matched costs are handled by Metrico&apos;s commerce model.</small></div><SourceBadge source="SHOPIFY" /></section>
-    </div>
+      </ReportPanel>
+      <ReportGrid>
+        {behaviorData ? (
+          <MerchantBars
+            title="Storefront activity"
+            note="Visits with each shopping action"
+            points={[
+              {
+                label: "Product viewed",
+                value: behaviorData.productViewSessions,
+              },
+              { label: "Added to cart", value: behaviorData.addToCartSessions },
+              {
+                label: "Checkout started",
+                value: behaviorData.checkoutStartSessions,
+              },
+              {
+                label: "Purchased",
+                value: behaviorData.linkedPurchaseSessions,
+              },
+            ]}
+          />
+        ) : (
+          <ReportPanel title="Storefront activity">
+            <p className="report-empty">
+              {behavior.error
+                ? "Product activity could not be loaded."
+                : behavior.loading
+                  ? "Loading visits…"
+                  : "No product visits available."}
+            </p>
+          </ReportPanel>
+        )}
+        <ReportPanel title="Advertising for this product">
+          {paid.error ? (
+            <p className="report-error">
+              Advertising could not be loaded.{" "}
+              <button onClick={() => void paid.reload()}>Retry</button>
+            </p>
+          ) : (
+            <>
+              <dl className="report-facts">
+                <div>
+                  <dt>Ad spend ({paid.data?.currency ?? d.currency})</dt>
+                  <dd>
+                    {paid.data?.current.advertising.spend == null
+                      ? "—"
+                      : formatMoney(
+                          paid.data.current.advertising.spend,
+                          paid.data.currency,
+                        )}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Channel-reported sales</dt>
+                  <dd>
+                    {paid.data?.current.advertising.providerConversionValue ==
+                    null
+                      ? "—"
+                      : formatMoney(
+                          paid.data.current.advertising.providerConversionValue,
+                          paid.data.currency,
+                        )}
+                  </dd>
+                </div>
+              </dl>
+              <div className="report-table-wrap">
+                <table className="report-table">
+                  <thead>
+                    <tr>
+                      <th>Ad</th>
+                      <th>Campaign</th>
+                      <th>Promotes</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {ads.map((ad, index) => (
+                      <tr key={`${ad.ad.id}:${index}`}>
+                        <td>
+                          <Link href={`/app/ads/ads/${ad.ad.id}`}>
+                            {ad.ad.name}
+                          </Link>
+                        </td>
+                        <td>{ad.campaign?.name ?? "—"}</td>
+                        <td>
+                          {ad.mappingType === "SHARED"
+                            ? "Multiple products"
+                            : "This product"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {!ads.length ? (
+                  <p className="report-empty">
+                    {paid.loading
+                      ? "Loading ads…"
+                      : "No linked ads for this product."}
+                  </p>
+                ) : null}
+              </div>
+            </>
+          )}
+        </ReportPanel>
+      </ReportGrid>
+      <ReportGrid>
+        <ReportPanel title="Often bought with">
+          <div className="report-pairs">
+            {pairs.map((pair) => (
+              <div className="report-pair" key={`${pair.a}:${pair.b}`}>
+                <ProductIdentity
+                  productId={pair.a === productId ? pair.b : pair.a}
+                  title={pair.a === productId ? pair.bTitle : pair.aTitle}
+                />
+                <strong>{pair.orders} shared orders</strong>
+              </div>
+            ))}
+            {!pairs.length ? (
+              <p className="report-empty">
+                No product pairs in these orders yet.
+              </p>
+            ) : null}
+          </div>
+        </ReportPanel>
+        <ReportPanel title="Stock history">
+          {history.data?.points.length ? (
+            <div className="report-body">
+              <SimpleLineChart
+                height={160}
+                labels={history.data.points.map((p) => p.date)}
+                series={[
+                  {
+                    key: "stock",
+                    label: "Available stock",
+                    values: history.data.points.map((p) => p.available),
+                    tone: "info",
+                  },
+                ]}
+              />
+            </div>
+          ) : (
+            <p className="report-empty">
+              {history.loading
+                ? "Loading stock history…"
+                : history.error
+                  ? "Stock history could not be loaded."
+                  : "No stock history in this period."}
+            </p>
+          )}
+        </ReportPanel>
+      </ReportGrid>
+    </WorkspacePage>
   );
 }

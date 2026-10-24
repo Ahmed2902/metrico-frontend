@@ -130,15 +130,6 @@ function ConsentRequest({ requestId }: { requestId: string }) {
         </strong>{" "}
         {currentStore?.myshopifyDomain}
       </p>
-      <details>
-        <summary>Connection details</summary>
-        <p>
-          Assistant ID: <code>{data.client.id}</code>
-        </p>
-        <p>
-          Return address: <code>{data.redirectUri}</code>
-        </p>
-      </details>
       <ul className="developer-list">
         <li>
           Read Shopify sales, products, inventory, refunds and commerce
@@ -151,7 +142,10 @@ function ConsentRequest({ requestId }: { requestId: string }) {
         </li>
         <li>No advertising or commerce changes.</li>
       </ul>
-      <p>This approval request is temporary. Your approved connection has no scheduled expiry.</p>
+      <p>
+        This approval request is temporary. Your approved connection has no
+        scheduled expiry.
+      </p>
       {expired ? (
         <StatePanel
           tone="warning"

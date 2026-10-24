@@ -1,2 +1,11 @@
-import { EventsScreen } from "@/modules/conversions/EventsScreen";
-export default function Page() { return <EventsScreen />; }
+import {
+  redirectWorkspace,
+  type WorkspaceSearch,
+} from "@/shared/lib/workspace-redirect";
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: WorkspaceSearch;
+}) {
+  return redirectWorkspace("/app/integrations", searchParams);
+}

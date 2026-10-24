@@ -1,0 +1,141 @@
+const productMetrics = {
+  orderCount: 12,
+  soldUnits: 18,
+  refundedUnits: 2,
+  netUnits: 16,
+  productRevenue: 2400,
+  refunds: 220,
+  netProductRevenue: 2180,
+  cogs: 900,
+  costCoverage: 0.95,
+  contributionBeforeAds: 1280,
+};
+
+const productList = {
+  window: {
+    days: 30,
+    current: { from: "2026-08-22", to: "2026-09-20" },
+    comparison: { from: "2026-07-23", to: "2026-08-21" },
+  },
+  currency: "USD",
+  methodology: "SHOPIFY_PRODUCT_ECONOMICS",
+  pagination: { page: 1, limit: 50, total: 1, totalPages: 1 },
+  items: [
+    {
+      product: {
+        id: "product_1",
+        shopifyProductId: "gid://shopify/Product/111",
+        title: "Classic Black Hoodie",
+        handle: "classic-black-hoodie",
+        status: "ACTIVE",
+        vendor: "Metrico Goods",
+        productType: "Hoodies",
+        tracksInventory: true,
+        totalInventory: 21,
+      },
+      current: productMetrics,
+      comparison: {
+        ...productMetrics,
+        netProductRevenue: 1800,
+        orderCount: 10,
+      },
+      change: {
+        orderCount: 0.2,
+        soldUnits: 0.2,
+        refundedUnits: 0,
+        netUnits: 0.2,
+        productRevenue: 0.2,
+        refunds: 0,
+        netProductRevenue: 0.211,
+        cogs: 0,
+        costCoverage: 0,
+        contributionBeforeAds: 0.1,
+      },
+    },
+  ],
+};
+
+const productDetail = {
+  window: productList.window,
+  currency: "USD",
+  methodology: "SHOPIFY_PRODUCT_ECONOMICS",
+  product: {
+    ...productList.items[0].product,
+    tags: ["core"],
+    tracksInventory: true,
+    totalInventory: 21,
+    variants: [
+      {
+        id: "variant_s",
+        shopifyVariantId: "gid://shopify/ProductVariant/201",
+        title: "Small",
+        displayName: "Black / Small",
+        sku: "HOOD-BLK-S",
+        price: 120,
+        compareAtPrice: null,
+        availableForSale: true,
+        inventoryQuantity: 8,
+      },
+      {
+        id: "variant_l",
+        shopifyVariantId: "gid://shopify/ProductVariant/202",
+        title: "Large",
+        displayName: "Black / Large",
+        sku: "HOOD-BLK-L",
+        price: 120,
+        compareAtPrice: null,
+        availableForSale: true,
+        inventoryQuantity: 13,
+      },
+    ],
+    collections: [{ id: "collection_1", title: "Core", handle: "core" }],
+  },
+  current: productMetrics,
+  comparison: productList.items[0].comparison,
+  change: productList.items[0].change,
+  daily: [],
+};
+
+const productSales = {
+  product: { id: "product_1", title: "Classic Black Hoodie" },
+  window: { from: "2026-08-22", to: "2026-09-20" },
+  currencyCode: "USD",
+  summary: {
+    orderCount: 12,
+    orderedUnits: 18,
+    currentUnits: 16,
+    refundedUnits: 2,
+    grossSales: "2400",
+    refundedSales: "220",
+    netSales: "2180",
+  },
+  variants: [
+    {
+      variantId: "variant_s",
+      variantTitle: "Small",
+      sku: "HOOD-BLK-S",
+      orderCount: 5,
+      orderedUnits: 7,
+      currentUnits: 6,
+      refundedUnits: 1,
+      grossSales: "840",
+      refundedSales: "120",
+      netSales: "720",
+    },
+    {
+      variantId: "variant_l",
+      variantTitle: "Large",
+      sku: "HOOD-BLK-L",
+      orderCount: 7,
+      orderedUnits: 11,
+      currentUnits: 10,
+      refundedUnits: 1,
+      grossSales: "1560",
+      refundedSales: "100",
+      netSales: "1460",
+    },
+  ],
+  daily: [],
+};
+
+export { productMetrics, productList, productDetail, productSales };

@@ -1,2 +1,11 @@
-import { BusinessBriefScreen } from "@/modules/intelligence/components/BusinessBriefScreen";
-export default function Page() { return <BusinessBriefScreen showHistory />; }
+import {
+  redirectWorkspace,
+  type WorkspaceSearch,
+} from "@/shared/lib/workspace-redirect";
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: WorkspaceSearch;
+}) {
+  return redirectWorkspace("/app/overview", searchParams);
+}

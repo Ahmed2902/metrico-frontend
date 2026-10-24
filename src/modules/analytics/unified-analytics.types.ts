@@ -1,6 +1,7 @@
 import type { IntelligenceRecommendation } from "@/modules/intelligence/intelligence.types";
 
-export type UnifiedAdvertisingProvider = "ALL" | "META" | "TIKTOK" | "GOOGLE_ADS";
+export type UnifiedAdvertisingProvider =
+  "ALL" | "META" | "TIKTOK" | "GOOGLE_ADS";
 export type UnifiedProvider = Exclude<UnifiedAdvertisingProvider, "ALL">;
 export type UnifiedConfidence = "LOW" | "MEDIUM" | "HIGH";
 export type UnifiedQualityStatus = "HEALTHY" | "WARNING" | "BLOCKED";
@@ -15,12 +16,13 @@ export type UnifiedAnalyticsRange = {
 };
 
 export type UnifiedAnalyticsListQuery = UnifiedAnalyticsRange & {
+  entityId?: string;
   page?: number;
   limit?: number;
   campaignId?: string;
   groupId?: string;
   search?: string;
-  linkState?: 'ALL' | 'NEEDS_REVIEW' | 'LINKED';
+  linkState?: "ALL" | "NEEDS_REVIEW" | "LINKED";
 };
 
 export type UnifiedQualityItem = {
@@ -101,8 +103,16 @@ export type UnifiedOverview = {
   };
   accounts: UnifiedAdvertisingAccount[];
   counts: Record<string, number>;
-  providerEvidence: Array<UnifiedEvidenceRow & { provider: UnifiedProvider; currency: string | null; accountIds: string[] }>;
-  accountEvidence: Array<UnifiedEvidenceRow & { account: UnifiedAdvertisingAccount }>;
+  providerEvidence: Array<
+    UnifiedEvidenceRow & {
+      provider: UnifiedProvider;
+      currency: string | null;
+      accountIds: string[];
+    }
+  >;
+  accountEvidence: Array<
+    UnifiedEvidenceRow & { account: UnifiedAdvertisingAccount }
+  >;
   commerce: {
     current: Record<string, number | null>;
     comparison: Record<string, number | null>;
@@ -157,12 +167,18 @@ export type UnifiedPaidEntityIdentity = {
   effectiveStatus: string | null;
   account: UnifiedAdvertisingAccount;
   campaign?: { id: string; providerEntityId: string; name: string };
-  group?: { id: string; providerEntityId: string; kind: string; name: string } | null;
+  group?: {
+    id: string;
+    providerEntityId: string;
+    kind: string;
+    name: string;
+  } | null;
   metadata: Record<string, unknown>;
 };
 
 export type UnifiedPaidEntityItem = {
-  videoRetention?: import("@/modules/ads/ads-analytics.types").CreativeVideoRetention | null;
+  videoRetention?:
+    import("@/modules/ads/ads-analytics.types").CreativeVideoRetention | null;
   entity: UnifiedPaidEntityIdentity;
   currency: string | null;
   current: Omit<UnifiedMetrics, "reach" | "latestSyncedAt">;
@@ -223,7 +239,12 @@ export type UnifiedProductAdvertising = {
 };
 
 export type UnifiedProductAdsItem = {
-  product: { id: string; shopifyProductId: string; title: string; status: string };
+  product: {
+    id: string;
+    shopifyProductId: string;
+    title: string;
+    status: string;
+  };
   mapping: {
     confidence: number;
     merchantConfirmed: boolean;
@@ -238,9 +259,19 @@ export type UnifiedProductAdsItem = {
       confidence: number;
       evidence: Record<string, unknown> | null;
       merchantConfirmed: boolean;
-      ad: { id: string; providerEntityId: string; name: string; targetScope: string | null };
+      ad: {
+        id: string;
+        providerEntityId: string;
+        name: string;
+        targetScope: string | null;
+      };
       campaign?: { id: string; providerEntityId: string; name: string } | null;
-      group?: { id: string; providerEntityId: string; kind: string; name: string } | null;
+      group?: {
+        id: string;
+        providerEntityId: string;
+        kind: string;
+        name: string;
+      } | null;
     }>;
   };
   current: {
@@ -253,8 +284,17 @@ export type UnifiedProductAdsItem = {
       [key: string]: unknown;
     };
     advertising: UnifiedProductAdvertising;
-    storefront: { available: boolean; metrics: Record<string, number | null> | null };
-    inventory: { evidenceAvailable: boolean; available: number | null; unitsPerDay: number | null; daysCover: number | null; state: string };
+    storefront: {
+      available: boolean;
+      metrics: Record<string, number | null> | null;
+    };
+    inventory: {
+      evidenceAvailable: boolean;
+      available: number | null;
+      unitsPerDay: number | null;
+      daysCover: number | null;
+      state: string;
+    };
     intelligence: {
       contributionAfterAds: number | null;
       inventoryPressure: string;
@@ -265,14 +305,30 @@ export type UnifiedProductAdsItem = {
     };
   };
   comparison: {
-    commerce: { netProductRevenue: number | null; contributionBeforeAds: number | null; netUnits: number | null; [key: string]: unknown };
+    commerce: {
+      netProductRevenue: number | null;
+      contributionBeforeAds: number | null;
+      netUnits: number | null;
+      [key: string]: unknown;
+    };
     advertising: UnifiedProductAdvertising;
-    storefront: { available: boolean; metrics: Record<string, number | null> | null };
+    storefront: {
+      available: boolean;
+      metrics: Record<string, number | null> | null;
+    };
     intelligence: { contributionAfterAds: number | null };
   };
   change: {
-    commerce: { netProductRevenue: number | null; netUnits: number | null; contributionBeforeAds: number | null };
-    advertising: { spend: number | null; impressions: number | null; clicks: number | null };
+    commerce: {
+      netProductRevenue: number | null;
+      netUnits: number | null;
+      contributionBeforeAds: number | null;
+    };
+    advertising: {
+      spend: number | null;
+      impressions: number | null;
+      clicks: number | null;
+    };
     contributionAfterAds: number | null;
   };
 };
@@ -288,7 +344,10 @@ export type UnifiedProductAdsSummary = {
     ambiguousObservedSpend: number;
     mappingCoverage: number | null;
     missingAccountIds: string[];
-    exactMappedSpendByProvider: Array<{ provider: UnifiedProvider; spend: number }>;
+    exactMappedSpendByProvider: Array<{
+      provider: UnifiedProvider;
+      spend: number;
+    }>;
     unknownCurrencyAccountIds?: string[];
   };
   comparison: Record<string, unknown>;
@@ -311,12 +370,19 @@ export type UnifiedProductAdsList = {
   };
   methodology: Record<string, string>;
   summary: UnifiedProductAdsSummary;
-  dataQuality?: { unknownCurrencyAccountIds: string[]; totalAccountingAvailable: boolean };
+  dataQuality?: {
+    unknownCurrencyAccountIds: string[];
+    totalAccountingAvailable: boolean;
+  };
   items: UnifiedProductAdsItem[];
   pagination: Pagination;
 };
 
-export type UnifiedProductAdsDetail = Omit<UnifiedProductAdsList, "items" | "pagination"> & UnifiedProductAdsItem;
+export type UnifiedProductAdsDetail = Omit<
+  UnifiedProductAdsList,
+  "items" | "pagination"
+> &
+  UnifiedProductAdsItem;
 
 export type UnifiedDecisionResponse = {
   schemaVersion: string;
@@ -333,7 +399,13 @@ export type UnifiedDecisionResponse = {
     weightsAreProbabilities: false;
   };
   dataQuality: UnifiedOverview["dataQuality"];
-  evaluationBounds: { campaigns: number; groups: number; ads: number; products: number; truncated: boolean };
+  evaluationBounds: {
+    campaigns: number;
+    groups: number;
+    ads: number;
+    products: number;
+    truncated: boolean;
+  };
   limitations: string[];
 };
 

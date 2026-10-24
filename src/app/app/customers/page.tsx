@@ -1,5 +1,11 @@
-import { CustomersScreen } from "@/modules/analytics/components/CustomersScreen";
-
-export default function CustomersPage() {
-  return <CustomersScreen />;
+import {
+  redirectWorkspace,
+  type WorkspaceSearch,
+} from "@/shared/lib/workspace-redirect";
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: WorkspaceSearch;
+}) {
+  return redirectWorkspace("/app/reports", searchParams);
 }

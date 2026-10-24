@@ -1,5 +1,4 @@
-import { ReportsScreen } from "@/modules/reports/components/ReportsScreen";
-
-export default function ReportsPage() {
-  return <ReportsScreen />;
+import { CommerceReportingScreen } from "@/modules/analytics/components/CommerceReportingScreen";
+export default function Page() {
+  return <CommerceReportingScreen />;
 }

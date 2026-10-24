@@ -1,5 +1,11 @@
-import { InventoryIntelligenceSettingsScreen } from "@/modules/intelligence/components/InventoryIntelligenceSettingsScreen";
-
-export default function InventoryIntelligenceSettingsPage() {
-  return <InventoryIntelligenceSettingsScreen />;
+import {
+  redirectWorkspace,
+  type WorkspaceSearch,
+} from "@/shared/lib/workspace-redirect";
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: WorkspaceSearch;
+}) {
+  return redirectWorkspace("/app/inventory", searchParams);
 }

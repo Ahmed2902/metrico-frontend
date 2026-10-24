@@ -28,6 +28,9 @@ export function analyticsListPath(path: string, query: AccountScopedList = {}) {
     from: query.from,
     to: query.to,
     accountId: query.accountId,
+    collectionId: query.collectionId,
+    search: query.search,
+    status: query.status,
     page: query.page,
     limit: query.limit,
   });

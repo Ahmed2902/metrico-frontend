@@ -1,5 +1,11 @@
-import { InsightsScreen } from "@/modules/insights/components/InsightsScreen";
-
-export default function InsightsPage() {
-  return <InsightsScreen />;
+import {
+  redirectWorkspace,
+  type WorkspaceSearch,
+} from "@/shared/lib/workspace-redirect";
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: WorkspaceSearch;
+}) {
+  return redirectWorkspace("/app/overview", searchParams);
 }

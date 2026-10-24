@@ -1,5 +1,11 @@
-import { CollectionsScreen } from "@/modules/analytics/components/CollectionsScreen";
-
-export default function CollectionsPage() {
-  return <CollectionsScreen />;
+import {
+  redirectWorkspace,
+  type WorkspaceSearch,
+} from "@/shared/lib/workspace-redirect";
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: WorkspaceSearch;
+}) {
+  return redirectWorkspace("/app/products", searchParams);
 }
