@@ -4,7 +4,7 @@ import Link from "next/link";
 import { dataMode, subscribeDataMode } from "@/modules/demo/demo-mode";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
-import { syncShopifyStore, waitForShopifySync } from "@/modules/shopify/shopify.api";
+import { syncAllShopifyData } from "@/modules/shopify/shopify.api";
 import { relativeTime } from "@/shared/lib/format";
 import { useWorkspaceTheme } from "../workspace-theme";
 import { ShellIcon } from "./ShellIcon";
@@ -59,20 +59,10 @@ export function AppTopbar({
     setSyncStage("queued");
     setSyncError(null);
     try {
-      const accepted = await syncShopifyStore(store.id);
-      const result = await waitForShopifySync(store.id, accepted, {
-        onStatus: (status) => {
-          if (status.status.toUpperCase() === "PENDING") setSyncStage("queued");
-          else if (!["SUCCEEDED", "FAILED", "PARTIAL"].includes(status.status.toUpperCase())) setSyncStage("running");
-        },
+      await syncAllShopifyData(store.id, (status) => {
+        if (status.status.toUpperCase() !== "PENDING") setSyncStage("running");
       });
-      const terminalStatus = result.status.toUpperCase();
-
-      if (terminalStatus === "SUCCEEDED") {
-        markShopifySynced(store.id, result.finishedAt ?? undefined);
-      } else if (terminalStatus === "PARTIAL") {
-        setSyncError(result.lastError || "Shopify sync completed with warnings. Open Connections to review what needs attention.");
-      }
+      markShopifySynced(store.id);
     } catch (error) {
       setSyncError(error instanceof Error ? error.message : "Sync failed");
     } finally {
@@ -85,7 +75,7 @@ export function AppTopbar({
   const syncContext = syncStage === "queued"
     ? "Shopify sync queued"
     : syncStage === "running"
-      ? "Shopify sync in progress"
+      ? "Syncing Shopify products, inventory, orders and refunds"
       : syncError
         ? "Shopify sync needs attention"
         : active
@@ -125,7 +115,7 @@ export function AppTopbar({
           className="secondary-button stride-v2-sync-button"
           type="button"
           disabled={!active || syncing || mode === "demo"}
-          title={mode === "demo" ? "Switch to Live Data to synchronize Shopify." : undefined}
+          title={mode === "demo" ? "Switch to Live Data to synchronize Shopify." : "Sync Shopify products, inventory, orders and refunds"}
           onClick={() => void sync()}
           aria-busy={syncing}
         >

@@ -146,12 +146,12 @@ function ConsentRequest({ requestId }: { requestId: string }) {
           recommendations.
         </li>
         <li>
-          Stay connected between visits with renewable read-only access.
+          Stay connected until access is revoked, with automatic renewal.
           Removing store membership stops access.
         </li>
         <li>No advertising or commerce changes.</li>
       </ul>
-      <p>Expires: {new Date(data.expiresAt).toLocaleString()}</p>
+      <p>This approval request is temporary. Your approved connection has no scheduled expiry.</p>
       {expired ? (
         <StatePanel
           tone="warning"
