@@ -61,7 +61,8 @@ test("review channel and 90-day dates persist through marketing views", async ({
   await expect(page.getByLabel("Analytics period", { exact: true })).toHaveValue("LAST_90");
   await expect(page.getByRole("button", { name: /Snowboard collection/ })).toBeVisible();
   await expect.poll(() => calls.some(call => call.query.get("groupId") === ids.group && call.query.get("days") === "90")).toBe(true);
-  await expect(page.getByRole("link", { name: "Open this group’s ads" })).toBeVisible();
+  await expect(page.getByText("Weekend ride", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open this group’s ads" })).toHaveCount(0);
 });
 
 test("ad library uses a labeled product image fallback and stays inside the viewport", async ({ page }) => {
