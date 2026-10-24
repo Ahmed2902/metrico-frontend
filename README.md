@@ -1,191 +1,82 @@
-# Metrico Frontend
+# Metrico — Merchant Intelligence Frontend
 
-Merchant-facing frontend for Metrico V1 historical decision intelligence.
+**Shopify commerce analytics and TikTok advertising intelligence in a multi-tenant Next.js console.**
 
-Metrico keeps four evidence layers explicit instead of collapsing them into one metric:
+[Product website](https://metrico.live) · [Backend](https://github.com/Ahmed2902/Metrico-backend) · [Demo data specification](https://github.com/Ahmed2902/Metrico-backend/blob/main/docs/DEMO_DATA_MODE.md)
 
-1. Shopify commerce truth
-2. Meta/TikTok provider-attributed advertising evidence
-3. deterministic Product × Ads / shared-exposure evidence
-4. privacy-minimized Metrico Pixel behavior, journeys, and descriptive attribution
+> This source repository is **private**. Portfolio visitors without access should use the product website and project description, not a private GitHub link.
 
-V1 explains what happened, why the observed evidence matters, what to inspect next, and how trustworthy the conclusion is. It does **not** claim causal incrementality, forecasting, MMM optimization, or autonomous budget allocation.
+## Product experience
 
-## Stack
+- **Commerce:** sales, customers, products, inventory, locations, refunds and discounts.
+- **Marketing:** campaigns, ad groups, ads and Product × Ads evidence where supported.
+- **Intelligence:** product-level insights, performance context, data-quality limitations and next-step recommendations.
+- **Demo Data Mode:** read-only, clearly labeled TikTok campaign data linked to the signed-in store's real Shopify catalog. Simulated metrics are kept separate from real merchant revenue.
+- **Connections & settings:** authorized store/integration workflows, role-aware presentation and diagnostics.
 
-- Next.js 15 App Router
-- React 19
-- TypeScript
-- Tailwind/PostCSS plus feature-owned CSS
-- short-lived access tokens in memory + refresh-session cookie
-- backend APIs from `Ahmed2902/ShopifyBackend`
+Data from Shopify and advertising providers is deliberately distinguished. The interface does not claim to calculate causal incrementality or autonomous budget optimizations from descriptive data.
 
-## Local setup
+## Application architecture
 
-Requirements:
+```mermaid
+flowchart LR
+    Merchant["Merchant browser"] --> Next["Next.js App Router"]
+    Next --> UI["Commerce / Marketing / Intelligence modules"]
+    UI --> API["Metrico Express API"]
+    API --> Shopify["Shopify commerce data"]
+    API --> Ads["TikTok advertising data"]
+    API --> Pg[("PostgreSQL / Prisma")]
+    UI -. Demo selected .-> Demo["Demo read contracts"]
+    Demo --> Isolated[("Isolated PGlite dataset (backend)")]
+```
 
-- Node.js 22
-- Metrico backend on port `3001`
-- Shopify development store for provider E2E testing
+The frontend is responsible for presentation, routes, authentication state, query caching and live/demo-mode distinctions. The backend enforces store membership, subscription and safe read-only demo semantics.
+
+## Technology
+
+Next.js 15, React 19, TypeScript, CSS/Tailwind, Sentry, Playwright, Jest-compatible Node-based scripts, GitHub Actions and containerized deployment. See `package.json` for precise versions.
+
+## Local development
+
+Requirements: **Node.js 22**, a running Metrico backend and a Shopify development store for provider integration testing.
 
 Create `.env.local`:
 
 ```bash
 NEXT_PUBLIC_API_URL=http://localhost:3001
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
-NEXT_PUBLIC_SUPPORT_EMAIL=
-# Optional provider-agnostic landing analytics receiver.
-NEXT_PUBLIC_ANALYTICS_ENDPOINT=
+# The Shopify client key is public, never expose Shopify client secrets:
+NEXT_PUBLIC_SHOPIFY_API_KEY=your-public-development-key
 ```
 
 Then:
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-Frontend: `http://localhost:3000`
-
-The backend must allow the exact frontend origin through CORS.
-
-## Shopify OAuth callback bridge
-
-Shopify requires the OAuth `redirect_uri` host to match the configured app host. The frontend therefore owns the public callback bridge and forwards the untouched query to the backend for HMAC/state verification and token exchange.
-
-Local development:
-
-```text
-App URL:
-http://localhost:3000
-
-Allowed redirection URL:
-http://localhost:3000/api/shopify/callback
-```
-
-The frontend bridge forwards to:
-
-```text
-http://localhost:3001/v1/integrations/shopify/callback
-```
-
-Production uses the same pattern with the stable HTTPS frontend origin. `NEXT_PUBLIC_API_URL` may still point to a separate backend host.
-
-## Current merchant surfaces
-
-### Shopify
-
-- connect / reconnect
-- catalog, variants, inventory, locations
-- orders, refunds, historical order backfill
-- sync/reconciliation status
-- Owner/Admin privacy data-request export review
-
-### Advertising
-
-- Meta OAuth, account/catalog configuration, sync and tracking setup
-- Meta campaign, ad-set, ad, creative, Product × Ads and mapping-review surfaces
-- TikTok OAuth/configuration/sync and bounded monitor where provider access is enabled
-- provider-attributed evidence remains labelled as provider evidence
-
-### Metrico Pixel
-
-- install / repair and provider status
-- operational ingestion/worker health for Owner/Admin
-- behavioral overview, products, collections and privacy-normalized landing pages
-- session explorer and pseudonymous visitor journeys
-- first/last/assist/path descriptive attribution
-- exact Meta-ad touch and mapping evidence
-
-### Intelligence
-
-- historical overview and performance
-- deterministic opportunities, risks and recommendations
-- evidence quality / limitations
-- inventory trust settings
-- data-quality and freshness surfaces
-
-## Application architecture
-
-Route files remain thin; feature modules own UI, contracts, and business-facing behavior.
-
-```text
-src/
-  app/                    # routing / route boundaries
-  modules/
-    auth/
-    session/
-    shell/
-    shopify/
-    advertising/
-    ads/
-    analytics/
-    intelligence/
-    pixel/
-    integrations/
-    products/
-    inventory/
-    orders/
-    locations/
-    reports/
-    recommendations/
-    landing/
-  shared/
-    components/ui/
-    hooks/
-    lib/
-```
-
-Frontend modules consume stable backend business APIs rather than re-implementing provider logic in the browser.
-
-## Data boundaries
-
-The frontend must preserve backend truth boundaries:
-
-- Shopify orders/revenue/refunds/inventory are commerce truth.
-- Meta/TikTok conversions and ROAS remain provider-attributed claims.
-- shared/multi-product exposure never invents per-product spend allocation.
-- Metrico Pixel behavior/attribution is observed first-party evidence, not commerce truth and not causal lift.
-- current-velocity inventory cover is not a forecast.
-- recommendations are deterministic/read-only in V1 and expose evidence, limitations and confidence.
-
-## Landing analytics
-
-The current conversion vocabulary includes events such as:
-
-- `landing_view`
-- `hero_install_click`
-- `hero_demo_click`
-- `product_understanding_view`
-- `campaign_intelligence_view`
-- `creative_intelligence_view`
-- `pricing_view`
-- `pricing_cta_click`
-- `signup_started`
-- `shopify_connect_started`
-- `shopify_connected`
-- `meta_connect_started`
-- `meta_connected`
-- `first_insight_viewed`
-- `first_recommendation_viewed`
-
-No network analytics call is made unless `NEXT_PUBLIC_ANALYTICS_ENDPOINT` is configured.
-
-## Verification
-
-Before external-provider testing:
+Open `http://localhost:3000`. The backend must allow the exact frontend origin via CORS.
 
 ```bash
 npm run lint
 npm run typecheck
 npm run build
-npm run test:readiness
 ```
 
-For the full browser suite:
+The Shopify OAuth callback bridge lives in the frontend and forwards the untouched Shopify callback query to the backend for signature/state verification and token exchange. Set the authorized redirect URL consistently in the Shopify app.
 
-```bash
-npm run test:e2e
-```
+## Code map
 
-Then follow `docs/INTENSIVE_TESTING_CHECKLIST.md` against the real backend/test-store environment. The backend production rollout order lives in `ShopifyBackend/docs/V1_PRODUCTION_ROLLOUT_RUNBOOK.md`.
+- `src/app/` — Next.js route boundaries, layouts and callback handlers.
+- `src/modules/` — merchant-facing domain features.
+- `src/shared/` — reusable UI, client utilities and shared contracts.
+- `tests/` — unit and end-to-end suites.
+- `docs/` — implementation and operational notes.
+- `.github/workflows/` — CI and image publication.
+
+## Portfolio engineering story
+
+The interesting problem is not simply drawing charts. It is handling **multiple sources of evidence** without overstating certainty: Shopify represents commerce truth, advertising providers report their own attribution, and demo data remains explicitly simulated and isolated. The user experience makes those distinctions understandable to merchants.
+
+**Developer:** [Ahmed Abdelrahman](https://github.com/Ahmed2902)
