@@ -52,9 +52,7 @@ export const primaryNav: NavItem[] = [
       { label: "Products", href: "/app/products" },
       { label: "Collections", href: "/app/collections" },
       { label: "Inventory", href: "/app/inventory" },
-      { label: "Availability & runway", href: "/app/inventory/availability" },
       { label: "Orders", href: "/app/orders" },
-      { label: "Locations", href: "/app/locations" },
     ],
   },
   {
@@ -62,10 +60,9 @@ export const primaryNav: NavItem[] = [
     href: "/app/analytics",
     icon: "analytics",
     children: [
-      { label: "Performance", href: "/app/analytics" },
+      { label: "Overview", href: "/app/analytics" },
       { label: "Products", href: "/app/analytics/products" },
-      { label: "Acquisition", href: "/app/analytics/acquisition" },
-      { label: "Inventory", href: "/app/analytics/inventory" },
+      { label: "Customers", href: "/app/analytics/acquisition" },
       // Secondary analysis lives in the shared Analytics “More analysis” control.
       // Deep routes remain valid; keep the sidebar focused on four primary jobs.
     ],
@@ -194,4 +191,3 @@ export function allNavItems() {
     ...supportNav,
   ];
 }
-

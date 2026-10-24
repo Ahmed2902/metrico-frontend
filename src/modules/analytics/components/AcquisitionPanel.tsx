@@ -1,4 +1,6 @@
 "use client";
+import { marketingFeatures } from "@/shared/config/features";
+import { isLaunchProviderVisible } from "../launch-advertising-policy";
 import { useState } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
 import { getBillingState } from "@/modules/billing/billing.api";
@@ -37,8 +39,9 @@ export function AcquisitionPanel() {
   );
   const [channel, setChannel] = useState("");
   if (!store || !billing.data?.accessActive) return null;
+  const visibleItems = (report.data?.items ?? []).filter(item => isLaunchProviderVisible(item.provider ?? item.channel.toUpperCase(), marketingFeatures));
   const channels = [
-    ...new Set(report.data?.items?.map((item) => item.channel) ?? []),
+    ...new Set(visibleItems.map((item) => item.channel)),
   ];
   return (
     <section
@@ -85,7 +88,7 @@ export function AcquisitionPanel() {
       ) : null}
       {report.loading && !report.data ? (
         <p role="status">Loading acquisition channels…</p>
-      ) : report.data?.items?.length === 0 ? (
+      ) : visibleItems.length === 0 ? (
         <p>
           Channels will appear after Metrico records permitted storefront visits.
         </p>
@@ -102,7 +105,7 @@ export function AcquisitionPanel() {
             </tr>
           </thead>
           <tbody>
-            {report.data?.items
+            {visibleItems
               ?.filter((item) => !channel || item.channel === channel)
               .map((item) => (
                 <tr key={`${item.channel}:${item.provider}:${item.paid}`}>
@@ -143,7 +146,7 @@ export function AcquisitionPanel() {
           ? "Showing the latest 10,000 observed touches. "
           : ""}
         Touches are visits in a journey, not unique customers or proof an ad
-        caused a sale. Google click evidence without a confirmed channel appears
+        caused a sale. Click evidence without a confirmed channel appears
         as other paid traffic.
       </p>
     </section>

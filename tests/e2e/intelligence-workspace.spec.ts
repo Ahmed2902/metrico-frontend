@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Request } from "@playwright/test";
-import { installSignedInApiMock, testStore } from "./helpers/mock-api";
+import { openWorkspaceNavigation, installSignedInApiMock, testStore } from "./helpers/mock-api";
 import { commerceSnapshot } from "./helpers/commerce-fixture";
 import {
   unifiedDecisionResponse,
@@ -266,8 +266,8 @@ test("channel and date choices reach the API and remain when navigating Intellig
   await page.goto("/app/intelligence");
   await page
     .getByLabel("Intelligence channel", { exact: true })
-    .selectOption("GOOGLE_ADS");
-  await expect(page).toHaveURL(/provider=GOOGLE_ADS/);
+    .selectOption("TIKTOK");
+  await expect(page).toHaveURL(/provider=TIKTOK/);
   await page
     .getByLabel("Analytics period", { exact: true })
     .selectOption("LAST_90");
@@ -276,16 +276,17 @@ test("channel and date choices reach the API and remain when navigating Intellig
       calls.some(
         (item) =>
           item.path.endsWith("/unified/decisions") &&
-          item.query.get("provider") === "GOOGLE_ADS" &&
+          item.query.get("provider") === "TIKTOK" &&
           item.query.get("days") === "90",
       ),
     )
     .toBe(true);
+  await openWorkspaceNavigation(page);
   await page
     .getByRole("navigation", { name: "Intelligence views" })
     .getByRole("link", { name: "Business brief" })
     .click();
-  await expect(page).toHaveURL(/provider=GOOGLE_ADS/);
+  await expect(page).toHaveURL(/provider=TIKTOK/);
   await expect(
     page.getByLabel("Analytics period", { exact: true }),
   ).toHaveValue("LAST_90");
@@ -428,11 +429,13 @@ test("three Intelligence pages use the workspace theme and fit desktop and mobil
   ]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await openWorkspaceNavigation(page);
     await expect(
       page
         .getByRole("navigation", { name: "Intelligence views" })
         .getByRole("link"),
     ).toHaveCount(3);
+    if ((page.viewportSize()?.width ?? 1280) < 961) await page.keyboard.press("Escape");
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth + 1,

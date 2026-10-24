@@ -1,4 +1,4 @@
-import type { Page, Request } from "@playwright/test";
+import { expect, type Page, type Request } from "@playwright/test";
 import type { BillingState } from "@/modules/billing/billing.api";
 
 const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL?.trim() || "http://localhost:3001").replace(/\/$/, "");
@@ -127,6 +127,8 @@ export async function installApiMock(
     let response: MockApiResponse;
     if (resolver) {
       response = typeof resolver === "function" ? await resolver(request) : resolver;
+    } else if (authenticatedFixture && key === "POST /v1/auth/dev-session") {
+      response = { json: { ...testSession, storeId: testStore.id } };
     } else if (authenticatedFixture && key === "POST /v1/integrations/shopify/session/bootstrap") {
       response = { json: { store: { id: testStore.id, shop: testStore.myshopifyDomain }, user: { id: testUser.id, shopifyUserId: "123", role: "OWNER" } } };
     } else if (key === "GET /v1/auth/csrf") {
@@ -166,4 +168,12 @@ export async function installSignedInApiMock(
     "GET /v1/stores": { json: { stores: [testStore] } },
     ...overrides,
   });
+}
+
+export async function openWorkspaceNavigation(page: Page) {
+  if ((page.viewportSize()?.width ?? 1280) >= 961) return;
+  const trigger = page.getByRole("button", { name: "Open navigation", exact: true });
+  await expect(trigger).toBeVisible();
+  if (await trigger.getAttribute("aria-expanded") !== "true") await trigger.click();
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
 }

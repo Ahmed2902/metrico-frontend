@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { installSignedInApiMock } from "./helpers/mock-api";
+import { openWorkspaceNavigation, installSignedInApiMock } from "./helpers/mock-api";
 import { commerceSnapshot } from "./helpers/commerce-fixture";
 import { dashboard } from "./helpers/home-fixture";
 
@@ -28,7 +28,8 @@ test("original dashboard and Commerce navigation remain the main UI in both them
   // The existing theme control remains available; all original charts use shared theme tokens.
   await page.goto("/app/products");
   await expect(page.getByRole("heading", { name: "Products", exact: true })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Commerce views" }).getByRole("link", { name: "Availability & runway" })).toBeVisible();
+  await openWorkspaceNavigation(page);
+  await expect(page.getByRole("navigation", { name: "Commerce views" }).getByRole("link", { name: "Inventory", exact: true })).toBeVisible();
 });
 
 test("old duplicate screen URLs resolve to the single canonical UI", async ({ page }) => {

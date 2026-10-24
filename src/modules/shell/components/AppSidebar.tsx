@@ -50,15 +50,10 @@ export function AppSidebar({ open = false, onClose }: { open?: boolean; onClose?
         <section className="stride-nav-group">
           <span className="stride-v2-nav-label">Workspace</span>
           <div className="stride-v2-nav-list">
-            {primaryNav.map((item) => (
-              <NavLink
-                key={item.href}
-                item={item}
-                href={scopedWorkspaceHref(item.href, searchParams)}
-                active={activeHref === item.href}
-                onNavigate={onClose}
-              />
-            ))}
+            {primaryNav.map(item => <div key={item.href} className="merchant-sidebar-group">
+              <NavLink item={item} href={scopedWorkspaceHref(item.href, searchParams)} active={activeHref === item.href} onNavigate={onClose} />
+              {activeHref === item.href && !pathname.startsWith("/app/events") && item.children?.length ? <nav className="merchant-sidebar-children" aria-label={`${item.label} views`}>{item.children.map(child => <Link key={child.href} href={scopedWorkspaceHref(child.href, searchParams)} aria-current={pathname === child.href ? "page" : undefined} onClick={onClose}>{child.label}</Link>)}</nav> : null}
+            </div>)}
           </div>
         </section>
 
@@ -122,8 +117,9 @@ type ReadonlyURLSearchParamsLike = Pick<URLSearchParams, "get">;
 function supportsPaidScope(href: string) {
   return href === "/app/overview"
     || href.startsWith("/app/analytics")
-    || href === "/app/ads"
-    || href === "/app/intelligence"
+    || href.startsWith("/app/ads")
+    || href.startsWith("/app/intelligence")
+    || href === "/app/insights"
     || href === "/app/settings/data-quality";
 }
 

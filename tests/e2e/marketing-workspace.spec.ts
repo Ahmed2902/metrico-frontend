@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Request } from "@playwright/test";
-import { installSignedInApiMock, testStore } from "./helpers/mock-api";
+import { openWorkspaceNavigation, installSignedInApiMock, testStore } from "./helpers/mock-api";
 import { unifiedHome } from "./helpers/home-fixture";
 
 const scopePath = `/v1/stores/${testStore.id}`;
@@ -39,27 +39,27 @@ async function setup(page: Page, { linked = true, role = "OWNER", failSave = fal
     [`GET ${scopePath}/analytics/advertising/unified/groups`]: list("GROUP"),
     [`GET ${scopePath}/analytics/advertising/unified/ads`]: list("AD"),
     [`GET ${scopePath}/analytics/advertising/unified/daily`]: request => label(request, { window: reportWindow, points: [], accounts: [account] }),
-    [`GET ${scopePath}/analytics/products/catalog`]: request => label(request, { items: [{ id: ids.product, title: "The Complete Snowboard", imageUrl: "https://cdn.shopify.com/marketing-test.jpg" }], pagination }),
+    [`GET ${scopePath}/analytics/products/catalog`]: request => label(request, { items: [{ id: ids.product, title: "The Complete Snowboard", imageUrl: "https://cdn.shopify.com/marketing-test.jpg" }, { id: "ffffffff-ffff-4fff-8fff-ffffffffffff", title: "Winter wax", imageUrl: null }], pagination }),
     [`GET ${scopePath}/analytics/products/${ids.product}`]: request => label(request, { product: { id: ids.product, title: "The Complete Snowboard", variants: [{ id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee", title: "Snow · 154 cm" }] } }),
     [`PUT ${scopePath}/integrations/tiktok/mappings/ads/external-ad`]: request => { record(request); saved = true; return failSave ? { status: 403, json: { error: { code: "FORBIDDEN", message: "Only admins can edit product links." } } } : { json: { productId: ids.product } }; },
   });
   return calls;
 }
 
-test("live channels and 90-day dates persist through marketing views", async ({ page }) => {
+test("review channel and 90-day dates persist through marketing views", async ({ page }) => {
   const calls = await setup(page);
   await page.goto("/app/ads");
   await expect(page.getByRole("heading", { name: "Your marketing at a glance" })).toBeVisible();
-  await expect(page.getByLabel("Marketing channel")).toHaveValue("ALL");
-  await page.getByLabel("Marketing channel").selectOption("META");
-  await expect(page).toHaveURL(/provider=META/);
+  await expect(page.getByLabel("Marketing channel")).toHaveValue("TIKTOK");
+  await page.getByLabel("Marketing channel").selectOption("TIKTOK");
+  await expect(page).toHaveURL(/provider=TIKTOK/);
   await page.getByLabel("Analytics period", { exact: true }).selectOption("LAST_90");
-  await expect.poll(() => calls.some(call => call.query.get("provider") === "META" && call.query.get("days") === "90")).toBe(true);
+  await expect.poll(() => calls.some(call => call.query.get("provider") === "TIKTOK" && call.query.get("days") === "90")).toBe(true);
+  await openWorkspaceNavigation(page);
   await page.getByRole("navigation", { name: "Marketing views" }).getByRole("link", { name: "Campaigns", exact: true }).click();
-  await expect(page.getByLabel("Marketing channel")).toHaveValue("META");
+  await expect(page.getByLabel("Marketing channel")).toHaveValue("TIKTOK");
   await expect(page.getByLabel("Analytics period", { exact: true })).toHaveValue("LAST_90");
   await expect(page.getByRole("button", { name: /Snowboard collection/ })).toBeVisible();
-  await page.getByText("Broad audience", { exact: false }).first().click();
   await expect.poll(() => calls.some(call => call.query.get("groupId") === ids.group && call.query.get("days") === "90")).toBe(true);
   await expect(page.getByRole("link", { name: "Open this group’s ads" })).toBeVisible();
 });
@@ -78,11 +78,11 @@ test("product links save the selected product and variant through the TikTok map
   await page.goto("/app/ads/product-links?provider=TIKTOK");
   await page.getByRole("radio", { name: "The Complete Snowboard", exact: true }).check();
   await page.getByLabel("Product variant", { exact: true }).selectOption("eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee");
-  await page.getByRole("button", { name: "Confirm product link", exact: true }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Product link confirmed" })).toBeVisible();
+  await page.getByRole("button", { name: "Save ad target", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Ad target saved" })).toBeVisible();
   const put = calls.find(call => call.method === "PUT");
-  expect(JSON.parse(put!.body!)).toEqual({ productId: ids.product, variantId: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee" });
-  await expect(page.getByText("Currently linked", { exact: true })).toBeVisible();
+  expect(JSON.parse(put!.body!)).toEqual({ targetType: "SINGLE_PRODUCT", products: [{ productId: ids.product, variantId: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee" }] });
+  await expect(page.getByRole("group", { name: "Ad target type" })).toBeVisible();
 });
 
 test("demo stays TikTok-only and read-only even when the URL requests another channel", async ({ page }) => {
@@ -91,7 +91,7 @@ test("demo stays TikTok-only and read-only even when the URL requests another ch
   await page.goto("/app/ads/product-links?provider=META");
   await expect(page.getByLabel("Marketing channel")).toHaveValue("TIKTOK");
   await expect(page.getByLabel("Marketing channel").locator("option")).toHaveCount(1);
-  await expect(page.getByRole("button", { name: "Confirm product link", exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Save ad target", exact: true })).toBeDisabled();
   await expect(page.getByText(/Demo Data is read-only/)).toBeVisible();
   expect(calls.filter(call => call.path.endsWith("/ads")).every(call => call.query.get("provider") === "TIKTOK" && call.demo)).toBe(true);
   expect(calls.some(call => call.method === "PUT")).toBe(false);
@@ -100,8 +100,8 @@ test("demo stays TikTok-only and read-only even when the URL requests another ch
 test("read-only store members cannot save product links", async ({ page }) => {
   const calls = await setup(page, { role: "VIEWER" });
   await page.goto("/app/ads/product-links");
-  await expect(page.getByRole("button", { name: "Confirm product link", exact: true })).toBeDisabled();
-  await expect(page.getByText("Only store owners and admins can change product links.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save ad target", exact: true })).toBeDisabled();
+  await expect(page.getByText("Only store owners and admins can change ad targets.")).toBeVisible();
   expect(calls.some(call => call.method === "PUT")).toBe(false);
 });
 
@@ -109,7 +109,7 @@ test("server permission errors leave the selected product visible for retry", as
   await setup(page, { linked: false, failSave: true });
   await page.goto("/app/ads/product-links?provider=TIKTOK");
   await page.getByRole("radio", { name: "The Complete Snowboard", exact: true }).check();
-  await page.getByRole("button", { name: "Confirm product link", exact: true }).click();
+  await page.getByRole("button", { name: "Save ad target", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Only admins can edit" })).toBeVisible();
   await expect(page.getByRole("radio", { name: "The Complete Snowboard", exact: true })).toBeChecked();
 });
@@ -127,4 +127,36 @@ test("all four marketing screens follow the workspace theme without horizontal o
   await expect(page.locator("html")).toHaveAttribute("data-stride-theme", "dark");
   await expect.poll(() => page.getByLabel("Marketing channel").evaluate(element => Number(getComputedStyle(element).backgroundColor.match(/\d+/)?.[0]))).toBeLessThan(70);
   if (process.env.MARKETING_SCREENSHOTS === "1") await page.screenshot({ path: `/tmp/marketing-previews/${info.project.name}-product-links-dark.png`, fullPage: true, animations: "disabled" });
+});
+
+test("page targets save a URL without assigning a product", async ({ page }) => {
+  const calls = await setup(page, { linked: false });
+  await page.goto("/app/ads/product-links?provider=META");
+  await expect(page.getByLabel("Marketing channel")).toHaveValue("TIKTOK");
+  await expect(page.getByLabel("Marketing channel").locator('option')).toHaveText(["TikTok"]);
+  await page.getByRole("button", { name: "Landing page", exact: true }).click();
+  await page.getByLabel("Ad landing page URL").fill("https://store.myshopify.com/pages/winter");
+  await page.getByRole("button", { name: "Save ad target", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Ad target saved" })).toBeVisible();
+  expect(JSON.parse(calls.find(call => call.method === "PUT")!.body!)).toEqual({ targetType: "LANDING_PAGE", landingPageUrl: "https://store.myshopify.com/pages/winter" });
+});
+
+test("multi-product targets save every selected product", async ({ page }) => {
+  const calls = await setup(page, { linked: false });
+  await page.goto("/app/ads/product-links?provider=TIKTOK");
+  await page.getByRole("button", { name: "Multiple products", exact: true }).click();
+  await page.getByRole("checkbox", { name: "The Complete Snowboard", exact: true }).check();
+  await expect(page.getByRole("button", { name: "Save ad target", exact: true })).toBeDisabled();
+  await page.getByRole("checkbox", { name: "Winter wax", exact: true }).check();
+  await page.getByRole("button", { name: "Save ad target", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Ad target saved" })).toBeVisible();
+  expect(JSON.parse(calls.find(call => call.method === "PUT")!.body!)).toEqual({ targetType: "MULTI_PRODUCT", products: [{ productId: ids.product, variantId: null }, { productId: "ffffffff-ffff-4fff-8fff-ffffffffffff", variantId: null }] });
+});
+test("Creatives shows imported ad media instead of asking for unavailable normalized assets", async ({ page }) => {
+  const calls = await setup(page);
+  await page.goto("/app/ads/creatives?provider=TIKTOK");
+  await expect(page.getByRole("heading", { name: "Creatives", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Weekend ride" })).toBeVisible();
+  expect(calls.some(call => call.path.endsWith('/advertising/unified/ads'))).toBe(true);
+  expect(calls.some(call => call.path.endsWith('/advertising/unified/creatives'))).toBe(false);
 });

@@ -1,5 +1,8 @@
 "use client";
 
+import { CommerceAnalysisPanel } from "./CommerceAnalysisPanel";
+import { CustomersScreen } from "./CustomersScreen";
+import { AcquisitionPanel } from "./AcquisitionPanel";
 import Link from "next/link";
 import { AnalyticsSectionNav } from "./AnalyticsSectionNav";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -116,7 +119,7 @@ export function ProviderNeutralAnalyticsScreen({ view }: { view: ProviderNeutral
     <div className="feature-page analytics-page provider-neutral-analytics-page">
       <PageHeader
         eyebrow={`Analytics · ${period.label}`}
-        title={view === "overview" ? "Performance analytics" : "Acquisition analytics"}
+        title={view === "overview" ? "Performance analytics" : "Customers"}
         description={view === "overview"
           ? "Shopify commerce truth and provider-neutral paid-media evidence in one period-over-period operating view."
           : "Compare paid-demand evidence across connected providers without collapsing provider attribution into Shopify customer truth."}
@@ -140,6 +143,11 @@ export function ProviderNeutralAnalyticsScreen({ view }: { view: ProviderNeutral
           ? <PerformanceView dashboard={dashboard.data} paid={paid.data} daily={daily.data} currency={activeCurrency} />
           : <AcquisitionView dashboard={dashboard.data} paid={paid.data} daily={daily.data} customers={customers.data} customerLoading={customers.loading} customerError={customers.error} currency={activeCurrency} />
       ) : null}
+      {view === "overview" ? <section className="merchant-report-stack" aria-label="Complete sales analysis">
+        <CommerceAnalysisPanel view="sales" embedded selectedPeriod={period} />
+        <CommerceAnalysisPanel view="refunds" embedded selectedPeriod={period} />
+        <CommerceAnalysisPanel view="discounts" embedded selectedPeriod={period} />
+      </section> : <><CustomersScreen embedded range={period.range} /><AcquisitionPanel /></>}
     </div>
   );
 }

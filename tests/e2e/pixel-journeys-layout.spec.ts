@@ -25,12 +25,12 @@ test("Journeys index opens a retained visitor journey and its session", async ({
       interpretation: "Observed visitor sequence", sessions: [session],
     } },
   });
-  await page.goto("/app/behavior/journeys");
+  await page.goto("/app/behavior/sessions");
   await expect(page.getByRole("heading", { name: "Sessions", exact: true })).toBeVisible();
-  await page.locator('a[href="/app/behavior/journeys/visitor_layout"]').click();
-  await expect(page.getByRole("heading", { name: "Visitor visitor_layout" })).toBeVisible();
-  await page.getByRole("link", { name: "Inspect session" }).click();
+  await page.getByRole("button", { name: "Show visit below", exact: true }).click();
+  await expect(page).toHaveURL(/\/app\/behavior\/sessions$/);
   await expect(page.getByRole("heading", { name: "Observed touches" })).toBeVisible();
+  await expect(page.getByLabel("Traffic source").locator('option')).not.toContainText(["Meta", "Google"]);
   await page.setViewportSize({ width: 1900, height: 1000 });
   const cards = await page.locator(".pixel-session-detail .v1-kpi").evaluateAll((elements) => elements.map((element) => Math.round(element.getBoundingClientRect().top)));
   expect(new Set(cards).size).toBe(1);

@@ -1,6 +1,8 @@
 "use client";
 
+import type { AnalyticsRange } from "../analytics.types";
 import { useSession } from "@/modules/session/SessionProvider";
+import { MerchantDonut } from "@/shared/components/analytics/MerchantCharts";
 import { ChartCard } from "@/shared/components/analytics/ChartCard";
 import { RankedBars } from "@/shared/components/analytics/RankedBars";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
@@ -12,12 +14,12 @@ import { getCustomerAnalytics } from "../analytics.api";
 import { formatChange, formatPercent } from "../analytics.formatters";
 import { AnalyticsKpi } from "./AnalyticsKpi";
 
-export function CustomersScreen() {
+export function CustomersScreen({ embedded = false, range = { days: 30 } }: { embedded?: boolean; range?: AnalyticsRange }) {
   const { store } = useSession();
   const storeId = store?.id ?? null;
   const resource = useApiResource(
-    storeId ? `customer-analytics:${storeId}` : null,
-    () => getCustomerAnalytics(storeId!, { days: 30 }),
+    storeId ? `customer-analytics:${storeId}:${JSON.stringify(range)}` : null,
+    () => getCustomerAnalytics(storeId!, range),
   );
 
   if (!store) return null;
@@ -25,12 +27,14 @@ export function CustomersScreen() {
 
   return (
     <div className="feature-page analytics-page customers-analytics-page">
+      {!embedded ? (
       <PageHeader
         eyebrow="Analytics"
         title="Customers"
         description="New and returning order behavior from Shopify history, without exposing customer PII."
         actions={<button className="secondary-button" type="button" onClick={() => void resource.reload()}>Refresh</button>}
       />
+      ) : <h2>Customer behavior in detail</h2>}
 
       {resource.loading ? <StatePanel title="Loading customer history…" /> : null}
       {resource.error ? <StatePanel tone="error" title="Customer analytics could not be loaded." description={resource.error} action={<button className="secondary-button" onClick={() => void resource.reload()}>Retry</button>} /> : null}
@@ -70,6 +74,7 @@ export function CustomersScreen() {
             </ChartCard>
           </div>
 
+          <MerchantDonut title="Orders by customer type" note="Each Shopify order belongs to one segment. These are order counts, not unique customer counts." points={[{ label: "New", value: data.segments.new.current.orders }, { label: "Returning", value: data.segments.returning.current.orders }, { label: "Unknown", value: data.segments.unknown.current.orders }]} />
           <section className="v1-data-surface commerce-primary-table">
             <div className="v1-data-toolbar"><div><span>Shopify</span><h2>Segment detail</h2></div><SourceBadge source="SHOPIFY" /></div>
             <div className="table-wrap">

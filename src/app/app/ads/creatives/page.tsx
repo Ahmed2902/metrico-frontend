@@ -1,5 +1,3 @@
-import { ProviderNeutralHierarchyScreen } from "@/modules/ads/components/ProviderNeutralHierarchyScreen";
+import { MarketingAdsLibrary } from "@/modules/ads/components/MarketingAdsLibrary";
 
-export default function CreativesPage() {
-  return <ProviderNeutralHierarchyScreen level="assets" />;
-}
+export default function CreativesPage() { return <MarketingAdsLibrary creativeView />; }

@@ -1,7 +1,9 @@
-export type LaunchProviderFeatures = { googleAds: boolean; tiktok: boolean };
+export type LaunchProviderFeatures = { googleAds: boolean; tiktok: boolean; meta?: boolean };
 
 export function isLaunchProviderVisible(provider: string, features: LaunchProviderFeatures): boolean {
-  return !((provider === 'GOOGLE_ADS' || provider === 'GOOGLE') && !features.googleAds)
+  provider = provider.toUpperCase();
+  return !(features.meta === false && ['META', 'FACEBOOK', 'INSTAGRAM'].includes(provider.toUpperCase()))
+    && !((provider === 'GOOGLE_ADS' || provider === 'GOOGLE') && !features.googleAds)
     && !(provider === 'TIKTOK' && !features.tiktok);
 }
 
@@ -10,7 +12,7 @@ export function assertLaunchProviderQuery(provider: string | undefined, features
 }
 
 function unavailableScope(features: LaunchProviderFeatures) {
-  const choices = features.tiktok ? 'Meta or TikTok' : 'Meta';
+  const choices = [features.meta !== false ? 'Meta' : '', features.tiktok ? 'TikTok' : '', features.googleAds ? 'Google Ads' : ''].filter(Boolean).join(' or ');
   return new Error(`Choose ${choices} in the provider selector to view this report. This combined scope includes a channel unavailable in this release.`);
 }
 

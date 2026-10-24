@@ -1,5 +1,9 @@
 "use client";
 
+import "@/shared/styles/merchant-pages.css";
+import { MerchantBars } from "@/shared/components/analytics/MerchantCharts";
+import { marketingFeatures } from "@/shared/config/features";
+import { isLaunchProviderVisible } from "@/modules/analytics/launch-advertising-policy";
 import Link from "next/link";
 import { useState } from "react";
 import {
@@ -30,19 +34,20 @@ import type {
 const PAGE_SIZE = 50;
 
 type AttributionTab = "CHANNELS" | "PATHS" | "MAPPING";
-type SourceRow = PixelAttributionList["items"][number];
 
 export function AttributionScreen() {
   const { store } = useSession();
   const storeId = store?.id ?? null;
-  const [tab, setTab] = useState<AttributionTab>("CHANNELS");
+  const [tab] = useState<AttributionTab>("CHANNELS");
+  const [pathPage, setPathPage] = useState(1);
   const [page, setPage] = useState(1);
+  const [days, setDays] = useState(30);
   const [targetType, setTargetType] =
     useState<PixelMappingEvidenceTargetType>("PRODUCT");
 
   const pixel = store?.pixelInstallation ?? null;
   const installed = pixel?.status === "ACTIVE";
-  const range = pixelLiveRange(store?.ianaTimezone ?? "UTC", 30);
+  const range = pixelLiveRange(store?.ianaTimezone ?? "UTC", days);
   const rangeKey = `${range.from}:${range.to}`;
   const billing = useApiResource(
     storeId ? `billing:attribution:${storeId}` : null,
@@ -65,11 +70,11 @@ export function AttributionScreen() {
       }),
   );
   const paths = useApiResource<PixelAttributionPaths>(
-    storeId && installed && advancedAllowed && tab === "PATHS"
-      ? `pixel-attribution-paths:${storeId}:${page}:${rangeKey}`
+    storeId && installed && advancedAllowed
+      ? `pixel-attribution-paths:${storeId}:${pathPage}:${rangeKey}`
       : null,
     () =>
-      getPixelAttributionPaths(storeId!, { ...range, page, limit: PAGE_SIZE }),
+      getPixelAttributionPaths(storeId!, { ...range, page: pathPage, limit: PAGE_SIZE }),
   );
   const mapping = useApiResource<PixelMappingEvidence>(
     storeId && installed && advancedAllowed && tab === "MAPPING"
@@ -92,27 +97,20 @@ export function AttributionScreen() {
     ? Math.max(1, Math.ceil(pagination.total / Math.max(1, pagination.limit)))
     : 1;
   const sourceRows = sources.data?.items ?? [];
+  const tiktokSource = sourceRows.find(row => (row.source ?? row.dimensionKey.replace(/^source:/, "")).toUpperCase() === "TIKTOK");
   const lastRolledUpAt =
     active.data?.dataQuality?.lastRolledUpAt ??
     sources.data?.dataQuality?.lastRolledUpAt;
 
   return (
-    <div className="feature-page attribution-page">
+    <div className="feature-page attribution-page merchant-page">
       <PageHeader
         eyebrow="Storefront attribution"
         title="Attribution"
-        description="Review Meta and TikTok traffic sources and observed journeys before Shopify-linked purchases. This first-party evidence does not claim causal lift or replace Shopify revenue."
+        description="See which sources appear in journeys that lead to Shopify purchases."
         actions={
           <>
-            <Link className="primary-button" href="/app/behavior/sessions">
-              Inspect sessions
-            </Link>
-            <Link className="secondary-button" href="/app/ads">
-              Open Marketing
-            </Link>
-            <Link className="secondary-button" href="/app/mappings">
-              Mapping review
-            </Link>
+            <select aria-label="Attribution period" value={days} onChange={event => { setDays(Number(event.target.value)); setPage(1); }}><option value={7}>Last 7 days</option><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option></select>
             <button
               className="secondary-button"
               type="button"
@@ -125,16 +123,7 @@ export function AttributionScreen() {
         }
       />
 
-      <nav
-        className="analytics-subnav storefront-local-nav"
-        aria-label="Storefront views"
-      >
-        <Link href="/app/behavior">Overview</Link>
-        <Link href="/app/behavior/sessions">Sessions</Link>
-        <Link className="active" href="/app/attribution">
-          Attribution
-        </Link>
-      </nav>
+
 
       {installed && availability && availability.state !== "READY" ? (
         <StatePanel
@@ -167,7 +156,7 @@ export function AttributionScreen() {
         <>
           <section className="v1-context-bar attribution-context-bar">
             <div className="v1-context-main">
-              <SourceBadge source="STRIDE" label="First-party journey" />
+              <SourceBadge source="STRIDE" label="Storefront journeys" />
               <strong>Observed provider and source journeys</strong>
               <span>
                 {range.from} → {range.to} · last storefront event{" "}
@@ -179,62 +168,12 @@ export function AttributionScreen() {
             </div>
           </section>
 
-          <section
-            className="attribution-provider-grid"
-            aria-label="Paid source attribution summary"
-          >
-            <ProviderSummary
-              provider="meta"
-              label="Meta"
-              icon="M"
-              rows={providerRows(sourceRows, ["META", "FACEBOOK", "INSTAGRAM"])}
-            />
-            <ProviderSummary
-              provider="tiktok"
-              label="TikTok"
-              icon="♪"
-              rows={providerRows(sourceRows, ["TIKTOK"])}
-            />
+          <section className="merchant-stats" aria-label="Attribution context">
+            <div><span>TikTok visits</span><strong>{tiktokSource ? formatNumber(tiktokSource.current.touchedSessions) : "—"}</strong><small>Observed storefront journeys · {days} days</small></div>
+            <div><span>TikTok-linked purchases</span><strong>{tiktokSource ? formatNumber(tiktokSource.current.linkedPurchaseSessions) : "—"}</strong><small>Non-test Shopify orders</small></div>
+            <div><span>Visit to purchase</span><strong>{tiktokSource ? formatPercent(tiktokSource.current.touchToPurchaseRate) : "—"}</strong><small>TikTok visits with a linked purchase</small></div>
           </section>
-
           <section className="v1-data-surface attribution-surface">
-            <div
-              className="inventory-filter-row px-4 py-3"
-              aria-label="Attribution view"
-            >
-              <button
-                className={
-                  tab === "CHANNELS" ? "filter-chip active" : "filter-chip"
-                }
-                type="button"
-                onClick={() => changeTab("CHANNELS")}
-              >
-                Channels & sources
-              </button>
-              <button
-                className={
-                  tab === "PATHS" ? "filter-chip active" : "filter-chip"
-                }
-                type="button"
-                disabled={!advancedAllowed}
-                title={!advancedAllowed ? "Pro feature" : undefined}
-                onClick={() => changeTab("PATHS")}
-              >
-                Journey paths{advancedAllowed ? "" : " · Pro"}
-              </button>
-              <button
-                className={
-                  tab === "MAPPING" ? "filter-chip active" : "filter-chip"
-                }
-                type="button"
-                disabled={!advancedAllowed}
-                title={!advancedAllowed ? "Pro feature" : undefined}
-                onClick={() => changeTab("MAPPING")}
-              >
-                Mapping evidence{advancedAllowed ? "" : " · Pro"}
-              </button>
-            </div>
-
             {billing.error ? (
               <StatePanel
                 tone="error"
@@ -289,8 +228,8 @@ export function AttributionScreen() {
             {tab === "CHANNELS" && sources.data ? (
               <SourceAttributionTable data={sources.data} />
             ) : null}
-            {tab === "PATHS" && paths.data ? (
-              <PathTable data={paths.data} />
+            {paths.data ? (
+              <section aria-label="Journey paths"><h2>Journey paths</h2><PathTable data={paths.data} /><Pagination page={pathPage} total={paths.data.pagination.total} totalPages={Math.max(1, Math.ceil(paths.data.pagination.total / paths.data.pagination.limit))} onPage={setPathPage} /></section>
             ) : null}
             {tab === "MAPPING" && mapping.data ? (
               <MappingEvidenceTable
@@ -331,137 +270,27 @@ export function AttributionScreen() {
     </div>
   );
 
-  function changeTab(next: AttributionTab) {
-    if ((next === "PATHS" || next === "MAPPING") && !advancedAllowed) return;
-    setTab(next);
-    setPage(1);
-  }
+
 }
 
-function ProviderSummary({
-  provider,
-  label,
-  icon,
-  rows,
-}: {
-  provider: "meta" | "tiktok";
-  label: string;
-  icon: string;
-  rows: SourceRow[];
-}) {
-  const available = rows.length > 0;
-  const labels = rows.map((row) =>
-    sourceLabel(row.source ?? row.dimensionKey.replace(/^source:/, "")),
-  );
-  return (
-    <article
-      className={`attribution-provider-card attribution-provider-${provider}`}
-    >
-      <div className="attribution-provider-identity">
-        <i aria-hidden="true">{icon}</i>
-        <div>
-          <span>Observed source</span>
-          <strong>{label}</strong>
-        </div>
-      </div>
-      <div className="attribution-provider-metrics">
-        <div>
-          <span>Source rows</span>
-          <strong>
-            {available ? formatNumber(rows.length) : "Unavailable"}
-          </strong>
-        </div>
-        <div>
-          <span>Metrics</span>
-          <strong>{available ? "Source-level" : "Unavailable"}</strong>
-        </div>
-        <div>
-          <span>Overlap</span>
-          <strong>{available ? "Not summed" : "Unavailable"}</strong>
-        </div>
-      </div>
-      {available ? (
-        <p className="mt-3 text-xs opacity-70">
-          {labels.join(" · ")}. Source rows can overlap across the same journey,
-          so Metrico does not infer unique provider totals in the browser.
-        </p>
-      ) : null}
-    </article>
-  );
-}
-
-function providerRows(rows: SourceRow[], aliases: string[]) {
-  const normalized = new Set(aliases.map((value) => value.toUpperCase()));
-  return rows.filter((item) =>
-    normalized.has(
-      (item.source ?? item.dimensionKey.replace(/^source:/, "")).toUpperCase(),
-    ),
-  );
+function visibleSource(source: string) {
+  return isLaunchProviderVisible(source.toUpperCase(), marketingFeatures);
 }
 
 function SourceAttributionTable({ data }: { data: PixelAttributionList }) {
-  // Retired Google paid-provider sources may remain in historical first-party data.
-  // Do not present them as an active Metrico advertising integration.
-  const visibleItems = data.items.filter((item) => {
-    const source = (item.source ?? item.dimensionKey.replace(/^source:/, "")).toUpperCase();
-    return source !== "GOOGLE" && source !== "GOOGLE_ADS";
-  });
-  if (!visibleItems.length)
-    return (
-      <StatePanel
-        title="No supported source attribution is available for this period."
-        description="Meta, TikTok and other active first-party source rows appear after sessions are rolled up and eligible Shopify purchases can be linked."
-      />
-    );
-  return (
-    <div className="table-wrap">
-      <table className="v1-analytics-table">
-        <thead>
-          <tr>
-            <th>Source</th>
-            <th>Touched sessions</th>
-            <th>Linked purchases</th>
-            <th>Touch → purchase</th>
-            <th>First touch</th>
-            <th>Last touch</th>
-            <th>Assists</th>
-            <th>Cross-session</th>
-            <th>Avg journey</th>
-            <th>vs prior purchases</th>
-          </tr>
-        </thead>
-        <tbody>
-          {visibleItems.map((item) => {
-            const source =
-              item.source ?? item.dimensionKey.replace(/^source:/, "");
-            return (
-              <tr key={item.dimensionKey}>
-                <td>
-                  <div className="v1-table-primary">
-                    <strong>{sourceLabel(source)}</strong>
-                    <span>Observed first-party source</span>
-                  </div>
-                </td>
-                <td>{formatNumber(item.current.touchedSessions)}</td>
-                <td>{formatNumber(item.current.linkedPurchaseSessions)}</td>
-                <td>{formatPercent(item.current.touchToPurchaseRate)}</td>
-                <td>{formatNumber(item.current.firstTouchPurchaseSessions)}</td>
-                <td>{formatNumber(item.current.lastTouchPurchaseSessions)}</td>
-                <td>{formatNumber(item.current.assistedPurchaseSessions)}</td>
-                <td>
-                  {formatNumber(item.current.crossSessionPurchaseSessions)}
-                </td>
-                <td>
-                  {formatDuration(item.current.averageJourneyToPurchaseMs)}
-                </td>
-                <td>{formatChange(item.change.linkedPurchaseSessions)}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+  const visibleItems = data.items.filter(item => visibleSource(item.source ?? item.dimensionKey.replace(/^source:/, "")));
+  if (!visibleItems.length) return <StatePanel title="No source journeys are available for this period." description="Sources appear after storefront visits have been processed." />;
+  return <>
+    <div className="merchant-chart-grid">
+      <MerchantBars title="Visits by source" note="One journey may include more than one source. Source counts are not added together." points={visibleItems.map(item => ({ label: sourceLabel(item.source ?? item.dimensionKey), value: item.current.touchedSessions }))} />
+      <MerchantBars title="Purchases with each source" note="Non-test Shopify orders linked to an observed journey. A purchase can appear against multiple sources." points={visibleItems.map(item => ({ label: sourceLabel(item.source ?? item.dimensionKey), value: item.current.linkedPurchaseSessions }))} />
     </div>
-  );
+    <div className="table-wrap"><table className="merchant-table"><thead><tr><th>Traffic source</th><th>Visits touched</th><th>Linked purchases</th><th>Visit → purchase</th><th>Last-touch purchases</th></tr></thead><tbody>{visibleItems.map(item => <tr key={item.dimensionKey}>
+    <td><strong>{sourceLabel(item.source ?? item.dimensionKey.replace(/^source:/, ""))}</strong><small>Observed storefront journey</small></td>
+    <td>{formatNumber(item.current.touchedSessions)}</td><td>{formatNumber(item.current.linkedPurchaseSessions)}</td><td>{formatPercent(item.current.touchToPurchaseRate)}</td>
+    <td><strong>{formatNumber(item.current.lastTouchPurchaseSessions)}</strong></td>
+  </tr>)}</tbody></table></div>
+  <div className="table-wrap"><table className="merchant-table"><caption>Purchase journeys in detail</caption><thead><tr><th>Source</th><th>First touch</th><th>Last touch</th><th>Assisted</th><th>Across sessions</th><th>Average journey</th><th>Change in purchases</th></tr></thead><tbody>{visibleItems.map(item => <tr key={item.dimensionKey}><td>{sourceLabel(item.source ?? item.dimensionKey)}</td><td>{formatNumber(item.current.firstTouchPurchaseSessions)}</td><td>{formatNumber(item.current.lastTouchPurchaseSessions)}</td><td>{formatNumber(item.current.assistedPurchaseSessions)}</td><td>{formatNumber(item.current.crossSessionPurchaseSessions)}</td><td>{formatDuration(item.current.averageJourneyToPurchaseMs)}</td><td>{formatChange(item.change.linkedPurchaseSessions)}</td></tr>)}</tbody></table></div></>;
 }
 
 function PathTable({ data }: { data: PixelAttributionPaths }) {
@@ -488,7 +317,7 @@ function PathTable({ data }: { data: PixelAttributionPaths }) {
           </tr>
         </thead>
         <tbody>
-          {data.items.map((item) => (
+          {data.items.filter(item => item.path.split(/[^A-Za-z_]+/).every(visibleSource)).map((item) => (
             <tr key={item.path}>
               <td>
                 <div className="v1-table-primary">

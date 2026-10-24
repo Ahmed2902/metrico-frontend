@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "../shared/styles/merchant-pages.css";
 
 :root {
   --ink: #111713;

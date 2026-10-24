@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { useDemoData } from "@/modules/demo/DemoDataContext";
@@ -10,7 +9,7 @@ import type { UnifiedAnalyticsListQuery, UnifiedPaidEntityItem } from "@/modules
 import { AnalyticsPeriodSelect, ANALYTICS_PERIOD_OPTIONS, analyticsPeriodFromSearchParams, applyAnalyticsPeriodToParams, type AnalyticsPeriodSelection } from "@/shared/components/analytics/AnalyticsPeriodSelect";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { useApiResource } from "@/shared/hooks/useApiResource";
-import { advertisingProviderFromQuery, type AdvertisingProviderFilter } from "./AdvertisingProviderScope";
+import { advertisingProviderOptions, advertisingProviderFromQuery, type AdvertisingProviderFilter } from "./AdvertisingProviderScope";
 import styles from "./marketing-workspace.module.css";
 
 export { styles as marketingStyles };
@@ -63,7 +62,7 @@ export type MarketingScope = ReturnType<typeof useMarketingScope>;
 export function MarketingHeader({ scope, title, description, refresh, busy = false }: {
   scope: MarketingScope; title: string; description: string; refresh(): void; busy?: boolean;
 }) {
-  const catalogRequest = { ...scope.period.range, provider: "ALL" as const };
+  const catalogRequest = { ...scope.period.range, provider: scope.provider };
   const catalog = useApiResource(scope.store ? `unified-advertising:${scope.store.id}:${unifiedRangeKey(catalogRequest)}` : null,
     () => getUnifiedAdvertisingOverview(scope.store!.id, catalogRequest));
   const accounts = (catalog.data?.accounts ?? []).filter(item => scope.provider === "ALL" || item.provider === scope.provider);
@@ -72,14 +71,14 @@ export function MarketingHeader({ scope, title, description, refresh, busy = fal
     <div className={styles.heading}><span className={styles.eyebrow}>Marketing</span><h1>{title}</h1><p>{description}</p></div>
     <div className={styles.controls}>
       <label><span className="sr-only">Marketing channel</span><select aria-label="Marketing channel" value={scope.provider} onChange={event => scope.update({ provider: event.target.value }, true)}>
-        {(scope.mode === "demo" ? ["TIKTOK"] : ["ALL", "META", "TIKTOK", "GOOGLE_ADS"]).map(value => <option key={value} value={value}>{channelName(value)}</option>)}
+        {(scope.mode === "demo" ? ["TIKTOK"] : advertisingProviderOptions.map(item => item.value)).map(value => <option key={value} value={value}>{channelName(value)}</option>)}
       </select></label>
       <AnalyticsPeriodSelect value={scope.period} timeZone={scope.timeZone} onChange={scope.changePeriod} />
       <button className="secondary-button" type="button" disabled={busy} onClick={refresh} aria-label="Refresh marketing">{busy ? "Refreshing…" : "Refresh"}</button>
-      <details className={styles.filters}><summary>More filters{scope.request.accountId || scope.request.currency ? " · applied" : ""}</summary><div>
+      <div className={styles.filters}><div>
         <label>Account<select aria-label="Marketing account" value={scope.request.accountId ?? ""} onChange={event => scope.update({ accountId: event.target.value, campaignId: undefined, groupId: undefined, ad: undefined })}><option value="">All accounts</option>{accounts.map(item => <option key={item.id} value={item.id}>{item.name} · {channelName(item.provider)}</option>)}</select></label>
         <label>Currency<select aria-label="Marketing currency" value={scope.request.currency ?? ""} onChange={event => scope.update({ currency: event.target.value })}><option value="">All currencies</option>{[...new Set([...currencies, ...(scope.request.currency ? [scope.request.currency] : [])])].map(code => <option key={code}>{code}</option>)}</select></label>
-      </div></details>
+      </div></div>
     </div>
   </header>;
 }
@@ -132,6 +131,6 @@ export function marketingListRequest(scope: MarketingScope): UnifiedAnalyticsLis
     search: scope.params.get("search") || undefined };
 }
 export function MarketingSourceNote() {
-  return <p className={styles.note}>Conversions and ROAS are reported by each ad channel. They can overlap across channels and are separate from Shopify sales. <Link href="/app/analytics">View Shopify results →</Link></p>;
+  return <p className={styles.note}>Conversions and ROAS are reported by each ad channel. They can overlap across channels and are separate from Shopify sales.</p>;
 }
 export function ChannelBadge({ provider }: { provider: AdvertisingProviderFilter | string }) { return <span className={styles.channel}>{channelName(provider)}</span>; }

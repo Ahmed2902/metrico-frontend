@@ -1,5 +1,7 @@
 "use client";
 
+import "@/shared/styles/merchant-pages.css";
+import { MerchantBars } from "@/shared/components/analytics/MerchantCharts";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { getProductAnalytics } from "@/modules/analytics/analytics.api";
@@ -32,6 +34,7 @@ export function ProductsScreen() {
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
+  const moreMetrics = true;
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
   const periodKey = analyticsPeriodRangeKey(period);
 
@@ -77,7 +80,7 @@ export function ProductsScreen() {
   const periodLabel = analyticsPeriodLabel(period);
 
   return (
-    <div className="feature-page products-page commerce-v2-page commerce-table-page">
+    <div className="feature-page products-page commerce-v2-page commerce-table-page merchant-page">
       <PageHeader
         eyebrow="Commerce"
         title="Products"
@@ -115,9 +118,16 @@ export function ProductsScreen() {
         />
       ) : null}
 
+      {data ? <section className="merchant-stats" aria-label="Product activity on this page">
+        <div><span>Shopify catalog</span><strong>{formatNumber(data.pagination.total)}</strong><small>Products in your catalog</small></div>
+        <div><span>Products with sales</span><strong>{formatNumber(items.filter(item => item.current.netUnits > 0).length)}</strong><small>On this page · selected period</small></div>
+        <div><span>Low stock</span><strong>{formatNumber(items.filter(item => item.product.tracksInventory !== false && Number(item.product.totalInventory ?? 0) <= 5).length)}</strong><small>On this page · 5 units or fewer</small></div>
+      </section> : null}
+      {data ? <MerchantBars title="Product sales in this view" note={`Net product revenue · ${data.currency} · top products on this page, in the selected period.`} points={[...items].sort((a,b) => Number(b.current.netProductRevenue) - Number(a.current.netProductRevenue)).slice(0,6).map(item => ({ label: item.product.title, value: Number(item.current.netProductRevenue) }))} /> : null}
       {data ? (
         <section className="commerce-v2-surface">
           <div className="commerce-v2-toolbar" aria-label="Product filters">
+
             <div className="filter-search commerce-v2-search">
               <span aria-hidden="true">⌕</span>
               <input
@@ -161,8 +171,8 @@ export function ProductsScreen() {
                     <th>Revenue</th>
                     <th>Units</th>
                     <th>Inventory</th>
-                    <th>Storefront</th>
-                    <th>Contribution</th>
+                    {moreMetrics ? <th>Storefront</th> : null}
+                    {moreMetrics ? <th>Contribution before ads</th> : null}
                     <th>Status</th>
                     <th aria-label="Actions" />
                   </tr>
@@ -191,15 +201,15 @@ export function ProductsScreen() {
                         </td>
                         <td>{formatNumber(item.current.netUnits)}</td>
                         <td><InventoryStatus tracked={item.product.tracksInventory !== false} total={Number(item.product.totalInventory ?? 0)} /></td>
-                        <td>
+                        {moreMetrics ? <td>
                           {productBehavior ? (
                             <div className="table-primary">
                               <strong>{formatNumber(productBehavior.sessions)} sessions</strong>
                               <span>{formatPercent(productBehavior.linkedPurchaseRate)} purchase · {formatPercent(productBehavior.addToCartRate)} cart</span>
                             </div>
                           ) : store.pixelInstallation?.status === "ACTIVE" && behavior.loading ? "…" : "—"}
-                        </td>
-                        <td>{item.current.contributionBeforeAds == null ? "—" : formatMoney(item.current.contributionBeforeAds, data.currency)}</td>
+                        </td> : null}
+                        {moreMetrics ? <td>{item.current.contributionBeforeAds == null ? "—" : formatMoney(item.current.contributionBeforeAds, data.currency)}</td> : null}
                         <td><StatusBadge status={item.product.status} /></td>
                         <td><button className="row-action" type="button" onClick={() => setSelectedProductId(item.product.id)}>View →</button></td>
                       </tr>
