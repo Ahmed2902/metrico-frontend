@@ -63,10 +63,20 @@ test("review connections hide Meta and Google even with existing saved accounts"
   ).toHaveCount(0);
 });
 
-test("Testing sends only an explicitly requested native test event", async ({
+test("Testing sends only an explicitly requested TikTok test-order purchase", async ({
   page,
 }) => {
-  const writes: unknown[] = [];
+  let imported = false;
+  const writes: Array<{ path: string; body: unknown }> = [];
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (request.method() === "POST" && path.includes("/conversion-delivery/")) {
+      writes.push({
+        path: path.replace(/^\/api\/backend/, ""),
+        body: request.postDataJSON(),
+      });
+    }
+  });
   await installSignedInApiMock(page, {
     [`GET ${scope}/conversion-delivery/destinations`]: {
       json: {
@@ -77,29 +87,45 @@ test("Testing sends only an explicitly requested native test event", async ({
         ],
       },
     },
-    [`GET ${scope}/conversion-delivery/test-orders`]: { json: { orders: [] } },
-    [`POST ${scope}/conversion-delivery/destinations/dest-native/test`]: (
-      request,
-    ) => {
-      writes.push(request.postDataJSON());
-      return {
+    [`GET ${scope}/conversion-delivery/test-orders`]: () => ({
+      json: {
+        orders: imported
+          ? [
+              {
+                id: "test-order-native",
+                name: "#TEST-1048",
+                currentTotalAmount: "98.50",
+                currencyCode: "USD",
+                shopifyCreatedAt: "2026-10-25T10:00:00Z",
+              },
+            ]
+          : [],
+      },
+    }),
+    [`POST ${scope}/conversion-delivery/destinations/dest-native/test-purchase`]:
+      {
         json: {
+          id: "test-native",
+          eventKey: "tiktok-native-test-purchase",
           provider: "TIKTOK",
-          status: "TEST_EVENT_ACCEPTED",
-          testId: "test-native",
-          providerRequestId: "receipt-123",
-          checkedAt: "2026-10-21T08:00:00Z",
-          liveDeliveryVerified: false,
+          status: "DELIVERED",
+          reasonCode: null,
+          testOnly: true,
+          googleValidationOnly: false,
+          value: "98.50",
+          currencyCode: "USD",
         },
-      };
-    },
+      },
   });
   await page.goto("/app/testing");
   const send = page.getByRole("button", {
-    name: "Send TikTok test event",
+    name: "Send TikTok test purchase",
     exact: true,
   });
   await expect(send).toBeDisabled();
+  await expect(
+    page.getByText("No test orders yet", { exact: true }),
+  ).toBeVisible();
   expect(writes).toEqual([]);
   await expect(page.getByLabel("Meta test code", { exact: true })).toHaveCount(
     0,
@@ -107,14 +133,31 @@ test("Testing sends only an explicitly requested native test event", async ({
   await expect(
     page.getByRole("button", { name: /Send Meta|Validate Google/ }),
   ).toHaveCount(0);
+  const code = page.getByLabel("TikTok test code", { exact: true });
+  await code.fill("TEST_NATIVE");
+  await expect(send).toBeDisabled(); // A code alone cannot create a synthetic order.
+  imported = true;
   await page
-    .getByLabel("TikTok test code", { exact: true })
-    .fill("TEST_NATIVE");
+    .getByRole("button", { name: "Reload test orders", exact: true })
+    .click();
+  await expect(
+    page.getByRole("region", { name: "Test orders", exact: true }),
+  ).toContainText("#TEST-1048");
+  await code.fill("");
+  await expect(send).toBeDisabled();
+  expect(writes).toEqual([]);
+  await code.fill("TEST_NATIVE");
+  await expect(send).toBeEnabled();
   await send.click();
   await expect(
-    page.getByText("TikTok accepted the test request.", { exact: false }),
-  ).toBeVisible();
-  expect(writes).toEqual([{ testEventCode: "TEST_NATIVE" }]);
+    page.getByRole("status", { name: "TikTok test result", exact: true }),
+  ).toContainText("TikTok accepted the test purchase");
+  expect(writes).toEqual([
+    {
+      path: `${scope}/conversion-delivery/destinations/dest-native/test-purchase`,
+      body: { orderId: "test-order-native", testEventCode: "TEST_NATIVE" },
+    },
+  ]);
 });
 
 test("removed availability route opens the single inventory page", async ({
