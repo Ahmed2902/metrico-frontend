@@ -26,7 +26,7 @@ test("one commerce report contains sales, customers, discounts and returns witho
   ).toHaveCount(1);
   expect(ads).toEqual([]);
 });
-test("inventory contains stock and locations without planning, runway or reviews", async ({
+test("inventory keeps stock forecasts inline and preserves locations", async ({
   page,
 }) => {
   const requests: string[] = [];
@@ -43,12 +43,7 @@ test("inventory contains stock and locations without planning, runway or reviews
   await expect(page.locator("main")).not.toContainText("runway");
   await expect(page.locator("main")).not.toContainText("Stock to review");
   await expect(page.locator("main details")).toHaveCount(0);
-  expect(
-    requests.some(
-      (r) =>
-        r.includes("inventory-planning") || r.includes("/commerce/snapshot"),
-    ),
-  ).toBe(false);
+  expect(requests.some((r) => r.includes("/commerce/snapshot"))).toBe(false);
 });
 test("orders paginate and expose test orders only when explicitly selected", async ({
   page,
@@ -104,4 +99,126 @@ test("collection selection requests a server-filtered page and resets pagination
       ),
     )
     .toBe(true);
+});
+
+test("inventory follows the reference columns and searches and exports the complete catalog", async ({
+  page,
+}, info) => {
+  const { scope } = await import("./helpers/approved-fixture");
+  const { productDetail } = await import("./helpers/product-fixture");
+  const settings = {
+    inventoryRestockLeadTimeDays: 14,
+    inventoryLowStockThreshold: 5,
+  };
+  const quantities = [
+    [0, 1, 0],
+    [16, 8, 2],
+    [30, 1, 30],
+    [200, 1, 200],
+    [40, 0, null],
+  ];
+  const items = quantities.map(([available, pace, cover], i) => ({
+    inventoryItemId: `stock-${i}`,
+    product: {
+      ...productDetail.product,
+      title: [
+        "Sold out shoe",
+        "Running shoe",
+        "Trail shoe",
+        "Overstocked shoe",
+        "Winter shoe",
+      ][i],
+    },
+    variant: {
+      ...productDetail.product.variants[0],
+      title: `Size ${40 + i}`,
+      sku: `SHOE-${40 + i}`,
+    },
+    tracked: true,
+    available,
+    incoming: 4,
+    committed: 0,
+    onHand: available,
+    unitsSoldInWindow: (pace ?? 0) * 30,
+    unitsPerDay: pace,
+    daysCover: cover,
+    locations: [
+      {
+        location: { id: "location-1", name: "Main warehouse" },
+        available: 5,
+        incoming: 1,
+        committed: 0,
+        onHand: 5,
+      },
+    ],
+  }));
+  const requests: number[] = [];
+  await setupApproved(page, {
+    [`GET ${scope}/intelligence/settings/inventory-planning`]: {
+      json: settings,
+    },
+    [`GET ${scope}/analytics/inventory`]: (request) => {
+      const p = Number(new URL(request.url()).searchParams.get("page"));
+      requests.push(p);
+      return {
+        json: {
+          inventoryMode: "TRUSTED",
+          window: {},
+          pagination: { page: p, limit: 100, total: 5, totalPages: 2 },
+          items: p === 1 ? items.slice(0, 2) : items.slice(2),
+        },
+      };
+    },
+  });
+  await page.goto("/app/inventory");
+  const stock = page.getByRole("region", { name: "Stock", exact: true });
+  await expect(stock.locator("thead th")).toHaveText([
+    "Product ↑",
+    "Status",
+    "Stock",
+    "Available ↕",
+    "Incoming ↕",
+    "Stockout in ↕",
+    "Reorder suggestion ↕",
+    "Reorder in ↕",
+    "Sales velocity ↕",
+  ]);
+  await expect(stock.getByText("Winter shoe", { exact: true })).toBeVisible();
+  expect(requests).toEqual([1, 2]);
+  await expect(
+    page.getByLabel("Inventory stock summary").getByRole("button"),
+  ).toHaveCount(5);
+  await expect(stock.getByText("Order now", { exact: true })).toHaveCount(2);
+  await page.getByLabel("Search inventory").fill("Winter");
+  await expect(stock.locator("tbody tr")).toHaveCount(1);
+  const download = page.waitForEvent("download");
+  await stock.getByRole("button", { name: "Export CSV", exact: true }).click();
+  expect((await download).suggestedFilename()).toBe("metrico-inventory.csv");
+  await stock.getByRole("button", { name: "Clear filters" }).click();
+  await page
+    .getByLabel("Inventory stock summary")
+    .getByRole("button", { name: /Overstocked/ })
+    .click();
+  await expect(stock.locator("tbody tr")).toHaveCount(1);
+  await expect(stock).toContainText("Overstocked shoe");
+  await stock.getByRole("button", { name: "Clear filters" }).click();
+  await page.getByLabel("Location", { exact: true }).selectOption("location-1");
+  const trail = stock.getByRole("row").filter({ hasText: "Trail shoe" });
+  await expect(trail.locator("td").nth(5)).toHaveText("—");
+  await expect(trail.locator("td").nth(8)).toHaveText("—");
+  await stock.getByRole("button", { name: "Clear filters" }).click();
+  await page.screenshot({
+    path: info.outputPath("inventory-light.png"),
+    fullPage: true,
+  });
+  await page.getByRole("button", { name: "Switch to dark mode" }).click();
+  await page.screenshot({
+    path: info.outputPath("inventory-dark.png"),
+    fullPage: true,
+  });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth + 1,
+    ),
+  ).toBe(true);
 });

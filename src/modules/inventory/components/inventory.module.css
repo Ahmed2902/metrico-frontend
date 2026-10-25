@@ -1,0 +1,232 @@
+.page {
+  min-width: 0;
+}
+.summary {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+.summaryCard {
+  padding: 0 0 12px;
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+.summaryCard:hover,
+.selected {
+  border-color: var(--stock-tone);
+}
+.summaryCard > span {
+  display: block;
+  padding: 9px 12px;
+  background: var(--ui-surface-soft);
+  border-bottom: 1px solid var(--ui-border);
+  font-size: 11px;
+  font-weight: 550;
+}
+.summaryCard > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 5px;
+  padding: 10px 12px 6px;
+  flex-wrap: wrap;
+}
+.summaryCard strong {
+  font-size: 28px;
+  font-weight: 650;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
+}
+.summaryCard small {
+  font-size: 10px;
+  color: var(--ui-text-muted);
+}
+.summaryCard progress {
+  display: block;
+  width: calc(100% - 24px);
+  margin: 0 12px;
+  height: 7px;
+  appearance: none;
+  border: 0;
+  border-radius: 2px;
+  background: var(--ui-surface-soft);
+}
+.summaryCard progress::-webkit-progress-bar {
+  background: var(--ui-surface-soft);
+  border-radius: 2px;
+}
+.summaryCard progress::-webkit-progress-value {
+  background: var(--stock-tone);
+  border-radius: 2px;
+}
+.summaryCard progress::-moz-progress-bar {
+  background: var(--stock-tone);
+  border-radius: 2px;
+}
+.summaryCard[data-stock="soldout"] {
+  --stock-tone: var(--stock-soldout);
+}
+.summaryCard[data-stock="risk"] {
+  --stock-tone: var(--stock-risk);
+}
+.summaryCard[data-stock="healthy"] {
+  --stock-tone: var(--stock-healthy);
+}
+.summaryCard[data-stock="overstocked"] {
+  --stock-tone: var(--stock-overstock);
+}
+.summaryCard[data-stock="idle"] {
+  --stock-tone: var(--stock-idle);
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 14px 10px;
+}
+.toolbar input {
+  flex: 1 1 260px;
+}
+.toolbar input,
+.toolbar select {
+  border: 1px solid var(--ui-border);
+  border-radius: 6px;
+  padding: 9px 11px;
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  min-width: 0;
+  font: inherit;
+  font-size: 12px;
+}
+.context {
+  padding: 0 14px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--ui-text-muted);
+}
+.table {
+  min-width: 1120px !important;
+}
+.table th {
+  white-space: nowrap;
+}
+.table th button {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.table th button span {
+  color: var(--ui-text-faint);
+}
+.table td {
+  font-size: 12px;
+  vertical-align: middle;
+}
+.table td:first-child {
+  min-width: 245px;
+  max-width: 310px;
+}
+.table td small {
+  display: block;
+  color: var(--ui-text-muted);
+  font-size: 10px;
+  margin-top: 5px;
+  white-space: nowrap;
+}
+.variant {
+  padding-left: 54px;
+  margin-top: -2px !important;
+}
+.badge {
+  display: inline-flex;
+  padding: 4px 7px;
+  border-radius: 4px;
+  white-space: nowrap;
+  font-size: 10px;
+  line-height: 1.2;
+  font-weight: 650;
+  color: var(--ui-text-secondary);
+  background: var(--ui-surface-muted);
+}
+.badge[data-stock="soldout"],
+.badge[data-stock="urgent"] {
+  color: var(--ui-danger);
+  background: var(--ui-danger-bg);
+}
+.badge[data-stock="risk"] {
+  color: var(--ui-warning);
+  background: var(--ui-warning-bg);
+}
+.badge[data-stock="healthy"] {
+  color: var(--stock-healthy);
+  background: color-mix(in srgb, var(--stock-healthy) 12%, var(--ui-surface));
+}
+.badge[data-stock="overstocked"] {
+  color: var(--ui-info);
+  background: var(--ui-info-bg);
+}
+.badge[data-stock="idle"] {
+  color: var(--stock-idle);
+  background: color-mix(in srgb, var(--stock-idle) 12%, var(--ui-surface));
+}
+@media (max-width: 1000px) {
+  .summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .summaryCard:last-child {
+    grid-column: 1 / -1;
+  }
+  .toolbar select {
+    flex: 1 1 120px;
+  }
+  .context {
+    align-items: flex-start;
+  }
+}
+/* Keep product identities on two compact lines like the reference table. */
+.page .stockPanel .table :is(th, td) {
+  padding: 10px 9px;
+}
+.page .table td:first-child {
+  min-width: 210px;
+  max-width: 260px;
+}
+.page .table :global(.product-identity) {
+  align-items: flex-start;
+  gap: 10px;
+}
+.page .table :global(.product-thumbnail) {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+}
+.page .table :global(.product-thumbnail) img {
+  width: 32px;
+  height: 32px;
+}
+.page .table :global(.product-identity-title) {
+  line-height: 16px;
+}
+.page .table .variant {
+  padding-left: 42px;
+  margin-top: -14px !important;
+  line-height: 13px;
+}
