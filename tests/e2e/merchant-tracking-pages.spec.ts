@@ -283,13 +283,13 @@ test("review checks appear only on Testing and do not send a test on page load",
     page.getByRole("heading", { name: "Test your setup", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", {
-      name: "Check storefront tracking",
-      exact: true,
-    }),
+    page.getByRole("heading", { name: "Test orders", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Send TikTok test event", exact: true }),
+    page.getByRole("button", {
+      name: "Send TikTok test purchase",
+      exact: true,
+    }),
   ).toBeDisabled();
   await expect(
     page.getByRole("heading", { name: "Recent event deliveries" }),
@@ -485,4 +485,230 @@ test("Shopify sync controls are visible and fit their connection card", async ({
       () => document.documentElement.scrollWidth <= innerWidth + 2,
     ),
   ).toBe(true);
+});
+
+async function setupSimpleTesting(
+  page: Page,
+  options: {
+    role?: string;
+    empty?: boolean;
+    changedSetup?: boolean;
+    replaced?: boolean;
+  } = {},
+) {
+  const writes: Array<{ path: string; body: Record<string, unknown> }> = [];
+  let synced = !options.empty;
+  let destinationReads = 0;
+  const order = {
+    id: "order-test",
+    name: "#TEST-1048",
+    currentTotalAmount: "98.50",
+    currencyCode: "USD",
+    shopifyCreatedAt: "2026-10-25T10:00:00Z",
+  };
+  const receipt = {
+    id: "test-receipt",
+    eventKey: "tiktok-test-1048",
+    provider: "TIKTOK",
+    status: "PENDING",
+    reasonCode: null,
+    testOnly: true,
+    googleValidationOnly: false,
+    value: "98.50",
+    currencyCode: "USD",
+  };
+  await installSignedInApiMock(page, {
+    "GET /v1/stores": {
+      json: { stores: [{ ...testStore, role: options.role ?? "OWNER" }] },
+    },
+    [`GET ${scope}/conversion-delivery/test-orders`]: () => ({
+      json: { orders: synced ? [order] : [] },
+    }),
+    [`GET ${scope}/conversion-delivery/destinations`]: () => {
+      destinationReads++;
+      return {
+        json: {
+          items: [
+            {
+              id: "dest-tiktok",
+              provider: "TIKTOK",
+              externalId:
+                options.changedSetup && destinationReads > 1
+                  ? "different-pixel"
+                  : "pixel-1",
+              displayName: "Store TikTok pixel",
+              status: "ACTIVE",
+              configJson: { deliveryMode: "SHADOW" },
+            },
+            {
+              id: "dest-meta",
+              provider: "META",
+              status: "ACTIVE",
+              externalId: "never-send",
+            },
+          ],
+        },
+      };
+    },
+    [`POST ${scope}/integrations/shopify/sync`]: (request) => {
+      synced = true;
+      writes.push({ path: "sync", body: request.postDataJSON() ?? {} });
+      return {
+        json: {
+          syncRunId: "sync-1",
+          status: "SUCCEEDED",
+          resourceType: "STORE",
+        },
+      };
+    },
+    [`POST ${scope}/conversion-delivery/destinations/dest-tiktok/test-purchase`]:
+      (request) => {
+        writes.push({ path: "test-purchase", body: request.postDataJSON() });
+        return { json: receipt };
+      },
+    [`GET ${scope}/conversion-delivery/tests/test-receipt`]: () => ({
+      json: {
+        ...receipt,
+        status: "DELIVERED",
+        eventKey: options.replaced ? "replacement-attempt" : receipt.eventKey,
+      },
+    }),
+  });
+  return writes;
+}
+
+test("Testing is an Account utility and sends only an explicit TikTok test-order purchase", async ({
+  page,
+}, info) => {
+  const writes = await setupSimpleTesting(page);
+  await page.goto("/app/testing");
+  const send = page.getByRole("button", {
+    name: "Send TikTok test purchase",
+    exact: true,
+  });
+  await expect(send).toBeDisabled();
+  await expect(
+    page.getByRole("region", { name: "Test orders", exact: true }),
+  ).toContainText("#TEST-1048");
+  expect(writes).toEqual([]);
+  await page.getByLabel("TikTok test code", { exact: true }).fill("TEST123");
+  await expect(send).toBeEnabled();
+  await send.evaluate((button) => {
+    (button as HTMLButtonElement).click();
+    (button as HTMLButtonElement).click();
+  });
+  const result = page.getByRole("status", {
+    name: "TikTok test result",
+    exact: true,
+  });
+  await expect(result).toContainText("Your test purchase is being sent");
+  await page
+    .getByRole("button", { name: "Check test status", exact: true })
+    .click();
+  await expect(result).toContainText("TikTok accepted the test purchase");
+  expect(writes).toEqual([
+    {
+      path: "test-purchase",
+      body: { orderId: "order-test", testEventCode: "TEST123" },
+    },
+  ]);
+  await expect(page.locator("main")).not.toContainText(
+    /Meta|Google|Recent event deliveries|Check storefront tracking/,
+  );
+  await expect(page.locator("main details")).toHaveCount(0);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({
+    path: info.outputPath("testing-light.png"),
+    fullPage: true,
+  });
+  await page
+    .getByRole("button", { name: "Switch to dark mode", exact: true })
+    .click();
+  await page.screenshot({
+    path: info.outputPath("testing-dark.png"),
+    fullPage: true,
+  });
+  const { openWorkspaceNavigation } = await import("./helpers/mock-api");
+  await openWorkspaceNavigation(page);
+  await expect(
+    page
+      .getByRole("navigation", { name: "Application navigation" })
+      .getByRole("link", { name: "Testing", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth + 1,
+    ),
+  ).toBe(true);
+});
+
+test("Testing imports orders through the Shopify sync and distinguishes visits from test orders", async ({
+  page,
+}) => {
+  const writes = await setupSimpleTesting(page, { empty: true });
+  await page.goto("/app/testing");
+  await expect(
+    page.getByText("No test orders yet", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Sync Shopify", exact: true }).click();
+  await expect(
+    page.getByRole("region", { name: "Test orders", exact: true }),
+  ).toContainText("#TEST-1048");
+  expect(writes.map((write) => write.path)).toEqual(["sync"]);
+});
+
+test("Testing never queues against changed pixel setup or accepts a replaced test receipt", async ({
+  page,
+}) => {
+  let writes = await setupSimpleTesting(page, { changedSetup: true });
+  await page.goto("/app/testing");
+  await page.getByLabel("TikTok test code", { exact: true }).fill("TEST123");
+  await page
+    .getByRole("button", { name: "Send TikTok test purchase", exact: true })
+    .click();
+  await expect(
+    page.getByText(
+      "TikTok setup changed. Check the selected pixel, then try again.",
+      { exact: true },
+    ),
+  ).toBeVisible();
+  expect(writes).toEqual([]);
+  await page.unrouteAll({ behavior: "wait" });
+  writes = await setupSimpleTesting(page, { replaced: true });
+  await page.goto("/app/testing");
+  await page.getByLabel("TikTok test code", { exact: true }).fill("TEST123");
+  await page
+    .getByRole("button", { name: "Send TikTok test purchase", exact: true })
+    .click();
+  await expect(
+    page.getByRole("status", { name: "TikTok test result", exact: true }),
+  ).toContainText("Your test purchase is being sent");
+  await page
+    .getByRole("button", { name: "Check test status", exact: true })
+    .click();
+  await expect(page.locator("main").getByRole("alert")).toContainText(
+    "This test was replaced by another attempt.",
+  );
+  await expect(
+    page.getByText("TikTok accepted the test purchase", { exact: true }),
+  ).toHaveCount(0);
+  expect(writes).toHaveLength(1);
+});
+
+test("Demo Testing is read-only and has no testing controls", async ({
+  page,
+}) => {
+  const writes = await setupSimpleTesting(page);
+  await page.addInitScript(
+    (storeId) => sessionStorage.setItem(`metrico:data-mode:${storeId}`, "demo"),
+    testStore.id,
+  );
+  await page.goto("/app/testing");
+  await expect(
+    page.getByRole("button", { name: "Switch to Live Data", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Send TikTok test|Sync Shopify/ }),
+  ).toHaveCount(0);
+  expect(writes).toEqual([]);
 });

@@ -1,0 +1,223 @@
+.steps {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 18px;
+  margin: 0;
+  gap: 24px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+}
+.steps li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.steps b {
+  width: 27px;
+  height: 27px;
+  border-radius: 7px;
+  background: var(--ui-accent-soft);
+  color: var(--ui-text-secondary);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  font-size: 12px;
+}
+.steps strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+}
+.steps span {
+  display: block;
+  margin-top: 5px;
+  color: var(--ui-text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.grid {
+  align-items: start;
+}
+.body {
+  padding: 0 18px 18px;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.body > button {
+  justify-self: start;
+}
+.body p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.orderList {
+  max-height: 420px;
+  overflow-y: auto;
+  border: 1px solid var(--ui-border);
+  border-radius: 7px;
+}
+.order {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 14px 12px;
+  border-bottom: 1px solid var(--ui-border);
+  cursor: pointer;
+}
+.order:last-child {
+  border-bottom: 0;
+}
+.order[data-selected="true"] {
+  background: var(--ui-info-bg);
+}
+.order span {
+  flex: 1;
+  min-width: 0;
+}
+.order strong {
+  display: block;
+  font-size: 13px;
+}
+.order small {
+  display: block;
+  font-size: 11px;
+  color: var(--ui-text-muted);
+  margin-top: 5px;
+}
+.order > b {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.order input {
+  accent-color: var(--ui-accent);
+}
+.orderSummary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 5px;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface-soft);
+  padding: 14px;
+  border-radius: 7px;
+}
+.orderSummary span {
+  grid-column: 1 / -1;
+  color: var(--ui-text-muted);
+  font-size: 11px;
+}
+.orderSummary strong,
+.orderSummary b {
+  font-size: 21px;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.field {
+  display: grid;
+  gap: 7px;
+  color: var(--ui-text-secondary);
+  font-size: 12px;
+  font-weight: 550;
+}
+.field input,
+.field select {
+  border: 1px solid var(--ui-border);
+  border-radius: 6px;
+  min-width: 0;
+  width: 100%;
+  padding: 10px 12px;
+  color: var(--ui-text);
+  background: var(--ui-surface);
+  font: inherit;
+  font-weight: 400;
+}
+.field small,
+.caption {
+  font-size: 11px !important;
+  font-weight: 400;
+  color: var(--ui-text-muted);
+  line-height: 1.6;
+}
+.notice {
+  padding: 12px;
+  border-radius: 6px;
+  color: var(--ui-info);
+  background: var(--ui-info-bg);
+}
+.notice a {
+  text-decoration: underline;
+}
+.empty {
+  padding: 24px 16px;
+  border: 1px dashed var(--ui-border-strong);
+  border-radius: 7px;
+  text-align: center;
+}
+.empty strong {
+  font-size: 14px;
+}
+.empty p {
+  margin-top: 8px;
+  color: var(--ui-text-muted);
+}
+.result {
+  padding: 16px;
+  border: 1px solid var(--ui-info-border);
+  border-radius: 8px;
+  background: var(--ui-info-bg);
+}
+.result[data-result="success"] {
+  background: var(--ui-success-bg);
+  border-color: var(--ui-success-border);
+}
+.result[data-result="error"] {
+  background: var(--ui-danger-bg);
+  border-color: var(--ui-danger-border);
+}
+.result > span {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 650;
+  background: var(--ui-surface);
+  padding: 4px 7px;
+  border-radius: 4px;
+  color: var(--ui-text-secondary);
+}
+.result h3 {
+  margin: 10px 0 8px;
+  font-size: 15px;
+  font-weight: 650;
+}
+.result dl {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin: 14px 0;
+}
+.result dt {
+  color: var(--ui-text-muted);
+  font-size: 10px;
+}
+.result dd {
+  font-size: 13px;
+  margin: 4px 0 0;
+  font-weight: 600;
+}
+.result > small {
+  font-size: 10px;
+  color: var(--ui-text-muted);
+  overflow-wrap: anywhere;
+}
+.error {
+  color: var(--ui-danger);
+}
+@media (max-width: 750px) {
+  .steps {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}

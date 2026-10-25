@@ -76,6 +76,7 @@ export const primaryNav: NavItem[] = [
 export const navGroups: NavGroup[] = [];
 export const utilityNav: NavItem[] = [
   { label: "Connections", href: "/app/integrations", icon: "integrations" },
+  { label: "Testing", href: "/app/testing", icon: "activity" },
   { label: "Settings & billing", href: "/app/settings", icon: "settings" },
   { label: "AI assistants", href: "/app/developer/mcp", icon: "spark" },
 ];
@@ -122,6 +123,7 @@ export function childActive(pathname: string, href: string) {
 }
 
 export function primaryActiveHref(pathname: string) {
+  if (pathname.startsWith("/app/testing")) return "/app/testing";
   if (
     pathname.startsWith("/app/integrations") ||
     pathname.startsWith("/app/events") ||

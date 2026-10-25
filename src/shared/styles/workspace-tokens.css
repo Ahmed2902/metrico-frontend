@@ -93,3 +93,18 @@ html[data-stride-theme="dark"] .stride-workspace,
   --chart-5: #a1b4c0;
   --chart-muted: #737581;
 }
+/* Inventory status roles can be rebranded independently of workspace chrome. */
+.stride-workspace {
+  --stock-soldout: #12a6cf;
+  --stock-risk: #8871cc;
+  --stock-healthy: #269995;
+  --stock-overstock: #7048cf;
+  --stock-idle: #b64b9b;
+}
+html[data-stride-theme="dark"] .stride-workspace {
+  --stock-soldout: #59c7e4;
+  --stock-risk: #b4a0ed;
+  --stock-healthy: #6bc4bf;
+  --stock-overstock: #b39af0;
+  --stock-idle: #d38fc0;
+}

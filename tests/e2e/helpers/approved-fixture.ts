@@ -202,6 +202,9 @@ export async function setupApproved(
         current: { advertising: { spend: 0, providerConversionValue: 0 } },
       },
     },
+    [`GET ${scope}/intelligence/settings/inventory-planning`]: {
+      json: { inventoryRestockLeadTimeDays: 14, inventoryLowStockThreshold: 5 },
+    },
     [`GET ${scope}/analytics/inventory`]: {
       json: {
         window,
@@ -209,6 +212,9 @@ export async function setupApproved(
         items: [
           {
             inventoryItemId: "stock-1",
+            unitsSoldInWindow: 30,
+            unitsPerDay: 1,
+            daysCover: 8,
             product: productDetail.product,
             variant: productDetail.product.variants[0],
             tracked: true,
