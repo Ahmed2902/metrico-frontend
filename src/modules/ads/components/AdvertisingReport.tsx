@@ -102,6 +102,7 @@ export function AdvertisingTrend({
   campaignName,
   currency,
   action,
+  showSummary = false,
 }: {
   scope: MarketingScope;
   adId?: string;
@@ -109,6 +110,7 @@ export function AdvertisingTrend({
   campaignName?: string;
   currency?: string | null;
   action?: ReactNode;
+  showSummary?: boolean;
 }) {
   const selected =
     currency ?? scope.request.currency ?? scope.store?.currencyCode;
@@ -120,47 +122,87 @@ export function AdvertisingTrend({
     () => getAdvertisingDaily(scope.store!.id, query),
   );
   const points = data.data?.points.filter((p) => p.currency === selected) ?? [];
+  const sum = (metric: "spend" | "purchaseValue" | "purchases") =>
+    points.length && points.every((point) => point[metric] != null)
+      ? points.reduce((total, point) => total + point[metric]!, 0)
+      : null;
+  const spend = sum("spend");
+  const sales = sum("purchaseValue");
+  const conversions = sum("purchases");
+  const money = (value: number | null) =>
+    value != null && selected ? formatMoney(value, selected) : "—";
   return (
-    <ReportPanel
-      title="Spend & channel-reported sales"
-      description={[campaignName, selected].filter(Boolean).join(" · ")}
-      action={action}
-    >
-      {data.error ? (
-        <p className="report-error">
-          Daily performance could not be loaded.{" "}
-          <button onClick={() => void data.reload()}>Retry</button>
-        </p>
-      ) : points.length ? (
-        <div className="report-body">
-          <SimpleLineChart
-            height={220}
-            labels={points.map((p) => p.date)}
-            series={[
-              {
-                key: "spend",
-                label: "Spend",
-                values: points.map((p) => p.spend),
-                tone: "commerce",
-                format: (v) => formatMoney(v, selected!),
-              },
-              {
-                key: "sales",
-                label: "Channel-reported sales",
-                values: points.map((p) => p.purchaseValue),
-                tone: "warning",
-                format: (v) => formatMoney(v, selected!),
-              },
-            ]}
-          />
-        </div>
-      ) : (
-        <p className="report-empty">
-          {data.loading
-            ? "Loading daily performance…"
-            : "No daily performance for this selection."}
-        </p>
-      )}
-    </ReportPanel>
+    <>
+      {showSummary ? (
+        <MetricStrip
+          items={[
+            {
+              label: "Campaign spend",
+              value: money(spend),
+              detail: campaignName,
+            },
+            {
+              label: "Channel-reported sales",
+              value: money(sales),
+              tone: "info",
+            },
+            {
+              label: "Reported ROAS",
+              value: formatRatio(
+                spend != null && spend > 0 && sales != null
+                  ? sales / spend
+                  : null,
+              ),
+              tone: "warning",
+            },
+            {
+              label: "Reported conversions",
+              value: conversions != null ? formatNumber(conversions) : "—",
+            },
+          ]}
+        />
+      ) : null}
+      <ReportPanel
+        title="Spend & channel-reported sales"
+        description={[campaignName, selected].filter(Boolean).join(" · ")}
+        action={action}
+      >
+        {data.error ? (
+          <p className="report-error">
+            Daily performance could not be loaded.{" "}
+            <button onClick={() => void data.reload()}>Retry</button>
+          </p>
+        ) : points.length ? (
+          <div className="report-body">
+            <SimpleLineChart
+              height={220}
+              labels={points.map((p) => p.date)}
+              series={[
+                {
+                  key: "spend",
+                  label: "Spend",
+                  values: points.map((p) => p.spend),
+                  tone: "commerce",
+                  format: (v) => formatMoney(v, selected!),
+                },
+                {
+                  key: "sales",
+                  label: "Channel-reported sales",
+                  values: points.map((p) => p.purchaseValue),
+                  tone: "warning",
+                  format: (v) => formatMoney(v, selected!),
+                },
+              ]}
+            />
+          </div>
+        ) : (
+          <p className="report-empty">
+            {data.loading
+              ? "Loading daily performance…"
+              : "No daily performance for this selection."}
+          </p>
+        )}
+      </ReportPanel>
+    </>
   );
 }
