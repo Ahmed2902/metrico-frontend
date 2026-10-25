@@ -68,7 +68,8 @@
 .plot svg {
   display: block;
   width: 100%;
-  height: auto;
+  min-height: 0;
+  max-height: none;
   overflow: visible;
 }
 .crosshair {

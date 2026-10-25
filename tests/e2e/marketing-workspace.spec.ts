@@ -420,3 +420,91 @@ test("Creatives shows imported ad media instead of asking for unavailable normal
     calls.some((call) => call.path.endsWith("/advertising/unified/creatives")),
   ).toBe(false);
 });
+
+test("campaign, ad and overview graphs fill their cards and hover follows the pointer after resizing", async ({
+  page,
+}, info) => {
+  const { expectFullWidthChart } = await import("./helpers/chart-geometry");
+  const { dashboard } = await import("./helpers/home-fixture");
+  const queries: URLSearchParams[] = [];
+  const points = Array.from({ length: 30 }, (_, i) => ({
+    date: `2026-09-${String(i + 1).padStart(2, "0")}`,
+    currency: "USD",
+    spend: i * 10,
+    purchaseValue: i * 20,
+    purchases: i,
+    clicks: i * 5,
+    impressions: i * 100,
+  }));
+  await setupApproved(page, {
+    [`GET ${storeScope}/analytics/advertising/unified/daily`]: (request) => {
+      queries.push(new URL(request.url()).searchParams);
+      return { json: { window: reportWindow, points } };
+    },
+    [`GET ${storeScope}/analytics/dashboard`]: {
+      json: {
+        ...dashboard,
+        sections: {
+          ...dashboard.sections,
+          performance: {
+            ...dashboard.sections.performance,
+            data: {
+              ...dashboard.sections.performance.data,
+              points: points.map((p) => ({
+                ...dashboard.sections.performance.data.points[0],
+                date: p.date,
+                commerce: {
+                  ...dashboard.sections.performance.data.points[0].commerce,
+                  netOrderValue: p.purchaseValue,
+                },
+              })),
+            },
+          },
+        },
+      },
+    },
+  });
+  await page.goto("/app/ads/campaigns?provider=TIKTOK&days=90");
+  const chart = page.locator("svg.v3-line-chart").first();
+  const filter = page.getByLabel("Graph campaigns", { exact: true });
+  await expect(filter).toHaveValue("selected");
+  await expectFullWidthChart(page, chart);
+  await filter.selectOption("all");
+  await expect
+    .poll(() =>
+      queries.some((q) => !q.has("campaignId") && q.get("days") === "90"),
+    )
+    .toBe(true);
+  const graph = page.getByRole("region", {
+    name: "Spend & channel-reported sales",
+  });
+  await expect(graph).toContainText("All campaigns");
+  await expect(
+    page.getByRole("heading", { name: "Ad groups · Snowboard collection" }),
+  ).toBeVisible();
+  await filter.selectOption("selected");
+  await expect(graph).toContainText("Snowboard collection");
+  await expect
+    .poll(() => queries.some((q) => q.get("campaignId") === ids.campaign))
+    .toBe(true);
+  const footer = page
+    .getByRole("region", { name: "Campaigns", exact: true })
+    .locator("footer");
+  await expect(footer).toHaveText("1 result");
+  expect(
+    await footer.evaluate((e) => parseFloat(getComputedStyle(e).paddingLeft)),
+  ).toBeGreaterThanOrEqual(14);
+  const originalSize = page.viewportSize()!;
+  await page.setViewportSize({ width: 1700, height: 1000 });
+  await expectFullWidthChart(page, chart);
+  await page.screenshot({
+    path: info.outputPath("campaign-graph-wide.png"),
+    fullPage: true,
+  });
+  await page.setViewportSize(originalSize);
+  await expectFullWidthChart(page, chart);
+  await page.goto(`/app/ads/ads/${ids.ad}?provider=TIKTOK`);
+  await expectFullWidthChart(page, chart);
+  await page.goto("/app/overview");
+  await expectFullWidthChart(page, chart);
+});

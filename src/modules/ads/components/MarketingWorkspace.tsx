@@ -377,12 +377,14 @@ export function MarketingPagination({
 }) {
   if (data.totalPages <= 1)
     return (
-      <p className={styles.note}>
-        {data.total} result{data.total === 1 ? "" : "s"}
-      </p>
+      <footer className={`${styles.pagination} report-results-footer`}>
+        <span>
+          {data.total} result{data.total === 1 ? "" : "s"}
+        </span>
+      </footer>
     );
   return (
-    <footer className={styles.pagination}>
+    <footer className={`${styles.pagination} report-results-footer`}>
       <span>
         Page {data.page} of {data.totalPages} · {data.total} results
       </span>

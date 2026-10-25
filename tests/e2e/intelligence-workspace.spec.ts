@@ -109,9 +109,9 @@ test("one order produces top product rows and attention findings show named, qua
     "aria-label",
     /Visits: 10.*Linked purchase: 2/,
   );
-  await expect(funnel.locator(".storefront-funnel-summary strong")).toHaveText(
-    "20.0%",
-  );
+  await expect(
+    funnel.locator(".storefront-funnel-summary strong").first(),
+  ).toHaveText("20.0%");
   await page.screenshot({
     path: info.outputPath("overview-attention-funnel.png"),
     fullPage: true,
