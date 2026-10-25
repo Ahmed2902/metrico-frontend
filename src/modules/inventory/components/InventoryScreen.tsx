@@ -372,7 +372,7 @@ export function InventoryScreen() {
                         </small>
                       </td>
                       <td>
-                        <StatusBadge status={row.product.status} />
+                        <StatusBadge status={row.product.status || "UNKNOWN"} />
                       </td>
                       <td>
                         <span className={s.badge} data-stock={row.state}>

@@ -1,5 +1,62 @@
 import { expect, test } from "@playwright/test";
 import { setupApproved, scope } from "./helpers/approved-fixture";
+test("inventory renders legacy products without status and keeps known status filters accurate", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const items = [undefined, null, "", "ACTIVE", "DRAFT"].map((status, i) => ({
+    inventoryItemId: `legacy-stock-${i}`,
+    // The deployed inventory query originally selected only these identity fields.
+    product: {
+      id: `product-${i}`,
+      shopifyProductId: `gid://shopify/Product/${i}`,
+      title: `Legacy product ${i}`,
+      ...(status === undefined ? {} : { status }),
+    },
+    variant: {
+      id: `variant-${i}`,
+      shopifyVariantId: `gid://shopify/ProductVariant/${i}`,
+      title: "Default Title",
+      displayName: null,
+      sku: null,
+    },
+    tracked: true,
+    available: 8,
+    incoming: 0,
+    committed: 0,
+    onHand: 8,
+    unitsSoldInWindow: 0,
+    unitsPerDay: 0,
+    daysCover: null,
+    locations: [],
+  }));
+  await setupApproved(page, {
+    [`GET ${scope}/analytics/inventory`]: {
+      json: {
+        inventoryMode: "TRUSTED",
+        window: {},
+        pagination: { page: 1, limit: 100, total: items.length, totalPages: 1 },
+        items,
+      },
+    },
+  });
+  await page.goto("/app/inventory");
+  const stock = page.getByRole("region", { name: "Stock", exact: true });
+  await expect(stock.locator("tbody tr")).toHaveCount(5);
+  await expect(stock.locator('[data-status="UNKNOWN"]')).toHaveCount(3);
+  await page
+    .getByLabel("Product status", { exact: true })
+    .selectOption("ACTIVE");
+  await expect(stock.locator("tbody tr")).toHaveCount(1);
+  await expect(stock.locator("tbody")).toContainText("Legacy product 3");
+  await page
+    .getByLabel("Product status", { exact: true })
+    .selectOption("DRAFT");
+  await expect(stock.locator("tbody tr")).toHaveCount(1);
+  await expect(stock.locator("tbody")).toContainText("Legacy product 4");
+  expect(errors).toEqual([]);
+});
 test("one commerce report contains sales, customers, discounts and returns without ad requests", async ({
   page,
 }) => {

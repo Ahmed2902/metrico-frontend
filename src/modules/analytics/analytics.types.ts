@@ -196,7 +196,8 @@ export type InventoryAnalyticsList = {
   pagination: Pagination;
   items: Array<{
     inventoryItemId: string;
-    product: AnalyticsProductIdentity;
+    // Older inventory responses contain identity fields without product status.
+    product: Omit<AnalyticsProductIdentity, "status"> & { status?: string | null };
     variant: {
       id: string;
       shopifyVariantId: string;
