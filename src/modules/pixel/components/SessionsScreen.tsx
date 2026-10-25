@@ -33,6 +33,7 @@ export function SessionsScreen() {
     () =>
       getPixelSessions(store!.id, {
         ...report.range,
+        timeZone: store!.ianaTimezone,
         page,
         limit: 25,
         source: source === "ALL" ? undefined : (source as PixelJourneySource),

@@ -65,7 +65,13 @@ export function useMarketingScope() {
     clearHierarchy = false,
   ) {
     const next = new URLSearchParams(params.toString());
-    if (!("groupPage" in values)) next.delete("page");
+    // Hierarchy selection must not reset the campaign list's page or shrink it out from under the viewport.
+    const hierarchy = ["campaignId", "groupId", "groupPage", "adPage"];
+    if (!Object.keys(values).every((key) => hierarchy.includes(key)))
+      next.delete("page");
+    if ("campaignId" in values)
+      for (const key of ["groupId", "groupPage", "adPage"]) next.delete(key);
+    if ("groupId" in values) next.delete("adPage");
     if (clearHierarchy)
       for (const key of [
         "campaignId",
@@ -73,6 +79,8 @@ export function useMarketingScope() {
         "ad",
         "accountId",
         "currency",
+        "groupPage",
+        "adPage",
       ])
         next.delete(key);
     for (const [key, value] of Object.entries(values)) {

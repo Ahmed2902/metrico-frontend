@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { setupApproved, scope } from "./helpers/approved-fixture";
 import { testStore } from "./helpers/mock-api";
+import { dashboard } from "./helpers/home-fixture";
 const recommendation = {
   occurrenceKey: "decision-1",
   category: "COMMERCE_HEALTH",
@@ -34,6 +35,119 @@ test("brief and actions are integrated into Overview and can be marked reviewed"
   await expect(
     page.getByRole("button", { name: "Mark as open" }),
   ).toBeVisible();
+});
+
+test("one order produces top product rows and attention findings show named, quantified reasoning and the curved funnel", async ({
+  page,
+}, info) => {
+  const stock = {
+    ...recommendation,
+    ruleId: "unified_inventory_paid_spend_conflict",
+    occurrenceKey: "stock-risk",
+    category: "INVENTORY_SPEND_CONFLICT",
+    entityType: "PRODUCT",
+    entityName: "Everyday shirt",
+    severity: "HIGH",
+    evidence: {
+      currency: "USD",
+      mappedPaidSpend: 120.5,
+      inventory: { state: "STOCKOUT_RISK", available: 3, daysCover: 1.5 },
+      campaignNames: ["Winter launch"],
+    },
+    summary: "Stock is STOCKOUT_RISK",
+  };
+  await setupApproved(page, {
+    [`GET ${scope}/analytics/dashboard`]: {
+      json: {
+        ...dashboard,
+        overview: {
+          ...dashboard.overview,
+          commerce: {
+            ...dashboard.overview.commerce,
+            current: { ...dashboard.overview.commerce.current, orders: 1 },
+          },
+        },
+        sections: {
+          ...dashboard.sections,
+          topProducts: {
+            available: true,
+            data: [
+              {
+                product: { id: "shirt-1", title: "Everyday shirt" },
+                orderCount: 1,
+                netUnits: 2,
+                netRevenue: 98.5,
+              },
+            ],
+          },
+        },
+      },
+    },
+    [`GET ${scope}/analytics/unified/decisions`]: {
+      json: { recommendations: [stock] },
+    },
+  });
+  await page.goto("/app/overview");
+  const products = page.getByRole("region", {
+    name: "Top products",
+    exact: true,
+  });
+  await expect(products.getByText("Everyday shirt")).toBeVisible();
+  await expect(products).not.toContainText("No product sales");
+  const attention = page.getByRole("region", { name: "What needs attention" });
+  await expect(
+    attention.getByText("Running low", { exact: true }),
+  ).toBeVisible();
+  await expect(attention).toContainText("Everyday shirt");
+  await expect(attention).toContainText("Winter launch");
+  await expect(
+    attention.getByText("Units available", { exact: true }),
+  ).toBeVisible();
+  await expect(attention).not.toContainText("STOCKOUT_RISK");
+  const funnel = page.getByRole("region", { name: "Storefront funnel" });
+  await expect(funnel.getByRole("img")).toHaveAttribute(
+    "aria-label",
+    /Visits: 10.*Linked purchase: 2/,
+  );
+  await expect(funnel.locator(".storefront-funnel-summary strong")).toHaveText(
+    "20.0%",
+  );
+  await page.screenshot({
+    path: info.outputPath("overview-attention-funnel.png"),
+    fullPage: true,
+  });
+  await page.getByRole("button", { name: "Switch to dark mode" }).click();
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-stride-theme",
+    "dark",
+  );
+  await page.screenshot({
+    path: info.outputPath("overview-attention-funnel-dark.png"),
+    fullPage: true,
+  });
+});
+
+test("an unavailable top-products section does not pretend there are no sales", async ({
+  page,
+}) => {
+  await setupApproved(page, {
+    [`GET ${scope}/analytics/dashboard`]: {
+      json: {
+        ...dashboard,
+        sections: {
+          ...dashboard.sections,
+          topProducts: { available: false, data: null },
+        },
+      },
+    },
+  });
+  await page.goto("/app/overview");
+  await expect(
+    page.getByRole("region", { name: "Top products" }),
+  ).toContainText("Top products could not be loaded.");
+  await expect(
+    page.getByRole("region", { name: "Top products" }),
+  ).not.toContainText("No product sales");
 });
 test("failed review saves remain retryable and members have no review writes", async ({
   page,
