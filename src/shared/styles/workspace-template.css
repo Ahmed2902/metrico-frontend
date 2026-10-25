@@ -859,8 +859,7 @@
 }
 .stride-workspace .workspace-page .v3-line-chart {
   min-height: 0;
-  max-height: 230px;
-  height: auto;
+  max-height: none;
 }
 .stride-workspace .workspace-page .report-grid-thirds .report-table {
   font-size: 12px;
@@ -893,12 +892,18 @@
     min-width: 0;
   }
 }
+.stride-workspace .storefront-funnel-layout {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: 24px;
+  padding: 4px 18px 18px;
+}
 .stride-workspace .storefront-funnel-summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 0 18px 10px;
+  display: grid;
+  align-content: center;
+  gap: 16px;
+  border-right: 1px solid var(--ui-border);
+  padding-right: 18px;
 }
 .stride-workspace .storefront-funnel-summary > div {
   display: grid;
@@ -909,14 +914,14 @@
   font-size: 12px;
 }
 .stride-workspace .storefront-funnel-summary strong {
-  font-size: 28px;
+  font-size: 26px;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.04em;
 }
 .stride-workspace .storefront-funnel-summary > p {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--ui-text-muted);
-  text-align: right;
+  margin: 0;
 }
 .stride-workspace .storefront-funnel-summary [data-tone="positive"] {
   color: var(--ui-success);
@@ -927,19 +932,19 @@
 .stride-workspace .storefront-funnel-summary p span {
   display: block;
   margin-top: 4px;
+  font-size: 11px;
 }
 .stride-workspace .storefront-funnel-scroll {
   overflow-x: auto;
-  padding: 0 14px;
+  min-width: 0;
 }
 .stride-workspace .storefront-funnel-plot {
-  position: relative;
-  min-width: 570px;
+  min-width: 620px;
 }
 .stride-workspace .storefront-funnel-plot svg {
   display: block;
   width: 100%;
-  height: clamp(120px, 17vw, 205px);
+  height: 210px;
 }
 .stride-workspace .storefront-funnel-counts {
   list-style: none;
@@ -950,13 +955,12 @@
   text-align: center;
 }
 .stride-workspace .storefront-funnel-counts li {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
+  display: grid;
+  gap: 4px;
   font-size: 12px;
 }
 .stride-workspace .storefront-funnel-counts strong {
-  font-size: 17px;
+  font-size: 18px;
   font-variant-numeric: tabular-nums;
 }
 .stride-workspace .storefront-funnel-counts span {
@@ -967,17 +971,17 @@
   stroke-width: 1;
 }
 .stride-workspace .storefront-funnel-strand {
-  stroke: var(--ui-surface);
-  opacity: 0.32;
+  stroke: white;
+  opacity: 0.38;
   stroke-width: 1.2;
   fill: none;
 }
 .stride-workspace .storefront-funnel-pill {
-  fill: var(--ui-accent);
+  fill: #16374c;
 }
 .stride-workspace .storefront-funnel-rate {
-  fill: var(--ui-on-accent);
-  font-size: 10px;
+  fill: white;
+  font-size: 11px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
@@ -986,6 +990,44 @@
   margin: 0;
   font-size: 11px;
   color: var(--ui-text-muted);
+}
+.stride-workspace .report-results-footer {
+  padding: 14px 18px;
+  border-top: 1px solid var(--ui-border);
+  margin: 0;
+}
+.stride-workspace .campaign-chart-filter {
+  display: grid;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--ui-text-muted);
+  max-width: 100%;
+}
+.stride-workspace .campaign-chart-filter select {
+  max-width: 260px;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: 6px;
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 12px;
+}
+@media (max-width: 900px) {
+  .stride-workspace .storefront-funnel-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .stride-workspace .storefront-funnel-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-right: 0;
+    padding: 0 0 14px;
+    border-bottom: 1px solid var(--ui-border);
+  }
+  .stride-workspace .storefront-funnel-summary > p {
+    grid-column: 1 / -1;
+  }
 }
 
 .stride-workspace .recommendation-heading {

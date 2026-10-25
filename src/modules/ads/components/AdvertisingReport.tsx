@@ -3,6 +3,7 @@ import {
   getUnifiedAdvertisingOverview,
   unifiedRangeKey,
 } from "@/modules/analytics/analytics.api";
+import type { ReactNode } from "react";
 import { getAdvertisingDaily } from "../advertising-daily.api";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import {
@@ -100,12 +101,14 @@ export function AdvertisingTrend({
   campaignId,
   campaignName,
   currency,
+  action,
 }: {
   scope: MarketingScope;
   adId?: string;
   campaignId?: string;
   campaignName?: string;
   currency?: string | null;
+  action?: ReactNode;
 }) {
   const selected =
     currency ?? scope.request.currency ?? scope.store?.currencyCode;
@@ -121,6 +124,7 @@ export function AdvertisingTrend({
     <ReportPanel
       title="Spend & channel-reported sales"
       description={[campaignName, selected].filter(Boolean).join(" · ")}
+      action={action}
     >
       {data.error ? (
         <p className="report-error">

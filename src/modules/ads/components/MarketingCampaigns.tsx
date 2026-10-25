@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   getUnifiedPaidEntities,
   unifiedListKey,
@@ -30,6 +30,7 @@ import { AdvertisingTrend } from "./AdvertisingReport";
 export function MarketingCampaigns() {
   const scope = useMarketingScope();
   const details = useRef<HTMLElement>(null);
+  const [graphScope, setGraphScope] = useState("selected");
   const pendingSelection = useRef<string | null>(null);
   const query = marketingListRequest(scope);
   const resource = useApiResource(
@@ -97,7 +98,10 @@ export function MarketingCampaigns() {
             <div>
               <span>Selected campaign</span>
               <h2>{selected.entity.name}</h2>
-              <p>Performance, ad groups and ads for this campaign only.</p>
+              <p>
+                Campaign totals, ad groups and ads below. The graph can also
+                show all campaigns.
+              </p>
             </div>
             <span
               className="recommendation-status"
@@ -135,9 +139,26 @@ export function MarketingCampaigns() {
           />
           <AdvertisingTrend
             scope={scope}
-            campaignId={selected.entity.id}
-            campaignName={selected.entity.name}
-            currency={selected.currency}
+            campaignId={graphScope === "all" ? undefined : selected.entity.id}
+            campaignName={
+              graphScope === "all" ? "All campaigns" : selected.entity.name
+            }
+            currency={
+              graphScope === "all" ? scope.request.currency : selected.currency
+            }
+            action={
+              <label className="campaign-chart-filter">
+                Graph campaigns
+                <select
+                  aria-label="Graph campaigns"
+                  value={graphScope}
+                  onChange={(event) => setGraphScope(event.target.value)}
+                >
+                  <option value="all">All campaigns</option>
+                  <option value="selected">{selected.entity.name}</option>
+                </select>
+              </label>
+            }
           />
           <CampaignStructure scope={scope} campaign={selected} />
         </section>
