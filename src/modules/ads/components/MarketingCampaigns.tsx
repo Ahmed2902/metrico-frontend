@@ -12,7 +12,6 @@ import {
   ReportPanel,
   ReportGrid,
   PaginationControls,
-  MetricStrip,
 } from "@/shared/components/merchant/Workspace";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { formatMoney, formatNumber } from "@/shared/lib/format";
@@ -41,6 +40,8 @@ export function MarketingCampaigns() {
   const selected =
     items.find((i) => i.entity.id === scope.params.get("campaignId")) ??
     items[0];
+  const performanceName =
+    graphScope === "all" ? "All campaigns" : selected?.entity.name;
   useEffect(() => {
     if (!selected || pendingSelection.current !== selected.entity.id) return;
     pendingSelection.current = null;
@@ -72,6 +73,7 @@ export function MarketingCampaigns() {
           items={items}
           selected={selected?.entity.id}
           onSelect={(id) => {
+            setGraphScope("selected");
             pendingSelection.current = id;
             if (selected?.entity.id === id) {
               details.current?.scrollIntoView({
@@ -92,15 +94,16 @@ export function MarketingCampaigns() {
           ref={details}
           className="campaign-detail-context"
           tabIndex={-1}
-          aria-label={`Campaign details: ${selected.entity.name}`}
+          aria-label={`Campaign details: ${performanceName}`}
         >
           <header className="campaign-selection-heading">
             <div>
-              <span>Selected campaign</span>
-              <h2>{selected.entity.name}</h2>
+              <span>Campaign performance</span>
+              <h2>{performanceName}</h2>
               <p>
-                Campaign totals, ad groups and ads below. The graph can also
-                show all campaigns.
+                {graphScope === "all"
+                  ? `Totals and graph show all campaigns. Ad groups and ads below show ${selected.entity.name}.`
+                  : "Totals, graph, ad groups and ads for this campaign."}
               </p>
             </div>
             <span
@@ -108,41 +111,14 @@ export function MarketingCampaigns() {
               data-tone="info"
               role="status"
             >
-              Showing {selected.entity.name}
+              Showing {performanceName}
             </span>
           </header>
-          <MetricStrip
-            items={[
-              { label: "Campaign spend", value: spend(selected) },
-              {
-                label: "Channel-reported sales",
-                value:
-                  selected.currency &&
-                  selected.current.providerConversionValue != null
-                    ? formatMoney(
-                        selected.current.providerConversionValue,
-                        selected.currency,
-                      )
-                    : "—",
-                tone: "info",
-              },
-              {
-                label: "Reported ROAS",
-                value: formatRatio(selected.current.providerRoas),
-                tone: "warning",
-              },
-              {
-                label: "Reported conversions",
-                value: number(selected.current.providerConversions),
-              },
-            ]}
-          />
           <AdvertisingTrend
             scope={scope}
+            showSummary
             campaignId={graphScope === "all" ? undefined : selected.entity.id}
-            campaignName={
-              graphScope === "all" ? "All campaigns" : selected.entity.name
-            }
+            campaignName={performanceName}
             currency={
               graphScope === "all" ? scope.request.currency : selected.currency
             }

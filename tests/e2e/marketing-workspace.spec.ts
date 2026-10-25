@@ -508,3 +508,230 @@ test("campaign, ad and overview graphs fill their cards and hover follows the po
   await page.goto("/app/overview");
   await expectFullWidthChart(page, chart);
 });
+
+test("campaign selection and All campaigns update all four totals with the graph", async ({
+  page,
+}) => {
+  const first = entity("CAMPAIGN", true);
+  const second = {
+    ...first,
+    entity: {
+      ...first.entity,
+      id: "ffffffff-ffff-4fff-8fff-ffffffffffff",
+      name: "Winter launch",
+    },
+  };
+  const selections: URLSearchParams[] = [];
+  await setupApproved(page, {
+    [`GET ${storeScope}/analytics/advertising/unified/campaigns`]: {
+      json: {
+        items: [first, second],
+        pagination: { page: 1, total: 100, totalPages: 5 },
+      },
+    },
+    [`GET ${storeScope}/analytics/advertising/unified/daily`]: (request) => {
+      const params = new URL(request.url()).searchParams;
+      selections.push(params);
+      if (params.get("days") === "7")
+        return {
+          json: {
+            window: reportWindow,
+            points: [
+              {
+                date: "2026-10-24",
+                currency: "USD",
+                spend: 0,
+                purchaseValue: null,
+                purchases: null,
+                impressions: 0,
+                clicks: 0,
+              },
+            ],
+          },
+        };
+      const campaign = params.get("campaignId");
+      const totals =
+        campaign === first.entity.id
+          ? [100, 200, 1]
+          : campaign === second.entity.id
+            ? [300, 900, 2]
+            : [1000, 4000, 7];
+      return {
+        json: {
+          window: reportWindow,
+          points: [
+            {
+              date: "2026-10-23",
+              currency: "USD",
+              spend: totals[0],
+              purchaseValue: totals[1],
+              purchases: totals[2],
+              impressions: 1000,
+              clicks: 50,
+            },
+            {
+              date: "2026-10-24",
+              currency: "USD",
+              spend: 0,
+              purchaseValue: 0,
+              purchases: 0,
+              impressions: 0,
+              clicks: 0,
+            },
+            {
+              date: "2026-10-23",
+              currency: "EUR",
+              spend: 9000,
+              purchaseValue: 27000,
+              purchases: 99,
+              impressions: 0,
+              clicks: 0,
+            },
+          ],
+        },
+      };
+    },
+  });
+  await page.goto("/app/ads/campaigns?provider=TIKTOK&currency=USD&days=90");
+  const cards = page.locator("#campaign-hierarchy > .metric-strip");
+  const totals = cards.locator("dd");
+  await expect(totals).toHaveText(["$100.00", "$200.00", "2.00×", "1"]);
+  const filter = page.getByLabel("Graph campaigns", { exact: true });
+  await filter.selectOption("all");
+  await expect(totals).toHaveText(["$1,000.00", "$4,000.00", "4.00×", "7"]);
+  await expect(cards).toContainText("All campaigns");
+  // All-campaign results include records beyond the paginated table and do not mix currencies.
+  expect(
+    selections.some(
+      (q) =>
+        !q.has("campaignId") &&
+        q.get("currency") === "USD" &&
+        q.get("days") === "90",
+    ),
+  ).toBe(true);
+  await page
+    .getByRole("button", { name: "Winter launch", exact: true })
+    .click();
+  await expect(filter).toHaveValue("selected");
+  await expect(totals).toHaveText(["$300.00", "$900.00", "3.00×", "2"]);
+  await expect(
+    page.getByRole("region", { name: "Spend & channel-reported sales" }),
+  ).toContainText("Winter launch");
+  await filter.selectOption("all");
+  await expect(totals).toHaveText(["$1,000.00", "$4,000.00", "4.00×", "7"]);
+  await expect(
+    page.getByRole("heading", { name: "All campaigns", exact: true }),
+  ).toBeVisible();
+  await page
+    .getByLabel("Analytics period", { exact: true })
+    .selectOption("LAST_7");
+  await expect(totals).toHaveText(["$0.00", "—", "—", "—"]);
+});
+
+test("temporary Shopify token failure recovers before campaign requests and Retry recovers a lost session", async ({
+  page,
+}) => {
+  const { testAccessToken } = await import("./helpers/mock-api");
+  const headers: string[] = [];
+  await setupApproved(page, {
+    [`GET ${storeScope}/analytics/advertising/unified/campaigns`]: (
+      request,
+    ) => {
+      headers.push(request.headers().authorization);
+      return {
+        json: {
+          items: [entity("CAMPAIGN", true)],
+          pagination: { page: 1, total: 1, totalPages: 1 },
+        },
+      };
+    },
+  });
+  await page.goto("/app/ads/campaigns");
+  const list = page.getByRole("region", { name: "Campaigns", exact: true });
+  await expect(
+    list.getByRole("button", { name: "Snowboard collection", exact: true }),
+  ).toBeVisible();
+  await page.evaluate((token) => {
+    let calls = 0;
+    window.shopify = {
+      idToken: async () => {
+        if (++calls <= 2) throw new Error("idToken unavailable");
+        return token;
+      },
+    };
+  }, testAccessToken);
+  await page
+    .getByLabel("Analytics period", { exact: true })
+    .selectOption("LAST_90");
+  await expect.poll(() => headers.length).toBe(2);
+  await expect(list.getByText("Campaigns could not be loaded.")).toHaveCount(0);
+  expect(
+    headers.every((header) => header === `Bearer ${testAccessToken}`),
+  ).toBe(true);
+  await page.evaluate(() => {
+    window.shopify = {
+      idToken: async () => {
+        throw new Error("idToken unavailable");
+      },
+    };
+  });
+  await page
+    .getByLabel("Analytics period", { exact: true })
+    .selectOption("LAST_7");
+  await expect(list).toContainText(
+    "Reopen Metrico from Shopify Admin, then retry.",
+  );
+  await expect(list).not.toContainText("idToken unavailable");
+  expect(headers).toHaveLength(2); // A missing token must never send an unauthenticated request.
+  await page.evaluate((token) => {
+    window.shopify = { idToken: async () => token };
+  }, testAccessToken);
+  await list.getByRole("button", { name: "Retry", exact: true }).click();
+  await expect.poll(() => headers.length).toBe(3);
+  await expect(list.getByText("Campaigns could not be loaded.")).toHaveCount(0);
+});
+
+test("Shopify session refresh and page reload authenticate campaigns without legacy auth or persisted tokens", async ({
+  page,
+}) => {
+  const { testAccessToken, testUser } = await import("./helpers/mock-api");
+  let bootstraps = 0;
+  let legacyRefreshes = 0;
+  await setupApproved(page, {
+    "POST /v1/integrations/shopify/session/bootstrap": (request) => {
+      expect(request.headers().authorization).toBe(`Bearer ${testAccessToken}`);
+      bootstraps++;
+      return bootstraps === 1
+        ? {
+            status: 401,
+            headers: { "X-Shopify-Retry-Invalid-Session-Request": "1" },
+            json: { message: "expired" },
+          }
+        : {
+            json: {
+              store: { id: testStore.id, shop: testStore.myshopifyDomain },
+              user: { id: testUser.id, shopifyUserId: "123", role: "OWNER" },
+            },
+          };
+    },
+    "POST /v1/auth/refresh": () => {
+      legacyRefreshes++;
+      return { status: 410 };
+    },
+  });
+  await page.goto("/app/ads/campaigns");
+  await expect(
+    page.getByRole("button", { name: "Snowboard collection", exact: true }),
+  ).toBeVisible();
+  expect(bootstraps).toBe(2);
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: "Snowboard collection", exact: true }),
+  ).toBeVisible();
+  expect(bootstraps).toBe(3);
+  expect(legacyRefreshes).toBe(0);
+  const storage = await page.evaluate(() =>
+    JSON.stringify({ ...localStorage, ...sessionStorage }),
+  );
+  expect(storage).not.toContain(testAccessToken);
+});
