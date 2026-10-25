@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { openWorkspaceNavigation, testStore } from "./helpers/mock-api";
 import { setupMarketing as setup, ids } from "./helpers/marketing-fixture";
+import { setupApproved, scope as storeScope } from "./helpers/approved-fixture";
+import { entity, reportWindow } from "./helpers/marketing-fixture";
 test("review channel and 90-day dates persist through marketing views", async ({
   page,
 }) => {
@@ -51,6 +53,125 @@ test("review channel and 90-day dates persist through marketing views", async ({
   await expect(
     page.getByRole("link", { name: "Open this group’s ads" }),
   ).toHaveCount(0);
+});
+
+test("selecting a campaign keeps the list page and visibly opens its own chart, groups and ads", async ({
+  page,
+}, info) => {
+  const first = entity("CAMPAIGN", true);
+  const second = {
+    ...first,
+    entity: {
+      ...first.entity,
+      id: "ffffffff-ffff-4fff-8fff-ffffffffffff",
+      name: "Winter launch",
+    },
+    current: {
+      ...first.current,
+      spend: 150,
+      providerConversionValue: 450,
+      providerRoas: 3,
+    },
+  };
+  const daily: string[] = [];
+  await setupApproved(page, {
+    [`GET ${storeScope}/analytics/advertising/unified/campaigns`]: (
+      request,
+    ) => ({
+      json: {
+        items: [first, second],
+        pagination: {
+          page: Number(new URL(request.url()).searchParams.get("page") ?? 1),
+          limit: 24,
+          total: 26,
+          totalPages: 2,
+        },
+      },
+    }),
+    [`GET ${storeScope}/analytics/advertising/unified/daily`]: (request) => {
+      const campaign =
+        new URL(request.url()).searchParams.get("campaignId") ?? "";
+      daily.push(campaign);
+      return {
+        json: {
+          window: reportWindow,
+          points: [
+            {
+              date: "2026-10-23",
+              currency: "USD",
+              spend: campaign === second.entity.id ? 150 : 680,
+              purchaseValue: campaign === second.entity.id ? 450 : 2108,
+              purchases: 3,
+              impressions: 1000,
+              clicks: 50,
+            },
+          ],
+        },
+      };
+    },
+    [`GET ${storeScope}/analytics/advertising/unified/groups`]: (request) => {
+      const campaign = new URL(request.url()).searchParams.get("campaignId");
+      const group = entity("GROUP", true);
+      return {
+        json: {
+          items: [
+            {
+              ...group,
+              entity: {
+                ...group.entity,
+                name:
+                  campaign === second.entity.id
+                    ? "Winter broad audience"
+                    : "Broad audience",
+              },
+            },
+          ],
+          pagination: { page: 1, total: 1, totalPages: 1 },
+        },
+      };
+    },
+  });
+  await page.goto(
+    "/app/ads/campaigns?provider=TIKTOK&page=2&groupPage=3&adPage=4",
+  );
+  await page
+    .getByRole("button", { name: "Winter launch", exact: true })
+    .click();
+  await expect(page).toHaveURL(/campaignId=ffffffff/);
+  const params = new URL(page.url()).searchParams;
+  expect(params.get("page")).toBe("2");
+  expect(params.has("groupPage")).toBe(false);
+  expect(params.has("adPage")).toBe(false);
+  const details = page.getByRole("region", {
+    name: "Campaign details: Winter launch",
+  });
+  await expect(
+    details.getByRole("heading", { name: "Winter launch", exact: true }),
+  ).toBeInViewport();
+  await expect(
+    details.getByRole("status").filter({ hasText: "Showing Winter launch" }),
+  ).toContainText("Showing Winter launch");
+  await expect(
+    details.getByRole("heading", {
+      name: "Ad groups · Winter launch",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(
+    details.getByRole("heading", {
+      name: "Ads · Winter broad audience",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect.poll(() => daily.includes(second.entity.id)).toBe(true);
+  await expect(
+    details.getByRole("region", { name: "Spend & channel-reported sales" }),
+  ).toContainText("Winter launch");
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+  await page.screenshot({
+    path: info.outputPath("selected-campaign.png"),
+    fullPage: true,
+  });
 });
 
 test("ad library uses a labeled product image fallback and stays inside the viewport", async ({

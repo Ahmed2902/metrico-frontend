@@ -1,13 +1,8 @@
 export type PixelJourneySource =
-  | "META"
-  | "GOOGLE"
-  | "TIKTOK"
-  | "UTM"
-  | "REFERRER"
-  | "DIRECT"
-  | "UNKNOWN";
+  "META" | "GOOGLE" | "TIKTOK" | "UTM" | "REFERRER" | "DIRECT" | "UNKNOWN";
 
-export type PixelResolutionStatus = "NONE" | "EXACT" | "PARTIAL" | "CONFLICT" | "UNRESOLVED";
+export type PixelResolutionStatus =
+  "NONE" | "EXACT" | "PARTIAL" | "CONFLICT" | "UNRESOLVED";
 export type PixelOrderLinkStatus = "NONE" | "PENDING" | "LINKED";
 
 export type PixelJourneyMetaAd = {
@@ -148,6 +143,8 @@ export type PixelJourneySession = {
 };
 
 export type PixelSessionListQuery = {
+  /** Calendar dates are interpreted in the store's timezone; ISO instants pass through. */
+  timeZone?: string;
   page?: number;
   limit?: number;
   from?: string;

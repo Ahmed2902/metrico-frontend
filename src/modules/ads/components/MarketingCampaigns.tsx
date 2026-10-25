@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import {
   getUnifiedPaidEntities,
   unifiedListKey,
@@ -11,6 +12,7 @@ import {
   ReportPanel,
   ReportGrid,
   PaginationControls,
+  MetricStrip,
 } from "@/shared/components/merchant/Workspace";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { formatMoney, formatNumber } from "@/shared/lib/format";
@@ -24,9 +26,11 @@ import {
   useMarketingScope,
   type MarketingScope,
 } from "./MarketingWorkspace";
-import { AdvertisingSummary, AdvertisingTrend } from "./AdvertisingReport";
+import { AdvertisingTrend } from "./AdvertisingReport";
 export function MarketingCampaigns() {
   const scope = useMarketingScope();
+  const details = useRef<HTMLElement>(null);
+  const pendingSelection = useRef<string | null>(null);
   const query = marketingListRequest(scope);
   const resource = useApiResource(
     scope.store ? `campaigns:${scope.store.id}:${unifiedListKey(query)}` : null,
@@ -36,6 +40,17 @@ export function MarketingCampaigns() {
   const selected =
     items.find((i) => i.entity.id === scope.params.get("campaignId")) ??
     items[0];
+  useEffect(() => {
+    if (!selected || pendingSelection.current !== selected.entity.id) return;
+    pendingSelection.current = null;
+    details.current?.focus({ preventScroll: true });
+    details.current?.scrollIntoView({
+      block: "start",
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
+  }, [selected]);
   if (!scope.store) return null;
   return (
     <div className="feature-page merchant-page workspace-page">
@@ -46,28 +61,86 @@ export function MarketingCampaigns() {
         refresh={resource.reload}
         busy={resource.loading}
       />
-      <AdvertisingSummary scope={scope} />
-      <AdvertisingTrend scope={scope} />
       <ReportPanel title="Campaigns">
+        <p className="campaign-table-hint">
+          Select a campaign to update its performance, ad groups and ads below.
+        </p>
         <MarketingSearch scope={scope} placeholder="Search campaigns" />
         <MarketingState resource={resource} title="Campaigns" />
         <EntityTable
           items={items}
           selected={selected?.entity.id}
-          onSelect={(id) =>
-            scope.update({ campaignId: id, groupId: undefined })
-          }
+          onSelect={(id) => {
+            pendingSelection.current = id;
+            if (selected?.entity.id === id) {
+              details.current?.scrollIntoView({
+                block: "start",
+                behavior: "smooth",
+              });
+              pendingSelection.current = null;
+            } else scope.update({ campaignId: id, groupId: undefined });
+          }}
         />
         {resource.data ? (
           <MarketingPagination data={resource.data.pagination} scope={scope} />
         ) : null}
       </ReportPanel>
       {selected ? (
-        <CampaignStructure
-          key={`${selected.entity.id}:${unifiedListKey(query)}`}
-          scope={scope}
-          campaign={selected}
-        />
+        <section
+          id="campaign-hierarchy"
+          ref={details}
+          className="campaign-detail-context"
+          tabIndex={-1}
+          aria-label={`Campaign details: ${selected.entity.name}`}
+        >
+          <header className="campaign-selection-heading">
+            <div>
+              <span>Selected campaign</span>
+              <h2>{selected.entity.name}</h2>
+              <p>Performance, ad groups and ads for this campaign only.</p>
+            </div>
+            <span
+              className="recommendation-status"
+              data-tone="info"
+              role="status"
+            >
+              Showing {selected.entity.name}
+            </span>
+          </header>
+          <MetricStrip
+            items={[
+              { label: "Campaign spend", value: spend(selected) },
+              {
+                label: "Channel-reported sales",
+                value:
+                  selected.currency &&
+                  selected.current.providerConversionValue != null
+                    ? formatMoney(
+                        selected.current.providerConversionValue,
+                        selected.currency,
+                      )
+                    : "—",
+                tone: "info",
+              },
+              {
+                label: "Reported ROAS",
+                value: formatRatio(selected.current.providerRoas),
+                tone: "warning",
+              },
+              {
+                label: "Reported conversions",
+                value: number(selected.current.providerConversions),
+              },
+            ]}
+          />
+          <AdvertisingTrend
+            scope={scope}
+            campaignId={selected.entity.id}
+            campaignName={selected.entity.name}
+            currency={selected.currency}
+          />
+          <CampaignStructure scope={scope} campaign={selected} />
+        </section>
       ) : null}
     </div>
   );
@@ -201,10 +274,16 @@ export function EntityTable({
               <td>
                 <button
                   className="report-row-button"
+                  type="button"
+                  aria-pressed={selected === i.entity.id}
+                  aria-controls="campaign-hierarchy"
                   onClick={() => onSelect(i.entity.id)}
                 >
                   {i.entity.name}
                 </button>
+                {selected === i.entity.id ? (
+                  <span className="campaign-selected-label">Selected</span>
+                ) : null}
               </td>
               <td>
                 <StatusBadge

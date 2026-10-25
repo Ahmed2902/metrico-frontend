@@ -98,11 +98,13 @@ export function AdvertisingTrend({
   scope,
   adId,
   campaignId,
+  campaignName,
   currency,
 }: {
   scope: MarketingScope;
   adId?: string;
   campaignId?: string;
+  campaignName?: string;
   currency?: string | null;
 }) {
   const selected =
@@ -116,7 +118,10 @@ export function AdvertisingTrend({
   );
   const points = data.data?.points.filter((p) => p.currency === selected) ?? [];
   return (
-    <ReportPanel title="Spend & channel-reported sales" description={selected}>
+    <ReportPanel
+      title="Spend & channel-reported sales"
+      description={[campaignName, selected].filter(Boolean).join(" · ")}
+    >
       {data.error ? (
         <p className="report-error">
           Daily performance could not be loaded.{" "}

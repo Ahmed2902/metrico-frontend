@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
 import { getPixelBehaviorOverview } from "@/modules/pixel/pixel.api";
-import { MerchantBars } from "@/shared/components/analytics/MerchantCharts";
+import { StorefrontFunnel } from "@/shared/components/analytics/StorefrontFunnel";
 import { useState } from "react";
 import { updateRecommendationLifecycle } from "@/modules/intelligence/intelligence.api";
+import { recommendationPresentation } from "@/modules/intelligence/recommendation-presentation";
 import type { IntelligenceRecommendation } from "@/modules/intelligence/intelligence.types";
 import { getOverviewDashboard } from "../overview.api";
 import {
@@ -38,7 +39,7 @@ export function OverviewScreen() {
     id
       ? `overview:${id}:${scope.period.range.from}:${scope.period.range.to}`
       : null,
-    () => getOverviewDashboard(id!, scope.period.range),
+    ({ fresh }) => getOverviewDashboard(id!, { ...scope.period.range, fresh }),
   );
   const paid = useApiResource(id ? `overview-paid:${id}:${key}` : null, () =>
     getUnifiedAdvertisingOverview(id!, scope.request),
@@ -83,12 +84,23 @@ export function OverviewScreen() {
     v == null ? "—" : formatMoney(v, currency);
   const performance = d?.sections.performance.data;
   const products = d?.sections.topProducts?.data ?? [];
-  const actions = (
+  const actionCandidates =
     decisions.data?.recommendations ??
     d?.sections.intelligence.data?.recommendations ??
-    []
-  ).filter(
+    [];
+  const actions = [
+    ...new Map(
+      actionCandidates.map((a) => [
+        a.occurrenceKey ?? `${a.ruleId}:${a.entityId}`,
+        a,
+      ]),
+    ).values(),
+  ].filter(
     (a) =>
+      a.attributionPrecision !== "META_PROVIDER" &&
+      (!a.evidence?.provider ||
+        a.evidence.provider === scope.provider ||
+        scope.provider === "ALL") &&
       !["DATA_QUALITY", "MAPPING_HEALTH", "ATTRIBUTION_HEALTH"].includes(
         a.category,
       ),
@@ -256,7 +268,15 @@ export function OverviewScreen() {
               </tbody>
             </table>
             {!products.length ? (
-              <p className="report-empty">No product sales yet.</p>
+              <p className="report-empty">
+                {dashboard.loading
+                  ? "Loading top products…"
+                  : !d?.sections.topProducts?.available
+                    ? "Top products could not be loaded."
+                    : c?.current.orders
+                      ? "No matched product sales in this period."
+                      : "No product sales in this period."}
+              </p>
             ) : null}
           </div>
         </ReportPanel>
@@ -283,28 +303,9 @@ export function OverviewScreen() {
         </ReportPanel>
       </ReportGrid>
       {storefront.data ? (
-        <MerchantBars
-          title="Storefront funnel"
-          note="All store visits in this period"
-          points={[
-            { label: "Visits", value: storefront.data.current.sessions },
-            {
-              label: "Viewed a product",
-              value: storefront.data.current.productViewSessions,
-            },
-            {
-              label: "Added to cart",
-              value: storefront.data.current.addToCartSessions,
-            },
-            {
-              label: "Reached checkout",
-              value: storefront.data.current.checkoutStartSessions,
-            },
-            {
-              label: "Linked purchase",
-              value: storefront.data.current.linkedPurchaseSessions,
-            },
-          ]}
+        <StorefrontFunnel
+          current={storefront.data.current}
+          comparison={storefront.data.comparison}
         />
       ) : null}
     </WorkspacePage>
@@ -323,6 +324,10 @@ function OverviewAction({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [state, setState] = useState(action.lifecycleState);
+  const presentation = recommendationPresentation(
+    action,
+    scope.store?.currencyCode ?? "USD",
+  );
   const canManage =
     scope.mode === "live" &&
     (scope.store?.role === "OWNER" || scope.store?.role === "ADMIN");
@@ -346,9 +351,33 @@ function OverviewAction({
   }
   return (
     <article className="report-action">
-      <strong>{action.title}</strong>
-      <p>{action.summary}</p>
-      <small>{action.suggestedAction}</small>
+      <div className="recommendation-heading">
+        <strong>{presentation.title}</strong>
+        <span className="recommendation-status" data-tone={presentation.tone}>
+          {presentation.status}
+        </span>
+      </div>
+      <p className="recommendation-entity">
+        <span>{presentation.entityType}</span> {presentation.entityName}
+      </p>
+      {presentation.campaigns.length ? (
+        <p className="recommendation-campaigns">
+          Campaigns: {presentation.campaigns.join(" · ")}
+        </p>
+      ) : null}
+      <p>{presentation.summary}</p>
+      {presentation.facts.length ? (
+        <dl className="recommendation-facts">
+          {presentation.facts.map((f) => (
+            <div key={f.label}>
+              <dt>{f.label}</dt>
+              <dd>{f.value}</dd>
+              {f.previous ? <small>Previously {f.previous}</small> : null}
+            </div>
+          ))}
+        </dl>
+      ) : null}
+      <small>{presentation.next}</small>
       {canManage ? (
         <div className="report-toolbar">
           <button
