@@ -1,5 +1,10 @@
 import { marketingFeatures as launchFeatures } from "@/shared/config/features";
-import { assertLaunchProviderQuery, launchAdvertisingResponse, readLaunchScopedReport, isLaunchProviderVisible } from "./launch-advertising-policy";
+import {
+  assertLaunchProviderQuery,
+  launchAdvertisingResponse,
+  readLaunchScopedReport,
+  isLaunchProviderVisible,
+} from "./launch-advertising-policy";
 import { storeApi } from "@/shared/lib/store-api";
 import { withQuery } from "@/shared/lib/query";
 import {
@@ -35,7 +40,11 @@ import type {
 
 const base = "/analytics";
 
-function unifiedRangePath(path: string, query: UnifiedAnalyticsRange = {}, options: AnalyticsReadOptions = {}) {
+function unifiedRangePath(
+  path: string,
+  query: UnifiedAnalyticsRange = {},
+  options: AnalyticsReadOptions = {},
+) {
   return withQuery(path, {
     provider: query.provider,
     accountId: query.accountId,
@@ -47,7 +56,11 @@ function unifiedRangePath(path: string, query: UnifiedAnalyticsRange = {}, optio
   });
 }
 
-function unifiedListPath(path: string, query: UnifiedAnalyticsListQuery = {}, options: AnalyticsReadOptions = {}) {
+function unifiedListPath(
+  path: string,
+  query: UnifiedAnalyticsListQuery = {},
+  options: AnalyticsReadOptions = {},
+) {
   return withQuery(path, {
     provider: query.provider,
     accountId: query.accountId,
@@ -57,6 +70,7 @@ function unifiedListPath(path: string, query: UnifiedAnalyticsListQuery = {}, op
     to: query.to,
     page: query.page,
     limit: query.limit,
+    entityId: query.entityId,
     campaignId: query.campaignId,
     groupId: query.groupId,
     search: query.search,
@@ -70,7 +84,7 @@ export function unifiedRangeKey(query: UnifiedAnalyticsRange = {}) {
 }
 
 export function unifiedListKey(query: UnifiedAnalyticsListQuery = {}) {
-  return `${unifiedRangeKey(query)}:${query.page ?? 1}:${query.limit ?? 50}:${query.campaignId ?? ''}:${query.groupId ?? ''}:${query.search ?? ''}:${query.linkState ?? ''}`;
+  return `${unifiedRangeKey(query)}:${query.page ?? 1}:${query.limit ?? 50}:${query.campaignId ?? ""}:${query.groupId ?? ""}:${query.search ?? ""}:${query.linkState ?? ""}:${query.entityId ?? ""}`;
 }
 
 export function getOverviewAnalytics(
@@ -84,55 +98,119 @@ export function getOverviewAnalytics(
   );
 }
 
-export function getPerformanceAnalytics(storeId: string, query: AnalyticsRange = {}) {
-  return storeApi<PerformanceAnalytics>(storeId, analyticsRangePath(`${base}/performance`, query));
+export function getPerformanceAnalytics(
+  storeId: string,
+  query: AnalyticsRange = {},
+) {
+  return storeApi<PerformanceAnalytics>(
+    storeId,
+    analyticsRangePath(`${base}/performance`, query),
+  );
 }
 
-export function getProductAnalytics(storeId: string, query: AnalyticsListQuery = {}) {
-  return storeApi<ProductAnalyticsList>(storeId, analyticsListPath(`${base}/products`, query));
+export function getProductAnalytics(
+  storeId: string,
+  query: AnalyticsListQuery = {},
+) {
+  return storeApi<ProductAnalyticsList>(
+    storeId,
+    analyticsListPath(`${base}/products`, query),
+  );
 }
 
-export function getProductAnalyticsDetail(storeId: string, productId: string, query: AnalyticsRange = {}) {
+export function getProductAnalyticsDetail(
+  storeId: string,
+  productId: string,
+  query: AnalyticsRange = {},
+) {
   return storeApi<ProductAnalyticsDetail>(
     storeId,
-    analyticsRangePath(`${base}/products/${encodeURIComponent(productId)}`, query),
+    analyticsRangePath(
+      `${base}/products/${encodeURIComponent(productId)}`,
+      query,
+    ),
   );
 }
 
-export function getProductInventoryHistory(storeId: string, productId: string, query: AnalyticsRange = {}) {
+export function getProductInventoryHistory(
+  storeId: string,
+  productId: string,
+  query: AnalyticsRange = {},
+) {
   return storeApi<ProductInventoryHistory>(
     storeId,
-    analyticsRangePath(`${base}/products/${encodeURIComponent(productId)}/inventory-history`, query),
+    analyticsRangePath(
+      `${base}/products/${encodeURIComponent(productId)}/inventory-history`,
+      query,
+    ),
   );
 }
 
-export function getCollectionAnalytics(storeId: string, query: AnalyticsListQuery = {}) {
-  return storeApi<CollectionAnalyticsList>(storeId, analyticsListPath(`${base}/collections`, query));
+export function getCollectionAnalytics(
+  storeId: string,
+  query: AnalyticsListQuery = {},
+) {
+  return storeApi<CollectionAnalyticsList>(
+    storeId,
+    analyticsListPath(`${base}/collections`, query),
+  );
 }
 
-export function getCollectionPerformance(storeId: string, collectionId: string, query: AnalyticsRange = {}) {
+export function getCollectionPerformance(
+  storeId: string,
+  collectionId: string,
+  query: AnalyticsRange = {},
+) {
   return storeApi<CollectionPerformanceDetail>(
     storeId,
-    analyticsRangePath(`${base}/collections/${encodeURIComponent(collectionId)}/performance`, query),
+    analyticsRangePath(
+      `${base}/collections/${encodeURIComponent(collectionId)}/performance`,
+      query,
+    ),
   );
 }
 
-export function getCustomerAnalytics(storeId: string, query: AnalyticsRange = {}) {
-  return storeApi<CustomerAnalytics>(storeId, analyticsRangePath(`${base}/customers`, query));
+export function getCustomerAnalytics(
+  storeId: string,
+  query: AnalyticsRange = {},
+) {
+  return storeApi<CustomerAnalytics>(
+    storeId,
+    analyticsRangePath(`${base}/customers`, query),
+  );
 }
 
-export function getInventoryAnalytics(storeId: string, query: AnalyticsListQuery = {}) {
-  return storeApi<InventoryAnalyticsList>(storeId, analyticsListPath(`${base}/inventory`, query));
+export function getInventoryAnalytics(
+  storeId: string,
+  query: AnalyticsListQuery = {},
+) {
+  return storeApi<InventoryAnalyticsList>(
+    storeId,
+    analyticsListPath(`${base}/inventory`, query),
+  );
 }
 
-export function getProductAdsAnalytics(storeId: string, query: AnalyticsListQuery = {}) {
-  return storeApi<ProductAdsList>(storeId, analyticsListPath(`${base}/product-ads`, query));
+export function getProductAdsAnalytics(
+  storeId: string,
+  query: AnalyticsListQuery = {},
+) {
+  return storeApi<ProductAdsList>(
+    storeId,
+    analyticsListPath(`${base}/product-ads`, query),
+  );
 }
 
-export function getProductAdsAnalyticsDetail(storeId: string, productId: string, query: AnalyticsRange = {}) {
+export function getProductAdsAnalyticsDetail(
+  storeId: string,
+  productId: string,
+  query: AnalyticsRange = {},
+) {
   return storeApi<ProductAdsDetail>(
     storeId,
-    analyticsRangePath(`${base}/product-ads/${encodeURIComponent(productId)}`, query),
+    analyticsRangePath(
+      `${base}/product-ads/${encodeURIComponent(productId)}`,
+      query,
+    ),
   );
 }
 
@@ -141,12 +219,17 @@ export function getUnifiedAdvertisingOverview(
   query: UnifiedAnalyticsRange = {},
   options: AnalyticsReadOptions = {},
 ) {
-  if (!launchFeatures.meta && !launchFeatures.googleAds && (!query.provider || query.provider === "ALL")) query = { ...query, provider: "TIKTOK" };
+  if (
+    !launchFeatures.meta &&
+    !launchFeatures.googleAds &&
+    (!query.provider || query.provider === "ALL")
+  )
+    query = { ...query, provider: "TIKTOK" };
   assertLaunchProviderQuery(query.provider, launchFeatures);
   return storeApi<UnifiedOverview>(
     storeId,
     unifiedRangePath(`${base}/advertising/unified`, query, options),
-  ).then(value => launchAdvertisingResponse(value, launchFeatures));
+  ).then((value) => launchAdvertisingResponse(value, launchFeatures));
 }
 
 export function getUnifiedPaidEntities(
@@ -155,11 +238,17 @@ export function getUnifiedPaidEntities(
   query: UnifiedAnalyticsListQuery = {},
   options: AnalyticsReadOptions = {},
 ) {
-  if (!launchFeatures.meta && !launchFeatures.googleAds && (!query.provider || query.provider === "ALL")) query = { ...query, provider: "TIKTOK" };
+  if (
+    !launchFeatures.meta &&
+    !launchFeatures.googleAds &&
+    (!query.provider || query.provider === "ALL")
+  )
+    query = { ...query, provider: "TIKTOK" };
   return getLaunchScopedAdvertisingRead<UnifiedPaidEntityList>(
     storeId,
     unifiedListPath(`${base}/advertising/unified/${kind}`, query, options),
-    query, options,
+    query,
+    options,
   );
 }
 
@@ -168,11 +257,17 @@ export function getUnifiedProductAds(
   query: UnifiedAnalyticsListQuery = {},
   options: AnalyticsReadOptions = {},
 ) {
-  if (!launchFeatures.meta && !launchFeatures.googleAds && (!query.provider || query.provider === "ALL")) query = { ...query, provider: "TIKTOK" };
+  if (
+    !launchFeatures.meta &&
+    !launchFeatures.googleAds &&
+    (!query.provider || query.provider === "ALL")
+  )
+    query = { ...query, provider: "TIKTOK" };
   return getLaunchScopedAdvertisingRead<UnifiedProductAdsList>(
     storeId,
     unifiedListPath(`${base}/product-ads/unified`, query, options),
-    query, options,
+    query,
+    options,
   );
 }
 
@@ -182,11 +277,21 @@ export function getUnifiedProductAdsDetail(
   query: UnifiedAnalyticsRange = {},
   options: AnalyticsReadOptions = {},
 ) {
-  if (!launchFeatures.meta && !launchFeatures.googleAds && (!query.provider || query.provider === "ALL")) query = { ...query, provider: "TIKTOK" };
+  if (
+    !launchFeatures.meta &&
+    !launchFeatures.googleAds &&
+    (!query.provider || query.provider === "ALL")
+  )
+    query = { ...query, provider: "TIKTOK" };
   return getLaunchScopedAdvertisingRead<UnifiedProductAdsDetail>(
     storeId,
-    unifiedRangePath(`${base}/product-ads/unified/${encodeURIComponent(productId)}`, query, options),
-    query, options,
+    unifiedRangePath(
+      `${base}/product-ads/unified/${encodeURIComponent(productId)}`,
+      query,
+      options,
+    ),
+    query,
+    options,
   );
 }
 
@@ -195,10 +300,17 @@ export function getUnifiedHome(
   query: UnifiedAnalyticsRange = {},
   options: AnalyticsReadOptions = {},
 ) {
-  if (!launchFeatures.meta && !launchFeatures.googleAds && (!query.provider || query.provider === "ALL")) query = { ...query, provider: "TIKTOK" };
+  if (
+    !launchFeatures.meta &&
+    !launchFeatures.googleAds &&
+    (!query.provider || query.provider === "ALL")
+  )
+    query = { ...query, provider: "TIKTOK" };
   assertLaunchProviderQuery(query.provider, launchFeatures);
-  return storeApi<UnifiedOverview>(storeId, unifiedRangePath(`${base}/unified/home`, query, options))
-    .then(value => launchAdvertisingResponse(value, launchFeatures));
+  return storeApi<UnifiedOverview>(
+    storeId,
+    unifiedRangePath(`${base}/unified/home`, query, options),
+  ).then((value) => launchAdvertisingResponse(value, launchFeatures));
 }
 
 export function getUnifiedDecisions(
@@ -206,11 +318,17 @@ export function getUnifiedDecisions(
   query: UnifiedAnalyticsRange = {},
   options: AnalyticsReadOptions = {},
 ) {
-  if (!launchFeatures.meta && !launchFeatures.googleAds && (!query.provider || query.provider === "ALL")) query = { ...query, provider: "TIKTOK" };
+  if (
+    !launchFeatures.meta &&
+    !launchFeatures.googleAds &&
+    (!query.provider || query.provider === "ALL")
+  )
+    query = { ...query, provider: "TIKTOK" };
   return getLaunchScopedAdvertisingRead<UnifiedDecisionResponse>(
     storeId,
     unifiedRangePath(`${base}/unified/decisions`, query, options),
-    query, options,
+    query,
+    options,
   );
 }
 
@@ -219,12 +337,25 @@ export function getUnifiedDataQuality(
   query: UnifiedAnalyticsRange = {},
   options: AnalyticsReadOptions = {},
 ) {
-  if (!launchFeatures.meta && !launchFeatures.googleAds && (!query.provider || query.provider === "ALL")) query = { ...query, provider: "TIKTOK" };
+  if (
+    !launchFeatures.meta &&
+    !launchFeatures.googleAds &&
+    (!query.provider || query.provider === "ALL")
+  )
+    query = { ...query, provider: "TIKTOK" };
   return getLaunchScopedAdvertisingRead<UnifiedDataQualityResponse>(
     storeId,
     unifiedRangePath(`${base}/unified/data-quality`, query, options),
-    query, options,
-    value => ({ ...value, items: value.items.filter(item => !item.provider || isLaunchProviderVisible(item.provider, launchFeatures)) }),
+    query,
+    options,
+    (value) => ({
+      ...value,
+      items: value.items.filter(
+        (item) =>
+          !item.provider ||
+          isLaunchProviderVisible(item.provider, launchFeatures),
+      ),
+    }),
   );
 }
 
@@ -235,16 +366,21 @@ export function getLaunchScopedAdvertisingRead<T>(
   path: string,
   query: UnifiedAnalyticsRange = {},
   options: AnalyticsReadOptions = {},
-  mapResponse: (value: T) => T = value => value,
+  mapResponse: (value: T) => T = (value) => value,
 ): Promise<T> {
   assertLaunchProviderQuery(query.provider, launchFeatures);
   const readReport = () => storeApi<T>(storeId, path).then(mapResponse);
-  if ((!query.provider || query.provider === "ALL") && (!launchFeatures.googleAds || !launchFeatures.tiktok)) {
+  if (
+    (!query.provider || query.provider === "ALL") &&
+    (!launchFeatures.googleAds || !launchFeatures.tiktok)
+  ) {
     return readLaunchScopedReport(
       () => getUnifiedAdvertisingOverview(storeId, query, options),
       readReport,
       launchFeatures,
     );
   }
-  return readReport().then(value => launchAdvertisingResponse(value, launchFeatures));
+  return readReport().then((value) =>
+    launchAdvertisingResponse(value, launchFeatures),
+  );
 }

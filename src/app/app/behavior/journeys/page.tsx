@@ -1,5 +1,11 @@
-import { redirect } from "next/navigation";
-
-export default function StorefrontJourneysPage() {
-  redirect("/app/behavior/sessions");
+import {
+  redirectWorkspace,
+  type WorkspaceSearch,
+} from "@/shared/lib/workspace-redirect";
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: WorkspaceSearch;
+}) {
+  return redirectWorkspace("/app/behavior/sessions", searchParams);
 }

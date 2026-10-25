@@ -8,8 +8,9 @@ const themeBootstrap = `
   try {
     var key = "stride-workspace-theme-v2";
     var saved = window.localStorage.getItem(key);
-    var theme = saved === "light" || saved === "dark" ? saved : "light";
-    window.localStorage.setItem(key, theme);
+    var preference = saved === "system" || saved === "light" || saved === "dark" ? saved : "light";
+    var theme = preference === "system" ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : preference;
+    window.localStorage.setItem(key, preference);
 
     var root = document.documentElement;
     var isDark = theme === "dark";
@@ -30,10 +31,17 @@ const themeBootstrap = `
   }
 })();`;
 
-export default function ApplicationLayout({ children }: { children: React.ReactNode }) {
+export default function ApplicationLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <div className="metrico-workspace-fonts">
-      <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
+      <script
+        suppressHydrationWarning
+        dangerouslySetInnerHTML={{ __html: themeBootstrap }}
+      />
       <AppShell>{children}</AppShell>
     </div>
   );

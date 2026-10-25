@@ -1,10 +1,16 @@
-import { CollectionDetailScreen } from "@/modules/analytics/components/CollectionDetailScreen";
-
-export default async function CollectionDetailPage({
+import {
+  redirectWorkspace,
+  type WorkspaceSearch,
+} from "@/shared/lib/workspace-redirect";
+export default async function Page({
   params,
+  searchParams,
 }: {
   params: Promise<{ collectionId: string }>;
+  searchParams: WorkspaceSearch;
 }) {
-  const { collectionId } = await params;
-  return <CollectionDetailScreen collectionId={collectionId} />;
+  const value = await params;
+  return redirectWorkspace("/app/products", searchParams, {
+    collectionId: value.collectionId,
+  });
 }

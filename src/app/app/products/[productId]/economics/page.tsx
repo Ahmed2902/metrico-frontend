@@ -1,4 +1,14 @@
-import { redirect } from "next/navigation";
-export default async function Page({ params }: { params: Promise<{ productId: string }> }) {
-  redirect(`/app/products/${encodeURIComponent((await params).productId)}`);
+import {
+  redirectWorkspace,
+  type WorkspaceSearch,
+} from "@/shared/lib/workspace-redirect";
+export default async function Page({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ productId: string }>;
+  searchParams: WorkspaceSearch;
+}) {
+  const { productId } = await params;
+  return redirectWorkspace(`/app/products/${productId}`, searchParams);
 }

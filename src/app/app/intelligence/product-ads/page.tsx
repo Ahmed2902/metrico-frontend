@@ -1,5 +1,11 @@
-import { ProductAdsScreen } from "@/modules/analytics/components/ProductAdsScreen";
-
-export default function ProductAdsPage() {
-  return <ProductAdsScreen />;
+import {
+  redirectWorkspace,
+  type WorkspaceSearch,
+} from "@/shared/lib/workspace-redirect";
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: WorkspaceSearch;
+}) {
+  return redirectWorkspace("/app/products", searchParams);
 }

@@ -1,128 +1,252 @@
 "use client";
-
-import { ProductIdentity } from "@/shared/components/ui/ProductIdentity";
 import Link from "next/link";
 import { useSession } from "@/modules/session/SessionProvider";
 import { useShopifyResource } from "@/modules/shopify/hooks/useShopifyResource";
 import type { OrderDetail } from "@/modules/shopify/shopify.types";
-import { MetricCard } from "@/shared/components/ui/MetricCard";
-import { PageHeader } from "@/shared/components/ui/PageHeader";
-import { StatePanel } from "@/shared/components/ui/StatePanel";
+import {
+  WorkspacePage,
+  MetricStrip,
+  ReportPanel,
+  ReportGrid,
+} from "@/shared/components/merchant/Workspace";
+import { ProductIdentity } from "@/shared/components/ui/ProductIdentity";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
-import { formatDateTime, formatMoney, formatNumber, titleCase } from "@/shared/lib/format";
-
+import { StatePanel } from "@/shared/components/ui/StatePanel";
+import { formatMoney, formatDateTime } from "@/shared/lib/format";
 export function OrderDetailScreen({ orderId }: { orderId: string }) {
   const { store } = useSession();
-  const connected = store?.shopifyConnection?.status === "ACTIVE";
-  const order = useShopifyResource<OrderDetail>(connected ? `/orders/${orderId}` : null);
-
-  if (!connected) {
-    return <div className="feature-page"><StatePanel title="Connect Shopify to inspect order detail." action={<Link className="primary-button" href="/app/integrations">Connect Shopify</Link>} /></div>;
-  }
-  if (order.loading) {
-    return <div className="feature-page"><StatePanel eyebrow="ORDER" title="Loading order detail…" description="Reading normalized line items and refund history." /></div>;
-  }
-  if (order.error || !order.data) {
-    return <div className="feature-page"><StatePanel tone="error" title="Order could not be loaded." description={order.error ?? "Order not found."} action={<Link className="secondary-button" href="/app/orders">Back to orders</Link>} /></div>;
-  }
-
-  const data = order.data;
-  const refunded = data.refunds.reduce((sum, refund) => sum + Number(refund.totalRefunded ?? 0), 0);
-  const orderedUnits = data.lineItems.reduce((sum, item) => sum + item.quantity, 0);
-  const currentUnits = data.lineItems.reduce((sum, item) => sum + item.currentQuantity, 0);
-
+  const resource = useShopifyResource<OrderDetail>(
+    store ? `/orders/${orderId}` : null,
+  );
+  const d = resource.data;
+  if (!store) return null;
+  if (!d)
+    return (
+      <WorkspacePage title="Order details">
+        <StatePanel
+          title={
+            resource.loading ? "Loading order…" : "Order could not be loaded."
+          }
+          action={<button onClick={() => void resource.reload()}>Retry</button>}
+        />
+      </WorkspacePage>
+    );
+  const money = (n: string | number | null) =>
+    n == null ? "—" : formatMoney(n, d.currencyCode);
+  const refunded = d.refunds.reduce(
+    (n, f) => n + Number(f.totalRefunded ?? 0),
+    0,
+  );
   return (
-    <div className="feature-page order-detail-page">
-      <PageHeader
-        eyebrow={`Order · ${data.isTest ? "Test" : "Live Shopify"}`}
-        title={data.name}
-        description={`${formatDateTime(data.processedAt ?? data.shopifyCreatedAt)} · ${titleCase(data.sourceName ?? "Shopify")}`}
-        actions={<><Link className="secondary-button" href="/app/orders">← Orders</Link><button className="secondary-button" onClick={() => void order.reload()}>Refresh</button></>}
+    <WorkspacePage
+      title={d.name}
+      description={formatDateTime(d.processedAt ?? d.shopifyCreatedAt)}
+    >
+      <div className="report-breadcrumb">
+        <Link href="/app/orders">Orders</Link> / {d.name}
+      </div>
+      <div className="workspace-controls">
+        <StatusBadge status={d.displayFinancialStatus ?? "UNKNOWN"} />
+        <StatusBadge status={d.displayFulfillmentStatus ?? "UNKNOWN"} />
+        {d.isTest ? <StatusBadge status="TEST ORDER" tone="warn" /> : null}
+        {d.cancelledAt ? (
+          <StatusBadge status="CANCELLED" tone="danger" />
+        ) : null}
+      </div>
+      <MetricStrip
+        items={[
+          { label: "Order total", value: money(d.currentTotalAmount) },
+          {
+            label: "Current units",
+            value: d.lineItems.reduce((n, i) => n + i.currentQuantity, 0),
+            tone: "info",
+          },
+          {
+            label: "Discounts",
+            value: money(d.currentTotalDiscountsAmount),
+            tone: "warning",
+          },
+          { label: "Refunded", value: money(refunded), tone: "danger" },
+        ]}
       />
-
-      <div className="order-state-row">
-        <StatusBadge status={data.displayFinancialStatus ?? "UNKNOWN"} />
-        <StatusBadge status={data.displayFulfillmentStatus ?? "UNKNOWN"} tone="info" />
-        {data.cancelledAt ? <StatusBadge status="CANCELLED" tone="danger" /> : null}
-        {data.isTest ? <StatusBadge status="TEST ORDER" tone="warn" /> : null}
-      </div>
-
-      <section className="metric-card-grid">
-        <MetricCard label="Current total" value={formatMoney(data.currentTotalAmount, data.currencyCode)} detail={`${formatMoney(data.currentSubtotalAmount, data.currencyCode)} subtotal`} tone="gold" />
-        <MetricCard label="Current units" value={formatNumber(currentUnits)} detail={`${formatNumber(orderedUnits)} originally ordered`} />
-        <MetricCard label="Discounts" value={formatMoney(data.currentTotalDiscountsAmount, data.currencyCode)} detail={`${formatMoney(data.currentShippingAmount, data.currencyCode)} shipping`} />
-        <MetricCard label="Refunded" value={formatMoney(refunded, data.currencyCode)} detail={`${data.refunds.length} refund${data.refunds.length === 1 ? "" : "s"}`} tone={refunded > 0 ? "warn" : "default"} />
-      </section>
-
-      <section className="surface-card table-surface">
-        <div className="surface-card-head"><div><span>Order contents</span><h2>Items purchased</h2></div><span className="surface-meta">{data.lineItems.length} items</span></div>
-        <div className="table-wrap">
-          <table className="premium-table">
-            <thead><tr><th>Product</th><th>Quantity</th><th>Unit price</th><th>Discount</th><th>Line total</th><th aria-label="Product details" /></tr></thead>
-            <tbody>{data.lineItems.map((item) => (
-              <tr key={item.id}>
-                <td><div className="table-primary"><strong><ProductIdentity productId={item.product?.id} title={item.title} /></strong><span>{item.variantTitle ?? item.variant?.displayName ?? "Default variant"} · {item.sku ?? item.variant?.sku ?? "No SKU"}</span></div></td>
-                <td className="numeric-cell"><div className="table-primary"><strong>{item.currentQuantity}</strong><span>{item.quantity} ordered · {item.refundableQuantity} refundable</span></div></td>
-                <td>{formatMoney(item.originalUnitPrice, data.currencyCode)}</td>
-                <td>{formatMoney(item.totalDiscount, data.currencyCode)}</td>
-                <td><strong>{formatMoney(item.discountedTotal, data.currencyCode)}</strong></td>
-                <td>{item.product ? <Link className="row-action" href={`/app/products/${item.product.id}`}>Product ↗</Link> : "—"}</td>
-              </tr>
-            ))}</tbody>
-          </table>
-        </div>
-      </section>
-
-      <div className="two-column-detail-grid order-detail-grid">
-        <section className="surface-card money-breakdown-card">
-          <div className="surface-card-head"><div><span>Payment</span><h2>Order summary</h2></div></div>
-          <dl className="money-breakdown">
-            <div><dt>Subtotal</dt><dd>{formatMoney(data.currentSubtotalAmount, data.currencyCode)}</dd></div>
-            <div><dt>Shipping</dt><dd>{formatMoney(data.currentShippingAmount, data.currencyCode)}</dd></div>
-            <div><dt>Discounts</dt><dd>− {formatMoney(data.currentTotalDiscountsAmount, data.currencyCode)}</dd></div>
-            <div><dt>Tax</dt><dd>{formatMoney(data.currentTotalTaxAmount, data.currencyCode)}</dd></div>
-            <div className="total"><dt>Current total</dt><dd>{formatMoney(data.currentTotalAmount, data.currencyCode)}</dd></div>
-          </dl>
-          {data.cancelledAt ? <div className="order-cancel-note"><span>Cancelled {formatDateTime(data.cancelledAt)}</span><strong>{titleCase(data.cancelReason)}</strong></div> : null}
-        </section>
-
-        <section className="surface-card order-metadata-card">
-          <div className="surface-card-head"><div><span>Details</span><h2>Order information</h2></div></div>
-          <dl className="metadata-list">
-            <div><dt>Shopify ID</dt><dd>{data.shopifyOrderId}</dd></div>
-            <div><dt>Created</dt><dd>{formatDateTime(data.shopifyCreatedAt)}</dd></div>
-            <div><dt>Processed</dt><dd>{formatDateTime(data.processedAt)}</dd></div>
-            <div><dt>Updated</dt><dd>{formatDateTime(data.shopifyUpdatedAt)}</dd></div>
-            <div><dt>Currency</dt><dd>{data.currencyCode}</dd></div>
-            <div><dt>Presentment</dt><dd>{data.presentmentCurrencyCode ?? "—"}</dd></div>
-            <div><dt>Source</dt><dd>{data.sourceName ?? "—"}</dd></div>
-          </dl>
-        </section>
-      </div>
-
-      <section className="surface-card refund-section">
-        <div className="surface-card-head"><div><span>After purchase</span><h2>Refund history</h2></div><span className="surface-meta">{data.refunds.length} refunds</span></div>
-        {data.refunds.length ? (
-          <div className="refund-list">
-            {data.refunds.map((refund, index) => (
-              <article className="refund-card" key={refund.id}>
-                <div className="refund-card-head">
-                  <div><span>Refund {String(index + 1).padStart(2, "0")}</span><strong>{formatMoney(refund.totalRefunded, refund.currencyCode ?? data.currencyCode)}</strong></div>
-                  <div><span>{formatDateTime(refund.processedAt ?? refund.shopifyCreatedAt)}</span><small>{refund.shopifyRefundId ?? "Shopify refund"}</small></div>
-                </div>
-                <div className="table-wrap">
-                  <table className="premium-table refund-table">
-                    <thead><tr><th>Quantity</th><th>Subtotal</th><th>Tax</th><th>Restocked</th><th>Restock type</th><th>Location</th></tr></thead>
-                    <tbody>{refund.lineItems.map((line) => (
-                      <tr key={line.id}><td>{line.quantity}</td><td>{formatMoney(line.subtotal, refund.currencyCode ?? data.currencyCode)}</td><td>{formatMoney(line.tax, refund.currencyCode ?? data.currencyCode)}</td><td><StatusBadge status={line.restocked ? "RESTOCKED" : "NOT RESTOCKED"} tone={line.restocked ? "good" : "neutral"} /></td><td>{titleCase(line.restockType)}</td><td>{line.location?.name ?? "—"}</td></tr>
-                    ))}</tbody>
-                  </table>
-                </div>
-              </article>
-            ))}
+      <ReportGrid className="report-grid-wide">
+        <ReportPanel title="Items">
+          <div className="report-table-wrap">
+            <table className="report-table">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Quantity</th>
+                  <th>Unit price</th>
+                  <th>Discount</th>
+                  <th>Line total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {d.lineItems.map((i) => (
+                  <tr key={i.id}>
+                    <td>
+                      {i.product ? (
+                        <Link href={`/app/products/${i.product.id}`}>
+                          <ProductIdentity
+                            productId={i.product.id}
+                            title={i.title}
+                          />
+                        </Link>
+                      ) : (
+                        i.title
+                      )}
+                      <small>
+                        {i.variantTitle ?? i.variant?.displayName} ·{" "}
+                        {i.sku ?? i.variant?.sku ?? "No SKU"}
+                      </small>
+                    </td>
+                    <td>
+                      {i.currentQuantity}
+                      <small>
+                        {i.quantity} ordered · {i.refundableQuantity} refundable
+                      </small>
+                    </td>
+                    <td>{money(i.originalUnitPrice)}</td>
+                    <td>{money(i.totalDiscount)}</td>
+                    <td>{money(i.discountedTotal)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-        ) : <StatePanel title="No refunds on this order." description="Refund line-item and restock evidence will appear here when Shopify reports it." />}
-      </section>
-    </div>
+        </ReportPanel>
+        <ReportPanel title="Order summary">
+          <dl className="report-facts">
+            {[
+              ["Subtotal", d.currentSubtotalAmount],
+              ["Discounts", d.currentTotalDiscountsAmount],
+              ["Shipping", d.currentShippingAmount],
+              ["Tax", d.currentTotalTaxAmount],
+              ["Total", d.currentTotalAmount],
+            ].map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{money(value)}</dd>
+              </div>
+            ))}
+          </dl>
+        </ReportPanel>
+      </ReportGrid>
+      <ReportGrid>
+        <ReportPanel title="Order information">
+          <dl className="report-facts">
+            <div>
+              <dt>Created</dt>
+              <dd>{formatDateTime(d.shopifyCreatedAt)}</dd>
+            </div>
+            <div>
+              <dt>Processed</dt>
+              <dd>{formatDateTime(d.processedAt)}</dd>
+            </div>
+            <div>
+              <dt>Last updated</dt>
+              <dd>{formatDateTime(d.shopifyUpdatedAt)}</dd>
+            </div>
+            <div>
+              <dt>Sales channel</dt>
+              <dd>{d.sourceName ?? "—"}</dd>
+            </div>
+            <div>
+              <dt>Payment currency</dt>
+              <dd>{d.presentmentCurrencyCode ?? d.currencyCode}</dd>
+            </div>
+            {d.cancelledAt ? (
+              <div>
+                <dt>Cancelled</dt>
+                <dd>
+                  {formatDateTime(d.cancelledAt)} · {d.cancelReason}
+                </dd>
+              </div>
+            ) : null}
+          </dl>
+        </ReportPanel>
+        <ReportPanel title="Discount codes">
+          <div className="report-body">
+            {Array.isArray(d.discountCodes) && d.discountCodes.length ? (
+              d.discountCodes.map((code, i) => (
+                <span className="traffic-label" key={i}>
+                  {typeof code === "string" ? code : "Discount applied"}
+                </span>
+              ))
+            ) : (
+              <p className="report-empty">No discount codes on this order.</p>
+            )}
+          </div>
+        </ReportPanel>
+      </ReportGrid>
+      <ReportPanel title="Refund history">
+        {d.refunds.length ? (
+          <div className="report-table-wrap">
+            <table className="report-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Refunded amount</th>
+                  <th>Product</th>
+                  <th>Units</th>
+                  <th>Restocked</th>
+                </tr>
+              </thead>
+              <tbody>
+                {d.refunds.flatMap((f) =>
+                  f.lineItems.length
+                    ? f.lineItems.map((i, index) => (
+                        <tr key={i.id}>
+                          <td>
+                            {formatDateTime(
+                              f.processedAt ?? f.shopifyCreatedAt,
+                            )}
+                          </td>
+                          <td>
+                            {index === 0
+                              ? formatMoney(
+                                  f.totalRefunded,
+                                  f.currencyCode ?? d.currencyCode,
+                                )
+                              : "—"}
+                          </td>
+                          <td>
+                            {d.lineItems.find(
+                              (row) => row.id === i.orderLineItemId,
+                            )?.title ?? "Refunded item"}
+                          </td>
+                          <td>{i.quantity}</td>
+                          <td>
+                            {i.restocked ? "Yes" : "No"}
+                            {i.location ? ` · ${i.location.name}` : ""}
+                          </td>
+                        </tr>
+                      ))
+                    : [
+                        <tr key={f.id}>
+                          <td>
+                            {formatDateTime(
+                              f.processedAt ?? f.shopifyCreatedAt,
+                            )}
+                          </td>
+                          <td>
+                            {formatMoney(
+                              f.totalRefunded,
+                              f.currencyCode ?? d.currencyCode,
+                            )}
+                          </td>
+                          <td colSpan={3}>Order refund</td>
+                        </tr>,
+                      ],
+                )}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="report-empty">No refunds on this order.</p>
+        )}
+      </ReportPanel>
+    </WorkspacePage>
   );
 }

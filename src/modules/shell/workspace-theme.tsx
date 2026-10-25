@@ -5,15 +5,18 @@ import {
   useCallback,
   useContext,
   useLayoutEffect,
+  useEffect,
   useMemo,
   useState,
 } from "react";
 
 export type WorkspaceTheme = "light" | "dark";
+export type WorkspaceThemePreference = WorkspaceTheme | "system";
 
 type WorkspaceThemeContextValue = {
   theme: WorkspaceTheme;
-  setTheme: (theme: WorkspaceTheme) => void;
+  preference: WorkspaceThemePreference;
+  setTheme: (theme: WorkspaceThemePreference) => void;
   toggleTheme: () => void;
 };
 
@@ -21,22 +24,28 @@ type WorkspaceThemeContextValue = {
 // dark-default preference from carrying forward into the redesigned workspace while preserving
 // explicit theme choices from this release onward.
 const STORAGE_KEY = "stride-workspace-theme-v2";
-const WorkspaceThemeContext = createContext<WorkspaceThemeContextValue | null>(null);
+const WorkspaceThemeContext = createContext<WorkspaceThemeContextValue | null>(
+  null,
+);
 
 function isTheme(value: string | null | undefined): value is WorkspaceTheme {
   return value === "light" || value === "dark";
 }
 
-function resolveInitialTheme(): WorkspaceTheme {
-  if (typeof window === "undefined") return "light";
-
-  const fromDocument = document.documentElement.dataset.strideTheme;
-  if (isTheme(fromDocument)) return fromDocument;
-
-  const stored = window.localStorage.getItem(STORAGE_KEY);
-  if (isTheme(stored)) return stored;
-
-  return "light";
+function readPreference(): WorkspaceThemePreference {
+  try {
+    const saved = window.localStorage.getItem(STORAGE_KEY);
+    return saved === "system" || isTheme(saved) ? saved : "light";
+  } catch {
+    return "light";
+  }
+}
+function resolveTheme(preference: WorkspaceThemePreference): WorkspaceTheme {
+  return preference === "system"
+    ? window.matchMedia("(prefers-color-scheme: dark)").matches
+      ? "dark"
+      : "light"
+    : preference;
 }
 
 function applyDocumentTheme(theme: WorkspaceTheme) {
@@ -54,21 +63,31 @@ function applyDocumentTheme(theme: WorkspaceTheme) {
   body.classList.toggle("stride-light", !isDark);
 }
 
-export function WorkspaceThemeProvider({ children }: { children: React.ReactNode }) {
+export function WorkspaceThemeProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   // Match the server's first render, then adopt the bootstrap theme before paint.
   // Reading storage in the state initializer gives theme-dependent images different
   // src attributes during hydration when the saved preference is dark.
+  const [preference, setPreference] =
+    useState<WorkspaceThemePreference>("light");
   const [theme, setThemeState] = useState<WorkspaceTheme>("light");
 
   useLayoutEffect(() => {
-    const initialTheme = resolveInitialTheme();
+    const saved = readPreference();
+    setPreference(saved);
+    const initialTheme = resolveTheme(saved);
     setThemeState(initialTheme);
     applyDocumentTheme(initialTheme);
   }, []);
 
-  const setTheme = useCallback((nextTheme: WorkspaceTheme) => {
-    setThemeState(nextTheme);
-    applyDocumentTheme(nextTheme);
+  const setTheme = useCallback((nextTheme: WorkspaceThemePreference) => {
+    setPreference(nextTheme);
+    const resolved = resolveTheme(nextTheme);
+    setThemeState(resolved);
+    applyDocumentTheme(resolved);
     try {
       window.localStorage.setItem(STORAGE_KEY, nextTheme);
     } catch {
@@ -76,13 +95,25 @@ export function WorkspaceThemeProvider({ children }: { children: React.ReactNode
     }
   }, []);
 
+  useEffect(() => {
+    if (preference !== "system") return;
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const change = () => {
+      const resolved = media.matches ? "dark" : "light";
+      setThemeState(resolved);
+      applyDocumentTheme(resolved);
+    };
+    media.addEventListener("change", change);
+    return () => media.removeEventListener("change", change);
+  }, [preference]);
+
   const toggleTheme = useCallback(() => {
     setTheme(theme === "dark" ? "light" : "dark");
   }, [setTheme, theme]);
 
   const value = useMemo(
-    () => ({ theme, setTheme, toggleTheme }),
-    [setTheme, theme, toggleTheme],
+    () => ({ theme, preference, setTheme, toggleTheme }),
+    [setTheme, theme, preference, toggleTheme],
   );
 
   return (
@@ -101,7 +132,9 @@ export function WorkspaceThemeProvider({ children }: { children: React.ReactNode
 export function useWorkspaceTheme() {
   const context = useContext(WorkspaceThemeContext);
   if (!context) {
-    throw new Error("useWorkspaceTheme must be used inside WorkspaceThemeProvider");
+    throw new Error(
+      "useWorkspaceTheme must be used inside WorkspaceThemeProvider",
+    );
   }
   return context;
 }

@@ -1,3 +1,11 @@
-import { BillingScreen } from "@/modules/billing/components/BillingScreen";
-
-export default function BillingPage() { return <BillingScreen />; }
+import {
+  redirectWorkspace,
+  type WorkspaceSearch,
+} from "@/shared/lib/workspace-redirect";
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: WorkspaceSearch;
+}) {
+  return redirectWorkspace("/app/settings", searchParams);
+}

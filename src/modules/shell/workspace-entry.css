@@ -15,18 +15,10 @@
 @import "./frontend-v2-approved.css";
 @import "./frontend-v2-page-fidelity.css";
 @import "./frontend-v2-polish.css";
-@import "./frontend-v2-intelligence.css";
 @import "./frontend-v2-developer.css";
 @import "./frontend-v2-foundation.css";
 
 /* Route composition. */
-@import "../overview/frontend-v2-home.css";
-@import "../overview/frontend-v2-dashboard-calibration.css";
-@import "./frontend-v2-commerce.css";
-@import "./frontend-v2-commerce-rendering.css";
-@import "./frontend-v2-analytics.css";
-@import "./frontend-v2-marketing.css";
-@import "./frontend-v2-intelligence-workspace.css";
 @import "./frontend-v2-system.css";
 @import "./frontend-v2-system-hardening.css";
 
@@ -38,10 +30,8 @@
 
 /* Canonical global theme and module authorities that require late composition. */
 @import "./frontend-v2-theme.css";
-@import "../pixel/pixel-workspace.css";
 @import "../integrations/integration-surfaces.css";
 @import "../integrations/merchant-integrations.css";
-@import "./frontend-v2-marketing-production.css";
 
 /* Final visual authority. Landing demo and production /app now share one editorial language. */
 @import "./frontend-editorial-intelligence.css";
@@ -52,18 +42,48 @@
   --ui-accent-strong: var(--ui-accent);
 }
 
-.stride-workspace .product-detail-page .detail-product-identity > .status-badge {
+.stride-workspace
+  .product-detail-page
+  .detail-product-identity
+  > .status-badge {
   display: inline-flex;
   margin: 0;
   overflow: visible;
   font-size: 10px;
   white-space: nowrap;
 }
-.stride-workspace .product-detail-page .detail-product-identity > .status-badge-good { color: var(--ui-success); }
-.stride-workspace .product-detail-page .detail-product-identity > .status-badge-warn { color: var(--ui-warning); }
-.stride-workspace .product-detail-page .detail-product-identity > .status-badge-danger { color: var(--ui-danger); }
-.stride-workspace .product-detail-page .detail-product-identity > .status-badge-info { color: var(--ui-info); }
-.stride-workspace .product-detail-page .detail-product-identity > .status-badge-neutral { color: var(--ui-text-secondary); }
-
+.stride-workspace
+  .product-detail-page
+  .detail-product-identity
+  > .status-badge-good {
+  color: var(--ui-success);
+}
+.stride-workspace
+  .product-detail-page
+  .detail-product-identity
+  > .status-badge-warn {
+  color: var(--ui-warning);
+}
+.stride-workspace
+  .product-detail-page
+  .detail-product-identity
+  > .status-badge-danger {
+  color: var(--ui-danger);
+}
+.stride-workspace
+  .product-detail-page
+  .detail-product-identity
+  > .status-badge-info {
+  color: var(--ui-info);
+}
+.stride-workspace
+  .product-detail-page
+  .detail-product-identity
+  > .status-badge-neutral {
+  color: var(--ui-text-secondary);
+}
 
 @import "./metrico-brand.css";
+
+@import "../../shared/styles/workspace-tokens.css";
+@import "../../shared/styles/workspace-template.css";

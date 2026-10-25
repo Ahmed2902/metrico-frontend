@@ -1,581 +1,289 @@
 "use client";
-
-import "@/shared/styles/merchant-pages.css";
-import { MerchantBars } from "@/shared/components/analytics/MerchantCharts";
-import { marketingFeatures } from "@/shared/config/features";
-import { isLaunchProviderVisible } from "@/modules/analytics/launch-advertising-policy";
 import Link from "next/link";
 import { useState } from "react";
-import {
-  formatChange,
-  formatPercent,
-} from "@/modules/analytics/analytics.formatters";
-import { getBillingState } from "@/modules/billing/billing.api";
 import { useSession } from "@/modules/session/SessionProvider";
-import { PageHeader } from "@/shared/components/ui/PageHeader";
-import { SourceBadge } from "@/shared/components/ui/SourceBadge";
-import { StatePanel } from "@/shared/components/ui/StatePanel";
-import { StatusBadge } from "@/shared/components/ui/StatusBadge";
-import { useApiResource } from "@/shared/hooks/useApiResource";
-import { formatNumber, relativeTime, titleCase } from "@/shared/lib/format";
+import { getBillingState } from "@/modules/billing/billing.api";
 import {
-  getPixelAttributionPaths,
   getPixelAttributionSources,
-  getPixelMappingEvidence,
+  getPixelAttributionPaths,
 } from "../pixel-attribution.api";
-import { pixelLiveRange } from "../pixel-live-range";
-import type {
-  PixelAttributionList,
-  PixelAttributionPaths,
-  PixelMappingEvidence,
-  PixelMappingEvidenceTargetType,
-} from "../pixel-attribution.types";
-
-const PAGE_SIZE = 50;
-
-type AttributionTab = "CHANNELS" | "PATHS" | "MAPPING";
-
+import { trafficName } from "../merchant-pixel";
+import { isLaunchProviderVisible } from "@/modules/analytics/launch-advertising-policy";
+import { marketingFeatures } from "@/shared/config/features";
+import {
+  WorkspacePage,
+  MetricStrip,
+  ReportPanel,
+  ReportGrid,
+  PaginationControls,
+  useReportPeriod,
+} from "@/shared/components/merchant/Workspace";
+import {
+  MerchantBars,
+  MerchantDonut,
+} from "@/shared/components/analytics/MerchantCharts";
+import { StatePanel } from "@/shared/components/ui/StatePanel";
+import { useApiResource } from "@/shared/hooks/useApiResource";
+import { formatNumber } from "@/shared/lib/format";
+import { formatPercent } from "@/modules/analytics/analytics.formatters";
 export function AttributionScreen() {
   const { store } = useSession();
-  const storeId = store?.id ?? null;
-  const [tab] = useState<AttributionTab>("CHANNELS");
-  const [pathPage, setPathPage] = useState(1);
+  const report = useReportPeriod(true);
   const [page, setPage] = useState(1);
-  const [days, setDays] = useState(30);
-  const [targetType, setTargetType] =
-    useState<PixelMappingEvidenceTargetType>("PRODUCT");
-
-  const pixel = store?.pixelInstallation ?? null;
-  const installed = pixel?.status === "ACTIVE";
-  const range = pixelLiveRange(store?.ianaTimezone ?? "UTC", days);
-  const rangeKey = `${range.from}:${range.to}`;
-  const billing = useApiResource(
-    storeId ? `billing:attribution:${storeId}` : null,
-    () => getBillingState(storeId!),
+  const [pathPage, setPathPage] = useState(1);
+  const [model, setModel] = useState("last");
+  const id = store?.id;
+  const installed = store?.pixelInstallation?.status === "ACTIVE";
+  const sources = useApiResource(
+    id && installed ? `attribution:${id}:${report.key}:${page}` : null,
+    () => getPixelAttributionSources(id!, { ...report.range, page, limit: 50 }),
   );
-  const advancedAllowed = Boolean(
+  const billing = useApiResource(id ? `billing:${id}` : null, () =>
+    getBillingState(id!),
+  );
+  const advanced = Boolean(
     billing.data?.accessActive && billing.data.entitlements.advancedAttribution,
   );
-
-  // Source rows remain loaded because the provider summary is useful in every attribution view.
-  const sources = useApiResource<PixelAttributionList>(
-    storeId && installed
-      ? `pixel-attribution-sources:${storeId}:${tab === "CHANNELS" ? page : 1}:${rangeKey}`
+  const paths = useApiResource(
+    id && installed && advanced
+      ? `attribution-paths:${id}:${report.key}:${pathPage}`
       : null,
     () =>
-      getPixelAttributionSources(storeId!, {
-        ...range,
-        page: tab === "CHANNELS" ? page : 1,
-        limit: PAGE_SIZE,
+      getPixelAttributionPaths(id!, {
+        ...report.range,
+        page: pathPage,
+        limit: 10,
       }),
   );
-  const paths = useApiResource<PixelAttributionPaths>(
-    storeId && installed && advancedAllowed
-      ? `pixel-attribution-paths:${storeId}:${pathPage}:${rangeKey}`
-      : null,
-    () =>
-      getPixelAttributionPaths(storeId!, { ...range, page: pathPage, limit: PAGE_SIZE }),
-  );
-  const mapping = useApiResource<PixelMappingEvidence>(
-    storeId && installed && advancedAllowed && tab === "MAPPING"
-      ? `pixel-mapping-evidence:${storeId}:${targetType}:${page}:${rangeKey}`
-      : null,
-    () =>
-      getPixelMappingEvidence(storeId!, targetType, {
-        ...range,
-        page,
-        limit: PAGE_SIZE,
-      }),
-  );
-
   if (!store) return null;
-
-  const active = tab === "CHANNELS" ? sources : tab === "PATHS" ? paths : mapping;
-  const availability = active.data?.dataQuality ?? sources.data?.dataQuality;
-  const pagination = active.data?.pagination;
-  const totalPages = pagination
-    ? Math.max(1, Math.ceil(pagination.total / Math.max(1, pagination.limit)))
-    : 1;
-  const sourceRows = sources.data?.items ?? [];
-  const tiktokSource = sourceRows.find(row => (row.source ?? row.dimensionKey.replace(/^source:/, "")).toUpperCase() === "TIKTOK");
-  const lastRolledUpAt =
-    active.data?.dataQuality?.lastRolledUpAt ??
-    sources.data?.dataQuality?.lastRolledUpAt;
-
+  const rows = (sources.data?.items ?? []).filter((row) =>
+    isLaunchProviderVisible(
+      row.source ?? row.dimensionKey.replace(/^source:/, ""),
+      marketingFeatures,
+    ),
+  );
+  const tiktok = rows.find(
+    (row) => (row.source ?? "").toUpperCase() === "TIKTOK",
+  );
+  const source = (row: (typeof rows)[number]) =>
+    trafficName(row.source ?? row.dimensionKey.replace(/^source:/, ""));
+  const purchases = (row: (typeof rows)[number]) =>
+    model === "last"
+      ? row.current.lastTouchPurchaseSessions
+      : row.current.firstTouchPurchaseSessions;
+  const modelName = model === "last" ? "Last-touch" : "First-touch";
   return (
-    <div className="feature-page attribution-page merchant-page">
-      <PageHeader
-        eyebrow="Storefront attribution"
-        title="Attribution"
-        description="See which sources appear in journeys that lead to Shopify purchases."
-        actions={
-          <>
-            <select aria-label="Attribution period" value={days} onChange={event => { setDays(Number(event.target.value)); setPage(1); }}><option value={7}>Last 7 days</option><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option></select>
-            <button
-              className="secondary-button"
-              type="button"
-              disabled={!installed || active.loading}
-              onClick={() => void active.reload()}
-            >
-              {active.loading ? "Refreshing…" : "Refresh"}
-            </button>
-          </>
-        }
-      />
-
-
-
-      {installed && availability && availability.state !== "READY" ? (
-        <StatePanel
-          eyebrow="ATTRIBUTION AVAILABILITY"
-          title="Some attribution data is unavailable."
-          description={
-            availability.limitations.join(" ") ||
-            "The attribution rollup is not ready for the selected period."
-          }
-        />
-      ) : null}
-
+    <WorkspacePage
+      title="Where purchases come from"
+      description="Compare traffic, purchases and the paths shoppers take."
+      actions={
+        <>
+          {report.control}
+          <select
+            aria-label="Attribution model"
+            value={model}
+            onChange={(e) => setModel(e.target.value)}
+          >
+            <option value="last">Last touch</option>
+            <option value="first">First touch</option>
+          </select>
+        </>
+      }
+    >
       {!installed ? (
         <StatePanel
-          eyebrow="METRICO PIXEL REQUIRED"
-          title="Install Metrico Pixel before using journey attribution."
-          description={
-            pixel?.lastError ??
-            "Attribution is built from first-party journey touches joined to exact non-test, non-cancelled Shopify orders."
-          }
+          title="Connect storefront tracking to see attribution."
           action={
             <Link className="primary-button" href="/app/integrations">
-              Open Pixel setup
+              Set up tracking
             </Link>
           }
         />
-      ) : null}
-
-      {installed ? (
+      ) : (
         <>
-          <section className="v1-context-bar attribution-context-bar">
-            <div className="v1-context-main">
-              <SourceBadge source="STRIDE" label="Storefront journeys" />
-              <strong>Observed provider and source journeys</strong>
-              <span>
-                {range.from} → {range.to} · last storefront event{" "}
-                {relativeTime(pixel?.lastEventAt)}
-              </span>
+          {sources.error ? (
+            <StatePanel
+              tone="error"
+              title="Attribution could not be loaded."
+              action={
+                <button
+                  className="secondary-button"
+                  onClick={() => void sources.reload()}
+                >
+                  Retry
+                </button>
+              }
+            />
+          ) : null}
+          <MetricStrip
+            items={[
+              {
+                label: "TikTok visits",
+                value: tiktok
+                  ? formatNumber(tiktok.current.touchedSessions)
+                  : "—",
+                tone: "info",
+              },
+              {
+                label: `${modelName} purchases · shown sources`,
+                value: sources.data
+                  ? formatNumber(rows.reduce((n, r) => n + purchases(r), 0))
+                  : "—",
+              },
+              {
+                label: "TikTok linked purchases",
+                value: tiktok
+                  ? formatNumber(tiktok.current.linkedPurchaseSessions)
+                  : "—",
+                tone: "warning",
+              },
+              {
+                label: "TikTok visit-to-purchase",
+                value: tiktok
+                  ? formatPercent(tiktok.current.touchToPurchaseRate)
+                  : "—",
+              },
+            ]}
+          />
+          <ReportGrid>
+            <MerchantBars
+              title="Visits by source"
+              note="A visit may include more than one source"
+              points={rows.map((r) => ({
+                label: source(r),
+                value: r.current.touchedSessions,
+              }))}
+            />
+            <MerchantDonut
+              title={`${modelName} purchases`}
+              note="Across the sources shown below"
+              unit="purchases"
+              points={rows.map((r) => ({
+                label: source(r),
+                value: purchases(r),
+              }))}
+            />
+          </ReportGrid>
+          <ReportPanel title="Source performance">
+            <div className="report-table-wrap">
+              <table className="report-table">
+                <thead>
+                  <tr>
+                    <th>Source</th>
+                    <th>Visits</th>
+                    <th>{modelName} purchases</th>
+                    <th>Linked purchases</th>
+                    <th>Assisted purchases</th>
+                    <th>Visit-to-purchase</th>
+                    <th>Average time to purchase</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r) => (
+                    <tr key={r.dimensionKey}>
+                      <td>
+                        <span
+                          className="traffic-label"
+                          data-source={r.source ?? "UNKNOWN"}
+                        >
+                          {source(r)}
+                        </span>
+                      </td>
+                      <td>{formatNumber(r.current.touchedSessions)}</td>
+                      <td>{formatNumber(purchases(r))}</td>
+                      <td>{formatNumber(r.current.linkedPurchaseSessions)}</td>
+                      <td>
+                        {formatNumber(r.current.assistedPurchaseSessions)}
+                      </td>
+                      <td>{formatPercent(r.current.touchToPurchaseRate)}</td>
+                      <td>{duration(r.current.averageJourneyToPurchaseMs)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {!rows.length ? (
+                <p className="report-empty">
+                  {sources.loading
+                    ? "Loading sources…"
+                    : "No attributed visits in this period."}
+                </p>
+              ) : null}
             </div>
-            <div className="v1-context-caveat">
-              <span>Journey rollup {relativeTime(lastRolledUpAt)}</span>
-            </div>
-          </section>
-
-          <section className="merchant-stats" aria-label="Attribution context">
-            <div><span>TikTok visits</span><strong>{tiktokSource ? formatNumber(tiktokSource.current.touchedSessions) : "—"}</strong><small>Observed storefront journeys · {days} days</small></div>
-            <div><span>TikTok-linked purchases</span><strong>{tiktokSource ? formatNumber(tiktokSource.current.linkedPurchaseSessions) : "—"}</strong><small>Non-test Shopify orders</small></div>
-            <div><span>Visit to purchase</span><strong>{tiktokSource ? formatPercent(tiktokSource.current.touchToPurchaseRate) : "—"}</strong><small>TikTok visits with a linked purchase</small></div>
-          </section>
-          <section className="v1-data-surface attribution-surface">
-            {billing.error ? (
-              <StatePanel
-                tone="error"
-                eyebrow="PLAN ACCESS"
-                title="Metrico could not verify advanced attribution access."
-                description={billing.error}
-                action={
-                  <button
-                    className="secondary-button"
-                    type="button"
-                    onClick={() => void billing.reload()}
-                  >
-                    Retry plan status
-                  </button>
-                }
-              />
-            ) : null}
-            {billing.data && billing.data.accessActive && !advancedAllowed ? (
-              <StatePanel
-                eyebrow="PRO"
-                title="Journey paths and Pixel-assisted mapping evidence are available on Pro."
-                description="Source-level attribution remains available for supported channels. Pro adds cross-session path analysis and first-party Product × Ads mapping evidence."
-              />
-            ) : null}
-
-            {active.error ? (
-              <StatePanel
-                tone="error"
-                title={`${tabTitle(tab)} could not be loaded.`}
-                description={active.error}
-                action={
-                  <button
-                    className="secondary-button"
-                    type="button"
-                    onClick={() => void active.reload()}
-                  >
-                    Retry
-                  </button>
-                }
-              />
-            ) : null}
-            {active.loading && !active.data ? (
-              <div className="v1-table-skeleton">
-                <i />
-                <i />
-                <i />
-                <i />
-                <i />
-              </div>
-            ) : null}
-
-            {tab === "CHANNELS" && sources.data ? (
-              <SourceAttributionTable data={sources.data} />
-            ) : null}
-            {paths.data ? (
-              <section aria-label="Journey paths"><h2>Journey paths</h2><PathTable data={paths.data} /><Pagination page={pathPage} total={paths.data.pagination.total} totalPages={Math.max(1, Math.ceil(paths.data.pagination.total / paths.data.pagination.limit))} onPage={setPathPage} /></section>
-            ) : null}
-            {tab === "MAPPING" && mapping.data ? (
-              <MappingEvidenceTable
-                data={mapping.data}
-                targetType={targetType}
-                onTargetType={(next) => {
-                  setTargetType(next);
-                  setPage(1);
-                }}
-              />
-            ) : null}
-
-            {pagination ? (
-              <Pagination
+            {sources.data ? (
+              <PaginationControls
                 page={page}
-                total={pagination.total}
-                totalPages={totalPages}
-                onPage={setPage}
+                pages={Math.ceil(sources.data.pagination.total / 50)}
+                total={sources.data.pagination.total}
+                onChange={setPage}
               />
             ) : null}
-          </section>
-
-          {active.data?.methodology ? (
-            <section className="v1-source-footer">
-              <div>
-                <span>Interpretation boundary</span>
-                <strong>{active.data.methodology.interpretation}</strong>
-                <small>{active.data.methodology.purchaseTruth}</small>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <SourceBadge source="STRIDE" label="Observed journey" />
-                <SourceBadge source="SHOPIFY" label="Purchase truth" />
-              </div>
-            </section>
+          </ReportPanel>
+          {advanced ? (
+            <ReportPanel title="Paths to purchase">
+              {paths.error ? (
+                <p className="report-error">
+                  Purchase paths could not be loaded.{" "}
+                  <button onClick={() => void paths.reload()}>Retry</button>
+                </p>
+              ) : (
+                <div className="purchase-paths">
+                  {(paths.data?.items ?? [])
+                    .filter((p) => p.current.linkedPurchaseSessions > 0)
+                    .map((p) => (
+                      <div key={p.path}>
+                        <div>
+                          {p.path.split(/\s*(?:→|>|\|)\s*/).map((part, i) => (
+                            <span
+                              key={`${part}:${i}`}
+                              className="traffic-label"
+                              data-source={part.toUpperCase()}
+                            >
+                              {trafficName(part.toUpperCase())}
+                              {i <
+                              p.path.split(/\s*(?:→|>|\|)\s*/).length - 1 ? (
+                                <b aria-hidden="true"> → </b>
+                              ) : null}
+                            </span>
+                          ))}
+                          <span className="traffic-label">Purchase</span>
+                        </div>
+                        <strong>
+                          {p.current.linkedPurchaseSessions} purchases
+                        </strong>
+                        <small>
+                          {duration(p.current.averageJourneyToPurchaseMs)}
+                        </small>
+                      </div>
+                    ))}
+                  {!paths.data?.items.some(
+                    (p) => p.current.linkedPurchaseSessions > 0,
+                  ) ? (
+                    <p className="report-empty">
+                      {paths.loading
+                        ? "Loading paths…"
+                        : "No purchase paths in this period."}
+                    </p>
+                  ) : null}
+                </div>
+              )}
+              {paths.data ? (
+                <PaginationControls
+                  page={pathPage}
+                  pages={Math.ceil(paths.data.pagination.total / 10)}
+                  total={paths.data.pagination.total}
+                  onChange={setPathPage}
+                />
+              ) : null}
+            </ReportPanel>
           ) : null}
         </>
-      ) : null}
-    </div>
-  );
-
-
-}
-
-function visibleSource(source: string) {
-  return isLaunchProviderVisible(source.toUpperCase(), marketingFeatures);
-}
-
-function SourceAttributionTable({ data }: { data: PixelAttributionList }) {
-  const visibleItems = data.items.filter(item => visibleSource(item.source ?? item.dimensionKey.replace(/^source:/, "")));
-  if (!visibleItems.length) return <StatePanel title="No source journeys are available for this period." description="Sources appear after storefront visits have been processed." />;
-  return <>
-    <div className="merchant-chart-grid">
-      <MerchantBars title="Visits by source" note="One journey may include more than one source. Source counts are not added together." points={visibleItems.map(item => ({ label: sourceLabel(item.source ?? item.dimensionKey), value: item.current.touchedSessions }))} />
-      <MerchantBars title="Purchases with each source" note="Non-test Shopify orders linked to an observed journey. A purchase can appear against multiple sources." points={visibleItems.map(item => ({ label: sourceLabel(item.source ?? item.dimensionKey), value: item.current.linkedPurchaseSessions }))} />
-    </div>
-    <div className="table-wrap"><table className="merchant-table"><thead><tr><th>Traffic source</th><th>Visits touched</th><th>Linked purchases</th><th>Visit → purchase</th><th>Last-touch purchases</th></tr></thead><tbody>{visibleItems.map(item => <tr key={item.dimensionKey}>
-    <td><strong>{sourceLabel(item.source ?? item.dimensionKey.replace(/^source:/, ""))}</strong><small>Observed storefront journey</small></td>
-    <td>{formatNumber(item.current.touchedSessions)}</td><td>{formatNumber(item.current.linkedPurchaseSessions)}</td><td>{formatPercent(item.current.touchToPurchaseRate)}</td>
-    <td><strong>{formatNumber(item.current.lastTouchPurchaseSessions)}</strong></td>
-  </tr>)}</tbody></table></div>
-  <div className="table-wrap"><table className="merchant-table"><caption>Purchase journeys in detail</caption><thead><tr><th>Source</th><th>First touch</th><th>Last touch</th><th>Assisted</th><th>Across sessions</th><th>Average journey</th><th>Change in purchases</th></tr></thead><tbody>{visibleItems.map(item => <tr key={item.dimensionKey}><td>{sourceLabel(item.source ?? item.dimensionKey)}</td><td>{formatNumber(item.current.firstTouchPurchaseSessions)}</td><td>{formatNumber(item.current.lastTouchPurchaseSessions)}</td><td>{formatNumber(item.current.assistedPurchaseSessions)}</td><td>{formatNumber(item.current.crossSessionPurchaseSessions)}</td><td>{formatDuration(item.current.averageJourneyToPurchaseMs)}</td><td>{formatChange(item.change.linkedPurchaseSessions)}</td></tr>)}</tbody></table></div></>;
-}
-
-function PathTable({ data }: { data: PixelAttributionPaths }) {
-  if (!data.items.length)
-    return (
-      <StatePanel
-        title="No journey paths have been rolled up yet."
-        description="Session paths are observed source sequences. Purchase-journey paths remain descriptive rather than causal attribution."
-      />
-    );
-  return (
-    <div className="table-wrap">
-      <table className="v1-analytics-table">
-        <thead>
-          <tr>
-            <th>Observed path</th>
-            <th>Kind</th>
-            <th>Sessions</th>
-            <th>Linked purchases</th>
-            <th>Purchase rate</th>
-            <th>Cross-session</th>
-            <th>Avg journey</th>
-            <th>vs prior purchases</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.items.filter(item => item.path.split(/[^A-Za-z_]+/).every(visibleSource)).map((item) => (
-            <tr key={item.path}>
-              <td>
-                <div className="v1-table-primary">
-                  <strong>{prettyPath(item.path)}</strong>
-                  <span>
-                    {item.current.kind === "PURCHASE_JOURNEY"
-                      ? "Purchase-only sequence"
-                      : "Observed session sequence"}
-                  </span>
-                </div>
-              </td>
-              <td>
-                <StatusBadge
-                  status={item.current.kind}
-                  tone={
-                    item.current.kind === "PURCHASE_JOURNEY"
-                      ? "info"
-                      : "neutral"
-                  }
-                />
-              </td>
-              <td>
-                {item.current.kind === "PURCHASE_JOURNEY"
-                  ? "—"
-                  : formatNumber(item.current.sessions)}
-              </td>
-              <td>{formatNumber(item.current.linkedPurchaseSessions)}</td>
-              <td>{formatPercent(item.current.purchaseRate)}</td>
-              <td>{formatNumber(item.current.crossSessionPurchaseSessions)}</td>
-              <td>{formatDuration(item.current.averageJourneyToPurchaseMs)}</td>
-              <td>{formatChange(item.change.linkedPurchaseSessions)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-function MappingEvidenceTable({
-  data,
-  targetType,
-  onTargetType,
-}: {
-  data: PixelMappingEvidence;
-  targetType: PixelMappingEvidenceTargetType;
-  onTargetType(next: PixelMappingEvidenceTargetType): void;
-}) {
-  return (
-    <>
-      <div className="v1-data-toolbar border-t border-[var(--v3-border)]">
-        <div>
-          <span>Observed association</span>
-          <h2>
-            {targetType === "PRODUCT" ? "Product" : "Collection"} mapping
-            suggestions
-          </h2>
-        </div>
-        <div className="flex gap-2">
-          <button
-            className={
-              targetType === "PRODUCT" ? "filter-chip active" : "filter-chip"
-            }
-            type="button"
-            onClick={() => onTargetType("PRODUCT")}
-          >
-            Products
-          </button>
-          <button
-            className={
-              targetType === "COLLECTION" ? "filter-chip active" : "filter-chip"
-            }
-            type="button"
-            onClick={() => onTargetType("COLLECTION")}
-          >
-            Collections
-          </button>
-        </div>
-      </div>
-
-      <div className="v1-context-bar mx-4 mb-4">
-        <div className="v1-context-main">
-          <strong>Suggestion criteria</strong>
-          <span>
-            ≥ {data.thresholds.minimumInteractedSessions} interacted sessions ·
-            ≥ {formatPercent(data.thresholds.minimumViewRate)} view rate
-          </span>
-        </div>
-        <div className="v1-context-caveat">
-          <span>
-            Suggestions are review-only and never activate mappings
-            automatically.
-          </span>
-        </div>
-      </div>
-
-      {!data.items.length ? (
-        <StatePanel
-          title="No first-party mapping evidence exists for this target type yet."
-          description="Exact Meta touch identity and exact Shopify entity interaction must coexist in rolled-up sessions before this evidence appears."
-        />
-      ) : (
-        <div className="table-wrap">
-          <table className="v1-analytics-table">
-            <thead>
-              <tr>
-                <th>Meta ad</th>
-                <th>Observed Shopify target</th>
-                <th>Sessions</th>
-                <th>Views</th>
-                <th>Add to cart</th>
-                <th>Linked purchases</th>
-                <th>View rate</th>
-                <th>Purchase rate</th>
-                <th>Suggestion</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {data.items.map((item, index) => {
-                const target =
-                  item.product?.title ??
-                  item.collection?.title ??
-                  item.productExternalId ??
-                  item.collectionExternalId ??
-                  "Unresolved Shopify identity";
-                return (
-                  <tr key={`${item.ad?.metaAdId ?? "ad"}:${target}:${index}`}>
-                    <td>
-                      <div className="v1-table-primary">
-                        <strong>
-                          {item.ad?.name ?? "Unresolved synced ad"}
-                        </strong>
-                        <span>
-                          {item.ad?.metaAdId ?? "No current Meta entity"}
-                        </span>
-                      </div>
-                    </td>
-                    <td>
-                      <div className="v1-table-primary">
-                        <strong>{target}</strong>
-                        <span>
-                          {item.existingMapping
-                            ? `${item.existingMapping.isMerchantConfirmed ? "Merchant-confirmed" : "Existing"} ${titleCase(item.existingMapping.source)}`
-                            : "No active matching mapping"}
-                        </span>
-                      </div>
-                    </td>
-                    <td>{formatNumber(item.evidence.interactedSessions)}</td>
-                    <td>{formatNumber(item.evidence.viewedSessions)}</td>
-                    <td>{formatNumber(item.evidence.addToCartSessions)}</td>
-                    <td>
-                      {formatNumber(item.evidence.linkedPurchaseSessions)}
-                    </td>
-                    <td>{formatPercent(item.evidence.viewRate)}</td>
-                    <td>{formatPercent(item.evidence.linkedPurchaseRate)}</td>
-                    <td>
-                      <StatusBadge
-                        status={item.suggestion.status}
-                        tone={mappingSuggestionTone(item.suggestion.status)}
-                      />
-                    </td>
-                    <td>
-                      <Link className="row-action" href="/app/mappings">
-                        Review mapping ↗
-                      </Link>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
       )}
-      <div className="data-footnote">
-        <strong>Boundary:</strong> first-party behavioral association is mapping
-        evidence, not exclusive-target proof. Merchant-confirmed mappings remain
-        authoritative.
-      </div>
-    </>
+    </WorkspacePage>
   );
 }
-
-function Pagination({
-  page,
-  total,
-  totalPages,
-  onPage,
-}: {
-  page: number;
-  total: number;
-  totalPages: number;
-  onPage(page: number): void;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-3 px-4 py-3">
-      <span className="text-sm opacity-70">
-        {formatNumber(total)} rows · page {page} of {totalPages}
-      </span>
-      <div className="flex gap-2">
-        <button
-          className="secondary-button"
-          type="button"
-          disabled={page <= 1}
-          onClick={() => onPage(page - 1)}
-        >
-          Previous
-        </button>
-        <button
-          className="secondary-button"
-          type="button"
-          disabled={page >= totalPages}
-          onClick={() => onPage(page + 1)}
-        >
-          Next
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function tabTitle(tab: AttributionTab) {
-  if (tab === "CHANNELS") return "Source attribution";
-  if (tab === "PATHS") return "Journey paths";
-  return "Mapping evidence";
-}
-
-function sourceLabel(source: string) {
-  if (source.toUpperCase() === "GOOGLE_ADS") return "Google Ads";
-  if (source.toUpperCase() === "META") return "Meta";
-  if (source.toUpperCase() === "TIKTOK") return "TikTok";
-  if (source.toUpperCase() === "UTM") return "Campaign link";
-  if (source.toUpperCase() === "REFERRER") return "Referring site";
-  return titleCase(source);
-}
-
-function prettyPath(path: string) {
-  return path
-    .replace(/^SESSION:/, "")
-    .replace(/^JOURNEY:/, "")
-    .split(">")
-    .map((part) => sourceLabel(part))
-    .join(" → ");
-}
-
-function formatDuration(value: number | null | undefined) {
-  if (value == null || !Number.isFinite(value)) return "—";
-  const minutes = value / 60_000;
-  if (minutes < 60) return `${minutes.toFixed(minutes < 10 ? 1 : 0)} min`;
-  const hours = minutes / 60;
-  if (hours < 48) return `${hours.toFixed(hours < 10 ? 1 : 0)} hr`;
-  return `${(hours / 24).toFixed(1)} days`;
-}
-
-function mappingSuggestionTone(status: string) {
-  if (status === "SUPPORTS_EXISTING") return "good" as const;
-  if (status === "CONFLICTS_WITH_MERCHANT_MAPPING") return "danger" as const;
-  if (status === "REVIEW_SUGGESTION") return "warn" as const;
-  if (status === "POSSIBLE_SHARED_SCOPE") return "info" as const;
-  return "neutral" as const;
+function duration(ms: number | null) {
+  if (ms == null) return "—";
+  if (ms < 60000) return `${Math.round(ms / 1000)}s`;
+  if (ms < 3600000) return `${Math.round(ms / 60000)}m`;
+  return `${(ms / 3600000).toFixed(1)}h`;
 }

@@ -1,37 +1,52 @@
 import { expect, test } from "@playwright/test";
-import { openWorkspaceNavigation, installSignedInApiMock } from "./helpers/mock-api";
-
-test("Commerce child routes do not render the legacy product workspace bar", async ({ page }) => {
-  await installSignedInApiMock(page);
-
-  for (const route of ["/app/products", "/app/collections", "/app/inventory"]) {
-    await page.goto(route);
-    await openWorkspaceNavigation(page);
-    await expect(page.getByRole("navigation", { name: "Commerce views" })).toBeVisible();
-    await expect(page.locator('nav[aria-label="Product workspace views"]')).toHaveCount(0);
-  }
-});
-
-test("Analytics uses three sidebar pages without in-page link menus", async ({ page }) => {
-  await installSignedInApiMock(page);
-  await page.goto("/app/analytics");
+import { setupApproved } from "./helpers/approved-fixture";
+import { openWorkspaceNavigation } from "./helpers/mock-api";
+test("Commerce has four sidebar pages and no secondary page menu", async ({
+  page,
+}) => {
+  await setupApproved(page);
+  await page.goto("/app/products");
   await openWorkspaceNavigation(page);
-  const nav = page.getByRole("navigation", { name: "Analytics views" });
-  await expect(nav.getByRole("link")).toHaveCount(3);
-  await expect(nav.getByRole("link", { name: "Overview", exact: true })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "Products", exact: true })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "Customers", exact: true })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Analytics sections" })).toHaveCount(0);
+  const nav = page.getByRole("navigation", { name: "Commerce views" });
+  await expect(nav.getByRole("link")).toHaveText([
+    "Products",
+    "Inventory",
+    "Orders",
+    "Reporting",
+  ]);
+  await expect(
+    page.getByRole("link", { name: "Analytics", exact: true }),
+  ).toHaveCount(0);
+  await expect(page.locator("main nav")).toHaveCount(0);
 });
-
-test("Events shows only Tracking pages, not the Pixel workspace tabs", async ({ page }) => {
-  await installSignedInApiMock(page);
+test("removed Analytics URLs preserve dates in the single Reporting page", async ({
+  page,
+}) => {
+  await setupApproved(page);
+  await page.goto(
+    "/app/analytics/refunds?from=2026-10-01&to=2026-10-14&days=14",
+  );
+  await expect(page).toHaveURL(/app\/reports\?.*from=2026-10-01/);
+  await expect(
+    page.getByRole("heading", { name: "Commerce reporting", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByLabel("Analytics period", { exact: true }),
+  ).toHaveCount(1);
+  await expect(
+    page.getByRole("button", { name: "Refresh analysis" }),
+  ).toHaveCount(0);
+});
+test("Events setup consolidates into Connections without in-page navigation", async ({
+  page,
+}) => {
+  await setupApproved(page);
   await page.goto("/app/events");
-  await expect(page.getByRole("heading", { name: "Events", exact: true })).toBeVisible();
-  const trackingNav = page.getByRole("navigation", { name: "Tracking pages" });
-  await expect(trackingNav).toBeVisible();
-  await expect(trackingNav.getByRole("link", { name: "Connections" })).toBeVisible();
-  await expect(trackingNav.getByRole("link", { name: "Events" })).toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("navigation", { name: "Pixels views" })).toHaveCount(0);
-  await expect(page.getByRole("navigation", { name: "Storefront views" })).toHaveCount(0);
+  await expect(page).toHaveURL(/app\/integrations$/);
+  await expect(
+    page.getByRole("heading", { name: "Connections", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "Tracking pages" }),
+  ).toHaveCount(0);
 });

@@ -1,0 +1,95 @@
+/* Semantic theme contract. All authenticated templates and charts consume these roles.
+   Replace these values to rebrand the workspace without changing page components. */
+.stride-workspace {
+  --ui-canvas: #f6f6f7;
+  --ui-sidebar: #fafafa;
+  --ui-surface: #fff;
+  --ui-surface-raised: #fff;
+  --ui-surface-soft: #f5f5f6;
+  --ui-surface-muted: #ededf0;
+  --ui-hover: #f0f0f2;
+  --ui-bg: var(--ui-canvas);
+  --ui-border: #dedee3;
+  --ui-border-strong: #babac3;
+  --ui-text: #242429;
+  --ui-text-secondary: #45454e;
+  --ui-text-muted: #656570;
+  --ui-text-faint: #777782;
+  --ui-accent: #303039;
+  --ui-accent-hover: #18181e;
+  --ui-accent-soft: #ececf0;
+  --ui-accent-border: #cdccd5;
+  --ui-on-accent: #fff;
+  --ui-success: #25714f;
+  --ui-success-bg: #edf5f0;
+  --ui-success-border: #b7d2c2;
+  --ui-warning: #8b5d19;
+  --ui-warning-bg: #fcf4e8;
+  --ui-warning-border: #e7cda6;
+  --ui-danger: #ad4748;
+  --ui-danger-bg: #fcf0ef;
+  --ui-danger-border: #e7bcbc;
+  --ui-info: #4169a2;
+  --ui-info-bg: #eef3fa;
+  --ui-info-border: #bdcee6;
+  --ui-paid: #7a648c;
+  --ui-paid-bg: #f3eff7;
+  --ui-focus: #4169a2;
+  --chart-1: #5279b4;
+  --chart-2: #bc8c43;
+  --chart-3: #b76669;
+  --chart-4: #85729d;
+  --chart-5: #71838f;
+  --chart-muted: #a8a9b2;
+  --ui-radius: 10px;
+  --ui-radius-small: 6px;
+  --ui-section-gap: 16px;
+  --ui-page-gap: 16px;
+  --ui-card-padding: 18px;
+  --ui-table-row: 52px;
+  --ui-shadow-sm: 0 1px 2px rgb(24 24 30 / 0.03);
+  --ui-shadow-md: 0 16px 48px rgb(24 24 30 / 0.14);
+}
+html[data-stride-theme="dark"] .stride-workspace,
+.stride-dark .stride-workspace,
+.stride-theme.stride-dark .stride-workspace {
+  --ui-canvas: #141416;
+  --ui-sidebar: #19191c;
+  --ui-surface: #1d1d21;
+  --ui-surface-raised: #25252a;
+  --ui-surface-soft: #25252a;
+  --ui-surface-muted: #2c2c32;
+  --ui-hover: #2d2d34;
+  --ui-border: #37373f;
+  --ui-border-strong: #565661;
+  --ui-text: #f1f1f4;
+  --ui-text-secondary: #d1d1d8;
+  --ui-text-muted: #a6a6b3;
+  --ui-text-faint: #9393a1;
+  --ui-accent: #e4e4ea;
+  --ui-accent-hover: #fff;
+  --ui-accent-soft: #303037;
+  --ui-accent-border: #535360;
+  --ui-on-accent: #202025;
+  --ui-success: #8cc4a6;
+  --ui-success-bg: #213129;
+  --ui-success-border: #3d5f4b;
+  --ui-warning: #e1b974;
+  --ui-warning-bg: #352c20;
+  --ui-warning-border: #6a5431;
+  --ui-danger: #eda0a0;
+  --ui-danger-bg: #38272b;
+  --ui-danger-border: #70424a;
+  --ui-info: #9cbbe4;
+  --ui-info-bg: #252e3e;
+  --ui-info-border: #435b7d;
+  --ui-paid: #c4aed8;
+  --ui-paid-bg: #302a39;
+  --ui-focus: #9cbbe4;
+  --chart-1: #91b2e1;
+  --chart-2: #d4ad6c;
+  --chart-3: #df9698;
+  --chart-4: #b29dcd;
+  --chart-5: #a1b4c0;
+  --chart-muted: #737581;
+}

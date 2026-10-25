@@ -1,10 +1,14 @@
-import { ProductAdsDetailScreen } from "@/modules/analytics/components/ProductAdsDetailScreen";
-
-export default async function ProductAdsDetailPage({
+import {
+  redirectWorkspace,
+  type WorkspaceSearch,
+} from "@/shared/lib/workspace-redirect";
+export default async function Page({
   params,
+  searchParams,
 }: {
   params: Promise<{ productId: string }>;
+  searchParams: WorkspaceSearch;
 }) {
   const { productId } = await params;
-  return <ProductAdsDetailScreen productId={productId} />;
+  return redirectWorkspace(`/app/products/${productId}`, searchParams);
 }

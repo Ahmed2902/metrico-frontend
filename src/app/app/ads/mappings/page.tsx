@@ -1,5 +1,11 @@
-import { redirect } from "next/navigation";
-
-export default function MetaMappingReviewPage() {
-  redirect("/app/mappings");
+import {
+  redirectWorkspace,
+  type WorkspaceSearch,
+} from "@/shared/lib/workspace-redirect";
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: WorkspaceSearch;
+}) {
+  return redirectWorkspace("/app/ads/ads", searchParams);
 }

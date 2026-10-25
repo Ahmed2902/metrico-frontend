@@ -1,5 +1,11 @@
-import { MarketingProductLinks } from "@/modules/ads/components/MarketingProductLinks";
-
-export default function MappingsPage() {
-  return <MarketingProductLinks />;
+import {
+  redirectWorkspace,
+  type WorkspaceSearch,
+} from "@/shared/lib/workspace-redirect";
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: WorkspaceSearch;
+}) {
+  return redirectWorkspace("/app/ads/ads", searchParams);
 }

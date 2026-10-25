@@ -1,10 +1,16 @@
-import { CreativeRetentionDetailScreen } from "@/modules/ads/components/CreativeRetentionDetailScreen";
-
-export default async function CreativeRetentionDetailPage({
+import {
+  redirectWorkspace,
+  type WorkspaceSearch,
+} from "@/shared/lib/workspace-redirect";
+export default async function Page({
   params,
+  searchParams,
 }: {
   params: Promise<{ creativeId: string }>;
+  searchParams: WorkspaceSearch;
 }) {
-  const { creativeId } = await params;
-  return <CreativeRetentionDetailScreen creativeId={creativeId} />;
+  const value = await params;
+  return redirectWorkspace("/app/ads/ads", searchParams, {
+    search: value.creativeId,
+  });
 }

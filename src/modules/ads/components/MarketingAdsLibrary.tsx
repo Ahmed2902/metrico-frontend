@@ -1,43 +1,185 @@
 "use client";
-
 import Link from "next/link";
-import { getUnifiedPaidEntities, unifiedListKey } from "@/modules/analytics/analytics.api";
+import {
+  getUnifiedPaidEntities,
+  unifiedListKey,
+} from "@/modules/analytics/analytics.api";
 import { formatRatio } from "@/modules/analytics/analytics.formatters";
 import { useApiResource } from "@/shared/hooks/useApiResource";
-import { StatePanel } from "@/shared/components/ui/StatePanel";
+import { ReportPanel } from "@/shared/components/merchant/Workspace";
+import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { ProductIdentity } from "@/shared/components/ui/ProductIdentity";
-import { adProductLinks, ChannelBadge, MarketingAdMedia, MarketingHeader, MarketingPagination, MarketingSearch, MarketingSourceNote, MarketingState, marketingListRequest, marketingStyles as s, useMarketingScope } from "./MarketingWorkspace";
-import { EntityDetails, spend } from "./MarketingCampaigns";
-
-export function MarketingAdsLibrary({ creativeView = false }: { creativeView?: boolean }) {
+import {
+  adProductLinks,
+  MarketingAdMedia,
+  MarketingHeader,
+  MarketingPagination,
+  MarketingSearch,
+  MarketingState,
+  marketingListRequest,
+  useMarketingScope,
+} from "./MarketingWorkspace";
+import { ProductLinkEditor } from "./MarketingProductLinks";
+import { spend } from "./MarketingCampaigns";
+export function MarketingAdsLibrary(_props: { creativeView?: boolean } = {}) {
+  void _props;
   const scope = useMarketingScope();
-  const storeId = scope.store?.id;
-  const linkState = scope.params.get("linkState") === "NEEDS_REVIEW" ? "NEEDS_REVIEW" : "ALL";
-  const query = { ...marketingListRequest(scope), campaignId: scope.params.get("campaignId") || undefined, groupId: scope.params.get("groupId") || undefined, linkState } as const;
-  const resource = useApiResource(storeId ? `unified-ads:${storeId}:${unifiedListKey(query)}` : null,
-    ({ fresh }) => getUnifiedPaidEntities(storeId!, "ads", query, { fresh }));
+  const state = scope.params.get("linkState");
+  const linkState: "ALL" | "LINKED" | "NEEDS_REVIEW" =
+    state === "NEEDS_REVIEW" || state === "LINKED" ? state : "ALL";
+  const query = {
+    ...marketingListRequest(scope),
+    campaignId: scope.params.get("campaignId") || undefined,
+    groupId: scope.params.get("groupId") || undefined,
+    linkState,
+  };
+  const resource = useApiResource(
+    scope.store ? `ads:${scope.store.id}:${unifiedListKey(query)}` : null,
+    () => getUnifiedPaidEntities(scope.store!.id, "ads", query),
+  );
   if (!scope.store) return null;
-  return <div className={`feature-page ${s.page}`}>
-    <MarketingHeader scope={scope} title={creativeView ? "Creatives" : "Ads"} description={creativeView ? "Images and videos from your imported ads. Results belong to each ad, not an individual asset." : "Recognize your creatives and compare their results."} refresh={() => void resource.reload()} busy={resource.loading} />
-    <MarketingSearch scope={scope} placeholder="Search ads"><select aria-label="Product link filter" value={linkState} onChange={event => scope.update({ linkState: event.target.value })}><option value="ALL">All ads</option><option value="NEEDS_REVIEW">Needs product link</option></select>
-      {query.campaignId || query.groupId ? <button type="button" className="secondary-button" onClick={() => scope.update({ campaignId: undefined, groupId: undefined })}>Clear campaign filter</button> : null}
-    </MarketingSearch>
-    <MarketingState resource={resource} title="Ads" />
-    <section className={s.adGrid} aria-label="Ads library">{resource.data?.items.map(item => {
-      const links = adProductLinks(item);
-      return <article className={s.adCard} key={item.entity.id}>
-        <MarketingAdMedia item={item} />
-        <div className={s.adBody}>
-          <div className={s.adMeta}><ChannelBadge provider={item.entity.account.provider} /><span className={s.note}>{item.entity.effectiveStatus ?? item.entity.status ?? "Status unavailable"}</span></div>
-          <h2>{item.entity.name}</h2><p className={s.note}>{item.entity.campaign?.name ?? item.entity.account.name}</p>
-          <div className={s.adNumbers}><span><small>Spend</small><strong>{spend(item)}</strong></span><span><small>Reported ROAS</small><strong>{formatRatio(item.current.providerRoas)}</strong></span></div>
-          <div className={s.adFoot}>{links[0] ? <ProductIdentity productId={links[0].productId} title={links.length > 1 ? `${links[0].title} +${links.length - 1}` : links[0].title} imageUrl={links[0].imageUrl} /> : <span>{(item.entity.metadata.confirmedTarget as { targetType?: string } | undefined)?.targetType === "LANDING_PAGE" ? "Landing page confirmed" : "Needs ad target"}</span>}<Link className={s.textLink} href={scope.href("/app/ads/product-links", { ad: item.entity.id, search: item.entity.name })}>{links.length ? "Review →" : "Link product →"}</Link></div>
-          <EntityDetails item={item} />
+  return (
+    <div className="feature-page merchant-page workspace-page">
+      <MarketingHeader
+        scope={scope}
+        title="Ads & destinations"
+        description="See each ad’s results and the products or pages it promotes."
+        refresh={resource.reload}
+        busy={resource.loading}
+      />
+      <ReportPanel title="Your ads">
+        <MarketingSearch scope={scope} placeholder="Search ads">
+          <select
+            aria-label="Product link filter"
+            value={linkState}
+            onChange={(e) =>
+              scope.update({ linkState: e.target.value, ad: undefined })
+            }
+          >
+            <option value="ALL">All destinations</option>
+            <option value="LINKED">Confirmed destinations</option>
+            <option value="NEEDS_REVIEW">Needs destination</option>
+          </select>
+        </MarketingSearch>
+        <MarketingState resource={resource} title="Ads" />
+        <div className="report-table-wrap">
+          <table className="report-table">
+            <thead>
+              <tr>
+                <th>Ad</th>
+                <th>Campaign</th>
+                <th>Status</th>
+                <th>Spend</th>
+                <th>Clicks</th>
+                <th>Conversions</th>
+                <th>ROAS</th>
+                <th>Promotes</th>
+                <th>Destination</th>
+              </tr>
+            </thead>
+            {resource.data?.items.map((item) => {
+              const links = adProductLinks(item);
+              const target = item.entity.metadata.confirmedTarget as
+                { targetType?: string; landingPageUrl?: string } | undefined;
+              const selected = scope.params.get("ad") === item.entity.id;
+              return (
+                <tbody key={item.entity.id}>
+                  <tr>
+                    <td>
+                      <Link
+                        aria-label={item.entity.name}
+                        className="ad-identity"
+                        href={scope.href(`/app/ads/ads/${item.entity.id}`)}
+                      >
+                        <MarketingAdMedia item={item} compact />
+                        <span>{item.entity.name}</span>
+                      </Link>
+                    </td>
+                    <td>{item.entity.campaign?.name ?? "—"}</td>
+                    <td>
+                      <StatusBadge
+                        status={
+                          item.entity.effectiveStatus ??
+                          item.entity.status ??
+                          "UNKNOWN"
+                        }
+                      />
+                    </td>
+                    <td>{spend(item)}</td>
+                    <td>{item.current.clicks ?? "—"}</td>
+                    <td>{item.current.providerConversions ?? "—"}</td>
+                    <td>{formatRatio(item.current.providerRoas)}</td>
+                    <td>
+                      {target?.targetType === "LANDING_PAGE" ? (
+                        <>
+                          <strong>Landing page</strong>
+                          <small>{target.landingPageUrl}</small>
+                        </>
+                      ) : links.length ? (
+                        <>
+                          <small>
+                            {links.length > 1
+                              ? `${links.length} products`
+                              : "Single product"}
+                          </small>
+                          {links.slice(0, 2).map((link) => (
+                            <ProductIdentity
+                              key={link.productId}
+                              productId={link.productId}
+                              title={link.title}
+                              imageUrl={link.imageUrl}
+                            />
+                          ))}
+                          {links.length > 2 ? (
+                            <small>+{links.length - 2} products</small>
+                          ) : null}
+                        </>
+                      ) : (
+                        "Not set"
+                      )}
+                    </td>
+                    <td>
+                      <button
+                        className="secondary-button"
+                        onClick={() =>
+                          scope.update({
+                            ad: selected ? undefined : item.entity.id,
+                          })
+                        }
+                      >
+                        Edit destination
+                      </button>
+                    </td>
+                  </tr>
+                  {selected ? (
+                    <tr>
+                      <td colSpan={9}>
+                        <ProductLinkEditor
+                          compact
+                          key={`${scope.mode}:${item.entity.id}`}
+                          item={item}
+                          scope={scope}
+                          onSaved={resource.reload}
+                          next={() => scope.update({ ad: undefined })}
+                        />
+                      </td>
+                    </tr>
+                  ) : null}
+                </tbody>
+              );
+            })}
+          </table>
+          {resource.data && !resource.data.items.length ? (
+            <p className="report-empty">
+              No ads match this selection. Sync your ad account to import its
+              ads.
+            </p>
+          ) : null}
         </div>
-      </article>;
-    })}</section>
-    {resource.data && !resource.data.items.length ? <StatePanel title="No ads match this view." description={scope.provider === "GOOGLE_ADS" ? "Performance Max reports at asset-group level. Open its campaign to see those results." : "Try another channel, date range or search. Sync the account if its ads have not been imported yet."} action={<Link className="secondary-button" href={scope.href("/app/ads/campaigns")}>View campaigns</Link>} /> : null}
-    {resource.data ? <MarketingPagination data={resource.data.pagination} scope={scope} busy={resource.loading} /> : null}
-    <MarketingSourceNote />
-  </div>;
+        {resource.data ? (
+          <MarketingPagination scope={scope} data={resource.data.pagination} />
+        ) : null}
+      </ReportPanel>
+    </div>
+  );
 }

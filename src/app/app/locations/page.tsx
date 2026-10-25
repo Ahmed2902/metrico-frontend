@@ -1,5 +1,11 @@
-import { LocationsScreen } from "@/modules/locations/components/LocationsScreen";
-
-export default function LocationsPage() {
-  return <LocationsScreen />;
+import {
+  redirectWorkspace,
+  type WorkspaceSearch,
+} from "@/shared/lib/workspace-redirect";
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: WorkspaceSearch;
+}) {
+  return redirectWorkspace("/app/inventory", searchParams);
 }
