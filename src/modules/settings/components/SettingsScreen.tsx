@@ -3,6 +3,7 @@ import { useState } from "react";
 import {
   getBillingState,
   getBillingPortal,
+  selectEssentialsAdProvider,
 } from "@/modules/billing/billing.api";
 import { openShopifyPlan } from "@/modules/shopify/shopify-app";
 import { useSession } from "@/modules/session/SessionProvider";
@@ -38,6 +39,20 @@ export function SettingsScreen() {
       setError(
         e instanceof Error ? e.message : "Plan management could not be opened.",
       );
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function chooseTikTokTracking() {
+    if (!store) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await selectEssentialsAdProvider(store.id, "TIKTOK");
+      await billing.reload();
+      setMessage("TikTok is selected for Purchase tracking.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "TikTok could not be selected.");
     } finally {
       setBusy(false);
     }
@@ -103,7 +118,12 @@ export function SettingsScreen() {
                 ))}
               </div>
             </div>
-
+            {d.accessActive && d.effectivePlan === "ESSENTIALS" && d.essentialsAdProvider !== "TIKTOK" && store.tiktokConnection?.status === "ACTIVE" ? (
+              <div className="report-toolbar">
+                <p>Select TikTok as your Purchase tracking destination. Campaign analytics remain a Pro feature.</p>
+                <button className="secondary-button" disabled={!canManage || busy} onClick={() => void chooseTikTokTracking()}>Use TikTok for Purchase tracking</button>
+              </div>
+            ) : null}
           </>
         ) : billing.loading ? (
           <p className="report-empty">Loading plan…</p>

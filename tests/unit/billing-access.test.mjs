@@ -47,3 +47,24 @@ test('every plan surface shares the same TikTok-only feature copy', () => {
   assert.ok(PLAN_FEATURES.PRO.some(s => /campaign/.test(s)));
   assert.ok(!JSON.stringify(PLAN_FEATURES).match(/Meta|Google|all supported ad channels/i));
 });
+
+test('Essentials can select TikTok tracking after downgrading from a store with an older channel selection', () => {
+  const { PLAN_FEATURES } = load('src/modules/billing/plan-content.ts');
+  const { SettingsScreen } = load('src/modules/settings/components/SettingsScreen.tsx', {
+    '@/modules/billing/billing.api': {},
+    '@/modules/shopify/shopify-app': {},
+    '@/modules/session/SessionProvider': { useSession: () => ({ user: {}, store: { id: 'store', name: 'Test', role: 'OWNER', tiktokConnection: { status: 'ACTIVE' } } }) },
+    '@/modules/shell/workspace-theme': { useWorkspaceTheme: () => ({ preference: 'light', setTheme() {} }) },
+    '@/shared/hooks/useApiResource': { useApiResource: () => ({ data: { status: 'ACTIVE', accessActive: true, effectivePlan: 'ESSENTIALS', essentialsAdProvider: 'META', trial: { active: false }, plans: [{ code: 'ESSENTIALS', name: 'Essentials', monthlyUsd: 49.99 }, { code: 'PRO', name: 'Pro', monthlyUsd: 84.99 }] }, loading: false, error: null, reload() {} }) },
+    '@/shared/components/merchant/Workspace': Object.fromEntries(['WorkspacePage', 'ReportPanel', 'ReportGrid'].map(key => [key, ({ children, title }) => React.createElement('section', {}, title, children)])),
+    '@/shared/components/ui/StatusBadge': { StatusBadge: () => null },
+    '@/shared/components/ui/StatePanel': { StatePanel: () => null },
+    '@/shared/lib/format': { formatDateTime: String, formatMoney: String },
+    '@/modules/billing/plan-content': { PLAN_FEATURES },
+  });
+  const html = renderToStaticMarkup(React.createElement(SettingsScreen));
+  assert.ok(html.includes('Use TikTok for Purchase tracking'));
+  assert.ok(html.includes('Campaign analytics remain a Pro feature'));
+  assert.ok(!html.includes('1 ad channel'));
+  assert.ok(!html.includes('All supported ad channels'));
+});
