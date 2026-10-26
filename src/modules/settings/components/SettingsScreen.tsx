@@ -17,8 +17,7 @@ import {
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { formatDateTime, formatMoney } from "@/shared/lib/format";
-import { advertisingProviderOptions } from "@/modules/ads/components/AdvertisingProviderScope";
-import type { BillingAdProvider } from "@/modules/billing/billing.api";
+import { PLAN_FEATURES } from "@/modules/billing/plan-content";
 export function SettingsScreen() {
   const { store, user } = useSession();
   const { preference, setTheme } = useWorkspaceTheme();
@@ -44,15 +43,16 @@ export function SettingsScreen() {
       setBusy(false);
     }
   }
-  async function choose(provider: BillingAdProvider) {
+  async function chooseTikTokTracking() {
     if (!store) return;
     setBusy(true);
     setError(null);
     try {
-      await selectEssentialsAdProvider(store.id, provider);
+      await selectEssentialsAdProvider(store.id, "TIKTOK");
       await billing.reload();
+      setMessage("TikTok is selected for Purchase tracking.");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Channel could not be saved.");
+      setError(e instanceof Error ? e.message : "TikTok could not be selected.");
     } finally {
       setBusy(false);
     }
@@ -113,49 +113,15 @@ export function SettingsScreen() {
                     <strong>
                       {formatMoney(plan.monthlyUsd, "USD")} / month
                     </strong>
-                    <ul>
-                      <li>
-                        {plan.maxAdChannels == null
-                          ? "All supported ad channels"
-                          : `${plan.maxAdChannels} ad channel`}
-                      </li>
-                      <li>{plan.recommendationLimit} active recommendations</li>
-                      {plan.sessionExplorer ? <li>Session explorer</li> : null}
-                      {plan.visitorJourneys ? (
-                        <li>Visits across shopping journeys</li>
-                      ) : null}
-                      {plan.advancedAttribution ? (
-                        <li>Advanced attribution</li>
-                      ) : null}
-                    </ul>
+                    <ul>{PLAN_FEATURES[plan.code].map((feature) => <li key={feature}>{feature}</li>)}</ul>
                   </div>
                 ))}
               </div>
             </div>
-            {d.effectivePlan === "ESSENTIALS" && canManage ? (
+            {d.accessActive && d.effectivePlan === "ESSENTIALS" && d.essentialsAdProvider !== "TIKTOK" && store.tiktokConnection?.status === "ACTIVE" ? (
               <div className="report-toolbar">
-                <label>
-                  Selected ad channel{" "}
-                  <select
-                    aria-label="Essentials ad channel"
-                    disabled={busy}
-                    value={d.essentialsAdProvider ?? ""}
-                    onChange={(e) =>
-                      void choose(e.target.value as BillingAdProvider)
-                    }
-                  >
-                    <option value="" disabled>
-                      Choose channel
-                    </option>
-                    {advertisingProviderOptions
-                      .filter((p) => p.value !== "ALL")
-                      .map((p) => (
-                        <option key={p.value} value={p.value}>
-                          {p.label}
-                        </option>
-                      ))}
-                  </select>
-                </label>
+                <p>Select TikTok as your Purchase tracking destination. Campaign analytics remain a Pro feature.</p>
+                <button className="secondary-button" disabled={!canManage || busy} onClick={() => void chooseTikTokTracking()}>Use TikTok for Purchase tracking</button>
               </div>
             ) : null}
           </>

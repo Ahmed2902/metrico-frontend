@@ -1,49 +1,30 @@
 import "./pricing.css";
 import Link from "next/link";
 import { STRIDE_PRICING } from "@/shared/config/pricing";
+import { PLAN_FEATURES } from "@/modules/billing/plan-content";
 import { TrackedLink } from "./TrackedLink";
 
 const plans = [
-  {
-    name: "Essentials",
-    price: STRIDE_PRICING.essentials,
-    description: "For a Shopify brand reviewing one supported paid-media channel.",
-    summary: "Everything you need to connect Shopify, one paid channel, and first-party storefront evidence.",
-    highlights: [
-      "1 Shopify store + 1 supported ad channel",
-      "Campaign, creative, Product × Ads, and inventory context",
-      "Metrico Pixel + Session Explorer",
-      "Up to 10 current recommendations",
-    ],
-  },
-  {
-    name: "Pro",
-    price: STRIDE_PRICING.pro,
-    description: "For brands working across multiple supported paid channels and deeper first-party analysis.",
-    summary: "The full cross-channel decision layer with deeper visitor and attribution workflows.",
-    highlights: [
-      "All supported ad channels",
-      "Cross-channel paid-media intelligence",
-      "Visitor Journeys + Advanced Attribution Paths",
-      "Up to 50 current recommendations",
-    ],
-  },
+  { name: "Essentials", price: STRIDE_PRICING.essentials,
+    description: "Understand your Shopify store and track TikTok purchases.",
+    summary: "Sales, products, inventory, storefront sessions, and TikTok Purchase tracking.",
+    highlights: PLAN_FEATURES.ESSENTIALS },
+  { name: "Pro", price: STRIDE_PRICING.pro,
+    description: "Connect store performance with TikTok advertising to guide your next move.",
+    summary: "Everything in Essentials, plus campaign analytics, product mapping, recommendations, and AI access.",
+    highlights: PLAN_FEATURES.PRO },
 ] as const;
-
 const comparisonRows = [
-  ["Shopify stores", "1", "1"],
-  ["Supported ad channels", "1", "All supported"],
-  ["Campaign intelligence", "Included", "Included"],
-  ["Supported creative intelligence", "Included", "Included"],
-  ["Product × Ads", "Included", "Included"],
-  ["Inventory context", "Included", "Included"],
-  ["Metrico Pixel", "Included", "Included"],
-  ["Session Explorer", "Included", "Included"],
-  ["Cross-channel paid-media intelligence", "—", "Included"],
-  ["Visitor Journeys", "—", "Included"],
-  ["Advanced Attribution Paths", "—", "Included"],
-  ["Current recommendations", "Up to 10", "Up to 50"],
-  ["Read-only MCP", "Included", "Included"],
+  ["Shopify sales and product analytics", "Included", "Included"],
+  ["Orders and inventory reporting", "Included", "Included"],
+  ["Storefront sessions and funnels", "Included", "Included"],
+  ["TikTok Purchase tracking and testing", "Included", "Included"],
+  ["TikTok campaign and ad analytics", "—", "Included"],
+  ["Product-to-ad destination mapping", "—", "Included"],
+  ["Advertising spend and reported ROAS", "—", "Included"],
+  ["Inventory-aware recommendations", "—", "Included"],
+  ["Visitor journeys and advanced attribution", "—", "Included"],
+  ["Read-only AI assistant access", "—", "Included"],
 ] as const;
 
 export function PricingSection({ standalone = false }: { standalone?: boolean } = {}) {
@@ -53,8 +34,8 @@ export function PricingSection({ standalone = false }: { standalone?: boolean } 
       <div className="metrico-pricing-container">
         <header className="metrico-pricing-heading">
           <Heading>Two plans. Same product philosophy.</Heading>
-          <p>Choose the paid channels and storefront insights your team needs. Shopify handles app billing.</p>
-          <span className="metrico-pricing-trial">Eligible stores get a {STRIDE_PRICING.trialDays}-day trial with Pro-equivalent access, confirmed by Shopify.</span>
+          <p>Choose store reporting or add TikTok advertising intelligence. Shopify handles app billing.</p>
+          <span className="metrico-pricing-trial">Eligible stores get a {STRIDE_PRICING.trialDays}-day trial of their selected plan, confirmed by Shopify.</span>
           {!standalone ? <Link href="/pricing">See the full pricing page <span aria-hidden="true">↗</span></Link> : null}
         </header>
 
@@ -65,7 +46,7 @@ export function PricingSection({ standalone = false }: { standalone?: boolean } 
               <article className={`metrico-plan${featured ? " metrico-plan-pro" : ""}`} key={plan.name}>
                 <header className="metrico-plan-heading">
                   <h3>{plan.name}</h3>
-                  <span>{featured ? "For multi-channel teams" : "For focused teams"}</span>
+                  <span>{featured ? "For advertising insights" : "For store reporting"}</span>
                 </header>
                 <div className="metrico-plan-price">
                   <strong>{plan.price}</strong>

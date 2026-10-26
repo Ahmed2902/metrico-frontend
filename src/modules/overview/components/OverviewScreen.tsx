@@ -1,4 +1,5 @@
 "use client";
+import { useBillingAccess } from "@/modules/billing/BillingAccess";
 import Link from "next/link";
 import { getPixelBehaviorOverview } from "@/modules/pixel/pixel.api";
 import { StorefrontFunnel } from "@/shared/components/analytics/StorefrontFunnel";
@@ -32,6 +33,7 @@ import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { AnalyticsPeriodSelect } from "@/shared/components/analytics/AnalyticsPeriodSelect";
 import { formatMoney, formatNumber } from "@/shared/lib/format";
 export function OverviewScreen() {
+  const { advertising } = useBillingAccess();
   const scope = useMarketingScope();
   const id = scope.store?.id;
   const key = unifiedRangeKey(scope.request);
@@ -41,11 +43,11 @@ export function OverviewScreen() {
       : null,
     ({ fresh }) => getOverviewDashboard(id!, { ...scope.period.range, fresh }),
   );
-  const paid = useApiResource(id ? `overview-paid:${id}:${key}` : null, () =>
+  const paid = useApiResource(id && advertising ? `overview-paid:${id}:${key}` : null, () =>
     getUnifiedAdvertisingOverview(id!, scope.request),
   );
   const decisions = useApiResource(
-    id ? `overview-actions:${id}:${key}` : null,
+    id && advertising ? `overview-actions:${id}:${key}` : null,
     () => getUnifiedDecisions(id!, scope.request),
   );
   const storefront = useApiResource(
@@ -111,6 +113,7 @@ export function OverviewScreen() {
       description="What changed, what sold, and what needs attention."
       actions={
         <>
+          {advertising ? (
           <select
             aria-label="Overview channel"
             value={scope.provider}
@@ -122,6 +125,7 @@ export function OverviewScreen() {
               </option>
             ))}
           </select>
+          ) : null}
           <AnalyticsPeriodSelect
             value={scope.period}
             timeZone={scope.timeZone}
@@ -158,15 +162,17 @@ export function OverviewScreen() {
               tone: "info",
               detail: <Delta compact value={c.change.orders} />,
             },
+            ...(advertising ? [
             {
               label: `Ad spend (${scope.request.currency ?? currency})`,
               value:
                 spend == null
                   ? "—"
                   : formatMoney(spend, scope.request.currency ?? currency),
-              tone: "warning",
+              tone: "warning" as const,
             },
             { label: "Channel-reported ROAS", value: formatRatio(roas) },
+            ] : []),
           ]}
         />
       ) : null}

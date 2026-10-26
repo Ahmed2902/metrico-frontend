@@ -31,6 +31,8 @@ export type BillingState = {
     monthlyUsd: number;
     maxAdChannels: number | null;
     recommendationLimit: number;
+    productAds: boolean;
+    readOnlyMcp: boolean;
     sessionExplorer: boolean;
     visitorJourneys: boolean;
     advancedAttribution: boolean;
@@ -40,6 +42,8 @@ export type BillingState = {
   entitlements: {
     maxAdChannels: number | null;
     recommendationLimit: number;
+    productAds: boolean;
+    readOnlyMcp: boolean;
     sessionExplorer: boolean;
     visitorJourneys: boolean;
     advancedAttribution: boolean;

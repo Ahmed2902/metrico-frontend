@@ -1,4 +1,5 @@
 "use client";
+import { useBillingAccess } from "@/modules/billing/BillingAccess";
 import Link from "next/link";
 import {
   getProductAnalyticsDetail,
@@ -28,6 +29,7 @@ import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { formatMoney, formatNumber } from "@/shared/lib/format";
 export function ProductDetailScreen({ productId }: { productId: string }) {
+  const { advertising } = useBillingAccess();
   const { store } = useSession();
   const report = useReportPeriod();
   const id = store?.id;
@@ -54,7 +56,7 @@ export function ProductDetailScreen({ productId }: { productId: string }) {
     () => getPixelBehaviorProduct(id!, productId, report.range),
   );
   const paid = useApiResource(
-    id ? `product-paid:${id}:${productId}:${report.key}` : null,
+    id && advertising ? `product-paid:${id}:${productId}:${report.key}` : null,
     () => getUnifiedProductAdsDetail(id!, productId, report.range),
   );
   const commerce = useStoreResource<CommerceSnapshot>(
@@ -278,6 +280,7 @@ export function ProductDetailScreen({ productId }: { productId: string }) {
             </p>
           </ReportPanel>
         )}
+        {advertising ? (
         <ReportPanel title="Advertising for this product">
           {paid.error ? (
             <p className="report-error">
@@ -349,6 +352,7 @@ export function ProductDetailScreen({ productId }: { productId: string }) {
             </>
           )}
         </ReportPanel>
+        ) : null}
       </ReportGrid>
       <ReportGrid>
         <ReportPanel title="Often bought with">

@@ -28,7 +28,7 @@ export function TrackedLink({ href, event, properties, children, ...rest }: Prop
   }
 
   return (
-    <a href={destination} onClick={handleClick} {...rest}>
+    <a href={destination} onClick={handleClick} target="_top" {...rest}>
       {children}
     </a>
   );
