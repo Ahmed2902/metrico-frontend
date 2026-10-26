@@ -1,5 +1,6 @@
 "use client";
 
+import { BillingAccessProvider, PlanRouteGate } from "@/modules/billing/BillingAccess";
 import { DemoDataWorkspace } from "@/modules/demo/DemoDataWorkspace";
 import { ProductMediaProvider } from "@/modules/products/ProductMediaProvider";
 import Link from "next/link";
@@ -76,6 +77,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <WorkspaceThemeProvider>
       <WorkspaceGate>
+        <BillingAccessProvider>
         <div className="stride-workspace stride-v2 app-shell">
           <a className="workspace-skip-link" href="#workspace-content" inert={navigationOpen || undefined}>Skip to workspace</a>
           <AppSidebar open={navigationOpen} onClose={() => setNavigationOpen(false)} />
@@ -121,10 +123,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {/* A failed store-discovery read is unknown state, not a genuinely empty account.
                   Suppress store-dependent children until retry succeeds so they cannot render
                   misleading Connect Shopify / zero-data states underneath the discovery error. */}
-              {storeDiscoveryFailed ? null : <DemoDataWorkspace><ProductMediaProvider key={store?.id ?? "none"} storeId={store?.id}>{children}</ProductMediaProvider></DemoDataWorkspace>}
+              {storeDiscoveryFailed ? null : <DemoDataWorkspace><ProductMediaProvider key={store?.id ?? "none"} storeId={store?.id}><PlanRouteGate>{children}</PlanRouteGate></ProductMediaProvider></DemoDataWorkspace>}
             </main>
           </div>
         </div>
+        </BillingAccessProvider>
       </WorkspaceGate>
     </WorkspaceThemeProvider>
   );

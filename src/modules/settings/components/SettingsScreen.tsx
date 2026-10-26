@@ -3,7 +3,6 @@ import { useState } from "react";
 import {
   getBillingState,
   getBillingPortal,
-  selectEssentialsAdProvider,
 } from "@/modules/billing/billing.api";
 import { openShopifyPlan } from "@/modules/shopify/shopify-app";
 import { useSession } from "@/modules/session/SessionProvider";
@@ -17,8 +16,7 @@ import {
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { formatDateTime, formatMoney } from "@/shared/lib/format";
-import { advertisingProviderOptions } from "@/modules/ads/components/AdvertisingProviderScope";
-import type { BillingAdProvider } from "@/modules/billing/billing.api";
+import { PLAN_FEATURES } from "@/modules/billing/plan-content";
 export function SettingsScreen() {
   const { store, user } = useSession();
   const { preference, setTheme } = useWorkspaceTheme();
@@ -40,19 +38,6 @@ export function SettingsScreen() {
       setError(
         e instanceof Error ? e.message : "Plan management could not be opened.",
       );
-    } finally {
-      setBusy(false);
-    }
-  }
-  async function choose(provider: BillingAdProvider) {
-    if (!store) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await selectEssentialsAdProvider(store.id, provider);
-      await billing.reload();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Channel could not be saved.");
     } finally {
       setBusy(false);
     }
@@ -113,51 +98,12 @@ export function SettingsScreen() {
                     <strong>
                       {formatMoney(plan.monthlyUsd, "USD")} / month
                     </strong>
-                    <ul>
-                      <li>
-                        {plan.maxAdChannels == null
-                          ? "All supported ad channels"
-                          : `${plan.maxAdChannels} ad channel`}
-                      </li>
-                      <li>{plan.recommendationLimit} active recommendations</li>
-                      {plan.sessionExplorer ? <li>Session explorer</li> : null}
-                      {plan.visitorJourneys ? (
-                        <li>Visits across shopping journeys</li>
-                      ) : null}
-                      {plan.advancedAttribution ? (
-                        <li>Advanced attribution</li>
-                      ) : null}
-                    </ul>
+                    <ul>{PLAN_FEATURES[plan.code].map((feature) => <li key={feature}>{feature}</li>)}</ul>
                   </div>
                 ))}
               </div>
             </div>
-            {d.effectivePlan === "ESSENTIALS" && canManage ? (
-              <div className="report-toolbar">
-                <label>
-                  Selected ad channel{" "}
-                  <select
-                    aria-label="Essentials ad channel"
-                    disabled={busy}
-                    value={d.essentialsAdProvider ?? ""}
-                    onChange={(e) =>
-                      void choose(e.target.value as BillingAdProvider)
-                    }
-                  >
-                    <option value="" disabled>
-                      Choose channel
-                    </option>
-                    {advertisingProviderOptions
-                      .filter((p) => p.value !== "ALL")
-                      .map((p) => (
-                        <option key={p.value} value={p.value}>
-                          {p.label}
-                        </option>
-                      ))}
-                  </select>
-                </label>
-              </div>
-            ) : null}
+
           </>
         ) : billing.loading ? (
           <p className="report-empty">Loading plan…</p>

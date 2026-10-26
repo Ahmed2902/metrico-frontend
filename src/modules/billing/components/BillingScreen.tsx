@@ -1,12 +1,10 @@
 "use client";
 
-import Link from "next/link";
+import { PLAN_FEATURES } from "../plan-content";
 import { useState } from "react";
 import {
   getBillingPortal,
   getBillingState,
-  selectEssentialsAdProvider,
-  type BillingAdProvider,
 } from "../billing.api";
 import { useSession } from "@/modules/session/SessionProvider";
 import { openShopifyPlan } from "@/modules/shopify/shopify-app";
@@ -35,20 +33,6 @@ export function BillingScreen() {
       const portal = await getBillingPortal(store.id);
       if (portal.url) openShopifyPlan(portal.url);
       else setMessage(portal.message);
-    } catch (error) {
-      setActionError(errorMessage(error));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function chooseChannel(provider: BillingAdProvider) {
-    if (!store) return;
-    setBusy(true);
-    setActionError(null);
-    try {
-      await selectEssentialsAdProvider(store.id, provider);
-      await billing.reload();
     } catch (error) {
       setActionError(errorMessage(error));
     } finally {
@@ -94,7 +78,7 @@ export function BillingScreen() {
             </h2>
             <p>
               {data.trial.active
-                ? `You have Pro features until ${new Date(data.trial.endsAt).toLocaleDateString()}. After the trial, your selected plan applies.`
+                ? `Your selected plan’s trial ends ${new Date(data.trial.endsAt).toLocaleDateString()}. Shopify confirms when billing starts.`
                 : data.accessActive
                   ? "Your store has access to the features in your current plan."
                   : "You can review plans without a charge. Shopify asks you to approve the selected subscription."}
@@ -152,58 +136,11 @@ export function BillingScreen() {
                 <p>
                   <strong>${plan.monthlyUsd.toFixed(2)} USD</strong> / 30 days
                 </p>
-                <ul>
-                  <li>
-                    {plan.maxAdChannels == null
-                      ? "All supported advertising channels"
-                      : "One supported advertising channel"}
-                  </li>
-                  <li>{plan.recommendationLimit} current recommendations</li>
-                  <li>Commerce, inventory and Product × Ads analysis</li>
-                  <li>
-                    Sales changes, refund cohorts, discounts, basket findings
-                    and weekly briefs
-                  </li>
-                  <li>Session Explorer and read-only MCP</li>
-                  {plan.visitorJourneys ? (
-                    <li>Visitor journeys and advanced attribution</li>
-                  ) : null}
-                </ul>
+                <ul>{PLAN_FEATURES[plan.code].map((feature) => <li key={feature}>{feature}</li>)}</ul>
               </section>
             ))}
           </div>
-          {data.accessActive && data.effectivePlan === "ESSENTIALS" ? (
-            <section className="surface-card settings-card">
-              <h2>Your Essentials advertising channel</h2>
-              <p>
-                Choose one connected channel to use with Essentials. Other
-                connections remain saved.
-              </p>
-              <div className="mt-4 flex flex-wrap gap-3">
-                {(
-                  [
-                    ["TIKTOK", "TikTok"],
-                  ] as const
-                )
-                  .filter(
-                    ([provider]) =>
-                      provider === "TIKTOK",
-                  )
-                  .map(([provider, label]) => (
-                    <button
-                      className="secondary-button"
-                      aria-pressed={data.essentialsAdProvider === provider}
-                      disabled={!canManage || busy}
-                      key={provider}
-                      onClick={() => void chooseChannel(provider)}
-                    >
-                      {label}
-                    </button>
-                  ))}
-              </div>
-              <Link href="/app/integrations">Manage connected channels</Link>
-            </section>
-          ) : null}
+
         </>
       ) : null}
       <section className="surface-card settings-card">

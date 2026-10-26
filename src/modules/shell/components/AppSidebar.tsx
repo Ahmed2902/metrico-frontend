@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useBillingAccess } from "@/modules/billing/BillingAccess";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
   primaryActiveHref,
@@ -31,6 +32,7 @@ export function AppSidebar({
   onClose?: () => void;
 }) {
   const pathname = usePathname();
+  const access = useBillingAccess();
   const searchParams = useSearchParams();
   const { theme } = useWorkspaceTheme();
   const activeHref = primaryActiveHref(pathname);
@@ -62,7 +64,7 @@ export function AppSidebar({
         <section className="stride-nav-group">
           <span className="stride-v2-nav-label">Workspace</span>
           <div className="stride-v2-nav-list">
-            {primaryNav.map((item) => (
+            {primaryNav.filter((item) => !item.href.startsWith("/app/ads") || access.advertising).map((item) => (
               <div key={item.href} className="merchant-sidebar-group">
                 <NavLink
                   item={item}
@@ -102,7 +104,7 @@ export function AppSidebar({
         <section className="stride-nav-group">
           <span className="stride-v2-nav-label">Account</span>
           <div className="stride-v2-nav-list">
-            {utilityNav.map((item) => (
+            {utilityNav.filter((item) => item.href !== "/app/developer/mcp" || access.ai).map((item) => (
               <NavLink
                 key={item.href}
                 item={item}

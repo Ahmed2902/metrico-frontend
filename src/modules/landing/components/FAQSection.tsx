@@ -6,7 +6,7 @@ const faqs = [
   ["What does Metrico help me review?", "Metrico helps you review products, campaigns, supported creatives, Product × Ads relationships, and inventory context where the required data is available."],
   ["Does Metrico change my campaigns automatically?", "No. Metrico is a review and recommendation workspace. Campaign changes remain under merchant control."],
   ["How does setup work?", "Install Metrico through Shopify, connect the supported advertising accounts you want to use, then review the available commerce and advertising views inside Metrico."],
-  ["How is billing handled?", "Metrico is moving through the Shopify app flow. The public pricing catalog currently lists Essentials and Pro, with eligible stores receiving a Shopify-confirmed 14-day trial with Pro features. Billing and subscription handling are presented through the Shopify app flow."],
+  ["How is billing handled?", "Metrico is moving through the Shopify app flow. The public pricing catalog currently lists Essentials and Pro, with eligible stores receiving a Shopify-confirmed 14-day trial of their selected plan. Billing and subscription handling are presented through the Shopify app flow."],
   ["Does every ad channel expose the same data?", "No. Provider capabilities differ. Metrico only presents channel-specific views that the connected provider and current product support."],
 ] as const;
 

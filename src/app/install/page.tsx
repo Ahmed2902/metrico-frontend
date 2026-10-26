@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { SHOPIFY_LISTING_URL } from "@/shared/config/shopify";
 import { buildPublicMetadata } from "@/modules/marketing-site/seo";
 import Link from "next/link";
@@ -8,6 +9,7 @@ export const metadata = buildPublicMetadata({ title: "Install Metrico on Shopify
 
 export default function InstallPage() {
   const listing = SHOPIFY_LISTING_URL;
+  if (listing) redirect(listing);
   return <main className="min-h-screen bg-[#f7f6f2] text-[#24282d]"><LandingNav />
     <section className="mx-auto grid max-w-[1100px] gap-12 px-5 py-16 sm:px-6 md:py-24 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20 lg:px-8">
       <div>
@@ -25,7 +27,7 @@ export default function InstallPage() {
       <div className="rounded-[20px] border border-[#d9d9d4] bg-white p-7 md:p-9">
         <p className="text-sm font-semibold text-[#355cde]">What happens next</p>
         <ol className="mt-6 space-y-0">
-          {[["1", "Install in Shopify", "Approve Metrico for the store you want to use."], ["2", "Connect advertising accounts", "Authorize the supported Meta or TikTok Ads accounts you want Metrico to review."], ["3", "Open the workspace", "Review commerce, paid-media, and recommendation views inside the Shopify app flow."]].map(([number, title, copy]) => <li className="grid grid-cols-[40px_1fr] gap-4 border-t border-[#e5e5e1] py-6 first:border-t-0 first:pt-0 last:pb-0" key={number}><span className="text-sm font-semibold text-[#9a9ca1]">0{number}</span><div><strong className="text-base font-semibold">{title}</strong><p className="mt-2 text-sm leading-6 text-[#595d64]">{copy}</p></div></li>)}
+          {[["1", "Install in Shopify", "Approve Metrico for the store you want to use."], ["2", "Connect advertising accounts", "Connect TikTok to set up Purchase tracking. Pro also includes campaign and ad analytics."], ["3", "Open the workspace", "Review commerce, paid-media, and recommendation views inside the Shopify app flow."]].map(([number, title, copy]) => <li className="grid grid-cols-[40px_1fr] gap-4 border-t border-[#e5e5e1] py-6 first:border-t-0 first:pt-0 last:pb-0" key={number}><span className="text-sm font-semibold text-[#9a9ca1]">0{number}</span><div><strong className="text-base font-semibold">{title}</strong><p className="mt-2 text-sm leading-6 text-[#595d64]">{copy}</p></div></li>)}
         </ol>
       </div>
     </section><LandingFooter /></main>;

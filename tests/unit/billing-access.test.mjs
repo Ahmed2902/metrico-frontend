@@ -1,0 +1,49 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import ts from 'typescript';
+const require = createRequire(import.meta.url);
+let path = '/app/ads/campaigns';
+let plan = 'ESSENTIALS';
+let error = null;
+let loading = false;
+function load(pathname, mocks = {}) {
+  const m = { exports: {} };
+  const code = ts.transpileModule(readFileSync(pathname, 'utf8'), { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  new Function('require', 'module', 'exports', code)((id) => id in mocks ? mocks[id] : require(id), m, m.exports);
+  return m.exports;
+}
+const billing = load('src/modules/billing/BillingAccess.tsx', {
+  'next/navigation': { usePathname: () => path },
+  'next/link': { __esModule: true, default: ({ children, ...props }) => React.createElement('a', props, children) },
+  './billing.api': { getBillingState() {} },
+  '@/modules/session/SessionProvider': { useSession: () => ({ store: { id: 'store' } }) },
+  '@/shared/hooks/useApiResource': { useApiResource: () => ({ data: { accessActive: true, effectivePlan: plan, entitlements: { productAds: plan === 'PRO', readOnlyMcp: plan === 'PRO' } }, loading, error, reload() {} }) },
+  '@/shared/components/ui/StatePanel': { StatePanel: ({ title, description, action }) => React.createElement('section', {}, title, description, action) },
+});
+function render() {
+  return renderToStaticMarkup(React.createElement(billing.BillingAccessProvider, {}, React.createElement(billing.PlanRouteGate, {}, React.createElement('p', {}, 'Protected report'))));
+}
+test('Essentials direct links require Pro while commerce and TikTok setup remain accessible', () => {
+  plan = 'ESSENTIALS';
+  for (path of ['/app/ads/campaigns', '/app/ads/ads', '/app/mappings', '/app/developer/mcp']) {
+    const html = render(); assert.ok(!html.includes('Protected report')); assert.ok(html.includes('included in Pro'));
+  }
+  for (path of ['/app/overview', '/app/products', '/app/inventory', '/app/integrations', '/app/testing']) assert.ok(render().includes('Protected report'));
+});
+test('Pro opens campaign and AI routes; billing failures cannot use stale Pro access', () => {
+  plan = 'PRO'; path = '/app/ads/campaigns'; assert.ok(render().includes('Protected report'));
+  path = '/app/developer/mcp'; assert.ok(render().includes('Protected report'));
+  error = 'Verification unavailable'; assert.ok(!render().includes('Protected report')); error = null;
+  loading = true; assert.ok(!render().includes('Protected report')); loading = false;
+});
+test('every plan surface shares the same TikTok-only feature copy', () => {
+  const { PLAN_FEATURES } = load('src/modules/billing/plan-content.ts');
+  assert.ok(PLAN_FEATURES.ESSENTIALS.includes('TikTok Purchase tracking'));
+  assert.ok(!PLAN_FEATURES.ESSENTIALS.some(s => /campaign|ROAS|AI assistant/.test(s)));
+  assert.ok(PLAN_FEATURES.PRO.some(s => /campaign/.test(s)));
+  assert.ok(!JSON.stringify(PLAN_FEATURES).match(/Meta|Google|all supported ad channels/i));
+});
