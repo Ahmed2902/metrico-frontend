@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { azureCommand, azurePatchCommand, frontendReleasePatch, deployAzure, deploymentConfig } from './deploy-azure.mjs';
+import { releaseStillCurrent } from './require-main-ci.mjs';
 
 const sha = 'a'.repeat(40);
 test('empty Azure query output means the revision has not been created yet', () => {
@@ -145,6 +146,38 @@ for (const service of ['backend', 'frontend']) {
     ]);
   });
 }
+
+test('deploys the tested frontend after branch housekeeping advanced main', async () => {
+  const h = harness(deploymentConfig(environment('frontend')));
+  let checks = 0;
+  h.dependencies.latestMain = async () => {
+    checks++;
+    return await releaseStillCurrent({
+      sha, mainSha: 'b'.repeat(40),
+      compare: async () => ({ status: 'ahead', merge_base_commit: { sha },
+        files: [{ filename: '.github/workflows/safe-merged-branch-cleanup.yml' }] }),
+    }) ? sha : null;
+  };
+  const result = await deployAzure(h.config, h.dependencies);
+  assert.equal(result.revision, h.config.revision);
+  assert.equal(h.mutations.length, 1);
+  assert.equal(checks, 2);
+});
+
+test('a runtime change during preflight supersedes a maintenance-only advance', async () => {
+  const h = harness(deploymentConfig(environment('frontend')));
+  let checks = 0;
+  h.dependencies.latestMain = async () => {
+    checks++;
+    return await releaseStillCurrent({
+      sha, mainSha: 'b'.repeat(40),
+      compare: async () => ({ status: 'ahead', merge_base_commit: { sha },
+        files: [{ filename: checks === 1 ? '.github/workflows/safe-merged-branch-cleanup.yml' : 'src/app/app/page.tsx' }] }),
+    }) ? sha : null;
+  };
+  assert.deepEqual(await deployAzure(h.config, h.dependencies), { skipped: true });
+  assert.deepEqual(h.mutations, []);
+});
 
 test('frontend release installs all HTTP probes when Azure has no readiness probe', async () => {
   const h = harness(deploymentConfig(environment('frontend')), {
@@ -312,4 +345,3 @@ for (const overrides of [
     assert.throws(() => deploymentConfig({ ...environment(), ...overrides }));
   });
 }
-
