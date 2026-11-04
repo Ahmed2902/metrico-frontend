@@ -9,7 +9,7 @@ export function LandingHero() {
           <p className="metrico-hero-eyebrow">Commerce intelligence. Clearer Shopify decisions.</p>
           <h1>Know what&apos;s working.<br />Know what to do next.</h1>
           <p className="metrico-hero-description">
-            Understand Shopify sales, margins, refunds and stock automatically. Add connected advertising and consented tracking when you need them.
+            Understand Shopify sales, margins, refunds and stock. Connect TikTok Ads for campaign reporting and eligible, consented Purchase event delivery.
           </p>
           <div className="metrico-hero-actions">
             <TrackedLink className="metrico-hero-install" href="/install" event="hero_install_click" properties={{ origin: "hero" }}>
