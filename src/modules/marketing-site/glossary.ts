@@ -175,7 +175,10 @@ export const glossaryEntries: GlossaryEntry[] = [
     relatedTerms: ["cpa", "cpc", "aov"],
     relatedGuides: ["shopify-marketing-analytics", "creative-analytics"],
   },
-];
+].map((entry) => ({
+  ...entry,
+  relatedGuides: entry.relatedGuides.filter((slug) => !["shopify-meta-ads", "meta-ads-attribution-shopify"].includes(slug)),
+}));
 
 const slugs = glossaryEntries.map((entry) => entry.slug);
 const duplicates = slugs.filter((slug, index) => slugs.indexOf(slug) !== index);
