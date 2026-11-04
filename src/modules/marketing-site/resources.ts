@@ -1,5 +1,4 @@
 import { STRIDE_PRICING } from "@/shared/config/pricing";
-import { launchFeatures } from "@/shared/config/features";
 import type { MarketingPage } from "./content";
 
 export type ResourceSection = {
@@ -39,7 +38,7 @@ export const templatePages: ResourcePage[] = [
     summary: "Use one report to answer what changed, where paid media contributed evidence, which products mattered, and what deserves investigation next—without turning every source into one blended number.",
     points: [
       { title: "Executive view", body: "Start with Shopify revenue, compatible paid spend, contribution context, and the few changes that require attention." },
-      { title: "Provider view", body: "Break Meta and TikTok evidence out by provider/account/currency before any cross-channel interpretation." },
+      { title: "Provider view", body: "Keep TikTok reporting scoped to the authorized advertiser, currency and date period." },
       { title: "Decision view", body: "End with product, inventory, creative, and campaign questions rather than a screenshot collection." },
     ],
     sections: [
@@ -94,7 +93,7 @@ export const templatePages: ResourcePage[] = [
       { title: "Allocation scorecard", intro: "Review each product with the same decision inputs.", bullets: ["Shopify contribution before ads", "Compatible mapped paid spend", "Contribution after ads when calculable", "Current inventory", "Observed recent velocity", "Creative coverage", "Mapping coverage", "Provider/account/currency scope", "Decision: protect / test / investigate / pause consideration"] },
     ],
   },
-];
+].filter((page) => page.slug !== "meta-ads-audit");
 
 export const checklistPages: ResourcePage[] = [
   {
@@ -149,7 +148,7 @@ export const checklistPages: ResourcePage[] = [
     eyebrow: "Checklist",
     title: "TikTok Ads + Shopify connection checklist.",
     description: "A Shopify-focused TikTok Ads checklist covering account scope, hierarchy, catalog/product evidence, Events API configuration, and provider capability limits.",
-    summary: "Validate the TikTok evidence Metrico actually receives rather than assuming Meta-style creative or attribution parity.",
+    summary: "Validate the TikTok evidence Metrico actually receives and the consented Events API setup.",
     points: [
       { title: "Connection", body: "Confirm the authorized advertiser and synchronization state." },
       { title: "Hierarchy", body: "Campaign/ad-group/ad evidence can be normalized while unsupported creative parity stays unavailable." },
@@ -159,7 +158,7 @@ export const checklistPages: ResourcePage[] = [
       { title: "Validation", intro: "Run through the provider boundary explicitly.", bullets: ["TikTok advertiser selected", "Currency recorded", "Hierarchy sync healthy", "Daily metrics present for expected dates", "Catalog/product mappings reviewed", "Unsupported creative parity clearly unavailable", "ttclid consent handling verified", "Events API destination tested if enabled"] },
     ],
   },
-].filter((page) => launchFeatures.googleAds || page.slug !== "google-ads-shopify");
+].filter((page) => !["meta-ads-audit", "google-ads-shopify"].includes(page.slug));
 
 export const docsPages: ResourcePage[] = [
   {
@@ -179,7 +178,7 @@ export const docsPages: ResourcePage[] = [
   {
     slug: "connect-tiktok", eyebrow: "Documentation", title: "Connect TikTok Ads to Metrico.", description: "Connect TikTok Ads and understand the capability boundaries Metrico preserves across advertiser, campaign, ad-group, and ad evidence.", summary: "Metrico normalizes TikTok evidence where the provider supports a compatible concept and leaves unsupported parity unavailable.", points: [
       { title: "Authorize the advertiser", body: "Connect the TikTok advertising identity intended for the Shopify store." },
-      { title: "Review capabilities", body: "Do not expect every Meta entity or creative field to exist on TikTok." },
+      { title: "Review capabilities", body: "Review the TikTok advertiser, campaign, ad group and ad fields the integration currently supports." },
       { title: "Validate freshness", body: "Check synchronized hierarchy and daily metrics before acting on cross-channel comparisons." },
     ], sections: [{ title: "Validation", intro: "Confirm the data boundary after connection.", bullets: ["Advertiser/account identity", "Currency", "Campaign/ad-group/ad hierarchy", "Recent daily metrics", "Catalog or product evidence where available", "Explicit unavailable states for unsupported parity"] }]
   },
@@ -206,7 +205,7 @@ export const docsPages: ResourcePage[] = [
   },
   {
     slug: "attribution", eyebrow: "Documentation", title: "How Metrico handles attribution.", description: "Understand provider attribution, first-party Metrico Pixel evidence, Shopify order truth, Attribution Paths, and the limits of causal interpretation.", summary: "Metrico does not solve attribution by declaring one source universally correct. It shows what each source observed and lets compatible evidence answer different questions.", points: [
-      { title: "Provider attribution", body: "Meta and TikTok retain separate attribution semantics and reported outcomes." },
+      { title: "Provider attribution", body: "TikTok uses provider-attributed outcomes; Shopify remains the source for recorded orders." },
       { title: "First-party paths", body: "Metrico Pixel can provide observed source/session/journey evidence, with advanced paths reserved for Pro." },
       { title: "Shopify truth", body: "Linked Shopify orders own purchase value and commerce state; attribution evidence does not rewrite the order ledger." },
     ], sections: [{ title: "Questions each layer answers", intro: "Use the right source for the right question.", bullets: ["What did the ad platform attribute? → provider evidence", "What did the visitor do on the storefront? → Metrico Pixel", "What was actually ordered/refunded? → Shopify", "Which path was observed across sessions? → Pro Visitor Journeys / Attribution Paths"] }]
@@ -225,13 +224,13 @@ export const docsPages: ResourcePage[] = [
       { title: "Derived evidence", body: "Reports and recommendations depend on the freshness of the source facts they compose." },
     ], sections: [{ title: "Before acting", intro: "Check these when a number looks surprising.", bullets: ["Source last synchronized time", "Provider connection state", "Selected account/provider/currency", "Requested date range", "Order-history completeness", "Mapping availability", "Any explicit data-quality limitation"] }]
   },
-].filter((page) => launchFeatures.googleAds || page.slug !== "connect-google-ads");
+].filter((page) => !["connect-meta", "connect-google-ads"].includes(page.slug));
 
 export const audiencePages: ResourcePage[] = [
   {
     slug: "shopify-brands", eyebrow: "For Shopify brands", title: "One decision layer for Shopify commerce and paid growth.", description: "Metrico for Shopify brands that want product, advertising, inventory, storefront, attribution, and recommendation evidence in one operating workspace.", summary: "Stop bouncing between store analytics and three ad managers to answer one product question. Metrico keeps the sources distinct while bringing the decision context together.", points: [
       { title: "Shopify-first", body: "Products, orders, refunds, inventory, locations, and product economics remain grounded in Shopify." },
-      { title: "Paid-media context", body: "Connect supported Meta and TikTok evidence without silently blending attribution or currency." },
+      { title: "Paid-media context", body: "Connect supported TikTok evidence without silently blending attribution or currency." },
       { title: "Decision support", body: "Product × Ads, inventory-aware intelligence, Pixel behavior, and explainable recommendations focus the next investigation." },
     ], sections: [{ title: "Best fit", intro: "Metrico is strongest when these problems sound familiar.", bullets: ["You run paid acquisition for a Shopify store", "Your team is small enough that another analyst dashboard is not the answer", "You care which products deserve spend, not only which campaign has the best ROAS", "Inventory and profitability should constrain paid-growth decisions", "You want first-party behavior and server-side conversion infrastructure without losing source boundaries"] }]
   },
@@ -244,7 +243,7 @@ export const audiencePages: ResourcePage[] = [
   },
   {
     slug: "performance-marketers", eyebrow: "For performance marketers", title: "Campaign and creative evidence with the Shopify product context attached.", description: "Metrico for performance marketers who need campaign, ad, creative, Product × Ads, storefront, and inventory evidence without losing provider scope.", summary: "Provider dashboards explain delivery. Metrico adds the commerce, product, first-party behavior, mapping, and inventory context needed to decide what the delivery actually means for the store.", points: [
-      { title: "Provider-neutral workspace", body: "Use common scope and hierarchy patterns while retaining Meta/TikTok capability differences." },
+      { title: "Provider-neutral workspace", body: "Keep the TikTok advertiser, date, currency and ad hierarchy context visible." },
       { title: "Creative to product", body: "Move from supported creative/ad evidence to the products and storefront behavior connected to the traffic." },
       { title: "No fake product ROAS", body: "Shared or ambiguous spend stays separate until a defensible mapping exists." },
     ], sections: [{ title: "Questions Metrico helps investigate", intro: "These are more useful than another blended dashboard.", bullets: ["Which products are absorbing paid spend?", "Is the winning campaign promoting a product we can actually keep in stock?", "Is a creative weakening or did the product/store context change?", "What did visitors do after the click?", "Which provider/account/currency/date scope produced the evidence?"] }]
