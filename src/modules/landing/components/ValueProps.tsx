@@ -16,6 +16,13 @@ const outcomes = [
     link: "Explore product intelligence",
   },
   {
+    label: "AI product discovery",
+    title: "Check your catalog. Understand identifiable AI traffic.",
+    body: "Audit synchronized Shopify product details and review visits from recognized AI assistants when source evidence is available.",
+    href: "/product/ai-commerce-readiness",
+    link: "Explore AI discovery",
+  },
+  {
     label: "Inventory & demand",
     title: "Keep your spend in step with your stock.",
     body: "See product demand alongside availability. Spot stock pressure before putting more spend behind a product.",
