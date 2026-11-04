@@ -10,10 +10,10 @@ export const metadata = buildPublicMetadata({
 });
 
 const releases = [
-  { date: "September 2026", title: "More paid-media channels", items: ["Added the shared Metrico advertising workspace for supported providers.", "Expanded supported Meta and TikTok account and performance views.", "Improved Product × Ads handling so exact, shared, and unavailable mappings stay visibly different."] },
+  { date: "September 2026", title: "Product and advertising intelligence", items: ["Added an advertising workspace with merchant-controlled reporting views.", "Expanded TikTok account and performance views.", "Improved Product × Ads handling so exact, shared, and unavailable mappings stay visibly different."] },
   { date: "September 2026", title: "First-party storefront analysis", items: ["Added Metrico Pixel storefront sessions, funnels, product and collection behavior, and landing-page views.", "Added Session Explorer for individual pseudonymous sessions.", "Added Pro Visitor Journeys and advanced Attribution Paths for deeper cross-session review."] },
   { date: "September 2026", title: "Recommendations and external advisor access", items: ["Added merchant-controlled recommendations across commerce, paid media, product mapping, inventory, and storefront behavior.", "Added read-only MCP advisor access for supported external AI clients, subject to store and plan permissions.", "Simplified merchant-facing recommendations around what changed, why it matters, and what to review next."] },
-  { date: "October 2026", title: "Direct Meta connections and commerce intelligence", items: ["Added merchant authorization and saved Direct Meta connections and commerce intelligence.", "Added a dedicated connection testing workspace.", "Server-side conversions, storefront attribution and Shopify commerce reporting work together."] },
+  { date: "October 2026", title: "Purchase event delivery and commerce intelligence", items: ["Added supported TikTok event delivery configuration and commerce intelligence.", "Added a dedicated connection testing workspace.", "Eligible server-side Purchase events, first-party storefront analysis and Shopify commerce reporting work together when configured."] },
 ] as const;
 
 export default function ChangelogPage() {
