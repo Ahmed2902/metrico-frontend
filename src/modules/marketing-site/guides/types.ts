@@ -9,7 +9,7 @@ export type GuideFaq = { question: string; answer: string };
 
 export type Guide = {
   slug: string;
-  category: "Shopify analytics" | "Metrics" | "Paid media" | "Product intelligence" | "Creative intelligence" | "Inventory intelligence";
+  category: "Shopify analytics" | "Metrics" | "Paid media" | "Product intelligence" | "Creative intelligence" | "Inventory intelligence" | "AI commerce";
   title: string;
   description: string;
   excerpt: string;
