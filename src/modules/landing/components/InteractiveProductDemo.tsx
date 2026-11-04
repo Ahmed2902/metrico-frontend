@@ -8,7 +8,7 @@ type DemoTab = (typeof tabs)[number];
 
 const metrics = [
   { label: "Shopify revenue", value: "$182,430", change: "+8.4%" },
-  { label: "Meta spend", value: "$41,280", change: "+5.1%" },
+  { label: "TikTok spend", value: "$41,280", change: "+5.1%" },
   { label: "Contribution after ads", value: "$38,900", change: "+12.7%" },
   { label: "Blended MER", value: "4.42×", change: "+3.2%" },
 ];
@@ -76,7 +76,7 @@ export function InteractiveProductDemo() {
                 </button>
               ))}
             </div>
-            <div className="mt-8 border-t border-black/[0.08] pt-5"><span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#646b74]">Data health</span><DemoHealth label="Shopify" /><DemoHealth label="Meta" /><DemoHealth label="Metrico Pixel" /></div>
+            <div className="mt-8 border-t border-black/[0.08] pt-5"><span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#646b74]">Data health</span><DemoHealth label="Shopify" /><DemoHealth label="TikTok" /><DemoHealth label="Metrico Pixel" /></div>
           </aside>
 
           <div id={`${demoId}-panel`} role="tabpanel" aria-labelledby={tabId(tab)} tabIndex={0} className="p-5 md:p-8 lg:p-10">
@@ -98,7 +98,7 @@ function OverviewDemo() {
 }
 
 function DecisionsDemo() {
-  return <><DemoHeading eyebrow="Decision feed" title="Prioritized findings with evidence, not mystery scores." copy="Every recommendation carries its rule, concrete evidence, source, limitations, and a merchant-controlled next action." /><div className="mt-7 grid gap-4"><DecisionCard severity="HIGH" action="REDUCE" title="Campaign efficiency weakened while spend increased" copy="Spend rose 31% while Meta ROAS fell 27% and CPA increased 34%." evidence="Meta provider · 18.4k impressions · current vs comparison period" /><DecisionCard severity="HIGH" action="INVESTIGATE" title="Checkout completion weakened" copy="Observed checkout abandonment increased from 27.4% to 41.8%." evidence="Metrico Pixel + observed checkout completion · 486 checkout starts" /><DecisionCard severity="MEDIUM" action="TEST" title="Strong commerce contribution with low paid exposure" copy="Linen Shirt contributes 18% of product revenue but receives 7% of exact mapped Meta spend." evidence="Shopify + exact Product × Ads mapping" /></div></>;
+  return <><DemoHeading eyebrow="Decision feed" title="Prioritized findings with evidence, not mystery scores." copy="Every recommendation carries its rule, concrete evidence, source, limitations, and a merchant-controlled next action." /><div className="mt-7 grid gap-4"><DecisionCard severity="HIGH" action="REDUCE" title="Campaign efficiency weakened while spend increased" copy="Spend rose 31% while Meta ROAS fell 27% and CPA increased 34%." evidence="Meta provider · 18.4k impressions · current vs comparison period" /><DecisionCard severity="HIGH" action="INVESTIGATE" title="Checkout completion weakened" copy="Observed checkout abandonment increased from 27.4% to 41.8%." evidence="Metrico Pixel + observed checkout completion · 486 checkout starts" /><DecisionCard severity="MEDIUM" action="TEST" title="Strong commerce contribution with low paid exposure" copy="Linen Shirt contributes 18% of product revenue but receives 7% of exact mapped TikTok spend." evidence="Shopify + exact Product × Ads mapping" /></div></>;
 }
 
 function AdvertisingDemo() {
