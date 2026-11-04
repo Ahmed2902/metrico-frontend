@@ -5,7 +5,7 @@ import { parseShopifyListing } from "../../src/shared/config/shopify-listing.mjs
 test("install buttons use the configured Shopify listing across public pages", async ({ page }) => {
   const listing = parseShopifyListing(process.env.NEXT_PUBLIC_SHOPIFY_APP_STORE_URL);
   const destination = listing ?? "/install";
-  for (const path of ["/", "/pricing", "/integrations/meta-capi", "/guides/inventory-aware-advertising"]) {
+  for (const path of ["/", "/pricing", "/integrations/tiktok-ads", "/guides/inventory-aware-advertising"]) {
     await page.goto(path);
     const links = page.getByRole("link", { name: /Install on Shopify|Explore plans in Shopify/i });
     expect(await links.count()).toBeGreaterThan(0);
@@ -45,8 +45,8 @@ test("landing leads with the merchant decision promise", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Know what's working. Know what to do next.", exact: true })).toBeVisible();
   const hero = page.locator("#top");
-  await expect(hero.getByText(/Connect Shopify and your ads to track sales/)).toBeVisible();
-  await expect(page.locator("#outcomes").getByText(/Meta CAPI and TikTok Events API/)).toBeVisible();
+  await expect(hero.getByText(/Connect TikTok Ads for campaign reporting/)).toBeVisible();
+  await expect(page.locator("#outcomes").getByText(/AI product discovery/)).toBeVisible();
   await expect(page.getByRole("link", { name: /install on shopify/i }).first()).toBeVisible();
   await expect(page.getByText(/recommendations stay under merchant control/i)).toBeVisible();
   await expect(page.getByText(/historical decision intelligence/i)).toHaveCount(0);
@@ -56,11 +56,11 @@ test("landing leads with the merchant decision promise", async ({ page }) => {
 test("landing uses the approved public palette and supported integrations", async ({ page }) => {
   await page.goto("/");
   const main = page.locator("main").first();
-  await expect(main).toHaveCSS("background-color", "rgb(247, 246, 242)");
+  await expect(main).toHaveCSS("background-color", "rgb(247, 247, 245)");
   await expect(page.getByText("Shopify", { exact: true }).filter({ visible: true }).first()).toBeVisible();
-  await expect(page.getByText("Meta Ads", { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await expect(page.locator("#integrations").getByText("Meta Ads", { exact: true })).toHaveCount(0);
   await expect(page.getByText("TikTok Ads", { exact: true }).filter({ visible: true }).first()).toBeVisible();
-  await expect(page.getByText("Google Ads", { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await expect(page.locator("#integrations").getByText("Google Ads", { exact: true })).toHaveCount(0);
 });
 
 test("merchant questions are concrete and easy to scan", async ({ page }) => {
@@ -68,7 +68,7 @@ test("merchant questions are concrete and easy to scan", async ({ page }) => {
   const section = page.locator("#outcomes");
   await expect(section.getByRole("heading", { name: "Keep your spend in step with your stock.", exact: true })).toBeVisible();
   await expect(section.getByRole("heading", { name: "See what your ads leave behind.", exact: true })).toBeVisible();
-  await expect(section.getByRole("heading", { name: "Help your ad platforms see the sale.", exact: true })).toBeVisible();
+  await expect(section.getByRole("heading", { name: "Check your catalog. Understand identifiable AI traffic.", exact: true })).toBeVisible();
   for (const link of await section.getByRole("link").all()) {
     const response = await page.request.get((await link.getAttribute("href"))!);
     expect(response.ok()).toBe(true);
@@ -109,7 +109,7 @@ test("public demo route renders the interactive workspace", async ({ page }) => 
 });
 
 test("public CTA text keeps contrast across shared page templates", async ({ page }) => {
-  await page.goto("/integrations/tiktok-events-api");
+  await page.goto("/integrations/tiktok-ads");
   const integrationInstall = page.getByRole("link", { name: "Install on Shopify", exact: true }).first();
   await expect(integrationInstall).toBeVisible();
   await expect(integrationInstall).toHaveCSS("background-color", "rgb(36, 40, 45)");
@@ -148,7 +148,7 @@ test("reference-led landing surfaces load their marks and fit narrow screens", a
     const strip = page.locator("#integrations");
     await expect(strip).toHaveCSS("background-color", "rgb(25, 25, 25)");
     const marks = strip.locator("img");
-    await expect(marks).toHaveCount(5);
+    await expect(marks).toHaveCount(3);
     for (const mark of await marks.all()) {
       await expect.poll(() => mark.evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth > 0)).toBe(true);
     }
@@ -167,9 +167,9 @@ test("commercial and install paths keep canonical launch plans", async ({ page }
   await expect(pricing.getByText("$84.99", { exact: true })).toBeVisible();
   await expect(page.getByText("$149", { exact: true })).toHaveCount(0);
   await expect(pricing.getByRole("heading", { name: "Compare features", exact: true })).toBeVisible();
-  await expect(pricing.getByRole("rowheader", { name: "Server-side purchase delivery", exact: true })).toBeVisible();
-  await expect(pricing.getByText("Selected paid channel", { exact: true })).toBeVisible();
-  await expect(pricing.getByText("Configured multi-channel", { exact: true })).toBeVisible();
+  await expect(pricing.getByRole("rowheader", { name: "TikTok Purchase tracking and testing", exact: true })).toBeVisible();
+  await expect(pricing.getByRole("rowheader", { name: "TikTok campaign and ad analytics", exact: true })).toBeVisible();
+  await expect(pricing.getByRole("rowheader", { name: "Read-only AI assistant access", exact: true })).toBeVisible();
 
   const schemaTexts = await page.locator('script[type="application/ld+json"]').allTextContents();
   const schemas = schemaTexts.map((schemaText) => JSON.parse(schemaText));
@@ -203,4 +203,13 @@ test("mobile navigation exposes conversion-critical sections", async ({ page, is
   await expect(mobileNav.getByRole("link", { name: "Pricing" })).toBeVisible();
   await expect(mobileNav.getByRole("link", { name: "Resources" })).toBeVisible();
   await expect(mobileMenu.getByRole("link", { name: /install on shopify/i })).toBeVisible();
+});
+
+test("AI discovery claims stay evidence-based and crawlable", async ({ page }) => {
+  await page.goto("/product/ai-commerce-readiness");
+  await expect(page.getByRole("heading", { name: "Prepare your Shopify catalog for AI-powered product discovery." })).toBeVisible();
+  await expect(page.getByText(/does not guarantee AI recommendations/)).toBeVisible();
+  await page.goto("/guides/shopify-ai-search-visibility");
+  await expect(page.getByRole("heading", { name: "Shopify AI Search Visibility: A Practical GEO Checklist" })).toBeVisible();
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /metrico\.live\/guides\/shopify-ai-search-visibility$/);
 });
