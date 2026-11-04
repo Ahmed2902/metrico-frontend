@@ -5,9 +5,9 @@ const signals = [
   "Orders",
   "Products",
   "Refunds",
-  "Meta Ads",
+  "TikTok Ads",
   "Campaigns",
-  "Ad Sets",
+  "Ad Groups",
   "Ads",
   "Creatives",
   "Mappings",
@@ -16,7 +16,7 @@ const signals = [
 ] as const;
 
 const outcomes = [
-  ["01", "See what changed", "Metrico keeps Shopify business truth and Meta-attributed evidence separate, then compares the historical signals that actually moved."],
+  ["01", "See what changed", "Metrico keeps Shopify business truth and TikTok-attributed evidence separate, then compares the historical signals that actually moved."],
   ["02", "Understand why it matters", "Observed drivers, mapping confidence, data quality, economics coverage, and inventory trust explain whether a finding is safe to act on."],
   ["03", "Know what to inspect next", "Deterministic rules surface risks and opportunities with supporting evidence and a suggested investigation or controlled test."],
 ] as const;
@@ -32,7 +32,7 @@ export function AIIntelligenceSection() {
               Know what changed — and what deserves investigation next.
             </h2>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-zinc-400 md:text-xl">
-              Metrico V1 reads Shopify commerce history and Meta paid-media evidence together, preserves where every number came from, and turns observed changes into explainable risks, opportunities, and recommendations.
+              Metrico V1 reads Shopify commerce history and TikTok paid-media evidence together, preserves where every number came from, and turns observed changes into explainable risks, opportunities, and recommendations.
             </p>
           </div>
 
@@ -57,7 +57,7 @@ export function AIIntelligenceSection() {
 
             <div className="mt-6 rounded-[24px] border border-[#476655]/25 bg-[#1b2d25] p-5 md:p-6">
               <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#8ea99c]">Example V1 finding</span>
-              <strong className="mt-2 block text-xl font-semibold leading-snug md:text-2xl">“Spend increased while Meta ROAS weakened. CTR fell and CPM rose versus the comparison period. Inspect audience and creative delivery before increasing spend.”</strong>
+              <strong className="mt-2 block text-xl font-semibold leading-snug md:text-2xl">“Spend increased while TikTok ROAS weakened. CTR fell and CPM rose versus the comparison period. Inspect audience and creative delivery before increasing spend.”</strong>
             </div>
           </div>
         </div>
