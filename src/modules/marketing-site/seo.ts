@@ -3,19 +3,13 @@ import type { Metadata } from "next";
 export const SITE_NAME = "Metrico";
 export const SITE_TAGLINE = "Commerce and advertising intelligence for Shopify brands";
 export const DEFAULT_DESCRIPTION =
-  "Metrico combines Shopify sales, Meta reporting, storefront attribution, product margins and inventory to help brands decide what to do next.";
+  "Metrico connects Shopify sales, products and inventory with TikTok Ads reporting, consented storefront analytics, and eligible server-side Purchase event delivery.";
 
 export function getSiteUrl() {
+  // Keep the canonical public identity independent of preview or deployment hosts.
+  if (process.env.NODE_ENV === "production") return "https://metrico.live";
   const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (configured) return configured.replace(/\/$/, "");
-
-  const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
-  if (productionHost) return `https://${productionHost}`;
-
-  const deploymentHost = process.env.VERCEL_URL?.trim();
-  if (deploymentHost) return `https://${deploymentHost}`;
-
-  return "http://localhost:3000";
+  return configured ? configured.replace(/\/$/, "") : "http://localhost:3000";
 }
 
 export function absoluteUrl(path = "/") {

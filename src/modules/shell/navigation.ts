@@ -72,6 +72,7 @@ export const primaryNav: NavItem[] = [
       { label: "Ads & destinations", href: "/app/ads/ads" },
     ],
   },
+  { label: "AI Discovery", href: "/app/geo", icon: "spark" },
 ];
 export const navGroups: NavGroup[] = [];
 export const utilityNav: NavItem[] = [
@@ -123,6 +124,7 @@ export function childActive(pathname: string, href: string) {
 }
 
 export function primaryActiveHref(pathname: string) {
+  if (pathname.startsWith("/app/geo")) return "/app/geo";
   if (pathname.startsWith("/app/testing")) return "/app/testing";
   if (
     pathname.startsWith("/app/integrations") ||

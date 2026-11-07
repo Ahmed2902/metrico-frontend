@@ -4,11 +4,11 @@ import { buildPublicMetadata } from "@/modules/marketing-site/seo";
 
 export const metadata = buildPublicMetadata({
   title: "Shopify Advertising Integrations",
-  description: "Connect Shopify with supported Meta Ads and TikTok Ads capabilities in Metrico.",
+  description: "Connect Shopify with supported TikTok Ads capabilities in Metrico.",
   path: "/integrations",
-  keywords: ["Shopify integrations", "Meta Ads Shopify", "TikTok Ads Shopify"],
+  keywords: ["Shopify integrations", "TikTok Ads Shopify"],
 });
 
 export default function IntegrationsPage() {
-  return <MarketingHub eyebrow="Integrations" title="Connect Shopify with the ad channels you use." intro="Review supported Meta Ads and TikTok Ads performance beside Shopify commerce context. Channel-specific capabilities stay clear when providers differ." items={integrationPages.map((page) => ({ ...page, href: `/integrations/${page.slug}` }))} />;
+  return <MarketingHub eyebrow="Integrations" title="Connect Shopify with the ad channels you use." intro="Review supported TikTok Ads performance beside Shopify commerce context. Channel-specific capabilities stay clear when providers differ." items={integrationPages.map((page) => ({ ...page, href: `/integrations/${page.slug}` }))} />;
 }

@@ -30,7 +30,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   return routes.map((path) => ({
     url: `${base}${path}`,
-    lastModified: new Date("2026-09-30T00:00:00.000Z"),
     changeFrequency: path === "" || path === "/changelog" ? "weekly" : "monthly",
     priority: path === "" ? 1 : ["/demo", "/features", "/integrations", "/use-cases", "/guides", "/glossary", "/pricing", "/tools"].includes(path) ? 0.9 : path.startsWith("/product/") || path.startsWith("/use-cases/") || path.startsWith("/guides/") || path.startsWith("/tools/") ? 0.8 : path.startsWith("/glossary/") || path.startsWith("/compare/") || path.startsWith("/alternatives/") || path.startsWith("/templates/") || path.startsWith("/checklists/") || path.startsWith("/docs/") || path.startsWith("/for/") ? 0.7 : 0.5,
   }));

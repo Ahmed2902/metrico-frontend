@@ -1,13 +1,13 @@
 import Link from "next/link";
 
 const faqs = [
-  ["Does Metrico send conversion events to advertising platforms?", "No. Conversion delivery is unavailable in this release. Metrico imports advertising reports and collects permitted first-party storefront activity for analytics and attribution."],
-  ["What does Metrico connect?", "Metrico connects your Shopify store with supported advertising channels. The public product currently covers supported Meta Ads and TikTok Ads capabilities when those integrations are enabled and authorized."],
+  ["Does Metrico send TikTok Purchase events?", "Yes. After an authorized TikTok advertiser and Pixel are connected and eligible event sharing is configured, Metrico can send consented server-side Purchase events backed by Shopify orders. Delivery depends on permitted matching evidence and provider acceptance."],
+  ["What does Metrico connect?", "Metrico connects Shopify commerce data with supported TikTok Ads reporting and eligible Purchase event delivery. Meta and Google Ads connections are not offered in this release."],
   ["What does Metrico help me review?", "Metrico helps you review products, campaigns, supported creatives, Product × Ads relationships, and inventory context where the required data is available."],
   ["Does Metrico change my campaigns automatically?", "No. Metrico is a review and recommendation workspace. Campaign changes remain under merchant control."],
   ["How does setup work?", "Install Metrico through Shopify, connect the supported advertising accounts you want to use, then review the available commerce and advertising views inside Metrico."],
   ["How is billing handled?", "Metrico is moving through the Shopify app flow. The public pricing catalog currently lists Essentials and Pro, with eligible stores receiving a Shopify-confirmed 14-day trial of their selected plan. Billing and subscription handling are presented through the Shopify app flow."],
-  ["Does every ad channel expose the same data?", "No. Provider capabilities differ. Metrico only presents channel-specific views that the connected provider and current product support."],
+  ["Can Metrico guarantee my products appear in AI shopping results?", "No. Metrico audits synchronized Shopify product content and reports identifiable AI referral visits where evidence exists. It cannot guarantee rankings, mentions, citations or recommendations."],
 ] as const;
 
 export function FAQSection() {

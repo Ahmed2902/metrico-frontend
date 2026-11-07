@@ -10,6 +10,8 @@ export default function robots(): MetadataRoute.Robots {
       { userAgent: "*", allow: "/", disallow: privatePaths },
       { userAgent: "OAI-SearchBot", allow: "/", disallow: privatePaths },
       { userAgent: "GPTBot", allow: "/", disallow: privatePaths },
+      { userAgent: "Claude-SearchBot", allow: "/", disallow: privatePaths },
+      { userAgent: "PerplexityBot", allow: "/", disallow: privatePaths },
     ],
     sitemap: `${base}/sitemap.xml`,
     host: base,

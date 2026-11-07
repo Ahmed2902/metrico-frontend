@@ -1,4 +1,3 @@
-import { launchFeatures } from "@/shared/config/features";
 
 export type MarketingPage = {
   slug: string;
@@ -12,10 +11,22 @@ export type MarketingPage = {
 
 export const productPages: MarketingPage[] = [
   {
+    slug: "ai-commerce-readiness",
+    eyebrow: "AI commerce discovery",
+    title: "Prepare your Shopify catalog for AI-powered product discovery.",
+    description: "Review synchronized Shopify product information and identifiable AI referral traffic without pretending to measure search rankings.",
+    summary: "Metrico surfaces incomplete product content and reports identifiable visits from recognized AI services where first-party tracking evidence exists. It does not guarantee AI recommendations or replace Shopify Catalog.",
+    points: [
+      { title: "Product information checks", body: "Check synchronized titles, descriptions, images, product types, vendors, URL handles and variant pricing. Missing evidence is not treated as a confirmed product failure." },
+      { title: "Observed AI referrals", body: "See identifiable storefront sessions from ChatGPT, Perplexity, Gemini, Copilot and Claude, plus linked Shopify order counts and values where available." },
+      { title: "Clear limits", body: "The report does not measure search rankings, citations, impressions, live theme schema, crawler availability or Shopify Catalog eligibility." },
+    ],
+  },
+  {
     slug: "ad-intelligence",
     eyebrow: "Advertising intelligence",
     title: "Understand paid growth beside what is happening in your Shopify store.",
-    description: "Review supported Meta and TikTok Ads performance beside Shopify commerce context.",
+    description: "Review supported TikTok Ads performance beside Shopify commerce context.",
     summary: "Metrico brings store and advertising performance into one review so merchants can move from a campaign result to the product and business context behind it.",
     points: [
       { title: "See paid performance", body: "Review supported spend, delivery, attributed outcomes, and efficiency metrics from the advertising accounts you connect." },
@@ -154,7 +165,7 @@ export const integrationPages: MarketingPage[] = [
       { title: "Shopify context", body: "Compare Google advertising activity with the relevant store-side product and commerce context." },
     ],
   },
-].filter((page) => launchFeatures.googleAds || !["google-ads", "google-data-manager"].includes(page.slug));
+].filter((page) => ["shopify", "tiktok-ads"].includes(page.slug));
 
 export const useCasePages: MarketingPage[] = [
   {
@@ -220,12 +231,12 @@ export const useCasePages: MarketingPage[] = [
   {
     slug: "multi-channel-ad-analytics",
     eyebrow: "Use case",
-    title: "Review Meta and TikTok Ads beside Shopify commerce in one Metrico workflow.",
-    description: "Multi-channel paid-media analysis for Shopify brands using supported connected providers.",
-    summary: "Move across supported advertising channels without pretending they all expose identical structures or metrics.",
+    title: "Review TikTok Ads alongside Shopify commerce in one Metrico workflow.",
+    description: "TikTok advertising analysis for Shopify brands with an authorized advertiser account.",
+    summary: "Review TikTok campaign and ad reporting with Shopify orders, products and inventory, without conflating TikTok attribution with Shopify revenue.",
     points: [
-      { title: "One place to review", body: "Move between supported providers, accounts, campaigns, and lower-level advertising views in Metrico." },
-      { title: "Channel context", body: "Keep the selected provider, account, date range, and currency visible while you work." },
+      { title: "One place to review", body: "Move between authorized TikTok advertisers, campaigns, ad groups, and ads in Metrico." },
+      { title: "Channel context", body: "Keep the selected TikTok advertiser, date range, and reporting currency visible while you work." },
       { title: "Shopify beside ads", body: "Use store-side product and commerce performance alongside the advertising views that support the decision." },
     ],
   },

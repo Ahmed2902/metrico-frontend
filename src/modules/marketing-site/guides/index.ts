@@ -1,10 +1,14 @@
 import { analyticsAndMetricGuides } from "./analytics-metrics";
 import { decisionAndPaidMediaGuides } from "./decisions-paid-media";
+import { aiCommerceGuides } from "./ai-commerce";
 import type { Guide } from "./types";
 
 export type { Guide, GuideFaq, GuideSection } from "./types";
 
-export const guides: Guide[] = [...analyticsAndMetricGuides, ...decisionAndPaidMediaGuides];
+const hiddenProviderGuideSlugs = new Set(["shopify-meta-ads", "meta-ads-attribution-shopify"]);
+export const guides: Guide[] = [...analyticsAndMetricGuides, ...decisionAndPaidMediaGuides, ...aiCommerceGuides]
+  .filter((guide) => !hiddenProviderGuideSlugs.has(guide.slug))
+  .map((guide) => ({ ...guide, related: guide.related.filter((slug) => !hiddenProviderGuideSlugs.has(slug)) }));
 
 const duplicateSlugs = guides
   .map((guide) => guide.slug)
