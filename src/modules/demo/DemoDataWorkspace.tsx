@@ -31,7 +31,7 @@ export function DemoDataWorkspace({ children }: { children: ReactNode }) {
     () => "live" as const,
   );
   const operational =
-    /^\/app\/(?:integrations|billing|testing|developer|activity|mappings|ads\/mappings|settings(?!\/data-quality))/.test(
+    /^\/app\/(?:geo(?:\/|$)|integrations|billing|testing|developer|activity|mappings|ads\/mappings|settings(?!\/data-quality))/.test(
       pathname,
     );
   const availability = useApiResource(
@@ -114,10 +114,9 @@ export function DemoDataWorkspace({ children }: { children: ReactNode }) {
           {mode === "demo" && operational ? (
             <div className="demo-empty-invite">
               <div>
-                <strong>This page uses live account settings.</strong>
+                <strong>{pathname === "/app/geo" ? "AI Discovery uses live store data." : "This page uses live account settings."}</strong>
                 <p>
-                  Switch to Live Data to open connections, billing or editing
-                  tools.
+                  Switch to Live Data to view this page.
                 </p>
               </div>
               <button
@@ -136,3 +135,4 @@ export function DemoDataWorkspace({ children }: { children: ReactNode }) {
     </>
   );
 }
+
