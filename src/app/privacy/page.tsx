@@ -121,9 +121,9 @@ export default function PrivacyPage() {
         </p>
       </section>
       <section>
-        <h2>Google account and advertising data</h2>
+        <h2>Google account and advertising data (future integration)</h2>
         <p>
-          When you connect Google Ads, Metrico accesses the advertising accounts
+          Google Ads is not available in this public release. If a future version enables it and you choose to connect Google Ads, Metrico will access the advertising accounts
           you authorize, their campaigns, ads, performance reports, and eligible
           conversion destinations to provide the reporting and purchase-sharing
           features shown in the app. OAuth credentials are encrypted before
