@@ -22,8 +22,7 @@ export function BillingScreen() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const canManage = store?.role === "OWNER" || store?.role === "ADMIN";
-
+ 
   async function managePlan() {
     if (!store) return;
     setBusy(true);
@@ -66,17 +65,13 @@ export function BillingScreen() {
               >
                 Retry billing
               </button>
-              {canManage ? (
-                <button
-                  className="primary-button"
-                  disabled={busy}
-                  onClick={() => void managePlan()}
-                >
-                  {busy ? "Opening…" : "Manage plan in Shopify"}
-                </button>
-              ) : (
-                <p>Ask your store owner to manage the subscription in Shopify.</p>
-              )}
+              <button
+                className="primary-button"
+                disabled={busy}
+                onClick={() => void managePlan()}
+              >
+                {busy ? "Opening…" : "Manage plan in Shopify"}
+              </button>
             </div>
           }
         />
@@ -119,23 +114,17 @@ export function BillingScreen() {
               Returning stores may not receive another trial.
             </p>
             <div className="mt-4 flex flex-wrap gap-3">
-              {canManage ? (
-                <button
-                  className="primary-button"
-                  disabled={busy}
-                  onClick={() => void managePlan()}
-                >
-                  {busy
-                    ? "Opening…"
-                    : data.accessActive
-                      ? "Manage plan in Shopify"
-                      : "Choose plan in Shopify"}
-                </button>
-              ) : (
-                <p>
-                  Ask your store owner to manage the subscription in Shopify.
-                </p>
-              )}
+              <button
+                className="primary-button"
+                disabled={busy}
+                onClick={() => void managePlan()}
+              >
+                {busy
+                  ? "Opening…"
+                  : data.accessActive
+                    ? "Manage plan in Shopify"
+                    : "Choose plan in Shopify"}
+              </button>
               <button
                 className="secondary-button"
                 disabled={billing.loading}
