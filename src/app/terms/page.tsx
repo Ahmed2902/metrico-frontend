@@ -60,8 +60,8 @@ export default function TermsPage() {
       <section>
         <h2>Provider writes and merchant control</h2>
         <p>
-          Commerce findings and MCP access are read-only. Separately authorized
-          Meta and TikTok connections can read advertising reports and deliver
+          Commerce findings and MCP access are read-only. The public release uses TikTok; separately authorized
+          advertising connections can read available reports and deliver
           permitted conversion events when the merchant enables sharing. A
           feature that can write to a provider must identify the action and
           operate inside the authorization boundary implemented for that
@@ -73,14 +73,14 @@ export default function TermsPage() {
         <p>
           Metrico app subscriptions are approved and billed through Shopify App
           Pricing. Essentials is $49.99 USD per 30 days and Pro is $84.99 USD
-          per 30 days, before applicable taxes. Eligible stores receive a 14-day
-          trial with Pro features. Shopify displays eligibility, the selected
+          per 30 days, before applicable taxes. Eligible stores may receive a 14-day
+          trial with the features of their selected Essentials or Pro plan. Shopify displays eligibility, the selected
           plan, trial deadline and charge before approval; reinstalling does not
           guarantee another trial. After the trial, the selected plan and its
           limits apply.
         </p>
         <p>
-          Manage upgrades and downgrades from Metrico → Plan &amp; billing →
+          Manage upgrades and downgrades from Metrico → Settings &amp; billing →
           Manage plan in Shopify. Shopify determines the effective change date
           and any proration shown during approval. Uninstall Metrico in Shopify
           Admin to cancel its subscription. Reviewing or dismissing a finding
