@@ -121,14 +121,28 @@ test("Shopify-authenticated billing works with blocked local and session storage
   await expect(page.getByText("Your plan", { exact: true })).toBeVisible();
 });
 
-test("a member can read pricing but cannot manage Shopify plans", async ({ page }) => {
+test("an authenticated member can open Shopify-hosted pricing without elevated Metrico permissions", async ({ page }) => {
   await installSignedInApiMock(page, {
     "GET /v1/stores": { json: { stores: [{ ...testStore, role: "MEMBER" }] } },
     "GET /v1/stores/store_test_1/billing": { json: inactiveBilling },
+    "GET /v1/stores/store_test_1/billing/portal": {
+      json: { mode: "SHOPIFY_APP_PRICING", url: portal, message: "Managed by Shopify" },
+    },
+  });
+  await page.addInitScript(() => {
+    window.open = (url, target) => {
+      (window as unknown as { planNavigation: { url: string; target: string } }).planNavigation = {
+        url: String(url), target: String(target),
+      };
+      return null;
+    };
   });
   await page.goto("/app/settings");
   await expect(page.getByRole("heading", { level: 1, name: "Settings & billing" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Manage plan in Shopify" })).toBeDisabled();
+  await page.getByRole("button", { name: "Manage plan in Shopify" }).click();
+  await expect.poll(() => page.evaluate(() =>
+    (window as unknown as { planNavigation?: unknown }).planNavigation,
+  )).toEqual({ url: portal, target: "_top" });
 });
 
 test("embedded Shopify HTML loads App Bridge before framework scripts", async ({ request }) => {
@@ -227,18 +241,32 @@ test("a failed refresh hides stale trial information", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Manage plan in Shopify" })).toBeVisible();
 });
 
-test("members cannot manage Shopify pricing during an outage", async ({ page }) => {
+test("a member retains access to Shopify-hosted pricing when verification is unavailable", async ({ page }) => {
   await installSignedInApiMock(page, {
     "GET /v1/stores": { json: { stores: [{ ...testStore, role: "MEMBER" }] } },
     "GET /v1/stores/store_test_1/billing": {
       status: 503,
       json: { code: "SHOPIFY_BILLING_UNAVAILABLE", message: "Shopify verification temporarily unavailable" },
     },
+    "GET /v1/stores/store_test_1/billing/portal": {
+      json: { mode: "SHOPIFY_APP_PRICING", url: portal, message: "Managed by Shopify" },
+    },
+  });
+  await page.addInitScript(() => {
+    window.open = (url, target) => {
+      (window as unknown as { planNavigation: { url: string; target: string } }).planNavigation = {
+        url: String(url), target: String(target),
+      };
+      return null;
+    };
   });
   await page.goto("/app/settings");
   await expect(page.getByText("Your plan could not be loaded.")).toBeVisible();
-  await expect(page.getByText("Ask your store owner to manage the subscription in Shopify.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Manage plan in Shopify" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Retry", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Manage plan in Shopify" }).click();
+  await expect.poll(() => page.evaluate(() =>
+    (window as unknown as { planNavigation?: unknown }).planNavigation,
+  )).toEqual({ url: portal, target: "_top" });
 });
 
 test("portal failure visibly explains that recovery also failed", async ({ page }) => {
