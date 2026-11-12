@@ -6,6 +6,7 @@ import {
   testBillingState,
   testStore,
   testUser,
+  openWorkspaceNavigation,
 } from "./helpers/mock-api";
 
 const portal = "https://admin.shopify.com/store/test/charges/stride/pricing_plans";
@@ -89,7 +90,7 @@ test("a malicious external payment URL is refused", async ({ page }) => {
   });
   await page.goto("/app/settings");
   await page.getByRole("button", { name: "Manage plan in Shopify" }).click();
-  await expect(page.getByRole("alert")).toContainText("invalid plan-management URL");
+  await expect(page.locator("p.report-error[role=alert]")).toContainText("invalid plan-management URL");
 });
 
 test("embedded documents restrict framing and reject malicious shop parameters", async ({ request }) => {
@@ -173,6 +174,7 @@ test("embedded App Bridge initializes the Shopify session without duplicate CDN 
   await page.goto("/app/settings");
   await expect(page.getByRole("heading", { level: 1, name: "Settings & billing" })).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { bridgeWasFirst: boolean }).bridgeWasFirst)).toBe(true);
+  await openWorkspaceNavigation(page);
   await page.getByRole("navigation", { name: "Application navigation" })
     .getByRole("link", { name: "Overview" }).click();
   await expect(page).toHaveURL(/\/app\/overview$/);
@@ -253,6 +255,6 @@ test("portal failure visibly explains that recovery also failed", async ({ page 
   await page.goto("/app/settings");
   await expect(page.getByText("Your plan could not be loaded.")).toBeVisible();
   await page.getByRole("button", { name: "Manage plan in Shopify" }).click();
-  await expect(page.getByRole("alert")).toContainText("Plan management temporarily unavailable");
+  await expect(page.locator("p.report-error[role=alert]")).toContainText("Plan management temporarily unavailable");
   await expect(page.getByRole("button", { name: "Retry", exact: true })).toBeVisible();
 });
