@@ -10,7 +10,7 @@ Prepared for the current product. Ahmed confirmed the commercial terms on 2026-1
 
 **App introduction:** See product sales, ad spend and stock together to decide what needs attention.
 
-**App details:** Metrico connects Shopify commerce with your advertising activity so you can investigate products, campaigns and stock in one workspace. Review product-to-ad relationships, storefront behavior and calculated recommendations before deciding what to change. Start with one advertising channel or connect multiple channels on Pro. Recommendations are read-only; Metrico does not change your campaign budgets automatically. Provider features require authorized accounts and completed setup.
+**App details:** Metrico connects Shopify commerce with your advertising activity so you can investigate products, campaigns and stock in one workspace. Review product-to-ad relationships, storefront behavior and calculated recommendations before deciding what to change. The public release supports TikTok Ads. Pro adds campaign analysis, product-to-ad mapping and read-only recommendations. Recommendations are read-only; Metrico does not change your campaign budgets automatically. Provider features require authorized accounts and completed setup.
 
 **Features:**
 
@@ -26,7 +26,7 @@ Prepared for the current product. Ahmed confirmed the commercial terms on 2026-1
 
 ## Integration and storefront requirements
 
-Shopify order/product/inventory access is required. Advertising integrations need authorized provider accounts and API permissions. Advertise Meta and TikTok only after their connection, test events and relevant review flows work. Google Ads is withheld via NEXT_PUBLIC_ENABLE_GOOGLE_ADS (off by default), and must not appear in submitted listing copy, screenshots or reviewer instructions until the Google production flow has been independently validated.
+Shopify order/product/inventory access is required. Advertising integrations need authorized provider accounts and API permissions. The current submitted launch path is TikTok only. Keep Meta and Google Ads out of the submitted listing, screenshots, screencast and reviewer setup instructions until those provider flows are independently production-verified and enabled for review.
 
 Pixel features require a supported Shopify Online Store and the deployed extension. Set sales-channel requirements accordingly; do not imply verified headless or POS support. Purchase-conversion destinations need provider configuration and permitted buyer consent.
 
@@ -36,13 +36,13 @@ Pixel features require a supported Shopify Online Store and the deployed extensi
 | --- | --- | --- |
 | Recurring price | $49.99 USD every 30 days | $84.99 USD every 30 days |
 | Trial | 14 days for eligible stores | 14 days for eligible stores |
-| Summary | One selected advertising channel with core commerce intelligence | Multiple advertising channels with advanced journey analysis |
+| Summary | Shopify commerce, inventory, storefront sessions and consented TikTok Purchase tracking | TikTok campaign reporting, product-to-ad mapping and read-only intelligence |
 
-Essentials: Shopify analytics; one active supported advertising channel; Product × Ads; inventory intelligence; storefront funnels; Session Explorer; up to 10 current recommendations; read-only MCP; purchase conversions for the selected provider.
+Essentials: Shopify sales, orders, inventory, supported storefront sessions/funnels, event tests, and eligible consented TikTok Purchase tracking. Essentials does not include campaign/ad reporting, Product × Ads, or read-only AI assistant access.
 
-Pro: everything in Essentials; all supported configured advertising channels; cross-channel intelligence; Visitor Journeys; advanced attribution; up to 50 current recommendations; purchase conversions across configured providers.
+Pro: everything in Essentials, plus the currently supported TikTok campaign/ad reporting, Product × Ads mapping, inventory-aware recommendations and read-only AI assistant access. Multi-provider features must not be advertised until each provider is live and reviewer-testable.
 
-An active Shopify-confirmed trial gets Pro-equivalent features. Shopify determines returning-store eligibility. No annual, usage-based, free-forever or additional per-order fee is part of this contract. Put prices in the designated pricing area, not introduction/features/screenshots.
+A Shopify-confirmed trial grants the features of the selected Essentials or Pro plan; it does not automatically upgrade an Essentials trial to Pro. Shopify determines returning-store eligibility. No annual, usage-based, free-forever or additional per-order fee is part of this contract. Put prices in the designated pricing area, not introduction/features/screenshots.
 
 ## Public links
 
@@ -77,7 +77,7 @@ Record a functional walkthrough in the linked test installation, separate from p
 6. “Inventory adds stock context to the decision.” Open inventory and a related finding.
 7. “The Pixel records permitted storefront behavior. Purchase sharing also needs advertising permissions.” Show installation, a captured session, withdrawal and acknowledged revocation in a disposable store.
 8. “Recommendations are calculated and read-only.” Show a finding and its calculations; no automatic campaign changes occur.
-9. “Plan changes stay in Shopify.” Show upgrade/downgrade and Essentials channel selection.
+9. “Plan changes stay in Shopify.” Show Shopify-hosted upgrade/downgrade; only demonstrate a provider-selection control if the submitted build exposes it for the review store.
 10. “Uninstall ends access. Privacy requests export or remove retained data.” Show uninstall/reinstall and the privacy panel. Destructive redaction uses a disposable store only.
 
 Never record credentials. The video and screenshots remain uncaptured until the actual account/deployment is available.
