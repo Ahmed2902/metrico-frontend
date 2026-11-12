@@ -193,3 +193,21 @@ test("member cannot manage Shopify pricing when verification fails", async ({ pa
   await expect(page.getByText("Ask your store owner to manage the subscription in Shopify.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Manage plan in Shopify" })).toHaveCount(0);
 });
+
+test("billing portal failure reports a visible error even if subscription verification has no data", async ({ page }) => {
+  await installSignedInApiMock(page, {
+    "GET /v1/stores/store_test_1/billing": {
+      status: 503,
+      json: { code: "SHOPIFY_BILLING_UNAVAILABLE", message: "Shopify verification temporarily unavailable" },
+    },
+    "GET /v1/stores/store_test_1/billing/portal": {
+      status: 503,
+      json: { code: "SHOPIFY_APP_PRICING_NOT_CONFIGURED", message: "Plan management temporarily unavailable" },
+    },
+  });
+  await page.goto("/app/billing");
+  await expect(page.getByText("Your subscription could not be confirmed.")).toBeVisible();
+  await page.getByRole("button", { name: "Manage plan in Shopify" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Plan management temporarily unavailable" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Retry billing" })).toBeVisible();
+});
