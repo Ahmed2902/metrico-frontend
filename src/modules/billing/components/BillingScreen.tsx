@@ -81,6 +81,9 @@ export function BillingScreen() {
           }
         />
       ) : null}
+      {/* Recovery actions must report failures even when billing verification has no data. */}
+      {message ? <p role="status">{message}</p> : null}
+      {actionError ? <p role="alert">{actionError}</p> : null}
       {data ? (
         <>
           <section className="surface-card settings-card">
@@ -141,8 +144,6 @@ export function BillingScreen() {
                 Refresh subscription
               </button>
             </div>
-            {message ? <p role="status">{message}</p> : null}
-            {actionError ? <p role="alert">{actionError}</p> : null}
           </section>
           <div className="settings-grid">
             {data.plans.map((plan) => (
