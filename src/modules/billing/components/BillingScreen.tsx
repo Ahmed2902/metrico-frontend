@@ -22,7 +22,7 @@ export function BillingScreen() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
- 
+
   async function managePlan() {
     if (!store) return;
     setBusy(true);
