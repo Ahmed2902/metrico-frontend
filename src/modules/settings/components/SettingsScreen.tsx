@@ -58,7 +58,9 @@ export function SettingsScreen() {
     }
   }
   if (!store) return null;
-  const canManage = store.role === "OWNER" || store.role === "ADMIN";
+  // Shopify checks charge-approval permissions after redirect. Keep separate authorization
+  // for Metrico configuration mutations, but don't block pricing for store members.
+  const canChangeTrackingDestination = store.role === "OWNER" || store.role === "ADMIN";
   // A failed fresh read must not display a cached subscription as verified.
   const d = billing.error ? null : billing.data;
   return (
@@ -78,11 +80,7 @@ export function SettingsScreen() {
             action={
               <div className="flex flex-wrap gap-3">
                 <button className="secondary-button" disabled={billing.loading} onClick={() => void billing.reload()}>Retry</button>
-                {canManage ? (
-                  <button className="primary-button" disabled={busy} onClick={() => void manage()}>{busy ? "Opening…" : "Manage plan in Shopify"}</button>
-                ) : (
-                  <p>Ask your store owner to manage the subscription in Shopify.</p>
-                )}
+                <button className="primary-button" disabled={busy} onClick={() => void manage()}>{busy ? "Opening…" : "Manage plan in Shopify"}</button>
               </div>
             }
           />
@@ -104,7 +102,7 @@ export function SettingsScreen() {
                 </p>
                 <button
                   className="primary-button"
-                  disabled={!canManage || busy}
+                  disabled={busy}
                   onClick={() => void manage()}
                 >
                   {busy ? "Opening…" : "Manage plan in Shopify"}
@@ -130,7 +128,7 @@ export function SettingsScreen() {
             {d.accessActive && d.effectivePlan === "ESSENTIALS" && d.essentialsAdProvider !== "TIKTOK" && store.tiktokConnection?.status === "ACTIVE" ? (
               <div className="report-toolbar">
                 <p>Select TikTok as your Purchase tracking destination. Campaign analytics remain a Pro feature.</p>
-                <button className="secondary-button" disabled={!canManage || busy} onClick={() => void chooseTikTokTracking()}>Use TikTok for Purchase tracking</button>
+                <button className="secondary-button" disabled={!canChangeTrackingDestination || busy} onClick={() => void chooseTikTokTracking()}>Use TikTok for Purchase tracking</button>
               </div>
             ) : null}
           </>
