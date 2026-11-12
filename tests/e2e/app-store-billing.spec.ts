@@ -127,3 +127,69 @@ test("the first CDN script initializes authentication and survives client naviga
   expect(loads).toBe(1);
   expect(errors).toEqual([]);
 });
+
+test("a Shopify verification 503 still lets the owner open hosted plan management", async ({ page }) => {
+  const portal = "https://admin.shopify.com/store/test/charges/stride/pricing_plans";
+  await installSignedInApiMock(page, {
+    "GET /v1/stores/store_test_1/billing": {
+      status: 503,
+      json: { code: "SHOPIFY_PLAN_CONFIGURATION_MISMATCH", message: "Shopify plan verification failed" },
+    },
+    "GET /v1/stores/store_test_1/billing/portal": {
+      json: { mode: "SHOPIFY_APP_PRICING", url: portal, message: "Managed by Shopify" },
+    },
+  });
+  await page.addInitScript(() => {
+    window.open = (url, target) => {
+      (window as unknown as { planNavigation: { url: string; target: string } }).planNavigation = {
+        url: String(url), target: String(target),
+      };
+      return null;
+    };
+  });
+  await page.goto("/app/billing");
+  await expect(page.getByText("Your subscription could not be confirmed.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Retry billing" })).toBeVisible();
+  await page.getByRole("button", { name: "Manage plan in Shopify" }).click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { planNavigation?: unknown }).planNavigation))
+    .toEqual({ url: portal, target: "_top" });
+
+  await page.goto("/app/settings");
+  await expect(page.getByText("Your plan could not be loaded.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Manage plan in Shopify" })).toBeVisible();
+  await page.getByRole("button", { name: "Manage plan in Shopify" }).click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { planNavigation?: unknown }).planNavigation))
+    .toEqual({ url: portal, target: "_top" });
+});
+
+test("a failed billing refresh does not present stale trial state as confirmed", async ({ page }) => {
+  let failVerification = false;
+  await installSignedInApiMock(page, {
+    "GET /v1/stores/store_test_1/billing": () => failVerification
+      ? { status: 503, json: { code: "SHOPIFY_BILLING_UNAVAILABLE", message: "Shopify verification temporarily unavailable" } }
+      : { json: { ...shopifyBilling, status: "ACTIVE", accessActive: true, trial: { ...testBillingState.trial, active: true } } },
+    "GET /v1/stores/store_test_1/billing/portal": {
+      json: { mode: "SHOPIFY_APP_PRICING", url: "https://admin.shopify.com/store/test/charges/stride/pricing_plans", message: "Managed by Shopify" },
+    },
+  });
+  await page.goto("/app/billing");
+  await expect(page.getByRole("heading", { name: "Your trial is active" })).toBeVisible();
+  failVerification = true;
+  await page.getByRole("button", { name: "Refresh subscription" }).click();
+  await expect(page.getByText("Your subscription could not be confirmed.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your trial is active" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Manage plan in Shopify" })).toBeVisible();
+});
+
+test("member cannot manage Shopify pricing when verification fails", async ({ page }) => {
+  await installSignedInApiMock(page, {
+    "GET /v1/stores": { json: { stores: [{ ...testStore, role: "MEMBER" }] } },
+    "GET /v1/stores/store_test_1/billing": {
+      status: 503, json: { code: "SHOPIFY_BILLING_UNAVAILABLE", message: "Shopify verification temporarily unavailable" },
+    },
+  });
+  await page.goto("/app/billing");
+  await expect(page.getByText("Your subscription could not be confirmed.")).toBeVisible();
+  await expect(page.getByText("Ask your store owner to manage the subscription in Shopify.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Manage plan in Shopify" })).toHaveCount(0);
+});

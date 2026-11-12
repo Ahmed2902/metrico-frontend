@@ -40,7 +40,8 @@ export function BillingScreen() {
     }
   }
 
-  const data = billing.data;
+  // A failed fresh verification must not present cached access as confirmed.
+  const data = billing.error ? null : billing.data;
   return (
     <div className="feature-page settings-page">
       <PageHeader
@@ -57,12 +58,26 @@ export function BillingScreen() {
           title="Your subscription could not be confirmed."
           description={billing.error}
           action={
-            <button
-              className="secondary-button"
-              onClick={() => void billing.reload()}
-            >
-              Retry billing
-            </button>
+            <div className="flex flex-wrap gap-3">
+              <button
+                className="secondary-button"
+                disabled={billing.loading}
+                onClick={() => void billing.reload()}
+              >
+                Retry billing
+              </button>
+              {canManage ? (
+                <button
+                  className="primary-button"
+                  disabled={busy}
+                  onClick={() => void managePlan()}
+                >
+                  {busy ? "Opening…" : "Manage plan in Shopify"}
+                </button>
+              ) : (
+                <p>Ask your store owner to manage the subscription in Shopify.</p>
+              )}
+            </div>
           }
         />
       ) : null}

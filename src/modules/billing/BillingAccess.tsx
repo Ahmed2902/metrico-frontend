@@ -37,7 +37,8 @@ export function PlanRouteGate({ children }: { children: ReactNode }) {
   const paidRoute = /^\/app\/(ads|mappings|product-ads)(\/|$)/.test(pathname) || pathname.startsWith("/app/intelligence/advertising");
   const aiRoute = pathname.startsWith("/app/developer/mcp");
   if (!paidRoute && !aiRoute) return children;
-  if (error || !billing || loading) return <StatePanel title={error ? "Plan access could not be checked." : "Checking your plan…"} description={error ?? undefined} />;
+  if (error) return <StatePanel tone="error" title="Plan access could not be checked." description={error} action={<Link className="primary-button" href="/app/billing">Review billing options</Link>} />;
+  if (!billing || loading) return <StatePanel title="Checking your plan…" />;
   if ((paidRoute && !advertising) || (aiRoute && !ai)) return <StatePanel eyebrow="PRO" title={aiRoute ? "AI assistants are included in Pro." : "Campaign and ad analytics are included in Pro."} description="Essentials includes Shopify reporting, storefront tracking, and TikTok Purchase tracking. Upgrade in Shopify to access Pro features." action={<Link className="primary-button" href="/app/settings">Manage plan in Shopify</Link>} />;
   return children;
 }

@@ -68,3 +68,36 @@ test('Essentials can select TikTok tracking after downgrading from a store with 
   assert.ok(!html.includes('1 ad channel'));
   assert.ok(!html.includes('All supported ad channels'));
 });
+
+test('failed verification offers billing recovery without opening cached Pro routes', () => {
+  plan = 'PRO';
+  path = '/app/ads/campaigns';
+  error = 'Shopify plan verification unavailable';
+  const html = render();
+  assert.ok(!html.includes('Protected report'));
+  assert.ok(html.includes('Plan access could not be checked.'));
+  assert.ok(html.includes('Review billing options'));
+  assert.ok(html.includes('href="/app/billing"'));
+  error = null;
+});
+
+test('feature gate fails closed on a failed refresh even when cached Pro entitlement exists', () => {
+  const featureGate = load('src/modules/billing/components/BillingFeatureGate.tsx', {
+    '@/shared/config/pricing': { STRIDE_PRICING: { essentials: '$49.99', pro: '$84.99' } },
+    'next/link': { __esModule: true, default: ({ children, ...props }) => React.createElement('a', props, children) },
+    '@/modules/billing/billing.api': {},
+    '@/modules/session/SessionProvider': { useSession: () => ({ store: { id: 'store' } }) },
+    '@/shared/components/ui/StatePanel': { StatePanel: ({ title, description, action }) => React.createElement('section', {}, title, description, action) },
+    '@/shared/hooks/useApiResource': { useApiResource: () => ({
+      data: { accessActive: true, entitlements: { visitorJourneys: true, advancedAttribution: true } },
+      loading: false, error: 'Shopify billing verification failed', reload() {},
+    }) },
+  });
+  const html = renderToStaticMarkup(React.createElement(featureGate.BillingFeatureGate, {
+    feature: 'VISITOR_JOURNEYS',
+  }, React.createElement('p', {}, 'Protected feature')));
+  assert.ok(!html.includes('Protected feature'));
+  assert.ok(html.includes('Metrico could not verify plan access.'));
+  assert.ok(html.includes('Review billing options'));
+  assert.ok(html.includes('href="/app/billing"'));
+});

@@ -59,7 +59,8 @@ export function SettingsScreen() {
   }
   if (!store) return null;
   const canManage = store.role === "OWNER" || store.role === "ADMIN";
-  const d = billing.data;
+  // A failed fresh read must not display a cached subscription as verified.
+  const d = billing.error ? null : billing.data;
   return (
     <WorkspacePage
       title="Settings & billing"
@@ -73,8 +74,16 @@ export function SettingsScreen() {
           <StatePanel
             tone="error"
             title="Your plan could not be loaded."
+            description="You can retry verification or open Shopify plan management without a confirmed billing read."
             action={
-              <button onClick={() => void billing.reload()}>Retry</button>
+              <div className="flex flex-wrap gap-3">
+                <button className="secondary-button" disabled={billing.loading} onClick={() => void billing.reload()}>Retry</button>
+                {canManage ? (
+                  <button className="primary-button" disabled={busy} onClick={() => void manage()}>{busy ? "Opening…" : "Manage plan in Shopify"}</button>
+                ) : (
+                  <p>Ask your store owner to manage the subscription in Shopify.</p>
+                )}
+              </div>
             }
           />
         ) : null}

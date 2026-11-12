@@ -25,10 +25,10 @@ export function BillingFeatureGate({
   );
 
   if (!store) return null;
+  if (billing.error) {
+    return <StatePanel tone="error" eyebrow="PLAN ACCESS" title="Metrico could not verify plan access." description={billing.error} action={<div className="flex flex-wrap gap-3"><button className="secondary-button" type="button" onClick={() => void billing.reload()}>Retry</button><Link className="primary-button" href="/app/billing">Review billing options</Link></div>} />;
+  }
   if (billing.loading || !billing.data) {
-    if (billing.error) {
-      return <StatePanel tone="error" eyebrow="PLAN ACCESS" title="Metrico could not verify plan access." description={billing.error} action={<button className="secondary-button" type="button" onClick={() => void billing.reload()}>Retry</button>} />;
-    }
     return <StatePanel eyebrow="PLAN ACCESS" title="Checking your Metrico plan…" />;
   }
 
