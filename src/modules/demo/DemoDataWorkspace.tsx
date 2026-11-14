@@ -52,6 +52,7 @@ export function DemoDataWorkspace({ children }: { children: ReactNode }) {
       "page",
       "productId",
       "variantId",
+      "locationId",
       "campaignId",
       "groupId",
       "ad",
@@ -68,6 +69,8 @@ export function DemoDataWorkspace({ children }: { children: ReactNode }) {
       target = target.startsWith("/app/orders/")
         ? "/app/orders"
         : "/app/collections";
+    if (/^\/app\/behavior\/(?:sessions|journeys)\/[^/]+$/.test(target))
+      target = "/app/behavior/sessions";
     router.replace(`${target}${query.size ? `?${query}` : ""}`, {
       scroll: false,
     });
@@ -136,3 +139,4 @@ export function DemoDataWorkspace({ children }: { children: ReactNode }) {
     </>
   );
 }
+

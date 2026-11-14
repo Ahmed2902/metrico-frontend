@@ -68,9 +68,18 @@ export function api<T>(path: string, init: RequestInit = {}, options: ApiOptions
   const canCoalesce = method === "GET" && init.body === undefined && init.signal === undefined;
   const request = () => execute<T>(path, init, options.retryOnUnauthorized !== false).then((result) => {
     if (mode === "demo" && supportsDemoRead(path)) {
-      const metadata = (result as { dataMode?: { mode?: string; simulated?: boolean; readOnly?: boolean } } | null)?.dataMode;
+      const envelope = result as { items?: unknown; dataMode?: { mode?: string; simulated?: boolean; readOnly?: boolean; responseShape?: string } } | null;
+      const metadata = envelope?.dataMode;
       if (metadata?.mode !== "DEMO" || metadata.simulated !== true || metadata.readOnly !== true) {
         throw new ApiRequestError("The server did not return labeled demo data. Switch to Live Data or retry after the backend is updated.", 502, "DEMO_RESPONSE_REQUIRED");
+      }
+      // Demo array endpoints carry their label in an envelope. Preserve the live API's
+      // array contract without unwrapping ordinary paginated reports that also have items.
+      if (metadata.responseShape === "ARRAY") {
+        if (!Array.isArray(envelope?.items)) {
+          throw new ApiRequestError("The server returned an invalid demo list.", 502, "DEMO_RESPONSE_REQUIRED");
+        }
+        return envelope.items as T;
       }
     }
     return result;
@@ -100,4 +109,5 @@ export function api<T>(path: string, init: RequestInit = {}, options: ApiOptions
 }
 
 export { ApiRequestError } from "./api-core";
+
 

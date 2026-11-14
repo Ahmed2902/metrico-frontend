@@ -104,7 +104,7 @@ export function AppSidebar({
         <section className="stride-nav-group">
           <span className="stride-v2-nav-label">Account</span>
           <div className="stride-v2-nav-list">
-            {utilityNav.filter((item) => item.href !== "/app/developer/mcp" || access.ai).map((item) => (
+            {utilityNav.map((item) => (
               <NavLink
                 key={item.href}
                 item={item}
@@ -168,3 +168,4 @@ function supportsPaidScope(href: string) {
     !href.startsWith("/app/integrations")
   );
 }
+
