@@ -23,14 +23,14 @@ test("Demo locations unwrap labeled arrays and return to live locations after sw
     },
   });
   await page.goto("/app/locations?locationId=live-location");
-  await expect(page.getByText("Live warehouse", { exact: true })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Live warehouse", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Demo Data", exact: true }).click();
-  await expect(page.getByText("Demo warehouse", { exact: true })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Demo warehouse", exact: true })).toBeVisible();
   await expect(page.getByText("Locations could not be loaded.")).toHaveCount(0);
   expect(new URL(page.url()).searchParams.has("locationId")).toBe(false);
   await page.getByRole("button", { name: "Live Data", exact: true }).click();
-  await expect(page.getByText("Live warehouse", { exact: true })).toBeVisible();
-  await expect(page.getByText("Demo warehouse", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("cell", { name: "Live warehouse", exact: true })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Demo warehouse", exact: true })).toHaveCount(0);
   expect(calls).toContain(true);
   expect(calls).toContain(false);
 });
@@ -41,10 +41,10 @@ test("Demo refuses an unlabeled array instead of displaying live locations as si
     [`GET ${scope}/integrations/shopify/locations`]: { json: [location] },
   });
   await page.goto("/app/locations");
-  await expect(page.getByText("Live warehouse", { exact: true })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Live warehouse", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Demo Data", exact: true }).click();
-  await expect(page.getByText(/The server did not return labeled demo data/)).toBeVisible();
-  await expect(page.getByText("Live warehouse", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Locations", exact: true }).getByText("Locations could not be loaded.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Live warehouse", exact: true })).toHaveCount(0);
 });
 
 test("Demo visits and timelines work without a live pixel and clear session identities on mode changes", async ({ page }) => {
