@@ -11,6 +11,7 @@ import { getBusinessPerformance, type BusinessPerformance } from "../business-pe
 import {
   dataQualityNotes,
   isEmpty,
+  readDay,
   readExpected,
   readMoney,
   stateRows,
@@ -57,7 +58,7 @@ function TrendChart({ points, currency }: { points: TrendPoint[]; currency: stri
           return (
             <g key={point.date}>
               <rect className={styles.bar} x={x} y={height - pad.bottom - h} width={barWidth} height={Math.max(h, point.amount > 0 ? 1 : 0)} rx={2}>
-                <title>{`${formatDate(point.date)}: ${formatMoney(point.amount, currency)}`}</title>
+                <title>{`${formatDate(point.date)}: ${readDay(point, (amount) => formatMoney(amount, currency)).text}`}</title>
               </rect>
               {index % labelEvery === 0 ? (
                 <text className={styles.tick} x={x + barWidth / 2} y={height - 6} textAnchor="middle">
@@ -85,8 +86,10 @@ function TrendChart({ points, currency }: { points: TrendPoint[]; currency: stri
                   <th scope="row">{formatDate(point.date)}</th>
                   <td className={styles.num}>{formatNumber(point.orders)}</td>
                   <td className={styles.num}>
-                    {formatMoney(point.amount, currency)}
-                    {point.unknownOrders > 0 ? ` + ${point.unknownOrders} unknown` : ""}
+                    {(() => {
+                      const day = readDay(point, (amount) => formatMoney(amount, currency));
+                      return day.known && day.unknownOrders > 0 ? `${day.text} + ${day.unknownOrders} unknown` : day.text;
+                    })()}
                   </td>
                 </tr>
               ))}

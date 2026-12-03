@@ -67,6 +67,17 @@ test('only Owner or Admin can submit; others are told who can', () => {
   assert.match(html, /Owner or Admin/);
 });
 
-test('renders nothing once self-serve is on', () => {
-  assert.equal(render({ mode: 'self_serve', request: null, canConnect: true }), '');
+test('renders nothing in self-serve when the backend does not allow connecting', () => {
+  assert.equal(render({ mode: 'self_serve', request: null, canConnect: false }), '');
+});
+
+test('self-serve mode still renders the connect action when the backend allows it', () => {
+  const html = renderToStaticMarkup(
+    React.createElement(MetaBetaAccessView, { access: { mode: 'self_serve', canConnect: true, request: null }, canManage: true, busy: false, error: null, onSubmit() {}, onWithdraw() {}, connectAction: React.createElement('button', {}, 'Connect Meta Ads') }),
+  );
+  assert.match(html, /Connect Meta Ads/);
+  const blocked = renderToStaticMarkup(
+    React.createElement(MetaBetaAccessView, { access: { mode: 'self_serve', canConnect: false, request: null }, canManage: true, busy: false, error: null, onSubmit() {}, onWithdraw() {}, connectAction: React.createElement('button', {}, 'Connect Meta Ads') }),
+  );
+  assert.equal(blocked, '');
 });

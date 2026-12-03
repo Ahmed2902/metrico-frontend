@@ -142,3 +142,16 @@ test('view shows an empty state with no orders instead of zeros', () => {
   const html = renderToStaticMarkup(React.createElement(BusinessPerformanceView, { data }));
   assert.match(html, /No orders in this period/);
 });
+
+test('a day with only missing amounts reads Unknown, not zero', () => {
+  assert.equal(model.readDay({ date: 'd', amount: 0, unknownOrders: 2, orders: 2 }, money).text, 'Unknown');
+  assert.equal(model.readDay({ date: 'd', amount: 0, unknownOrders: 0, orders: 0 }, money).text, '$0');
+  assert.equal(model.readDay({ date: 'd', amount: 50, unknownOrders: 1, orders: 2 }, money).text, '$50');
+});
+
+test('daily table shows Unknown for a day whose amounts are all missing', () => {
+  const data = base();
+  data.series.cohort = [{ date: '2026-11-02', byState: { ASSUMED: { orders: 1, amount: 0, unknownAmountOrders: 1 } }, expectedAmount: 0, expectedUnknownAmountOrders: 1 }];
+  const html = renderToStaticMarkup(React.createElement(BusinessPerformanceView, { data }));
+  assert.match(html, /<td>Unknown<\/td>/);
+});

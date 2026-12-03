@@ -72,6 +72,14 @@ export function stateRows(data: BusinessPerformance, format: (amount: number) =>
 
 export type TrendPoint = { date: string; amount: number; unknownOrders: number; orders: number };
 
+/** A day with only missing amounts is Unknown, not a currency zero. */
+export function readDay(point: TrendPoint, format: (amount: number) => string): MoneyReading {
+  if (point.amount === 0 && point.unknownOrders > 0) {
+    return { text: "Unknown", unknownOrders: point.unknownOrders, known: false };
+  }
+  return { text: format(point.amount), unknownOrders: point.unknownOrders, known: true };
+}
+
 export function trendPoints(buckets: TimelineBucket[]): TrendPoint[] {
   return [...buckets]
     .sort((a, b) => a.date.localeCompare(b.date))

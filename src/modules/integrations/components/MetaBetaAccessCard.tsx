@@ -47,8 +47,9 @@ export function MetaBetaAccessView({
   const [consent, setConsent] = useState(false);
   const status = access.request?.status ?? null;
 
-  // Self-serve means the temporary gate is off, so there is nothing to request.
-  if (access.mode === "self_serve") return null;
+  // Self-serve means the temporary gate is off, so there is nothing to request. The connection
+  // action still has to render, because this card is the only place the Meta panel is mounted.
+  if (access.mode === "self_serve") return access.canConnect ? <>{connectAction}</> : null;
 
   function submit(event: FormEvent) {
     event.preventDefault();
