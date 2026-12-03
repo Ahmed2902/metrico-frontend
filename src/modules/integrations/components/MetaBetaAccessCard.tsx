@@ -47,8 +47,9 @@ export function MetaBetaAccessView({
   const [consent, setConsent] = useState(false);
   const status = access.request?.status ?? null;
 
-  // Self-serve means the temporary gate is off, so there is nothing to request.
-  if (access.mode === "self_serve") return null;
+  // Self-serve means the temporary gate is off, so there is nothing to request. The connection
+  // action still has to render, because this card is the only place the Meta panel is mounted.
+  if (access.mode === "self_serve") return access.canConnect ? <>{connectAction}</> : null;
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -113,7 +114,7 @@ export function MetaBetaAccessView({
   );
 }
 
-/** Not mounted yet: restoring the Meta panel is AHM-138. Mount it above the Connect button then. */
+/** Mounted in IntegrationsScreen (AHM-138). The Meta panel is passed as `connectAction` and shown only when allowed. */
 export function MetaBetaAccessCard({ connectAction }: { connectAction?: React.ReactNode }) {
   const { store } = useSession();
   const canManage = store?.role === "OWNER" || store?.role === "ADMIN";

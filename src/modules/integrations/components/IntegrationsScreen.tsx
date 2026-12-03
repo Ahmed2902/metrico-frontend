@@ -17,7 +17,10 @@ import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { trackProductEvent } from "@/shared/lib/analytics";
 import { relativeTime } from "@/shared/lib/format";
-// MetaIntegrationPanel is intentionally unmounted for the TikTok-only review.
+// Meta stays behind the temporary manual beta gate (AHM-138): the request card is always shown, and
+// the Meta panel itself only appears once the backend says this store may connect (`canConnect`).
+import { MetaBetaAccessCard } from "./MetaBetaAccessCard";
+import { MetaIntegrationPanel } from "./MetaIntegrationPanel";
 import { ShopifySyncCard } from "./ShopifySyncCard";
 import { MerchantAction } from "./TrackingWorkspace";
 import styles from "../tracking-workspace.module.css";
@@ -327,6 +330,11 @@ export function IntegrationsScreen({
               <p>Connect Shopify first, then choose your TikTok ad account.</p>
             </section>
           )
+        ) : null}
+        {store && connected ? (
+          <section className={styles.card} key={`meta:${store.id}`}>
+            <MetaBetaAccessCard connectAction={<MetaIntegrationPanel />} />
+          </section>
         ) : null}
       </div>
       <SyncActivity />

@@ -11,7 +11,7 @@ const destination = {
   configJson: { deliveryMode: "SHADOW", adAccountId: "act_123" },
 };
 
-test("review connections hide Meta and Google even with existing saved accounts", async ({
+test("connections show only the Meta beta request, never the Meta connection or Google", async ({
   page,
 }) => {
   const requests: string[] = [];
@@ -47,6 +47,11 @@ test("review connections hide Meta and Google even with existing saved accounts"
   await expect(
     page.getByRole("button", { name: /Connect Meta|Connect Google/ }),
   ).toHaveCount(0);
+  // The beta request card is shown to everyone while Meta is invite-only (AHM-138).
+  await expect(page.getByTestId("meta-beta-access")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Request Meta Ads beta access" }),
+  ).toBeVisible();
   await page
     .getByRole("button", { name: "Connect TikTok", exact: true })
     .click();
@@ -55,7 +60,7 @@ test("review connections hide Meta and Google even with existing saved accounts"
       requests.some((url) => url.endsWith("/integrations/tiktok/install")),
     )
     .toBe(true);
-  expect(requests.some((url) => /integrations\/(meta|google)/.test(url))).toBe(
+  expect(requests.some((url) => /integrations\/google|integrations\/meta\/(install|status)/.test(url))).toBe(
     false,
   );
   await expect(

@@ -74,6 +74,12 @@ export const primaryNav: NavItem[] = [
   },
   { label: "AI Discovery", href: "/app/geo", icon: "spark" },
 ];
+/** Shown only for stores where the `canonical-finance-read` rollout flag is on. */
+export const businessPerformanceNav: NavItem = {
+  label: "Business performance",
+  href: "/app/business-performance",
+  icon: "analytics",
+};
 export const navGroups: NavGroup[] = [];
 export const utilityNav: NavItem[] = [
   { label: "Connections", href: "/app/integrations", icon: "integrations" },
@@ -124,6 +130,7 @@ export function childActive(pathname: string, href: string) {
 }
 
 export function primaryActiveHref(pathname: string) {
+  if (pathname.startsWith("/app/business-performance")) return "/app/business-performance";
   if (pathname.startsWith("/app/geo")) return "/app/geo";
   if (pathname.startsWith("/app/testing")) return "/app/testing";
   if (

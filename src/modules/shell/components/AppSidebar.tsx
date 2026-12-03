@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useBillingAccess } from "@/modules/billing/BillingAccess";
 import { usePathname, useSearchParams } from "next/navigation";
+import { useStoreFlag } from "@/shared/hooks/useStoreFlag";
 import {
+  businessPerformanceNav,
   primaryActiveHref,
   primaryNav,
   utilityNav,
@@ -36,6 +38,8 @@ export function AppSidebar({
   const searchParams = useSearchParams();
   const { theme } = useWorkspaceTheme();
   const activeHref = primaryActiveHref(pathname);
+  const financeRead = useStoreFlag("canonical-finance-read");
+  const workspaceNav = financeRead ? [primaryNav[0]!, businessPerformanceNav, ...primaryNav.slice(1)] : primaryNav;
 
   return (
     <aside
@@ -64,7 +68,7 @@ export function AppSidebar({
         <section className="stride-nav-group">
           <span className="stride-v2-nav-label">Workspace</span>
           <div className="stride-v2-nav-list">
-            {primaryNav.filter((item) => !item.href.startsWith("/app/ads") || access.advertising).map((item) => (
+            {workspaceNav.filter((item) => !item.href.startsWith("/app/ads") || access.advertising).map((item) => (
               <div key={item.href} className="merchant-sidebar-group">
                 <NavLink
                   item={item}
