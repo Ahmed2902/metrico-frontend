@@ -113,7 +113,7 @@ export function MetaBetaAccessView({
   );
 }
 
-/** Not mounted yet: restoring the Meta panel is AHM-138. Mount it above the Connect button then. */
+/** Mounted in IntegrationsScreen (AHM-138). The Meta panel is passed as `connectAction` and shown only when allowed. */
 export function MetaBetaAccessCard({ connectAction }: { connectAction?: React.ReactNode }) {
   const { store } = useSession();
   const canManage = store?.role === "OWNER" || store?.role === "ADMIN";
