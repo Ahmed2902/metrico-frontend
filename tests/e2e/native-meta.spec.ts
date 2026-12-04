@@ -11,12 +11,15 @@ const destination = {
   configJson: { deliveryMode: "SHADOW", adAccountId: "act_123" },
 };
 
-test("connections show the Meta beta request and Google Ads (Beta), never the Meta connection", async ({
+test("connections show the Meta beta request with an always-on Connect Meta, and Google Ads (Beta)", async ({
   page,
 }) => {
   const requests: string[] = [];
   page.on("request", (request) => requests.push(request.url()));
   await installSignedInApiMock(page, {
+    [`GET ${scope}/integrations/meta/status`]: {
+      json: { connected: false, configured: false, status: "DISCONNECTED", connection: null, adAccounts: [], catalogs: [] },
+    },
     [`GET ${scope}/integrations/google-ads/status`]: {
       json: { status: "DISCONNECTED", selectedCustomerIds: [] },
     },
@@ -44,10 +47,8 @@ test("connections show the Meta beta request and Google Ads (Beta), never the Me
   await expect(
     page.getByRole("region", { name: "TikTok connection", exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("region", { name: "Meta connection", exact: true }),
-  ).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /Connect Meta/ })).toHaveCount(0);
+  // Connect Meta is always offered; Meta itself rejects an account that was not invited as a tester.
+  await expect(page.getByRole("button", { name: "Connect Meta", exact: true })).toBeVisible();
   // Google Ads is restored as a connection-only Beta card (AHM-139). It is never an auto-connect.
   await expect(page.locator("#google-ads-integration")).toBeVisible();
   await expect(
@@ -58,6 +59,7 @@ test("connections show the Meta beta request and Google Ads (Beta), never the Me
   ).toBeVisible();
   // The beta request card is shown to everyone while Meta is invite-only (AHM-138).
   await expect(page.getByTestId("meta-beta-access")).toBeVisible();
+  await expect(page.getByLabel("Your Facebook ID")).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Request Meta Ads beta access" }),
   ).toBeVisible();
@@ -72,7 +74,7 @@ test("connections show the Meta beta request and Google Ads (Beta), never the Me
   // Google Ads may be read for its card, but nothing starts, writes or syncs without a click.
   expect(
     requests.some((url) =>
-      /integrations\/google-ads\/(install|configure|sync|disconnect)|integrations\/meta\/(install|status)/.test(url),
+      /integrations\/google-ads\/(install|configure|sync|disconnect)|integrations\/meta\/(install|configure|sync|disconnect)/.test(url),
     ),
   ).toBe(false);
   await expect(

@@ -18,7 +18,7 @@ import { useApiResource } from "@/shared/hooks/useApiResource";
 import { trackProductEvent } from "@/shared/lib/analytics";
 import { relativeTime } from "@/shared/lib/format";
 // Meta stays behind the temporary manual beta gate (AHM-138): the request card is always shown, and
-// the Meta panel itself only appears once the backend says this store may connect (`canConnect`).
+// Connect Meta is always shown; Meta itself rejects accounts that were not invited as testers.
 import { MetaBetaAccessCard } from "./MetaBetaAccessCard";
 import { MetaIntegrationPanel } from "./MetaIntegrationPanel";
 import { ShopifySyncCard } from "./ShopifySyncCard";

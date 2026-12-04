@@ -96,10 +96,11 @@ export function MetaBetaAccessView({
 
   // Self-serve means the temporary gate is off, so there is nothing to request. The connection
   // action still has to render, because this card is the only place the Meta panel is mounted.
-  if (access.mode === "self_serve") return access.canConnect ? <>{connectAction}</> : null;
+  if (access.mode === "self_serve") return <>{connectAction}</>;
 
-  const accepted = status === "ACCEPTED" && access.canConnect;
-  const showForm = canManage && status !== "ACCEPTED";
+  const accepted = status === "ACCEPTED";
+  // The form is always offered to an Owner or Admin, so a merchant can switch to another Facebook account.
+  const showForm = canManage;
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -109,7 +110,7 @@ export function MetaBetaAccessView({
   const form = (
     <form onSubmit={submit}>
       <label>
-        Your Facebook ID
+        {status ? "Facebook ID of the account you want to use" : "Your Facebook ID"}
         <input
           type="text"
           value={facebookId}
@@ -130,7 +131,7 @@ export function MetaBetaAccessView({
         this Facebook ID with Metrico for this purpose.
       </label>
       <button className="primary-button" type="submit" disabled={busy || !consent || !facebookId.trim()}>
-        {busy ? "Sending…" : "Request Meta Ads beta access"}
+        {busy ? "Sending…" : status ? "Send another request" : "Request Meta Ads beta access"}
       </button>
     </form>
   );
@@ -160,22 +161,20 @@ export function MetaBetaAccessView({
         </p>
       ) : null}
 
-      {accepted ? (
-        <>
-          <AcceptInvitationSteps />
-          {connectAction}
-        </>
-      ) : null}
+      {accepted ? <AcceptInvitationSteps /> : null}
 
-      {showForm && status === "PENDING" ? (
-        <div>
+      {/* Connect is never hidden: Meta itself shows an error page to an account that was not invited. */}
+      {connectAction}
+
+      {showForm ? (
+        <div data-testid="meta-beta-request">
           <p>
-            <strong>Sent the wrong ID? Send it again.</strong>
+            <strong>{status ? "Want to use a different Facebook account? Send another request." : "Request access"}</strong>
           </p>
+          {status === "PENDING" ? <p>Only the newest ID is kept, and we are notified again.</p> : null}
           {form}
         </div>
       ) : null}
-      {showForm && status !== "PENDING" ? form : null}
 
       {!canManage ? <p>Ask a store Owner or Admin to request access.</p> : null}
       {error ? <StatePanel tone="error" title="Request failed" description={error} /> : null}

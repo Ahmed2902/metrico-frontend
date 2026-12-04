@@ -150,7 +150,7 @@ export async function installApiMock(
       // Rollout flags default to off, matching the backend for a store with no flag rows.
       response = { json: { flags: { "canonical-finance-read": false } } };
     } else if (request.method() === "GET" && /^\/v1\/stores\/[^/]+\/integrations\/meta\/beta-access$/.test(url.pathname)) {
-      response = { json: { mode: "manual_beta", canConnect: false, request: null } };
+      response = { json: { mode: "manual_beta", request: null } };
     } else {
       response = {
         status: 404,
