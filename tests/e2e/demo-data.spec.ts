@@ -89,7 +89,7 @@ test("AI assistants remains discoverable on Essentials and explains its Pro requ
     [`GET ${scope}/billing`]: { json: { ...testBillingState, effectivePlan: "ESSENTIALS",
       entitlements: { ...testBillingState.entitlements, readOnlyMcp: false, productAds: false } } },
   });
-  await page.goto("/app/settings");
+  await page.goto("/app/integrations");
   await openWorkspaceNavigation(page);
   await page.getByRole("link", { name: "AI assistants", exact: true }).click();
   await expect(page.getByText("AI assistants are included in Pro.", { exact: true })).toBeVisible();
@@ -98,7 +98,7 @@ test("AI assistants remains discoverable on Essentials and explains its Pro requ
 
 test("Pro opens MCP setup from its sidebar link", async ({ page }) => {
   await setupApproved(page);
-  await page.goto("/app/settings");
+  await page.goto("/app/integrations");
   await openWorkspaceNavigation(page);
   await page.getByRole("link", { name: "AI assistants", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Connect your AI assistant", exact: true })).toBeVisible();

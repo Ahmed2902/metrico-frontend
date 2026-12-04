@@ -1,0 +1,209 @@
+/*
+ * Application route map (AHM-153). One place that says which of the eleven areas
+ * every /app route belongs to. The sidebar, the active-state logic and the redirect
+ * test all read this file.
+ *
+ * - AREAS: the final menu, in order, with sub-items where a screen has tabs.
+ * - REAL_ROUTES: routes that render a page.
+ * - LEGACY_REDIRECTS: old routes that redirect (the page file calls redirectWorkspace
+ *   with exactly this target). A test walks src/app/app and fails if a page is in neither list.
+ */
+
+export type NavIconName =
+  | "overview" | "analytics" | "spark" | "inventory" | "products" | "customers" | "collections"
+  | "orders" | "locations" | "ads" | "campaigns" | "creatives" | "matrix" | "reports"
+  | "quality" | "activity" | "integrations" | "settings";
+
+export type AreaId =
+  | "home" | "advisor" | "ads" | "tracking" | "products" | "customers"
+  | "money" | "orders" | "reports" | "connections" | "settings";
+
+export type AreaChild = { label: string; href: string; flag?: string };
+export type Area = {
+  id: AreaId;
+  label: string;
+  /** Canonical landing route of the area. */
+  href: string;
+  icon: NavIconName;
+  children?: AreaChild[];
+  /** Route prefixes (path segment boundary) that belong to this area. */
+  prefixes: string[];
+  /** The shell shows the shared filter bar on this area's pages. */
+  sharedFilters?: boolean;
+};
+
+export const AREAS: Area[] = [
+  { id: "home", label: "Home", href: "/app/overview", icon: "overview", prefixes: ["/app/overview"] },
+  { id: "advisor", label: "Advisor", href: "/app/advisor", icon: "spark", prefixes: ["/app/advisor"], sharedFilters: true },
+  {
+    id: "ads", label: "Ads", href: "/app/ads/campaigns", icon: "ads", prefixes: ["/app/ads"],
+    children: [
+      { label: "Campaigns", href: "/app/ads/campaigns" },
+      { label: "Ads", href: "/app/ads/ads" },
+    ],
+  },
+  {
+    id: "tracking", label: "Tracking", href: "/app/behavior/sessions", icon: "activity",
+    prefixes: ["/app/behavior", "/app/attribution", "/app/geo", "/app/tracking"],
+    children: [
+      { label: "Sessions", href: "/app/behavior/sessions" },
+      { label: "Attribution", href: "/app/attribution" },
+      { label: "AI discovery", href: "/app/geo" },
+    ],
+  },
+  {
+    id: "products", label: "Products", href: "/app/products", icon: "products", prefixes: ["/app/products", "/app/inventory"],
+    children: [
+      { label: "Products", href: "/app/products" },
+      { label: "Inventory", href: "/app/inventory" },
+    ],
+  },
+  { id: "customers", label: "Customers", href: "/app/customers", icon: "customers", prefixes: ["/app/customers"], sharedFilters: true },
+  {
+    id: "money", label: "Money", href: "/app/money", icon: "analytics", prefixes: ["/app/money", "/app/business-performance"], sharedFilters: true,
+    children: [
+      { label: "Overview", href: "/app/money" },
+      { label: "Business performance", href: "/app/business-performance", flag: "canonical-finance-read" },
+    ],
+  },
+  { id: "orders", label: "Orders", href: "/app/orders", icon: "orders", prefixes: ["/app/orders"] },
+  { id: "reports", label: "Reports", href: "/app/reports", icon: "reports", prefixes: ["/app/reports"] },
+  {
+    id: "connections", label: "Connections", href: "/app/integrations", icon: "integrations", prefixes: ["/app/integrations", "/app/developer"],
+    children: [
+      { label: "Store and ads", href: "/app/integrations" },
+      { label: "AI assistants", href: "/app/developer/mcp" },
+    ],
+  },
+  {
+    id: "settings", label: "Settings", href: "/app/settings", icon: "settings", prefixes: ["/app/settings", "/app/testing", "/app/design-system"],
+    children: [
+      { label: "Settings and billing", href: "/app/settings" },
+      { label: "Testing", href: "/app/testing" },
+    ],
+  },
+];
+
+/** Routes that render a page. Dynamic segments are written in brackets. */
+export const REAL_ROUTES: Record<string, AreaId> = {
+  "/app/overview": "home",
+  "/app/advisor": "advisor",
+  "/app/ads/campaigns": "ads",
+  "/app/ads/ads": "ads",
+  "/app/ads/ads/[adId]": "ads",
+  "/app/behavior/sessions": "tracking",
+  "/app/behavior/sessions/[sessionId]": "tracking",
+  "/app/attribution": "tracking",
+  "/app/geo": "tracking",
+  "/app/products": "products",
+  "/app/products/[productId]": "products",
+  "/app/inventory": "products",
+  "/app/customers": "customers",
+  "/app/money": "money",
+  "/app/business-performance": "money",
+  "/app/orders": "orders",
+  "/app/orders/[orderId]": "orders",
+  "/app/reports": "reports",
+  "/app/integrations": "connections",
+  "/app/developer/mcp": "connections",
+  "/app/settings": "settings",
+  "/app/testing": "settings",
+  "/app/design-system": "settings",
+};
+
+/**
+ * Old route -> new route. Targets keep the query string (redirectWorkspace).
+ * `/app/intelligence*`, `/app/recommendations`, `/app/insights` and `/app/reports/briefs`
+ * still land on Home, which holds the advice today; 01.5 (Advisor) retargets them to /app/advisor.
+ */
+export const LEGACY_REDIRECTS: Record<string, string> = {
+  "/app": "/app/overview",
+  "/app/activity": "/app/settings",
+  "/app/billing": "/app/settings",
+  "/app/settings/inventory": "/app/inventory",
+  "/app/settings/data-quality": "/app/integrations",
+  "/app/settings/data-quality/commerce": "/app/integrations",
+  "/app/settings/data-quality/advertising": "/app/integrations",
+  "/app/events": "/app/integrations",
+  "/app/locations": "/app/inventory",
+  "/app/inventory/availability": "/app/inventory",
+  "/app/analytics": "/app/reports",
+  "/app/analytics/overview": "/app/reports",
+  "/app/analytics/sales": "/app/reports",
+  "/app/analytics/acquisition": "/app/reports",
+  "/app/analytics/merchandising": "/app/reports",
+  "/app/analytics/performance": "/app/reports",
+  "/app/analytics/refunds": "/app/reports",
+  "/app/analytics/discounts": "/app/reports",
+  "/app/analytics/products": "/app/reports",
+  "/app/analytics/inventory": "/app/inventory",
+  "/app/reports/briefs": "/app/overview",
+  "/app/intelligence": "/app/overview",
+  "/app/intelligence/commerce": "/app/overview",
+  "/app/intelligence/opportunities": "/app/overview",
+  "/app/intelligence/risks": "/app/overview",
+  "/app/intelligence/advertising": "/app/overview",
+  "/app/intelligence/advertising/risks": "/app/overview",
+  "/app/intelligence/baskets": "/app/products",
+  "/app/intelligence/product-ads": "/app/products",
+  "/app/intelligence/product-ads/[productId]": "/app/products/[productId]",
+  "/app/recommendations": "/app/overview",
+  "/app/insights": "/app/overview",
+  "/app/products/[productId]/economics": "/app/products/[productId]",
+  "/app/collections": "/app/products",
+  "/app/collections/[collectionId]": "/app/products",
+  "/app/mappings": "/app/ads/ads",
+  "/app/ads": "/app/ads/campaigns",
+  "/app/ads/meta": "/app/ads/campaigns",
+  "/app/ads/tiktok": "/app/ads/campaigns",
+  "/app/ads/groups": "/app/ads/campaigns",
+  "/app/ads/ad-sets": "/app/ads/campaigns",
+  "/app/ads/ad-sets/[adSetId]": "/app/ads/campaigns",
+  "/app/ads/campaigns/[campaignId]": "/app/ads/campaigns",
+  "/app/ads/creatives": "/app/ads/ads",
+  "/app/ads/creatives/[creativeId]": "/app/ads/ads",
+  "/app/ads/mappings": "/app/ads/ads",
+  "/app/ads/product-links": "/app/ads/ads",
+  "/app/behavior": "/app/behavior/sessions",
+  "/app/behavior/journeys": "/app/behavior/sessions",
+  "/app/behavior/journeys/[anonymousVisitorId]": "/app/behavior/sessions",
+};
+
+function matches(pathname: string, prefix: string) {
+  return pathname === prefix || pathname.startsWith(`${prefix}/`);
+}
+
+export function areaForPath(pathname: string): Area {
+  const path = pathname.split("?")[0]!.replace(/\/+$/, "") || "/";
+  // Longest prefix wins so /app/ads/... never falls into a shorter match.
+  let best: { area: Area; length: number } | null = null;
+  for (const area of AREAS)
+    for (const prefix of area.prefixes)
+      if (matches(path, prefix) && (!best || prefix.length > best.length)) best = { area, length: prefix.length };
+  return best?.area ?? AREAS[0]!;
+}
+
+/** Turn a concrete path into its route pattern, e.g. /app/orders/123 -> /app/orders/[orderId]. */
+export function matchRoutePattern(pathname: string): string | null {
+  const path = pathname.split("?")[0]!.replace(/\/+$/, "") || "/";
+  for (const pattern of [...Object.keys(REAL_ROUTES), ...Object.keys(LEGACY_REDIRECTS)]) {
+    const regex = new RegExp(`^${pattern.replace(/\[[^\]]+\]/g, "[^/]+")}$`);
+    if (regex.test(path)) return pattern;
+  }
+  return null;
+}
+
+/** Where an old URL ends up (path only), or null when the URL is not a legacy route. */
+export function resolveLegacyRoute(pathname: string): string | null {
+  const pattern = matchRoutePattern(pathname);
+  if (!pattern || !(pattern in LEGACY_REDIRECTS)) return null;
+  const target = LEGACY_REDIRECTS[pattern]!;
+  const path = pathname.split("?")[0]!.replace(/\/+$/, "");
+  const values = [...path.matchAll(/[^/]+/g)].map((m) => m[0]);
+  const names = [...pattern.matchAll(/[^/]+/g)].map((m) => m[0]);
+  return target.replace(/\[[^\]]+\]/g, (token) => values[names.indexOf(token)] ?? token);
+}
+
+export function areaShowsSharedFilters(pathname: string) {
+  return Boolean(areaForPath(pathname).sharedFilters);
+}

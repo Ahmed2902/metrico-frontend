@@ -8,6 +8,7 @@ import { syncAllShopifyData } from "@/modules/shopify/shopify.api";
 import { relativeTime } from "@/shared/lib/format";
 import { useWorkspaceTheme } from "../workspace-theme";
 import { ShellIcon } from "./ShellIcon";
+import { StoreSwitcher } from "./StoreSwitcher";
 
 export function AppTopbar({
   navigationOpen = false,
@@ -113,15 +114,7 @@ export function AppTopbar({
       </button>
 
       <div className="stride-v2-topbar-context">
-        <span>
-          <i
-            className={
-              active ? "stride-v2-health-dot active" : "stride-v2-health-dot"
-            }
-            aria-hidden="true"
-          />
-          {store?.name ?? "Metrico workspace"}
-        </span>
+        <StoreSwitcher active={active} />
         <small aria-live="polite">{syncContext}</small>
       </div>
 

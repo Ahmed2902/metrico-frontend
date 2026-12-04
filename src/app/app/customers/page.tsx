@@ -1,11 +1,7 @@
-import {
-  redirectWorkspace,
-  type WorkspaceSearch,
-} from "@/shared/lib/workspace-redirect";
-export default async function Page({
-  searchParams,
-}: {
-  searchParams: WorkspaceSearch;
-}) {
-  return redirectWorkspace("/app/reports", searchParams);
+import { AreaPlaceholder } from "@/modules/shell/AreaPlaceholder";
+
+export const metadata = { title: "Customers" };
+
+export default function Page() {
+  return <AreaPlaceholder title="Customers" description="Aggregate customer analytics: new vs returning, repeat rate and lifetime value." />;
 }

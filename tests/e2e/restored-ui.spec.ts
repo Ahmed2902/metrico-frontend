@@ -34,7 +34,7 @@ test("neutral workspace retains light and dark themes and compact navigation", a
   await openWorkspaceNavigation(page);
   await expect(
     page
-      .getByRole("navigation", { name: "Commerce views" })
+      .getByRole("navigation", { name: "Products views" })
       .getByRole("link", { name: "Inventory", exact: true }),
   ).toBeVisible();
 });
