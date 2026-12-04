@@ -54,6 +54,8 @@ test('Accepted says so, explains accepting the tester invitation, then shows Con
   const html = render(req('ACCEPTED'));
   assert.match(html, /msg-ACCEPTED/);
   assert.match(html, /accept Meta&#x27;s tester invitation|accept Meta's tester invitation/);
+  assert.match(html, /Apps and Websites/);
+  assert.match(html, /Requests/);
   assert.match(html, /developers\.facebook\.com\/settings\/developer\/requests/);
   assert.match(html, /does not give access to an ad account/);
   assert.match(html, /Connect Meta/);

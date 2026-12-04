@@ -48,12 +48,17 @@ function AcceptInvitationSteps() {
       <p>
         <strong>Before you connect, accept Meta&apos;s tester invitation:</strong>
       </p>
+      <p>Use the Facebook account whose ID you sent us. Either way works:</p>
       <ol>
-        <li>Open Facebook, using the account whose ID you sent us. Meta sent you a notification and an email about being invited to test Metrico.</li>
         <li>
-          Can&apos;t find it? Open{" "}
+          <strong>On Facebook:</strong> open Facebook Settings (profile picture &rarr; Settings &amp; privacy &rarr;
+          Settings), go to <strong>Apps and Websites</strong>, scroll to <strong>Requests</strong>, find Metrico and
+          choose <strong>Accept</strong>. Meta may also have sent a notification or an email about it.
+        </li>
+        <li>
+          <strong>Or on Meta for Developers:</strong> open{" "}
           <a href={DEVELOPER_REQUESTS_URL} target="_blank" rel="noreferrer">
-            Meta for Developers &rarr; Developer requests
+            Developer requests
           </a>
           , find Metrico and choose Accept.
         </li>
