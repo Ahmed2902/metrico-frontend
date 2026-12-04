@@ -51,6 +51,7 @@ function renderSurface(file, exportName, googleAds) {
       noop,
     ],
     launchFeatures: flags,
+    activeAdChannels: flags,
     isLaunchProviderVisible,
     getGoogleAdsStatus: async () => {
       googleCalls += 1;
