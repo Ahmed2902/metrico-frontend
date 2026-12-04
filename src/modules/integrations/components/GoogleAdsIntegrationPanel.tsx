@@ -2,7 +2,7 @@
 
 import { openProviderAuthorization } from "@/modules/shopify/shopify-app";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   beginGoogleAdsInstall,
   configureGoogleAds,
@@ -76,6 +76,35 @@ export function GoogleAdsIntegrationPanel({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [syncResult, setSyncResult] = useState<GoogleAdsSyncResult | null>(null);
+  // Google opens in another tab, so this tab is not told when the merchant finishes. After
+  // starting authorization, re-read the connection status until it changes (or three minutes pass)
+  // and whenever the merchant comes back to this tab.
+  const [awaitingReturn, setAwaitingReturn] = useState(false);
+  const reloadStatus = useRef(status.reload);
+  reloadStatus.current = status.reload;
+  const statusAtStart = useRef<string | null>(null);
+  const returnedConnected = status.data?.status === "ACTIVE" && statusAtStart.current !== "ACTIVE";
+
+  useEffect(() => {
+    if (!awaitingReturn) return;
+    if (returnedConnected) {
+      setAwaitingReturn(false);
+      setNotice("Google Ads is connected. Discover your accounts and select the ones to include.");
+      return;
+    }
+    const poll = () => void reloadStatus.current();
+    const interval = window.setInterval(poll, 4000);
+    const stop = window.setTimeout(() => setAwaitingReturn(false), 180_000);
+    const onVisible = () => { if (document.visibilityState === "visible") poll(); };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", poll);
+    return () => {
+      window.clearInterval(interval);
+      window.clearTimeout(stop);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", poll);
+    };
+  }, [awaitingReturn, returnedConnected]);
 
   useEffect(() => {
     setSelectedCustomerIds(status.data?.selectedCustomerIds ?? []);
@@ -104,6 +133,9 @@ export function GoogleAdsIntegrationPanel({
     setNotice(null);
     try {
       await openProviderAuthorization(() => beginGoogleAdsInstall(store.id));
+      statusAtStart.current = status.data?.status ?? null;
+      setNotice("Finish connecting in the Google tab. This page updates by itself when you return.");
+      setAwaitingReturn(true);
       setBusy(null);
     } catch (requestError) {
       setError(describeGoogleAdsError(requestError, "Unable to start Google Ads authorization."));
