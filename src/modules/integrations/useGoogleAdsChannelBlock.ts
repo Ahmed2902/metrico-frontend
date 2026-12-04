@@ -54,8 +54,10 @@ export function useGoogleAdsChannelBlock(
     storeId ? `billing:${storeId}` : null,
     () => getBillingState(storeId!),
   );
+  // Follow the connection flag, not the reporting flag: once a merchant can connect Google Ads,
+  // the Essentials one-channel guard must see it or it would fail open.
   const google = useApiResource(
-    storeId && launchFeatures.googleAds ? `google-ads-status:${storeId}` : null,
+    storeId && launchFeatures.googleAdsConnection ? `google-ads-status:${storeId}` : null,
     () => getGoogleAdsStatus(storeId!),
   );
 
@@ -68,8 +70,8 @@ export function useGoogleAdsChannelBlock(
     billingHasData: Boolean(billing.data),
     maxAdChannels: billing.data?.entitlements.maxAdChannels,
     billingHasError: Boolean(billing.error),
-    googleHasData: !launchFeatures.googleAds || Boolean(google.data),
-    googleStatus: launchFeatures.googleAds ? google.data?.status : "DISCONNECTED",
+    googleHasData: !launchFeatures.googleAdsConnection || Boolean(google.data),
+    googleStatus: launchFeatures.googleAdsConnection ? google.data?.status : "DISCONNECTED",
     googleHasError: Boolean(google.error),
   });
 }

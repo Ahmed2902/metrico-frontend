@@ -208,7 +208,7 @@ export function GoogleAdsIntegrationPanel({
         <div className="integration-zone-marker" aria-hidden="true" />
         <div className="integration-zone-copy">
           <span>Paid-media evidence</span>
-          <h2>Google Ads</h2>
+          <h2>Google Ads (Beta)</h2>
           <p>Connect client accounts, sync Google-reported delivery and attribution, and keep Performance Max limitations explicit.</p>
         </div>
         <StatusBadge status={status.data?.status ?? "NOT CONNECTED"} />
@@ -221,7 +221,7 @@ export function GoogleAdsIntegrationPanel({
               <div className="provider-logo">G</div>
               <div>
                 <span>Provider account</span>
-                <h2>Google Ads</h2>
+                <h2>Google Ads (Beta)</h2>
                 <p>Provider conversions and conversion value are Google-attributed evidence, not Shopify orders or revenue.</p>
               </div>
             </div>

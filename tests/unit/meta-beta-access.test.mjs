@@ -22,43 +22,57 @@ const { MetaBetaAccessView } = load('src/modules/integrations/components/MetaBet
   '../meta-beta-access.api': {},
 });
 
+const connect = React.createElement('button', {}, 'Connect Meta');
 const render = (access, canManage = true, error = null) =>
   renderToStaticMarkup(
-    React.createElement(MetaBetaAccessView, { access, canManage, busy: false, error, onSubmit() {}, onWithdraw() {}, connectAction: React.createElement('button', {}, 'Connect Meta Ads') }),
+    React.createElement(MetaBetaAccessView, { access, canManage, busy: false, error, onSubmit() {}, connectAction: connect }),
   );
-const req = (status) => ({ mode: 'manual_beta', canConnect: status === 'ACCEPTED', request: { status, identifierKind: 'EMAIL', message: `msg-${status}`, submittedAt: '', updatedAt: '' } });
+const req = (status) => ({ mode: 'manual_beta', canConnect: status === 'ACCEPTED', request: { status, facebookId: '100012345678901', message: `msg-${status}`, submittedAt: '', updatedAt: '' } });
 
-test('first visit shows the request form with consent and the manual-invite explanation', () => {
+test('first visit asks for a Facebook ID, explains how to find it and needs consent', () => {
   const html = render({ mode: 'manual_beta', request: null, canConnect: false });
-  assert.match(html, /Request Meta Ads beta access/);
+  assert.match(html, /Your Facebook ID/);
+  assert.match(html, /How do I find my Facebook ID\?/);
+  assert.match(html, /profile\.php\?id=/);
   assert.match(html, /by hand/);
-  assert.match(html, /does not give access to an ad account/);
+  assert.match(html, /Request Meta Ads beta access/);
   assert.match(html, /type="checkbox"/);
-  assert.doesNotMatch(html, /Connect Meta Ads/);
+  assert.doesNotMatch(html, /Connect Meta/);
+  assert.doesNotMatch(html, /email or a Facebook User ID/i);
 });
 
-test('Pending and Invitation sent hide Connect and offer withdrawal', () => {
-  for (const status of ['PENDING', 'INVITATION_SENT']) {
-    const html = render(req(status));
-    assert.doesNotMatch(html, /Connect Meta Ads/);
-    assert.match(html, /Withdraw request/);
-    assert.doesNotMatch(html, /Request Meta Ads beta access/);
-  }
+test('Pending shows what was sent, hides Connect and lets the merchant send a corrected ID', () => {
+  const html = render(req('PENDING'));
+  assert.match(html, /msg-PENDING/);
+  assert.match(html, /100012345678901/);
+  assert.match(html, /Sent the wrong ID\?/);
+  assert.doesNotMatch(html, /Connect Meta/);
+  assert.doesNotMatch(html, /tester invitation/i);
 });
 
-test('Accepted shows Connect only because the backend says so', () => {
+test('Accepted says so, explains accepting the tester invitation, then shows Connect', () => {
   const html = render(req('ACCEPTED'));
-  assert.match(html, /Connect Meta Ads/);
-  const forged = { ...req('ACCEPTED'), canConnect: false };
-  assert.doesNotMatch(render(forged), /Connect Meta Ads/);
+  assert.match(html, /msg-ACCEPTED/);
+  assert.match(html, /accept Meta&#x27;s tester invitation|accept Meta's tester invitation/);
+  assert.match(html, /developers\.facebook\.com\/settings\/developer\/requests/);
+  assert.match(html, /does not give access to an ad account/);
+  assert.match(html, /Connect Meta/);
+  assert.ok(html.indexOf('tester invitation') < html.indexOf('Connect Meta'), 'instructions come before the button');
+  assert.doesNotMatch(html, /Request Meta Ads beta access/);
 });
 
-test('declined, withdrawn and expired never show Connect and show no internal notes', () => {
-  for (const status of ['DECLINED_BLOCKED', 'WITHDRAWN', 'EXPIRED']) {
-    const html = render(req(status));
-    assert.doesNotMatch(html, /Connect Meta Ads/);
-  }
-  assert.doesNotMatch(render(req('DECLINED_BLOCKED')), /reason|internal/i);
+test('Connect is shown only because the backend says so', () => {
+  const forged = { ...req('ACCEPTED'), canConnect: false };
+  const html = render(forged);
+  assert.doesNotMatch(html, /Connect Meta/);
+  assert.doesNotMatch(html, /tester invitation/i);
+});
+
+test('Declined offers a new request and never shows Connect', () => {
+  const html = render(req('DECLINED'));
+  assert.match(html, /Not approved/);
+  assert.match(html, /Request Meta Ads beta access/);
+  assert.doesNotMatch(html, /Connect Meta/);
 });
 
 test('only Owner or Admin can submit; others are told who can', () => {
@@ -72,12 +86,6 @@ test('renders nothing in self-serve when the backend does not allow connecting',
 });
 
 test('self-serve mode still renders the connect action when the backend allows it', () => {
-  const html = renderToStaticMarkup(
-    React.createElement(MetaBetaAccessView, { access: { mode: 'self_serve', canConnect: true, request: null }, canManage: true, busy: false, error: null, onSubmit() {}, onWithdraw() {}, connectAction: React.createElement('button', {}, 'Connect Meta Ads') }),
-  );
-  assert.match(html, /Connect Meta Ads/);
-  const blocked = renderToStaticMarkup(
-    React.createElement(MetaBetaAccessView, { access: { mode: 'self_serve', canConnect: false, request: null }, canManage: true, busy: false, error: null, onSubmit() {}, onWithdraw() {}, connectAction: React.createElement('button', {}, 'Connect Meta Ads') }),
-  );
-  assert.equal(blocked, '');
+  const html = render({ mode: 'self_serve', canConnect: true, request: null });
+  assert.match(html, /Connect Meta/);
 });

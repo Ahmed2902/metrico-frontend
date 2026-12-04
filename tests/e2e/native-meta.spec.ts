@@ -11,12 +11,15 @@ const destination = {
   configJson: { deliveryMode: "SHADOW", adAccountId: "act_123" },
 };
 
-test("connections show only the Meta beta request, never the Meta connection or Google", async ({
+test("connections show the Meta beta request and Google Ads (Beta), never the Meta connection", async ({
   page,
 }) => {
   const requests: string[] = [];
   page.on("request", (request) => requests.push(request.url()));
   await installSignedInApiMock(page, {
+    [`GET ${scope}/integrations/google-ads/status`]: {
+      json: { status: "DISCONNECTED", selectedCustomerIds: [] },
+    },
     [`POST ${scope}/integrations/tiktok/install`]: {
       status: 409,
       json: {
@@ -44,9 +47,15 @@ test("connections show only the Meta beta request, never the Meta connection or 
   await expect(
     page.getByRole("region", { name: "Meta connection", exact: true }),
   ).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Connect Meta/ })).toHaveCount(0);
+  // Google Ads is restored as a connection-only Beta card (AHM-139). It is never an auto-connect.
+  await expect(page.locator("#google-ads-integration")).toBeVisible();
   await expect(
-    page.getByRole("button", { name: /Connect Meta|Connect Google/ }),
-  ).toHaveCount(0);
+    page.getByRole("heading", { name: "Google Ads (Beta)", exact: true }),
+  ).toHaveCount(2);
+  await expect(
+    page.getByRole("button", { name: "Connect Google Ads" }),
+  ).toBeVisible();
   // The beta request card is shown to everyone while Meta is invite-only (AHM-138).
   await expect(page.getByTestId("meta-beta-access")).toBeVisible();
   await expect(
@@ -60,9 +69,12 @@ test("connections show only the Meta beta request, never the Meta connection or 
       requests.some((url) => url.endsWith("/integrations/tiktok/install")),
     )
     .toBe(true);
-  expect(requests.some((url) => /integrations\/google|integrations\/meta\/(install|status)/.test(url))).toBe(
-    false,
-  );
+  // Google Ads may be read for its card, but nothing starts, writes or syncs without a click.
+  expect(
+    requests.some((url) =>
+      /integrations\/google-ads\/(install|configure|sync|disconnect)|integrations\/meta\/(install|status)/.test(url),
+    ),
+  ).toBe(false);
   await expect(
     page.getByText("Meta was not connected.", { exact: true }),
   ).toHaveCount(0);

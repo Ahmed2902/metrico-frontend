@@ -41,7 +41,7 @@ test("Google Ads callback query cannot override the authenticated Shopify store"
   await expect(page.getByLabel("Selected store")).toHaveCount(0);
   await expect(page.locator(".app-sidebar")).toContainText(testStore.name);
   await expect(page.locator(".app-sidebar")).not.toContainText(secondStore.name);
-  await expect(page.getByRole("heading", { name: "Google Ads", exact: true }).last()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Google Ads (Beta)", exact: true }).last()).toBeVisible();
   await expect.poll(() => googleStatusStoreIds.length).toBeGreaterThan(0);
   expect(googleStatusStoreIds.every((storeId) => storeId === "store_test_1")).toBe(true);
 });

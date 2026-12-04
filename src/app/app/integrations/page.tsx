@@ -17,6 +17,11 @@ export default async function IntegrationsPage({
         shopify: value("shopify") === "connected",
         tiktok: value("tiktok") === "connected",
         tiktokError: value("tiktok") === "error" ? value("tiktokError") ?? "TIKTOK_OAUTH_FAILED" : undefined,
+        // The backend returns `provider=GOOGLE_ADS&status=connected|error&code=...`.
+        google: value("provider") === "GOOGLE_ADS" && value("status") === "connected",
+        googleError: value("provider") === "GOOGLE_ADS" && value("status") === "error"
+          ? value("code") ?? "GOOGLE_ADS_OAUTH_FAILED"
+          : undefined,
         storeId: value("storeId"),
         shop: value("shop"),
         onboarding: value("onboarding") === "1",

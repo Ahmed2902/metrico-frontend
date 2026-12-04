@@ -1,18 +1,14 @@
 import { api } from "@/shared/lib/api";
 
-export type MetaBetaStatus =
-  | "PENDING"
-  | "INVITATION_SENT"
-  | "ACCEPTED"
-  | "DECLINED_BLOCKED"
-  | "WITHDRAWN"
-  | "EXPIRED";
+/** Set by Metrico by hand once the merchant has been added as a Meta tester. */
+export type MetaBetaStatus = "PENDING" | "ACCEPTED" | "DECLINED";
 
 export type MetaBetaAccess = {
   mode: "manual_beta" | "self_serve";
   request: {
     status: MetaBetaStatus;
-    identifierKind: "EMAIL" | "FACEBOOK_USER_ID";
+    /** The merchant's own entry, shown back to them so a typo is easy to spot. */
+    facebookId: string | null;
     message: string;
     submittedAt: string;
     updatedAt: string;
@@ -27,14 +23,10 @@ export function getMetaBetaAccess(storeId: string) {
   return api<MetaBetaAccess>(path(storeId));
 }
 
-export function submitMetaBetaAccess(storeId: string, input: { identifier: string; consent: boolean }) {
+export function submitMetaBetaAccess(storeId: string, input: { facebookId: string; consent: boolean }) {
   return api<MetaBetaAccess>(path(storeId), {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(input),
   });
-}
-
-export function withdrawMetaBetaAccess(storeId: string) {
-  return api<MetaBetaAccess>(path(storeId, "/withdraw"), { method: "POST" });
 }
