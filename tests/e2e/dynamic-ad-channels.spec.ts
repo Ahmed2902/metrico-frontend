@@ -18,13 +18,22 @@ test("the marketing channel selector lists every connected channel, with All cha
   await expect(options(page)).toHaveText(["All channels", "Meta", "TikTok", "Google Ads"]);
 });
 
-test("a channel that is not connected is not offered", async ({ page }) => {
+test("Meta and Google Ads are not offered until connected; TikTok stays available", async ({ page }) => {
+  await open(page, {
+    metaConnection: null,
+    tiktokConnection: { status: "DISCONNECTED", lastSyncedAt: null },
+    googleAdsConnection: null,
+  });
+  await expect(options(page)).toHaveText(["TikTok"]);
+});
+
+test("a store that connected only Meta can pick Meta or TikTok", async ({ page }) => {
   await open(page, {
     metaConnection: active,
     tiktokConnection: { status: "DISCONNECTED", lastSyncedAt: null },
     googleAdsConnection: null,
   });
-  await expect(options(page)).toHaveText(["Meta"]);
+  await expect(options(page)).toHaveText(["All channels", "Meta", "TikTok"]);
 });
 
 test("Google Ads appears as soon as it is connected, without Meta", async ({ page }) => {

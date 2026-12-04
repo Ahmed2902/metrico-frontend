@@ -1,9 +1,11 @@
-// Which advertising channels a store can use in reporting, derived from what is actually connected.
-// This replaces the fixed "TikTok only" review-build scope: a channel appears in selectors and reports
-// as soon as the merchant has connected it, and disappears when it is disconnected.
+// Which advertising channels a store can use in reporting.
+// TikTok stays available as before (its empty states and connect prompts are part of the product).
+// Meta and Google Ads are added as soon as the merchant has connected them, and disappear when they
+// are disconnected. This replaces the fixed "TikTok only" review-build scope.
 //
 // `launchFeatures` in features.ts still decides which *connection cards* exist; this decides which
-// connected channels can be read and selected.
+// channels can be read and selected.
+import { launchFeatures } from "./features";
 
 export type AdChannelFeatures = { meta: boolean; tiktok: boolean; googleAds: boolean };
 
@@ -18,17 +20,16 @@ export type AdChannelStore = {
 const READABLE = new Set(["ACTIVE", "REAUTH_REQUIRED"]);
 const isReadable = (connection: ConnectionLike) => Boolean(connection && READABLE.has(connection.status));
 
-/** With nothing connected, keep the long-standing TikTok default so empty states stay familiar. */
-export const DEFAULT_AD_CHANNELS: AdChannelFeatures = { meta: false, tiktok: true, googleAds: false };
+/** With nothing connected, only TikTok is offered, as in the review build. */
+export const DEFAULT_AD_CHANNELS: AdChannelFeatures = { meta: false, tiktok: launchFeatures.tiktok, googleAds: false };
 
 export function adChannelsFromStore(store: AdChannelStore | null | undefined): AdChannelFeatures {
   if (!store) return DEFAULT_AD_CHANNELS;
-  const channels = {
+  return {
     meta: isReadable(store.metaConnection),
-    tiktok: isReadable(store.tiktokConnection),
+    tiktok: launchFeatures.tiktok || isReadable(store.tiktokConnection),
     googleAds: isReadable(store.googleAdsConnection),
   };
-  return channels.meta || channels.tiktok || channels.googleAds ? channels : DEFAULT_AD_CHANNELS;
 }
 
 export function countAdChannels(channels: AdChannelFeatures) {

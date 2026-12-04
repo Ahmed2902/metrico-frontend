@@ -29,9 +29,11 @@ export function currentAdvertisingProviderOptions() {
   );
 }
 
-/** With several channels the default is all of them; with one, that one. */
+/** TikTok stays the default view when it is offered, as before; otherwise the first connected channel. */
 export function defaultAdvertisingProvider(): AdvertisingProviderFilter {
-  return currentAdvertisingProviderOptions()[0]?.value ?? "TIKTOK";
+  const options = currentAdvertisingProviderOptions();
+  if (options.some((item) => item.value === "TIKTOK")) return "TIKTOK";
+  return options.find((item) => item.value !== "ALL")?.value ?? "TIKTOK";
 }
 
 export function advertisingProviderFromQuery(value: string | null): AdvertisingProviderFilter {

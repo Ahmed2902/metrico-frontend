@@ -9,13 +9,19 @@ function load(pathname) {
   new Function('module', 'exports', code)(m, m.exports);
   return m.exports;
 }
-const ch = load('src/shared/config/ad-channels.ts');
+const features = load('src/shared/config/features.ts');
+const ch = (() => {
+  const m = { exports: {} };
+  const code = ts.transpileModule(readFileSync('src/shared/config/ad-channels.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  new Function('require', 'module', 'exports', code)(() => features, m, m.exports);
+  return m.exports;
+})();
 const policy = load('src/modules/analytics/launch-advertising-policy.ts');
 const on = { status: 'ACTIVE' };
 
-test('only connected channels are enabled', () => {
-  assert.deepEqual(ch.adChannelsFromStore({ metaConnection: on, tiktokConnection: null, googleAdsConnection: on }), { meta: true, tiktok: false, googleAds: true });
-  assert.deepEqual(ch.adChannelsFromStore({ tiktokConnection: on }), { meta: false, tiktok: true, googleAds: false });
+test('Meta and Google Ads are enabled only while connected; TikTok stays available', () => {
+  assert.deepEqual(ch.adChannelsFromStore({ metaConnection: on, tiktokConnection: null, googleAdsConnection: on }), { meta: true, tiktok: true, googleAds: true });
+  assert.deepEqual(ch.adChannelsFromStore({ metaConnection: null, tiktokConnection: on }), { meta: false, tiktok: true, googleAds: false });
 });
 
 test('a connection that needs reauthorization still counts; a disconnected one does not', () => {
@@ -24,10 +30,10 @@ test('a connection that needs reauthorization still counts; a disconnected one d
   assert.equal(f.googleAds, false);
 });
 
-test('with nothing connected, or an older backend without Google, the TikTok default is kept', () => {
+test('with nothing connected, or an older backend without Google, only TikTok is offered', () => {
   assert.deepEqual(ch.adChannelsFromStore({}), ch.DEFAULT_AD_CHANNELS);
   assert.deepEqual(ch.adChannelsFromStore(null), ch.DEFAULT_AD_CHANNELS);
-  assert.deepEqual(ch.adChannelsFromStore({ tiktokConnection: on }), ch.DEFAULT_AD_CHANNELS);
+  assert.deepEqual(ch.DEFAULT_AD_CHANNELS, { meta: false, tiktok: true, googleAds: false });
 });
 
 test('the active channels follow the selected store at read time', () => {
