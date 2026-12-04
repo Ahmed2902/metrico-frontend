@@ -1,6 +1,7 @@
 "use client";
 
-import { marketingFeatures } from "@/shared/config/features";
+import { useSession } from "@/modules/session/SessionProvider";
+import { activeAdChannels, countAdChannels } from "@/shared/config/ad-channels";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 export type AdvertisingProviderFilter = "ALL" | "META" | "TIKTOK" | "GOOGLE_ADS";
@@ -12,18 +13,41 @@ const allProviders: Array<{ value: AdvertisingProviderFilter; label: string }> =
   { value: "GOOGLE_ADS", label: "Google Ads" },
 ];
 
-const providers = allProviders.filter(item => item.value === "TIKTOK" || (item.value === "META" && Boolean(marketingFeatures.meta)) || (item.value === "GOOGLE_ADS" && Boolean(marketingFeatures.googleAds)) || (item.value === "ALL" && (Boolean(marketingFeatures.meta) || Boolean(marketingFeatures.googleAds))));
+/**
+ * The channels the selected store has connected, in a stable order. "All channels" appears only when
+ * there is more than one to combine. Read at render time, so it follows the store.
+ */
+export function currentAdvertisingProviderOptions() {
+  const channels = { meta: activeAdChannels.meta, tiktok: activeAdChannels.tiktok, googleAds: activeAdChannels.googleAds };
+  const several = countAdChannels(channels) > 1;
+  return allProviders.filter(
+    (item) =>
+      (item.value === "ALL" && several) ||
+      (item.value === "META" && channels.meta) ||
+      (item.value === "TIKTOK" && channels.tiktok) ||
+      (item.value === "GOOGLE_ADS" && channels.googleAds),
+  );
+}
 
-export const advertisingProviderOptions = providers;
+/** TikTok stays the default view when it is offered, as before; otherwise the first connected channel. */
+export function defaultAdvertisingProvider(): AdvertisingProviderFilter {
+  const options = currentAdvertisingProviderOptions();
+  if (options.some((item) => item.value === "TIKTOK")) return "TIKTOK";
+  return options.find((item) => item.value !== "ALL")?.value ?? "TIKTOK";
+}
 
 export function advertisingProviderFromQuery(value: string | null): AdvertisingProviderFilter {
-  return providers.some(item => item.value === value) ? value as AdvertisingProviderFilter : "TIKTOK";
+  const options = currentAdvertisingProviderOptions();
+  return options.some((item) => item.value === value) ? (value as AdvertisingProviderFilter) : defaultAdvertisingProvider();
 }
 
 export function AdvertisingProviderScope({ provider }: { provider: AdvertisingProviderFilter }) {
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
+  // Re-render when the selected store (and so its connected channels) changes.
+  useSession();
+  const providers = currentAdvertisingProviderOptions();
 
   function selectProvider(next: AdvertisingProviderFilter) {
     const params = new URLSearchParams(searchParams.toString());

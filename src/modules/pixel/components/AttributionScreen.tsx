@@ -9,7 +9,7 @@ import {
 } from "../pixel-attribution.api";
 import { trafficName } from "../merchant-pixel";
 import { isLaunchProviderVisible } from "@/modules/analytics/launch-advertising-policy";
-import { marketingFeatures } from "@/shared/config/features";
+import { activeAdChannels as marketingFeatures } from "@/shared/config/ad-channels";
 import {
   WorkspacePage,
   MetricStrip,

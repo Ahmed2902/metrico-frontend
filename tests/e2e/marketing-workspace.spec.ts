@@ -346,14 +346,16 @@ test("page targets save a URL without assigning a product", async ({
   page,
 }) => {
   const calls = await setup(page, { linked: false });
-  await page.goto("/app/ads/product-links?provider=META");
+  // Google Ads is not connected in this fixture, so a URL asking for it falls back to TikTok.
+  await page.goto("/app/ads/product-links?provider=GOOGLE_ADS");
   await page
     .getByRole("button", { name: "Edit destination", exact: true })
     .click();
   await expect(page.getByLabel("Marketing channel")).toHaveValue("TIKTOK");
+  // Meta is connected in this fixture, so it is offered next to TikTok; Google Ads is not.
   await expect(
     page.getByLabel("Marketing channel").locator("option"),
-  ).toHaveText(["TikTok"]);
+  ).toHaveText(["All channels", "Meta", "TikTok"]);
   await page.getByRole("button", { name: "Landing page", exact: true }).click();
   await page
     .getByLabel("Ad landing page URL")
