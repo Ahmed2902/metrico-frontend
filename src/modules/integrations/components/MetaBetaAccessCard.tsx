@@ -22,8 +22,10 @@ const DEVELOPER_REQUESTS_URL = "https://developers.facebook.com/settings/develop
 
 function FindFacebookId() {
   return (
-    <details data-testid="meta-beta-find-id">
-      <summary>How do I find my Facebook ID?</summary>
+    <div data-testid="meta-beta-find-id">
+      <p>
+        <strong>How do I find my Facebook ID?</strong>
+      </p>
       <ol>
         <li>Log in to facebook.com with the personal account you use to manage your ad account.</li>
         <li>Click your profile picture, then open your profile.</li>
@@ -37,7 +39,7 @@ function FindFacebookId() {
         </li>
       </ol>
       <p>Never enter your password, an access token or an app secret.</p>
-    </details>
+    </div>
   );
 }
 
@@ -166,10 +168,12 @@ export function MetaBetaAccessView({
       ) : null}
 
       {showForm && status === "PENDING" ? (
-        <details>
-          <summary>Sent the wrong ID? Send it again</summary>
+        <div>
+          <p>
+            <strong>Sent the wrong ID? Send it again.</strong>
+          </p>
           {form}
-        </details>
+        </div>
       ) : null}
       {showForm && status !== "PENDING" ? form : null}
 
