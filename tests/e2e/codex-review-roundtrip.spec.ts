@@ -143,7 +143,7 @@ test("single-currency Meta overview keeps its selected period and does not show 
 
   await page.getByLabel("Analytics period").selectOption("LAST_7");
   await expect(page).toHaveURL(/days=7/);
-  const marketingViews = page.getByRole("navigation", { name: "Marketing views" });
+  const marketingViews = page.getByRole("navigation", { name: "Ads views" });
   const campaignsHref = await marketingViews.getByRole("link", { name: "Campaigns", exact: true }).getAttribute("href");
   expect(new URL(campaignsHref!, "http://stride.test").searchParams.get("days")).toBe("7");
 });

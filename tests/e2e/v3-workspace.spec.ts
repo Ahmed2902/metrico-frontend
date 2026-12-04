@@ -330,7 +330,7 @@ test("V3 primary navigation exposes consolidated merchant jobs and Commerce work
   await expect(page).toHaveURL(/\/app\/products$/);
   await expect(sidebar.getByRole("link", { name: "Collections", exact: true })).toHaveCount(0);
 
-  const commerceViews = page.getByRole("navigation", { name: "Commerce views" });
+  const commerceViews = page.getByRole("navigation", { name: "Products views" });
   for (const view of ["Products", "Collections", "Inventory", "Orders", "Locations"]) {
     await expect(commerceViews.getByRole("link", { name: view, exact: true })).toBeVisible();
   }
