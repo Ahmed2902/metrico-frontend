@@ -1,6 +1,6 @@
 "use client";
 
-import { advertisingProviderOptions } from "@/modules/ads/components/AdvertisingProviderScope";
+import { currentAdvertisingProviderOptions } from "@/modules/ads/components/AdvertisingProviderScope";
 
 import { useEffect, useRef, type ReactNode } from "react";
 import {
@@ -76,7 +76,7 @@ export function IntelligenceHeader({
           >
             {(scope.mode === "demo"
               ? ["TIKTOK"]
-              : advertisingProviderOptions.map(item => item.value)
+              : currentAdvertisingProviderOptions().map(item => item.value)
             ).map((value) => (
               <option key={value} value={value}>
                 {channelName(value)}

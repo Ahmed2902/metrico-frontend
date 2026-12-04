@@ -1,5 +1,5 @@
 "use client";
-import { marketingFeatures } from "@/shared/config/features";
+import { activeAdChannels as marketingFeatures } from "@/shared/config/ad-channels";
 import { isLaunchProviderVisible } from "../launch-advertising-policy";
 import { useState } from "react";
 import { useSession } from "@/modules/session/SessionProvider";

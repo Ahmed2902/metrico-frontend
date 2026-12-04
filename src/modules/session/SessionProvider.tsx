@@ -1,6 +1,7 @@
 "use client";
 
 import { useDemoData } from "@/modules/demo/DemoDataContext";
+import { adChannelsFromStore, setActiveAdChannels } from "@/shared/config/ad-channels";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 import type { AuthUser, RegisterInput, RegisterResult } from "@/modules/auth/auth.api";
@@ -173,6 +174,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     // Production store identity comes from Shopify. Local development is intentionally pinned
     // to the one Store selected by the backend auto-session resolver.
   }, []);
+
+  // Set before any child renders so the reporting layer reads the selected store's connected channels.
+  setActiveAdChannels(adChannelsFromStore(stores[0] ?? null));
 
   const value = useMemo<SessionContextValue>(() => ({
     ready,

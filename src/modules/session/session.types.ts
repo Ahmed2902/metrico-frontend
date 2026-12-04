@@ -23,5 +23,7 @@ export type SessionStore = {
   shopifyConnection: SessionConnection | null;
   metaConnection: SessionConnection | null;
   tiktokConnection: SessionConnection | null;
+  /** Added with the dynamic ad-channel scope. Older backends omit it, which reads as not connected. */
+  googleAdsConnection?: SessionConnection | null;
   pixelInstallation: SessionPixelInstallation | null;
 };

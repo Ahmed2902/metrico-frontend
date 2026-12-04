@@ -22,7 +22,7 @@ import {
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import {
-  advertisingProviderOptions,
+  currentAdvertisingProviderOptions,
   advertisingProviderFromQuery,
   type AdvertisingProviderFilter,
 } from "./AdvertisingProviderScope";
@@ -171,7 +171,7 @@ export function MarketingHeader({
         >
           {(scope.mode === "demo"
             ? ["TIKTOK"]
-            : advertisingProviderOptions.map((item) => item.value)
+            : currentAdvertisingProviderOptions().map((item) => item.value)
           ).map((value) => (
             <option key={value} value={value}>
               {channelName(value)}

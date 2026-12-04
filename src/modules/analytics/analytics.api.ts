@@ -1,4 +1,4 @@
-import { marketingFeatures as launchFeatures } from "@/shared/config/features";
+import { activeAdChannels as launchFeatures } from "@/shared/config/ad-channels";
 import {
   assertLaunchProviderQuery,
   launchAdvertisingResponse,

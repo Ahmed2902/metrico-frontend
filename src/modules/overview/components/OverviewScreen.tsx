@@ -18,7 +18,7 @@ import {
   useMarketingScope,
   channelName,
 } from "@/modules/ads/components/MarketingWorkspace";
-import { advertisingProviderOptions } from "@/modules/ads/components/AdvertisingProviderScope";
+import { currentAdvertisingProviderOptions } from "@/modules/ads/components/AdvertisingProviderScope";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import {
   WorkspacePage,
@@ -119,7 +119,7 @@ export function OverviewScreen() {
             value={scope.provider}
             onChange={(e) => scope.update({ provider: e.target.value }, true)}
           >
-            {advertisingProviderOptions.map((p) => (
+            {currentAdvertisingProviderOptions().map((p) => (
               <option key={p.value} value={p.value}>
                 {p.label}
               </option>
