@@ -13,8 +13,6 @@ export type MetaBetaAccess = {
     submittedAt: string;
     updatedAt: string;
   } | null;
-  /** True only when the backend allows starting Meta OAuth now. */
-  canConnect: boolean;
 };
 
 const path = (storeId: string, suffix = "") => `/v1/stores/${storeId}/integrations/meta/beta-access${suffix}`;
