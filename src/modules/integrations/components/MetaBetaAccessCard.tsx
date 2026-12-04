@@ -8,22 +8,71 @@ import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useStoreResource } from "@/shared/hooks/useStoreResource";
 import {
   submitMetaBetaAccess,
-  withdrawMetaBetaAccess,
   type MetaBetaAccess,
   type MetaBetaStatus,
 } from "../meta-beta-access.api";
 
 const LABEL: Record<MetaBetaStatus, string> = {
   PENDING: "Pending",
-  INVITATION_SENT: "Invitation sent",
   ACCEPTED: "Accepted",
-  DECLINED_BLOCKED: "Not approved",
-  WITHDRAWN: "Withdrawn",
-  EXPIRED: "Expired",
+  DECLINED: "Not approved",
 };
 
-/** Merchants may open the form again after these end states. */
-const CAN_REQUEST: ReadonlyArray<MetaBetaStatus | null> = [null, "DECLINED_BLOCKED", "WITHDRAWN", "EXPIRED"];
+const DEVELOPER_REQUESTS_URL = "https://developers.facebook.com/settings/developer/requests/";
+
+function FindFacebookId() {
+  return (
+    <div data-testid="meta-beta-find-id">
+      <p>
+        <strong>How do I find my Facebook ID?</strong>
+      </p>
+      <ol>
+        <li>Log in to facebook.com with the personal account you use to manage your ad account.</li>
+        <li>Click your profile picture, then open your profile.</li>
+        <li>
+          Look at the address in your browser. If it looks like <code>facebook.com/profile.php?id=1000…</code>, the number
+          after <code>id=</code> is your Facebook ID.
+        </li>
+        <li>
+          If it shows your name instead, such as <code>facebook.com/jane.doe</code>, paste that whole link below. We accept
+          the link or your username as well as the number.
+        </li>
+      </ol>
+      <p>Never enter your password, an access token or an app secret.</p>
+    </div>
+  );
+}
+
+/** Shown once Metrico has added the merchant as a Meta tester. They must accept before OAuth works. */
+function AcceptInvitationSteps() {
+  return (
+    <div data-testid="meta-beta-accept-steps">
+      <p>
+        <strong>Before you connect, accept Meta&apos;s tester invitation:</strong>
+      </p>
+      <p>Use the Facebook account whose ID you sent us. Either way works:</p>
+      <ol>
+        <li>
+          <strong>On Facebook:</strong> open Facebook Settings (profile picture &rarr; Settings &amp; privacy &rarr;
+          Settings), go to <strong>Apps and Websites</strong>, scroll to <strong>Requests</strong>, find Metrico and
+          choose <strong>Accept</strong>. Meta may also have sent a notification or an email about it.
+        </li>
+        <li>
+          <strong>Or on Meta for Developers:</strong> open{" "}
+          <a href={DEVELOPER_REQUESTS_URL} target="_blank" rel="noreferrer">
+            Developer requests
+          </a>
+          , find Metrico and choose Accept.
+        </li>
+        <li>Come back here and choose Connect Meta, signing in with that same Facebook account.</li>
+      </ol>
+      <p>
+        Accepting only lets you try Metrico. It does not give access to an ad account, so you still need existing
+        permission on the ad account you want to connect.
+      </p>
+    </div>
+  );
+}
 
 export function MetaBetaAccessView({
   access,
@@ -31,19 +80,17 @@ export function MetaBetaAccessView({
   busy,
   error,
   onSubmit,
-  onWithdraw,
   connectAction,
 }: {
   access: MetaBetaAccess;
   canManage: boolean;
   busy: boolean;
   error: string | null;
-  onSubmit: (input: { identifier: string; consent: boolean }) => void;
-  onWithdraw: () => void;
-  /** The existing Connect Meta Ads button. It is rendered only once the backend allows it. */
+  onSubmit: (input: { facebookId: string; consent: boolean }) => void;
+  /** The existing Connect Meta button. It is rendered only once the backend allows it. */
   connectAction?: React.ReactNode;
 }) {
-  const [identifier, setIdentifier] = useState("");
+  const [facebookId, setFacebookId] = useState("");
   const [consent, setConsent] = useState(false);
   const status = access.request?.status ?? null;
 
@@ -51,10 +98,42 @@ export function MetaBetaAccessView({
   // action still has to render, because this card is the only place the Meta panel is mounted.
   if (access.mode === "self_serve") return access.canConnect ? <>{connectAction}</> : null;
 
+  const accepted = status === "ACCEPTED" && access.canConnect;
+  const showForm = canManage && status !== "ACCEPTED";
+
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (consent && identifier.trim()) onSubmit({ identifier: identifier.trim(), consent });
+    if (consent && facebookId.trim()) onSubmit({ facebookId: facebookId.trim(), consent });
   }
+
+  const form = (
+    <form onSubmit={submit}>
+      <label>
+        Your Facebook ID
+        <input
+          type="text"
+          value={facebookId}
+          maxLength={300}
+          autoComplete="off"
+          placeholder="1000123456789 or facebook.com/profile.php?id=…"
+          onChange={(event) => setFacebookId(event.target.value)}
+          required
+        />
+      </label>
+      <FindFacebookId />
+      <p>
+        We use this only to add you to our restricted Meta beta app. A Metrico team member does this by hand, so it can take
+        some time. Meta then sends you its own invitation, which you must accept before you connect.
+      </p>
+      <label>
+        <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} /> I agree to share
+        this Facebook ID with Metrico for this purpose.
+      </label>
+      <button className="primary-button" type="submit" disabled={busy || !consent || !facebookId.trim()}>
+        {busy ? "Sending…" : "Request Meta Ads beta access"}
+      </button>
+    </form>
+  );
 
   return (
     <section aria-labelledby="meta-beta-title" data-testid="meta-beta-access">
@@ -63,50 +142,40 @@ export function MetaBetaAccessView({
       </h3>
 
       {status ? (
-        <p>
-          <StatusBadge status={LABEL[status]} tone={status === "ACCEPTED" ? "good" : status === "DECLINED_BLOCKED" ? "danger" : "neutral"} />{" "}
+        <p role="status">
+          <StatusBadge
+            status={LABEL[status]}
+            tone={status === "ACCEPTED" ? "good" : status === "DECLINED" ? "danger" : "neutral"}
+          />{" "}
           {access.request?.message}
         </p>
       ) : (
-        <p>Meta Ads is invite-only while we complete Meta&apos;s approvals. Request access to join the beta.</p>
+        <p>Meta Ads is invite-only while we complete Meta&apos;s approvals. Send us your Facebook ID to join the beta.</p>
       )}
 
-      {access.canConnect ? connectAction : null}
-
-      {canManage && status && (status === "PENDING" || status === "INVITATION_SENT") ? (
-        <button className="secondary-button" type="button" disabled={busy} onClick={onWithdraw}>
-          Withdraw request
-        </button>
+      {status === "PENDING" && access.request?.facebookId ? (
+        <p>
+          We received the ID <code>{access.request.facebookId}</code>. Reload this page later to see whether you have been
+          accepted.
+        </p>
       ) : null}
 
-      {canManage && CAN_REQUEST.includes(status) ? (
-        <form onSubmit={submit}>
-          <label>
-            Facebook account email or Facebook User ID
-            <input
-              type="text"
-              value={identifier}
-              maxLength={320}
-              autoComplete="off"
-              onChange={(event) => setIdentifier(event.target.value)}
-              required
-            />
-          </label>
+      {accepted ? (
+        <>
+          <AcceptInvitationSteps />
+          {connectAction}
+        </>
+      ) : null}
+
+      {showForm && status === "PENDING" ? (
+        <div>
           <p>
-            We use this only to request access to our restricted Meta beta app. A Metrico team member sends the invitation
-            in Meta for Developers by hand, so it can take some time. Meta then sends you its own invitation, which you must
-            accept. Accepting it does not give access to an ad account: you still connect with Meta and need existing
-            permission on the ad account. Never enter a password, access token or app secret here.
+            <strong>Sent the wrong ID? Send it again.</strong>
           </p>
-          <label>
-            <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} /> I agree to
-            share this identifier for this purpose.
-          </label>
-          <button className="primary-button" type="submit" disabled={busy || !consent || !identifier.trim()}>
-            Request Meta Ads beta access
-          </button>
-        </form>
+          {form}
+        </div>
       ) : null}
+      {showForm && status !== "PENDING" ? form : null}
 
       {!canManage ? <p>Ask a store Owner or Admin to request access.</p> : null}
       {error ? <StatePanel tone="error" title="Request failed" description={error} /> : null}
@@ -147,7 +216,6 @@ export function MetaBetaAccessCard({ connectAction }: { connectAction?: React.Re
       busy={busy}
       error={error}
       onSubmit={(input) => void run(() => submitMetaBetaAccess(store.id, input))}
-      onWithdraw={() => void run(() => withdrawMetaBetaAccess(store.id))}
       connectAction={connectAction}
     />
   );

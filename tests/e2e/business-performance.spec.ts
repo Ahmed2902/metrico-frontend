@@ -102,11 +102,11 @@ test("API errors can be retried", async ({ page }) => {
 test("Meta beta request card is visible for everyone on Connections", async ({ page }) => {
   await installSignedInApiMock(page, {
     [`GET ${scope}/integrations/tiktok/status`]: { json: { status: "DISCONNECTED", selectedAdvertiserIds: [], selectedCatalogIds: [], scopes: [] } },
-    [`GET ${scope}/integrations/meta/beta-access`]: { json: { mode: "manual_beta", canConnect: false, request: { status: "INVITATION_SENT", identifierKind: "EMAIL", message: "Check Facebook for your invitation.", submittedAt: "2026-12-01T00:00:00.000Z", updatedAt: "2026-12-02T00:00:00.000Z" } } },
+    [`GET ${scope}/integrations/meta/beta-access`]: { json: { mode: "manual_beta", canConnect: false, request: { status: "PENDING", facebookId: "100012345678901", message: "Your request was sent.", submittedAt: "2026-12-01T00:00:00.000Z", updatedAt: "2026-12-02T00:00:00.000Z" } } },
   });
   await page.goto("/app/integrations");
   const card = page.getByTestId("meta-beta-access");
   await expect(card).toBeVisible();
-  await expect(card).toContainText("Invitation Sent");
+  await expect(card).toContainText("Pending");
   await expect(page.getByRole("button", { name: /Connect Meta/ })).toHaveCount(0);
 });

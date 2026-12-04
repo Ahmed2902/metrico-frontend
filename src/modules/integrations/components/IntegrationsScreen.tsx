@@ -25,23 +25,28 @@ import { ShopifySyncCard } from "./ShopifySyncCard";
 import { MerchantAction } from "./TrackingWorkspace";
 import styles from "../tracking-workspace.module.css";
 import { TikTokIntegrationPanel } from "./TikTokIntegrationPanel";
+import { GoogleAdsIntegrationPanel } from "./GoogleAdsIntegrationPanel";
 
 export type ProviderOAuthReturn = {
   shopify: boolean;
   tiktok: boolean;
   tiktokError?: string;
+  google?: boolean;
+  googleError?: string;
   storeId?: string;
   shop?: string;
   onboarding?: boolean;
 };
 
-function providerError(provider: "TikTok", code: string) {
+function providerError(provider: "TikTok" | "Google Ads (Beta)", code: string) {
   const messages: Record<string, string> = {
     TIKTOK_OAUTH_DENIED: "TikTok authorization was cancelled or denied.",
     TIKTOK_OAUTH_FAILED: "TikTok could not finish the authorization exchange.",
     TIKTOK_ADVERTISER_ACCESS_REQUIRED:
       "TikTok did not grant access to an advertiser account.",
     TIKTOK_BAD_TOKEN_RESPONSE: "TikTok did not return a usable access token.",
+    GOOGLE_ADS_OAUTH_DENIED: "Google Ads authorization was cancelled or denied.",
+    GOOGLE_ADS_OAUTH_FAILED: "Google Ads could not finish the authorization exchange.",
   };
   return `${messages[code] ?? `${provider} could not be connected.`} (${code})`;
 }
@@ -55,7 +60,12 @@ export function IntegrationsScreen({
   const hasTikTokOAuthReturn =
     launchFeatures.tiktok &&
     Boolean(oauthReturn.tiktok || oauthReturn.tiktokError);
-  const hasOAuthReturn = Boolean(oauthReturn.shopify || hasTikTokOAuthReturn);
+  const hasGoogleOAuthReturn =
+    launchFeatures.googleAdsConnection &&
+    Boolean(oauthReturn.google || oauthReturn.googleError);
+  const hasOAuthReturn = Boolean(
+    oauthReturn.shopify || hasTikTokOAuthReturn || hasGoogleOAuthReturn,
+  );
   const [oauthReady, setOauthReady] = useState(!hasOAuthReturn);
   const [oauthError, setOauthError] = useState<string | null>(null);
   const [disconnectingShopify, setDisconnectingShopify] = useState(false);
@@ -198,7 +208,9 @@ export function IntegrationsScreen({
           }
         />
       ) : null}
-      {oauthReturn.shopify || oauthReturn.tiktok ? (
+      {oauthReturn.shopify ||
+      oauthReturn.tiktok ||
+      (launchFeatures.googleAdsConnection && oauthReturn.google) ? (
         <p className={styles.notice} role="status">
           Sign-in complete. Finish account selection in the relevant card below.
         </p>
@@ -328,6 +340,27 @@ export function IntegrationsScreen({
             <section className={styles.card}>
               <h2>TikTok</h2>
               <p>Connect Shopify first, then choose your TikTok ad account.</p>
+            </section>
+          )
+        ) : null}
+        {launchFeatures.googleAdsConnection ? (
+          store && connected ? (
+            <GoogleAdsIntegrationPanel
+              key={`google-ads:${store.id}`}
+              oauthConnected={Boolean(oauthReturn.google)}
+              oauthError={
+                oauthReturn.googleError
+                  ? providerError("Google Ads (Beta)", oauthReturn.googleError)
+                  : undefined
+              }
+            />
+          ) : (
+            <section className={styles.card} id="google-ads-integration">
+              <h2>Google Ads (Beta)</h2>
+              <p>
+                Connect Shopify first, then choose your Google Ads customer
+                account.
+              </p>
             </section>
           )
         ) : null}

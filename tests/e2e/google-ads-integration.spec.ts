@@ -72,7 +72,7 @@ test("Google Ads customer selection excludes managers and partial sync stays an 
   });
 
   await page.goto("/app/integrations");
-  await expect(page.getByRole("heading", { name: "Google Ads", exact: true }).last()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Google Ads (Beta)", exact: true }).last()).toBeVisible();
   await page.getByRole("button", { name: "Choose accounts" }).click();
   const manager = page.getByRole("checkbox", { name: "Manager account: Agency MCC" });
   await expect(manager).toBeDisabled();
@@ -110,4 +110,55 @@ test("Google Ads discovery resets when Shopify establishes a different store on 
   await page.getByRole("button", { name: "Choose accounts" }).click();
   await expect(page.getByRole('checkbox', { name: 'Select account: Store B Customer' })).toBeVisible();
   await expect(page.getByRole('checkbox', { name: 'Select account: Store A Customer' })).toHaveCount(0);
+});
+
+test("Google Ads (Beta) keeps its Beta name before and after connection", async ({ page }) => {
+  let status: Record<string, unknown> = { ...activeStatus(), status: "DISCONNECTED", selectedCustomerIds: [] };
+  await installSignedInApiMock(page, {
+    [`GET ${storePath}/status`]: () => ({ json: status }),
+  });
+
+  await page.goto("/app/integrations");
+  await expect(page.getByRole("heading", { name: "Google Ads (Beta)", exact: true })).toHaveCount(2);
+  await expect(page.getByRole("button", { name: "Connect Google Ads" })).toBeVisible();
+
+  status = activeStatus();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Google Ads (Beta)", exact: true })).toHaveCount(2);
+  await expect(page.getByRole("button", { name: "Choose accounts" })).toBeVisible();
+});
+
+test("Google Ads authorization cancelled or failed shows a clear error and offers to retry", async ({ page }) => {
+  await installSignedInApiMock(page, {
+    [`GET ${storePath}/status`]: { json: { ...activeStatus(), status: "DISCONNECTED", selectedCustomerIds: [] } },
+  });
+
+  await page.goto("/app/integrations?provider=GOOGLE_ADS&status=error&code=GOOGLE_ADS_OAUTH_DENIED&storeId=store_test_1");
+  await expect(page.getByText("Google Ads was not connected.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Google Ads authorization was cancelled or denied. (GOOGLE_ADS_OAUTH_DENIED)", { exact: false })).toBeVisible();
+  await expect(page.getByText("Google Ads connected", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Connect Google Ads" })).toBeVisible();
+
+  await page.goto("/app/integrations?provider=GOOGLE_ADS&status=error&code=GOOGLE_ADS_SOMETHING_NEW&storeId=store_test_1");
+  await expect(page.getByText("Google Ads (Beta) could not be connected. (GOOGLE_ADS_SOMETHING_NEW)", { exact: false })).toBeVisible();
+});
+
+test("Google Ads reauthorization is offered when access must be renewed", async ({ page }) => {
+  await installSignedInApiMock(page, {
+    [`GET ${storePath}/status`]: { json: activeStatus({ status: "REAUTH_REQUIRED" }) },
+  });
+
+  await page.goto("/app/integrations");
+  await expect(page.getByText("Google Ads needs reauthorization.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reauthorize Google Ads" })).toBeVisible();
+});
+
+test("Google-reported conversions are never presented as Shopify orders or revenue", async ({ page }) => {
+  await installSignedInApiMock(page, {
+    [`GET ${storePath}/status`]: { json: activeStatus() },
+  });
+
+  await page.goto("/app/integrations");
+  await expect(page.getByText("Provider conversions and conversion value are Google-attributed evidence, not Shopify orders or revenue.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Asset Groups are not fake ads.", { exact: true })).toBeVisible();
 });
