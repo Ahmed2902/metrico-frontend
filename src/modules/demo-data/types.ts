@@ -1,0 +1,98 @@
+/* Typed, API-shaped demo responses (AHM-154). Every screen reads these through DemoClient,
+   the same interface the real API client will implement. Fields that can be unknown,
+   estimated, assumed or courier-confirmed use the design-system ValueState. */
+import type { ValueSource, ValueState } from "@/shared/design-system/value-state";
+
+export type Scenario = "no-courier" | "bosta";
+export const SCENARIOS: { id: Scenario; label: string; description: string }[] = [
+  { id: "no-courier", label: "Store A: no courier", description: "Delivery assumed, Shopify shipping charge as cost, Connect a courier states." },
+  { id: "bosta", label: "Store B: Bosta connected", description: "Courier-confirmed delivery, refusals, returns and Bosta fees." },
+];
+
+export type Range = { from: string; to: string };
+export type Channel = "meta" | "tiktok" | "google";
+export type AreaKey = "home" | "advisor" | "ads" | "tracking" | "products" | "customers" | "money" | "orders" | "reports" | "connections" | "settings";
+
+export type DemoMeta = { dataMode: "DEMO"; scenario: Scenario; currency: "EGP"; timezone: "Africa/Cairo"; range: Range };
+export type ApiResult<T> = { data: T; meta: DemoMeta };
+
+export type Num = ValueState<number>;
+export type DailyPoint = { date: string; revenue: number; orders: number; adSpend: number };
+
+export type Finding = {
+  id: string;
+  area: "ads" | "tracking" | "products" | "customers" | "money" | "orders" | "connections";
+  severity: "high" | "medium" | "low";
+  title: string;
+  evidence: string;
+  /** Advice only: Metrico never changes an external platform. */
+  suggestion: string;
+};
+
+export type HomeData = {
+  kpis: { revenue: Num; orders: Num; adSpend: Num; netProfit: Num; roas: Num };
+  daily: DailyPoint[];
+  topFindings: Finding[];
+  setupChecklist: { id: string; label: string; done: boolean }[];
+};
+export type BrainData = {
+  evidence: { facts: { label: string; value: string }[]; dataQuality: { id: string; label: string; status: "ok" | "warning" }[] };
+  context: {
+    brandVoice: string; goals: { targetMargin: number; targetCostPerOrder: number }; rules: string[];
+    notes: { author: string; date: string; text: string }[]; seasonality: { label: string; start: string; end: string }[];
+    competitors: { name: string; positioning: string }[]; approvedClaims: string[]; bannedWords: string[];
+    personas: { name: string; description: string }[]; productFacts: string[]; supplierLeadTimes: { supplier: string; days: number }[];
+  };
+};
+export type AdvisorData = { findings: Finding[]; brain: BrainData };
+export type CampaignRow = { id: string; name: string; channel: Channel; spend: number; clicks: number; purchases: number; reportedRevenue: number; roas: Num };
+export type CreativeRow = { id: string; name: string; channel: Channel; spend: number; frequency: number; ctrChangePct: number; fatigued: boolean };
+export type AdsData = {
+  totals: { spend: number; reportedRevenue: number; purchases: number; roas: Num };
+  byChannel: { channel: Channel; spend: number; reportedRevenue: number; purchases: number }[];
+  campaigns: CampaignRow[];
+  creatives: CreativeRow[];
+  topCreativesOfTheWeek: CreativeRow[];
+};
+export type TrackingData = {
+  eventDelivery: { platform: Channel; sent: number; matched: number; failed: number; healthPct: Num }[];
+  funnel: { step: string; sessions: number }[];
+  attribution: { channel: string; orders: number; revenue: number }[];
+  sessions: number;
+};
+export type ProductRow = { id: string; title: string; unitsSold: number; revenue: number; unitCost: number; marginPct: Num; stock: Num; daysOfCover: Num };
+export type ProductsData = { items: ProductRow[]; lowStockCount: number };
+export type CustomersData = {
+  newCustomers: number; returningCustomers: number; ordersFromNew: number; ordersFromReturning: number;
+  repeatRatePct: Num; aov: number;
+  cohorts: { cohort: string; size: number; revenuePerCustomer: number }[];
+};
+export type CostLine = { category: "COGS" | "Shipping" | "Payment fees" | "Marketing" | "Operations" | "Other"; name: string; amount: number; source: ValueSource | null; sourceLabel?: string };
+export type MoneyData = {
+  revenue: Num; refunds: number; costs: CostLine[]; totalCosts: number; netProfit: Num;
+  shippingProfitLoss: Num; shippingSource: "Shopify shipping charge" | "Bosta courier fees";
+};
+export type OrderRow = { id: string; date: string; total: number; status: "fulfilled" | "cancelled" | "refunded"; delivery: "assumed-delivered" | "delivered" | "refused" | "returned" | "in-transit" | "cancelled" };
+export type OrdersData = {
+  count: number; gross: number;
+  delivery: { delivered: Num; refused: Num; returned: Num; deliveryRate: Num; refusalRate: Num };
+  recent: OrderRow[];
+};
+export type ReportsData = { revenue: number; orders: number; adSpend: number; saved: { id: string; name: string; schedule: string | null }[] };
+export type ConnectionRow = { id: string; name: string; kind: "store" | "ads" | "courier" | "ai"; status: "connected" | "not-connected" | "beta"; note?: string; unverified?: boolean };
+export type ConnectionsData = { items: ConnectionRow[] };
+export type SettingsData = { shippingCostSource: string; paymentFeeRules: { gateway: string; rule: string; label: ValueSource }[]; roles: { role: string; members: number }[]; plan: string };
+
+export interface DemoClient {
+  home(range: Range): Promise<ApiResult<HomeData>>;
+  advisor(range: Range): Promise<ApiResult<AdvisorData>>;
+  ads(range: Range): Promise<ApiResult<AdsData>>;
+  tracking(range: Range): Promise<ApiResult<TrackingData>>;
+  products(range: Range): Promise<ApiResult<ProductsData>>;
+  customers(range: Range): Promise<ApiResult<CustomersData>>;
+  money(range: Range): Promise<ApiResult<MoneyData>>;
+  orders(range: Range): Promise<ApiResult<OrdersData>>;
+  reports(range: Range): Promise<ApiResult<ReportsData>>;
+  connections(): Promise<ApiResult<ConnectionsData>>;
+  settings(): Promise<ApiResult<SettingsData>>;
+}

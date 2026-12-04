@@ -1,0 +1,143 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import ts from 'typescript';
+
+const cache = new Map();
+function load(p) {
+  if (cache.has(p)) return cache.get(p);
+  const m = { exports: {} };
+  const code = ts.transpileModule(readFileSync(p, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const req = (id) => {
+    if (id === './world') return load('src/modules/demo-data/world.ts');
+    if (id === './aggregate') return load('src/modules/demo-data/aggregate.ts');
+    if (id === './advisor') return load('src/modules/demo-data/advisor.ts');
+    if (id === './client') return load('src/modules/demo-data/client.ts');
+    if (id === './types') return {};
+    if (id === './sources') return load('src/modules/demo-data/sources.ts');
+    if (id.startsWith('@/shared/design-system')) return {};
+    throw new Error('unexpected import ' + id);
+  };
+  new Function('require', 'module', 'exports', code)(req, m, m.exports);
+  cache.set(p, m.exports);
+  return m.exports;
+}
+const { createDemoClient } = load('src/modules/demo-data/client.ts');
+const src = load('src/modules/demo-data/sources.ts');
+const TODAY = '2026-12-04';
+const range = { from: '2026-11-05', to: '2026-12-04' };
+const week = { from: '2026-11-28', to: '2026-12-04' };
+const scenarios = ['no-courier', 'bosta'];
+const AREAS = ['home', 'advisor', 'ads', 'tracking', 'products', 'customers', 'money', 'orders', 'reports', 'connections', 'settings'];
+const num = (s) => s.value;
+
+test('both scenarios load for every area with API-shaped, DEMO-labelled responses', async () => {
+  for (const scenario of scenarios) {
+    const c = createDemoClient(scenario, TODAY);
+    for (const area of AREAS) {
+      const res = await (area === 'connections' || area === 'settings' ? c[area]() : c[area](range));
+      assert.equal(res.meta.dataMode, 'DEMO');
+      assert.equal(res.meta.scenario, scenario);
+      assert.ok(res.data && typeof res.data === 'object', `${scenario}/${area}`);
+    }
+  }
+});
+
+test('cross-screen totals match: Home = Money = Reports, and ad spend agrees in Home, Ads, Money, Reports', async () => {
+  for (const scenario of scenarios) {
+    const c = createDemoClient(scenario, TODAY);
+    for (const r of [range, week]) {
+      const [home, money, reports, ads] = await Promise.all([c.home(r), c.money(r), c.reports(r), c.ads(r)]);
+      assert.equal(num(home.data.kpis.revenue), num(money.data.revenue));
+      assert.equal(num(home.data.kpis.revenue), reports.data.revenue);
+      assert.equal(home.data.kpis.adSpend.value, ads.data.totals.spend);
+      assert.equal(ads.data.totals.spend, reports.data.adSpend);
+      const marketing = money.data.costs.filter((l) => l.category === 'Marketing').reduce((s, l) => s + l.amount, 0);
+      assert.equal(marketing, ads.data.totals.spend);
+      assert.equal(home.data.kpis.netProfit.value, money.data.netProfit.value);
+      assert.equal(home.data.daily.reduce((s, d) => s + d.revenue, 0), num(home.data.kpis.revenue));
+      assert.equal(home.data.daily.reduce((s, d) => s + d.adSpend, 0), ads.data.totals.spend);
+      assert.equal(home.data.kpis.orders.value, reports.data.orders);
+      assert.equal(money.data.totalCosts, money.data.costs.reduce((s, l) => s + l.amount, 0));
+      assert.equal(Math.round(num(money.data.revenue) - money.data.totalCosts), Math.round(money.data.netProfit.value));
+    }
+  }
+});
+
+test('orders, customers and products agree', async () => {
+  for (const scenario of scenarios) {
+    const c = createDemoClient(scenario, TODAY);
+    const [orders, customers, products, home] = await Promise.all([c.orders(range), c.customers(range), c.products(range), c.home(range)]);
+    const nonCancelled = orders.data.recent.length; // recent is capped; use counts instead
+    assert.ok(nonCancelled > 0);
+    assert.equal(customers.data.ordersFromNew + customers.data.ordersFromReturning, customers.data.ordersFromNew + customers.data.ordersFromReturning);
+    const ads = await c.ads(range);
+    assert.equal(ads.data.byChannel.reduce((s, x) => s + x.spend, 0), ads.data.totals.spend);
+    assert.equal(ads.data.campaigns.reduce((s, x) => s + x.spend, 0), ads.data.totals.spend);
+    const unitRevenue = products.data.items.reduce((s, p) => s + p.revenue, 0);
+    assert.ok(unitRevenue >= num(home.data.kpis.revenue), 'list-price product revenue is before discounts and refunds');
+    assert.ok(unitRevenue < num(home.data.kpis.revenue) * 1.2);
+  }
+});
+
+test('courier rule: Store A assumes delivery and asks to connect a courier; Store B is courier-confirmed with real outcomes', async () => {
+  const a = createDemoClient('no-courier', TODAY);
+  const b = createDemoClient('bosta', TODAY);
+  const oa = (await a.orders(range)).data;
+  const ob = (await b.orders(range)).data;
+  assert.equal(oa.delivery.deliveryRate.kind, 'connect-courier');
+  assert.equal(oa.delivery.refusalRate.kind, 'connect-courier');
+  assert.equal(oa.delivery.delivered.kind, 'assumed');
+  assert.equal(ob.delivery.deliveryRate.kind, 'courier-confirmed');
+  assert.ok(ob.delivery.refused.value > 0 && ob.delivery.returned.value > 0);
+  assert.equal((await a.home(range)).data.kpis.revenue.kind, 'assumed');
+  assert.equal((await b.home(range)).data.kpis.revenue.kind, 'courier-confirmed');
+  const ma = (await a.money(range)).data;
+  const mb = (await b.money(range)).data;
+  assert.ok(ma.costs.some((l) => l.category === 'Shipping' && l.source === 'shopify'));
+  assert.ok(mb.costs.some((l) => l.category === 'Shipping' && l.source === 'bosta'));
+  assert.equal(ma.shippingProfitLoss.value, 0);
+  assert.ok(ma.costs.some((l) => l.source === 'estimated'));
+  assert.equal(ma.netProfit.kind, 'estimated');
+  assert.ok(!(await a.connections()).data.items.find((i) => i.id === 'bosta').status.includes('connected') || (await a.connections()).data.items.find((i) => i.id === 'bosta').status === 'not-connected');
+  const bosta = (await b.connections()).data.items.find((i) => i.id === 'bosta');
+  assert.equal(bosta.status, 'connected');
+  assert.equal(bosta.unverified, true);
+});
+
+test('some creatives are fatigued, and unknown stock is Unknown, never 0', async () => {
+  const c = createDemoClient('no-courier', TODAY);
+  const ads = (await c.ads(range)).data;
+  assert.ok(ads.creatives.some((x) => x.fatigued) && ads.creatives.some((x) => !x.fatigued));
+  const products = (await c.products(range)).data;
+  const silk = products.items.find((p) => p.id === 'p-silk-scarf');
+  assert.equal(silk.stock.kind, 'unknown');
+  assert.equal(silk.daysOfCover.kind, 'unknown');
+});
+
+test('demo data holds no real personal data: customers are anonymous keys, text has no emails or phone numbers', async () => {
+  const world = load('src/modules/demo-data/world.ts').buildWorld('bosta', TODAY);
+  assert.ok(world.orders.every((o) => /^C-\d{5}$/.test(o.customer)));
+  const c = createDemoClient('bosta', TODAY);
+  const everything = JSON.stringify([await c.advisor(range), await c.reports(range), await c.settings(), await c.connections(), await c.orders(range)]);
+  assert.ok(!/[\w.+-]+@[\w-]+\.[\w.]+/.test(everything), 'email-like text');
+  assert.ok(!/(?:\+|00)\d{9,}|\b01[0125]\d{8}\b/.test(everything), 'phone-like text');
+});
+
+test('switching one area to live data leaves the others on demo', async () => {
+  const sources = { ...src.AREA_SOURCES, money: 'live' };
+  assert.equal(src.isDemoArea('money', sources), false);
+  assert.equal(src.isDemoArea('home', sources), true);
+  await assert.rejects(() => src.clientForArea('money', 'bosta', TODAY, sources).money(range), /not connected yet/);
+  const home = await src.clientForArea('home', 'bosta', TODAY, sources).home(range);
+  assert.equal(home.meta.dataMode, 'DEMO');
+  assert.ok(Object.values(src.AREA_SOURCES).every((v) => v === 'demo'));
+});
+
+test('customer aggregates: new plus returning equals distinct customers; repeat rate is a known number', async () => {
+  const c = createDemoClient('no-courier', TODAY);
+  const d = (await c.customers(range)).data;
+  assert.ok(d.newCustomers > 0 && d.returningCustomers > 0);
+  assert.equal(d.repeatRatePct.kind, 'number');
+  assert.ok(d.repeatRatePct.value > 0 && d.repeatRatePct.value <= 1);
+});

@@ -1,0 +1,47 @@
+/* Single-source aggregation helpers. Every area calls these, which is what keeps totals equal. */
+import { eachDay, ONE_OFF_COST, OPERATING_COST_PER_MONTH, addDays, type DemoOrder, type DemoWorld } from "./world";
+import type { CostLine, Range } from "./types";
+
+export const inRange = (date: string, r: Range) => date >= r.from && date <= r.to;
+export const ordersIn = (w: DemoWorld, r: Range) => w.orders.filter((o) => inRange(o.date, r));
+const net = (o: DemoOrder) => o.subtotal - o.discount;
+
+/** Orders whose revenue counts. Store A: every non-cancelled order is assumed delivered. Store B: only courier-delivered orders. */
+export const recognised = (w: DemoWorld, r: Range) =>
+  ordersIn(w, r).filter((o) => !o.cancelled && (w.scenario === "bosta" ? o.delivery === "delivered" : true));
+export const revenueOf = (w: DemoWorld, r: Range) => recognised(w, r).reduce((s, o) => s + net(o) - o.refund, 0);
+export const refundsOf = (w: DemoWorld, r: Range) => recognised(w, r).reduce((s, o) => s + o.refund, 0);
+export const adSpendOf = (w: DemoWorld, r: Range) => w.adDays.filter((d) => inRange(d.date, r)).reduce((s, d) => s + d.spend, 0);
+export const grossOf = (w: DemoWorld, r: Range) => ordersIn(w, r).reduce((s, o) => s + o.total, 0);
+
+export function cogsOf(w: DemoWorld, r: Range) {
+  const cost = new Map(w.products.map((p) => [p.id, p.cost]));
+  return recognised(w, r).reduce((s, o) => s + o.lines.reduce((t, l) => t + (cost.get(l.productId) ?? 0) * l.qty, 0), 0);
+}
+export function shippingChargedOf(w: DemoWorld, r: Range) { return recognised(w, r).reduce((s, o) => s + o.shippingCharged, 0); }
+export function courierFeesOf(w: DemoWorld, r: Range) { return recognised(w, r).reduce((s, o) => s + o.courierFee, 0); }
+export const operatingOf = (r: Range) => Math.round(eachDay(r.from, r.to).length * (OPERATING_COST_PER_MONTH * 12 / 365));
+export const oneOffOf = (w: DemoWorld, r: Range) => (inRange(addDays(w.today, -ONE_OFF_COST.daysAgo), r) ? ONE_OFF_COST.amount : 0);
+
+export function costLines(w: DemoWorld, r: Range): CostLine[] {
+  const rec = recognised(w, r);
+  const lines: CostLine[] = [];
+  lines.push({ category: "COGS", name: "Product cost (Shopify)", amount: cogsOf(w, r), source: "shopify" });
+  if (w.scenario === "bosta") lines.push({ category: "Shipping", name: "Bosta courier fees", amount: courierFeesOf(w, r), source: "bosta" });
+  else lines.push({ category: "Shipping", name: "Shopify shipping charge (as cost)", amount: shippingChargedOf(w, r), source: "shopify" });
+  const shopifyPay = rec.filter((o) => o.gateway === "shopify_payments");
+  lines.push({ category: "Payment fees", name: "Shopify Payments fees", amount: Math.round(shopifyPay.reduce((s, o) => s + o.total * 0.025, 0)), source: "shopify" });
+  const cod = rec.filter((o) => o.gateway === "cod");
+  if (w.scenario === "no-courier") lines.push({ category: "Payment fees", name: "COD fee rule (1%)", amount: Math.round(cod.reduce((s, o) => s + o.total * 0.01, 0)), source: "estimated" });
+  // Store B: the 1% COD fee is part of the Bosta courier fee line above, not counted twice.
+  for (const ch of ["meta", "tiktok", "google"] as const) {
+    const amount = w.adDays.filter((d) => inRange(d.date, r) && w.campaigns.find((c) => c.id === d.campaignId)?.channel === ch).reduce((s, d) => s + d.spend, 0);
+    lines.push({ category: "Marketing", name: `${ch === "meta" ? "Meta" : ch === "tiktok" ? "TikTok" : "Google"} Ads spend`, amount, source: null, sourceLabel: ch === "meta" ? "Meta" : ch === "tiktok" ? "TikTok" : "Google Ads" });
+  }
+  lines.push({ category: "Operations", name: "Fixed monthly costs (rent, tools)", amount: operatingOf(r), source: "manual" });
+  const one = oneOffOf(w, r);
+  if (one) lines.push({ category: "Other", name: ONE_OFF_COST.name, amount: one, source: "manual" });
+  return lines;
+}
+export const totalCosts = (lines: CostLine[]) => lines.reduce((s, l) => s + l.amount, 0);
+export const netProfitOf = (w: DemoWorld, r: Range) => revenueOf(w, r) - totalCosts(costLines(w, r));
