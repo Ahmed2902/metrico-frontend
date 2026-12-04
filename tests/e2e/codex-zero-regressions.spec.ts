@@ -202,7 +202,7 @@ test("Meta full-detail navigation and detail requests preserve the selected cust
 
   await expect(page).toHaveURL(/from=2026-09-05/);
   await expect(page).toHaveURL(/to=2026-09-20/);
-  const marketingViews = page.getByRole("navigation", { name: "Marketing views" });
+  const marketingViews = page.getByRole("navigation", { name: "Ads views" });
   const groupsHref = await marketingViews.getByRole("link", { name: "Groups", exact: true }).getAttribute("href");
   expect(groupsHref).toContain("from=2026-09-05");
   expect(groupsHref).toContain("to=2026-09-20");
@@ -223,7 +223,7 @@ test("Advertising hierarchy period changes survive provider-neutral tab navigati
   await page.goto("/app/ads/campaigns?provider=ALL");
   await page.getByLabel("Analytics period").selectOption("LAST_7");
   await expect(page).toHaveURL(/days=7/);
-  const marketingViews = page.getByRole("navigation", { name: "Marketing views" });
+  const marketingViews = page.getByRole("navigation", { name: "Ads views" });
   const href = await marketingViews.getByRole("link", { name: "Groups", exact: true }).getAttribute("href");
   const parsed = new URL(href!, "http://stride.test");
   expect(parsed.searchParams.get("provider")).toBe("ALL");

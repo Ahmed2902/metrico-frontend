@@ -190,7 +190,7 @@ test("embedded App Bridge initializes the Shopify session without duplicate CDN 
   expect(await page.evaluate(() => (window as unknown as { bridgeWasFirst: boolean }).bridgeWasFirst)).toBe(true);
   await openWorkspaceNavigation(page);
   await page.getByRole("navigation", { name: "Application navigation" })
-    .getByRole("link", { name: "Overview" }).click();
+    .getByRole("link", { name: "Home", exact: true }).click();
   await expect(page).toHaveURL(/\/app\/overview$/);
   expect(loads).toBe(1);
   expect(errors).toEqual([]);

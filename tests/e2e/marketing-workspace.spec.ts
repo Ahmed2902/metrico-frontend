@@ -28,7 +28,7 @@ test("review channel and 90-day dates persist through marketing views", async ({
     .toBe(true);
   await openWorkspaceNavigation(page);
   await page
-    .getByRole("navigation", { name: "Marketing views" })
+    .getByRole("navigation", { name: "Ads views" })
     .getByRole("link", { name: "Campaigns", exact: true })
     .click();
   await expect(page.getByLabel("Marketing channel")).toHaveValue("TIKTOK");

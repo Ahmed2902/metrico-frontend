@@ -1,18 +1,16 @@
 import { expect, test } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
 import { openWorkspaceNavigation } from "./helpers/mock-api";
-test("Commerce has four sidebar pages and no secondary page menu", async ({
+test("Products has two sidebar views and no secondary page menu", async ({
   page,
 }) => {
   await setupApproved(page);
   await page.goto("/app/products");
   await openWorkspaceNavigation(page);
-  const nav = page.getByRole("navigation", { name: "Commerce views" });
+  const nav = page.getByRole("navigation", { name: "Products views" });
   await expect(nav.getByRole("link")).toHaveText([
     "Products",
     "Inventory",
-    "Orders",
-    "Reporting",
   ]);
   await expect(
     page.getByRole("link", { name: "Analytics", exact: true }),

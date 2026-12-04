@@ -132,11 +132,11 @@ test("workspace navigation is the only commerce and marketing route navigation",
   await installSignedInApiMock(page);
 
   await page.goto("/app/products");
-  await expect(page.getByRole("navigation", { name: "Commerce views" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Products views" })).toBeVisible();
   await expect(page.locator('nav[aria-label="Product workspace views"]')).toHaveCount(0);
 
   await page.goto("/app/ads?provider=TIKTOK&accountId=act_1&currency=USD&days=30");
-  const marketingViews = page.getByRole("navigation", { name: "Marketing views" });
+  const marketingViews = page.getByRole("navigation", { name: "Ads views" });
   await expect(marketingViews).toBeVisible();
   await expect(page.locator('nav[aria-label="Advertising views"]')).toHaveCount(0);
   await expect(marketingViews.getByRole("link", { name: "Campaigns" })).toHaveAttribute("href", /provider=TIKTOK/);

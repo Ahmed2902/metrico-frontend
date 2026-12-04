@@ -5,15 +5,22 @@ import { DemoDataWorkspace } from "@/modules/demo/DemoDataWorkspace";
 import { ProductMediaProvider } from "@/modules/products/ProductMediaProvider";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { useSession } from "@/modules/session/SessionProvider";
 import { AppSidebar } from "./components/AppSidebar";
 import { AppTopbar } from "./components/AppTopbar";
 import { WorkspaceGate } from "./components/WorkspaceGate";
 import { WorkspaceSectionNav } from "./components/WorkspaceSectionNav";
 import { WorkspaceThemeProvider } from "./workspace-theme";
+import { SharedFilterBar } from "@/shared/filters/SharedFilterBar";
+import { areaShowsSharedFilters } from "./route-map";
+import "@/shared/design-system/tokens.css";
+import "@/shared/design-system/design-system.css";
+import "./shell-v3.css";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { user, store, error, reloadStores, clearError } = useSession();
+  const pathname = usePathname();
   const [retryingStores, setRetryingStores] = useState(false);
   const [navigationOpen, setNavigationOpen] = useState(false);
   const shopifyActive = store?.shopifyConnection?.status === "ACTIVE";
@@ -93,6 +100,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <AppTopbar navigationOpen={navigationOpen} onOpenNavigation={() => setNavigationOpen(true)} />
             <main className="app-content" id="workspace-content" tabIndex={-1}>
               <WorkspaceSectionNav />
+              {store && areaShowsSharedFilters(pathname) ? <SharedFilterBar /> : null}
               {storeDiscoveryFailed ? (
                 <div className="workspace-notice workspace-notice-warn" role="alert">
                   <div>
