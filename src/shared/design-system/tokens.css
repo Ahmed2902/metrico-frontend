@@ -1,0 +1,93 @@
+/* Metrico design tokens — the single source for the Linear-style look
+   (dark sidebar, white content, neutral greys, one accent).
+   Components read only these variables, so pages adopt the system by using the
+   `mx-*` components or by reading `var(--mx-*)`; nothing here overrides existing
+   `--ui-*` or `.stride-*` rules. All spacing in components uses logical
+   properties (inline/block, start/end) so RTL can be added later. */
+:root {
+  /* Neutrals */
+  --mx-canvas: #ffffff;
+  --mx-surface: #ffffff;
+  --mx-surface-subtle: #f7f7f8;
+  --mx-surface-muted: #efeff1;
+  --mx-border: #e3e3e7;
+  --mx-border-strong: #c9c9d0;
+  --mx-text: #17171a;
+  --mx-text-secondary: #46464f;
+  --mx-text-muted: #5f5f6a;
+
+  /* Dark sidebar */
+  --mx-sidebar-bg: #0f1012;
+  --mx-sidebar-surface: #1a1b1e;
+  --mx-sidebar-border: #26272b;
+  --mx-sidebar-text: #e6e6ea;
+  --mx-sidebar-text-muted: #a0a0ab;
+  --mx-sidebar-active: #25262b;
+
+  /* One accent (indigo-leaning blue, not purple) */
+  --mx-accent: #2457d6;
+  --mx-accent-hover: #1c46b3;
+  --mx-accent-soft: #e8eefc;
+  --mx-on-accent: #ffffff;
+  --mx-focus: #2457d6;
+
+  /* Semantic states (text colour on its own soft background passes AA) */
+  --mx-success: #17603f;
+  --mx-success-bg: #e6f4ec;
+  --mx-warning: #7a4a05;
+  --mx-warning-bg: #fdf1dc;
+  --mx-danger: #a32a2a;
+  --mx-danger-bg: #fcebea;
+  --mx-info: #1f4ea8;
+  --mx-info-bg: #e8eefc;
+
+  /* Value-state colours */
+  --mx-unknown: #46464f;
+  --mx-unknown-bg: #efeff1;
+  --mx-estimated: #7a4a05;
+  --mx-estimated-bg: #fdf1dc;
+  --mx-assumed: #1f4ea8;
+  --mx-assumed-bg: #e8eefc;
+  --mx-confirmed: #17603f;
+  --mx-confirmed-bg: #e6f4ec;
+  --mx-preview: #3d3d46;
+  --mx-preview-bg: #efeff1;
+
+  /* Type scale */
+  --mx-font: var(--font-product, ui-sans-serif), Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mx-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --mx-text-xs: 12px;
+  --mx-text-sm: 13px;
+  --mx-text-base: 14px;
+  --mx-text-lg: 16px;
+  --mx-text-xl: 20px;
+  --mx-text-2xl: 26px;
+  --mx-text-kpi: 28px;
+  --mx-leading-tight: 1.25;
+  --mx-leading-body: 1.5;
+
+  /* Spacing (4px base) */
+  --mx-space-1: 4px;
+  --mx-space-2: 8px;
+  --mx-space-3: 12px;
+  --mx-space-4: 16px;
+  --mx-space-5: 24px;
+  --mx-space-6: 32px;
+  --mx-space-7: 48px;
+
+  /* Radius and shadow */
+  --mx-radius-sm: 6px;
+  --mx-radius: 8px;
+  --mx-radius-lg: 12px;
+  --mx-shadow-sm: 0 1px 2px rgb(16 16 24 / 0.05);
+  --mx-shadow-md: 0 8px 24px rgb(16 16 24 / 0.12);
+  --mx-shadow-lg: 0 24px 64px rgb(16 16 24 / 0.2);
+
+  /* Chart roles (dataviz: categorical, colour-blind safe, never the only cue) */
+  --mx-chart-1: #2457d6;
+  --mx-chart-2: #b5651d;
+  --mx-chart-3: #1b8a6b;
+  --mx-chart-4: #8a4f9e;
+  --mx-chart-5: #5f6b7a;
+  --mx-chart-grid: #e3e3e7;
+}
