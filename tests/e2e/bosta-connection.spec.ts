@@ -48,10 +48,11 @@ test("connecting Bosta: plain instructions, key only in the request body, cleare
   // The key went in the body, nowhere else, and the field is empty again.
   await expect.poll(() => connectBody).toEqual({ apiKey: KEY });
   expect(urls.some((u) => u.includes(KEY))).toBe(false);
-  await expect(card.getByTestId("bosta-webhook-once")).toBeVisible();
-  await expect(card.getByLabel("Header value")).toHaveValue("whsec_ONLY_ONCE_999");
-  await expect(card.getByLabel("Webhook URL")).toHaveValue(webhook.url);
-  await expect(card.getByLabel("Header name")).toHaveValue(webhook.headerName);
+  const once = card.getByTestId("bosta-webhook-once");
+  await expect(once).toBeVisible();
+  await expect(once.getByLabel("Header value", { exact: true })).toHaveValue("whsec_ONLY_ONCE_999");
+  await expect(once.getByLabel("Webhook URL", { exact: true })).toHaveValue(webhook.url);
+  await expect(once.getByLabel("Header name", { exact: true })).toHaveValue(webhook.headerName);
   await expect(card.getByLabel("Bosta API key")).toHaveCount(0);
 
   // Nothing secret is kept in the browser.
@@ -62,12 +63,12 @@ test("connecting Bosta: plain instructions, key only in the request body, cleare
   // After the merchant confirms, the header value is gone for good, even after a reload.
   await card.getByRole("button", { name: "I have added it to Bosta" }).click();
   await expect(card.getByTestId("bosta-webhook-once")).toHaveCount(0);
-  await expect(card.getByLabel("Header value")).toHaveCount(0);
+  await expect(card.getByLabel("Header value", { exact: true })).toHaveCount(0);
   await page.reload();
   const again = page.getByTestId("bosta-card");
   await expect(again.getByText("Connected", { exact: true }).first()).toBeVisible();
-  await expect(again.getByLabel("Header value")).toHaveCount(0);
-  await expect(again.getByLabel("Header name")).toHaveValue(webhook.headerName);
+  await expect(again.getByLabel("Header value", { exact: true })).toHaveCount(0);
+  await expect(again.getByLabel("Header name", { exact: true })).toHaveValue(webhook.headerName);
   await expect(again).toContainText("no history import yet");
 });
 
@@ -99,9 +100,9 @@ test("connected: sync result, webhook secret change shown once, and disconnect w
   await card.getByRole("button", { name: "Change webhook secret" }).click();
   await expect(card.getByText("The old webhook secret stops working at once")).toBeVisible();
   await card.getByRole("button", { name: "Yes, change it" }).click();
-  await expect(card.getByLabel("Header value")).toHaveValue("whsec_ROTATED_777");
+  await expect(card.getByLabel("Header value", { exact: true })).toHaveValue("whsec_ROTATED_777");
   await card.getByRole("button", { name: "I have added it to Bosta" }).click();
-  await expect(card.getByLabel("Header value")).toHaveCount(0);
+  await expect(card.getByLabel("Header value", { exact: true })).toHaveCount(0);
 
   await card.getByRole("button", { name: "Disconnect", exact: true }).click();
   await card.getByRole("button", { name: "Yes, disconnect" }).click();
