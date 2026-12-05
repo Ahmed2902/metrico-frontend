@@ -112,7 +112,7 @@ export function HomeScreen() {
                 <>
                 <Donut
                   ariaLabel={`Ad spend this week by channel: ${ads.data.byChannel.map((c) => `${c.channel} ${egp(c.spend)}`).join(", ")}`}
-                  centerValue={egp(ads.data.totals.spend)}
+                  centerValue={`EGP ${Math.round(ads.data.totals.spend / 1000)}k`}
                   centerLabel="last 7 days"
                   segments={ads.data.byChannel.map((c) => ({ label: c.channel === "meta" ? "Meta" : c.channel === "tiktok" ? "TikTok" : "Google Ads (Beta)", value: c.spend, color: c.channel === "meta" ? "var(--mx-chart-1)" : c.channel === "tiktok" ? "var(--mx-chart-4)" : "var(--mx-chart-2)", display: egp(c.spend) }))}
                 />

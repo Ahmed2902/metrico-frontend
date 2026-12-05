@@ -205,3 +205,6 @@ html body .stride-workspace.app-shell .mx-sidebar .stride-v2-sidebar-close { col
 .mx-creative-card .mx-creative-thumb { aspect-ratio: 16 / 11; }
 .mx-creative-card .mx-creative-art { inset: 10% 24% 12%; }
 .mx-creative-grid { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+.mx-grid.mx-grid-kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.stride-workspace .app-content { background: var(--mx-surface-subtle); }
+[data-testid="sync-health"] div:has(> [data-provider]) { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: var(--mx-space-3); }

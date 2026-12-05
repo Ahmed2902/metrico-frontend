@@ -113,7 +113,7 @@ export function PerformanceChart({ title, dates, labels, longLabels, metrics, in
           <polyline points={line} fill="none" stroke={metric.color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
           {active !== null ? <line x1={x(inspect)} x2={x(inspect)} y1={top} y2={top + ph} stroke="var(--mx-border-strong)" strokeDasharray="3 4" vectorEffect="non-scaling-stroke" /> : null}
           <circle cx={x(inspect)} cy={y(values[inspect]!)} r="5" fill="var(--mx-surface)" stroke={metric.color} strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
-          {dates.map((d, i) => (i % stride === 0 || i === dates.length - 1 ? (
+          {dates.map((d, i) => ((i % stride === 0 && dates.length - 1 - i >= Math.ceil(stride * 0.75)) || i === dates.length - 1 ? (
             <text key={d} x={x(i)} y={height - 10} textAnchor={i === 0 ? "start" : i === dates.length - 1 ? "end" : "middle"} fill="var(--mx-text-muted)" fontSize="11">{labels[i]}</text>
           ) : null))}
         </svg>

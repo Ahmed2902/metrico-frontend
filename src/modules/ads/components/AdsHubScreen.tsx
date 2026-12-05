@@ -75,7 +75,7 @@ export function AdsHubScreen() {
                     <Card title="Spend by channel">
                       <Donut
                         ariaLabel={`Ad spend by channel: ${data.byChannel.map((c) => `${CHANNEL_LABEL[c.channel]} ${egp(c.spend)}`).join(", ")}`}
-                        centerValue={egp(data.totals.spend)}
+                        centerValue={`EGP ${Math.round(data.totals.spend / 1000)}k`}
                         centerLabel="total spend"
                         segments={data.byChannel.map((c) => ({ label: CHANNEL_LABEL[c.channel], value: c.spend, color: CHANNEL_COLOR[c.channel], display: egp(c.spend) }))}
                       />

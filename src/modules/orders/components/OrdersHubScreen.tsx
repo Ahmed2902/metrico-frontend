@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { Badge, Button, Card, ChartFrame, ChartLegend, DataTable, DsPageHeader, Drawer, EmptyState, FilterBar, KpiTile, LineChart, SourceLabel, Tabs, Value, type Column, type LineSeries } from "@/shared/design-system";
+import { Badge, Button, Card, ChartFrame, ChartLegend, DataTable, DsPageHeader, Drawer, EmptyState, FilterBar, KpiTile, LineChart, ProductCell, SourceLabel, Tabs, Value, demoProductIdFromTitle, type Column, type LineSeries } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import type { DeliveryData, DeliveryGroup, OrderDetailData, OrderListRow, ShopifyStatus } from "@/modules/demo-data/types";
@@ -134,7 +134,7 @@ function OrderDetail({ id, timeZone, link }: { id: string; timeZone: string; lin
       </dl>
       <Card title="Lines" padded={false}>
         <DataTable caption="Order lines" rows={data.lines} rowKey={(l) => l.title} columns={[
-          { key: "t", header: "Product", render: (l) => l.title },
+          { key: "t", header: "Product", render: (l) => <ProductCell productId={demoProductIdFromTitle(l.title)} title={l.title} sub={`${l.qty} × ${egp(l.price)}`} /> },
           { key: "q", header: "Qty", align: "end", render: (l) => l.qty },
           { key: "p", header: "Price", align: "end", render: (l) => egp(l.price) },
           { key: "c", header: "Unit cost", align: "end", render: (l) => <Value state={l.unitCost} format={egp} /> },
@@ -168,7 +168,7 @@ function OrderDetail({ id, timeZone, link }: { id: string; timeZone: string; lin
 
 function DeliveryOutcomes({ d, timeZone, link }: { d: DeliveryData; timeZone: string; link: (h: string) => string }) {
   const groupCols = (title: string): Column<DeliveryGroup>[] => [
-    { key: "l", header: title, render: (g) => g.label },
+    { key: "l", header: title, render: (g) => (title === "Product" ? <ProductCell productId={demoProductIdFromTitle(g.label)} title={g.label} /> : g.label) },
     { key: "s", header: "Shipments", align: "end", render: (g) => g.shipments },
     { key: "d", header: "Delivery rate", align: "end", render: (g) => <Value state={g.deliveryRate} format={pct} /> },
     { key: "r", header: "Refusal rate", align: "end", render: (g) => <Value state={g.refusalRate} format={pct} /> },

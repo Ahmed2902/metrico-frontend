@@ -155,3 +155,11 @@ export function ProductCell({ productId, title, sub, size = "sm", src }: { produ
 }
 
 export { W as PRODUCT_ART_WHITE };
+
+const DEMO_TITLES: Record<string, string> = {
+  "Linen shirt": "p-linen-shirt", "Canvas tote": "p-canvas-tote", "Wool scarf": "p-wool-scarf", "Denim jacket": "p-denim-jacket",
+  "Leather belt": "p-leather-belt", "Cotton tee": "p-cotton-tee", "Sun hat": "p-sun-hat", "Everyday sneakers": "p-sneakers",
+  "Silk scarf": "p-silk-scarf", "Daily backpack": "p-backpack", "Sock set": "p-socks", "Card wallet": "p-wallet",
+};
+/** For rows that only carry a product title (grouped tables). Real stores should pass the product id or image URL instead. */
+export const demoProductIdFromTitle = (title: string) => DEMO_TITLES[title] ?? null;
