@@ -3,7 +3,7 @@ import { setupApproved } from "./helpers/approved-fixture";
 
 /* AHM-165: one smoke spec that opens every area in both demo scenarios. Every area must render its own heading,
    no legacy page chrome, and no uncaught page errors. */
-const AREAS: { name: string; path: string; preview: boolean }[] = [
+const AREAS: { name: string; path: string; preview: boolean; heading?: string }[] = [
   { name: "Home", path: "/app/overview", preview: true },
   { name: "Advisor", path: "/app/advisor", preview: true },
   { name: "Ads", path: "/app/ads", preview: true },
@@ -15,7 +15,7 @@ const AREAS: { name: string; path: string; preview: boolean }[] = [
   { name: "Reports", path: "/app/reports", preview: true },
   // Connections keeps the real Meta and Google Ads (Beta) cards next to the preview source status.
   { name: "Connections", path: "/app/integrations", preview: false },
-  { name: "Settings", path: "/app/settings", preview: true },
+  { name: "Settings", heading: "Settings & billing", path: "/app/settings", preview: true },
 ];
 
 for (const scenario of ["no-courier", "bosta"] as const) {
@@ -27,7 +27,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
       await page.goto(area.path);
       const scenarioSwitch = page.getByLabel("Demo scenario");
       if (await scenarioSwitch.count()) await scenarioSwitch.selectOption(scenario);
-      await expect(page.getByRole("heading", { level: 1, name: area.name, exact: true }), `${area.name} heading`).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: area.heading ?? area.name, exact: true }), `${area.name} heading`).toBeVisible();
       if (area.preview) await expect(page.getByTestId("preview-data-badge"), `${area.name} preview badge`).toBeVisible();
       await expect(page.getByText("Could not load"), `${area.name} loads`).toHaveCount(0);
       await expect(page.locator(".mx-page, .mx-connections, main").first(), `${area.name} uses the new page layout`).toBeVisible();
