@@ -1,6 +1,7 @@
 import type { ValueState } from "@/shared/design-system/value-state";
 import { adSpendOf, contributionOf, costLines, grossOf, inRange, netProfitOf, ordersIn, recognised, refundsOf, revenueOf, totalCosts, courierFeesOf, shippingChargedOf } from "./aggregate";
 import { buildAdvisor } from "./advisor";
+import { buildProductDetail, buildProductRows } from "./products";
 import type { SyncHealth } from "@/modules/business-performance/business-performance.api";
 import type { AdsData, ApiResult, Channel, CustomersData, DailyPoint, DemoClient, DemoMeta, Finding, HomeData, Num, OrdersData, ProductsData, Range, Scenario } from "./types";
 import { REGIONS, buildWorld, eachDay, regionOf, type DemoWorld } from "./world";
@@ -145,24 +146,13 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
       return delay(wrap(range, data));
     },
     async products(range) {
-      const rec = recognised(w, range);
-      const lastDays = { from: shift(range.to, -29), to: range.to };
-      const items = w.products.map((p) => {
-        let units = 0;
-        for (const o of rec) for (const l of o.lines) if (l.productId === p.id) units += l.qty;
-        let recent = 0;
-        for (const o of recognised(w, lastDays)) for (const l of o.lines) if (l.productId === p.id) recent += l.qty;
-        const stock: Num = p.stock === null ? { kind: "unknown" } : { kind: "number", value: p.stock, source: "shopify" };
-        const daily = recent / 30;
-        return {
-          id: p.id, title: p.title, unitsSold: units, revenue: units * p.price, unitCost: p.cost,
-          marginPct: { kind: "number", value: (p.price - p.cost) / p.price } as Num,
-          stock,
-          daysOfCover: p.stock === null || daily === 0 ? ({ kind: "unknown" } as Num) : ({ kind: "estimated", value: Math.round(p.stock / daily) } as Num),
-        };
-      });
+      const items = buildProductRows(w, scenario, range);
       const data: ProductsData = { items, lowStockCount: items.filter((i) => i.stock.kind === "number" && (i.stock.value ?? 0) < 20).length };
       return delay(wrap(range, data));
+    },
+    async productDetail(id, range) {
+      const related = (productId: string) => findings.filter((f) => f.area === "products" && (productId === "p-silk-scarf" ? f.id === "unknown-stock" : f.id === "stock" && (productId === "p-sun-hat" || productId === "p-wool-scarf")));
+      return delay(wrap(range, buildProductDetail(w, scenario, id, range, related)));
     },
     async customers(range) {
       const firstOrder = new Map<string, string>();

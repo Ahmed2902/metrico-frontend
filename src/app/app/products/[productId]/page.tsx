@@ -1,9 +1,14 @@
-import { ProductDetailScreen } from "@/modules/products/components/ProductDetailScreen";
+import {
+  redirectWorkspace,
+  type WorkspaceSearch,
+} from "@/shared/lib/workspace-redirect";
 export default async function Page({
   params,
+  searchParams,
 }: {
   params: Promise<{ productId: string }>;
+  searchParams: WorkspaceSearch;
 }) {
   const { productId } = await params;
-  return <ProductDetailScreen productId={productId} />;
+  return redirectWorkspace("/app/products", searchParams, { productId });
 }

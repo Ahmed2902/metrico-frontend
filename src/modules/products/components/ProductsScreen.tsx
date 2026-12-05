@@ -215,7 +215,7 @@ export function ProductsScreen() {
                   <tr key={i.product.id}>
                     <td>
                       <Link
-                        href={`/app/products/${i.product.id}?${new URLSearchParams({ from: report.range.from ?? "", to: report.range.to ?? "" })}`}
+                        href={`/app/products/classic/${i.product.id}?${new URLSearchParams({ from: report.range.from ?? "", to: report.range.to ?? "" })}`}
                       >
                         <ProductIdentity
                           productId={i.product.id}

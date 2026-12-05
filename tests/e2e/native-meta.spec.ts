@@ -183,7 +183,7 @@ test("removed availability route opens the single inventory page", async ({
   page,
 }) => {
   await installSignedInApiMock(page);
-  await page.goto("/app/inventory/availability");
+  await page.goto("/app/products/classic/inventory");
   await expect(page).toHaveURL(/app\/inventory$/);
   await expect(
     page.getByRole("heading", { name: "Inventory", exact: true }),

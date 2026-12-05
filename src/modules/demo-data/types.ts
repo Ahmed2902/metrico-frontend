@@ -82,8 +82,40 @@ export type TrackingData = {
   attribution: { channel: string; orders: number; revenue: number }[];
   sessions: number;
 };
-export type ProductRow = { id: string; title: string; unitsSold: number; revenue: number; unitCost: number; marginPct: Num; stock: Num; daysOfCover: Num };
+export type Str = ValueState<string>;
+export type ProductRow = {
+  id: string; title: string;
+  unitsSold: number;
+  /** Units times list price, before discounts and refunds. */
+  revenue: number;
+  /** Net revenue after discounts and refunds; adds up to the Home revenue. */
+  netRevenue: Num;
+  unitCost: Num;
+  cogs: Num;
+  /** Unknown when the cost is missing: never a profit built on a guess. */
+  contribution: Num;
+  /** Ad spend mapped to the product by its share of paid orders. Estimated. */
+  mappedAdSpend: Num;
+  /** Without a courier: Shopify refunds. With Bosta: Courier-confirmed returns and refusals. */
+  returnRate: Num;
+  marginPct: Num;
+  stock: Num;
+  daysOfCover: Num;
+  stockOutDate: Str;
+  reorderPoint: Num;
+  stockValue: Num;
+  /** Units sold per day over the last 30 days. */
+  dailyUnits: number;
+  leadTimeDays: number;
+  safetyBufferDays: number;
+};
 export type ProductsData = { items: ProductRow[]; lowStockCount: number };
+export type ProductDetailData = {
+  product: ProductRow;
+  variants: { id: string; title: string; sku: string; stock: Num; unitsSold: number }[];
+  costBreakdown: { name: string; amount: Num; source: ValueSource | null }[];
+  findings: Finding[];
+};
 export type CustomersData = {
   newCustomers: number; returningCustomers: number; ordersFromNew: number; ordersFromReturning: number;
   repeatRatePct: Num; aov: number;
@@ -112,6 +144,7 @@ export interface DemoClient {
   regions(range: Range): Promise<ApiResult<RegionsData>>;
   tracking(range: Range): Promise<ApiResult<TrackingData>>;
   products(range: Range): Promise<ApiResult<ProductsData>>;
+  productDetail(id: string, range: Range): Promise<ApiResult<ProductDetailData | null>>;
   customers(range: Range): Promise<ApiResult<CustomersData>>;
   money(range: Range): Promise<ApiResult<MoneyData>>;
   orders(range: Range): Promise<ApiResult<OrdersData>>;

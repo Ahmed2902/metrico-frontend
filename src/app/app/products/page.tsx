@@ -1,5 +1,7 @@
-import { ProductsScreen } from "@/modules/products/components/ProductsScreen";
+import { ProductsHubScreen } from "@/modules/products/components/ProductsHubScreen";
+
+export const metadata = { title: "Products" };
 
 export default function ProductsPage() {
-  return <ProductsScreen />;
+  return <ProductsHubScreen />;
 }

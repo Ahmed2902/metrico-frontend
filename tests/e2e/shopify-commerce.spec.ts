@@ -41,7 +41,7 @@ test("inventory renders legacy products without status and keeps known status fi
       },
     },
   });
-  await page.goto("/app/inventory");
+  await page.goto("/app/products/classic/inventory");
   const stock = page.getByRole("region", { name: "Stock", exact: true });
   await expect(stock.locator("tbody tr")).toHaveCount(5);
   await expect(stock.locator('[data-status="UNKNOWN"]')).toHaveCount(3);
@@ -89,7 +89,7 @@ test("inventory keeps stock forecasts inline and preserves locations", async ({
   const requests: string[] = [];
   page.on("request", (r) => requests.push(r.url()));
   await setupApproved(page);
-  await page.goto("/app/inventory/availability");
+  await page.goto("/app/products/classic/inventory");
   await expect(page).toHaveURL(/app\/inventory$/);
   await expect(
     page.getByRole("heading", { name: "Inventory", exact: true }),
@@ -144,7 +144,7 @@ test("collection selection requests a server-filtered page and resets pagination
     if (r.url().includes("/analytics/products?"))
       queries.push(new URL(r.url()).searchParams);
   });
-  await page.goto("/app/products");
+  await page.goto("/app/products/classic");
   await page
     .getByLabel("Collection", { exact: true })
     .selectOption("collection-1");
@@ -227,7 +227,7 @@ test("inventory follows the reference columns and searches and exports the compl
       };
     },
   });
-  await page.goto("/app/inventory");
+  await page.goto("/app/products/classic/inventory");
   const stock = page.getByRole("region", { name: "Stock", exact: true });
   await expect(stock.locator("thead th")).toHaveText([
     "Product ↑",

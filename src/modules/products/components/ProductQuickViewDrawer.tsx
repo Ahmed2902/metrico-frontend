@@ -225,7 +225,7 @@ export function ProductQuickViewDrawer({
         <footer className="report-drawer-footer">
           <Link
             className="primary-button"
-            href={`/app/products/${productId}?${params}`}
+            href={`/app/products/classic/${productId}?${params}`}
             onClick={onClose}
           >
             Open full product details →

@@ -353,7 +353,7 @@ export function InventoryScreen() {
                   .map((row) => (
                     <tr key={row.inventoryItemId}>
                       <td>
-                        <Link href={`/app/products/${row.product.id}`}>
+                        <Link href={`/app/products/classic/${row.product.id}`}>
                           <ProductIdentity
                             productId={row.product.id}
                             title={row.product.title}

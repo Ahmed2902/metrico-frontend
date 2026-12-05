@@ -67,3 +67,4 @@ html body .stride-workspace.app-shell .mx-sidebar .stride-v2-sidebar-close { col
 .mx-thumb { display: block; inline-size: 100%; block-size: auto; border-radius: var(--mx-radius-sm); }
 .mx-creative-button { inline-size: 100%; background: var(--mx-surface); cursor: pointer; text-align: start; }
 .mx-link-button { padding: 0; border: 0; background: none; color: var(--mx-accent-hover); font: 500 var(--mx-text-base) var(--mx-font); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; text-align: start; }
+.mx-note { margin: 0; color: var(--mx-text-secondary); font: 400 var(--mx-text-sm)/1.5 var(--mx-font); }
