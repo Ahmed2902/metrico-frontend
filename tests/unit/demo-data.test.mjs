@@ -123,7 +123,8 @@ test('demo data holds no real personal data: customers are anonymous keys, text 
   const c = createDemoClient('bosta', TODAY);
   const everything = JSON.stringify([await c.advisor(range), await c.reports(range), await c.settings(), await c.connections(), await c.orders(range), await c.customers(range), await c.products(range), await c.regions(range)]);
   assert.ok(!/[\w.+-]+@[\w-]+\.[\w.]+/.test(everything), 'email-like text');
-  assert.ok(!/(?:\+|00)\d{9,}|\b01[0125]\d{8}\b/.test(everything), 'phone-like text');
+  // Digits inside decimals (0.0012345678) are numbers, not phone numbers.
+  assert.ok(!/(?<![\d.])(?:\+|00)\d{9,}|(?<![\d.])01[0125]\d{8}(?![\d])/.test(everything), 'phone-like text');
 });
 
 test('switching one area to live data leaves the others on demo', async () => {
