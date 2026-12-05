@@ -33,7 +33,7 @@ function OrdersSummary({ rows }: { rows: OrderListRow[] }) {
     <div className="mx-grid mx-grid-3" data-testid="orders-summary">
       <Card title="Order status">
         <Donut
-          ariaLabel={`Orders by status: ${byStatus.map(([k, v]) => `${k} ${v}`).join(", ")}`}
+          ariaLabel={`Share of orders by fulfilment stage: ${byStatus.map(([k, v]) => `${k} ${v}`).join(", ")}`}
           centerValue={String(rows.length)}
           centerLabel="orders"
           size={140}
@@ -42,11 +42,11 @@ function OrdersSummary({ rows }: { rows: OrderListRow[] }) {
         />
       </Card>
       <Card title="Payment method">
-        <BarList ariaLabel="Orders by payment method" items={byPayment.map(([k, v], i) => ({ key: k, label: k, value: v, display: `${v} · ${Math.round((v / rows.length) * 100)}%`, color: i === 0 ? "var(--mx-chart-1)" : "var(--mx-chart-2)" }))} />
+        <BarList ariaLabel="Share of orders by how customers paid" items={byPayment.map(([k, v], i) => ({ key: k, label: k, value: v, display: `${v} · ${Math.round((v / rows.length) * 100)}%`, color: i === 0 ? "var(--mx-chart-1)" : "var(--mx-chart-2)" }))} />
         <p className="mx-note" style={{ marginBlockStart: "var(--mx-space-3)" }}>Order value in this period: {egp(total)} · average {egp(total / rows.length)}</p>
       </Card>
       <Card title="Where orders came from">
-        <BarList ariaLabel="Orders by source" items={bySource.map(([k, v]) => { const ch = sourceChannel(k); return { key: k, label: k, value: v, display: String(v), color: ch === "meta" ? "var(--mx-chart-1)" : ch === "tiktok" ? "var(--mx-chart-4)" : ch === "google" ? "var(--mx-chart-2)" : "#98a2b3", leading: ch ? <ChannelMark channel={ch} size={22} /> : undefined }; })} />
+        <BarList ariaLabel="Share of orders by where they came from" items={bySource.map(([k, v]) => { const ch = sourceChannel(k); return { key: k, label: k, value: v, display: String(v), color: ch === "meta" ? "var(--mx-chart-1)" : ch === "tiktok" ? "var(--mx-chart-4)" : ch === "google" ? "var(--mx-chart-2)" : "#98a2b3", leading: ch ? <ChannelMark channel={ch} size={22} /> : undefined }; })} />
       </Card>
     </div>
   );
@@ -213,7 +213,7 @@ function DeliveryOutcomes({ d, timeZone, link }: { d: DeliveryData; timeZone: st
     <div className="mx-stack" data-testid="delivery-tab">
       <Card title="Fulfilment status">
         <Donut
-          ariaLabel={`Orders by Shopify fulfilment status: ${STATUSES.map((x) => `${x} ${d.statusCounts[x]}`).join(", ")}`}
+          ariaLabel={`Share of orders by fulfilment stage: ${STATUSES.map((x) => `${x} ${d.statusCounts[x]}`).join(", ")}`}
           centerValue={String(STATUSES.reduce((t, x) => t + d.statusCounts[x], 0))}
           centerLabel="orders"
           segments={STATUSES.map((x) => ({ label: cap(x), value: d.statusCounts[x], color: STATUS_COLOR[x], display: String(d.statusCounts[x]) }))}
