@@ -27,7 +27,7 @@ test("Demo locations unwrap labeled arrays and return to live locations after sw
   await page.getByRole("button", { name: "Demo Data", exact: true }).click();
   await expect(page.getByRole("cell", { name: "Demo warehouse", exact: true })).toBeVisible();
   await expect(page.getByText("Locations could not be loaded.")).toHaveCount(0);
-  expect(new URL(page.url()).searchParams.has("locationId")).toBe(false);
+  await expect.poll(() => new URL(page.url()).searchParams.has("locationId")).toBe(false);
   await page.getByRole("button", { name: "Live Data", exact: true }).click();
   await expect(page.getByRole("cell", { name: "Live warehouse", exact: true })).toBeVisible();
   await expect(page.getByRole("cell", { name: "Demo warehouse", exact: true })).toHaveCount(0);
@@ -91,7 +91,7 @@ test("AI assistants remains discoverable on Essentials and explains its Pro requ
   });
   await page.goto("/app/integrations");
   await openWorkspaceNavigation(page);
-  await page.getByRole("link", { name: "AI connections", exact: true }).click();
+  await page.getByLabel("Connections views").getByRole("link", { name: "AI connections", exact: true }).click();
   await expect(page.getByText("AI assistants are included in Pro.", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Connection address")).toHaveCount(0);
 });
@@ -100,7 +100,7 @@ test("Pro opens MCP setup from its sidebar link", async ({ page }) => {
   await setupApproved(page);
   await page.goto("/app/integrations");
   await openWorkspaceNavigation(page);
-  await page.getByRole("link", { name: "AI connections", exact: true }).click();
+  await page.getByLabel("Connections views").getByRole("link", { name: "AI connections", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Connect your AI assistant", exact: true })).toBeVisible();
   await expect(page.getByLabel("Connection address")).toHaveValue(/\/mcp$/);
 });
