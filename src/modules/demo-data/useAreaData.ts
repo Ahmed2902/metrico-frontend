@@ -1,0 +1,33 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useSession } from "@/modules/session/SessionProvider";
+import { useSharedFilters } from "@/shared/filters/useSharedFilters";
+import { storeToday } from "@/shared/lib/store-time";
+import { useDemoScenario } from "./scenario";
+import { clientForArea, isDemoArea } from "./sources";
+import type { ApiResult, AreaKey, DemoClient, Scenario } from "./types";
+
+/** The one hook screens use to load an area's data. Source (demo or live) is decided per area in sources.ts. */
+export function useAreaData<T>(area: AreaKey, load: (client: DemoClient, range: { from: string; to: string }) => Promise<ApiResult<T>>) {
+  const { store } = useSession();
+  const { filters, timeZone } = useSharedFilters();
+  const [scenario, setScenario] = useDemoScenario(store?.id);
+  const [state, setState] = useState<{ data: ApiResult<T> | null; error: string | null; key: string }>({ data: null, error: null, key: "" });
+  const today = useMemo(() => storeToday(timeZone), [timeZone]);
+  const requestKey = `${area}|${scenario}|${filters.from}|${filters.to}|${today}`;
+  const demo = isDemoArea(area);
+
+  useEffect(() => {
+    let cancelled = false;
+    load(clientForArea(area, scenario, today), { from: filters.from, to: filters.to })
+      .then((data) => { if (!cancelled) setState({ data, error: null, key: requestKey }); })
+      .catch((error: unknown) => { if (!cancelled) setState({ data: null, error: error instanceof Error ? error.message : "Could not load data.", key: requestKey }); });
+    return () => { cancelled = true; };
+    // load is a stable per-screen function; request identity is captured by requestKey.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requestKey]);
+
+  const loading = state.key !== requestKey;
+  return { data: loading ? null : state.data?.data ?? null, error: loading ? null : state.error, loading, isDemo: demo, scenario: scenario as Scenario, setScenario, filters };
+}

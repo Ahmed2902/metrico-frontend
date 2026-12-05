@@ -1,0 +1,255 @@
+import type { ValueState } from "@/shared/design-system/value-state";
+import { adSpendOf, costLines, grossOf, inRange, netProfitOf, ordersIn, recognised, refundsOf, revenueOf, totalCosts, courierFeesOf, shippingChargedOf } from "./aggregate";
+import { buildAdvisor } from "./advisor";
+import type { AdsData, ApiResult, Channel, CustomersData, DailyPoint, DemoClient, DemoMeta, Finding, HomeData, Num, OrdersData, ProductsData, Range, Scenario } from "./types";
+import { buildWorld, eachDay, type DemoWorld } from "./world";
+
+const ratio = (n: number, d: number): Num => (d > 0 ? { kind: "number", value: n / d } : { kind: "unknown" });
+
+/** Revenue carries the courier rule: Assumed delivered without a courier, Courier-confirmed with Bosta. */
+export function revenueState(w: DemoWorld, value: number): Num {
+  return { kind: w.scenario === "bosta" ? "courier-confirmed" : "assumed", value };
+}
+
+export function createDemoClient(scenario: Scenario, today: string): DemoClient {
+  const w = buildWorld(scenario, today);
+  const wrap = <T,>(range: Range, data: T): ApiResult<T> => ({ data, meta: meta(range) });
+  const meta = (range: Range): DemoMeta => ({ dataMode: "DEMO", scenario, currency: "EGP", timezone: "Africa/Cairo", range });
+  const delay = <T,>(value: T) => Promise.resolve(value);
+  const findings = buildAdvisor(w);
+
+  const adsRows = (r: Range) => {
+    const days = w.adDays.filter((d) => inRange(d.date, r));
+    const campaigns = w.campaigns.map((c) => {
+      const mine = days.filter((d) => d.campaignId === c.id);
+      const spend = mine.reduce((s, d) => s + d.spend, 0);
+      const reportedRevenue = mine.reduce((s, d) => s + d.reportedRevenue, 0);
+      return { id: c.id, name: c.name, channel: c.channel, spend, clicks: mine.reduce((s, d) => s + d.clicks, 0), purchases: mine.reduce((s, d) => s + d.purchases, 0), reportedRevenue, roas: ratio(reportedRevenue, spend) };
+    });
+    return campaigns;
+  };
+
+  return {
+    async home(range) {
+      const orders = recognised(w, range);
+      const daily: DailyPoint[] = eachDay(range.from, range.to).map((date) => {
+        const day = { from: date, to: date };
+        return { date, revenue: revenueOf(w, day), orders: recognised(w, day).length, adSpend: adSpendOf(w, day) };
+      });
+      const spend = adSpendOf(w, range);
+      const lines = costLines(w, range);
+      const profitKind = lines.some((l) => l.source === "estimated") ? "estimated" : "number";
+      const data: HomeData = {
+        kpis: {
+          revenue: revenueState(w, revenueOf(w, range)),
+          orders: { kind: "number", value: orders.length, source: "shopify" },
+          adSpend: { kind: "number", value: spend },
+          netProfit: { kind: profitKind, value: netProfitOf(w, range) } as ValueState<number>,
+          roas: spend > 0 ? { kind: "number", value: revenueOf(w, range) / spend } : { kind: "unknown" },
+        },
+        daily,
+        topFindings: findings.slice(0, 3),
+        setupChecklist: [
+          { id: "shopify", label: "Shopify sync", done: true },
+          { id: "shipping", label: "Shipping cost source", done: true },
+          { id: "fees", label: "Payment fee rules", done: true },
+          { id: "brain", label: "Brain basics", done: scenario === "bosta" },
+          { id: "ads", label: "Ad platforms", done: true },
+          { id: "ai", label: "An AI client", done: false },
+        ],
+      };
+      return delay(wrap(range, data));
+    },
+    async advisor(range) {
+      return delay(wrap(range, { findings, brain: buildBrain(w) }));
+    },
+    async ads(range) {
+      const campaigns = adsRows(range);
+      const totals = { spend: adSpendOf(w, range), reportedRevenue: campaigns.reduce((s, c) => s + c.reportedRevenue, 0), purchases: campaigns.reduce((s, c) => s + c.purchases, 0) };
+      const creatives = w.creatives.map((cr) => {
+        const campaign = campaigns.find((c) => c.id === cr.campaignId)!;
+        return { id: cr.id, name: cr.name, channel: cr.channel, spend: Math.round(campaign.spend * cr.share), frequency: cr.frequency, ctrChangePct: cr.ctrChangePct, fatigued: cr.frequency >= 3.5 && cr.ctrChangePct <= -25 };
+      });
+      const data: AdsData = {
+        totals: { ...totals, roas: ratio(totals.reportedRevenue, totals.spend) },
+        byChannel: (["meta", "tiktok", "google"] as Channel[]).map((channel) => {
+          const rows = campaigns.filter((c) => c.channel === channel);
+          return { channel, spend: rows.reduce((s, c) => s + c.spend, 0), reportedRevenue: rows.reduce((s, c) => s + c.reportedRevenue, 0), purchases: rows.reduce((s, c) => s + c.purchases, 0) };
+        }),
+        campaigns,
+        creatives,
+        topCreativesOfTheWeek: creatives.filter((c) => !c.fatigued).sort((a, b) => b.ctrChangePct - a.ctrChangePct).slice(0, 3),
+      };
+      return delay(wrap(range, data));
+    },
+    async tracking(range) {
+      const orders = ordersIn(w, range).filter((o) => !o.cancelled);
+      const sessions = Math.round(orders.length / 0.024);
+      const bySource = new Map<string, { orders: number; revenue: number }>();
+      for (const o of orders) { const e = bySource.get(o.source) ?? { orders: 0, revenue: 0 }; e.orders += 1; e.revenue += o.subtotal - o.discount; bySource.set(o.source, e); }
+      const data = {
+        sessions,
+        funnel: [
+          { step: "Sessions", sessions },
+          { step: "Product views", sessions: Math.round(sessions * 0.58) },
+          { step: "Add to cart", sessions: Math.round(sessions * 0.11) },
+          { step: "Checkout", sessions: Math.round(sessions * 0.05) },
+          { step: "Purchase", sessions: orders.length },
+        ],
+        eventDelivery: (["meta", "tiktok", "google"] as Channel[]).map((platform, i) => {
+          const sent = Math.round(orders.length * (platform === "google" ? 0.14 : platform === "meta" ? 0.4 : 0.11));
+          const failed = Math.round(sent * [0.02, 0.07, 0.03][i]!);
+          return { platform, sent, matched: sent - failed, failed, healthPct: ratio(sent - failed, sent) };
+        }),
+        attribution: [...bySource.entries()].map(([channel, v]) => ({ channel, ...v })).sort((a, b) => b.revenue - a.revenue),
+      };
+      return delay(wrap(range, data));
+    },
+    async products(range) {
+      const rec = recognised(w, range);
+      const lastDays = { from: shift(range.to, -29), to: range.to };
+      const items = w.products.map((p) => {
+        let units = 0;
+        for (const o of rec) for (const l of o.lines) if (l.productId === p.id) units += l.qty;
+        let recent = 0;
+        for (const o of recognised(w, lastDays)) for (const l of o.lines) if (l.productId === p.id) recent += l.qty;
+        const stock: Num = p.stock === null ? { kind: "unknown" } : { kind: "number", value: p.stock, source: "shopify" };
+        const daily = recent / 30;
+        return {
+          id: p.id, title: p.title, unitsSold: units, revenue: units * p.price, unitCost: p.cost,
+          marginPct: { kind: "number", value: (p.price - p.cost) / p.price } as Num,
+          stock,
+          daysOfCover: p.stock === null || daily === 0 ? ({ kind: "unknown" } as Num) : ({ kind: "estimated", value: Math.round(p.stock / daily) } as Num),
+        };
+      });
+      const data: ProductsData = { items, lowStockCount: items.filter((i) => i.stock.kind === "number" && (i.stock.value ?? 0) < 20).length };
+      return delay(wrap(range, data));
+    },
+    async customers(range) {
+      const firstOrder = new Map<string, string>();
+      for (const o of w.orders) if (!o.cancelled && !firstOrder.has(o.customer)) firstOrder.set(o.customer, o.date);
+      const orders = ordersIn(w, range).filter((o) => !o.cancelled);
+      const customers = new Set(orders.map((o) => o.customer));
+      const newOnes = new Set([...customers].filter((c) => firstOrder.get(c)! >= range.from));
+      const ordersFromNew = orders.filter((o) => newOnes.has(o.customer)).length;
+      const byCohort = new Map<string, { size: number; revenue: number }>();
+      for (const date of firstOrder.values()) { const key = date.slice(0, 7); byCohort.set(key, { size: (byCohort.get(key)?.size ?? 0) + 1, revenue: 0 }); }
+      for (const o of w.orders) if (!o.cancelled) { const key = firstOrder.get(o.customer)!.slice(0, 7); byCohort.get(key)!.revenue += o.subtotal - o.discount; }
+      const repeaters = [...customers].filter((c) => orders.filter((o) => o.customer === c).length > 1).length;
+      const data: CustomersData = {
+        newCustomers: newOnes.size, returningCustomers: customers.size - newOnes.size,
+        ordersFromNew, ordersFromReturning: orders.length - ordersFromNew,
+        repeatRatePct: ratio(customers.size - newOnes.size + repeaters, customers.size),
+        aov: orders.length ? Math.round(orders.reduce((s, o) => s + o.subtotal - o.discount, 0) / orders.length) : 0,
+        cohorts: [...byCohort.entries()].sort().map(([cohort, v]) => ({ cohort, size: v.size, revenuePerCustomer: Math.round(v.revenue / v.size) })),
+      };
+      return delay(wrap(range, data));
+    },
+    async money(range) {
+      const lines = costLines(w, range);
+      const revenue = revenueState(w, revenueOf(w, range));
+      const profitKind = lines.some((l) => l.source === "estimated") ? "estimated" : "number";
+      const charged = shippingChargedOf(w, range);
+      const data = {
+        revenue, refunds: refundsOf(w, range), costs: lines, totalCosts: totalCosts(lines),
+        netProfit: { kind: profitKind, value: netProfitOf(w, range) } as ValueState<number>,
+        shippingSource: scenario === "bosta" ? ("Bosta courier fees" as const) : ("Shopify shipping charge" as const),
+        // Store A uses the charge as the cost, so shipping profit/loss is zero by definition; Store B compares charge to the real fee.
+        shippingProfitLoss: { kind: scenario === "bosta" ? "courier-confirmed" : "number", value: charged - (scenario === "bosta" ? courierFeesOf(w, range) : charged) } as ValueState<number>,
+      };
+      return delay(wrap(range, data));
+    },
+    async orders(range) {
+      const all = ordersIn(w, range);
+      const count = (d: string) => all.filter((o) => o.delivery === d).length;
+      const settled = all.filter((o) => o.delivery === "delivered" || o.delivery === "refused" || o.delivery === "returned").length;
+      const bosta = scenario === "bosta";
+      const delivery: OrdersData["delivery"] = bosta
+        ? {
+            delivered: { kind: "courier-confirmed", value: count("delivered") }, refused: { kind: "courier-confirmed", value: count("refused") }, returned: { kind: "courier-confirmed", value: count("returned") },
+            deliveryRate: settled ? { kind: "courier-confirmed", value: count("delivered") / settled } : { kind: "unknown" },
+            refusalRate: settled ? { kind: "courier-confirmed", value: count("refused") / settled } : { kind: "unknown" },
+          }
+        : { delivered: { kind: "assumed", value: count("assumed-delivered") }, refused: { kind: "connect-courier" }, returned: { kind: "connect-courier" }, deliveryRate: { kind: "connect-courier" }, refusalRate: { kind: "connect-courier" } };
+      const data: OrdersData = {
+        count: all.length, gross: grossOf(w, range), delivery,
+        recent: [...all].reverse().slice(0, 12).map((o) => ({ id: o.id, date: o.date, total: o.total, status: o.cancelled ? "cancelled" : o.refund > 0 ? "refunded" : "fulfilled", delivery: o.delivery })),
+      };
+      return delay(wrap(range, data));
+    },
+    async reports(range) {
+      return delay(wrap(range, {
+        revenue: revenueOf(w, range), orders: recognised(w, range).length, adSpend: adSpendOf(w, range),
+        saved: [
+          { id: "r1", name: "Weekly performance", schedule: "Every Monday 09:00 (email)" },
+          { id: "r2", name: "Ad spend by channel", schedule: null },
+          { id: "r3", name: "Product margins", schedule: "Monthly (email)" },
+          { id: "r4", name: scenario === "bosta" ? "Delivery outcomes" : "Revenue (assumed delivered)", schedule: null },
+        ],
+      }));
+    },
+    async connections() {
+      const bosta = scenario === "bosta";
+      return delay(wrap({ from: w.start, to: w.today }, {
+        items: [
+          { id: "shopify", name: "Shopify", kind: "store" as const, status: "connected" as const },
+          { id: "meta", name: "Meta Ads", kind: "ads" as const, status: "connected" as const },
+          { id: "google", name: "Google Ads", kind: "ads" as const, status: "beta" as const, note: "Beta" },
+          { id: "tiktok", name: "TikTok Ads", kind: "ads" as const, status: scenario === "bosta" ? ("not-connected" as const) : ("connected" as const) },
+          { id: "bosta", name: "Bosta", kind: "courier" as const, status: bosta ? ("connected" as const) : ("not-connected" as const), unverified: true, note: bosta ? "Unverified: built from public docs, no test account yet" : "Connect a courier to see delivery data" },
+          { id: "claude", name: "Claude", kind: "ai" as const, status: "connected" as const },
+          { id: "chatgpt", name: "ChatGPT", kind: "ai" as const, status: "not-connected" as const },
+        ],
+      }));
+    },
+    async settings() {
+      return delay(wrap({ from: w.start, to: w.today }, {
+        shippingCostSource: scenario === "bosta" ? "Courier fees (Bosta)" : "Shopify shipping charge",
+        paymentFeeRules: [
+          { gateway: "Shopify Payments", rule: "Actual fees from Shopify", label: "shopify" as const },
+          { gateway: "Cash on delivery", rule: scenario === "bosta" ? "Bosta COD fee" : "1% of order total", label: scenario === "bosta" ? ("bosta" as const) : ("estimated" as const) },
+        ],
+        roles: [{ role: "Owner", members: 1 }, { role: "Admin", members: 1 }, { role: "Analyst", members: 2 }, { role: "Viewer", members: 1 }],
+        plan: "Pro $84.99 / month",
+      }));
+    },
+  };
+}
+
+function shift(date: string, days: number) {
+  const [y, m, d] = date.split("-").map(Number);
+  return new Date(Date.UTC(y!, m! - 1, d! + days)).toISOString().slice(0, 10);
+}
+
+import type { BrainData } from "./types";
+function buildBrain(w: DemoWorld): BrainData {
+  const bosta = w.scenario === "bosta";
+  return {
+    evidence: {
+      facts: [
+        { label: "Orders, last 30 days", value: String(recognised(w, { from: shift(w.today, -29), to: w.today }).length) },
+        { label: "Delivery source", value: bosta ? "Bosta (Courier-confirmed)" : "Shopify fulfillment (Assumed)" },
+        { label: "Shipping cost source", value: bosta ? "Courier fees" : "Shopify shipping charge" },
+      ],
+      dataQuality: [
+        { id: "shopify-sync", label: "Shopify synced in the last hour", status: "ok" },
+        { id: "courier", label: bosta ? "Bosta responses are mocked and Unverified" : "No courier connected", status: "warning" },
+        { id: "unknown-stock", label: "1 product has no tracked inventory", status: "warning" },
+      ],
+    },
+    context: {
+      brandVoice: "Warm, direct, no hype. Short sentences.",
+      goals: { targetMargin: 0.3, targetCostPerOrder: 180 },
+      rules: ["Never discount the Denim jacket below 15%", "Free shipping above 1,500 EGP"],
+      notes: [{ author: "Demo owner", date: "2026-11-20", text: "Winter drop lands mid-December." }],
+      seasonality: [{ label: "White Friday", start: "2026-11-20", end: "2026-11-30" }, { label: "Ramadan", start: "2027-02-18", end: "2027-03-19" }],
+      competitors: [{ name: "Northline", positioning: "20% cheaper, slower delivery" }, { name: "Alder & Co", positioning: "Premium, higher prices" }],
+      approvedClaims: ["Pre-washed linen", "Delivered in 2 to 3 days in Cairo"],
+      bannedWords: ["cheap", "guaranteed"],
+      personas: [{ name: "Urban professional", description: "25 to 38, buys for work and weekends." }],
+      productFacts: ["Linen shirt runs one size large."],
+      supplierLeadTimes: [{ supplier: "Mahalla Textiles", days: 21 }, { supplier: "Cairo Leather", days: 14 }],
+    },
+  };
+}
+export type { Finding };

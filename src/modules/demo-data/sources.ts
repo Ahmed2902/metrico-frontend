@@ -1,0 +1,29 @@
+/* Per-area data source. Flipping one entry from "demo" to "live" moves that area to the real
+   API client and leaves every other area on demo data (AHM-154, criterion 4). */
+import { createDemoClient } from "./client";
+import type { AreaKey, DemoClient, Scenario } from "./types";
+
+export type DataSource = "demo" | "live";
+
+export const AREA_SOURCES: Record<AreaKey, DataSource> = {
+  home: "demo", advisor: "demo", ads: "demo", tracking: "demo", products: "demo", customers: "demo",
+  money: "demo", orders: "demo", reports: "demo", connections: "demo", settings: "demo",
+};
+
+/** The real API client implements the same interface. Each domain project replaces its methods. */
+export function createLiveClient(): DemoClient {
+  const notReady = (name: string) => () => Promise.reject(new Error(`Live data for ${name} is not connected yet.`));
+  return {
+    home: notReady("home"), advisor: notReady("advisor"), ads: notReady("ads"), tracking: notReady("tracking"), products: notReady("products"),
+    customers: notReady("customers"), money: notReady("money"), orders: notReady("orders"), reports: notReady("reports"),
+    connections: notReady("connections"), settings: notReady("settings"),
+  };
+}
+
+export function isDemoArea(area: AreaKey, sources: Record<AreaKey, DataSource> = AREA_SOURCES) {
+  return sources[area] === "demo";
+}
+
+export function clientForArea(area: AreaKey, scenario: Scenario, today: string, sources: Record<AreaKey, DataSource> = AREA_SOURCES): DemoClient {
+  return sources[area] === "live" ? createLiveClient() : createDemoClient(scenario, today);
+}
