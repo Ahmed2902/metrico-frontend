@@ -1,4 +1,5 @@
-import { IntegrationsWorkspace } from "@/modules/integrations/components/IntegrationsWorkspace";
+import { ConnectionsHub } from "@/modules/connections/ConnectionsHub";
+import { apiBaseUrl } from "@/shared/lib/api-url";
 
 export default async function IntegrationsPage({
   searchParams,
@@ -12,7 +13,9 @@ export default async function IntegrationsPage({
   };
 
   return (
-    <IntegrationsWorkspace
+    <ConnectionsHub
+      endpoint={`${apiBaseUrl()}/mcp`}
+      requestId={typeof query.request_id === "string" ? query.request_id : ""}
       oauthReturn={{
         shopify: value("shopify") === "connected",
         tiktok: value("tiktok") === "connected",

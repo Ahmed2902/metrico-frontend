@@ -1,24 +1,12 @@
-import { McpConsent } from "@/modules/mcp/McpConsent";
-import { McpConnections } from "@/modules/mcp/McpConnections";
-import { WorkspacePage } from "@/shared/components/merchant/Workspace";
-import { apiBaseUrl } from "@/shared/lib/api-url";
-
-export default async function McpDeveloperPage({
+import {
+  redirectWorkspace,
+  type WorkspaceSearch,
+} from "@/shared/lib/workspace-redirect";
+export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: WorkspaceSearch;
 }) {
-  const params = await searchParams;
-  const requestId =
-    typeof params.request_id === "string" ? params.request_id : "";
-  const endpoint = `${apiBaseUrl()}/mcp`;
-  return (
-    <WorkspacePage
-      title="Connect your AI assistant"
-      description="Ask questions using your store’s Metrico reports."
-    >
-      <McpConnections endpoint={endpoint} />
-      <McpConsent initialRequestId={requestId} />
-    </WorkspacePage>
-  );
+  // request_id and every other parameter are carried over, so MCP sign-in links keep working.
+  return redirectWorkspace("/app/integrations", searchParams, { tab: "ai" });
 }

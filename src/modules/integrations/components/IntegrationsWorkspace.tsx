@@ -4,6 +4,6 @@ import { IntegrationsScreen, type ProviderOAuthReturn } from "./IntegrationsScre
 
 // Retired advertising-provider panels and callback handlers are not mounted.
 export type IntegrationsOAuthReturn = ProviderOAuthReturn;
-export function IntegrationsWorkspace({ oauthReturn }: { oauthReturn: IntegrationsOAuthReturn }) {
-  return <IntegrationsScreen oauthReturn={oauthReturn} />;
+export function IntegrationsWorkspace({ oauthReturn, tabs, extra }: { oauthReturn: IntegrationsOAuthReturn; tabs?: React.ReactNode; extra?: React.ReactNode }) {
+  return <IntegrationsScreen oauthReturn={oauthReturn} tabs={tabs} extra={extra} />;
 }

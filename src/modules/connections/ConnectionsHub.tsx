@@ -1,0 +1,148 @@
+"use client";
+
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useState } from "react";
+import { Badge, Button, Card, EmptyState } from "@/shared/design-system";
+import "@/shared/design-system/tokens.css";
+import "@/shared/design-system/design-system.css";
+import { PageHeader } from "@/shared/components/ui/PageHeader";
+import { StatePanel } from "@/shared/components/ui/StatePanel";
+import { useBillingAccess } from "@/modules/billing/BillingAccess";
+import { IntegrationsWorkspace, type IntegrationsOAuthReturn } from "@/modules/integrations/components/IntegrationsWorkspace";
+import { McpConnections } from "@/modules/mcp/McpConnections";
+import { McpConsent } from "@/modules/mcp/McpConsent";
+import { aiClientSetups } from "@/modules/mcp/mcp-config";
+import { PreviewDataBadge } from "@/shared/design-system";
+import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
+import { useAreaData } from "@/modules/demo-data/useAreaData";
+import type { AiClientRow, ConnectionRow } from "@/modules/demo-data/types";
+import { useSession } from "@/modules/session/SessionProvider";
+import { useLocalState } from "@/shared/hooks/useLocalState";
+import { relativeTime } from "@/shared/lib/format";
+
+function TabNav({ tab }: { tab: "sources" | "ai" }) {
+  const params = useSearchParams();
+  const href = (t: string) => {
+    const next = new URLSearchParams(params.toString());
+    if (t === "sources") next.delete("tab"); else next.set("tab", t);
+    next.delete("request_id");
+    return next.size ? `/app/integrations?${next}` : "/app/integrations";
+  };
+  return (
+    <nav className="mx-tabnav" aria-label="Connection sections">
+      <Link href={href("sources")} aria-current={tab === "sources" ? "page" : undefined}>Data sources</Link>
+      <Link href={href("ai")} aria-current={tab === "ai" ? "page" : undefined}>AI connections</Link>
+    </nav>
+  );
+}
+
+const HEALTH = { healthy: ["success", "Healthy"], "needs-attention": ["warning", "Needs attention"], "not-connected": ["neutral", "Not connected"] } as const;
+
+/** Preview-data status of every data source, shown next to (never instead of) the real connection cards. */
+function SourceStatus() {
+  const { data, scenario } = useAreaData<{ items: ConnectionRow[] }>("connections", (c) => c.connections());
+  const [bostaMessage, setBostaMessage] = useState<string | null>(null);
+  if (!data) return null;
+  const rows = data.items.filter((i) => i.kind !== "ai");
+  return (
+    <section className="mx-connections-preview" aria-label="Data source status (Preview data)" data-testid="source-status">
+      <Card title="Data source status" actions={<><PreviewDataBadge /><ScenarioSwitch /></>} padded={false}>
+        <div className="mx-table-wrap">
+          <table className="mx-table mx-table-numeric">
+            <caption className="mx-table-caption">Status, last sync and health for each source. Preview data; the cards above are your real connections.</caption>
+            <thead><tr><th scope="col">Source</th><th scope="col">Status</th><th scope="col">Last sync</th><th scope="col">Health</th></tr></thead>
+            <tbody>
+              {rows.map((r) => {
+                const [tone, label] = HEALTH[r.health ?? "not-connected"];
+                return (
+                  <tr key={r.id} data-source={r.id}>
+                    <th scope="row">{r.name}{r.unverified ? <> <Badge tone="warning">Unverified</Badge></> : null}</th>
+                    <td>{r.status === "not-connected" ? "Not connected" : r.status === "beta" ? "Connected (Beta)" : "Connected"}</td>
+                    <td>{r.lastSyncAt ? relativeTime(r.lastSyncAt) : "Never"}</td>
+                    <td><Badge tone={tone}>{label}</Badge>{r.note ? <span className="mx-note"> {r.note}</span> : null}
+                      {r.id === "bosta" && r.status === "not-connected" ? <> <Button variant="primary" onClick={() => setBostaMessage("The Bosta connection flow arrives in a later project. Preview data only.")}>Connect Bosta</Button></> : null}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        {bostaMessage ? <p className="mx-note mx-cohort-note" role="status">{bostaMessage}</p> : null}
+        <p className="mx-note mx-cohort-note" data-scenario={scenario}>Bosta is the only courier at launch and stays Unverified until a real account confirms it.</p>
+      </Card>
+    </section>
+  );
+}
+
+function CopyBox({ label, value }: { label: string; value: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="mx-stack" style={{ gap: "var(--mx-space-2)" }}>
+      <span className="mx-note">{label}</span>
+      <pre className="mx-code" tabIndex={0} aria-label={label}>{value}</pre>
+      <div className="mx-row">
+        <Button onClick={() => { void navigator.clipboard?.writeText(value).catch(() => undefined); setCopied(true); }}>Copy</Button>
+        {copied ? <span className="mx-note" role="status">Copied</span> : null}
+      </div>
+    </div>
+  );
+}
+
+function AiConnections({ endpoint, requestId }: { endpoint: string; requestId: string }) {
+  const { ai, loading, error } = useBillingAccess();
+  const { store } = useSession();
+  const clients = useAreaData<AiClientRow[]>("connections", (c) => c.aiClients());
+  const [revoked, setRevoked] = useLocalState<string[]>(`metrico:ai-revoked:${store?.id ?? "none"}:${clients.scenario}`, []);
+  if (error) return <StatePanel tone="error" title="Plan access could not be checked." description={error} />;
+  if (loading) return <StatePanel title="Checking your plan…" />;
+  if (!ai) return <StatePanel eyebrow="PRO" title="AI assistants are included in Pro." description="Essentials includes Shopify reporting, storefront tracking, and TikTok Purchase tracking. Upgrade in Shopify to access Pro features." action={<Link className="primary-button" href="/app/settings">Manage plan in Shopify</Link>} />;
+  const visible = (clients.data ?? []).filter((c) => !revoked.includes(c.id));
+  return (
+    <div className="mx-stack" data-testid="ai-connections">
+      <h2 className="mx-section-title" style={{ margin: 0 }}>Connect your AI assistant</h2>
+      <McpConnections endpoint={endpoint} />
+      <McpConsent initialRequestId={requestId} />
+      <Card title="Set up your AI client">
+        <div className="mx-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))" }}>
+          {aiClientSetups(endpoint).map((c) => (
+            <section key={c.id} className="mx-ai-card" aria-label={c.name} data-client={c.id}>
+              <h3>{c.name}</h3>
+              <ol>{c.steps.map((s) => <li key={s}>{s}</li>)}</ol>
+              {c.config ? <CopyBox label={`${c.name}: ${c.configLabel}`} value={c.config} /> : null}
+              {c.link ? <a className="mx-card-link" href={c.link.href} target="_blank" rel="noopener noreferrer">{c.link.label} ↗</a> : null}
+            </section>
+          ))}
+        </div>
+        <p className="mx-note">Every client gets read-only access. Metrico never changes your ads, store or couriers.</p>
+      </Card>
+      <Card title="Connected AI clients" actions={<><PreviewDataBadge /><ScenarioSwitch /></>} padded={false}>
+        {visible.length === 0 ? <EmptyState title="No AI clients connected" description="Add one above and it will appear here." /> : (
+          <ul className="mx-finding-list" data-testid="ai-clients">
+            {visible.map((c) => (
+              <li key={c.id} data-client={c.id}>
+                <div className="mx-finding-head"><strong>{c.name}</strong><Badge tone="neutral">{c.access}</Badge></div>
+                <p className="mx-note">Connected {relativeTime(c.connectedAt)} · {c.lastUsedAt ? `Last used ${relativeTime(c.lastUsedAt)}` : "Never used"}</p>
+                <Button onClick={() => setRevoked((r) => [...r, c.id])} aria-label={`Revoke ${c.name}`}>Revoke</Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+export function ConnectionsHub({ oauthReturn, endpoint, requestId }: { oauthReturn: IntegrationsOAuthReturn; endpoint: string; requestId: string }) {
+  const params = useSearchParams();
+  const tab = params.get("tab") === "ai" ? "ai" : "sources";
+  if (tab === "sources") return <IntegrationsWorkspace oauthReturn={oauthReturn} tabs={<TabNav tab="sources" />} extra={<SourceStatus />} />;
+  return (
+    <div className="feature-page merchant-page workspace-page connections-page">
+      <PageHeader title="Connections" eyebrow="Store setup" description="Your store, advertising accounts and AI clients." />
+      <TabNav tab="ai" />
+      <AiConnections endpoint={endpoint} requestId={requestId} />
+    </div>
+  );
+}
