@@ -107,7 +107,7 @@ export function HomeScreen() {
                 />
               ) : <EmptyState title="Loading…" />}
             </Card>
-            <Card title="Ad spend by channel" actions={<Link className="mx-card-link" href={link("/app/ads")}>Open Ads</Link>}>
+            <Card title="Ad spend by channel" actions={<Link className="mx-card-link" href={link("/app/ads")}>See ad spend</Link>}>
               {ads.data ? (
                 <>
                 <Donut

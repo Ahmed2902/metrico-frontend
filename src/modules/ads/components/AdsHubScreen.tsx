@@ -99,7 +99,7 @@ export function AdsHubScreen() {
                         <BarList
                           ariaLabel="Platform-reported revenue next to Shopify sales"
                           items={[
-                            { key: "platform", label: "Platform-reported revenue", value: data.totals.reportedRevenue, display: egp(data.totals.reportedRevenue), color: "var(--mx-chart-4)" },
+                            { key: "platform", label: "Reported by the platforms", value: data.totals.reportedRevenue, display: egp(data.totals.reportedRevenue), color: "var(--mx-chart-4)" },
                             { key: "shopify", label: "Shopify sales", value: home.data.kpis.revenue.value, display: egp(home.data.kpis.revenue.value), color: "var(--mx-chart-3)" },
                           ]}
                         />
