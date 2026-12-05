@@ -507,7 +507,7 @@ test("campaign, ad and overview graphs fill their cards and hover follows the po
   await expectFullWidthChart(page, chart);
   await page.goto(`/app/ads/ads/${ids.ad}?provider=TIKTOK`);
   await expectFullWidthChart(page, chart);
-  await page.goto("/app/overview");
+  await page.goto("/app/overview/classic");
   await expectFullWidthChart(page, chart);
 });
 

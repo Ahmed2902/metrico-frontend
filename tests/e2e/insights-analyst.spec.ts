@@ -210,7 +210,7 @@ test("Insights remains reachable under the consolidated Intelligence job", async
     "GET /v1/stores/store_test_1/analytics/dashboard": { json: dashboard },
   });
 
-  await page.goto("/app/overview");
+  await page.goto("/app/overview/classic");
   const sidebar = page.locator(".app-sidebar");
   const intelligence = sidebar.getByRole("link", { name: "Intelligence", exact: true });
   await expect(intelligence).toBeVisible();

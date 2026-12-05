@@ -268,7 +268,7 @@ test("V3 Home prioritizes comparisons, charts, decisions and merchant trust", as
     "GET /v1/stores/store_test_1/analytics/unified/decisions": { json: unifiedDecisions },
   });
 
-  await page.goto("/app/overview");
+  await page.goto("/app/overview/classic");
 
   await expect(page.getByRole("heading", { name: "Know what changed before you decide what to do." })).toBeVisible();
   const summary = page.getByRole("region", { name: "Business performance summary" });
@@ -298,7 +298,7 @@ test("Home date picker requests presets and explicit custom ranges", async ({ pa
     },
   });
 
-  await page.goto("/app/overview");
+  await page.goto("/app/overview/classic");
   await expect.poll(() => requests.length).toBeGreaterThan(0);
 
   const period = page.getByLabel("Analytics period");
@@ -319,7 +319,7 @@ test("V3 primary navigation exposes consolidated merchant jobs and Commerce work
     "GET /v1/stores/store_test_1/analytics/dashboard": { json: dashboard },
   });
 
-  await page.goto("/app/overview");
+  await page.goto("/app/overview/classic");
   const sidebar = page.locator(".app-sidebar");
   for (const job of ["Home", "Commerce", "Analytics", "Marketing", "Intelligence"]) {
     await expect(sidebar.getByRole("link", { name: job, exact: true })).toBeVisible();
@@ -343,7 +343,7 @@ test("mobile shell opens a bounded navigation drawer", async ({ page }) => {
     "GET /v1/stores/store_test_1/analytics/dashboard": { json: dashboard },
   });
 
-  await page.goto("/app/overview");
+  await page.goto("/app/overview/classic");
   await expect(page.locator(".app-sidebar")).toBeHidden();
   await page.getByRole("button", { name: "Open navigation" }).click();
   const sidebarBox = await page.locator(".app-sidebar").boundingBox();
@@ -371,7 +371,7 @@ test("Home reference layout preserves themes, funnel values and responsive bound
       understanding: { current: { checkoutAbandonmentRate: 0.6 } },
     } },
   });
-  await page.goto("/app/overview");
+  await page.goto("/app/overview/classic");
   await expect(page.locator(".home-storefront-labels > div")).toHaveCount(5);
   await expect(page.locator(".home-storefront-funnel-card").getByRole("img")).toHaveAttribute("aria-label", /Purchased: 40/);
   await expect(page.locator(".home-storefront-funnel-card").getByText("4.0%", { exact: true })).toBeVisible();
@@ -420,7 +420,7 @@ test("V3 Home fails closed when same-currency paid-media evidence is unavailable
     "GET /v1/stores/store_test_1/analytics/unified/decisions": { json: { ...unifiedDecisions, dataQuality: { confidence: "LOW", items: [] } } },
   });
 
-  await page.goto("/app/overview");
+  await page.goto("/app/overview/classic");
   const spendCard = page.locator(".v3-metric-card").filter({ has: page.getByText("Paid spend", { exact: true }) });
   await expect(spendCard).toContainText("Unavailable");
   await expect(spendCard).toContainText("USD paid-media evidence is unavailable for the selected scope.");

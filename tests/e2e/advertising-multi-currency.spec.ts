@@ -142,7 +142,7 @@ test("Home honors an EGP paid-media scope while Shopify commerce remains USD", a
     },
   });
 
-  await page.goto("/app/overview?provider=GOOGLE_ADS&currency=EGP&days=30");
+  await page.goto("/app/overview/classic?provider=GOOGLE_ADS&currency=EGP&days=30");
   await expect.poll(() => homeRequests.at(-1)?.searchParams.get("currency")).toBe("EGP");
   await expect(page.getByText(/EGP\s*8,000\.00/).first()).toBeVisible();
   await expect(page.getByText("Paid-media scope is EGP; Shopify commerce remains USD.")).toBeVisible();

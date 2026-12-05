@@ -126,7 +126,7 @@ test("Home load and Refresh use one request per authoritative resource plus paid
     "GET /v1/stores/store_test_1/analytics/advertising/unified": () => { scopeCalls += 1; return { json: unifiedOverview }; },
   });
 
-  await page.goto("/app/overview");
+  await page.goto("/app/overview/classic");
   await expect(page.getByText("Shopify net revenue", { exact: true }).first()).toBeVisible();
   await expect.poll(() => dashboardCalls).toBe(1);
   expect(homeCalls).toBe(1);
