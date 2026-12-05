@@ -76,6 +76,29 @@ export type AdsData = {
 };
 export type RegionRow = { region: string; orders: number; revenue: Num; spend: Num; deliveryRate: Num; refusalRate: Num };
 export type RegionsData = { items: RegionRow[] };
+export type DeliveryDay = { date: string; sent: number; failed: number };
+export type PlatformDelivery = {
+  platform: Channel; label: string; sent: number; accepted: number; failed: number;
+  matchQuality: Num; matchQualityLabel: string;
+  shopifyOrders: number;
+  /** Share of Shopify orders that never became a purchase event. */
+  gapPct: number | null;
+  lastFailure: string | null;
+  health: "healthy" | "attention" | "delayed"; healthNote?: string;
+  daily: DeliveryDay[];
+};
+export type FunnelRow = { label: string; sessions: number; productViews: number; addToCart: number; checkout: number; purchases: number; share: number };
+export type TrackingDetail = {
+  delivery: PlatformDelivery[];
+  funnel: { total: Omit<FunnelRow, "label">; bySource: FunnelRow[]; byDevice: FunnelRow[] };
+  attribution: {
+    bySource: { source: string; orders: number; revenue: number; attributed: boolean }[];
+    paths: { path: string; orders: number; multiTouch: boolean }[];
+    compare: { channel: string; firstPartyOrders: number; platformReported: number; difference: number | null }[];
+  };
+};
+export type SessionRow = { id: string; date: string; device: string; source: string; landing: string; steps: number; durationMinutes: number; order: string | null };
+export type SessionDetail = SessionRow & { events: { step: string; time: string; page: string }[]; purchaseEventSent: boolean | null };
 export type TrackingData = {
   eventDelivery: { platform: Channel; sent: number; matched: number; failed: number; healthPct: Num }[];
   funnel: { step: string; sessions: number }[];
@@ -244,6 +267,9 @@ export interface DemoClient {
   ads(range: Range): Promise<ApiResult<AdsData>>;
   regions(range: Range): Promise<ApiResult<RegionsData>>;
   tracking(range: Range): Promise<ApiResult<TrackingData>>;
+  trackingDetail(range: Range): Promise<ApiResult<TrackingDetail>>;
+  sessions(range: Range): Promise<ApiResult<SessionRow[]>>;
+  sessionDetail(range: Range, id: string): Promise<ApiResult<SessionDetail | null>>;
   products(range: Range): Promise<ApiResult<ProductsData>>;
   productDetail(id: string, range: Range): Promise<ApiResult<ProductDetailData | null>>;
   customers(range: Range): Promise<ApiResult<CustomersData>>;

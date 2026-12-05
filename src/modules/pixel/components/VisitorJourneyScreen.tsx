@@ -26,7 +26,7 @@ export function VisitorJourneyScreen({ anonymousVisitorId }: { anonymousVisitorI
   }
 
   if (journey.error || !journey.data) {
-    return <div className="feature-page v1-meta-hierarchy"><PageHeader eyebrow="Storefront journey" title="Visitor Journey" description="Observed storefront sessions associated with one anonymous visitor." actions={<Link className="secondary-button" href="/app/behavior/sessions">Back to sessions</Link>} /><StatePanel tone="error" title="This visitor journey could not be loaded." description={journey.error ?? "No journey response was returned."} action={<button className="secondary-button" type="button" onClick={() => void journey.reload()}>Retry</button>} /></div>;
+    return <div className="feature-page v1-meta-hierarchy"><PageHeader eyebrow="Storefront journey" title="Visitor Journey" description="Observed storefront sessions associated with one anonymous visitor." actions={<Link className="secondary-button" href="/app/tracking/classic/sessions">Back to sessions</Link>} /><StatePanel tone="error" title="This visitor journey could not be loaded." description={journey.error ?? "No journey response was returned."} action={<button className="secondary-button" type="button" onClick={() => void journey.reload()}>Retry</button>} /></div>;
   }
 
   const data = journey.data;
@@ -39,7 +39,7 @@ export function VisitorJourneyScreen({ anonymousVisitorId }: { anonymousVisitorI
         eyebrow="Storefront journey"
         title={`Visitor ${shortId(data.anonymousVisitorId)}`}
         description="A chronological view of storefront sessions that share one anonymous browser identifier. It is not a customer profile."
-        actions={<><Link className="secondary-button" href="/app/behavior/sessions">Back to sessions</Link><Link className="secondary-button" href="/app/attribution">Journey attribution</Link><button className="secondary-button" type="button" onClick={() => void journey.reload()}>Refresh</button></>}
+        actions={<><Link className="secondary-button" href="/app/tracking/classic/sessions">Back to sessions</Link><Link className="secondary-button" href="/app/attribution">Journey attribution</Link><button className="secondary-button" type="button" onClick={() => void journey.reload()}>Refresh</button></>}
       />
 
       <section className="v1-context-bar">

@@ -25,7 +25,7 @@ export function StorefrontSourcePreview() {
     <section className="v1-data-surface storefront-source-preview">
       <div className="v1-data-toolbar">
         <div><span>Traffic sources</span><h2>Sources that touched observed storefront sessions</h2></div>
-        <Link className="text-action" href="/app/attribution">Full attribution →</Link>
+        <Link className="text-action" href="/app/tracking/classic/attribution">Full attribution →</Link>
       </div>
       {source.error ? <StatePanel tone="error" title="Traffic-source evidence could not be loaded." description={source.error} action={<button className="secondary-button" type="button" onClick={() => void source.reload()}>Retry</button>} /> : source.data?.items.length ? (
         <div className="p-4">

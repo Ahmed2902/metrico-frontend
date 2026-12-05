@@ -84,7 +84,7 @@ function childIsCurrent(childHref: string, pathname: string, params: { get(name:
   const [path, query = ""] = childHref.split("?");
   const tab = new URLSearchParams(query).get("tab");
   if (tab) return pathname === path && params.get("tab") === tab;
-  const hasSiblingTabs = path === "/app/ads" || path === "/app/products" || path === "/app/money" || path === "/app/orders" || path === "/app/reports" || path === "/app/integrations" || path === "/app/settings";
+  const hasSiblingTabs = path === "/app/ads" || path === "/app/products" || path === "/app/money" || path === "/app/orders" || path === "/app/reports" || path === "/app/integrations" || path === "/app/settings" || path === "/app/tracking";
   if (hasSiblingTabs) return pathname === path && !params.get("tab");
   return pathname === path || pathname.startsWith(`${path}/`);
 }

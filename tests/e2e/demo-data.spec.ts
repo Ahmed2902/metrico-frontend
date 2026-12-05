@@ -63,7 +63,7 @@ test("Demo visits and timelines work without a live pixel and clear session iden
         checkoutStartSessions: 4, linkedPurchaseSessions: 1 },
     }),
   });
-  await page.goto("/app/behavior/sessions");
+  await page.goto("/app/tracking/classic/sessions");
   await expect(page.getByText("Connect storefront tracking to see visits.")).toBeVisible();
   await page.getByRole("button", { name: "Demo Data", exact: true }).click();
   await expect(page.getByRole("link", { name: /Open visit/ })).toBeVisible();

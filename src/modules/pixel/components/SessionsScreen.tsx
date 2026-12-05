@@ -172,7 +172,7 @@ export function SessionsScreen() {
                         </td>
                         <td>
                           <Link
-                            href={`/app/behavior/sessions/${row.id}?${query}`}
+                            href={`/app/tracking/classic/sessions/${row.id}?${query}`}
                           >
                             {formatDateTime(row.startedAt)}
                           </Link>
@@ -201,7 +201,7 @@ export function SessionsScreen() {
                         <td>
                           <Link
                             aria-label={`Open visit ${formatDateTime(row.startedAt)}`}
-                            href={`/app/behavior/sessions/${row.id}?${query}`}
+                            href={`/app/tracking/classic/sessions/${row.id}?${query}`}
                           >
                             →
                           </Link>

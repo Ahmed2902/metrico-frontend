@@ -1,10 +1,14 @@
-import { SessionDetailScreen } from "@/modules/pixel/components/SessionDetailScreen";
-
-export default async function StorefrontSessionDetailPage({
+import {
+  redirectWorkspace,
+  type WorkspaceSearch,
+} from "@/shared/lib/workspace-redirect";
+export default async function Page({
   params,
+  searchParams,
 }: {
   params: Promise<{ sessionId: string }>;
+  searchParams: WorkspaceSearch;
 }) {
   const { sessionId } = await params;
-  return <SessionDetailScreen sessionId={sessionId} />;
+  return redirectWorkspace("/app/tracking", searchParams, { tab: "funnel", sessionId });
 }

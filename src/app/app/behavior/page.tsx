@@ -7,5 +7,5 @@ export default async function Page({
 }: {
   searchParams: WorkspaceSearch;
 }) {
-  return redirectWorkspace("/app/behavior/sessions", searchParams);
+  return redirectWorkspace("/app/tracking", searchParams, { tab: "funnel" });
 }
