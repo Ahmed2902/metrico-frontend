@@ -6,10 +6,9 @@ import { SourceLabel } from "@/shared/design-system/ValueStates";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
-import type { CostLine, CustomersData, MoneyData } from "@/modules/demo-data/types";
+import type { CostLine, MoneyData } from "@/modules/demo-data/types";
 
 const egp = (n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`;
-const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
 
 function Frame({ title, description, isDemo, children }: { title: string; description: string; isDemo: boolean; children: ReactNode }) {
   const { filters, timeZoneLabel } = useSharedFilters();
@@ -53,33 +52,6 @@ export function MoneyArea() {
             </div>
             <Card title="Costs by category and source" padded={false}>
               <DataTable caption="Costs" rows={data.costs} rowKey={(l) => l.name} columns={columns} />
-            </Card>
-          </>
-        ) : null}
-      </Status>
-    </Frame>
-  );
-}
-
-export function CustomersArea() {
-  const { data, loading, error, isDemo } = useAreaData<CustomersData>("customers", (c, r) => c.customers(r));
-  return (
-    <Frame title="Customers" description="Aggregate customer analytics: new vs returning, repeat rate and lifetime value." isDemo={isDemo}>
-      <Status loading={loading} error={error}>
-        {data ? (
-          <>
-            <div className="mx-grid">
-              <KpiTile label="New customers" state={{ kind: "number", value: data.newCustomers, source: "shopify" }} />
-              <KpiTile label="Returning customers" state={{ kind: "number", value: data.returningCustomers, source: "shopify" }} />
-              <KpiTile label="Repeat rate" state={data.repeatRatePct} format={pct} />
-              <KpiTile label="Average order value" state={{ kind: "number", value: data.aov, source: "shopify" }} format={egp} />
-            </div>
-            <Card title="Cohorts: revenue per customer to date" padded={false}>
-              <DataTable caption="Cohorts" rows={data.cohorts} rowKey={(c) => c.cohort} columns={[
-                { key: "c", header: "First order month", render: (c) => c.cohort },
-                { key: "s", header: "Customers", align: "end", render: (c) => c.size },
-                { key: "r", header: "Revenue per customer", align: "end", render: (c) => egp(c.revenuePerCustomer) },
-              ]} />
             </Card>
           </>
         ) : null}

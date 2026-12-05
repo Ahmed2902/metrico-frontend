@@ -68,3 +68,7 @@ html body .stride-workspace.app-shell .mx-sidebar .stride-v2-sidebar-close { col
 .mx-creative-button { inline-size: 100%; background: var(--mx-surface); cursor: pointer; text-align: start; }
 .mx-link-button { padding: 0; border: 0; background: none; color: var(--mx-accent-hover); font: 500 var(--mx-text-base) var(--mx-font); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; text-align: start; }
 .mx-note { margin: 0; color: var(--mx-text-secondary); font: 400 var(--mx-text-sm)/1.5 var(--mx-font); }
+.mx-cohort-note { padding: var(--mx-space-3) var(--mx-space-4) !important; }
+.mx-cohort-table th, .mx-cohort-table td { padding-inline: var(--mx-space-2); white-space: nowrap; }
+.mx-cohort-table tbody th { text-transform: none; letter-spacing: 0; font: 600 var(--mx-text-sm) var(--mx-font); color: var(--mx-text); background: transparent; }
+.mx-cohort-empty { color: var(--mx-text-muted); }
