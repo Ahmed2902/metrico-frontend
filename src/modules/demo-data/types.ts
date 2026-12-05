@@ -2,6 +2,7 @@
    the same interface the real API client will implement. Fields that can be unknown,
    estimated, assumed or courier-confirmed use the design-system ValueState. */
 import type { ValueSource, ValueState } from "@/shared/design-system/value-state";
+import type { SyncHealth } from "@/modules/business-performance/business-performance.api";
 
 export type Scenario = "no-courier" | "bosta";
 export const SCENARIOS: { id: Scenario; label: string; description: string }[] = [
@@ -17,7 +18,7 @@ export type DemoMeta = { dataMode: "DEMO"; scenario: Scenario; currency: "EGP"; 
 export type ApiResult<T> = { data: T; meta: DemoMeta };
 
 export type Num = ValueState<number>;
-export type DailyPoint = { date: string; revenue: number; orders: number; adSpend: number };
+export type DailyPoint = { date: string; revenue: number; orders: number; adSpend: number; /** Contribution after ads for the day. */ profit: number };
 
 export type Finding = {
   id: string;
@@ -30,7 +31,9 @@ export type Finding = {
 };
 
 export type HomeData = {
-  kpis: { revenue: Num; orders: Num; adSpend: Num; netProfit: Num; roas: Num };
+  kpis: { revenue: Num; orders: Num; adSpend: Num; netProfit: Num; /** Profit after variable costs and ads, before fixed costs. */ contribution: Num; roas: Num };
+  /** Delivery KPIs: Connect a courier to see this without a courier; Courier-confirmed counts with Bosta. */
+  delivery: { delivered: Num; refused: Num; deliveryRate: Num };
   daily: DailyPoint[];
   topFindings: Finding[];
   setupChecklist: { id: string; label: string; done: boolean }[];
@@ -46,7 +49,7 @@ export type BrainData = {
 };
 export type AdvisorData = { findings: Finding[]; brain: BrainData };
 export type CampaignRow = { id: string; name: string; channel: Channel; spend: number; clicks: number; purchases: number; reportedRevenue: number; roas: Num };
-export type CreativeRow = { id: string; name: string; channel: Channel; spend: number; frequency: number; ctrChangePct: number; fatigued: boolean };
+export type CreativeRow = { id: string; name: string; channel: Channel; spend: number; purchases: number; frequency: number; ctrChangePct: number; fatigued: boolean };
 export type AdsData = {
   totals: { spend: number; reportedRevenue: number; purchases: number; roas: Num };
   byChannel: { channel: Channel; spend: number; reportedRevenue: number; purchases: number }[];
@@ -93,6 +96,7 @@ export interface DemoClient {
   money(range: Range): Promise<ApiResult<MoneyData>>;
   orders(range: Range): Promise<ApiResult<OrdersData>>;
   reports(range: Range): Promise<ApiResult<ReportsData>>;
+  syncHealth(): Promise<ApiResult<SyncHealth>>;
   connections(): Promise<ApiResult<ConnectionsData>>;
   settings(): Promise<ApiResult<SettingsData>>;
 }

@@ -5,7 +5,7 @@ test("neutral workspace retains light and dark themes and compact navigation", a
   page,
 }) => {
   await setupApproved(page);
-  await page.goto("/app/overview");
+  await page.goto("/app/overview/classic");
   await expect(
     page.getByRole("heading", { name: "Your store at a glance" }),
   ).toBeVisible();

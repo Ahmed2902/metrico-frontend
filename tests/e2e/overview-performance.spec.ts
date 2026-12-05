@@ -142,7 +142,7 @@ test("overview renders dashboard-owned daily performance without another busines
   });
   await installOverviewMock(page);
 
-  await page.goto("/app/overview");
+  await page.goto("/app/overview/classic");
 
   await expect(page.getByRole("heading", { name: "Know what changed before you decide what to do." })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Revenue and commerce trend" })).toBeVisible();
@@ -163,7 +163,7 @@ test("overview renders dashboard-owned daily performance without another busines
 
 test("performance points expose keyboard-accessible daily operating context", async ({ page }) => {
   await installOverviewMock(page);
-  await page.goto("/app/overview");
+  await page.goto("/app/overview/classic");
 
   const chart = page.getByRole("group", { name: /Revenue chart/ });
   await chart.focus(); await page.keyboard.press("Home");
@@ -193,7 +193,7 @@ test("negative net order value stays inside the chart instead of rendering below
   };
   await installOverviewMock(page, negativePerformance);
 
-  await page.goto("/app/overview");
+  await page.goto("/app/overview/classic");
 
   await page.getByRole("group", { name: /Revenue chart/ }).focus();
   await page.keyboard.press("Home"); await page.keyboard.press("ArrowRight");
@@ -220,7 +220,7 @@ test("profitability bridge withholds contribution when product costs are incompl
   };
   await installOverviewMock(page, performance, incompleteOverview);
 
-  await page.goto("/app/overview");
+  await page.goto("/app/overview/classic");
 
   await expect(page.locator(".v3-metric-card").filter({ has: page.getByText("Contribution after ads", { exact: true }) })).toContainText("Unavailable");
   await expect(page.getByText(/Requires compatible paid and cost evidence/).first()).toBeVisible();
@@ -233,7 +233,7 @@ test("a performance-series failure is isolated inside the dashboard response", a
     },
   });
 
-  await page.goto("/app/overview");
+  await page.goto("/app/overview/classic");
 
   await expect(page.getByText("Performance trend is temporarily unavailable.")).toBeVisible();
   await expect(page.getByText("Shopify net revenue", { exact: true }).first()).toBeVisible();

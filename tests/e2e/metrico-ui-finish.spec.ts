@@ -61,7 +61,7 @@ test("setup progress describes available checks without treating a failed insigh
     "GET /v1/stores/store_test_1/analytics/advertising/unified": { json: unifiedHome(true) },
     "GET /v1/stores/store_test_1/analytics/unified/decisions": { status: 503, json: { message: "Try again later" } },
   });
-  await page.goto("/app/overview");
+  await page.goto("/app/overview/classic");
   const setup = page.getByRole("region", { name: "Get started with Metrico" });
   await expect(setup.getByLabel("2 of 3 setup checks ready")).toBeVisible();
   await expect(setup.locator('li[data-state="blocked"]')).toContainText("Insights need attention");

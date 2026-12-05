@@ -3,7 +3,7 @@ import { setupApproved } from "./helpers/approved-fixture";
 import { ids } from "./helpers/marketing-fixture";
 test.setTimeout(60000);
 const screens = [
-  ["/app/overview", "Your store at a glance"],
+  ["/app/overview/classic", "Your store at a glance"],
   ["/app/products", "Products"],
   ["/app/inventory", "Inventory"],
   ["/app/orders", "Orders"],

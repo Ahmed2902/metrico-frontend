@@ -33,7 +33,7 @@ export type Area = {
 };
 
 export const AREAS: Area[] = [
-  { id: "home", label: "Home", href: "/app/overview", icon: "overview", prefixes: ["/app/overview"] },
+  { id: "home", label: "Home", href: "/app/overview", icon: "overview", prefixes: ["/app/overview"], sharedFilters: true },
   { id: "advisor", label: "Advisor", href: "/app/advisor", icon: "spark", prefixes: ["/app/advisor"], sharedFilters: true },
   {
     id: "ads", label: "Ads", href: "/app/ads/campaigns", icon: "ads", prefixes: ["/app/ads"],
@@ -87,6 +87,7 @@ export const AREAS: Area[] = [
 /** Routes that render a page. Dynamic segments are written in brackets. */
 export const REAL_ROUTES: Record<string, AreaId> = {
   "/app/overview": "home",
+  "/app/overview/classic": "home",
   "/app/advisor": "advisor",
   "/app/ads/campaigns": "ads",
   "/app/ads/ads": "ads",

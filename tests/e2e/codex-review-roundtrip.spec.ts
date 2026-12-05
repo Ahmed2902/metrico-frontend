@@ -162,7 +162,7 @@ test("Home renders measured funnel stages without fabricating missing checkout-a
     "GET /v1/stores/store_test_1/pixel/analytics/overview": { json: pixelWithoutUnderstanding },
   });
 
-  await page.goto("/app/overview");
+  await page.goto("/app/overview/classic");
   const funnel = page.locator(".home-storefront-funnel-card");
   await expect(funnel.getByRole("img")).toHaveAttribute("aria-label", "Sessions: 20, Viewed product: 12, Added to cart: 5, Checkout: 3, Purchased: 2");
   await expect(funnel.getByText("10.0%", { exact: true })).toBeVisible();

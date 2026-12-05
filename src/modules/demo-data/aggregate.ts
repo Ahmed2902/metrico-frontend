@@ -45,3 +45,7 @@ export function costLines(w: DemoWorld, r: Range): CostLine[] {
 }
 export const totalCosts = (lines: CostLine[]) => lines.reduce((s, l) => s + l.amount, 0);
 export const netProfitOf = (w: DemoWorld, r: Range) => revenueOf(w, r) - totalCosts(costLines(w, r));
+
+/** Contribution after ads: revenue minus variable costs (COGS, shipping, payment fees) and marketing. Fixed and one-off costs are excluded. */
+export const contributionOf = (w: DemoWorld, r: Range) =>
+  revenueOf(w, r) - costLines(w, r).filter((l) => l.category !== "Operations" && l.category !== "Other").reduce((s, l) => s + l.amount, 0);

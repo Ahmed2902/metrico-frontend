@@ -3,7 +3,7 @@ import { installSignedInApiMock, testStore } from "./helpers/mock-api";
 
 test("store-discovery failure preserves Shopify identity and exposes retry", async ({ page }) => {
   await installSignedInApiMock(page, { "GET /v1/stores": { status: 503, json: { message: "Store service temporarily unavailable" } } });
-  await page.goto("/app/overview");
+  await page.goto("/app/overview/classic");
   await expect(page.locator(".workspace-notice-warn[role='alert']")).toContainText("Store service temporarily unavailable");
   await expect(page.getByRole("button", { name: "Retry stores" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Connect Shopify" })).toHaveCount(0);
@@ -13,7 +13,7 @@ test("store-discovery failure preserves Shopify identity and exposes retry", asy
 test("store discovery recovers in place with the verified shop", async ({ page }) => {
   let calls = 0;
   await installSignedInApiMock(page, { "GET /v1/stores": () => ++calls === 1 ? { status: 503, json: { message: "Unavailable" } } : { json: { stores: [testStore] } } });
-  await page.goto("/app/overview");
+  await page.goto("/app/overview/classic");
   await page.getByRole("button", { name: "Retry stores" }).click();
   await expect(page.getByRole("button", { name: "Retry stores" })).toHaveCount(0);
   await expect(page.locator(".app-sidebar")).toContainText(testStore.name);
@@ -21,21 +21,21 @@ test("store discovery recovers in place with the verified shop", async ({ page }
 
 test("missing Shopify store never opens a manual-install tenant picker", async ({ page }) => {
   await installSignedInApiMock(page, { "GET /v1/stores": { json: { stores: [] } } });
-  await page.goto("/app/overview");
+  await page.goto("/app/overview/classic");
   await expect(page.getByRole("button", { name: "Retry stores" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Connect Shopify" })).toHaveCount(0);
 });
 
 test("Shopify reauthorization stays explicit at shell level", async ({ page }) => {
   await installSignedInApiMock(page, { "GET /v1/stores": { json: { stores: [{ ...testStore, shopifyConnection: { status: "REAUTH_REQUIRED" } }] } } });
-  await page.goto("/app/overview");
+  await page.goto("/app/overview/classic");
   await expect(page.getByText("Shopify needs to be re-authorized.")).toBeVisible();
   await expect(page.locator(".workspace-notice").getByRole("link")).toHaveAttribute("href", "/app/integrations");
 });
 
 test("Home analytics failures remain retryable", async ({ page }) => {
   await installSignedInApiMock(page, { "GET /v1/stores/store_test_1/analytics/dashboard": { status: 503, json: { message: "Analytics read model unavailable" } } });
-  await page.goto("/app/overview");
+  await page.goto("/app/overview/classic");
   await expect(page.getByText("Home could not be loaded.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Retry", exact: true })).toBeVisible();
 });
@@ -72,7 +72,7 @@ for (const status of [401, 503]) {
   test(`a protected read failing with ${status} preserves Shopify identity`, async ({ page }) => {
     let calls = 0;
     await installSignedInApiMock(page, { "GET /v1/stores/store_test_1/analytics/dashboard": () => { calls++; return { status, json: { message: "Read unavailable" } }; } });
-    await page.goto("/app/overview");
+    await page.goto("/app/overview/classic");
     await expect(page.getByText("Home could not be loaded.")).toBeVisible();
     await expect(page.locator(".app-sidebar")).toContainText(testStore.name);
     await expect(page).toHaveURL(/\/app\/overview$/);
@@ -83,7 +83,7 @@ for (const status of [401, 503]) {
 test("a retry-requested read that remains unauthorized stops after one retry", async ({ page }) => {
   let calls = 0;
   await installSignedInApiMock(page, { "GET /v1/stores/store_test_1/analytics/dashboard": () => { calls++; return { status: 401, headers: { "X-Shopify-Retry-Invalid-Session-Request": "1" }, json: { message: "Denied" } }; } });
-  await page.goto("/app/overview");
+  await page.goto("/app/overview/classic");
   await expect(page.getByText("Home could not be loaded.")).toBeVisible();
   expect(calls).toBe(2);
 });
@@ -93,7 +93,7 @@ test("workspace theme persists across navigation and reload", async ({ page }) =
     "GET /v1/stores": { json: { stores: [] } },
   });
 
-  await page.goto("/app/overview");
+  await page.goto("/app/overview/classic");
   await expect(page.locator("html")).toHaveAttribute("data-stride-theme", "light");
   await page.getByRole("button", { name: "Switch to dark mode" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-stride-theme", "dark");

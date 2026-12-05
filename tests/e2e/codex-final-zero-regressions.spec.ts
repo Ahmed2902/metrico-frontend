@@ -79,7 +79,7 @@ test("Home Storefront drilldown preserves the exact selected period", async ({ p
     "GET /v1/stores/store_test_1/analytics/dashboard": { json: dashboard },
   });
 
-  await page.goto("/app/overview");
+  await page.goto("/app/overview/classic");
   await page.getByLabel("Analytics period").selectOption("CUSTOM");
   const custom = page.getByRole("group", { name: "Custom analytics date range" });
   await custom.getByLabel("From").fill("2026-09-05");

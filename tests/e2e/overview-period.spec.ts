@@ -112,7 +112,7 @@ test("Home period selector reloads the complete dashboard range and updates rang
     },
   });
 
-  await page.goto("/app/overview");
+  await page.goto("/app/overview/classic");
   await expect(page.getByRole("heading", { name: "Know what changed before you decide what to do." })).toBeVisible();
   const period = page.getByLabel("Analytics period");
   await expect(period).toHaveValue("LAST_30");

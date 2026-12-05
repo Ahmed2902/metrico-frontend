@@ -1,6 +1,7 @@
 import type { ValueState } from "@/shared/design-system/value-state";
-import { adSpendOf, costLines, grossOf, inRange, netProfitOf, ordersIn, recognised, refundsOf, revenueOf, totalCosts, courierFeesOf, shippingChargedOf } from "./aggregate";
+import { adSpendOf, contributionOf, costLines, grossOf, inRange, netProfitOf, ordersIn, recognised, refundsOf, revenueOf, totalCosts, courierFeesOf, shippingChargedOf } from "./aggregate";
 import { buildAdvisor } from "./advisor";
+import type { SyncHealth } from "@/modules/business-performance/business-performance.api";
 import type { AdsData, ApiResult, Channel, CustomersData, DailyPoint, DemoClient, DemoMeta, Finding, HomeData, Num, OrdersData, ProductsData, Range, Scenario } from "./types";
 import { buildWorld, eachDay, type DemoWorld } from "./world";
 
@@ -9,6 +10,21 @@ const ratio = (n: number, d: number): Num => (d > 0 ? { kind: "number", value: n
 /** Revenue carries the courier rule: Assumed delivered without a courier, Courier-confirmed with Bosta. */
 export function revenueState(w: DemoWorld, value: number): Num {
   return { kind: w.scenario === "bosta" ? "courier-confirmed" : "assumed", value };
+}
+
+/** Delivery states follow the courier rule: rates never show 0 or Unknown when no courier is connected. */
+function deliveryStates(w: DemoWorld, range: Range): OrdersData["delivery"] {
+  const all = ordersIn(w, range);
+  const count = (d: string) => all.filter((o) => o.delivery === d).length;
+  const settled = all.filter((o) => o.delivery === "delivered" || o.delivery === "refused" || o.delivery === "returned").length;
+  if (w.scenario === "bosta") {
+    return {
+      delivered: { kind: "courier-confirmed", value: count("delivered") }, refused: { kind: "courier-confirmed", value: count("refused") }, returned: { kind: "courier-confirmed", value: count("returned") },
+      deliveryRate: settled ? { kind: "courier-confirmed", value: count("delivered") / settled } : { kind: "unknown" },
+      refusalRate: settled ? { kind: "courier-confirmed", value: count("refused") / settled } : { kind: "unknown" },
+    };
+  }
+  return { delivered: { kind: "assumed", value: count("assumed-delivered") }, refused: { kind: "connect-courier" }, returned: { kind: "connect-courier" }, deliveryRate: { kind: "connect-courier" }, refusalRate: { kind: "connect-courier" } };
 }
 
 export function createDemoClient(scenario: Scenario, today: string): DemoClient {
@@ -34,7 +50,7 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
       const orders = recognised(w, range);
       const daily: DailyPoint[] = eachDay(range.from, range.to).map((date) => {
         const day = { from: date, to: date };
-        return { date, revenue: revenueOf(w, day), orders: recognised(w, day).length, adSpend: adSpendOf(w, day) };
+        return { date, revenue: revenueOf(w, day), orders: recognised(w, day).length, adSpend: adSpendOf(w, day), profit: Math.round(contributionOf(w, day)) };
       });
       const spend = adSpendOf(w, range);
       const lines = costLines(w, range);
@@ -45,10 +61,12 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
           orders: { kind: "number", value: orders.length, source: "shopify" },
           adSpend: { kind: "number", value: spend },
           netProfit: { kind: profitKind, value: netProfitOf(w, range) } as ValueState<number>,
+          contribution: { kind: "number", value: Math.round(contributionOf(w, range)) },
           roas: spend > 0 ? { kind: "number", value: revenueOf(w, range) / spend } : { kind: "unknown" },
         },
+        delivery: (({ delivered, refused, deliveryRate }) => ({ delivered, refused, deliveryRate }))(deliveryStates(w, range)),
         daily,
-        topFindings: findings.slice(0, 3),
+        topFindings: findings.slice(0, 4),
         setupChecklist: [
           { id: "shopify", label: "Shopify sync", done: true },
           { id: "shipping", label: "Shipping cost source", done: true },
@@ -68,7 +86,7 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
       const totals = { spend: adSpendOf(w, range), reportedRevenue: campaigns.reduce((s, c) => s + c.reportedRevenue, 0), purchases: campaigns.reduce((s, c) => s + c.purchases, 0) };
       const creatives = w.creatives.map((cr) => {
         const campaign = campaigns.find((c) => c.id === cr.campaignId)!;
-        return { id: cr.id, name: cr.name, channel: cr.channel, spend: Math.round(campaign.spend * cr.share), frequency: cr.frequency, ctrChangePct: cr.ctrChangePct, fatigued: cr.frequency >= 3.5 && cr.ctrChangePct <= -25 };
+        return { id: cr.id, name: cr.name, channel: cr.channel, spend: Math.round(campaign.spend * cr.share), purchases: Math.round(campaign.purchases * cr.share), frequency: cr.frequency, ctrChangePct: cr.ctrChangePct, fatigued: cr.frequency >= 3.5 && cr.ctrChangePct <= -25 };
       });
       const data: AdsData = {
         totals: { ...totals, roas: ratio(totals.reportedRevenue, totals.spend) },
@@ -78,7 +96,7 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
         }),
         campaigns,
         creatives,
-        topCreativesOfTheWeek: creatives.filter((c) => !c.fatigued).sort((a, b) => b.ctrChangePct - a.ctrChangePct).slice(0, 3),
+        topCreativesOfTheWeek: [...creatives].sort((a, b) => b.spend - a.spend).slice(0, 4),
       };
       return delay(wrap(range, data));
     },
@@ -161,16 +179,7 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
     },
     async orders(range) {
       const all = ordersIn(w, range);
-      const count = (d: string) => all.filter((o) => o.delivery === d).length;
-      const settled = all.filter((o) => o.delivery === "delivered" || o.delivery === "refused" || o.delivery === "returned").length;
-      const bosta = scenario === "bosta";
-      const delivery: OrdersData["delivery"] = bosta
-        ? {
-            delivered: { kind: "courier-confirmed", value: count("delivered") }, refused: { kind: "courier-confirmed", value: count("refused") }, returned: { kind: "courier-confirmed", value: count("returned") },
-            deliveryRate: settled ? { kind: "courier-confirmed", value: count("delivered") / settled } : { kind: "unknown" },
-            refusalRate: settled ? { kind: "courier-confirmed", value: count("refused") / settled } : { kind: "unknown" },
-          }
-        : { delivered: { kind: "assumed", value: count("assumed-delivered") }, refused: { kind: "connect-courier" }, returned: { kind: "connect-courier" }, deliveryRate: { kind: "connect-courier" }, refusalRate: { kind: "connect-courier" } };
+      const delivery = deliveryStates(w, range);
       const data: OrdersData = {
         count: all.length, gross: grossOf(w, range), delivery,
         recent: [...all].reverse().slice(0, 12).map((o) => ({ id: o.id, date: o.date, total: o.total, status: o.cancelled ? "cancelled" : o.refund > 0 ? "refunded" : "fulfilled", delivery: o.delivery })),
@@ -187,6 +196,24 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
           { id: "r4", name: scenario === "bosta" ? "Delivery outcomes" : "Revenue (assumed delivered)", schedule: null },
         ],
       }));
+    },
+    async syncHealth() {
+      // Freshness is relative to the real clock, so "last synced" reads correctly whatever the demo date is.
+      const base = Date.now();
+      const hoursAgo = (h: number) => new Date(base - h * 3_600_000).toISOString();
+      const tiktokStale = scenario === "bosta";
+      const data: SyncHealth = {
+        day: w.today,
+        integrations: [
+          { provider: "SHOPIFY", connectionStatus: "ACTIVE", freshness: "FRESH", lastSuccessAt: hoursAgo(1), suppressRecommendations: false, bytesToday: 1_840_000, alerts: [] },
+          { provider: "META", connectionStatus: "ACTIVE", freshness: "FRESH", lastSuccessAt: hoursAgo(3), suppressRecommendations: false, bytesToday: 920_000, alerts: [] },
+          { provider: "GOOGLE_ADS", connectionStatus: "ACTIVE", freshness: "FRESH", lastSuccessAt: hoursAgo(5), suppressRecommendations: false, bytesToday: 410_000, alerts: [] },
+          { provider: "TIKTOK", connectionStatus: "ACTIVE", freshness: tiktokStale ? "STALE" : "FRESH", lastSuccessAt: hoursAgo(tiktokStale ? 31 : 4), suppressRecommendations: false, bytesToday: 300_000, alerts: tiktokStale ? ["STALE"] : [] },
+        ],
+        supabase: { status: "UNKNOWN", databaseBytes: null, storageBytes: null, egressBytes: null, reason: "No official usage reading is available yet." },
+        alertCount: tiktokStale ? 1 : 0,
+      };
+      return delay(wrap({ from: w.today, to: w.today }, data));
     },
     async connections() {
       const bosta = scenario === "bosta";

@@ -9,7 +9,7 @@ test("Overview uses unified same-currency economics and a provider-neutral paid-
     "GET /v1/stores/store_test_1/analytics/unified/home": { json: unifiedHome(true) },
     "GET /v1/stores/store_test_1/analytics/unified/decisions": { json: decisions },
   });
-  await page.goto("/app/overview");
+  await page.goto("/app/overview/classic");
 
   const paidSpend = page.locator(".v3-metric-card").filter({ has: page.getByText("Paid spend", { exact: true }) });
   const mer = page.locator(".v3-metric-card").filter({ has: page.getByText("Blended MER", { exact: true }) });
@@ -46,7 +46,7 @@ test("Overview keeps missing paid-media evidence unavailable and localizes the w
     "GET /v1/stores/store_test_1/analytics/unified/home": { json: unifiedHome(false) },
     "GET /v1/stores/store_test_1/analytics/unified/decisions": { json: { ...decisions, dataQuality: { confidence: "LOW", items: [] } } },
   });
-  await page.goto("/app/overview");
+  await page.goto("/app/overview/classic");
 
   const paidSpend = page.locator(".v3-metric-card").filter({ has: page.getByText("Paid spend", { exact: true }) });
   const mer = page.locator(".v3-metric-card").filter({ has: page.getByText("Blended MER", { exact: true }) });
@@ -74,7 +74,7 @@ test("Overview preserves its custom evidence window when opening Intelligence", 
     "GET /v1/stores/store_test_1/analytics/advertising/unified": { status: 503, json: { message: "Not needed for scope assertion", code: "TEST_FIXTURE" } },
   });
 
-  await page.goto("/app/overview");
+  await page.goto("/app/overview/classic");
   await page.getByLabel("Analytics period").selectOption("CUSTOM");
   const custom = page.getByRole("group", { name: "Custom analytics date range" });
   await custom.getByLabel("From").fill("2026-09-05");

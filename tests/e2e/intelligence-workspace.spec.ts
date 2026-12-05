@@ -25,6 +25,7 @@ test("brief and actions are integrated into Overview and can be marked reviewed"
   });
   await page.goto("/app/intelligence");
   await expect(page).toHaveURL(/app\/overview$/);
+  await page.goto("/app/overview/classic");
   await expect(
     page.getByRole("heading", { name: "What changed" }),
   ).toBeVisible();
@@ -87,7 +88,7 @@ test("one order produces top product rows and attention findings show named, qua
       json: { recommendations: [stock] },
     },
   });
-  await page.goto("/app/overview");
+  await page.goto("/app/overview/classic");
   const products = page.getByRole("region", {
     name: "Top products",
     exact: true,
@@ -141,7 +142,7 @@ test("an unavailable top-products section does not pretend there are no sales", 
       },
     },
   });
-  await page.goto("/app/overview");
+  await page.goto("/app/overview/classic");
   await expect(
     page.getByRole("region", { name: "Top products" }),
   ).toContainText("Top products could not be loaded.");
@@ -161,7 +162,7 @@ test("failed review saves remain retryable and members have no review writes", a
       json: { message: "Unavailable" },
     },
   });
-  await page.goto("/app/overview");
+  await page.goto("/app/overview/classic");
   await page.getByRole("button", { name: "Mark reviewed" }).click();
   await expect(
     page.getByRole("alert").filter({ hasText: "Could not save your review" }),
@@ -179,7 +180,7 @@ test("read-only members see actions without management controls", async ({
       json: { recommendations: [recommendation] },
     },
   });
-  await page.goto("/app/overview");
+  await page.goto("/app/overview/classic");
   await expect(
     page.getByText("Review winter discounts", { exact: true }),
   ).toBeVisible();
