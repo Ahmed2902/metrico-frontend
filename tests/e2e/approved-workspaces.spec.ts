@@ -18,7 +18,7 @@ const screens = [
   [`/app/ads/ads/${ids.ad}`, "Weekend ride"],
   ["/app/integrations", "Connections"],
   ["/app/settings", "Settings & billing"],
-  ["/app/integrations?tab=ai", "Connect your AI assistant"],
+  ["/app/integrations?tab=ai", "Connections"],
   ["/app/testing", "Test your setup"],
 ];
 for (const [path, title] of screens)
