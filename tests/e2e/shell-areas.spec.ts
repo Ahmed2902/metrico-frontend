@@ -20,7 +20,7 @@ test("all eleven areas are in the sidebar in order and each is reachable", async
 
 test("shared filters persist across areas through the URL and show the store timezone", async ({ page }) => {
   await setupApproved(page, {});
-  await page.goto("/app/advisor?days=7&compare=none&currency=USD");
+  await page.goto("/app/customers?days=7&compare=none&currency=USD");
   await expect(page.getByTestId("readout-compare")).toHaveText("none");
   await expect(page.getByTestId("readout-currency")).toHaveText("USD");
   await expect(page.getByTestId("filter-timezone")).toContainText("Store time:");
