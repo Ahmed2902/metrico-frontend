@@ -66,7 +66,7 @@ test("one commerce report contains sales, customers, discounts and returns witho
       ads.push(r.url());
   });
   await setupApproved(page);
-  await page.goto("/app/reports");
+  await page.goto("/app/reports/classic");
   for (const title of [
     "Net order sales over time",
     "Customer order mix",
