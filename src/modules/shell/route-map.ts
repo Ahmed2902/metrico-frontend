@@ -95,7 +95,12 @@ export const AREAS: Area[] = [
   {
     id: "settings", label: "Settings", href: "/app/settings", icon: "settings", prefixes: ["/app/settings", "/app/testing", "/app/design-system"],
     children: [
-      { label: "Settings and billing", href: "/app/settings" },
+      { label: "General", href: "/app/settings" },
+      { label: "Business Brain", href: "/app/settings?tab=brain" },
+      { label: "Costs", href: "/app/settings?tab=costs" },
+      { label: "Shipping source", href: "/app/settings?tab=shipping" },
+      { label: "Team", href: "/app/settings?tab=team" },
+      { label: "Billing", href: "/app/settings?tab=billing" },
       { label: "Testing", href: "/app/testing" },
     ],
   },

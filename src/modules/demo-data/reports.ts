@@ -59,7 +59,7 @@ export function buildSchedules(w: DemoWorld): ScheduleRow[] {
 export function buildDataQuality(w: DemoWorld): DataQualityGap[] {
   const bosta = w.scenario === "bosta";
   const gaps: DataQualityGap[] = [
-    { id: "missing-cost", kind: "Missing cost", severity: "high", title: "Silk scarf has no cost", detail: "Its margin and contribution are Unknown, and totals use an Estimated cost.", fixLabel: "Add cost", fixHref: "/app/settings#costs" },
+    { id: "missing-cost", kind: "Missing cost", severity: "high", title: "Silk scarf has no cost", detail: "Its margin and contribution are Unknown, and totals use an Estimated cost.", fixLabel: "Add cost", fixHref: "/app/settings?tab=costs" },
     { id: "unknown-stock", kind: "Unknown values", severity: "medium", title: "Silk scarf has no tracked stock", detail: "Days of cover and stock value are Unknown.", fixLabel: "Open Products", fixHref: "/app/products?tab=inventory" },
     { id: "fx", kind: "FX unavailable", severity: "low", title: "No exchange rate for AED yet", detail: "Amounts cannot be shown in AED until a rate is available.", fixLabel: "Open Settings", fixHref: "/app/settings" },
   ];

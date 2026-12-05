@@ -1,0 +1,172 @@
+import { expect, test } from "@playwright/test";
+import { setupApproved } from "./helpers/approved-fixture";
+
+for (const scenario of ["no-courier", "bosta"] as const) {
+  test(`Costs forms validate, show the effective-date behaviour and save locally (${scenario})`, async ({ page }) => {
+    await setupApproved(page, {});
+    await page.goto("/app/settings?tab=costs");
+    const tab = page.getByTestId("settings-costs");
+    await expect(page.getByRole("heading", { level: 1, name: "Settings & billing" })).toBeVisible();
+    await expect(tab.getByTestId("preview-data-badge")).toBeVisible();
+    await page.getByLabel("Demo scenario").selectOption(scenario);
+    const costs = page.getByTestId("costs-tab");
+
+    // Shopify cost shown; missing cost is Unknown.
+    await expect(costs.locator('tr[data-product="p-linen-shirt"]')).toContainText("EGP 380");
+    await expect(costs.locator('tr[data-product="p-silk-scarf"]')).toContainText("Unknown");
+
+    // COGS override: validation, effective-date note, save, remove.
+    await costs.getByRole("button", { name: "Save override" }).click();
+    await expect(costs.getByRole("alert").first()).toContainText("Choose a product");
+    await costs.getByLabel("Override product").selectOption("p-linen-shirt");
+    await costs.getByLabel("Override variant").selectOption("XL");
+    await costs.getByLabel("Override cost").fill("-5");
+    await costs.getByRole("button", { name: "Save override" }).click();
+    await expect(costs.getByRole("alert").first()).toContainText("Enter a cost of 0 or more");
+    await costs.getByLabel("Override cost").fill("410");
+    await costs.getByLabel("Override effective date").fill("2099-01-01");
+    await expect(costs.getByTestId("effective-note").first()).toContainText("Applies from 2099-01-01");
+    await costs.getByRole("button", { name: "Save override" }).click();
+    await expect(costs.getByRole("alert").first()).toContainText("year ahead");
+    const today = new Date().toISOString().slice(0, 10);
+    await costs.getByLabel("Override effective date").fill(today);
+    await costs.getByRole("button", { name: "Save override" }).click();
+    await expect(page.getByTestId("costs-message")).toContainText("Past reports before that date keep their old values");
+    await expect(costs.locator('tr[data-product="p-linen-shirt"]')).toContainText("XL: EGP 410");
+    await costs.getByRole("button", { name: "Remove override for Linen shirt XL" }).click();
+    await expect(costs.locator('tr[data-product="p-linen-shirt"]')).toContainText("Using Shopify cost");
+
+    // Custom cost item: category, charge basis, scope, effective date.
+    await expect(costs.getByTestId("cost-items")).toContainText("Box");
+    await expect(costs.getByTestId("cost-items")).toContainText("Embroidery");
+    await costs.getByRole("button", { name: "Add cost" }).click();
+    await expect(costs.getByRole("alert").first()).toContainText("Give the cost a name");
+    await costs.getByLabel("Cost name", { exact: true }).fill("Gift wrap");
+    await costs.getByLabel("Charge basis").selectOption("% of revenue");
+    await costs.getByLabel("Cost amount", { exact: true }).fill("150");
+    await costs.getByRole("button", { name: "Add cost" }).click();
+    await expect(costs.getByRole("alert").first()).toContainText("cannot be more than 100");
+    await costs.getByLabel("Cost amount", { exact: true }).fill("2");
+    await costs.getByLabel("Cost scope").selectOption("product");
+    await costs.getByRole("button", { name: "Add cost" }).click();
+    await expect(costs.getByRole("alert").first()).toContainText("Name the product");
+    await costs.getByLabel("Scope name").fill("Linen shirt");
+    await costs.getByRole("button", { name: "Add cost" }).click();
+    await expect(costs.getByTestId("cost-items")).toContainText("Gift wrap");
+    await expect(costs.getByTestId("cost-items")).toContainText("2% of revenue");
+
+    // Payment fee rules: Shopify Payments actual; COD actual with Bosta, a rule without.
+    const fees = costs.getByTestId("fee-rules");
+    await expect(fees.locator('[data-gateway="Shopify Payments"]')).toContainText("Actual from Shopify");
+    if (scenario === "bosta") await expect(fees.locator('[data-gateway="Cash on delivery"]')).toContainText("Actual from Bosta");
+    else await expect(fees.locator('[data-gateway="Cash on delivery"]')).toContainText("1% + EGP 0 per order");
+    await costs.getByRole("button", { name: "Save fee rule" }).click();
+    await expect(costs.getByRole("alert").first()).toContainText("Name the payment gateway");
+    await costs.getByLabel("Gateway").fill("Fawry");
+    await costs.getByLabel("Fee percent").fill("2.5");
+    await costs.getByRole("button", { name: "Save fee rule" }).click();
+    await expect(fees).toContainText("Fawry");
+
+    // Fixed monthly and one-off.
+    await costs.getByRole("button", { name: "Add monthly cost" }).click();
+    await expect(costs.getByRole("alert").first()).toContainText("Give it a name");
+    await costs.getByLabel("Fixed cost name").fill("Warehouse");
+    await costs.getByLabel("Fixed cost amount").fill("9000");
+    await costs.getByRole("button", { name: "Add monthly cost" }).click();
+    await expect(costs).toContainText("Warehouse");
+    await costs.getByLabel("One-off name").fill("Trade show");
+    await costs.getByLabel("One-off amount").fill("4200");
+    await costs.getByRole("button", { name: "Add expense" }).click();
+    await expect(page.getByTestId("costs-message")).toContainText("past reports keep their old values");
+  });
+
+  test(`Shipping source: the Courier option needs Bosta, rules validate, changes are dated (${scenario})`, async ({ page }) => {
+    await setupApproved(page, {});
+    await page.goto("/app/settings?tab=shipping");
+    await page.getByLabel("Demo scenario").selectOption(scenario);
+    const tab = page.getByTestId("shipping-tab");
+    const courier = tab.locator('[data-option="courier"] input');
+    if (scenario === "bosta") {
+      await expect(courier).toBeEnabled();
+      await expect(courier).toBeChecked();
+      await expect(tab.locator('[data-option="courier"]')).toContainText("Recommended");
+    } else {
+      await expect(courier).toBeDisabled();
+      await expect(tab.locator('[data-option="courier"]')).toContainText("Connect Bosta to use courier fees");
+      await expect(tab.locator('[data-option="shopify-charge"] input')).toBeChecked();
+    }
+    await expect(tab.getByTestId("effective-note")).toContainText("Past reports");
+
+    await tab.locator('[data-option="merchant-rule"] input').check();
+    await tab.getByLabel("Flat shipping cost").fill("");
+    await tab.getByRole("button", { name: "Save shipping source" }).click();
+    await expect(tab.getByRole("alert")).toContainText("flat shipping cost");
+    await tab.getByLabel("Flat shipping cost").fill("48");
+    await tab.getByLabel("Shipping effective date").fill("2099-05-05");
+    await tab.getByRole("button", { name: "Save shipping source" }).click();
+    await expect(tab.getByRole("alert")).toContainText("year ahead");
+    const today = new Date().toISOString().slice(0, 10);
+    await tab.getByLabel("Shipping effective date").fill(today);
+    await tab.getByRole("button", { name: "Save shipping source" }).click();
+    await expect(tab.getByTestId("shipping-message")).toContainText("Merchant rule");
+    await expect(tab.getByTestId("shipping-message")).toContainText("Past reports before that date keep their old values");
+    // History keeps the earlier source.
+    await expect(tab.getByTestId("shipping-history").locator("li")).toHaveCount(2);
+    await expect(tab.getByTestId("shipping-history")).toContainText(scenario === "bosta" ? "Courier fees (Bosta)" : "Shopify shipping charge");
+
+    // Per-region rule validates each region.
+    await tab.getByRole("radio", { name: "Per governorate or region", exact: true }).check();
+    await tab.getByLabel("Shipping cost for Giza").fill("abc");
+    await tab.getByRole("button", { name: "Save shipping source" }).click();
+    await expect(tab.getByRole("alert")).toContainText("Giza");
+    await tab.getByLabel("Shipping cost for Giza").fill("50");
+    await tab.getByRole("button", { name: "Save shipping source" }).click();
+    await expect(tab.getByTestId("shipping-history").locator("li")).toHaveCount(3);
+  });
+}
+
+test("Business Brain, Team and Billing are demo forms that validate and save locally", async ({ page }) => {
+  await setupApproved(page, {});
+  await page.goto("/app/settings?tab=brain");
+  const brain = page.getByTestId("brain-tab");
+  await expect(page.getByTestId("preview-data-badge").first()).toBeVisible();
+  await expect(brain.getByLabel("Target margin")).toHaveValue("30");
+  await brain.getByLabel("Target margin").fill("130");
+  await brain.getByRole("button", { name: "Save Business Brain" }).click();
+  await expect(brain.getByRole("alert")).toContainText("Target margin");
+  await brain.getByLabel("Target margin").fill("35");
+  await brain.getByLabel("Banned words").fill("cheap, guaranteed, best");
+  await brain.getByRole("button", { name: "Save Business Brain" }).click();
+  await expect(brain.getByRole("status")).toContainText("saved");
+  await brain.getByLabel("New note").fill("Winter drop is delayed");
+  await brain.getByRole("button", { name: "Add note" }).click();
+  await expect(brain).toContainText("Winter drop is delayed");
+  await expect(brain.getByRole("link", { name: /lead time and safety buffer/i })).toHaveAttribute("href", /\/app\/products\?tab=inventory/);
+
+  await page.goto("/app/settings?tab=team");
+  const team = page.getByTestId("team-tab");
+  await team.getByRole("button", { name: "Send invite" }).click();
+  await expect(team.getByRole("alert")).toContainText("valid email");
+  await team.getByLabel("Invite email").fill("admin@example.test");
+  await team.getByRole("button", { name: "Send invite" }).click();
+  await expect(team.getByRole("alert")).toContainText("already on the team");
+  await team.getByLabel("Invite email").fill("new@example.test");
+  await team.getByLabel("Invite role").selectOption("Viewer");
+  await team.getByRole("button", { name: "Send invite" }).click();
+  await expect(team.locator('[data-member="new@example.test"]')).toContainText("Invited");
+  await team.getByLabel("Role for new@example.test").selectOption("Analyst");
+  await team.getByRole("button", { name: "Remove new@example.test" }).click();
+  await expect(team.locator('[data-member="new@example.test"]')).toHaveCount(0);
+
+  await page.goto("/app/settings?tab=billing");
+  await expect(page.getByTestId("billing-tab")).toContainText("Pro");
+  await expect(page.getByTestId("billing-tab").getByLabel("Seats used")).toBeVisible();
+});
+
+test("General keeps the real plan and read-only store settings", async ({ page }) => {
+  await setupApproved(page, {});
+  await page.goto("/app/settings");
+  await expect(page.getByRole("heading", { level: 1, name: "Settings & billing" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Settings sections" }).getByRole("link", { name: "General" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByText("Store settings")).toBeVisible();
+});

@@ -19,7 +19,7 @@ const units = (n: number) => `${Math.round(n)} units`;
 const TABS = ["performance", "inventory", "recommendations"] as const;
 type TabId = (typeof TABS)[number];
 /** Missing costs are fixed in Settings, under Costs. */
-export const ADD_COST_HREF = "/app/settings#costs";
+export const ADD_COST_HREF = "/app/settings?tab=costs";
 
 function AddCost() {
   return <Link className="mx-card-link" href={ADD_COST_HREF}>Add cost</Link>;

@@ -18,7 +18,7 @@ import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { formatDateTime, formatMoney } from "@/shared/lib/format";
 import { PLAN_FEATURES } from "@/modules/billing/plan-content";
-export function SettingsScreen() {
+export function SettingsScreen({ tabs }: { tabs?: React.ReactNode } = {}) {
   const { store, user } = useSession();
   const { preference, setTheme } = useWorkspaceTheme();
   const [busy, setBusy] = useState(false);
@@ -68,6 +68,7 @@ export function SettingsScreen() {
       title="Settings & billing"
       description="Your plan, store and appearance preferences."
     >
+      {tabs}
       <ReportPanel
         title="Your plan"
         action={d ? <StatusBadge status={d.status} /> : null}

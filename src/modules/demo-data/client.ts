@@ -7,8 +7,8 @@ import { buildDelivery, buildOrderDetail, buildOrderList } from "./orders";
 import { buildMoneyTable, buildWaterfall, costCoverage, expectedByDay, revenueStates } from "./money";
 import { buildProductDetail, buildProductRows } from "./products";
 import type { SyncHealth } from "@/modules/business-performance/business-performance.api";
-import type { AdsData, ApiResult, Channel, DailyPoint, DemoClient, DemoMeta, Finding, HomeData, Num, MoneyData, OrdersData, ProductsData, Range, Scenario } from "./types";
-import { REGIONS, buildWorld, eachDay, regionOf, type DemoWorld } from "./world";
+import type { SettingsDetail, AdsData, ApiResult, Channel, DailyPoint, DemoClient, DemoMeta, Finding, HomeData, Num, MoneyData, OrdersData, ProductsData, Range, Scenario } from "./types";
+import { REGIONS, addDays, buildWorld, eachDay, regionOf, type DemoWorld } from "./world";
 
 const ratio = (n: number, d: number): Num => (d > 0 ? { kind: "number", value: n / d } : { kind: "unknown" });
 
@@ -256,6 +256,41 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
       ];
       return delay(wrap({ from: w.start, to: w.today }, rows));
     },
+    async settingsDetail() {
+      const bosta = scenario === "bosta";
+      const today = w.today;
+      const detail: SettingsDetail = {
+        brain: { ...buildBrain(w).context, targetRoas: 3 },
+        products: w.products.map((p) => ({ id: p.id, title: p.title, variants: ["p-linen-shirt", "p-cotton-tee"].includes(p.id) ? ["S", "M", "L", "XL"] : p.id === "p-sneakers" ? ["40", "41", "42", "43"] : [], shopifyCost: p.cost === null ? { kind: "unknown" } : { kind: "number", value: p.cost, source: "shopify" } })),
+        costItems: [
+          { id: "ci-box", name: "Box", category: "COGS", basis: "per order", amount: 6, scope: "all products", effective: addDays(today, -120), source: "manual" },
+          { id: "ci-embroidery", name: "Embroidery", category: "COGS", basis: "per unit", amount: 15, scope: "product: Linen shirt", effective: addDays(today, -120), source: "manual" },
+        ],
+        feeRules: [
+          { id: "fee-shopify", gateway: "Shopify Payments", percent: null, fixed: null, effective: addDays(today, -150), actual: true, note: "Actual from Shopify" },
+          bosta
+            ? { id: "fee-cod", gateway: "Cash on delivery", percent: null, fixed: null, effective: addDays(today, -150), actual: true, note: "Actual from Bosta" }
+            : { id: "fee-cod", gateway: "Cash on delivery", percent: 1, fixed: 0, effective: addDays(today, -150), actual: false },
+        ],
+        fixedCosts: [{ id: "fx-rent", name: "Rent and tools", amount: 24_000, effective: addDays(today, -150) }],
+        oneOffs: [{ id: "oo-shoot", name: "Photo shoot", amount: 3_500, date: addDays(today, -20) }],
+        shipping: {
+          current: bosta ? "courier" : "shopify-charge",
+          history: [{ from: addDays(today, -150), source: bosta ? "Courier fees (Bosta)" : "Shopify shipping charge" }],
+          regions: { Cairo: 45, Giza: 45, Alexandria: 60, Delta: 70, "Upper Egypt": 85 },
+          flat: 55,
+        },
+        team: [
+          { id: "m-owner", email: "owner@example.test", role: "Owner", status: "Active" },
+          { id: "m-admin", email: "admin@example.test", role: "Admin", status: "Active" },
+          { id: "m-analyst", email: "analyst@example.test", role: "Analyst", status: "Active" },
+          { id: "m-viewer", email: "viewer@example.test", role: "Viewer", status: "Invited" },
+        ],
+        billing: { plan: "Pro", price: "$84.99 per month", renews: addDays(today, 17), usage: [{ label: "Stores", used: 1, limit: 1 }, { label: "Seats", used: 4, limit: 10 }, { label: "AI clients", used: bosta ? 3 : 1, limit: 10 }, { label: "Report schedules", used: 3, limit: 10 }] },
+        store: { timezone: "America/New_York", currency: "USD" },
+      };
+      return delay(wrap({ from: w.start, to: w.today }, detail));
+    },
     async settings() {
       return delay(wrap({ from: w.start, to: w.today }, {
         shippingCostSource: scenario === "bosta" ? "Courier fees (Bosta)" : "Shopify shipping charge",
@@ -276,7 +311,7 @@ function shift(date: string, days: number) {
 }
 
 import type { BrainData } from "./types";
-function buildBrain(w: DemoWorld): BrainData {
+export function buildBrain(w: DemoWorld): BrainData {
   const bosta = w.scenario === "bosta";
   return {
     evidence: {
