@@ -7,7 +7,7 @@ test("review channel and 90-day dates persist through marketing views", async ({
   page,
 }) => {
   const calls = await setup(page);
-  await page.goto("/app/ads");
+  await page.goto("/app/ads/classic/campaigns");
   await expect(
     page.getByRole("heading", { name: "Campaigns", level: 1 }),
   ).toBeVisible();
@@ -132,7 +132,7 @@ test("selecting a campaign keeps the list page and visibly opens its own chart, 
     },
   });
   await page.goto(
-    "/app/ads/campaigns?provider=TIKTOK&page=2&groupPage=3&adPage=4",
+    "/app/ads/classic/campaigns?provider=TIKTOK&page=2&groupPage=3&adPage=4",
   );
   await page
     .getByRole("button", { name: "Winter launch", exact: true })
@@ -178,7 +178,7 @@ test("ad library uses a labeled product image fallback and stays inside the view
   page,
 }) => {
   await setup(page);
-  await page.goto("/app/ads/ads?provider=TIKTOK");
+  await page.goto("/app/ads/classic/ads?provider=TIKTOK");
   await expect(page.getByRole("link", { name: "Weekend ride" })).toBeVisible();
   await expect(
     page.getByRole("img", { name: "Linked product for Weekend ride" }),
@@ -197,7 +197,7 @@ test("product links save the selected product and variant through the TikTok map
   page,
 }) => {
   const calls = await setup(page, { linked: false });
-  await page.goto("/app/ads/product-links?provider=TIKTOK");
+  await page.goto("/app/ads/classic/ads?provider=TIKTOK");
   await page
     .getByRole("button", { name: "Edit destination", exact: true })
     .click();
@@ -236,7 +236,7 @@ test("demo stays TikTok-only and read-only even when the URL requests another ch
     (storeId) => sessionStorage.setItem(`metrico:data-mode:${storeId}`, "demo"),
     testStore.id,
   );
-  await page.goto("/app/ads/product-links?provider=META");
+  await page.goto("/app/ads/classic/ads?provider=META");
   await page
     .getByRole("button", { name: "Edit destination", exact: true })
     .click();
@@ -258,7 +258,7 @@ test("demo stays TikTok-only and read-only even when the URL requests another ch
 
 test("read-only store members cannot save product links", async ({ page }) => {
   const calls = await setup(page, { role: "VIEWER" });
-  await page.goto("/app/ads/product-links");
+  await page.goto("/app/ads/classic/ads");
   await page
     .getByRole("button", { name: "Edit destination", exact: true })
     .click();
@@ -275,7 +275,7 @@ test("server permission errors leave the selected product visible for retry", as
   page,
 }) => {
   await setup(page, { linked: false, failSave: true });
-  await page.goto("/app/ads/product-links?provider=TIKTOK");
+  await page.goto("/app/ads/classic/ads?provider=TIKTOK");
   await page
     .getByRole("button", { name: "Edit destination", exact: true })
     .click();
@@ -298,10 +298,10 @@ test("all four marketing screens follow the workspace theme without horizontal o
 }, info) => {
   await setup(page);
   for (const [route, name] of [
-    ["/app/ads", "summary"],
-    ["/app/ads/campaigns", "campaigns"],
-    ["/app/ads/ads", "ads"],
-    ["/app/ads/product-links", "product-links"],
+    ["/app/ads/classic/campaigns", "summary"],
+    ["/app/ads/classic/campaigns", "campaigns"],
+    ["/app/ads/classic/ads", "ads"],
+    ["/app/ads/classic/ads", "product-links"],
   ]) {
     await page.goto(route!);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -347,7 +347,7 @@ test("page targets save a URL without assigning a product", async ({
 }) => {
   const calls = await setup(page, { linked: false });
   // Google Ads is not connected in this fixture, so a URL asking for it falls back to TikTok.
-  await page.goto("/app/ads/product-links?provider=GOOGLE_ADS");
+  await page.goto("/app/ads/classic/ads?provider=GOOGLE_ADS");
   await page
     .getByRole("button", { name: "Edit destination", exact: true })
     .click();
@@ -376,7 +376,7 @@ test("page targets save a URL without assigning a product", async ({
 
 test("multi-product targets save every selected product", async ({ page }) => {
   const calls = await setup(page, { linked: false });
-  await page.goto("/app/ads/product-links?provider=TIKTOK");
+  await page.goto("/app/ads/classic/ads?provider=TIKTOK");
   await page
     .getByRole("button", { name: "Edit destination", exact: true })
     .click();
@@ -410,7 +410,7 @@ test("Creatives shows imported ad media instead of asking for unavailable normal
   page,
 }) => {
   const calls = await setup(page);
-  await page.goto("/app/ads/creatives?provider=TIKTOK");
+  await page.goto("/app/ads/classic/ads?provider=TIKTOK");
   await expect(
     page.getByRole("heading", { name: "Ads & destinations", exact: true }),
   ).toBeVisible();
@@ -466,7 +466,7 @@ test("campaign, ad and overview graphs fill their cards and hover follows the po
       },
     },
   });
-  await page.goto("/app/ads/campaigns?provider=TIKTOK&days=90");
+  await page.goto("/app/ads/classic/campaigns?provider=TIKTOK&days=90");
   const chart = page.locator("svg.v3-line-chart").first();
   const filter = page.getByLabel("Graph campaigns", { exact: true });
   await expect(filter).toHaveValue("selected");
@@ -594,7 +594,7 @@ test("campaign selection and All campaigns update all four totals with the graph
       };
     },
   });
-  await page.goto("/app/ads/campaigns?provider=TIKTOK&currency=USD&days=90");
+  await page.goto("/app/ads/classic/campaigns?provider=TIKTOK&currency=USD&days=90");
   const cards = page.locator("#campaign-hierarchy > .metric-strip");
   const totals = cards.locator("dd");
   await expect(totals).toHaveText(["$100.00", "$200.00", "2.00×", "1"]);
@@ -648,7 +648,7 @@ test("temporary Shopify token failure recovers before campaign requests and Retr
       };
     },
   });
-  await page.goto("/app/ads/campaigns");
+  await page.goto("/app/ads/classic/campaigns");
   const list = page.getByRole("region", { name: "Campaigns", exact: true });
   await expect(
     list.getByRole("button", { name: "Snowboard collection", exact: true }),
@@ -721,7 +721,7 @@ test("Shopify session refresh and page reload authenticate campaigns without leg
       return { status: 410 };
     },
   });
-  await page.goto("/app/ads/campaigns");
+  await page.goto("/app/ads/classic/campaigns");
   await expect(
     page.getByRole("button", { name: "Snowboard collection", exact: true }),
   ).toBeVisible();

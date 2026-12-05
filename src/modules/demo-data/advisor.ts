@@ -1,13 +1,7 @@
 import { contributionOf, courierFeesOf, ordersIn, recognised, revenueOf, shippingChargedOf } from "./aggregate";
 import type { EvidenceRow, Finding, Num, Range } from "./types";
-import { addDays, type DemoWorld } from "./world";
+import { REGIONS, addDays, regionOf, type DemoWorld } from "./world";
 
-const REGIONS = ["Cairo", "Giza", "Alexandria", "Delta", "Upper Egypt"] as const;
-export function regionOf(customer: string): (typeof REGIONS)[number] {
-  let h = 0;
-  for (const ch of customer) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return REGIONS[h % REGIONS.length]!;
-}
 const est = (value: number): Num => ({ kind: "estimated", value: Math.round(value) });
 const impactRank = (f: Finding) => ("value" in f.impact && typeof f.impact.value === "number" ? f.impact.value : 0);
 
@@ -45,7 +39,7 @@ export function buildAdvisor(w: DemoWorld): Finding[] {
         row("Highest frequency", num(Math.max(...fatigued.map((c) => c.frequency))), "ratio", null, "Ad platforms"),
         row("Worst click-through change", num(Math.min(...fatigued.map((c) => c.ctrChangePct)) / 100), "pct", null, "Ad platforms"),
       ],
-      href: "/app/ads/ads", linkLabel: "Open Ads",
+      href: "/app/ads?tab=creatives", linkLabel: "Open Ads",
     },
     {
       id: "budget-mix", area: "ads", group: "Ads", severity: "medium",
@@ -60,7 +54,7 @@ export function buildAdvisor(w: DemoWorld): Finding[] {
         row("Prospecting reported ROAS", num(prospecting), "ratio", null, "Meta"),
         row("Prospecting spend, last 30 days", num(prospectingSpend), "egp", null, "Meta"),
       ],
-      href: "/app/ads/campaigns", linkLabel: "Open Ads",
+      href: "/app/ads?tab=campaigns", linkLabel: "Open Ads",
     },
     {
       id: "stock", area: "products", group: "Products", severity: "medium",

@@ -27,9 +27,9 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     // Each KPI and card links to its area, keeping the filters.
     await expect(home.getByRole("link", { name: /^Sales/ })).toHaveAttribute("href", /\/app\/money\?.*days=/);
     await expect(home.getByRole("link", { name: /^Orders/ })).toHaveAttribute("href", /\/app\/orders/);
-    await expect(home.getByRole("link", { name: /^Ad spend/ })).toHaveAttribute("href", /\/app\/ads\/campaigns/);
+    await expect(home.getByRole("link", { name: /^Ad spend/ })).toHaveAttribute("href", /\/app\/ads(\?|$)/);
     await expect(home.getByRole("link", { name: "Open Advisor" })).toHaveAttribute("href", /\/app\/advisor/);
-    await expect(home.getByRole("link", { name: "Open Ads" })).toHaveAttribute("href", /\/app\/ads\/ads/);
+    await expect(home.getByRole("link", { name: "Open Ads" })).toHaveAttribute("href", /\/app\/ads\?.*tab=creatives/);
     await home.getByRole("link", { name: /^Orders/ }).click();
     await expect(page).toHaveURL(/\/app\/orders\?.*days=30/);
   });

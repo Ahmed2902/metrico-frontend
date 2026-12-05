@@ -62,7 +62,7 @@ export function AppSidebar({
                       <Link
                         key={child.href}
                         href={href(child.href)}
-                        aria-current={pathname === child.href || pathname.startsWith(`${child.href}/`) ? "page" : undefined}
+                        aria-current={childIsCurrent(child.href, pathname, searchParams) ? "page" : undefined}
                         onClick={onClose}
                       >
                         {child.label}
@@ -77,4 +77,14 @@ export function AppSidebar({
       </nav>
     </aside>
   );
+}
+
+/** A child link is current when its path matches and, if it names a tab, the URL's tab matches. */
+function childIsCurrent(childHref: string, pathname: string, params: { get(name: string): string | null }) {
+  const [path, query = ""] = childHref.split("?");
+  const tab = new URLSearchParams(query).get("tab");
+  if (tab) return pathname === path && params.get("tab") === tab;
+  const hasSiblingTabs = path === "/app/ads";
+  if (hasSiblingTabs) return pathname === path && !params.get("tab");
+  return pathname === path || pathname.startsWith(`${path}/`);
 }

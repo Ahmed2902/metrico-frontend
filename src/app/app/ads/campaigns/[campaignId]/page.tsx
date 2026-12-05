@@ -10,7 +10,8 @@ export default async function Page({
   searchParams: WorkspaceSearch;
 }) {
   const value = await params;
-  return redirectWorkspace("/app/ads/campaigns", searchParams, {
+  return redirectWorkspace("/app/ads", searchParams, {
+    tab: "campaigns",
     campaignId: value.campaignId,
   });
 }

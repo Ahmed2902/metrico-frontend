@@ -166,3 +166,23 @@ test('Home: contribution excludes fixed costs, delivery KPIs follow the courier 
     assert.ok(ads.topCreativesOfTheWeek.every((x) => typeof x.purchases === 'number' && typeof x.fatigued === 'boolean'));
   }
 });
+
+test('Ads: spend by channel equals Home ad spend, regions add up to Home totals, and the courier rule holds by region', async () => {
+  for (const scenario of scenarios) {
+    const c = createDemoClient(scenario, TODAY);
+    for (const r of [range, week]) {
+      const [home, ads, regions] = await Promise.all([c.home(r), c.ads(r), c.regions(r)]);
+      assert.equal(ads.data.byChannel.reduce((s, x) => s + x.spend, 0), home.data.kpis.adSpend.value);
+      assert.equal(ads.data.campaigns.reduce((s, x) => s + x.spend, 0), home.data.kpis.adSpend.value);
+      for (const camp of ads.data.campaigns) assert.equal(camp.daily.reduce((s, v) => s + v, 0), camp.spend);
+      assert.equal(regions.data.items.reduce((s, x) => s + x.revenue.value, 0), home.data.kpis.revenue.value);
+      assert.ok(Math.abs(regions.data.items.reduce((s, x) => s + x.spend.value, 0) - home.data.kpis.adSpend.value) <= regions.data.items.length);
+      assert.ok(regions.data.items.every((x) => x.spend.kind === 'estimated'));
+      for (const row of regions.data.items) {
+        if (scenario === 'bosta') assert.equal(row.deliveryRate.kind, 'courier-confirmed');
+        else { assert.equal(row.deliveryRate.kind, 'connect-courier'); assert.equal(row.revenue.kind, 'assumed'); }
+      }
+      assert.ok(ads.data.creatives.every((x) => ads.data.campaigns.some((cmp) => cmp.id === x.campaignId)));
+    }
+  }
+});

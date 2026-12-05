@@ -40,7 +40,8 @@ test("old URLs land in the new areas and keep their filters", async ({ page }) =
   await page.goto("/app/analytics/sales?days=14");
   await expect(page).toHaveURL(/\/app\/reports\?days=14/);
   await page.goto("/app/ads/creatives?days=7");
-  await expect(page).toHaveURL(/\/app\/ads\/ads\?days=7/);
+  await expect(page).toHaveURL(/\/app\/ads\?.*tab=creatives/);
+  await expect(page).toHaveURL(/days=7/);
 });
 
 test("the store switcher lists the stores from the session", async ({ page }) => {

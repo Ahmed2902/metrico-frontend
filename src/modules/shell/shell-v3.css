@@ -64,3 +64,6 @@ html body .stride-workspace.app-shell .mx-sidebar .stride-v2-sidebar-close { col
 .mx-finding-list li:target { background: var(--mx-accent-soft); }
 .mx-status-box { margin: 0; padding: var(--mx-space-3); border: 1px solid var(--mx-border); border-radius: var(--mx-radius); display: flex; flex-direction: column; gap: var(--mx-space-3); }
 .mx-status-box legend { padding-inline: 4px; font: 600 var(--mx-text-sm) var(--mx-font); }
+.mx-thumb { display: block; inline-size: 100%; block-size: auto; border-radius: var(--mx-radius-sm); }
+.mx-creative-button { inline-size: 100%; background: var(--mx-surface); cursor: pointer; text-align: start; }
+.mx-link-button { padding: 0; border: 0; background: none; color: var(--mx-accent-hover); font: 500 var(--mx-text-base) var(--mx-font); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; text-align: start; }

@@ -3,7 +3,7 @@ import { adSpendOf, contributionOf, costLines, grossOf, inRange, netProfitOf, or
 import { buildAdvisor } from "./advisor";
 import type { SyncHealth } from "@/modules/business-performance/business-performance.api";
 import type { AdsData, ApiResult, Channel, CustomersData, DailyPoint, DemoClient, DemoMeta, Finding, HomeData, Num, OrdersData, ProductsData, Range, Scenario } from "./types";
-import { buildWorld, eachDay, type DemoWorld } from "./world";
+import { REGIONS, buildWorld, eachDay, regionOf, type DemoWorld } from "./world";
 
 const ratio = (n: number, d: number): Num => (d > 0 ? { kind: "number", value: n / d } : { kind: "unknown" });
 
@@ -40,7 +40,7 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
       const mine = days.filter((d) => d.campaignId === c.id);
       const spend = mine.reduce((s, d) => s + d.spend, 0);
       const reportedRevenue = mine.reduce((s, d) => s + d.reportedRevenue, 0);
-      return { id: c.id, name: c.name, channel: c.channel, spend, clicks: mine.reduce((s, d) => s + d.clicks, 0), purchases: mine.reduce((s, d) => s + d.purchases, 0), reportedRevenue, roas: ratio(reportedRevenue, spend) };
+      return { id: c.id, name: c.name, channel: c.channel, daily: eachDay(r.from, r.to).map((date) => mine.filter((d) => d.date === date).reduce((t, d) => t + d.spend, 0)), spend, clicks: mine.reduce((s, d) => s + d.clicks, 0), purchases: mine.reduce((s, d) => s + d.purchases, 0), reportedRevenue, roas: ratio(reportedRevenue, spend) };
     });
     return campaigns;
   };
@@ -86,7 +86,7 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
       const totals = { spend: adSpendOf(w, range), reportedRevenue: campaigns.reduce((s, c) => s + c.reportedRevenue, 0), purchases: campaigns.reduce((s, c) => s + c.purchases, 0) };
       const creatives = w.creatives.map((cr) => {
         const campaign = campaigns.find((c) => c.id === cr.campaignId)!;
-        return { id: cr.id, name: cr.name, channel: cr.channel, spend: Math.round(campaign.spend * cr.share), purchases: Math.round(campaign.purchases * cr.share), frequency: cr.frequency, ctrChangePct: cr.ctrChangePct, fatigued: cr.frequency >= 3.5 && cr.ctrChangePct <= -25 };
+        return { id: cr.id, campaignId: cr.campaignId, name: cr.name, channel: cr.channel, spend: Math.round(campaign.spend * cr.share), purchases: Math.round(campaign.purchases * cr.share), frequency: cr.frequency, ctrChangePct: cr.ctrChangePct, fatigued: cr.frequency >= 3.5 && cr.ctrChangePct <= -25 };
       });
       const data: AdsData = {
         totals: { ...totals, roas: ratio(totals.reportedRevenue, totals.spend) },
@@ -99,6 +99,27 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
         topCreativesOfTheWeek: [...creatives].sort((a, b) => b.spend - a.spend).slice(0, 4),
       };
       return delay(wrap(range, data));
+    },
+    async regions(range) {
+      const all = ordersIn(w, range);
+      const paid = all.filter((o) => !o.cancelled && (o.source === "meta" || o.source === "tiktok" || o.source === "google"));
+      const spend = adSpendOf(w, range);
+      const items = REGIONS.map((region) => {
+        const mine = all.filter((o) => regionOf(o.customer) === region);
+        const revenue = revenueOf(w, range, (o) => regionOf(o.customer) === region);
+        const paidShare = paid.length ? paid.filter((o) => regionOf(o.customer) === region).length / paid.length : 0;
+        const settled = mine.filter((o) => ["delivered", "refused", "returned"].includes(o.delivery));
+        const bosta = scenario === "bosta";
+        return {
+          region, orders: mine.length,
+          revenue: revenueState(w, revenue),
+          // Ad platforms do not report spend by governorate: this is spend shared by each region's share of paid orders.
+          spend: { kind: "estimated" as const, value: Math.round(spend * paidShare) },
+          deliveryRate: bosta ? (settled.length ? { kind: "courier-confirmed" as const, value: settled.filter((o) => o.delivery === "delivered").length / settled.length } : { kind: "unknown" as const }) : { kind: "connect-courier" as const },
+          refusalRate: bosta ? (settled.length ? { kind: "courier-confirmed" as const, value: settled.filter((o) => o.delivery === "refused").length / settled.length } : { kind: "unknown" as const }) : { kind: "connect-courier" as const },
+        };
+      });
+      return delay(wrap(range, { items }));
     },
     async tracking(range) {
       const orders = ordersIn(w, range).filter((o) => !o.cancelled);

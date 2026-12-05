@@ -65,8 +65,8 @@ export type BrainData = {
   };
 };
 export type AdvisorData = { findings: Finding[]; brain: BrainData };
-export type CampaignRow = { id: string; name: string; channel: Channel; spend: number; clicks: number; purchases: number; reportedRevenue: number; roas: Num };
-export type CreativeRow = { id: string; name: string; channel: Channel; spend: number; purchases: number; frequency: number; ctrChangePct: number; fatigued: boolean };
+export type CampaignRow = { id: string; name: string; channel: Channel; daily: number[]; spend: number; clicks: number; purchases: number; reportedRevenue: number; roas: Num };
+export type CreativeRow = { id: string; campaignId: string; name: string; channel: Channel; spend: number; purchases: number; frequency: number; ctrChangePct: number; fatigued: boolean };
 export type AdsData = {
   totals: { spend: number; reportedRevenue: number; purchases: number; roas: Num };
   byChannel: { channel: Channel; spend: number; reportedRevenue: number; purchases: number }[];
@@ -74,6 +74,8 @@ export type AdsData = {
   creatives: CreativeRow[];
   topCreativesOfTheWeek: CreativeRow[];
 };
+export type RegionRow = { region: string; orders: number; revenue: Num; spend: Num; deliveryRate: Num; refusalRate: Num };
+export type RegionsData = { items: RegionRow[] };
 export type TrackingData = {
   eventDelivery: { platform: Channel; sent: number; matched: number; failed: number; healthPct: Num }[];
   funnel: { step: string; sessions: number }[];
@@ -107,6 +109,7 @@ export interface DemoClient {
   home(range: Range): Promise<ApiResult<HomeData>>;
   advisor(range: Range): Promise<ApiResult<AdvisorData>>;
   ads(range: Range): Promise<ApiResult<AdsData>>;
+  regions(range: Range): Promise<ApiResult<RegionsData>>;
   tracking(range: Range): Promise<ApiResult<TrackingData>>;
   products(range: Range): Promise<ApiResult<ProductsData>>;
   customers(range: Range): Promise<ApiResult<CustomersData>>;

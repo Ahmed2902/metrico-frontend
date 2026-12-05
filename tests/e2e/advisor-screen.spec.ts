@@ -26,7 +26,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await fatigue.getByRole("button", { name: "View evidence" }).click();
     const drawer = page.getByRole("dialog");
     await expect(drawer.getByTestId("evidence-drawer")).toContainText("Spend on fatigued creatives");
-    await expect(drawer.getByRole("link", { name: "Open Ads" })).toHaveAttribute("href", /\/app\/ads\/ads/);
+    await expect(drawer.getByRole("link", { name: "Open Ads" })).toHaveAttribute("href", /\/app\/ads\?.*tab=creatives/);
     await expect(fatigue).toHaveAttribute("data-status", "seen");
 
     // Status changes work locally.

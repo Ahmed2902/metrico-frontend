@@ -19,6 +19,15 @@ export type DemoWorld = {
   products: Product[]; orders: DemoOrder[]; campaigns: Campaign[]; adDays: AdDay[]; creatives: Creative[];
 };
 
+export const REGIONS = ["Cairo", "Giza", "Alexandria", "Delta", "Upper Egypt"] as const;
+export type Region = (typeof REGIONS)[number];
+/** Synthetic region per anonymous customer key. */
+export function regionOf(customer: string): Region {
+  let h = 0;
+  for (const ch of customer) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return REGIONS[h % REGIONS.length]!;
+}
+
 export const WORLD_DAYS = 150;
 export const OPERATING_COST_PER_MONTH = 24_000;
 export const ONE_OFF_COST = { name: "Photo shoot", amount: 3_500, daysAgo: 20 };
