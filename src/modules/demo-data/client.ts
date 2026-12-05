@@ -2,6 +2,7 @@ import type { ValueState } from "@/shared/design-system/value-state";
 import { adSpendOf, contributionOf, costLines, grossOf, inRange, netProfitOf, ordersIn, recognised, refundsOf, revenueOf, totalCosts, courierFeesOf, shippingChargedOf } from "./aggregate";
 import { buildAdvisor } from "./advisor";
 import { buildCustomers } from "./customers";
+import { buildSetupChecklist } from "./setup";
 import { buildSessionDetail, buildSessions, buildTracking } from "./tracking";
 import { buildDataQuality, buildLibrary, buildSavedViews, buildSchedules } from "./reports";
 import { buildDelivery, buildOrderDetail, buildOrderList } from "./orders";
@@ -73,14 +74,6 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
         delivery: (({ delivered, refused, deliveryRate }) => ({ delivered, refused, deliveryRate }))(deliveryStates(w, range)),
         daily,
         topFindings: findings.slice(0, 4),
-        setupChecklist: [
-          { id: "shopify", label: "Shopify sync", done: true },
-          { id: "shipping", label: "Shipping cost source", done: true },
-          { id: "fees", label: "Payment fee rules", done: true },
-          { id: "brain", label: "Brain basics", done: scenario === "bosta" },
-          { id: "ads", label: "Ad platforms", done: true },
-          { id: "ai", label: "An AI client", done: false },
-        ],
       };
       return delay(wrap(range, data));
     },
@@ -252,6 +245,7 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
         ],
       }));
     },
+    async setupChecklist() { return delay(wrap({ from: w.start, to: w.today }, buildSetupChecklist(w, scenario))); },
     async aiClients() {
       const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
       const rows = [

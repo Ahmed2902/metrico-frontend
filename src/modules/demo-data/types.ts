@@ -53,8 +53,12 @@ export type HomeData = {
   delivery: { delivered: Num; refused: Num; deliveryRate: Num };
   daily: DailyPoint[];
   topFindings: Finding[];
-  setupChecklist: { id: string; label: string; done: boolean }[];
 };
+export type SetupStep = {
+  id: string; title: string; detail: string; status: "done" | "todo" | "skipped"; href: string; cta: string;
+  optional?: boolean; /** 0..1, for steps with a measurable progress such as sync or cost coverage. */ progress?: number;
+};
+export type SetupChecklistData = { steps: SetupStep[] };
 export type BrainData = {
   evidence: { facts: { label: string; value: string }[]; dataQuality: { id: string; label: string; status: "ok" | "warning" }[] };
   context: {
@@ -287,6 +291,7 @@ export interface DemoClient {
   syncHealth(): Promise<ApiResult<SyncHealth>>;
   connections(): Promise<ApiResult<ConnectionsData>>;
   aiClients(): Promise<ApiResult<AiClientRow[]>>;
+  setupChecklist(): Promise<ApiResult<SetupChecklistData>>;
   settings(): Promise<ApiResult<SettingsData>>;
   settingsDetail(): Promise<ApiResult<SettingsDetail>>;
 }

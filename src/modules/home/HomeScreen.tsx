@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Badge, Card, ChartFrame, ChartLegend, DsPageHeader, EmptyState, KpiTile, LineChart, type LineSeries } from "@/shared/design-system";
+import { SetupChecklist } from "./SetupChecklist";
 import { SyncHealthView } from "@/modules/business-performance/components/SyncHealthPanel";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
@@ -56,6 +57,7 @@ export function HomeScreen() {
       />
       {home.error ? <EmptyState title="Could not load Home" description={home.error} /> : !data ? <EmptyState title="Loading…" /> : (
         <div className="mx-stack">
+          <SetupChecklist />
           <section aria-label="Key numbers">
             <div className="mx-grid">
               <KpiTile label="Sales" state={data.kpis.revenue} format={egp} href={link("/app/money")} delta={change(data.kpis.revenue, before?.revenue)} hint={bosta ? "Delivered orders only" : "All fulfilled orders, delivery assumed"} />

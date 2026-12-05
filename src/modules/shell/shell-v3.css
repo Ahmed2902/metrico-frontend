@@ -112,3 +112,13 @@ html body .stride-workspace.app-shell .mx-sidebar .stride-v2-sidebar-close { col
 .mx-radio-inline { display: inline-flex; gap: var(--mx-space-2); align-items: center; color: var(--mx-text); font: 400 var(--mx-text-base) var(--mx-font); }
 .mx-plain { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--mx-space-2); font: 400 var(--mx-text-base)/1.4 var(--mx-font); color: var(--mx-text); }
 .mx-progress { inline-size: 100%; block-size: 10px; accent-color: var(--mx-accent); }
+
+/* First-run setup checklist on Home (AHM-234) */
+.mx-setup-summary { margin: 0 0 var(--mx-space-2); }
+.mx-setup-bar { block-size: 8px; border-radius: 999px; background: var(--mx-surface-muted); overflow: hidden; }
+.mx-setup-bar > span { display: block; block-size: 100%; background: var(--mx-accent); border-radius: inherit; }
+.mx-setup-list { list-style: none; margin: var(--mx-space-4) 0 0; padding: 0; display: grid; gap: 0; }
+.mx-setup-step { display: grid; grid-template-columns: 5.5rem 1fr auto; gap: var(--mx-space-3); align-items: start; padding-block: var(--mx-space-3); border-block-start: 1px solid var(--mx-border); }
+.mx-setup-step p { margin: var(--mx-space-1) 0 0; color: var(--mx-text-secondary); }
+.mx-setup-actions { display: flex; gap: var(--mx-space-2); align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 720px) { .mx-setup-step { grid-template-columns: 1fr; } .mx-setup-actions { justify-content: flex-start; } }
