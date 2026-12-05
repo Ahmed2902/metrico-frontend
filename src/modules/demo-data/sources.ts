@@ -16,7 +16,7 @@ export function createLiveClient(): DemoClient {
   return {
     home: notReady("home"), advisor: notReady("advisor"), ads: notReady("ads"), regions: notReady("regions"), tracking: notReady("tracking"), products: notReady("products"), productDetail: notReady("productDetail"),
     customers: notReady("customers"), money: notReady("money"), moneyTable: notReady("moneyTable"), orders: notReady("orders"), ordersList: notReady("ordersList"), orderDetail: notReady("orderDetail"), delivery: notReady("delivery"), reports: notReady("reports"), reportLibrary: notReady("reportLibrary"), savedViews: notReady("savedViews"), schedules: notReady("schedules"), dataQuality: notReady("dataQuality"),
-    syncHealth: notReady("syncHealth"), connections: notReady("connections"), settings: notReady("settings"),
+    syncHealth: notReady("syncHealth"), connections: notReady("connections"), aiClients: notReady("aiClients"), settings: notReady("settings"),
   };
 }
 

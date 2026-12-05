@@ -18,7 +18,7 @@ const screens = [
   [`/app/ads/ads/${ids.ad}`, "Weekend ride"],
   ["/app/integrations", "Connections"],
   ["/app/settings", "Settings & billing"],
-  ["/app/developer/mcp", "Connect your AI assistant"],
+  ["/app/integrations?tab=ai", "Connections"],
   ["/app/testing", "Test your setup"],
 ];
 for (const [path, title] of screens)
@@ -40,7 +40,7 @@ for (const [path, title] of screens)
     ).toBe(true);
     expect(errors).toEqual([]);
     await page.screenshot({
-      path: info.outputPath(`approved-${path!.replaceAll("/", "-")}.png`),
+      path: info.outputPath(`approved-${path!.replace(/[^A-Za-z0-9]+/g, "-")}.png`),
       fullPage: true,
       animations: "disabled",
     });

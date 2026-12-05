@@ -88,8 +88,8 @@ export const AREAS: Area[] = [
   {
     id: "connections", label: "Connections", href: "/app/integrations", icon: "integrations", prefixes: ["/app/integrations", "/app/developer"],
     children: [
-      { label: "Store and ads", href: "/app/integrations" },
-      { label: "AI assistants", href: "/app/developer/mcp" },
+      { label: "Data sources", href: "/app/integrations" },
+      { label: "AI connections", href: "/app/integrations?tab=ai" },
     ],
   },
   {
@@ -127,7 +127,6 @@ export const REAL_ROUTES: Record<string, AreaId> = {
   "/app/reports": "reports",
   "/app/reports/classic": "reports",
   "/app/integrations": "connections",
-  "/app/developer/mcp": "connections",
   "/app/settings": "settings",
   "/app/testing": "settings",
   "/app/design-system": "settings",
@@ -143,6 +142,7 @@ export const LEGACY_REDIRECTS: Record<string, string> = {
   "/app/business-performance": "/app/money?tab=performance",
   "/app/activity": "/app/settings",
   "/app/billing": "/app/settings",
+  "/app/developer/mcp": "/app/integrations?tab=ai",
   "/app/settings/inventory": "/app/products?tab=inventory",
   "/app/settings/data-quality": "/app/integrations",
   "/app/settings/data-quality/commerce": "/app/integrations",

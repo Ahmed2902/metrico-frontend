@@ -53,8 +53,14 @@ function providerError(provider: "TikTok" | "Google Ads (Beta)", code: string) {
 
 export function IntegrationsScreen({
   oauthReturn,
+  tabs,
+  extra,
 }: {
   oauthReturn: ProviderOAuthReturn;
+  /** Connections tab strip, shown right under the page header. */
+  tabs?: React.ReactNode;
+  /** Preview-data section added after the real cards. The real cards are never replaced. */
+  extra?: React.ReactNode;
 }) {
   const { store, reloadStores } = useSession();
   const hasTikTokOAuthReturn =
@@ -184,6 +190,7 @@ export function IntegrationsScreen({
           </Link>
         }
       />
+      {tabs}
       {billing.error ? (
         <StatePanel
           tone="error"
@@ -371,6 +378,7 @@ export function IntegrationsScreen({
         ) : null}
       </div>
       <SyncActivity />
+      {extra}
     </div>
   );
 }

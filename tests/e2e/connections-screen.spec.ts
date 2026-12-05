@@ -1,0 +1,59 @@
+import { expect, test } from "@playwright/test";
+import { setupApproved } from "./helpers/approved-fixture";
+
+for (const scenario of ["no-courier", "bosta"] as const) {
+  test(`Connections shows real cards plus Preview data status for the ${scenario} store`, async ({ page }) => {
+    await setupApproved(page, {});
+    await page.goto("/app/integrations");
+    await expect(page.getByRole("heading", { level: 1, name: "Connections" })).toBeVisible();
+    // The real connection cards are still there (not replaced by demo data).
+    await expect(page.getByRole("navigation", { name: "Connection sections" }).getByRole("link", { name: "Data sources" })).toHaveAttribute("aria-current", "page");
+    const status = page.getByTestId("source-status");
+    await expect(status.getByTestId("preview-data-badge")).toBeVisible();
+    await page.getByLabel("Demo scenario").selectOption(scenario);
+    for (const source of ["Shopify", "Meta Ads", "Google Ads (Beta)", "TikTok Ads", "Bosta"]) await expect(status.getByRole("rowheader", { name: new RegExp(`^${source.replace(/[()]/g, "\\$&")}`) })).toBeVisible();
+    await expect(status.locator('tr[data-source="bosta"]')).toContainText("Unverified");
+    if (scenario === "bosta") {
+      await expect(status.locator('tr[data-source="bosta"]')).toContainText("Connected");
+      await expect(status.locator('tr[data-source="tiktok"]')).toContainText("Needs attention");
+    } else {
+      await status.getByRole("button", { name: "Connect Bosta" }).click();
+      await expect(status.getByRole("status")).toContainText("later project");
+      await expect(status.locator('tr[data-source="bosta"]')).toContainText("Not connected");
+    }
+  });
+
+  test(`AI connections: setup cards, copyable config and revoke for the ${scenario} store`, async ({ page }) => {
+    await setupApproved(page, {});
+    await page.goto("/app/integrations?tab=ai");
+    await expect(page.getByRole("heading", { level: 1, name: "Connections" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Connect your AI assistant", exact: true })).toBeVisible();
+    await expect(page.getByLabel("Connection address")).toHaveValue(/\/mcp$/);
+    const ai = page.getByTestId("ai-connections");
+    await expect(ai.getByTestId("preview-data-badge")).toBeVisible();
+    for (const name of ["Claude.ai", "ChatGPT", "Claude Code", "Cursor", "Codex"]) await expect(ai.getByRole("region", { name, exact: true })).toBeVisible();
+    await expect(ai.getByRole("region", { name: "Claude Code" })).toContainText("claude mcp add --transport http metrico");
+    await expect(ai.getByLabel("Cursor: mcp.json")).toContainText('"mcpServers"');
+    await expect(ai.getByLabel("Codex: config.toml")).toContainText("[mcp_servers.metrico]");
+    await ai.getByRole("region", { name: "Claude Code" }).getByRole("button", { name: "Copy" }).click();
+    await expect(ai.getByRole("region", { name: "Claude Code" }).getByRole("status")).toHaveText("Copied");
+    await page.getByLabel("Demo scenario").selectOption(scenario);
+    const clients = ai.getByTestId("ai-clients");
+    await expect(clients.locator('[data-client="ai-claude"]')).toContainText("Last used");
+    if (scenario === "bosta") {
+      await expect(clients.locator('[data-client="ai-codex"]')).toContainText("Never used");
+      await clients.getByRole("button", { name: "Revoke Cursor" }).click();
+      await expect(clients.locator('[data-client="ai-cursor"]')).toHaveCount(0);
+    }
+    await clients.getByRole("button", { name: "Revoke Claude.ai" }).click();
+    await expect(clients.locator('[data-client="ai-claude"]')).toHaveCount(0);
+  });
+}
+
+test("the old developer/mcp route redirects to AI connections and keeps request_id", async ({ page }) => {
+  await setupApproved(page, {});
+  await page.goto("/app/developer/mcp?request_id=abc123");
+  await expect(page).toHaveURL(/\/app\/integrations\?.*tab=ai/);
+  await expect(page).toHaveURL(/request_id=abc123/);
+  await expect(page.getByTestId("ai-connections")).toBeVisible();
+});

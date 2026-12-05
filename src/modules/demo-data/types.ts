@@ -213,7 +213,13 @@ export type ScheduleRow = {
 };
 export type DataQualityGap = { id: string; kind: "Missing cost" | "Stale sync" | "Unmatched shipments" | "Unknown values" | "FX unavailable" | "Missing source"; severity: "high" | "medium" | "low"; title: string; detail: string; fixLabel: string; fixHref: string };
 export type ReportsData = { revenue: number; orders: number; adSpend: number; saved: { id: string; name: string; schedule: string | null }[] };
-export type ConnectionRow = { id: string; name: string; kind: "store" | "ads" | "courier" | "ai"; status: "connected" | "not-connected" | "beta"; note?: string; unverified?: boolean };
+export type ConnectionRow = {
+  id: string; name: string; kind: "store" | "ads" | "courier" | "ai"; status: "connected" | "not-connected" | "beta"; note?: string; unverified?: boolean;
+  /** ISO time of the last successful sync; null when none. */
+  lastSyncAt?: string | null;
+  health?: "healthy" | "needs-attention" | "not-connected";
+};
+export type AiClientRow = { id: string; name: string; connectedAt: string; lastUsedAt: string | null; access: "Read-only" };
 export type ConnectionsData = { items: ConnectionRow[] };
 export type SettingsData = { shippingCostSource: string; paymentFeeRules: { gateway: string; rule: string; label: ValueSource }[]; roles: { role: string; members: number }[]; plan: string };
 
@@ -239,5 +245,6 @@ export interface DemoClient {
   dataQuality(): Promise<ApiResult<DataQualityGap[]>>;
   syncHealth(): Promise<ApiResult<SyncHealth>>;
   connections(): Promise<ApiResult<ConnectionsData>>;
+  aiClients(): Promise<ApiResult<AiClientRow[]>>;
   settings(): Promise<ApiResult<SettingsData>>;
 }
