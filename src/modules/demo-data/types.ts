@@ -20,14 +20,31 @@ export type ApiResult<T> = { data: T; meta: DemoMeta };
 export type Num = ValueState<number>;
 export type DailyPoint = { date: string; revenue: number; orders: number; adSpend: number; /** Contribution after ads for the day. */ profit: number };
 
+export type FindingGroup = "Ads" | "Products" | "Money" | "Delivery" | "Customers" | "Data quality";
+export const FINDING_GROUPS: FindingGroup[] = ["Ads", "Products", "Money", "Delivery", "Customers", "Data quality"];
+export type EvidenceRow = { label: string; value: Num; unit: "egp" | "pct" | "count" | "units" | "days" | "ratio"; source: ValueSource | null; sourceLabel?: string };
 export type Finding = {
   id: string;
   area: "ads" | "tracking" | "products" | "customers" | "money" | "orders" | "connections";
+  group: FindingGroup;
   severity: "high" | "medium" | "low";
   title: string;
+  /** One line: why this matters. */
+  why: string;
   evidence: string;
   /** Advice only: Metrico never changes an external platform. */
   suggestion: string;
+  /** What the merchant should check next. */
+  nextCheck: string;
+  /** Estimated monthly impact in EGP. Always an estimate, never actual data. */
+  impact: Num;
+  confidence: "high" | "medium" | "low";
+  /** ISO time the underlying data was last refreshed. */
+  freshness: string;
+  evidenceRows: EvidenceRow[];
+  /** The screen that shows these numbers. */
+  href: string;
+  linkLabel: string;
 };
 
 export type HomeData = {

@@ -20,7 +20,7 @@ test("Advisor and Customers load on demo data in both scenarios", async ({ page 
   for (const scenario of ["no-courier", "bosta"]) {
     await page.goto("/app/advisor");
     await page.getByLabel("Demo scenario").selectOption(scenario);
-    await expect(page.getByText(scenario === "bosta" ? "Refusals on cash-on-delivery" : "hidden until a courier is connected", { exact: false }).first()).toBeVisible();
+    await expect(page.getByText(scenario === "bosta" ? "Refusals are highest in" : "hidden until a courier is connected", { exact: false }).first()).toBeVisible();
     await page.goto("/app/customers");
     await expect(page.getByText("Repeat rate", { exact: true }).first()).toBeVisible();
     await expect(page.getByTestId("preview-data-badge")).toBeVisible();
