@@ -27,7 +27,7 @@ test("Demo locations unwrap labeled arrays and return to live locations after sw
   await page.getByRole("button", { name: "Demo Data", exact: true }).click();
   await expect(page.getByRole("cell", { name: "Demo warehouse", exact: true })).toBeVisible();
   await expect(page.getByText("Locations could not be loaded.")).toHaveCount(0);
-  expect(new URL(page.url()).searchParams.has("locationId")).toBe(false);
+  await expect.poll(() => new URL(page.url()).searchParams.has("locationId")).toBe(false);
   await page.getByRole("button", { name: "Live Data", exact: true }).click();
   await expect(page.getByRole("cell", { name: "Live warehouse", exact: true })).toBeVisible();
   await expect(page.getByRole("cell", { name: "Demo warehouse", exact: true })).toHaveCount(0);
