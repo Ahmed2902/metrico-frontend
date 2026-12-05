@@ -4,8 +4,8 @@ import { installSignedInApiMock, testStore } from "./helpers/mock-api";
 const scope = "/v1/stores/store_test_1";
 const KEY = "bsk_test_SECRET_123";
 const webhook = { url: "https://api.example.test/v1/webhooks/bosta/abc", headerName: "x-metrico-signature" };
-const status = (over: Record<string, unknown> = {}) => ({ connected: false, status: "NOT_CONNECTED", verification: "UNVERIFIED", verifiedAt: null, connectedAt: null, lastSyncedAt: null, webhook: null, ...over });
-const connectedStatus = status({ connected: true, status: "ACTIVE", connectedAt: new Date().toISOString(), lastSyncedAt: null, webhook });
+const status = (over: Record<string, unknown> = {}): Record<string, unknown> => ({ connected: false, status: "NOT_CONNECTED", verification: "UNVERIFIED", verifiedAt: null, connectedAt: null, lastSyncedAt: null, webhook: null, ...over });
+const connectedStatus: Record<string, unknown> = status({ connected: true, status: "ACTIVE", connectedAt: new Date().toISOString(), lastSyncedAt: null, webhook });
 
 async function open(page: Page, overrides: Parameters<typeof installSignedInApiMock>[1]) {
   await installSignedInApiMock(page, overrides);
@@ -85,7 +85,7 @@ test("a rejected key shows the server's safe message and stays on the form", asy
 });
 
 test("connected: sync result, webhook secret change shown once, and disconnect with confirmation", async ({ page }) => {
-  let current = connectedStatus;
+  let current: Record<string, unknown> = connectedStatus;
   await open(page, {
     [`GET ${scope}/integrations/bosta/status`]: () => ({ json: current }),
     [`POST ${scope}/integrations/bosta/sync`]: () => { current = { ...connectedStatus, lastSyncedAt: new Date().toISOString() }; return { json: { checked: 12, updated: 3, unchanged: 8, failed: 1 } }; },
