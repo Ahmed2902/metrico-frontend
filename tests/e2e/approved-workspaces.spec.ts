@@ -40,7 +40,7 @@ for (const [path, title] of screens)
     ).toBe(true);
     expect(errors).toEqual([]);
     await page.screenshot({
-      path: info.outputPath(`approved-${path!.replaceAll("/", "-")}.png`),
+      path: info.outputPath(`approved-${path!.replace(/[^A-Za-z0-9]+/g, "-")}.png`),
       fullPage: true,
       animations: "disabled",
     });
