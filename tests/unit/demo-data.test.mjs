@@ -20,6 +20,7 @@ function load(p) {
     if (id === './money') return load('src/modules/demo-data/money.ts');
     if (id === './orders') return load('src/modules/demo-data/orders.ts');
     if (id === './reports') return load('src/modules/demo-data/reports.ts');
+    if (id === './setup') return load('src/modules/demo-data/setup.ts');
     if (id === './tracking') return load('src/modules/demo-data/tracking.ts');
     if (id.startsWith('@/shared/design-system')) return {};
     throw new Error('unexpected import ' + id);
@@ -370,5 +371,26 @@ test('Tracking: event delivery, funnel and attribution agree with Orders and Ads
     assert.equal(detail.events.at(-1).step, 'Purchased');
     assert.ok(!/[\w.+-]+@[\w-]+\.[\w.]+|\b\d{1,3}(\.\d{1,3}){3}\b/.test(JSON.stringify([t, sessions, detail])), 'no emails or IP addresses');
     assert.equal((await c.sessionDetail(range, 'S-nope')).data, null);
+  }
+});
+
+test('Setup checklist: half-finished for both scenarios, cost coverage matches Money, skips only apply to to-do steps', async () => {
+  const { effectiveStatus, setupProgress } = load('src/modules/demo-data/setup.ts');
+  for (const scenario of scenarios) {
+    const c = createDemoClient(scenario, TODAY);
+    const { data } = await c.setupChecklist();
+    assert.deepEqual(data.steps.map((s) => s.id), ['shopify', 'shipping', 'fees', 'costs', 'brain', 'ads', 'courier', 'ai']);
+    const p = setupProgress(data.steps, []);
+    assert.ok(p.done > 0 && p.todo > 0 && !p.complete, 'half-finished setup');
+    assert.equal(data.steps.find((s) => s.id === 'courier').optional, true);
+    assert.equal(data.steps.find((s) => s.id === 'courier').status, scenario === 'bosta' ? 'done' : 'todo');
+    const money = await c.money(range);
+    const pct = Math.round(money.data.costCoverage.value * 100);
+    assert.match(data.steps.find((s) => s.id === 'costs').detail, new RegExp(`^${pct}% of orders`));
+    const todoIds = data.steps.filter((s) => s.status === 'todo').map((s) => s.id);
+    assert.equal(effectiveStatus(data.steps[0], ['shopify']), 'done');
+    const all = setupProgress(data.steps, todoIds);
+    assert.equal(all.complete, true);
+    assert.equal(all.fraction, 1);
   }
 });
