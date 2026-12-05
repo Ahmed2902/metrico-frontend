@@ -15,6 +15,7 @@ function load(p) {
     if (id === './client') return load('src/modules/demo-data/client.ts');
     if (id === './types') return {};
     if (id === './sources') return load('src/modules/demo-data/sources.ts');
+    if (id === './products') return load('src/modules/demo-data/products.ts');
     if (id.startsWith('@/shared/design-system')) return {};
     throw new Error('unexpected import ' + id);
   };
@@ -185,4 +186,33 @@ test('Ads: spend by channel equals Home ad spend, regions add up to Home totals,
       assert.ok(ads.data.creatives.every((x) => ads.data.campaigns.some((cmp) => cmp.id === x.campaignId)));
     }
   }
+});
+
+test('Products: net revenue adds up to Home, missing cost is Unknown (never 0), mapped spend adds up to ad spend, return rate follows the courier rule', async () => {
+  for (const scenario of scenarios) {
+    const c = createDemoClient(scenario, TODAY);
+    for (const r of [range, week]) {
+      const [home, products, money] = await Promise.all([c.home(r), c.products(r), c.money(r)]);
+      const rows = products.data.items;
+      assert.ok(Math.abs(rows.reduce((s, p) => s + p.netRevenue.value, 0) - home.data.kpis.revenue.value) <= rows.length, 'net revenue per product adds up to Home revenue');
+      assert.ok(Math.abs(rows.reduce((s, p) => s + p.mappedAdSpend.value, 0) - home.data.kpis.adSpend.value) <= rows.length);
+      assert.ok(rows.every((p) => p.mappedAdSpend.kind === 'estimated'));
+      const silk = rows.find((p) => p.id === 'p-silk-scarf');
+      for (const key of ['unitCost', 'cogs', 'contribution', 'marginPct', 'stock', 'stockValue', 'daysOfCover', 'stockOutDate']) assert.equal(silk[key].kind, 'unknown', key);
+      const known = rows.find((p) => p.id === 'p-linen-shirt');
+      assert.equal(known.cogs.kind, 'number');
+      assert.equal(known.contribution.kind, 'number');
+      assert.equal(known.stockOutDate.kind, 'estimated');
+      assert.ok(known.reorderPoint.value > 0 && known.leadTimeDays > 0);
+      assert.ok(money.data.costs.some((l) => l.source === 'estimated' && /without a cost/.test(l.name)), 'products without a cost are an Estimated line in Money');
+      for (const p of rows.filter((x) => x.returnRate.kind !== 'unknown')) assert.equal(p.returnRate.kind, scenario === 'bosta' ? 'courier-confirmed' : 'number');
+    }
+  }
+  const detail = (await createDemoClient('no-courier', TODAY).productDetail('p-linen-shirt', range)).data;
+  assert.ok(detail.variants.length >= 3);
+  assert.ok(detail.costBreakdown.every((l) => l.source));
+  const silkDetail = (await createDemoClient('no-courier', TODAY).productDetail('p-silk-scarf', range)).data;
+  assert.equal(silkDetail.costBreakdown[0].amount.kind, 'unknown');
+  assert.ok(silkDetail.findings.length >= 1);
+  assert.equal((await createDemoClient('no-courier', TODAY).productDetail('nope', range)).data, null);
 });

@@ -9,7 +9,7 @@ function load(p) {
   const m = { exports: {} };
   const code = ts.transpileModule(readFileSync(p, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   const req = (id) => {
-    const map = { './world': 'world', './aggregate': 'aggregate', './advisor': 'advisor', './client': 'client', './sources': 'sources' };
+    const map = { './world': 'world', './aggregate': 'aggregate', './advisor': 'advisor', './client': 'client', './sources': 'sources', './products': 'products' };
     if (map[id]) return load(`src/modules/demo-data/${map[id]}.ts`);
     if (id === './types') return { FINDING_GROUPS: ['Ads', 'Products', 'Money', 'Delivery', 'Customers', 'Data quality'] };
     if (id.startsWith('@/')) return {};

@@ -3,7 +3,10 @@
    Synthetic only: customers are anonymous keys, never names, emails or phone numbers. */
 import type { Channel, Scenario } from "./types";
 
-export type Product = { id: string; title: string; price: number; cost: number; stock: number | null; launchBias: number };
+export type Product = { id: string; title: string; price: number; /** Shopify unit cost. Null when the merchant has not entered one: shown as Unknown. */ cost: number | null; stock: number | null; leadTimeDays: number; safetyBufferDays: number; launchBias: number };
+/** Cost used in totals when Shopify has none: 40% of price, labelled Estimated wherever it appears. */
+export const FALLBACK_COST_SHARE = 0.4;
+export const unitCostForTotals = (p: Product) => p.cost ?? Math.round(p.price * FALLBACK_COST_SHARE);
 export type DeliveryOutcome = "assumed-delivered" | "delivered" | "refused" | "returned" | "in-transit" | "cancelled";
 export type DemoOrder = {
   id: string; date: string; customer: string; lines: { productId: string; qty: number }[];
@@ -52,7 +55,7 @@ export function eachDay(from: string, to: string) {
   return out;
 }
 
-const PRODUCTS: Omit<Product, "launchBias">[] = [
+const PRODUCTS: Omit<Product, "launchBias" | "leadTimeDays" | "safetyBufferDays">[] = [
   { id: "p-linen-shirt", title: "Linen shirt", price: 890, cost: 380, stock: 140 },
   { id: "p-canvas-tote", title: "Canvas tote", price: 450, cost: 150, stock: 36 },
   { id: "p-wool-scarf", title: "Wool scarf", price: 620, cost: 260, stock: 12 },
@@ -61,7 +64,7 @@ const PRODUCTS: Omit<Product, "launchBias">[] = [
   { id: "p-cotton-tee", title: "Cotton tee", price: 320, cost: 110, stock: 410 },
   { id: "p-sun-hat", title: "Sun hat", price: 380, cost: 120, stock: 9 },
   { id: "p-sneakers", title: "Everyday sneakers", price: 1650, cost: 820, stock: 75 },
-  { id: "p-silk-scarf", title: "Silk scarf", price: 980, cost: 380, stock: null }, // inventory not tracked: stock is Unknown
+  { id: "p-silk-scarf", title: "Silk scarf", price: 980, cost: null, stock: null }, // inventory not tracked: stock is Unknown
   { id: "p-backpack", title: "Daily backpack", price: 1250, cost: 560, stock: 44 },
   { id: "p-socks", title: "Sock set", price: 210, cost: 70, stock: 300 },
   { id: "p-wallet", title: "Card wallet", price: 340, cost: 120, stock: 96 },
@@ -103,7 +106,7 @@ export function buildWorld(scenario: Scenario, today: string): DemoWorld {
   // Orders do not depend on the scenario: Store A and Store B sell the same goods; only fulfilment data differs.
   const rand = mulberry32(20_261_204);
   const delivRand = mulberry32(77);
-  const products: Product[] = PRODUCTS.map((p, i) => ({ ...p, launchBias: 1 + ((i * 7) % 5) / 5 }));
+  const products: Product[] = PRODUCTS.map((p, i) => ({ ...p, leadTimeDays: [21, 14, 21, 28, 14, 14, 21, 28, 21, 28, 14, 14][i]!, safetyBufferDays: 7, launchBias: 1 + ((i * 7) % 5) / 5 }));
   const weights = products.map((p, i) => (12 - i) * p.launchBias);
   const weightSum = weights.reduce((a, b) => a + b, 0);
   const pickProduct = () => { let r = rand() * weightSum; for (let i = 0; i < products.length; i++) { r -= weights[i]!; if (r <= 0) return products[i]!; } return products[0]!; };

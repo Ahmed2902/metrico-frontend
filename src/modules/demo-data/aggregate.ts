@@ -1,5 +1,5 @@
 /* Single-source aggregation helpers. Every area calls these, which is what keeps totals equal. */
-import { eachDay, ONE_OFF_COST, OPERATING_COST_PER_MONTH, addDays, type DemoOrder, type DemoWorld } from "./world";
+import { eachDay, unitCostForTotals, ONE_OFF_COST, OPERATING_COST_PER_MONTH, addDays, type DemoOrder, type DemoWorld } from "./world";
 import type { CostLine, Range } from "./types";
 
 export const inRange = (date: string, r: Range) => date >= r.from && date <= r.to;
@@ -15,7 +15,7 @@ export const adSpendOf = (w: DemoWorld, r: Range) => w.adDays.filter((d) => inRa
 export const grossOf = (w: DemoWorld, r: Range) => ordersIn(w, r).reduce((s, o) => s + o.total, 0);
 
 export function cogsOf(w: DemoWorld, r: Range) {
-  const cost = new Map(w.products.map((p) => [p.id, p.cost]));
+  const cost = new Map(w.products.map((p) => [p.id, unitCostForTotals(p)]));
   return recognised(w, r).reduce((s, o) => s + o.lines.reduce((t, l) => t + (cost.get(l.productId) ?? 0) * l.qty, 0), 0);
 }
 export function shippingChargedOf(w: DemoWorld, r: Range) { return recognised(w, r).reduce((s, o) => s + o.shippingCharged, 0); }
@@ -26,7 +26,10 @@ export const oneOffOf = (w: DemoWorld, r: Range) => (inRange(addDays(w.today, -O
 export function costLines(w: DemoWorld, r: Range): CostLine[] {
   const rec = recognised(w, r);
   const lines: CostLine[] = [];
-  lines.push({ category: "COGS", name: "Product cost (Shopify)", amount: cogsOf(w, r), source: "shopify" });
+  const missing = new Set(w.products.filter((p) => p.cost === null).map((p) => p.id));
+  const cogsOfMissing = rec.reduce((s, o) => s + o.lines.filter((l) => missing.has(l.productId)).reduce((t, l) => t + unitCostForTotals(w.products.find((p) => p.id === l.productId)!) * l.qty, 0), 0);
+  lines.push({ category: "COGS", name: "Product cost (Shopify)", amount: cogsOf(w, r) - cogsOfMissing, source: "shopify" });
+  if (cogsOfMissing > 0) lines.push({ category: "COGS", name: "Products without a cost (40% of price)", amount: cogsOfMissing, source: "estimated" });
   if (w.scenario === "bosta") lines.push({ category: "Shipping", name: "Bosta courier fees", amount: courierFeesOf(w, r), source: "bosta" });
   else lines.push({ category: "Shipping", name: "Shopify shipping charge (as cost)", amount: shippingChargedOf(w, r), source: "shopify" });
   const shopifyPay = rec.filter((o) => o.gateway === "shopify_payments");

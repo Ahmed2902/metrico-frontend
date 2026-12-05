@@ -22,7 +22,7 @@ test("Demo locations unwrap labeled arrays and return to live locations after sw
         dataMode: { ...metadata, responseShape: "ARRAY" } } : [location] };
     },
   });
-  await page.goto("/app/locations?locationId=live-location");
+  await page.goto("/app/products/classic/inventory?locationId=live-location");
   await expect(page.getByRole("cell", { name: "Live warehouse", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Demo Data", exact: true }).click();
   await expect(page.getByRole("cell", { name: "Demo warehouse", exact: true })).toBeVisible();
@@ -40,7 +40,7 @@ test("Demo refuses an unlabeled array instead of displaying live locations as si
     [`GET ${scope}/demo`]: { json: availability },
     [`GET ${scope}/integrations/shopify/locations`]: { json: [location] },
   });
-  await page.goto("/app/locations");
+  await page.goto("/app/products/classic/inventory");
   await expect(page.getByRole("cell", { name: "Live warehouse", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Demo Data", exact: true }).click();
   await expect(page.getByRole("region", { name: "Locations", exact: true }).getByText("Locations could not be loaded.", { exact: true })).toBeVisible();
@@ -80,7 +80,7 @@ test("Demo is unavailable until a Shopify product and variant are synchronized",
   await setupApproved(page, {
     [`GET ${scope}/demo`]: { json: { ...availability, available: false, productCount: 0 } },
   });
-  await page.goto("/app/locations");
+  await page.goto("/app/products/classic/inventory");
   await expect(page.getByRole("button", { name: "Demo Data", exact: true })).toBeDisabled();
 });
 

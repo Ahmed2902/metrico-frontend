@@ -99,7 +99,7 @@ export function ProductDetailScreen({ productId }: { productId: string }) {
   return (
     <WorkspacePage title={p.title} actions={report.control}>
       <div className="report-breadcrumb">
-        <Link href="/app/products">Products</Link> / {p.title}
+        <Link href="/app/products/classic">Products</Link> / {p.title}
       </div>
       <div className="report-product-header">
         <ProductThumbnail

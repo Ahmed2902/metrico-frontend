@@ -5,7 +5,7 @@ test("quick view opens full product details and restores focus when dismissed", 
   page,
 }) => {
   await setupApproved(page);
-  await page.goto("/app/products");
+  await page.goto("/app/products/classic");
   const opener = page.getByRole("button", { name: "Quick view", exact: true });
   await opener.click();
   const dialog = page.getByRole("dialog");
@@ -20,7 +20,7 @@ test("quick view opens full product details and restores focus when dismissed", 
   await expect(opener).toBeFocused();
   await opener.click();
   await dialog.getByRole("link", { name: /Open full product details/ }).click();
-  await expect(page).toHaveURL(/app\/products\/product_1/);
+  await expect(page).toHaveURL(/app\/products\/classic\/product_1/);
   await expect(
     page.getByRole("region", { name: "Variants", exact: true }),
   ).toContainText("$720.00");
@@ -44,7 +44,7 @@ test("variant sales match exact IDs rather than duplicated titles or SKUs", asyn
       },
     },
   });
-  await page.goto("/app/products/product_1");
+  await page.goto("/app/products/classic/product_1");
   const region = page.getByRole("region", { name: "Variants", exact: true });
   await expect(region).toBeVisible();
   await expect(region).not.toContainText("99,999");
@@ -64,7 +64,7 @@ test("full product and quick view share the explicitly selected reporting dates"
       return { json: productSales };
     },
   });
-  await page.goto("/app/products?from=2026-10-01&to=2026-10-14&days=14");
+  await page.goto("/app/products/classic?from=2026-10-01&to=2026-10-14&days=14");
   await page.getByRole("button", { name: "Quick view", exact: true }).click();
   await page
     .getByRole("dialog")

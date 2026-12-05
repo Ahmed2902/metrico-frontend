@@ -10,5 +10,5 @@ export default async function Page({
   searchParams: WorkspaceSearch;
 }) {
   const { productId } = await params;
-  return redirectWorkspace(`/app/products/${productId}`, searchParams);
+  return redirectWorkspace("/app/products", searchParams, { productId });
 }

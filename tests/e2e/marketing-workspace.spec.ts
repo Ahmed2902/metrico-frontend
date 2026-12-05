@@ -31,6 +31,12 @@ test("review channel and 90-day dates persist through marketing views", async ({
     .getByRole("navigation", { name: "Ads views" })
     .getByRole("link", { name: "Campaigns", exact: true })
     .click();
+  // The sidebar now opens the new Ads screen and keeps the filters in the URL.
+  await expect(page).toHaveURL(/\/app\/ads\?.*tab=campaigns/);
+  await expect(page).toHaveURL(/provider=TIKTOK/);
+  await expect(page).toHaveURL(/days=90/);
+  const query = new URL(page.url()).search.replace(/[?&]tab=campaigns/, "").replace(/^&/, "?");
+  await page.goto(`/app/ads/classic/campaigns${query}`);
   await expect(page.getByLabel("Marketing channel")).toHaveValue("TIKTOK");
   await expect(
     page.getByLabel("Analytics period", { exact: true }),
