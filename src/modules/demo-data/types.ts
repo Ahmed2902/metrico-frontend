@@ -162,6 +162,36 @@ export type MoneyData = {
   /** Expected revenue by order date. */
   expectedByDay: { date: string; amount: number }[];
 };
+export type ShopifyStatus = "unfulfilled" | "fulfilled" | "partially fulfilled" | "cancelled" | "refunded";
+export type OrderListRow = {
+  id: string; date: string; total: number; status: ShopifyStatus; payment: string; region: string; source: string;
+  delivery: "assumed-delivered" | "delivered" | "refused" | "returned" | "in-transit" | "cancelled";
+  courierFee: Num; customerKey: string; shopifyUrl: string;
+};
+export type OrderDetailData = {
+  id: string; date: string; status: ShopifyStatus; payment: string; region: string; source: string; customerKey: string;
+  lines: { title: string; qty: number; price: number; lineTotal: number; unitCost: Num; costKnown: boolean }[];
+  discount: number; refund: number; shippingCharged: number; total: number;
+  costs: { name: string; amount: Num; source: ValueSource | null }[];
+  contribution: Num; contributionNote: string | null; shippingCostSource: string;
+  delivery: OrderListRow["delivery"];
+  timeline: { step: string; date: string; source: ValueSource }[];
+  shopifyUrl: string;
+};
+export type DeliveryGroup = { label: string; shipments: number; deliveryRate: Num; refusalRate: Num };
+export type DeliveryData = {
+  courierConnected: boolean;
+  statusCounts: Record<ShopifyStatus, number>;
+  avgFulfilHours: Num;
+  rates: { deliveryRate: Num; refusalRate: Num; returnRate: Num };
+  avgDeliveryDays: Num;
+  feePerOrder: Num;
+  funnel: { step: string; count: Num }[] | null;
+  byRegion: DeliveryGroup[] | null;
+  byProduct: DeliveryGroup[] | null;
+  timeline: { date: string; delivered: number; returned: number }[] | null;
+  unmatched: { tracking: string; createdAt: string; region: string; cod: number }[] | null;
+};
 export type OrderRow = { id: string; date: string; total: number; status: "fulfilled" | "cancelled" | "refunded"; delivery: "assumed-delivered" | "delivered" | "refused" | "returned" | "in-transit" | "cancelled" };
 export type OrdersData = {
   count: number; gross: number;
@@ -185,6 +215,9 @@ export interface DemoClient {
   money(range: Range): Promise<ApiResult<MoneyData>>;
   moneyTable(range: Range, granularity: Granularity): Promise<ApiResult<MoneyRow[]>>;
   orders(range: Range): Promise<ApiResult<OrdersData>>;
+  ordersList(range: Range): Promise<ApiResult<OrderListRow[]>>;
+  orderDetail(id: string): Promise<ApiResult<OrderDetailData | null>>;
+  delivery(range: Range): Promise<ApiResult<DeliveryData>>;
   reports(range: Range): Promise<ApiResult<ReportsData>>;
   syncHealth(): Promise<ApiResult<SyncHealth>>;
   connections(): Promise<ApiResult<ConnectionsData>>;

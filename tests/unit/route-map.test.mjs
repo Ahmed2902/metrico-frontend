@@ -37,8 +37,10 @@ test('every /app page is either a real route or a legacy redirect, and each live
     const redirect = /redirectWorkspace\(\s*(?:"([^"]+)"|`([^`]+)`)/.exec(source) ?? /redirect\("([^"]+)"\)/.exec(source);
     if (redirect) {
       const tab = /tab:\s*"(\w+)"/.exec(source)?.[1];
-      const product = /\{[^}]*\bproductId\b[^}]*\}/.test(source.slice(source.indexOf('redirectWorkspace(')));
-      const target = (redirect[1] ?? redirect[2]).replace(/\$\{(\w+)\}/g, (_, n) => `[${n}]`) + (tab ? `?tab=${tab}` : product ? '?productId=[productId]' : '');
+      const extras = source.slice(source.indexOf('redirectWorkspace('));
+      const product = /\{[^}]*\bproductId\b[^}]*\}/.test(extras);
+      const order = /\{[^}]*\borderId\b[^}]*\}/.test(extras);
+      const target = (redirect[1] ?? redirect[2]).replace(/\$\{(\w+)\}/g, (_, n) => `[${n}]`) + (tab ? `?tab=${tab}` : product ? '?productId=[productId]' : order ? '?orderId=[orderId]' : '');
       assert.ok(route in map.LEGACY_REDIRECTS, `${route} redirects but is missing from LEGACY_REDIRECTS`);
       assert.equal(map.LEGACY_REDIRECTS[route], target, `${route} redirect target differs from the route map`);
     } else {

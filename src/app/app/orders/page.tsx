@@ -1,5 +1,7 @@
-import { OrdersScreen } from "@/modules/orders/components/OrdersScreen";
+import { OrdersHubScreen } from "@/modules/orders/components/OrdersHubScreen";
+
+export const metadata = { title: "Orders" };
 
 export default function OrdersPage() {
-  return <OrdersScreen />;
+  return <OrdersHubScreen />;
 }

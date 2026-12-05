@@ -110,7 +110,7 @@ test("orders paginate and expose test orders only when explicitly selected", asy
     if (r.url().includes("/shopify/orders?")) reads.push(new URL(r.url()));
   });
   await setupApproved(page);
-  await page.goto("/app/orders");
+  await page.goto("/app/orders/classic");
   await expect(page.getByRole("link", { name: "#1048" })).toBeVisible();
   expect(reads[0]!.searchParams.get("isTest")).toBe("false");
   const filtered = page.waitForResponse(
@@ -124,7 +124,7 @@ test("orders paginate and expose test orders only when explicitly selected", asy
     .poll(() => reads.some((r) => !r.searchParams.has("isTest")))
     .toBe(true);
   await page.getByRole("link", { name: "#1048" }).click();
-  await expect(page).toHaveURL(/app\/orders\/order-1/);
+  await expect(page).toHaveURL(/app\/orders\/classic\/order-1/);
   await expect(
     page.getByRole("heading", { name: "Refund history" }),
   ).toBeVisible();
