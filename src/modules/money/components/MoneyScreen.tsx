@@ -2,7 +2,7 @@
 
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { Fragment, useState } from "react";
-import { Card, ChartFrame, ChartLegend, DsPageHeader, EmptyState, KpiTile, LineChart, SourceLabel, Tabs, Value, type LineSeries } from "@/shared/design-system";
+import { BarList, Card, DsPageHeader, EmptyState, KpiTile, PerformanceChart, SourceLabel, StackedBar, Tabs, Value } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import type { Granularity, MoneyData, MoneyRow, WaterfallStep } from "@/modules/demo-data/types";
@@ -83,6 +83,36 @@ function PeriodTable({ rows }: { rows: MoneyRow[] }) {
   );
 }
 
+const SPLIT: { id: string; label: string; color: string }[] = [
+  { id: "discounts", label: "Discounts", color: "#98a2b3" },
+  { id: "refunds", label: "Refunds and returns", color: "#c6ccd6" },
+  { id: "cogs", label: "COGS", color: "var(--mx-chart-1)" },
+  { id: "ads", label: "Ad spend", color: "var(--mx-chart-2)" },
+  { id: "shipping", label: "Shipping", color: "var(--mx-chart-4)" },
+  { id: "fees", label: "Payment fees", color: "#6f93e6" },
+  { id: "fixed", label: "Fixed monthly costs", color: "#7d8696" },
+  { id: "other", label: "One-off expenses", color: "#aab1bd" },
+  { id: "profit", label: "Net profit", color: "var(--mx-chart-3)" },
+];
+
+/** Every line of the waterfall as a share of gross sales, so the profit picture reads at a glance. Placeholders and losses stay out of the bar. */
+function GrossSplit({ steps }: { steps: WaterfallStep[] }) {
+  const value = (id: string) => { const a = steps.find((x) => x.id === id)?.amount; return a && "value" in a && typeof a.value === "number" ? a.value : null; };
+  const gross = value("gross") ?? 0;
+  const parts = SPLIT.map((p) => ({ ...p, value: Math.max(0, value(p.id) ?? 0) })).filter((p) => p.value > 0);
+  if (gross <= 0 || parts.length === 0) return <p className="mx-note">Not enough data to split gross sales.</p>;
+  const profit = value("profit");
+  return (
+    <div className="mx-stack">
+      <StackedBar
+        ariaLabel={`Where ${egp(gross)} of gross sales goes: ${parts.map((p) => `${p.label} ${egp(p.value)}`).join(", ")}`}
+        segments={parts.map((p) => ({ label: p.label, value: p.value, color: p.color, display: `${Math.round((p.value / gross) * 100)}% · ${egp(p.value)}` }))}
+      />
+      {profit !== null && profit < 0 ? <p className="mx-note">Costs are higher than sales in this period, so net profit is negative ({signed(profit)}) and is not drawn in the bar.</p> : null}
+    </div>
+  );
+}
+
 export function MoneyScreen() {
   const router = useRouter();
   const pathname = usePathname();
@@ -100,7 +130,6 @@ export function MoneyScreen() {
   };
   const data = money.data;
   const bosta = money.scenario === "bosta";
-  const series: LineSeries[] = data ? [{ name: "Expected revenue by order date", color: "var(--mx-chart-1)", values: data.expectedByDay.map((d) => d.amount) }] : [];
 
   return (
     <div className="mx-page" data-testid="money-screen">
@@ -115,13 +144,16 @@ export function MoneyScreen() {
               content: (
                 <div className="mx-stack">
                   <div className="mx-grid">
-                    <KpiTile label="Net revenue" state={data.revenue} format={egp} hint={bosta ? "Delivered orders only" : "Delivery assumed: no courier connected"} />
+                    <KpiTile label="Net revenue" spark={data.expectedByDay.map((d) => d.amount)} sparkColor="var(--mx-chart-1)" state={data.revenue} format={egp} hint={bosta ? "Delivered orders only" : "Delivery assumed: no courier connected"} />
                     <KpiTile label="Net profit" state={data.netProfit} format={egp} hint="After every cost below" />
                     <KpiTile label="Cost coverage" state={data.costCoverage} format={pct} hint="Share of orders where every product has a known cost" />
                     {"value" in data.shippingProfitLoss && data.shippingProfitLoss.value !== 0
                       ? <KpiTile label={`Shipping profit or loss (${data.shippingSource})`} state={data.shippingProfitLoss} format={signed} hint="What customers paid minus what the courier charged" />
                       : <KpiTile label="Shipping profit or loss" state={{ kind: "number", value: 0, source: "shopify" }} format={egp} hint={`Shipping cost is the ${data.shippingSource.toLowerCase()}, so there is no difference to show.`} />}
                   </div>
+                  <Card title="Where gross sales go">
+                    <GrossSplit steps={data.waterfall} />
+                  </Card>
                   <Card title="From gross sales to net profit" padded={false}><Waterfall steps={data.waterfall} /></Card>
                   <Card
                     title="By period"
@@ -144,6 +176,12 @@ export function MoneyScreen() {
               id: "performance", label: "Business performance",
               content: (
                 <div className="mx-stack">
+                  <Card title="Share of revenue by state">
+                    <BarList
+                      ariaLabel="Revenue by state"
+                      items={data.revenueStates.filter((x) => x.amount.kind !== "unknown" && x.amount.kind !== "connect-courier").map((x) => ({ key: x.state, label: STATE_LABEL[x.state], value: "value" in x.amount && typeof x.amount.value === "number" ? x.amount.value : 0, display: "value" in x.amount && typeof x.amount.value === "number" ? egp(x.amount.value) : "", sub: `${x.orders} orders`, color: x.state === "DELIVERED" ? "var(--mx-chart-3)" : x.state === "ASSUMED" ? "var(--mx-chart-1)" : x.state === "EXCLUDED" ? "#98a2b3" : "var(--mx-chart-2)" }))}
+                    />
+                  </Card>
                   <Card title="Revenue by state" padded={false}>
                     <div className="mx-table-wrap">
                       <table className="mx-table">
@@ -157,13 +195,16 @@ export function MoneyScreen() {
                       </table>
                     </div>
                   </Card>
-                  <ChartFrame
-                    title="Expected revenue by order date"
-                    summary={`Net revenue expected per order date from ${formatStoreDate(filters.from, timeZone)} to ${formatStoreDate(filters.to, timeZone)}.`}
-                    legend={<ChartLegend series={series} />}
-                  >
-                    <LineChart labels={data.expectedByDay.map((d) => formatStoreDate(d.date, timeZone, { month: "short", day: "numeric" }))} series={series} format={(n) => (n >= 1000 ? `${Math.round(n / 1000)}k` : String(Math.round(n)))} />
-                  </ChartFrame>
+                  <Card title="Expected revenue by order date">
+                    <PerformanceChart
+                      title="Daily"
+                      dates={data.expectedByDay.map((d) => d.date)}
+                      labels={data.expectedByDay.map((d) => formatStoreDate(d.date, timeZone, { month: "short", day: "numeric" }))}
+                      longLabels={data.expectedByDay.map((d) => formatStoreDate(d.date, timeZone, { weekday: "short", month: "short", day: "numeric" }))}
+                      metrics={[{ key: "expected", label: "Expected revenue", color: "var(--mx-chart-1)", values: data.expectedByDay.map((d) => d.amount), format: egp, note: bosta ? "Courier-confirmed where delivered" : "Net revenue per order date, delivery assumed" }]}
+                    />
+                    <p className="mx-visually-hidden">{`Net revenue expected per order date from ${formatStoreDate(filters.from, timeZone)} to ${formatStoreDate(filters.to, timeZone)}.`}</p>
+                  </Card>
                 </div>
               ),
             },

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { Badge, Button, Card, ChartFrame, ChartLegend, DataTable, DsPageHeader, Drawer, EmptyState, FilterBar, KpiTile, LineChart, ProductCell, SourceLabel, Tabs, Value, demoProductIdFromTitle, type Column, type LineSeries } from "@/shared/design-system";
+import { Badge, BarList, Button, Card, ChannelMark, DataTable, Donut, DsPageHeader, Drawer, EmptyState, FilterBar, KpiTile, PerformanceChart, ProductCell, ScoreRing, SourceLabel, Tabs, Value, demoProductIdFromTitle, type Column } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import type { DeliveryData, DeliveryGroup, OrderDetailData, OrderListRow, ShopifyStatus } from "@/modules/demo-data/types";
@@ -17,6 +17,40 @@ const TABS = ["orders", "delivery"] as const;
 const PAGE = 25;
 const STATUSES: ShopifyStatus[] = ["unfulfilled", "fulfilled", "partially fulfilled", "cancelled", "refunded"];
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+const STATUS_COLOR: Record<ShopifyStatus, string> = { fulfilled: "var(--mx-chart-3)", unfulfilled: "var(--mx-chart-2)", "partially fulfilled": "var(--mx-chart-1)", cancelled: "#98a2b3", refunded: "var(--mx-chart-4)" };
+const sourceChannel = (src: string) => (/meta|facebook|instagram/i.test(src) ? "meta" : /tiktok/i.test(src) ? "tiktok" : /google/i.test(src) ? "google" : null);
+
+/** The period at a glance: order status, payment method and where the orders came from. Counts come from the same rows as the table below. */
+function OrdersSummary({ rows }: { rows: OrderListRow[] }) {
+  if (rows.length === 0) return null;
+  const total = rows.reduce((t, r) => t + r.total, 0);
+  const count = (key: (r: OrderListRow) => string) => { const m = new Map<string, number>(); for (const r of rows) m.set(key(r), (m.get(key(r)) ?? 0) + 1); return [...m.entries()].sort((a, b) => b[1] - a[1]); };
+  const byStatus = count((r) => r.status);
+  const byPayment = count((r) => r.payment);
+  const bySource = count((r) => r.source);
+  return (
+    <div className="mx-grid mx-grid-3" data-testid="orders-summary">
+      <Card title="Order status">
+        <Donut
+          ariaLabel={`Share of orders by fulfilment stage: ${byStatus.map(([k, v]) => `${k} ${v}`).join(", ")}`}
+          centerValue={String(rows.length)}
+          centerLabel="orders"
+          size={140}
+          thickness={18}
+          segments={byStatus.map(([k, v]) => ({ label: cap(k), value: v, color: STATUS_COLOR[k as ShopifyStatus] ?? "#98a2b3", display: String(v) }))}
+        />
+      </Card>
+      <Card title="Payment method">
+        <BarList ariaLabel="Share of orders by how customers paid" items={byPayment.map(([k, v], i) => ({ key: k, label: k, value: v, display: `${v} · ${Math.round((v / rows.length) * 100)}%`, color: i === 0 ? "var(--mx-chart-1)" : "var(--mx-chart-2)" }))} />
+        <p className="mx-note" style={{ marginBlockStart: "var(--mx-space-3)" }}>Order value in this period: {egp(total)} · average {egp(total / rows.length)}</p>
+      </Card>
+      <Card title="Where orders came from">
+        <BarList ariaLabel="Share of orders by where they came from" items={bySource.map(([k, v]) => { const ch = sourceChannel(k); return { key: k, label: k, value: v, display: String(v), color: ch === "meta" ? "var(--mx-chart-1)" : ch === "tiktok" ? "var(--mx-chart-4)" : ch === "google" ? "var(--mx-chart-2)" : "#98a2b3", leading: ch ? <ChannelMark channel={ch} size={22} /> : undefined }; })} />
+      </Card>
+    </div>
+  );
+}
 
 function DeliveryBadge({ d }: { d: OrderListRow["delivery"] }) {
   switch (d) {
@@ -87,6 +121,7 @@ export function OrdersHubScreen() {
               id: "orders", label: "Orders",
               content: (
                 <div className="mx-stack">
+                  <OrdersSummary rows={rows} />
                   <FilterBar label="Order filters">
                     <input aria-label="Search by order number" placeholder="Order number" value={filters.query} onChange={(e) => change("query", e.target.value)} />
                     <select aria-label="Status" value={filters.status} onChange={(e) => change("status", e.target.value)}><option value="">All statuses</option>{STATUSES.map((s) => <option key={s} value={s}>{cap(s)}</option>)}</select>
@@ -173,16 +208,28 @@ function DeliveryOutcomes({ d, timeZone, link }: { d: DeliveryData; timeZone: st
     { key: "d", header: "Delivery rate", align: "end", render: (g) => <Value state={g.deliveryRate} format={pct} /> },
     { key: "r", header: "Refusal rate", align: "end", render: (g) => <Value state={g.refusalRate} format={pct} /> },
   ];
-  const series: LineSeries[] = d.timeline ? [
-    { name: "Delivered", color: "var(--mx-chart-3)", values: d.timeline.map((x) => x.delivered) },
-    { name: "Returned or refused", color: "var(--mx-chart-2)", dash: "6 4", values: d.timeline.map((x) => x.returned) },
-  ] : [];
+  const rate = (n: { kind: string; value?: number | null }) => (typeof n.value === "number" ? Math.round(n.value * 100) : null);
   return (
     <div className="mx-stack" data-testid="delivery-tab">
+      <Card title="Fulfilment status">
+        <Donut
+          ariaLabel={`Share of orders by fulfilment stage: ${STATUSES.map((x) => `${x} ${d.statusCounts[x]}`).join(", ")}`}
+          centerValue={String(STATUSES.reduce((t, x) => t + d.statusCounts[x], 0))}
+          centerLabel="orders"
+          segments={STATUSES.map((x) => ({ label: cap(x), value: d.statusCounts[x], color: STATUS_COLOR[x], display: String(d.statusCounts[x]) }))}
+        />
+      </Card>
       <div className="mx-grid">
         {STATUSES.map((s) => <KpiTile key={s} label={cap(s)} state={{ kind: "number", value: d.statusCounts[s], source: "shopify" }} hint="Shopify fulfillment" />)}
         <KpiTile label="Average time to fulfil" state={d.avgFulfilHours} format={(n) => `${n} hours`} />
       </div>
+      {d.courierConnected ? (
+        <Card title="Delivery outcomes">
+          <div className="mx-rings">
+            {[["Delivered", rate(d.rates.deliveryRate), "success"], ["Refused", rate(d.rates.refusalRate), "danger"], ["Returned to origin", rate(d.rates.returnRate), "warning"]].map(([label, v, tone]) => (v === null ? null : <div key={label as string} className="mx-ring-item"><ScoreRing value={v as number} label="%" tone={tone as "success" | "danger" | "warning"} size={104} /><span>{label}</span></div>))}
+          </div>
+        </Card>
+      ) : null}
       <div className="mx-grid">
         <KpiTile label="Delivery rate" state={d.rates.deliveryRate} format={pct} />
         <KpiTile label="Refusal rate" state={d.rates.refusalRate} format={pct} />
@@ -197,15 +244,31 @@ function DeliveryOutcomes({ d, timeZone, link }: { d: DeliveryData; timeZone: st
         </Card>
       ) : (
         <>
+          <Card title="Shipment funnel">
+            <BarList
+              ariaLabel="Shipment status funnel"
+              items={d.funnel!.filter((f) => "value" in f.count && typeof f.count.value === "number").map((f) => ({ key: f.step, label: f.step, value: (f.count as { value: number }).value, display: String((f.count as { value: number }).value), color: /refused|returned/i.test(f.step) ? "var(--mx-danger)" : /delivered/i.test(f.step) ? "var(--mx-chart-3)" : "var(--mx-chart-1)" }))}
+            />
+          </Card>
           <Card title="Shipment status funnel" padded={false}>
             <DataTable caption="Shipment status funnel" rows={d.funnel!} rowKey={(f) => f.step} columns={[
               { key: "s", header: "Step", render: (f) => f.step },
               { key: "c", header: "Shipments", align: "end", render: (f) => <Value state={f.count} /> },
             ]} />
           </Card>
-          <ChartFrame title="Delivered and returned by day" summary="Shipments delivered, and returned or refused, on each day of the period." legend={<ChartLegend series={series} />}>
-            <LineChart labels={d.timeline!.map((x) => formatStoreDate(x.date, timeZone, { month: "short", day: "numeric" }))} series={series} format={(n) => String(Math.round(n))} />
-          </ChartFrame>
+          <Card title="Delivered and returned by day">
+            <PerformanceChart
+              title="Daily"
+              dates={d.timeline!.map((x) => x.date)}
+              labels={d.timeline!.map((x) => formatStoreDate(x.date, timeZone, { month: "short", day: "numeric" }))}
+              longLabels={d.timeline!.map((x) => formatStoreDate(x.date, timeZone, { weekday: "short", month: "short", day: "numeric" }))}
+              metrics={[
+                { key: "delivered", label: "Delivered", color: "var(--mx-chart-3)", values: d.timeline!.map((x) => x.delivered), format: (n) => `${Math.round(n)} shipments`, note: "Courier-confirmed" },
+                { key: "returned", label: "Returned or refused", color: "var(--mx-chart-2)", values: d.timeline!.map((x) => x.returned), format: (n) => `${Math.round(n)} shipments`, note: "Courier-confirmed" },
+              ]}
+            />
+            <p className="mx-visually-hidden">Shipments delivered, and returned or refused, on each day of the period.</p>
+          </Card>
           <Card title="By region" padded={false}><DataTable caption="Delivery by region" rows={d.byRegion!} rowKey={(g) => g.label} columns={groupCols("Region")} /></Card>
           <Card title="By product" padded={false}><DataTable caption="Delivery by product" rows={d.byProduct!} rowKey={(g) => g.label} columns={groupCols("Product")} /></Card>
           <Card title="Unmatched shipments" padded={false}>

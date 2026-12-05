@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Card, ChannelChip, DataTable, DsPageHeader, EmptyState, KpiTile, ProductCell, Value, demoProductIdFromTitle, type Column } from "@/shared/design-system";
+import { Card, ChannelChip, DataTable, Donut, DsPageHeader, EmptyState, KpiTile, PerformanceChart, ProductCell, ScoreRing, StackedBar, Value, demoProductIdFromTitle, type Column } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import type { CustomerGroup, CustomersData } from "@/modules/demo-data/types";
@@ -39,6 +39,43 @@ export function CustomersScreen() {
               <KpiTile label="AOV, returning customers" state={data.aovReturning} format={egp} />
             </div>
           </section>
+
+          <div className="mx-grid mx-grid-3" data-testid="customers-visuals">
+            <Card title="New and returning customers">
+              <Donut
+                ariaLabel={`Customers in this period: ${data.newCustomers} new, ${data.returningCustomers} returning`}
+                centerValue={String(data.newCustomers + data.returningCustomers)}
+                centerLabel="customers"
+                size={140}
+                thickness={18}
+                segments={[{ label: "New", value: data.newCustomers, color: "var(--mx-chart-1)", display: String(data.newCustomers) }, { label: "Returning", value: data.returningCustomers, color: "var(--mx-chart-3)", display: String(data.returningCustomers) }]}
+              />
+            </Card>
+            <Card title="Where the revenue comes from">
+              {"value" in data.revenueNew && typeof data.revenueNew.value === "number" && "value" in data.revenueReturning && typeof data.revenueReturning.value === "number" ? (
+                <StackedBar
+                  ariaLabel={`Revenue: new customers ${egp(data.revenueNew.value)}, returning customers ${egp(data.revenueReturning.value)}`}
+                  segments={[{ label: "New customers", value: data.revenueNew.value, color: "var(--mx-chart-1)", display: egp(data.revenueNew.value) }, { label: "Returning customers", value: data.revenueReturning.value, color: "var(--mx-chart-3)", display: egp(data.revenueReturning.value) }]}
+                />
+              ) : <p className="mx-note">Revenue split is not available yet.</p>}
+              <p className="mx-note" style={{ marginBlockStart: "var(--mx-space-3)" }}>Revenue basis: {data.revenueLabel}.</p>
+            </Card>
+            <Card title="Repeat rate">
+              {"value" in data.repeatRatePct && typeof data.repeatRatePct.value === "number" ? (
+                <div className="mx-rings"><div className="mx-ring-item"><ScoreRing value={Math.round(data.repeatRatePct.value * 100)} label="%" tone="success" size={110} /><span>Customers who ordered more than once</span></div></div>
+              ) : <Value state={data.repeatRatePct} format={pct} />}
+            </Card>
+          </div>
+
+          <Card title="Average retention by month since first order">
+            <PerformanceChart
+              title="Cohorts"
+              dates={Array.from({ length: 13 }, (_, k) => `M${k}`)}
+              labels={Array.from({ length: 13 }, (_, k) => `M${k}`)}
+              longLabels={Array.from({ length: 13 }, (_, k) => `Month ${k} after the first order`)}
+              metrics={[{ key: "retention", label: "Retention", color: "var(--mx-chart-3)", values: Array.from({ length: 13 }, (_, k) => { const vals = data.cohortTable.map((r) => r.months[k]).filter((m) => m !== null && m !== undefined).map((m) => m!.retentionPct); return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0; }), format: pct, axis: (n) => `${Math.round(n * 100)}%`, headline: "Share of customers who come back", note: "Averaged over the cohorts that have reached each month" }]}
+            />
+          </Card>
 
           <Card
             title="Monthly cohorts"

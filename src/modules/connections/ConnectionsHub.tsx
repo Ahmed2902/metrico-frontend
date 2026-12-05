@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { Badge, Button, Card, EmptyState } from "@/shared/design-system";
+import { Badge, Button, Card, ChannelMark, EmptyState, StatusDot } from "@/shared/design-system";
 import "@/shared/design-system/tokens.css";
 import "@/shared/design-system/design-system.css";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
@@ -57,10 +57,10 @@ function SourceStatus() {
                 const [tone, label] = HEALTH[r.health ?? "not-connected"];
                 return (
                   <tr key={r.id} data-source={r.id}>
-                    <th scope="row">{r.name}{r.unverified ? <> <Badge tone="warning">Unverified</Badge></> : null}</th>
+                    <th scope="row"><span className="mx-pcell"><ChannelMark channel={r.id === "shopify" ? "shopify" : r.id === "meta" ? "meta" : r.id === "tiktok" ? "tiktok" : r.id === "google" ? "google" : "bosta"} size={28} />{r.name}</span>{r.unverified ? <> <Badge tone="warning">Unverified</Badge></> : null}</th>
                     <td>{r.status === "not-connected" ? "Not connected" : r.status === "beta" ? "Connected (Beta)" : "Connected"}</td>
                     <td>{r.lastSyncAt ? relativeTime(r.lastSyncAt) : "Never"}</td>
-                    <td><Badge tone={tone}>{label}</Badge>{r.note ? <span className="mx-note"> {r.note}</span> : null}
+                    <td><StatusDot tone={tone === "success" ? "success" : tone === "warning" ? "warning" : "neutral"} /> <Badge tone={tone}>{label}</Badge>{r.note ? <span className="mx-note"> {r.note}</span> : null}
                       {r.id === "bosta" && r.status === "not-connected" ? <> <Button variant="primary" onClick={() => setBostaMessage("The Bosta connection flow arrives in a later project. Preview data only.")}>Connect Bosta</Button></> : null}
                     </td>
                   </tr>
