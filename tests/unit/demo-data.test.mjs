@@ -394,3 +394,18 @@ test('Setup checklist: half-finished for both scenarios, cost coverage matches M
     assert.equal(all.fraction, 1);
   }
 });
+
+test('every demo product has a picture and every ad creative and campaign points at a real product', async () => {
+  const art = readFileSync('src/shared/design-system/ProductArt.tsx', 'utf8');
+  for (const scenario of scenarios) {
+    const c = createDemoClient(scenario, TODAY);
+    const products = (await c.products(range)).data.items;
+    for (const p of products) assert.ok(art.includes(`"${p.id}"`), `no picture for ${p.id}`);
+    const ads = (await c.ads(range)).data;
+    const ids = new Set(products.map((p) => p.id));
+    for (const cr of ads.creatives) { assert.ok(ids.has(cr.productId), `creative ${cr.id} has an unknown product`); assert.ok(cr.productTitle); }
+    for (const cp of ads.campaigns) assert.ok(ids.has(cp.productId), `campaign ${cp.id} has an unknown product`);
+    const advisor = (await c.advisor(range)).data.findings;
+    for (const f of advisor) for (const p of f.visual?.products ?? []) assert.ok(ids.has(p.id), `finding ${f.id} shows an unknown product`);
+  }
+});

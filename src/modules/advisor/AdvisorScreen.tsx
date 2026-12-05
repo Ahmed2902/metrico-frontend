@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Badge, Button, Card, DsPageHeader, Drawer, EmptyState, FilterBar } from "@/shared/design-system";
+import { Badge, Button, Card, ChannelMark, CreativeThumb, DsPageHeader, Drawer, EmptyState, FilterBar, Pips, ProductImage } from "@/shared/design-system";
 import { SourceLabel, Value } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
@@ -19,6 +19,38 @@ const FORMAT: Record<EvidenceRow["unit"], (n: number) => string> = {
   egp, pct: (n) => `${(n * 100).toFixed(1)}%`, count: (n) => String(Math.round(n)), units: (n) => `${Math.round(n)} units`, days: (n) => `${Math.round(n)} days`, ratio: (n) => n.toFixed(1),
 };
 const impactValue = (f: Finding) => ("value" in f.impact && typeof f.impact.value === "number" ? f.impact.value : -1);
+
+const CONFIDENCE: Record<Finding["confidence"], number> = { low: 2, medium: 3, high: 5 };
+
+/** Round severity mark with a glyph: exclamation for high, flag for medium, dot for low. Always paired with the severity word. */
+function SeverityIcon({ severity }: { severity: Finding["severity"] }) {
+  return (
+    <span className="mx-finding-icon" data-severity={severity} aria-hidden="true">
+      {severity === "high" ? <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 4 2.5 20h19L12 4Z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /><path d="M12 10v4.5M12 17.4v.1" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+        : severity === "medium" ? <svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 21V4m0 1h11l-2.5 4L17 13H6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" /></svg>
+        : <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor" /></svg>}
+    </span>
+  );
+}
+
+/** What the finding is about, as pictures: the products and the ad creatives involved. */
+function FindingVisual({ finding, size = "sm" }: { finding: Finding; size?: "sm" | "lg" }) {
+  const v = finding.visual;
+  if (!v || (!v.products?.length && !v.creatives?.length)) return null;
+  return (
+    <ul className={`mx-finding-visual mx-finding-visual-${size}`} aria-label="Involved in this finding">
+      {v.products?.map((p) => (
+        <li key={p.id}><ProductImage productId={p.id} title={p.title} size={size === "lg" ? "lg" : "md"} /><span>{p.title}</span></li>
+      ))}
+      {v.creatives?.map((c) => (
+        <li key={c.id} className="mx-finding-visual-creative">
+          <span className="mx-finding-visual-thumb"><CreativeThumb productId={c.productId} productTitle={c.productTitle} channel={c.channel} name={c.name} video={c.video} size={size === "lg" ? "lg" : "sm"} /></span>
+          <span><ChannelMark channel={c.channel} size={14} /> {c.name}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 function useLocalStatus(key: string): [StatusMap, (updater: (current: StatusMap) => StatusMap) => void] {
   const [map, setMap] = useState<StatusMap>({});
@@ -85,16 +117,19 @@ export function AdvisorScreen() {
                 {list.map((f) => {
                   const status = effectiveStatus(statuses, f.id, today);
                   return (
-                    <li key={f.id} id={f.id} data-testid={`finding-${f.id}`} data-status={status.state}>
+                    <li key={f.id} id={f.id} data-testid={`finding-${f.id}`} data-status={status.state} data-severity={f.severity} className="mx-finding-row">
+                      <SeverityIcon severity={f.severity} />
+                      <div className="mx-finding-body">
                       <div className="mx-finding-head">
                         <Badge tone={f.severity === "high" ? "danger" : f.severity === "medium" ? "warning" : "neutral"}>{f.severity}</Badge>
                         <strong>{f.title}</strong>
                         <Badge tone={status.state === "new" ? "info" : "neutral"}>{STATE_LABEL[status.state]}{status.state === "snoozed" && status.until ? ` until ${formatStoreDate(status.until, timeZone)}` : ""}</Badge>
                       </div>
                       <p>{f.why}</p>
+                      <FindingVisual finding={f} />
                       <dl className="mx-finding-meta">
-                        <div><dt>Estimated impact</dt><dd><Value state={f.impact} format={(n) => `${egp(n)} / month`} /></dd></div>
-                        <div><dt>Confidence</dt><dd>{f.confidence}</dd></div>
+                        <div><dt>Estimated impact</dt><dd className="mx-finding-impact"><Value state={f.impact} format={(n) => `${egp(n)} / month`} /></dd></div>
+                        <div><dt>Confidence</dt><dd>{f.confidence} <Pips value={CONFIDENCE[f.confidence]} label="Confidence" /></dd></div>
                         <div><dt>Data as of</dt><dd>{formatStoreDate(f.freshness, timeZone, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</dd></div>
                       </dl>
                       <p className="mx-finding-next"><strong>Next check:</strong> {f.nextCheck}</p>
@@ -102,6 +137,7 @@ export function AdvisorScreen() {
                       <div className="mx-row">
                         <Button onClick={() => openFinding(f)}>View evidence</Button>
                         <Button variant="ghost" onClick={() => void copyPrompt(f)}>Ask your AI about this</Button>
+                      </div>
                       </div>
                     </li>
                   );
@@ -129,8 +165,17 @@ function EvidenceBody({ finding, status, today, onChange, link }: { finding: Fin
   const [until, setUntil] = useState(() => new Date(Date.parse(`${today}T00:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10));
   return (
     <div className="mx-stack" data-testid="evidence-drawer">
+      <div className="mx-evidence-summary" data-severity={finding.severity}>
+        <SeverityIcon severity={finding.severity} />
+        <div>
+          <span className="mx-evidence-summary-label">Estimated impact</span>
+          <strong className="mx-evidence-summary-value"><Value state={finding.impact} format={(n) => `${egp(n)} / month`} /></strong>
+        </div>
+        <div className="mx-evidence-summary-side"><span className="mx-evidence-summary-label">Confidence: {finding.confidence}</span><Pips value={CONFIDENCE[finding.confidence]} label="Confidence" /></div>
+      </div>
+      <FindingVisual finding={finding} size="lg" />
       <p style={{ margin: 0 }}>{finding.evidence}</p>
-      <ul className="mx-evidence" aria-label="Numbers behind this finding">
+      <ul className="mx-evidence mx-evidence-tiles" aria-label="Numbers behind this finding">
         {finding.evidenceRows.map((r) => (
           <li key={r.label}>
             <span className="mx-evidence-label">{r.label}</span>

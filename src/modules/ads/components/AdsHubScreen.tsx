@@ -2,7 +2,7 @@
 
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { Badge, Card, ChartFrame, ChartLegend, DataTable, DsPageHeader, Drawer, EmptyState, KpiTile, LineChart, Tabs, Value, type Column, type LineSeries } from "@/shared/design-system";
+import { Badge, BarList, Card, ChannelChip, ChannelMark, ChartFrame, ChartLegend, CreativeThumb, DataTable, Donut, DsPageHeader, Drawer, EmptyState, KpiTile, LineChart, Pips, ProductImage, Sparkline, StatusDot, Tabs, Value, type Column, type LineSeries } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import type { SyncHealth as SyncHealthLike } from "@/modules/business-performance/business-performance.api";
@@ -17,20 +17,10 @@ export const CHANNEL_LABEL: Record<Channel, string> = { meta: "Meta", tiktok: "T
 const TABS = ["overview", "campaigns", "creatives", "regions"] as const;
 type TabId = (typeof TABS)[number];
 
-function Thumbnail({ id, channel }: { id: string; channel: Channel }) {
-  const n = [...id].reduce((s, c) => s + c.charCodeAt(0), 0);
-  const palette = ["var(--mx-chart-1)", "var(--mx-chart-2)", "var(--mx-chart-3)", "var(--mx-chart-4)", "var(--mx-chart-5)"];
-  const a = palette[n % palette.length]!;
-  const b = palette[(n + 2) % palette.length]!;
-  return (
-    <svg viewBox="0 0 120 80" className="mx-thumb" role="img" aria-label={`Creative preview (${CHANNEL_LABEL[channel]})`}>
-      <rect width="120" height="80" fill={a} opacity="0.18" />
-      <rect x={16 + (n % 20)} y="14" width="44" height="52" rx="4" fill={a} opacity="0.85" />
-      <circle cx={84 + (n % 12)} cy="30" r="14" fill={b} opacity="0.8" />
-      <rect x="70" y="52" width="34" height="8" rx="3" fill={b} opacity="0.6" />
-    </svg>
-  );
-}
+const CHANNEL_COLOR: Record<Channel, string> = { meta: "var(--mx-chart-1)", tiktok: "var(--mx-chart-4)", google: "var(--mx-chart-2)" };
+const sumDaily = (rows: { daily: number[] }[]) => (rows[0] ? rows[0].daily.map((_, i) => rows.reduce((t, r) => t + (r.daily[i] ?? 0), 0)) : []);
+/** Platform ROAS tone: at or above 3x good, 2x to 3x watch, below 2x poor. Shown as text too. */
+const roasTone = (n: number) => (n >= 3 ? "success" : n >= 2 ? "warning" : "danger");
 
 export function AdsHubScreen() {
   const router = useRouter();
@@ -56,12 +46,13 @@ export function AdsHubScreen() {
   const openCampaign = campaign ?? campaignFromUrl;
 
   const campaignColumns: Column<CampaignRow>[] = [
-    { key: "name", header: "Campaign", render: (c) => <button type="button" className="mx-link-button" onClick={() => setCampaign(c)}>{c.name}</button> },
-    { key: "channel", header: "Channel", render: (c) => CHANNEL_LABEL[c.channel] },
+    { key: "name", header: "Campaign", render: (c) => <span className="mx-pcell"><ProductImage productId={c.productId} title={c.productTitle} size="sm" /><span className="mx-pcell-text"><button type="button" className="mx-link-button" onClick={() => setCampaign(c)}>{c.name}</button><span className="mx-pcell-sub">{c.productTitle}</span></span></span> },
+    { key: "channel", header: "Channel", render: (c) => <ChannelChip channel={c.channel}>{CHANNEL_LABEL[c.channel]}</ChannelChip> },
+    { key: "trend", header: "Daily spend", render: (c) => <span className="mx-trend-cell"><Sparkline values={c.daily} color={CHANNEL_COLOR[c.channel]} height={26} /></span> },
     { key: "spend", header: "Spend", align: "end", render: (c) => egp(c.spend) },
     { key: "clicks", header: "Clicks", align: "end", render: (c) => c.clicks.toLocaleString("en-US") },
     { key: "purchases", header: "Platform purchases", align: "end", render: (c) => c.purchases },
-    { key: "roas", header: "Platform ROAS", align: "end", render: (c) => <Value state={c.roas} format={(n) => `${n.toFixed(1)}x`} /> },
+    { key: "roas", header: "Platform ROAS", align: "end", render: (c) => (c.roas.kind === "number" && typeof c.roas.value === "number" ? <span className="mx-roas" data-tone={roasTone(c.roas.value)}>{c.roas.value.toFixed(1)}x</span> : <Value state={c.roas} format={(n) => `${n.toFixed(1)}x`} />) },
   ];
 
   return (
@@ -77,8 +68,25 @@ export function AdsHubScreen() {
               content: (
                 <div className="mx-stack">
                   <div className="mx-grid">
-                    <KpiTile label="Ad spend" state={{ kind: "number", value: data.totals.spend }} format={egp} hint="All channels" />
-                    {data.byChannel.map((c) => <KpiTile key={c.channel} label={`${CHANNEL_LABEL[c.channel]} spend`} state={{ kind: "number", value: c.spend }} format={egp} />)}
+                    <KpiTile label="Ad spend" state={{ kind: "number", value: data.totals.spend }} format={egp} hint="All channels" spark={sumDaily(data.campaigns)} sparkColor="var(--mx-chart-1)" />
+                    {data.byChannel.map((c) => <KpiTile key={c.channel} label={`${CHANNEL_LABEL[c.channel]} spend`} state={{ kind: "number", value: c.spend }} format={egp} spark={sumDaily(data.campaigns.filter((x) => x.channel === c.channel))} sparkColor={CHANNEL_COLOR[c.channel]} />)}
+                  </div>
+                  <div className="mx-grid mx-grid-2">
+                    <Card title="Spend by channel">
+                      <Donut
+                        ariaLabel={`Ad spend by channel: ${data.byChannel.map((c) => `${CHANNEL_LABEL[c.channel]} ${egp(c.spend)}`).join(", ")}`}
+                        centerValue={`EGP ${Math.round(data.totals.spend / 1000)}k`}
+                        centerLabel="total spend"
+                        segments={data.byChannel.map((c) => ({ label: CHANNEL_LABEL[c.channel], value: c.spend, color: CHANNEL_COLOR[c.channel], display: egp(c.spend) }))}
+                      />
+                    </Card>
+                    <Card title="Platform-reported ROAS by channel">
+                      <BarList
+                        ariaLabel="Platform-reported ROAS by channel"
+                        max={Math.max(5, ...data.byChannel.map((c) => (c.spend > 0 ? c.reportedRevenue / c.spend : 0)))}
+                        items={data.byChannel.map((c) => { const r = c.spend > 0 ? c.reportedRevenue / c.spend : 0; return { key: c.channel, label: CHANNEL_LABEL[c.channel], value: r, display: `${r.toFixed(1)}x`, color: CHANNEL_COLOR[c.channel], leading: <ChannelMark channel={c.channel} size={28} />, sub: `${c.purchases} platform purchases · ${egp(c.reportedRevenue)} reported revenue` }; })}
+                      />
+                    </Card>
                   </div>
                   <Card title="Platform-reported vs Shopify results">
                     <div className="mx-grid">
@@ -86,6 +94,22 @@ export function AdsHubScreen() {
                       <KpiTile label="Platform-reported ROAS" state={data.totals.roas} format={(n) => `${n.toFixed(1)}x`} />
                       {home.data ? <KpiTile label="Shopify sales (all channels)" state={home.data.kpis.revenue} format={egp} hint="Shown separately: not the same measure as platform-reported revenue." /> : null}
                     </div>
+                    {home.data && "value" in home.data.kpis.revenue && typeof home.data.kpis.revenue.value === "number" ? (
+                      <div style={{ marginBlockStart: "var(--mx-space-4)" }}>
+                        <BarList
+                          ariaLabel="Platform-reported revenue next to Shopify sales"
+                          items={[
+                            { key: "platform", label: "Reported by the platforms", value: data.totals.reportedRevenue, display: egp(data.totals.reportedRevenue), color: "var(--mx-chart-4)" },
+                            { key: "shopify", label: "Shopify sales", value: home.data.kpis.revenue.value, display: egp(home.data.kpis.revenue.value), color: "var(--mx-chart-3)" },
+                          ]}
+                        />
+                      </div>
+                    ) : null}
+                  </Card>
+                  <Card title="Top creatives this week" actions={<button type="button" className="mx-card-link mx-link-button" onClick={() => setTab("creatives")}>See all creatives</button>}>
+                    <ul className="mx-creative-grid">
+                      {data.topCreativesOfTheWeek.map((c) => <li key={c.id}><CreativeCard c={c} onOpen={setCreative} /></li>)}
+                    </ul>
                   </Card>
                   <Card title="Data quality by platform" padded={false}>
                     <DataTable
@@ -93,9 +117,9 @@ export function AdsHubScreen() {
                       rows={data.byChannel}
                       rowKey={(c) => c.channel}
                       columns={[
-                        { key: "p", header: "Platform", render: (c) => CHANNEL_LABEL[c.channel] },
+                        { key: "p", header: "Platform", render: (c) => <ChannelChip channel={c.channel}>{CHANNEL_LABEL[c.channel]}</ChannelChip> },
                         { key: "ev", header: "Purchase events delivered", align: "end", render: (c) => { const e = tracking.data?.eventDelivery.find((x) => x.platform === c.channel); return e ? <Value state={e.healthPct} format={pct} /> : <Value state={{ kind: "unknown" }} />; } },
-                        { key: "sync", header: "Data freshness", render: (c) => { const provider = c.channel === "meta" ? "META" : c.channel === "tiktok" ? "TIKTOK" : "GOOGLE_ADS"; const i = health.data?.integrations.find((x) => x.provider === provider); return i ? <Badge tone={i.freshness === "FRESH" ? "success" : "warning"}>{i.freshness === "FRESH" ? "Fresh" : i.freshness === "STALE" ? "Stale" : "Not synced"}</Badge> : <Value state={{ kind: "unknown" }} />; } },
+                        { key: "sync", header: "Data freshness", render: (c) => { const provider = c.channel === "meta" ? "META" : c.channel === "tiktok" ? "TIKTOK" : "GOOGLE_ADS"; const i = health.data?.integrations.find((x) => x.provider === provider); return i ? <span className="mx-inline-status"><StatusDot tone={i.freshness === "FRESH" ? "success" : "warning"} /><Badge tone={i.freshness === "FRESH" ? "success" : "warning"}>{i.freshness === "FRESH" ? "Fresh" : i.freshness === "STALE" ? "Stale" : "Not synced"}</Badge></span> : <Value state={{ kind: "unknown" }} />; } },
                       ]}
                     />
                   </Card>
@@ -128,6 +152,13 @@ export function AdsHubScreen() {
             {
               id: "regions", label: "Regions",
               content: regions.data ? (
+                <div className="mx-stack">
+                  <Card title="Revenue by region">
+                    <BarList
+                      ariaLabel="Revenue by region"
+                      items={regions.data.items.filter((r) => r.revenue.kind !== "unknown").map((r) => ({ key: r.region, label: r.region, value: "value" in r.revenue && typeof r.revenue.value === "number" ? r.revenue.value : 0, display: "value" in r.revenue && typeof r.revenue.value === "number" ? egp(r.revenue.value) : "Unknown", sub: `${r.orders} orders${r.deliveryRate.kind === "connect-courier" ? "" : ""}`, color: "var(--mx-chart-1)" }))}
+                    />
+                  </Card>
                 <Card title="By governorate and region" padded={false}>
                   <DataTable
                     caption="Regions"
@@ -143,6 +174,7 @@ export function AdsHubScreen() {
                     ]}
                   />
                 </Card>
+                </div>
               ) : <EmptyState title="Loading…" />,
             },
           ]}
@@ -162,9 +194,9 @@ export function AdsHubScreen() {
 function CreativeCard({ c, onOpen }: { c: CreativeRow; onOpen: (c: CreativeRow) => void }) {
   return (
     <button type="button" className="mx-creative-card mx-creative-button" onClick={() => onOpen(c)} aria-label={`Open ${c.name}`}>
-      <Thumbnail id={c.id} channel={c.channel} />
+      <CreativeThumb productId={c.productId} productTitle={c.productTitle} channel={c.channel} name={c.name} video={c.video} fatigued={c.fatigued} />
       <strong>{c.name}</strong>
-      <span className="mx-creative-meta">{CHANNEL_LABEL[c.channel]}</span>
+      <span className="mx-creative-meta"><ChannelMark channel={c.channel} size={16} /> {CHANNEL_LABEL[c.channel]} · {c.productTitle}</span>
       <dl><div><dt>Spend</dt><dd>{egp(c.spend)}</dd></div><div><dt>Purchases</dt><dd>{c.purchases}</dd></div></dl>
       {c.fatigued ? <Badge tone="warning">Fatigued: refresh soon</Badge> : <Badge tone="success">Not fatigued</Badge>}
     </button>
@@ -177,7 +209,8 @@ function CampaignDetail({ c, from, to, timeZone }: { c: CampaignRow; from: strin
   const series: LineSeries[] = [{ name: "Spend", color: "var(--mx-chart-1)", values: c.daily }];
   return (
     <div className="mx-stack" data-testid="campaign-drawer">
-      <p style={{ margin: 0 }}>{CHANNEL_LABEL[c.channel]} · numbers are platform-reported, not Shopify revenue.</p>
+      <p style={{ margin: 0 }}><ChannelChip channel={c.channel}>{CHANNEL_LABEL[c.channel]}</ChannelChip> · numbers are platform-reported, not Shopify revenue.</p>
+      <div className="mx-pcell"><ProductImage productId={c.productId} title={c.productTitle} size="md" /><span className="mx-pcell-text"><span className="mx-pcell-title">{c.productTitle}</span><span className="mx-pcell-sub">Lead product of this campaign</span></span></div>
       <div className="mx-grid">
         <KpiTile label="Spend" state={{ kind: "number", value: c.spend }} format={egp} />
         <KpiTile label="Platform purchases" state={{ kind: "number", value: c.purchases }} />
@@ -193,8 +226,14 @@ function CampaignDetail({ c, from, to, timeZone }: { c: CampaignRow; from: strin
 function CreativeDetail({ c, campaign }: { c: CreativeRow; campaign?: CampaignRow }) {
   return (
     <div className="mx-stack" data-testid="creative-drawer">
-      <Thumbnail id={c.id} channel={c.channel} />
-      <p style={{ margin: 0 }}>{CHANNEL_LABEL[c.channel]}{campaign ? ` · ${campaign.name}` : ""}</p>
+      <div className="mx-creative-detail-head">
+        <CreativeThumb productId={c.productId} productTitle={c.productTitle} channel={c.channel} name={c.name} video={c.video} fatigued={c.fatigued} size="lg" />
+        <div className="mx-stack">
+          <p style={{ margin: 0 }}><ChannelChip channel={c.channel}>{CHANNEL_LABEL[c.channel]}</ChannelChip>{campaign ? ` · ${campaign.name}` : ""}</p>
+          <p className="mx-note" style={{ margin: 0 }}>Shows {c.productTitle}{c.video ? " · video" : " · image"}</p>
+          <div><span className="mx-note">Ad frequency </span><Pips value={Math.min(5, Math.round(c.frequency))} label="Frequency level" /> <span className="mx-note">{c.frequency.toFixed(1)} (fatigue starts above 3.5)</span></div>
+        </div>
+      </div>
       <div className="mx-grid">
         <KpiTile label="Spend" state={{ kind: "number", value: c.spend }} format={egp} />
         <KpiTile label="Platform purchases" state={{ kind: "number", value: c.purchases }} />

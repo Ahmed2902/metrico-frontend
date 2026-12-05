@@ -42,6 +42,8 @@ export type Finding = {
   /** ISO time the underlying data was last refreshed. */
   freshness: string;
   evidenceRows: EvidenceRow[];
+  /** Pictures that show what the finding is about: products and ad creatives. */
+  visual?: { products?: { id: string; title: string }[]; creatives?: { id: string; name: string; channel: Channel; productId: string; productTitle: string; video: boolean }[] };
   /** The screen that shows these numbers. */
   href: string;
   linkLabel: string;
@@ -69,8 +71,8 @@ export type BrainData = {
   };
 };
 export type AdvisorData = { findings: Finding[]; brain: BrainData };
-export type CampaignRow = { id: string; name: string; channel: Channel; daily: number[]; spend: number; clicks: number; purchases: number; reportedRevenue: number; roas: Num };
-export type CreativeRow = { id: string; campaignId: string; name: string; channel: Channel; spend: number; purchases: number; frequency: number; ctrChangePct: number; fatigued: boolean };
+export type CampaignRow = { id: string; /** Lead product of the campaign's ads. */ productId: string; productTitle: string; name: string; channel: Channel; daily: number[]; spend: number; clicks: number; purchases: number; reportedRevenue: number; roas: Num };
+export type CreativeRow = { id: string; campaignId: string; productId: string; productTitle: string; video: boolean; name: string; channel: Channel; spend: number; purchases: number; frequency: number; ctrChangePct: number; fatigued: boolean };
 export type AdsData = {
   totals: { spend: number; reportedRevenue: number; purchases: number; roas: Num };
   byChannel: { channel: Channel; spend: number; reportedRevenue: number; purchases: number }[];

@@ -21,6 +21,8 @@ export function buildAdvisor(w: DemoWorld): Finding[] {
   const orders30 = recognised(w, last30);
   const unitsLast30 = (id: string) => orders30.reduce((s, o) => s + o.lines.filter((l) => l.productId === id).reduce((t, l) => t + l.qty, 0), 0);
   const stockImpact = lowStock.reduce((s, p) => s + Math.max(0, (unitsLast30(p.id) / 30) * 14 - (p.stock ?? 0)) * p.price, 0);
+  const titleOf = (id: string) => w.products.find((p) => p.id === id)?.title ?? "Product";
+  const creativeVisual = (c: (typeof w.creatives)[number]) => ({ id: c.id, name: c.name, channel: c.channel, productId: c.productId, productTitle: titleOf(c.productId), video: c.video });
   const row = (label: string, value: Num, unit: EvidenceRow["unit"], source: EvidenceRow["source"], sourceLabel?: string): EvidenceRow => ({ label, value, unit, source, sourceLabel });
   const num = (value: number, source?: "shopify" | "bosta" | "manual" | "estimated"): Num => ({ kind: "number", value, source });
 
@@ -39,6 +41,7 @@ export function buildAdvisor(w: DemoWorld): Finding[] {
         row("Highest frequency", num(Math.max(...fatigued.map((c) => c.frequency))), "ratio", null, "Ad platforms"),
         row("Worst click-through change", num(Math.min(...fatigued.map((c) => c.ctrChangePct)) / 100), "pct", null, "Ad platforms"),
       ],
+      visual: { creatives: fatigued.map(creativeVisual) },
       href: "/app/ads?tab=creatives", linkLabel: "Open Ads",
     },
     {
@@ -68,6 +71,7 @@ export function buildAdvisor(w: DemoWorld): Finding[] {
         row(`${p.title}: units in stock`, num(p.stock ?? 0, "shopify"), "units", "shopify"),
         row(`${p.title}: units sold, last 30 days`, num(unitsLast30(p.id), "shopify"), "units", "shopify"),
       ]),
+      visual: { products: lowStock.map((p) => ({ id: p.id, title: p.title })) },
       href: "/app/products", linkLabel: "Open Products",
     },
     {
@@ -116,6 +120,7 @@ export function buildAdvisor(w: DemoWorld): Finding[] {
       suggestion: "Turn on inventory tracking in Shopify for this product.",
       nextCheck: "Open the product in Shopify and enable Track quantity.",
       impact: { kind: "unknown" }, confidence: "high", freshness: fresh,
+      visual: { products: [{ id: "p-silk-scarf", title: "Silk scarf" }] },
       evidenceRows: [row("Silk scarf: units in stock", { kind: "unknown" }, "units", "shopify"), row("Silk scarf: days of cover", { kind: "unknown" }, "days", null)],
       href: "/app/products", linkLabel: "Open Products",
     },

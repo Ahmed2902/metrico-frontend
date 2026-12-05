@@ -1,5 +1,6 @@
+import { Sparkline } from "./Visuals";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { PreviewDataBadge, Value } from "./ValueStates";
 import type { ValueState } from "./value-state";
 
@@ -32,13 +33,14 @@ export function Card({ title, actions, children, padded = true }: { title?: Reac
   );
 }
 
-export function KpiTile<T extends number | string = number>({ label, state, format, hint, delta, href }: { label: string; state: ValueState<T>; format?: (value: T) => string; hint?: ReactNode; delta?: { text: string; direction: "up" | "down" | "flat"; /** Neither direction is good or bad (for example ad spend). */ neutral?: boolean }; href?: string }) {
+export function KpiTile<T extends number | string = number>({ label, state, format, hint, delta, href, spark, sparkColor }: { label: string; /** Daily values behind the number; drawn as a small trend line. */ spark?: number[]; sparkColor?: string; state: ValueState<T>; format?: (value: T) => string; hint?: ReactNode; delta?: { text: string; direction: "up" | "down" | "flat"; /** Neither direction is good or bad (for example ad spend). */ neutral?: boolean }; href?: string }) {
   const body = (
     <>
       <span className="mx-kpi-label">{label}</span>
       <strong className="mx-kpi-value"><Value state={state} format={format} /></strong>
       {delta ? <span className="mx-kpi-delta" data-direction={delta.neutral ? "neutral" : delta.direction}>{delta.direction === "up" ? "▲ " : delta.direction === "down" ? "▼ " : "– "}{delta.text}</span> : null}
       {hint ? <span className="mx-kpi-hint">{hint}</span> : null}
+      {spark && spark.length > 1 && "value" in state && typeof state.value === "number" ? <span className="mx-kpi-spark"><Sparkline values={spark} color={sparkColor} /></span> : null}
     </>
   );
   // A tile that links must not nest the "Connect a courier" link, so linked tiles wrap the card and the prompt stays plain text.
@@ -104,10 +106,11 @@ export function ChartFrame({ title, summary, legend, children }: { title: string
   );
 }
 
-export type LineSeries = { name: string; color: string; dash?: string; values: number[] };
+export type LineSeries = { name: string; color: string; dash?: string; values: number[]; /** Soft fill under the line. */ fill?: boolean };
 
 /** Multi-series line chart in plain SVG. Series differ by dash as well as colour; a text summary is attached for screen readers. */
 export function LineChart({ labels, series, format, height = 240 }: { labels: string[]; series: LineSeries[]; format: (value: number) => string; height?: number }) {
+  const uid = useId().replace(/:/g, "");
   const width = 640;
   const pad = { top: 12, right: 12, bottom: 24, left: 52 };
   const all = series.flatMap((s) => s.values);
@@ -126,6 +129,14 @@ export function LineChart({ labels, series, format, height = 240 }: { labels: st
       ))}
       {labels.length ? <text x={pad.left} y={height - 6} fontSize="11" fill="var(--mx-text-muted)">{labels[0]}</text> : null}
       {labels.length > 1 ? <text x={width - pad.right} y={height - 6} textAnchor="end" fontSize="11" fill="var(--mx-text-muted)">{labels[labels.length - 1]}</text> : null}
+      <defs>
+        {series.filter((s) => s.fill).map((s, i) => (
+          <linearGradient key={s.name} id={`lc-${uid}-${i}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={s.color} stopOpacity=".24" /><stop offset="1" stopColor={s.color} stopOpacity="0" /></linearGradient>
+        ))}
+      </defs>
+      {series.filter((s) => s.fill).map((s, i) => (
+        <polygon key={`f-${s.name}`} fill={`url(#lc-${uid}-${i})`} points={`${x(0)},${y(Math.max(min, 0))} ${s.values.map((v, j) => `${x(j)},${y(v)}`).join(" ")} ${x(s.values.length - 1)},${y(Math.max(min, 0))}`} />
+      ))}
       {series.map((s) => (
         <polyline key={s.name} fill="none" stroke={s.color} strokeWidth="2.25" strokeDasharray={s.dash} strokeLinejoin="round" vectorEffect="non-scaling-stroke" points={s.values.map((v, i) => `${x(i)},${y(v)}`).join(" ")} />
       ))}

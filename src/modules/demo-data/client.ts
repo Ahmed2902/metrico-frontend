@@ -47,7 +47,8 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
       const mine = days.filter((d) => d.campaignId === c.id);
       const spend = mine.reduce((s, d) => s + d.spend, 0);
       const reportedRevenue = mine.reduce((s, d) => s + d.reportedRevenue, 0);
-      return { id: c.id, name: c.name, channel: c.channel, daily: eachDay(r.from, r.to).map((date) => mine.filter((d) => d.date === date).reduce((t, d) => t + d.spend, 0)), spend, clicks: mine.reduce((s, d) => s + d.clicks, 0), purchases: mine.reduce((s, d) => s + d.purchases, 0), reportedRevenue, roas: ratio(reportedRevenue, spend) };
+      const lead = w.creatives.find((cr) => cr.campaignId === c.id); const leadProduct = w.products.find((p) => p.id === lead?.productId) ?? w.products[0]!;
+      return { id: c.id, productId: leadProduct.id, productTitle: leadProduct.title, name: c.name, channel: c.channel, daily: eachDay(r.from, r.to).map((date) => mine.filter((d) => d.date === date).reduce((t, d) => t + d.spend, 0)), spend, clicks: mine.reduce((s, d) => s + d.clicks, 0), purchases: mine.reduce((s, d) => s + d.purchases, 0), reportedRevenue, roas: ratio(reportedRevenue, spend) };
     });
     return campaigns;
   };
@@ -85,7 +86,7 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
       const totals = { spend: adSpendOf(w, range), reportedRevenue: campaigns.reduce((s, c) => s + c.reportedRevenue, 0), purchases: campaigns.reduce((s, c) => s + c.purchases, 0) };
       const creatives = w.creatives.map((cr) => {
         const campaign = campaigns.find((c) => c.id === cr.campaignId)!;
-        return { id: cr.id, campaignId: cr.campaignId, name: cr.name, channel: cr.channel, spend: Math.round(campaign.spend * cr.share), purchases: Math.round(campaign.purchases * cr.share), frequency: cr.frequency, ctrChangePct: cr.ctrChangePct, fatigued: cr.frequency >= 3.5 && cr.ctrChangePct <= -25 };
+        return { id: cr.id, campaignId: cr.campaignId, productId: cr.productId, productTitle: w.products.find((p) => p.id === cr.productId)?.title ?? "Product", video: cr.video, name: cr.name, channel: cr.channel, spend: Math.round(campaign.spend * cr.share), purchases: Math.round(campaign.purchases * cr.share), frequency: cr.frequency, ctrChangePct: cr.ctrChangePct, fatigued: cr.frequency >= 3.5 && cr.ctrChangePct <= -25 };
       });
       const data: AdsData = {
         totals: { ...totals, roas: ratio(totals.reportedRevenue, totals.spend) },

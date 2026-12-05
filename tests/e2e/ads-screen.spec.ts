@@ -29,7 +29,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await page.getByRole("tab", { name: "Ads and creatives" }).click();
     await expect(screen.getByText("Top creatives of the week")).toBeVisible();
     await expect(screen.getByText("Fatigued: refresh soon").first()).toBeVisible();
-    await expect(screen.getByRole("img", { name: /Creative preview/ }).first()).toBeVisible();
+    await expect(screen.getByRole("img", { name: /in the ad/ }).first()).toBeVisible();
     await screen.getByRole("button", { name: "Open Linen shirt, studio loop" }).first().click();
     await expect(page.getByTestId("creative-drawer")).toContainText("Frequency");
     await page.keyboard.press("Escape");
