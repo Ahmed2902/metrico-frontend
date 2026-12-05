@@ -208,3 +208,6 @@ html body .stride-workspace.app-shell .mx-sidebar .stride-v2-sidebar-close { col
 .mx-grid.mx-grid-kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .stride-workspace .app-content { background: var(--mx-surface-subtle); }
 [data-testid="sync-health"] div:has(> [data-provider]) { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: var(--mx-space-3); }
+.mx-grid.mx-grid-kpis { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.mx-grid-kpis .mx-kpi-value { font-size: 24px; white-space: nowrap; }
+.mx-grid-kpis .mx-kpi-delta { white-space: normal; }
