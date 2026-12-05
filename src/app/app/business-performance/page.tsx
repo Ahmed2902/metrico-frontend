@@ -1,5 +1,11 @@
-import { BusinessPerformanceScreen } from "@/modules/business-performance/components/BusinessPerformanceScreen";
-
-export default function BusinessPerformancePage() {
-  return <BusinessPerformanceScreen />;
+import {
+  redirectWorkspace,
+  type WorkspaceSearch,
+} from "@/shared/lib/workspace-redirect";
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: WorkspaceSearch;
+}) {
+  return redirectWorkspace("/app/money", searchParams, { tab: "performance" });
 }

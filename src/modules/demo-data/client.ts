@@ -2,9 +2,10 @@ import type { ValueState } from "@/shared/design-system/value-state";
 import { adSpendOf, contributionOf, costLines, grossOf, inRange, netProfitOf, ordersIn, recognised, refundsOf, revenueOf, totalCosts, courierFeesOf, shippingChargedOf } from "./aggregate";
 import { buildAdvisor } from "./advisor";
 import { buildCustomers } from "./customers";
+import { buildMoneyTable, buildWaterfall, costCoverage, expectedByDay, revenueStates } from "./money";
 import { buildProductDetail, buildProductRows } from "./products";
 import type { SyncHealth } from "@/modules/business-performance/business-performance.api";
-import type { AdsData, ApiResult, Channel, DailyPoint, DemoClient, DemoMeta, Finding, HomeData, Num, OrdersData, ProductsData, Range, Scenario } from "./types";
+import type { AdsData, ApiResult, Channel, DailyPoint, DemoClient, DemoMeta, Finding, HomeData, Num, MoneyData, OrdersData, ProductsData, Range, Scenario } from "./types";
 import { REGIONS, buildWorld, eachDay, regionOf, type DemoWorld } from "./world";
 
 const ratio = (n: number, d: number): Num => (d > 0 ? { kind: "number", value: n / d } : { kind: "unknown" });
@@ -163,14 +164,21 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
       const revenue = revenueState(w, revenueOf(w, range));
       const profitKind = lines.some((l) => l.source === "estimated") ? "estimated" : "number";
       const charged = shippingChargedOf(w, range);
-      const data = {
+      const data: MoneyData = {
         revenue, refunds: refundsOf(w, range), costs: lines, totalCosts: totalCosts(lines),
         netProfit: { kind: profitKind, value: netProfitOf(w, range) } as ValueState<number>,
-        shippingSource: scenario === "bosta" ? ("Bosta courier fees" as const) : ("Shopify shipping charge" as const),
-        // Store A uses the charge as the cost, so shipping profit/loss is zero by definition; Store B compares charge to the real fee.
+        shippingSource: scenario === "bosta" ? "Bosta courier fees" : "Shopify shipping charge",
+        // Store A uses the charge as the cost, so shipping profit/loss is zero by definition; Store B compares what customers paid with what Bosta charged.
         shippingProfitLoss: { kind: scenario === "bosta" ? "courier-confirmed" : "number", value: charged - (scenario === "bosta" ? courierFeesOf(w, range) : charged) } as ValueState<number>,
+        waterfall: buildWaterfall(w, range, revenue),
+        costCoverage: costCoverage(w, range),
+        revenueStates: revenueStates(w, range, scenario === "bosta" ? "courier-confirmed" : "assumed"),
+        expectedByDay: expectedByDay(w, range),
       };
       return delay(wrap(range, data));
+    },
+    async moneyTable(range, granularity) {
+      return delay(wrap(range, buildMoneyTable(w, range, granularity)));
     },
     async orders(range) {
       const all = ordersIn(w, range);

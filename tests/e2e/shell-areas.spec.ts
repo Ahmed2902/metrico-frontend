@@ -21,8 +21,8 @@ test("all eleven areas are in the sidebar in order and each is reachable", async
 test("shared filters persist across areas through the URL and show the store timezone", async ({ page }) => {
   await setupApproved(page, {});
   await page.goto("/app/money?days=7&compare=none&currency=USD");
-  await expect(page.getByTestId("readout-compare")).toHaveText("none");
-  await expect(page.getByTestId("readout-currency")).toHaveText("USD");
+  await expect(page.getByLabel("Compare to", { exact: true })).toHaveValue("none");
+  await expect(page.getByLabel("Currency", { exact: true })).toHaveValue("USD");
   await expect(page.getByTestId("filter-timezone")).toContainText("Store time:");
   const nav = page.getByRole("navigation", { name: "Application navigation" });
   await openWorkspaceNavigation(page);
@@ -32,7 +32,7 @@ test("shared filters persist across areas through the URL and show the store tim
   await openWorkspaceNavigation(page);
   await nav.getByRole("link", { name: "Money", exact: true }).click();
   await expect(page).toHaveURL(/\/app\/money\?.*days=7/);
-  await expect(page.getByTestId("readout-compare")).toHaveText("none");
+  await expect(page.getByLabel("Compare to", { exact: true })).toHaveValue("none");
   await page.getByLabel("Compare to", { exact: true }).selectOption("year");
   await expect(page).toHaveURL(/compare=year/);
   await page.getByLabel("Period", { exact: true }).selectOption("90");

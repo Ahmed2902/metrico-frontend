@@ -65,8 +65,8 @@ export const AREAS: Area[] = [
   {
     id: "money", label: "Money", href: "/app/money", icon: "analytics", prefixes: ["/app/money", "/app/business-performance"], sharedFilters: true,
     children: [
-      { label: "Overview", href: "/app/money" },
-      { label: "Business performance", href: "/app/business-performance", flag: "canonical-finance-read" },
+      { label: "Money in and out", href: "/app/money" },
+      { label: "Business performance", href: "/app/money?tab=performance" },
     ],
   },
   { id: "orders", label: "Orders", href: "/app/orders", icon: "orders", prefixes: ["/app/orders"] },
@@ -106,7 +106,7 @@ export const REAL_ROUTES: Record<string, AreaId> = {
   "/app/products/classic/[productId]": "products",
   "/app/customers": "customers",
   "/app/money": "money",
-  "/app/business-performance": "money",
+  "/app/money/classic": "money",
   "/app/orders": "orders",
   "/app/orders/[orderId]": "orders",
   "/app/reports": "reports",
@@ -124,6 +124,7 @@ export const REAL_ROUTES: Record<string, AreaId> = {
  */
 export const LEGACY_REDIRECTS: Record<string, string> = {
   "/app": "/app/overview",
+  "/app/business-performance": "/app/money?tab=performance",
   "/app/activity": "/app/settings",
   "/app/billing": "/app/settings",
   "/app/settings/inventory": "/app/products?tab=inventory",

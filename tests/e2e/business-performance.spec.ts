@@ -41,7 +41,7 @@ test("flag on: sidebar link and Business performance show Assumed revenue, Unkno
     [`GET ${scope}/business-performance`]: { json: performance },
     [`GET ${scope}/sync-health`]: { json: syncHealth },
   });
-  await page.goto("/app/business-performance");
+  await page.goto("/app/money/classic");
   const root = page.getByTestId("business-performance");
   await expect(root.getByText("Expected revenue", { exact: true }).first()).toBeVisible();
   await expect(root.getByText("$300.00").first()).toBeVisible();
@@ -69,7 +69,7 @@ test("period buttons request the chosen number of days", async ({ page }) => {
     },
     [`GET ${scope}/sync-health`]: { json: syncHealth },
   });
-  await page.goto("/app/business-performance");
+  await page.goto("/app/money/classic");
   await expect(page.getByTestId("business-performance").getByText("Expected revenue").first()).toBeVisible();
   await page.getByRole("button", { name: "7 days" }).click();
   await expect.poll(() => days).toContain("7");
@@ -80,7 +80,7 @@ test("flag off: the API says not enabled, so a calm message shows and the sideba
     [`GET ${scope}/feature-flags`]: flags(false),
     [`GET ${scope}/business-performance`]: { status: 404, json: { message: "Business performance is not enabled for this store", code: "NOT_ENABLED" } },
   });
-  await page.goto("/app/business-performance");
+  await page.goto("/app/money/classic");
   await expect(page.getByText("Business Performance is not enabled for this store yet.")).toBeVisible();
   await expect(page.getByTestId("sync-health")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Business performance" })).toHaveCount(0);
@@ -93,7 +93,7 @@ test("API errors can be retried", async ({ page }) => {
     [`GET ${scope}/business-performance`]: () => (++calls === 1 ? { status: 500, json: { message: "boom", code: "INTERNAL" } } : { json: performance }),
     [`GET ${scope}/sync-health`]: { json: syncHealth },
   });
-  await page.goto("/app/business-performance");
+  await page.goto("/app/money/classic");
   await expect(page.getByText("Business Performance could not be loaded.")).toBeVisible();
   await page.getByRole("button", { name: "Try again" }).first().click();
   await expect(page.getByTestId("business-performance").getByText("$300.00").first()).toBeVisible();
