@@ -18,6 +18,7 @@ function load(p) {
     if (id === './products') return load('src/modules/demo-data/products.ts');
     if (id === './customers') return load('src/modules/demo-data/customers.ts');
     if (id === './money') return load('src/modules/demo-data/money.ts');
+    if (id === './orders') return load('src/modules/demo-data/orders.ts');
     if (id.startsWith('@/shared/design-system')) return {};
     throw new Error('unexpected import ' + id);
   };
@@ -298,4 +299,38 @@ test('Money: custom COGS lines stay visible, coverage is a known share, and the 
   assert.equal(a.revenueStates.find((s) => s.state === 'ASSUMED').amount.kind, 'assumed');
   assert.ok(b.revenueStates.some((s) => s.state === 'DELIVERED' && s.amount.kind === 'courier-confirmed') && b.revenueStates.some((s) => s.state === 'PENDING_UNVERIFIED'));
   assert.equal(a.expectedByDay.length, 30);
+});
+
+test('Orders: list, detail and delivery agree with the other screens and follow the courier rule', async () => {
+  for (const scenario of scenarios) {
+    const c = createDemoClient(scenario, TODAY);
+    const [summary, list, money, home, delivery] = await Promise.all([c.orders(range), c.ordersList(range), c.money(range), c.home(range), c.delivery(range)]);
+    assert.equal(list.data.length, summary.data.count);
+    assert.equal(Object.values(delivery.data.statusCounts).reduce((a, b) => a + b, 0), summary.data.count);
+    assert.ok(list.data.every((o) => /^C-\d{5}$/.test(o.customerKey) && o.shopifyUrl.startsWith('https://admin.shopify.com/')));
+    // Order-level costs add up to the Money lines they come from.
+    const recognisedIds = list.data.filter((o) => (scenario === 'bosta' ? o.delivery === 'delivered' : o.delivery !== 'cancelled'));
+    const details = await Promise.all(recognisedIds.map((o) => c.orderDetail(o.id)));
+    const sum = (name) => details.reduce((s, d) => s + d.data.costs.find((x) => name.test(x.name)).amount.value, 0);
+    const moneyCost = (re) => money.data.costs.filter((l) => re.test(l.name)).reduce((s, l) => s + l.amount, 0);
+    assert.equal(sum(/Product cost/), moneyCost(/^Product cost|^Products without a cost/));
+    assert.equal(sum(/Bosta fee|Shopify shipping charge/), scenario === 'bosta' ? moneyCost(/Bosta courier fees \(delivered/) : moneyCost(/Shopify shipping charge/));
+    assert.equal(details.reduce((s, d) => s + (d.data.total - d.data.shippingCharged - d.data.refund), 0), home.data.kpis.revenue.value);
+    if (scenario === 'no-courier') {
+      for (const k of ['deliveryRate', 'refusalRate', 'returnRate']) assert.equal(delivery.data.rates[k].kind, 'connect-courier', 'never 0 or Unknown without a courier');
+      assert.equal(delivery.data.avgDeliveryDays.kind, 'connect-courier');
+      assert.equal(delivery.data.funnel, null);
+      assert.equal(delivery.data.avgFulfilHours.kind, 'number');
+    } else {
+      assert.equal(delivery.data.rates.deliveryRate.value, summary.data.delivery.deliveryRate.value);
+      assert.equal(delivery.data.funnel.at(-3).count.value + delivery.data.funnel.at(-2).count.value + delivery.data.funnel.at(-1).count.value, summary.data.delivery.delivered.value + summary.data.delivery.refused.value + summary.data.delivery.returned.value);
+      const f = delivery.data.funnel.map((x) => x.count.value);
+      assert.ok(f[0] >= f[1] && f[1] >= f[2] && f[2] >= f[3], 'the funnel only narrows');
+      assert.ok(delivery.data.byRegion.length === 5 && delivery.data.byProduct.length > 5 && delivery.data.unmatched.length >= 1);
+      assert.ok(delivery.data.avgDeliveryDays.value > 0 && delivery.data.feePerOrder.value > 0);
+    }
+  }
+  const d = (await createDemoClient('bosta', TODAY).orderDetail((await createDemoClient('bosta', TODAY).ordersList(range)).data.find((o) => o.delivery === 'delivered').id)).data;
+  assert.ok(d.timeline.some((e) => e.step === 'Delivered' && e.source === 'bosta') && d.timeline[0].step === 'Order placed');
+  assert.equal((await createDemoClient('bosta', TODAY).orderDetail('#nope')).data, null);
 });

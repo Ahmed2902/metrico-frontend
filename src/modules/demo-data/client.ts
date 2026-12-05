@@ -2,6 +2,7 @@ import type { ValueState } from "@/shared/design-system/value-state";
 import { adSpendOf, contributionOf, costLines, grossOf, inRange, netProfitOf, ordersIn, recognised, refundsOf, revenueOf, totalCosts, courierFeesOf, shippingChargedOf } from "./aggregate";
 import { buildAdvisor } from "./advisor";
 import { buildCustomers } from "./customers";
+import { buildDelivery, buildOrderDetail, buildOrderList } from "./orders";
 import { buildMoneyTable, buildWaterfall, costCoverage, expectedByDay, revenueStates } from "./money";
 import { buildProductDetail, buildProductRows } from "./products";
 import type { SyncHealth } from "@/modules/business-performance/business-performance.api";
@@ -188,6 +189,15 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
         recent: [...all].reverse().slice(0, 12).map((o) => ({ id: o.id, date: o.date, total: o.total, status: o.cancelled ? "cancelled" : o.refund > 0 ? "refunded" : "fulfilled", delivery: o.delivery })),
       };
       return delay(wrap(range, data));
+    },
+    async ordersList(range) {
+      return delay(wrap(range, buildOrderList(w, range)));
+    },
+    async orderDetail(id) {
+      return delay(wrap({ from: w.start, to: w.today }, buildOrderDetail(w, id)));
+    },
+    async delivery(range) {
+      return delay(wrap(range, buildDelivery(w, range)));
     },
     async reports(range) {
       return delay(wrap(range, {

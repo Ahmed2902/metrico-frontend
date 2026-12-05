@@ -156,7 +156,7 @@ export function OrdersScreen() {
                 {rows.map((o) => (
                   <tr key={o.id}>
                     <td>
-                      <Link href={`/app/orders/${o.id}`}>{o.name}</Link>
+                      <Link href={`/app/orders/classic/${o.id}`}>{o.name}</Link>
                       {o.isTest ? <small>Test order</small> : null}
                       {o.cancelledAt ? <small>Cancelled</small> : null}
                     </td>

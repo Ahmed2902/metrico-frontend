@@ -43,7 +43,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
       description={formatDateTime(d.processedAt ?? d.shopifyCreatedAt)}
     >
       <div className="report-breadcrumb">
-        <Link href="/app/orders">Orders</Link> / {d.name}
+        <Link href="/app/orders/classic">Orders</Link> / {d.name}
       </div>
       <div className="workspace-controls">
         <StatusBadge status={d.displayFinancialStatus ?? "UNKNOWN"} />

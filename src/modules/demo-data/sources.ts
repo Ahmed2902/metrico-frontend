@@ -15,7 +15,7 @@ export function createLiveClient(): DemoClient {
   const notReady = (name: string) => () => Promise.reject(new Error(`Live data for ${name} is not connected yet.`));
   return {
     home: notReady("home"), advisor: notReady("advisor"), ads: notReady("ads"), regions: notReady("regions"), tracking: notReady("tracking"), products: notReady("products"), productDetail: notReady("productDetail"),
-    customers: notReady("customers"), money: notReady("money"), moneyTable: notReady("moneyTable"), orders: notReady("orders"), reports: notReady("reports"),
+    customers: notReady("customers"), money: notReady("money"), moneyTable: notReady("moneyTable"), orders: notReady("orders"), ordersList: notReady("ordersList"), orderDetail: notReady("orderDetail"), delivery: notReady("delivery"), reports: notReady("reports"),
     syncHealth: notReady("syncHealth"), connections: notReady("connections"), settings: notReady("settings"),
   };
 }
