@@ -107,7 +107,7 @@ export function ChartFrame({ title, summary, legend, children }: { title: string
 export type LineSeries = { name: string; color: string; dash?: string; values: number[] };
 
 /** Multi-series line chart in plain SVG. Series differ by dash as well as colour; a text summary is attached for screen readers. */
-export function LineChart({ labels, series, format, height = 220 }: { labels: string[]; series: LineSeries[]; format: (value: number) => string; height?: number }) {
+export function LineChart({ labels, series, format, height = 240 }: { labels: string[]; series: LineSeries[]; format: (value: number) => string; height?: number }) {
   const width = 640;
   const pad = { top: 12, right: 12, bottom: 24, left: 52 };
   const all = series.flatMap((s) => s.values);
@@ -117,7 +117,7 @@ export function LineChart({ labels, series, format, height = 220 }: { labels: st
   const y = (v: number) => pad.top + (1 - (v - min) / (max - min || 1)) * (height - pad.top - pad.bottom);
   const ticks = [min, min + (max - min) / 2, max];
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} width="100%" height={height} preserveAspectRatio="none" aria-hidden="true" className="mx-linechart">
+    <svg viewBox={`0 0 ${width} ${height}`} width="100%" aria-hidden="true" className="mx-linechart">
       {ticks.map((t) => (
         <g key={t}>
           <line x1={pad.left} x2={width - pad.right} y1={y(t)} y2={y(t)} stroke="var(--mx-chart-grid)" vectorEffect="non-scaling-stroke" />
