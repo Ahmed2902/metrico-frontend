@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { Badge, Card, ChartFrame, ChartLegend, DataTable, DsPageHeader, Drawer, EmptyState, LineChart, Tabs, Value, type Column, type LineSeries } from "@/shared/design-system";
+import { Badge, BarList, Card, ChannelMark, DataTable, Donut, DsPageHeader, Drawer, EmptyState, PerformanceChart, ScoreRing, Tabs, Value, type Column } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import type { FunnelRow, PlatformDelivery, SessionDetail, SessionRow, TrackingDetail } from "@/modules/demo-data/types";
@@ -16,7 +16,8 @@ const n0 = (n: number) => Math.round(n).toLocaleString("en-US");
 const TABS = ["delivery", "funnel", "attribution"] as const;
 const HEALTH = { healthy: ["success", "Healthy"], attention: ["warning", "Needs attention"], delayed: ["warning", "Delayed"] } as const;
 const COLORS = ["var(--mx-chart-1)", "var(--mx-chart-2)", "var(--mx-chart-3)"];
-const DASH = [undefined, "6 4", "2 3"];
+const CH_COLOR = { meta: "var(--mx-chart-1)", tiktok: "var(--mx-chart-4)", google: "var(--mx-chart-2)" } as Record<string, string>;
+const sourceChannel = (src: string) => (/meta|facebook|instagram/i.test(src) ? "meta" : /tiktok/i.test(src) ? "tiktok" : /google/i.test(src) ? "google" : null);
 
 export function TrackingHubScreen() {
   const router = useRouter();
@@ -69,17 +70,16 @@ export function TrackingHubScreen() {
                   <div className="mx-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))" }}>
                     {t.delivery.map((p) => <PlatformCard key={p.platform} p={p} />)}
                   </div>
-                  <ChartFrame
-                    title="Purchase events sent per day"
-                    summary="Purchase events sent to each platform on each day of the period."
-                    legend={<ChartLegend series={t.delivery.map((p, i) => ({ name: p.label, color: COLORS[i]!, dash: DASH[i], values: [] }))} />}
-                  >
-                    <LineChart
+                  <Card title="Purchase events sent per day">
+                    <PerformanceChart
+                      title="Daily"
+                      dates={t.delivery[0]!.daily.map((d) => d.date)}
                       labels={t.delivery[0]!.daily.map((d) => formatStoreDate(d.date, timeZone, { month: "short", day: "numeric" }))}
-                      series={t.delivery.map((p, i): LineSeries => ({ name: p.label, color: COLORS[i]!, dash: DASH[i], values: p.daily.map((d) => d.sent) }))}
-                      format={(n) => String(Math.round(n))}
+                      longLabels={t.delivery[0]!.daily.map((d) => formatStoreDate(d.date, timeZone, { weekday: "short", month: "short", day: "numeric" }))}
+                      metrics={t.delivery.map((p) => ({ key: p.platform, label: p.label, color: CH_COLOR[p.platform] ?? "var(--mx-chart-1)", values: p.daily.map((d) => d.sent), format: (n) => `${Math.round(n)} events`, headline: `${n0(p.sent)} events`, note: `${n0(p.accepted)} accepted · ${n0(p.failed)} failed in this period` }))}
                     />
-                  </ChartFrame>
+                    <p className="mx-visually-hidden">Purchase events sent to each platform on each day of the period.</p>
+                  </Card>
                   <p className="mx-note">Events are sent by your storefront and server for each Shopify purchase. The gap is orders that never became an event.</p>
                 </div>
               ),
@@ -88,6 +88,7 @@ export function TrackingHubScreen() {
               id: "funnel", label: "Storefront funnel",
               content: (
                 <div className="mx-stack">
+                  <FunnelVisual t={t} />
                   <Card title="Sessions to purchase" padded={false}>
                     <DataTable caption="Storefront funnel" rows={[{ label: "All sessions", ...t.funnel.total }]} rowKey={(r) => r.label} columns={funnelCols("Segment")} />
                   </Card>
@@ -104,6 +105,27 @@ export function TrackingHubScreen() {
               id: "attribution", label: "Attribution",
               content: (
                 <div className="mx-stack">
+                  <div className="mx-grid mx-grid-2">
+                    <Card title="Where orders come from">
+                      <Donut
+                        ariaLabel={`Orders by first-party source: ${t.attribution.bySource.map((r) => `${r.source} ${r.orders}`).join(", ")}`}
+                        centerValue={n0(t.attribution.bySource.reduce((x, r) => x + r.orders, 0))}
+                        centerLabel="orders"
+                        size={150}
+                        thickness={19}
+                        segments={t.attribution.bySource.map((r, i) => ({ label: r.source, value: r.orders, color: CH_COLOR[sourceChannel(r.source) ?? ""] ?? ["#98a2b3", "var(--mx-chart-3)", "#c6ccd6"][i % 3]!, display: n0(r.orders) }))}
+                      />
+                    </Card>
+                    <Card title="Your orders vs the platforms">
+                      <BarList
+                        ariaLabel="First-party orders compared with platform-reported conversions"
+                        items={t.attribution.compare.flatMap((r) => [
+                          { key: `${r.channel}-fp`, label: `${r.channel}: your orders`, value: r.firstPartyOrders, display: n0(r.firstPartyOrders), color: "var(--mx-chart-3)", leading: <ChannelMark channel={sourceChannel(r.channel) ?? "shopify"} size={22} /> },
+                          { key: `${r.channel}-pl`, label: `${r.channel}: platform-reported`, value: r.platformReported, display: n0(r.platformReported), color: CH_COLOR[sourceChannel(r.channel) ?? ""] ?? "var(--mx-chart-1)" },
+                        ])}
+                      />
+                    </Card>
+                  </div>
                   <Card title="Orders by first-party source" padded={false}>
                     <DataTable caption="Orders by source" rows={t.attribution.bySource} rowKey={(r) => r.source} columns={[
                       { key: "s", header: "Source", render: (r) => r.source },
@@ -141,11 +163,44 @@ export function TrackingHubScreen() {
   );
 }
 
+function FunnelVisual({ t }: { t: TrackingDetail }) {
+  const f = t.funnel.total;
+  const steps = [["Sessions", f.sessions], ["Product views", f.productViews], ["Added to cart", f.addToCart], ["Reached checkout", f.checkout], ["Purchases", f.purchases]] as const;
+  const top = Math.max(1, f.sessions);
+  return (
+    <div className="mx-grid mx-grid-2">
+      <Card title="Where shoppers drop off">
+        <BarList
+          ariaLabel="Storefront funnel from sessions to purchases"
+          items={steps.map(([label, v], i) => ({ key: label, label, value: v, display: n0(v), sub: i === 0 ? undefined : `${pct(v / top)} of sessions`, color: i === steps.length - 1 ? "var(--mx-chart-3)" : "var(--mx-chart-1)" }))}
+        />
+      </Card>
+      <Card title="Sessions by device and source">
+        <Donut
+          ariaLabel={`Sessions by device: ${t.funnel.byDevice.map((r) => `${r.label} ${r.sessions}`).join(", ")}`}
+          centerValue={n0(f.sessions)}
+          centerLabel="sessions"
+          size={140}
+          thickness={18}
+          segments={t.funnel.byDevice.map((r, i) => ({ label: r.label, value: r.sessions, color: ["var(--mx-chart-1)", "var(--mx-chart-4)", "var(--mx-chart-2)"][i % 3]!, display: n0(r.sessions) }))}
+        />
+        <div style={{ marginBlockStart: "var(--mx-space-4)" }}>
+          <BarList ariaLabel="Sessions by source" items={t.funnel.bySource.map((r) => { const ch = sourceChannel(r.label); return { key: r.label, label: r.label, value: r.sessions, display: n0(r.sessions), color: ch ? CH_COLOR[ch] : "#98a2b3", leading: ch ? <ChannelMark channel={ch} size={20} /> : undefined }; })} />
+        </div>
+      </Card>
+    </div>
+  );
+}
+
 function PlatformCard({ p }: { p: PlatformDelivery }) {
   const [tone, label] = HEALTH[p.health];
   return (
     <section className="mx-ai-card" aria-label={p.label} data-platform={p.platform} data-health={p.health}>
-      <div className="mx-finding-head"><h3>{p.label}</h3><Badge tone={tone}>{label}</Badge></div>
+      <div className="mx-platform-head">
+        <ChannelMark channel={p.platform} size={30} />
+        <div className="mx-finding-head"><h3>{p.label}</h3><Badge tone={tone}>{label}</Badge></div>
+        {p.sent > 0 ? <ScoreRing value={Math.round((p.accepted / p.sent) * 100)} label="accepted" tone={p.accepted / p.sent >= 0.97 ? "success" : "warning"} size={76} /> : null}
+      </div>
       {p.healthNote ? <p className="mx-note">{p.healthNote}</p> : null}
       <dl className="mx-finding-meta">
         <div><dt>Sent</dt><dd>{n0(p.sent)}</dd></div>

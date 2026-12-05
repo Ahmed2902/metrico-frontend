@@ -4,12 +4,13 @@ import { ProductImage, type ProductImageSize } from "./ProductArt";
 /* Data-visual building blocks: sparkline, donut, health ring, bar list, stacked bar, channel marks and ad creative
    thumbnails. Colours come from the --mx-chart-* tokens; every visual has a text equivalent next to it. */
 
-export type ChannelKey = "meta" | "tiktok" | "google" | "shopify";
+export type ChannelKey = "meta" | "tiktok" | "google" | "shopify" | "bosta";
 export const CHANNELS: Record<ChannelKey, { label: string; color: string; soft: string; mark: string }> = {
   meta: { label: "Meta", color: "var(--mx-chart-1)", soft: "var(--mx-info-bg)", mark: "M" },
-  tiktok: { label: "TikTok", color: "var(--mx-chart-4)", soft: "#f1e8f6", mark: "T" },
-  google: { label: "Google Ads (Beta)", color: "var(--mx-chart-2)", soft: "#fdf0d8", mark: "G" },
+  tiktok: { label: "TikTok", color: "var(--mx-chart-4)", soft: "color-mix(in srgb, var(--mx-chart-4) 16%, transparent)", mark: "T" },
+  google: { label: "Google Ads (Beta)", color: "var(--mx-chart-2)", soft: "color-mix(in srgb, var(--mx-chart-2) 16%, transparent)", mark: "G" },
   shopify: { label: "Shopify", color: "var(--mx-chart-3)", soft: "var(--mx-success-bg)", mark: "S" },
+  bosta: { label: "Bosta", color: "var(--mx-danger)", soft: "var(--mx-danger-bg)", mark: "B" },
 };
 const channelOf = (c: string) => CHANNELS[(c in CHANNELS ? c : "shopify") as ChannelKey];
 
@@ -158,7 +159,7 @@ export function StatusDot({ tone }: { tone: "success" | "warning" | "danger" | "
   return <span className="mx-dot" data-tone={tone} aria-hidden="true" />;
 }
 
-const CREATIVE_BG: Record<ChannelKey, [string, string]> = { meta: ["#e9efff", "#cfdcff"], tiktok: ["#f3e9f8", "#e1cdee"], google: ["#fff1da", "#fbdca5"], shopify: ["#e6f4ec", "#c8e6d6"] };
+const CREATIVE_BG: Record<ChannelKey, [string, string]> = { meta: ["#e9efff", "#cfdcff"], tiktok: ["#f3e9f8", "#e1cdee"], google: ["#fff1da", "#fbdca5"], shopify: ["#e6f4ec", "#c8e6d6"], bosta: ["#fde9e7", "#f8cfcb"] };
 
 /** Ad creative preview: the product on a channel-tinted frame with the ad name, a play mark for video, and a fatigue ribbon. */
 export function CreativeThumb({ productId, productTitle, channel, name, video = false, fatigued = false, size = "md" }: { productId?: string | null; productTitle: string; channel: string; name: string; video?: boolean; fatigued?: boolean; size?: "sm" | "md" | "lg" }) {

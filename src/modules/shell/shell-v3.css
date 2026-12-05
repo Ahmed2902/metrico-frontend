@@ -209,5 +209,13 @@ html body .stride-workspace.app-shell .mx-sidebar .stride-v2-sidebar-close { col
 .stride-workspace .app-content { background: var(--mx-surface-subtle); }
 [data-testid="sync-health"] div:has(> [data-provider]) { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: var(--mx-space-3); }
 .mx-grid.mx-grid-kpis { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
-.mx-grid-kpis .mx-kpi-value { font-size: 24px; white-space: nowrap; }
+.mx-grid-kpis .mx-kpi-value { font-size: 24px; }
 .mx-grid-kpis .mx-kpi-delta { white-space: normal; }
+
+/* ---- Dark theme: one canvas, one set of surfaces ---- */
+html[data-stride-theme="dark"] .stride-workspace .app-content, html.stride-dark .stride-workspace .app-content { background: var(--mx-canvas); }
+html[data-stride-theme="dark"] .stride-workspace .app-workspace, html.stride-dark .stride-workspace .app-workspace { background: var(--mx-canvas); }
+html[data-stride-theme="dark"] .stride-workspace :is(.app-topbar, .stride-v2-topbar), html.stride-dark .stride-workspace :is(.app-topbar, .stride-v2-topbar) { background: var(--mx-surface); color: var(--mx-text); border-color: var(--mx-border); }
+html[data-stride-theme="dark"] .mx-card, html[data-stride-theme="dark"] .mx-kpi, html.stride-dark .mx-card, html.stride-dark .mx-kpi { box-shadow: none; }
+html[data-stride-theme="dark"] .mx-perf-plot, html.stride-dark .mx-perf-plot { background: var(--mx-surface-subtle); }
+html[data-stride-theme="dark"] .mx-pimg, html.stride-dark .mx-pimg { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08); }

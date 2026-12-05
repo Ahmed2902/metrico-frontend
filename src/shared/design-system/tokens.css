@@ -91,3 +91,55 @@
   --mx-chart-5: #5f6b7a;
   --mx-chart-grid: #e3e3e7;
 }
+
+/* Dark theme. The workspace sets data-stride-theme="dark" and .stride-dark on <html> (and .stride-dark on <body>).
+   Every --mx-* token has a dark value here so mx components never mix light surfaces with a dark shell. */
+html[data-stride-theme="dark"], html.stride-dark, body.stride-dark {
+  color-scheme: dark;
+  --mx-canvas: #0b0b0c;
+  --mx-surface: #151516;
+  --mx-surface-subtle: #19191b;
+  --mx-surface-muted: #242426;
+  --mx-border: #2f2f34;
+  --mx-border-strong: #4a4a51;
+  --mx-text: #f2f2f5;
+  --mx-text-secondary: #d6d6dc;
+  --mx-text-muted: #b4b4bd;
+
+  --mx-accent: #7f9cff;
+  --mx-accent-hover: #9db2ff;
+  --mx-accent-soft: #1c2240;
+  --mx-on-accent: #0b0b0c;
+  --mx-focus: #9db2ff;
+
+  --mx-success: #6ad3a0;
+  --mx-success-bg: #10281c;
+  --mx-warning: #f0b35a;
+  --mx-warning-bg: #2c2210;
+  --mx-danger: #ff8f8f;
+  --mx-danger-bg: #301517;
+  --mx-info: #9db2ff;
+  --mx-info-bg: #1b2238;
+
+  --mx-unknown: #d6d6dc;
+  --mx-unknown-bg: #2a2a2e;
+  --mx-estimated: #f0b35a;
+  --mx-estimated-bg: #2c2210;
+  --mx-assumed: #9db2ff;
+  --mx-assumed-bg: #1b2238;
+  --mx-confirmed: #6ad3a0;
+  --mx-confirmed-bg: #10281c;
+  --mx-preview: #d6d6dc;
+  --mx-preview-bg: #2a2a2e;
+
+  --mx-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+  --mx-shadow-md: 0 8px 24px rgb(0 0 0 / 0.5);
+  --mx-shadow-lg: 0 24px 64px rgb(0 0 0 / 0.6);
+
+  --mx-chart-1: #6f8cee;
+  --mx-chart-2: #d4871c;
+  --mx-chart-3: #2fa878;
+  --mx-chart-4: #a96dc8;
+  --mx-chart-5: #8d97a6;
+  --mx-chart-grid: #2f2f34;
+}

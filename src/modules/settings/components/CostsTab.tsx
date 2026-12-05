@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Card, SourceLabel, Value } from "@/shared/design-system";
+import { Button, Card, ProductImage, SourceLabel, Value } from "@/shared/design-system";
 import type { CostItem, FeeRule, SettingsDetail } from "@/modules/demo-data/types";
 import { useLocalState } from "@/shared/hooks/useLocalState";
 import { BASES, CATEGORIES, SCOPES, effectiveDateNote, validateCostItem, validateFeeRule, validateOverride, type Basis, type Category } from "../settings-tools";
@@ -54,7 +54,7 @@ export function CostsTab({ detail, storeKey, today, courierConnected }: { detail
                 const mine = local.overrides.filter((o) => o.productId === p.id);
                 return (
                   <tr key={p.id} data-product={p.id}>
-                    <th scope="row">{p.title}{p.variants.length ? <span className="mx-note"> · {p.variants.length} variants</span> : null}</th>
+                    <th scope="row"><span className="mx-pcell"><ProductImage productId={p.id} title={p.title} size="sm" /><span>{p.title}</span></span>{p.variants.length ? <span className="mx-note"> · {p.variants.length} variants</span> : null}</th>
                     <td data-align="end"><Value state={p.shopifyCost} format={egp} /></td>
                     <td>{mine.length ? mine.map((o) => <div key={o.id}>{o.variant}: {egp(o.cost)} from {o.effective} <button type="button" className="mx-link-button" onClick={() => setLocal((c) => ({ ...c, overrides: c.overrides.filter((x) => x.id !== o.id) }))} aria-label={`Remove override for ${p.title} ${o.variant}`}>Remove</button></div>) : <span className="mx-note">Using Shopify cost</span>}</td>
                   </tr>

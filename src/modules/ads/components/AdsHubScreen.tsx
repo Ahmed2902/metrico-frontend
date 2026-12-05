@@ -2,7 +2,7 @@
 
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { Badge, BarList, Card, ChannelChip, ChannelMark, ChartFrame, ChartLegend, CreativeThumb, DataTable, Donut, DsPageHeader, Drawer, EmptyState, KpiTile, LineChart, Pips, ProductImage, Sparkline, StatusDot, Tabs, Value, type Column, type LineSeries } from "@/shared/design-system";
+import { Badge, BarList, Card, ChannelChip, ChannelMark, CreativeThumb, DataTable, Donut, DsPageHeader, Drawer, EmptyState, KpiTile, PerformanceChart, Pips, ProductImage, Sparkline, StatusDot, Tabs, Value, type Column } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import type { SyncHealth as SyncHealthLike } from "@/modules/business-performance/business-performance.api";
@@ -206,7 +206,6 @@ function CreativeCard({ c, onOpen }: { c: CreativeRow; onOpen: (c: CreativeRow) 
 function CampaignDetail({ c, from, to, timeZone }: { c: CampaignRow; from: string; to: string; timeZone: string }) {
   const days: string[] = [];
   for (let d = Date.parse(`${from}T00:00:00Z`); d <= Date.parse(`${to}T00:00:00Z`); d += 86_400_000) days.push(new Date(d).toISOString().slice(0, 10));
-  const series: LineSeries[] = [{ name: "Spend", color: "var(--mx-chart-1)", values: c.daily }];
   return (
     <div className="mx-stack" data-testid="campaign-drawer">
       <p style={{ margin: 0 }}><ChannelChip channel={c.channel}>{CHANNEL_LABEL[c.channel]}</ChannelChip> · numbers are platform-reported, not Shopify revenue.</p>
@@ -216,9 +215,15 @@ function CampaignDetail({ c, from, to, timeZone }: { c: CampaignRow; from: strin
         <KpiTile label="Platform purchases" state={{ kind: "number", value: c.purchases }} />
         <KpiTile label="Platform ROAS" state={c.roas} format={(n) => `${n.toFixed(1)}x`} />
       </div>
-      <ChartFrame title="Spend by day" summary={`Daily spend from ${formatStoreDate(from, timeZone)} to ${formatStoreDate(to, timeZone)}, total ${egp(c.spend)}.`} legend={<ChartLegend series={series} />}>
-        <LineChart labels={days.map((d) => formatStoreDate(d, timeZone, { month: "short", day: "numeric" }))} series={series} format={(n) => String(Math.round(n))} />
-      </ChartFrame>
+      <PerformanceChart
+        title="Campaign"
+        dates={days}
+        labels={days.map((d) => formatStoreDate(d, timeZone, { month: "short", day: "numeric" }))}
+        longLabels={days.map((d) => formatStoreDate(d, timeZone, { weekday: "short", month: "short", day: "numeric" }))}
+        height={240}
+        metrics={[{ key: "spend", label: "Spend", color: CHANNEL_COLOR[c.channel], values: c.daily, format: egp, headline: egp(c.spend), note: "Platform-reported" }]}
+      />
+      <p className="mx-visually-hidden">{`Daily spend from ${formatStoreDate(from, timeZone)} to ${formatStoreDate(to, timeZone)}, total ${egp(c.spend)}.`}</p>
     </div>
   );
 }
