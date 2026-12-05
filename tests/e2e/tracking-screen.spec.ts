@@ -53,7 +53,7 @@ test("behavior and attribution routes redirect to Tracking and keep filters", as
   await expect(page).toHaveURL(/\/app\/tracking\?.*tab=attribution/);
   await page.goto("/app/behavior/sessions/S-12345?days=7");
   await expect(page).toHaveURL(/sessionId=S-12345/);
-  await expect(page.getByRole("link", { name: "Open the classic session page" })).toHaveAttribute("href", /\/app\/tracking\/classic\/sessions\/S-12345/);
+  await expect(page.getByRole("link", { name: "Back to the funnel" })).toHaveAttribute("href", /\/app\/tracking\?tab=funnel/);
 });
 
 test("Tracking comes right after Ads in the menu", async ({ page }) => {

@@ -68,5 +68,5 @@ test("current products, product detail and inventory routes redirect here and ke
   await page.goto("/app/products/p-linen-shirt/economics");
   await expect(page).toHaveURL(/productId=p-linen-shirt/);
   await page.goto("/app/products?productId=unknown-live-id");
-  await expect(page.getByRole("link", { name: "Open the classic product page" })).toHaveAttribute("href", /\/app\/products\/classic\/unknown-live-id/);
+  await expect(page.getByRole("link", { name: "Back to products" })).toHaveAttribute("href", /\/app\/products/);
 });

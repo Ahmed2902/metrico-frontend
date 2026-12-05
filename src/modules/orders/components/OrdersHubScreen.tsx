@@ -111,7 +111,6 @@ export function OrdersHubScreen() {
           ]}
         />
       )}
-      <p className="mx-classic-link"><Link href={link("/app/orders/classic")}>Open the classic orders page with live store data</Link></p>
       <Drawer open={orderId !== null} onClose={() => update({ orderId: null })} title={orderId ? `Order ${orderId}` : "Order"}>
         {orderId ? <OrderDetail id={orderId} timeZone={timeZone} link={link} /> : null}
       </Drawer>
@@ -122,7 +121,7 @@ export function OrdersHubScreen() {
 function OrderDetail({ id, timeZone, link }: { id: string; timeZone: string; link: (h: string) => string }) {
   const { data, loading } = useAreaData<OrderDetailData | null>("orders", (c) => c.orderDetail(id));
   if (loading) return <EmptyState title="Loading…" />;
-  if (!data) return <EmptyState title="This order is not in the demo data" description="Live orders are on the classic page." action={<Link className="mx-card-link" href={link(`/app/orders/classic/${encodeURIComponent(id)}`)}>Open the classic order page</Link>} />;
+  if (!data) return <EmptyState title="This order is not in the demo data" description="Open the orders list to pick an order." action={<Link className="mx-card-link" href={link("/app/orders")}>Back to orders</Link>} />;
   return (
     <div className="mx-stack" data-testid="order-drawer">
       <dl className="mx-finding-meta">

@@ -283,3 +283,4 @@ test("owner creates a Shopify collection with selected products through the moun
   await expect(page.getByRole("heading", { name: "Paid social winners", exact: true, level: 1 })).toBeVisible();
   await expect(page.getByText("Classic hoodie", { exact: true })).toBeVisible();
 });
+

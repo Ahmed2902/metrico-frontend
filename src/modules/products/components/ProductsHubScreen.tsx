@@ -121,7 +121,6 @@ export function ProductsHubScreen() {
           ]}
         />
       )}
-      <p className="mx-classic-link"><Link href={link("/app/products/classic")}>Open the classic products page with live store data</Link></p>
       <Drawer open={productId !== null} onClose={() => update({ productId: null })} title="Product details">
         {productId ? <ProductDetail id={productId} leadTimes={leadTimes} onLeadTime={setLeadTimes} link={link} /> : null}
       </Drawer>
@@ -139,7 +138,7 @@ function ProductDetail({ id, leadTimes, onLeadTime, link }: { id: string; leadTi
   useEffect(() => { if (current) { setLead(String(current.leadTimeDays)); setBuffer(String(current.safetyBufferDays)); } }, [current?.leadTimeDays, current?.safetyBufferDays]); // eslint-disable-line react-hooks/exhaustive-deps
   if (loading) return <EmptyState title="Loading…" />;
   if (!data || !base) {
-    return <EmptyState title="This product is not in the demo data" description="Live products are on the classic page." action={<Link className="mx-card-link" href={link(`/app/products/classic/${id}`)}>Open the classic product page</Link>} />;
+    return <EmptyState title="This product is not in the demo data" description="Open the products list to pick a product." action={<Link className="mx-card-link" href={link("/app/products")}>Back to products</Link>} />;
   }
   const valid = Number.isInteger(Number(lead)) && Number(lead) >= 0 && Number(lead) <= 365 && Number.isInteger(Number(buffer)) && Number(buffer) >= 0 && Number(buffer) <= 365;
   return (

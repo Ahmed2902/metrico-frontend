@@ -3,18 +3,6 @@ import { setupApproved } from "./helpers/approved-fixture";
 import { ids } from "./helpers/marketing-fixture";
 test.setTimeout(60000);
 const screens = [
-  ["/app/overview/classic", "Your store at a glance"],
-  ["/app/products/classic", "Products"],
-  ["/app/products/classic/inventory", "Inventory"],
-  ["/app/orders/classic", "Orders"],
-  ["/app/reports/classic", "Commerce reporting"],
-  ["/app/tracking/classic/sessions", "Sessions"],
-  ["/app/tracking/classic/attribution", "Where purchases come from"],
-  ["/app/ads/classic/campaigns", "Campaigns"],
-  ["/app/ads/classic/ads", "Ads & destinations"],
-  ["/app/products/classic/product_1", "Classic Black Hoodie"],
-  ["/app/orders/classic/order-1", "#1048"],
-  ["/app/tracking/classic/sessions/session-1", "Visit on"],
   [`/app/ads/ads/${ids.ad}`, "Weekend ride"],
   ["/app/integrations", "Connections"],
   ["/app/settings", "Settings & billing"],

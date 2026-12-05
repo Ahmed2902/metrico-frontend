@@ -120,7 +120,6 @@ export function HomeScreen() {
           </Card>
 
           {health.data ? <SyncHealthView health={health.data} /> : null}
-          <p className="mx-classic-link"><Link href={link("/app/overview/classic")}>Open the classic overview with live store data</Link></p>
         </div>
       )}
     </div>
