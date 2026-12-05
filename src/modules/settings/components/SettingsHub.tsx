@@ -1,0 +1,78 @@
+"use client";
+
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Card, EmptyState, PreviewDataBadge } from "@/shared/design-system";
+import "@/shared/design-system/tokens.css";
+import "@/shared/design-system/design-system.css";
+import { WorkspacePage } from "@/shared/components/merchant/Workspace";
+import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
+import { useAreaData } from "@/modules/demo-data/useAreaData";
+import type { SettingsDetail } from "@/modules/demo-data/types";
+import { useSession } from "@/modules/session/SessionProvider";
+import { storeToday } from "@/shared/lib/store-time";
+import { SettingsScreen } from "./SettingsScreen";
+import { BrainTab } from "./BrainTab";
+import { CostsTab } from "./CostsTab";
+import { ShippingTab } from "./ShippingTab";
+import { BillingTab, TeamTab } from "./TeamBillingTabs";
+
+export const SETTINGS_TABS = [
+  { id: "general", label: "General" },
+  { id: "brain", label: "Business Brain" },
+  { id: "costs", label: "Costs" },
+  { id: "shipping", label: "Shipping source" },
+  { id: "team", label: "Team" },
+  { id: "billing", label: "Billing" },
+] as const;
+type TabId = (typeof SETTINGS_TABS)[number]["id"];
+
+function TabNav({ tab }: { tab: TabId }) {
+  const params = useSearchParams();
+  const href = (id: string) => {
+    const next = new URLSearchParams(params.toString());
+    if (id === "general") next.delete("tab"); else next.set("tab", id);
+    return next.size ? `/app/settings?${next}` : "/app/settings";
+  };
+  return (
+    <nav className="mx-tabnav" aria-label="Settings sections">
+      {SETTINGS_TABS.map((t) => <Link key={t.id} href={href(t.id)} aria-current={tab === t.id ? "page" : undefined}>{t.label}</Link>)}
+    </nav>
+  );
+}
+
+function DemoTabs({ tab }: { tab: Exclude<TabId, "general"> }) {
+  const { store, user } = useSession();
+  const detail = useAreaData<SettingsDetail>("settings", (c) => c.settingsDetail());
+  const today = storeToday(store?.ianaTimezone ?? "UTC");
+  const storeKey = `${store?.id ?? "none"}:${detail.scenario}`;
+  const courier = detail.scenario === "bosta";
+  return (
+    <div className="mx-stack" data-testid={`settings-${tab}`}>
+      <div className="mx-row"><PreviewDataBadge /><ScenarioSwitch /></div>
+      {detail.error ? <EmptyState title="Could not load settings" description={detail.error} /> : !detail.data ? <EmptyState title="Loading…" /> : (
+        <>
+          {tab === "brain" ? <BrainTab key={storeKey} seed={detail.data.brain} storeKey={storeKey} author={user?.name ?? "You"} /> : null}
+          {tab === "costs" ? <CostsTab key={storeKey} detail={detail.data} storeKey={storeKey} today={today} courierConnected={courier} /> : null}
+          {tab === "shipping" ? <ShippingTab key={storeKey} detail={detail.data} storeKey={storeKey} today={today} courierConnected={courier} /> : null}
+          {tab === "team" ? <TeamTab key={storeKey} seed={detail.data.team} storeKey={storeKey} /> : null}
+          {tab === "billing" ? <BillingTab billing={detail.data.billing} seats={detail.data.team.length} /> : null}
+          {tab === "costs" || tab === "shipping" ? <Card title="How changes apply"><p style={{ margin: 0 }}>Every cost and shipping change has an effective date. It applies from that date forward; reports for earlier dates keep the values they were saved with.</p></Card> : null}
+        </>
+      )}
+    </div>
+  );
+}
+
+export function SettingsHub() {
+  const params = useSearchParams();
+  const raw = params.get("tab");
+  const tab: TabId = (SETTINGS_TABS as readonly { id: string }[]).some((t) => t.id === raw) ? (raw as TabId) : "general";
+  if (tab === "general") return <SettingsScreen tabs={<TabNav tab="general" />} />;
+  return (
+    <WorkspacePage title="Settings & billing" description="Your plan, store, costs and team.">
+      <TabNav tab={tab} />
+      <DemoTabs tab={tab} />
+    </WorkspacePage>
+  );
+}

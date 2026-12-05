@@ -221,6 +221,21 @@ export type ConnectionRow = {
 };
 export type AiClientRow = { id: string; name: string; connectedAt: string; lastUsedAt: string | null; access: "Read-only" };
 export type ConnectionsData = { items: ConnectionRow[] };
+export type CostItem = { id: string; name: string; category: CostLine["category"]; basis: "per unit" | "per order" | "% of revenue" | "monthly" | "one-off"; amount: number; scope: string; effective: string; source: ValueSource };
+export type FeeRule = { id: string; gateway: string; percent: number | null; fixed: number | null; effective: string; actual: boolean; note?: string };
+export type TeamMember = { id: string; email: string; role: "Owner" | "Admin" | "Analyst" | "Viewer"; status: "Active" | "Invited" };
+export type SettingsDetail = {
+  brain: BrainData["context"] & { targetRoas: number };
+  products: { id: string; title: string; variants: string[]; shopifyCost: Num }[];
+  costItems: CostItem[];
+  feeRules: FeeRule[];
+  fixedCosts: { id: string; name: string; amount: number; effective: string }[];
+  oneOffs: { id: string; name: string; amount: number; date: string }[];
+  shipping: { current: "courier" | "shopify-charge" | "merchant-rule"; history: { from: string; source: string }[]; regions: Record<string, number>; flat: number };
+  team: TeamMember[];
+  billing: { plan: string; price: string; renews: string; usage: { label: string; used: number; limit: number }[] };
+  store: { timezone: string; currency: string };
+};
 export type SettingsData = { shippingCostSource: string; paymentFeeRules: { gateway: string; rule: string; label: ValueSource }[]; roles: { role: string; members: number }[]; plan: string };
 
 export interface DemoClient {
@@ -247,4 +262,5 @@ export interface DemoClient {
   connections(): Promise<ApiResult<ConnectionsData>>;
   aiClients(): Promise<ApiResult<AiClientRow[]>>;
   settings(): Promise<ApiResult<SettingsData>>;
+  settingsDetail(): Promise<ApiResult<SettingsDetail>>;
 }

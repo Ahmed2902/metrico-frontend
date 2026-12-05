@@ -15,7 +15,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     // Missing cost: Unknown plus an Add cost link to Settings, never 0.
     const silk = performance.getByRole("row", { name: /Silk scarf/ });
     await expect(silk.getByText("Unknown").first()).toBeVisible();
-    await expect(silk.getByRole("link", { name: "Add cost" })).toHaveAttribute("href", /\/app\/settings#costs/);
+    await expect(silk.getByRole("link", { name: "Add cost" })).toHaveAttribute("href", /\/app\/settings\?tab=costs/);
     await expect(silk).not.toContainText("EGP 0");
     // Return rate follows the courier rule.
     if (scenario === "bosta") await expect(performance.getByText("Courier-confirmed").first()).toBeVisible();

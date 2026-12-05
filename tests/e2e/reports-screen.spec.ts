@@ -60,7 +60,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     // Data quality: gaps with a fix link each.
     await page.getByRole("tab", { name: "Data quality" }).click();
     const list = screen.getByTestId("quality-list");
-    await expect(list.getByTestId("gap-missing-cost").getByRole("link", { name: "Add cost" })).toHaveAttribute("href", /\/app\/settings#costs/);
+    await expect(list.getByTestId("gap-missing-cost").getByRole("link", { name: "Add cost" })).toHaveAttribute("href", /\/app\/settings\?tab=costs/);
     await expect(list.getByTestId("gap-unknown-stock")).toBeVisible();
     await expect(list.getByTestId("gap-fx")).toBeVisible();
     if (scenario === "bosta") {
