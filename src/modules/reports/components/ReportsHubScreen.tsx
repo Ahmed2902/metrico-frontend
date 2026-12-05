@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { Badge, Button, Card, DsPageHeader, EmptyState, Tabs, Value } from "@/shared/design-system";
+import { Badge, Button, Card, DsPageHeader, EmptyState, ScoreRing, StackedBar, Tabs, Value } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import type { DataQualityGap, ReportItem, SavedView, ScheduleRow } from "@/modules/demo-data/types";
@@ -75,7 +75,9 @@ export function ReportsHubScreen() {
               <Card title="Saved reports" padded={false}>
                 <ul className="mx-finding-list">
                   {library.data.map((r) => (
-                    <li key={r.id} data-testid={`report-${r.id}`}>
+                    <li key={r.id} data-testid={`report-${r.id}`} className="mx-report-row">
+                      <span className="mx-report-icon" data-state={r.completeness} aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M7 3h7l5 5v13H7z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /><path d="M14 3v5h5M10 13h6M10 17h6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg></span>
+                      <div className="mx-report-body">
                       <div className="mx-finding-head">
                         <strong>{r.name}</strong>
                         <Badge tone={COMPLETENESS[r.completeness]}>{r.completeness === "complete" ? "Complete" : r.completeness === "partial" ? "Partial" : "Estimated"}</Badge>
@@ -104,6 +106,7 @@ export function ReportsHubScreen() {
                         ) : (
                           <Button onClick={() => { setLinks((c) => ({ ...c, [r.id]: shareUrl(shareToken(r.id, Object.keys(c).length + 7)) })); setMessage(`Public link created for ${r.name}. It shows totals only: no orders or customers.`); }}>Create public link</Button>
                         )}
+                      </div>
                       </div>
                     </li>
                   ))}
@@ -175,10 +178,26 @@ export function ReportsHubScreen() {
           {
             id: "quality", label: "Data quality",
             content: !quality.data ? <EmptyState title="Loading…" /> : (
+              <div className="mx-stack">
+              <Card title="Data health">
+                <div className="mx-quality-summary">
+                  <ScoreRing value={Math.max(0, 100 - quality.data.filter((g) => g.severity === "high").length * 18 - quality.data.filter((g) => g.severity === "medium").length * 8 - quality.data.filter((g) => g.severity === "low").length * 3)} label="health" tone={quality.data.some((g) => g.severity === "high") ? "warning" : "success"} size={104} />
+                  <div style={{ flex: 1, minInlineSize: 220 }}>
+                    <StackedBar
+                      ariaLabel={`Data gaps by severity: ${["high", "medium", "low"].map((sv) => `${quality.data!.filter((g) => g.severity === sv).length} ${sv}`).join(", ")}`}
+                      segments={[
+                        { label: "High", value: quality.data.filter((g) => g.severity === "high").length, color: "var(--mx-danger)", display: String(quality.data.filter((g) => g.severity === "high").length) },
+                        { label: "Medium", value: quality.data.filter((g) => g.severity === "medium").length, color: "var(--mx-chart-2)", display: String(quality.data.filter((g) => g.severity === "medium").length) },
+                        { label: "Low", value: quality.data.filter((g) => g.severity === "low").length, color: "#98a2b3", display: String(quality.data.filter((g) => g.severity === "low").length) },
+                      ]}
+                    />
+                  </div>
+                </div>
+              </Card>
               <Card title={`${quality.data.length} data gaps`} padded={false}>
                 <ul className="mx-finding-list" data-testid="quality-list">
                   {quality.data.map((g) => (
-                    <li key={g.id} data-testid={`gap-${g.id}`}>
+                    <li key={g.id} data-testid={`gap-${g.id}`} data-severity={g.severity}>
                       <div className="mx-finding-head"><Badge tone={g.severity === "high" ? "danger" : g.severity === "medium" ? "warning" : "neutral"}>{g.kind}</Badge><strong>{g.title}</strong></div>
                       <p>{g.detail}</p>
                       <Link className="mx-card-link" href={link(g.fixHref)}>{g.fixLabel}</Link>
@@ -186,6 +205,7 @@ export function ReportsHubScreen() {
                   ))}
                 </ul>
               </Card>
+              </div>
             ),
           },
         ]}

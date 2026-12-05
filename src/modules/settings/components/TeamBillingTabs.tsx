@@ -19,7 +19,7 @@ export function TeamTab({ seed, storeKey }: { seed: TeamMember[]; storeKey: stri
         <ul className="mx-finding-list">
           {members.map((m) => (
             <li key={m.id} data-member={m.email}>
-              <div className="mx-finding-head"><strong>{m.email}</strong>{m.status === "Invited" ? <Badge tone="warning">Invited</Badge> : null}</div>
+              <div className="mx-finding-head"><span className="mx-avatar" aria-hidden="true">{m.email.slice(0, 1).toUpperCase()}</span><strong>{m.email}</strong>{m.status === "Invited" ? <Badge tone="warning">Invited</Badge> : null}</div>
               <div className="mx-row">
                 {m.role === "Owner" ? <span className="mx-note">Owner (cannot be changed here)</span> : (
                   <>
