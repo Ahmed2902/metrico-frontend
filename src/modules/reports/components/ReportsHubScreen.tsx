@@ -1,0 +1,243 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import { useState } from "react";
+import { Badge, Button, Card, DsPageHeader, EmptyState, Tabs, Value } from "@/shared/design-system";
+import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
+import { useAreaData } from "@/modules/demo-data/useAreaData";
+import type { DataQualityGap, ReportItem, SavedView, ScheduleRow } from "@/modules/demo-data/types";
+import { nextSend } from "@/modules/demo-data/reports";
+import { useSession } from "@/modules/session/SessionProvider";
+import { useLocalState } from "@/shared/hooks/useLocalState";
+import { carryFilters } from "@/shared/filters/shared-filters";
+import { formatStoreDate, storeToday } from "@/shared/lib/store-time";
+import { useSharedFilters } from "@/shared/filters/useSharedFilters";
+import { parseRecipients, reportCsv, shareToken, shareUrl, validateSchedule } from "../report-tools";
+
+const egp = (n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`;
+const TABS = ["library", "views", "scheduled", "quality"] as const;
+const COMPLETENESS = { complete: "success", partial: "warning", estimated: "warning" } as const;
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+export function ReportsHubScreen() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const { store } = useSession();
+  const { timeZone } = useSharedFilters();
+  const tab = (TABS as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as (typeof TABS)[number]) : "library";
+  const library = useAreaData<ReportItem[]>("reports", (c) => c.reportLibrary());
+  const views = useAreaData<SavedView[]>("reports", (c) => c.savedViews());
+  const schedules = useAreaData<ScheduleRow[]>("reports", (c) => c.schedules());
+  const quality = useAreaData<DataQualityGap[]>("reports", (c) => c.dataQuality());
+  const key = `${store?.id ?? "none"}:${library.scenario}`;
+  const [links, setLinks] = useLocalState<Record<string, string>>(`metrico:report-links:${key}`, {});
+  const [myViews, setMyViews] = useLocalState<SavedView[]>(`metrico:report-views:${key}`, []);
+  const [mySchedules, setMySchedules] = useLocalState<ScheduleRow[]>(`metrico:report-schedules:${key}`, []);
+  const [removed, setRemoved] = useLocalState<string[]>(`metrico:report-removed:${key}`, []);
+  const [message, setMessage] = useState<string | null>(null);
+  const [versionsOpen, setVersionsOpen] = useState<string | null>(null);
+  const [editing, setEditing] = useState<ScheduleRow | "new" | null>(null);
+  const link = (href: string) => carryFilters(href, params);
+  const today = storeToday(timeZone);
+
+  const setTab = (id: string) => {
+    const next = new URLSearchParams(params.toString());
+    if (id === "library") next.delete("tab"); else next.set("tab", id);
+    router.replace(`${pathname}${next.size ? `?${next}` : ""}`, { scroll: false });
+  };
+
+  function download(report: ReportItem) {
+    const blob = new Blob([reportCsv(report)], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `${report.id}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+    setMessage(`Downloaded ${report.name} as CSV.`);
+  }
+
+  const allViews = [...(views.data ?? []), ...myViews];
+  const allSchedules = [...(schedules.data ?? []).filter((s) => !removed.includes(s.id)), ...mySchedules];
+
+  return (
+    <div className="mx-page" data-testid="reports-screen">
+      <DsPageHeader title="Reports" description="Saved reports, saved views, scheduled emails and the data gaps that affect them." preview actions={<ScenarioSwitch />} />
+      {message ? <p className="mx-note" role="status" data-testid="reports-message">{message}</p> : null}
+      <Tabs
+        active={tab}
+        onChange={setTab}
+        tabs={[
+          {
+            id: "library", label: "Library",
+            content: !library.data ? <EmptyState title="Loading…" /> : (
+              <Card title="Saved reports" padded={false}>
+                <ul className="mx-finding-list">
+                  {library.data.map((r) => (
+                    <li key={r.id} data-testid={`report-${r.id}`}>
+                      <div className="mx-finding-head">
+                        <strong>{r.name}</strong>
+                        <Badge tone={COMPLETENESS[r.completeness]}>{r.completeness === "complete" ? "Complete" : r.completeness === "partial" ? "Partial" : "Estimated"}</Badge>
+                        <span className="mx-note">v{r.versions.at(-1)!.version}</span>
+                      </div>
+                      <p>{formatStoreDate(r.period.from, timeZone)} to {formatStoreDate(r.period.to, timeZone)} · Revenue <Value state={r.revenue} format={egp} /> · {r.orders} orders</p>
+                      {r.completenessNote ? <p className="mx-note">{r.completenessNote}</p> : null}
+                      <div className="mx-row">
+                        <Button onClick={() => download(r)}>Export CSV</Button>
+                        <Button onClick={() => setMessage(`Excel export of ${r.name} is not generated in Preview data.`)}>Export Excel</Button>
+                        <Button onClick={() => setMessage(`PDF export of ${r.name} is not generated in Preview data.`)}>Export PDF</Button>
+                        <Button variant="ghost" aria-expanded={versionsOpen === r.id} onClick={() => setVersionsOpen(versionsOpen === r.id ? null : r.id)}>{r.versions.length} {r.versions.length === 1 ? "version" : "versions"}</Button>
+                      </div>
+                      {versionsOpen === r.id ? (
+                        <ol className="mx-timeline" aria-label={`Versions of ${r.name}`}>
+                          {r.versions.map((v) => <li key={v.version}><strong>Version {v.version}</strong> <span className="mx-note">{formatStoreDate(v.date, timeZone)}</span> {v.note}</li>)}
+                        </ol>
+                      ) : null}
+                      <div className="mx-row">
+                        {links[r.id] ? (
+                          <>
+                            <input readOnly aria-label={`Public link for ${r.name}`} className="mx-link-input" value={links[r.id]} />
+                            <Button onClick={() => { void navigator.clipboard?.writeText(links[r.id]!).catch(() => undefined); setMessage("Link copied."); }}>Copy link</Button>
+                            <Button variant="ghost" onClick={() => { setLinks((c) => { const n = { ...c }; delete n[r.id]; return n; }); setMessage(`Public link for ${r.name} revoked.`); }}>Revoke link</Button>
+                          </>
+                        ) : (
+                          <Button onClick={() => { setLinks((c) => ({ ...c, [r.id]: shareUrl(shareToken(r.id, Object.keys(c).length + 7)) })); setMessage(`Public link created for ${r.name}. It shows totals only: no orders or customers.`); }}>Create public link</Button>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            ),
+          },
+          {
+            id: "views", label: "Saved views",
+            content: (
+              <div className="mx-stack">
+                {(["personal", "team"] as const).map((scope) => (
+                  <Card key={scope} title={scope === "personal" ? "Personal views" : "Team views"} padded={false}>
+                    <ul className="mx-finding-list">
+                      {allViews.filter((v) => v.scope === scope).map((v) => (
+                        <li key={v.id}><Link className="mx-card-link" href={link(v.href)}>{v.name}</Link> <span className="mx-note">· {v.owner}</span>
+                          {myViews.some((m) => m.id === v.id) ? <Button variant="ghost" onClick={() => setMyViews((c) => c.filter((m) => m.id !== v.id))}>Remove</Button> : null}
+                        </li>
+                      ))}
+                    </ul>
+                  </Card>
+                ))}
+                <Card title="Save the current filters as a view">
+                  <SaveView onSave={(name, scope) => { setMyViews((c) => [...c, { id: `mine-${c.length + 1}-${name}`, name, scope, href: `/app/overview${window.location.search}`, owner: "You" }]); setMessage(`Saved view "${name}".`); }} />
+                </Card>
+              </div>
+            ),
+          },
+          {
+            id: "scheduled", label: "Scheduled",
+            content: (
+              <div className="mx-stack">
+                <Card title="Scheduled reports" actions={<Button variant="primary" onClick={() => setEditing("new")}>New schedule</Button>} padded={false}>
+                  {allSchedules.length === 0 ? <EmptyState title="No schedules" /> : (
+                    <ul className="mx-finding-list">
+                      {allSchedules.map((s) => {
+                        const next = nextSend(s.frequency, s.day, s.hour, today);
+                        return (
+                          <li key={s.id} data-testid={`schedule-${s.id}`}>
+                            <div className="mx-finding-head"><strong>{s.name}</strong><Badge tone={s.lastResult.status === "sent" ? "success" : "danger"}>Last: {s.lastResult.status === "sent" ? "Sent" : "Failed"}</Badge></div>
+                            <p>{s.frequency === "daily" ? "Every day" : s.frequency === "weekly" ? `Every ${WEEKDAYS[s.day]}` : `Monthly on day ${s.day}`} at {String(s.hour).padStart(2, "0")}:00 · {s.recipients.join(", ")}</p>
+                            {s.lastResult.reason ? <p className="mx-note">{s.lastResult.reason}</p> : null}
+                            <p className="mx-note">Next send {formatStoreDate(next.date, timeZone)} at {String(next.hour).padStart(2, "0")}:00 store time</p>
+                            <div className="mx-row"><Button onClick={() => setEditing(s)}>Edit</Button><Button variant="ghost" onClick={() => { if (mySchedules.some((m) => m.id === s.id)) setMySchedules((c) => c.filter((m) => m.id !== s.id)); else setRemoved((c) => [...c, s.id]); }}>Delete</Button></div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </Card>
+                {editing ? (
+                  <ScheduleForm
+                    key={editing === "new" ? "new" : editing.id}
+                    initial={editing === "new" ? null : editing}
+                    reports={library.data ?? []}
+                    onCancel={() => setEditing(null)}
+                    onSave={(row) => {
+                      const base = (schedules.data ?? []).some((s) => s.id === row.id);
+                      if (base) { setRemoved((c) => [...c, row.id]); row = { ...row, id: `${row.id}-edited` }; }
+                      setMySchedules((c) => [...c.filter((m) => m.id !== row.id), row]);
+                      setEditing(null);
+                      setMessage(`Schedule "${row.name}" saved.`);
+                    }}
+                  />
+                ) : null}
+              </div>
+            ),
+          },
+          {
+            id: "quality", label: "Data quality",
+            content: !quality.data ? <EmptyState title="Loading…" /> : (
+              <Card title={`${quality.data.length} data gaps`} padded={false}>
+                <ul className="mx-finding-list" data-testid="quality-list">
+                  {quality.data.map((g) => (
+                    <li key={g.id} data-testid={`gap-${g.id}`}>
+                      <div className="mx-finding-head"><Badge tone={g.severity === "high" ? "danger" : g.severity === "medium" ? "warning" : "neutral"}>{g.kind}</Badge><strong>{g.title}</strong></div>
+                      <p>{g.detail}</p>
+                      <Link className="mx-card-link" href={link(g.fixHref)}>{g.fixLabel}</Link>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            ),
+          },
+        ]}
+      />
+      <p className="mx-classic-link"><Link href={link("/app/reports/classic")}>Open the classic commerce reporting page with live store data</Link></p>
+    </div>
+  );
+}
+
+function SaveView({ onSave }: { onSave: (name: string, scope: "personal" | "team") => void }) {
+  const [name, setName] = useState("");
+  const [scope, setScope] = useState<"personal" | "team">("personal");
+  return (
+    <div className="mx-row">
+      <label className="mx-filter-field"><span>Name</span><input aria-label="View name" value={name} onChange={(e) => setName(e.target.value)} /></label>
+      <label className="mx-filter-field"><span>Share with</span><select aria-label="View scope" value={scope} onChange={(e) => setScope(e.target.value as "personal" | "team")}><option value="personal">Only me</option><option value="team">The team</option></select></label>
+      <Button variant="primary" disabled={!name.trim()} onClick={() => { onSave(name.trim(), scope); setName(""); }}>Save view</Button>
+    </div>
+  );
+}
+
+function ScheduleForm({ initial, reports, onSave, onCancel }: { initial: ScheduleRow | null; reports: ReportItem[]; onSave: (row: ScheduleRow) => void; onCancel: () => void }) {
+  const [name, setName] = useState(initial?.name ?? "");
+  const [reportId, setReportId] = useState(initial?.reportId ?? reports[0]?.id ?? "");
+  const [recipients, setRecipients] = useState(initial?.recipients.join(", ") ?? "");
+  const [frequency, setFrequency] = useState<ScheduleRow["frequency"]>(initial?.frequency ?? "weekly");
+  const [day, setDay] = useState(initial?.day ?? 1);
+  const [hour, setHour] = useState(initial?.hour ?? 9);
+  const [errors, setErrors] = useState<string[]>([]);
+  return (
+    <Card title={initial ? "Edit schedule" : "New schedule"}>
+      <form className="mx-stack" onSubmit={(e) => {
+        e.preventDefault();
+        const found = validateSchedule({ name, recipients, frequency, day, hour });
+        setErrors(found);
+        if (found.length) return;
+        onSave({ id: initial?.id ?? `new-${Date.now()}`, name: name.trim(), reportId, recipients: parseRecipients(recipients).emails, frequency, day, hour, lastResult: initial?.lastResult ?? { status: "sent", at: new Date().toISOString().slice(0, 10) } });
+      }}>
+        <div className="mx-row">
+          <label className="mx-filter-field"><span>Name</span><input aria-label="Schedule name" value={name} onChange={(e) => setName(e.target.value)} /></label>
+          <label className="mx-filter-field"><span>Report</span><select aria-label="Report" value={reportId} onChange={(e) => setReportId(e.target.value)}>{reports.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
+        </div>
+        <label className="mx-filter-field"><span>Recipients</span><input aria-label="Recipients" style={{ minInlineSize: 320 }} placeholder="name@example.test, other@example.test" value={recipients} onChange={(e) => setRecipients(e.target.value)} /></label>
+        <div className="mx-row">
+          <label className="mx-filter-field"><span>How often</span><select aria-label="Frequency" value={frequency} onChange={(e) => { const f = e.target.value as ScheduleRow["frequency"]; setFrequency(f); setDay(f === "weekly" ? 1 : f === "monthly" ? 1 : 0); }}><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select></label>
+          {frequency === "weekly" ? <label className="mx-filter-field"><span>Weekday</span><select aria-label="Weekday" value={day} onChange={(e) => setDay(Number(e.target.value))}>{WEEKDAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}</select></label> : null}
+          {frequency === "monthly" ? <label className="mx-filter-field"><span>Day of month</span><input type="number" aria-label="Day of month" min={1} max={28} value={day} onChange={(e) => setDay(Number(e.target.value))} /></label> : null}
+          <label className="mx-filter-field"><span>Hour (store time)</span><input type="number" aria-label="Hour" min={0} max={23} value={hour} onChange={(e) => setHour(Number(e.target.value))} /></label>
+        </div>
+        {errors.length ? <ul role="alert" className="mx-form-errors">{errors.map((er) => <li key={er}>{er}</li>)}</ul> : null}
+        <div className="mx-row"><Button variant="primary" type="submit">Save schedule</Button><Button onClick={onCancel}>Cancel</Button></div>
+      </form>
+    </Card>
+  );
+}

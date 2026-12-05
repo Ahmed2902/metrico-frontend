@@ -198,6 +198,20 @@ export type OrdersData = {
   delivery: { delivered: Num; refused: Num; returned: Num; deliveryRate: Num; refusalRate: Num };
   recent: OrderRow[];
 };
+export type ReportItem = {
+  id: string; name: string; period: Range; createdAt: string;
+  revenue: Num; orders: number; adSpend: number;
+  completeness: "complete" | "partial" | "estimated";
+  completenessNote?: string;
+  /** Past reports never change: a correction adds a version. */
+  versions: { version: number; date: string; note: string }[];
+};
+export type SavedView = { id: string; name: string; scope: "personal" | "team"; href: string; owner: string };
+export type ScheduleRow = {
+  id: string; name: string; reportId: string; recipients: string[]; frequency: "daily" | "weekly" | "monthly"; day: number; hour: number;
+  lastResult: { status: "sent" | "failed"; at: string; reason?: string };
+};
+export type DataQualityGap = { id: string; kind: "Missing cost" | "Stale sync" | "Unmatched shipments" | "Unknown values" | "FX unavailable" | "Missing source"; severity: "high" | "medium" | "low"; title: string; detail: string; fixLabel: string; fixHref: string };
 export type ReportsData = { revenue: number; orders: number; adSpend: number; saved: { id: string; name: string; schedule: string | null }[] };
 export type ConnectionRow = { id: string; name: string; kind: "store" | "ads" | "courier" | "ai"; status: "connected" | "not-connected" | "beta"; note?: string; unverified?: boolean };
 export type ConnectionsData = { items: ConnectionRow[] };
@@ -219,6 +233,10 @@ export interface DemoClient {
   orderDetail(id: string): Promise<ApiResult<OrderDetailData | null>>;
   delivery(range: Range): Promise<ApiResult<DeliveryData>>;
   reports(range: Range): Promise<ApiResult<ReportsData>>;
+  reportLibrary(): Promise<ApiResult<ReportItem[]>>;
+  savedViews(): Promise<ApiResult<SavedView[]>>;
+  schedules(): Promise<ApiResult<ScheduleRow[]>>;
+  dataQuality(): Promise<ApiResult<DataQualityGap[]>>;
   syncHealth(): Promise<ApiResult<SyncHealth>>;
   connections(): Promise<ApiResult<ConnectionsData>>;
   settings(): Promise<ApiResult<SettingsData>>;

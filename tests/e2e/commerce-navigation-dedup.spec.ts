@@ -27,11 +27,10 @@ test("removed Analytics URLs preserve dates in the single Reporting page", async
   );
   await expect(page).toHaveURL(/app\/reports\?.*from=2026-10-01/);
   await expect(
-    page.getByRole("heading", { name: "Commerce reporting", exact: true }),
+    page.getByRole("heading", { name: "Reports", level: 1, exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByLabel("Analytics period", { exact: true }),
-  ).toHaveCount(1);
+  // The old in-page analytics period control is gone.
+  await expect(page.getByLabel("Analytics period", { exact: true })).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Refresh analysis" }),
   ).toHaveCount(0);

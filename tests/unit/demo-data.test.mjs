@@ -19,6 +19,7 @@ function load(p) {
     if (id === './customers') return load('src/modules/demo-data/customers.ts');
     if (id === './money') return load('src/modules/demo-data/money.ts');
     if (id === './orders') return load('src/modules/demo-data/orders.ts');
+    if (id === './reports') return load('src/modules/demo-data/reports.ts');
     if (id.startsWith('@/shared/design-system')) return {};
     throw new Error('unexpected import ' + id);
   };
