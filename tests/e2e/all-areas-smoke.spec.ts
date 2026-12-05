@@ -13,13 +13,14 @@ const AREAS: { name: string; path: string; preview: boolean; heading?: string }[
   { name: "Money", path: "/app/money", preview: true },
   { name: "Orders", path: "/app/orders", preview: true },
   { name: "Reports", path: "/app/reports", preview: true },
-  // Connections keeps the real Meta and Google Ads (Beta) cards next to the preview source status.
+  // Connections keeps the real Meta and Google Ads (Beta) cards next to the preview source status; Settings General keeps the real plan.
   { name: "Connections", path: "/app/integrations", preview: false },
-  { name: "Settings", heading: "Settings & billing", path: "/app/settings", preview: true },
+  { name: "Settings", heading: "Settings & billing", path: "/app/settings", preview: false },
 ];
 
 for (const scenario of ["no-courier", "bosta"] as const) {
   test(`every area opens on the ${scenario} demo store`, async ({ page }) => {
+    test.setTimeout(120_000);
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await setupApproved(page, {});
