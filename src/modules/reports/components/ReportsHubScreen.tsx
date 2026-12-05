@@ -17,6 +17,32 @@ import { parseRecipients, reportCsv, shareToken, shareUrl, validateSchedule } fr
 
 const egp = (n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`;
 const TABS = ["library", "views", "scheduled", "quality"] as const;
+/** Decorative page preview for a report card: header, three number blocks and a trend, drawn from the report id so it is stable. */
+function ReportPreview({ id, state }: { id: string; state: "complete" | "partial" | "estimated" }) {
+  let seed = [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const color = state === "complete" ? "var(--mx-accent)" : state === "partial" ? "var(--mx-chart-2)" : "var(--mx-chart-4)";
+  const pts = Array.from({ length: 14 }, (_, i) => [12 + i * 15.5, 88 - (4 + rnd() * 22 + i * 0.9)] as const);
+  const line = pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  const bars = Array.from({ length: 3 }, () => 0.4 + rnd() * 0.55);
+  return (
+    <svg className="mx-report-preview" viewBox="0 0 240 110" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
+      <rect width="240" height="110" fill="var(--mx-surface-subtle)" />
+      <rect x="12" y="10" width="64" height="7" rx="3.5" fill="var(--mx-text)" opacity=".75" />
+      <rect x="12" y="21" width="98" height="4" rx="2" fill="var(--mx-text-muted)" opacity=".5" />
+      {bars.map((b, i) => (
+        <g key={i}>
+          <rect x={12 + i * 76} y="32" width="68" height="20" rx="5" fill="var(--mx-surface)" stroke="var(--mx-border)" />
+          <rect x={18 + i * 76} y="38" width={36 * b} height="7" rx="3.5" fill={color} opacity=".9" />
+        </g>
+      ))}
+      <polygon points={`12,92 ${line} 224,92`} fill={color} opacity=".12" />
+      <polyline points={line} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      <line x1="12" x2="228" y1="94" y2="94" stroke="var(--mx-border)" />
+    </svg>
+  );
+}
+
 const COMPLETENESS = { complete: "success", partial: "warning", estimated: "warning" } as const;
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -73,40 +99,41 @@ export function ReportsHubScreen() {
             id: "library", label: "Library",
             content: !library.data ? <EmptyState title="Loading…" /> : (
               <Card title="Saved reports" padded={false}>
-                <ul className="mx-finding-list">
+                <ul className="mx-report-grid">
                   {library.data.map((r) => (
-                    <li key={r.id} data-testid={`report-${r.id}`} className="mx-report-row">
-                      <span className="mx-report-icon" data-state={r.completeness} aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M7 3h7l5 5v13H7z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /><path d="M14 3v5h5M10 13h6M10 17h6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg></span>
-                      <div className="mx-report-body">
-                      <div className="mx-finding-head">
-                        <strong>{r.name}</strong>
-                        <Badge tone={COMPLETENESS[r.completeness]}>{r.completeness === "complete" ? "Complete" : r.completeness === "partial" ? "Partial" : "Estimated"}</Badge>
-                        <span className="mx-note">v{r.versions.at(-1)!.version}</span>
-                      </div>
-                      <p>{formatStoreDate(r.period.from, timeZone)} to {formatStoreDate(r.period.to, timeZone)} · Revenue <Value state={r.revenue} format={egp} /> · {r.orders} orders</p>
-                      {r.completenessNote ? <p className="mx-note">{r.completenessNote}</p> : null}
-                      <div className="mx-row">
-                        <Button onClick={() => download(r)}>Export CSV</Button>
-                        <Button onClick={() => setMessage(`Excel export of ${r.name} is not generated in Preview data.`)}>Export Excel</Button>
-                        <Button onClick={() => setMessage(`PDF export of ${r.name} is not generated in Preview data.`)}>Export PDF</Button>
-                        <Button variant="ghost" aria-expanded={versionsOpen === r.id} onClick={() => setVersionsOpen(versionsOpen === r.id ? null : r.id)}>{r.versions.length} {r.versions.length === 1 ? "version" : "versions"}</Button>
-                      </div>
-                      {versionsOpen === r.id ? (
-                        <ol className="mx-timeline" aria-label={`Versions of ${r.name}`}>
-                          {r.versions.map((v) => <li key={v.version}><strong>Version {v.version}</strong> <span className="mx-note">{formatStoreDate(v.date, timeZone)}</span> {v.note}</li>)}
-                        </ol>
-                      ) : null}
-                      <div className="mx-row">
-                        {links[r.id] ? (
-                          <>
-                            <input readOnly aria-label={`Public link for ${r.name}`} className="mx-link-input" value={links[r.id]} />
-                            <Button onClick={() => { void navigator.clipboard?.writeText(links[r.id]!).catch(() => undefined); setMessage("Link copied."); }}>Copy link</Button>
-                            <Button variant="ghost" onClick={() => { setLinks((c) => { const n = { ...c }; delete n[r.id]; return n; }); setMessage(`Public link for ${r.name} revoked.`); }}>Revoke link</Button>
-                          </>
-                        ) : (
-                          <Button onClick={() => { setLinks((c) => ({ ...c, [r.id]: shareUrl(shareToken(r.id, Object.keys(c).length + 7)) })); setMessage(`Public link created for ${r.name}. It shows totals only: no orders or customers.`); }}>Create public link</Button>
-                        )}
-                      </div>
+                    <li key={r.id} data-testid={`report-${r.id}`} className="mx-report-card">
+                      <ReportPreview id={r.id} state={r.completeness} />
+                      <div className="mx-report-card-body">
+                        <div className="mx-finding-head">
+                          <strong className="mx-report-name">{r.name}</strong>
+                          <Badge tone={COMPLETENESS[r.completeness]}>{r.completeness === "complete" ? "Complete" : r.completeness === "partial" ? "Partial" : "Estimated"}</Badge>
+                          <span className="mx-note">v{r.versions.at(-1)!.version}</span>
+                        </div>
+                        <p className="mx-report-period">{formatStoreDate(r.period.from, timeZone)} to {formatStoreDate(r.period.to, timeZone)}</p>
+                        <p className="mx-report-figures"><span className="mx-report-revenue">Revenue <Value state={r.revenue} format={egp} /></span><span>{r.orders} orders</span></p>
+                        {r.completenessNote ? <p className="mx-note mx-report-note">{r.completenessNote}</p> : null}
+                        <div className="mx-row mx-report-actions">
+                          <Button onClick={() => download(r)}>Export CSV</Button>
+                          <Button onClick={() => setMessage(`Excel export of ${r.name} is not generated in Preview data.`)}>Export Excel</Button>
+                          <Button onClick={() => setMessage(`PDF export of ${r.name} is not generated in Preview data.`)}>Export PDF</Button>
+                          <Button variant="ghost" aria-expanded={versionsOpen === r.id} onClick={() => setVersionsOpen(versionsOpen === r.id ? null : r.id)}>{r.versions.length} {r.versions.length === 1 ? "version" : "versions"}</Button>
+                        </div>
+                        {versionsOpen === r.id ? (
+                          <ol className="mx-timeline" aria-label={`Versions of ${r.name}`}>
+                            {r.versions.map((v) => <li key={v.version}><strong>Version {v.version}</strong> <span className="mx-note">{formatStoreDate(v.date, timeZone)}</span> {v.note}</li>)}
+                          </ol>
+                        ) : null}
+                        <div className="mx-row">
+                          {links[r.id] ? (
+                            <>
+                              <input readOnly aria-label={`Public link for ${r.name}`} className="mx-link-input" value={links[r.id]} />
+                              <Button onClick={() => { void navigator.clipboard?.writeText(links[r.id]!).catch(() => undefined); setMessage("Link copied."); }}>Copy link</Button>
+                              <Button variant="ghost" onClick={() => { setLinks((c) => { const n = { ...c }; delete n[r.id]; return n; }); setMessage(`Public link for ${r.name} revoked.`); }}>Revoke link</Button>
+                            </>
+                          ) : (
+                            <Button onClick={() => { setLinks((c) => ({ ...c, [r.id]: shareUrl(shareToken(r.id, Object.keys(c).length + 7)) })); setMessage(`Public link created for ${r.name}. It shows totals only: no orders or customers.`); }}>Create public link</Button>
+                          )}
+                        </div>
                       </div>
                     </li>
                   ))}
@@ -122,9 +149,9 @@ export function ReportsHubScreen() {
                   <Card key={scope} title={scope === "personal" ? "Personal views" : "Team views"} padded={false}>
                     <ul className="mx-finding-list">
                       {allViews.filter((v) => v.scope === scope).map((v) => (
-                        <li key={v.id}><Link className="mx-card-link" href={link(v.href)}>{v.name}</Link> <span className="mx-note">· {v.owner}</span>
+                        <li key={v.id} className="mx-report-row"><span className="mx-report-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M3 12s3.5-6.5 9-6.5S21 12 21 12s-3.5 6.5-9 6.5S3 12 3 12Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /><circle cx="12" cy="12" r="2.8" fill="none" stroke="currentColor" strokeWidth="1.8" /></svg></span><div className="mx-report-body"><Link className="mx-card-link mx-report-name" href={link(v.href)}>{v.name}</Link> <span className="mx-note">· {v.owner}</span>
                           {myViews.some((m) => m.id === v.id) ? <Button variant="ghost" onClick={() => setMyViews((c) => c.filter((m) => m.id !== v.id))}>Remove</Button> : null}
-                        </li>
+                        </div></li>
                       ))}
                     </ul>
                   </Card>
@@ -145,12 +172,13 @@ export function ReportsHubScreen() {
                       {allSchedules.map((s) => {
                         const next = nextSend(s.frequency, s.day, s.hour, today);
                         return (
-                          <li key={s.id} data-testid={`schedule-${s.id}`}>
+                          <li key={s.id} data-testid={`schedule-${s.id}`} className="mx-report-row" data-severity={s.lastResult.status === "failed" ? "high" : undefined}><span className="mx-report-icon" data-state={s.lastResult.status === "sent" ? "complete" : "partial"} aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg></span><div className="mx-report-body">
                             <div className="mx-finding-head"><strong>{s.name}</strong><Badge tone={s.lastResult.status === "sent" ? "success" : "danger"}>Last: {s.lastResult.status === "sent" ? "Sent" : "Failed"}</Badge></div>
                             <p>{s.frequency === "daily" ? "Every day" : s.frequency === "weekly" ? `Every ${WEEKDAYS[s.day]}` : `Monthly on day ${s.day}`} at {String(s.hour).padStart(2, "0")}:00 · {s.recipients.join(", ")}</p>
                             {s.lastResult.reason ? <p className="mx-note">{s.lastResult.reason}</p> : null}
                             <p className="mx-note">Next send {formatStoreDate(next.date, timeZone)} at {String(next.hour).padStart(2, "0")}:00 store time</p>
                             <div className="mx-row"><Button onClick={() => setEditing(s)}>Edit</Button><Button variant="ghost" onClick={() => { if (mySchedules.some((m) => m.id === s.id)) setMySchedules((c) => c.filter((m) => m.id !== s.id)); else setRemoved((c) => [...c, s.id]); }}>Delete</Button></div>
+                          </div>
                           </li>
                         );
                       })}
