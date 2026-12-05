@@ -212,3 +212,4 @@ test("collection quick view uses period-scoped active decisions and labels bound
   expect(decisionsUrl.searchParams.get("provider")).toBe("ALL");
   expect(decisionsUrl.searchParams.get("days")).toBe("7");
 });
+

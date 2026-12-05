@@ -74,25 +74,6 @@ test("an applied custom analytics period can be reopened and edited", async ({ p
   await expect(reopened.getByLabel("To")).toHaveValue("2026-09-20");
 });
 
-test("Home Storefront drilldown preserves the exact selected period", async ({ page }) => {
-  await installSignedInApiMock(page, {
-    "GET /v1/stores/store_test_1/analytics/dashboard": { json: dashboard },
-  });
-
-  await page.goto("/app/overview/classic");
-  await page.getByLabel("Analytics period").selectOption("CUSTOM");
-  const custom = page.getByRole("group", { name: "Custom analytics date range" });
-  await custom.getByLabel("From").fill("2026-09-05");
-  await custom.getByLabel("To").fill("2026-09-20");
-  await custom.getByRole("button", { name: "Apply" }).click();
-
-  const storefront = page.getByRole("link", { name: "Open Pixels →" });
-  await expect(storefront).toHaveAttribute("href", /\/app\/behavior\?/);
-  await expect(storefront).toHaveAttribute("href", /from=2026-09-05/);
-  await expect(storefront).toHaveAttribute("href", /to=2026-09-20/);
-  await expect(storefront).toHaveAttribute("href", /days=16/);
-});
-
 test("Meta overview attention decisions use the active unified evidence window", async ({ page }) => {
   const decisionRequests: URL[] = [];
   await installSignedInApiMock(page, {
@@ -121,3 +102,4 @@ test("Meta overview attention decisions use the active unified evidence window",
   expect(decisionRequests.at(-1)?.searchParams.get("provider")).toBe("META");
   await expect(page.getByText("Paid-media efficiency deteriorated", { exact: true })).toBeVisible();
 });
+

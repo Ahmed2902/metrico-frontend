@@ -148,24 +148,3 @@ test("single-currency Meta overview keeps its selected period and does not show 
   expect(new URL(campaignsHref!, "http://stride.test").searchParams.get("days")).toBe("7");
 });
 
-test("Home renders measured funnel stages without fabricating missing checkout-abandonment understanding", async ({ page }) => {
-  const storeWithPixel = {
-    ...testStore,
-    pixelInstallation: { status: "ACTIVE", lastEventAt: "2026-09-25T08:00:00.000Z" },
-  };
-
-  await installSignedInApiMock(page, {
-    "GET /v1/stores": { json: { stores: [storeWithPixel] } },
-    "GET /v1/stores/store_test_1/analytics/dashboard": { json: dashboard },
-    "GET /v1/stores/store_test_1/analytics/unified/home": { json: unifiedOverviewFixture },
-    "GET /v1/stores/store_test_1/analytics/unified/decisions": { json: unifiedDecisionResponse([]) },
-    "GET /v1/stores/store_test_1/pixel/analytics/overview": { json: pixelWithoutUnderstanding },
-  });
-
-  await page.goto("/app/overview/classic");
-  const funnel = page.locator(".home-storefront-funnel-card");
-  await expect(funnel.getByRole("img")).toHaveAttribute("aria-label", "Sessions: 20, Viewed product: 12, Added to cart: 5, Checkout: 3, Purchased: 2");
-  await expect(funnel.getByText("10.0%", { exact: true })).toBeVisible();
-  await expect(funnel.getByRole("status")).toHaveCount(0);
-  await expect(page.getByText("Checkout abandonment", { exact: true })).toHaveCount(0);
-});

@@ -155,3 +155,4 @@ test("Storefront presents a merchant funnel and hides raw Shopify IDs from produ
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath("pixels-mobile.png"), fullPage: true });
 });
+

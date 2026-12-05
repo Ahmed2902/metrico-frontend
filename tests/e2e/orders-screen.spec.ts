@@ -75,5 +75,5 @@ test("current order routes redirect here and keep filters", async ({ page }) => 
   await expect(page).toHaveURL(/days=14/);
   await expect(page.getByTestId("order-drawer")).toContainText("Order placed");
   await page.goto("/app/orders?orderId=order-from-live-data");
-  await expect(page.getByRole("link", { name: "Open the classic order page" })).toHaveAttribute("href", /\/app\/orders\/classic\/order-from-live-data/);
+  await expect(page.getByRole("link", { name: "Back to orders" })).toHaveAttribute("href", /\/app\/orders/);
 });

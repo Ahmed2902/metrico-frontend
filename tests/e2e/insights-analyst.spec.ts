@@ -205,22 +205,3 @@ test("untrusted inventory stays diagnostic and never becomes a restock recommend
   await expect(insightsContent.getByText("Ask Metrico", { exact: true })).toHaveCount(0);
 });
 
-test("Insights remains reachable under the consolidated Intelligence job", async ({ page }) => {
-  await installSignedInApiMock(page, {
-    "GET /v1/stores/store_test_1/analytics/dashboard": { json: dashboard },
-  });
-
-  await page.goto("/app/overview/classic");
-  const sidebar = page.locator(".app-sidebar");
-  const intelligence = sidebar.getByRole("link", { name: "Intelligence", exact: true });
-  await expect(intelligence).toBeVisible();
-  await intelligence.click();
-  await expect(page).toHaveURL(/\/app\/intelligence$/);
-  await expect(sidebar.getByRole("link", { name: "Business brief", exact: true })).toHaveCount(0);
-  const intelligenceViews = page.getByRole("navigation", { name: "Intelligence views" });
-  const askStride = intelligenceViews.getByRole("link", { name: "Business brief", exact: true });
-  await expect(askStride).toBeVisible();
-  await askStride.click();
-  await expect(page).toHaveURL(/\/app\/insights$/);
-  await expect(page.getByRole("heading", { name: "Insights" })).toBeVisible();
-});

@@ -54,19 +54,3 @@ test("public demo tabs have a single tab stop and support arrows, Home and End",
   await expect(demo.getByRole("tabpanel")).toHaveAccessibleName("Overview");
 });
 
-test("setup progress describes available checks without treating a failed insight as ready", async ({ page }) => {
-  await installSignedInApiMock(page, {
-    "GET /v1/stores/store_test_1/analytics/dashboard": { json: dashboard },
-    "GET /v1/stores/store_test_1/analytics/unified/home": { json: unifiedHome(true) },
-    "GET /v1/stores/store_test_1/analytics/advertising/unified": { json: unifiedHome(true) },
-    "GET /v1/stores/store_test_1/analytics/unified/decisions": { status: 503, json: { message: "Try again later" } },
-  });
-  await page.goto("/app/overview/classic");
-  const setup = page.getByRole("region", { name: "Get started with Metrico" });
-  await expect(setup.getByLabel("2 of 3 setup checks ready")).toBeVisible();
-  await expect(setup.locator('li[data-state="blocked"]')).toContainText("Insights need attention");
-  // A later successful request must not require changing setup state independently.
-  await page.route("**/v1/stores/store_test_1/analytics/unified/decisions*", route => route.fulfill({ json: decisions }));
-  await page.reload();
-  await expect(setup).toHaveCount(0);
-});

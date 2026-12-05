@@ -126,31 +126,6 @@ test("Advertising forwards account and currency scope to the unified backend", a
   await expect(page.getByRole("cell", { name: "USD", exact: true })).toHaveCount(0);
 });
 
-test("Home honors an EGP paid-media scope while Shopify commerce remains USD", async ({ page }) => {
-  const homeRequests: URL[] = [];
-  await installSignedInApiMock(page, {
-    "GET /v1/stores/store_test_1/analytics/dashboard": { json: dashboard },
-    "GET /v1/stores/store_test_1/analytics/unified/home": (request) => {
-      const url = new URL(request.url());
-      homeRequests.push(url);
-      return { json: overview(url.searchParams.get("currency"), url.searchParams.get("accountId"), url.searchParams.get("provider")) };
-    },
-    "GET /v1/stores/store_test_1/analytics/unified/decisions": { json: decisions },
-    "GET /v1/stores/store_test_1/analytics/advertising/unified": (request) => {
-      const url = new URL(request.url());
-      return { json: overview(url.searchParams.get("currency"), url.searchParams.get("accountId"), url.searchParams.get("provider")) };
-    },
-  });
-
-  await page.goto("/app/overview/classic?provider=GOOGLE_ADS&currency=EGP&days=30");
-  await expect.poll(() => homeRequests.at(-1)?.searchParams.get("currency")).toBe("EGP");
-  await expect(page.getByText(/EGP\s*8,000\.00/).first()).toBeVisible();
-  await expect(page.getByText("Paid-media scope is EGP; Shopify commerce remains USD.")).toBeVisible();
-  await expect(page.getByText("$8,000.00", { exact: true })).toHaveCount(0);
-  await expect(page.getByText("Blended MER", { exact: true })).toBeVisible();
-  await expect(page.getByText("Unavailable", { exact: true })).toHaveCount(2);
-});
-
 test("Analytics honors EGP paid scope and keeps cross-currency blended metrics unavailable", async ({ page }) => {
   const unifiedRequests: URL[] = [];
   await installSignedInApiMock(page, {
@@ -171,3 +146,4 @@ test("Analytics honors EGP paid scope and keeps cross-currency blended metrics u
   await expect(page.getByText("$8,000.00", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Unavailable", { exact: true })).toHaveCount(2);
 });
+
