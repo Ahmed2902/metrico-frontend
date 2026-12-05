@@ -33,7 +33,7 @@ test("attribution has colored charts and no withheld channels or technical foote
       },
     },
   });
-  await page.goto("/app/attribution");
+  await page.goto("/app/tracking/classic/attribution");
   await expect(
     page.getByRole("heading", { name: "Where purchases come from" }),
   ).toBeVisible();

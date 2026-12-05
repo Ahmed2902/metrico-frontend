@@ -2,6 +2,7 @@ import type { ValueState } from "@/shared/design-system/value-state";
 import { adSpendOf, contributionOf, costLines, grossOf, inRange, netProfitOf, ordersIn, recognised, refundsOf, revenueOf, totalCosts, courierFeesOf, shippingChargedOf } from "./aggregate";
 import { buildAdvisor } from "./advisor";
 import { buildCustomers } from "./customers";
+import { buildSessionDetail, buildSessions, buildTracking } from "./tracking";
 import { buildDataQuality, buildLibrary, buildSavedViews, buildSchedules } from "./reports";
 import { buildDelivery, buildOrderDetail, buildOrderList } from "./orders";
 import { buildMoneyTable, buildWaterfall, costCoverage, expectedByDay, revenueStates } from "./money";
@@ -105,6 +106,9 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
       };
       return delay(wrap(range, data));
     },
+    async trackingDetail(range) { return delay(wrap(range, buildTracking(w, range))); },
+    async sessions(range) { return delay(wrap(range, buildSessions(w, range))); },
+    async sessionDetail(range, id) { return delay(wrap(range, buildSessionDetail(w, range, id))); },
     async regions(range) {
       const all = ordersIn(w, range);
       const paid = all.filter((o) => !o.cancelled && (o.source === "meta" || o.source === "tiktok" || o.source === "google"));

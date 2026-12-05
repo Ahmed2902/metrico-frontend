@@ -20,6 +20,7 @@ function load(p) {
     if (id === './money') return load('src/modules/demo-data/money.ts');
     if (id === './orders') return load('src/modules/demo-data/orders.ts');
     if (id === './reports') return load('src/modules/demo-data/reports.ts');
+    if (id === './tracking') return load('src/modules/demo-data/tracking.ts');
     if (id.startsWith('@/shared/design-system')) return {};
     throw new Error('unexpected import ' + id);
   };
@@ -334,4 +335,40 @@ test('Orders: list, detail and delivery agree with the other screens and follow 
   const d = (await createDemoClient('bosta', TODAY).orderDetail((await createDemoClient('bosta', TODAY).ordersList(range)).data.find((o) => o.delivery === 'delivered').id)).data;
   assert.ok(d.timeline.some((e) => e.step === 'Delivered' && e.source === 'bosta') && d.timeline[0].step === 'Order placed');
   assert.equal((await createDemoClient('bosta', TODAY).orderDetail('#nope')).data, null);
+});
+
+test('Tracking: event delivery, funnel and attribution agree with Orders and Ads and contain no personal data', async () => {
+  for (const scenario of scenarios) {
+    const c = createDemoClient(scenario, TODAY);
+    for (const r of [range, week]) {
+      const [t, ads] = await Promise.all([c.trackingDetail(r), c.ads(r)]);
+      const nonCancelled = (await c.ordersList(r)).data.filter((o) => o.delivery !== 'cancelled').length;
+      for (const p of t.data.delivery) {
+        assert.equal(p.sent, p.accepted + p.failed);
+        assert.equal(p.shopifyOrders, nonCancelled);
+        assert.equal(p.daily.reduce((s, d) => s + d.sent, 0), p.sent);
+        assert.ok(p.gapPct >= 0 && p.gapPct < 0.2);
+        assert.ok(p.failed === 0 || p.lastFailure);
+      }
+      assert.equal(t.data.funnel.bySource.reduce((s, x) => s + x.purchases, 0), nonCancelled);
+      assert.equal(t.data.funnel.byDevice.reduce((s, x) => s + x.purchases, 0), nonCancelled);
+      assert.equal(t.data.attribution.bySource.reduce((s, x) => s + x.orders, 0), nonCancelled);
+      assert.equal(t.data.attribution.paths.reduce((s, x) => s + x.orders, 0) <= nonCancelled, true);
+      const adPurchases = ads.data.campaigns.reduce((s, x) => s + x.purchases, 0);
+      assert.equal(t.data.attribution.compare.reduce((s, x) => s + x.platformReported, 0), adPurchases, 'platform-reported conversions equal the Ads screen');
+      const f = t.data.funnel.total;
+      assert.ok(f.sessions > f.productViews && f.productViews > f.addToCart && f.addToCart > f.checkout && f.checkout > f.purchases);
+    }
+    const t = (await c.trackingDetail(range)).data;
+    assert.equal(t.delivery.find((p) => p.platform === 'tiktok').matchQuality.kind, 'unknown', 'a metric the platform does not report is Unknown, not 0');
+    assert.equal(t.delivery.find((p) => p.platform === 'tiktok').health, scenario === 'bosta' ? 'delayed' : 'attention');
+    const sessions = (await c.sessions(range)).data;
+    assert.ok(sessions.length >= 40 && sessions.every((s) => /^S-\d{5}$/.test(s.id)));
+    assert.ok(sessions.some((s) => s.order) && sessions.some((s) => !s.order));
+    const detail = (await c.sessionDetail(range, sessions.find((s) => s.order).id)).data;
+    assert.equal(detail.events.length, 5);
+    assert.equal(detail.events.at(-1).step, 'Purchased');
+    assert.ok(!/[\w.+-]+@[\w-]+\.[\w.]+|\b\d{1,3}(\.\d{1,3}){3}\b/.test(JSON.stringify([t, sessions, detail])), 'no emails or IP addresses');
+    assert.equal((await c.sessionDetail(range, 'S-nope')).data, null);
+  }
 });

@@ -11,7 +11,7 @@ export function middleware(request: NextRequest) {
     "/app/analytics/overview": "/app/analytics",
     "/app/settings/data-quality/advertising": "/app/settings/data-quality",
     "/app/recommendations": "/app/intelligence",
-    "/app/behavior/journeys": "/app/behavior/sessions",
+    "/app/behavior/journeys": "/app/tracking?tab=funnel",
   };
   const legacyTarget = legacyRoutes[request.nextUrl.pathname];
   if (legacyTarget && ["GET", "HEAD"].includes(request.method)) {

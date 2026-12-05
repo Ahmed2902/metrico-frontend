@@ -5,7 +5,7 @@ test("sessions end at the visit list and open dedicated complete visit details",
   page,
 }) => {
   await setupApproved(page);
-  await page.goto("/app/behavior/sessions");
+  await page.goto("/app/tracking/classic/sessions");
   await expect(
     page.getByRole("heading", { name: "Sessions", exact: true }),
   ).toBeVisible();
@@ -66,7 +66,7 @@ test("calendar date filters are sent as valid store-timezone timestamps, includi
     },
   });
   await page.goto(
-    "/app/behavior/sessions?from=2026-10-24&to=2026-10-24&days=1",
+    "/app/tracking/classic/sessions?from=2026-10-24&to=2026-10-24&days=1",
   );
   await expect(page.getByRole("link", { name: /Open visit/ })).toBeVisible();
   expect(seen[0]!.searchParams.get("from")).toBe("2026-10-23T21:00:00.000Z");

@@ -61,7 +61,7 @@ export function SessionDetailScreen({
       description={`${trafficName(d.touches[0]?.source ?? "UNKNOWN")} · ${visitDuration(d.startedAt, d.endedAt)}`}
     >
       <div className="report-breadcrumb">
-        <Link href="/app/behavior/sessions">Sessions</Link> / Visit details
+        <Link href="/app/tracking/classic/sessions">Sessions</Link> / Visit details
       </div>
       <MetricStrip
         items={[
@@ -90,7 +90,7 @@ export function SessionDetailScreen({
             {journey.data.sessions.map((v) => (
               <Link
                 key={v.id}
-                href={`/app/behavior/sessions/${v.id}`}
+                href={`/app/tracking/classic/sessions/${v.id}`}
                 aria-current={v.id === sessionId ? "page" : undefined}
               >
                 <strong>{formatDateTime(v.startedAt)}</strong>
