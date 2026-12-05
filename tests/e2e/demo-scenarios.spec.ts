@@ -8,10 +8,10 @@ test("Money shows Preview data and switches between the no-courier and Bosta sto
   const scenario = page.getByLabel("Demo scenario");
   await expect(scenario).toHaveValue("no-courier");
   await expect(page.getByText("Assumed", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("Shopify shipping charge (as cost)")).toBeVisible();
+  await expect(page.getByText("Shipping (Shopify charge as cost)")).toBeVisible();
   await scenario.selectOption("bosta");
   await expect(page.getByText("Courier-confirmed", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("Bosta courier fees", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Shipping (Bosta fees)")).toBeVisible();
   await expect(page.getByText("Assumed", { exact: true })).toHaveCount(0);
 });
 

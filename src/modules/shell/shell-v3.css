@@ -72,3 +72,16 @@ html body .stride-workspace.app-shell .mx-sidebar .stride-v2-sidebar-close { col
 .mx-cohort-table th, .mx-cohort-table td { padding-inline: var(--mx-space-2); white-space: nowrap; }
 .mx-cohort-table tbody th { text-transform: none; letter-spacing: 0; font: 600 var(--mx-text-sm) var(--mx-font); color: var(--mx-text); background: transparent; }
 .mx-cohort-empty { color: var(--mx-text-muted); }
+.mx-waterfall th[scope="row"] { text-transform: none; letter-spacing: 0; background: transparent; font: 500 var(--mx-text-base) var(--mx-font); color: var(--mx-text); white-space: normal; }
+.mx-waterfall .mx-wf-total { font-weight: 700; }
+.mx-waterfall tr[data-kind="total"] td, .mx-waterfall tr[data-kind="total"] th { background: var(--mx-surface-subtle); }
+.mx-wf-child th { padding-inline-start: var(--mx-space-6) !important; font-weight: 400 !important; color: var(--mx-text-secondary) !important; }
+.mx-wf-track { display: block; inline-size: 100%; min-inline-size: 90px; block-size: 8px; background: var(--mx-surface-muted); border-radius: 4px; overflow: hidden; }
+.mx-wf-bar { display: block; block-size: 100%; border-radius: 4px; }
+.mx-wf-plus, .mx-wf-total { background: var(--mx-chart-3); }
+.mx-wf-minus { background: var(--mx-chart-2); }
+.mx-wf-info { background: var(--mx-border-strong); }
+.mx-table tfoot th, .mx-table tfoot td { padding-inline: var(--mx-space-2); padding-block: var(--mx-space-3); border-block-start: 2px solid var(--mx-border-strong); background: var(--mx-surface-subtle); text-transform: none; letter-spacing: 0; font-size: var(--mx-text-sm); color: var(--mx-text); }
+.mx-table-numeric th, .mx-table-numeric td { padding-inline: var(--mx-space-3); white-space: nowrap; font-size: var(--mx-text-sm); }
+.mx-table-numeric tbody th { text-transform: none; letter-spacing: 0; background: transparent; color: var(--mx-text); font: 600 var(--mx-text-sm) var(--mx-font); }
+.mx-table-caption { caption-side: top; padding: var(--mx-space-2) var(--mx-space-3); text-align: start; color: var(--mx-text-muted); font: 400 var(--mx-text-xs) var(--mx-font); }

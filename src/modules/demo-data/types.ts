@@ -133,9 +133,34 @@ export type CustomersData = {
   byProduct: CustomerGroup[];
 };
 export type CostLine = { category: "COGS" | "Shipping" | "Payment fees" | "Marketing" | "Operations" | "Other"; name: string; amount: number; source: ValueSource | null; sourceLabel?: string };
+export type WaterfallStep = {
+  id: string;
+  label: string;
+  kind: "plus" | "minus" | "total" | "info";
+  amount: Num;
+  source: ValueSource | null;
+  sourceLabel?: string;
+  /** Custom costs filed under a category, shown when the step is expanded. */
+  children?: { name: string; amount: Num; source: ValueSource | null; sourceLabel?: string }[];
+};
+export type MoneyRow = {
+  label: string; from: string; to: string;
+  gross: number; discounts: number; refunds: number; net: number;
+  cogs: number; adSpend: number; shipping: number; paymentFees: number; fixed: number; other: number;
+  profit: number;
+};
+export type Granularity = "day" | "week" | "month";
+export type RevenueStateKey = "ASSUMED" | "PENDING_UNVERIFIED" | "DELIVERED" | "EXCLUDED" | "UNKNOWN";
 export type MoneyData = {
   revenue: Num; refunds: number; costs: CostLine[]; totalCosts: number; netProfit: Num;
   shippingProfitLoss: Num; shippingSource: "Shopify shipping charge" | "Bosta courier fees";
+  waterfall: WaterfallStep[];
+  /** Share of recognised orders whose products all have a known cost. */
+  costCoverage: Num;
+  /** Revenue by state, the Business performance view. */
+  revenueStates: { state: RevenueStateKey; orders: number; amount: Num }[];
+  /** Expected revenue by order date. */
+  expectedByDay: { date: string; amount: number }[];
 };
 export type OrderRow = { id: string; date: string; total: number; status: "fulfilled" | "cancelled" | "refunded"; delivery: "assumed-delivered" | "delivered" | "refused" | "returned" | "in-transit" | "cancelled" };
 export type OrdersData = {
@@ -158,6 +183,7 @@ export interface DemoClient {
   productDetail(id: string, range: Range): Promise<ApiResult<ProductDetailData | null>>;
   customers(range: Range): Promise<ApiResult<CustomersData>>;
   money(range: Range): Promise<ApiResult<MoneyData>>;
+  moneyTable(range: Range, granularity: Granularity): Promise<ApiResult<MoneyRow[]>>;
   orders(range: Range): Promise<ApiResult<OrdersData>>;
   reports(range: Range): Promise<ApiResult<ReportsData>>;
   syncHealth(): Promise<ApiResult<SyncHealth>>;

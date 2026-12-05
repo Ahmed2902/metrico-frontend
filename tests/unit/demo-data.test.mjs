@@ -17,6 +17,7 @@ function load(p) {
     if (id === './sources') return load('src/modules/demo-data/sources.ts');
     if (id === './products') return load('src/modules/demo-data/products.ts');
     if (id === './customers') return load('src/modules/demo-data/customers.ts');
+    if (id === './money') return load('src/modules/demo-data/money.ts');
     if (id.startsWith('@/shared/design-system')) return {};
     throw new Error('unexpected import ' + id);
   };
@@ -248,4 +249,53 @@ test('Customers: new and returning revenue add up to Home, breakdowns cover ever
     assert.equal(d.cohortTable.at(-1).months[1], null, 'the newest cohort has not reached month 1');
   }
   assert.equal((await createDemoClient('no-courier', TODAY).customers({ from: '2026-12-05', to: '2026-12-05' })).data.daysToSecondOrder.kind, 'unknown');
+});
+
+test('Money: the waterfall adds up exactly, and day, week and month tables add up to the same totals', async () => {
+  for (const scenario of scenarios) {
+    const c = createDemoClient(scenario, TODAY);
+    for (const r of [range, week, { from: '2026-10-01', to: '2026-12-04' }]) {
+      const m = (await c.money(r)).data;
+      const step = (id) => m.waterfall.find((s) => s.id === id);
+      const gross = step('gross').amount.value;
+      assert.equal(gross - step('discounts').amount.value - step('refunds').amount.value, step('net').amount.value);
+      assert.equal(step('net').amount.value, m.revenue.value);
+      const costSteps = m.waterfall.filter((s) => s.kind === 'minus' && !['discounts', 'refunds'].includes(s.id));
+      const minus = costSteps.reduce((s, x) => s + x.amount.value, 0);
+      assert.equal(step('net').amount.value - minus, step('profit').amount.value, 'net revenue minus every cost equals net profit');
+      assert.equal(step('profit').amount.value, m.netProfit.value);
+      assert.equal(minus, m.totalCosts, 'cost steps match the cost lines');
+      for (const s of m.waterfall.filter((x) => x.children)) assert.equal(s.children.reduce((t, x) => t + x.amount.value, 0), s.amount.value, `${s.id} children add up`);
+      for (const granularity of ['day', 'week', 'month']) {
+        const rows = (await c.moneyTable(r, granularity)).data;
+        const sum = (k) => rows.reduce((s, x) => s + x[k], 0);
+        assert.equal(sum('gross'), gross);
+        assert.equal(sum('net'), m.revenue.value);
+        assert.equal(sum('profit'), m.netProfit.value, `${granularity} profit rows add up`);
+        const cost = (cat) => m.costs.filter((l) => l.category === cat).reduce((s, l) => s + l.amount, 0);
+        assert.equal(sum('cogs'), cost('COGS'));
+        assert.equal(sum('adSpend'), cost('Marketing'));
+        assert.equal(sum('shipping'), cost('Shipping'));
+        assert.equal(sum('paymentFees'), cost('Payment fees'));
+        assert.equal(sum('fixed'), cost('Operations'));
+        for (const row of rows) assert.equal(row.net - row.cogs - row.adSpend - row.shipping - row.paymentFees - row.fixed - row.other, row.profit);
+      }
+    }
+  }
+});
+
+test('Money: custom COGS lines stay visible, coverage is a known share, and the courier rule shapes the refusal line', async () => {
+  const a = (await createDemoClient('no-courier', TODAY).money(range)).data;
+  const b = (await createDemoClient('bosta', TODAY).money(range)).data;
+  const cogs = a.waterfall.find((s) => s.id === 'cogs');
+  assert.ok(cogs.children.some((x) => /Box/.test(x.name) && x.source === 'manual') && cogs.children.some((x) => /Embroidery/.test(x.name)));
+  assert.ok(a.costCoverage.value > 0.8 && a.costCoverage.value < 1, 'some orders contain a product without a cost');
+  assert.equal(a.waterfall.find((s) => s.id === 'refused').amount.kind, 'connect-courier');
+  assert.equal(a.shippingProfitLoss.value, 0);
+  assert.equal(b.waterfall.find((s) => s.id === 'refused').amount.kind, 'courier-confirmed');
+  assert.ok(b.waterfall.find((s) => s.id === 'refused').amount.value > 0);
+  assert.ok(b.shippingProfitLoss.value !== 0);
+  assert.equal(a.revenueStates.find((s) => s.state === 'ASSUMED').amount.kind, 'assumed');
+  assert.ok(b.revenueStates.some((s) => s.state === 'DELIVERED' && s.amount.kind === 'courier-confirmed') && b.revenueStates.some((s) => s.state === 'PENDING_UNVERIFIED'));
+  assert.equal(a.expectedByDay.length, 30);
 });
