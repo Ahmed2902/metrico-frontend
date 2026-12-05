@@ -7,7 +7,7 @@ const screens = [
   ["/app/products/classic", "Products"],
   ["/app/products/classic/inventory", "Inventory"],
   ["/app/orders/classic", "Orders"],
-  ["/app/reports", "Commerce reporting"],
+  ["/app/reports/classic", "Commerce reporting"],
   ["/app/behavior/sessions", "Sessions"],
   ["/app/attribution", "Where purchases come from"],
   ["/app/ads/classic/campaigns", "Campaigns"],

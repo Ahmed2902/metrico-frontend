@@ -76,7 +76,15 @@ export const AREAS: Area[] = [
       { label: "Delivery outcomes", href: "/app/orders?tab=delivery" },
     ],
   },
-  { id: "reports", label: "Reports", href: "/app/reports", icon: "reports", prefixes: ["/app/reports"] },
+  {
+    id: "reports", label: "Reports", href: "/app/reports", icon: "reports", prefixes: ["/app/reports"],
+    children: [
+      { label: "Library", href: "/app/reports" },
+      { label: "Saved views", href: "/app/reports?tab=views" },
+      { label: "Scheduled", href: "/app/reports?tab=scheduled" },
+      { label: "Data quality", href: "/app/reports?tab=quality" },
+    ],
+  },
   {
     id: "connections", label: "Connections", href: "/app/integrations", icon: "integrations", prefixes: ["/app/integrations", "/app/developer"],
     children: [
@@ -117,6 +125,7 @@ export const REAL_ROUTES: Record<string, AreaId> = {
   "/app/orders/classic": "orders",
   "/app/orders/classic/[orderId]": "orders",
   "/app/reports": "reports",
+  "/app/reports/classic": "reports",
   "/app/integrations": "connections",
   "/app/developer/mcp": "connections",
   "/app/settings": "settings",
@@ -152,7 +161,7 @@ export const LEGACY_REDIRECTS: Record<string, string> = {
   "/app/analytics/discounts": "/app/reports",
   "/app/analytics/products": "/app/reports",
   "/app/analytics/inventory": "/app/products?tab=inventory",
-  "/app/reports/briefs": "/app/overview",
+  "/app/reports/briefs": "/app/reports",
   "/app/intelligence": "/app/overview",
   "/app/intelligence/commerce": "/app/overview",
   "/app/intelligence/opportunities": "/app/overview",

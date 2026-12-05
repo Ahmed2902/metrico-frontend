@@ -2,6 +2,7 @@ import type { ValueState } from "@/shared/design-system/value-state";
 import { adSpendOf, contributionOf, costLines, grossOf, inRange, netProfitOf, ordersIn, recognised, refundsOf, revenueOf, totalCosts, courierFeesOf, shippingChargedOf } from "./aggregate";
 import { buildAdvisor } from "./advisor";
 import { buildCustomers } from "./customers";
+import { buildDataQuality, buildLibrary, buildSavedViews, buildSchedules } from "./reports";
 import { buildDelivery, buildOrderDetail, buildOrderList } from "./orders";
 import { buildMoneyTable, buildWaterfall, costCoverage, expectedByDay, revenueStates } from "./money";
 import { buildProductDetail, buildProductRows } from "./products";
@@ -228,6 +229,10 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
       };
       return delay(wrap({ from: w.today, to: w.today }, data));
     },
+    async reportLibrary() { return delay(wrap({ from: w.start, to: w.today }, buildLibrary(w))); },
+    async savedViews() { return delay(wrap({ from: w.start, to: w.today }, buildSavedViews(w))); },
+    async schedules() { return delay(wrap({ from: w.start, to: w.today }, buildSchedules(w))); },
+    async dataQuality() { return delay(wrap({ from: w.start, to: w.today }, buildDataQuality(w))); },
     async connections() {
       const bosta = scenario === "bosta";
       return delay(wrap({ from: w.start, to: w.today }, {
