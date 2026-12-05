@@ -116,10 +116,21 @@ export type ProductDetailData = {
   costBreakdown: { name: string; amount: Num; source: ValueSource | null }[];
   findings: Finding[];
 };
+export type CohortMonth = { retentionPct: number; ltv: number };
+export type CustomerGroup = { label: string; customers: number; revenue: number; aov: number | null; repeatRatePct: Num };
 export type CustomersData = {
   newCustomers: number; returningCustomers: number; ordersFromNew: number; ordersFromReturning: number;
   repeatRatePct: Num; aov: number;
   cohorts: { cohort: string; size: number; revenuePerCustomer: number }[];
+  revenueNew: Num; revenueReturning: Num; aovNew: Num; aovReturning: Num;
+  /** Average days from first to second order. */
+  daysToSecondOrder: Num;
+  /** Says which revenue the cohort table uses: Assumed without a courier, Courier-confirmed with Bosta. */
+  revenueLabel: string;
+  /** Months 0 to 12 after the first order. A month that has not happened yet is null, never 0. */
+  cohortTable: { cohort: string; size: number; months: (CohortMonth | null)[] }[];
+  byChannel: (CustomerGroup & { attributed: boolean })[];
+  byProduct: CustomerGroup[];
 };
 export type CostLine = { category: "COGS" | "Shipping" | "Payment fees" | "Marketing" | "Operations" | "Other"; name: string; amount: number; source: ValueSource | null; sourceLabel?: string };
 export type MoneyData = {

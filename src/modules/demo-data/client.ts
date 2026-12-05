@@ -1,9 +1,10 @@
 import type { ValueState } from "@/shared/design-system/value-state";
 import { adSpendOf, contributionOf, costLines, grossOf, inRange, netProfitOf, ordersIn, recognised, refundsOf, revenueOf, totalCosts, courierFeesOf, shippingChargedOf } from "./aggregate";
 import { buildAdvisor } from "./advisor";
+import { buildCustomers } from "./customers";
 import { buildProductDetail, buildProductRows } from "./products";
 import type { SyncHealth } from "@/modules/business-performance/business-performance.api";
-import type { AdsData, ApiResult, Channel, CustomersData, DailyPoint, DemoClient, DemoMeta, Finding, HomeData, Num, OrdersData, ProductsData, Range, Scenario } from "./types";
+import type { AdsData, ApiResult, Channel, DailyPoint, DemoClient, DemoMeta, Finding, HomeData, Num, OrdersData, ProductsData, Range, Scenario } from "./types";
 import { REGIONS, buildWorld, eachDay, regionOf, type DemoWorld } from "./world";
 
 const ratio = (n: number, d: number): Num => (d > 0 ? { kind: "number", value: n / d } : { kind: "unknown" });
@@ -155,24 +156,7 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
       return delay(wrap(range, buildProductDetail(w, scenario, id, range, related)));
     },
     async customers(range) {
-      const firstOrder = new Map<string, string>();
-      for (const o of w.orders) if (!o.cancelled && !firstOrder.has(o.customer)) firstOrder.set(o.customer, o.date);
-      const orders = ordersIn(w, range).filter((o) => !o.cancelled);
-      const customers = new Set(orders.map((o) => o.customer));
-      const newOnes = new Set([...customers].filter((c) => firstOrder.get(c)! >= range.from));
-      const ordersFromNew = orders.filter((o) => newOnes.has(o.customer)).length;
-      const byCohort = new Map<string, { size: number; revenue: number }>();
-      for (const date of firstOrder.values()) { const key = date.slice(0, 7); byCohort.set(key, { size: (byCohort.get(key)?.size ?? 0) + 1, revenue: 0 }); }
-      for (const o of w.orders) if (!o.cancelled) { const key = firstOrder.get(o.customer)!.slice(0, 7); byCohort.get(key)!.revenue += o.subtotal - o.discount; }
-      const repeaters = [...customers].filter((c) => orders.filter((o) => o.customer === c).length > 1).length;
-      const data: CustomersData = {
-        newCustomers: newOnes.size, returningCustomers: customers.size - newOnes.size,
-        ordersFromNew, ordersFromReturning: orders.length - ordersFromNew,
-        repeatRatePct: ratio(customers.size - newOnes.size + repeaters, customers.size),
-        aov: orders.length ? Math.round(orders.reduce((s, o) => s + o.subtotal - o.discount, 0) / orders.length) : 0,
-        cohorts: [...byCohort.entries()].sort().map(([cohort, v]) => ({ cohort, size: v.size, revenuePerCustomer: Math.round(v.revenue / v.size) })),
-      };
-      return delay(wrap(range, data));
+      return delay(wrap(range, buildCustomers(w, range, scenario === "bosta" ? "courier-confirmed" : "assumed")));
     },
     async money(range) {
       const lines = costLines(w, range);

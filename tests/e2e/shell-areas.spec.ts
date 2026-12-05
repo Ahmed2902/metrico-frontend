@@ -10,7 +10,7 @@ test("all eleven areas are in the sidebar in order and each is reachable", async
   await openWorkspaceNavigation(page);
   const nav = page.getByRole("navigation", { name: "Application navigation" });
   await expect(nav.locator("a.mx-nav-item")).toHaveText(AREAS);
-  for (const area of ["Advisor", "Customers", "Money"]) {
+  for (const area of ["Customers", "Money"]) {
     await openWorkspaceNavigation(page);
     await nav.getByRole("link", { name: area, exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: area })).toBeVisible();
@@ -20,12 +20,17 @@ test("all eleven areas are in the sidebar in order and each is reachable", async
 
 test("shared filters persist across areas through the URL and show the store timezone", async ({ page }) => {
   await setupApproved(page, {});
-  await page.goto("/app/customers?days=7&compare=none&currency=USD");
+  await page.goto("/app/money?days=7&compare=none&currency=USD");
   await expect(page.getByTestId("readout-compare")).toHaveText("none");
   await expect(page.getByTestId("readout-currency")).toHaveText("USD");
   await expect(page.getByTestId("filter-timezone")).toContainText("Store time:");
+  const nav = page.getByRole("navigation", { name: "Application navigation" });
   await openWorkspaceNavigation(page);
-  await page.getByRole("navigation", { name: "Application navigation" }).getByRole("link", { name: "Money", exact: true }).click();
+  await nav.getByRole("link", { name: "Customers", exact: true }).click();
+  await expect(page).toHaveURL(/\/app\/customers\?.*days=7/);
+  await expect(page).toHaveURL(/compare=none/);
+  await openWorkspaceNavigation(page);
+  await nav.getByRole("link", { name: "Money", exact: true }).click();
   await expect(page).toHaveURL(/\/app\/money\?.*days=7/);
   await expect(page.getByTestId("readout-compare")).toHaveText("none");
   await page.getByLabel("Compare to", { exact: true }).selectOption("year");

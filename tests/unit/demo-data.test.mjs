@@ -16,6 +16,7 @@ function load(p) {
     if (id === './types') return {};
     if (id === './sources') return load('src/modules/demo-data/sources.ts');
     if (id === './products') return load('src/modules/demo-data/products.ts');
+    if (id === './customers') return load('src/modules/demo-data/customers.ts');
     if (id.startsWith('@/shared/design-system')) return {};
     throw new Error('unexpected import ' + id);
   };
@@ -120,9 +121,10 @@ test('demo data holds no real personal data: customers are anonymous keys, text 
   const world = load('src/modules/demo-data/world.ts').buildWorld('bosta', TODAY);
   assert.ok(world.orders.every((o) => /^C-\d{5}$/.test(o.customer)));
   const c = createDemoClient('bosta', TODAY);
-  const everything = JSON.stringify([await c.advisor(range), await c.reports(range), await c.settings(), await c.connections(), await c.orders(range)]);
+  const everything = JSON.stringify([await c.advisor(range), await c.reports(range), await c.settings(), await c.connections(), await c.orders(range), await c.customers(range), await c.products(range), await c.regions(range)]);
   assert.ok(!/[\w.+-]+@[\w-]+\.[\w.]+/.test(everything), 'email-like text');
-  assert.ok(!/(?:\+|00)\d{9,}|\b01[0125]\d{8}\b/.test(everything), 'phone-like text');
+  // Digits inside decimals (0.0012345678) are numbers, not phone numbers.
+  assert.ok(!/(?<![\d.])(?:\+|00)\d{9,}|(?<![\d.])01[0125]\d{8}(?![\d])/.test(everything), 'phone-like text');
 });
 
 test('switching one area to live data leaves the others on demo', async () => {
@@ -215,4 +217,35 @@ test('Products: net revenue adds up to Home, missing cost is Unknown (never 0), 
   assert.equal(silkDetail.costBreakdown[0].amount.kind, 'unknown');
   assert.ok(silkDetail.findings.length >= 1);
   assert.equal((await createDemoClient('no-courier', TODAY).productDetail('nope', range)).data, null);
+});
+
+test('Customers: new and returning revenue add up to Home, breakdowns cover every new customer, cohorts never show 0 for months not reached', async () => {
+  for (const scenario of scenarios) {
+    const c = createDemoClient(scenario, TODAY);
+    for (const r of [range, week]) {
+      const [home, cust] = await Promise.all([c.home(r), c.customers(r)]);
+      const d = cust.data;
+      assert.equal(d.revenueNew.value + d.revenueReturning.value, home.data.kpis.revenue.value);
+      assert.equal(d.revenueNew.kind, scenario === 'bosta' ? 'courier-confirmed' : 'assumed');
+      assert.match(d.revenueLabel, scenario === 'bosta' ? /Courier-confirmed/ : /Assumed/);
+      assert.equal(d.byChannel.reduce((s, g) => s + g.customers, 0), d.newCustomers);
+      assert.equal(d.byProduct.reduce((s, g) => s + g.customers, 0), d.newCustomers);
+      assert.ok(d.byChannel.some((g) => g.attributed) && d.byChannel.some((g) => !g.attributed));
+    }
+    const d = (await c.customers(range)).data;
+    assert.ok(d.daysToSecondOrder.kind === 'number' && d.daysToSecondOrder.value > 0);
+    assert.ok(d.aovNew.value > 0 && d.aovReturning.value > 0);
+    assert.ok(d.cohortTable.length >= 4);
+    for (const row of d.cohortTable) {
+      assert.equal(row.months.length, 13);
+      assert.equal(row.months[0].retentionPct, 1, 'month 0 is the whole cohort');
+      const firstNull = row.months.indexOf(null);
+      if (firstNull >= 0) assert.ok(row.months.slice(firstNull).every((m) => m === null), 'months not reached are null, not zero');
+      for (const m of row.months.filter(Boolean)) assert.ok(m.retentionPct >= 0 && m.retentionPct <= 1 && m.ltv >= 0);
+      const ltvs = row.months.filter(Boolean).map((m) => m.ltv);
+      assert.deepEqual([...ltvs].sort((a, b) => a - b), ltvs, 'cumulative LTV never falls');
+    }
+    assert.equal(d.cohortTable.at(-1).months[1], null, 'the newest cohort has not reached month 1');
+  }
+  assert.equal((await createDemoClient('no-courier', TODAY).customers({ from: '2026-12-05', to: '2026-12-05' })).data.daysToSecondOrder.kind, 'unknown');
 });
