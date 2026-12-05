@@ -105,3 +105,11 @@
 .mx-linechart { display: block; }
 .mx-card-link { color: var(--mx-accent-hover); font: 500 var(--mx-text-sm) var(--mx-font); text-decoration: none; }
 .mx-card-link:hover { text-decoration: underline; }
+.mx-table-compact th, .mx-table-compact td { padding-inline: var(--mx-space-2); padding-block: var(--mx-space-2); white-space: normal; overflow-wrap: anywhere; }
+.mx-table-compact { table-layout: auto; }
+.mx-drawer-body { min-inline-size: 0; }
+.mx-evidence { list-style: none; margin: 0; padding: 0; border: 1px solid var(--mx-border); border-radius: var(--mx-radius); }
+.mx-evidence li { display: flex; flex-direction: column; gap: 4px; padding: var(--mx-space-3); border-block-end: 1px solid var(--mx-border); }
+.mx-evidence li:last-child { border-block-end: 0; }
+.mx-evidence-label { color: var(--mx-text-secondary); font: 400 var(--mx-text-sm)/1.4 var(--mx-font); }
+.mx-evidence-value { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--mx-space-2); color: var(--mx-text); font: 600 var(--mx-text-lg) var(--mx-font); font-variant-numeric: tabular-nums; }

@@ -55,3 +55,12 @@ html body .stride-workspace.app-shell .mx-sidebar .stride-v2-sidebar-close { col
 .mx-creative-card dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 .mx-classic-link { margin: 0; text-align: end; font: 400 var(--mx-text-sm) var(--mx-font); }
 .mx-classic-link a { color: var(--mx-text-muted); text-decoration: underline; }
+.mx-finding-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--mx-space-2); }
+.mx-finding-meta { display: flex; flex-wrap: wrap; gap: var(--mx-space-5); margin: var(--mx-space-2) 0; }
+.mx-finding-meta dt { color: var(--mx-text-muted); font: 500 var(--mx-text-xs) var(--mx-font); }
+.mx-finding-meta dd { margin: 2px 0 0; color: var(--mx-text); font: 600 var(--mx-text-base) var(--mx-font); text-transform: capitalize; }
+.mx-finding-meta dd .mx-value { text-transform: none; }
+.mx-finding-next, .mx-finding-reason { margin: 0 0 var(--mx-space-2) !important; color: var(--mx-text) !important; }
+.mx-finding-list li:target { background: var(--mx-accent-soft); }
+.mx-status-box { margin: 0; padding: var(--mx-space-3); border: 1px solid var(--mx-border); border-radius: var(--mx-radius); display: flex; flex-direction: column; gap: var(--mx-space-3); }
+.mx-status-box legend { padding-inline: 4px; font: 600 var(--mx-text-sm) var(--mx-font); }

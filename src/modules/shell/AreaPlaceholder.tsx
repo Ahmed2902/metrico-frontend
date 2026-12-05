@@ -1,12 +1,12 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Badge, Card, DataTable, DsPageHeader, EmptyState, KpiTile, type Column } from "@/shared/design-system/Components";
+import { Card, DataTable, DsPageHeader, EmptyState, KpiTile, type Column } from "@/shared/design-system/Components";
 import { SourceLabel } from "@/shared/design-system/ValueStates";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
-import type { AdvisorData, CostLine, CustomersData, MoneyData } from "@/modules/demo-data/types";
+import type { CostLine, CustomersData, MoneyData } from "@/modules/demo-data/types";
 
 const egp = (n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`;
 const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
@@ -31,29 +31,6 @@ function Status({ loading, error, children }: { loading: boolean; error: string 
   if (error) return <EmptyState title="Could not load this screen" description={error} />;
   if (loading) return <EmptyState title="Loading…" />;
   return <>{children}</>;
-}
-
-export function AdvisorArea() {
-  const { data, loading, error, isDemo } = useAreaData<AdvisorData>("advisor", (c, r) => c.advisor(r));
-  return (
-    <Frame title="Advisor" description="One evidence-backed feed of what needs attention. Advice only, never actions." isDemo={isDemo}>
-      <Status loading={loading} error={error}>
-        {data ? (
-          <Card title="What needs attention" padded={false}>
-            <ul className="mx-finding-list">
-              {data.findings.map((f) => (
-                <li key={f.id}>
-                  <div><Badge tone={f.severity === "high" ? "danger" : f.severity === "medium" ? "warning" : "neutral"}>{f.severity}</Badge> <strong>{f.title}</strong></div>
-                  <p>{f.evidence}</p>
-                  <p className="mx-finding-advice">{f.suggestion}</p>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        ) : null}
-      </Status>
-    </Frame>
-  );
 }
 
 export function MoneyArea() {

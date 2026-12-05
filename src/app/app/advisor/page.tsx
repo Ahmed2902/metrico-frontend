@@ -1,7 +1,7 @@
-import { AdvisorArea } from "@/modules/shell/AreaPlaceholder";
+import { AdvisorScreen } from "@/modules/advisor/AdvisorScreen";
 
 export const metadata = { title: "Advisor" };
 
 export default function Page() {
-  return <AdvisorArea />;
+  return <AdvisorScreen />;
 }
