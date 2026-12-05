@@ -90,7 +90,7 @@ test("inventory keeps stock forecasts inline and preserves locations", async ({
   page.on("request", (r) => requests.push(r.url()));
   await setupApproved(page);
   await page.goto("/app/products/classic/inventory");
-  await expect(page).toHaveURL(/app\/inventory$/);
+  await expect(page).toHaveURL(/app\/products\/classic\/inventory$/);
   await expect(
     page.getByRole("heading", { name: "Inventory", exact: true }),
   ).toBeVisible();

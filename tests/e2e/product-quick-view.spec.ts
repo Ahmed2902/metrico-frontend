@@ -20,7 +20,7 @@ test("quick view opens full product details and restores focus when dismissed", 
   await expect(opener).toBeFocused();
   await opener.click();
   await dialog.getByRole("link", { name: /Open full product details/ }).click();
-  await expect(page).toHaveURL(/app\/products\/product_1/);
+  await expect(page).toHaveURL(/app\/products\/classic\/product_1/);
   await expect(
     page.getByRole("region", { name: "Variants", exact: true }),
   ).toContainText("$720.00");
