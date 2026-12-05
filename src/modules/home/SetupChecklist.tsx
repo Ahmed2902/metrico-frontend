@@ -14,7 +14,7 @@ export function SetupChecklist() {
   const params = useSearchParams();
   const { data, scenario } = useAreaData<SetupChecklistData>("home", (c) => c.setupChecklist());
   const [skipped, setSkipped] = useLocalState<string[]>(`metrico:setup-skipped:${scenario}`, []);
-  const [open, setOpen] = useLocalState<boolean>("metrico:setup-open", true);
+  const [open, setOpen] = useLocalState<boolean>("metrico:setup-open", false);
   if (!data) return null;
   const progress = setupProgress(data.steps, skipped);
   if (progress.complete) return null;
@@ -33,6 +33,10 @@ export function SetupChecklist() {
         <div className="mx-setup-bar" role="progressbar" aria-label="Setup progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-valuetext={`${pct}% complete`}>
           <span style={{ inlineSize: `${pct}%` }} />
         </div>
+        {!open ? (() => {
+          const next = data.steps.find((st) => effectiveStatus(st, skipped) === "todo");
+          return next ? <p className="mx-setup-next">Next: <Link className="mx-card-link" href={carryFilters(next.href, params)}>{next.title}</Link></p> : null;
+        })() : null}
         {open ? (
           <ol id={bodyId} className="mx-setup-list">
             {data.steps.map((step) => {

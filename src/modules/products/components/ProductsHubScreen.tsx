@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Button, Card, DataTable, DsPageHeader, Drawer, EmptyState, KpiTile, SourceLabel, Tabs, Value, type Column } from "@/shared/design-system";
+import { Badge, BarList, Button, Card, DataTable, DsPageHeader, Drawer, EmptyState, KpiTile, ProductImage, SourceLabel, StatusDot, Tabs, Value, type Column } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import type { AdvisorData, ProductDetailData, ProductRow, ProductsData } from "@/modules/demo-data/types";
@@ -64,7 +64,7 @@ export function ProductsHubScreen() {
   });
 
   const performance: Column<ProductRow>[] = [
-    { key: "t", header: "Product", render: (p) => <button type="button" className="mx-link-button" onClick={() => update({ productId: p.id })}>{p.title}</button> },
+    { key: "t", header: "Product", render: (p) => <span className="mx-pcell"><ProductImage productId={p.id} title={p.title} size="sm" /><button type="button" className="mx-link-button" onClick={() => update({ productId: p.id })}>{p.title}</button></span> },
     { key: "n", header: "Net revenue", align: "end", render: (p) => <Value state={p.netRevenue} format={egp} /> },
     { key: "u", header: "Units", align: "end", render: (p) => p.unitsSold },
     { key: "c", header: "COGS", align: "end", render: (p) => (p.cogs.kind === "unknown" ? <span><Value state={p.cogs} /> <AddCost /></span> : <Value state={p.cogs} format={egp} />) },
@@ -73,9 +73,9 @@ export function ProductsHubScreen() {
     { key: "r", header: "Return rate", align: "end", render: (p) => <Value state={p.returnRate} format={pct} /> },
   ];
   const inventory: Column<ProductRow>[] = [
-    { key: "t", header: "Product", render: (p) => <button type="button" className="mx-link-button" onClick={() => update({ productId: p.id })}>{p.title}</button> },
+    { key: "t", header: "Product", render: (p) => <span className="mx-pcell"><ProductImage productId={p.id} title={p.title} size="sm" /><button type="button" className="mx-link-button" onClick={() => update({ productId: p.id })}>{p.title}</button></span> },
     { key: "s", header: "Stock on hand", align: "end", render: (p) => <Value state={p.stock} format={units} /> },
-    { key: "d", header: "Days of cover", align: "end", render: (p) => <Value state={p.daysOfCover} format={days} /> },
+    { key: "d", header: "Days of cover", align: "end", render: (p) => <span className="mx-cover"><Value state={p.daysOfCover} format={days} />{"value" in p.daysOfCover && typeof p.daysOfCover.value === "number" ? <span className="mx-cover-bar" aria-hidden="true"><span data-level={p.daysOfCover.value < 14 ? "low" : p.daysOfCover.value < 30 ? "mid" : "ok"} style={{ inlineSize: `${Math.min(100, Math.round(((p.daysOfCover.value as number) / 60) * 100))}%` }} /></span> : null}</span> },
     { key: "o", header: "Stock-out date", align: "end", render: (p) => <Value state={p.stockOutDate} format={(d) => formatStoreDate(d, timeZone)} /> },
     { key: "p", header: "Reorder point", align: "end", render: (p) => <Value state={p.reorderPoint} format={units} /> },
     { key: "v", header: "Stock value", align: "end", render: (p) => (p.stockValue.kind === "unknown" && p.cogs.kind === "unknown" ? <span><Value state={p.stockValue} /> <AddCost /></span> : <Value state={p.stockValue} format={egp} />) },
@@ -95,12 +95,13 @@ export function ProductsHubScreen() {
               id: "performance", label: "Performance",
               content: (
                 <div className="mx-stack">
+                  <TopProducts rows={rows} />
                   <Card title="Product performance" padded={false}><DataTable caption="Product performance" rows={rows} rowKey={(p) => p.id} columns={performance} /></Card>
                   <p className="mx-note">Mapped ad spend is shared by each product&apos;s part of paid orders, so it is Estimated. {rows.some((p) => p.returnRate.kind === "courier-confirmed") ? "Return rate counts Courier-confirmed returns and refusals." : "Return rate comes from Shopify refunds; connect a courier for confirmed returns and refusals."}</p>
                 </div>
               ),
             },
-            { id: "inventory", label: "Inventory", content: <Card title="Inventory" padded={false}><DataTable caption="Inventory" rows={rows} rowKey={(p) => p.id} columns={inventory} /></Card> },
+            { id: "inventory", label: "Inventory", content: <div className="mx-stack"><LowStock rows={rows} onOpen={(id) => update({ productId: id })} /><Card title="Inventory" padded={false}><DataTable caption="Inventory" rows={rows} rowKey={(p) => p.id} columns={inventory} /></Card></div> },
             {
               id: "recommendations", label: "Recommendations",
               content: findings.length === 0 ? <EmptyState title="No product recommendations" description="Product findings from the Advisor appear here." /> : (
@@ -128,6 +129,54 @@ export function ProductsHubScreen() {
   );
 }
 
+const numberOf = (n: { kind: string; value?: number | null }) => (typeof n.value === "number" ? n.value : null);
+
+/** Top products by contribution, each with its picture. Unknown contributions are listed after, never drawn as zero. */
+function TopProducts({ rows }: { rows: ProductRow[] }) {
+  const known = rows.filter((p) => numberOf(p.contribution) !== null).sort((a, b) => numberOf(b.contribution)! - numberOf(a.contribution)!).slice(0, 6);
+  const unknown = rows.filter((p) => numberOf(p.contribution) === null);
+  return (
+    <div className="mx-grid mx-grid-2">
+      <Card title="Top products by contribution">
+        <BarList
+          ariaLabel="Top products by contribution"
+          items={known.map((p) => ({ key: p.id, label: p.title, value: Math.max(0, numberOf(p.contribution)!), display: egp(numberOf(p.contribution)!), leading: <ProductImage productId={p.id} title={p.title} size="sm" />, sub: `${p.unitsSold} units · net revenue ${"value" in p.netRevenue && typeof p.netRevenue.value === "number" ? egp(p.netRevenue.value) : "Unknown"}` }))}
+        />
+      </Card>
+      <Card title="Needs a cost to show profit">
+        {unknown.length === 0 ? <p className="mx-note">Every product has a cost.</p> : (
+          <ul className="mx-plain">
+            {unknown.map((p) => (
+              <li key={p.id} className="mx-row"><ProductImage productId={p.id} title={p.title} size="md" /><span><strong>{p.title}</strong><br /><span className="mx-note">Contribution is Unknown</span></span><AddCost /></li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+/** Products that run out within two weeks, as cards. */
+function LowStock({ rows, onOpen }: { rows: ProductRow[]; onOpen: (id: string) => void }) {
+  const low = rows.filter((p) => numberOf(p.daysOfCover) !== null && numberOf(p.daysOfCover)! < 21).sort((a, b) => numberOf(a.daysOfCover)! - numberOf(b.daysOfCover)!);
+  if (low.length === 0) return null;
+  return (
+    <Card title="Running low">
+      <ul className="mx-lowstock">
+        {low.map((p) => (
+          <li key={p.id}>
+            <button type="button" className="mx-lowstock-card" onClick={() => onOpen(p.id)} aria-label={`Open ${p.title}: ${Math.round(numberOf(p.daysOfCover)!)} days of cover`}>
+              <ProductImage productId={p.id} title={p.title} size="lg" />
+              <strong>{p.title}</strong>
+              <span><StatusDot tone={numberOf(p.daysOfCover)! < 14 ? "danger" : "warning"} /> {Math.round(numberOf(p.daysOfCover)!)} days of cover</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
 function ProductDetail({ id, leadTimes, onLeadTime, link }: { id: string; leadTimes: LeadTimes; onLeadTime: (id: string, next: { leadTimeDays: number; safetyBufferDays: number }) => void; link: (href: string) => string }) {
   const { data, loading } = useAreaData<ProductDetailData | null>("products", (c, r) => c.productDetail(id, r));
   const [lead, setLead] = useState<string>("");
@@ -143,7 +192,13 @@ function ProductDetail({ id, leadTimes, onLeadTime, link }: { id: string; leadTi
   const valid = Number.isInteger(Number(lead)) && Number(lead) >= 0 && Number(lead) <= 365 && Number.isInteger(Number(buffer)) && Number(buffer) >= 0 && Number(buffer) <= 365;
   return (
     <div className="mx-stack" data-testid="product-drawer">
-      <h3 className="mx-section-title" style={{ margin: 0 }}>{base.title}</h3>
+      <div className="mx-product-hero">
+        <ProductImage productId={base.id} title={base.title} size="xl" />
+        <div>
+          <h3 className="mx-section-title" style={{ margin: 0 }}>{base.title}</h3>
+          <p className="mx-note" style={{ margin: "4px 0 0" }}>{base.unitsSold} units sold in this period</p>
+        </div>
+      </div>
       <div className="mx-grid">
         <KpiTile label="Net revenue" state={base.netRevenue} format={egp} />
         <KpiTile label="Contribution" state={base.contribution} format={egp} hint={base.contribution.kind === "unknown" ? "Add a cost to see it" : undefined} />

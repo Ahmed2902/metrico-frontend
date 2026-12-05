@@ -12,6 +12,10 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await expect(home.getByTestId("preview-data-badge")).toBeVisible();
     const card = home.getByTestId("setup-checklist");
     await expect(card).toBeVisible();
+    // Collapsed by default so the dashboard stays on screen: the next step is still shown.
+    await expect(card.locator("li.mx-setup-step")).toHaveCount(0);
+    await expect(card.getByText("Next:")).toBeVisible();
+    await page.getByRole("button", { name: "Show checklist" }).click();
     await expect(card.locator("li.mx-setup-step")).toHaveCount(8);
     for (const id of STEPS) await expect(card.locator(`li[data-step="${id}"]`)).toBeVisible();
     // Half-finished: some done, some still to do.
@@ -36,6 +40,7 @@ test("Setup checklist: skip, undo, collapse, and hide once complete", async ({ p
   await page.getByLabel("Demo scenario").selectOption("bosta");
   const card = page.getByTestId("setup-checklist");
   const progress = card.getByRole("progressbar", { name: "Setup progress" });
+  await page.getByRole("button", { name: "Show checklist" }).click();
   const before = Number(await progress.getAttribute("aria-valuenow"));
   // Done steps cannot be skipped; to-do steps can.
   await expect(card.locator('li[data-step="shopify"]').getByRole("button", { name: /^Skip/ })).toHaveCount(0);

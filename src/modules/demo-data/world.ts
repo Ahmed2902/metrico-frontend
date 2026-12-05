@@ -16,7 +16,7 @@ export type DemoOrder = {
 };
 export type AdDay = { date: string; campaignId: string; spend: number; clicks: number; impressions: number; purchases: number; reportedRevenue: number };
 export type Campaign = { id: string; name: string; channel: Channel; baseSpend: number; roas: number };
-export type Creative = { id: string; campaignId: string; name: string; channel: Channel; share: number; frequency: number; ctrChangePct: number };
+export type Creative = { id: string; campaignId: string; /** Product the ad shows. */ productId: string; video: boolean; name: string; channel: Channel; share: number; frequency: number; ctrChangePct: number };
 export type DemoWorld = {
   scenario: Scenario; today: string; start: string;
   products: Product[]; orders: DemoOrder[]; campaigns: Campaign[]; adDays: AdDay[]; creatives: Creative[];
@@ -81,18 +81,18 @@ const CAMPAIGNS: Campaign[] = [
 ];
 
 const CREATIVES: Creative[] = [
-  { id: "cr-1", campaignId: "c-meta-prospecting", name: "Linen shirt, studio loop", channel: "meta", share: 0.4, frequency: 4.6, ctrChangePct: -38 },
-  { id: "cr-2", campaignId: "c-meta-prospecting", name: "Tote unboxing", channel: "meta", share: 0.35, frequency: 2.1, ctrChangePct: 6 },
-  { id: "cr-3", campaignId: "c-meta-prospecting", name: "Summer lookbook", channel: "meta", share: 0.25, frequency: 3.8, ctrChangePct: -27 },
-  { id: "cr-4", campaignId: "c-meta-retarget", name: "Cart reminder carousel", channel: "meta", share: 0.6, frequency: 3.2, ctrChangePct: -9 },
-  { id: "cr-5", campaignId: "c-meta-retarget", name: "Free shipping banner", channel: "meta", share: 0.4, frequency: 1.9, ctrChangePct: 12 },
-  { id: "cr-6", campaignId: "c-meta-catalog", name: "Dynamic catalog", channel: "meta", share: 1, frequency: 2.4, ctrChangePct: -3 },
-  { id: "cr-7", campaignId: "c-tiktok-ugc", name: "UGC: try-on haul", channel: "tiktok", share: 0.5, frequency: 2.9, ctrChangePct: 18 },
-  { id: "cr-8", campaignId: "c-tiktok-ugc", name: "UGC: styling tips", channel: "tiktok", share: 0.5, frequency: 4.2, ctrChangePct: -31 },
-  { id: "cr-9", campaignId: "c-tiktok-spark", name: "Creator spotlight", channel: "tiktok", share: 1, frequency: 1.7, ctrChangePct: 22 },
-  { id: "cr-10", campaignId: "c-google-search", name: "Brand search ads", channel: "google", share: 1, frequency: 1.2, ctrChangePct: 1 },
-  { id: "cr-11", campaignId: "c-google-shopping", name: "Shopping feed A", channel: "google", share: 0.6, frequency: 1.5, ctrChangePct: 4 },
-  { id: "cr-12", campaignId: "c-google-shopping", name: "Shopping feed B", channel: "google", share: 0.4, frequency: 1.4, ctrChangePct: -2 },
+  { id: "cr-1", productId: "p-linen-shirt", video: true, campaignId: "c-meta-prospecting", name: "Linen shirt, studio loop", channel: "meta", share: 0.4, frequency: 4.6, ctrChangePct: -38 },
+  { id: "cr-2", productId: "p-canvas-tote", video: true, campaignId: "c-meta-prospecting", name: "Tote unboxing", channel: "meta", share: 0.35, frequency: 2.1, ctrChangePct: 6 },
+  { id: "cr-3", productId: "p-sun-hat", video: false, campaignId: "c-meta-prospecting", name: "Summer lookbook", channel: "meta", share: 0.25, frequency: 3.8, ctrChangePct: -27 },
+  { id: "cr-4", productId: "p-sneakers", video: false, campaignId: "c-meta-retarget", name: "Cart reminder carousel", channel: "meta", share: 0.6, frequency: 3.2, ctrChangePct: -9 },
+  { id: "cr-5", productId: "p-backpack", video: false, campaignId: "c-meta-retarget", name: "Free shipping banner", channel: "meta", share: 0.4, frequency: 1.9, ctrChangePct: 12 },
+  { id: "cr-6", productId: "p-cotton-tee", video: false, campaignId: "c-meta-catalog", name: "Dynamic catalog", channel: "meta", share: 1, frequency: 2.4, ctrChangePct: -3 },
+  { id: "cr-7", productId: "p-denim-jacket", video: true, campaignId: "c-tiktok-ugc", name: "UGC: try-on haul", channel: "tiktok", share: 0.5, frequency: 2.9, ctrChangePct: 18 },
+  { id: "cr-8", productId: "p-wool-scarf", video: true, campaignId: "c-tiktok-ugc", name: "UGC: styling tips", channel: "tiktok", share: 0.5, frequency: 4.2, ctrChangePct: -31 },
+  { id: "cr-9", productId: "p-sneakers", video: true, campaignId: "c-tiktok-spark", name: "Creator spotlight", channel: "tiktok", share: 1, frequency: 1.7, ctrChangePct: 22 },
+  { id: "cr-10", productId: "p-linen-shirt", video: false, campaignId: "c-google-search", name: "Brand search ads", channel: "google", share: 1, frequency: 1.2, ctrChangePct: 1 },
+  { id: "cr-11", productId: "p-leather-belt", video: false, campaignId: "c-google-shopping", name: "Shopping feed A", channel: "google", share: 0.6, frequency: 1.5, ctrChangePct: 4 },
+  { id: "cr-12", productId: "p-wallet", video: false, campaignId: "c-google-shopping", name: "Shopping feed B", channel: "google", share: 0.4, frequency: 1.4, ctrChangePct: -2 },
 ];
 
 const SOURCES: [DemoOrder["source"], number][] = [["meta", 0.34], ["organic", 0.24], ["direct", 0.14], ["google", 0.14], ["tiktok", 0.1], ["meta", 0.04]];
