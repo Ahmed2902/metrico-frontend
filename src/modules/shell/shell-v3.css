@@ -43,3 +43,15 @@ html body .stride-workspace.app-shell .mx-sidebar .stride-v2-sidebar-close { col
 .mx-finding-list li:last-child { border-block-end: 0; }
 .mx-finding-list p { margin: 4px 0 0; color: var(--mx-text-secondary); }
 .mx-finding-list .mx-finding-advice { color: var(--mx-text); font-weight: 500; }
+.mx-finding-link { color: inherit; text-decoration: none; }
+.mx-finding-link:hover strong { text-decoration: underline; }
+.mx-creative-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--mx-space-3); grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.mx-creative-card { display: flex; flex-direction: column; gap: 6px; block-size: 100%; padding: var(--mx-space-3); border: 1px solid var(--mx-border); border-radius: var(--mx-radius); color: var(--mx-text); text-decoration: none; font: 400 var(--mx-text-base)/1.4 var(--mx-font); }
+.mx-creative-card:hover { border-color: var(--mx-border-strong); }
+.mx-creative-card:focus-visible { outline: 2px solid var(--mx-focus); outline-offset: 2px; }
+.mx-creative-card .mx-creative-meta { color: var(--mx-text-muted); font-size: var(--mx-text-sm); }
+.mx-creative-card dl { display: flex; gap: var(--mx-space-4); margin: 0; }
+.mx-creative-card dt { color: var(--mx-text-muted); font-size: var(--mx-text-xs); }
+.mx-creative-card dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.mx-classic-link { margin: 0; text-align: end; font: 400 var(--mx-text-sm) var(--mx-font); }
+.mx-classic-link a { color: var(--mx-text-muted); text-decoration: underline; }

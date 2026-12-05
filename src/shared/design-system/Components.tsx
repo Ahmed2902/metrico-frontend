@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { PreviewDataBadge, Value } from "./ValueStates";
 import type { ValueState } from "./value-state";
@@ -31,15 +32,19 @@ export function Card({ title, actions, children, padded = true }: { title?: Reac
   );
 }
 
-export function KpiTile<T extends number | string = number>({ label, state, format, hint, delta }: { label: string; state: ValueState<T>; format?: (value: T) => string; hint?: ReactNode; delta?: { text: string; direction: "up" | "down" | "flat" } }) {
-  return (
-    <div className="mx-kpi">
+export function KpiTile<T extends number | string = number>({ label, state, format, hint, delta, href }: { label: string; state: ValueState<T>; format?: (value: T) => string; hint?: ReactNode; delta?: { text: string; direction: "up" | "down" | "flat"; /** Neither direction is good or bad (for example ad spend). */ neutral?: boolean }; href?: string }) {
+  const body = (
+    <>
       <span className="mx-kpi-label">{label}</span>
       <strong className="mx-kpi-value"><Value state={state} format={format} /></strong>
-      {delta ? <span className="mx-kpi-delta" data-direction={delta.direction}>{delta.direction === "up" ? "▲ " : delta.direction === "down" ? "▼ " : "– "}{delta.text}</span> : null}
+      {delta ? <span className="mx-kpi-delta" data-direction={delta.neutral ? "neutral" : delta.direction}>{delta.direction === "up" ? "▲ " : delta.direction === "down" ? "▼ " : "– "}{delta.text}</span> : null}
       {hint ? <span className="mx-kpi-hint">{hint}</span> : null}
-    </div>
+    </>
   );
+  // A tile that links must not nest the "Connect a courier" link, so linked tiles wrap the card and the prompt stays plain text.
+  return href && state.kind !== "connect-courier"
+    ? <Link className="mx-kpi mx-kpi-link" href={href}>{body}</Link>
+    : <div className="mx-kpi">{body}</div>;
 }
 
 export type Column<Row> = { key: string; header: string; align?: "start" | "end"; render: (row: Row) => ReactNode };
@@ -96,5 +101,47 @@ export function ChartFrame({ title, summary, legend, children }: { title: string
       <div className="mx-chart-plot" role="img" aria-label={summary}>{children}</div>
       <p className="mx-visually-hidden">{summary}</p>
     </figure>
+  );
+}
+
+export type LineSeries = { name: string; color: string; dash?: string; values: number[] };
+
+/** Multi-series line chart in plain SVG. Series differ by dash as well as colour; a text summary is attached for screen readers. */
+export function LineChart({ labels, series, format, height = 220 }: { labels: string[]; series: LineSeries[]; format: (value: number) => string; height?: number }) {
+  const width = 640;
+  const pad = { top: 12, right: 12, bottom: 24, left: 52 };
+  const all = series.flatMap((s) => s.values);
+  const min = Math.min(0, ...all);
+  const max = Math.max(1, ...all);
+  const x = (i: number) => pad.left + (labels.length <= 1 ? 0 : (i / (labels.length - 1)) * (width - pad.left - pad.right));
+  const y = (v: number) => pad.top + (1 - (v - min) / (max - min || 1)) * (height - pad.top - pad.bottom);
+  const ticks = [min, min + (max - min) / 2, max];
+  return (
+    <svg viewBox={`0 0 ${width} ${height}`} width="100%" height={height} preserveAspectRatio="none" aria-hidden="true" className="mx-linechart">
+      {ticks.map((t) => (
+        <g key={t}>
+          <line x1={pad.left} x2={width - pad.right} y1={y(t)} y2={y(t)} stroke="var(--mx-chart-grid)" vectorEffect="non-scaling-stroke" />
+          <text x={pad.left - 6} y={y(t) + 4} textAnchor="end" fontSize="11" fill="var(--mx-text-muted)">{format(t)}</text>
+        </g>
+      ))}
+      {labels.length ? <text x={pad.left} y={height - 6} fontSize="11" fill="var(--mx-text-muted)">{labels[0]}</text> : null}
+      {labels.length > 1 ? <text x={width - pad.right} y={height - 6} textAnchor="end" fontSize="11" fill="var(--mx-text-muted)">{labels[labels.length - 1]}</text> : null}
+      {series.map((s) => (
+        <polyline key={s.name} fill="none" stroke={s.color} strokeWidth="2.25" strokeDasharray={s.dash} strokeLinejoin="round" vectorEffect="non-scaling-stroke" points={s.values.map((v, i) => `${x(i)},${y(v)}`).join(" ")} />
+      ))}
+    </svg>
+  );
+}
+
+export function ChartLegend({ series }: { series: LineSeries[] }) {
+  return (
+    <>
+      {series.map((s) => (
+        <span key={s.name}>
+          <svg width="22" height="8" aria-hidden="true" style={{ marginInlineEnd: 6 }}><line x1="0" x2="22" y1="4" y2="4" stroke={s.color} strokeWidth="2.5" strokeDasharray={s.dash} /></svg>
+          {s.name}
+        </span>
+      ))}
+    </>
   );
 }

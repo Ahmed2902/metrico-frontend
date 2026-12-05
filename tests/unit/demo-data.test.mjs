@@ -141,3 +141,28 @@ test('customer aggregates: new plus returning equals distinct customers; repeat 
   assert.equal(d.repeatRatePct.kind, 'number');
   assert.ok(d.repeatRatePct.value > 0 && d.repeatRatePct.value <= 1);
 });
+
+test('Home: contribution excludes fixed costs, delivery KPIs follow the courier rule, sync health loads', async () => {
+  for (const scenario of scenarios) {
+    const c = createDemoClient(scenario, TODAY);
+    const home = (await c.home(range)).data;
+    const money = (await c.money(range)).data;
+    const fixed = money.costs.filter((l) => l.category === 'Operations' || l.category === 'Other').reduce((s, l) => s + l.amount, 0);
+    assert.equal(Math.round(home.kpis.contribution.value), Math.round(money.netProfit.value + fixed));
+    assert.equal(home.daily.length, 30);
+    assert.ok(Math.abs(home.daily.reduce((s, d) => s + d.profit, 0) - home.kpis.contribution.value) <= home.daily.length);
+    assert.ok(home.topFindings.length >= 3 && home.topFindings.length <= 5);
+    if (scenario === 'bosta') {
+      assert.equal(home.delivery.deliveryRate.kind, 'courier-confirmed');
+      assert.equal(home.delivery.delivered.kind, 'courier-confirmed');
+    } else {
+      assert.equal(home.delivery.deliveryRate.kind, 'connect-courier');
+      assert.equal(home.delivery.refused.kind, 'connect-courier');
+    }
+    const health = (await c.syncHealth()).data;
+    assert.equal(health.alertCount, health.integrations.reduce((s, i) => s + i.alerts.length, 0));
+    const ads = (await c.ads({ from: '2026-11-28', to: '2026-12-04' })).data;
+    assert.ok(ads.topCreativesOfTheWeek.length >= 3 && ads.topCreativesOfTheWeek.length <= 5);
+    assert.ok(ads.topCreativesOfTheWeek.every((x) => typeof x.purchases === 'number' && typeof x.fatigued === 'boolean'));
+  }
+});
