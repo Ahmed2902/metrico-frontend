@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { Fragment, useState } from "react";
 import { Card, ChartFrame, ChartLegend, DsPageHeader, EmptyState, KpiTile, LineChart, SourceLabel, Tabs, Value, type LineSeries } from "@/shared/design-system";
@@ -8,7 +7,6 @@ import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import type { Granularity, MoneyData, MoneyRow, WaterfallStep } from "@/modules/demo-data/types";
 import { STATE_HELP, STATE_LABEL } from "@/modules/business-performance/business-performance.model";
-import { carryFilters } from "@/shared/filters/shared-filters";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { formatStoreDate } from "@/shared/lib/store-time";
 
@@ -166,7 +164,6 @@ export function MoneyScreen() {
                   >
                     <LineChart labels={data.expectedByDay.map((d) => formatStoreDate(d.date, timeZone, { month: "short", day: "numeric" }))} series={series} format={(n) => (n >= 1000 ? `${Math.round(n / 1000)}k` : String(Math.round(n)))} />
                   </ChartFrame>
-                  <p className="mx-classic-link"><Link href={carryFilters("/app/money/classic", params)}>Open the classic Business performance page with live store data</Link></p>
                 </div>
               ),
             },

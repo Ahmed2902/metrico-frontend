@@ -190,7 +190,6 @@ export function ReportsHubScreen() {
           },
         ]}
       />
-      <p className="mx-classic-link"><Link href={link("/app/reports/classic")}>Open the classic commerce reporting page with live store data</Link></p>
     </div>
   );
 }

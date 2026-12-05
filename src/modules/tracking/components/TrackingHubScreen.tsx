@@ -134,7 +134,6 @@ export function TrackingHubScreen() {
           ]}
         />
       )}
-      <p className="mx-classic-link"><Link href={link("/app/tracking/classic/sessions")}>Open the classic storefront sessions with live data</Link></p>
       <Drawer open={sessionId !== null} onClose={() => update({ sessionId: null })} title={sessionId ? `Session ${sessionId}` : "Session"}>
         {sessionId ? <SessionDrawer id={sessionId} timeZone={timeZone} link={link} /> : null}
       </Drawer>
@@ -166,7 +165,7 @@ function PlatformCard({ p }: { p: PlatformDelivery }) {
 function SessionDrawer({ id, timeZone, link }: { id: string; timeZone: string; link: (h: string) => string }) {
   const { data, loading } = useAreaData<SessionDetail | null>("tracking", (c, r) => c.sessionDetail(r, id));
   if (loading) return <EmptyState title="Loading…" />;
-  if (!data) return <EmptyState title="This session is not in the demo data" description="Live sessions are on the classic page." action={<Link className="mx-card-link" href={link(`/app/tracking/classic/sessions/${encodeURIComponent(id)}`)}>Open the classic session page</Link>} />;
+  if (!data) return <EmptyState title="This session is not in the demo data" description="Open the storefront funnel to pick a session." action={<Link className="mx-card-link" href={link("/app/tracking?tab=funnel")}>Back to the funnel</Link>} />;
   return (
     <div className="mx-stack" data-testid="session-drawer">
       <dl className="mx-finding-meta">

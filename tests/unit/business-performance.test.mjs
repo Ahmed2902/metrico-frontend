@@ -107,51 +107,9 @@ test('sync health view lists alerts and shows Supabase usage as Unknown', () => 
   assert.match(html, /Database and storage usage: Unknown/);
 });
 
-const { BusinessPerformanceView } = load('src/modules/business-performance/components/BusinessPerformanceScreen.tsx', {
-  react: React,
-  '@/modules/session/SessionProvider': { useSession: () => ({}) },
-  '@/shared/components/ui/PageHeader': { PageHeader: () => null },
-  '@/shared/components/ui/StatePanel': { StatePanel: ({ title }) => React.createElement('section', {}, title) },
-  '@/shared/hooks/useApiResource': { useApiResource: () => ({}) },
-  '@/shared/lib/format': { formatDate: (v) => String(v), formatMoney: (a, c) => `${c} ${a}`, formatNumber: (n) => String(n) },
-  '../business-performance.api': {},
-  '../business-performance.model': model,
-  '../business-performance.module.css': new Proxy({}, { get: (_t, k) => String(k) }),
-  './SyncHealthPanel': { SyncHealthPanel: () => null },
-});
-
-test('view shows Assumed revenue and the assumed-basis note', () => {
-  const html = renderToStaticMarkup(React.createElement(BusinessPerformanceView, { data: base() }));
-  assert.match(html, /Expected revenue/);
-  assert.match(html, /USD 150/);
-  assert.match(html, /Assumed from Shopify order dates/);
-  assert.match(html, /View as table/);
-});
-
-test('view shows Unknown when every amount is missing', () => {
-  const data = base();
-  data.revenue = { byState: { ASSUMED: { orders: 2, amount: 0, unknownAmountOrders: 2 } }, expected: { amount: 0, unknownAmountOrders: 2 } };
-  const html = renderToStaticMarkup(React.createElement(BusinessPerformanceView, { data }));
-  assert.match(html, /Unknown/);
-  assert.doesNotMatch(html, /USD 0/);
-});
-
-test('view shows an empty state with no orders instead of zeros', () => {
-  const data = base();
-  data.orders = { total: 0, demandEligible: 0, demandUnknown: 0, excludedTest: 0, otherCurrency: 0 };
-  const html = renderToStaticMarkup(React.createElement(BusinessPerformanceView, { data }));
-  assert.match(html, /No orders in this period/);
-});
-
 test('a day with only missing amounts reads Unknown, not zero', () => {
   assert.equal(model.readDay({ date: 'd', amount: 0, unknownOrders: 2, orders: 2 }, money).text, 'Unknown');
   assert.equal(model.readDay({ date: 'd', amount: 0, unknownOrders: 0, orders: 0 }, money).text, '$0');
   assert.equal(model.readDay({ date: 'd', amount: 50, unknownOrders: 1, orders: 2 }, money).text, '$50');
 });
 
-test('daily table shows Unknown for a day whose amounts are all missing', () => {
-  const data = base();
-  data.series.cohort = [{ date: '2026-11-02', byState: { ASSUMED: { orders: 1, amount: 0, unknownAmountOrders: 1 } }, expectedAmount: 0, expectedUnknownAmountOrders: 1 }];
-  const html = renderToStaticMarkup(React.createElement(BusinessPerformanceView, { data }));
-  assert.match(html, /<td>Unknown<\/td>/);
-});
