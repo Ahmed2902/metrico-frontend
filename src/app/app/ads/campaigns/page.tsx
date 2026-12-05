@@ -1,2 +1,11 @@
-import { MarketingCampaigns } from "@/modules/ads/components/MarketingCampaigns";
-export default function Page() { return <MarketingCampaigns />; }
+import {
+  redirectWorkspace,
+  type WorkspaceSearch,
+} from "@/shared/lib/workspace-redirect";
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: WorkspaceSearch;
+}) {
+  return redirectWorkspace("/app/ads", searchParams, { tab: "campaigns" });
+}

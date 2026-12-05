@@ -1,2 +1,11 @@
-import { MarketingAdsLibrary } from "@/modules/ads/components/MarketingAdsLibrary";
-export default function Page() { return <MarketingAdsLibrary />; }
+import {
+  redirectWorkspace,
+  type WorkspaceSearch,
+} from "@/shared/lib/workspace-redirect";
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: WorkspaceSearch;
+}) {
+  return redirectWorkspace("/app/ads", searchParams, { tab: "creatives" });
+}

@@ -4,8 +4,10 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 export type TabItem = { id: string; label: string; content: ReactNode };
 
-export function Tabs({ tabs, initial }: { tabs: TabItem[]; initial?: string }) {
-  const [active, setActive] = useState(initial ?? tabs[0]?.id);
+export function Tabs({ tabs, initial, active: controlled, onChange }: { tabs: TabItem[]; initial?: string; /** Controlled active tab, for tabs kept in the URL. */ active?: string; onChange?: (id: string) => void }) {
+  const [internal, setInternal] = useState(initial ?? tabs[0]?.id);
+  const active = controlled ?? internal;
+  const setActive = (id: string) => { setInternal(id); onChange?.(id); };
   const base = useId();
   const onKey = (event: React.KeyboardEvent, index: number) => {
     if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;

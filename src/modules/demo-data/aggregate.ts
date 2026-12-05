@@ -9,7 +9,7 @@ const net = (o: DemoOrder) => o.subtotal - o.discount;
 /** Orders whose revenue counts. Store A: every non-cancelled order is assumed delivered. Store B: only courier-delivered orders. */
 export const recognised = (w: DemoWorld, r: Range) =>
   ordersIn(w, r).filter((o) => !o.cancelled && (w.scenario === "bosta" ? o.delivery === "delivered" : true));
-export const revenueOf = (w: DemoWorld, r: Range) => recognised(w, r).reduce((s, o) => s + net(o) - o.refund, 0);
+export const revenueOf = (w: DemoWorld, r: Range, only?: (o: DemoOrder) => boolean) => recognised(w, r).filter((o) => !only || only(o)).reduce((s, o) => s + net(o) - o.refund, 0);
 export const refundsOf = (w: DemoWorld, r: Range) => recognised(w, r).reduce((s, o) => s + o.refund, 0);
 export const adSpendOf = (w: DemoWorld, r: Range) => w.adDays.filter((d) => inRange(d.date, r)).reduce((s, d) => s + d.spend, 0);
 export const grossOf = (w: DemoWorld, r: Range) => ordersIn(w, r).reduce((s, o) => s + o.total, 0);

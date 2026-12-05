@@ -6,8 +6,8 @@ export function middleware(request: NextRequest) {
   const legacyRoutes: Record<string, string> = {
     "/app": "/app/overview",
     "/app/ads/meta": "/app/ads",
-    "/app/ads/mappings": "/app/ads/campaigns",
-    "/app/mappings": "/app/ads/campaigns",
+    "/app/ads/mappings": "/app/ads?tab=creatives",
+    "/app/mappings": "/app/ads?tab=creatives",
     "/app/analytics/overview": "/app/analytics",
     "/app/settings/data-quality/advertising": "/app/settings/data-quality",
     "/app/recommendations": "/app/intelligence",
@@ -16,7 +16,9 @@ export function middleware(request: NextRequest) {
   const legacyTarget = legacyRoutes[request.nextUrl.pathname];
   if (legacyTarget && ["GET", "HEAD"].includes(request.method)) {
     const target = request.nextUrl.clone();
-    target.pathname = legacyTarget;
+    const [targetPath, targetQuery = ""] = legacyTarget.split("?");
+    target.pathname = targetPath!;
+    for (const [key, value] of new URLSearchParams(targetQuery)) target.searchParams.set(key, value);
     response = NextResponse.redirect(target, 307);
   } else if (document && request.headers.get("X-Metrico-Document-Source") !== "1") {
     const target = request.nextUrl.clone();

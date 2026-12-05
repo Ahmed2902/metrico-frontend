@@ -36,7 +36,8 @@ test('every /app page is either a real route or a legacy redirect, and each live
     const source = readFileSync(file, 'utf8');
     const redirect = /redirectWorkspace\(\s*(?:"([^"]+)"|`([^`]+)`)/.exec(source) ?? /redirect\("([^"]+)"\)/.exec(source);
     if (redirect) {
-      const target = (redirect[1] ?? redirect[2]).replace(/\$\{(\w+)\}/g, (_, n) => `[${n}]`);
+      const tab = /tab:\s*"(\w+)"/.exec(source)?.[1];
+      const target = (redirect[1] ?? redirect[2]).replace(/\$\{(\w+)\}/g, (_, n) => `[${n}]`) + (tab ? `?tab=${tab}` : '');
       assert.ok(route in map.LEGACY_REDIRECTS, `${route} redirects but is missing from LEGACY_REDIRECTS`);
       assert.equal(map.LEGACY_REDIRECTS[route], target, `${route} redirect target differs from the route map`);
     } else {
@@ -52,17 +53,19 @@ test('the route map lists no route that has no page', () => {
 
 test('every old route resolves to a route that renders a page in the right area', () => {
   for (const [from, to] of Object.entries(map.LEGACY_REDIRECTS)) {
-    assert.ok(to in map.REAL_ROUTES, `${from} -> ${to} does not end on a real page`);
+    const toPath = to.split('?')[0];
+    assert.ok(toPath in map.REAL_ROUTES, `${from} -> ${to} does not end on a real page`);
     const concreteFrom = from.replace(/\[[^\]]+\]/g, 'x1');
     const resolved = map.resolveLegacyRoute(concreteFrom);
     assert.equal(resolved, to.replace(/\[[^\]]+\]/g, 'x1'));
-    assert.equal(map.areaForPath(resolved).id, map.REAL_ROUTES[to]);
+    assert.equal(map.areaForPath(resolved).id, map.REAL_ROUTES[toPath]);
   }
 });
 
 test('areas own their routes, including detail pages', () => {
   assert.equal(map.areaForPath('/app/orders/123').id, 'orders');
-  assert.equal(map.areaForPath('/app/ads/campaigns').id, 'ads');
+  assert.equal(map.areaForPath('/app/ads').id, 'ads');
+  assert.equal(map.resolveLegacyRoute('/app/ads/campaigns'), '/app/ads?tab=campaigns');
   assert.equal(map.areaForPath('/app/behavior/sessions/s1').id, 'tracking');
   assert.equal(map.areaForPath('/app/developer/mcp').id, 'connections');
   assert.equal(map.areaForPath('/app/business-performance').id, 'money');

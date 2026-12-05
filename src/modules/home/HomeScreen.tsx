@@ -60,7 +60,7 @@ export function HomeScreen() {
             <div className="mx-grid">
               <KpiTile label="Sales" state={data.kpis.revenue} format={egp} href={link("/app/money")} delta={change(data.kpis.revenue, before?.revenue)} hint={bosta ? "Delivered orders only" : "All fulfilled orders, delivery assumed"} />
               <KpiTile label="Orders" state={data.kpis.orders} href={link("/app/orders")} delta={change(data.kpis.orders, before?.orders)} />
-              <KpiTile label="Ad spend" state={data.kpis.adSpend} format={egp} href={link("/app/ads/campaigns")} delta={change(data.kpis.adSpend, before?.adSpend, true)} hint="Meta, TikTok and Google Ads" />
+              <KpiTile label="Ad spend" state={data.kpis.adSpend} format={egp} href={link("/app/ads")} delta={change(data.kpis.adSpend, before?.adSpend, true)} hint="Meta, TikTok and Google Ads" />
               <KpiTile label="Profit (contribution after ads)" state={data.kpis.contribution} format={egp} href={link("/app/money")} delta={change(data.kpis.contribution, before?.contribution)} hint="Before fixed monthly costs" />
             </div>
             <div className="mx-grid" style={{ marginBlockStart: "var(--mx-space-4)" }}>
@@ -97,12 +97,12 @@ export function HomeScreen() {
             </ul>
           </Card>
 
-          <Card title="Top creatives this week" actions={<Link className="mx-card-link" href={link("/app/ads/ads")}>Open Ads</Link>}>
+          <Card title="Top creatives this week" actions={<Link className="mx-card-link" href={link("/app/ads?tab=creatives")}>Open Ads</Link>}>
             {ads.data ? (
               <ul className="mx-creative-grid">
                 {ads.data.topCreativesOfTheWeek.map((c) => (
                   <li key={c.id}>
-                    <Link href={link("/app/ads/ads")} className="mx-creative-card">
+                    <Link href={link("/app/ads?tab=creatives")} className="mx-creative-card">
                       <strong>{c.name}</strong>
                       <span className="mx-creative-meta">{c.channel === "meta" ? "Meta" : c.channel === "tiktok" ? "TikTok" : "Google Ads"}</span>
                       <dl>
