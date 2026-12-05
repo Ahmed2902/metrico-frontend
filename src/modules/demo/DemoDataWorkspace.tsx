@@ -69,6 +69,8 @@ export function DemoDataWorkspace({ children }: { children: ReactNode }) {
       target = target.startsWith("/app/orders/")
         ? "/app/orders"
         : "/app/collections";
+    if (/^\/app\/tracking\/classic\/sessions\/[^/]+$/.test(target))
+      target = "/app/tracking/classic/sessions";
     if (/^\/app\/behavior\/(?:sessions|journeys)\/[^/]+$/.test(target))
       target = "/app/behavior/sessions";
     router.replace(`${target}${query.size ? `?${query}` : ""}`, {
