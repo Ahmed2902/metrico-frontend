@@ -6,6 +6,9 @@ import { useMemo, useState } from "react";
 import { Badge, BarList, Button, Card, ChannelMark, DataTable, Donut, DsPageHeader, Drawer, EmptyState, FilterBar, KpiTile, PerformanceChart, ProductCell, ScoreRing, SourceLabel, Tabs, Value, demoProductIdFromTitle, type Column } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
+import { useDataSource } from "@/modules/demo-data/scenario";
+import { useSession } from "@/modules/session/SessionProvider";
+import { OrderAttributionPanel } from "./OrderAttributionPanel";
 import type { DeliveryData, DeliveryGroup, OrderDetailData, OrderListRow, ShopifyStatus } from "@/modules/demo-data/types";
 import { carryFilters } from "@/shared/filters/shared-filters";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
@@ -68,6 +71,8 @@ export function OrdersHubScreen() {
   const pathname = usePathname();
   const params = useSearchParams();
   const { timeZone } = useSharedFilters();
+  const { store } = useSession();
+  const [dataSource] = useDataSource(store?.id);
   const tab = (TABS as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as (typeof TABS)[number]) : "orders";
   const orderId = params.get("orderId");
   const list = useAreaData<OrderListRow[]>("orders", (c, r) => c.ordersList(r));
@@ -111,7 +116,7 @@ export function OrdersHubScreen() {
 
   return (
     <div className="mx-page" data-testid="orders-screen">
-      <DsPageHeader title="Orders" description="Orders, order detail and delivery outcomes, with or without a courier." preview actions={<ScenarioSwitch />} />
+      <DsPageHeader title="Orders" description="Orders, order detail and delivery outcomes, with or without a courier." preview actions={<ScenarioSwitch live />} />
       {list.error ? <EmptyState title="Could not load Orders" description={list.error} /> : !list.data ? <EmptyState title="Loading…" /> : (
         <Tabs
           active={tab}
@@ -147,7 +152,13 @@ export function OrdersHubScreen() {
         />
       )}
       <Drawer open={orderId !== null} onClose={() => update({ orderId: null })} title={orderId ? `Order ${orderId}` : "Order"}>
-        {orderId ? <OrderDetail id={orderId} timeZone={timeZone} link={link} /> : null}
+        {orderId && dataSource === "live" && store?.id ? (
+          // A real order opened with the Data switch on "Live store": the order list and detail are still preview, so show the real attribution evidence.
+          <div className="mx-stack" data-testid="order-drawer-live">
+            <p className="mx-note" style={{ margin: 0 }}>Real data from the Metrico Pixel. The order&apos;s lines, costs and delivery are not available here yet: open the order in Shopify for those.</p>
+            <OrderAttributionPanel key={`${store.id}:${orderId}`} storeId={store.id} orderId={orderId} timeZone={timeZone} />
+          </div>
+        ) : orderId ? <OrderDetail id={orderId} timeZone={timeZone} link={link} /> : null}
       </Drawer>
     </div>
   );
