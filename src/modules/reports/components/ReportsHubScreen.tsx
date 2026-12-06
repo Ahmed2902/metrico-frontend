@@ -8,6 +8,7 @@ import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useDataSource } from "@/modules/demo-data/scenario";
 import { LiveDataQuality } from "./LiveDataQuality";
 import { LiveReportLibrary } from "./LiveReportLibrary";
+import { LiveReportSchedules } from "./LiveReportSchedules";
 import { canEditBrain } from "@/modules/settings/business-brain.api";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import type { DataQualityGap, ReportItem, SavedView, ScheduleRow } from "@/modules/demo-data/types";
@@ -94,7 +95,7 @@ export function ReportsHubScreen() {
 
   return (
     <div className="mx-page" data-testid="reports-screen">
-      <DsPageHeader title="Reports" description="Saved reports, saved views, scheduled emails and the data gaps that affect them." preview={!(dataSource === "live" && (tab === "quality" || tab === "library"))} actions={<ScenarioSwitch live />} />
+      <DsPageHeader title="Reports" description="Saved reports, saved views, scheduled emails and the data gaps that affect them." preview={!(dataSource === "live" && (tab === "quality" || tab === "library" || tab === "scheduled"))} actions={<ScenarioSwitch live />} />
       {message ? <p className="mx-note" role="status" data-testid="reports-message">{message}</p> : null}
       <Tabs
         active={tab}
@@ -169,7 +170,7 @@ export function ReportsHubScreen() {
           },
           {
             id: "scheduled", label: "Scheduled",
-            content: (
+            content: dataSource === "live" && store?.id ? <LiveReportSchedules key={store.id} storeId={store.id} canManage={canEditBrain(store.role)} timeZone={timeZone} /> : (
               <div className="mx-stack">
                 <Card title="Scheduled reports" actions={<Button variant="primary" onClick={() => setEditing("new")}>New schedule</Button>} padded={false}>
                   {allSchedules.length === 0 ? <EmptyState title="No schedules" /> : (
