@@ -244,3 +244,4 @@
 .mx-report-revenue { font: 600 var(--mx-text-xl)/1.2 var(--mx-font); color: var(--mx-text); font-variant-numeric: tabular-nums; }
 .mx-report-actions .mx-button { min-block-size: 32px; padding-inline: 10px; font-size: var(--mx-text-sm); }
 .mx-report-row[data-severity] { border-inline-start: 3px solid var(--mx-border-strong); }
+.mx-at-least { display: block; margin-block-start: 2px; color: var(--mx-text-muted); font-size: var(--mx-text-xs); font-weight: 400; white-space: normal; }

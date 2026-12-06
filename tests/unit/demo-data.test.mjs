@@ -21,6 +21,8 @@ function load(p) {
     if (id === './orders') return load('src/modules/demo-data/orders.ts');
     if (id === './reports') return load('src/modules/demo-data/reports.ts');
     if (id === './setup') return load('src/modules/demo-data/setup.ts');
+    if (id === './live-money') return load('src/modules/demo-data/live-money.ts');
+    if (id === '@/modules/business-performance/money-statement.api') return { getMoneyStatement: async () => { throw new Error('no network in unit tests'); } };
     if (id === './tracking') return load('src/modules/demo-data/tracking.ts');
     if (id.startsWith('@/shared/design-system')) return {};
     throw new Error('unexpected import ' + id);
@@ -133,10 +135,10 @@ test('demo data holds no real personal data: customers are anonymous keys, text 
 });
 
 test('switching one area to live data leaves the others on demo', async () => {
-  const sources = { ...src.AREA_SOURCES, money: 'live' };
-  assert.equal(src.isDemoArea('money', sources), false);
+  const sources = { ...src.AREA_SOURCES, orders: 'live' };
+  assert.equal(src.isDemoArea('orders', sources), false);
   assert.equal(src.isDemoArea('home', sources), true);
-  await assert.rejects(() => src.clientForArea('money', 'bosta', TODAY, sources).money(range), /not connected yet/);
+  await assert.rejects(() => src.clientForArea('orders', 'bosta', TODAY, sources).orders(range), /not connected yet/);
   const home = await src.clientForArea('home', 'bosta', TODAY, sources).home(range);
   assert.equal(home.meta.dataMode, 'DEMO');
   assert.ok(Object.values(src.AREA_SOURCES).every((v) => v === 'demo'));
@@ -408,4 +410,15 @@ test('every demo product has a picture and every ad creative and campaign points
     const advisor = (await c.advisor(range)).data.findings;
     for (const f of advisor) for (const p of f.visual?.products ?? []) assert.ok(ids.has(p.id), `finding ${f.id} shows an unknown product`);
   }
+});
+
+test('only Money can be switched to the store\'s real data in the switch, and it needs a store', async () => {
+  assert.deepEqual([...src.LIVE_AREAS], ['money']);
+  await assert.rejects(() => src.clientForArea('money', 'no-courier', TODAY, src.AREA_SOURCES, { storeId: null }).money(range), /Choose a store/);
+  // Without the live choice, Money stays on the demo store.
+  const demo = await src.clientForArea('money', 'no-courier', TODAY).money(range);
+  assert.equal(demo.meta.dataMode, 'DEMO');
+  // Other areas ignore the live choice and stay on demo data.
+  const home = await src.clientForArea('home', 'no-courier', TODAY, src.AREA_SOURCES, { storeId: 's1' }).home(range);
+  assert.equal(home.meta.dataMode, 'DEMO');
 });

@@ -1,0 +1,73 @@
+import { expect, test } from "@playwright/test";
+import { setupApproved } from "./helpers/approved-fixture";
+
+const scope = "/v1/stores/store_test_1";
+const line = (amount: number | null, over: Record<string, unknown> = {}) => ({ amount, knownAmount: amount ?? 0, state: amount === null ? "UNKNOWN" : "KNOWN", coverage: { known: amount === null ? 0 : 5, total: 5 }, sources: [], notes: [], ...over });
+const statement = () => ({
+  orders: 40,
+  revenue: { grossSales: line(10000), discounts: line(500), refunds: line(300), netRevenue: line(9200), shippingCharged: line(600) },
+  costs: {
+    cogs: line(null, { knownAmount: 3100, state: "PARTIAL", coverage: { known: 36, total: 40 }, notes: ["COST_MISSING"], components: { unit: line(3000), custom: line(100) } }),
+    shippingCost: line(700, { sources: ["MERCHANT_RULE"] }), paymentFees: line(null), returnLoss: line(0), otherCosts: line(0, { byCategory: {} }),
+  },
+  shippingProfitLoss: line(-100), contributionBeforeAds: line(null, { knownAmount: 5000, state: "PARTIAL" }),
+  adSpend: { ...line(1200), byChannel: { META: line(800), TIKTOK: line(400), GOOGLE_ADS: line(0) } },
+  contributionAfterAds: line(null, { knownAmount: 3800, state: "PARTIAL" }), fixedCosts: line(900), oneOffExpenses: line(0), netProfit: line(null, { knownAmount: 2900, state: "PARTIAL" }),
+});
+const body = (groupBy: string) => ({
+  range: { from: "2026-11-06", to: "2026-12-05", timezone: "America/New_York" }, groupBy, currency: "USD",
+  courier: { connected: false, mode: "NO_COURIER", refusedOrderLosses: { state: "UNKNOWN", message: "Connect a courier to see this." } },
+  orders: { total: 44, cancelled: 4, otherCurrency: 0, counted: 40 },
+  buckets: [{ from: "2026-11-02", to: "2026-11-08", statement: statement() }], total: statement(), comparison: null,
+  dataQuality: [{ code: "ORDERS_CANCELLED_EXCLUDED", severity: "INFO", message: "Cancelled orders are left out of every line.", count: 4 }, { code: "AD_SPEND_UNAVAILABLE", severity: "WARNING", message: "Ad spend could not be read for this plan until an ad channel is chosen, so it is Unknown, not zero." }],
+});
+
+test("Money can show the store's real statement: Unknown stays Unknown with the known part, no demo badge", async ({ page }) => {
+  const requests: string[] = [];
+  await setupApproved(page, {
+    [`GET ${scope}/business-performance/money`]: (request) => { requests.push(request.url()); return { json: body(new URL(request.url()).searchParams.get("groupBy") ?? "day") }; },
+  });
+  await page.goto("/app/money");
+  const screen = page.getByTestId("money-screen");
+  await expect(screen.getByTestId("preview-data-badge")).toBeVisible();
+  await page.getByLabel("Demo scenario").selectOption("live");
+
+  // Real data: the Preview data badge goes, the real numbers come in.
+  await expect(screen.getByTestId("preview-data-badge")).toHaveCount(0);
+  const waterfall = screen.getByTestId("waterfall");
+  await expect(waterfall.getByRole("row", { name: /Gross sales/ })).toContainText("10,000");
+  await expect(waterfall.getByRole("row", { name: /Net revenue/ })).toContainText("9,200");
+
+  // A line that is only partly known reads Unknown, never 0, and shows the known part and the coverage.
+  const cogs = waterfall.locator('tr[data-step="cogs"]');
+  await expect(cogs).toContainText("Unknown");
+  await expect(cogs.getByTestId("at-least-cogs")).toHaveText("At least EGP 3,100");
+  await expect(cogs).toContainText("36 of 40 known");
+  await expect(waterfall.locator('tr[data-step="fees"]')).toContainText("Unknown");
+  await expect(waterfall.locator('tr[data-step="profit"]')).toContainText("Unknown");
+  await expect(waterfall.locator('tr[data-step="profit"]').getByTestId("at-least-profit")).toContainText("At least");
+  await expect(waterfall.locator('tr[data-step="shipping"]')).toContainText("Merchant rule");
+
+  // What the statement could not work out, and the courier empty state, come from the server's own words.
+  const quality = screen.getByTestId("money-data-quality");
+  await expect(quality).toContainText("Cancelled orders are left out of every line.");
+  await expect(quality).toContainText("Ad spend could not be read for this plan");
+  await expect(quality).toContainText("Connect a courier to see this.");
+
+  // The by-period table keeps the known part and marks it as such.
+  await expect(screen.getByTestId("money-table")).toContainText("≥");
+  expect(requests.some((u) => u.includes("groupBy=day"))).toBe(true);
+  expect(requests.some((u) => u.includes("groupBy=week"))).toBe(true);
+
+  // Back to a demo store: the demo numbers and the badge return.
+  await page.getByLabel("Demo scenario").selectOption("no-courier");
+  await expect(screen.getByTestId("preview-data-badge")).toBeVisible();
+});
+
+test("live Money shows the server's error instead of demo numbers when the statement cannot be read", async ({ page }) => {
+  await setupApproved(page, { [`GET ${scope}/business-performance/money`]: { status: 404, json: { error: { code: "NOT_FOUND", message: "Not found" } } } });
+  await page.goto("/app/money");
+  await page.getByLabel("Demo scenario").selectOption("live");
+  await expect(page.getByText("Could not load Money")).toBeVisible();
+  await expect(page.getByTestId("waterfall")).toHaveCount(0);
+});
