@@ -15,6 +15,7 @@ import { storeToday } from "@/shared/lib/store-time";
 import { SettingsScreen } from "./SettingsScreen";
 import { BrainTab } from "./BrainTab";
 import { LiveBrainTab } from "./LiveBrainTab";
+import { LiveShippingTab } from "./LiveShippingTab";
 import { CostsTab } from "./CostsTab";
 import { ShippingTab } from "./ShippingTab";
 import { BillingTab, TeamTab } from "./TeamBillingTabs";
@@ -59,9 +60,18 @@ function DemoTabs({ tab }: { tab: Exclude<TabId, "general"> }) {
       </div>
     );
   }
+  // Shipping cost reads the store's real setting and summary with the Data switch on "Live store".
+  if (tab === "shipping" && source === "live" && store?.id) {
+    return (
+      <div className="mx-stack" data-testid="settings-shipping">
+        <div className="mx-row"><ScenarioSwitch live /></div>
+        <LiveShippingTab key={store.id} storeId={store.id} timeZone={store.ianaTimezone ?? "UTC"} />
+      </div>
+    );
+  }
   return (
     <div className="mx-stack" data-testid={`settings-${tab}`}>
-      <div className="mx-row"><PreviewDataBadge /><ScenarioSwitch live={tab === "brain"} /></div>
+      <div className="mx-row"><PreviewDataBadge /><ScenarioSwitch live={tab === "brain" || tab === "shipping"} /></div>
       {detail.error ? <EmptyState title="Could not load settings" description={detail.error} /> : !detail.data ? <EmptyState title="Loading…" /> : (
         <>
           {tab === "brain" ? <BrainTab key={storeKey} seed={detail.data.brain} storeKey={storeKey} author={user?.name ?? "You"} /> : null}
