@@ -5,6 +5,9 @@ import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { Badge, BarList, Card, ChannelMark, DataTable, Donut, DsPageHeader, Drawer, EmptyState, PerformanceChart, ScoreRing, Tabs, Value, type Column } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
+import { useDataSource } from "@/modules/demo-data/scenario";
+import { useSession } from "@/modules/session/SessionProvider";
+import { LiveEventDelivery } from "./LiveEventDelivery";
 import type { FunnelRow, PlatformDelivery, SessionDetail, SessionRow, TrackingDetail } from "@/modules/demo-data/types";
 import { carryFilters } from "@/shared/filters/shared-filters";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
@@ -20,6 +23,24 @@ const CH_COLOR = { meta: "var(--mx-chart-1)", tiktok: "var(--mx-chart-4)", googl
 const sourceChannel = (src: string) => (/meta|facebook|instagram/i.test(src) ? "meta" : /tiktok/i.test(src) ? "tiktok" : /google/i.test(src) ? "google" : null);
 
 export function TrackingHubScreen() {
+  const { store } = useSession();
+  const [dataSource] = useDataSource(store?.id);
+  return dataSource === "live" && store?.id ? <LiveTrackingScreen key={store.id} storeId={store.id} /> : <DemoTrackingHubScreen />;
+}
+
+/** Tracking on the store's real data. Event delivery is live; the storefront funnel and attribution views have no real-data source yet. */
+function LiveTrackingScreen({ storeId }: { storeId: string }) {
+  const { timeZone } = useSharedFilters();
+  return (
+    <div className="mx-page" data-testid="tracking-screen">
+      <DsPageHeader title="Tracking" description="Do your purchase signals reach the ad platforms?" actions={<ScenarioSwitch live />} />
+      <LiveEventDelivery storeId={storeId} timeZone={timeZone} />
+      <p className="mx-note" data-testid="tracking-live-note">The storefront funnel and attribution views are not available on real data yet. Switch the Data selector back to a demo store to see them as a preview.</p>
+    </div>
+  );
+}
+
+function DemoTrackingHubScreen() {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -57,7 +78,7 @@ export function TrackingHubScreen() {
 
   return (
     <div className="mx-page" data-testid="tracking-screen">
-      <DsPageHeader title="Tracking" description="Do your purchase signals reach the ad platforms, and where do shoppers drop off?" preview actions={<ScenarioSwitch />} />
+      <DsPageHeader title="Tracking" description="Do your purchase signals reach the ad platforms, and where do shoppers drop off?" preview actions={<ScenarioSwitch live />} />
       {tracking.error ? <EmptyState title="Could not load Tracking" description={tracking.error} /> : !t ? <EmptyState title="Loading…" /> : (
         <Tabs
           active={tab}
