@@ -11,8 +11,30 @@ export type TimelineBucket = {
   expectedUnknownAmountOrders: number;
 };
 
+/** Courier block (AHM-210). Present when the store has a courier; null otherwise. Counts are orders. */
+export type CourierRevenue = {
+  mode: "ASSUMED" | "COURIER_CONFIRMED";
+  /** Store-local date the live courier connection was created. Orders before it stay Assumed until the courier reports an outcome. */
+  switchDate: string | null;
+  confirmedDelivered: number;
+  reversed: number;
+  pendingWithCourier: number;
+  /** Delivered orders with no courier date: counted in revenue but not on the event timeline. */
+  confirmedWithoutDate?: number;
+};
+
+/** Refund and return evidence. A courier reversal is never subtracted twice with a Shopify refund. Null with no courier. */
+export type CourierReconciliation = {
+  deliveredButFullyRefunded: number;
+  orders: { orderId: string; refunded?: number; courierOutcome?: string; amount?: number; reversalDate?: string | null }[];
+};
+
 export type BusinessPerformance = {
   contractVersion: number;
+  /** Labels from the server, per state. DELIVERED reads "Courier-confirmed". Prefer these over local wording. */
+  stateLabels?: Partial<Record<RevenueState, string>>;
+  courier?: CourierRevenue | null;
+  reconciliation?: CourierReconciliation | null;
   range: { from: string; to: string; timezone: string };
   currency: string;
   orders: {

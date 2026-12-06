@@ -49,7 +49,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await page.getByLabel("Demo scenario").selectOption(scenario);
     const table = page.getByRole("table", { name: "Revenue by state" });
     if (scenario === "bosta") {
-      await expect(table.getByRole("rowheader", { name: "Delivered" })).toBeVisible();
+      await expect(table.getByRole("rowheader", { name: "Courier-confirmed" })).toBeVisible();
       await expect(table.getByText("Courier-confirmed").first()).toBeVisible();
     } else {
       await expect(table.getByRole("rowheader", { name: "Assumed" })).toBeVisible();
