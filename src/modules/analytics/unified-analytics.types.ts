@@ -249,6 +249,8 @@ export type UnifiedProductAdsItem = {
     confidence: number;
     merchantConfirmed: boolean;
     exactMappedAdCount: number;
+    /** How the product's mapped spend was mapped. Older servers do not send it. */
+    mappedSpendByMethod?: { current: MappingMethodSpend[]; comparison: MappingMethodSpend[] };
     limitations: string[];
     evidence: Array<{
       provider: UnifiedProvider;
@@ -333,9 +335,21 @@ export type UnifiedProductAdsItem = {
   };
 };
 
+/** Mapped and unmapped spend (backend AHM-191). Mapped plus unmapped equals the total; when the inputs disagree state is UNKNOWN and nothing is split. */
+export type SpendReconciliation = {
+  state: "KNOWN" | "UNKNOWN";
+  totalSpend: number | null;
+  mapped: { label: "Mapped"; spend: number | null; share: number | null };
+  unmapped: { label: "Unmapped"; spend: number | null; share: number | null; byReason: { shared: number | null; ambiguous: number | null; noMapping: number | null } };
+  reconciles: boolean;
+};
+export type MappingMethodSpend = { method: "MANUAL" | "CATALOG" | "DIRECT_AD"; label: string; spend: number; ads: number };
+
 export type UnifiedProductAdsSummary = {
   currency: string;
   current: {
+    /** Use this for new screens. Older servers do not send it. */
+    reconciliation?: SpendReconciliation;
     evidenceAvailable: boolean;
     compatiblePaidSpend: number | null;
     exactMappedSpend: number;
