@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Badge, Button, Card, DataTable, Drawer, EmptyState, KpiTile, type Column } from "@/shared/design-system";
+import { LiveDemand } from "./LiveDemand";
 import { canEditBrain } from "@/modules/settings/business-brain.api";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { getInventory, getInventoryItem, setLocationCounts, type InventoryDetail, type InventoryItem, type InventoryList, type InventorySort, type StockDay, type StockLocation, type StockState } from "../inventory.api";
@@ -91,6 +92,7 @@ export function LiveInventory({ storeId, role, timeZone }: { storeId: string; ro
           </div>
         ) : null}
       </Card>
+      <LiveDemand storeId={storeId} timeZone={timeZone} />
       <ul className="mx-plain" aria-label="About these numbers">{data.notes.map((n) => <li key={n} className="mx-note">{n}</li>)}</ul>
       <Drawer open={openId !== null} onClose={() => setOpenId(null)} title="Stock">
         {openId ? <VariantPanel key={`${storeId}:${openId}`} storeId={storeId} variantId={openId} timeZone={timeZone} /> : null}
