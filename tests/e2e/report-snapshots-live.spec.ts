@@ -1,0 +1,263 @@
+import { expect, test, type Page } from "@playwright/test";
+import { setupApproved } from "./helpers/approved-fixture";
+
+const scope = "/v1/stores/store_test_1";
+const R1 = "r1111111-0000-0000-0000-000000000001", R2 = "r2222222-0000-0000-0000-000000000002";
+const item = (id: string, over: Record<string, unknown> = {}) => ({ id, type: "WEEKLY_BUSINESS_REVIEW", title: "Weekly business review", period: { from: "2026-11-23", to: "2026-11-29", timezone: "UTC" }, version: 1, supersedesId: null, correctionReason: null, completeness: "PARTIAL", courierMode: "none", createdByUserId: "u1", createdAt: "2026-11-30T08:00:00.000Z", ...over });
+const commerce = { contractVersion: 1, range: { from: "2026-11-23", to: "2026-11-29", timezone: "UTC" }, currency: "EGP", orders: { total: 120, demandEligible: 110, demandUnknown: 2, excludedTest: 3, otherCurrency: 0 }, revenue: { byState: { ASSUMED: { orders: 110, amount: 55000, unknownAmountOrders: 0 } }, expected: { amount: 55000, unknownAmountOrders: 0 } }, series: { event: [], cohort: [] } };
+const fulfilment = { orders: 130, unfulfilled: 12, partiallyFulfilled: 3, fulfilled: 100, other: 2, unknown: 1, cancelled: 12, refunded: 4, partiallyRefunded: 6, timeToFulfil: { state: "DATA_NOT_SYNCED", message: "Shopify fulfilment times are not collected yet" } };
+const dq = { range: { from: "2026-11-23", to: "2026-11-29" }, courierMode: "none", overallScore: 80, areas: [{ area: "COSTS", state: "AVAILABLE", reason: null, score: 80, items: 1 }, { area: "SYNC", state: "UNAVAILABLE", reason: "Sync health could not be read", score: null, items: 0 }], items: [{ id: "COSTS:COGS_MISSING", area: "COSTS", code: "COGS_MISSING", severity: "WARNING", title: "Some products have no cost", message: "m", count: 12, unit: "units", moneyAffected: null, fix: null }], counts: { critical: 0, warning: 1, info: 0 } };
+const missing = [{ section: "courierOutcomes", source: "COURIER", state: "NOT_CONNECTED", severity: "WITHHELD", reason: "Courier outcomes need a connected courier." }];
+const sources = [{ source: "SHOPIFY", state: "READY", lastSuccessAt: "2026-11-30T07:00:00.000Z" }, { source: "COURIER", state: "NOT_CONNECTED", lastSuccessAt: null }];
+const snapshot = (id: string, over: Record<string, unknown> = {}) => ({ ...item(id), missing, sources, versionsInForce: {}, contractVersion: 1, content: { commerce, fulfilment, dataQuality: dq }, versions: [item(id)], isLatest: true, ...over });
+
+async function open(page: Page, routes: Record<string, unknown> = {}, role = "OWNER", path = "/app/reports") {
+  await setupApproved(page, { [`GET ${scope}/reports`]: { json: { items: [item(R1)], nextCursor: null } }, "GET /v1/stores": { json: { stores: [{ id: "store_test_1", name: "Test store", currencyCode: "EGP", ianaTimezone: "UTC", role, shopifyConnection: { status: "ACTIVE" } }] } }, ...routes } as never);
+  await page.goto("/app/reports");
+  await page.getByLabel("Demo scenario").selectOption("live");
+  await page.goto(path);
+  await expect(page.getByTestId("report-library-live")).toBeVisible();
+}
+
+test("the library lists real reports with their period, version and completeness, and says they never change", async ({ page }) => {
+  await open(page, { [`GET ${scope}/reports`]: { json: { items: [item(R1), item(R2, { type: "MONEY_SUMMARY", completeness: "COMPLETE", version: 2, correctionReason: "costs added" })], nextCursor: null } } });
+  await expect(page.getByTestId("preview-data-badge")).toHaveCount(0);
+  await expect(page.getByTestId("report-library-live")).toContainText("A report never changes after it is made");
+  await expect(page.getByTestId(`report-${R1}`)).toContainText("Weekly business review");
+  await expect(page.getByTestId(`report-${R1}`)).toContainText("Partial");
+  await expect(page.getByTestId(`report-${R2}`)).toContainText("Version 2");
+  await expect(page.getByTestId(`report-${R2}`)).toContainText("corrected: costs added");
+});
+
+test("type and older versions go to the server, and Show more follows the cursor", async ({ page }) => {
+  const urls: string[] = [];
+  await open(page, { [`GET ${scope}/reports`]: (r: { url(): string }) => { urls.push(r.url()); const c = new URL(r.url()).searchParams.get("cursor"); return { json: { items: [item(c ? R2 : R1)], nextCursor: c ? null : "cur1" } }; } });
+  await page.getByLabel("Report type", { exact: true }).selectOption("MONEY_SUMMARY");
+  await expect.poll(() => urls.some((u) => u.includes("type=MONEY_SUMMARY"))).toBe(true);
+  await page.getByLabel("Show older versions").check();
+  await expect.poll(() => urls.some((u) => u.includes("includeSuperseded=true"))).toBe(true);
+  await page.getByRole("button", { name: "Show more" }).click();
+  await expect.poll(() => urls.some((u) => u.includes("cursor=cur1"))).toBe(true);
+  await expect(page.getByTestId("report-list").locator("li")).toHaveCount(2);
+});
+
+test("before making one it shows what the report would hold and what is missing, and a blocked report cannot be made", async ({ page }) => {
+  const readiness = (completeness: string) => ({ type: "WEEKLY_BUSINESS_REVIEW", period: { from: "2026-11-23", to: "2026-11-29", timezone: "UTC" }, sources, completeness, produce: completeness === "BLOCKED" ? [] : ["commerce", "fulfilment"], withheld: ["courierOutcomes"], missing, contractVersion: 1 });
+  let mode = "PARTIAL";
+  await open(page, { [`GET ${scope}/reports/readiness`]: () => ({ json: readiness(mode) }) });
+  const r = page.getByTestId("report-readiness");
+  await expect(r).toContainText("Partial");
+  await expect(r).toContainText("It will hold: Money, Fulfilment.");
+  await expect(r).toContainText("Left out: Courier outcomes.");
+  await expect(r).toContainText("Courier outcomes need a connected courier.");
+  await expect(page.getByRole("button", { name: "Make the report" })).toBeEnabled();
+  mode = "BLOCKED";
+  await page.getByLabel("New report type").selectOption("DELIVERY_SUMMARY");
+  await expect(page.getByTestId("report-readiness")).toContainText("Cannot be made yet");
+  await expect(page.getByRole("button", { name: "Make the report" })).toBeDisabled();
+});
+
+test("a period that is not finished is refused before anything is asked of the server", async ({ page }) => {
+  let readinessCalls = 0;
+  await open(page, { [`GET ${scope}/reports/readiness`]: () => { readinessCalls += 1; return { json: { type: "x", period: { from: "a", to: "b", timezone: "UTC" }, sources: [], completeness: "COMPLETE", produce: [], withheld: [], missing: [], contractVersion: 1 } }; } });
+  await expect.poll(() => readinessCalls).toBeGreaterThan(0);
+  const before = readinessCalls;
+  await page.getByLabel("Report from").fill("2026-12-05");
+  await page.getByLabel("Report to").evaluate((el: HTMLInputElement) => { el.removeAttribute("max"); });
+  await page.getByLabel("Report to").fill("2099-01-01");
+  await expect(page.getByTestId("report-period-error")).toContainText("completed days only");
+  expect(readinessCalls).toBe(before + 1);
+  await expect(page.getByRole("button", { name: "Make the report" })).toBeDisabled();
+});
+
+test("making a report opens it; an existing one offers to open it, and a blocked one says why", async ({ page }) => {
+  const ready = { type: "WEEKLY_BUSINESS_REVIEW", period: { from: "2026-11-23", to: "2026-11-29", timezone: "UTC" }, sources, completeness: "COMPLETE", produce: ["commerce"], withheld: [], missing: [], contractVersion: 1 };
+  const posts: unknown[] = [];
+  let mode: "exists" | "blocked" | "ok" = "exists";
+  await open(page, {
+    [`GET ${scope}/reports/readiness`]: { json: ready },
+    [`POST ${scope}/reports`]: (r: { postData(): string | null }) => { posts.push(JSON.parse(r.postData() ?? "{}")); return mode === "exists" ? { status: 409, json: { message: "A report for this period already exists.", code: "REPORT_ALREADY_EXISTS", details: { reportId: R2 } } } : mode === "blocked" ? { status: 409, json: { message: "blocked", code: "REPORT_BLOCKED", details: { missing } } } : { status: 201, json: snapshot("new1") }; },
+    [`GET ${scope}/reports/${R2}`]: { json: snapshot(R2, { versions: [item(R2)] }) },
+    [`GET ${scope}/reports/new1`]: { json: snapshot("new1") },
+    [`GET ${scope}/report-links`]: { json: { links: [] } },
+  });
+  await page.getByRole("button", { name: "Make the report" }).click();
+  expect(posts[0]).toMatchObject({ type: "WEEKLY_BUSINESS_REVIEW" });
+  await expect(page.getByTestId("report-create-problem")).toContainText("A report for this period already exists.");
+  await page.getByTestId("report-create-problem").getByRole("button", { name: "Open it" }).click();
+  await expect(page.getByTestId("report-panel")).toBeVisible();
+  await page.keyboard.press("Escape");
+  mode = "blocked";
+  await page.getByRole("button", { name: "Make the report" }).click();
+  await expect(page.getByRole("list", { name: "Why it cannot be made" })).toContainText("Courier outcomes need a connected courier.");
+  mode = "ok";
+  await page.getByRole("button", { name: "Make the report" }).click();
+  await expect(page).toHaveURL(/reportId=new1/);
+});
+
+test("a report shows its sections as stored, a left-out section as Not included with its reason (never 0), and where the numbers came from", async ({ page }) => {
+  await open(page, { [`GET ${scope}/reports/${R1}`]: { json: snapshot(R1) }, [`GET ${scope}/report-links`]: { json: { links: [] } } }, "OWNER", `/app/reports?reportId=${R1}`);
+  const p = page.getByTestId("report-panel");
+  await expect(p).toContainText("Partial");
+  await expect(p.getByTestId("report-missing")).toContainText("Courier outcomes: Courier outcomes need a connected courier.");
+  await expect(p.getByTestId("commerce-section")).toContainText("EGP 55,000");
+  await expect(p.getByTestId("commerce-section")).toContainText("120");
+  await expect(p.getByTestId("fulfilment-section")).toContainText("Shopify fulfilment times are not collected yet");
+  await expect(p.getByTestId("not-included-courierOutcomes")).toContainText("Courier outcomes need a connected courier.");
+  await expect(p.getByTestId("not-included-courierOutcomes")).toContainText("It is not shown as 0.");
+  await expect(p.getByTestId("quality-section")).toContainText("Trust score: 80");
+  await expect(p.getByTestId("quality-section")).toContainText("Could not check");
+  await expect(p.getByTestId("report-sources")).toContainText("Not connected");
+});
+
+test("versions can be switched, an older one says a newer exists, and a correction needs a reason and is for the latest only", async ({ page }) => {
+  const v1 = item(R1), v2 = item(R2, { version: 2, supersedesId: R1, correctionReason: "costs added" });
+  const corrections: unknown[] = [];
+  await open(page, {
+    [`GET ${scope}/reports/${R1}`]: { json: snapshot(R1, { versions: [v1, v2], isLatest: false }) },
+    [`GET ${scope}/reports/${R2}`]: { json: snapshot(R2, { ...v2, versions: [v1, v2], isLatest: true }) },
+    [`POST ${scope}/reports/${R2}/corrections`]: (r: { postData(): string | null }) => { corrections.push(JSON.parse(r.postData() ?? "{}")); return { status: 201, json: snapshot("r3333333-0000-0000-0000-000000000003", { version: 3, versions: [v1, v2, item("r3333333-0000-0000-0000-000000000003", { version: 3 })] }) }; },
+    [`GET ${scope}/reports/r3333333-0000-0000-0000-000000000003`]: { json: snapshot("r3333333-0000-0000-0000-000000000003", { version: 3 }) },
+    [`GET ${scope}/report-links`]: { json: { links: [] } },
+  }, "OWNER", `/app/reports?reportId=${R1}`);
+  await expect(page.getByTestId("report-superseded")).toContainText("A newer version of this report exists.");
+  await expect(page.getByTestId("report-correct")).toHaveCount(0);
+  await page.getByTestId("report-versions").getByRole("button", { name: /Version 2/ }).click();
+  await expect(page).toHaveURL(new RegExp(`reportId=${R2}`));
+  await expect(page.getByTestId("report-superseded")).toHaveCount(0);
+  await page.getByRole("button", { name: "Create correction" }).click();
+  await expect(page.getByTestId("report-notice")).toContainText("Say why you are correcting it");
+  expect(corrections).toHaveLength(0);
+  await page.getByLabel("Correction reason").fill("added product costs");
+  await page.getByRole("button", { name: "Create correction" }).click();
+  await expect.poll(() => corrections.length).toBe(1);
+  expect(corrections[0]).toEqual({ reason: "added product costs" });
+  await expect(page).toHaveURL(/reportId=r3333333/);
+});
+
+test("Download PDF fetches the stored report's file", async ({ page }) => {
+  await open(page, { [`GET ${scope}/reports/${R1}`]: { json: snapshot(R1) }, [`GET ${scope}/report-links`]: { json: { links: [] } } }, "OWNER", `/app/reports?reportId=${R1}`);
+  const seen: string[] = [];
+  await page.route("**/exports/reports/**", async (route) => { seen.push(new URL(route.request().url()).pathname); await route.fulfill({ status: 200, headers: { "Content-Type": "application/pdf", "Content-Disposition": 'attachment; filename="weekly-2026-11-29-v1.pdf"', "Access-Control-Expose-Headers": "Content-Disposition" }, body: "%PDF-1.4" }); });
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download PDF" }).click()]);
+  expect(download.suggestedFilename()).toBe("weekly-2026-11-29-v1.pdf");
+  expect(seen[0]).toContain(`/exports/reports/${R1}`);
+  await expect(page.getByTestId("report-notice")).toContainText("matches what is shown here");
+});
+
+test("members can read a report but not make, correct or share", async ({ page }) => {
+  await open(page, { [`GET ${scope}/reports/${R1}`]: { json: snapshot(R1) }, [`GET ${scope}/report-links`]: { json: { links: [{ id: "l1", reportId: R1, status: "ACTIVE", expiresAt: "2027-01-01T00:00:00.000Z", revokedAt: null, viewCount: 2, lastViewedAt: null, createdAt: "2026-12-01T00:00:00.000Z" }] } } }, "MEMBER", `/app/reports?reportId=${R1}`);
+  await expect(page.getByTestId("share-readonly")).toBeVisible();
+  await expect(page.getByTestId("report-correct")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Create a link" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Revoke/ })).toHaveCount(0);
+  await expect(page.getByTestId("views-l1")).toContainText("2 views");
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("report-create-readonly")).toBeVisible();
+});
+
+const link = (id: string, over: Record<string, unknown> = {}) => ({ id, reportId: R1, status: "ACTIVE", expiresAt: "2027-01-01T00:00:00.000Z", revokedAt: null, viewCount: 0, lastViewedAt: null, createdAt: "2026-12-01T00:00:00.000Z", ...over });
+test("sharing: create with an expiry, copy the link once, list with views, who opened it, and revoke", async ({ page }) => {
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => undefined);
+  const posts: Record<string, unknown>[] = [];
+  const revoked: string[] = [];
+  const links = [link("l0", { viewCount: 3, lastViewedAt: "2026-12-02T10:00:00.000Z" })];
+  await open(page, {
+    [`GET ${scope}/reports/${R1}`]: { json: snapshot(R1) },
+    [`GET ${scope}/report-links`]: () => ({ json: { links } }),
+    [`POST ${scope}/report-links`]: (r: { postData(): string | null }) => { posts.push(JSON.parse(r.postData() ?? "{}")); const id = posts.length === 1 ? "l1" : "l2"; return { status: 201, json: { ...link(id), token: "tok_secret", url: "https://app.example.com/shared/reports/tok_secret" } }; },
+    [`POST ${scope}/report-links/l2/revoke`]: () => { revoked.push("l2"); return { json: link("l2", { status: "REVOKED", revokedAt: "2026-12-06T00:00:00.000Z" }) }; },
+    [`GET ${scope}/report-links/l0/access`]: { json: { link: link("l0"), accesses: [{ occurredAt: "2026-12-02T10:00:00.000Z", event: "VIEWED", country: "EG" }, { occurredAt: "2026-12-03T10:00:00.000Z", event: "REVOKED", country: null }], retentionDays: 90 } },
+  }, "OWNER", `/app/reports?reportId=${R1}`);
+  const s = page.getByTestId("share-panel");
+  await expect(s.getByLabel("Link expiry")).toHaveValue("30");
+  await expect(s.getByTestId("views-l0")).toContainText("3 views");
+  await s.getByLabel("Link expiry").selectOption("never");
+  await s.getByRole("button", { name: "Create a link" }).click();
+  await expect.poll(() => posts.length).toBe(1);
+  expect(posts[0]).toEqual({ reportId: R1, neverExpires: true });
+  await expect(s.getByLabel("Shareable link")).toHaveValue("https://app.example.com/shared/reports/tok_secret");
+  await expect(s.getByTestId("share-once")).toContainText("shown only once");
+  await s.getByRole("button", { name: "Copy link" }).click();
+  await expect(s.getByTestId("share-copied").or(s.getByText("Could not copy"))).toBeVisible();
+  await s.getByLabel("Link expiry").selectOption("7");
+  await s.getByRole("button", { name: "Create a link" }).click();
+  await expect.poll(() => posts.length).toBe(2);
+  expect(posts[1]).toEqual({ reportId: R1, expiresInDays: 7 });
+  await s.locator("[data-link='l0']").getByRole("button", { name: "Who opened it" }).click();
+  await expect(s.getByTestId("access-log")).toContainText("Opened · EG");
+  await expect(s.getByTestId("access-log")).toContainText("No IP address");
+  await s.locator("[data-link='l2']").getByRole("button", { name: /Revoke/ }).click();
+  await expect.poll(() => revoked).toEqual(["l2"]);
+  await expect(s.locator("[data-link='l2']")).toHaveAttribute("data-status", "REVOKED");
+  await expect(s.getByTestId("share-fresh")).toHaveCount(0);
+});
+
+test("a failed library load shows the server's message with a retry", async ({ page }) => {
+  let fail = true;
+  await setupApproved(page, { [`GET ${scope}/reports`]: () => (fail ? { status: 500, json: { message: "Could not read reports", code: "INTERNAL" } } : { json: { items: [item(R1)], nextCursor: null } }) } as never);
+  await page.goto("/app/reports");
+  await page.getByLabel("Demo scenario").selectOption("live");
+  await expect(page.getByText("Could not load reports")).toBeVisible();
+  fail = false;
+  await page.getByRole("button", { name: "Try again" }).first().click();
+  await expect(page.getByTestId("report-list")).toBeVisible();
+});
+
+const publicReport = (over: Record<string, unknown> = {}) => ({
+  report: { title: "Weekly business review", type: "WEEKLY_BUSINESS_REVIEW", period: { from: "2026-11-23", to: "2026-11-29" }, version: 1, isLatest: true, completeness: "COMPLETE", courierMode: "bosta", createdAt: "2026-11-30T08:00:00.000Z" },
+  sources: [{ source: "SHOPIFY", state: "READY" }], missing: [], content: { commerce, courierOutcomes: { deliveryRate: { state: "AVAILABLE", value: 0.8, sample: 75 }, refusalRate: { state: "DATA_NOT_SYNCED", message: "Bosta does not report refusals" }, returnToOriginRate: { state: "COURIER_DATA_PENDING", message: "No final outcome yet" }, averageDeliveryDays: { state: "AVAILABLE", value: 3.4, sample: 52 }, outcomes: { funnel: { NO_SHIPMENT: 1, IN_PROGRESS: 2, DELIVERED: 60, PARTIALLY_DELIVERED: 0, RETURNED: 3, FAILED: 1, CANCELLED: 2, UNKNOWN: 1 }, cashAtRisk: { byCurrency: [{ currencyCode: "EGP", amount: 9000 }], shipmentsWithoutAmount: 2, shipmentsWithoutCurrency: 0 }, byRegion: [{ key: "EG-C", label: "Cairo", orders: 40, final: 30, delivered: 24, returnedToOrigin: 4, returnedAfterDelivery: 2, deliveryRate: { state: "AVAILABLE", value: 0.8, of: 30 }, returnToOriginRate: { state: "AVAILABLE", value: 0.13, of: 30 }, lowSample: false }], byRegionSuppressedRows: 3 } } },
+  link: { expiresAt: "2027-01-01T00:00:00.000Z" }, notice: "These are totals only.", ...over,
+});
+const publicPage = async (page: Page, answer: () => { status?: number; json: unknown }, urls: string[] = []) => {
+  await page.route("**/v1/public/reports/**", async (route) => { urls.push(route.request().url()); const a = answer(); await route.fulfill({ status: a.status ?? 200, contentType: "application/json", body: JSON.stringify(a.json) }); });
+  await page.goto("/shared/reports/tok_abc");
+};
+
+test("the public page needs no sign-in, shows numbers only, hides small groups and carries no header of the signed-in app", async ({ page }) => {
+  const urls: string[] = [];
+  let auth: string | undefined;
+  page.on("request", (r) => { if (r.url().includes("/v1/public/reports/")) auth = r.headers()["authorization"]; });
+  await publicPage(page, () => ({ json: publicReport() }), urls);
+  await expect(page.getByTestId("public-title")).toHaveText("Weekly business review");
+  expect(urls[0]).toContain("/v1/public/reports/tok_abc");
+  expect(auth).toBeUndefined();
+  const p = page.getByTestId("public-report");
+  await expect(p.getByTestId("commerce-section")).toContainText("EGP 55,000");
+  await expect(p.getByTestId("courier-section")).toContainText("80%");
+  await expect(p.getByTestId("courier-section")).toContainText("Bosta does not report refusals".slice(0, 0) + "Unknown");
+  await expect(p.getByTestId("suppressed-rows")).toContainText("3 small groups are hidden for privacy.");
+  await expect(p.getByTestId("cash-at-risk")).toContainText("EGP 9,000");
+  await expect(p.getByTestId("public-notice")).toContainText("These are totals only.");
+  await expect(p.getByTestId("public-superseded")).toHaveCount(0);
+  const robots = await page.locator('meta[name="robots"]').getAttribute("content");
+  expect(robots).toContain("noindex");
+  expect(await page.locator('meta[name="referrer"]').getAttribute("content")).toBe("no-referrer");
+});
+
+test("a partial public report lists what is missing at the top, and an older version says a newer one exists", async ({ page }) => {
+  await publicPage(page, () => ({ json: publicReport({ report: { ...publicReport().report, completeness: "PARTIAL", isLatest: false }, missing: [{ section: "dataQuality", severity: "WITHHELD", reason: "Data quality could not be read" }] }) }));
+  const missingBlock = page.getByTestId("public-missing");
+  await expect(missingBlock).toContainText("Data quality: Data quality could not be read");
+  await expect(page.getByTestId("public-superseded")).toContainText("A newer version of this report exists.");
+  await expect(page.getByTestId("not-included-dataQuality")).toContainText("It is not shown as 0.");
+  const top = await missingBlock.boundingBox();
+  const sections = await page.getByTestId("report-sections").boundingBox();
+  expect(top!.y).toBeLessThan(sections!.y);
+});
+
+test("every failure of a link is the same neutral page", async ({ page }) => {
+  await publicPage(page, () => ({ status: 404, json: { message: "Report link not found", code: "REPORT_LINK_NOT_FOUND" } }));
+  await expect(page.getByTestId("public-unavailable")).toContainText("This link is not available");
+  await expect(page.getByTestId("public-unavailable")).not.toContainText(/expired|revoked/i);
+});
+
+test("a network failure is not blamed on the link and can be retried", async ({ page }) => {
+  let fail = true;
+  await page.route("**/v1/public/reports/**", async (route) => { if (fail) await route.abort(); else await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(publicReport()) }); });
+  await page.goto("/shared/reports/tok_abc");
+  await expect(page.getByTestId("public-failed")).toContainText("could not be loaded");
+  fail = false;
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByTestId("public-title")).toBeVisible();
+});

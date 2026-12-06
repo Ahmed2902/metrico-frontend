@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getSiteUrl } from "@/modules/marketing-site/seo";
 
-const privatePaths = ["/app/", "/api/", "/login", "/signup", "/auth/"];
+const privatePaths = ["/app/", "/api/", "/login", "/signup", "/auth/", "/shared/"];
 
 export default function robots(): MetadataRoute.Robots {
   const base = getSiteUrl();
