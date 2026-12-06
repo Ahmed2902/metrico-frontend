@@ -1,0 +1,82 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import ts from 'typescript';
+
+const calls = [];
+const fakeApi = async (path, init) => { calls.push({ path, init }); return {}; };
+function load(p, stubs = {}) {
+  const m = { exports: {} };
+  const code = ts.transpileModule(readFileSync(p, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  new Function('require', 'module', 'exports', code)((id) => { if (id in stubs) return stubs[id]; throw new Error('unexpected import ' + id); }, m, m.exports);
+  return m.exports;
+}
+const feed = load('src/modules/advisor/advisor-feed.api.ts', { '@/shared/lib/api': { api: fakeApi } });
+const model = load('src/modules/advisor/advisor-feed.model.ts', { './advisor-feed.api': feed });
+
+test('feed and status requests use the backend paths, methods and bodies', async () => {
+  await feed.getFindingsFeed('s1');
+  assert.equal(calls.at(-1).path, '/v1/stores/s1/findings');
+  await feed.getFindingsFeed('s1', { area: 'ADS', status: 'ALL', page: 2, pageSize: 20 });
+  assert.equal(calls.at(-1).path, '/v1/stores/s1/findings?area=ADS&status=ALL&page=2&pageSize=20');
+  await feed.getFindingDetail('s1', 'fnd_abc');
+  assert.equal(calls.at(-1).path, '/v1/stores/s1/findings/fnd_abc');
+  await feed.changeFindingStatus('s1', 'fnd_abc', { status: 'DISMISSED', reason: 'DISAGREE' });
+  const c = calls.at(-1);
+  assert.equal(c.path, '/v1/stores/s1/findings/fnd_abc/status');
+  assert.equal(c.init.method, 'POST');
+  assert.deepEqual(JSON.parse(c.init.body), { status: 'DISMISSED', reason: 'DISAGREE' });
+  await feed.dismissCourierPrompt('s1');
+  assert.equal(calls.at(-1).path, '/v1/stores/s1/findings/courier-prompt/dismiss');
+  assert.equal(calls.at(-1).init.method, 'POST');
+});
+
+test('errors are told apart: resolved, gone, forbidden', () => {
+  assert.equal(feed.isFindingResolved({ status: 409, code: 'FINDING_RESOLVED' }), true);
+  assert.equal(feed.isFindingResolved({ status: 409, code: 'OTHER' }), false);
+  assert.equal(feed.isFindingGone({ status: 404 }), true);
+  assert.equal(feed.isForbidden({ status: 403 }), true);
+});
+
+test('impact is Unknown when the rule could not compute it, never 0', () => {
+  assert.deepEqual(model.formatImpact({ amount: null, currency: null, state: 'UNKNOWN' }, 'EGP'), { known: false, text: 'Unknown' });
+  assert.deepEqual(model.formatImpact({ amount: 0, currency: 'EGP', state: 'UNKNOWN' }, 'EGP'), { known: false, text: 'Unknown' });
+  assert.equal(model.formatImpact({ amount: 1250.4, currency: 'EGP', state: 'KNOWN' }, 'USD').text, 'EGP 1,250');
+  assert.equal(model.formatImpact({ amount: 800, currency: null, state: 'PARTIAL' }, 'EGP').text, 'At least EGP 800');
+});
+
+test('evidence values: null is Unknown, ratios are percentages, units are spelled out', () => {
+  const f = (value, unit, state = 'KNOWN') => model.formatEvidence({ value, unit, state }, 'EGP');
+  assert.equal(f(null, 'NUMBER', 'UNKNOWN'), 'Unknown');
+  assert.equal(f(12, 'COUNT', 'UNKNOWN'), 'Unknown');
+  assert.equal(f(0.123, 'RATIO'), '12.3%');
+  assert.equal(f(1234, 'CURRENCY'), 'EGP 1,234');
+  assert.equal(f(12.5, 'CURRENCY'), 'EGP 12.50');
+  assert.equal(f(4, 'DAYS'), '4 days');
+  assert.equal(f(1500, 'COUNT'), '1,500');
+  assert.equal(f('Meta', 'TEXT'), 'Meta');
+  assert.equal(f(true, 'TEXT'), 'Yes');
+  assert.equal(model.formatEvidence({ value: 9, unit: 'CURRENCY', state: 'KNOWN' }, 'EGP', 'USD'), 'USD 9.00');
+});
+
+test('status changes: dismiss needs a reason, snooze needs a future date within a year', () => {
+  const today = '2026-12-06';
+  const now = new Date('2026-12-06T10:00:00Z');
+  assert.match(model.buildStatusChange('DISMISSED', { reason: '' }, today, now).error, /why/);
+  assert.deepEqual(model.buildStatusChange('DISMISSED', { reason: 'OTHER', note: ' too early ' }, today, now).change, { status: 'DISMISSED', reason: 'OTHER', note: 'too early' });
+  assert.match(model.buildStatusChange('DISMISSED', { reason: 'OTHER', note: 'x'.repeat(301) }, today, now).error, /300/);
+  assert.match(model.buildStatusChange('SNOOZED', { snoozeUntil: '' }, today, now).error, /date/);
+  assert.match(model.buildStatusChange('SNOOZED', { snoozeUntil: '2026-12-06' }, today, now).error, /future/);
+  assert.match(model.buildStatusChange('SNOOZED', { snoozeUntil: '2028-01-01' }, today, now).error, /365/);
+  assert.deepEqual(model.buildStatusChange('SNOOZED', { snoozeUntil: '2026-12-20' }, today, now).change, { status: 'SNOOZED', snoozedUntil: '2026-12-20T00:00:00.000Z' });
+  // Done and New carry no reason or date, even if the form still holds some.
+  assert.deepEqual(model.buildStatusChange('DONE', { reason: 'OTHER', snoozeUntil: '2026-12-20' }, today, now).change, { status: 'DONE' });
+});
+
+test('history reads as who and what; the system is Metrico; resolved is read only', () => {
+  assert.equal(model.describeEvent({ fromStatus: 'DONE', toStatus: 'NEW', reason: null, actorUserId: null }), 'Metrico changed it from Done to New.');
+  assert.equal(model.describeEvent({ fromStatus: 'NEW', toStatus: 'DISMISSED', reason: 'DISAGREE', actorUserId: 'u1' }), 'A team member changed it from New to Dismissed (I disagree with the evidence).');
+  assert.equal(model.isReadOnly('RESOLVED'), true);
+  assert.equal(model.isReadOnly('DONE'), false);
+  assert.equal(model.iconSeverity('CRITICAL'), 'high');
+});

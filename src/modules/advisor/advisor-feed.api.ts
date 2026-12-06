@@ -1,0 +1,74 @@
+import { api } from "@/shared/lib/api";
+
+/* Advisor feed (backend AHM-176): the store's Findings ranked for this merchant, with a status each.
+   GET  /v1/stores/:storeId/findings?area=&status=&page=&pageSize=   -> ranked feed + counts + Brain context
+   GET  /v1/stores/:storeId/findings/:findingId                     -> one finding with all evidence and status history
+   POST /v1/stores/:storeId/findings/:findingId/status               -> { status, reason?, note?, snoozedUntil? }
+   POST /v1/stores/:storeId/findings/courier-prompt/dismiss          -> owner or admin
+   Advice only: nothing here changes an ad, order or shipment. */
+
+export type FindingArea = "ADS" | "PRODUCTS" | "MONEY" | "DELIVERY" | "CUSTOMERS" | "DATA_QUALITY";
+export const FINDING_AREAS: FindingArea[] = ["ADS", "PRODUCTS", "MONEY", "DELIVERY", "CUSTOMERS", "DATA_QUALITY"];
+export type FeedStatus = "NEW" | "SEEN" | "DONE" | "DISMISSED" | "SNOOZED" | "RESOLVED";
+export const FEED_STATUSES: FeedStatus[] = ["NEW", "SEEN", "DONE", "DISMISSED", "SNOOZED", "RESOLVED"];
+export type StatusFilter = "OPEN" | "ALL" | FeedStatus;
+export type SettableStatus = "NEW" | "SEEN" | "DONE" | "DISMISSED" | "SNOOZED";
+export type DismissReason = "NOT_RELEVANT" | "ALREADY_HANDLED" | "DISAGREE" | "OTHER";
+export type ValueState = "KNOWN" | "PARTIAL" | "UNKNOWN";
+export type EvidenceUnit = "CURRENCY" | "RATIO" | "COUNT" | "DAYS" | "NUMBER" | "TEXT" | "DATE";
+export type Severity = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+
+export type EvidenceItem = { key: string; label: string; value: number | string | boolean | null; unit: EvidenceUnit; state: ValueState; source: string };
+export type RankReason = { code: string; message: string; boost: number };
+export type Rank = { impactScore: number; boost: number; score: number; reasons: RankReason[] };
+export type BrainGoals = { targetMarginPercent: number | null; targetCostPerOrder: number | null; targetRoas: number | null; monthlyRevenueTarget: number | null };
+export type FeedContext = { goals: BrainGoals | null; rules: { id: string; text: string }[]; seasons: { id: string; name: string; startDate: string; endDate: string; expectedEffect: string }[] };
+
+type FindingBase = {
+  id: string; area: FindingArea; ruleId: string; category: string; severity: Severity;
+  subject: { type: string; id: string | null; name: string | null };
+  title: string; why: string;
+  impact: { amount: number | null; currency: string | null; state: ValueState; score: number };
+  confidence: { level: "HIGH" | "MEDIUM" | "LOW"; score: number; limitations: { code: string; message: string }[] };
+  nextCheck: string;
+  freshness: { observationStart: string; observationEnd: string; comparisonStart: string | null; comparisonEnd: string | null; evaluatedAt: string };
+  courierMode: "none" | "bosta";
+  firstSeenAt: string; lastSeenAt: string;
+  status: FeedStatus; resolvedAt: string | null;
+  dismissReason?: DismissReason | null; statusNote?: string | null; snoozedUntil?: string | null;
+  seasonIds: string[]; rank: Rank;
+};
+export type FindingItem = FindingBase & { kind: "FINDING"; evidenceCount: number };
+export type CourierPromptItem = { kind: "COURIER_PROMPT"; id: string; title: string; why: string; dismissible: boolean };
+export type FeedItem = FindingItem | CourierPromptItem;
+
+export type FeedResponse = { page: number; pageSize: number; total: number; items: FeedItem[]; counts: Record<FeedStatus, number>; courierMode: "none" | "bosta"; context: FeedContext };
+export type StatusEvent = { id: string; fromStatus: SettableStatus; toStatus: SettableStatus; reason: DismissReason | null; note: string | null; snoozedUntil: string | null; actorUserId: string | null; createdAt: string };
+export type FindingDetail = FindingBase & { evidence: EvidenceItem[]; history: StatusEvent[]; context: FeedContext };
+
+export type FeedQuery = { area?: FindingArea; status?: StatusFilter; page?: number; pageSize?: number };
+export type StatusChange = { status: SettableStatus; reason?: DismissReason; note?: string; snoozedUntil?: string };
+
+const base = (storeId: string) => `/v1/stores/${storeId}/findings`;
+
+export function getFindingsFeed(storeId: string, query: FeedQuery = {}) {
+  const q = new URLSearchParams();
+  if (query.area) q.set("area", query.area);
+  if (query.status) q.set("status", query.status);
+  if (query.page) q.set("page", String(query.page));
+  if (query.pageSize) q.set("pageSize", String(query.pageSize));
+  const s = q.toString();
+  return api<FeedResponse>(`${base(storeId)}${s ? `?${s}` : ""}`);
+}
+export const getFindingDetail = (storeId: string, findingId: string) => api<FindingDetail>(`${base(storeId)}/${encodeURIComponent(findingId)}`);
+export function changeFindingStatus(storeId: string, findingId: string, change: StatusChange) {
+  return api<FindingDetail>(`${base(storeId)}/${encodeURIComponent(findingId)}/status`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(change) });
+}
+export const dismissCourierPrompt = (storeId: string) => api<{ dismissed: boolean }>(`${base(storeId)}/courier-prompt/dismiss`, { method: "POST" });
+
+type ErrorLike = { status?: number; code?: string };
+const asError = (e: unknown): ErrorLike => (e && typeof e === "object" ? (e as ErrorLike) : {});
+/** The finding cleared by itself; nothing is left to change. */
+export const isFindingResolved = (e: unknown) => asError(e).status === 409 && asError(e).code === "FINDING_RESOLVED";
+export const isFindingGone = (e: unknown) => asError(e).status === 404;
+export const isForbidden = (e: unknown) => asError(e).status === 403;
