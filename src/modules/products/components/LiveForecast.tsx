@@ -15,7 +15,7 @@ const unknown = (why: string | null) => <span className="mx-unknown" data-value-
 /* When each variant will run out and when to reorder. Built from your real sales speed (stock-out days left out) and the lead time that
    applies to it. The date counts available stock only: Shopify does not say when incoming units arrive. Not a promise: a level of confidence
    with reasons, and no seasonal model. */
-export function LiveForecast({ storeId, timeZone, onOpenPlanning }: { storeId: string; timeZone: string; onOpenPlanning: () => void }) {
+export function LiveForecast({ storeId, timeZone, onOpenPlanning, initialVariantId = null }: { storeId: string; timeZone: string; onOpenPlanning: () => void; /** A variant to open straight away, from a link on a finding. */ initialVariantId?: string | null }) {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
@@ -25,7 +25,7 @@ export function LiveForecast({ storeId, timeZone, onOpenPlanning }: { storeId: s
   const [data, setData] = useState<ForecastList | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(initialVariantId);
   useEffect(() => {
     let cancelled = false;
     setError(null);

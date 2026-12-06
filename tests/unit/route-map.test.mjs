@@ -126,3 +126,9 @@ test('dates are shown in the store timezone, never the viewer timezone', () => {
   assert.match(time.timezoneLabel('Africa/Cairo', now), /^Africa\/Cairo \(UTC\+0[23]:00\)$/);
   assert.equal(time.validTimezone('Not/AZone'), 'UTC');
 });
+
+test('carryFilters keeps a #section at the end of the link', () => {
+  assert.equal(filters.carryFilters('/app/products?tab=inventory#stock-value', p('days=7')), '/app/products?tab=inventory&days=7#stock-value');
+  assert.equal(filters.carryFilters('/app/products#planning-settings', p('days=7')), '/app/products?days=7#planning-settings');
+  assert.equal(filters.carryFilters('/app/products?tab=inventory#x', p('other=1')), '/app/products?tab=inventory#x');
+});

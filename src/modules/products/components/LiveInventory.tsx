@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Badge, Button, Card, DataTable, Drawer, EmptyState, KpiTile, type Column } from "@/shared/design-system";
 import { LiveDemand } from "./LiveDemand";
 import { LiveForecast } from "./LiveForecast";
@@ -28,6 +29,15 @@ export function LiveInventory({ storeId, role, timeZone }: { storeId: string; ro
   const [attempt, setAttempt] = useState(0);
   const [openId, setOpenId] = useState<string | null>(null);
   const reload = useCallback(() => setAttempt((a) => a + 1), []);
+  const initialForecast = useSearchParams().get("forecast");
+  const loaded = data !== null;
+  // A finding can link straight to a section (#stock-value, #planning-settings): scroll there once the tab has loaded.
+  useEffect(() => {
+    if (!loaded || typeof window === "undefined" || !window.location.hash) return;
+    const id = window.location.hash.slice(1);
+    const t = window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: "start" }), 300);
+    return () => window.clearTimeout(t);
+  }, [loaded]);
 
   useEffect(() => {
     let cancelled = false;
@@ -67,8 +77,8 @@ export function LiveInventory({ storeId, role, timeZone }: { storeId: string; ro
         <KpiTile label="Incoming" state={{ kind: "number", value: k.incoming }} />
         <KpiTile label="Oversold variants" state={{ kind: "number", value: k.oversoldVariants }} hint={k.oversoldVariants > 0 ? "More sold than Shopify has" : undefined} />
       </section>
-      <LiveForecast storeId={storeId} timeZone={timeZone} onOpenPlanning={() => document.getElementById("planning-settings")?.scrollIntoView({ behavior: "smooth", block: "start" })} />
-      <LiveValuation storeId={storeId} />
+      <LiveForecast storeId={storeId} timeZone={timeZone} initialVariantId={initialForecast} onOpenPlanning={() => document.getElementById("planning-settings")?.scrollIntoView({ behavior: "smooth", block: "start" })} />
+      <div id="stock-value"><LiveValuation storeId={storeId} /></div>
       <LocationsCard storeId={storeId} locations={data.locations} canEdit={canEdit} onChanged={reload} />
       <div id="planning-settings"><PlanningSettingsCard storeId={storeId} canEdit={canEdit} timeZone={timeZone} /></div>
       <Card
