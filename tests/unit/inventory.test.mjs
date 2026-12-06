@@ -176,3 +176,43 @@ test('status chips count from the server counts by status first, then by state',
   assert.equal(fcModel.filterCount(counts, 'NO_DEMAND'), 4);
   assert.equal(fcModel.filterCount(counts, 'REORDER_SOON'), 0);
 });
+
+const valApi = load('src/modules/products/valuation.api.ts', { '@/shared/lib/api': { api: fakeApi } });
+const valModel = load('src/modules/products/valuation.model.ts', { './valuation.api': valApi });
+
+test('valuation requests omit the default group and only send onlySlowMoving when on', async () => {
+  await valApi.getValuation('s1', { groupBy: 'collection', page: 2, limit: 25, search: ' tote ', sort: 'units_desc', onlySlowMoving: true });
+  assert.equal(calls.at(-1).path, '/v1/stores/s1/inventory/valuation?groupBy=collection&page=2&limit=25&search=tote&sort=units_desc&onlySlowMoving=true');
+  await valApi.getValuation('s1', { groupBy: 'variant', onlySlowMoving: false });
+  assert.equal(calls.at(-1).path, '/v1/stores/s1/inventory/valuation');
+});
+
+test('a partial value is at least, an unknown value is Unknown, a real zero is 0', () => {
+  assert.equal(valModel.valueText({ amount: 6000, state: 'PARTIAL' }, 'USD'), 'At least USD 6,000');
+  assert.equal(valModel.valueText({ amount: 6000, state: 'KNOWN' }, 'USD'), 'USD 6,000');
+  assert.equal(valModel.valueText({ amount: null, state: 'UNKNOWN' }, 'USD'), 'Unknown');
+  assert.equal(valModel.valueText({ amount: 0, state: 'KNOWN' }, 'USD'), 'USD 0');
+  assert.equal(valModel.money(12.5, 'USD'), 'USD 12.50');
+});
+
+test('coverage text says what share of units has a cost', () => {
+  assert.equal(valModel.coverageText({ state: 'KNOWN' }, { unitCoverage: 1, unitsUnknownCost: 0 }), null);
+  assert.match(valModel.coverageText({ state: 'PARTIAL' }, { unitCoverage: 0.75, unitsUnknownCost: 50 }), /Partial: 75% of units have a cost\. 50 units are not in this number\./);
+  assert.match(valModel.coverageText({ state: 'UNKNOWN' }, { unitCoverage: 0, unitsUnknownCost: 20 }), /Unknown, not 0/);
+  assert.equal(valModel.percent(null), 'Unknown');
+});
+
+test('the slow-moving rule and the cost breakdown are said in words', () => {
+  assert.equal(valModel.slowRule(90), 'More than 90 days of cover, or no sales in 28 days.');
+  const rows = valModel.costBreakdown({ baseCost: 35, source: 'MANUAL', currency: 'USD', customItems: [{ name: 'Packaging', amount: 5 }] }, 'USD');
+  assert.deepEqual(rows, [{ label: 'Cost you set in Metrico', text: 'USD 35' }, { label: 'Packaging', text: 'USD 5' }]);
+  assert.deepEqual(valModel.costBreakdown({ baseCost: null, source: null, currency: null, customItems: [] }, 'USD'), []);
+});
+
+test('the slow-moving threshold is 1 to 730 whole days', () => {
+  assert.equal(planModel.parseSlowDays('90').ok, true);
+  assert.equal(planModel.parseSlowDays('730').ok, true);
+  assert.equal(planModel.parseSlowDays('0').ok, false);
+  assert.equal(planModel.parseSlowDays('731').ok, false);
+  assert.equal(planModel.parseSlowDays('1.5').ok, false);
+});
