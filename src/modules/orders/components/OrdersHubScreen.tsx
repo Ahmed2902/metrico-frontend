@@ -11,6 +11,7 @@ import { useSession } from "@/modules/session/SessionProvider";
 import { LiveCourierQuality } from "./LiveCourierQuality";
 import { LiveDelivery } from "./LiveDelivery";
 import { LiveOrderPanel } from "./LiveOrderPanel";
+import { LiveOrdersList } from "./LiveOrdersList";
 import { LiveShipmentPanel } from "./LiveShipmentPanel";
 import { OrderAttributionPanel } from "./OrderAttributionPanel";
 import type { DeliveryData, DeliveryGroup, OrderDetailData, OrderListRow, ShopifyStatus } from "@/modules/demo-data/types";
@@ -129,7 +130,7 @@ export function OrdersHubScreen() {
           tabs={[
             {
               id: "orders", label: "Orders",
-              content: (
+              content: dataSource === "live" && store?.id ? <LiveOrdersList key={store.id} storeId={store.id} timeZone={timeZone} onOpen={(id) => update({ orderId: id })} /> : (
                 <div className="mx-stack">
                   <OrdersSummary rows={rows} />
                   <FilterBar label="Order filters">

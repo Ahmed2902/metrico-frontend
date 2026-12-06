@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Badge, BarList, Button, Card, DataTable, DsPageHeader, Drawer, EmptyState, KpiTile, ProductImage, SourceLabel, StatusDot, Tabs, Value, type Column } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { LiveInventory } from "./LiveInventory";
+import { LiveProductsExport } from "./LiveProductsExport";
 import { useDataSource } from "@/modules/demo-data/scenario";
 import { LiveProductAds } from "./LiveProductAds";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
@@ -93,6 +94,7 @@ export function ProductsHubScreen() {
   return (
     <div className="mx-page" data-testid="products-screen">
       <DsPageHeader title="Products" description="Performance, inventory and mapped ad spend for each product." preview={!(liveAds && (tab === "ads" || tab === "inventory"))} actions={<ScenarioSwitch live />} />
+      {liveAds && store ? <LiveProductsExport key={store.id} storeId={store.id} /> : null}
       {products.error ? <EmptyState title="Could not load Products" description={products.error} /> : !products.data ? <EmptyState title="Loading…" /> : (
         <Tabs
           active={tab}
