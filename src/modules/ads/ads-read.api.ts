@@ -1,0 +1,77 @@
+import { api } from "@/shared/lib/api";
+import type { UnifiedPaidEntityItem } from "@/modules/analytics/unified-analytics.types";
+
+/* The Ads page APIs (backend AHM-194): /v1/stores/:storeId/ads/{overview,campaigns,ads,regions}. Read only.
+   Spend by channel is the Money ad-spend line. Platform-reported results and Shopify orders credited by the Metrico Pixel
+   are different measures: they are shown apart and never added. Unknown is never 0. */
+
+export type AdsProvider = "META" | "TIKTOK" | "GOOGLE_ADS";
+export type ProviderFilter = "ALL" | AdsProvider;
+export type SpendState = "KNOWN" | "PARTIAL" | "UNKNOWN";
+export type ProviderLabel = { provider: AdsProvider; label: string; /** What a screen shows. Google Ads is always "(Beta)". */ displayLabel: string; beta: boolean };
+
+export type ChannelSpend = { amount: number | null; knownAmount: number; state: SpendState; coverage: { known: number; total: number }; currency: string };
+export type AdsChannel = ProviderLabel & {
+  connected: boolean;
+  spend: ChannelSpend;
+  providerReported: { label: string; note: string; impressions: number | null; clicks: number | null; ctr: number | null; cpc: number | null; purchases: number | null; purchaseValue: number | null; roas: number | null };
+  shopify: { label: string; note: string; state: SpendState; orders: number | null; revenue: number | null; roas: number | null };
+  dataQuality: {
+    freshness: { state: "FRESH" | "STALE" | "NO_DATA"; latestSyncedAt: string | null; hoursSinceSync: number | null; staleAfterHours: number };
+    capabilityGaps: { metric: string; reason: string; consequence?: string }[];
+    fx: { state: "SAME_CURRENCY" | "NOT_CONVERTED" | "UNKNOWN_CURRENCY" | "NO_ACCOUNT"; storeCurrency: string; accountCurrencies: string[]; note: string };
+    items: { provider?: string; code?: string; message?: string; status?: string; [key: string]: unknown }[];
+  };
+};
+export type AdsOverview = {
+  contractVersion: string;
+  range: { from: string; to: string; timezone: string };
+  currency: string;
+  state: "OK" | "BLOCKED" | "NO_AD_ACCOUNT";
+  blocked: string | null;
+  spend: { amount: number | null; knownAmount: number; state: SpendState; coverage: { known: number; total: number }; matchesMoneyLine: true };
+  channels: AdsChannel[];
+  firstParty: { orders: number; ordersWithEvidence: number; coverage: number | null; note: string };
+  labels: { googleAds: string };
+};
+
+export type AdsEntityItem = UnifiedPaidEntityItem & { channel: ProviderLabel };
+export type AdsEntityList = {
+  contractVersion: string; items: AdsEntityItem[];
+  pagination: { page: number; limit: number; total: number; totalPages: number };
+  attributionMeaning?: string;
+};
+
+export type RegionDelivery =
+  | { state: "NEEDS_COURIER"; message: string }
+  | { state: "COURIER"; shipments: number; finished: number; delivered: number; returned: number; failed: number; deliveryRate: number | null; returnRate: number | null; failedRate: number | null; lowSample: boolean };
+export type AdsRegion = {
+  regionKey: string | null; name: string; nameAr: string | null; orders: number; orderValue: number;
+  spend: { state: "UNKNOWN"; amount: null; reason: string };
+  revenueBasis: "COURIER_CONFIRMED_WHERE_LINKED" | "ASSUMED_AT_ORDER_CREATION";
+  delivery: RegionDelivery;
+};
+export type AdsRegions = {
+  contractVersion: string; range: { from: string; to: string; timezone: string }; currency: string;
+  courier: { connected: boolean; mode: "NO_COURIER" | "COURIER_CONNECTED" };
+  orders: number; regions: AdsRegion[]; unknownRegion: AdsRegion;
+  spend: { state: "UNKNOWN"; reason: string };
+  notes: string[];
+};
+
+export type AdsRangeQuery = { from?: string; to?: string; days?: number };
+export type AdsListQuery = AdsRangeQuery & { provider?: ProviderFilter; page?: number; limit?: number; search?: string; campaignId?: string };
+
+const base = (storeId: string) => `/v1/stores/${storeId}/ads`;
+function qs(q: Record<string, string | number | undefined>) {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(q)) if (v !== undefined && v !== "") p.set(k, String(v));
+  const s = p.toString();
+  return s ? `?${s}` : "";
+}
+const range = (q: AdsRangeQuery) => (q.from && q.to ? { from: q.from, to: q.to } : { days: q.days });
+
+export const getAdsOverview = (storeId: string, q: AdsRangeQuery = {}) => api<AdsOverview>(`${base(storeId)}/overview${qs(range(q))}`);
+export const getAdsRegions = (storeId: string, q: AdsRangeQuery = {}) => api<AdsRegions>(`${base(storeId)}/regions${qs(range(q))}`);
+export const getAdsList = (storeId: string, kind: "campaigns" | "ads", q: AdsListQuery = {}) =>
+  api<AdsEntityList>(`${base(storeId)}/${kind}${qs({ ...range(q), provider: q.provider && q.provider !== "ALL" ? q.provider : undefined, page: q.page, limit: q.limit, search: q.search?.trim() || undefined, campaignId: q.campaignId })}`);

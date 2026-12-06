@@ -51,7 +51,7 @@ export function LiveTopCreatives({ storeId, currency, timeZone }: { storeId: str
       >
         {error ? <EmptyState title="Could not load top creatives" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !data ? <EmptyState title="Loading…" /> : (
           <div className="mx-stack">
-            <p className="mx-note" style={{ margin: 0 }} data-testid="creatives-range">Real data from your ad accounts · {range}, compared with the week before. Other Ads tabs still show preview data.</p>
+            <p className="mx-note" style={{ margin: 0 }} data-testid="creatives-range">Real data from your ad accounts · {range}, compared with the week before.</p>
             {data.state === "BLOCKED" ? (
               <div className="mx-stack" data-testid="creatives-blocked">
                 <strong>Choose an ad channel first</strong>

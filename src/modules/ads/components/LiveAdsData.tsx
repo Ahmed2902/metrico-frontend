@@ -1,0 +1,119 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Badge, BarList, Button, Card, ChannelChip, DataTable, EmptyState, type Column } from "@/shared/design-system";
+import { useSharedFilters } from "@/shared/filters/useSharedFilters";
+import { getAdsList, getAdsRegions, type AdsEntityItem, type AdsEntityList, type AdsRegion, type AdsRegions, type ProviderFilter } from "../ads-read.api";
+import { count, describeDelivery, money, orUnknown, ratio } from "../ads-read.model";
+
+const CHANNEL_KEY = { META: "meta", TIKTOK: "tiktok", GOOGLE_ADS: "google" } as const;
+
+/* Campaign and ad lists. Numbers are what the platform reports, so they say so. */
+export function LiveAdsList({ storeId, kind, currency }: { storeId: string; kind: "campaigns" | "ads"; currency: string }) {
+  const { filters } = useSharedFilters();
+  const [provider, setProvider] = useState<ProviderFilter>("ALL");
+  const [search, setSearch] = useState("");
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState<AdsEntityList | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const noun = kind === "campaigns" ? "campaign" : "ad";
+
+  useEffect(() => {
+    let cancelled = false;
+    setData(null); setError(null);
+    getAdsList(storeId, kind, { from: filters.from, to: filters.to, provider, search: query, page, limit: 25 })
+      .then((d) => { if (!cancelled) setData(d); })
+      .catch((e: unknown) => { if (!cancelled) setError(e instanceof Error ? e.message : `Could not load ${kind}.`); });
+    return () => { cancelled = true; };
+  }, [storeId, kind, filters.from, filters.to, provider, query, page, attempt]);
+
+  const columns: Column<AdsEntityItem>[] = [
+    { key: "n", header: kind === "campaigns" ? "Campaign" : "Ad", render: (i) => <span className="mx-pcell-text"><span className="mx-pcell-title">{i.entity.name}</span>{kind === "ads" && i.entity.campaign ? <span className="mx-pcell-sub">{i.entity.campaign.name}</span> : null}</span> },
+    { key: "c", header: "Channel", render: (i) => <ChannelChip channel={CHANNEL_KEY[i.channel.provider]}>{i.channel.displayLabel}</ChannelChip> },
+    { key: "s", header: "Status", render: (i) => (i.entity.effectiveStatus ?? i.entity.status ? <Badge tone="neutral">{(i.entity.effectiveStatus ?? i.entity.status ?? "").toLowerCase()}</Badge> : "Unknown") },
+    { key: "sp", header: "Spend", align: "end", render: (i) => orUnknown(i.current.spend, (n) => money(n, i.currency ?? currency)) },
+    { key: "cl", header: "Clicks", align: "end", render: (i) => orUnknown(i.current.clicks, count) },
+    { key: "pp", header: "Platform purchases", align: "end", render: (i) => orUnknown(i.current.providerConversions, count) },
+    { key: "pr", header: "Platform ROAS", align: "end", render: (i) => orUnknown(i.current.providerRoas, ratio) },
+  ];
+
+  return (
+    <Card
+      title={kind === "campaigns" ? "Campaigns" : "All ads"}
+      actions={
+        <div className="mx-row">
+          <label className="mx-filter-field"><span>Channel</span>
+            <select aria-label={`${kind} channel`} value={provider} onChange={(e) => { setProvider(e.target.value as ProviderFilter); setPage(1); }}>
+              <option value="ALL">All channels</option><option value="META">Meta</option><option value="TIKTOK">TikTok</option><option value="GOOGLE_ADS">Google Ads (Beta)</option>
+            </select>
+          </label>
+          <form className="mx-filter-field" onSubmit={(e) => { e.preventDefault(); setQuery(search); setPage(1); }}>
+            <span>Search</span><input aria-label={`Search ${kind}`} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={`Search ${kind}`} />
+          </form>
+        </div>
+      }
+      padded={false}
+    >
+      <div data-testid={`ads-list-${kind}`}>
+        {error ? <EmptyState title={`Could not load ${kind}`} description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !data ? <EmptyState title="Loading…" /> : (
+          <>
+            <DataTable caption={kind === "campaigns" ? "Campaigns" : "Ads"} rows={data.items} rowKey={(i) => i.entity.id} columns={columns} empty={<EmptyState title={`No ${kind} found`} description={query ? "Try a different search." : `No ${noun} has spend in this period.`} />} />
+            <p className="mx-note mx-cohort-note" style={{ margin: 0 }}>Purchases and ROAS here are reported by the ad platform. They are not Shopify orders or revenue and can overlap across platforms.</p>
+            {data.pagination.totalPages > 1 ? (
+              <div className="mx-row mx-pager" role="navigation" aria-label={`${kind} pages`}>
+                <Button disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button>
+                <span className="mx-note">Page {data.pagination.page} of {data.pagination.totalPages}</span>
+                <Button disabled={page >= data.pagination.totalPages} onClick={() => setPage(page + 1)}>Next</Button>
+              </div>
+            ) : null}
+          </>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+/* Orders and order value by region. Ad spend by region is Unknown: no platform gives a region breakdown yet. */
+export function LiveAdsRegions({ storeId }: { storeId: string }) {
+  const { filters } = useSharedFilters();
+  const [data, setData] = useState<AdsRegions | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    setData(null); setError(null);
+    getAdsRegions(storeId, { from: filters.from, to: filters.to })
+      .then((d) => { if (!cancelled) setData(d); })
+      .catch((e: unknown) => { if (!cancelled) setError(e instanceof Error ? e.message : "Could not load regions."); });
+    return () => { cancelled = true; };
+  }, [storeId, filters.from, filters.to, attempt]);
+
+  if (error) return <EmptyState title="Could not load regions" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} />;
+  if (!data) return <EmptyState title="Loading…" />;
+  const cur = data.currency;
+  const rows: AdsRegion[] = [...data.regions, ...(data.unknownRegion.orders > 0 ? [data.unknownRegion] : [])];
+  const columns: Column<AdsRegion>[] = [
+    { key: "r", header: "Region", render: (r) => (r.regionKey === null ? <span data-testid="region-unknown">{r.name}</span> : <span>{r.name}{r.nameAr ? <span className="mx-note" lang="ar" dir="rtl"> {r.nameAr}</span> : null}</span>) },
+    { key: "o", header: "Orders", align: "end", render: (r) => count(r.orders) },
+    { key: "v", header: "Order value", align: "end", render: (r) => money(r.orderValue, cur) },
+    { key: "s", header: "Ad spend", align: "end", render: () => <span className="mx-unknown" data-value-state="unknown" title={data.spend.reason}>Unknown</span> },
+    { key: "d", header: "Delivery", render: (r) => { const d = describeDelivery(r); return d.kind === "needs-courier" ? <span className="mx-connect-courier" data-value-state="connect-courier">{d.text}</span> : <span className={d.kind === "counts" ? "mx-note" : undefined} data-testid={`delivery-${r.regionKey ?? "unknown"}`}>{d.text}</span>; } },
+  ];
+  return (
+    <div className="mx-stack" data-testid="ads-regions-live">
+      <p className="mx-note" style={{ margin: 0 }}>Real data from Shopify orders. Revenue is {data.courier.connected ? "courier-confirmed where a shipment is linked" : "assumed at order creation until a courier is connected"}.</p>
+      {rows.some((r) => r.orders > 0) ? (
+        <Card title="Order value by region">
+          <BarList ariaLabel="Order value by region" items={rows.filter((r) => r.orders > 0).slice(0, 10).map((r) => ({ key: r.regionKey ?? "unknown", label: r.name, value: r.orderValue, display: money(r.orderValue, cur), sub: `${count(r.orders)} orders`, color: "var(--mx-chart-1)" }))} />
+        </Card>
+      ) : null}
+      <Card title="By governorate" padded={false}>
+        <DataTable caption="Orders by region" rows={rows} rowKey={(r) => r.regionKey ?? "unknown"} columns={columns} empty={<EmptyState title="No orders with a region in this period" />} />
+      </Card>
+      <p className="mx-note" data-testid="regions-spend-note" style={{ margin: 0 }}>{data.spend.reason}</p>
+      {data.notes.length ? <ul className="mx-plain">{data.notes.map((n) => <li key={n} className="mx-note">{n}</li>)}</ul> : null}
+    </div>
+  );
+}
