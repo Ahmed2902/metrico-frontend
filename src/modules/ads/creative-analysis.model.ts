@@ -44,3 +44,7 @@ export function retentionPoints(v: { retention: { p25: number | null; p50: numbe
 /** Evidence numbers as text: rates as percent, currency as money. */
 export const evidenceText = (e: { value: number; benchmark: number; unit: "RATE" | "CURRENCY" }, currency: string) =>
   e.unit === "RATE" ? `${rate(e.value)} (your median ${rate(e.benchmark)})` : `${amount(e.value, currency)} (your median ${amount(e.benchmark, currency)})`;
+
+/** Google Ads reports no 3-second hook: it gives views, a view rate and watch quartiles per impression. */
+export const isImpressionBased = (v: { retentionBase?: "PLAYS" | "IMPRESSIONS" | null }) => v.retentionBase === "IMPRESSIONS";
+export const retentionTitle = (v: { retentionBase?: "PLAYS" | "IMPRESSIONS" | null }) => (isImpressionBased(v) ? "Share of impressions that watched each part" : "Share of plays that reached each point");

@@ -14,7 +14,15 @@ export type RetentionStage = "START_TO_25" | "P25_TO_50" | "P50_TO_75" | "P75_TO
 export type DiagnosisCode = "WEAK_HOOK" | "GOOD_HOOK_POOR_HOLD" | "WATCHED_BUT_NOT_CLICKING" | "WEAK_CLICK" | "CLICKS_NOT_REACHING_CART" | "STRONG_ACROSS_FUNNEL";
 
 export type VideoAnalysis = {
-  state: VideoState; reason: string | null; definitions: { hook: string; hold: string } | null; plays: number | null;
+  state: VideoState; reason: string | null;
+  /** Words for each rate. hook and hold are null where the platform has no such measure (Google Ads). Older servers send only hook and hold. */
+  definitions: { hook: string | null; hold: string | null; views?: string | null; retention?: string | null } | null;
+  /** What the retention shares are measured against: plays (Meta, TikTok) or impressions (Google Ads). Older servers do not send it. */
+  retentionBase?: "PLAYS" | "IMPRESSIONS" | null;
+  /** Plays for Meta and TikTok; video views for Google Ads. */
+  plays: number | null;
+  /** Google Ads only: video views divided by impressions. */
+  viewRate?: number | null;
   hook: { seconds: number | null; views: number | null; rate: number | null; costPerView: number | null };
   hold: { label: string | null; views: number | null; rate: number | null; costPerView: number | null };
   averageWatchSeconds: number | null;

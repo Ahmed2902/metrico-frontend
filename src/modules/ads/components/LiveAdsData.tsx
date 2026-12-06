@@ -4,12 +4,12 @@ import { useEffect, useState } from "react";
 import { Badge, BarList, Button, Card, ChannelChip, DataTable, EmptyState, type Column } from "@/shared/design-system";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { getAdsList, getAdsRegions, type AdsEntityItem, type AdsEntityList, type AdsRegion, type AdsRegions, type ProviderFilter } from "../ads-read.api";
-import { count, describeDelivery, money, orUnknown, ratio } from "../ads-read.model";
+import { count, describeDelivery, groupKindOf, money, orUnknown, ratio } from "../ads-read.model";
 
 const CHANNEL_KEY = { META: "meta", TIKTOK: "tiktok", GOOGLE_ADS: "google" } as const;
 
 /* Campaign and ad lists. Numbers are what the platform reports, so they say so. */
-export function LiveAdsList({ storeId, kind, currency }: { storeId: string; kind: "campaigns" | "ads"; currency: string }) {
+export function LiveAdsList({ storeId, kind, currency }: { storeId: string; kind: "campaigns" | "groups" | "ads"; currency: string }) {
   const { filters } = useSharedFilters();
   const [provider, setProvider] = useState<ProviderFilter>("ALL");
   const [search, setSearch] = useState("");
@@ -18,7 +18,8 @@ export function LiveAdsList({ storeId, kind, currency }: { storeId: string; kind
   const [data, setData] = useState<AdsEntityList | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const noun = kind === "campaigns" ? "campaign" : "ad";
+  const noun = kind === "campaigns" ? "campaign" : kind === "groups" ? "ad group" : "ad";
+  const title = kind === "campaigns" ? "Campaigns" : kind === "groups" ? "Ad groups and asset groups" : "All ads";
 
   useEffect(() => {
     let cancelled = false;
@@ -30,7 +31,8 @@ export function LiveAdsList({ storeId, kind, currency }: { storeId: string; kind
   }, [storeId, kind, filters.from, filters.to, provider, query, page, attempt]);
 
   const columns: Column<AdsEntityItem>[] = [
-    { key: "n", header: kind === "campaigns" ? "Campaign" : "Ad", render: (i) => <span className="mx-pcell-text"><span className="mx-pcell-title">{i.entity.name}</span>{kind === "ads" && i.entity.campaign ? <span className="mx-pcell-sub">{i.entity.campaign.name}</span> : null}</span> },
+    { key: "n", header: kind === "campaigns" ? "Campaign" : kind === "groups" ? "Group" : "Ad", render: (i) => <span className="mx-pcell-text"><span className="mx-pcell-title">{i.entity.name}</span>{kind !== "campaigns" && i.entity.campaign ? <span className="mx-pcell-sub">{i.entity.campaign.name}</span> : null}</span> },
+    ...(kind === "groups" ? [{ key: "k", header: "Kind", render: (i: AdsEntityItem) => { const g = groupKindOf(i.entity.metadata); return g ? <span data-testid={`group-kind-${i.entity.id}`}>{g.label}{g.perAd ? "" : <span className="mx-note"> · no per-ad level</span>}</span> : "Unknown"; } }] : []),
     { key: "c", header: "Channel", render: (i) => <ChannelChip channel={CHANNEL_KEY[i.channel.provider]}>{i.channel.displayLabel}</ChannelChip> },
     { key: "s", header: "Status", render: (i) => (i.entity.effectiveStatus ?? i.entity.status ? <Badge tone="neutral">{(i.entity.effectiveStatus ?? i.entity.status ?? "").toLowerCase()}</Badge> : "Unknown") },
     { key: "sp", header: "Spend", align: "end", render: (i) => orUnknown(i.current.spend, (n) => money(n, i.currency ?? currency)) },
@@ -41,7 +43,7 @@ export function LiveAdsList({ storeId, kind, currency }: { storeId: string; kind
 
   return (
     <Card
-      title={kind === "campaigns" ? "Campaigns" : "All ads"}
+      title={title}
       actions={
         <div className="mx-row">
           <label className="mx-filter-field"><span>Channel</span>
@@ -59,7 +61,8 @@ export function LiveAdsList({ storeId, kind, currency }: { storeId: string; kind
       <div data-testid={`ads-list-${kind}`}>
         {error ? <EmptyState title={`Could not load ${kind}`} description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !data ? <EmptyState title="Loading…" /> : (
           <>
-            <DataTable caption={kind === "campaigns" ? "Campaigns" : "Ads"} rows={data.items} rowKey={(i) => i.entity.id} columns={columns} empty={<EmptyState title={`No ${kind} found`} description={query ? "Try a different search." : `No ${noun} has spend in this period.`} />} />
+            <DataTable caption={kind === "campaigns" ? "Campaigns" : kind === "groups" ? "Ad groups" : "Ads"} rows={data.items} rowKey={(i) => i.entity.id} columns={columns} empty={<EmptyState title={`No ${kind} found`} description={query ? "Try a different search." : `No ${noun} has spend in this period.`} />} />
+            {kind === "groups" ? <p className="mx-note mx-cohort-note" style={{ margin: 0 }} data-testid="groups-asset-note">Google Performance Max reports at asset-group level, not per ad, so an asset group has no ads of its own.</p> : null}
             <p className="mx-note mx-cohort-note" style={{ margin: 0 }}>Purchases and ROAS here are reported by the ad platform. They are not Shopify orders or revenue and can overlap across platforms.</p>
             {data.pagination.totalPages > 1 ? (
               <div className="mx-row mx-pager" role="navigation" aria-label={`${kind} pages`}>
