@@ -129,6 +129,6 @@ test("a failed load shows the server's message with a retry", async ({ page }) =
   await page.getByLabel("Demo scenario").selectOption("live");
   await expect(page.getByText("Could not load lead times")).toBeVisible();
   fail = false;
-  await page.getByRole("button", { name: "Try again" }).click();
+  await page.getByRole("button", { name: "Try again" }).last().click();
   await expect(page.getByTestId("planning-live")).toBeVisible();
 });

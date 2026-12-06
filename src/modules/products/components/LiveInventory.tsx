@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Badge, Button, Card, DataTable, Drawer, EmptyState, KpiTile, type Column } from "@/shared/design-system";
 import { LiveDemand } from "./LiveDemand";
+import { LiveForecast } from "./LiveForecast";
 import { PlanningSettingsCard, VariantPlanning } from "./LivePlanning";
 import { canEditBrain } from "@/modules/settings/business-brain.api";
 import { formatStoreDate } from "@/shared/lib/store-time";
@@ -65,8 +66,9 @@ export function LiveInventory({ storeId, role, timeZone }: { storeId: string; ro
         <KpiTile label="Incoming" state={{ kind: "number", value: k.incoming }} />
         <KpiTile label="Oversold variants" state={{ kind: "number", value: k.oversoldVariants }} hint={k.oversoldVariants > 0 ? "More sold than Shopify has" : undefined} />
       </section>
+      <LiveForecast storeId={storeId} timeZone={timeZone} onOpenPlanning={() => document.getElementById("planning-settings")?.scrollIntoView({ behavior: "smooth", block: "start" })} />
       <LocationsCard storeId={storeId} locations={data.locations} canEdit={canEdit} onChanged={reload} />
-      <PlanningSettingsCard storeId={storeId} canEdit={canEdit} timeZone={timeZone} />
+      <div id="planning-settings"><PlanningSettingsCard storeId={storeId} canEdit={canEdit} timeZone={timeZone} /></div>
       <Card
         title="Stock by variant"
         actions={

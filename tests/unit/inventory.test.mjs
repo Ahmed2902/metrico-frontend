@@ -138,3 +138,41 @@ test('an override says only what it sets, history shows null as following the le
   assert.equal(planModel.describeValues({ leadTimeDays: 14, supplierName: null }), 'Lead time: 14 days · Supplier: follows the level above');
   assert.equal(planModel.SOURCE_LABEL.NONE, 'Not set');
 });
+
+const fcApi = load('src/modules/products/forecast.api.ts', { '@/shared/lib/api': { api: fakeApi } });
+const fcModel = load('src/modules/products/forecast.model.ts', { './forecast.api': fcApi });
+
+test('forecast requests omit the default status and only send includeNoDemand when asked', async () => {
+  await fcApi.getForecast('s1', { page: 2, limit: 25, search: ' shirt ', status: 'REORDER_NOW', sort: 'days_of_cover_asc', includeNoDemand: true });
+  assert.equal(calls.at(-1).path, '/v1/stores/s1/inventory/forecast?page=2&limit=25&search=shirt&status=REORDER_NOW&sort=days_of_cover_asc&includeNoDemand=true');
+  await fcApi.getForecast('s1', { status: 'ALL', includeNoDemand: false });
+  assert.equal(calls.at(-1).path, '/v1/stores/s1/inventory/forecast');
+  await fcApi.getForecastItem('s1', 'v/1');
+  assert.equal(calls.at(-1).path, '/v1/stores/s1/inventory/forecast/v%2F1');
+});
+
+test('a row shows the reorder status, or why there is no forecast', () => {
+  assert.equal(fcModel.rowBadge({ state: 'FORECAST', status: 'REORDER_NOW' }).label, 'Reorder now');
+  assert.equal(fcModel.rowBadge({ state: 'NO_DEMAND', status: null }).label, 'No sales');
+  assert.equal(fcModel.rowBadge({ state: 'NO_FORECAST', status: null }).label, 'No forecast');
+});
+
+test('unknown numbers read Unknown and no sales is never infinite cover', () => {
+  assert.equal(fcModel.days(null), 'Unknown');
+  assert.equal(fcModel.days(0), '0 days');
+  assert.equal(fcModel.days(1), '1 day');
+  assert.equal(fcModel.days(4.5), '4.5 days');
+  assert.equal(fcModel.units(null), 'Unknown');
+  assert.equal(fcModel.perDay(0), '0/day');
+  assert.equal(fcModel.noDateText({ state: 'NO_DEMAND' }), 'No sales, so no stock-out date');
+  assert.equal(fcModel.noDateText({ state: 'OUT_OF_STOCK' }), 'Out of stock now');
+  assert.equal(fcModel.noDateText({ state: 'NO_FORECAST' }), 'Unknown');
+});
+
+test('status chips count from the server counts by status first, then by state', () => {
+  const counts = { total: 9, byStatus: { REORDER_NOW: 2, OK: 3 }, byState: { NO_DEMAND: 4, OUT_OF_STOCK: 1 } };
+  assert.equal(fcModel.filterCount(counts, 'ALL'), 9);
+  assert.equal(fcModel.filterCount(counts, 'REORDER_NOW'), 2);
+  assert.equal(fcModel.filterCount(counts, 'NO_DEMAND'), 4);
+  assert.equal(fcModel.filterCount(counts, 'REORDER_SOON'), 0);
+});
