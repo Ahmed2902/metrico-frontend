@@ -13,7 +13,7 @@ import {
   type CourierPromptItem, type DismissReason, type FeedContext, type FeedResponse, type FindingArea, type FindingDetail, type FindingItem, type SettableStatus, type StatusFilter,
 } from "./advisor-feed.api";
 import {
-  AREA_LABEL, CONFIDENCE_PIPS, DISMISS_REASONS, DISMISS_REASON_LABEL, SEVERITY_TONE, STATUS_FILTERS, STATUS_LABEL, buildStatusChange, describeEvent, formatEvidence, formatImpact, iconSeverity, isReadOnly,
+  AREA_LABEL, CONFIDENCE_PIPS, DISMISS_REASONS, DISMISS_REASON_LABEL, SEVERITY_TONE, STATUS_FILTERS, STATUS_LABEL, buildStatusChange, describeEvent, evidenceHint, formatEvidence, formatImpact, iconSeverity, isReadOnly,
 } from "./advisor-feed.model";
 import { askAiPrompt } from "./advisor-status";
 import { SeverityIcon } from "./SeverityIcon";
@@ -214,6 +214,7 @@ function EvidenceBody({ d, currency, timeZone, today, notice, onApply }: { d: Fi
               <span className={e.value === null || e.state === "UNKNOWN" ? "mx-unknown" : undefined} data-value-state={e.value === null || e.state === "UNKNOWN" ? "unknown" : e.state.toLowerCase()}>{formatEvidence(e, currency, d.impact.currency)}</span>
               {e.state === "PARTIAL" ? <span className="mx-source">Partly known</span> : null}
               <span className="mx-source">{e.source}</span>
+              {evidenceHint(e, d.evidence) ? <small className="mx-note" data-testid={`evidence-hint-${e.key}`}>{evidenceHint(e, d.evidence)}</small> : null}
             </span>
           </li>
         ))}

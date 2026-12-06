@@ -65,3 +65,13 @@ export function describeEvent(e: { fromStatus: string; toStatus: string; reason:
   const label = (s: string) => STATUS_LABEL[s as FeedStatus] ?? s;
   return `${who} changed it from ${label(e.fromStatus)} to ${label(e.toStatus)}${e.reason ? ` (${DISMISS_REASON_LABEL[e.reason]})` : ""}.`;
 }
+
+/** When a contribution figure is Unknown because some products have no cost, say what to do and how much is covered. */
+export function evidenceHint(item: Pick<EvidenceItem, "key" | "value" | "state">, all: Pick<EvidenceItem, "key" | "value" | "unit" | "state">[]): string | null {
+  const leaf = item.key.split(".").pop() ?? "";
+  if (!/^contribution/i.test(leaf) || (item.value !== null && item.state !== "UNKNOWN")) return null;
+  const prefix = item.key.slice(0, item.key.length - leaf.length);
+  const cov = all.find((e) => e.key === `${prefix}costCoverage` || e.key === "costCoverage");
+  const known = cov && typeof cov.value === "number" && cov.state !== "UNKNOWN" ? ` ${Math.round(cov.value * 100)}% of units have a cost.` : "";
+  return `Unknown until every unit has a cost. Add product costs in Settings → Costs.${known}`;
+}

@@ -22,6 +22,7 @@ const evidence = [
   { key: "current.spend", label: "Spend", value: 4200, unit: "CURRENCY", state: "KNOWN", source: "Meta (provider-reported)" },
   { key: "current.roas", label: "ROAS", value: 2.1, unit: "NUMBER", state: "KNOWN", source: "Meta (provider-reported)" },
   { key: "current.contributionAfterAds", label: "Contribution after ads", value: null, unit: "CURRENCY", state: "UNKNOWN", source: "Shopify orders" },
+  { key: "current.costCoverage", label: "Cost coverage", value: 0.85, unit: "RATIO", state: "KNOWN", source: "Shopify orders" },
   { key: "changes.ctr", label: "Ctr change", value: -0.12, unit: "RATIO", state: "KNOWN", source: "Meta (provider-reported)" },
 ];
 
@@ -102,6 +103,7 @@ test("evidence shows every number with its source; a missing value reads Unknown
   await expect(rows.getByRole("listitem").filter({ hasText: "Contribution after ads" })).toContainText("Unknown");
   await expect(rows.getByRole("listitem").filter({ hasText: "Ctr change" })).toContainText("-12%");
   await expect(rows.getByRole("listitem").filter({ hasText: "Spend" })).toContainText("Meta (provider-reported)");
+  await expect(drawer.getByTestId("evidence-hint-current.contributionAfterAds")).toContainText("Add product costs in Settings → Costs. 85% of units have a cost.");
   await expect(drawer).toContainText("Only some ad spend maps to products.");
   await expect(drawer).toHaveAttribute("data-status", "SEEN");
   expect(api.state.changes).toEqual([{ id: ID(1), body: { status: "SEEN" } }]);

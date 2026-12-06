@@ -80,3 +80,11 @@ test('history reads as who and what; the system is Metrico; resolved is read onl
   assert.equal(model.isReadOnly('DONE'), false);
   assert.equal(model.iconSeverity('CRITICAL'), 'high');
 });
+
+test('an Unknown contribution says to add costs and shows the coverage when the server sends it', () => {
+  const all = [{ key: 'current.contributionBeforeAds', value: null, unit: 'CURRENCY', state: 'UNKNOWN' }, { key: 'current.costCoverage', value: 0.85, unit: 'RATIO', state: 'KNOWN' }];
+  assert.match(model.evidenceHint(all[0], all), /Add product costs in Settings → Costs\. 85% of units have a cost\./);
+  assert.match(model.evidenceHint(all[0], all.slice(0, 1)), /^Unknown until every unit has a cost\. Add product costs in Settings → Costs\.$/);
+  assert.equal(model.evidenceHint({ key: 'current.contributionBeforeAds', value: 120, state: 'KNOWN' }, all), null);
+  assert.equal(model.evidenceHint({ key: 'current.spend', value: null, state: 'UNKNOWN' }, all), null);
+});
