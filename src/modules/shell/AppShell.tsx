@@ -14,6 +14,7 @@ import { WorkspaceSectionNav } from "./components/WorkspaceSectionNav";
 import { WorkspaceThemeProvider } from "./workspace-theme";
 import { SharedFilterBar } from "@/shared/filters/SharedFilterBar";
 import { areaShowsSharedFilters } from "./route-map";
+import { SavedViewsMenu } from "@/modules/saved-views/SavedViewsMenu";
 import "@/shared/design-system/tokens.css";
 import "@/shared/design-system/design-system.css";
 import "./shell-v3.css";
@@ -100,7 +101,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <AppTopbar navigationOpen={navigationOpen} onOpenNavigation={() => setNavigationOpen(true)} />
             <main className="app-content" id="workspace-content" tabIndex={-1}>
               <WorkspaceSectionNav />
-              {store && areaShowsSharedFilters(pathname) ? <SharedFilterBar /> : null}
+              {store && areaShowsSharedFilters(pathname) ? <SharedFilterBar /> : store ? <SavedViewsMenu standalone /> : null}
               {storeDiscoveryFailed ? (
                 <div className="workspace-notice workspace-notice-warn" role="alert">
                   <div>
