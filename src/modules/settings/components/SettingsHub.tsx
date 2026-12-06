@@ -8,11 +8,13 @@ import "@/shared/design-system/design-system.css";
 import { WorkspacePage } from "@/shared/components/merchant/Workspace";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
+import { useDataSource } from "@/modules/demo-data/scenario";
 import type { SettingsDetail } from "@/modules/demo-data/types";
 import { useSession } from "@/modules/session/SessionProvider";
 import { storeToday } from "@/shared/lib/store-time";
 import { SettingsScreen } from "./SettingsScreen";
 import { BrainTab } from "./BrainTab";
+import { LiveBrainTab } from "./LiveBrainTab";
 import { CostsTab } from "./CostsTab";
 import { ShippingTab } from "./ShippingTab";
 import { BillingTab, TeamTab } from "./TeamBillingTabs";
@@ -47,9 +49,19 @@ function DemoTabs({ tab }: { tab: Exclude<TabId, "general"> }) {
   const today = storeToday(store?.ianaTimezone ?? "UTC");
   const storeKey = `${store?.id ?? "none"}:${detail.scenario}`;
   const courier = detail.scenario === "bosta";
+  const [source] = useDataSource(store?.id);
+  // The Business Brain has a real backend: with the Data switch on "Live store" it reads and saves the store's own Brain.
+  if (tab === "brain" && source === "live" && store?.id) {
+    return (
+      <div className="mx-stack" data-testid="settings-brain">
+        <div className="mx-row"><ScenarioSwitch live /></div>
+        <LiveBrainTab key={store.id} storeId={store.id} role={store.role} />
+      </div>
+    );
+  }
   return (
     <div className="mx-stack" data-testid={`settings-${tab}`}>
-      <div className="mx-row"><PreviewDataBadge /><ScenarioSwitch /></div>
+      <div className="mx-row"><PreviewDataBadge /><ScenarioSwitch live={tab === "brain"} /></div>
       {detail.error ? <EmptyState title="Could not load settings" description={detail.error} /> : !detail.data ? <EmptyState title="Loading…" /> : (
         <>
           {tab === "brain" ? <BrainTab key={storeKey} seed={detail.data.brain} storeKey={storeKey} author={user?.name ?? "You"} /> : null}
