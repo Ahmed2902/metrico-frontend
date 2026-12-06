@@ -1,0 +1,39 @@
+"use client";
+
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import { DsPageHeader, Tabs } from "@/shared/design-system";
+import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
+import { useSharedFilters } from "@/shared/filters/useSharedFilters";
+import { LiveEventDelivery } from "./LiveEventDelivery";
+import { LiveStorefront } from "./LiveStorefront";
+import { LiveAttribution } from "./LiveAttribution";
+
+const TABS = ["delivery", "funnel", "attribution"] as const;
+
+/** Tracking on the store's real data: event delivery, the storefront funnel with sessions, and first-party attribution. */
+export function LiveTrackingScreen({ storeId }: { storeId: string }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const { timeZone } = useSharedFilters();
+  const tab = (TABS as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as (typeof TABS)[number]) : "delivery";
+  const update = (patch: Record<string, string | null>) => {
+    const next = new URLSearchParams(params.toString());
+    for (const [k, v] of Object.entries(patch)) { if (v === null) next.delete(k); else next.set(k, v); }
+    router.replace(`${pathname}${next.size ? `?${next}` : ""}`, { scroll: false });
+  };
+  return (
+    <div className="mx-page" data-testid="tracking-screen">
+      <DsPageHeader title="Tracking" description="Do your purchase signals reach the ad platforms, and where do shoppers drop off?" actions={<ScenarioSwitch live />} />
+      <Tabs
+        active={tab}
+        onChange={(id) => update({ tab: id === "delivery" ? null : id, sessionId: null })}
+        tabs={[
+          { id: "delivery", label: "Event delivery", content: <LiveEventDelivery storeId={storeId} timeZone={timeZone} /> },
+          { id: "funnel", label: "Storefront funnel", content: <LiveStorefront storeId={storeId} timeZone={timeZone} sessionId={params.get("sessionId")} onSession={(id) => update({ sessionId: id })} /> },
+          { id: "attribution", label: "Attribution", content: <LiveAttribution storeId={storeId} /> },
+        ]}
+      />
+    </div>
+  );
+}

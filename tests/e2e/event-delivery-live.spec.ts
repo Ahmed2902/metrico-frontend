@@ -87,12 +87,12 @@ test("shadow, paused and not-set-up platforms read as not live, with no alarm", 
   await expect(page.getByTestId("event-delivery-live").getByRole("alert")).toHaveCount(0);
 });
 
-test("the platform filter goes to the server, and the funnel and attribution views are explained as preview-only", async ({ page }) => {
+test("the platform filter goes to the server", async ({ page }) => {
   const urls: string[] = [];
   await openTracking(page, () => ({ json: response([provider("META")]) }), urls);
   await page.getByLabel("Delivery platform").selectOption("TIKTOK");
   await expect.poll(() => urls.some((u) => u.includes("provider=TIKTOK"))).toBe(true);
-  await expect(page.getByTestId("tracking-live-note")).toContainText("not available on real data yet");
+  await expect(page.getByTestId("tracking-live-note")).toHaveCount(0);
 });
 
 test("a failed load shows the server's message with a retry", async ({ page }) => {
