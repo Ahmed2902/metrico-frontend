@@ -71,3 +71,70 @@ test('shipment outcome wording: confirmed outcomes say Courier-confirmed, unknow
   assert.equal(shipments.OUTCOME_LABEL.NO_SHIPMENT.tone, 'neutral');
   assert.deepEqual(Object.keys(shipments.OUTCOME_LABEL).sort(), ['CANCELLED', 'DELIVERED', 'FAILED', 'IN_PROGRESS', 'NO_SHIPMENT', 'PARTIALLY_DELIVERED', 'RETURNED', 'UNKNOWN']);
 });
+
+const costHttp = load('src/modules/costs/cost-http.ts');
+const stubs = { '@/shared/lib/api': api, './cost-http': costHttp };
+const shipping = load('src/modules/costs/shipping-cost.api.ts', stubs);
+const fees = load('src/modules/costs/payment-fees.api.ts', stubs);
+const operating = load('src/modules/costs/operating-costs.api.ts', stubs);
+const returnsApi = load('src/modules/costs/returns.api.ts', stubs);
+const display = load('src/modules/costs/cost-display.ts');
+
+test('shipping: the default source is shown as not confirmed, and requests use the backend paths', async () => {
+  assert.equal(shipping.shippingSourceNotice({ source: 'SHOPIFY_SHIPPING_CHARGE', confirmed: false, needsSetup: true }), 'Shopify shipping charge (default, not confirmed)');
+  assert.equal(shipping.shippingSourceNotice({ source: 'MERCHANT_RULE', confirmed: true, needsSetup: false }), 'Merchant rule');
+  calls.length = 0;
+  await shipping.putShippingSetting('s1', { source: 'MERCHANT_RULE', defaultAmount: 55, rates: [{ regionKey: 'EG-C', amount: 45 }] });
+  await shipping.getShippingSummary('s1', { days: 28 });
+  assert.equal(calls[0].path, '/v1/stores/s1/costs/shipping/setting'); assert.equal(calls[0].init.method, 'PUT');
+  assert.deepEqual(JSON.parse(calls[0].init.body).rates, [{ regionKey: 'EG-C', amount: 45 }]);
+  assert.equal(calls[1].path, '/v1/stores/s1/costs/shipping/summary?days=28');
+});
+
+test('payment fees: rule checks and paths', async () => {
+  assert.deepEqual(fees.validateFeeRule({ gatewayName: 'Cash on delivery', percent: 1.5, fixedAmount: 0 }), []);
+  assert.equal(fees.validateFeeRule({ gatewayName: ' ', percent: 120, fixedAmount: -1 }).length, 3);
+  calls.length = 0;
+  await fees.putFeeRule('s1', { gatewayName: 'Shopify Payments', percent: 2.9, fixedAmount: 3 });
+  await fees.endFeeRule('s1', 'shopify_payments');
+  assert.equal(calls[0].path, '/v1/stores/s1/costs/payment-fees/rules'); assert.equal(calls[0].init.method, 'PUT');
+  assert.equal(calls[1].path, '/v1/stores/s1/costs/payment-fees/rules/shopify_payments/end');
+});
+
+test('fixed costs and one-offs: month checks and paths', async () => {
+  assert.deepEqual(operating.validateFixedCost({ name: 'Rent', amount: 24000, startMonth: '2026-03' }), []);
+  const errors = operating.validateFixedCost({ name: '', amount: -5, startMonth: '2026-13', endMonth: '2026-01' });
+  assert.ok(errors.length >= 3);
+  assert.ok(operating.validateFixedCost({ name: 'Rent', amount: 1, startMonth: '2026-05', endMonth: '2026-03' }).some((e) => /end month/i.test(e)));
+  calls.length = 0;
+  await operating.endFixedCost('s1', 'k1', '2026-08');
+  await operating.deleteOneOff('s1', 'o1');
+  await operating.getOperatingCosts('s1');
+  assert.deepEqual(JSON.parse(calls[0].init.body), { lastMonth: '2026-08' });
+  assert.equal(calls[1].init.method, 'DELETE');
+  assert.equal(calls[2].path, '/v1/stores/s1/costs/operating?days=28');
+});
+
+test('returns: evidence rules and currency totals', async () => {
+  assert.ok(returnsApi.validateReturnCost({ component: 'HANDLING', amount: 20, reference: '' }).some((e) => /reference/i.test(e)));
+  assert.ok(returnsApi.validateReturnCost({ component: 'HANDLING', amount: -20, reference: 'INV-1' }).some((e) => /reverses/i.test(e)));
+  assert.deepEqual(returnsApi.validateReturnCost({ component: 'HANDLING', amount: -20, reference: 'INV-1', reverses: 'evt-1' }), []);
+  assert.deepEqual(returnsApi.readCurrencyTotals([{ currency: 'EGP', total: 500 }]), { kind: 'single', currency: 'EGP', total: 500 });
+  assert.equal(returnsApi.readCurrencyTotals([{ currency: 'EGP', total: 500 }, { currency: 'USD', total: 10 }]).kind, 'many');
+  assert.equal(returnsApi.readCurrencyTotals([]).kind, 'none');
+  assert.equal(returnsApi.REVENUE_BASIS_LABEL.DISCOUNTED_TOTAL_EX_TAX, 'After discounts, before tax');
+  calls.length = 0;
+  await returnsApi.putReturnInspection('s1', 'o1', { condition: 'LOST' });
+  assert.equal(calls[0].path, '/v1/stores/s1/costs/returns/orders/o1/inspection'); assert.equal(calls[0].init.method, 'PUT');
+});
+
+test('Unknown is never shown as 0 and a partial sum is never the total', () => {
+  const egp = (n) => `EGP ${n}`;
+  assert.deepEqual(display.readCostAmount(null), { kind: 'unknown' });
+  assert.deepEqual(display.readCostAmount(undefined), { kind: 'unknown' });
+  assert.deepEqual(display.readCostAmount({ status: 'KNOWN', total: 90 }), { kind: 'known', value: 90 });
+  assert.equal(display.describeCostReading(display.readCostAmount({ status: 'KNOWN', total: null }), egp), 'Unknown');
+  const partial = display.readCostAmount({ status: 'INCOMPLETE', total: null, knownSubtotal: 80, coverage: { known: 1, total: 2 } });
+  assert.equal(display.describeCostReading(partial, egp), 'Unknown. Known part: EGP 80 (1 of 2 lines have a cost)');
+  assert.equal(display.describeCostReading(display.readCostAmount(0), egp), 'EGP 0');
+});
