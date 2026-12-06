@@ -95,3 +95,46 @@ test('refused units are Needs a courier when null, never 0', () => {
 test('out-of-stock days are counted from the daily series', () => {
   assert.equal(demandModel.outOfStockDays([{ stock: 'IN_STOCK' }, { stock: 'OUT_OF_STOCK' }, { stock: 'OUT_OF_STOCK' }, { stock: 'UNKNOWN' }]), 2);
 });
+
+const planApi = load('src/modules/products/planning.api.ts', { '@/shared/lib/api': { api: fakeApi } });
+const planModel = load('src/modules/products/planning.model.ts', { './planning.api': planApi });
+
+test('planning requests: defaults go to the intelligence route, overrides to inventory/planning', async () => {
+  await planApi.saveStoreDefaults('s1', { restockLeadTimeDays: 10, lowStockThreshold: 5, safetyBufferDays: 3, supplierName: null });
+  assert.equal(calls.at(-1).path, '/v1/stores/s1/intelligence/settings/inventory-planning');
+  assert.equal(calls.at(-1).init.method, 'PATCH');
+  assert.equal(calls.at(-1).init.body, '{"restockLeadTimeDays":10,"lowStockThreshold":5,"safetyBufferDays":3,"supplierName":null}');
+  await planApi.saveOverride('s1', { variantId: 'v1', leadTimeDays: null });
+  assert.equal(calls.at(-1).path, '/v1/stores/s1/inventory/planning/overrides');
+  assert.equal(calls.at(-1).init.method, 'PUT');
+  assert.equal(calls.at(-1).init.body, '{"variantId":"v1","leadTimeDays":null}');
+  await planApi.removeOverride('s1', 'o/1');
+  assert.equal(calls.at(-1).path, '/v1/stores/s1/inventory/planning/overrides/o%2F1');
+  assert.equal(calls.at(-1).init.method, 'DELETE');
+  await planApi.getPlanningHistory('s1', 2, 10);
+  assert.equal(calls.at(-1).path, '/v1/stores/s1/inventory/planning/history?limit=10&page=2');
+  await planApi.getVariantPlanning('s1', 'v1');
+  assert.equal(calls.at(-1).path, '/v1/stores/s1/inventory/planning/variants/v1');
+});
+
+test('days are whole numbers 0 to 365, a blank override box follows the level above', () => {
+  assert.deepEqual(planModel.parseDays('0', 'Lead time'), { ok: true, value: 0 });
+  assert.deepEqual(planModel.parseDays(' 365 ', 'Lead time'), { ok: true, value: 365 });
+  assert.equal(planModel.parseDays('366', 'Lead time').ok, false);
+  assert.equal(planModel.parseDays('1.5', 'Lead time').ok, false);
+  assert.equal(planModel.parseDays('-1', 'Lead time').ok, false);
+  assert.equal(planModel.parseDays('', 'Lead time').ok, false);
+  assert.deepEqual(planModel.parseOptionalDays('  ', 'Lead time'), { ok: true, value: null });
+  assert.deepEqual(planModel.parseOptionalDays('9', 'Lead time'), { ok: true, value: 9 });
+  assert.deepEqual(planModel.parseSupplier('  '), { ok: true, value: null });
+  assert.deepEqual(planModel.parseSupplier(' Acme '), { ok: true, value: 'Acme' });
+  assert.equal(planModel.parseSupplier('x'.repeat(121)).ok, false);
+});
+
+test('an override says only what it sets, history shows null as following the level above', () => {
+  assert.deepEqual(planModel.overrideSummary({ leadTimeDays: 21, safetyBufferDays: null, supplierName: 'Acme' }), ['Lead time 21 days', 'Supplier Acme']);
+  assert.deepEqual(planModel.overrideSummary({ leadTimeDays: null, safetyBufferDays: 1, supplierName: null }), ['Safety buffer 1 day']);
+  assert.equal(planModel.describeValues(null), 'nothing set');
+  assert.equal(planModel.describeValues({ leadTimeDays: 14, supplierName: null }), 'Lead time: 14 days · Supplier: follows the level above');
+  assert.equal(planModel.SOURCE_LABEL.NONE, 'Not set');
+});

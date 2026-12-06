@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Badge, Button, Card, DataTable, Drawer, EmptyState, KpiTile, type Column } from "@/shared/design-system";
 import { LiveDemand } from "./LiveDemand";
+import { PlanningSettingsCard, VariantPlanning } from "./LivePlanning";
 import { canEditBrain } from "@/modules/settings/business-brain.api";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { getInventory, getInventoryItem, setLocationCounts, type InventoryDetail, type InventoryItem, type InventoryList, type InventorySort, type StockDay, type StockLocation, type StockState } from "../inventory.api";
@@ -37,6 +38,7 @@ export function LiveInventory({ storeId, role, timeZone }: { storeId: string; ro
 
   if (error) return <EmptyState title="Could not load inventory" description={error} action={<Button onClick={reload}>Try again</Button>} />;
   if (!data) return <EmptyState title="Loading…" />;
+  const canEdit = canEditBrain(role);
   const s = data.summary, k = s.known;
   const pages = Math.max(1, Math.ceil(data.pagination.total / data.pagination.limit));
   const cols: Column<InventoryItem>[] = [
@@ -63,7 +65,8 @@ export function LiveInventory({ storeId, role, timeZone }: { storeId: string; ro
         <KpiTile label="Incoming" state={{ kind: "number", value: k.incoming }} />
         <KpiTile label="Oversold variants" state={{ kind: "number", value: k.oversoldVariants }} hint={k.oversoldVariants > 0 ? "More sold than Shopify has" : undefined} />
       </section>
-      <LocationsCard storeId={storeId} locations={data.locations} canEdit={canEditBrain(role)} onChanged={reload} />
+      <LocationsCard storeId={storeId} locations={data.locations} canEdit={canEdit} onChanged={reload} />
+      <PlanningSettingsCard storeId={storeId} canEdit={canEdit} timeZone={timeZone} />
       <Card
         title="Stock by variant"
         actions={
@@ -95,7 +98,7 @@ export function LiveInventory({ storeId, role, timeZone }: { storeId: string; ro
       <LiveDemand storeId={storeId} timeZone={timeZone} />
       <ul className="mx-plain" aria-label="About these numbers">{data.notes.map((n) => <li key={n} className="mx-note">{n}</li>)}</ul>
       <Drawer open={openId !== null} onClose={() => setOpenId(null)} title="Stock">
-        {openId ? <VariantPanel key={`${storeId}:${openId}`} storeId={storeId} variantId={openId} timeZone={timeZone} /> : null}
+        {openId ? <VariantPanel key={`${storeId}:${openId}`} storeId={storeId} variantId={openId} timeZone={timeZone} canEdit={canEdit} /> : null}
       </Drawer>
     </div>
   );
@@ -170,7 +173,7 @@ function History({ days, timeZone }: { days: StockDay[]; timeZone: string }) {
 const Row = ({ label, children }: { label: string; children: React.ReactNode }) => <div><dt>{label}</dt><dd>{children}</dd></div>;
 
 /** Every field the variant endpoint returns, in sections. */
-function VariantPanel({ storeId, variantId, timeZone }: { storeId: string; variantId: string; timeZone: string }) {
+function VariantPanel({ storeId, variantId, timeZone, canEdit }: { storeId: string; variantId: string; timeZone: string; canEdit: boolean }) {
   const [d, setD] = useState<InventoryDetail | null>(null);
   const [error, setError] = useState<{ message: string; missing: boolean } | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -258,6 +261,8 @@ function VariantPanel({ storeId, variantId, timeZone }: { storeId: string; varia
           </>
         ) : null}
       </section>
+
+      <VariantPlanning storeId={storeId} variantId={variantId} canEdit={canEdit} />
 
       <section aria-label="Locations" data-testid="variant-location-rules">
         <h3 className="mx-section-title">Which locations count</h3>
