@@ -25,7 +25,7 @@ test("the Delivery tab lists where Shopify and the courier disagree, with counts
   const stuck = card.getByTestId("health-SHIPMENT_STUCK");
   await expect(stuck).toContainText("Shipment");
   await expect(stuck).toContainText("BST-1001");
-  await expect(stuck.getByRole("button")).toHaveCount(0);
+  await expect(stuck.getByTestId("health-link-s1")).toContainText("BST-1001");
   await expect(card.getByTestId("health-COD_AMOUNT_MISMATCH")).toHaveAttribute("data-severity", "INFO");
 });
 

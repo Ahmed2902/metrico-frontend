@@ -9,6 +9,8 @@ import { useAreaData } from "@/modules/demo-data/useAreaData";
 import { useDataSource } from "@/modules/demo-data/scenario";
 import { useSession } from "@/modules/session/SessionProvider";
 import { LiveCourierQuality } from "./LiveCourierQuality";
+import { LiveOrderPanel } from "./LiveOrderPanel";
+import { LiveShipmentPanel } from "./LiveShipmentPanel";
 import { OrderAttributionPanel } from "./OrderAttributionPanel";
 import type { DeliveryData, DeliveryGroup, OrderDetailData, OrderListRow, ShopifyStatus } from "@/modules/demo-data/types";
 import { carryFilters } from "@/shared/filters/shared-filters";
@@ -76,6 +78,7 @@ export function OrdersHubScreen() {
   const [dataSource] = useDataSource(store?.id);
   const tab = (TABS as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as (typeof TABS)[number]) : "orders";
   const orderId = params.get("orderId");
+  const shipmentId = params.get("shipmentId");
   const list = useAreaData<OrderListRow[]>("orders", (c, r) => c.ordersList(r));
   const delivery = useAreaData<DeliveryData>("orders", (c, r) => c.delivery(r));
   const [filters, setFilters] = useState({ status: "", payment: "", region: "", source: "", query: "" });
@@ -148,18 +151,22 @@ export function OrdersHubScreen() {
                 </div>
               ),
             },
-            { id: "delivery", label: "Delivery outcomes", content: <div className="mx-stack">{dataSource === "live" && store?.id ? <LiveCourierQuality key={store.id} storeId={store.id} timeZone={timeZone} onOpenOrder={(id) => update({ orderId: id })} /> : null}{delivery.data ? <DeliveryOutcomes d={delivery.data} timeZone={timeZone} link={link} /> : <EmptyState title="Loading…" />}</div> },
+            { id: "delivery", label: "Delivery outcomes", content: <div className="mx-stack">{dataSource === "live" && store?.id ? <LiveCourierQuality key={store.id} storeId={store.id} timeZone={timeZone} onOpenOrder={(id) => update({ orderId: id })} onOpenShipment={(id) => update({ shipmentId: id })} /> : null}{delivery.data ? <DeliveryOutcomes d={delivery.data} timeZone={timeZone} link={link} /> : <EmptyState title="Loading…" />}</div> },
           ]}
         />
       )}
-      <Drawer open={orderId !== null} onClose={() => update({ orderId: null })} title={orderId ? `Order ${orderId}` : "Order"}>
+      <Drawer open={orderId !== null} onClose={() => update({ orderId: null })} title={orderId ? (dataSource === "live" ? "Order" : `Order ${orderId}`) : "Order"}>
         {orderId && dataSource === "live" && store?.id ? (
-          // A real order opened with the Data switch on "Live store": the order list and detail are still preview, so show the real attribution evidence.
+          // A real order opened with the Data switch on "Live store": everything Metrico knows about it, then why it was attributed.
           <div className="mx-stack" data-testid="order-drawer-live">
-            <p className="mx-note" style={{ margin: 0 }}>Real data from the Metrico Pixel. The order&apos;s lines, costs and delivery are not available here yet: open the order in Shopify for those.</p>
-            <OrderAttributionPanel key={`${store.id}:${orderId}`} storeId={store.id} orderId={orderId} timeZone={timeZone} />
+            <p className="mx-note" style={{ margin: 0 }}>Real data from Shopify, your costs and your courier. Anything Metrico cannot work out is Unknown with the reason, never 0.</p>
+            <LiveOrderPanel key={`${store.id}:${orderId}`} storeId={store.id} orderId={orderId} timeZone={timeZone} onOpenShipment={(id) => update({ shipmentId: id })} />
+            <Card title="Why was this order attributed?"><div data-testid="order-attribution-section"><OrderAttributionPanel key={`${store.id}:${orderId}`} storeId={store.id} orderId={orderId} timeZone={timeZone} /></div></Card>
           </div>
         ) : orderId ? <OrderDetail id={orderId} timeZone={timeZone} link={link} /> : null}
+      </Drawer>
+      <Drawer open={shipmentId !== null && dataSource === "live" && !!store?.id} onClose={() => update({ shipmentId: null })} title="Shipment">
+        {shipmentId && dataSource === "live" && store?.id ? <LiveShipmentPanel key={`${store.id}:${shipmentId}`} storeId={store.id} shipmentId={shipmentId} timeZone={timeZone} onOpenOrder={(id) => update({ orderId: id, shipmentId: null })} onOpenShipment={(id) => update({ shipmentId: id })} /> : null}
       </Drawer>
     </div>
   );
