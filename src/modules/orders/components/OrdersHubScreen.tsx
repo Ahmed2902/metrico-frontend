@@ -122,7 +122,7 @@ export function OrdersHubScreen() {
 
   return (
     <div className="mx-page" data-testid="orders-screen">
-      <DsPageHeader title="Orders" description="Orders, order detail and delivery outcomes, with or without a courier." preview actions={<ScenarioSwitch live />} />
+      <DsPageHeader title="Orders" description="Orders, order detail and delivery outcomes, with or without a courier." preview={dataSource !== "live"} actions={<ScenarioSwitch live />} />
       {list.error ? <EmptyState title="Could not load Orders" description={list.error} /> : !list.data ? <EmptyState title="Loading…" /> : (
         <Tabs
           active={tab}

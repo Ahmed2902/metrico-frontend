@@ -61,14 +61,14 @@ test("the order panel shows the order, its money, discount codes, flags and the 
 
 test("every line shows its cost and margin; an unknown cost is Unknown with the reason, never 0", async ({ page }) => {
   await openOrder(page);
-  const t = page.getByRole("table", { name: "Order items" });
-  const shirt = t.getByRole("row", { name: /Linen shirt/ });
+  const t = page.getByRole("list", { name: "Order items" });
+  const shirt = t.getByRole("listitem").filter({ hasText: "Linen shirt" });
   await expect(shirt).toContainText("EGP 300");
   await expect(shirt).toContainText("SPRING10: EGP 60");
   await expect(shirt).toContainText("EGP 540");
   await expect(shirt).toContainText("EGP 200");
   await expect(shirt).toContainText("EGP 340");
-  const tote = t.getByRole("row", { name: /Canvas tote/ });
+  const tote = t.getByRole("listitem").filter({ hasText: "Canvas tote" });
   await expect(tote.locator(".mx-unknown").first()).toHaveAttribute("title", /No cost is set/);
   await expect(tote.locator(".mx-unknown")).toHaveCount(2);
   const cogs = page.getByTestId("order-cogs");
@@ -81,8 +81,8 @@ test("refunds show the amount, the lines and where stock went", async ({ page })
   await openOrder(page);
   const r = page.getByTestId("order-refunds");
   await expect(r).toContainText("EGP 270");
-  await expect(r.getByRole("table", { name: /Refund lines/ })).toContainText("Linen shirt");
-  await expect(r.getByRole("table", { name: /Refund lines/ })).toContainText("Yes · Warehouse");
+  await expect(r.getByRole("list", { name: /Refund lines/ })).toContainText("Linen shirt");
+  await expect(r.getByRole("list", { name: /Refund lines/ })).toContainText("Yes · Warehouse");
 });
 
 test("shipping cost and payment fees say where they come from and why a number is Unknown", async ({ page }) => {
@@ -104,7 +104,7 @@ test("a section that could not be read says why instead of showing a number", as
   await expect(page.getByTestId("unavailable-courier")).toContainText("No courier is connected");
   await expect(page.getByTestId("unavailable-region")).toContainText("has not been captured");
   await expect(page.getByTestId("order-customer")).toContainText("The customer order sequence is not available");
-  const shirt = page.getByRole("table", { name: "Order items" }).getByRole("row", { name: /Linen shirt/ });
+  const shirt = page.getByRole("list", { name: "Order items" }).getByRole("listitem").filter({ hasText: "Linen shirt" });
   await expect(shirt.locator(".mx-unknown")).toHaveCount(2);
 });
 
@@ -168,4 +168,19 @@ test("a courier data-quality shipment link opens that shipment", async ({ page }
   await page.goto("/app/orders?tab=delivery");
   await page.getByTestId("health-link-sh1").click();
   await expect(page.getByTestId("shipment-panel")).toContainText("BST-1001");
+});
+
+test("the order panel reads in sentence case, fits the panel, and the page has no Preview data chip while live", async ({ page }) => {
+  await openOrder(page);
+  const panel = page.getByTestId("order-panel");
+  await expect(panel).toContainText("1 unit refunded");
+  await expect(panel).not.toContainText("unit(s)");
+  await expect(page.getByTestId("order-cogs")).toContainText("2 of 3 units have a cost");
+  await expect(page.getByTestId("order-cogs")).not.toContainText("Of 3 Units");
+  // No table inside the order panel: items, refunds and shipments are compact lists that fit the width.
+  await expect(panel.getByRole("table")).toHaveCount(0);
+  const box = await panel.boundingBox();
+  const scrollWidth = await panel.evaluate((el) => el.scrollWidth);
+  expect(scrollWidth).toBeLessThanOrEqual(Math.ceil(box!.width) + 1);
+  await expect(page.getByTestId("preview-data-badge")).toHaveCount(0);
 });

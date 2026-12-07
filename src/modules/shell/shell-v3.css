@@ -219,3 +219,20 @@ html[data-stride-theme="dark"] .stride-workspace :is(.app-topbar, .stride-v2-top
 html[data-stride-theme="dark"] .mx-card, html[data-stride-theme="dark"] .mx-kpi, html.stride-dark .mx-card, html.stride-dark .mx-kpi { box-shadow: none; }
 html[data-stride-theme="dark"] .mx-perf-plot, html.stride-dark .mx-perf-plot { background: var(--mx-surface-subtle); }
 html[data-stride-theme="dark"] .mx-pimg, html.stride-dark .mx-pimg { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08); }
+
+/* Order and shipment panels: clear sections, sentence-case values, a compact line list that fits the panel. */
+.mx-order-section { display: flex; flex-direction: column; gap: var(--mx-space-3); padding: var(--mx-space-4); border: 1px solid var(--mx-border); border-radius: var(--mx-radius-lg); background: var(--mx-surface); min-inline-size: 0; }
+.mx-order-section > h3 { margin: 0; font: 600 var(--mx-text-md, var(--mx-text-base)) var(--mx-font); color: var(--mx-text); }
+.mx-order-head { display: flex; flex-direction: column; gap: var(--mx-space-2); }
+.mx-order-head h3 { margin: 0; font: 600 var(--mx-text-lg) var(--mx-font); }
+.mx-order-chips { display: flex; flex-wrap: wrap; gap: var(--mx-space-2); margin: 0; padding: 0; list-style: none; }
+.mx-kv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--mx-space-3) var(--mx-space-4); margin: 0; }
+.mx-kv-grid > div { min-inline-size: 0; }
+.mx-kv-grid dt { color: var(--mx-text-muted); font: 500 var(--mx-text-xs) var(--mx-font); }
+.mx-kv-grid dd { margin: 2px 0 0; color: var(--mx-text); font: 600 var(--mx-text-base) var(--mx-font); overflow-wrap: anywhere; }
+.mx-order-lines { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.mx-order-lines > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--mx-space-3); padding-block: var(--mx-space-3); border-block-end: 1px solid var(--mx-border); }
+.mx-order-lines > li:last-child { border-block-end: 0; }
+.mx-order-lines .mx-line-title { font-weight: 600; overflow-wrap: anywhere; }
+.mx-order-lines .mx-line-total { text-align: end; font-weight: 600; font-variant-numeric: tabular-nums; }
+.mx-order-lines .mx-line-sub { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--mx-space-1) var(--mx-space-4); color: var(--mx-text-secondary); font: 400 var(--mx-text-sm)/1.4 var(--mx-font); }
