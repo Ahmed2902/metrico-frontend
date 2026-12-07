@@ -51,6 +51,8 @@ export function Tabs({ tabs, initial, active: controlled, onChange }: { tabs: Ta
 export function Drawer({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  const [expanded, setExpanded] = useState(false);
+  useEffect(() => { if (!open) setExpanded(false); }, [open]);
   useEffect(() => {
     if (!open) return;
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -63,10 +65,13 @@ export function Drawer({ open, onClose, title, children }: { open: boolean; onCl
   return (
     <div className="mx-drawer-root">
       <button type="button" className="mx-drawer-backdrop" aria-label="Close panel" onClick={onClose} />
-      <div ref={ref} className="mx-drawer" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
+      <div ref={ref} className="mx-drawer" data-expanded={expanded} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
         <div className="mx-drawer-header">
           <h2 id={titleId}>{title}</h2>
-          <button type="button" className="mx-button mx-button-ghost" onClick={onClose}>Close</button>
+          <div className="mx-row" style={{ gap: "var(--mx-space-2)", flexWrap: "nowrap" }}>
+            <button type="button" className="mx-button mx-button-ghost mx-drawer-expand" aria-pressed={expanded} onClick={() => setExpanded((v) => !v)}>{expanded ? "Narrow" : "Expand"}</button>
+            <button type="button" className="mx-button mx-button-ghost" onClick={onClose}>Close</button>
+          </div>
         </div>
         <div className="mx-drawer-body">{children}</div>
       </div>
