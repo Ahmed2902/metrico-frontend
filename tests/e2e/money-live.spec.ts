@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
-import { goLive } from "./helpers/live";
+import { goDemo, goLive } from "./helpers/live";
 
 const scope = "/v1/stores/store_test_1";
 const line = (amount: number | null, over: Record<string, unknown> = {}) => ({ amount, knownAmount: amount ?? 0, state: amount === null ? "UNKNOWN" : "KNOWN", coverage: { known: amount === null ? 0 : 5, total: 5 }, sources: [], notes: [], ...over });
@@ -61,7 +61,7 @@ test("Money can show the store's real statement: Unknown stays Unknown with the 
   expect(requests.some((u) => u.includes("groupBy=week"))).toBe(true);
 
   // Back to a demo store: the demo numbers and the badge return.
-  await page.getByLabel("Demo scenario").selectOption("no-courier");
+  await goDemo(page);
   await expect(screen.getByTestId("preview-data-badge")).toBeVisible();
 });
 

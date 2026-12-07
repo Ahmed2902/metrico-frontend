@@ -6,3 +6,9 @@ export async function goLive(page: Page) {
   await page.evaluate((id) => { window.sessionStorage.setItem(`metrico:data-source:${id}`, "live"); window.dispatchEvent(new Event("metrico-demo-scenario")); }, testStore.id);
   await page.reload();
 }
+
+/** Back to the demo data, as a person would from Settings > Demo data. */
+export async function goDemo(page: Page) {
+  await page.evaluate((id) => { window.sessionStorage.setItem(`metrico:data-source:${id}`, "demo"); window.dispatchEvent(new Event("metrico-demo-scenario")); }, testStore.id);
+  await page.reload();
+}
