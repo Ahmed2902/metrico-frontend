@@ -8,6 +8,7 @@ import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import { useDataSource } from "@/modules/demo-data/scenario";
 import { useSession } from "@/modules/session/SessionProvider";
+import { LiveCourierQuality } from "./LiveCourierQuality";
 import { OrderAttributionPanel } from "./OrderAttributionPanel";
 import type { DeliveryData, DeliveryGroup, OrderDetailData, OrderListRow, ShopifyStatus } from "@/modules/demo-data/types";
 import { carryFilters } from "@/shared/filters/shared-filters";
@@ -147,7 +148,7 @@ export function OrdersHubScreen() {
                 </div>
               ),
             },
-            { id: "delivery", label: "Delivery outcomes", content: delivery.data ? <DeliveryOutcomes d={delivery.data} timeZone={timeZone} link={link} /> : <EmptyState title="Loading…" /> },
+            { id: "delivery", label: "Delivery outcomes", content: <div className="mx-stack">{dataSource === "live" && store?.id ? <LiveCourierQuality key={store.id} storeId={store.id} timeZone={timeZone} onOpenOrder={(id) => update({ orderId: id })} /> : null}{delivery.data ? <DeliveryOutcomes d={delivery.data} timeZone={timeZone} link={link} /> : <EmptyState title="Loading…" />}</div> },
           ]}
         />
       )}
