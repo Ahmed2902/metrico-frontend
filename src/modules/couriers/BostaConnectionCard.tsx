@@ -47,6 +47,8 @@ function WebhookOnce({ webhook, title, onDone }: { webhook: BostaWebhookSecret; 
   );
 }
 
+const NO_COURIER_NOTE = "Without a courier, delivery numbers stay Assumed: Metrico counts an order from its Shopify date and cannot say whether it was delivered or returned. Delivery rate, returns, delivery time and cash at risk are Unknown until a courier is connected.";
+
 export function BostaConnectionCard() {
   const { store } = useSession();
   const storeId = store?.id ?? null;
@@ -60,13 +62,28 @@ export function BostaConnectionCard() {
   const [sync, setSync] = useState<BostaSyncResult | null>(null);
   const [confirm, setConfirm] = useState<"disconnect" | "rotate" | null>(null);
 
-  // The backend hides the routes (404 NOT_ENABLED) until the store has the feature flag: then nothing is shown.
-  if (!storeId || (!status.data && (status.errorCode === "NOT_ENABLED" || status.errorCode === "NOT_FOUND"))) return null;
-  if (status.loading && !status.data) return null;
+  // The card is always shown, so the courier is never hidden: loading, not turned on for this store, a read error and the connect form are all states of it.
+  const title = <span className="mx-pcell"><ChannelMark channel="bosta" size={26} />Bosta courier</span>;
+  if (!storeId) return null;
+  if (status.loading && !status.data) {
+    return <section className="mx-connections-preview" id="bosta" aria-label="Bosta connection" data-testid="bosta-card"><Card title={title}><p className="mx-note" role="status" style={{ margin: 0 }}>Checking your Bosta connection…</p></Card></section>;
+  }
+  if (!status.data && (status.errorCode === "NOT_ENABLED" || status.errorCode === "NOT_FOUND")) {
+    return (
+      <section className="mx-connections-preview" id="bosta" aria-label="Bosta connection" data-testid="bosta-card">
+        <Card title={title} actions={<Badge tone="neutral">Not available yet</Badge>}>
+          <div className="mx-stack" data-testid="bosta-not-enabled">
+            <p style={{ margin: 0 }}><strong>Bosta is not turned on for this store yet.</strong></p>
+            <p className="mx-note" style={{ margin: 0 }}>{NO_COURIER_NOTE}</p>
+          </div>
+        </Card>
+      </section>
+    );
+  }
   if (status.error && !status.data) {
     return (
-      <section className="mx-connections-preview" aria-label="Bosta connection" data-testid="bosta-card">
-        <Card title="Bosta"><p className="mx-note" role="alert">{status.error}</p><Button onClick={() => void status.reload()}>Try again</Button></Card>
+      <section className="mx-connections-preview" id="bosta" aria-label="Bosta connection" data-testid="bosta-card">
+        <Card title={title}><p className="mx-note" role="alert">{status.error}</p><Button onClick={() => void status.reload()}>Try again</Button></Card>
       </section>
     );
   }
@@ -143,12 +160,13 @@ export function BostaConnectionCard() {
   }
 
   return (
-    <section className="mx-connections-preview" aria-label="Bosta connection" data-testid="bosta-card">
+    <section className="mx-connections-preview" id="bosta" aria-label="Bosta connection" data-testid="bosta-card">
       <Card
-        title={<span className="mx-pcell"><ChannelMark channel="bosta" size={26} />Bosta courier</span>}
+        title={title}
         actions={<span className="mx-inline-status"><Badge tone={STATUS_TONE[s.status]}>{STATUS_LABEL[s.status]}</Badge>{s.verification === "UNVERIFIED" ? <Badge tone="warning">Unverified</Badge> : <Badge tone="success">Verified</Badge>}</span>}
       >
         <div className="mx-stack">
+          {!connected ? <p className="mx-note" data-testid="bosta-no-courier">{NO_COURIER_NOTE}</p> : null}
           {s.verification === "UNVERIFIED" ? <p className="mx-note" data-testid="bosta-unverified">Unverified: this connection has been tested with mock data only. It stays Unverified until a real Bosta account has been used with it.</p> : null}
           <p className="mx-note">Metrico never asks for your Bosta email or password. It only needs a key with <strong>Read Only</strong> permission, so it can read your shipments and never change them.</p>
 

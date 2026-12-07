@@ -25,7 +25,7 @@ const overview = (courier: boolean, over: Record<string, unknown> = {}) => ({
 const health = { checkedAt: "2026-12-06T09:00:00.000Z", courierConnected: false, thresholds: {}, items: [], note: "No courier is connected." };
 
 async function openDelivery(page: Page, answer: () => { status?: number; json: unknown }) {
-  await setupApproved(page, { [`GET ${scope}/delivery/overview`]: answer, [`GET ${scope}/shipments/health`]: { json: health } });
+  await setupApproved(page, { [`GET ${scope}/delivery/overview`]: answer, [`GET ${scope}/shipments/health`]: { json: health }, [`GET ${scope}/integrations/bosta/status`]: { json: { connected: false, status: "NOT_CONNECTED", verification: "UNVERIFIED", verifiedAt: null, connectedAt: null, lastSyncedAt: null, webhook: null } } });
   await page.goto("/app/orders");
   await goLive(page);
   await page.goto("/app/orders?tab=delivery");
@@ -73,7 +73,11 @@ test("with no courier every courier metric is Unknown and a Connect a courier pr
   const n = page.getByTestId("delivery-needs-courier");
   await expect(n).toContainText("Connect a courier to see this.");
   await expect(n).toContainText("Unknown, not 0");
-  await expect(n.getByRole("link", { name: "Connect a courier" })).toHaveAttribute("href", "/app/integrations");
+  await expect(n.getByRole("link", { name: "Open Bosta in Connections" })).toHaveAttribute("href", "/app/integrations#bosta");
+  // The Bosta card itself is on this page, with the no-courier state explained and the connect form.
+  const card = page.getByTestId("bosta-card");
+  await expect(card).toBeVisible();
+  await expect(card.getByTestId("bosta-no-courier")).toContainText("Without a courier, delivery numbers stay Assumed");
   await expect(page.getByTestId("delivery-courier")).toHaveCount(0);
   await expect(page.getByTestId("delivery-shopify")).toContainText("130");
 });
