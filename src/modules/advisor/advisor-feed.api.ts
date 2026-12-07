@@ -42,7 +42,7 @@ export type FindingItem = FindingBase & { kind: "FINDING"; evidenceCount: number
 export type CourierPromptItem = { kind: "COURIER_PROMPT"; id: string; title: string; why: string; dismissible: boolean };
 export type FeedItem = FindingItem | CourierPromptItem;
 
-export type FeedResponse = { page: number; pageSize: number; total: number; items: FeedItem[]; counts: Record<FeedStatus, number>; courierMode: "none" | "bosta"; context: FeedContext };
+export type FeedResponse = { page: number; pageSize: number; total: number; items: FeedItem[]; counts: Record<FeedStatus, number>; courierMode: "none" | "bosta"; context: FeedContext; /** Whether findings have been generated yet. Absent on an older backend. */ generation?: { status: string; lastSucceededAt: string | null } };
 export type StatusEvent = { id: string; fromStatus: SettableStatus; toStatus: SettableStatus; reason: DismissReason | null; note: string | null; snoozedUntil: string | null; actorUserId: string | null; createdAt: string };
 export type FindingDetail = FindingBase & { evidence: EvidenceItem[]; history: StatusEvent[]; context: FeedContext };
 

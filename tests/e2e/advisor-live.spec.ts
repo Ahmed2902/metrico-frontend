@@ -26,7 +26,7 @@ const evidence = [
   { key: "changes.ctr", label: "Ctr change", value: -0.12, unit: "RATIO", state: "KNOWN", source: "Meta (provider-reported)" },
 ];
 
-function feedApi(opts: { courier?: "none" | "bosta"; prompt?: boolean; findings?: Record<string, unknown>[]; forbidDismissPrompt?: boolean } = {}) {
+function feedApi(opts: { courier?: "none" | "bosta"; prompt?: boolean; findings?: Record<string, unknown>[]; forbidDismissPrompt?: boolean; generation?: { status: string; lastSucceededAt: string | null } } = {}) {
   const findings = opts.findings ?? [
     base(1, { rank: { impactScore: 0.6, boost: 0.25, score: 0.85, reasons: [{ code: "ROAS_BELOW_TARGET", message: "ROAS 1.4 is below your target of 2.5.", boost: 0.25 }] } }),
     base(2, { area: "PRODUCTS", severity: "MEDIUM", title: "Linen shirt is running low", why: "Stock covers 4 days of sales.", impact: { amount: 1800, currency: "EGP", state: "KNOWN", score: 0.4 }, rank: { impactScore: 0.4, boost: 0, score: 0.4, reasons: [] } }),
@@ -47,7 +47,7 @@ function feedApi(opts: { courier?: "none" | "bosta"; prompt?: boolean; findings?
       const counts = Object.fromEntries(["NEW", "SEEN", "DONE", "DISMISSED", "SNOOZED", "RESOLVED"].map((s) => [s, inArea.filter((f) => eff(f) === s).length]));
       const items: unknown[] = shown.map(summary);
       if (opts.courier !== "bosta" && state.promptOpen) items.push({ kind: "COURIER_PROMPT", id: "courier-prompt", title: "Connect a courier to see delivery findings", why: "Delivery findings need your courier shipment data. Connect a courier to see them here.", dismissible: true });
-      return { json: { page: 1, pageSize: 20, total: items.length, items, counts, courierMode: opts.courier ?? "none", context: { goals: { targetMarginPercent: null, targetCostPerOrder: null, targetRoas: 2.5, monthlyRevenueTarget: null }, rules: [], seasons: [] } } };
+      return { json: { page: 1, pageSize: 20, total: opts.generation ? items.filter((i) => i.kind === "FINDING").length : items.length, items, counts, courierMode: opts.courier ?? "none", ...(opts.generation ? { generation: opts.generation } : {}), context: { goals: { targetMarginPercent: null, targetCostPerOrder: null, targetRoas: 2.5, monthlyRevenueTarget: null }, rules: [], seasons: [] } } };
     },
     [`POST ${scope}/findings/courier-prompt/dismiss`]: () => (opts.forbidDismissPrompt ? { status: 403, json: { message: "Forbidden", code: "FORBIDDEN" } } : ((state.promptOpen = false), { json: { dismissed: true } })),
   };
@@ -169,6 +169,21 @@ test("without a courier the feed ends with one prompt that an owner can close fo
   await prompt.getByRole("button", { name: "Do not show this again" }).click();
   await expect(page.getByTestId("courier-prompt")).toHaveCount(0);
   await expect(page.getByTestId(`finding-${ID(1)}`)).toBeVisible();
+});
+
+test("without a courier and without findings the Advisor reads as empty, with the courier prompt as a note", async ({ page }) => {
+  const api = feedApi({ findings: [], generation: { status: "IDLE", lastSucceededAt: "2026-12-07T03:00:00Z" } });
+  await openAdvisor(page, api);
+  await expect(page.getByText("Nothing needs attention")).toBeVisible();
+  await expect(page.getByText("0 items")).toBeVisible();
+  await expect(page.getByTestId("courier-prompt")).toContainText("Everything above works without a courier");
+});
+
+test("before the first findings run the Advisor says it is checking, not that all is clear", async ({ page }) => {
+  const api = feedApi({ findings: [], generation: { status: "IDLE", lastSucceededAt: null } });
+  await openAdvisor(page, api);
+  await expect(page.getByText("Checking your store")).toBeVisible();
+  await expect(page.getByText("Nothing needs attention")).toHaveCount(0);
 });
 
 test("a member cannot close the courier prompt, and the screen says no goals are set when none are", async ({ page }) => {

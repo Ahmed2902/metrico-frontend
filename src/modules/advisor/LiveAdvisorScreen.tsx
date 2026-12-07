@@ -89,7 +89,10 @@ export function LiveAdvisorScreen({ storeId, currency, role }: Props) {
   const findings = feed?.items.filter((i): i is FindingItem => i.kind === "FINDING") ?? [];
   const prompt = feed?.items.find((i): i is CourierPromptItem => i.kind === "COURIER_PROMPT");
   const count = (s: StatusFilter) => (!feed ? null : s === "OPEN" ? feed.counts.NEW + feed.counts.SEEN : s === "ALL" ? Object.values(feed.counts).reduce((a, b) => a + b, 0) : feed.counts[s]);
-  const pages = feed ? Math.max(1, Math.ceil(feed.total / PAGE_SIZE)) : 1;
+  // The courier prompt is a note, not a finding. A newer backend leaves it out of the total; an older one counts it.
+  const total = feed ? feed.total - (prompt && !feed.generation ? 1 : 0) : 0;
+  const firstRunPending = Boolean(feed?.generation && feed.generation.lastSucceededAt === null);
+  const pages = feed ? Math.max(1, Math.ceil(total / PAGE_SIZE)) : 1;
 
   return (
     <div className="mx-page" data-testid="advisor-screen">
@@ -107,13 +110,15 @@ export function LiveAdvisorScreen({ storeId, currency, role }: Props) {
               {STATUS_FILTERS.map((s) => <option key={s.id} value={s.id}>{s.label}{count(s.id) === null ? "" : ` (${count(s.id)})`}</option>)}
             </select>
           </label>
-          {feed ? <span className="mx-filter-meta">{feed.total} {feed.total === 1 ? "item" : "items"}</span> : null}
+          {feed ? <span className="mx-filter-meta">{total} {total === 1 ? "item" : "items"}</span> : null}
         </FilterBar>
 
         {error ? <EmptyState title="Could not load the Advisor" description={error} action={<Button onClick={load}>Try again</Button>} /> : !feed ? <EmptyState title="Loading…" /> : (
           <>
             {feed.context.goals === null ? <p className="mx-note" data-testid="advisor-no-goals">No goals are set, so findings are ordered by impact and confidence. <Link className="mx-card-link" href={link("/app/settings?tab=brain")}>Set your goals</Link></p> : null}
-            {findings.length === 0 && !prompt ? <EmptyState title="Nothing needs attention" description={status === "OPEN" ? "Findings you finished, dismissed or snoozed are hidden. Change Show to see them again." : "There are no findings with this status."} /> : null}
+            {findings.length === 0 ? (firstRunPending
+              ? <EmptyState title="Checking your store" description="Metrico is reading your store for the first time. Findings appear here as soon as this finishes, usually within a few minutes." />
+              : <EmptyState title="Nothing needs attention" description={status === "OPEN" ? "Findings you finished, dismissed or snoozed are hidden. Change Show to see them again." : "There are no findings with this status."} />) : null}
             {findings.length > 0 ? (
               <Card title={area ? AREA_LABEL[area] : "Findings"} padded={false}>
                 <ul className="mx-finding-list">
@@ -124,6 +129,7 @@ export function LiveAdvisorScreen({ storeId, currency, role }: Props) {
             {prompt ? (
               <Card title={prompt.title}>
                 <div className="mx-stack" data-testid="courier-prompt">
+                  <p className="mx-note" style={{ margin: 0 }}>Everything above works without a courier. This only adds delivery findings.</p>
                   <p style={{ margin: 0 }}>{prompt.why}</p>
                   <div className="mx-row">
                     <Link className="mx-button mx-button-primary" href={link("/app/integrations")}>Connect a courier</Link>
