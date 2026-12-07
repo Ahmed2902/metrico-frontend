@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Badge, Button, Card, DataTable, Drawer, EmptyState, KpiTile, type Column } from "@/shared/design-system";
 import { getValuation, type GroupBy, type GroupRow, type Valuation, type ValuationSort, type VariantRow } from "../valuation.api";
 import { GROUP_LABEL, SET_COST_HREF, SLOW_LABEL, costBreakdown, coverageText, money, percent, slowRule, units, valueText } from "../valuation.model";
+import { ProductImage } from "@/shared/design-system/ProductArt";
 import { variantName } from "../inventory.model";
 
 const PAGE_SIZE = 25;
@@ -71,7 +72,7 @@ function Body({ data, page, setPage, onOpen, hasFilter }: { data: Valuation; pag
   const items = data.items as AnyRow[];
   const pages = Math.max(1, Math.ceil(data.pagination.total / data.pagination.limit));
   const cols: Column<AnyRow>[] = [
-    { key: "n", header: GROUP_LABEL[data.groupBy], render: (r) => (isVariant(r) ? <span className="mx-pcell-text"><button type="button" className="mx-link-button" onClick={() => onOpen(r)} data-testid={`value-${r.variantId}`}>{variantName(r)}</button>{r.variant.sku ? <span className="mx-pcell-sub">SKU {r.variant.sku}</span> : null}</span> : <button type="button" className="mx-link-button" onClick={() => onOpen(r)} data-testid={`value-${rowKey(r)}`}>{r.title}</button>) },
+    { key: "n", header: GROUP_LABEL[data.groupBy], render: (r) => (isVariant(r) ? <span className="mx-pcell"><ProductImage size="sm" productId={r.product.id} title={r.product.title} src={r.product.imageUrl} /><span className="mx-pcell-text"><button type="button" className="mx-link-button" onClick={() => onOpen(r)} data-testid={`value-${r.variantId}`}>{variantName(r)}</button>{r.variant.sku ? <span className="mx-pcell-sub">SKU {r.variant.sku}</span> : null}</span></span> : <button type="button" className="mx-link-button" onClick={() => onOpen(r)} data-testid={`value-${rowKey(r)}`}>{r.title}</button>) },
     { key: "u", header: "Units", align: "end", render: (r) => (isVariant(r) ? (r.stock.state === "KNOWN" ? units(r.stock.units) : unknown(r.stock.reason)) : units(r.units)) },
     { key: "c", header: "Cost each", align: "end", render: (r) => (isVariant(r) ? (r.unitCost.amount === null ? unknown(r.unitCost.reason) : money(r.unitCost.amount, r.unitCost.currency ?? cur)) : <span className="mx-note">n/a</span>) },
     { key: "v", header: "Value at cost", align: "end", render: (r) => { const v = isVariant(r) ? r.value : r.value; const text = valueText(v, cur); return v.amount === null ? unknown(isVariant(r) ? r.value.reason : coverageText(r.value, r.coverage)) : <span data-state={v.state}>{text}{!isVariant(r) && r.value.state === "PARTIAL" ? <span className="mx-note" style={{ display: "block" }}>{percent(r.coverage.unitCoverage)} of units have a cost</span> : null}</span>; } },

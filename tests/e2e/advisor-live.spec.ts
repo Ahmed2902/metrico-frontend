@@ -47,7 +47,7 @@ function feedApi(opts: { courier?: "none" | "bosta"; prompt?: boolean; findings?
       const counts = Object.fromEntries(["NEW", "SEEN", "DONE", "DISMISSED", "SNOOZED", "RESOLVED"].map((s) => [s, inArea.filter((f) => eff(f) === s).length]));
       const items: unknown[] = shown.map(summary);
       if (opts.courier !== "bosta" && state.promptOpen) items.push({ kind: "COURIER_PROMPT", id: "courier-prompt", title: "Connect a courier to see delivery findings", why: "Delivery findings need your courier shipment data. Connect a courier to see them here.", dismissible: true });
-      return { json: { page: 1, pageSize: 20, total: opts.generation ? items.filter((i) => i.kind === "FINDING").length : items.length, items, counts, courierMode: opts.courier ?? "none", ...(opts.generation ? { generation: opts.generation } : {}), context: { goals: { targetMarginPercent: null, targetCostPerOrder: null, targetRoas: 2.5, monthlyRevenueTarget: null }, rules: [], seasons: [] } } };
+      return { json: { page: 1, pageSize: 20, total: opts.generation ? items.filter((i) => (i as { kind: string }).kind === "FINDING").length : items.length, items, counts, courierMode: opts.courier ?? "none", ...(opts.generation ? { generation: opts.generation } : {}), context: { goals: { targetMarginPercent: null, targetCostPerOrder: null, targetRoas: 2.5, monthlyRevenueTarget: null }, rules: [], seasons: [] } } };
     },
     [`POST ${scope}/findings/courier-prompt/dismiss`]: () => (opts.forbidDismissPrompt ? { status: 403, json: { message: "Forbidden", code: "FORBIDDEN" } } : ((state.promptOpen = false), { json: { dismissed: true } })),
   };

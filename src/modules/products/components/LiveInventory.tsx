@@ -10,6 +10,7 @@ import { PlanningSettingsCard, VariantPlanning } from "./LivePlanning";
 import { canEditBrain } from "@/modules/settings/business-brain.api";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { getInventory, getInventoryItem, setLocationCounts, type InventoryDetail, type InventoryItem, type InventoryList, type InventorySort, type StockDay, type StockLocation, type StockState } from "../inventory.api";
+import { ProductImage } from "@/shared/design-system/ProductArt";
 import { SOURCE_LABEL, STATE_LABEL, choiceToSetting, choiceValue, excludedText, historyValues, knownDays, oversoldText, stockOutDays, units, variantName } from "../inventory.model";
 
 const PAGE_SIZE = 25;
@@ -54,7 +55,7 @@ export function LiveInventory({ storeId, role, timeZone }: { storeId: string; ro
   const s = data.summary, k = s.known;
   const pages = Math.max(1, Math.ceil(data.pagination.total / data.pagination.limit));
   const cols: Column<InventoryItem>[] = [
-    { key: "p", header: "Product", render: (i) => <span className="mx-pcell-text"><button type="button" className="mx-link-button" onClick={() => setOpenId(i.variantId)} data-testid={`variant-${i.variantId}`}>{variantName(i)}</button>{i.variant.sku ? <span className="mx-pcell-sub">SKU {i.variant.sku}</span> : null}</span> },
+    { key: "p", header: "Product", render: (i) => <span className="mx-pcell"><ProductImage size="sm" productId={i.product.id} title={i.product.title} src={i.product.imageUrl} /><span className="mx-pcell-text"><button type="button" className="mx-link-button" onClick={() => setOpenId(i.variantId)} data-testid={`variant-${i.variantId}`}>{variantName(i)}</button>{i.variant.sku ? <span className="mx-pcell-sub">SKU {i.variant.sku}</span> : null}</span></span> },
     { key: "a", header: "Available", align: "end", render: (i) => (i.stock.counted ? <span data-oversold={i.stock.oversold}>{units(i.stock.counted.available)}{i.stock.oversold ? <> <Badge tone="danger">Oversold</Badge></> : null}</span> : unknown(i.stock.reason)) },
     { key: "o", header: "On hand", align: "end", render: (i) => (i.stock.counted ? units(i.stock.counted.onHand) : unknown(i.stock.reason)) },
     { key: "c", header: "Committed", align: "end", render: (i) => (i.stock.counted ? units(i.stock.counted.committed) : unknown(i.stock.reason)) },

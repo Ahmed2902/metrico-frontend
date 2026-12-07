@@ -12,7 +12,7 @@ export type StockLocation = { id: string; name: string; counts: boolean; source:
 export type VariantLocationStock = { locationId: string; name: string; counted: boolean } & Quantities;
 export type InventoryItem = {
   variantId: string; inventoryItemId?: string;
-  product: { id: string; title: string; status: string };
+  product: { id: string; title: string; status: string; /** Main picture from Shopify; null when it has none. Absent on an older backend. */ imageUrl?: string | null };
   variant: { title: string | null; displayName: string | null; sku: string | null };
   tracked: boolean; stock: VariantStock; byLocation: VariantLocationStock[];
 };

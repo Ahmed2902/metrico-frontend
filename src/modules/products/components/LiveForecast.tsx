@@ -6,6 +6,7 @@ import { formatStoreDate } from "@/shared/lib/store-time";
 import { getForecast, getForecastItem, type ForecastDetail, type ForecastItem, type ForecastList, type ForecastSort } from "../forecast.api";
 import { CONFIDENCE, SOURCE_BADGE, STATE, STATUS_FILTERS, days, filterCount, noDateText, perDay, rowBadge, startingValuesNote, units } from "../forecast.model";
 import { TIMING_LABEL } from "../demand.model";
+import { ProductImage } from "@/shared/design-system/ProductArt";
 import { variantName } from "../inventory.model";
 
 const PAGE_SIZE = 25;
@@ -37,7 +38,7 @@ export function LiveForecast({ storeId, timeZone, onOpenPlanning, initialVariant
 
   const date = (d: string | null, f: ForecastItem["forecast"]) => (d ? formatStoreDate(d, timeZone, { month: "short", day: "numeric" }) : <span className="mx-note" title={f.reason ?? undefined}>{noDateText(f)}</span>);
   const cols: Column<ForecastItem>[] = [
-    { key: "p", header: "Product", render: (i) => <span className="mx-pcell-text"><button type="button" className="mx-link-button" onClick={() => setOpenId(i.variantId)} data-testid={`forecast-${i.variantId}`}>{variantName(i)}</button>{i.variant.sku ? <span className="mx-pcell-sub">SKU {i.variant.sku}</span> : null}</span> },
+    { key: "p", header: "Product", render: (i) => <span className="mx-pcell"><ProductImage size="sm" productId={i.product.id} title={i.product.title} src={i.product.imageUrl} /><span className="mx-pcell-text"><button type="button" className="mx-link-button" onClick={() => setOpenId(i.variantId)} data-testid={`forecast-${i.variantId}`}>{variantName(i)}</button>{i.variant.sku ? <span className="mx-pcell-sub">SKU {i.variant.sku}</span> : null}</span></span> },
     { key: "s", header: "Status", render: (i) => { const b = rowBadge(i.forecast); return <span><Badge tone={b.tone}>{b.label}</Badge>{i.forecast.stockOutBeforeRestock ? <span className="mx-note" role="note" data-testid={`before-restock-${i.variantId}`} style={{ display: "block", color: "var(--mx-danger)" }}>Runs out before a reorder could arrive</span> : null}</span>; } },
     { key: "c", header: "Days of cover", align: "end", render: (i) => (i.forecast.daysOfCover === null ? unknown(i.forecast.reason) : days(i.forecast.daysOfCover)) },
     { key: "o", header: "Runs out", align: "end", render: (i) => date(i.forecast.stockOutDate, i.forecast) },
