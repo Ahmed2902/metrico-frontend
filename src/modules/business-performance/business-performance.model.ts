@@ -12,10 +12,15 @@ import type {
 export const STATE_LABEL: Record<RevenueState, string> = {
   ASSUMED: "Assumed",
   PENDING_UNVERIFIED: "Pending verification",
-  DELIVERED: "Delivered",
+  DELIVERED: "Courier-confirmed",
   EXCLUDED: "Excluded",
   UNKNOWN: "Unknown",
 };
+
+/** The server's label for a state when it sends one, otherwise ours. Delivered revenue always reads "Courier-confirmed". */
+export function stateLabel(state: RevenueState, labels?: Partial<Record<RevenueState, string>> | null): string {
+  return labels?.[state] ?? STATE_LABEL[state];
+}
 
 export const STATE_HELP: Record<RevenueState, string> = {
   ASSUMED: "Counted from the Shopify order date, because no courier is connected.",

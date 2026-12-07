@@ -253,3 +253,7 @@
 .mx-saved-views-panel[data-align="start"] { inset-inline-start: 0; }
 .mx-saved-views-panel[data-align="end"] { inset-inline-end: 0; }
 @media (max-width: 720px) { .mx-saved-views-panel { position: fixed; inset-inline: var(--mx-space-4); inset-block-start: 120px; inline-size: auto; } }
+.mx-bosta-steps { margin: 0; padding-inline-start: var(--mx-space-5); display: grid; gap: var(--mx-space-2); color: var(--mx-text-secondary); font-size: var(--mx-text-sm); line-height: 1.5; }
+.mx-bosta-field { display: flex; flex-direction: column; gap: 4px; }
+.mx-bosta-field .mx-link-input { flex: 1; min-inline-size: 200px; }
+.mx-bosta-once { display: flex; flex-direction: column; gap: var(--mx-space-3); padding: var(--mx-space-4); border: 1px solid var(--mx-chart-2); border-radius: 12px; background: var(--mx-warning-bg); }
