@@ -7,6 +7,7 @@ import {
 import { getShopifyIdToken, getShopifySessionKey } from "@/modules/shopify/shopify-app";
 import { clearApiResourceCache } from "./api-resource-cache";
 import { ApiRequestError, sendRequest } from "./api-core";
+import { apiRequestUrl } from "./api-url";
 
 const inFlightGets = new Map<string, Promise<unknown>>();
 
@@ -111,3 +112,26 @@ export function api<T>(path: string, init: RequestInit = {}, options: ApiOptions
 export { ApiRequestError } from "./api-core";
 
 
+
+export type ApiFile = { blob: Blob; filename: string | null; total: number | null };
+
+/** A file download (CSV, Excel, PDF): the same sign-in and error handling as `api`, but the body is a file, not JSON. */
+export async function apiFile(path: string, init: RequestInit = {}): Promise<ApiFile> {
+  const run = async (token: string | null) => {
+    const headers = new Headers(init.headers);
+    if (token) headers.set("Authorization", `Bearer ${token}`);
+    return fetch(apiRequestUrl(path), { ...init, headers, credentials: "omit" });
+  };
+  let response = await run(await requestToken());
+  if (response.status === 401 && developmentAutoSessionEnabled()) response = await run((await ensureDevelopmentAutoSession(true)).accessToken);
+  if (!response.ok) {
+    const body = await response.json().catch(() => null) as { message?: string; code?: string; details?: unknown; error?: string | { message?: string; code?: string } } | null;
+    const nested = typeof body?.error === "object" && body.error !== null ? body.error : undefined;
+    throw new ApiRequestError(body?.message ?? nested?.message ?? (typeof body?.error === "string" ? body.error : undefined) ?? `Request failed (${response.status})`, response.status, body?.code ?? nested?.code, body?.details);
+  }
+  const disposition = response.headers.get("Content-Disposition") ?? "";
+  const star = /filename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1];
+  const plain = /filename="?([^";]+)"?/i.exec(disposition)?.[1];
+  const total = Number(response.headers.get("X-Export-Total"));
+  return { blob: await response.blob(), filename: star ? decodeURIComponent(star) : (plain ?? null), total: response.headers.get("X-Export-Total") !== null && Number.isFinite(total) ? total : null };
+}
