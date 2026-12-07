@@ -7,6 +7,7 @@ import "@/shared/design-system/design-system.css";
 import { PRESET_DAYS, type ComparePeriod } from "./shared-filters";
 import { useSharedFilters } from "./useSharedFilters";
 import { formatStoreDate, storeToday } from "../lib/store-time";
+import { SavedViewsMenu } from "@/modules/saved-views/SavedViewsMenu";
 
 const CURRENCIES = ["EGP", "USD", "EUR", "GBP", "SAR", "AED"];
 
@@ -56,6 +57,7 @@ export function SharedFilterBar() {
             {currencies.map((c) => <option key={c} value={c}>{c}{c === storeCurrency ? " (store)" : ""}</option>)}
           </select>
         </label>
+        <SavedViewsMenu />
         <span className="mx-filter-meta" data-testid="filter-range">
           {formatStoreDate(filters.from, timeZone)} – {formatStoreDate(filters.to, timeZone)}
           {filters.comparison ? ` vs ${formatStoreDate(filters.comparison.from, timeZone)} – ${formatStoreDate(filters.comparison.to, timeZone)}` : ""}

@@ -247,6 +247,12 @@
 .mx-report-actions .mx-button { min-block-size: 32px; padding-inline: 10px; font-size: var(--mx-text-sm); }
 .mx-report-row[data-severity] { border-inline-start: 3px solid var(--mx-border-strong); }
 .mx-at-least { display: block; margin-block-start: 2px; color: var(--mx-text-muted); font-size: var(--mx-text-xs); font-weight: 400; white-space: normal; }
+
+/* Saved views menu: a panel under its button. On a phone it is pinned inside the screen so no part is off-screen. */
+.mx-saved-views-panel { position: absolute; inset-block-start: 100%; z-index: 40; inline-size: min(380px, 90vw); padding: var(--mx-space-3); background: var(--mx-surface); border: 1px solid var(--mx-border); border-radius: var(--mx-radius); box-shadow: var(--mx-shadow-lg); max-block-size: 70vh; overflow-y: auto; }
+.mx-saved-views-panel[data-align="start"] { inset-inline-start: 0; }
+.mx-saved-views-panel[data-align="end"] { inset-inline-end: 0; }
+@media (max-width: 720px) { .mx-saved-views-panel { position: fixed; inset-inline: var(--mx-space-4); inset-block-start: 120px; inline-size: auto; } }
 .mx-bosta-steps { margin: 0; padding-inline-start: var(--mx-space-5); display: grid; gap: var(--mx-space-2); color: var(--mx-text-secondary); font-size: var(--mx-text-sm); line-height: 1.5; }
 .mx-bosta-field { display: flex; flex-direction: column; gap: 4px; }
 .mx-bosta-field .mx-link-input { flex: 1; min-inline-size: 200px; }
