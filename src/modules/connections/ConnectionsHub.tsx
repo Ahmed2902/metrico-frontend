@@ -19,6 +19,9 @@ import { useAreaData } from "@/modules/demo-data/useAreaData";
 import type { AiClientRow, ConnectionRow } from "@/modules/demo-data/types";
 import { useSession } from "@/modules/session/SessionProvider";
 import { useLocalState } from "@/shared/hooks/useLocalState";
+import { useDataSource } from "@/modules/demo-data/scenario";
+import { LiveAiConnections } from "@/modules/mcp/LiveAiConnections";
+import { validTimezone } from "@/shared/lib/store-time";
 import { relativeTime } from "@/shared/lib/format";
 
 function TabNav({ tab }: { tab: "sources" | "ai" }) {
@@ -91,6 +94,22 @@ function CopyBox({ label, value }: { label: string; value: string }) {
 }
 
 function AiConnections({ endpoint, requestId }: { endpoint: string; requestId: string }) {
+  const { store } = useSession();
+  const [dataSource] = useDataSource(store?.id);
+  // Live: the server decides what the plan allows and returns the guides with the real address, so the plan check below is not repeated here.
+  if (dataSource === "live" && store?.id) {
+    return (
+      <div className="mx-stack" data-testid="ai-connections">
+        <div className="mx-row" style={{ justifyContent: "space-between" }}><h2 className="mx-section-title" style={{ margin: 0 }}>Connect your AI assistant</h2><ScenarioSwitch live /></div>
+        <McpConsent initialRequestId={requestId} />
+        <LiveAiConnections key={store.id} storeId={store.id} timeZone={validTimezone(store.ianaTimezone)} upgradeHref="/app/settings" />
+      </div>
+    );
+  }
+  return <DemoAiConnections endpoint={endpoint} requestId={requestId} />;
+}
+
+function DemoAiConnections({ endpoint, requestId }: { endpoint: string; requestId: string }) {
   const { ai, loading, error } = useBillingAccess();
   const { store } = useSession();
   const clients = useAreaData<AiClientRow[]>("connections", (c) => c.aiClients());
@@ -117,7 +136,7 @@ function AiConnections({ endpoint, requestId }: { endpoint: string; requestId: s
         </div>
         <p className="mx-note">Every client gets read-only access. Metrico never changes your ads, store or couriers.</p>
       </Card>
-      <Card title="Connected AI clients" actions={<><PreviewDataBadge /><ScenarioSwitch /></>} padded={false}>
+      <Card title="Connected AI clients" actions={<><PreviewDataBadge /><ScenarioSwitch live /></>} padded={false}>
         {visible.length === 0 ? <EmptyState title="No AI clients connected" description="Add one above and it will appear here." /> : (
           <ul className="mx-finding-list" data-testid="ai-clients">
             {visible.map((c) => (
