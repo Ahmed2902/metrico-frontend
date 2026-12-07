@@ -4,6 +4,9 @@ import { guardMoney } from "@/shared/lib/money-access";
 import Link from "next/link";
 import { Badge, BarList, Card, ChannelMark, CreativeThumb, Donut, DsPageHeader, EmptyState, KpiTile, PerformanceChart, ProductImage } from "@/shared/design-system";
 import { SetupChecklist } from "./SetupChecklist";
+import { LiveSetupChecklist } from "./LiveSetupChecklist";
+import { useSession } from "@/modules/session/SessionProvider";
+import { useDataSource } from "@/modules/demo-data/scenario";
 import { SyncHealthView } from "@/modules/business-performance/components/SyncHealthPanel";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
@@ -28,6 +31,9 @@ function change(current: Num, previous: Num | undefined, neutral = false): { tex
 }
 
 export function HomeScreen() {
+  const { store } = useSession();
+  const [dataSource] = useDataSource(store?.id);
+  const liveSetup = dataSource === "live" && !!store?.id;
   const { timeZone, filters } = useSharedFilters();
   const params = useSearchParams();
   const link = (href: string) => carryFilters(href, params);
@@ -50,7 +56,7 @@ export function HomeScreen() {
       />
       {home.error ? <EmptyState title="Could not load Home" description={home.error} /> : !data ? <EmptyState title="Loading…" /> : (
         <div className="mx-stack">
-          <SetupChecklist />
+          {liveSetup && store ? <LiveSetupChecklist key={store.id} storeId={store.id} role={store.role} /> : <SetupChecklist />}
           <section aria-label="Key numbers">
             <div className="mx-grid mx-grid-kpis">
               <KpiTile label="Sales" spark={data.daily.map((d) => d.revenue)} sparkColor="var(--mx-chart-1)" state={data.kpis.revenue} format={egp} href={link("/app/money")} delta={change(data.kpis.revenue, before?.revenue)} hint={bosta ? "Delivered orders only" : "All fulfilled orders, delivery assumed"} />
