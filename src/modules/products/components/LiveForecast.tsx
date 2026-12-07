@@ -1,5 +1,6 @@
 "use client";
 
+import { VariantCell } from "./VariantCell";
 import { useEffect, useState } from "react";
 import { Badge, Button, Card, DataTable, Drawer, EmptyState, type Column } from "@/shared/design-system";
 import { formatStoreDate } from "@/shared/lib/store-time";
@@ -37,7 +38,7 @@ export function LiveForecast({ storeId, timeZone, onOpenPlanning, initialVariant
 
   const date = (d: string | null, f: ForecastItem["forecast"]) => (d ? formatStoreDate(d, timeZone, { month: "short", day: "numeric" }) : <span className="mx-note" title={f.reason ?? undefined}>{noDateText(f)}</span>);
   const cols: Column<ForecastItem>[] = [
-    { key: "p", header: "Product", render: (i) => <span className="mx-pcell-text"><button type="button" className="mx-link-button" onClick={() => setOpenId(i.variantId)} data-testid={`forecast-${i.variantId}`}>{variantName(i)}</button>{i.variant.sku ? <span className="mx-pcell-sub">SKU {i.variant.sku}</span> : null}</span> },
+    { key: "p", header: "Product", render: (i) => <VariantCell row={i} onOpen={() => setOpenId(i.variantId)} testId={`forecast-${i.variantId}`} /> },
     { key: "s", header: "Status", render: (i) => { const b = rowBadge(i.forecast); return <span><Badge tone={b.tone}>{b.label}</Badge>{i.forecast.stockOutBeforeRestock ? <span className="mx-note" role="note" data-testid={`before-restock-${i.variantId}`} style={{ display: "block", color: "var(--mx-danger)" }}>Runs out before a reorder could arrive</span> : null}</span>; } },
     { key: "c", header: "Days of cover", align: "end", render: (i) => (i.forecast.daysOfCover === null ? unknown(i.forecast.reason) : days(i.forecast.daysOfCover)) },
     { key: "o", header: "Runs out", align: "end", render: (i) => date(i.forecast.stockOutDate, i.forecast) },

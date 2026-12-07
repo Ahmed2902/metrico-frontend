@@ -1,5 +1,6 @@
 "use client";
 
+import { VariantCell } from "./VariantCell";
 import { useEffect, useState } from "react";
 import { Badge, Button, Card, DataTable, Drawer, EmptyState, type Column } from "@/shared/design-system";
 import { formatStoreDate } from "@/shared/lib/store-time";
@@ -71,7 +72,7 @@ function VelocityCell({ v }: { v: DemandItem["velocity"][DemandWindow] }) {
 function DemandBody({ data, page, setPage, onOpen, timeZone, hasFilter }: { data: DemandList; page: number; setPage: (n: number) => void; onOpen: (id: string) => void; timeZone: string; hasFilter: boolean }) {
   const pages = Math.max(1, Math.ceil(data.pagination.total / data.pagination.limit));
   const cols: Column<DemandItem>[] = [
-    { key: "p", header: "Product", render: (i) => <span className="mx-pcell-text"><button type="button" className="mx-link-button" onClick={() => onOpen(i.variantId)} data-testid={`demand-${i.variantId}`}>{variantName(i)}</button>{i.variant.sku ? <span className="mx-pcell-sub">SKU {i.variant.sku}</span> : null}</span> },
+    { key: "p", header: "Product", render: (i) => <VariantCell row={i} onOpen={() => onOpen(i.variantId)} testId={`demand-${i.variantId}`} /> },
     { key: "u7", header: "Ordered, 7 days", align: "end", render: (i) => unitsText(i.demand["7"].units) },
     { key: "u28", header: "Ordered, 28 days", align: "end", render: (i) => unitsText(i.demand["28"].units) },
     { key: "u90", header: "Ordered, 90 days", align: "end", render: (i) => unitsText(i.demand["90"].units) },

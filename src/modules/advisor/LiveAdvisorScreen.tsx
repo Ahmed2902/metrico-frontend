@@ -7,7 +7,7 @@ import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { carryFilters } from "@/shared/filters/shared-filters";
 import { formatStoreDate, storeToday } from "@/shared/lib/store-time";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   FINDING_AREAS, changeFindingStatus, dismissCourierPrompt, getFindingDetail, getFindingsFeed, isFindingGone, isFindingResolved, isForbidden,
   type CourierPromptItem, type DismissReason, type FeedContext, type FeedResponse, type FindingArea, type FindingDetail, type FindingItem, type SettableStatus, type StatusFilter,
@@ -27,6 +27,8 @@ type Props = { storeId: string; currency: string; role?: string | null };
 export function LiveAdvisorScreen({ storeId, currency, role }: Props) {
   const { timeZone } = useSharedFilters();
   const params = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
   const today = useMemo(() => storeToday(timeZone), [timeZone]);
   const [area, setArea] = useState<FindingArea | "">("");
   const [status, setStatus] = useState<StatusFilter>("OPEN");
@@ -45,6 +47,14 @@ export function LiveAdvisorScreen({ storeId, currency, role }: Props) {
     getFindingsFeed(storeId, { ...(area ? { area } : {}), status, page, pageSize: PAGE_SIZE }).then(setFeed).catch((e: unknown) => setError(e instanceof Error ? e.message : "Could not load the Advisor."));
   }, [storeId, area, status, page]);
   useEffect(() => { load(); }, [load]);
+  // A link from another screen (Products > Recommendations) opens that finding: /app/advisor?finding=<id>.
+  const deepLink = params.get("finding");
+  useEffect(() => { if (deepLink) void openFinding({ id: deepLink } as FindingItem); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deepLink, storeId]);
+  const closeFinding = () => {
+    setOpen(null);
+    if (params.get("finding")) { const next = new URLSearchParams(params.toString()); next.delete("finding"); router.replace(`${pathname}${next.size ? `?${next}` : ""}`, { scroll: false }); }
+  };
 
   async function openFinding(item: FindingItem) {
     setOpen(item); setDetail(null); setDetailError(null); setNotice(null);
@@ -55,6 +65,8 @@ export function LiveAdvisorScreen({ storeId, currency, role }: Props) {
         try { d = await changeFindingStatus(storeId, item.id, { status: "SEEN" }); load(); } catch { /* still readable as New */ }
       }
       setDetail(d);
+      // Opened from a link (only the id is known): take the title from what was read.
+      setOpen((cur) => (cur && cur.title ? cur : ({ ...(cur ?? {}), ...d } as unknown as FindingItem)));
     } catch (e) {
       setDetailError(isFindingGone(e) ? "This finding is no longer available." : e instanceof Error ? e.message : "Could not load the evidence.");
     }
@@ -143,7 +155,7 @@ export function LiveAdvisorScreen({ storeId, currency, role }: Props) {
         )}
       </div>
 
-      <Drawer open={open !== null} onClose={() => setOpen(null)} title={open?.title ?? "Evidence"}>
+      <Drawer open={open !== null} onClose={closeFinding} title={open?.title ?? "Evidence"}>
         {detailError ? <EmptyState title="Could not load the evidence" description={detailError} /> : !detail ? <EmptyState title="Loading…" /> : (
           <EvidenceBody key={`${detail.id}:${detail.status}`} d={detail} currency={currency} timeZone={timeZone} today={today} notice={notice} onApply={apply} />
         )}
