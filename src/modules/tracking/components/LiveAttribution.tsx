@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Badge, BarList, Button, Card, ChannelChip, ChannelMark, DataTable, Donut, EmptyState, type Column } from "@/shared/design-system";
+import { Badge, BarList, Button, Card, ChannelChip, DataTable, EmptyState, type Column } from "@/shared/design-system";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { getAttribution, type Attribution, type AttributionSource } from "../storefront.api";
 import { STATE_HELP, STATE_LABEL, adChannel, count, money, orUnknown, pathText, percent, rateText } from "../storefront.model";
@@ -35,42 +35,8 @@ export function LiveAttribution({ storeId }: { storeId: string }) {
     { key: "r", header: "Revenue", align: "end", render: (r) => money(r.revenue, cur) },
     { key: "sh", header: "Share of orders", align: "end", render: (r) => rateText(r.share) },
   ];
-  const SRC_COLORS = ["var(--mx-chart-1)", "var(--mx-chart-4)", "var(--mx-chart-2)", "var(--mx-chart-3)", "#98a2b3", "#c6ccd6"];
-  const sourceColor = (r: AttributionSource, i: number) => { const ch = adChannel(r); return ch === "meta" ? "var(--mx-chart-1)" : ch === "tiktok" ? "var(--mx-chart-4)" : ch === "google" ? "var(--mx-chart-2)" : SRC_COLORS[(i + 3) % SRC_COLORS.length]!; };
-  const totalOrders = fp.sources.reduce((n, r) => n + r.orders, 0);
-  const compare = data.platformReported.channels.filter((c) => c.connected && c.providerReported.purchases != null && c.firstPartyCredited.orders != null);
   return (
     <div className="mx-stack" data-testid="attribution-live">
-      {fp.sources.length || compare.length ? (
-        <div className="mx-grid mx-grid-2" data-testid="attribution-overview">
-          <Card title="Where orders come from">
-            {fp.sources.length ? (
-              <Donut
-                ariaLabel={`Orders by first-party source: ${fp.sources.map((r) => `${r.label} ${r.orders}`).join(", ")}`}
-                centerValue={count(totalOrders)}
-                centerLabel="orders"
-                size={150}
-                thickness={19}
-                segments={fp.sources.map((r, i) => ({ label: r.label, value: r.orders, color: sourceColor(r, i), display: count(r.orders) }))}
-              />
-            ) : <EmptyState title="No attributed orders yet" description="Orders appear here once the pixel has seen the visit that led to them." />}
-          </Card>
-          <Card title="Your orders vs the platforms">
-            {compare.length ? (
-              <BarList
-                ariaLabel="First-party orders compared with platform-reported conversions"
-                items={compare.flatMap((c) => {
-                  const ch = CH[c.provider];
-                  return [
-                    { key: `${c.provider}-fp`, label: `${c.displayLabel}: your orders`, value: c.firstPartyCredited.orders ?? 0, display: count(c.firstPartyCredited.orders ?? 0), color: "var(--mx-chart-3)", leading: ch ? <ChannelMark channel={ch} size={22} /> : undefined },
-                    { key: `${c.provider}-pl`, label: `${c.displayLabel}: platform-reported`, value: c.providerReported.purchases ?? 0, display: count(c.providerReported.purchases ?? 0), color: ch === "tiktok" ? "var(--mx-chart-4)" : ch === "google" ? "var(--mx-chart-2)" : "var(--mx-chart-1)" },
-                  ];
-                })}
-              />
-            ) : <p className="mx-note" style={{ margin: 0 }}>Connect an ad platform to compare its reported conversions with your own orders.</p>}
-          </Card>
-        </div>
-      ) : null}
       <section className="mx-stack" aria-label={fp.label} data-testid="first-party">
         <h3 className="mx-section-title" style={{ margin: 0 }}>{fp.label}</h3>
         <p className="mx-note" style={{ margin: 0 }}><strong>{fp.model.name}.</strong> {fp.model.note}</p>
