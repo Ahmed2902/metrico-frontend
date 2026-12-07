@@ -7,7 +7,7 @@ import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import { useDataSource } from "@/modules/demo-data/scenario";
 import { useSession } from "@/modules/session/SessionProvider";
-import { LiveTopCreatives } from "./LiveTopCreatives";
+import { LiveAdsScreen } from "./LiveAdsScreen";
 import type { SyncHealth as SyncHealthLike } from "@/modules/business-performance/business-performance.api";
 import type { AdsData, CampaignRow, Channel, CreativeRow, HomeData, RegionsData, TrackingData } from "@/modules/demo-data/types";
 import { formatStoreDate } from "@/shared/lib/store-time";
@@ -26,13 +26,16 @@ const sumDaily = (rows: { daily: number[] }[]) => (rows[0] ? rows[0].daily.map((
 const roasTone = (n: number) => (n >= 3 ? "success" : n >= 2 ? "warning" : "danger");
 
 export function AdsHubScreen() {
+  const { store } = useSession();
+  const [dataSource] = useDataSource(store?.id);
+  return dataSource === "live" && store?.id ? <LiveAdsScreen key={store.id} storeId={store.id} currency={store.currencyCode} /> : <DemoAdsHubScreen />;
+}
+
+function DemoAdsHubScreen() {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
   const { timeZone, filters } = useSharedFilters();
-  const { store } = useSession();
-  const [dataSource] = useDataSource(store?.id);
-  const liveCreatives = dataSource === "live" && !!store?.id;
   const tab: TabId = (TABS as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as TabId) : "overview";
   const ads = useAreaData<AdsData>("ads", (c, r) => c.ads(r));
   const home = useAreaData<HomeData>("home", (c, r) => c.home(r));
@@ -63,7 +66,7 @@ export function AdsHubScreen() {
 
   return (
     <div className="mx-page" data-testid="ads-screen">
-      <DsPageHeader title="Ads" description="Meta, TikTok and Google Ads (Beta) in one place. Platform-reported numbers are never mixed with Shopify revenue." preview={!(liveCreatives && tab === "creatives")} actions={<ScenarioSwitch live />} />
+      <DsPageHeader title="Ads" description="Meta, TikTok and Google Ads (Beta) in one place. Platform-reported numbers are never mixed with Shopify revenue." preview actions={<ScenarioSwitch live />} />
       {ads.error ? <EmptyState title="Could not load Ads" description={ads.error} /> : !data ? <EmptyState title="Loading…" /> : (
         <Tabs
           active={tab}
@@ -138,7 +141,7 @@ export function AdsHubScreen() {
             },
             {
               id: "creatives", label: "Ads and creatives",
-              content: liveCreatives && store ? <LiveTopCreatives key={store.id} storeId={store.id} currency={store.currencyCode} timeZone={timeZone} /> : (
+              content: (
                 <div className="mx-stack">
                   <Card title="Top creatives of the week">
                     <ul className="mx-creative-grid">

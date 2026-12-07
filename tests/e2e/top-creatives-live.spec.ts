@@ -24,7 +24,10 @@ const response = (over: Record<string, unknown> = {}) => ({
 });
 
 async function openCreatives(page: Page, answer: (url: URL) => { status?: number; json: unknown }, urls: string[] = []) {
-  await setupApproved(page, { [`GET ${scope}/creatives/top`]: (request) => { urls.push(request.url()); return answer(new URL(request.url())); } });
+  await setupApproved(page, {
+    [`GET ${scope}/creatives/top`]: (request) => { urls.push(request.url()); return answer(new URL(request.url())); },
+    [`GET ${scope}/ads/ads`]: { json: { contractVersion: "1", items: [], pagination: { page: 1, limit: 25, total: 0, totalPages: 0 } } },
+  });
   await page.goto("/app/ads?tab=creatives");
   await expect(page.getByTestId("preview-data-badge").first()).toBeVisible();
   await page.getByLabel("Demo scenario").selectOption("live");
