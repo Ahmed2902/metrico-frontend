@@ -41,7 +41,7 @@ export function LiveAttribution({ storeId }: { storeId: string }) {
         <h3 className="mx-section-title" style={{ margin: 0 }}>{fp.label}</h3>
         <p className="mx-note" style={{ margin: 0 }}><strong>{fp.model.name}.</strong> {fp.model.note}</p>
         <Card title="How many orders have evidence">
-          <dl className="mx-finding-meta">
+          <dl className="mx-finding-meta mx-meta-natural">
             <div><dt>Shopify orders</dt><dd>{count(fp.orders)}</dd></div>
             <div><dt>With attribution evidence</dt><dd>{count(fp.ordersWithEvidence)}</dd></div>
             <div><dt>Coverage</dt><dd data-testid="attribution-coverage">{rateText(fp.coverage)}</dd></div>
@@ -91,7 +91,7 @@ export function LiveAttribution({ storeId }: { storeId: string }) {
                 <div>
                   <h4 style={{ margin: 0 }}>{pr.label}</h4>
                   <p className="mx-note" style={{ margin: 0 }}>{pr.note}</p>
-                  <dl className="mx-finding-meta">
+                  <dl className="mx-finding-meta mx-meta-natural">
                     <div><dt>Purchases</dt><dd>{orUnknown(pr.purchases, count)}</dd></div>
                     <div><dt>Purchase value</dt><dd>{orUnknown(pr.purchaseValue, (n) => money(n, cur))}</dd></div>
                     <div><dt>ROAS</dt><dd>{orUnknown(pr.roas, (n) => n.toFixed(2))}</dd></div>
@@ -103,7 +103,7 @@ export function LiveAttribution({ storeId }: { storeId: string }) {
                 </div>
                 <div>
                   <h4 style={{ margin: 0 }}>{fc.label} <Badge tone={tone}>{text}</Badge></h4>
-                  <dl className="mx-finding-meta">
+                  <dl className="mx-finding-meta mx-meta-natural">
                     <div><dt>Orders</dt><dd>{orUnknown(fc.orders, (n) => (fc.state === "PARTIAL" ? `At least ${count(n)}` : count(n)))}</dd></div>
                     <div><dt>Revenue</dt><dd>{orUnknown(fc.revenue, (n) => (fc.state === "PARTIAL" ? `At least ${money(n, cur)}` : money(n, cur)))}</dd></div>
                   </dl>

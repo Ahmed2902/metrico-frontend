@@ -72,7 +72,7 @@ function ProviderCard({ p, d, timeZone }: { p: ProviderHealth; d: DeliveryHealth
         ) : null}
 
         <section aria-label="Purchase events">
-          <dl className="mx-finding-meta" data-testid={`purchases-${p.provider}`}>
+          <dl className="mx-finding-meta mx-meta-natural" data-testid={`purchases-${p.provider}`}>
             <div><dt>Accepted</dt><dd>{count(c.accepted)}</dd></div>
             <div><dt>Failed</dt><dd>{count(c.failed)}</dd></div>
             <div><dt>Waiting or retrying</dt><dd>{count(c.inFlight)}</dd></div>

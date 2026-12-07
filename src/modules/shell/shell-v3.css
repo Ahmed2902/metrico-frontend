@@ -60,6 +60,8 @@ html body .stride-workspace.app-shell .mx-sidebar .stride-v2-sidebar-close { col
 .mx-finding-meta dt { color: var(--mx-text-muted); font: 500 var(--mx-text-xs) var(--mx-font); }
 .mx-finding-meta dd { margin: 2px 0 0; color: var(--mx-text); font: 600 var(--mx-text-base) var(--mx-font); text-transform: capitalize; }
 .mx-finding-meta dd .mx-value { text-transform: none; }
+/* Real data is already written the way it should read ("New customer", "At least USD 0"): do not re-case it. */
+.mx-finding-meta.mx-meta-natural dd { text-transform: none; }
 .mx-finding-next, .mx-finding-reason { margin: 0 0 var(--mx-space-2) !important; color: var(--mx-text) !important; }
 .mx-finding-list li:target { background: var(--mx-accent-soft); }
 .mx-status-box { margin: 0; padding: var(--mx-space-3); border: 1px solid var(--mx-border); border-radius: var(--mx-radius); display: flex; flex-direction: column; gap: var(--mx-space-3); }

@@ -35,12 +35,10 @@ export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: {
   const costs = d.costs.state === "AVAILABLE" ? d.costs.data : null;
   const codes = discountCodeList(o.discountCodes);
 
+  // Four columns so the table fits the panel: what was bought (with quantity and unit price), what it came to, what it cost, what was left.
   const lineCols: Column<OrderLine>[] = [
-    { key: "t", header: "Item", render: (l) => <span className="mx-pcell-text"><span className="mx-pcell-title">{l.title}</span><span className="mx-pcell-sub">{[l.variantTitle && l.variantTitle !== "Default Title" ? l.variantTitle : null, l.sku ? `SKU ${l.sku}` : null].filter(Boolean).join(" · ") || "No SKU"}</span></span> },
-    { key: "q", header: "Qty", align: "end", render: (l) => <span title={`Ordered ${l.quantity}, now ${l.currentQuantity}, refundable ${l.refundableQuantity}`}>{qty(l.quantity)}{l.currentQuantity !== l.quantity ? <span className="mx-note"> ({qty(l.currentQuantity)} now)</span> : null}</span> },
-    { key: "p", header: "Unit price", align: "end", render: (l) => money(l.originalUnitPrice, cur) },
-    { key: "d", header: "Discount", align: "end", render: (l) => { const a = allocationText(l.discountAllocations, cur); return <span>{num(l.totalDiscount) === null ? unknown(null) : money(l.totalDiscount, cur)}{a.length ? <span className="mx-note" style={{ display: "block" }}>{a.join(" · ")}</span> : null}</span>; } },
-    { key: "r", header: "Line total", align: "end", render: (l) => money(l.discountedTotal, cur) },
+    { key: "t", header: "Item", render: (l) => <span className="mx-pcell-text"><span className="mx-pcell-title">{l.title}</span><span className="mx-pcell-sub">{[l.variantTitle && l.variantTitle !== "Default Title" ? l.variantTitle : null, l.sku ? `SKU ${l.sku}` : null].filter(Boolean).join(" · ") || "No SKU"}</span><span className="mx-pcell-sub" title={`Ordered ${l.quantity}, now ${l.currentQuantity}, refundable ${l.refundableQuantity}`}>{qty(l.quantity)} × {money(l.originalUnitPrice, cur)}{l.currentQuantity !== l.quantity ? ` (${qty(l.currentQuantity)} now)` : ""}</span></span> },
+    { key: "r", header: "Line total", align: "end", render: (l) => { const a = allocationText(l.discountAllocations, cur); return <span>{money(l.discountedTotal, cur)}<span className="mx-note" style={{ display: "block" }}>{num(l.totalDiscount) === null ? "Discount Unknown" : num(l.totalDiscount) === 0 ? "No discount" : `${money(l.totalDiscount, cur)} off${a.length ? ` · ${a.join(" · ")}` : ""}`}</span></span>; } },
     { key: "c", header: "Cost (COGS)", align: "end", render: (l) => { const c = costFor(costs, l); return c?.cogs.status === "KNOWN" && c.cogs.total !== null ? <span>{money(c.cogs.total, cur)}{c.cogs.source ? <span className="mx-note" style={{ display: "block" }}>{c.cogs.source === "MANUAL" ? "Set in Metrico" : "From Shopify"}</span> : null}</span> : unknown(c ? lineMargin(l, c).reason : (d.costs.state === "UNAVAILABLE" ? d.costs.reason : "No cost was returned for this line.")); } },
     { key: "m", header: "Margin", align: "end", render: (l) => { const m = lineMargin(l, costFor(costs, l)); return m.amount === null ? unknown(m.reason) : <span data-negative={m.amount < 0}>{money(m.amount, cur)}</span>; } },
   ];
@@ -50,7 +48,7 @@ export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: {
       <section aria-label="Order">
         <h3 className="mx-section-title">{o.name} {o.isTest ? <Badge tone="neutral">Test order</Badge> : null}</h3>
         {d.flags.length ? <ul className="mx-plain" aria-label="Flags" data-testid="order-flags" style={{ display: "flex", flexWrap: "wrap", gap: "var(--mx-space-2)" }}>{d.flags.map((f) => <li key={f.code} data-code={f.code}><Badge tone={f.severity === "WARNING" ? "warning" : "neutral"}>{f.message}</Badge></li>)}</ul> : null}
-        <dl className="mx-finding-meta">
+        <dl className="mx-finding-meta mx-meta-natural">
           <Row label="Placed">{when(o.shopifyCreatedAt, timeZone)}</Row>
           <Row label="Processed">{when(o.processedAt, timeZone)}</Row>
           <Row label="Last updated">{when(o.shopifyUpdatedAt, timeZone)}</Row>
@@ -64,7 +62,7 @@ export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: {
 
       <section aria-label="Customer" data-testid="order-customer">
         <h3 className="mx-section-title">Customer</h3>
-        <dl className="mx-finding-meta">
+        <dl className="mx-finding-meta mx-meta-natural">
           <Row label="New or returning">{d.customer.kind === "UNKNOWN" ? unknown(d.customer.reason) : <Badge tone={d.customer.kind === "NEW" ? "info" : "success"}>{d.customer.kind === "NEW" ? "New customer" : "Returning customer"}</Badge>}</Row>
           <Row label="Order number for this customer">{d.customer.orderNumber === null ? unknown(d.customer.reason) : qty(d.customer.orderNumber)}</Row>
           <Row label="Days from first visit to order">{d.customer.daysToConversion === null ? unknown("Not enough visit data") : qty(d.customer.daysToConversion)}</Row>
@@ -75,7 +73,7 @@ export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: {
 
       <section aria-label="Money" data-testid="order-money">
         <h3 className="mx-section-title">Money</h3>
-        <dl className="mx-finding-meta">
+        <dl className="mx-finding-meta mx-meta-natural">
           <Row label="Items">{money(o.currentSubtotalAmount, cur)}{o.currentSubtotalLineItemsQuantity !== null ? <span className="mx-note"> · {qty(o.currentSubtotalLineItemsQuantity)} units</span> : null}</Row>
           <Row label="Discounts">{money(o.currentTotalDiscountsAmount, cur)}</Row>
           <Row label="Shipping charged">{money(o.currentShippingAmount, cur)}</Row>
@@ -91,7 +89,7 @@ export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: {
         {d.costs.state === "UNAVAILABLE" ? <Unavailable s={d.costs} name="costs" /> : null}
         <DataTable caption="Order items" rows={o.lineItems} rowKey={(l) => l.id} columns={lineCols} empty={<EmptyState title="No items" />} />
         {costs ? (
-          <dl className="mx-finding-meta" data-testid="order-cogs">
+          <dl className="mx-finding-meta mx-meta-natural" data-testid="order-cogs">
             <Row label="Order COGS">{costs.totals.cogs.total === null ? unknown(coverageText(costs.totals.cogs)) : money(costs.totals.cogs.total, costs.currency)}</Row>
             {costs.totals.cogs.status === "INCOMPLETE" ? <Row label="Known part of COGS">{`At least ${money(costs.totals.cogs.knownSubtotal, costs.currency)}`}</Row> : null}
             <Row label="Cost coverage">{coverageText(costs.totals.cogs)}</Row>
@@ -122,7 +120,7 @@ export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: {
         <h3 className="mx-section-title">Shipping cost</h3>
         {d.shipping.state === "UNAVAILABLE" ? <Unavailable s={d.shipping} name="shipping" /> : (
           <>
-            <dl className="mx-finding-meta">
+            <dl className="mx-finding-meta mx-meta-natural">
               <Row label="Source">{d.shipping.data.sourceLabel}</Row>
               <Row label="Charged to the customer">{d.shipping.data.charged === null ? unknown("Shopify gave no shipping amount") : money(d.shipping.data.charged, cur)}</Row>
               <Row label="Cost to you">{d.shipping.data.cost === null ? unknown(d.shipping.data.reason ? label(d.shipping.data.reason) : null) : money(d.shipping.data.cost, cur)}</Row>
@@ -168,7 +166,7 @@ export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: {
       <section aria-label="Region" data-testid="order-region">
         <h3 className="mx-section-title">Region</h3>
         {d.region.state === "UNAVAILABLE" ? <Unavailable s={d.region} name="region" /> : (
-          <dl className="mx-finding-meta">
+          <dl className="mx-finding-meta mx-meta-natural">
             <Row label="Region">{d.region.data.regionKey ?? unknown("The shipping region could not be matched")}</Row>
             <Row label="Match">{label(d.region.data.status)}{d.region.data.method ? <span className="mx-note"> · {label(d.region.data.method)}</span> : null}</Row>
             <Row label="Country">{d.region.data.countryCode ?? <span className="mx-note">Not recorded</span>}</Row>

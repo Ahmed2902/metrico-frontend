@@ -55,12 +55,15 @@ export function IntegrationsScreen({
   oauthReturn,
   tabs,
   extra,
+  courier,
 }: {
   oauthReturn: ProviderOAuthReturn;
   /** Connections tab strip, shown right under the page header. */
   tabs?: React.ReactNode;
   /** Preview-data section added after the real cards. The real cards are never replaced. */
   extra?: React.ReactNode;
+  /** The courier connection card, shown right after Shopify because delivery data depends on it. */
+  courier?: React.ReactNode;
 }) {
   const { store, reloadStores } = useSession();
   const hasTikTokOAuthReturn =
@@ -326,6 +329,7 @@ export function IntegrationsScreen({
             </MerchantAction>
           )}
         </section>
+        {courier}
         {connected && store ? (
           <PixelIntegrationPanel key={`pixel:${store.id}`} />
         ) : (

@@ -122,7 +122,7 @@ export function OrdersHubScreen() {
 
   return (
     <div className="mx-page" data-testid="orders-screen">
-      <DsPageHeader title="Orders" description="Orders, order detail and delivery outcomes, with or without a courier." preview actions={<ScenarioSwitch live />} />
+      <DsPageHeader title="Orders" description="Orders, order detail and delivery outcomes, with or without a courier." preview={dataSource !== "live"} actions={<ScenarioSwitch live />} />
       {list.error ? <EmptyState title="Could not load Orders" description={list.error} /> : !list.data ? <EmptyState title="Loading…" /> : (
         <Tabs
           active={tab}
@@ -180,7 +180,7 @@ function OrderDetail({ id, timeZone, link }: { id: string; timeZone: string; lin
   if (!data) return <EmptyState title="This order is not in the demo data" description="Open the orders list to pick an order." action={<Link className="mx-card-link" href={link("/app/orders")}>Back to orders</Link>} />;
   return (
     <div className="mx-stack" data-testid="order-drawer">
-      <dl className="mx-finding-meta">
+      <dl className="mx-finding-meta mx-meta-natural">
         <div><dt>Date</dt><dd>{formatStoreDate(data.date, timeZone)}</dd></div>
         <div><dt>Status</dt><dd>{data.status}</dd></div>
         <div><dt>Payment</dt><dd>{data.payment}</dd></div>

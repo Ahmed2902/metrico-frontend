@@ -157,7 +157,10 @@ function DemoAiConnections({ endpoint, requestId }: { endpoint: string; requestI
 export function ConnectionsHub({ oauthReturn, endpoint, requestId }: { oauthReturn: IntegrationsOAuthReturn; endpoint: string; requestId: string }) {
   const params = useSearchParams();
   const tab = params.get("tab") === "ai" ? "ai" : "sources";
-  if (tab === "sources") return <IntegrationsWorkspace oauthReturn={oauthReturn} tabs={<TabNav tab="sources" />} extra={<><BostaConnectionCard /><SourceStatus /></>} />;
+  const { store } = useSession();
+  const [dataSource] = useDataSource(store?.id);
+  // The real Bosta card sits next to Shopify. The preview status table only belongs with demo data: it would otherwise offer a fake "Connect Bosta" beside the real one.
+  if (tab === "sources") return <IntegrationsWorkspace oauthReturn={oauthReturn} tabs={<TabNav tab="sources" />} courier={<BostaConnectionCard />} extra={dataSource === "live" ? null : <SourceStatus />} />;
   return (
     <div className="feature-page merchant-page workspace-page connections-page">
       <PageHeader title="Connections" eyebrow="Store setup" description="Your store, advertising accounts and AI clients." />

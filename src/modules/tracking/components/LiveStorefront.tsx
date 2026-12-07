@@ -82,7 +82,7 @@ function FunnelView({ f, timeZone }: { f: Funnel; timeZone: string }) {
           />
         </Card>
         <Card title="Rates">
-          <dl className="mx-finding-meta" data-testid="funnel-rates">
+          <dl className="mx-finding-meta mx-meta-natural" data-testid="funnel-rates">
             <div><dt>Product view to cart</dt><dd>{rateText(t.rates.viewToCart)}</dd></div>
             <div><dt>Cart to checkout</dt><dd>{rateText(t.rates.cartToCheckout)}</dd></div>
             <div><dt>Checkout to order</dt><dd>{rateText(t.rates.checkoutToPurchase)}</dd></div>
@@ -96,7 +96,7 @@ function FunnelView({ f, timeZone }: { f: Funnel; timeZone: string }) {
       </div>
 
       <Card title="Does the funnel match Shopify?">
-        <dl className="mx-finding-meta" data-testid="funnel-reconciliation">
+        <dl className="mx-finding-meta mx-meta-natural" data-testid="funnel-reconciliation">
           <div><dt>Shopify orders</dt><dd>{count(p.shopifyOrders)}</dd></div>
           <div><dt>Orders with a session</dt><dd>{count(p.ordersWithSession)}</dd></div>
           <div><dt>Orders without a session</dt><dd data-testid="orders-without-session">{count(p.ordersWithoutSession)}</dd></div>
@@ -215,7 +215,7 @@ function SessionPanel({ storeId, id, timeZone }: { storeId: string; id: string; 
     <div className="mx-stack" data-testid="session-drawer">
       <section aria-label="Overview">
         <h3 className="mx-section-title">Overview</h3>
-        <dl className="mx-finding-meta">
+        <dl className="mx-finding-meta mx-meta-natural">
           <div><dt>Session</dt><dd style={{ overflowWrap: "anywhere" }}>{d.id}</dd></div>
           <div><dt>Started</dt><dd>{when(d.startedAt, timeZone)}</dd></div>
           <div><dt>Ended</dt><dd>{when(d.endedAt, timeZone)}</dd></div>
@@ -229,7 +229,7 @@ function SessionPanel({ storeId, id, timeZone }: { storeId: string; id: string; 
 
       <section aria-label="Source">
         <h3 className="mx-section-title">Where it came from</h3>
-        <dl className="mx-finding-meta">
+        <dl className="mx-finding-meta mx-meta-natural">
           <div><dt>Source</dt><dd><Source s={d.source} /></dd></div>
           <div><dt>Channel</dt><dd>{dash(d.source.channel)}</dd></div>
           <div><dt>Provider</dt><dd>{dash(d.source.provider)}</dd></div>
@@ -241,7 +241,7 @@ function SessionPanel({ storeId, id, timeZone }: { storeId: string; id: string; 
 
       <section aria-label="Outcome">
         <h3 className="mx-section-title">Outcome</h3>
-        <dl className="mx-finding-meta">
+        <dl className="mx-finding-meta mx-meta-natural">
           <div><dt>Product viewed</dt><dd>{d.stages.productView ? "Yes" : "No"}</dd></div>
           <div><dt>Added to cart</dt><dd>{d.stages.addToCart ? "Yes" : "No"}</dd></div>
           <div><dt>Started checkout</dt><dd>{d.stages.checkoutStarted ? "Yes" : "No"}</dd></div>
@@ -253,7 +253,7 @@ function SessionPanel({ storeId, id, timeZone }: { storeId: string; id: string; 
 
       <section aria-label="Activity">
         <h3 className="mx-section-title">Activity</h3>
-        <dl className="mx-finding-meta">
+        <dl className="mx-finding-meta mx-meta-natural">
           <div><dt>Events</dt><dd>{count(c.events)}</dd></div>
           <div><dt>Page views</dt><dd>{count(c.pageViews)}</dd></div>
           <div><dt>Product views</dt><dd>{count(c.productViews)}</dd></div>

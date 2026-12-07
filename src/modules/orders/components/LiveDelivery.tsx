@@ -90,7 +90,7 @@ function Courier({ c, o, timeZone }: { c: DeliveryOverview["courier"]; o: Courie
       <Card title="Where orders are">
         <div data-testid="delivery-funnel">
           <BarList ariaLabel="Orders by delivery outcome" items={FUNNEL_ORDER.map((k) => ({ key: k, label: FUNNEL_LABEL[k], value: o.funnel[k] ?? 0, display: count(o.funnel[k] ?? 0), color: FUNNEL_COLOR[k] }))} />
-          <dl className="mx-finding-meta">
+          <dl className="mx-finding-meta mx-meta-natural">
             <div><dt>With a final outcome</dt><dd>{count(o.final)}</dd></div>
             <div><dt>Delivered</dt><dd>{count(o.delivered)}</dd></div>
             <div><dt>Returned to you</dt><dd>{count(o.returnedToOrigin)}</dd></div>

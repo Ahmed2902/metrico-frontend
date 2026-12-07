@@ -32,7 +32,7 @@ export function LiveShipmentPanel({ storeId, shipmentId, timeZone, onOpenOrder, 
     <div className="mx-stack" data-testid="shipment-panel">
       <section aria-label="Shipment">
         <h3 className="mx-section-title">{d.trackingNumber ?? d.merchantReference ?? d.providerShipmentId} <Badge tone="neutral">{label(d.status)}</Badge></h3>
-        <dl className="mx-finding-meta">
+        <dl className="mx-finding-meta mx-meta-natural">
           <Row label="Courier">{label(d.provider)}</Row>
           <Row label="Tracking number">{d.trackingNumber ?? <span className="mx-note">Not recorded</span>}</Row>
           <Row label="Your reference">{d.merchantReference ?? <span className="mx-note">Not recorded</span>}</Row>
@@ -48,7 +48,7 @@ export function LiveShipmentPanel({ storeId, shipmentId, timeZone, onOpenOrder, 
 
       <section aria-label="Fees and cash" data-testid="shipment-fees">
         <h3 className="mx-section-title">Fees and cash on delivery</h3>
-        <dl className="mx-finding-meta">
+        <dl className="mx-finding-meta mx-meta-natural">
           <Row label="Delivery fee">{amount(d.shippingFeeAmount, d.unknown.shippingFee)}</Row>
           <Row label="Cash on delivery fee">{amount(d.codFeeAmount, "The courier has not reported a cash on delivery fee")}</Row>
           <Row label="Cash to collect">{amount(d.codAmount, d.unknown.codAmount)}</Row>
@@ -61,7 +61,7 @@ export function LiveShipmentPanel({ storeId, shipmentId, timeZone, onOpenOrder, 
 
       <section aria-label="Destination and order" data-testid="shipment-order">
         <h3 className="mx-section-title">Destination and order</h3>
-        <dl className="mx-finding-meta">
+        <dl className="mx-finding-meta mx-meta-natural">
           <Row label="City">{d.destinationCity ?? unknown(d.unknown.destination)}</Row>
           <Row label="Zone">{d.destinationZone ?? unknown(d.unknown.destination)}</Row>
           <Row label="Linked order">{d.linkedOrder ? <button type="button" className="mx-link-button" onClick={() => onOpenOrder(d.linkedOrder!.id)} data-testid="shipment-order-link">{d.linkedOrder.name}</button> : unknown(d.unknown.order)}</Row>
