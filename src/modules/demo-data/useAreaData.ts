@@ -4,8 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { storeToday } from "@/shared/lib/store-time";
-import { useDemoScenario } from "./scenario";
-import { clientForArea, isDemoArea } from "./sources";
+import { useDataSource, useDemoScenario } from "./scenario";
+import { AREA_SOURCES, LIVE_AREAS, clientForArea, isDemoArea } from "./sources";
 import type { ApiResult, AreaKey, DemoClient, Scenario } from "./types";
 
 /** The one hook screens use to load an area's data. Source (demo or live) is decided per area in sources.ts. */
@@ -13,14 +13,16 @@ export function useAreaData<T>(area: AreaKey, load: (client: DemoClient, range: 
   const { store } = useSession();
   const { filters, timeZone } = useSharedFilters();
   const [scenario, setScenario] = useDemoScenario(store?.id);
+  const [source] = useDataSource(store?.id);
+  const wantLive = source === "live" && LIVE_AREAS.has(area);
   const [state, setState] = useState<{ data: ApiResult<T> | null; error: string | null; key: string }>({ data: null, error: null, key: "" });
   const today = useMemo(() => storeToday(timeZone), [timeZone]);
-  const requestKey = `${area}|${scenario}|${filters.from}|${filters.to}|${filters.comparison?.from ?? ""}|${filters.comparison?.to ?? ""}|${today}`;
-  const demo = isDemoArea(area);
+  const requestKey = `${area}|${wantLive ? "live" : scenario}|${filters.from}|${filters.to}|${filters.comparison?.from ?? ""}|${filters.comparison?.to ?? ""}|${today}`;
+  const demo = !wantLive && isDemoArea(area);
 
   useEffect(() => {
     let cancelled = false;
-    load(clientForArea(area, scenario, today), { from: filters.from, to: filters.to }, filters.comparison)
+    load(clientForArea(area, scenario, today, AREA_SOURCES, wantLive ? { storeId: store?.id ?? null } : undefined), { from: filters.from, to: filters.to }, filters.comparison)
       .then((data) => { if (!cancelled) setState({ data, error: null, key: requestKey }); })
       .catch((error: unknown) => { if (!cancelled) setState({ data: null, error: error instanceof Error ? error.message : "Could not load data.", key: requestKey }); });
     return () => { cancelled = true; };
@@ -29,5 +31,5 @@ export function useAreaData<T>(area: AreaKey, load: (client: DemoClient, range: 
   }, [requestKey]);
 
   const loading = state.key !== requestKey;
-  return { data: loading ? null : state.data?.data ?? null, error: loading ? null : state.error, loading, isDemo: demo, scenario: scenario as Scenario, setScenario, filters };
+  return { data: loading ? null : state.data?.data ?? null, error: loading ? null : state.error, loading, isDemo: demo, isLive: wantLive, scenario: scenario as Scenario, setScenario, filters };
 }

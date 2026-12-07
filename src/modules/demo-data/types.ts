@@ -14,7 +14,7 @@ export type Range = { from: string; to: string };
 export type Channel = "meta" | "tiktok" | "google";
 export type AreaKey = "home" | "advisor" | "ads" | "tracking" | "products" | "customers" | "money" | "orders" | "reports" | "connections" | "settings";
 
-export type DemoMeta = { dataMode: "DEMO"; scenario: Scenario; currency: "EGP"; timezone: "Africa/Cairo"; range: Range };
+export type DemoMeta = { dataMode: "DEMO" | "LIVE"; scenario: Scenario; currency: string; timezone: string; range: Range };
 export type ApiResult<T> = { data: T; meta: DemoMeta };
 
 export type Num = ValueState<number>;
@@ -169,6 +169,11 @@ export type WaterfallStep = {
   amount: Num;
   source: ValueSource | null;
   sourceLabel?: string;
+  /** Live data: when the amount is Unknown, the part that is known, shown as "at least". */
+  atLeast?: number;
+  /** Live data: how many inputs were known out of how many (orders, lines or items). */
+  coverage?: { known: number; total: number } | null;
+  notes?: string[];
   /** Custom costs filed under a category, shown when the step is expanded. */
   children?: { name: string; amount: Num; source: ValueSource | null; sourceLabel?: string }[];
 };
@@ -177,12 +182,14 @@ export type MoneyRow = {
   gross: number; discounts: number; refunds: number; net: number;
   cogs: number; adSpend: number; shipping: number; paymentFees: number; fixed: number; other: number;
   profit: number;
+  /** Live data: keys whose value is only the known part (the line is Unknown or partial). Shown as "at least". */
+  partial?: (keyof Omit<MoneyRow, "label" | "from" | "to" | "partial">)[];
 };
 export type Granularity = "day" | "week" | "month";
 export type RevenueStateKey = "ASSUMED" | "PENDING_UNVERIFIED" | "DELIVERED" | "EXCLUDED" | "UNKNOWN";
 export type MoneyData = {
   revenue: Num; refunds: number; costs: CostLine[]; totalCosts: number; netProfit: Num;
-  shippingProfitLoss: Num; shippingSource: "Shopify shipping charge" | "Bosta courier fees";
+  shippingProfitLoss: Num; shippingSource: "Shopify shipping charge" | "Bosta courier fees" | string;
   waterfall: WaterfallStep[];
   /** Share of recognised orders whose products all have a known cost. */
   costCoverage: Num;
@@ -190,6 +197,11 @@ export type MoneyData = {
   revenueStates: { state: RevenueStateKey; orders: number; amount: Num }[];
   /** Expected revenue by order date. */
   expectedByDay: { date: string; amount: number }[];
+  /** Live data only: what the statement could not work out, and the courier empty-state text. */
+  dataQuality?: { code: string; severity: "INFO" | "WARNING"; message: string; count?: number }[];
+  refusedOrdersMessage?: string;
+  /** Live data has no revenue-by-state or expected-revenue series yet. */
+  live?: boolean;
 };
 export type ShopifyStatus = "unfulfilled" | "fulfilled" | "partially fulfilled" | "cancelled" | "refunded";
 export type OrderListRow = {

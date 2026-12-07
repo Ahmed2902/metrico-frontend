@@ -31,3 +31,22 @@ export function useDemoScenario(storeId: string | null | undefined): [Scenario, 
   const set = useCallback((next: Scenario) => saveScenario(storeId, next), [storeId]);
   return [scenario, set];
 }
+
+/* Which data a screen shows: the demo stores (default) or the store's real data, for areas that have a live implementation. */
+export type DataSourceChoice = "demo" | "live";
+const sourceMemory = new Map<string, DataSourceChoice>();
+const sourceKey = (storeId: string | null | undefined) => `metrico:data-source:${storeId ?? "none"}`;
+export function readDataSource(storeId?: string | null): DataSourceChoice {
+  try { const raw = window.sessionStorage.getItem(sourceKey(storeId)); if (raw === "live" || raw === "demo") return raw; } catch { /* use memory */ }
+  return sourceMemory.get(sourceKey(storeId)) ?? "demo";
+}
+export function saveDataSource(storeId: string | null | undefined, source: DataSourceChoice) {
+  sourceMemory.set(sourceKey(storeId), source);
+  try { window.sessionStorage.setItem(sourceKey(storeId), source); } catch { /* memory fallback */ }
+  window.dispatchEvent(new Event(EVENT));
+}
+export function useDataSource(storeId: string | null | undefined): [DataSourceChoice, (next: DataSourceChoice) => void] {
+  const source = useSyncExternalStore(subscribe, () => readDataSource(storeId), () => "demo" as DataSourceChoice);
+  const set = useCallback((next: DataSourceChoice) => saveDataSource(storeId, next), [storeId]);
+  return [source, set];
+}

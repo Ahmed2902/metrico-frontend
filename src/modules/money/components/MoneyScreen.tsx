@@ -2,7 +2,7 @@
 
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { Fragment, useState } from "react";
-import { BarList, Card, DsPageHeader, EmptyState, KpiTile, PerformanceChart, SourceLabel, StackedBar, Tabs, Value } from "@/shared/design-system";
+import { Badge, BarList, Card, DsPageHeader, EmptyState, KpiTile, PerformanceChart, SourceLabel, StackedBar, Tabs, Value } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import type { Granularity, MoneyData, MoneyRow, WaterfallStep } from "@/modules/demo-data/types";
@@ -47,8 +47,10 @@ function Waterfall({ steps }: { steps: WaterfallStep[] }) {
                   <td><span className="mx-wf-track" aria-hidden="true"><span className={`mx-wf-bar mx-wf-${s.kind}`} style={{ inlineSize: `${width}%` }} /></span></td>
                   <td data-align="end">
                     <Value state={negate(s.amount, negative)} format={signed} />
+                    {s.atLeast !== undefined ? <small className="mx-at-least" data-testid={`at-least-${s.id}`}>At least {egp(s.atLeast)}</small> : null}
+                    {s.coverage && s.coverage.total > 0 && s.coverage.known < s.coverage.total ? <small className="mx-at-least">{s.coverage.known} of {s.coverage.total} known</small> : null}
                   </td>
-                  <td>{s.source ? <SourceLabel source={s.source} /> : s.sourceLabel ?? ""}</td>
+                  <td>{s.source ? <SourceLabel source={s.source} /> : s.sourceLabel ?? ""}{s.notes?.length ? <small className="mx-at-least">{s.notes.join(" ")}</small> : null}</td>
                 </tr>
                 {open[s.id] ? s.children!.map((c) => (
                   <tr key={`${s.id}-${c.name}`} className="mx-wf-child">
@@ -75,7 +77,7 @@ function PeriodTable({ rows }: { rows: MoneyRow[] }) {
         <caption className="mx-table-caption">Amounts in EGP</caption>
         <thead><tr><th scope="col">Period</th>{cols.map(([h]) => <th key={h} scope="col" data-align="end">{h}</th>)}</tr></thead>
         <tbody>
-          {rows.map((r) => <tr key={r.label}><th scope="row">{r.label}</th>{cols.map(([h, k]) => <td key={h} data-align="end">{num(r[k] as number)}</td>)}</tr>)}
+          {rows.map((r) => <tr key={r.label}><th scope="row">{r.label}</th>{cols.map(([h, k]) => <td key={h} data-align="end">{r.partial?.includes(k as never) ? <span title="Only the known part: some inputs are missing">≥ {num(r[k] as number)}</span> : num(r[k] as number)}</td>)}</tr>)}
         </tbody>
         <tfoot><tr><th scope="row">Total</th>{cols.map(([h, k]) => <td key={h} data-align="end"><strong>{num(total(k))}</strong></td>)}</tr></tfoot>
       </table>
@@ -133,7 +135,7 @@ export function MoneyScreen() {
 
   return (
     <div className="mx-page" data-testid="money-screen">
-      <DsPageHeader title="Money" description="Money in, every cost going out, and what is left, with the source of each number." preview actions={<ScenarioSwitch />} />
+      <DsPageHeader title="Money" description="Money in, every cost going out, and what is left, with the source of each number." preview={money.isDemo} actions={<ScenarioSwitch live />} />
       {money.error ? <EmptyState title="Could not load Money" description={money.error} /> : !data ? <EmptyState title="Loading…" /> : (
         <Tabs
           active={tab}
@@ -155,6 +157,16 @@ export function MoneyScreen() {
                     <GrossSplit steps={data.waterfall} />
                   </Card>
                   <Card title="From gross sales to net profit" padded={false}><Waterfall steps={data.waterfall} /></Card>
+                  {data.live ? (
+                    <Card title="What this statement could not work out">
+                      <ul className="mx-plain" data-testid="money-data-quality">
+                        {(data.dataQuality ?? []).length === 0 ? <li className="mx-note">Nothing is missing for this period.</li> : (data.dataQuality ?? []).map((q) => (
+                          <li key={q.code} data-code={q.code}><Badge tone={q.severity === "WARNING" ? "warning" : "neutral"}>{q.severity === "WARNING" ? "Check" : "Note"}</Badge> {q.message}{q.count ? <span className="mx-note"> ({q.count})</span> : null}</li>
+                        ))}
+                        {data.refusedOrdersMessage ? <li data-code="REFUSED_ORDER_LOSSES"><Badge tone="neutral">Refused orders</Badge> {data.refusedOrdersMessage}</li> : null}
+                      </ul>
+                    </Card>
+                  ) : null}
                   <Card
                     title="By period"
                     actions={
@@ -174,7 +186,7 @@ export function MoneyScreen() {
             },
             {
               id: "performance", label: "Business performance",
-              content: (
+              content: data.live ? <EmptyState title="Not available for live data yet" description="Revenue by state and expected revenue by order date come with the Business performance read model. Pick a demo store to see the layout." /> : (
                 <div className="mx-stack">
                   <Card title="Share of revenue by state">
                     <BarList
