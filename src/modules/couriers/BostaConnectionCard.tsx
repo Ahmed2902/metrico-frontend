@@ -1,0 +1,222 @@
+"use client";
+
+import { useState } from "react";
+import { Badge, Button, Card, ChannelMark } from "@/shared/design-system";
+import { useSession } from "@/modules/session/SessionProvider";
+import { useApiResource } from "@/shared/hooks/useApiResource";
+import { ApiRequestError } from "@/shared/lib/api-core";
+import { relativeTime } from "@/shared/lib/format";
+import { connectBosta, disconnectBosta, getBostaStatus, rotateBostaWebhook, syncBosta, type BostaSyncResult, type BostaWebhookSecret } from "./bosta.api";
+
+const STATUS_LABEL = { NOT_CONNECTED: "Not connected", ACTIVE: "Connected", REAUTH_REQUIRED: "Reconnect needed", DISCONNECTED: "Disconnected" } as const;
+const STATUS_TONE = { NOT_CONNECTED: "neutral", ACTIVE: "success", REAUTH_REQUIRED: "warning", DISCONNECTED: "neutral" } as const;
+
+/** The server's messages are written for merchants, so they are shown as they are. */
+function safeMessage(error: unknown, fallback: string) {
+  if (error instanceof ApiRequestError) {
+    if (error.status === 429) return "Too many sync requests. Bosta syncs are limited to 6 per hour. Try again later.";
+    return error.message || fallback;
+  }
+  return fallback;
+}
+
+function CopyField({ label, value }: { label: string; value: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="mx-bosta-field">
+      <span className="mx-note">{label}</span>
+      <div className="mx-row">
+        <input className="mx-link-input" readOnly value={value} aria-label={label} onFocus={(e) => e.currentTarget.select()} />
+        <Button onClick={() => { void navigator.clipboard?.writeText(value).catch(() => undefined); setCopied(true); window.setTimeout(() => setCopied(false), 2000); }} aria-label={`Copy ${label.toLowerCase()}`}>{copied ? "Copied" : "Copy"}</Button>
+      </div>
+    </div>
+  );
+}
+
+/** Shown once, right after connecting or rotating. The value lives only in this component's state and is dropped when dismissed. */
+function WebhookOnce({ webhook, title, onDone }: { webhook: BostaWebhookSecret; title: string; onDone: () => void }) {
+  return (
+    <div className="mx-bosta-once" role="region" aria-label={title} data-testid="bosta-webhook-once">
+      <strong>{title}</strong>
+      <p className="mx-note">Metrico cannot add this to Bosta for you. In Bosta, open the webhook settings and paste these three values. The header value is shown only now: copy it before you continue.</p>
+      <CopyField label="Webhook URL" value={webhook.url} />
+      <CopyField label="Header name" value={webhook.headerName} />
+      <CopyField label="Header value" value={webhook.headerValue} />
+      <Button variant="primary" onClick={onDone}>I have added it to Bosta</Button>
+    </div>
+  );
+}
+
+export function BostaConnectionCard() {
+  const { store } = useSession();
+  const storeId = store?.id ?? null;
+  const canManage = store?.role === "OWNER" || store?.role === "ADMIN";
+  const status = useApiResource(storeId ? `bosta-status:${storeId}` : null, () => getBostaStatus(storeId!));
+  const [apiKey, setApiKey] = useState("");
+  const [busy, setBusy] = useState<"connect" | "sync" | "rotate" | "disconnect" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [once, setOnce] = useState<{ webhook: BostaWebhookSecret; title: string } | null>(null);
+  const [sync, setSync] = useState<BostaSyncResult | null>(null);
+  const [confirm, setConfirm] = useState<"disconnect" | "rotate" | null>(null);
+
+  // The backend hides the routes (404 NOT_ENABLED) until the store has the feature flag: then nothing is shown.
+  if (!storeId || (!status.data && (status.errorCode === "NOT_ENABLED" || status.errorCode === "NOT_FOUND"))) return null;
+  if (status.loading && !status.data) return null;
+  if (status.error && !status.data) {
+    return (
+      <section className="mx-connections-preview" aria-label="Bosta connection" data-testid="bosta-card">
+        <Card title="Bosta"><p className="mx-note" role="alert">{status.error}</p><Button onClick={() => void status.reload()}>Try again</Button></Card>
+      </section>
+    );
+  }
+  const s = status.data;
+  if (!s) return null;
+  const connected = s.status === "ACTIVE";
+  const needsKey = s.status === "NOT_CONNECTED" || s.status === "DISCONNECTED" || s.status === "REAUTH_REQUIRED";
+
+  async function submitKey(event: React.FormEvent) {
+    event.preventDefault();
+    const key = apiKey.trim();
+    if (!key || busy || !canManage) return;
+    setBusy("connect");
+    setError(null);
+    setNotice(null);
+    try {
+      const result = await connectBosta(storeId!, key);
+      setApiKey(""); // The key is cleared as soon as it is saved. It was never stored anywhere in the browser.
+      setOnce({ webhook: result.webhook, title: "Add the webhook in Bosta" });
+      setNotice("Bosta is connected.");
+      await status.reload();
+    } catch (e) {
+      setError(safeMessage(e, "Bosta could not be connected. Check the key and try again."));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function runSync() {
+    if (busy) return;
+    setBusy("sync");
+    setError(null);
+    try {
+      setSync(await syncBosta(storeId!));
+      await status.reload();
+    } catch (e) {
+      setError(safeMessage(e, "Bosta could not be synced."));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function rotate() {
+    if (busy) return;
+    setBusy("rotate");
+    setError(null);
+    setConfirm(null);
+    try {
+      const result = await rotateBostaWebhook(storeId!);
+      setOnce({ webhook: result.webhook, title: "New webhook secret" });
+    } catch (e) {
+      setError(safeMessage(e, "The webhook secret could not be changed."));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function disconnect() {
+    if (busy) return;
+    setBusy("disconnect");
+    setError(null);
+    setConfirm(null);
+    try {
+      await disconnectBosta(storeId!);
+      setOnce(null);
+      setSync(null);
+      setNotice("Bosta is disconnected. Delivery numbers go back to Assumed until you reconnect.");
+      await status.reload();
+    } catch (e) {
+      setError(safeMessage(e, "Bosta could not be disconnected."));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <section className="mx-connections-preview" aria-label="Bosta connection" data-testid="bosta-card">
+      <Card
+        title={<span className="mx-pcell"><ChannelMark channel="bosta" size={26} />Bosta courier</span>}
+        actions={<span className="mx-inline-status"><Badge tone={STATUS_TONE[s.status]}>{STATUS_LABEL[s.status]}</Badge>{s.verification === "UNVERIFIED" ? <Badge tone="warning">Unverified</Badge> : <Badge tone="success">Verified</Badge>}</span>}
+      >
+        <div className="mx-stack">
+          {s.verification === "UNVERIFIED" ? <p className="mx-note" data-testid="bosta-unverified">Unverified: this connection has been tested with mock data only. It stays Unverified until a real Bosta account has been used with it.</p> : null}
+          <p className="mx-note">Metrico never asks for your Bosta email or password. It only needs a key with <strong>Read Only</strong> permission, so it can read your shipments and never change them.</p>
+
+          {error ? <p className="mx-form-errors" role="alert">{error}</p> : null}
+          {notice ? <p className="mx-note" role="status">{notice}</p> : null}
+          {once ? <WebhookOnce webhook={once.webhook} title={once.title} onDone={() => setOnce(null)} /> : null}
+
+          {needsKey ? (
+            <>
+              {s.status === "REAUTH_REQUIRED" ? <p className="mx-note" role="alert"><strong>Bosta stopped accepting the saved key.</strong> Create a new Read Only key in Bosta and reconnect below.</p> : null}
+              <ol className="mx-bosta-steps">
+                <li>In Bosta, open <strong>Settings</strong>, then the <strong>API Integration</strong> tab.</li>
+                <li>Click <strong>Request OTP</strong> and enter the code Bosta sends to your phone.</li>
+                <li>Click <strong>Create API key</strong>, give it a name, set the permission to <strong>Read Only</strong>, then click <strong>Create</strong>.</li>
+                <li>Copy the key before you click <strong>Done</strong>: Bosta shows it only once.</li>
+                <li>Paste it below and click <strong>{s.status === "REAUTH_REQUIRED" ? "Reconnect" : "Connect"}</strong>.</li>
+                <li>Then copy the webhook URL and header name and value we show you into Bosta&apos;s webhook settings. Metrico cannot do this step for you.</li>
+              </ol>
+              {canManage ? (
+                <form className="mx-row" onSubmit={(e) => void submitKey(e)} autoComplete="off">
+                  <label className="mx-filter-field">
+                    <span>Bosta API key (Read Only)</span>
+                    <input type="password" name="bosta-api-key" aria-label="Bosta API key" autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} value={apiKey} onChange={(e) => setApiKey(e.target.value)} />
+                  </label>
+                  <Button variant="primary" type="submit" disabled={!apiKey.trim() || busy !== null}>{busy === "connect" ? "Connecting…" : s.status === "REAUTH_REQUIRED" ? "Reconnect" : "Connect"}</Button>
+                </form>
+              ) : <p className="mx-note">Only a store owner or admin can connect Bosta.</p>}
+            </>
+          ) : null}
+
+          {connected ? (
+            <>
+              <dl className="mx-finding-meta">
+                <div><dt>Connected</dt><dd>{s.connectedAt ? relativeTime(s.connectedAt) : "Just now"}</dd></div>
+                <div><dt>Last sync</dt><dd>{s.lastSyncedAt ? relativeTime(s.lastSyncedAt) : "Not synced yet"}</dd></div>
+              </dl>
+              {s.webhook ? (
+                <div className="mx-stack" style={{ gap: "var(--mx-space-2)" }}>
+                  <span className="mx-note">Webhook set in Bosta (the secret value is not shown again)</span>
+                  <CopyField label="Webhook URL" value={s.webhook.url} />
+                  <CopyField label="Header name" value={s.webhook.headerName} />
+                </div>
+              ) : null}
+              <p className="mx-note">There is no history import yet: Bosta offers no way to list past shipments. Shipments appear here when Bosta reports their first status change.</p>
+              {sync ? <p className="mx-note" role="status" data-testid="bosta-sync-result">Checked {sync.checked} shipments: {sync.updated} updated, {sync.unchanged} unchanged{sync.failed ? `, ${sync.failed} failed` : ""}.{sync.stopped ? " The sync stopped early; run it again later." : ""}</p> : null}
+              {canManage ? (
+                <div className="mx-row">
+                  <Button onClick={() => void runSync()} disabled={busy !== null}>{busy === "sync" ? "Syncing…" : "Sync now"}</Button>
+                  {confirm === "rotate" ? (
+                    <span className="mx-row" role="group" aria-label="Confirm webhook change">
+                      <span className="mx-note">The old webhook secret stops working at once. Change it?</span>
+                      <Button variant="primary" onClick={() => void rotate()}>Yes, change it</Button>
+                      <Button variant="ghost" onClick={() => setConfirm(null)}>Cancel</Button>
+                    </span>
+                  ) : <Button variant="ghost" onClick={() => setConfirm("rotate")} disabled={busy !== null}>Change webhook secret</Button>}
+                  {confirm === "disconnect" ? (
+                    <span className="mx-row" role="group" aria-label="Confirm disconnect">
+                      <span className="mx-note">Delivery numbers go back to Assumed. Disconnect Bosta?</span>
+                      <Button variant="primary" onClick={() => void disconnect()}>Yes, disconnect</Button>
+                      <Button variant="ghost" onClick={() => setConfirm(null)}>Cancel</Button>
+                    </span>
+                  ) : <Button variant="ghost" onClick={() => setConfirm("disconnect")} disabled={busy !== null}>Disconnect</Button>}
+                </div>
+              ) : <p className="mx-note">Only a store owner or admin can sync or change this connection.</p>}
+            </>
+          ) : null}
+        </div>
+      </Card>
+    </section>
+  );
+}
