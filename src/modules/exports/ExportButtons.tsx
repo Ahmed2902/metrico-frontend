@@ -3,11 +3,14 @@
 import { useState } from "react";
 import { Button } from "@/shared/design-system";
 import type { ApiFile } from "@/shared/lib/api";
+import { useSession } from "@/modules/session/SessionProvider";
+import { can } from "@/modules/team/roles";
 import { doneText, fileName, RATE_LIMIT_TEXT } from "./exports.model";
 import { isRateLimited, saveFile, type ExportFormat } from "./exports.api";
 
 /* CSV and Excel buttons for a table. The file holds every row matching the filters, not just the visible page. Disabled while a download runs. */
 export function ExportButtons({ noun, base, run }: { noun: string; base: string; run: (format: ExportFormat) => Promise<ApiFile> }) {
+  const { store } = useSession();
   const [busy, setBusy] = useState<ExportFormat | null>(null);
   const [notice, setNotice] = useState<{ tone: "success" | "danger"; text: string } | null>(null);
   const go = async (format: ExportFormat) => {
@@ -21,6 +24,8 @@ export function ExportButtons({ noun, base, run }: { noun: string; base: string;
       setNotice({ tone: "danger", text: isRateLimited(e) ? RATE_LIMIT_TEXT : e instanceof Error ? e.message : "Could not export." });
     } finally { setBusy(null); }
   };
+  // A viewer cannot download exports: the server refuses, so the buttons are not offered.
+  if (!can(store?.role, "exportData")) return null;
   return (
     <span className="mx-row" data-testid="export-buttons" style={{ gap: "var(--mx-space-2)" }}>
       <Button disabled={busy !== null} onClick={() => void go("csv")} aria-label={`Export ${noun} as CSV`}>{busy === "csv" ? "Exporting…" : "Export CSV"}</Button>

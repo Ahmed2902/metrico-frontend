@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Badge, Button } from "@/shared/design-system";
 import { useDataSource } from "@/modules/demo-data/scenario";
 import { useSession } from "@/modules/session/SessionProvider";
+import { can } from "@/modules/team/roles";
 import { createSavedView, deleteSavedView, isForbidden, isGone, isLimit, isNameTaken, listSavedViews, updateSavedView, type SavedView, type Visibility } from "./saved-views.api";
 import { LIMIT_TEXT, NAME_TAKEN, TEAM_NAME_TAKEN, VISIBILITY_LABEL, isCurrent, paramsFromSearch, savedViewArea, validateName, viewHref } from "./saved-views.model";
 
@@ -29,6 +30,8 @@ function Menu({ storeId, area, pathname, search, align }: { align: "start" | "en
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ tone: "success" | "danger"; text: string } | null>(null);
   const [name, setName] = useState("");
+  const { store } = useSession();
+  const mayShare = can(store?.role, "shareViews");
   const [visibility, setVisibility] = useState<Visibility>("PERSONAL");
   const [busy, setBusy] = useState(false);
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
@@ -117,9 +120,9 @@ function Menu({ storeId, area, pathname, search, align }: { align: "start" | "en
           )}
           <form className="mx-stack" onSubmit={save} aria-label="Save this view">
             <label className="mx-filter-field"><span>Save these filters as</span><input aria-label="View name" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="For example: Last 30 days, Meta only" /></label>
-            <label className="mx-filter-field"><span>Who can see it</span>
+            {mayShare ? <label className="mx-filter-field"><span>Who can see it</span>
               <select aria-label="Who can see this view" value={visibility} onChange={(e) => setVisibility(e.target.value as Visibility)}>{(Object.keys(VISIBILITY_LABEL) as Visibility[]).map((k) => <option key={k} value={k}>{VISIBILITY_LABEL[k]}</option>)}</select>
-            </label>
+            </label> : <p className="mx-note" style={{ margin: 0 }} data-testid="views-personal-only">Your role can save views for yourself only.</p>}
             <div><Button type="submit" variant="primary" disabled={busy}>{busy ? "Saving…" : "Save view"}</Button></div>
           </form>
           {notice ? <p role="status" data-tone={notice.tone} className="mx-note" style={{ margin: 0 }} data-testid="saved-views-notice">{notice.text}</p> : null}

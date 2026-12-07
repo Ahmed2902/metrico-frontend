@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
 import { goLive } from "./helpers/live";
+import { testStore } from "./helpers/mock-api";
 
 const scope = "/v1/stores/store_test_1";
 const order = (id: string, name: string, over: Record<string, unknown> = {}) => ({
@@ -138,5 +139,13 @@ test("a demo store has no export buttons", async ({ page }) => {
   await setupApproved(page, {});
   await page.goto("/app/orders");
   await expect(page.getByTestId("orders-screen")).toBeVisible();
+  await expect(page.getByTestId("export-buttons")).toHaveCount(0);
+});
+
+test("a viewer is not offered exports", async ({ page }) => {
+  await setupApproved(page, { [`GET ${scope}/integrations/shopify/orders`]: { json: list([order("o1", "#1042")], 1) }, "GET /v1/stores": { json: { stores: [{ ...testStore, role: "VIEWER" }] } } } as never);
+  await page.goto("/app/orders");
+  await goLive(page);
+  await expect(page.getByTestId("orders-live")).toBeVisible();
   await expect(page.getByTestId("export-buttons")).toHaveCount(0);
 });

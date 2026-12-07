@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
 import { goLive } from "./helpers/live";
+import { testStore } from "./helpers/mock-api";
 
 const scope = "/v1/stores/store_test_1";
 const view = (id: string, name: string, over: Record<string, unknown> = {}) => ({ id, name, area: "ORDERS", visibility: "PERSONAL", params: { days: "7" }, query: "days=7", isMine: true, canEdit: true, canChangeVisibility: true, createdAt: "2026-12-01T00:00:00.000Z", updatedAt: "2026-12-01T00:00:00.000Z", ...over });
@@ -144,4 +145,13 @@ test("the menu is not shown on a demo store, or on a screen with no saved views"
   await page.goto("/app/money");
   await expect(page.getByTestId("shared-filters")).toBeVisible();
   await expect(page.getByTestId("saved-views")).toHaveCount(0);
+});
+
+test("a viewer can save a view for themselves only: no team option", async ({ page }) => {
+  await setupApproved(page, { [`GET ${scope}/saved-views`]: { json: { views: [] } }, "GET /v1/stores": { json: { stores: [{ ...testStore, role: "VIEWER" }] } } } as never);
+  await page.goto("/app/orders?days=14&compare=none");
+  await goLive(page);
+  await page.getByRole("button", { name: /Saved views/ }).first().click();
+  await expect(page.getByTestId("views-personal-only")).toBeVisible();
+  await expect(page.getByLabel("Who can see this view")).toHaveCount(0);
 });

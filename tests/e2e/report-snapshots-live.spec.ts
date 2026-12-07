@@ -146,8 +146,8 @@ test("Download PDF fetches the stored report's file", async ({ page }) => {
   await expect(page.getByTestId("report-notice")).toContainText("matches what is shown here");
 });
 
-test("members can read a report but not make, correct or share", async ({ page }) => {
-  await open(page, { [`GET ${scope}/reports/${R1}`]: { json: snapshot(R1) }, [`GET ${scope}/report-links`]: { json: { links: [{ id: "l1", reportId: R1, status: "ACTIVE", expiresAt: "2027-01-01T00:00:00.000Z", revokedAt: null, viewCount: 2, lastViewedAt: null, createdAt: "2026-12-01T00:00:00.000Z" }] } } }, "MEMBER", `/app/reports?reportId=${R1}`);
+test("viewers can read a report but not make, correct or share", async ({ page }) => {
+  await open(page, { [`GET ${scope}/reports/${R1}`]: { json: snapshot(R1) }, [`GET ${scope}/report-links`]: { json: { links: [{ id: "l1", reportId: R1, status: "ACTIVE", expiresAt: "2027-01-01T00:00:00.000Z", revokedAt: null, viewCount: 2, lastViewedAt: null, createdAt: "2026-12-01T00:00:00.000Z" }] } } }, "VIEWER", `/app/reports?reportId=${R1}`);
   await expect(page.getByTestId("share-readonly")).toBeVisible();
   await expect(page.getByTestId("report-correct")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Create a link" })).toHaveCount(0);
@@ -155,6 +155,15 @@ test("members can read a report but not make, correct or share", async ({ page }
   await expect(page.getByTestId("views-l1")).toContainText("2 views");
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("report-create-readonly")).toBeVisible();
+});
+
+test("analysts can make and correct a report but not share it", async ({ page }) => {
+  await open(page, { [`GET ${scope}/reports/${R1}`]: { json: snapshot(R1) }, [`GET ${scope}/report-links`]: { json: { links: [] } } }, "ANALYST", `/app/reports?reportId=${R1}`);
+  await expect(page.getByTestId("report-correct")).toBeVisible();
+  await expect(page.getByTestId("share-readonly")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Create a link" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Make the report" })).toBeVisible();
 });
 
 const link = (id: string, over: Record<string, unknown> = {}) => ({ id, reportId: R1, status: "ACTIVE", expiresAt: "2027-01-01T00:00:00.000Z", revokedAt: null, viewCount: 0, lastViewedAt: null, createdAt: "2026-12-01T00:00:00.000Z", ...over });
