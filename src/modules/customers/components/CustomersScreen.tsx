@@ -3,6 +3,9 @@
 import { useState } from "react";
 import { Card, ChannelChip, DataTable, Donut, DsPageHeader, EmptyState, KpiTile, PerformanceChart, ProductCell, ScoreRing, StackedBar, Value, demoProductIdFromTitle, type Column } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
+import { useDataSource } from "@/modules/demo-data/scenario";
+import { useSession } from "@/modules/session/SessionProvider";
+import { LiveCustomersScreen } from "./LiveCustomersScreen";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import type { CustomerGroup, CustomersData } from "@/modules/demo-data/types";
 
@@ -11,6 +14,12 @@ const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
 const monthLabel = (cohort: string) => new Date(`${cohort}-01T00:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
 
 export function CustomersScreen() {
+  const { store } = useSession();
+  const [source] = useDataSource(store?.id);
+  return source === "live" && store?.id ? <LiveCustomersScreen key={store.id} storeId={store.id} /> : <DemoCustomersScreen />;
+}
+
+function DemoCustomersScreen() {
   const { data, loading, error, isDemo } = useAreaData<CustomersData>("customers", (c, r) => c.customers(r));
   const [metric, setMetric] = useState<"retention" | "ltv">("retention");
 
@@ -24,7 +33,7 @@ export function CustomersScreen() {
 
   return (
     <div className="mx-page" data-testid="customers-screen">
-      <DsPageHeader title="Customers" description="Aggregate customer analytics. No names, emails, phone numbers or addresses are shown anywhere." preview={isDemo} actions={isDemo ? <ScenarioSwitch /> : undefined} />
+      <DsPageHeader title="Customers" description="Aggregate customer analytics. No names, emails, phone numbers or addresses are shown anywhere." preview={isDemo} actions={<ScenarioSwitch live />} />
       {error ? <EmptyState title="Could not load Customers" description={error} /> : loading || !data ? <EmptyState title="Loading…" /> : (
         <div className="mx-stack">
           <section aria-label="Key numbers">

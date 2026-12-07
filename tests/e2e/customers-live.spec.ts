@@ -1,0 +1,128 @@
+import { expect, test, type Page } from "@playwright/test";
+import { setupApproved } from "./helpers/approved-fixture";
+
+const scope = "/v1/stores/store_test_1";
+const sum = (amount: number | null, knownAmount: number, known: number, total: number) => ({ amount, knownAmount, state: amount !== null ? "KNOWN" : known === 0 ? "UNKNOWN" : "PARTIAL", coverage: { known, total } });
+const metrics = (over: Record<string, unknown> = {}) => ({
+  range: { from: "2026-11-06", to: "2026-12-05" }, orders: 40, guestOrders: 0, newOrders: 25, returningOrders: 12, unknownOrders: 3,
+  customers: 30, newCustomers: 20, returningCustomers: 9, unknownCustomers: 1, repeatRate: 0.3, ordersPerCustomer: 1.33,
+  netRevenue: { total: sum(null, 7000, 30, 40), new: sum(4000, 4000, 25, 25), returning: sum(3000, 3000, 12, 12), unknown: sum(null, 0, 0, 3) },
+  aov: { new: 160, returning: 250 }, daysToSecondOrder: { average: 21.5, customers: 6 }, ...over,
+});
+const month = (k: number, over: Record<string, unknown> = {}) => ({ month: k, reached: true, complete: true, retention: k === 0 ? 1 : 0.2, revenuePerCustomer: 100 + k * 20, contributionPerCustomer: 40, revenue: null, contribution: null, ...over });
+const body = (over: Record<string, unknown> = {}) => ({
+  contractVersion: 1, range: { from: "2026-11-06", to: "2026-12-05", timezone: "America/New_York" }, currency: "EGP",
+  identity: { state: "CAPTURED", orders: 40, ordersWithCustomer: 40, guestOrders: 0, customersSeen: 30 },
+  basis: { newOrReturning: "From Shopify's own order count for the customer on each order.", revenue: "Net revenue after discounts and refunds, ex-tax, the same as the Money screen.", contribution: "Net revenue plus shipping charged, less costs.", revenueTiming: "ASSUMED_AT_ORDER_CREATION" },
+  courier: { connected: false, mode: "NO_COURIER", note: "Revenue is assumed at order creation. Connect a courier to count only delivered orders." },
+  period: metrics(), previous: metrics({ newCustomers: 10, repeatRate: 0.35 }),
+  cohorts: { maxMonths: 12, firstCohort: "2025-12", customersLeftOut: 2, items: [
+    { cohort: "2026-09", customers: 12, months: [month(0), month(1), month(2, { contributionPerCustomer: null }), ...Array.from({ length: 10 }, (_, i) => month(i + 3, { reached: false, retention: null, revenuePerCustomer: null, contributionPerCustomer: null }))] },
+    { cohort: "2026-12", customers: 8, months: [month(0, { complete: false }), ...Array.from({ length: 12 }, (_, i) => month(i + 1, { reached: false, retention: null, revenuePerCustomer: null, contributionPerCustomer: null }))] },
+  ] },
+  breakdowns: {
+    channel: { groups: [{ key: "meta", label: "Meta", customers: 12, repeatRate: 0.25, revenuePerCustomer: 180, contributionPerCustomer: null, revenue: sum(2160, 2160, 12, 12), contribution: sum(null, 500, 8, 12) }, { key: "UNATTRIBUTED", label: "Not attributed", customers: 8, repeatRate: null, revenuePerCustomer: null, contributionPerCustomer: null, revenue: sum(null, 900, 5, 8), contribution: sum(null, 0, 0, 8) }], otherGroups: 2 },
+    firstProduct: { groups: [{ key: "p1", label: "Linen shirt", customers: 9, repeatRate: 0.4, revenuePerCustomer: 210, contributionPerCustomer: 80, revenue: sum(1890, 1890, 9, 9), contribution: sum(720, 720, 9, 9) }], otherGroups: 0 },
+  },
+  dataQuality: [{ code: "ORDERS_CANCELLED_EXCLUDED", severity: "INFO", message: "Cancelled orders are left out.", count: 4 }, { code: "COHORT_FIRST_ORDER_UNVERIFIED", severity: "INFO", message: "Some first orders are older than the synced history.", count: 2 }],
+  ...over,
+});
+const notCaptured = () => body({
+  identity: { state: "NOT_CAPTURED", orders: 40, ordersWithCustomer: 0, guestOrders: 40, customersSeen: 0 },
+  period: metrics({ customers: 0, newCustomers: 0, returningCustomers: 0, unknownCustomers: 0, repeatRate: null, ordersPerCustomer: null, daysToSecondOrder: { average: null, customers: 0 }, guestOrders: 40 }),
+  previous: null, cohorts: { maxMonths: 12, firstCohort: "2025-12", customersLeftOut: 0, items: [] },
+  breakdowns: { channel: { groups: [], otherGroups: 0 }, firstProduct: { groups: [], otherGroups: 0 } },
+  dataQuality: [{ code: "CUSTOMER_ID_NOT_CAPTURED", severity: "WARNING", message: "Customer identity is not being collected yet, so repeat rate, cohorts and lifetime value are unavailable. New and returning orders still work." }],
+});
+
+async function openCustomers(page: Page, response: () => { status?: number; json: unknown }, urls: string[] = []) {
+  await setupApproved(page, { [`GET ${scope}/customers`]: (request) => { urls.push(request.url()); return response(); } });
+  await page.goto("/app/customers");
+  await expect(page.getByTestId("preview-data-badge")).toBeVisible();
+  await page.getByLabel("Demo scenario").selectOption("live");
+  await expect(page.getByTestId("customers-live")).toBeVisible();
+  await expect(page.getByTestId("preview-data-badge")).toHaveCount(0);
+}
+
+test("when customer identity is not collected the screen says so and still shows new and returning orders", async ({ page }) => {
+  await openCustomers(page, () => ({ json: notCaptured() }));
+  const screen = page.getByTestId("customers-live");
+  await expect(screen.getByTestId("identity-not-captured")).toContainText("Repeat rate, cohorts and lifetime value need to know which orders came from the same customer");
+  await expect(screen.getByText("New orders", { exact: true })).toBeVisible();
+  await expect(screen.getByText("Returning orders", { exact: true })).toBeVisible();
+  // Customer-level numbers are not shown at all, and the repeat rate is Unknown rather than 0.
+  await expect(screen.getByTestId("cohort-table")).toHaveCount(0);
+  await expect(screen.getByText("Repeat rate", { exact: true }).first()).toBeVisible();
+  await expect(screen.getByTestId("repeat-unknown")).toContainText("It needs customer identity");
+  await expect(screen.getByTestId("customers-data-quality")).toContainText("Customer identity is not being collected yet");
+});
+
+test("captured identity: key numbers, comparison, Assumed revenue, and Unknown instead of a partial sum", async ({ page }) => {
+  const urls: string[] = [];
+  await openCustomers(page, () => ({ json: body() }), urls);
+  expect(urls[0]).toContain("compare=true");
+  expect(urls[0]).toMatch(/from=\d{4}-\d{2}-\d{2}&to=\d{4}-\d{2}-\d{2}/);
+  const screen = page.getByTestId("customers-live");
+  const tile = (label: string) => screen.locator(".mx-kpi", { has: page.getByText(label, { exact: true }) });
+  await expect(tile("New customers")).toContainText("20");
+  await expect(tile("New customers")).toContainText("100% vs previous period");
+  await expect(tile("Repeat rate")).toContainText("30%");
+  await expect(tile("Repeat rate")).toContainText("5 points vs previous period");
+  await expect(tile("Average time to second order")).toContainText("21.5 days");
+  await expect(tile("Net revenue, new customers")).toContainText("EGP 4,000");
+  await expect(tile("Net revenue, new customers")).toContainText("Assumed");
+  await expect(tile("AOV, returning customers")).toContainText("EGP 250");
+  await expect(screen.getByTestId("identity-not-captured")).toHaveCount(0);
+});
+
+test("the cohort table shows dashes for months not reached, Unknown for unknown values, and * for the filling month", async ({ page }) => {
+  await openCustomers(page, () => ({ json: body() }));
+  const table = page.getByTestId("cohort-table");
+  const sep = table.getByRole("row").filter({ has: page.getByRole("rowheader", { name: /Sep 2026/ }) });
+  await expect(sep.getByRole("cell").nth(1)).toHaveText("100%");
+  await expect(sep.locator(".mx-cohort-empty").first()).toHaveText("–");
+  const dec = table.getByRole("row").filter({ has: page.getByRole("rowheader", { name: /Dec 2026/ }) });
+  await expect(dec.getByRole("cell").nth(1)).toHaveText("100%*");
+  await page.getByLabel("Cohort measure").selectOption("contribution");
+  await expect(sep.getByRole("cell").nth(2)).toHaveText("EGP 40.00");
+  await expect(sep.locator('[data-cell="unknown"]')).toHaveText("Unknown");
+});
+
+test("breakdowns show Unknown for per-customer values that are not fully known, and name unlisted groups", async ({ page }) => {
+  await openCustomers(page, () => ({ json: body() }));
+  const channel = page.getByRole("table", { name: "New customers by first-order channel" });
+  const meta = channel.getByRole("row", { name: /Meta/ });
+  await expect(meta).toContainText("25%");
+  await expect(meta).toContainText("EGP 180");
+  await expect(meta).toContainText("Unknown");
+  const unattributed = channel.getByRole("row", { name: /Not attributed/ });
+  await expect(unattributed).toContainText("Unknown");
+  await expect(unattributed).toContainText("At least EGP 900");
+  await expect(page.getByText("2 smaller channels are not listed.")).toBeVisible();
+  await expect(page.getByRole("table", { name: "New customers by first product" })).toContainText("Linen shirt");
+});
+
+test("a partly guest store shows a notice, and the basis and courier note are explained", async ({ page }) => {
+  await openCustomers(page, () => ({ json: body({ identity: { state: "PARTIAL", orders: 40, ordersWithCustomer: 30, guestOrders: 10, customersSeen: 25 } }) }));
+  await expect(page.getByTestId("identity-partial")).toContainText("10 of 40");
+  await expect(page.getByTestId("courier-note")).toContainText("Connect a courier to count only delivered orders.");
+  await expect(page.getByTestId("customers-data-quality")).toContainText("Cancelled orders are left out. (4)");
+});
+
+test("a failed load shows the server's message with a retry, never demo numbers", async ({ page }) => {
+  let fail = true;
+  await openCustomers(page, () => (fail ? { status: 500, json: { message: "Could not read customers", code: "INTERNAL" } } : { json: body() }));
+  await expect(page.getByText("Could not load Customers")).toBeVisible();
+  await expect(page.getByTestId("cohort-table")).toHaveCount(0);
+  fail = false;
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByTestId("cohort-table")).toBeVisible();
+});
+
+test("the demo Customers screen is unchanged without the live switch", async ({ page }) => {
+  await setupApproved(page, {});
+  await page.goto("/app/customers");
+  await expect(page.getByTestId("customers-screen")).toBeVisible();
+  await expect(page.getByTestId("preview-data-badge")).toBeVisible();
+  await expect(page.getByTestId("customers-live")).toHaveCount(0);
+});
