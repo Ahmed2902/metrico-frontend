@@ -8,7 +8,7 @@ import { getCourierHealth, type CourierHealth } from "../courier-health.api";
 import { TONE, countText, isOrderLink, itemMessage, itemTitle } from "../courier-health.model";
 
 /* Where Shopify and the courier disagree. With no courier connected there is nothing to compare, so this says so instead of showing a healthy badge. */
-export function LiveCourierQuality({ storeId, timeZone, onOpenOrder }: { storeId: string; timeZone: string; onOpenOrder: (id: string) => void }) {
+export function LiveCourierQuality({ storeId, timeZone, onOpenOrder, onOpenShipment }: { storeId: string; timeZone: string; onOpenOrder: (id: string) => void; onOpenShipment: (id: string) => void }) {
   const [data, setData] = useState<CourierHealth | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -38,7 +38,7 @@ export function LiveCourierQuality({ storeId, timeZone, onOpenOrder }: { storeId
                   <ul className="mx-plain">
                     {i.links.map((l) => (
                       <li key={`${l.type}-${l.id}`}>
-                        {isOrderLink(l) ? <button type="button" className="mx-link-button" onClick={() => onOpenOrder(l.id)} data-testid={`health-link-${l.id}`}>{l.label}</button> : <strong>{l.label}</strong>} <Badge tone="neutral">{isOrderLink(l) ? "Order" : "Shipment"}</Badge> <span className="mx-note">{l.detail}</span>
+                        <button type="button" className="mx-link-button" onClick={() => (isOrderLink(l) ? onOpenOrder(l.id) : onOpenShipment(l.id))} data-testid={`health-link-${l.id}`}>{l.label}</button> <Badge tone="neutral">{isOrderLink(l) ? "Order" : "Shipment"}</Badge> <span className="mx-note">{l.detail}</span>
                       </li>
                     ))}
                   </ul>

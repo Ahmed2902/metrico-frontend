@@ -34,7 +34,7 @@ test("a recorded order explains who was credited, with the visits, and keeps pla
   await expect(panel.getByTestId("provider-note")).toContainText("never merged into it");
   await expect(panel.getByTestId("attribution-reason")).toHaveCount(0);
   // The preview order detail is not shown for a real order.
-  await expect(page.getByTestId("order-drawer-live")).toContainText("Real data from the Metrico Pixel");
+  await expect(page.getByTestId("order-drawer-live")).toContainText("Real data from Shopify, your costs and your courier");
   await expect(page.getByTestId("order-drawer")).toHaveCount(0);
 });
 
@@ -78,10 +78,10 @@ test("a plan without visitor journeys, a missing order and a failed load each ge
 test("a missing order and a failed load each get their own message, with a retry", async ({ page }) => {
   let mode: "missing" | "fail" | "ok" = "missing";
   await openOrder(page, () => (mode === "missing" ? { status: 404, json: { message: "Order not found", code: "ORDER_NOT_FOUND" } } : mode === "fail" ? { status: 500, json: { message: "Could not read evidence", code: "INTERNAL" } } : { json: { orderId: ORDER, source: "METRICO_FIRST_PARTY", state: "NOT_RECORDED", current: null, versions: [], providerReported, notes: [] } }));
-  await expect(page.getByText("This order was not found")).toBeVisible();
+  await expect(page.getByTestId("order-attribution-section").getByText("This order was not found")).toBeVisible();
   mode = "fail";
   await page.reload();
-  await expect(page.getByText("Could not load the attribution evidence")).toBeVisible();
+  await expect(page.getByTestId("order-attribution-section").getByText("Could not load the attribution evidence")).toBeVisible();
   mode = "ok";
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByTestId("attribution-headline")).toHaveText("Not recorded");
