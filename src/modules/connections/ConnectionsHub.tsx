@@ -18,6 +18,7 @@ import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import type { AiClientRow, ConnectionRow } from "@/modules/demo-data/types";
 import { useSession } from "@/modules/session/SessionProvider";
+import { BostaConnectionCard } from "@/modules/couriers/BostaConnectionCard";
 import { useLocalState } from "@/shared/hooks/useLocalState";
 import { relativeTime } from "@/shared/lib/format";
 
@@ -137,7 +138,7 @@ function AiConnections({ endpoint, requestId }: { endpoint: string; requestId: s
 export function ConnectionsHub({ oauthReturn, endpoint, requestId }: { oauthReturn: IntegrationsOAuthReturn; endpoint: string; requestId: string }) {
   const params = useSearchParams();
   const tab = params.get("tab") === "ai" ? "ai" : "sources";
-  if (tab === "sources") return <IntegrationsWorkspace oauthReturn={oauthReturn} tabs={<TabNav tab="sources" />} extra={<SourceStatus />} />;
+  if (tab === "sources") return <IntegrationsWorkspace oauthReturn={oauthReturn} tabs={<TabNav tab="sources" />} extra={<><BostaConnectionCard /><SourceStatus /></>} />;
   return (
     <div className="feature-page merchant-page workspace-page connections-page">
       <PageHeader title="Connections" eyebrow="Store setup" description="Your store, advertising accounts and AI clients." />

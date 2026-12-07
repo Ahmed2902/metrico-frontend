@@ -244,3 +244,7 @@
 .mx-report-revenue { font: 600 var(--mx-text-xl)/1.2 var(--mx-font); color: var(--mx-text); font-variant-numeric: tabular-nums; }
 .mx-report-actions .mx-button { min-block-size: 32px; padding-inline: 10px; font-size: var(--mx-text-sm); }
 .mx-report-row[data-severity] { border-inline-start: 3px solid var(--mx-border-strong); }
+.mx-bosta-steps { margin: 0; padding-inline-start: var(--mx-space-5); display: grid; gap: var(--mx-space-2); color: var(--mx-text-secondary); font-size: var(--mx-text-sm); line-height: 1.5; }
+.mx-bosta-field { display: flex; flex-direction: column; gap: 4px; }
+.mx-bosta-field .mx-link-input { flex: 1; min-inline-size: 200px; }
+.mx-bosta-once { display: flex; flex-direction: column; gap: var(--mx-space-3); padding: var(--mx-space-4); border: 1px solid var(--mx-chart-2); border-radius: 12px; background: var(--mx-warning-bg); }
