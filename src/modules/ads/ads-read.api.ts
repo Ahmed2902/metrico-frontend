@@ -59,6 +59,21 @@ export type AdsRegions = {
   notes: string[];
 };
 
+/* GET /ads/trend (AHM-243): the same daily shape for Meta, TikTok and Google Ads (Beta). A day with hasData false has no figures: it is "no data",
+   never 0. conversions, conversionValue, costPerConversion and roas are null when the platform reported none: Unknown, never 0. They are the
+   platform's own counting, not Shopify orders. */
+export type TrendFigures = { spend: number; impressions: number; clicks: number; ctr: number | null; cpc: number | null; cpm: number | null; conversions: number | null; conversionValue: number | null; costPerConversion: number | null; roas: number | null };
+export type TrendDay = { date: string; hasData: boolean } & Partial<TrendFigures>;
+export type TrendChannel = ProviderLabel & { reportedBy: "PLATFORM"; note: string; totals: TrendFigures | null; daysWithData: number; daysInOtherCurrency: number; days: TrendDay[]; gaps: { metric: string; reason: string }[] };
+export type GoogleCampaignType = { campaignType: string; campaigns: number } & TrendFigures;
+export type AdsTrend = {
+  contractVersion: string; range: { from: string; to: string; timezone: string; days: number }; currency: string;
+  state: "OK" | "BLOCKED" | "NO_AD_ACCOUNT"; blocked: string | null;
+  channels: TrendChannel[];
+  googleCampaignTypes: { label: string; note: string; items: GoogleCampaignType[] } | null;
+  unavailable: { device: { state: "UNKNOWN"; reason: string } };
+};
+
 export type AdsRangeQuery = { from?: string; to?: string; days?: number };
 export type AdsListQuery = AdsRangeQuery & { provider?: ProviderFilter; page?: number; limit?: number; search?: string; campaignId?: string };
 
@@ -73,5 +88,6 @@ const range = (q: AdsRangeQuery) => (q.from && q.to ? { from: q.from, to: q.to }
 
 export const getAdsOverview = (storeId: string, q: AdsRangeQuery = {}) => api<AdsOverview>(`${base(storeId)}/overview${qs(range(q))}`);
 export const getAdsRegions = (storeId: string, q: AdsRangeQuery = {}) => api<AdsRegions>(`${base(storeId)}/regions${qs(range(q))}`);
-export const getAdsList = (storeId: string, kind: "campaigns" | "ads", q: AdsListQuery = {}) =>
+export const getAdsTrend = (storeId: string, q: AdsRangeQuery & { provider?: ProviderFilter } = {}) => api<AdsTrend>(`${base(storeId)}/trend${qs({ ...range(q), provider: q.provider && q.provider !== "ALL" ? q.provider : undefined })}`);
+export const getAdsList = (storeId: string, kind: "campaigns" | "groups" | "ads", q: AdsListQuery = {}) =>
   api<AdsEntityList>(`${base(storeId)}/${kind}${qs({ ...range(q), provider: q.provider && q.provider !== "ALL" ? q.provider : undefined, page: q.page, limit: q.limit, search: q.search?.trim() || undefined, campaignId: q.campaignId })}`);

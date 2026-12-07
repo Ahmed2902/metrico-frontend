@@ -57,3 +57,19 @@ test('data quality words say what is wrong in plain language', () => {
   assert.equal(model.FRESHNESS_LABEL.STALE, 'Stale: no sync for 48 hours');
   assert.match(model.FX_LABEL.NOT_CONVERTED, /not converted, left out of spend/);
 });
+
+test('trend request, group kinds and a day without data', async () => {
+  await apiMod.getAdsTrend('s1', { days: 30, provider: 'GOOGLE_ADS' });
+  assert.equal(calls.at(-1).path, '/v1/stores/s1/ads/trend?days=30&provider=GOOGLE_ADS');
+  await apiMod.getAdsTrend('s1', { from: '2026-12-01', to: '2026-12-04', provider: 'ALL' });
+  assert.equal(calls.at(-1).path, '/v1/stores/s1/ads/trend?from=2026-12-01&to=2026-12-04');
+  await apiMod.getAdsList('s1', 'groups', { days: 7 });
+  assert.equal(calls.at(-1).path, '/v1/stores/s1/ads/groups?days=7');
+  assert.equal(model.groupKindOf({ groupKind: 'ASSET_GROUP' }).perAd, false);
+  assert.equal(model.groupKindOf({ groupKind: 'AD_SET' }).label, 'Ad set');
+  assert.equal(model.groupKindOf({}), null);
+  assert.equal(model.campaignTypeLabel('PERFORMANCE_MAX'), 'Performance Max');
+  assert.equal(model.dayValue({ hasData: false }, 'spend'), null);
+  assert.equal(model.dayValue({ hasData: true, spend: 0 }, 'spend'), 0);
+  assert.equal(model.dayValue({ hasData: true, conversions: null }, 'conversions'), null);
+});

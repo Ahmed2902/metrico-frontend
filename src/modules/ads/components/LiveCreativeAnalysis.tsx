@@ -6,7 +6,7 @@ import { Badge, BarList, Button, Card, ChannelChip, ChannelMark, DataTable, Draw
 import { getCreativeAnalysis, type CreativeAnalysis, type CreativeAnalysisResponse, type PeerBenchmark } from "../creative-analysis.api";
 import { CREATIVE_PROVIDERS, type CreativeProvider } from "../creatives.api";
 import { PROVIDER_CHANNEL, PROVIDER_LABEL } from "../creatives.model";
-import { DIAGNOSIS_STATE_TEXT, STAGE_LABEL, VIDEO_STATE_TEXT, amount, benchmarkFor, count, evidenceText, pointsChange, rate, retentionPoints, seconds, versusMedian } from "../creative-analysis.model";
+import { DIAGNOSIS_STATE_TEXT, STAGE_LABEL, isImpressionBased, retentionTitle, VIDEO_STATE_TEXT, amount, benchmarkFor, count, evidenceText, pointsChange, rate, retentionPoints, seconds, versusMedian } from "../creative-analysis.model";
 
 const DAYS = [7, 14, 30, 90];
 const unknown = (why: string | null) => <span className="mx-unknown" data-value-state="unknown" title={why ?? undefined}>Unknown</span>;
@@ -129,6 +129,7 @@ const Row = ({ label, children, title }: { label: string; children: React.ReactN
 function AnalysisPanel({ c, benchmark, currency, range }: { c: CreativeAnalysis; benchmark: PeerBenchmark | null; currency: string; range: string }) {
   const cur = c.currency ?? currency;
   const v = c.video;
+  const impressionBased = v ? isImpressionBased(v) : false;
   const click = c.clicks.linkCtr ?? c.clicks.ctr;
   const clickBench = benchmark?.clickRate ?? null;
   const dState = DIAGNOSIS_STATE_TEXT[c.diagnosis.state];
@@ -186,28 +187,40 @@ function AnalysisPanel({ c, benchmark, currency, range }: { c: CreativeAnalysis;
         <section aria-label="Video" data-testid="analysis-video">
           <h3 className="mx-section-title">Video</h3>
           {v.state !== "KNOWN" ? <p className="mx-note" style={{ margin: 0 }} data-testid="video-state">{VIDEO_STATE_TEXT[v.state]} {v.reason}</p> : v.reason ? <p className="mx-note" style={{ margin: 0 }}>{v.reason}</p> : null}
-          <dl className="mx-finding-meta">
-            <Row label={`Hook rate${v.hook.seconds ? ` (${v.hook.seconds}-second plays)` : ""}`} title={v.definitions?.hook}>{orUnknown(rate(v.hook.rate), v.hook.rate === null, v.reason)}</Row>
-            <Row label={`Hold rate${v.hold.label ? ` (${v.hold.label})` : ""}`} title={v.definitions?.hold}>{orUnknown(rate(v.hold.rate), v.hold.rate === null, v.reason)}</Row>
-            <Row label="Plays">{count(v.plays)}</Row>
-            <Row label={`${v.hook.seconds ?? ""}${v.hook.seconds ? "-second " : ""}views`.trim()}>{count(v.hook.views)}</Row>
-            <Row label={v.hold.label ?? "Hold views"}>{count(v.hold.views)}</Row>
-            <Row label="Cost per hook view">{amount(v.hook.costPerView, cur)}</Row>
-            <Row label="Cost per hold view">{amount(v.hold.costPerView, cur)}</Row>
-            <Row label="Average watch time">{seconds(v.averageWatchSeconds)}</Row>
-            <Row label="Watched to the end">{rate(v.completionRate)}</Row>
-          </dl>
-          {v.definitions ? (
+          {impressionBased ? (
+            <dl className="mx-finding-meta" data-testid="video-google">
+              <Row label="Video views" title={v.definitions?.views ?? undefined}>{count(v.plays)}</Row>
+              <Row label="View rate (views ÷ impressions)" title={v.definitions?.views ?? undefined}>{orUnknown(rate(v.viewRate ?? null), (v.viewRate ?? null) === null, v.reason)}</Row>
+              <Row label="Watched to the end (of impressions)">{rate(v.completionRate)}</Row>
+              <Row label="Average watch time">{seconds(v.averageWatchSeconds)}</Row>
+            </dl>
+          ) : (
+            <dl className="mx-finding-meta">
+              <Row label={`Hook rate${v.hook.seconds ? ` (${v.hook.seconds}-second plays)` : ""}`} title={v.definitions?.hook ?? undefined}>{orUnknown(rate(v.hook.rate), v.hook.rate === null, v.reason)}</Row>
+              <Row label={`Hold rate${v.hold.label ? ` (${v.hold.label})` : ""}`} title={v.definitions?.hold ?? undefined}>{orUnknown(rate(v.hold.rate), v.hold.rate === null, v.reason)}</Row>
+              <Row label="Plays">{count(v.plays)}</Row>
+              <Row label={`${v.hook.seconds ?? ""}${v.hook.seconds ? "-second " : ""}views`.trim()}>{count(v.hook.views)}</Row>
+              <Row label={v.hold.label ?? "Hold views"}>{count(v.hold.views)}</Row>
+              <Row label="Cost per hook view">{amount(v.hook.costPerView, cur)}</Row>
+              <Row label="Cost per hold view">{amount(v.hold.costPerView, cur)}</Row>
+              <Row label="Average watch time">{seconds(v.averageWatchSeconds)}</Row>
+              <Row label="Watched to the end">{rate(v.completionRate)}</Row>
+            </dl>
+          )}
+          {v.definitions && (v.definitions.hook || v.definitions.hold || v.definitions.views || v.definitions.retention) ? (
             <ul className="mx-plain" data-testid="video-definitions">
-              <li className="mx-note"><strong>Hook rate:</strong> {v.definitions.hook}.</li>
-              <li className="mx-note"><strong>Hold rate:</strong> {v.definitions.hold}.</li>
+              {v.definitions.hook ? <li className="mx-note"><strong>Hook rate:</strong> {v.definitions.hook}.</li> : null}
+              {v.definitions.hold ? <li className="mx-note"><strong>Hold rate:</strong> {v.definitions.hold}.</li> : null}
+              {v.definitions.views ? <li className="mx-note"><strong>View rate:</strong> {v.definitions.views}.</li> : null}
+              {v.definitions.retention ? <li className="mx-note"><strong>Watch quartiles:</strong> {v.definitions.retention}.</li> : null}
             </ul>
           ) : null}
-          {v.hook.rate !== null && benchmark?.hookRate != null ? <p className="mx-note" style={{ margin: 0 }}>Hook rate: {versusMedian(v.hook.rate, benchmark.hookRate)}. Does the hook work? Compare these two.</p> : null}
-          {v.hold.rate !== null && benchmark?.holdRate != null ? <p className="mx-note" style={{ margin: 0 }}>Hold rate: {versusMedian(v.hold.rate, benchmark.holdRate)}.</p> : null}
+          {!impressionBased && v.hook.rate !== null && benchmark?.hookRate != null ? <p className="mx-note" style={{ margin: 0 }}>Hook rate: {versusMedian(v.hook.rate, benchmark.hookRate)}. Does the hook work? Compare these two.</p> : null}
+          {!impressionBased && v.hold.rate !== null && benchmark?.holdRate != null ? <p className="mx-note" style={{ margin: 0 }}>Hold rate: {versusMedian(v.hold.rate, benchmark.holdRate)}.</p> : null}
           {v.state === "KNOWN" ? (
             <>
-              <BarList ariaLabel="Share of plays that reached each point" max={1} items={retentionPoints(v).map(([key, label, value]) => ({ key, label, value: value ?? 0, display: rate(value), sub: value === null ? "Not reported by the platform" : undefined, color: "var(--mx-chart-1)" }))} />
+              <BarList ariaLabel={retentionTitle(v)} max={1} items={retentionPoints(v).map(([key, label, value]) => ({ key, label, value: value ?? 0, display: rate(value), sub: value === null ? "Not reported by the platform" : undefined, color: "var(--mx-chart-1)" }))} />
+              {impressionBased ? <p className="mx-note" style={{ margin: 0 }}>Measured against impressions, so the first step mostly counts people who scrolled past. It is not called a drop-off.</p> : null}
               {v.largestDrop ? <p className="mx-note" style={{ margin: 0 }} data-testid="largest-drop">Most viewers leave {STAGE_LABEL[v.largestDrop.stage]} ({rate(v.largestDrop.rate)} of those still watching).</p> : null}
             </>
           ) : null}

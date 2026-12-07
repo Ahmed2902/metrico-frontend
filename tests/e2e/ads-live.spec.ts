@@ -137,7 +137,7 @@ test("a failed load shows the server's message with a retry, never demo numbers"
   await openAds(page, { [`GET ${scope}/ads/overview`]: () => (fail ? { status: 500, json: { message: "Could not read ads", code: "INTERNAL" } } : { json: overview() }) });
   await expect(page.getByText("Could not load the Ads overview")).toBeVisible();
   fail = false;
-  await page.getByRole("button", { name: "Try again" }).click();
+  await page.getByRole("button", { name: "Try again" }).first().click();
   await expect(page.getByTestId("ads-overview-live")).toBeVisible();
 });
 

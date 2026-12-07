@@ -35,3 +35,20 @@ export function describeDelivery(region: Pick<AdsRegion, "delivery">): { kind: "
   if (d.lowSample || d.deliveryRate === null) return { kind: "counts", text: `${counts}. Too few finished shipments for a rate.` };
   return { kind: "rates", text: `${percent(d.deliveryRate)} delivered · ${d.returnRate === null ? "Unknown" : percent(d.returnRate)} returned · ${d.failedRate === null ? "Unknown" : percent(d.failedRate)} failed (${d.finished} finished)` };
 }
+
+/** What kind of group an entity is, in a merchant's words. Asset groups (Performance Max) have no ads of their own. */
+export const GROUP_KIND: Record<string, { label: string; perAd: boolean }> = {
+  AD_SET: { label: "Ad set", perAd: true },
+  AD_GROUP: { label: "Ad group", perAd: true },
+  ASSET_GROUP: { label: "Asset group", perAd: false },
+};
+export const groupKindOf = (metadata: Record<string, unknown> | undefined) => {
+  const k = typeof metadata?.groupKind === "string" ? metadata.groupKind : null;
+  return k ? (GROUP_KIND[k] ?? { label: k.toLowerCase().replace(/_/g, " "), perAd: true }) : null;
+};
+
+/** Google campaign types in words: PERFORMANCE_MAX -> Performance Max. */
+export const campaignTypeLabel = (t: string) => (t === "UNKNOWN" ? "Type not reported" : t.toLowerCase().split("_").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" "));
+
+/** A trend day as a value for a metric, or null when the day has no data or the platform reported none. */
+export const dayValue = (d: { hasData: boolean } & Record<string, unknown>, key: string): number | null => (d.hasData && typeof d[key] === "number" ? (d[key] as number) : null);

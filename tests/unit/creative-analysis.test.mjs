@@ -62,3 +62,11 @@ test('evidence shows the value beside the median', () => {
   assert.equal(model.evidenceText({ value: 0.1, benchmark: 0.2, unit: 'RATE' }, 'EGP'), '10% (your median 20%)');
   assert.equal(model.evidenceText({ value: 40, benchmark: 55, unit: 'CURRENCY' }, 'EGP'), 'EGP 40.00 (your median EGP 55.00)');
 });
+
+test('Google video is measured against impressions, Meta and TikTok against plays', () => {
+  assert.equal(model.isImpressionBased({ retentionBase: 'IMPRESSIONS' }), true);
+  assert.equal(model.isImpressionBased({ retentionBase: 'PLAYS' }), false);
+  assert.equal(model.isImpressionBased({}), false);
+  assert.match(model.retentionTitle({ retentionBase: 'IMPRESSIONS' }), /impressions/);
+  assert.match(model.retentionTitle({ retentionBase: 'PLAYS' }), /plays/);
+});
