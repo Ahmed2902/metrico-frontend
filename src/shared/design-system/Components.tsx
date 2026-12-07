@@ -2,7 +2,9 @@ import { Sparkline } from "./Visuals";
 import Link from "next/link";
 import { useId, type ReactNode } from "react";
 import { PreviewDataBadge, Value } from "./ValueStates";
-import type { ValueState } from "./value-state";
+import { describeValue, type ValueState } from "./value-state";
+import { RestrictedState, RestrictedValue } from "./Restricted";
+import { RESTRICTED_TEXT, moneyAllowed } from "@/shared/lib/money-access";
 
 export function DsPageHeader({ title, description, actions, preview = false }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; preview?: boolean }) {
   return (
@@ -19,7 +21,8 @@ export function DsPageHeader({ title, description, actions, preview = false }: {
   );
 }
 
-export function Card({ title, actions, children, padded = true }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; padded?: boolean }) {
+export function Card({ title, actions, children, padded = true, money = false }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; padded?: boolean; /** The card is about money (revenue, cost, profit, spend, value): roles that may not see money get a "Not available for your role" state instead. */ money?: boolean }) {
+  const hidden = money && !moneyAllowed();
   return (
     <section className="mx-card">
       {title || actions ? (
@@ -28,12 +31,14 @@ export function Card({ title, actions, children, padded = true }: { title?: Reac
           {actions}
         </div>
       ) : null}
-      <div className={padded ? "mx-card-body" : undefined}>{children}</div>
+      {hidden ? <div className="mx-card-body"><RestrictedState title={typeof title === "string" ? title : "This section"} /></div> : <div className={padded ? "mx-card-body" : undefined}>{children}</div>}
     </section>
   );
 }
 
 export function KpiTile<T extends number | string = number>({ label, state, format, hint, delta, href, spark, sparkColor }: { label: string; /** Daily values behind the number; drawn as a small trend line. */ spark?: number[]; sparkColor?: string; state: ValueState<T>; format?: (value: T) => string; hint?: ReactNode; delta?: { text: string; direction: "up" | "down" | "flat"; /** Neither direction is good or bad (for example ad spend). */ neutral?: boolean }; href?: string }) {
+  // A money figure the role may not see: the label and a plain state, with no trend, change or hint that would give the number away.
+  if (describeValue(state, format).text === RESTRICTED_TEXT) return <div className="mx-kpi" data-restricted="true"><span className="mx-kpi-label">{label}</span><strong className="mx-kpi-value"><RestrictedValue /></strong></div>;
   const body = (
     <>
       <span className="mx-kpi-label">{label}</span>

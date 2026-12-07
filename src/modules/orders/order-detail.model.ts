@@ -1,3 +1,4 @@
+import { guardMoney } from "@/shared/lib/money-access";
 import type { CostLine, OrderCosts, OrderLine, OrderOutcome, OrderRefund } from "./order-detail.api";
 
 /* Words and arithmetic for the order panel. Pure functions. A missing number is Unknown, never 0. */
@@ -8,11 +9,11 @@ export const num = (v: string | number | null | undefined): number | null => {
   const n = typeof v === "number" ? v : Number(v);
   return Number.isFinite(n) ? n : null;
 };
-export const money = (v: string | number | null | undefined, currency: string): string => {
+export const money = guardMoney((v: string | number | null | undefined, currency: string): string => {
   const n = num(v);
   if (n === null) return "Unknown";
   return `${n < 0 ? "−" : ""}${currency} ${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: Math.abs(n) < 100 && n % 1 !== 0 ? 2 : 0, maximumFractionDigits: Math.abs(n) < 100 ? 2 : 0 })}`;
-};
+});
 export const qty = (n: number | null | undefined) => (n === null || n === undefined ? "Unknown" : n.toLocaleString("en-US"));
 export const label = (code: string | null | undefined) => (code ? code.toLowerCase().replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()) : "Unknown");
 

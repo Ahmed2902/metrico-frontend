@@ -1,3 +1,4 @@
+import { guardMoney } from "@/shared/lib/money-access";
 import type { CreativeProvider, FatigueReason, TopCreative } from "./creatives.api";
 
 /* Words and formatting for top creatives. Pure functions. */
@@ -13,7 +14,7 @@ export const FATIGUE_REASON: Record<FatigueReason, string> = {
 };
 
 const n0 = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 0 });
-export const money = (n: number, currency: string | null, fallback: string) => `${currency ?? fallback} ${Math.abs(n) < 100 ? n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : n0(n)}`;
+export const money = guardMoney((n: number, currency: string | null, fallback: string) => `${currency ?? fallback} ${Math.abs(n) < 100 ? n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : n0(n)}`);
 export const ctrText = (ctr: number | null) => (ctr === null ? "Unknown" : `${(ctr * 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}%`);
 export const frequencyText = (f: number | null) => (f === null ? "Unknown" : f.toLocaleString("en-US", { maximumFractionDigits: 2 }));
 export const costPerPurchaseText = (c: number | null, currency: string | null, fallback: string) => (c === null ? "Unknown" : money(c, currency, fallback));

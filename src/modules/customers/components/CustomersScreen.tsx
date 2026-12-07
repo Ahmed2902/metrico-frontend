@@ -1,5 +1,6 @@
 "use client";
 
+import { guardMoney } from "@/shared/lib/money-access";
 import { useState } from "react";
 import { Card, ChannelChip, DataTable, Donut, DsPageHeader, EmptyState, KpiTile, PerformanceChart, ProductCell, ScoreRing, StackedBar, Value, demoProductIdFromTitle, type Column } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
@@ -9,7 +10,7 @@ import { LiveCustomersScreen } from "./LiveCustomersScreen";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import type { CustomerGroup, CustomersData } from "@/modules/demo-data/types";
 
-const egp = (n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`;
+const egp = guardMoney((n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`);
 const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
 const monthLabel = (cohort: string) => new Date(`${cohort}-01T00:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
 
@@ -60,7 +61,7 @@ function DemoCustomersScreen() {
                 segments={[{ label: "New", value: data.newCustomers, color: "var(--mx-chart-1)", display: String(data.newCustomers) }, { label: "Returning", value: data.returningCustomers, color: "var(--mx-chart-3)", display: String(data.returningCustomers) }]}
               />
             </Card>
-            <Card title="Where the revenue comes from">
+            <Card title="Where the revenue comes from" money>
               {"value" in data.revenueNew && typeof data.revenueNew.value === "number" && "value" in data.revenueReturning && typeof data.revenueReturning.value === "number" ? (
                 <StackedBar
                   ariaLabel={`Revenue: new customers ${egp(data.revenueNew.value)}, returning customers ${egp(data.revenueReturning.value)}`}

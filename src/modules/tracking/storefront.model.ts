@@ -1,3 +1,4 @@
+import { guardMoney } from "@/shared/lib/money-access";
 import type { Rates, SessionSummary, Stages, SourceLabel } from "./storefront.api";
 
 /* Words and formatting for the storefront funnel, sessions and first-party attribution. Pure functions. Unknown is never 0. */
@@ -5,7 +6,7 @@ import type { Rates, SessionSummary, Stages, SourceLabel } from "./storefront.ap
 export const count = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 0 });
 export const percent = (fraction: number) => `${(fraction * 100).toLocaleString("en-US", { maximumFractionDigits: 1 })}%`;
 export const rateText = (r: number | null) => (r === null ? "Unknown" : percent(r));
-export const money = (n: number, currency: string) => `${currency} ${n.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+export const money = guardMoney((n: number, currency: string) => `${currency} ${n.toLocaleString("en-US", { maximumFractionDigits: 0 })}`);
 export const orUnknown = (n: number | null, fmt: (n: number) => string) => (n === null ? "Unknown" : fmt(n));
 
 /** The funnel as steps, each with the share of the step before (null when that step is empty). */

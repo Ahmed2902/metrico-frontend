@@ -1,5 +1,6 @@
 "use client";
 
+import { guardMoney } from "@/shared/lib/money-access";
 import Link from "next/link";
 import { Badge, BarList, Card, ChannelMark, CreativeThumb, Donut, DsPageHeader, EmptyState, KpiTile, PerformanceChart, ProductImage } from "@/shared/design-system";
 import { SetupChecklist } from "./SetupChecklist";
@@ -14,7 +15,7 @@ import { formatStoreDate } from "@/shared/lib/store-time";
 import { Value } from "@/shared/design-system";
 import { useSearchParams } from "next/navigation";
 
-const egp = (n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`;
+const egp = guardMoney((n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`);
 const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
 
 /** Change versus the comparison period. Hidden unless both values are known numbers. */
@@ -76,10 +77,10 @@ export function HomeScreen() {
                 labels={data.daily.map((d) => formatStoreDate(d.date, timeZone, { month: "short", day: "numeric" }))}
                 longLabels={data.daily.map((d) => formatStoreDate(d.date, timeZone, { weekday: "short", month: "short", day: "numeric" }))}
                 metrics={[
-                  { key: "sales", label: "Sales", color: "var(--mx-chart-1)", values: data.daily.map((d) => d.revenue), format: egp, headline: "value" in data.kpis.revenue && typeof data.kpis.revenue.value === "number" ? egp(data.kpis.revenue.value) : undefined, change: change(data.kpis.revenue, before?.revenue), note: bosta ? "Delivered orders only" : "All fulfilled orders, delivery assumed" },
+                  { key: "sales", money: true, label: "Sales", color: "var(--mx-chart-1)", values: data.daily.map((d) => d.revenue), format: egp, headline: "value" in data.kpis.revenue && typeof data.kpis.revenue.value === "number" ? egp(data.kpis.revenue.value) : undefined, change: change(data.kpis.revenue, before?.revenue), note: bosta ? "Delivered orders only" : "All fulfilled orders, delivery assumed" },
                   { key: "orders", label: "Orders", color: "var(--mx-chart-3)", values: data.daily.map((d) => d.orders), format: (n) => `${Math.round(n)} orders`, change: change(data.kpis.orders, before?.orders) },
-                  { key: "spend", label: "Ad spend", color: "var(--mx-chart-2)", values: data.daily.map((d) => d.adSpend), format: egp, change: change(data.kpis.adSpend, before?.adSpend, true), note: "Meta, TikTok and Google Ads" },
-                  { key: "profit", label: "Profit after ads", color: "var(--mx-chart-4)", values: data.daily.map((d) => d.profit), format: egp, change: change(data.kpis.contribution, before?.contribution), note: "Before fixed monthly costs" },
+                  { key: "spend", money: true, label: "Ad spend", color: "var(--mx-chart-2)", values: data.daily.map((d) => d.adSpend), format: egp, change: change(data.kpis.adSpend, before?.adSpend, true), note: "Meta, TikTok and Google Ads" },
+                  { key: "profit", money: true, label: "Profit after ads", color: "var(--mx-chart-4)", values: data.daily.map((d) => d.profit), format: egp, change: change(data.kpis.contribution, before?.contribution), note: "Before fixed monthly costs" },
                 ]}
               />
               <p className="mx-visually-hidden">{`Daily sales, ad spend and profit after ads from ${formatStoreDate(filters.from, timeZone)} to ${formatStoreDate(filters.to, timeZone)}. Total sales ${egp(data.daily.reduce((s, d) => s + d.revenue, 0))}.`}</p>
@@ -107,7 +108,7 @@ export function HomeScreen() {
                 />
               ) : <EmptyState title="Loading…" />}
             </Card>
-            <Card title="Ad spend by channel" actions={<Link className="mx-card-link" href={link("/app/ads")}>See ad spend</Link>}>
+            <Card money title="Ad spend by channel" actions={<Link className="mx-card-link" href={link("/app/ads")}>See ad spend</Link>}>
               {ads.data ? (
                 <>
                 <Donut

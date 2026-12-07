@@ -32,7 +32,7 @@ export function ShippingTab({ detail, storeKey, today, courierConnected }: { det
 
   return (
     <div className="mx-stack" data-testid="shipping-tab">
-      <Card title="Where shipping cost comes from">
+      <Card title="Where shipping cost comes from" money>
         <fieldset className="mx-radio-group">
           <legend className="mx-visually-hidden">Shipping cost source</legend>
           <label className="mx-radio" data-option="courier">

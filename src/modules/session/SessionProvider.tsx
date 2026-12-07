@@ -1,5 +1,7 @@
 "use client";
 
+import { setMoneyAllowed } from "@/shared/lib/money-access";
+import { can } from "@/modules/team/roles";
 import { useDemoData } from "@/modules/demo/DemoDataContext";
 import { adChannelsFromStore, setActiveAdChannels } from "@/shared/config/ad-channels";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
@@ -178,6 +180,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   // Set before any child renders so the reporting layer reads the selected store's connected channels.
   setActiveAdChannels(adChannelsFromStore(stores[0] ?? null));
 
+  // Money is hidden from roles that may not see it (a Viewer). Set before the screens render so every formatter reads the right answer.
+  setMoneyAllowed(can(stores[0]?.role, "viewMoney"));
   const value = useMemo<SessionContextValue>(() => ({
     ready,
     user,

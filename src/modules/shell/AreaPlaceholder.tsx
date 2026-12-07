@@ -1,5 +1,6 @@
 "use client";
 
+import { guardMoney } from "@/shared/lib/money-access";
 import type { ReactNode } from "react";
 import { Card, DataTable, DsPageHeader, EmptyState, KpiTile, type Column } from "@/shared/design-system/Components";
 import { SourceLabel } from "@/shared/design-system/ValueStates";
@@ -8,7 +9,7 @@ import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import type { CostLine, MoneyData } from "@/modules/demo-data/types";
 
-const egp = (n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`;
+const egp = guardMoney((n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`);
 
 function Frame({ title, description, isDemo, children }: { title: string; description: string; isDemo: boolean; children: ReactNode }) {
   const { filters, timeZoneLabel } = useSharedFilters();

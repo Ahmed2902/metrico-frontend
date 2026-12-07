@@ -1,9 +1,10 @@
+import { guardMoney } from "@/shared/lib/money-access";
 import type { MappingMethodSpend, SpendReconciliation } from "@/modules/analytics/unified-analytics.types";
 
 /* Showing Product × Ads honestly: every unit of ad spend is Mapped (one product behind the ad) or Unmapped (never spread
    across products). When the numbers do not reconcile or are not known, they read Unknown, never 0. Pure functions. */
 
-export const money = (n: number, currency: string) => `${currency} ${Math.abs(n) < 100 ? n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : n.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+export const money = guardMoney((n: number, currency: string) => `${currency} ${Math.abs(n) < 100 ? n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : n.toLocaleString("en-US", { maximumFractionDigits: 0 })}`);
 export const percent = (fraction: number) => `${(fraction * 100).toLocaleString("en-US", { maximumFractionDigits: 1 })}%`;
 const amount = (n: number | null, currency: string) => (n === null ? "Unknown" : money(n, currency));
 

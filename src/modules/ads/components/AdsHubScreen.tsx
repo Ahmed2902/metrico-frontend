@@ -1,5 +1,7 @@
 "use client";
 
+import { MoneyScreenGate } from "@/shared/components/MoneyGate";
+import { guardMoney } from "@/shared/lib/money-access";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Badge, BarList, Card, ChannelChip, ChannelMark, CreativeThumb, DataTable, Donut, DsPageHeader, Drawer, EmptyState, KpiTile, PerformanceChart, Pips, ProductImage, Sparkline, StatusDot, Tabs, Value, type Column } from "@/shared/design-system";
@@ -13,7 +15,7 @@ import type { AdsData, CampaignRow, Channel, CreativeRow, HomeData, RegionsData,
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 
-const egp = (n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`;
+const egp = guardMoney((n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`);
 const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
 /** Google Ads is always shown as "Google Ads (Beta)". */
 export const CHANNEL_LABEL: Record<Channel, string> = { meta: "Meta", tiktok: "TikTok", google: "Google Ads (Beta)" };
@@ -28,7 +30,11 @@ const roasTone = (n: number) => (n >= 3 ? "success" : n >= 2 ? "warning" : "dang
 export function AdsHubScreen() {
   const { store } = useSession();
   const [dataSource] = useDataSource(store?.id);
-  return dataSource === "live" && store?.id ? <LiveAdsScreen key={store.id} storeId={store.id} currency={store.currencyCode} /> : <DemoAdsHubScreen />;
+  return (
+    <MoneyScreenGate title="Ads" description="Ad spend, what it earned and where it goes." what="Ad spend, revenue from ads, return on ad spend, cost per order and the campaigns, ad groups and ads behind them.">
+      {dataSource === "live" && store?.id ? <LiveAdsScreen key={store.id} storeId={store.id} currency={store.currencyCode} /> : <DemoAdsHubScreen />}
+    </MoneyScreenGate>
+  );
 }
 
 function DemoAdsHubScreen() {

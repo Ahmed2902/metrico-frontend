@@ -1,8 +1,9 @@
+import { guardMoney } from "@/shared/lib/money-access";
 import type { Coverage, SlowState, Value, VariantRow } from "./valuation.api";
 
 /* Words and formatting for stock value and cost coverage. Pure functions. A unit with no known cost is never worth 0. */
 
-export const money = (n: number, currency: string) => `${currency} ${n.toLocaleString("en-US", { minimumFractionDigits: Math.abs(n) < 100 && n % 1 !== 0 ? 2 : 0, maximumFractionDigits: Math.abs(n) < 100 ? 2 : 0 })}`;
+export const money = guardMoney((n: number, currency: string) => `${currency} ${n.toLocaleString("en-US", { minimumFractionDigits: Math.abs(n) < 100 && n % 1 !== 0 ? 2 : 0, maximumFractionDigits: Math.abs(n) < 100 ? 2 : 0 })}`);
 export const units = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 0 });
 export const percent = (fraction: number | null) => (fraction === null ? "Unknown" : `${(fraction * 100).toLocaleString("en-US", { maximumFractionDigits: 1 })}%`);
 

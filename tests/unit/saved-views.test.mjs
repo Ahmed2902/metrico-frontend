@@ -5,10 +5,19 @@ import ts from 'typescript';
 
 const calls = [];
 const fakeApi = async (path, init) => { calls.push({ path, init }); return {}; };
+let moneyAccessModule;
+function moneyAccess() {
+  if (!moneyAccessModule) {
+    const mm = { exports: {} };
+    new Function('module', 'exports', ts.transpileModule(readFileSync('src/shared/lib/money-access.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText)(mm, mm.exports);
+    moneyAccessModule = mm.exports;
+  }
+  return moneyAccessModule;
+}
 function load(p, stubs = {}) {
   const m = { exports: {} };
   const code = ts.transpileModule(readFileSync(p, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-  new Function('require', 'module', 'exports', code)((id) => { if (id in stubs) return stubs[id]; throw new Error('unexpected import ' + id); }, m, m.exports);
+  new Function('require', 'module', 'exports', code)((id) => { if (id in stubs) return stubs[id]; if (id === '@/shared/lib/money-access') return moneyAccess(); throw new Error('unexpected import ' + id); }, m, m.exports);
   return m.exports;
 }
 const api = load('src/modules/saved-views/saved-views.api.ts', { '@/shared/lib/api': { api: fakeApi } });

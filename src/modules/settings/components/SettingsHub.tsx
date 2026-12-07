@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Card, EmptyState, PreviewDataBadge } from "@/shared/design-system";
+import { Card, EmptyState, PreviewDataBadge, RestrictedState } from "@/shared/design-system";
+import { useCanViewMoney } from "@/shared/components/MoneyGate";
 import "@/shared/design-system/tokens.css";
 import "@/shared/design-system/design-system.css";
 import { WorkspacePage } from "@/shared/components/merchant/Workspace";
@@ -52,6 +53,9 @@ function DemoTabs({ tab }: { tab: Exclude<TabId, "general"> }) {
   const storeKey = `${store?.id ?? "none"}:${detail.scenario}`;
   const courier = detail.scenario === "bosta";
   const [source] = useDataSource(store?.id);
+  const canMoney = useCanViewMoney();
+  // Costs and shipping cost are money: a role that may not see money gets a plain state, not the tab.
+  if ((tab === "costs" || tab === "shipping") && !canMoney) return <div className="mx-stack" data-testid={`settings-${tab}`}><RestrictedState title={tab === "costs" ? "Costs" : "Shipping cost"} what={tab === "costs" ? "Product costs, custom cost items and monthly fixed costs." : "Where shipping cost comes from and the rules behind it."} /></div>;
   // The Business Brain has a real backend: with the Data switch on "Live store" it reads and saves the store's own Brain.
   if (tab === "brain" && source === "live" && store?.id) {
     return (

@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Badge, Button, EmptyState } from "@/shared/design-system";
+import { Badge, Button, EmptyState, RestrictedState } from "@/shared/design-system";
+import { useCanViewMoney } from "@/shared/components/MoneyGate";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { getOrderDetail, type OrderDetail, type OrderLine, type OrderShipment, type Section } from "../order-detail.api";
 import { FEE_SOURCE, channelText, flagText, OUTCOME_LABEL, allocationText, costFor, coverageText, discountCodeList, feeReason, label, lineMargin, money, num, qty, refundedUnits } from "../order-detail.model";
@@ -21,6 +22,7 @@ export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: {
   const [d, setD] = useState<OrderDetail | null>(null);
   const [error, setError] = useState<{ message: string; missing: boolean } | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const money$ = useCanViewMoney();
   useEffect(() => {
     let cancelled = false;
     setD(null); setError(null);
@@ -83,6 +85,8 @@ export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: {
 
       <section className="mx-order-section" aria-label="Money" data-testid="order-money">
         <h3 className="mx-section-title">Money</h3>
+        {!money$ ? <RestrictedState title="Order money" what="Items, discounts, shipping charged, tax and the order total." /> : (
+          <>
         <dl className="mx-kv-grid">
           <Row label="Items">{money(o.currentSubtotalAmount, cur)}{o.currentSubtotalLineItemsQuantity !== null ? <span className="mx-note"> · {qty(o.currentSubtotalLineItemsQuantity)} units</span> : null}</Row>
           <Row label="Discounts">{money(o.currentTotalDiscountsAmount, cur)}</Row>
@@ -92,6 +96,8 @@ export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: {
           <Row label="Refunded units">{qty(refundedUnits(o.refunds))}</Row>
         </dl>
         {codes.length ? <p style={{ margin: 0 }} data-testid="order-codes">Discount codes: {codes.map((c) => <Badge key={c} tone="neutral">{c}</Badge>)}</p> : <p className="mx-note" style={{ margin: 0 }}>No discount code was used.</p>}
+          </>
+        )}
       </section>
 
       <section className="mx-order-section" aria-label="Items" data-testid="order-lines">
@@ -104,19 +110,19 @@ export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: {
               return (
                 <li key={l.id} data-line={l.id}>
                   <div><span className="mx-line-title">{l.title}</span>{v ? <span className="mx-note"> · {v}</span> : null}</div>
-                  <div className="mx-line-total">{money(l.discountedTotal, cur)}</div>
+                  <div className="mx-line-total">{money$ ? money(l.discountedTotal, cur) : null}</div>
                   <div className="mx-line-sub">
-                    <span title={`Ordered ${l.quantity}, now ${l.currentQuantity}, refundable ${l.refundableQuantity}`}>{qty(l.quantity)} × {money(l.originalUnitPrice, cur)}{l.currentQuantity !== l.quantity ? ` (now ${qty(l.currentQuantity)})` : ""}</span>
-                    <span>Discount: {num(l.totalDiscount) === null ? unknown(null) : money(l.totalDiscount, cur)}{a.length ? ` (${a.join(" · ")})` : ""}</span>
+                    <span title={`Ordered ${l.quantity}, now ${l.currentQuantity}, refundable ${l.refundableQuantity}`}>{qty(l.quantity)}{money$ ? <> × {money(l.originalUnitPrice, cur)}</> : null}{l.currentQuantity !== l.quantity ? ` (now ${qty(l.currentQuantity)})` : ""}</span>
+                    {money$ ? <><span>Discount: {num(l.totalDiscount) === null ? unknown(null) : money(l.totalDiscount, cur)}{a.length ? ` (${a.join(" · ")})` : ""}</span>
                     <span>Cost: {lineCost(l)}</span>
-                    <span>Margin: {lineMarginView(l)}</span>
+                    <span>Margin: {lineMarginView(l)}</span></> : null}
                   </div>
                 </li>
               );
             })}
           </ul>
         )}
-        {costs ? (
+        {costs && money$ ? (
           <dl className="mx-kv-grid" data-testid="order-cogs">
             <Row label="Order COGS">{costs.totals.cogs.total === null ? unknown(coverageText(costs.totals.cogs)) : money(costs.totals.cogs.total, costs.currency)}</Row>
             {costs.totals.cogs.status === "INCOMPLETE" ? <Row label="Known part of COGS">{`At least ${money(costs.totals.cogs.knownSubtotal, costs.currency)}`}</Row> : null}
@@ -125,7 +131,7 @@ export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: {
             {costs.totals.unknownItems > 0 ? <Row label="Custom costs with no amount">{qty(costs.totals.unknownItems)}</Row> : null}
           </dl>
         ) : null}
-        {costs && costs.orderItems.length ? <ul className="mx-plain" aria-label="Other costs on this order">{costs.orderItems.map((i) => <li key={i.itemKey ?? i.name} className="mx-note">{i.name} ({label(i.category)}): {i.amount === null ? "Unknown" : money(i.amount, costs.currency)}</li>)}</ul> : null}
+        {costs && money$ && costs.orderItems.length ? <ul className="mx-plain" aria-label="Other costs on this order">{costs.orderItems.map((i) => <li key={i.itemKey ?? i.name} className="mx-note">{i.name} ({label(i.category)}): {i.amount === null ? "Unknown" : money(i.amount, costs.currency)}</li>)}</ul> : null}
       </section>
 
       <section className="mx-order-section" aria-label="Refunds" data-testid="order-refunds">
@@ -152,6 +158,8 @@ export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: {
 
       <section className="mx-order-section" aria-label="Shipping cost" data-testid="order-shipping">
         <h3 className="mx-section-title">Shipping cost</h3>
+        {!money$ ? <RestrictedState title="Shipping cost" what="What shipping cost you and the profit or loss on it." /> : (
+          <>
         {d.shipping.state === "UNAVAILABLE" ? <Unavailable s={d.shipping} name="shipping" /> : (
           <>
             <dl className="mx-kv-grid">
@@ -163,10 +171,14 @@ export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: {
             {d.shipping.data.status === "UNKNOWN" ? <p className="mx-note" style={{ margin: 0 }} data-testid="shipping-reason">Unknown, not 0: {label(d.shipping.data.reason)}.</p> : null}
           </>
         )}
+          </>
+        )}
       </section>
 
       <section className="mx-order-section" aria-label="Payment fees" data-testid="order-fees">
         <h3 className="mx-section-title">Payment fees</h3>
+        {!money$ ? <RestrictedState title="Payment fees" what="The payment gateway fees on this order." /> : (
+          <>
         {d.paymentFees.state === "UNAVAILABLE" ? <Unavailable s={d.paymentFees} name="fees" /> : (
           <>
             {d.paymentFees.data.lines.length === 0 ? <p className="mx-note" style={{ margin: 0 }}>No payment gateway was recorded for this order.</p> : (
@@ -175,6 +187,8 @@ export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: {
               ))}</ul>
             )}
             <p style={{ margin: 0 }} data-testid="fees-total">Total: {d.paymentFees.data.total === null ? <>At least {money(d.paymentFees.data.knownSubtotal, cur)} <span className="mx-note">(some fees are Unknown)</span></> : money(d.paymentFees.data.total, cur)}</p>
+          </>
+        )}
           </>
         )}
       </section>

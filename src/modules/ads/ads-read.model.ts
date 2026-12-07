@@ -1,8 +1,9 @@
+import { guardMoney } from "@/shared/lib/money-access";
 import type { AdsChannel, AdsRegion, ChannelSpend, SpendState } from "./ads-read.api";
 
 /* Words and formatting for the Ads page. Pure functions. Unknown is never 0. */
 
-export const money = (n: number, currency: string) => `${currency} ${Math.abs(n) < 100 ? n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : n.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+export const money = guardMoney((n: number, currency: string) => `${currency} ${Math.abs(n) < 100 ? n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : n.toLocaleString("en-US", { maximumFractionDigits: 0 })}`);
 export const percent = (fraction: number) => `${(fraction * 100).toLocaleString("en-US", { maximumFractionDigits: 1 })}%`;
 export const count = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 0 });
 export const ratio = (n: number) => `${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}x`;

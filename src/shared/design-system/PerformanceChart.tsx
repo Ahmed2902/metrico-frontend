@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { moneyAllowed } from "@/shared/lib/money-access";
+import { RestrictedState } from "./Restricted";
 
 export type PerfMetric = {
   key: string;
@@ -17,6 +19,8 @@ export type PerfMetric = {
   change?: { text: string; direction: "up" | "down" | "flat"; neutral?: boolean };
   /** Small note under the headline, e.g. the data source label. */
   note?: string;
+  /** The metric is money (sales, spend, profit, value): roles that may not see money do not get it. */
+  money?: boolean;
 };
 
 const defaultAxis = (n: number) => {
@@ -27,8 +31,10 @@ const defaultAxis = (n: number) => {
 };
 
 /** One-metric trend chart: headline number with change, metric switch, filled area, hover and keyboard inspection. */
-export function PerformanceChart({ title, dates, labels, longLabels, metrics, initial, height = 280 }: { title: string; dates: string[]; labels: string[]; longLabels: string[]; metrics: PerfMetric[]; initial?: string; height?: number }) {
+export function PerformanceChart({ title, dates, labels, longLabels, metrics: allMetrics, initial, height = 280 }: { title: string; dates: string[]; labels: string[]; longLabels: string[]; metrics: PerfMetric[]; initial?: string; height?: number }) {
   const uid = useId().replace(/:/g, "");
+  // Money metrics are left out for a role that may not see money; if nothing is left the chart says so.
+  const metrics = moneyAllowed() ? allMetrics : allMetrics.filter((m) => !m.money);
   const [key, setKey] = useState(initial ?? metrics[0]?.key ?? "");
   const [active, setActive] = useState<number | null>(null);
   // Draw at the real pixel width so axis text stays readable on any screen.
@@ -42,6 +48,7 @@ export function PerformanceChart({ title, dates, labels, longLabels, metrics, in
     return () => ro.disconnect();
   }, []);
   const metric = metrics.find((m) => m.key === key) ?? metrics[0];
+  if (!metric && allMetrics.length > 0) return <RestrictedState title={title} />;
   if (!metric || dates.length < 2) return <p className="mx-note">No daily trend is available for this period.</p>;
 
   const values = metric.values;

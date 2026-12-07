@@ -1,3 +1,4 @@
+import { guardMoney } from "@/shared/lib/money-access";
 import type { DataQualityItem, ShippingSetting, ShippingSource, ShippingSummary, UnknownReason } from "./shipping-cost.api";
 
 /* Words and formatting for shipping cost. Pure functions. Unknown is never 0. */
@@ -18,7 +19,7 @@ export const UNKNOWN_REASON: Record<UnknownReason, string> = {
 };
 export const reasonLabel = (code: string) => (code in UNKNOWN_REASON ? UNKNOWN_REASON[code as UnknownReason] : code.toLowerCase().replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()));
 
-export const money = (n: number, currency: string) => `${n < 0 ? "−" : ""}${currency} ${Math.abs(n).toLocaleString("en-US", { maximumFractionDigits: Math.abs(n) < 100 ? 2 : 0, minimumFractionDigits: Math.abs(n) < 100 && n % 1 !== 0 ? 2 : 0 })}`;
+export const money = guardMoney((n: number, currency: string) => `${n < 0 ? "−" : ""}${currency} ${Math.abs(n).toLocaleString("en-US", { maximumFractionDigits: Math.abs(n) < 100 ? 2 : 0, minimumFractionDigits: Math.abs(n) < 100 && n % 1 !== 0 ? 2 : 0 })}`);
 export const count = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 0 });
 
 /** The source in force, with "default, not confirmed" until the merchant has saved one. */

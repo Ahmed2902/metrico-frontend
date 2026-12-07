@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
 import { goLive } from "./helpers/live";
+import { testStore } from "./helpers/mock-api";
 
 const scope = "/v1/stores/store_test_1";
 const sum = (amount: number | null, knownAmount: number, known: number, total: number) => ({ amount, knownAmount, state: amount !== null ? "KNOWN" : known === 0 ? "UNKNOWN" : "PARTIAL", coverage: { known, total } });
@@ -126,4 +127,20 @@ test("the demo Customers screen is unchanged without the live switch", async ({ 
   await expect(page.getByTestId("customers-screen")).toBeVisible();
   await expect(page.getByTestId("preview-data-badge")).toBeVisible();
   await expect(page.getByTestId("customers-live")).toHaveCount(0);
+});
+
+test("a viewer sees customer counts but no revenue: the revenue tiles and the revenue card say Not available for your role", async ({ page }) => {
+  await setupApproved(page, { [`GET ${scope}/customers`]: { json: body() }, "GET /v1/stores": { json: { stores: [{ ...testStore, role: "VIEWER" }] } } } as never);
+  await page.goto("/app/customers");
+  await goLive(page);
+  const screen = page.getByTestId("customers-live");
+  await expect(screen).toBeVisible();
+  await expect(screen.getByText("New customers", { exact: true }).first()).toBeVisible();
+  for (const label of ["Net revenue, new customers", "Net revenue, returning customers", "AOV, new customers"]) {
+    const tile = screen.locator(".mx-kpi", { hasText: label });
+    await expect(tile).toHaveAttribute("data-restricted", "true");
+    await expect(tile).toContainText("Not available for your role");
+    await expect(tile).not.toContainText(/EGP|USD/);
+  }
+  await expect(screen.locator(".mx-card", { hasText: "Where the revenue comes from" })).toContainText("Not available for your role");
 });

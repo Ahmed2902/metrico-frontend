@@ -1,5 +1,7 @@
 "use client";
 
+import { MoneyScreenGate } from "@/shared/components/MoneyGate";
+import { guardMoney } from "@/shared/lib/money-access";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { Fragment, useState } from "react";
 import { Badge, BarList, Card, DsPageHeader, EmptyState, KpiTile, PerformanceChart, SourceLabel, StackedBar, Tabs, Value } from "@/shared/design-system";
@@ -10,7 +12,7 @@ import { STATE_HELP, STATE_LABEL } from "@/modules/business-performance/business
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { formatStoreDate } from "@/shared/lib/store-time";
 
-const egp = (n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`;
+const egp = guardMoney((n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`);
 const num = (n: number) => Math.round(n).toLocaleString("en-US");
 const signed = (n: number) => `${n < 0 ? "−" : ""}${egp(Math.abs(n))}`;
 const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
@@ -116,6 +118,14 @@ function GrossSplit({ steps }: { steps: WaterfallStep[] }) {
 }
 
 export function MoneyScreen() {
+  return (
+    <MoneyScreenGate title="Money" description="Money in, every cost going out, and what is left, with the source of each number." what="Revenue, costs, fees, ad spend, profit and the statement for each period.">
+      <MoneyScreenBody />
+    </MoneyScreenGate>
+  );
+}
+
+function MoneyScreenBody() {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
