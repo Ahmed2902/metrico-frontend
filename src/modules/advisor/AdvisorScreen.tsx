@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Badge, Button, Card, ChannelMark, CreativeThumb, DsPageHeader, Drawer, EmptyState, FilterBar, Pips, ProductImage } from "@/shared/design-system";
 import { SourceLabel, Value } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
+import { useDataSource } from "@/modules/demo-data/scenario";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import { FINDING_GROUPS, type AdvisorData, type EvidenceRow, type Finding, type FindingGroup } from "@/modules/demo-data/types";
 import { useSession } from "@/modules/session/SessionProvider";
@@ -12,6 +13,8 @@ import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { carryFilters } from "@/shared/filters/shared-filters";
 import { formatStoreDate, storeToday } from "@/shared/lib/store-time";
 import { useSearchParams } from "next/navigation";
+import { SeverityIcon } from "./SeverityIcon";
+import { LiveAdvisorScreen } from "./LiveAdvisorScreen";
 import { DISMISS_REASONS, STATE_LABEL, askAiPrompt, effectiveStatus, markSeen, setStatus, type FindingState, type StatusMap } from "./advisor-status";
 
 const egp = (n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`;
@@ -21,17 +24,6 @@ const FORMAT: Record<EvidenceRow["unit"], (n: number) => string> = {
 const impactValue = (f: Finding) => ("value" in f.impact && typeof f.impact.value === "number" ? f.impact.value : -1);
 
 const CONFIDENCE: Record<Finding["confidence"], number> = { low: 2, medium: 3, high: 5 };
-
-/** Round severity mark with a glyph: exclamation for high, flag for medium, dot for low. Always paired with the severity word. */
-function SeverityIcon({ severity }: { severity: Finding["severity"] }) {
-  return (
-    <span className="mx-finding-icon" data-severity={severity} aria-hidden="true">
-      {severity === "high" ? <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 4 2.5 20h19L12 4Z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /><path d="M12 10v4.5M12 17.4v.1" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
-        : severity === "medium" ? <svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 21V4m0 1h11l-2.5 4L17 13H6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" /></svg>
-        : <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor" /></svg>}
-    </span>
-  );
-}
 
 /** What the finding is about, as pictures: the products and the ad creatives involved. */
 function FindingVisual({ finding, size = "sm" }: { finding: Finding; size?: "sm" | "lg" }) {
@@ -69,6 +61,12 @@ function useLocalStatus(key: string): [StatusMap, (updater: (current: StatusMap)
 
 export function AdvisorScreen() {
   const { store } = useSession();
+  const [source] = useDataSource(store?.id);
+  return source === "live" && store?.id ? <LiveAdvisorScreen key={store.id} storeId={store.id} currency={store.currencyCode} role={store.role} /> : <DemoAdvisorScreen />;
+}
+
+function DemoAdvisorScreen() {
+  const { store } = useSession();
   const { timeZone } = useSharedFilters();
   const params = useSearchParams();
   const { data, loading, error, scenario } = useAreaData<AdvisorData>("advisor", (c, r) => c.advisor(r));
@@ -98,7 +96,7 @@ export function AdvisorScreen() {
 
   return (
     <div className="mx-page" data-testid="advisor-screen">
-      <DsPageHeader title="Advisor" description="What needs attention, why it matters and what to check next. Advice only: Metrico never changes your ads, orders or shipments." preview actions={<ScenarioSwitch />} />
+      <DsPageHeader title="Advisor" description="What needs attention, why it matters and what to check next. Advice only: Metrico never changes your ads, orders or shipments." preview actions={<ScenarioSwitch live />} />
       {error ? <EmptyState title="Could not load the Advisor" description={error} /> : loading || !data ? <EmptyState title="Loading…" /> : (
         <div className="mx-stack">
           <FilterBar label="Advisor view">
