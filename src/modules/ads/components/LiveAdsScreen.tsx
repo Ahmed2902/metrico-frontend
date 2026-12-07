@@ -7,6 +7,7 @@ import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { LiveAdsList, LiveAdsRegions } from "./LiveAdsData";
 import { LiveAdsOverview } from "./LiveAdsOverview";
 import { LiveTopCreatives } from "./LiveTopCreatives";
+import { LiveCreativeAnalysis } from "./LiveCreativeAnalysis";
 
 const TABS = ["overview", "campaigns", "creatives", "regions"] as const;
 type TabId = (typeof TABS)[number];
@@ -32,7 +33,7 @@ export function LiveAdsScreen({ storeId, currency }: { storeId: string; currency
         tabs={[
           { id: "overview", label: "Overview", content: <LiveAdsOverview storeId={storeId} timeZone={timeZone} /> },
           { id: "campaigns", label: "Campaigns", content: <LiveAdsList storeId={storeId} kind="campaigns" currency={currency} /> },
-          { id: "creatives", label: "Ads and creatives", content: <div className="mx-stack"><LiveTopCreatives storeId={storeId} currency={currency} timeZone={timeZone} /><LiveAdsList storeId={storeId} kind="ads" currency={currency} /></div> },
+          { id: "creatives", label: "Ads and creatives", content: <div className="mx-stack"><LiveTopCreatives storeId={storeId} currency={currency} timeZone={timeZone} /><LiveCreativeAnalysis storeId={storeId} currency={currency} /><LiveAdsList storeId={storeId} kind="ads" currency={currency} /></div> },
           { id: "regions", label: "Regions", content: <LiveAdsRegions storeId={storeId} /> },
         ]}
       />

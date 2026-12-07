@@ -114,7 +114,7 @@ test("a failed load shows the server's message with a retry, never demo creative
   await expect(page.getByText("Could not load top creatives")).toBeVisible();
   await expect(page.getByTestId("creatives-list")).toHaveCount(0);
   fail = false;
-  await page.getByRole("button", { name: "Try again" }).click();
+  await page.getByTestId("top-creatives-live").getByRole("button", { name: "Try again" }).click();
   await expect(page.getByTestId("creatives-list")).toBeVisible();
 });
 
