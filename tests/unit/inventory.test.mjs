@@ -62,3 +62,36 @@ test('a variant name avoids repeating the product title', () => {
   assert.equal(model.variantName({ product: { title: 'Shirt' }, variant: { displayName: 'Shirt - Large', title: 'Large' } }), 'Shirt - Large');
   assert.equal(model.variantName({ product: { title: 'Shirt' }, variant: { displayName: null, title: 'Large' } }), 'Shirt · Large');
 });
+
+const demandApi = load('src/modules/products/demand.api.ts', { '@/shared/lib/api': { api: fakeApi } });
+const demandModel = load('src/modules/products/demand.model.ts', { './demand.api': demandApi });
+
+test('demand requests use the demand routes and only send includeNoDemand when asked', async () => {
+  await demandApi.getDemand('s1', { page: 2, limit: 25, search: ' shirt ', sort: 'units90_desc', includeNoDemand: true });
+  assert.equal(calls.at(-1).path, '/v1/stores/s1/inventory/demand?page=2&limit=25&search=shirt&sort=units90_desc&includeNoDemand=true');
+  await demandApi.getDemand('s1', { includeNoDemand: false });
+  assert.equal(calls.at(-1).path, '/v1/stores/s1/inventory/demand');
+  await demandApi.getDemandItem('s1', 'v/1');
+  assert.equal(calls.at(-1).path, '/v1/stores/s1/inventory/demand/v%2F1');
+});
+
+test('a null rate is Unknown, a real 0 is 0, partial and stock-unknown carry a caveat', () => {
+  assert.equal(demandModel.velocityText({ unitsPerDay: null }), 'Unknown');
+  assert.equal(demandModel.velocityText({ unitsPerDay: 0 }), '0/day');
+  assert.equal(demandModel.velocityText({ unitsPerDay: 2.5 }), '2.5/day');
+  assert.equal(demandModel.velocityText({ unitsPerDay: 12.34 }), '12.3/day');
+  assert.equal(demandModel.hasCaveat({ state: 'PARTIAL' }), true);
+  assert.equal(demandModel.hasCaveat({ state: 'STOCK_UNKNOWN' }), true);
+  assert.equal(demandModel.hasCaveat({ state: 'KNOWN' }), false);
+  assert.equal(demandModel.hasCaveat({ state: 'NO_DAYS_IN_STOCK' }), false);
+});
+
+test('refused units are Needs a courier when null, never 0', () => {
+  assert.equal(demandModel.refusedText({ refusedUnits: null }), 'Needs a courier');
+  assert.equal(demandModel.refusedText({ refusedUnits: 0 }), '0');
+  assert.equal(demandModel.refusedText({ refusedUnits: 3 }), '3');
+});
+
+test('out-of-stock days are counted from the daily series', () => {
+  assert.equal(demandModel.outOfStockDays([{ stock: 'IN_STOCK' }, { stock: 'OUT_OF_STOCK' }, { stock: 'OUT_OF_STOCK' }, { stock: 'UNKNOWN' }]), 2);
+});
