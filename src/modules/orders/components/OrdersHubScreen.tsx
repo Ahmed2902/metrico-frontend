@@ -9,6 +9,7 @@ import { useAreaData } from "@/modules/demo-data/useAreaData";
 import { useDataSource } from "@/modules/demo-data/scenario";
 import { useSession } from "@/modules/session/SessionProvider";
 import { LiveCourierQuality } from "./LiveCourierQuality";
+import { LiveDelivery } from "./LiveDelivery";
 import { LiveOrderPanel } from "./LiveOrderPanel";
 import { LiveShipmentPanel } from "./LiveShipmentPanel";
 import { OrderAttributionPanel } from "./OrderAttributionPanel";
@@ -151,7 +152,7 @@ export function OrdersHubScreen() {
                 </div>
               ),
             },
-            { id: "delivery", label: "Delivery outcomes", content: <div className="mx-stack">{dataSource === "live" && store?.id ? <LiveCourierQuality key={store.id} storeId={store.id} timeZone={timeZone} onOpenOrder={(id) => update({ orderId: id })} onOpenShipment={(id) => update({ shipmentId: id })} /> : null}{delivery.data ? <DeliveryOutcomes d={delivery.data} timeZone={timeZone} link={link} /> : <EmptyState title="Loading…" />}</div> },
+            { id: "delivery", label: "Delivery outcomes", content: dataSource === "live" && store?.id ? <div className="mx-stack"><LiveCourierQuality key={store.id} storeId={store.id} timeZone={timeZone} onOpenOrder={(id) => update({ orderId: id })} onOpenShipment={(id) => update({ shipmentId: id })} /><LiveDelivery key={`d-${store.id}`} storeId={store.id} timeZone={timeZone} /></div> : delivery.data ? <DeliveryOutcomes d={delivery.data} timeZone={timeZone} link={link} /> : <EmptyState title="Loading…" /> },
           ]}
         />
       )}

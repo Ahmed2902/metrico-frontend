@@ -5,6 +5,8 @@ import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Badge, Button, Card, DsPageHeader, EmptyState, ScoreRing, StackedBar, Tabs, Value } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
+import { useDataSource } from "@/modules/demo-data/scenario";
+import { LiveDataQuality } from "./LiveDataQuality";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import type { DataQualityGap, ReportItem, SavedView, ScheduleRow } from "@/modules/demo-data/types";
 import { nextSend } from "@/modules/demo-data/reports";
@@ -51,6 +53,7 @@ export function ReportsHubScreen() {
   const pathname = usePathname();
   const params = useSearchParams();
   const { store } = useSession();
+  const [dataSource] = useDataSource(store?.id);
   const { timeZone } = useSharedFilters();
   const tab = (TABS as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as (typeof TABS)[number]) : "library";
   const library = useAreaData<ReportItem[]>("reports", (c) => c.reportLibrary());
@@ -89,7 +92,7 @@ export function ReportsHubScreen() {
 
   return (
     <div className="mx-page" data-testid="reports-screen">
-      <DsPageHeader title="Reports" description="Saved reports, saved views, scheduled emails and the data gaps that affect them." preview actions={<ScenarioSwitch />} />
+      <DsPageHeader title="Reports" description="Saved reports, saved views, scheduled emails and the data gaps that affect them." preview={!(dataSource === "live" && tab === "quality")} actions={<ScenarioSwitch live />} />
       {message ? <p className="mx-note" role="status" data-testid="reports-message">{message}</p> : null}
       <Tabs
         active={tab}
@@ -205,7 +208,7 @@ export function ReportsHubScreen() {
           },
           {
             id: "quality", label: "Data quality",
-            content: !quality.data ? <EmptyState title="Loading…" /> : (
+            content: dataSource === "live" && store?.id ? <LiveDataQuality key={store.id} storeId={store.id} /> : !quality.data ? <EmptyState title="Loading…" /> : (
               <div className="mx-stack">
               <Card title="Data health">
                 <div className="mx-quality-summary">
