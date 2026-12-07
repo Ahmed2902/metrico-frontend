@@ -29,7 +29,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
 
     await page.getByRole("tab", { name: "Recommendations" }).click();
     await expect(screen.getByText("Sun hat and Wool scarf are close to selling out")).toBeVisible();
-    await expect(screen.getByRole("link", { name: "View evidence in the Advisor" }).first()).toHaveAttribute("href", /\/app\/advisor#/);
+    await expect(screen.getByRole("link", { name: "View evidence in the Advisor" }).first()).toHaveAttribute("href", /\/app\/advisor(\?[^#]*)?#/);
   });
 }
 

@@ -121,14 +121,17 @@ export function applySharedFilters(params: URLSearchParams, patch: FilterPatch):
 
 /** Copy the forwarded keys from the current query onto another in-app path. */
 export function carryFilters(href: string, source: ParamsLike): string {
-  const [path, existing = ""] = href.split("?");
+  // A #section stays at the end of the link; it is not part of the query.
+  const hashAt = href.indexOf("#");
+  const hash = hashAt === -1 ? "" : href.slice(hashAt);
+  const [path, existing = ""] = (hashAt === -1 ? href : href.slice(0, hashAt)).split("?");
   const next = new URLSearchParams(existing);
   for (const key of FORWARDED_QUERY_KEYS) {
     const value = source.get(key);
     if (value && !next.has(key)) next.set(key, value);
   }
   const query = next.toString();
-  return query ? `${path}?${query}` : path!;
+  return `${query ? `${path}?${query}` : path!}${hash}`;
 }
 
 /** In-app paths whose pages read the shared filters. Settings, Connections and tools do not. */

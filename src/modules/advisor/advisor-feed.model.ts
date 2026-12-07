@@ -29,7 +29,7 @@ export function formatEvidence(item: Pick<EvidenceItem, "value" | "unit" | "stat
   const { value, unit } = item;
   if (value === null || value === undefined || item.state === "UNKNOWN") return "Unknown";
   if (typeof value === "boolean") return value ? "Yes" : "No";
-  if (typeof value === "string") return value;
+  if (typeof value === "string") return unit === "DATE" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" }) : value;
   const n = (v: number, d = 0) => v.toLocaleString("en-US", { maximumFractionDigits: d });
   switch (unit) {
     case "CURRENCY": return `${currency ?? storeCurrency} ${Math.abs(value) < 100 ? value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : n(value)}`;
@@ -69,9 +69,27 @@ export function describeEvent(e: { fromStatus: string; toStatus: string; reason:
 /** When a contribution figure is Unknown because some products have no cost, say what to do and how much is covered. */
 export function evidenceHint(item: Pick<EvidenceItem, "key" | "value" | "state">, all: Pick<EvidenceItem, "key" | "value" | "unit" | "state">[]): string | null {
   const leaf = item.key.split(".").pop() ?? "";
+  // A partial stock value counts only the units that have a cost.
+  if (/^slowMovingValue$/i.test(leaf) && item.state === "PARTIAL") {
+    const c = all.find((e) => e.key === "costCoverage");
+    return `Only units with a known cost are valued${c && typeof c.value === "number" && c.state !== "UNKNOWN" ? ` (${Math.round(c.value * 100)}% of units have a cost)` : ""}. Add product costs in Settings → Costs.`;
+  }
   if (!/^contribution/i.test(leaf) || (item.value !== null && item.state !== "UNKNOWN")) return null;
   const prefix = item.key.slice(0, item.key.length - leaf.length);
   const cov = all.find((e) => e.key === `${prefix}costCoverage` || e.key === "costCoverage");
   const known = cov && typeof cov.value === "number" && cov.state !== "UNKNOWN" ? ` ${Math.round(cov.value * 100)}% of units have a cost.` : "";
   return `Unknown until every unit has a cost. Add product costs in Settings → Costs.${known}`;
+}
+
+export type FindingLink = { label: string; href: string };
+const PRODUCTS_INVENTORY = "/app/products?tab=inventory";
+/** Where a finding points the merchant: the forecast for a variant, Product × Ads for a product, stock value for the store, and the lead-time settings when the lead time is only a Metrico starting value. */
+export function findingLinks(f: { ruleId: string; subject: { type: string; id: string | null }; confidence: { limitations: { code: string }[] } }): FindingLink[] {
+  const out: FindingLink[] = [];
+  const rule = f.ruleId.toLowerCase();
+  if ((rule.includes("stockout_before_restock") || rule.includes("reorder_now")) && f.subject.type === "VARIANT" && f.subject.id) out.push({ label: "Open the forecast", href: `${PRODUCTS_INVENTORY}&forecast=${encodeURIComponent(f.subject.id)}` });
+  if (rule.includes("ads_on_low_stock")) out.push({ label: "See Product × Ads", href: "/app/products?tab=ads" });
+  if (rule.includes("slow_moving_value")) out.push({ label: "Open stock value", href: `${PRODUCTS_INVENTORY}#stock-value` });
+  if (f.confidence.limitations.some((l) => l.code === "LEAD_TIME_NOT_CONFIRMED")) out.push({ label: "Set your supplier lead time for a sharper date", href: `${PRODUCTS_INVENTORY}#planning-settings` });
+  return out;
 }

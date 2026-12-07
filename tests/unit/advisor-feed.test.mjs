@@ -88,3 +88,24 @@ test('an Unknown contribution says to add costs and shows the coverage when the 
   assert.equal(model.evidenceHint({ key: 'current.contributionBeforeAds', value: 120, state: 'KNOWN' }, all), null);
   assert.equal(model.evidenceHint({ key: 'current.spend', value: null, state: 'UNKNOWN' }, all), null);
 });
+
+test('a DATE evidence value reads as a date, and a partial slow-moving value says only the known-cost part is valued', () => {
+  assert.equal(model.formatEvidence({ value: '2026-12-08', unit: 'DATE', state: 'KNOWN' }, 'EGP'), 'Dec 8, 2026');
+  assert.equal(model.formatEvidence({ value: 'MEDIUM', unit: 'TEXT', state: 'KNOWN' }, 'EGP'), 'MEDIUM');
+  assert.equal(model.formatEvidence({ value: null, unit: 'DATE', state: 'UNKNOWN' }, 'EGP'), 'Unknown');
+  const all = [{ key: 'slowMovingValue', value: 1200, unit: 'CURRENCY', state: 'PARTIAL' }, { key: 'costCoverage', value: 0.75, unit: 'RATIO', state: 'KNOWN' }];
+  assert.match(model.evidenceHint(all[0], all), /Only units with a known cost are valued \(75% of units have a cost\)/);
+  assert.equal(model.evidenceHint({ key: 'slowMovingValue', value: 1200, state: 'KNOWN' }, all), null);
+});
+
+test('inventory findings link to the forecast, Product x Ads, stock value and the lead-time settings', () => {
+  const f = (ruleId, subject, codes = []) => ({ ruleId, subject, confidence: { limitations: codes.map((code) => ({ code })) } });
+  assert.deepEqual(model.findingLinks(f('inventory_stockout_before_restock', { type: 'VARIANT', id: 'v 1' })).map((l) => l.href), ['/app/products?tab=inventory&forecast=v%201']);
+  assert.equal(model.findingLinks(f('inventory_reorder_now', { type: 'VARIANT', id: 'v1' }))[0].label, 'Open the forecast');
+  assert.equal(model.findingLinks(f('inventory_reorder_now', { type: 'VARIANT', id: null })).length, 0);
+  assert.equal(model.findingLinks(f('inventory_ads_on_low_stock', { type: 'PRODUCT', id: 'p1' }))[0].href, '/app/products?tab=ads');
+  assert.equal(model.findingLinks(f('inventory_slow_moving_value', { type: 'STORE', id: null }))[0].href, '/app/products?tab=inventory#stock-value');
+  const withLead = model.findingLinks(f('inventory_reorder_now', { type: 'VARIANT', id: 'v1' }, ['LEAD_TIME_NOT_CONFIRMED']));
+  assert.equal(withLead.at(-1).label, 'Set your supplier lead time for a sharper date');
+  assert.deepEqual(model.findingLinks(f('provider_roas_margin_trap', { type: 'CAMPAIGN', id: 'c1' })), []);
+});

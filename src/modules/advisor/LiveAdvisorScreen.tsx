@@ -13,7 +13,7 @@ import {
   type CourierPromptItem, type DismissReason, type FeedContext, type FeedResponse, type FindingArea, type FindingDetail, type FindingItem, type SettableStatus, type StatusFilter,
 } from "./advisor-feed.api";
 import {
-  AREA_LABEL, CONFIDENCE_PIPS, DISMISS_REASONS, DISMISS_REASON_LABEL, SEVERITY_TONE, STATUS_FILTERS, STATUS_LABEL, buildStatusChange, describeEvent, evidenceHint, formatEvidence, formatImpact, iconSeverity, isReadOnly,
+  AREA_LABEL, CONFIDENCE_PIPS, DISMISS_REASONS, DISMISS_REASON_LABEL, SEVERITY_TONE, STATUS_FILTERS, STATUS_LABEL, buildStatusChange, describeEvent, evidenceHint, formatEvidence, findingLinks, formatImpact, iconSeverity, isReadOnly,
 } from "./advisor-feed.model";
 import { askAiPrompt } from "./advisor-status";
 import { SeverityIcon } from "./SeverityIcon";
@@ -153,6 +153,13 @@ export function LiveAdvisorScreen({ storeId, currency, role }: Props) {
   );
 }
 
+function FindingLinks({ f }: { f: { ruleId: string; subject: { type: string; id: string | null }; confidence: { limitations: { code: string }[] } } }) {
+  const params = useSearchParams();
+  const links = findingLinks(f);
+  if (links.length === 0) return null;
+  return <>{links.map((l) => <Link key={l.href} className="mx-card-link" href={carryFilters(l.href, params)}>{l.label}</Link>)}</>;
+}
+
 function FindingRow({ f, currency, timeZone, context, onOpen, onAsk }: { f: FindingItem; currency: string; timeZone: string; context: FeedContext; onOpen(): void; onAsk(): void }) {
   const impact = formatImpact(f.impact, currency);
   const seasons = f.seasonIds.map((id) => context.seasons.find((s) => s.id === id)?.name).filter(Boolean) as string[];
@@ -179,6 +186,7 @@ function FindingRow({ f, currency, timeZone, context, onOpen, onAsk }: { f: Find
         <div className="mx-row">
           <Button onClick={onOpen}>View evidence</Button>
           <Button variant="ghost" onClick={onAsk}>Ask your AI about this</Button>
+          <FindingLinks f={f} data-testid={`links-${f.id}`} />
         </div>
       </div>
     </li>
@@ -205,7 +213,8 @@ function EvidenceBody({ d, currency, timeZone, today, notice, onApply }: { d: Fi
         <div className="mx-evidence-summary-side"><span className="mx-evidence-summary-label">Confidence: {d.confidence.level.toLowerCase()}</span><Pips value={CONFIDENCE_PIPS[d.confidence.level]} label="Confidence" /></div>
       </div>
       <p style={{ margin: 0 }}>{d.why}</p>
-      {d.confidence.limitations.length ? <ul className="mx-plain" aria-label="What limits our confidence">{d.confidence.limitations.map((l) => <li key={l.code} className="mx-note">{l.message}</li>)}</ul> : null}
+      {d.confidence.limitations.length ? <ul className="mx-plain" aria-label="What limits our confidence" data-testid="limitations" style={{ display: "flex", flexWrap: "wrap", gap: "var(--mx-space-2)" }}>{d.confidence.limitations.map((l) => <li key={l.code} data-code={l.code}><Badge tone="neutral">{l.message}</Badge></li>)}</ul> : null}
+      <FindingLinks f={d} />
       <ul className="mx-evidence mx-evidence-tiles" aria-label="Numbers behind this finding">
         {d.evidence.map((e) => (
           <li key={e.key} data-state={e.state}>
