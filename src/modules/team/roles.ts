@@ -12,8 +12,8 @@ export const ROLE_HELP: Record<Role, string> = {
   VIEWER: "Read-only. Cannot see costs, exports or share anything.",
 };
 
-export type Capability = "viewStore" | "viewMoney" | "exportData" | "createReports" | "shareReports" | "shareViews" | "manageSharedViews" | "editCosts" | "editSettings" | "manageConnections" | "manageBilling" | "manageTeam" | "manageAiConnections" | "manageFeatureFlags" | "manageAdmins" | "manageSeats";
-const ADMINS: Capability[] = ["viewStore", "viewMoney", "exportData", "createReports", "shareReports", "shareViews", "manageSharedViews", "editCosts", "editSettings", "manageConnections", "manageBilling", "manageTeam", "manageAiConnections", "manageFeatureFlags"];
+export type Capability = "viewStore" | "viewMoney" | "exportData" | "createReports" | "shareReports" | "shareViews" | "manageSharedViews" | "editCosts" | "editSettings" | "manageConnections" | "manageBilling" | "manageTeam" | "manageAiConnections" | "manageFeatureFlags" | "manageAdmins" | "manageSeats" | "viewAudit";
+const ADMINS: Capability[] = ["viewStore", "viewMoney", "exportData", "createReports", "shareReports", "shareViews", "manageSharedViews", "editCosts", "editSettings", "manageConnections", "manageBilling", "manageTeam", "manageAiConnections", "manageFeatureFlags", "viewAudit"];
 const TABLE: Record<Role, Capability[]> = {
   OWNER: [...ADMINS, "manageAdmins", "manageSeats"],
   ADMIN: ADMINS,
