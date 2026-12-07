@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
+import { goLive } from "./helpers/live";
 
 const scope = "/v1/stores/store_test_1/report-schedules";
 const member = (id: string, name: string, email: string) => ({ id: `rc-${id}`, kind: "MEMBER", userId: id, name, email, unsubscribed: false });
@@ -12,7 +13,7 @@ const sched = (id: string, over: Record<string, unknown> = {}) => ({
 async function open(page: Page, routes: Record<string, unknown> = {}, role = "OWNER") {
   await setupApproved(page, { [`GET ${scope}`]: { json: { schedules: [sched("s1")] } }, "GET /v1/stores": { json: { stores: [{ id: "store_test_1", name: "Test store", currencyCode: "EGP", ianaTimezone: "UTC", role, shopifyConnection: { status: "ACTIVE" } }] } }, ...routes } as never);
   await page.goto("/app/reports");
-  await page.getByLabel("Demo scenario").selectOption("live");
+  await goLive(page);
   await page.goto("/app/reports?tab=scheduled");
   await expect(page.getByTestId("schedules-live")).toBeVisible();
 }

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
+import { goLive } from "./helpers/live";
 
 const scope = "/v1/stores/store_test_1";
 const funnel = (over: Record<string, number | null> = {}) => {
@@ -41,7 +42,7 @@ async function open(page: Page, answer: (url: URL) => { status?: number; json: u
     [`GET ${scope}/ads/ads`]: { json: { contractVersion: "1", items: [], pagination: { page: 1, limit: 25, total: 0, totalPages: 0 } } },
   });
   await page.goto("/app/ads?tab=creatives");
-  await page.getByLabel("Demo scenario").selectOption("live");
+  await goLive(page);
   await expect(page.getByTestId("creative-analysis-live")).toBeVisible();
 }
 

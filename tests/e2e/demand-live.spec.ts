@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
+import { goLive } from "./helpers/live";
 
 const scope = "/v1/stores/store_test_1";
 const win = (days: number, units: number, refused: number | null = 0) => ({ days, from: "2026-11-06", to: "2026-12-05", units, refundedUnits: 1, refusedUnits: refused });
@@ -27,7 +28,7 @@ const daily = [
 async function open(page: Page, routes: Record<string, unknown> = {}) {
   await setupApproved(page, { [`GET ${scope}/inventory`]: { json: inventoryList }, [`GET ${scope}/inventory/demand`]: { json: list([item("v1", "Linen shirt")]) }, ...(routes as Record<string, never>) });
   await page.goto("/app/products?tab=inventory");
-  await page.getByLabel("Demo scenario").selectOption("live");
+  await goLive(page);
   await expect(page.getByTestId("demand-live")).toBeVisible();
 }
 

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
+import { goLive } from "./helpers/live";
 
 const scope = "/v1/stores/store_test_1";
 const label = (provider: string) => ({ META: { provider, label: "Meta", displayLabel: "Meta", beta: false }, TIKTOK: { provider, label: "TikTok", displayLabel: "TikTok", beta: false }, GOOGLE_ADS: { provider, label: "Google Ads", displayLabel: "Google Ads (Beta)", beta: true } } as Record<string, unknown>)[provider];
@@ -38,7 +39,7 @@ async function open(page: Page, routes: Record<string, unknown>, url: string) {
     ...(routes as Record<string, never>),
   });
   await page.goto(url);
-  await page.getByLabel("Demo scenario").selectOption("live");
+  await goLive(page);
 }
 
 test("trend: a day with no data is a gap, not zero, and unreported conversions are Unknown", async ({ page }) => {

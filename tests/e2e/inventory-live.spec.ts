@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
+import { goLive } from "./helpers/live";
 
 const scope = "/v1/stores/store_test_1";
 const q = (over: Partial<Record<"onHand" | "available" | "committed" | "incoming", number>> = {}) => ({ onHand: 12, available: 9, committed: 3, incoming: 5, ...over });
@@ -29,7 +30,7 @@ const detail = (id: string, title: string, days: unknown[], over: Record<string,
 async function open(page: Page, routes: Record<string, unknown> = {}) {
   await setupApproved(page, { [`GET ${scope}/inventory`]: { json: list(ITEMS) }, ...(routes as Record<string, never>) });
   await page.goto("/app/products?tab=inventory");
-  await page.getByLabel("Demo scenario").selectOption("live");
+  await goLive(page);
   await expect(page.getByTestId("inventory-live")).toBeVisible();
 }
 
@@ -132,7 +133,7 @@ test("a failed load shows the server's message with a retry", async ({ page }) =
   let fail = true;
   await setupApproved(page, { [`GET ${scope}/inventory`]: () => (fail ? { status: 500, json: { message: "Could not read stock", code: "INTERNAL" } } : { json: list(ITEMS) }) });
   await page.goto("/app/products?tab=inventory");
-  await page.getByLabel("Demo scenario").selectOption("live");
+  await goLive(page);
   await expect(page.getByText("Could not load inventory")).toBeVisible();
   fail = false;
   await page.getByRole("button", { name: "Try again" }).click();

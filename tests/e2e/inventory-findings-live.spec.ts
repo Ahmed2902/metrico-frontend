@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
+import { goLive } from "./helpers/live";
 
 const scope = "/v1/stores/store_test_1";
 const ID = (n: number) => `fnd_${String(n).padStart(32, "0")}`;
@@ -42,7 +43,7 @@ async function open(page: Page) {
   FINDINGS.forEach((f, i) => { routes[`GET ${scope}/findings/${f.id}`] = { json: { ...f, evidence: EVIDENCE[i + 1] ?? [], history: [], context: { goals: null, rules: [], seasons: [] } } }; });
   await setupApproved(page, routes as never);
   await page.goto("/app/advisor");
-  await page.getByLabel("Demo scenario").selectOption("live");
+  await goLive(page);
   await expect(page.getByTestId("advisor-live")).toBeVisible();
 }
 
@@ -85,7 +86,7 @@ test("a finding link opens the forecast for that variant and scrolls to a sectio
   const item = { variantId: VARIANT, product: { id: "p1", title: "Linen shirt", status: "ACTIVE" }, variant: { title: "Default Title", displayName: "Linen shirt", sku: "S1" }, supplier: null, planningSources: { leadTimeDays: "STORE", safetyBufferDays: "STORE", supplierName: "NONE" }, unitsLast28: 84, forecast: fc };
   await setupApproved(page, { [`GET ${scope}/inventory`]: { json: inventory }, [`GET ${scope}/inventory/forecast`]: { json: { ...envelope, counts: { total: 1, byState: { FORECAST: 1 }, byStatus: { REORDER_NOW: 1 } }, items: [item], pagination: { page: 1, limit: 25, total: 1 }, stored: null } }, [`GET ${scope}/inventory/forecast/${VARIANT}`]: { json: { ...envelope, item, history: { note: "n", days: [] } } } });
   await page.goto(`/app/products?tab=inventory&forecast=${VARIANT}`);
-  await page.getByLabel("Demo scenario").selectOption("live");
+  await goLive(page);
   await expect(page.getByTestId("forecast-drawer")).toBeVisible();
   await expect(page.getByTestId("forecast-drawer")).toContainText("Linen shirt");
   await expect(page.getByTestId("before-restock-alert")).toBeVisible();

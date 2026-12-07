@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
+import { goLive } from "./helpers/live";
 
 const scope = "/v1/stores/store_test_1";
 const ORDER = "A variant setting beats its product setting, which beats the store default. Each field is resolved on its own.";
@@ -14,7 +15,7 @@ const demandList = { contractVersion: "1", range: { from: "2026-09-07", to: "202
 async function open(page: Page, routes: Record<string, unknown> = {}) {
   await setupApproved(page, { [`GET ${scope}/inventory`]: { json: inventoryList }, [`GET ${scope}/inventory/demand`]: { json: demandList }, [`GET ${scope}/inventory/planning`]: { json: planning() }, [`GET ${scope}/inventory/planning/history`]: { json: { total: 0, page: 1, limit: 10, items: [] } }, ...(routes as Record<string, never>) });
   await page.goto("/app/products?tab=inventory");
-  await page.getByLabel("Demo scenario").selectOption("live");
+  await goLive(page);
   await expect(page.getByTestId("planning-live")).toBeVisible();
 }
 
@@ -126,7 +127,7 @@ test("a failed load shows the server's message with a retry", async ({ page }) =
   let fail = true;
   await setupApproved(page, { [`GET ${scope}/inventory`]: { json: inventoryList }, [`GET ${scope}/inventory/demand`]: { json: demandList }, [`GET ${scope}/inventory/planning`]: () => (fail ? { status: 500, json: { message: "Could not read planning", code: "INTERNAL" } } : { json: planning() }) });
   await page.goto("/app/products?tab=inventory");
-  await page.getByLabel("Demo scenario").selectOption("live");
+  await goLive(page);
   await expect(page.getByText("Could not load lead times")).toBeVisible();
   fail = false;
   await page.getByRole("button", { name: "Try again" }).last().click();

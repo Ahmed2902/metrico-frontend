@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
+import { goLive } from "./helpers/live";
 
 const scope = "/v1/stores/store_test_1";
 const ORDER = "11111111-2222-3333-4444-555555555555";
@@ -9,7 +10,7 @@ const connected = (items: unknown[], over: Record<string, unknown> = {}) => ({ c
 async function openDelivery(page: Page, answer: () => { status?: number; json: unknown }) {
   await setupApproved(page, { [`GET ${scope}/shipments/health`]: answer, [`GET ${scope}/pixel/orders/${ORDER}/attribution`]: { json: { orderId: ORDER, source: "METRICO_FIRST_PARTY", state: "NOT_RECORDED", current: null, versions: [], providerReported: { included: false, note: "n" }, notes: [] } } });
   await page.goto("/app/orders");
-  await page.getByLabel("Demo scenario").selectOption("live");
+  await goLive(page);
   await page.goto("/app/orders?tab=delivery");
 }
 
@@ -68,7 +69,7 @@ async function openShipping(page: Page, s = setting(), sum = summary()) {
   await setupApproved(page, { [`GET ${scope}/costs/shipping/setting`]: { json: s }, [`GET ${scope}/costs/shipping/summary`]: { json: sum } });
   await page.goto("/app/settings?tab=shipping");
   await expect(page.getByTestId("preview-data-badge")).toBeVisible();
-  await page.getByLabel("Demo scenario", { exact: true }).selectOption("live");
+  await goLive(page);
   await expect(page.getByTestId("shipping-live")).toBeVisible();
   await expect(page.getByTestId("preview-data-badge")).toHaveCount(0);
 }
@@ -103,7 +104,7 @@ test("a failed shipping load shows the server's message with a retry", async ({ 
   let fail = true;
   await setupApproved(page, { [`GET ${scope}/costs/shipping/setting`]: () => (fail ? { status: 500, json: { message: "Could not read shipping", code: "INTERNAL" } } : { json: setting() }), [`GET ${scope}/costs/shipping/summary`]: { json: summary() } });
   await page.goto("/app/settings?tab=shipping");
-  await page.getByLabel("Demo scenario", { exact: true }).selectOption("live");
+  await goLive(page);
   await expect(page.getByText("Could not load shipping cost")).toBeVisible();
   fail = false;
   await page.getByRole("button", { name: "Try again" }).click();

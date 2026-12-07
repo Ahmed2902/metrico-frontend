@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
+import { goLive } from "./helpers/live";
 
 const scope = "/v1/stores/store_test_1";
 const fatigueOf = (state: string, reason: string | null = null, changes: Record<string, number | null> = {}) => ({ state, reason, changes: { frequency: null, ctr: null, cpa: null, roas: null, ...changes }, magnitude: 0.3 });
@@ -30,7 +31,7 @@ async function openCreatives(page: Page, answer: (url: URL) => { status?: number
   });
   await page.goto("/app/ads?tab=creatives");
   await expect(page.getByTestId("preview-data-badge").first()).toBeVisible();
-  await page.getByLabel("Demo scenario").selectOption("live");
+  await goLive(page);
   await expect(page.getByTestId("top-creatives-live")).toBeVisible();
 }
 

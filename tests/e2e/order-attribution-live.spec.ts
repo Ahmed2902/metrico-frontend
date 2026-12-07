@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
+import { goLive } from "./helpers/live";
 
 const scope = "/v1/stores/store_test_1";
 const ORDER = "6f9619ff-8b86-4d11-b42d-00c04fc964ff";
@@ -16,7 +17,7 @@ const providerReported = { included: false, note: "Ad platforms report their own
 async function openOrder(page: Page, answer: () => { status?: number; json: unknown }) {
   await setupApproved(page, { [`GET ${scope}/pixel/orders/${ORDER}/attribution`]: answer });
   await page.goto("/app/orders");
-  await page.getByLabel("Demo scenario").selectOption("live");
+  await goLive(page);
   await page.goto(`/app/orders?orderId=${ORDER}`);
 }
 
