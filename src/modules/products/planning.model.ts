@@ -43,3 +43,10 @@ export function describeValues(v: Record<string, unknown> | null): string {
   return parts.length ? parts.join(" · ") : "nothing set";
 }
 export const historyScope = (h: Pick<PlanningHistoryItem, "scope">) => (h.scope === "STORE" ? "Store default" : h.scope === "PRODUCT" ? "Product" : "Variant");
+
+/** Days of cover after which stock counts as slow-moving: a whole number from 1 to 730. */
+export function parseSlowDays(raw: string): DaysCheck {
+  const t = raw.trim();
+  if (!/^\d+$/.test(t) || Number(t) < 1) return { ok: false, error: "Slow-moving threshold must be a whole number of days from 1 to 730." };
+  return Number(t) > 730 ? { ok: false, error: "Slow-moving threshold must be 730 days or fewer." } : { ok: true, value: Number(t) };
+}

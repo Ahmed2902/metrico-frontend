@@ -7,7 +7,7 @@ import { api } from "@/shared/lib/api";
 export type PlanningSource = "VARIANT" | "PRODUCT" | "STORE" | "NONE";
 export type Resolved<T> = { value: T; source: PlanningSource; merchantConfirmed: boolean };
 export type ResolvedPlanning = { leadTimeDays: Resolved<number>; safetyBufferDays: Resolved<number>; supplierName: Resolved<string | null>; coverDays: number };
-export type PlanningDefaults = { leadTimeDays: number; safetyBufferDays: number; supplierName: string | null; lowStockThreshold: number; merchantConfirmed: boolean; reviewedAt: string | null };
+export type PlanningDefaults = { leadTimeDays: number; safetyBufferDays: number; supplierName: string | null; lowStockThreshold: number; /** AHM-200. Older servers do not send it. */ slowMovingDays?: number; merchantConfirmed: boolean; reviewedAt: string | null };
 export type PlanningOverride = {
   id: string; scope: "PRODUCT" | "VARIANT"; productId: string | null; variantId: string | null; productTitle: string | null; variantTitle: string | null;
   leadTimeDays: number | null; safetyBufferDays: number | null; supplierName: string | null; updatedAt: string;
@@ -17,7 +17,7 @@ export type VariantPlanning = { variantId: string; productId: string; productTit
 export type PlanningHistoryItem = { id?: string; scope: "STORE" | "PRODUCT" | "VARIANT"; productId: string | null; variantId: string | null; before: Record<string, unknown> | null; after: Record<string, unknown> | null; changedByUserId: string | null; changedAt: string };
 export type PlanningHistory = { total: number; page: number; limit: number; items: PlanningHistoryItem[] };
 export type OverrideResult = { override: { leadTimeDays: number | null; safetyBufferDays: number | null; supplierName: string | null } | null; changed: boolean; cleared: boolean };
-export type StoreDefaultsInput = { restockLeadTimeDays: number; lowStockThreshold: number; safetyBufferDays?: number; supplierName?: string | null };
+export type StoreDefaultsInput = { restockLeadTimeDays: number; lowStockThreshold: number; safetyBufferDays?: number; supplierName?: string | null; slowMovingDays?: number };
 /** A change to one product or variant. A field left out is unchanged; null follows the next level up. */
 export type OverrideInput = ({ productId: string; variantId?: undefined } | { variantId: string; productId?: undefined }) & { leadTimeDays?: number | null; safetyBufferDays?: number | null; supplierName?: string | null };
 

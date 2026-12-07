@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Badge, Button, Card, DataTable, EmptyState } from "@/shared/design-system";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { getPlanning, getPlanningHistory, getVariantPlanning, removeOverride, saveOverride, saveStoreDefaults, type PlanningHistory, type PlanningSettings, type Resolved, type VariantPlanning as VariantPlan } from "../planning.api";
-import { SOURCE_LABEL, daysText, describeValues, historyScope, overrideSummary, parseDays, parseOptionalDays, parseSupplier } from "../planning.model";
+import { SOURCE_LABEL, daysText, describeValues, historyScope, overrideSummary, parseDays, parseOptionalDays, parseSlowDays, parseSupplier } from "../planning.model";
 
 type Notice = { tone: "success" | "danger"; text: string } | null;
 const errText = (e: unknown, fallback: string) => ((e as { status?: number }).status === 403 ? "Only owners and admins can change this." : e instanceof Error && e.message ? e.message : fallback);
@@ -27,7 +27,7 @@ export function PlanningSettingsCard({ storeId, canEdit, timeZone }: { storeId: 
     <Card title="Lead time, safety buffer and supplier">
       <div className="mx-stack" data-testid="planning-live">
         <p className="mx-note" style={{ margin: 0 }}>{data.resolutionOrder}</p>
-        <DefaultsForm key={`${data.defaults.leadTimeDays}-${data.defaults.safetyBufferDays}-${data.defaults.supplierName}-${data.defaults.lowStockThreshold}-${data.defaults.merchantConfirmed}`} storeId={storeId} d={data.defaults} canEdit={canEdit} onSaved={reload} />
+        <DefaultsForm key={`${data.defaults.slowMovingDays ?? "x"}-${data.defaults.leadTimeDays}-${data.defaults.safetyBufferDays}-${data.defaults.supplierName}-${data.defaults.lowStockThreshold}-${data.defaults.merchantConfirmed}`} storeId={storeId} d={data.defaults} canEdit={canEdit} onSaved={reload} />
         <Overrides storeId={storeId} items={data.overrides} canEdit={canEdit} onChanged={reload} timeZone={timeZone} />
         <History storeId={storeId} timeZone={timeZone} version={attempt} />
       </div>
@@ -40,6 +40,7 @@ function DefaultsForm({ storeId, d, canEdit, onSaved }: { storeId: string; d: Pl
   const [buffer, setBuffer] = useState(String(d.safetyBufferDays));
   const [supplier, setSupplier] = useState(d.supplierName ?? "");
   const [threshold, setThreshold] = useState(String(d.lowStockThreshold));
+  const [slow, setSlow] = useState(d.slowMovingDays === undefined ? "" : String(d.slowMovingDays));
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
@@ -49,12 +50,13 @@ function DefaultsForm({ storeId, d, canEdit, onSaved }: { storeId: string; d: Pl
     e.preventDefault();
     const l = parseDays(lead, "Lead time"), b = parseDays(buffer, "Safety buffer"), s = parseSupplier(supplier);
     const t = /^\d+$/.test(threshold.trim()) && Number(threshold) <= 1_000_000 ? Number(threshold) : null;
-    const errs = [l.ok ? null : l.error, b.ok ? null : b.error, s.ok ? null : s.error, t === null ? "Low-stock threshold must be a whole number of units from 0 to 1,000,000." : null].filter((x): x is string => x !== null);
+    const sl = d.slowMovingDays === undefined ? null : parseSlowDays(slow);
+    const errs = [l.ok ? null : l.error, b.ok ? null : b.error, s.ok ? null : s.error, sl && !sl.ok ? sl.error : null, t === null ? "Low-stock threshold must be a whole number of units from 0 to 1,000,000." : null].filter((x): x is string => x !== null);
     setErrors(errs);
     if (errs.length || !l.ok || !b.ok || !s.ok || t === null) return;
     setBusy(true); setNotice(null);
     try {
-      await saveStoreDefaults(storeId, { restockLeadTimeDays: l.value, lowStockThreshold: t, safetyBufferDays: b.value, supplierName: s.value });
+      await saveStoreDefaults(storeId, { restockLeadTimeDays: l.value, lowStockThreshold: t, safetyBufferDays: b.value, supplierName: s.value, ...(sl && sl.ok ? { slowMovingDays: sl.value } : {}) });
       setNotice({ tone: "success", text: "Saved. These are now your numbers." });
       onSaved();
     } catch (err) {
@@ -71,6 +73,7 @@ function DefaultsForm({ storeId, d, canEdit, onSaved }: { storeId: string; d: Pl
         <label className="mx-filter-field"><span>Safety buffer (days)</span><input aria-label="Store safety buffer days" inputMode="numeric" value={buffer} onChange={(e) => setBuffer(e.target.value)} disabled={readOnly || busy} /></label>
         <label className="mx-filter-field"><span>Default supplier</span><input aria-label="Default supplier" value={supplier} maxLength={120} onChange={(e) => setSupplier(e.target.value)} disabled={readOnly || busy} placeholder="Optional" /></label>
         <label className="mx-filter-field"><span>Low-stock threshold (units)</span><input aria-label="Low-stock threshold" inputMode="numeric" value={threshold} onChange={(e) => setThreshold(e.target.value)} disabled={readOnly || busy} /></label>
+        {d.slowMovingDays !== undefined ? <label className="mx-filter-field"><span>Slow-moving after (days of cover)</span><input aria-label="Slow-moving days" inputMode="numeric" value={slow} onChange={(e) => setSlow(e.target.value)} disabled={readOnly || busy} /></label> : null}
       </div>
       <p className="mx-note" style={{ margin: 0 }}>Reorder cover = lead time plus safety buffer: {Number.isFinite(Number(lead) + Number(buffer)) ? daysText(Number(lead) + Number(buffer)) : "Unknown"} of sales.</p>
       {errors.length ? <ul className="mx-plain" role="alert" data-testid="planning-errors">{errors.map((e) => <li key={e}>{e}</li>)}</ul> : null}
