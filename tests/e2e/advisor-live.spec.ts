@@ -27,7 +27,7 @@ const evidence = [
   { key: "changes.ctr", label: "Ctr change", value: -0.12, unit: "RATIO", state: "KNOWN", source: "Meta (provider-reported)" },
 ];
 
-function feedApi(opts: { courier?: "none" | "bosta"; prompt?: boolean; findings?: Record<string, unknown>[]; forbidDismissPrompt?: boolean } = {}) {
+function feedApi(opts: { courier?: "none" | "bosta"; prompt?: boolean; findings?: Record<string, unknown>[]; forbidDismissPrompt?: boolean; neverGenerated?: boolean } = {}) {
   const findings = opts.findings ?? [
     base(1, { rank: { impactScore: 0.6, boost: 0.25, score: 0.85, reasons: [{ code: "ROAS_BELOW_TARGET", message: "ROAS 1.4 is below your target of 2.5.", boost: 0.25 }] } }),
     base(2, { area: "PRODUCTS", severity: "MEDIUM", title: "Linen shirt is running low", why: "Stock covers 4 days of sales.", impact: { amount: 1800, currency: "EGP", state: "KNOWN", score: 0.4 }, rank: { impactScore: 0.4, boost: 0, score: 0.4, reasons: [] } }),
@@ -48,7 +48,7 @@ function feedApi(opts: { courier?: "none" | "bosta"; prompt?: boolean; findings?
       const counts = Object.fromEntries(["NEW", "SEEN", "DONE", "DISMISSED", "SNOOZED", "RESOLVED"].map((s) => [s, inArea.filter((f) => eff(f) === s).length]));
       const items: unknown[] = shown.map(summary);
       if (opts.courier !== "bosta" && state.promptOpen) items.push({ kind: "COURIER_PROMPT", id: "courier-prompt", title: "Connect a courier to see delivery findings", why: "Delivery findings need your courier shipment data. Connect a courier to see them here.", dismissible: true });
-      return { json: { page: 1, pageSize: 20, total: items.length, items, counts, courierMode: opts.courier ?? "none", context: { goals: { targetMarginPercent: null, targetCostPerOrder: null, targetRoas: 2.5, monthlyRevenueTarget: null }, rules: [], seasons: [] } } };
+      return { json: { page: 1, pageSize: 20, total: shown.length, items, counts, generation: { status: opts.neverGenerated ? "PENDING" : "SUCCEEDED", lastSucceededAt: opts.neverGenerated ? null : "2026-12-06T02:00:00Z" }, courierMode: opts.courier ?? "none", context: { goals: { targetMarginPercent: null, targetCostPerOrder: null, targetRoas: 2.5, monthlyRevenueTarget: null }, rules: [], seasons: [] } } };
     },
     [`POST ${scope}/findings/courier-prompt/dismiss`]: () => (opts.forbidDismissPrompt ? { status: 403, json: { message: "Forbidden", code: "FORBIDDEN" } } : ((state.promptOpen = false), { json: { dismissed: true } })),
   };
@@ -195,4 +195,20 @@ test("the demo Advisor is unchanged without the live switch", async ({ page }) =
   await expect(page.getByTestId("advisor-screen")).toBeVisible();
   await expect(page.getByTestId("preview-data-badge")).toBeVisible();
   await expect(page.getByTestId("advisor-live")).toHaveCount(0);
+});
+
+test("with no findings and no courier the Advisor says nothing needs attention, with the courier prompt as a small note and no item count", async ({ page }) => {
+  await openAdvisor(page, feedApi({ findings: [] }));
+  await expect(page.getByText("Nothing needs attention")).toBeVisible();
+  await expect(page.getByText("No items", { exact: true })).toBeVisible();
+  await expect(page.getByText("1 item")).toHaveCount(0);
+  const note = page.getByTestId("courier-prompt");
+  await expect(note).toContainText("Connect a courier");
+  await expect(note.getByRole("link", { name: "Connect a courier" })).toBeVisible();
+});
+
+test("before the first generation finishes the Advisor says it is checking, never all clear", async ({ page }) => {
+  await openAdvisor(page, feedApi({ findings: [], neverGenerated: true }));
+  await expect(page.getByText("Checking your store")).toBeVisible();
+  await expect(page.getByText("Nothing needs attention")).toHaveCount(0);
 });
