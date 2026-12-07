@@ -80,7 +80,7 @@ export function DemoDataWorkspace({ children }: { children: ReactNode }) {
   const scope = `${store?.id ?? "none"}:${mode}`;
   return (
     <>
-      {store ? (
+      {store && (mode === "demo" || params.get("demo") === "1") ? (
         <section
           className="demo-data-toolbar compact-data-mode"
           aria-label="Analytics data mode"

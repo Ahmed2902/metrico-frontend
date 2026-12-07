@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Badge, BarList, Button, Card, ChannelChip, DataTable, EmptyState, PerformanceChart, StackedBar, type Column } from "@/shared/design-system";
+import { Badge, BarList, Button, Card, ChannelChip, ChannelMark, DataTable, EmptyState, PerformanceChart, ScoreRing, StackedBar, type Column } from "@/shared/design-system";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { getDeliveryHealth, type DeliveryHealth, type ProviderFilter, type ProviderHealth } from "../delivery-health.api";
@@ -39,11 +39,71 @@ export function LiveEventDelivery({ storeId, timeZone }: { storeId: string; time
       {error ? <EmptyState title="Could not load event delivery" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !data ? <EmptyState title="Loading…" /> : (
         <>
           <p className="mx-note" data-testid="delivery-not-attribution" style={{ margin: 0 }}>Real data: Metrico&apos;s own delivery records. <strong>Delivery is not attribution.</strong> A platform accepting a purchase is not proof it matched a person or credited an ad.</p>
+          <div className="mx-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))" }} data-testid="delivery-summary">
+            {data.providers.map((p) => <SummaryCard key={p.provider} p={p} />)}
+          </div>
+          <DailyPurchases d={data} timeZone={timeZone} />
+          <h2 className="mx-section-title" style={{ margin: 0 }}>Details by platform</h2>
           {data.providers.map((p) => <ProviderCard key={p.provider} p={p} d={data} timeZone={timeZone} />)}
           <ul className="mx-plain" aria-label="About these numbers">{data.notes.map((n) => <li key={n} className="mx-note">{n}</li>)}</ul>
         </>
       )}
     </div>
+  );
+}
+
+/** The same at-a-glance card the demo shows: platform, state, how much was accepted, and how many orders have no event. */
+function SummaryCard({ p }: { p: ProviderHealth }) {
+  const state = STATE_LABEL[p.state];
+  const c = p.purchases, g = p.purchaseGap;
+  const sent = c.accepted + c.failed;
+  const live = isLive(p.state);
+  return (
+    <section className="mx-ai-card" aria-label={`${p.displayLabel} summary`} data-platform={p.provider} data-state={p.state}>
+      <div className="mx-platform-head">
+        <ChannelMark channel={CHANNEL_KEY[p.provider]} size={30} />
+        <div className="mx-finding-head"><h3>{p.displayLabel}</h3><Badge tone={state.tone}>{state.text}</Badge></div>
+        {live && sent > 0 ? <ScoreRing value={Math.round((c.accepted / sent) * 100)} label="accepted" tone={c.accepted / sent >= 0.97 ? "success" : "warning"} size={76} /> : null}
+      </div>
+      <p className="mx-note">{state.explain}</p>
+      {live ? (
+        <>
+          <dl className="mx-finding-meta">
+            <div><dt>Sent</dt><dd>{count(sent)}</dd></div>
+            <div><dt>Accepted</dt><dd>{count(c.accepted)}</dd></div>
+            <div><dt>Failed</dt><dd>{count(c.failed)}</dd></div>
+          </dl>
+          <dl className="mx-finding-meta">
+            <div><dt>Shopify orders</dt><dd>{g.state === "UNKNOWN" ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : count(g.shopifyOrders)}</dd></div>
+            <div><dt>Orders without an event</dt><dd>{g.state === "UNKNOWN" ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : rateText(g.unexplainedGapRate)}</dd></div>
+            <div><dt>{p.match.label}</dt><dd>{p.match.state === "KNOWN" ? "See details" : <span className="mx-unknown" data-value-state="unknown">Unknown</span>}</dd></div>
+          </dl>
+        </>
+      ) : null}
+    </section>
+  );
+}
+
+/** Purchase events per day for every platform that has a daily series, with the same platform tabs as the demo. */
+function DailyPurchases({ d, timeZone }: { d: DeliveryHealth; timeZone: string }) {
+  const series = d.providers.map((p) => ({ p, days: p.series.filter((s) => s.eventName === "PURCHASE") })).filter((x) => x.days.length >= 2);
+  if (series.length === 0) return null;
+  const dates = [...new Set(series.flatMap((x) => x.days.map((s) => s.date)))].sort();
+  const at = (days: ProviderHealth["series"], date: string) => days.find((s) => s.date === date);
+  return (
+    <Card title="Purchase events sent per day">
+      <PerformanceChart
+        title="Daily"
+        dates={dates}
+        labels={dates.map((x) => formatStoreDate(x, timeZone, { month: "short", day: "numeric" }))}
+        longLabels={dates.map((x) => formatStoreDate(x, timeZone, { weekday: "short", month: "short", day: "numeric" }))}
+        metrics={series.map(({ p, days }) => {
+          const sent = days.reduce((n, s) => n + s.accepted + s.failed, 0);
+          const failed = days.reduce((n, s) => n + s.failed, 0);
+          return { key: p.provider, label: p.displayLabel, color: CHANNEL_COLOR[p.provider], values: dates.map((x) => { const s = at(days, x); return s ? s.accepted + s.failed : 0; }), format: (n: number) => `${Math.round(n)} events`, headline: `${count(sent)} events`, note: `${count(sent - failed)} accepted · ${count(failed)} failed in this period` };
+        })}
+      />
+    </Card>
   );
 }
 

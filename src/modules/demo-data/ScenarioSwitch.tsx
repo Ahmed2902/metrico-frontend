@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useSession } from "@/modules/session/SessionProvider";
 import { SCENARIOS, type Scenario } from "./types";
 import { useDataSource, useDemoScenario } from "./scenario";
@@ -9,7 +10,10 @@ export function ScenarioSwitch({ live = false }: { live?: boolean } = {}) {
   const { store } = useSession();
   const [scenario, setScenario] = useDemoScenario(store?.id);
   const [source, setSource] = useDataSource(store?.id);
+  const params = useSearchParams();
   const value = live && source === "live" ? "live" : scenario;
+  // A merchant looking at their real store does not need a switch to a demo store. It stays for demos (?demo=1) and while a demo store is showing.
+  if (live && source === "live" && params.get("demo") !== "1") return null;
   const change = (next: string) => {
     if (next === "live") { setSource("live"); return; }
     setSource("demo");
