@@ -1,11 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Badge, BarList, Button, Card, ChannelChip, DataTable, EmptyState, type Column } from "@/shared/design-system";
+import { Badge, Button, Card, ChannelChip, EmptyState } from "@/shared/design-system";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
-import { getAttribution, type Attribution, type AttributionSource } from "../storefront.api";
-import { STATE_HELP, STATE_LABEL, adChannel, count, money, orUnknown, pathText, percent, rateText } from "../storefront.model";
+import { getAttribution, type Attribution } from "../storefront.api";
+import { AttributionView } from "./TrackingViews";
+import { liveAttribution } from "../tracking-views.model";
+import { STATE_HELP, STATE_LABEL, count, money, orUnknown, percent, rateText } from "../storefront.model";
 
 const CH = { META: "meta", TIKTOK: "tiktok", GOOGLE_ADS: "google", GOOGLE: "google" } as Record<string, "meta" | "tiktok" | "google">;
 const CRED = { KNOWN: ["success", "Known"], PARTIAL: ["warning", "At least"], UNKNOWN: ["neutral", "Unknown"] } as const;
@@ -29,14 +30,9 @@ export function LiveAttribution({ storeId }: { storeId: string }) {
   if (error) return <EmptyState title="Could not load attribution" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} />;
   if (!data) return <EmptyState title="Loading…" />;
   const fp = data.firstParty, cur = data.currency;
-  const sourceCols: Column<AttributionSource>[] = [
-    { key: "s", header: "Source", render: (r) => { const ch = adChannel(r); return ch ? <ChannelChip channel={ch}>{r.label}</ChannelChip> : r.label; } },
-    { key: "o", header: "Orders", align: "end", render: (r) => count(r.orders) },
-    { key: "r", header: "Revenue", align: "end", render: (r) => money(r.revenue, cur) },
-    { key: "sh", header: "Share of orders", align: "end", render: (r) => rateText(r.share) },
-  ];
   return (
     <div className="mx-stack" data-testid="attribution-live">
+      <AttributionView m={liveAttribution(data)} />
       <section className="mx-stack" aria-label={fp.label} data-testid="first-party">
         <h3 className="mx-section-title" style={{ margin: 0 }}>{fp.label}</h3>
         <p className="mx-note" style={{ margin: 0 }}><strong>{fp.model.name}.</strong> {fp.model.note}</p>
@@ -53,29 +49,6 @@ export function LiveAttribution({ storeId }: { storeId: string }) {
               <li key={k}><strong>{STATE_LABEL[k]}: {count(fp.states[k])}</strong> <span className="mx-note">{STATE_HELP[k]}</span></li>
             ))}
           </ul>
-        </Card>
-        <Card title="Orders by first-party source" padded={false}>
-          {fp.sources.length ? <DataTable caption="Orders by first-party source" rows={fp.sources} rowKey={(r) => r.key} columns={sourceCols} /> : <EmptyState title="No attributed orders yet" description="Orders appear here once the pixel has seen the visit that led to them." />}
-        </Card>
-        {fp.sources.length ? (
-          <Card title="Share of orders">
-            <BarList ariaLabel="Share of orders by first-party source" max={1} items={fp.sources.map((r) => ({ key: r.key, label: r.label, value: r.share ?? 0, display: rateText(r.share), sub: `${count(r.orders)} orders`, color: "var(--mx-chart-3)" }))} />
-          </Card>
-        ) : null}
-        <Card title="Paths to purchase" padded={fp.paths.state === "AVAILABLE" && fp.paths.items.length > 0 ? false : true}>
-          {fp.paths.state === "PLAN_REQUIRED" ? (
-            <div className="mx-stack" data-testid="paths-plan-required">
-              <p style={{ margin: 0 }}><Badge tone="info">{fp.paths.requiredPlan} plan</Badge> Paths to purchase need the {fp.paths.requiredPlan} plan.</p>
-              <p className="mx-note" style={{ margin: 0 }}>Your orders and sources above are not affected.</p>
-              <Link className="mx-card-link" href="/app/settings">See plans</Link>
-            </div>
-          ) : fp.paths.items.length === 0 ? <EmptyState title="No paths yet" description="Paths appear once orders have more than one recorded visit." /> : (
-            <DataTable caption="Paths to purchase" rows={fp.paths.items} rowKey={(r) => r.path} columns={[
-              { key: "p", header: "Path", render: (r) => pathText(r.steps) },
-              { key: "o", header: "Orders", align: "end", render: (r) => count(r.orders) },
-              { key: "r", header: "Revenue", align: "end", render: (r) => money(r.revenue, cur) },
-            ]} />
-          )}
         </Card>
       </section>
 

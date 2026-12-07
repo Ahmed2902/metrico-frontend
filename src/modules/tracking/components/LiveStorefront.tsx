@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Badge, BarList, Button, Card, ChannelChip, DataTable, Drawer, EmptyState, PerformanceChart, type Column } from "@/shared/design-system";
+import { Badge, Button, Card, ChannelChip, DataTable, Drawer, EmptyState, PerformanceChart, type Column } from "@/shared/design-system";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { getFunnel, getSession, getSessions, type Funnel, type SessionDetail, type SessionList, type SessionSummary } from "../storefront.api";
-import { adChannel, count, duration, flagText, funnelSteps, percent, rateText, reached } from "../storefront.model";
+import { FunnelVisual } from "./TrackingViews";
+import { liveFunnelVisual } from "../tracking-views.model";
+import { adChannel, count, duration, flagText, rateText, reached } from "../storefront.model";
 
 const PAGE_SIZE = 20;
 
@@ -50,8 +52,6 @@ export function LiveStorefront({ storeId, timeZone, sessionId, onSession }: { st
 
 function FunnelView({ f, timeZone }: { f: Funnel; timeZone: string }) {
   const t = f.totals;
-  const steps = funnelSteps(t, t.rates);
-  const top = Math.max(1, t.sessions);
   const p = f.purchases;
   const sourceCols: Column<Funnel["bySource"][number]>[] = [
     { key: "s", header: "Source", render: (r) => <Source s={{ ...r }} /> },
@@ -74,13 +74,8 @@ function FunnelView({ f, timeZone }: { f: Funnel; timeZone: string }) {
   ];
   return (
     <>
+      <FunnelVisual m={liveFunnelVisual(f)} />
       <div className="mx-grid mx-grid-2">
-        <Card title="Where shoppers drop off">
-          <BarList
-            ariaLabel="Storefront funnel from sessions to orders"
-            items={steps.map((s, i) => ({ key: s.key, label: s.label, value: s.value, display: count(s.value), sub: i === 0 ? undefined : `${s.rate === null ? "Unknown" : percent(s.rate)} of the step before · ${percent(s.value / top)} of sessions`, color: i === steps.length - 1 ? "var(--mx-chart-3)" : "var(--mx-chart-1)" }))}
-          />
-        </Card>
         <Card title="Rates">
           <dl className="mx-finding-meta" data-testid="funnel-rates">
             <div><dt>Product view to cart</dt><dd>{rateText(t.rates.viewToCart)}</dd></div>
@@ -125,9 +120,6 @@ function FunnelView({ f, timeZone }: { f: Funnel; timeZone: string }) {
       <Card title="By day" padded={false}><DataTable caption="Storefront funnel by day" rows={f.byDay} rowKey={(r) => r.date} columns={dayCols} /></Card>
       <Card title="By source" padded={false}>
         <DataTable caption="Storefront funnel by source" rows={f.bySource} rowKey={(r) => r.key} columns={sourceCols} />
-      </Card>
-      <Card title="By device">
-        <p style={{ margin: 0 }} data-testid="device-not-captured"><Badge tone="neutral">Not captured</Badge> {f.byDevice.reason}</p>
       </Card>
     </>
   );
