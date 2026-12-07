@@ -4,7 +4,7 @@ import { useId, type ReactNode } from "react";
 import { PreviewDataBadge, Value } from "./ValueStates";
 import { describeValue, type ValueState } from "./value-state";
 import { RestrictedState, RestrictedValue } from "./Restricted";
-import { RESTRICTED_TEXT, moneyAllowed } from "@/shared/lib/money-access";
+import { RESTRICTED_TEXT, isMoneyLabel, moneyAllowed } from "@/shared/lib/money-access";
 
 export function DsPageHeader({ title, description, actions, preview = false }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; preview?: boolean }) {
   return (
@@ -38,7 +38,7 @@ export function Card({ title, actions, children, padded = true, money = false }:
 
 export function KpiTile<T extends number | string = number>({ label, state, format, hint, delta, href, spark, sparkColor }: { label: string; /** Daily values behind the number; drawn as a small trend line. */ spark?: number[]; sparkColor?: string; state: ValueState<T>; format?: (value: T) => string; hint?: ReactNode; delta?: { text: string; direction: "up" | "down" | "flat"; /** Neither direction is good or bad (for example ad spend). */ neutral?: boolean }; href?: string }) {
   // A money figure the role may not see: the label and a plain state, with no trend, change or hint that would give the number away.
-  if (describeValue(state, format).text === RESTRICTED_TEXT) return <div className="mx-kpi" data-restricted="true"><span className="mx-kpi-label">{label}</span><strong className="mx-kpi-value"><RestrictedValue /></strong></div>;
+  if (describeValue(state, format).text === RESTRICTED_TEXT || (!moneyAllowed() && isMoneyLabel(label))) return <div className="mx-kpi" data-restricted="true"><span className="mx-kpi-label">{label}</span><strong className="mx-kpi-value"><RestrictedValue /></strong></div>;
   const body = (
     <>
       <span className="mx-kpi-label">{label}</span>
@@ -58,6 +58,8 @@ export type Column<Row> = { key: string; header: string; align?: "start" | "end"
 
 export function DataTable<Row>({ columns, rows, rowKey, caption, empty }: { columns: Column<Row>[]; rows: Row[]; rowKey: (row: Row) => string; caption: string; empty?: ReactNode }) {
   if (rows.length === 0 && empty) return <>{empty}</>;
+  // A role that may not see money gets the plain state in every money column, whatever the server sent (a null is not shown as Unknown or 0).
+  const hideMoney = !moneyAllowed();
   return (
     <div className="mx-table-wrap">
       <table className="mx-table">
@@ -67,7 +69,7 @@ export function DataTable<Row>({ columns, rows, rowKey, caption, empty }: { colu
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={rowKey(row)}>{columns.map((c) => <td key={c.key} data-align={c.align ?? "start"}>{c.render(row)}</td>)}</tr>
+            <tr key={rowKey(row)}>{columns.map((c) => <td key={c.key} data-align={c.align ?? "start"}>{hideMoney && isMoneyLabel(c.header) ? <RestrictedValue /> : c.render(row)}</td>)}</tr>
           ))}
         </tbody>
       </table>

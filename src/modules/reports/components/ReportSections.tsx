@@ -1,5 +1,6 @@
 "use client";
 
+import { moneyAllowed } from "@/shared/lib/money-access";
 import { MoneyGate } from "@/shared/components/MoneyGate";
 import { Badge, BarList, DataTable, KpiTile } from "@/shared/design-system";
 import type { BusinessPerformance } from "@/modules/business-performance/business-performance.api";
@@ -28,7 +29,8 @@ export function ReportSections({ content, missing }: { content: ReportContent; m
       {status.map((s) => (
         <section key={s.name} aria-label={sectionLabel(s.name)} data-testid={`section-${s.name}`} data-present={s.present}>
           <h3 className="mx-section-title">{sectionLabel(s.name)}</h3>
-          {!s.present ? <p style={{ margin: 0 }} data-testid={`not-included-${s.name}`}><Badge tone="warning">Not included</Badge> {s.reason ?? "This section is not in the report."} <span className="mx-note">It is not shown as 0.</span></p>
+          {s.name === "commerce" && !s.present && !moneyAllowed() ? <MoneyGate title="Money" what="Revenue, orders and the revenue by state for the period."><span /></MoneyGate>
+            : !s.present ? <p style={{ margin: 0 }} data-testid={`not-included-${s.name}`}><Badge tone="warning">Not included</Badge> {s.reason ?? "This section is not in the report."} <span className="mx-note">It is not shown as 0.</span></p>
             : s.name === "commerce" ? <MoneyGate title="Money" what="Revenue, orders and the revenue by state for the period."><Commerce data={content.commerce as BusinessPerformance} /></MoneyGate>
             : s.name === "fulfilment" ? <Fulfilment data={content.fulfilment as DeliveryOverview["shopify"]} />
             : s.name === "courierOutcomes" ? <Courier data={content.courierOutcomes as DeliveryOverview["courier"]} />

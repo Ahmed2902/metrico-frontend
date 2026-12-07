@@ -271,3 +271,11 @@ test("a network failure is not blamed on the link and can be retried", async ({ 
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByTestId("public-title")).toBeVisible();
 });
+
+test("for a viewer the stored money section (null from the server) reads Not available for your role, not Not included", async ({ page }) => {
+  await open(page, { [`GET ${scope}/reports/${R1}`]: { json: snapshot(R1, { content: { commerce: null, fulfilment, dataQuality: dq }, missing: [] }) }, [`GET ${scope}/report-links`]: { json: { links: [] } } }, "VIEWER", `/app/reports?reportId=${R1}`);
+  const p = page.getByTestId("section-commerce");
+  await expect(p).toContainText("Not available for your role");
+  await expect(p).not.toContainText("Not included");
+  await expect(page.getByTestId("fulfilment-section")).toBeVisible();
+});

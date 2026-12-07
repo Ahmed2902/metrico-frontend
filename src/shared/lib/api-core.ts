@@ -1,3 +1,4 @@
+import { MONEY_ROUTE, RESTRICTED_TEXT, markMoneyRestricted } from "./money-access";
 import { apiRequestUrl } from "./api-url";
 
 export class ApiRequestError extends Error {
@@ -56,13 +57,17 @@ export async function sendRequest<T>(
   }
   if (!response) throw new Error("Metrico API is temporarily unavailable. Please retry.");
 
+  // The server marks every answer it had to strip money from. From then on the screens treat money as not available.
+  if (response.headers.get("X-Metrico-Money-Restricted") === "1") markMoneyRestricted();
   if (response.status === 204) return undefined as T;
 
   const body = await response.json().catch(() => null) as (T & ErrorPayload) | ErrorPayload | null;
   if (!response.ok) {
     const nested = typeof body?.error === "object" && body.error !== null ? body.error : undefined;
     const message = body?.message ?? nested?.message ?? (typeof body?.error === "string" ? body.error : undefined) ?? `Request failed (${response.status})`;
-    const error = new ApiRequestError(message, response.status, body?.code ?? nested?.code, body?.details ?? nested?.details);
+    // A 403 on a money route for a role that may not see money is not a failure: it reads as one plain state.
+    const restricted = response.status === 403 && MONEY_ROUTE.test(path.split("#")[0] ?? path);
+    const error = new ApiRequestError(restricted ? RESTRICTED_TEXT : message, response.status, restricted ? "MONEY_RESTRICTED" : (body?.code ?? nested?.code), body?.details ?? nested?.details);
     error.shopifySessionRetry = response.headers.get('X-Shopify-Retry-Invalid-Session-Request') === '1';
     throw error;
   }

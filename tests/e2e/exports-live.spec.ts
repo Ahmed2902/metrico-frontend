@@ -149,3 +149,15 @@ test("a viewer is not offered exports", async ({ page }) => {
   await expect(page.getByTestId("orders-live")).toBeVisible();
   await expect(page.getByTestId("export-buttons")).toHaveCount(0);
 });
+
+test("for a viewer the order list shows money columns as Not available for your role, even when the server sends null", async ({ page }) => {
+  await setupApproved(page, { [`GET ${scope}/integrations/shopify/orders`]: { json: list([order("o1", "#1042", { currentTotalAmount: null, refundedAmount: null }), order("o2", "#1043", { currentTotalAmount: null })], 2) }, "GET /v1/stores": { json: { stores: [{ ...testStore, role: "VIEWER" }] } } } as never);
+  await page.goto("/app/orders");
+  await goLive(page);
+  const table = page.getByRole("table").first();
+  await expect(page.getByTestId("orders-live")).toBeVisible();
+  const row = table.getByRole("row", { name: /#1042/ });
+  await expect(row).toContainText("Not available for your role");
+  await expect(row).not.toContainText("Unknown");
+  await expect(row).toContainText("#1042");
+});

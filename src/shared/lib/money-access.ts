@@ -7,8 +7,17 @@ export const RESTRICTED_TEXT = "Not available for your role";
 export const RESTRICTED_WHY = "Your role cannot see money figures such as revenue, costs, profit, ad spend and stock value. Ask an owner or admin to change your role if you need them.";
 
 let allowed = true;
+// The server says so itself (header X-Metrico-Money-Restricted: 1) even when the role is one this screen does not recognise. Once seen it stays until the page reloads.
+let serverRestricted = false;
 export const setMoneyAllowed = (value: boolean) => { allowed = value; };
-export const moneyAllowed = () => allowed;
+export const markMoneyRestricted = () => { serverRestricted = true; };
+export const moneyAllowed = () => allowed && !serverRestricted;
+
+/** Routes the server refuses outright (403) for a role that may not see money. */
+export const MONEY_ROUTE = /\/v1\/stores\/[^/]+\/(?:business-performance|ads|creatives|geo|advertising\/reconciliation|costs|inventory\/valuation)(?:[/?]|$)/;
+/** A table column or tile that holds money, recognised by its label. For a role that may not see money, null and zero alike read as not available, never as Unknown or 0. */
+export const MONEY_LABEL = /\b(revenue|sales|profit|contribution|spend|cost|costs|margin|aov|fee|fees|value|valuation|roas|price|amount|refund|refunded|discount|tax|budget|cash|cod|cpc|cpa|cpm|ltv|total|income|payout|worth)\b/i;
+export const isMoneyLabel = (label: string) => MONEY_LABEL.test(label);
 
 /** Wraps a money formatter: it returns the restricted text instead of an amount while money is not allowed. */
 export function guardMoney<F extends (...args: never[]) => string>(format: F): F {

@@ -122,3 +122,17 @@ test('a money figure the role may not see reads as one plain state, never 0 and 
   } finally { access.setMoneyAllowed(true); }
   assert.equal(fmt(120), 'EGP 120');
 });
+
+test('money columns and tiles are recognised by their label', () => {
+  const access = load('src/shared/lib/money-access.ts');
+  for (const l of ['Revenue', 'Net revenue, new customers', 'Cost (COGS)', 'Margin', 'Total', 'Ad spend', 'Platform ROAS', 'AOV', 'Stock value', 'Fees', 'Cash to collect']) assert.equal(access.isMoneyLabel(l), true, l);
+  for (const l of ['Orders', 'Sessions', 'Customers', 'Repeat rate', 'Status', 'Delivered orders', 'Units']) assert.equal(access.isMoneyLabel(l), false, l);
+  assert.equal(access.MONEY_ROUTE.test('/v1/stores/s1/business-performance/money'), true);
+  assert.equal(access.MONEY_ROUTE.test('/v1/stores/s1/inventory/valuation?groupBy=product'), true);
+  assert.equal(access.MONEY_ROUTE.test('/v1/stores/s1/orders'), false);
+  assert.equal(access.MONEY_ROUTE.test('/v1/stores/s1/team'), false);
+  access.setMoneyAllowed(true);
+  assert.equal(access.moneyAllowed(), true);
+  access.markMoneyRestricted();
+  assert.equal(access.moneyAllowed(), false);
+});
