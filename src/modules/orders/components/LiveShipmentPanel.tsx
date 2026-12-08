@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 import { Badge, Button, DataTable, EmptyState } from "@/shared/design-system";
 import { formatStoreDate } from "@/shared/lib/store-time";
+import { useSession } from "@/modules/session/SessionProvider";
+import { can } from "@/modules/team/roles";
+import { ShipmentLinkEditor } from "@/modules/couriers/ShipmentLinkEditor";
 import { getShipmentDetail, type ShipmentDetail } from "../order-detail.api";
 import { label, money } from "../order-detail.model";
 
@@ -15,6 +18,9 @@ export function LiveShipmentPanel({ storeId, shipmentId, timeZone, onOpenOrder, 
   const [d, setD] = useState<ShipmentDetail | null>(null);
   const [error, setError] = useState<{ message: string; missing: boolean } | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [notice, setNotice] = useState<string | null>(null);
+  const { store } = useSession();
+  const canManage = can(store?.role, "manageConnections");
   useEffect(() => {
     let cancelled = false;
     setD(null); setError(null);
@@ -73,6 +79,8 @@ export function LiveShipmentPanel({ storeId, shipmentId, timeZone, onOpenOrder, 
         {d.replacedBy ? <p style={{ margin: 0 }}>Replaced by a newer shipment. <button type="button" className="mx-link-button" onClick={() => onOpenShipment(d.replacedBy!)}>Open it</button></p> : null}
         {d.replaces.length ? <ul className="mx-plain" aria-label="Replaces">{d.replaces.map((r) => <li key={r.id}>Replaces <button type="button" className="mx-link-button" onClick={() => onOpenShipment(r.id)}>{r.trackingNumber ?? r.id.slice(0, 8)}</button> <span className="mx-note">{label(r.status)}</span></li>)}</ul> : null}
         <p className="mx-note" style={{ margin: 0 }}>Receiver name, phone and address are not stored.</p>
+        {notice ? <p className="mx-note" role="status" data-testid="shipment-link-notice">{notice}</p> : null}
+        {canManage ? <ShipmentLinkEditor storeId={storeId} shipmentId={shipmentId} linked={!!d.linkedOrder} linkedOrderName={d.linkedOrder?.name} timeZone={timeZone} onChanged={(m) => { setNotice(m); setAttempt((n) => n + 1); }} /> : <p className="mx-note" style={{ margin: 0 }}>Only owners and admins can link or unlink a shipment.</p>}
       </section>
 
       <section className="mx-order-section" aria-label="Status history" data-testid="shipment-history">
