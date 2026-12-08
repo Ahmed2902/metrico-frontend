@@ -7,6 +7,14 @@ export type BostaStatusValue = "NOT_CONNECTED" | "ACTIVE" | "REAUTH_REQUIRED" | 
 export type BostaWebhook = { url: string; headerName: string };
 export type BostaWebhookSecret = BostaWebhook & { headerValue: string };
 
+/* Past shipments (backend AHM-207): POST /history-import { months? 1..36 } reads a few pages and returns { historyImport }; GET /status carries the same
+   progress. Bosta's list route is unconfirmed until a real key is used (AHM-204), so UNSUPPORTED is a real outcome and is never shown as complete. */
+export type HistoryImportStatus = "RUNNING" | "PAUSED" | "COMPLETED" | "UNSUPPORTED" | "FAILED" | "STOPPED";
+export type BostaHistoryImport = {
+  kind: "HISTORY" | "GAP"; status: HistoryImportStatus; from: string; to: string; imported: number; skipped: number; pages: number;
+  startedAt: string; completedAt: string | null; pausedUntil: string | null; pauseReason: "BUDGET" | "PROVIDER" | null;
+};
+
 export type BostaStatus = {
   connected: boolean;
   status: BostaStatusValue;
@@ -15,6 +23,8 @@ export type BostaStatus = {
   connectedAt: string | null;
   lastSyncedAt: string | null;
   webhook: BostaWebhook | null;
+  /** Null until an import has started. Absent on a server that does not have it yet. */
+  historyImport?: BostaHistoryImport | null;
 };
 
 export type BostaConnectResult = { connected: boolean; status: BostaStatusValue; verification: "VERIFIED" | "UNVERIFIED"; webhook: BostaWebhookSecret };
@@ -45,4 +55,12 @@ export function syncBosta(storeId: string) {
 
 export function disconnectBosta(storeId: string) {
   return api<{ disconnected: true }>(`${base(storeId)}/disconnect`, { method: "POST" });
+}
+
+export function startBostaHistoryImport(storeId: string, months?: number) {
+  return api<{ historyImport: BostaHistoryImport }>(`${base(storeId)}/history-import`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(months === undefined ? {} : { months }),
+  });
 }
