@@ -9,7 +9,7 @@ import { useDataSource } from "@/modules/demo-data/scenario";
 import { LiveDataQuality } from "./LiveDataQuality";
 import { LiveReportLibrary } from "./LiveReportLibrary";
 import { LiveReportSchedules } from "./LiveReportSchedules";
-import { canEditBrain } from "@/modules/settings/business-brain.api";
+import { can } from "@/modules/team/roles";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import type { DataQualityGap, ReportItem, SavedView, ScheduleRow } from "@/modules/demo-data/types";
 import { nextSend } from "@/modules/demo-data/reports";
@@ -103,7 +103,7 @@ export function ReportsHubScreen() {
         tabs={[
           {
             id: "library", label: "Library",
-            content: dataSource === "live" && store?.id ? <LiveReportLibrary key={store.id} storeId={store.id} canManage={canEditBrain(store.role)} timeZone={timeZone} /> : !library.data ? <EmptyState title="Loading…" /> : (
+            content: dataSource === "live" && store?.id ? <LiveReportLibrary key={store.id} storeId={store.id} canCreate={can(store.role, "createReports")} canShare={can(store.role, "shareReports")} timeZone={timeZone} /> : !library.data ? <EmptyState title="Loading…" /> : (
               <Card title="Saved reports" padded={false}>
                 <ul className="mx-report-grid">
                   {library.data.map((r) => (
@@ -170,7 +170,7 @@ export function ReportsHubScreen() {
           },
           {
             id: "scheduled", label: "Scheduled",
-            content: dataSource === "live" && store?.id ? <LiveReportSchedules key={store.id} storeId={store.id} canManage={canEditBrain(store.role)} timeZone={timeZone} /> : (
+            content: dataSource === "live" && store?.id ? <LiveReportSchedules key={store.id} storeId={store.id} canManage={can(store.role, "shareReports")} timeZone={timeZone} /> : (
               <div className="mx-stack">
                 <Card title="Scheduled reports" actions={<Button variant="primary" onClick={() => setEditing("new")}>New schedule</Button>} padded={false}>
                   {allSchedules.length === 0 ? <EmptyState title="No schedules" /> : (

@@ -10,7 +10,7 @@ import { ReportSections } from "./ReportSections";
 import { ReportSharePanel } from "./ReportSharePanel";
 
 /* One stored report. It never changes: a correction is a new version, and every version stays readable. Anything that was left out says why. */
-export function ReportDetailPanel({ storeId, reportId, canManage, timeZone, onOpen }: { storeId: string; reportId: string; canManage: boolean; timeZone: string; onOpen: (id: string) => void }) {
+export function ReportDetailPanel({ storeId, reportId, canCreate, canShare, timeZone, onOpen }: { storeId: string; reportId: string; canCreate: boolean; canShare: boolean; timeZone: string; onOpen: (id: string) => void }) {
   const [d, setD] = useState<Snapshot | null>(null);
   const [error, setError] = useState<{ message: string; missing: boolean } | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -87,7 +87,7 @@ export function ReportDetailPanel({ storeId, reportId, canManage, timeZone, onOp
         <ul className="mx-plain">{[...d.versions].reverse().map((v) => (
           <li key={v.id} data-version={v.version}>{v.id === d.id ? <strong>{versionText(v)}</strong> : <button type="button" className="mx-link-button" onClick={() => onOpen(v.id)}>{versionText(v)}</button>} <span className="mx-note">made {formatStoreDate(v.createdAt, timeZone, { month: "short", day: "numeric", year: "numeric" })}{v.id === d.versions[d.versions.length - 1]!.id ? " · latest" : ""}</span></li>
         ))}</ul>
-        {canManage && d.isLatest ? (
+        {canCreate && d.isLatest ? (
           <div className="mx-stack" data-testid="report-correct">
             <label className="mx-filter-field"><span>Make a corrected version, because…</span><input aria-label="Correction reason" value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} placeholder="For example: product costs were added" /></label>
             <div><Button onClick={() => void correct()} disabled={busy !== null}>{busy === "correct" ? "Making it…" : "Create correction"}</Button></div>
@@ -97,7 +97,7 @@ export function ReportDetailPanel({ storeId, reportId, canManage, timeZone, onOp
         {latest ? <p style={{ margin: 0 }}><button type="button" className="mx-link-button" onClick={() => onOpen(latest)}>Open the latest version</button></p> : null}
       </section>
 
-      <ReportSharePanel key={d.id} storeId={storeId} reportId={d.id} canManage={canManage} timeZone={timeZone} />
+      <ReportSharePanel key={d.id} storeId={storeId} reportId={d.id} canManage={canShare} timeZone={timeZone} />
       {notice ? <p role={notice.tone === "danger" ? "alert" : "status"} data-tone={notice.tone} className="mx-note" style={{ margin: 0 }} data-testid="report-notice">{notice.text}</p> : null}
     </div>
   );

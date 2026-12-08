@@ -19,6 +19,7 @@ import { LiveShippingTab } from "./LiveShippingTab";
 import { CostsTab } from "./CostsTab";
 import { ShippingTab } from "./ShippingTab";
 import { BillingTab, TeamTab } from "./TeamBillingTabs";
+import { LiveTeamTab } from "@/modules/team/LiveTeamTab";
 
 export const SETTINGS_TABS = [
   { id: "general", label: "General" },
@@ -66,6 +67,15 @@ function DemoTabs({ tab }: { tab: Exclude<TabId, "general"> }) {
       <div className="mx-stack" data-testid="settings-shipping">
         <div className="mx-row"><ScenarioSwitch live /></div>
         <LiveShippingTab key={store.id} storeId={store.id} timeZone={store.ianaTimezone ?? "UTC"} />
+      </div>
+    );
+  }
+  // The team is real: members, seats and invitations come from the store.
+  if (tab === "team" && source === "live" && store?.id) {
+    return (
+      <div className="mx-stack" data-testid="settings-team">
+        <div className="mx-row"><ScenarioSwitch live /></div>
+        <LiveTeamTab key={store.id} storeId={store.id} role={store.role} userId={user?.id} timeZone={store.ianaTimezone ?? "UTC"} />
       </div>
     );
   }

@@ -4,7 +4,7 @@ export type ConnectionStatus =
   | "DISCONNECTED"
   | "UNINSTALLED";
 
-export type StoreRole = "OWNER" | "ADMIN" | "MEMBER" | string;
+export type StoreRole = "OWNER" | "ADMIN" | "ANALYST" | "VIEWER" | string;
 
 export type StoreSummary = {
   id: string;
