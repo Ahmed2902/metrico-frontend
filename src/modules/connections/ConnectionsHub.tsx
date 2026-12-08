@@ -123,9 +123,9 @@ function DemoAiConnections({ endpoint, requestId }: { endpoint: string; requestI
     <div className="mx-stack" data-testid="ai-connections">
       <h2 className="mx-section-title" style={{ margin: 0 }}>Connect your AI assistant</h2>
       <McpConnections endpoint={endpoint} />
-      <McpConsent initialRequestId={requestId} />
+      {requestId ? <p className="mx-note" role="status" data-testid="demo-consent-note" style={{ margin: 0 }}>An AI client is waiting for approval, but you are looking at demo data. Choose Real data in the header to review it.</p> : null}
       <Card title="Set up your AI client">
-        <div className="mx-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))" }}>
+        <div className="mx-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(300px, 100%), 1fr))" }}>
           {aiClientSetups(endpoint).map((c) => (
             <section key={c.id} className="mx-ai-card" aria-label={c.name} data-client={c.id}>
               <h3>{c.name}</h3>
@@ -157,6 +157,19 @@ function DemoAiConnections({ endpoint, requestId }: { endpoint: string; requestI
 export function ConnectionsHub({ oauthReturn, endpoint, requestId }: { oauthReturn: IntegrationsOAuthReturn; endpoint: string; requestId: string }) {
   const params = useSearchParams();
   const tab = params.get("tab") === "ai" ? "ai" : "sources";
+  const { store } = useSession();
+  const [dataSource] = useDataSource(store?.id);
+  const demo = dataSource === "demo";
+  if (tab === "sources" && demo) {
+    return (
+      <div className="feature-page merchant-page workspace-page connections-page">
+        <PageHeader title="Connections" eyebrow="Store setup" description="Your store, advertising accounts and AI clients." />
+        <TabNav tab="sources" />
+        <p className="mx-note" role="status" data-testid="connections-demo-note" style={{ margin: 0 }}>You are looking at demo data, so your real connections are not shown and cannot be changed. Choose Real data in the header to connect or change a source.</p>
+        <SourceStatus />
+      </div>
+    );
+  }
   if (tab === "sources") return <IntegrationsWorkspace oauthReturn={oauthReturn} tabs={<TabNav tab="sources" />} extra={<><BostaConnectionCard /><SourceStatus /></>} />;
   return (
     <div className="feature-page merchant-page workspace-page connections-page">

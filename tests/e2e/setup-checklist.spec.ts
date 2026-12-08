@@ -7,7 +7,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
   test(`Home shows a half-finished setup checklist for ${scenario}`, async ({ page }) => {
     await setupApproved(page, {});
     await page.goto("/app/overview");
-    await page.getByLabel("Demo scenario").selectOption(scenario);
+    await page.getByLabel("Data shown").selectOption(scenario);
     const home = page.getByTestId("home-screen");
     await expect(home.getByTestId("preview-data-badge")).toBeVisible();
     const card = home.getByTestId("setup-checklist");
@@ -37,7 +37,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
 test("Setup checklist: skip, undo, collapse, and hide once complete", async ({ page }) => {
   await setupApproved(page, {});
   await page.goto("/app/overview");
-  await page.getByLabel("Demo scenario").selectOption("bosta");
+  await page.getByLabel("Data shown").selectOption("bosta");
   const card = page.getByTestId("setup-checklist");
   const progress = card.getByRole("progressbar", { name: "Setup progress" });
   await page.getByRole("button", { name: "Show checklist" }).click();
