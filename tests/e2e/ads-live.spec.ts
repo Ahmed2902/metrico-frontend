@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
+import { goLive } from "./helpers/live";
 
 const scope = "/v1/stores/store_test_1";
 const label = (provider: string) => ({ META: { provider, label: "Meta", displayLabel: "Meta", beta: false }, TIKTOK: { provider, label: "TikTok", displayLabel: "TikTok", beta: false }, GOOGLE_ADS: { provider, label: "Google Ads", displayLabel: "Google Ads (Beta)", beta: true } })[provider as "META"];
@@ -51,7 +52,7 @@ async function openAds(page: Page, routes: Record<string, unknown> = {}, tab = "
   });
   await page.goto(`/app/ads${tab}`);
   await expect(page.getByTestId("preview-data-badge").first()).toBeVisible();
-  await page.getByLabel("Demo scenario").selectOption("live");
+  await goLive(page);
   await expect(page.getByTestId("preview-data-badge")).toHaveCount(0);
 }
 

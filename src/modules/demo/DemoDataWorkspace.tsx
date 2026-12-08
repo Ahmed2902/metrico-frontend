@@ -2,8 +2,7 @@
 import { useSyncExternalStore, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "@/modules/session/SessionProvider";
-import { useApiResource } from "@/shared/hooks/useApiResource";
-import { api, clearApiClientReadState } from "@/shared/lib/api";
+import { clearApiClientReadState } from "@/shared/lib/api";
 import {
   dataMode,
   saveDataMode,
@@ -12,13 +11,6 @@ import {
 } from "./demo-mode";
 import { DemoDataContext } from "./DemoDataContext";
 import "./demo-data.css";
-
-type Availability = {
-  available: boolean;
-  hasLiveCampaigns: boolean;
-  productCount: number;
-  reason: string | null;
-};
 
 export function DemoDataWorkspace({ children }: { children: ReactNode }) {
   const { store } = useSession();
@@ -34,10 +26,6 @@ export function DemoDataWorkspace({ children }: { children: ReactNode }) {
     /^\/app\/(?:integrations|billing|testing|developer|activity|mappings|ads\/mappings|settings(?!\/data-quality))/.test(
       pathname,
     );
-  const availability = useApiResource(
-    store ? `demo-availability:${store.id}` : null,
-    () => api<Availability>(`/v1/stores/${store!.id}/demo`),
-  );
   function changeMode(next: DataMode) {
     if (!store || mode === next) return;
     clearApiClientReadState();
@@ -80,37 +68,15 @@ export function DemoDataWorkspace({ children }: { children: ReactNode }) {
   const scope = `${store?.id ?? "none"}:${mode}`;
   return (
     <>
-      {store ? (
+      {/* The bar is only for demo data. Real data is the default and has no bar. */}
+      {store && mode === "demo" ? (
         <section
           className="demo-data-toolbar compact-data-mode"
           aria-label="Analytics data mode"
         >
-          <span>
-            {mode === "demo"
-              ? "Demo · Simulated, read-only · 60 days of history"
-              : "Live store data"}
-          </span>
+          <span>Demo · Simulated, read-only · 60 days of history</span>
           <div role="group" aria-label="Data source">
-            <button
-              type="button"
-              className={mode === "live" ? "active" : ""}
-              aria-pressed={mode === "live"}
-              onClick={() => changeMode("live")}
-            >
-              Live Data
-            </button>
-            <button
-              type="button"
-              className={mode === "demo" ? "active" : ""}
-              aria-pressed={mode === "demo"}
-              disabled={
-                mode !== "demo" &&
-                (!availability.data?.available || operational)
-              }
-              onClick={() => changeMode("demo")}
-            >
-              Demo Data
-            </button>
+            <button type="button" onClick={() => changeMode("live")}>Back to live data</button>
           </div>
         </section>
       ) : null}

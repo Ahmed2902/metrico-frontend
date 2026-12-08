@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
+import { goLive } from "./helpers/live";
 import { unifiedHome } from "./helpers/home-fixture";
 
 const scope = "/v1/stores/store_test_1";
@@ -35,7 +36,7 @@ async function openProducts(page: Page, response: () => { status?: number; json:
   });
   await page.goto("/app/products");
   await expect(page.getByTestId("preview-data-badge")).toBeVisible();
-  await page.getByLabel("Demo scenario").selectOption("live");
+  await goLive(page);
   if (opts.panel !== false) await expect(page.getByTestId("product-ads-live")).toBeVisible();
 }
 

@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Request } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
+import { goLive } from "./helpers/live";
 import { testStore } from "./helpers/mock-api";
 
 const scope = "/v1/stores/store_test_1";
@@ -72,7 +73,7 @@ async function openAdvisor(page: Page, api: ReturnType<typeof feedApi>, role = "
   await setupApproved(page, { ...api.overrides, "GET /v1/stores": { json: { stores: [{ ...testStore, role }] } } });
   await page.goto("/app/advisor");
   await expect(page.getByTestId("preview-data-badge")).toBeVisible();
-  await page.getByLabel("Demo scenario").selectOption("live");
+  await goLive(page);
   await expect(page.getByTestId("advisor-live")).toBeVisible();
   await expect(page.getByTestId("preview-data-badge")).toHaveCount(0);
 }

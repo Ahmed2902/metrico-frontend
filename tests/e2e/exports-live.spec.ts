@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
+import { goLive } from "./helpers/live";
 
 const scope = "/v1/stores/store_test_1";
 const order = (id: string, name: string, over: Record<string, unknown> = {}) => ({
@@ -12,7 +13,7 @@ const list = (items: unknown[], total = items.length) => ({ items, page: 1, limi
 async function open(page: Page, urls: string[] = [], items = [order("o1", "#1042"), order("o2", "#1043", { isTest: true, displayFinancialStatus: "PARTIALLY_REFUNDED", currentQuantity: 2, refundCount: 1, refundedAmount: "300.00" }), order("o3", "#1044", { currentTotalAmount: null })], total = 1230) {
   await setupApproved(page, { [`GET ${scope}/integrations/shopify/orders`]: (r: { url(): string }) => { urls.push(r.url()); return { json: list(items, total) }; } } as never);
   await page.goto("/app/orders");
-  await page.getByLabel("Demo scenario").selectOption("live");
+  await goLive(page);
   await expect(page.getByTestId("orders-live")).toBeVisible();
 }
 const fileRoute = (page: Page, pattern: string, handler: (url: URL) => { status?: number; body: string | Buffer; headers?: Record<string, string>; json?: unknown; delay?: number }, seen: string[] = []) =>
@@ -110,7 +111,7 @@ test("a failed orders load shows the server's message with a retry", async ({ pa
   let fail = true;
   await setupApproved(page, { [`GET ${scope}/integrations/shopify/orders`]: () => (fail ? { status: 500, json: { message: "Could not read orders", code: "INTERNAL" } } : { json: list([order("o1", "#1042")]) }) } as never);
   await page.goto("/app/orders");
-  await page.getByLabel("Demo scenario").selectOption("live");
+  await goLive(page);
   await expect(page.getByText("Could not load orders")).toBeVisible();
   fail = false;
   await page.getByTestId("orders-live").getByRole("button", { name: "Try again" }).click();
@@ -120,7 +121,7 @@ test("a failed orders load shows the server's message with a retry", async ({ pa
 test("Products has an export card that sends its own filters", async ({ page }) => {
   await setupApproved(page, {});
   await page.goto("/app/products");
-  await page.getByLabel("Demo scenario").selectOption("live");
+  await goLive(page);
   const seen: string[] = [];
   await fileRoute(page, "**/exports/products**", () => ({ body: "x", headers: { "Content-Disposition": 'attachment; filename="products-2026-12-06.csv"', "X-Export-Total": "42" } }), seen);
   await page.getByLabel("Export search").fill("shirt");

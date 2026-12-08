@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
+import { goLive } from "./helpers/live";
 
 const scope = "/v1/stores/store_test_1";
 const cov = (over: Record<string, unknown> = {}) => ({ unitCoverage: 0.75, unitsKnownCost: 150, unitsUnknownCost: 50, variantsStockUnknown: 2, ...over });
@@ -27,7 +28,7 @@ const inventoryList = { contractVersion: "1", summary: { variants: 0, byState: {
 async function open(page: Page, routes: Record<string, unknown> = {}) {
   await setupApproved(page, { [`GET ${scope}/inventory`]: { json: inventoryList }, [`GET ${scope}/inventory/valuation`]: { json: response(ITEMS) }, [`GET ${scope}/inventory/planning`]: { json: planningResp }, ...(routes as Record<string, never>) });
   await page.goto("/app/products?tab=inventory");
-  await page.getByLabel("Demo scenario").selectOption("live");
+  await goLive(page);
   await expect(page.getByTestId("valuation-live")).toBeVisible();
 }
 

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
+import { goLive } from "./helpers/live";
 import { testStore } from "./helpers/mock-api";
 
 const scope = "/v1/stores/store_test_1";
@@ -37,7 +38,7 @@ async function openBrain(page: Page, api: ReturnType<typeof brainApi>, role = "O
   await setupApproved(page, { ...api.overrides, "GET /v1/stores": { json: { stores: [{ ...testStore, role }] } } });
   await page.goto("/app/settings?tab=brain");
   await expect(page.getByTestId("preview-data-badge")).toBeVisible();
-  await page.getByLabel("Demo scenario", { exact: true }).selectOption("live");
+  await goLive(page);
   await expect(page.getByTestId("brain-live")).toBeVisible();
   await expect(page.getByTestId("preview-data-badge")).toHaveCount(0);
 }

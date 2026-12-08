@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
+import { goLive } from "./helpers/live";
 
 const scope = "/v1/stores/store_test_1";
 const sum = (amount: number | null, knownAmount: number, known: number, total: number) => ({ amount, knownAmount, state: amount !== null ? "KNOWN" : known === 0 ? "UNKNOWN" : "PARTIAL", coverage: { known, total } });
@@ -39,7 +40,7 @@ async function openCustomers(page: Page, response: () => { status?: number; json
   await setupApproved(page, { [`GET ${scope}/customers`]: (request) => { urls.push(request.url()); return response(); } });
   await page.goto("/app/customers");
   await expect(page.getByTestId("preview-data-badge")).toBeVisible();
-  await page.getByLabel("Demo scenario").selectOption("live");
+  await goLive(page);
   await expect(page.getByTestId("customers-live")).toBeVisible();
   await expect(page.getByTestId("preview-data-badge")).toHaveCount(0);
 }

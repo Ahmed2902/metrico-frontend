@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
+import { goLive } from "./helpers/live";
 
 const scope = "/v1/stores/store_test_1";
 const cell = (over: Record<string, unknown> = {}) => ({ accepted: 0, failed: 0, failedByReason: {}, inFlight: 0, skipped: 0, skippedByReason: {}, late: 0, overdue: 0, finished: 0, acceptanceRate: null, failureRate: null, deduplicated: { state: "UNKNOWN", count: null, reason: "Metrico sends each event once per destination and no platform reports a duplicate count back." }, ...over });
@@ -25,7 +26,7 @@ async function openTracking(page: Page, answer: (url: URL) => { status?: number;
   await setupApproved(page, { [`GET ${scope}/event-delivery`]: (request) => { urls.push(request.url()); return answer(new URL(request.url())); } });
   await page.goto("/app/tracking");
   await expect(page.getByTestId("preview-data-badge").first()).toBeVisible();
-  await page.getByLabel("Demo scenario").selectOption("live");
+  await goLive(page);
   await expect(page.getByTestId("event-delivery-live")).toBeVisible();
   await expect(page.getByTestId("preview-data-badge")).toHaveCount(0);
 }

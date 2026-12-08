@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
+import { goLive } from "./helpers/live";
 
 const scope = "/v1/stores/store_test_1";
 const rate = (value: number | null, of: number, state = value === null ? "NO_FINAL_ORDERS" : "AVAILABLE") => ({ state, value, of });
@@ -26,7 +27,7 @@ const health = { checkedAt: "2026-12-06T09:00:00.000Z", courierConnected: false,
 async function openDelivery(page: Page, answer: () => { status?: number; json: unknown }) {
   await setupApproved(page, { [`GET ${scope}/delivery/overview`]: answer, [`GET ${scope}/shipments/health`]: { json: health } });
   await page.goto("/app/orders");
-  await page.getByLabel("Demo scenario").selectOption("live");
+  await goLive(page);
   await page.goto("/app/orders?tab=delivery");
   await expect(page.getByTestId("delivery-live")).toBeVisible();
 }
@@ -90,7 +91,7 @@ test("a failed delivery load shows the server's message with a retry", async ({ 
   let fail = true;
   await setupApproved(page, { [`GET ${scope}/delivery/overview`]: () => (fail ? { status: 500, json: { message: "Could not read delivery", code: "INTERNAL" } } : { json: overview(false) }), [`GET ${scope}/shipments/health`]: { json: health } });
   await page.goto("/app/orders");
-  await page.getByLabel("Demo scenario").selectOption("live");
+  await goLive(page);
   await page.goto("/app/orders?tab=delivery");
   await expect(page.getByText("Could not load delivery")).toBeVisible();
   fail = false;
@@ -118,7 +119,7 @@ async function openDq(page: Page, answer: () => { status?: number; json: unknown
   await setupApproved(page, { [`GET ${scope}/data-quality`]: (r: { url(): string }) => { urls.push(r.url()); return answer(); } });
   await page.goto("/app/reports?tab=quality");
   await expect(page.getByTestId("preview-data-badge").first()).toBeVisible();
-  await page.getByLabel("Demo scenario").selectOption("live");
+  await goLive(page);
   if (opts.panel === false) return;
   await expect(page.getByTestId("data-quality-live")).toBeVisible();
   await expect(page.getByTestId("preview-data-badge")).toHaveCount(0);

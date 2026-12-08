@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
+import { goLive } from "./helpers/live";
 
 const scope = "/v1/stores/store_test_1";
 const ORDER = "11111111-2222-3333-4444-555555555555";
@@ -39,7 +40,7 @@ const shipment = (over: Record<string, unknown> = {}) => ({
 async function openOrder(page: Page, d: unknown = detail(), extra: Record<string, unknown> = {}) {
   await setupApproved(page, { [`GET ${scope}/orders/${ORDER}/detail`]: { json: d }, [`GET ${scope}/pixel/orders/${ORDER}/attribution`]: { json: attribution }, [`GET ${scope}/shipments/sh1`]: { json: shipment() }, ...(extra as Record<string, never>) });
   await page.goto("/app/orders");
-  await page.getByLabel("Demo scenario").selectOption("live");
+  await goLive(page);
   await page.goto(`/app/orders?orderId=${ORDER}`);
   await expect(page.getByTestId("order-panel")).toBeVisible();
 }
@@ -136,7 +137,7 @@ test("a failed order load shows the message with a retry, and the attribution ev
   let fail = true;
   await setupApproved(page, { [`GET ${scope}/orders/${ORDER}/detail`]: () => (fail ? { status: 500, json: { message: "Could not read this order", code: "INTERNAL" } } : { json: detail() }), [`GET ${scope}/pixel/orders/${ORDER}/attribution`]: { json: attribution } });
   await page.goto("/app/orders");
-  await page.getByLabel("Demo scenario").selectOption("live");
+  await goLive(page);
   await page.goto(`/app/orders?orderId=${ORDER}`);
   await expect(page.getByText("Could not load this order")).toBeVisible();
   await expect(page.getByTestId("order-attribution-section")).toBeVisible();
@@ -163,7 +164,7 @@ test("a shipment opens its linked order from the shipment panel", async ({ page 
 test("a courier data-quality shipment link opens that shipment", async ({ page }) => {
   await setupApproved(page, { [`GET ${scope}/shipments/health`]: { json: { checkedAt: "2026-12-06T09:00:00.000Z", courierConnected: true, thresholds: {}, coverage: { note: "n", ordersFrom: "2026-11-01T00:00:00.000Z", ordersChecked: 1, shipmentsChecked: 1, mayBeIncomplete: false }, items: [{ code: "SHIPMENT_STUCK", severity: "WARNING", title: "Shipments stuck in one status", message: "m", count: 1, truncated: false, links: [{ type: "SHIPMENT", id: "sh1", label: "BST-1001", detail: "Out for delivery since Dec 2" }] }] } }, [`GET ${scope}/shipments/sh1`]: { json: shipment() } });
   await page.goto("/app/orders");
-  await page.getByLabel("Demo scenario").selectOption("live");
+  await goLive(page);
   await page.goto("/app/orders?tab=delivery");
   await page.getByTestId("health-link-sh1").click();
   await expect(page.getByTestId("shipment-panel")).toContainText("BST-1001");

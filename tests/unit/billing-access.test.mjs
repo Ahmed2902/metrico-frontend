@@ -61,6 +61,7 @@ test('Essentials can select TikTok tracking after downgrading from a store with 
     '@/shared/components/ui/StatePanel': { StatePanel: () => null },
     '@/shared/lib/format': { formatDateTime: String, formatMoney: String },
     '@/modules/billing/plan-content': { PLAN_FEATURES },
+    './DemoDataCard': { DemoDataCard: () => null },
   });
   const html = renderToStaticMarkup(React.createElement(SettingsScreen));
   assert.ok(html.includes('Use TikTok for Purchase tracking'));

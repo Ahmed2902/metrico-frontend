@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
+import { goLive } from "./helpers/live";
 
 const scope = "/v1/stores/store_test_1";
 const R1 = "r1111111-0000-0000-0000-000000000001", R2 = "r2222222-0000-0000-0000-000000000002";
@@ -14,7 +15,7 @@ const snapshot = (id: string, over: Record<string, unknown> = {}) => ({ ...item(
 async function open(page: Page, routes: Record<string, unknown> = {}, role = "OWNER", path = "/app/reports") {
   await setupApproved(page, { [`GET ${scope}/reports`]: { json: { items: [item(R1)], nextCursor: null } }, "GET /v1/stores": { json: { stores: [{ id: "store_test_1", name: "Test store", currencyCode: "EGP", ianaTimezone: "UTC", role, shopifyConnection: { status: "ACTIVE" } }] } }, ...routes } as never);
   await page.goto("/app/reports");
-  await page.getByLabel("Demo scenario").selectOption("live");
+  await goLive(page);
   await page.goto(path);
   await expect(page.getByTestId("report-library-live")).toBeVisible();
 }
@@ -197,7 +198,7 @@ test("a failed library load shows the server's message with a retry", async ({ p
   let fail = true;
   await setupApproved(page, { [`GET ${scope}/reports`]: () => (fail ? { status: 500, json: { message: "Could not read reports", code: "INTERNAL" } } : { json: { items: [item(R1)], nextCursor: null } }) } as never);
   await page.goto("/app/reports");
-  await page.getByLabel("Demo scenario").selectOption("live");
+  await goLive(page);
   await expect(page.getByText("Could not load reports")).toBeVisible();
   fail = false;
   await page.getByRole("button", { name: "Try again" }).first().click();

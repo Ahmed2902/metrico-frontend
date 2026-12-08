@@ -116,6 +116,8 @@ export async function installApiMock(
   overrides: MockApiOverrides = {},
 ) {
   await page.route("https://cdn.shopify.com/shopifycloud/app-bridge.js", (route) => route.fulfill({ contentType: "application/javascript", body: "/* Shopify SDK is replaced by the deterministic test ID-token bridge. */" }));
+  // Real data is the app default. Existing demo specs start on demo data; specs for real data call goLive().
+  await page.addInitScript((id) => { try { if (!window.sessionStorage.getItem(`metrico:data-source:${id}`)) window.sessionStorage.setItem(`metrico:data-source:${id}`, "demo"); } catch { /* storage blocked */ } }, testStore.id);
   // Older workspace fixtures expressed signed-in state via refresh; adapt those fixtures to Shopify.
   const legacySession = overrides["POST /v1/auth/refresh"];
   const authenticatedFixture = legacySession && (typeof legacySession === "function" || legacySession.status !== 401);

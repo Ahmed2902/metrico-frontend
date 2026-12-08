@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
+import { goLive } from "./helpers/live";
 
 const scope = "/v1/stores/store_test_1";
 const view = (id: string, name: string, over: Record<string, unknown> = {}) => ({ id, name, area: "ORDERS", visibility: "PERSONAL", params: { days: "7" }, query: "days=7", isMine: true, canEdit: true, canChangeVisibility: true, createdAt: "2026-12-01T00:00:00.000Z", updatedAt: "2026-12-01T00:00:00.000Z", ...over });
@@ -27,7 +28,7 @@ async function open(page: Page, api: Api, path = "/app/orders?days=14&compare=no
     });
   }
   await page.goto("/app/orders");
-  await page.getByLabel("Demo scenario").selectOption("live");
+  await goLive(page);
   await page.goto(path);
   await expect(page.getByTestId("saved-views")).toBeVisible();
 }
@@ -127,7 +128,7 @@ test("a failed load shows the server's message with a retry", async ({ page }) =
   let fail = true;
   await setupApproved(page, { [`GET ${scope}/saved-views`]: () => (fail ? { status: 500, json: { message: "Could not read views", code: "INTERNAL" } } : { json: { views: [view("v1", "Last week")] } }) } as never);
   await page.goto("/app/orders");
-  await page.getByLabel("Demo scenario").selectOption("live");
+  await goLive(page);
   await page.getByRole("button", { name: "Saved views" }).click();
   await expect(page.getByTestId("saved-views-panel").getByRole("alert")).toContainText("Could not read views");
   fail = false;

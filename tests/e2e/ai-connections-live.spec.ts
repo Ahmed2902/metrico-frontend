@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
+import { goLive } from "./helpers/live";
 
 const path = "/v1/stores/store_test_1/ai-connections";
 const URL = "https://api.metrico.test/mcp";
@@ -16,7 +17,7 @@ const body = (over: Record<string, unknown> = {}) => ({ mcpUrl: URL, access: { a
 async function open(page: Page, routes: Record<string, unknown> = {}) {
   await setupApproved(page, { [`GET ${path}`]: { json: body() }, ...routes } as never);
   await page.goto("/app/integrations?tab=ai");
-  await page.getByLabel("Demo scenario").selectOption("live");
+  await goLive(page);
   await expect(page.getByTestId("ai-live")).toBeVisible();
 }
 
@@ -115,7 +116,7 @@ test("no connections is an empty state, and a failed load shows the server's mes
   let fail = true;
   await setupApproved(page, { [`GET ${path}`]: () => (fail ? { status: 500, json: { message: "Could not load AI connections", code: "INTERNAL" } } : { json: body({ connections: [] }) }) } as never);
   await page.goto("/app/integrations?tab=ai");
-  await page.getByLabel("Demo scenario").selectOption("live");
+  await goLive(page);
   await expect(page.getByTestId("ai-live-error")).toContainText("Could not load AI connections");
   fail = false;
   await page.getByRole("button", { name: "Try again" }).first().click();

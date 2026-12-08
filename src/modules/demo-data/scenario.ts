@@ -32,13 +32,13 @@ export function useDemoScenario(storeId: string | null | undefined): [Scenario, 
   return [scenario, set];
 }
 
-/* Which data a screen shows: the demo stores (default) or the store's real data, for areas that have a live implementation. */
+/* Which data a screen shows: the store's real data (default) or the demo stores, which are opt-in from Settings and only for demos. */
 export type DataSourceChoice = "demo" | "live";
 const sourceMemory = new Map<string, DataSourceChoice>();
 const sourceKey = (storeId: string | null | undefined) => `metrico:data-source:${storeId ?? "none"}`;
 export function readDataSource(storeId?: string | null): DataSourceChoice {
   try { const raw = window.sessionStorage.getItem(sourceKey(storeId)); if (raw === "live" || raw === "demo") return raw; } catch { /* use memory */ }
-  return sourceMemory.get(sourceKey(storeId)) ?? "demo";
+  return sourceMemory.get(sourceKey(storeId)) ?? "live";
 }
 export function saveDataSource(storeId: string | null | undefined, source: DataSourceChoice) {
   sourceMemory.set(sourceKey(storeId), source);
@@ -46,7 +46,7 @@ export function saveDataSource(storeId: string | null | undefined, source: DataS
   window.dispatchEvent(new Event(EVENT));
 }
 export function useDataSource(storeId: string | null | undefined): [DataSourceChoice, (next: DataSourceChoice) => void] {
-  const source = useSyncExternalStore(subscribe, () => readDataSource(storeId), () => "demo" as DataSourceChoice);
+  const source = useSyncExternalStore(subscribe, () => readDataSource(storeId), () => "live" as DataSourceChoice);
   const set = useCallback((next: DataSourceChoice) => saveDataSource(storeId, next), [storeId]);
   return [source, set];
 }

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
+import { goLive } from "./helpers/live";
 
 const scope = "/v1/stores/store_test_1";
 const stages = (over: Record<string, number> = {}) => ({ sessions: 200, productViewSessions: 120, addToCartSessions: 30, cartViewSessions: 20, checkoutStartedSessions: 12, checkoutCompletedSessions: 8, purchaseSessions: 6, ...over });
@@ -48,7 +49,7 @@ async function open(page: Page, overrides: Record<string, unknown> = {}, tab = "
     ...overrides,
   } as never);
   await page.goto("/app/tracking");
-  await page.getByLabel("Demo scenario").selectOption("live");
+  await goLive(page);
   await page.goto(`/app/tracking?tab=${tab}`);
 }
 

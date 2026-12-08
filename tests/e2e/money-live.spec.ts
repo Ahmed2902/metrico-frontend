@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
+import { goDemo, goLive } from "./helpers/live";
 
 const scope = "/v1/stores/store_test_1";
 const line = (amount: number | null, over: Record<string, unknown> = {}) => ({ amount, knownAmount: amount ?? 0, state: amount === null ? "UNKNOWN" : "KNOWN", coverage: { known: amount === null ? 0 : 5, total: 5 }, sources: [], notes: [], ...over });
@@ -30,7 +31,7 @@ test("Money can show the store's real statement: Unknown stays Unknown with the 
   await page.goto("/app/money");
   const screen = page.getByTestId("money-screen");
   await expect(screen.getByTestId("preview-data-badge")).toBeVisible();
-  await page.getByLabel("Demo scenario").selectOption("live");
+  await goLive(page);
 
   // Real data: the Preview data badge goes, the real numbers come in.
   await expect(screen.getByTestId("preview-data-badge")).toHaveCount(0);
@@ -60,14 +61,14 @@ test("Money can show the store's real statement: Unknown stays Unknown with the 
   expect(requests.some((u) => u.includes("groupBy=week"))).toBe(true);
 
   // Back to a demo store: the demo numbers and the badge return.
-  await page.getByLabel("Demo scenario").selectOption("no-courier");
+  await goDemo(page);
   await expect(screen.getByTestId("preview-data-badge")).toBeVisible();
 });
 
 test("live Money shows the server's error instead of demo numbers when the statement cannot be read", async ({ page }) => {
   await setupApproved(page, { [`GET ${scope}/business-performance/money`]: { status: 404, json: { error: { code: "NOT_FOUND", message: "Not found" } } } });
   await page.goto("/app/money");
-  await page.getByLabel("Demo scenario").selectOption("live");
+  await goLive(page);
   await expect(page.getByText("Could not load Money")).toBeVisible();
   await expect(page.getByTestId("waterfall")).toHaveCount(0);
 });
