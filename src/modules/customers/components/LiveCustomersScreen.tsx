@@ -59,7 +59,7 @@ function Body({ d, measure, setMeasure }: { d: CustomersResponse; measure: Cohor
   const stack = revenueNew.state === "KNOWN" && revenueRet.state === "KNOWN" && revenueNew.amount !== null && revenueRet.amount !== null;
 
   const groupColumns = (title: string, kind: "channel" | "product"): Column<BreakdownGroup>[] => [
-    { key: "l", header: title, render: (g) => (kind === "product" ? <ProductCell title={g.label} /> : ["Meta", "TikTok", "Google"].includes(g.label) ? <ChannelChip channel={g.label.toLowerCase()}>{g.label}</ChannelChip> : g.label) },
+    { key: "l", header: title, render: (g) => (kind === "product" ? <ProductCell productId={g.key} title={g.label} /> : ["Meta", "TikTok", "Google"].includes(g.label) ? <ChannelChip channel={g.label.toLowerCase()}>{g.label}</ChannelChip> : g.label) },
     { key: "c", header: "New customers", align: "end", render: (g) => g.customers },
     { key: "r", header: "Repeat rate", align: "end", render: (g) => (g.repeatRate === null ? "Unknown" : percent(g.repeatRate)) },
     { key: "v", header: "Revenue per customer", align: "end", render: (g) => describePer(g.revenuePerCustomer, cur) },
@@ -193,7 +193,16 @@ function Body({ d, measure, setMeasure }: { d: CustomersResponse; measure: Cohor
             <p className="mx-note mx-cohort-note">The first product is the largest line of the customer’s first order.{d.breakdowns.firstProduct.otherGroups ? ` ${d.breakdowns.firstProduct.otherGroups} smaller products are not listed.` : ""}</p>
           </Card>
         </>
-      ) : null}
+      ) : (
+        // Same sections as the demo store, so the page does not change shape. Each says what it needs, and none shows a made-up number.
+        <>
+          {["Average retention by month since first order", "Monthly cohorts", "By first-order channel", "By first product"].map((title) => (
+            <Card key={title} title={title}>
+              <p className="mx-note" style={{ margin: 0 }} data-testid="needs-identity">Needs customer identity. Metrico cannot tell which orders came from the same customer yet, so this is not drawn rather than guessed.</p>
+            </Card>
+          ))}
+        </>
+      )}
 
       <Card title="How these numbers are worked out">
         <div className="mx-stack">

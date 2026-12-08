@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, EmptyState, KpiTile } from "@/shared/design-system";
+import { Badge, Button, Card, ChannelMark, EmptyState, KpiTile, StackedBar } from "@/shared/design-system";
+import { CH_COLOR } from "@/modules/tracking/tracking-views.model";
 import { getMoneyStatement, type MoneyResponse } from "@/modules/business-performance/money-statement.api";
 import { getSyncHealth, type SyncHealth } from "@/modules/business-performance/business-performance.api";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
@@ -11,6 +12,7 @@ import { CHANNELS, CHANNEL_NAME, STATE_LABEL, amountText, channelAmount, channel
 /* Ad spend by channel next to revenue, with one status row per platform (Connected, Not connected, Stale, Partial, Unsupported, Unknown).
    Spend and freshness come from the server. A platform that is not connected is Not connected, never 0. No return on ad spend is shown here. */
 
+const MARK = { META: "meta", TIKTOK: "tiktok", GOOGLE_ADS: "google" } as const;
 const TONE: Record<PlatformState, "success" | "neutral" | "warning" | "danger" | "info"> = { CONNECTED: "success", NOT_CONNECTED: "neutral", STALE: "warning", PARTIAL: "warning", UNSUPPORTED: "info", UNKNOWN: "neutral" };
 
 function Amount({ amount, currency }: { amount: ChannelAmount; currency: string }) {
@@ -42,6 +44,9 @@ export function LiveMoneyChannels({ storeId }: { storeId: string }) {
   const rows = channelRows(res.total, health, res.dataQuality);
   const allOff = rows.every((r) => r.status.state === "NOT_CONNECTED");
   const total = totalAmount(res.total);
+  const known = rows.filter((r) => r.amount.kind === "number");
+  const knownTotal = known.reduce((n, r) => n + (r.amount.kind === "number" ? r.amount.value : 0), 0);
+  const segments = known.filter((r) => r.amount.kind === "number" && r.amount.value > 0).map((r) => ({ label: r.name, value: (r.amount as { value: number }).value, color: CH_COLOR[MARK[r.provider]] ?? "var(--mx-chart-1)", display: amountText(r.amount, cur) }));
   const label = (from: string, to: string) => (groupBy === "day" ? from : groupBy === "week" ? `Week of ${from}` : groupBy === "month" ? from.slice(0, 7) : `${from} to ${to}`);
 
   return (
@@ -50,16 +55,31 @@ export function LiveMoneyChannels({ storeId }: { storeId: string }) {
         <div className="mx-grid">
           <KpiTile label="Ad spend" state={allOff ? { kind: "unknown" } : total.kind === "number" ? { kind: "number", value: total.value } : { kind: "unknown" }} format={() => amountText(total, cur)} hint={allOff ? "No ad channel is connected" : total.kind === "number" && total.atLeast ? "Some channels are not fully known" : "Added from the channels below"} />
         </div>
-        <ul className="mx-plain" aria-label="Status of each ad platform" data-testid="platform-status">
-          {rows.map((r) => (
-            <li key={r.provider} data-provider={r.provider} data-state={r.status.state}>
-              <strong>{r.name}</strong> <Badge tone={TONE[r.status.state]}>{STATE_LABEL[r.status.state]}</Badge>{" "}
-              <span data-testid={`channel-amount-${r.provider}`}><Amount amount={r.amount} currency={cur} /></span>
-              <div className="mx-note">{r.status.detail}{r.status.state === "NOT_CONNECTED" ? <> <Link className="mx-card-link" href="/app/integrations">Open Integrations</Link></> : null}</div>
-              {r.limit ? <div className="mx-note">{r.limit}</div> : null}
-              {r.notes.map((n) => <div key={n} className="mx-note">{n}</div>)}
-            </li>
-          ))}
+        {segments.length >= 1 && knownTotal > 0 ? (
+          <StackedBar ariaLabel={`Ad spend by channel: ${segments.map((x) => `${x.label} ${x.display}`).join(", ")}`} segments={segments} />
+        ) : null}
+        <ul className="mx-channel-cards" aria-label="Status of each ad platform" data-testid="platform-status" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: "var(--mx-space-3)", gridTemplateColumns: "repeat(auto-fit, minmax(min(240px, 100%), 1fr))" }}>
+          {rows.map((r) => {
+            const share = r.amount.kind === "number" && knownTotal > 0 ? r.amount.value / knownTotal : null;
+            return (
+              <li key={r.provider} data-provider={r.provider} data-state={r.status.state} className="mx-ai-card" style={{ display: "grid", gap: "var(--mx-space-2)", alignContent: "start" }}>
+                <div className="mx-row" style={{ justifyContent: "space-between", alignItems: "center" }}>
+                  <span className="mx-pcell"><ChannelMark channel={MARK[r.provider]} size={28} /><strong>{r.name}</strong></span>
+                  <Badge tone={TONE[r.status.state]}>{STATE_LABEL[r.status.state]}</Badge>
+                </div>
+                <div style={{ fontSize: "var(--mx-text-xl, 24px)", fontWeight: 600 }} data-testid={`channel-amount-${r.provider}`}><Amount amount={r.amount} currency={cur} /></div>
+                {share !== null ? (
+                  <div aria-label={`${Math.round(share * 100)}% of ad spend`} role="img" style={{ blockSize: 6, borderRadius: 3, background: "color-mix(in srgb, var(--mx-text, #000) 10%, transparent)" }}>
+                    <div style={{ inlineSize: `${Math.max(2, Math.round(share * 100))}%`, blockSize: "100%", borderRadius: 3, background: CH_COLOR[MARK[r.provider]] ?? "var(--mx-chart-1)" }} />
+                  </div>
+                ) : null}
+                {share !== null ? <span className="mx-note">{Math.round(share * 100)}% of ad spend</span> : null}
+                <span className="mx-note">{r.status.detail}{r.status.state === "NOT_CONNECTED" ? <> <Link className="mx-card-link" href="/app/integrations">Open Integrations</Link></> : null}</span>
+                {r.limit ? <span><Badge tone="info">Beta</Badge> <span className="mx-note">{r.limit}</span></span> : null}
+                {r.notes.map((n) => <span key={n} className="mx-note">{n}</span>)}
+              </li>
+            );
+          })}
         </ul>
         <p className="mx-note" style={{ margin: 0 }}>Spend is in {cur}. An ad account in another currency is left out and counted as Unknown; nothing is converted or added across currencies. Ad platforms report their own results, which are not shown here.</p>
       </div>

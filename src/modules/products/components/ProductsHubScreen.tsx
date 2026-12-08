@@ -53,9 +53,9 @@ export function ProductsHubScreen() {
   const { timeZone } = useSharedFilters();
   const [dataSource] = useDataSource(store?.id);
   const liveAds = dataSource === "live" && !!store?.id;
-  // With the Data switch on "Live store", the first tab is the real Product × Ads data; the other tabs are still preview.
+  // Ad spend is the real Product × Ads data, so it exists only on real data. Performance is the first tab either way.
   const requested = params.get("tab");
-  const tab: TabId = (TABS as readonly string[]).includes(requested ?? "") && (requested !== "ads" || liveAds) ? (requested as TabId) : liveAds ? "ads" : "performance";
+  const tab: TabId = (TABS as readonly string[]).includes(requested ?? "") && (requested !== "ads" || liveAds) ? (requested as TabId) : "performance";
   const productId = params.get("productId");
   const products = useAreaData<ProductsData>("products", (c, r) => c.products(r));
   const advisor = useAreaData<AdvisorData>("advisor", (c, r) => c.advisor(r));
@@ -67,7 +67,7 @@ export function ProductsHubScreen() {
     for (const [k, v] of Object.entries(patch)) { if (v === null) next.delete(k); else next.set(k, v); }
     router.replace(`${pathname}${next.size ? `?${next}` : ""}`, { scroll: false });
   };
-  const setTab = (id: string) => update({ tab: id === (liveAds ? "ads" : "performance") ? null : id, productId: null });
+  const setTab = (id: string) => update({ tab: id === "performance" ? null : id, productId: null });
 
   const rows: ProductRow[] = (products.data?.items ?? []).map((p) => {
     const edited = leadTimes[p.id];
@@ -105,7 +105,6 @@ export function ProductsHubScreen() {
           active={tab}
           onChange={setTab}
           tabs={[
-            ...(liveAds && store ? [{ id: "ads", label: "Ad spend", content: <MoneyGate title="Ad spend by product" what="Ad spend, revenue and contribution for each product, from the ads mapped to it."><LiveProductAds key={store.id} storeId={store.id} currency={store.currencyCode} /></MoneyGate> }] : []),
             {
               id: "performance", label: "Performance",
               content: liveAds && store ? (
@@ -120,6 +119,7 @@ export function ProductsHubScreen() {
                 </MoneyGate>
               ),
             },
+            ...(liveAds && store ? [{ id: "ads", label: "Ad spend", content: <MoneyGate title="Ad spend by product" what="Ad spend, revenue and contribution for each product, from the ads mapped to it."><LiveProductAds key={store.id} storeId={store.id} currency={store.currencyCode} /></MoneyGate> }] : []),
             { id: "inventory", label: "Inventory", content: liveAds && store ? <LiveInventory key={store.id} storeId={store.id} role={store.role} timeZone={timeZone} /> : <div className="mx-stack"><LowStock rows={rows} onOpen={(id) => update({ productId: id })} /><Card title="Inventory" padded={false}><DataTable caption="Inventory" rows={rows} rowKey={(p) => p.id} columns={inventory} /></Card></div> },
             {
               id: "recommendations", label: "Recommendations",

@@ -61,9 +61,18 @@ export function demoChart(delivery: PlatformDelivery[]): DeliveryChartModel {
   return { dates: delivery[0]?.daily.map((d) => d.date) ?? [], metrics: delivery.map((p) => ({ key: p.platform, label: p.label, color: CH_COLOR[p.platform] ?? "var(--mx-chart-1)", values: p.daily.map((d) => d.sent), sent: p.sent, accepted: p.accepted, failed: p.failed })) };
 }
 /** Only platforms that are set up are drawn. Days a platform has no record for are 0 sent, which is a real zero (nothing was queued that day). */
+/** Every YYYY-MM-DD from `from` to `to`, inclusive. A period of more than a year is not expanded. */
+export function daysBetween(from: string, to: string): string[] {
+  const a = Date.parse(`${from}T00:00:00Z`), b = Date.parse(`${to}T00:00:00Z`);
+  if (!Number.isFinite(a) || !Number.isFinite(b) || b < a || (b - a) / 86_400_000 > 400) return [];
+  const out: string[] = [];
+  for (let t = a; t <= b; t += 86_400_000) out.push(new Date(t).toISOString().slice(0, 10));
+  return out;
+}
 export function liveChart(d: DeliveryHealth): DeliveryChartModel {
   const set = d.providers.filter((p) => p.state !== "NO_DESTINATION");
-  const dates = [...new Set(set.flatMap((p) => p.series.filter((s) => s.eventName === "PURCHASE").map((s) => s.date)))].sort();
+  // Every day of the period is on the axis, so a platform that has a destination but sent nothing on a day shows that quiet day (0 events) instead of the card saying it has nothing to chart.
+  const dates = [...new Set([...daysBetween(d.range.from, d.range.to), ...set.flatMap((p) => p.series.filter((s) => s.eventName === "PURCHASE").map((s) => s.date))])].sort();
   return {
     dates,
     metrics: set.map((p) => {

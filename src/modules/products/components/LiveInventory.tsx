@@ -8,7 +8,6 @@ import { LiveDemand } from "./LiveDemand";
 import { LiveForecast } from "./LiveForecast";
 import { LiveValuation } from "./LiveValuation";
 import { MoneyGate } from "@/shared/components/MoneyGate";
-import { PlanningSettingsCard, VariantPlanning } from "./LivePlanning";
 import { canEditBrain } from "@/modules/settings/business-brain.api";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { getInventory, getInventoryItem, setLocationCounts, type InventoryDetail, type InventoryItem, type InventoryList, type InventorySort, type StockDay, type StockLocation, type StockState } from "../inventory.api";
@@ -65,7 +64,7 @@ export function LiveInventory({ storeId, role, timeZone }: { storeId: string; ro
   ];
   return (
     <div className="mx-stack" data-testid="inventory-live">
-      <p className="mx-note" style={{ margin: 0 }}>Real data from Shopify. Only the locations that count toward what you can sell are added up. Stock Shopify does not track is Unknown, not 0.</p>
+      <p className="mx-note" style={{ margin: 0 }}>Only the locations that count toward what you can sell are added up. Stock Shopify does not track is Unknown, not 0.</p>
       {s.locationsNeedingReview > 0 ? (
         <div className="mx-card-note" role="status" data-testid="locations-review" style={{ padding: "var(--mx-space-3)", border: "1px solid var(--mx-warning)", borderRadius: "var(--mx-radius)" }}>
           <strong>Choose which locations count.</strong> {s.locationsNeedingReview === 1 ? "One location is" : `${s.locationsNeedingReview} locations are`} not counted yet because Shopify does not say whether {s.locationsNeedingReview === 1 ? "it fulfils" : "they fulfil"} online orders. Metrico does not guess.
@@ -79,10 +78,9 @@ export function LiveInventory({ storeId, role, timeZone }: { storeId: string; ro
         <KpiTile label="Incoming" state={{ kind: "number", value: k.incoming }} />
         <KpiTile label="Oversold variants" state={{ kind: "number", value: k.oversoldVariants }} hint={k.oversoldVariants > 0 ? "More sold than Shopify has" : undefined} />
       </section>
-      <LiveForecast storeId={storeId} timeZone={timeZone} initialVariantId={initialForecast} onOpenPlanning={() => document.getElementById("planning-settings")?.scrollIntoView({ behavior: "smooth", block: "start" })} />
+      <LiveForecast storeId={storeId} timeZone={timeZone} initialVariantId={initialForecast} />
       <div id="stock-value"><MoneyGate title="Stock value" what="What the stock on hand is worth, at cost, by product and variant."><LiveValuation storeId={storeId} /></MoneyGate></div>
       <LocationsCard storeId={storeId} locations={data.locations} canEdit={canEdit} onChanged={reload} />
-      <div id="planning-settings"><PlanningSettingsCard storeId={storeId} canEdit={canEdit} timeZone={timeZone} /></div>
       <Card
         title="Stock by variant"
         actions={
@@ -114,7 +112,7 @@ export function LiveInventory({ storeId, role, timeZone }: { storeId: string; ro
       <LiveDemand storeId={storeId} timeZone={timeZone} />
       <ul className="mx-plain" aria-label="About these numbers">{data.notes.map((n) => <li key={n} className="mx-note">{n}</li>)}</ul>
       <Drawer open={openId !== null} onClose={() => setOpenId(null)} title="Stock">
-        {openId ? <VariantPanel key={`${storeId}:${openId}`} storeId={storeId} variantId={openId} timeZone={timeZone} canEdit={canEdit} /> : null}
+        {openId ? <VariantPanel key={`${storeId}:${openId}`} storeId={storeId} variantId={openId} timeZone={timeZone} /> : null}
       </Drawer>
     </div>
   );
@@ -189,7 +187,7 @@ function History({ days, timeZone }: { days: StockDay[]; timeZone: string }) {
 const Row = ({ label, children }: { label: string; children: React.ReactNode }) => <div><dt>{label}</dt><dd>{children}</dd></div>;
 
 /** Every field the variant endpoint returns, in sections. */
-function VariantPanel({ storeId, variantId, timeZone, canEdit }: { storeId: string; variantId: string; timeZone: string; canEdit: boolean }) {
+function VariantPanel({ storeId, variantId, timeZone }: { storeId: string; variantId: string; timeZone: string }) {
   const [d, setD] = useState<InventoryDetail | null>(null);
   const [error, setError] = useState<{ message: string; missing: boolean } | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -277,8 +275,6 @@ function VariantPanel({ storeId, variantId, timeZone, canEdit }: { storeId: stri
           </>
         ) : null}
       </section>
-
-      <VariantPlanning storeId={storeId} variantId={variantId} canEdit={canEdit} />
 
       <section aria-label="Locations" data-testid="variant-location-rules">
         <h3 className="mx-section-title">Which locations count</h3>

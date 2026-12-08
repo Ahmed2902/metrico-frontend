@@ -47,7 +47,7 @@ async function open(page: Page) {
   await expect(page.getByTestId("advisor-live")).toBeVisible();
 }
 
-test("a stock-out finding shows its numbers, a readable date, limitations as chips and a link to set the lead time", async ({ page }) => {
+test("a stock-out finding shows its numbers, a readable date, limitations as chips and a link to the forecast", async ({ page }) => {
   await open(page);
   await page.getByTestId(`finding-${ID(1)}`).getByRole("button", { name: "View evidence" }).click();
   const d = page.getByTestId("evidence-drawer");
@@ -57,11 +57,11 @@ test("a stock-out finding shows its numbers, a readable date, limitations as chi
   const chips = d.getByTestId("limitations");
   await expect(chips.locator("[data-code='LEAD_TIME_NOT_CONFIRMED'] .mx-badge")).toContainText("The lead time is a Metrico starting value.");
   await expect(chips.locator("[data-code='INCOMING_ARRIVAL_UNKNOWN']")).toContainText("Incoming units have no arrival date.");
-  await expect(d.getByRole("link", { name: "Set your supplier lead time for a sharper date" })).toHaveAttribute("href", /\/app\/products\?tab=inventory#planning-settings/);
+  await expect(d.getByRole("link", { name: /supplier lead time/ })).toHaveCount(0);
   await expect(d.getByRole("link", { name: "Open the forecast" })).toHaveAttribute("href", new RegExp(`tab=inventory&forecast=${VARIANT}`));
 });
 
-test("each finding links to the right place and a confirmed lead time has no lead-time link", async ({ page }) => {
+test("each finding links to the right place and none links to lead-time settings", async ({ page }) => {
   await open(page);
   await expect(page.getByTestId(`finding-${ID(1)}`).getByRole("link", { name: "Open the forecast" })).toBeVisible();
   await expect(page.getByTestId(`finding-${ID(2)}`).getByRole("link", { name: "Open the forecast" })).toBeVisible();
