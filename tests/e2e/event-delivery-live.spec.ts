@@ -40,11 +40,12 @@ test("delivery health says delivery is not attribution and shows counts, rates, 
   await expect(meta.getByTestId("purchases-META")).toContainText("70");
   await expect(meta.getByTestId("acceptance-META")).toHaveText("89.7%");
   await expect(meta.getByTestId("failure-META")).toHaveText("10.3%");
-  await expect(meta.getByTestId("failed-reasons-META")).toContainText("Connection reauth required: 5 · Unspecified: 3");
-  await expect(meta.getByTestId("skipped-reasons-META")).toContainText("Consent denied: 12");
+  await expect(meta.getByTestId("failed-reasons-META")).toContainText("Connection reauth required 5");
+  await expect(meta.getByTestId("failed-reasons-META")).toContainText("Unspecified 3");
+  await expect(meta.getByTestId("skipped-reasons-META")).toContainText("Consent denied 12");
   await expect(meta).toContainText("Accepted purchases 30% vs previous period (100)");
   // Duplicates are Unknown, never 0, and the reason is stated.
-  await expect(meta.getByText("Duplicates removed").locator("..")).toContainText("Unknown");
+  await expect(meta.getByRole("list", { name: "Timing and duplicates" }).locator("li", { hasText: "Duplicates removed" })).toContainText("Unknown");
   await expect(meta).toContainText("no platform reports a duplicate count back");
   await expect(meta.getByTestId("alerts-META")).toContainText("Reconnect this platform");
   await expect(meta.getByTestId("alerts-META").getByRole("link", { name: "Open Connections" })).toBeVisible();

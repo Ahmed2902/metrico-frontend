@@ -88,8 +88,13 @@ test("sessions page through the server and a session opens in a drawer with ever
   await expect(drawer).toContainText("5 min");
   await expect(drawer).toContainText("Collection views");
   await expect(drawer).toContainText("Missing referrer");
-  await expect(drawer.getByTestId("session-touches")).toContainText("Click ids seen: META (kinds only, never the value)");
-  await expect(drawer.getByTestId("session-touches")).toContainText("Ad a9");
+  const touches = drawer.getByTestId("session-touches");
+  await expect(touches.getByRole("list", { name: "Ad match" }).locator("li", { hasText: "Click ids seen" })).toContainText("META");
+  await expect(touches).toContainText("Click id kinds only, never the value");
+  await expect(touches.getByRole("list", { name: "Ad match" }).locator("li", { hasText: /^Ad\s*a9/ })).toBeVisible();
+  // The journey says how far the session got as steps.
+  await expect(drawer.getByRole("list", { name: "How far this session got" }).locator("li")).toHaveCount(5);
+  await expect(drawer.getByTestId("session-hero")).toBeVisible();
   await expect(drawer.getByTestId("session-timeline")).toContainText("quantity 2");
   await expect(drawer.getByRole("link", { name: "Open the order" })).toHaveAttribute("href", /orderId=11111111/);
   await expect(drawer).toContainText("Not captured");
@@ -100,7 +105,7 @@ test("the attribution tab keeps first-party and platform-reported apart and neve
   await open(page, {}, "attribution");
   await expect(page.getByTestId("attribution-live")).toBeVisible();
   await expect(page.getByTestId("attribution-coverage")).toHaveText("60%");
-  await expect(page.getByTestId("attribution-states")).toContainText("Direct only: 1");
+  await expect(page.getByTestId("attribution-states").locator("li", { hasText: "Direct only" })).toContainText("1");
   await expect(page.getByTestId("attribution-live")).toContainText("Meta ads → Direct");
   const metaCard = page.getByTestId("platform-META");
   await expect(metaCard).toContainText("Meta says");

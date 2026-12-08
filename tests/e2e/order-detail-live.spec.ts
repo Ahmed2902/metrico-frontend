@@ -197,3 +197,73 @@ test("a viewer sees the order and what was bought, but no price, cost, margin, f
   await expect(page.getByTestId("order-cogs")).toHaveCount(0);
   await expect(panel).not.toContainText(/EGP \d/);
 });
+
+const knownMoney = () => ({
+  costs: ok({ orderId: ORDER, orderDate: "2026-12-01T10:00:00.000Z", currency: "EGP", orderItems: [{ name: "Packaging", category: "OTHER", basis: "PER_ORDER", status: "KNOWN", amount: 12 }], lines: [
+    { lineId: L1, quantity: 2, cogs: { status: "KNOWN", unitCost: 100, total: 200, source: "SHOPIFY" }, items: [] },
+    { lineId: L2, quantity: 1, cogs: { status: "KNOWN", unitCost: 100, total: 100, source: "MANUAL" }, items: [] },
+  ], totals: { cogsBase: 300, cogsCustom: 0, cogsTotal: 300, cogsUnknownUnits: 0, cogsKnownUnits: 3, cogs: { status: "KNOWN", total: 300, knownSubtotal: 300, coverage: { known: 3, total: 3 } }, otherByCategory: { OTHER: 12 }, unknownItems: 0 } }),
+  shipping: ok({ orderId: ORDER, source: "MERCHANT_RULE", isDefault: false, sourceLabel: "Merchant rule", charged: 50, cost: 40, profitLoss: 10, status: "KNOWN", reason: null, regionKey: "EG-C" }),
+  paymentFees: ok({ orderId: ORDER, lines: [], total: 25, knownSubtotal: 25, status: "KNOWN" }),
+});
+
+test("the panel adds up what the order came to: tiles, the steps from sales to contribution, and the contribution when every part is known", async ({ page }) => {
+  await openOrder(page, detail(knownMoney()));
+  const tiles = page.getByTestId("order-summary");
+  await expect(tiles.locator(".mx-kpi", { hasText: "Order total" })).toContainText("EGP 890");
+  await expect(tiles.locator(".mx-kpi", { hasText: "Cost of goods" })).toContainText("EGP 300");
+  // 840 items - 270 refunds + 50 shipping paid - 300 goods - 40 shipping - 25 fees - 12 other = 243.
+  await expect(tiles.locator(".mx-kpi", { hasText: "Contribution" })).toContainText("EGP 243");
+  const list = page.getByTestId("order-contribution");
+  await expect(list.locator('[data-part="items"]')).toContainText("EGP 840");
+  await expect(list.locator('[data-part="refunds"]')).toContainText("EGP 270");
+  await expect(list.locator('[data-part="shipping-charged"]')).toContainText("EGP 50");
+  await expect(list.locator('[data-part="cogs"]')).toContainText("EGP 300");
+  await expect(list.locator('[data-part="shipping-cost"]')).toContainText("EGP 40");
+  await expect(list.locator('[data-part="fees"]')).toContainText("EGP 25");
+  await expect(list.locator('[data-part="other"]')).toContainText("EGP 12");
+  await expect(page.getByTestId("order-contribution-value")).toHaveText("EGP 243");
+});
+
+test("when a part is not known the contribution is Unknown and names the parts, never a total with a part counted as 0", async ({ page }) => {
+  await openOrder(page, detail());
+  const list = page.getByTestId("order-contribution");
+  await expect(page.getByTestId("order-contribution-value")).toContainText("Unknown");
+  await expect(list.locator('[data-part="cogs"]')).toHaveAttribute("data-known", "false");
+  await expect(list).toContainText("Unknown, not 0:");
+  await expect(list).toContainText("cost of goods");
+  await expect(page.getByTestId("order-summary").locator(".mx-kpi", { hasText: "Contribution" })).toContainText("Unknown");
+  await expect(page.getByTestId("order-summary").locator(".mx-kpi", { hasText: "Contribution" })).toContainText("Needs:");
+});
+
+test("each item shows its cost and margin as chips, with a picture", async ({ page }) => {
+  await openOrder(page, detail(knownMoney()));
+  const first = page.locator('[data-line="line-1"]');
+  await expect(first.locator('[data-chip="cost"]')).toContainText("EGP 200");
+  await expect(first.locator('[data-chip="cost"]')).toContainText("from Shopify");
+  await expect(first.locator('[data-chip="margin"]')).toContainText("EGP 340");
+  await expect(first.locator('[data-chip="margin"]')).toHaveAttribute("data-tone", "positive");
+  await expect(page.locator('[data-line="line-2"] [data-chip="cost"]')).toContainText("set in Metrico");
+  await expect(first.locator(".mx-pimg")).toHaveCount(1);
+});
+
+test("the order has a timeline from Shopify and the courier, and a link to the order in Shopify", async ({ page }) => {
+  const d = detail(knownMoney()) as { order: Record<string, unknown> };
+  await openOrder(page, { ...d, order: { ...d.order, shopifyOrderId: "gid://shopify/Order/9876" } });
+  const tl = page.getByTestId("order-timeline");
+  await expect(tl.locator("li").first()).toContainText("Order placed");
+  await expect(tl).toContainText("Payment processed");
+  await expect(tl).toContainText("Refund");
+  await expect(tl.locator("li", { hasText: "Out for delivery" })).toContainText("Courier");
+  await expect(page.getByTestId("order-shopify-link")).toHaveAttribute("href", "https://admin.shopify.com/store/stride-test-store/orders/9876");
+  await expect(page.getByTestId("order-status-chips")).toContainText("Payment: partially refunded");
+  await expect(page.getByTestId("order-status-chips")).toContainText("Delivery:");
+});
+
+test("a viewer gets none of the money summary", async ({ page }) => {
+  await openOrder(page, detail(knownMoney()), { "GET /v1/stores": { json: { stores: [{ ...testStore, role: "VIEWER" }] } } });
+  await expect(page.getByTestId("order-panel")).toBeVisible();
+  await expect(page.getByTestId("order-summary")).toHaveCount(0);
+  await expect(page.getByTestId("order-contribution")).toHaveCount(0);
+  await expect(page.locator(".mx-line-chip")).toHaveCount(0);
+});

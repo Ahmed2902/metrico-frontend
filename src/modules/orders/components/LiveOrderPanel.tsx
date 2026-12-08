@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Badge, Button, EmptyState, RestrictedState } from "@/shared/design-system";
+import { Badge, Button, EmptyState, KpiTile, ProductImage, RestrictedState } from "@/shared/design-system";
+import { useSession } from "@/modules/session/SessionProvider";
 import { useCanViewMoney } from "@/shared/components/MoneyGate";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { getOrderDetail, type OrderDetail, type OrderLine, type OrderShipment, type Section } from "../order-detail.api";
+import { contributionOf, shopifyOrderUrl, timelineOf } from "../order-summary.model";
 import { FEE_SOURCE, channelText, flagText, OUTCOME_LABEL, allocationText, costFor, coverageText, discountCodeList, feeReason, label, lineMargin, money, num, qty, refundedUnits } from "../order-detail.model";
 
 const unknown = (why: string | null) => <span className="mx-unknown" data-value-state="unknown" title={why ?? undefined}>Unknown</span>;
@@ -23,6 +25,7 @@ export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: {
   const [error, setError] = useState<{ message: string; missing: boolean } | null>(null);
   const [attempt, setAttempt] = useState(0);
   const money$ = useCanViewMoney();
+  const { store } = useSession();
   useEffect(() => {
     let cancelled = false;
     setD(null); setError(null);
@@ -36,14 +39,11 @@ export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: {
   const o = d.order, cur = o.currencyCode;
   const costs = d.costs.state === "AVAILABLE" ? d.costs.data : null;
   const codes = discountCodeList(o.discountCodes);
+  const summary = contributionOf(d);
+  const timeline = timelineOf(d);
+  const shopifyUrl = shopifyOrderUrl(store?.myshopifyDomain, o.shopifyOrderId);
+  const outcome = d.courier.state === "AVAILABLE" ? d.courier.data.outcome : null;
 
-  const lineCost = (l: OrderLine) => {
-    const c = costFor(costs, l);
-    return c?.cogs.status === "KNOWN" && c.cogs.total !== null
-      ? <span>{money(c.cogs.total, cur)}{c.cogs.source ? <span className="mx-note"> · {c.cogs.source === "MANUAL" ? "set in Metrico" : "from Shopify"}</span> : null}</span>
-      : unknown(c ? lineMargin(l, c).reason : (d.costs.state === "UNAVAILABLE" ? d.costs.reason : "No cost was returned for this line."));
-  };
-  const lineMarginView = (l: OrderLine) => { const m = lineMargin(l, costFor(costs, l)); return m.amount === null ? unknown(m.reason) : <span data-negative={m.amount < 0}>{money(m.amount, cur)}</span>; };
   const variantLine = (l: OrderLine) => [l.variantTitle && l.variantTitle !== "Default Title" ? l.variantTitle : null, l.sku ? `SKU ${l.sku}` : null].filter(Boolean).join(" · ");
 
   return (
@@ -51,6 +51,11 @@ export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: {
       <section className="mx-order-section" aria-label="Order">
         <div className="mx-order-head">
           <h3>{o.name}</h3>
+          <ul className="mx-order-chips" aria-label="Status" data-testid="order-status-chips">
+            <li><Badge tone={o.displayFinancialStatus === "PAID" ? "success" : "neutral"}>Payment: {label(o.displayFinancialStatus).toLowerCase()}</Badge></li>
+            <li><Badge tone={o.displayFulfillmentStatus === "FULFILLED" ? "success" : "neutral"}>Fulfilment: {label(o.displayFulfillmentStatus).toLowerCase()}</Badge></li>
+            {outcome ? <li><Badge tone={OUTCOME_LABEL[outcome].tone}>Delivery: {OUTCOME_LABEL[outcome].text.toLowerCase()}</Badge></li> : null}
+          </ul>
           {o.isTest || d.flags.length ? (
             <ul className="mx-order-chips" aria-label="Flags" data-testid="order-flags">
               {o.isTest ? <li><Badge tone="neutral">Test order</Badge></li> : null}
@@ -71,6 +76,16 @@ export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: {
           {o.cancelledAt ? <Row label="Cancelled">{when(o.cancelledAt, timeZone)}{o.cancelReason ? <span className="mx-note"> · {label(o.cancelReason)}</span> : null}</Row> : null}
         </dl>
       </section>
+
+      {money$ ? (
+        <section aria-label="Summary" data-testid="order-summary">
+          <div className="mx-grid">
+            <KpiTile label="Order total" state={num(o.currentTotalAmount) === null ? { kind: "unknown" } : { kind: "number", value: num(o.currentTotalAmount)! }} format={(n) => money(n, cur)} hint={o.currentSubtotalLineItemsQuantity !== null ? `${qty(o.currentSubtotalLineItemsQuantity)} units` : undefined} />
+            <KpiTile label="Cost of goods" state={summary.parts.find((p) => p.key === "cogs")!.amount === null ? { kind: "unknown" } : { kind: "number", value: summary.parts.find((p) => p.key === "cogs")!.amount! }} format={(n) => money(n, cur)} hint={costs ? coverageText(costs.totals.cogs) : undefined} />
+            <KpiTile label="Contribution" state={summary.contribution === null ? { kind: "unknown" } : { kind: "number", value: summary.contribution }} format={(n) => money(n, cur)} hint={summary.contribution === null ? `Needs: ${summary.missing.join(", ").toLowerCase()}` : "Before ad spend"} />
+          </div>
+        </section>
+      ) : null}
 
       <section className="mx-order-section" aria-label="Customer" data-testid="order-customer">
         <h3 className="mx-section-title">Customer</h3>
@@ -107,16 +122,24 @@ export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: {
           <ul className="mx-order-lines" aria-label="Order items">
             {o.lineItems.map((l) => {
               const a = allocationText(l.discountAllocations, cur), v = variantLine(l);
+              const lc = costFor(costs, l);
+              const cost = lc?.cogs.status === "KNOWN" && lc.cogs.total !== null ? lc.cogs.total : null;
+              const m = lineMargin(l, lc);
               return (
-                <li key={l.id} data-line={l.id}>
+                <li key={l.id} data-line={l.id} className="mx-order-line-rich">
+                  <span className="mx-line-media"><ProductImage productId={l.product?.id ?? null} title={l.title} size="md" /></span>
                   <div><span className="mx-line-title">{l.title}</span>{v ? <span className="mx-note"> · {v}</span> : null}</div>
                   <div className="mx-line-total">{money$ ? money(l.discountedTotal, cur) : null}</div>
                   <div className="mx-line-sub">
                     <span title={`Ordered ${l.quantity}, now ${l.currentQuantity}, refundable ${l.refundableQuantity}`}>{qty(l.quantity)}{money$ ? <> × {money(l.originalUnitPrice, cur)}</> : null}{l.currentQuantity !== l.quantity ? ` (now ${qty(l.currentQuantity)})` : ""}</span>
-                    {money$ ? <><span>Discount: {num(l.totalDiscount) === null ? unknown(null) : money(l.totalDiscount, cur)}{a.length ? ` (${a.join(" · ")})` : ""}</span>
-                    <span>Cost: {lineCost(l)}</span>
-                    <span>Margin: {lineMarginView(l)}</span></> : null}
+                    {money$ ? <span>Discount: {num(l.totalDiscount) === null ? unknown(null) : money(l.totalDiscount, cur)}{a.length ? ` (${a.join(" · ")})` : ""}</span> : null}
                   </div>
+                  {money$ ? (
+                    <ul className="mx-line-chips" aria-label="Cost and margin">
+                      <li className="mx-line-chip" data-chip="cost"><span>Cost</span><strong>{cost === null ? unknown(lc ? m.reason : "No cost was returned for this line.") : money(cost, cur)}</strong>{lc?.cogs.source ? <span>{lc.cogs.source === "MANUAL" ? "set in Metrico" : "from Shopify"}</span> : null}</li>
+                      <li className="mx-line-chip" data-chip="margin" data-tone={m.amount === null ? undefined : m.amount < 0 ? "negative" : "positive"}><span>Margin</span><strong>{m.amount === null ? unknown(m.reason) : money(m.amount, cur)}</strong></li>
+                    </ul>
+                  ) : null}
                 </li>
               );
             })}
@@ -133,6 +156,22 @@ export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: {
         ) : null}
         {costs && money$ && costs.orderItems.length ? <ul className="mx-plain" aria-label="Other costs on this order">{costs.orderItems.map((i) => <li key={i.itemKey ?? i.name} className="mx-note">{i.name} ({label(i.category)}): {i.amount === null ? "Unknown" : money(i.amount, costs.currency)}</li>)}</ul> : null}
       </section>
+
+      {money$ ? (
+        <section className="mx-order-section" aria-label="From sales to contribution" data-testid="order-contribution">
+          <h3 className="mx-section-title">From sales to contribution</h3>
+          <ul className="mx-contribution-list">
+            {summary.parts.map((p) => (
+              <li key={p.key} data-part={p.key} data-known={p.amount !== null}>
+                <span><span className="mx-sign" aria-hidden="true">{p.kind === "plus" ? "+" : "−"}</span>{p.label}</span>
+                <span>{p.amount === null ? unknown(p.why ?? null) : money(p.amount, cur)}</span>
+              </li>
+            ))}
+            <li data-total="true" data-part="contribution"><span>Contribution</span><span data-testid="order-contribution-value">{summary.contribution === null ? unknown(null) : money(summary.contribution, cur)}</span></li>
+          </ul>
+          <p className="mx-note" style={{ margin: 0 }}>{summary.contribution === null ? `Unknown, not 0: ${summary.missing.join(", ").toLowerCase()} ${summary.missing.length === 1 ? "is" : "are"} not known yet. Before ad spend.` : "Before ad spend."}</p>
+        </section>
+      ) : null}
 
       <section className="mx-order-section" aria-label="Refunds" data-testid="order-refunds">
         <h3 className="mx-section-title">Refunds and returns</h3>
@@ -226,6 +265,15 @@ export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: {
         )}
       </section>
 
+
+      <section className="mx-order-section" aria-label="Timeline" data-testid="order-timeline">
+        <h3 className="mx-section-title">Timeline</h3>
+        <ol className="mx-timeline">
+          {timeline.map((e, i) => <li key={`${e.at}-${i}`}><strong>{e.label}</strong> <span className="mx-note">{when(e.at, timeZone)}{e.detail ? ` · ${e.detail}` : ""}</span> <Badge tone="neutral">{e.source}</Badge></li>)}
+          {d.courier.state === "AVAILABLE" && d.courier.data.shipments.length === 0 ? <li><strong>Delivery</strong> <Badge tone="info">Not known</Badge> <span className="mx-note">No courier shipment is linked to this order.</span></li> : null}
+        </ol>
+      </section>
+      {shopifyUrl ? <a className="mx-card-link" href={shopifyUrl} target="_blank" rel="noreferrer" data-testid="order-shopify-link">Open this order in Shopify</a> : null}
     </div>
   );
 }
