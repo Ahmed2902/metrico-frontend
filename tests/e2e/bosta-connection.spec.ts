@@ -82,7 +82,7 @@ test("connecting Bosta: plain instructions, key only in the request body, cleare
   await expect(again.getByText("Connected", { exact: true }).first()).toBeVisible();
   await expect(again.getByLabel("Header value", { exact: true })).toHaveCount(0);
   await expect(again.getByLabel("Header name", { exact: true })).toHaveValue(webhook.headerName);
-  await expect(again).toContainText("no history import yet");
+  await expect(again.getByTestId("bosta-history-none")).toContainText("No past shipments have been imported yet");
 });
 
 test("a rejected key shows the server's safe message and stays on the form", async ({ page }) => {
@@ -149,4 +149,91 @@ test("members who are not owner or admin cannot connect or change Bosta", async 
   const card = page.getByTestId("bosta-card");
   await expect(card).toContainText("Only a store owner or admin can connect Bosta");
   await expect(card.getByLabel("Bosta API key")).toHaveCount(0);
+});
+
+/* ---- Past shipments (history import, AHM-207) ---- */
+const hist = (over: Record<string, unknown> = {}) => ({ kind: "HISTORY", status: "RUNNING", from: "2025-12-01", to: "2026-12-01", imported: 1200, skipped: 0, pages: 5, startedAt: "2026-12-08T08:00:00.000Z", completedAt: null, pausedUntil: null, pauseReason: null, ...over });
+const connectedWith = (historyImport: unknown, role?: string) => ({ ...connectedStatus, historyImport, ...(role ? {} : {}) });
+
+test("with no import yet the card says so and an owner can start one for a chosen period; the request carries only the months", async ({ page }) => {
+  let current: Record<string, unknown> = connectedWith(null);
+  let body: unknown = "not called";
+  await open(page, {
+    [`GET ${scope}/integrations/bosta/status`]: () => ({ json: current }),
+    [`POST ${scope}/integrations/bosta/history-import`]: (request) => { body = request.postDataJSON(); current = connectedWith(hist()); return { json: { historyImport: hist() } }; },
+  });
+  const box = page.getByTestId("bosta-history-import");
+  await expect(box.getByTestId("bosta-history-none")).toContainText("No past shipments have been imported yet");
+  await expect(box).toContainText("has not been checked against a real Bosta account");
+  await box.getByLabel("How far back to import").selectOption("6");
+  await box.getByRole("button", { name: "Import past shipments" }).click();
+  await expect(box.getByTestId("bosta-history-title")).toHaveText("Importing past shipments… 1,200 so far");
+  expect(body).toEqual({ months: 6 });
+  await expect(box.getByRole("button")).toHaveCount(0);
+});
+
+test("each state reads as the server says: paused for the budget, Bosta busy, completed with what was skipped", async ({ page }) => {
+  let current: Record<string, unknown> = connectedWith(hist({ status: "PAUSED", pauseReason: "BUDGET", pausedUntil: "2026-12-09T00:00:00.000Z" }));
+  await open(page, { [`GET ${scope}/integrations/bosta/status`]: () => ({ json: current }) });
+  const box = page.getByTestId("bosta-history-import");
+  await expect(box.getByTestId("bosta-history-title")).toHaveText("Waiting for today's Bosta limit to reset");
+  await expect(box.getByTestId("bosta-history-detail")).toContainText("It continues after");
+  current = connectedWith(hist({ status: "PAUSED", pauseReason: "PROVIDER" }));
+  await page.reload();
+  await expect(page.getByTestId("bosta-history-title")).toHaveText("Bosta is busy, retrying shortly");
+  current = connectedWith(hist({ status: "COMPLETED", imported: 2400, skipped: 5, completedAt: "2026-12-08T09:00:00.000Z" }));
+  await page.reload();
+  await expect(page.getByTestId("bosta-history-title")).toHaveText("Past shipments imported: 2,400 shipments");
+  await expect(page.getByTestId("bosta-history-detail")).toContainText("5 shipments had no readable status and were left out, not guessed");
+  await expect(page.getByTestId("bosta-history-import").getByRole("button")).toHaveCount(0);
+});
+
+test("unsupported is never shown as complete and offers no button; new shipments still arrive by webhook", async ({ page }) => {
+  await open(page, { [`GET ${scope}/integrations/bosta/status`]: { json: connectedWith(hist({ status: "UNSUPPORTED", imported: 0 })) } });
+  const box = page.getByTestId("bosta-history-import");
+  await expect(box).toHaveAttribute("data-status", "UNSUPPORTED");
+  await expect(box.getByTestId("bosta-history-title")).toHaveText("Past shipments could not be imported");
+  await expect(box.getByTestId("bosta-history-detail")).toHaveText("Bosta did not allow listing past shipments with this key. New shipments still arrive by webhook.");
+  await expect(box).not.toContainText(/imported:|complete/i);
+  await expect(box.getByRole("button")).toHaveCount(0);
+});
+
+test("a failed import offers Continue, which calls the endpoint with no body period and refreshes the progress", async ({ page }) => {
+  let current: Record<string, unknown> = connectedWith(hist({ status: "FAILED", imported: 40 }));
+  let body: unknown = "not called";
+  await open(page, {
+    [`GET ${scope}/integrations/bosta/status`]: () => ({ json: current }),
+    [`POST ${scope}/integrations/bosta/history-import`]: (request) => { body = request.postDataJSON(); current = connectedWith(hist({ imported: 40 })); return { json: { historyImport: hist({ imported: 40 }) } }; },
+  });
+  const box = page.getByTestId("bosta-history-import");
+  await expect(box.getByTestId("bosta-history-title")).toContainText("stopped after 40 shipments");
+  await box.getByRole("button", { name: "Continue" }).click();
+  await expect(box.getByTestId("bosta-history-title")).toHaveText("Importing past shipments… 40 so far");
+  expect(body).toEqual({});
+});
+
+test("a refusal or the hourly limit is shown in words and the progress stays", async ({ page }) => {
+  await open(page, {
+    [`GET ${scope}/integrations/bosta/status`]: { json: connectedWith(hist({ status: "STOPPED", imported: 7 })) },
+    [`POST ${scope}/integrations/bosta/history-import`]: { status: 429, json: { message: "Too many", code: "RATE_LIMITED" } },
+  });
+  const box = page.getByTestId("bosta-history-import");
+  await box.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByTestId("bosta-card").getByRole("alert")).toContainText("limited to 6 per hour");
+  await expect(box.getByTestId("bosta-history-title")).toContainText("after 7 shipments");
+});
+
+test("an analyst sees the progress but no button to start or continue", async ({ page }) => {
+  await open(page, {
+    "GET /v1/stores": { json: { stores: [{ ...testStore, role: "ANALYST" }] } },
+    [`GET ${scope}/integrations/bosta/status`]: { json: connectedWith(hist({ status: "FAILED", imported: 40 })) },
+  });
+  const box = page.getByTestId("bosta-history-import");
+  await expect(box.getByTestId("bosta-history-title")).toContainText("stopped after 40 shipments");
+  await expect(box.getByRole("button")).toHaveCount(0);
+});
+
+test("a server without the field at all behaves like no import yet", async ({ page }) => {
+  await open(page, { [`GET ${scope}/integrations/bosta/status`]: { json: connectedStatus } });
+  await expect(page.getByTestId("bosta-history-none")).toBeVisible();
 });

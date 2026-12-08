@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Badge, Button, Card, ChannelMark } from "@/shared/design-system";
 import { useSession } from "@/modules/session/SessionProvider";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { ApiRequestError } from "@/shared/lib/api-core";
 import { relativeTime } from "@/shared/lib/format";
-import { connectBosta, disconnectBosta, getBostaStatus, rotateBostaWebhook, syncBosta, type BostaSyncResult, type BostaWebhookSecret } from "./bosta.api";
+import { formatStoreDate } from "@/shared/lib/store-time";
+import { connectBosta, disconnectBosta, getBostaStatus, rotateBostaWebhook, startBostaHistoryImport, syncBosta, type BostaSyncResult, type BostaWebhookSecret } from "./bosta.api";
+import { DEFAULT_MONTHS, MONTH_CHOICES, describeImport } from "./bosta-history.model";
 
 const STATUS_LABEL = { NOT_CONNECTED: "Not connected", ACTIVE: "Connected", REAUTH_REQUIRED: "Reconnect needed", DISCONNECTED: "Disconnected" } as const;
 const STATUS_TONE = { NOT_CONNECTED: "neutral", ACTIVE: "success", REAUTH_REQUIRED: "warning", DISCONNECTED: "neutral" } as const;
@@ -55,7 +57,16 @@ export function BostaConnectionCard() {
   const canManage = store?.role === "OWNER" || store?.role === "ADMIN";
   const status = useApiResource(storeId ? `bosta-status:${storeId}` : null, () => getBostaStatus(storeId!));
   const [apiKey, setApiKey] = useState("");
-  const [busy, setBusy] = useState<"connect" | "sync" | "rotate" | "disconnect" | null>(null);
+  const [busy, setBusy] = useState<"connect" | "sync" | "rotate" | "disconnect" | "import" | null>(null);
+  const [months, setMonths] = useState<number>(DEFAULT_MONTHS);
+  const timeZone = store?.ianaTimezone ?? "UTC";
+  const importLive = describeImport(status.data?.historyImport, () => "")?.live ?? false;
+  // While an import is running or waiting, progress is read again every half minute. Nothing else polls.
+  useEffect(() => {
+    if (!importLive) return;
+    const t = window.setInterval(() => void status.reload(), 30_000);
+    return () => window.clearInterval(t);
+  }, [importLive]); // eslint-disable-line react-hooks/exhaustive-deps
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [once, setOnce] = useState<{ webhook: BostaWebhookSecret; title: string } | null>(null);
@@ -121,6 +132,20 @@ export function BostaConnectionCard() {
       await status.reload();
     } catch (e) {
       setError(safeMessage(e, "Bosta could not be synced."));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function runImport(chosen?: number) {
+    if (busy) return;
+    setBusy("import");
+    setError(null);
+    try {
+      await startBostaHistoryImport(storeId!, chosen);
+      await status.reload();
+    } catch (e) {
+      setError(safeMessage(e, "The import could not be started."));
     } finally {
       setBusy(null);
     }
@@ -210,7 +235,32 @@ export function BostaConnectionCard() {
                   <CopyField label="Header name" value={s.webhook.headerName} />
                 </div>
               ) : null}
-              <p className="mx-note">There is no history import yet: Bosta offers no way to list past shipments. Shipments appear here when Bosta reports their first status change.</p>
+              {(() => {
+                const when = (iso: string, withTime?: boolean) => formatStoreDate(iso, timeZone, withTime ? { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" } : { month: "short", day: "numeric", year: "numeric" });
+                const view = describeImport(s.historyImport, when);
+                return (
+                  <div className="mx-stack" data-testid="bosta-history-import" data-status={s.historyImport?.status ?? "NONE"} style={{ gap: "var(--mx-space-2)" }}>
+                    <strong>Past shipments</strong>
+                    {view ? (
+                      <div role="status">
+                        <Badge tone={view.tone}>{s.historyImport!.status.toLowerCase()}</Badge> <span data-testid="bosta-history-title">{view.title}</span>
+                        {view.detail ? <p className="mx-note" style={{ margin: 0 }} data-testid="bosta-history-detail">{view.detail}</p> : null}
+                      </div>
+                    ) : <p className="mx-note" style={{ margin: 0 }} data-testid="bosta-history-none">No past shipments have been imported yet. Until they are, only shipments Bosta reports from now on appear here.</p>}
+                    {canManage && (!view || view.canContinue) ? (
+                      <div className="mx-row">
+                        {view ? null : (
+                          <label className="mx-filter-field"><span>How far back</span>
+                            <select aria-label="How far back to import" value={months} onChange={(e) => setMonths(Number(e.target.value))}>{MONTH_CHOICES.map((m) => <option key={m} value={m}>{m === 1 ? "1 month" : `${m} months`}</option>)}</select>
+                          </label>
+                        )}
+                        <Button onClick={() => void runImport(view ? undefined : months)} disabled={busy !== null}>{busy === "import" ? "Starting…" : view ? "Continue" : "Import past shipments"}</Button>
+                      </div>
+                    ) : null}
+                    <p className="mx-note" style={{ margin: 0 }}>Reading past shipments depends on Bosta allowing it for your key. It has not been checked against a real Bosta account yet.</p>
+                  </div>
+                );
+              })()}
               {sync ? <p className="mx-note" role="status" data-testid="bosta-sync-result">Checked {sync.checked} shipments: {sync.updated} updated, {sync.unchanged} unchanged{sync.failed ? `, ${sync.failed} failed` : ""}.{sync.stopped ? " The sync stopped early; run it again later." : ""}</p> : null}
               {canManage ? (
                 <div className="mx-row">
