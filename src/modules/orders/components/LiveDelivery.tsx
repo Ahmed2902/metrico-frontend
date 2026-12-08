@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Badge, BarList, Button, Card, DataTable, EmptyState, KpiTile, type Column } from "@/shared/design-system";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { formatStoreDate } from "@/shared/lib/store-time";
+import { BostaConnectionCard } from "@/modules/couriers/BostaConnectionCard";
 import { getDeliveryOverview, type CourierOutcomes, type DeliveryOverview, type GroupOutcome } from "../delivery.api";
 import { FUNNEL_COLOR, FUNNEL_LABEL, FUNNEL_ORDER, LOW_SAMPLE_NOTE, count, days, groupLabel, metricText, money, rateText } from "../delivery.model";
 
@@ -51,10 +52,11 @@ export function LiveDelivery({ storeId, timeZone }: { storeId: string; timeZone:
         <Card title="Courier outcomes">
           <div className="mx-stack" data-testid="delivery-needs-courier">
             <p style={{ margin: 0 }}><strong>Connect a courier to see this.</strong> Delivery rate, returns, delivery time and cash at risk come from your courier, so without one they are Unknown, not 0. Until then Metrico treats an order as delivered once Shopify says it is fulfilled.</p>
-            <div><Link className="mx-button mx-button-primary" href="/app/integrations">Connect a courier</Link></div>
+            <div><Link className="mx-card-link" href="/app/integrations#bosta">Open Bosta in Connections</Link></div>
           </div>
         </Card>
       ) : <Courier c={c} o={o} timeZone={timeZone} />}
+      {data.courierMode !== "bosta" ? <BostaConnectionCard /> : null}
     </div>
   );
 }

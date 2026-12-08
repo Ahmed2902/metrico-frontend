@@ -12,10 +12,23 @@ async function open(page: Page, overrides: Parameters<typeof installSignedInApiM
   await page.goto("/app/integrations");
 }
 
-test("the Bosta card is hidden until the store has the feature flag", async ({ page }) => {
+test("the Bosta card is always shown: before the feature is on for the store it says so, and the no-courier state is explained", async ({ page }) => {
   await open(page, { [`GET ${scope}/integrations/bosta/status`]: { status: 404, json: { error: { code: "NOT_ENABLED", message: "Not found" } } } });
   await expect(page.getByTestId("source-status")).toBeVisible();
-  await expect(page.getByTestId("bosta-card")).toHaveCount(0);
+  const card = page.getByTestId("bosta-card");
+  await expect(card).toBeVisible();
+  await expect(card.getByTestId("bosta-not-enabled")).toContainText("Bosta is not turned on for this store yet.");
+  await expect(card).toContainText("Without a courier, delivery numbers stay Assumed");
+  await expect(card.getByLabel("Bosta API key")).toHaveCount(0);
+});
+
+test("a store with Bosta not connected sees the card with the status, the no-courier explanation and the connect form", async ({ page }) => {
+  await open(page, { [`GET ${scope}/integrations/bosta/status`]: { json: status() } });
+  const card = page.getByTestId("bosta-card");
+  await expect(card).toBeVisible();
+  await expect(card.getByText("Not connected", { exact: true }).first()).toBeVisible();
+  await expect(card.getByTestId("bosta-no-courier")).toContainText("Unknown until a courier is connected");
+  await expect(card.getByLabel("Bosta API key")).toBeVisible();
 });
 
 test("connecting Bosta: plain instructions, key only in the request body, cleared after, webhook value shown once", async ({ page }) => {
