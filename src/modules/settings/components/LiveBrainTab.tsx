@@ -11,12 +11,15 @@ import {
   GOAL_FIELDS, buildAdPolicy, buildCompetitors, buildGoals, buildPersonas, buildSeasons, buildTextItems, buildVoice, messageFromInvalid, type Built,
 } from "../brain-form";
 import { Field, FormErrors } from "./form-kit";
+import { BrainHistory } from "./BrainHistory";
 
 /* The real Business Brain: what the store's AI reads. Each section saves on its own with the version it was loaded at.
    A section someone else changed meanwhile is reloaded and the person is told to reapply their edit. */
 
 type Notice = { tone: "ok" | "warn"; text: string };
 type Ctx = {
+  storeId: string;
+  currency: string;
   readOnly: boolean;
   limits: BusinessBrain["limits"];
   notices: Partial<Record<BrainSlug, Notice>>;
@@ -47,6 +50,7 @@ function SectionCard<S extends BrainSlug>({ title, hint, section, ctx, build, ch
           <span className="mx-note">{section.version ? `Version ${section.version}${section.updatedAt ? ` · saved ${formatDateTime(section.updatedAt)}` : ""}` : "Not saved yet"}</span>
           {notice ? <span className="mx-note" role="status" data-tone={notice.tone}>{notice.text}</span> : null}
         </div>
+        <BrainHistory storeId={ctx.storeId} slug={section.slug} version={section.version} currency={ctx.currency} />
       </div>
     </Card>
   );
@@ -253,7 +257,7 @@ export function LiveBrainTab({ storeId, role }: { storeId: string; role?: string
   if (error) return <EmptyState title="Could not load the Business Brain" description={error} action={<Button onClick={load}>Try again</Button>} />;
   if (!brain) return <EmptyState title="Loading the Business Brain…" />;
 
-  const ctx: Ctx = { readOnly, limits: brain.limits, notices, save };
+  const ctx: Ctx = { storeId, currency: brain.currencyCode, readOnly, limits: brain.limits, notices, save };
   const s = brain.sections;
   return (
     <div className="mx-stack" data-testid="brain-live">

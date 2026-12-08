@@ -64,7 +64,7 @@ export type BusinessBrainResponse = { currencyCode: string; sections: Record<Bra
 export type BusinessBrain = { currencyCode: string; sections: { [S in BrainSlug]: BrainSection<S> }; limits: BrainLimits };
 
 export type SaveBrainResponse = { section: BrainSectionKey; slug: BrainSlug; value: unknown; version: number; updatedAt: string | null; updatedByUserId: string | null; changed: boolean };
-export type BrainHistoryVersion = { version: number; value: unknown; previousValue: unknown; changedByUserId?: string | null; changedByName?: string | null; createdAt?: string | null };
+export type BrainHistoryVersion = { version: number; value: unknown; previousValue: unknown; changedByUserId?: string | null; changedByName?: string | null; changedAt?: string | null; createdAt?: string | null };
 export type BrainHistoryResponse = { section: BrainSectionKey; slug: BrainSlug; versions: BrainHistoryVersion[] };
 
 const SECTION_BY_SLUG: Record<BrainSlug, BrainSectionKey> = { "brand-voice": "BRAND_VOICE", goals: "GOALS", rules: "RULES", notes: "NOTES", seasonality: "SEASONALITY", competitors: "COMPETITORS", "ad-policy": "AD_POLICY", personas: "PERSONAS", "product-facts": "PRODUCT_FACTS" };
