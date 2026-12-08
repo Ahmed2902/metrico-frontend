@@ -5,6 +5,7 @@ import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Badge, BarList, Button, Card, DataTable, DsPageHeader, Drawer, EmptyState, KpiTile, ProductImage, SourceLabel, StatusDot, Tabs, Value, type Column } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
+import { LiveProductRecommendations } from "./LiveProductRecommendations";
 import { LiveInventory } from "./LiveInventory";
 import { LiveProductsExport } from "./LiveProductsExport";
 import { useDataSource } from "@/modules/demo-data/scenario";
@@ -114,7 +115,7 @@ export function ProductsHubScreen() {
             { id: "inventory", label: "Inventory", content: liveAds && store ? <LiveInventory key={store.id} storeId={store.id} role={store.role} timeZone={timeZone} /> : <div className="mx-stack"><LowStock rows={rows} onOpen={(id) => update({ productId: id })} /><Card title="Inventory" padded={false}><DataTable caption="Inventory" rows={rows} rowKey={(p) => p.id} columns={inventory} /></Card></div> },
             {
               id: "recommendations", label: "Recommendations",
-              content: findings.length === 0 ? <EmptyState title="No product recommendations" description="Product findings from the Advisor appear here." /> : (
+              content: liveAds && store ? <LiveProductRecommendations key={store.id} storeId={store.id} link={link} /> : findings.length === 0 ? <EmptyState title="No product recommendations" description="Product findings from the Advisor appear here." /> : (
                 <Card title="Product findings from the Advisor" actions={<Link className="mx-card-link" href={link("/app/advisor")}>Open Advisor</Link>} padded={false}>
                   <ul className="mx-finding-list">
                     {findings.map((f) => (

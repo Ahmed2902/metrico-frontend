@@ -1,8 +1,9 @@
 "use client";
 
+import { VariantCell } from "./VariantCell";
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Badge, Button, Card, DataTable, Drawer, EmptyState, KpiTile, type Column } from "@/shared/design-system";
+import { Badge, Button, Card, DataTable, Drawer, EmptyState, KpiTile, ProductImage, type Column } from "@/shared/design-system";
 import { LiveDemand } from "./LiveDemand";
 import { LiveForecast } from "./LiveForecast";
 import { LiveValuation } from "./LiveValuation";
@@ -54,7 +55,7 @@ export function LiveInventory({ storeId, role, timeZone }: { storeId: string; ro
   const s = data.summary, k = s.known;
   const pages = Math.max(1, Math.ceil(data.pagination.total / data.pagination.limit));
   const cols: Column<InventoryItem>[] = [
-    { key: "p", header: "Product", render: (i) => <span className="mx-pcell-text"><button type="button" className="mx-link-button" onClick={() => setOpenId(i.variantId)} data-testid={`variant-${i.variantId}`}>{variantName(i)}</button>{i.variant.sku ? <span className="mx-pcell-sub">SKU {i.variant.sku}</span> : null}</span> },
+    { key: "p", header: "Product", render: (i) => <VariantCell row={i} onOpen={() => setOpenId(i.variantId)} testId={`variant-${i.variantId}`} /> },
     { key: "a", header: "Available", align: "end", render: (i) => (i.stock.counted ? <span data-oversold={i.stock.oversold}>{units(i.stock.counted.available)}{i.stock.oversold ? <> <Badge tone="danger">Oversold</Badge></> : null}</span> : unknown(i.stock.reason)) },
     { key: "o", header: "On hand", align: "end", render: (i) => (i.stock.counted ? units(i.stock.counted.onHand) : unknown(i.stock.reason)) },
     { key: "c", header: "Committed", align: "end", render: (i) => (i.stock.counted ? units(i.stock.counted.committed) : unknown(i.stock.reason)) },
@@ -205,7 +206,7 @@ function VariantPanel({ storeId, variantId, timeZone, canEdit }: { storeId: stri
   return (
     <div className="mx-stack" data-testid="variant-drawer">
       <section aria-label="Variant">
-        <h3 className="mx-section-title">{variantName(d)}</h3>
+        <div className="mx-row" style={{ flexWrap: "nowrap", alignItems: "center" }}><ProductImage title={d.product.title} src={d.product.imageUrl ?? null} size="lg" /><h3 className="mx-section-title" style={{ margin: 0 }}>{variantName(d)}</h3></div>
         <dl className="mx-finding-meta">
           <Row label="Product">{d.product.title}</Row>
           <Row label="Product status">{d.product.status.toLowerCase()}</Row>

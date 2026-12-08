@@ -7,7 +7,7 @@ const q = (over: Partial<Record<"onHand" | "available" | "committed" | "incoming
 const loc = (id: string, name: string, counts: boolean, source: string, needsReview = false) => ({ id, name, counts, source, needsReview, reason: needsReview ? "Shopify does not say whether this location fulfils online orders and you have not chosen. It is not counted until you do." : counts ? "Shopify says this location fulfils online orders." : "You chose not to count this location." });
 const stock = (over: Record<string, unknown> = {}) => ({ state: "KNOWN", reason: null, counted: q(), excluded: null, oversold: false, locationsCounted: 1, lastUpdatedAt: "2026-12-05T20:00:00.000Z", ...over });
 const item = (id: string, title: string, over: Record<string, unknown> = {}) => ({
-  variantId: id, product: { id: `p-${id}`, title, status: "ACTIVE" }, variant: { title: "Default Title", displayName: title, sku: `SKU-${id}` }, tracked: true,
+  variantId: id, product: { id: `p-${id}`, title, status: "ACTIVE", imageUrl: title === "Linen shirt" ? "https://cdn.example.test/linen.jpg" : null }, variant: { title: "Default Title", displayName: title, sku: `SKU-${id}` }, tracked: true,
   stock: stock(), byLocation: [{ locationId: "l1", name: "Warehouse", counted: true, ...q() }, { locationId: "l2", name: "Pop-up", counted: false, ...q({ onHand: 4, available: 4, committed: 0, incoming: 0 }) }], ...over,
 });
 const LOCS = [loc("l1", "Warehouse", true, "SHOPIFY"), loc("l2", "Pop-up", false, "UNDECIDED", true)];
@@ -146,4 +146,14 @@ test("the demo inventory tab is unchanged without the live switch", async ({ pag
   await expect(page.getByTestId("products-screen")).toBeVisible();
   await expect(page.getByTestId("inventory-live")).toHaveCount(0);
   await expect(page.getByTestId("preview-data-badge").first()).toBeVisible();
+});
+
+test("products show their Shopify picture, and a neutral placeholder when there is none", async ({ page }) => {
+  await open(page);
+  const table = page.getByRole("table", { name: "Stock by variant" });
+  await expect(table.getByRole("row", { name: /Linen shirt/ }).locator("img")).toHaveAttribute("src", "https://cdn.example.test/linen.jpg");
+  const tote = table.getByRole("row", { name: /Canvas tote/ });
+  await expect(tote.locator("img")).toHaveCount(0);
+  await expect(tote.getByRole("img", { name: "Canvas tote" })).toBeVisible();
+  await expect(tote.locator("[data-product-image='none']")).toHaveCount(1);
 });

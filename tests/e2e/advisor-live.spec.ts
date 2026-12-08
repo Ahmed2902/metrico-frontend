@@ -212,3 +212,14 @@ test("before the first generation finishes the Advisor says it is checking, neve
   await expect(page.getByText("Checking your store")).toBeVisible();
   await expect(page.getByText("Nothing needs attention")).toHaveCount(0);
 });
+
+test("a link with ?finding=<id> opens that finding's evidence", async ({ page }) => {
+  const api = feedApi();
+  await setupApproved(page, { ...api.overrides, "GET /v1/stores": { json: { stores: [{ ...testStore, role: "OWNER" }] } } });
+  await page.goto("/app/advisor");
+  await goLive(page);
+  await page.goto(`/app/advisor?finding=${ID(2)}`);
+  await expect(page.getByRole("dialog")).toContainText("Linen shirt is running low");
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(page).not.toHaveURL(/finding=/);
+});

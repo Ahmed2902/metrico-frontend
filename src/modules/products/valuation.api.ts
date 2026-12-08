@@ -14,7 +14,7 @@ export type SlowTotals = { variants: number; units: number; value: number; uncla
 
 export type VariantRow = {
   variantId: string;
-  product: { id: string; title: string; status: string };
+  product: { id: string; title: string; status: string; /** The product's main Shopify picture, or null when it has none. */ imageUrl?: string | null };
   variant: { title: string | null; displayName: string | null; sku: string | null };
   stock: { state: "KNOWN"; available: number; units: number; oversold: boolean } | { state: "UNKNOWN"; available: null; units: null; oversold: false; reason: string | null };
   unitCost: { state: string; amount: number | null; baseCost: number | null; customCost: number | null; customItems: { name: string; amount: number }[]; source: "SHOPIFY" | "MANUAL" | null; currency: string | null; reason: string | null };
