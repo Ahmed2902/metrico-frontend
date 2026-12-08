@@ -10,6 +10,8 @@ import { useAreaData } from "@/modules/demo-data/useAreaData";
 import type { Granularity, MoneyData, MoneyRow, WaterfallStep } from "@/modules/demo-data/types";
 import { STATE_HELP, STATE_LABEL } from "@/modules/business-performance/business-performance.model";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
+import { useSession } from "@/modules/session/SessionProvider";
+import { LiveMoneyChannels } from "./LiveMoneyChannels";
 import { formatStoreDate } from "@/shared/lib/store-time";
 
 const egp = guardMoney((n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`);
@@ -130,6 +132,7 @@ function MoneyScreenBody() {
   const pathname = usePathname();
   const params = useSearchParams();
   const { filters, timeZone } = useSharedFilters();
+  const { store } = useSession();
   const tab = (TABS as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as (typeof TABS)[number]) : "inout";
   const money = useAreaData<MoneyData>("money", (c, r) => c.money(r));
   const [granularity, setGranularity] = useState<Granularity | null>(null);
@@ -167,6 +170,7 @@ function MoneyScreenBody() {
                     <GrossSplit steps={data.waterfall} />
                   </Card>
                   <Card title="From gross sales to net profit" padded={false}><Waterfall steps={data.waterfall} /></Card>
+                  {data.live && store ? <LiveMoneyChannels key={store.id} storeId={store.id} /> : null}
                   {data.live ? (
                     <Card title="What this statement could not work out">
                       <ul className="mx-plain" data-testid="money-data-quality">
