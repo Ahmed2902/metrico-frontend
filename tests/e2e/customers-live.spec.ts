@@ -54,6 +54,11 @@ test("when customer identity is not collected the screen says so and still shows
   await expect(screen.getByText("Returning orders", { exact: true })).toBeVisible();
   // Customer-level numbers are not shown at all, and the repeat rate is Unknown rather than 0.
   await expect(screen.getByTestId("cohort-table")).toHaveCount(0);
+  // The page keeps the demo store's shape: every section is there, each saying what it needs instead of showing a made-up number.
+  for (const title of ["Average retention by month since first order", "Monthly cohorts", "By first-order channel", "By first product"]) {
+    await expect(screen.getByRole("heading", { name: title })).toBeVisible();
+  }
+  await expect(screen.getByTestId("needs-identity")).toHaveCount(4);
   await expect(screen.getByText("Repeat rate", { exact: true }).first()).toBeVisible();
   await expect(screen.getByTestId("repeat-unknown")).toContainText("It needs customer identity");
   await expect(screen.getByTestId("customers-data-quality")).toContainText("Customer identity is not being collected yet");

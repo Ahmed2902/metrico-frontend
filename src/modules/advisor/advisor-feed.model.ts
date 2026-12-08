@@ -87,13 +87,12 @@ export function evidenceHint(item: Pick<EvidenceItem, "key" | "value" | "state">
 
 export type FindingLink = { label: string; href: string };
 const PRODUCTS_INVENTORY = "/app/products?tab=inventory";
-/** Where a finding points the merchant: the forecast for a variant, Product × Ads for a product, stock value for the store, and the lead-time settings when the lead time is only a Metrico starting value. */
+/** Where a finding points the merchant: the forecast for a variant, Product × Ads for a product, stock value for the store. */
 export function findingLinks(f: { ruleId: string; subject: { type: string; id: string | null }; confidence: { limitations: { code: string }[] } }): FindingLink[] {
   const out: FindingLink[] = [];
   const rule = f.ruleId.toLowerCase();
   if ((rule.includes("stockout_before_restock") || rule.includes("reorder_now")) && f.subject.type === "VARIANT" && f.subject.id) out.push({ label: "Open the forecast", href: `${PRODUCTS_INVENTORY}&forecast=${encodeURIComponent(f.subject.id)}` });
   if (rule.includes("ads_on_low_stock")) out.push({ label: "See Product × Ads", href: "/app/products?tab=ads" });
   if (rule.includes("slow_moving_value")) out.push({ label: "Open stock value", href: `${PRODUCTS_INVENTORY}#stock-value` });
-  if (f.confidence.limitations.some((l) => l.code === "LEAD_TIME_NOT_CONFIRMED")) out.push({ label: "Set your supplier lead time for a sharper date", href: `${PRODUCTS_INVENTORY}#planning-settings` });
   return out;
 }

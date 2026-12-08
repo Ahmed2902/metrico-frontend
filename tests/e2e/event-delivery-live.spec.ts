@@ -120,3 +120,10 @@ test("the demo Tracking screen is unchanged without the live switch", async ({ p
   await expect(page.getByTestId("preview-data-badge").first()).toBeVisible();
   await expect(page.getByTestId("event-delivery-live")).toHaveCount(0);
 });
+
+test("the daily purchase chart draws every day of the period, so a platform that has a destination but has sent nothing still shows a quiet chart", async ({ page }) => {
+  await openTracking(page, () => ({ json: response([provider("META", { series: [], alerts: [] })]) }));
+  await expect(page.getByRole("heading", { name: "Purchase events sent per day" })).toBeVisible();
+  await expect(page.getByText("Nothing is being sent to an ad platform yet")).toHaveCount(0);
+  await expect(page.getByText("Not enough days in this period")).toHaveCount(0);
+});

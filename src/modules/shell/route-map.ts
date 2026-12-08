@@ -18,7 +18,7 @@ export type AreaId =
   | "home" | "advisor" | "ads" | "tracking" | "products" | "customers"
   | "money" | "orders" | "reports" | "connections" | "settings";
 
-export type AreaChild = { label: string; href: string; flag?: string };
+export type AreaChild = { label: string; href: string; flag?: string; /** Only on real data: the view does not exist in the demo store. */ liveOnly?: boolean };
 export type Area = {
   id: AreaId;
   label: string;
@@ -58,6 +58,7 @@ export const AREAS: Area[] = [
     id: "products", label: "Products", href: "/app/products", icon: "products", prefixes: ["/app/products", "/app/inventory"],
     children: [
       { label: "Performance", href: "/app/products" },
+      { label: "Ad spend", href: "/app/products?tab=ads", liveOnly: true },
       { label: "Inventory", href: "/app/products?tab=inventory" },
       { label: "Recommendations", href: "/app/products?tab=recommendations" },
     ],

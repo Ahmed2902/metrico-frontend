@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useStoreFlag } from "@/shared/hooks/useStoreFlag";
+import { useDataSource } from "@/modules/demo-data/scenario";
+import { useSession } from "@/modules/session/SessionProvider";
 import { carryFilters, pathReadsFilters } from "@/shared/filters/shared-filters";
 import { AREAS, areaForPath, type Area, type AreaChild } from "../route-map";
 import { Brand } from "./Brand";
@@ -20,9 +22,11 @@ export function AppSidebar({
   const searchParams = useSearchParams();
   const active = areaForPath(pathname);
   const financeRead = useStoreFlag("canonical-finance-read");
+  const { store } = useSession();
+  const [dataSource] = useDataSource(store?.id);
   const href = (target: string) => (pathReadsFilters(target) ? carryFilters(target, searchParams) : target);
   const visibleChildren = (area: Area): AreaChild[] =>
-    (area.children ?? []).filter((child) => !child.flag || financeRead);
+    (area.children ?? []).filter((child) => (!child.flag || financeRead) && (!child.liveOnly || dataSource === "live"));
 
   return (
     <aside

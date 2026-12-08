@@ -53,7 +53,7 @@ export function LiveProductPerformance({ storeId, currency, onOpen }: { storeId:
 
   return (
     <div className="mx-stack" data-testid="product-performance-live">
-      <p className="mx-note" style={{ margin: 0 }}>Real data from your store, on the same cost and refund model as the Money statement. Net revenue is after discounts and refunds, before tax and customer-paid shipping.</p>
+      <p className="mx-note" style={{ margin: 0 }}>Same cost and refund model as the Money statement. Net revenue is after discounts and refunds, before tax and customer-paid shipping.</p>
       <section aria-label="Totals">
         <div className="mx-grid">
           <KpiTile label="Net revenue" state={tileState(totals.revenue)} format={(n) => amountText(totals.revenue.kind === "partial" ? { kind: "partial", value: n } : { kind: "known", value: n }, totalCur)} hint={`${data.orders.toLocaleString("en-US")} orders`} />

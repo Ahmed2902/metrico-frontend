@@ -35,7 +35,7 @@ async function openProducts(page: Page, response: () => { status?: number; json:
     [`GET ${scope}/analytics/product-ads/unified`]: response,
     [`GET ${scope}/costs/returns/products`]: { json: { range: { from: "2026-11-01", to: "2026-11-30", timezone: "UTC" }, basis: "DISCOUNTED_TOTAL_EX_TAX", orders: 0, products: [], returnLoss: { orders: 0, recognisedTotal: 0, pendingTotal: 0, ordersIncomplete: 0, ordersNotInspected: 0, converted: false }, unallocatedRefunds: 0, truncated: false } },
   });
-  await page.goto("/app/products");
+  await page.goto("/app/products?tab=ads");
   await expect(page.getByTestId("preview-data-badge")).toBeVisible();
   await goLive(page);
   if (opts.panel !== false) await expect(page.getByTestId("product-ads-live")).toBeVisible();

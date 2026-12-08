@@ -35,7 +35,7 @@ export function LiveProductAds({ storeId, currency }: { storeId: string; currenc
   const unmappedSpend = data.summary.current.reconciliation?.unmapped.spend ?? null;
 
   const columns: Column<UnifiedProductAdsItem>[] = [
-    { key: "p", header: "Product", render: (i) => { const m = describeMethods(i.mapping.mappedSpendByMethod?.current, cur); return <ProductCell title={i.product.title} sub={m || (i.mapping.exactMappedAdCount ? undefined : "No ad is mapped to this product")} />; } },
+    { key: "p", header: "Product", render: (i) => { const m = describeMethods(i.mapping.mappedSpendByMethod?.current, cur); return <ProductCell productId={i.product.id} title={i.product.title} sub={m || (i.mapping.exactMappedAdCount ? undefined : "No ad is mapped to this product")} />; } },
     { key: "s", header: "Mapped ad spend", align: "end", render: (i) => (i.current.advertising.spend === null ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : money(i.current.advertising.spend, cur)) },
     { key: "a", header: "Mapped ads", align: "end", render: (i) => i.mapping.exactMappedAdCount },
     { key: "b", header: "Contribution before ads", align: "end", render: (i) => <Contribution value={i.current.commerce.contributionBeforeAds} kind="before" currency={cur} /> },
@@ -44,7 +44,6 @@ export function LiveProductAds({ storeId, currency }: { storeId: string; currenc
 
   return (
     <div className="mx-stack" data-testid="product-ads-live">
-      <p className="mx-note" style={{ margin: 0 }}>Real data from your ad accounts and Shopify. Other Products tabs still show preview data.</p>
       <section aria-label="Paid spend">
         <div className="mx-grid">
           <KpiTile label="Total ad spend" state={data.summary.current.reconciliation?.totalSpend == null ? { kind: "unknown" } : { kind: "number", value: data.summary.current.reconciliation.totalSpend }} format={(n) => money(n, cur)} />

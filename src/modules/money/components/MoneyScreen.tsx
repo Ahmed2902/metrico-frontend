@@ -12,6 +12,7 @@ import { STATE_HELP, STATE_LABEL } from "@/modules/business-performance/business
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { useSession } from "@/modules/session/SessionProvider";
 import { LiveMoneyChannels } from "./LiveMoneyChannels";
+import { LiveBusinessPerformance } from "./LiveBusinessPerformance";
 import { formatStoreDate } from "@/shared/lib/store-time";
 
 const egp = guardMoney((n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`);
@@ -200,7 +201,7 @@ function MoneyScreenBody() {
             },
             {
               id: "performance", label: "Business performance",
-              content: data.live ? <EmptyState title="Not available for live data yet" description="Revenue by state and expected revenue by order date come with the Business performance read model. Pick a demo store to see the layout." /> : (
+              content: data.live && store ? <LiveBusinessPerformance key={store.id} storeId={store.id} /> : (
                 <div className="mx-stack">
                   <Card title="Share of revenue by state">
                     <BarList

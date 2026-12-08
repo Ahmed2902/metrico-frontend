@@ -97,10 +97,9 @@ test("a variant opens a panel with the red flag, incoming as the optimistic case
   await expect(n).toContainText("Runs out if incoming arrives");
   await expect(n).toContainText("Dec 14, 2026");
   await expect(n).toContainText("counts available stock only");
-  const p = d.getByTestId("forecast-planning");
-  await expect(p).toContainText("From its product");
-  await expect(p).toContainText("Store default");
-  await expect(p.getByTestId("forecast-starting")).toContainText("Using Metrico starting values: set your own lead time.");
+  // Lead time, safety buffer and supplier are not on the Inventory page.
+  await expect(d.getByTestId("forecast-planning")).toHaveCount(0);
+  await expect(d).not.toContainText(/Lead time|Safety buffer|Supplier/);
   await expect(d.getByTestId("forecast-confidence")).toContainText("A level, not a probability");
   await expect(d.getByTestId("forecast-confidence")).toContainText("Sales are uneven from week to week");
   await expect(d.getByRole("table", { name: "Stored forecast by day" })).toContainText("Reorder soon");

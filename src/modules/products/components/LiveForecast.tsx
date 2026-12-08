@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Badge, Button, Card, DataTable, Drawer, EmptyState, type Column } from "@/shared/design-system";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { getForecast, getForecastItem, type ForecastDetail, type ForecastItem, type ForecastList, type ForecastSort } from "../forecast.api";
-import { CONFIDENCE, SOURCE_BADGE, STATE, STATUS_FILTERS, days, filterCount, noDateText, perDay, rowBadge, startingValuesNote, units } from "../forecast.model";
+import { CONFIDENCE, STATE, STATUS_FILTERS, days, filterCount, noDateText, perDay, rowBadge, units } from "../forecast.model";
 import { TIMING_LABEL } from "../demand.model";
 import { variantName } from "../inventory.model";
 
@@ -16,7 +16,7 @@ const unknown = (why: string | null) => <span className="mx-unknown" data-value-
 /* When each variant will run out and when to reorder. Built from your real sales speed (stock-out days left out) and the lead time that
    applies to it. The date counts available stock only: Shopify does not say when incoming units arrive. Not a promise: a level of confidence
    with reasons, and no seasonal model. */
-export function LiveForecast({ storeId, timeZone, onOpenPlanning, initialVariantId = null }: { storeId: string; timeZone: string; onOpenPlanning: () => void; /** A variant to open straight away, from a link on a finding. */ initialVariantId?: string | null }) {
+export function LiveForecast({ storeId, timeZone, initialVariantId = null }: { storeId: string; timeZone: string; /** A variant to open straight away, from a link on a finding. */ initialVariantId?: string | null }) {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
@@ -86,7 +86,7 @@ export function LiveForecast({ storeId, timeZone, onOpenPlanning, initialVariant
         )}
       </div>
       <Drawer open={openId !== null} onClose={() => setOpenId(null)} title="Forecast">
-        {openId ? <ForecastPanel key={`${storeId}:${openId}`} storeId={storeId} variantId={openId} timeZone={timeZone} onOpenPlanning={() => { setOpenId(null); onOpenPlanning(); }} /> : null}
+        {openId ? <ForecastPanel key={`${storeId}:${openId}`} storeId={storeId} variantId={openId} timeZone={timeZone} /> : null}
       </Drawer>
     </Card>
   );
@@ -95,7 +95,7 @@ export function LiveForecast({ storeId, timeZone, onOpenPlanning, initialVariant
 const Row = ({ label, children }: { label: string; children: React.ReactNode }) => <div><dt>{label}</dt><dd>{children}</dd></div>;
 
 /** Every field the variant forecast returns. */
-function ForecastPanel({ storeId, variantId, timeZone, onOpenPlanning }: { storeId: string; variantId: string; timeZone: string; onOpenPlanning: () => void }) {
+function ForecastPanel({ storeId, variantId, timeZone }: { storeId: string; variantId: string; timeZone: string }) {
   const [d, setD] = useState<ForecastDetail | null>(null);
   const [error, setError] = useState<{ message: string; missing: boolean } | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -138,17 +138,6 @@ function ForecastPanel({ storeId, variantId, timeZone, onOpenPlanning }: { store
         {f.daysOfCoverWithIncoming !== null ? <p className="mx-note" style={{ margin: 0 }}>Shopify does not say when incoming units arrive, so the run-out date above counts available stock only. The incoming case is the optimistic one.</p> : null}
       </section>
 
-      <section aria-label="Lead time" data-testid="forecast-planning">
-        <h3 className="mx-section-title">Lead time and supplier used</h3>
-        <dl className="mx-finding-meta">
-          <Row label="Lead time">{days(f.planning.leadTimeDays)} <Badge tone="neutral">{SOURCE_BADGE[it.planningSources.leadTimeDays]}</Badge></Row>
-          <Row label="Safety buffer">{days(f.planning.safetyBufferDays)} <Badge tone="neutral">{SOURCE_BADGE[it.planningSources.safetyBufferDays]}</Badge></Row>
-          <Row label="Reorder cover">{days(f.planning.coverDays)}</Row>
-          <Row label="Supplier">{it.supplier ?? <span className="mx-note">None set</span>} <Badge tone="neutral">{SOURCE_BADGE[it.planningSources.supplierName]}</Badge></Row>
-        </dl>
-        {!f.planning.merchantConfirmed ? <p className="mx-note" style={{ margin: 0 }} data-testid="forecast-starting"><Badge tone="warning">Not set by you yet</Badge> {startingValuesNote} <button type="button" className="mx-link-button" onClick={onOpenPlanning}>Open lead time settings</button></p> : null}
-      </section>
-
       <section aria-label="Confidence" data-testid="forecast-confidence">
         <h3 className="mx-section-title">How sure is this?</h3>
         {f.confidence ? (
@@ -175,7 +164,6 @@ function ForecastPanel({ storeId, variantId, timeZone, onOpenPlanning }: { store
             { key: "c", header: "Days of cover", align: "end", render: (x) => (x.daysOfCover === null ? unknown(null) : days(x.daysOfCover)) },
             { key: "o", header: "Runs out", align: "end", render: (x) => (x.stockOutDate ? formatStoreDate(x.stockOutDate, timeZone, { month: "short", day: "numeric" }) : "") },
             { key: "r", header: "Reorder by", align: "end", render: (x) => (x.reorderDate ? formatStoreDate(x.reorderDate, timeZone, { month: "short", day: "numeric" }) : "") },
-            { key: "l", header: "Lead time used", align: "end", render: (x) => (x.leadTimeDays === null ? unknown(null) : days(x.leadTimeDays)) },
             { key: "f", header: "Confidence", render: (x) => x.confidence ?? "" },
           ]} />
         )}
