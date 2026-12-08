@@ -1,3 +1,4 @@
+import { DEMO_READ_ONLY_TEXT, isBlockedInDemo } from "./demo-guard";
 import { MONEY_ROUTE, RESTRICTED_TEXT, markMoneyRestricted } from "./money-access";
 import { apiRequestUrl } from "./api-url";
 
@@ -35,6 +36,8 @@ export async function sendRequest<T>(
     headers.set("Content-Type", "application/json");
   }
 
+  // Demo data never writes to the real store.
+  if (isBlockedInDemo(init.method ?? "GET", path)) throw new ApiRequestError(DEMO_READ_ONLY_TEXT, 422, "DEMO_DATA_READ_ONLY");
   const url = apiRequestUrl(path);
   const request = { ...init, headers, credentials: "omit" as const };
   // Azure revision rollouts can cause short-lived network / 502-504 failures.

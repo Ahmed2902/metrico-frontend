@@ -2,15 +2,17 @@ import { expect, test } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
 
 for (const scenario of ["no-courier", "bosta"] as const) {
-  test(`Connections shows real cards plus Preview data status for the ${scenario} store`, async ({ page }) => {
+  test(`Connections on demo data shows the demo status and no real connection cards for the ${scenario} store`, async ({ page }) => {
     await setupApproved(page, {});
     await page.goto("/app/integrations");
     await expect(page.getByRole("heading", { level: 1, name: "Connections" })).toBeVisible();
-    // The real connection cards are still there (not replaced by demo data).
+    // Demo data never mixes with the real store: the real connection cards are not shown, and the page says so.
+    await expect(page.getByTestId("connections-demo-note")).toContainText("demo data");
+    await expect(page.getByTestId("bosta-card")).toHaveCount(0);
     await expect(page.getByRole("navigation", { name: "Connection sections" }).getByRole("link", { name: "Data sources" })).toHaveAttribute("aria-current", "page");
     const status = page.getByTestId("source-status");
     await expect(status.getByTestId("preview-data-badge")).toBeVisible();
-    await page.getByLabel("Demo scenario").selectOption(scenario);
+    await page.getByLabel("Data shown").selectOption(scenario);
     for (const source of ["Shopify", "Meta Ads", "Google Ads (Beta)", "TikTok Ads", "Bosta"]) await expect(status.getByRole("rowheader", { name: new RegExp(`^${source.replace(/[()]/g, "\\$&")}`) })).toBeVisible();
     await expect(status.locator('tr[data-source="bosta"]')).toContainText("Unverified");
     if (scenario === "bosta") {
@@ -37,7 +39,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await expect(ai.getByLabel("Codex: config.toml")).toContainText("[mcp_servers.metrico]");
     await ai.getByRole("region", { name: "Claude Code" }).getByRole("button", { name: "Copy" }).click();
     await expect(ai.getByRole("region", { name: "Claude Code" }).getByRole("status")).toHaveText("Copied");
-    await page.getByLabel("Demo scenario").selectOption(scenario);
+    await page.getByLabel("Data shown").selectOption(scenario);
     const clients = ai.getByTestId("ai-clients");
     await expect(clients.locator('[data-client="ai-claude"]')).toContainText("Last used");
     if (scenario === "bosta") {

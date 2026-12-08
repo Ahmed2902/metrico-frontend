@@ -8,7 +8,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     const screen = page.getByTestId("reports-screen");
     await expect(screen.getByRole("heading", { level: 1, name: "Reports" })).toBeVisible();
     await expect(screen.getByTestId("preview-data-badge")).toBeVisible();
-    await page.getByLabel("Demo scenario").selectOption(scenario);
+    await page.getByLabel("Data shown").selectOption(scenario);
 
     // Library: completeness, versions, export, public link create and revoke.
     const monthly = screen.getByTestId("report-rep-monthly");

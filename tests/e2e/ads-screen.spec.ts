@@ -8,7 +8,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     const screen = page.getByTestId("ads-screen");
     await expect(screen.getByRole("heading", { level: 1, name: "Ads" })).toBeVisible();
     await expect(screen.getByTestId("preview-data-badge")).toBeVisible();
-    await page.getByLabel("Demo scenario").selectOption(scenario);
+    await page.getByLabel("Data shown").selectOption(scenario);
 
     // Overview: spend by channel, platform-reported vs Shopify (separate), data quality. Google is always Beta.
     await expect(screen.getByText("Platform-reported revenue", { exact: true })).toBeVisible();

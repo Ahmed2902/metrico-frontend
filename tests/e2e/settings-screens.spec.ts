@@ -8,7 +8,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     const tab = page.getByTestId("settings-costs");
     await expect(page.getByRole("heading", { level: 1, name: "Settings & billing" })).toBeVisible();
     await expect(tab.getByTestId("preview-data-badge")).toBeVisible();
-    await page.getByLabel("Demo scenario").selectOption(scenario);
+    await page.getByLabel("Data shown").selectOption(scenario);
     const costs = page.getByTestId("costs-tab");
 
     // Shopify cost shown; missing cost is Unknown.
@@ -83,7 +83,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
   test(`Shipping source: the Courier option needs Bosta, rules validate, changes are dated (${scenario})`, async ({ page }) => {
     await setupApproved(page, {});
     await page.goto("/app/settings?tab=shipping");
-    await page.getByLabel("Demo scenario").selectOption(scenario);
+    await page.getByLabel("Data shown").selectOption(scenario);
     const tab = page.getByTestId("shipping-tab");
     const courier = tab.locator('[data-option="courier"] input');
     if (scenario === "bosta") {
