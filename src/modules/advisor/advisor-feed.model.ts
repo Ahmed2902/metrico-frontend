@@ -1,5 +1,5 @@
 import { RESTRICTED_TEXT, moneyAllowed } from "@/shared/lib/money-access";
-import type { DismissReason, EvidenceItem, FeedStatus, FindingArea, SettableStatus, Severity, StatusChange, StatusFilter } from "./advisor-feed.api";
+import type { DismissReason, EvidenceItem, FindingDetail, FeedStatus, FindingArea, SettableStatus, Severity, StatusChange, StatusFilter } from "./advisor-feed.api";
 
 /* Words and rules for showing the Advisor feed. Pure functions: no network, easy to test. */
 
@@ -96,4 +96,42 @@ export function findingLinks(f: { ruleId: string; subject: { type: string; id: s
   if (rule.includes("slow_moving_value")) out.push({ label: "Open stock value", href: `${PRODUCTS_INVENTORY}#stock-value` });
   if (f.confidence.limitations.some((l) => l.code === "LEAD_TIME_NOT_CONFIRMED")) out.push({ label: "Set your supplier lead time for a sharper date", href: `${PRODUCTS_INVENTORY}#planning-settings` });
   return out;
+}
+
+/* ---- Evidence in context: the period, the sources, how it moved, and how it was worked out ---- */
+
+const day = (iso: string) => (/^\d{4}-\d{2}-\d{2}/.test(iso) ? new Date(`${iso.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" }) : iso);
+const range = (a: string, b: string) => (a.slice(0, 10) === b.slice(0, 10) ? day(a) : `${day(a)} to ${day(b)}`);
+
+/** The periods a finding looked at: what it observed and, when it has one, what it compared with. */
+export function periodLines(f: Pick<FindingDetail, "freshness">): { label: string; text: string }[] {
+  const fr = f.freshness;
+  const out = [{ label: "Looked at", text: range(fr.observationStart, fr.observationEnd) }];
+  if (fr.comparisonStart && fr.comparisonEnd) out.push({ label: "Compared with", text: range(fr.comparisonStart, fr.comparisonEnd) });
+  return out;
+}
+
+/** The distinct places the numbers came from, in the order they first appear. */
+export const sourceList = (evidence: Pick<EvidenceItem, "source">[]): string[] => [...new Set(evidence.map((e) => e.source).filter(Boolean))];
+
+/** How an evidence figure moved against the comparison period, worked out from the two figures the server sent. Null when either is missing or the earlier one is 0. */
+export function evidenceMove(e: Pick<EvidenceItem, "previous" | "value">): { text: string; direction: "up" | "down" | "flat" } | null {
+  const cur = e.value, prev = e.previous?.value;
+  if (typeof cur !== "number" || typeof prev !== "number" || e.previous?.state === "UNKNOWN" || prev === 0) return null;
+  const share = (cur - prev) / Math.abs(prev);
+  const direction = Math.abs(share) < 0.005 ? "flat" : share > 0 ? "up" : "down";
+  return { text: `${share > 0 ? "+" : ""}${(share * 100).toFixed(Math.abs(share) < 0.1 ? 1 : 0)}%`, direction };
+}
+
+/** How the finding was worked out: the server's explanation when it sends one, otherwise only what is known for certain from the finding itself. */
+export function howWorkedOut(d: Pick<FindingDetail, "explanation" | "freshness" | "evidence" | "confidence">): { summary: string; steps: string[]; fromServer: boolean } {
+  if (d.explanation?.summary) return { summary: d.explanation.summary, steps: d.explanation.steps ?? [], fromServer: true };
+  const periods = periodLines(d);
+  const sources = sourceList(d.evidence);
+  const steps = [
+    `${periods[0]!.label} ${periods[0]!.text}${periods[1] ? `, ${periods[1].label.toLowerCase()} ${periods[1].text}` : ""}.`,
+    sources.length ? `The numbers come from: ${sources.join(", ")}.` : "No source is listed for the numbers.",
+    ...(d.confidence.limitations.length ? [`What limits the confidence: ${d.confidence.limitations.map((l) => l.message).join(" ")}`] : []),
+  ];
+  return { summary: "Metrico checked your store's own figures for this period. These are the periods and sources it used.", steps, fromServer: false };
 }

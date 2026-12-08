@@ -1,10 +1,12 @@
 "use client";
 
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { DsPageHeader, Tabs } from "@/shared/design-system";
+import { Card, DsPageHeader, Tabs } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
-import { LiveAdsList, LiveAdsRegions } from "./LiveAdsData";
+import { LiveAdsRegions } from "./LiveAdsData";
+import { CampaignExplorer, OpenableAdsList } from "./CampaignExplorer";
+import { AdPerformanceChart } from "./AdPerformanceChart";
 import { LiveAdsOverview } from "./LiveAdsOverview";
 import { LiveTopCreatives } from "./LiveTopCreatives";
 import { LiveAdsTrend } from "./LiveAdsTrend";
@@ -33,9 +35,9 @@ export function LiveAdsScreen({ storeId, currency }: { storeId: string; currency
         onChange={setTab}
         tabs={[
           { id: "overview", label: "Overview", content: <div className="mx-stack"><LiveAdsOverview storeId={storeId} timeZone={timeZone} /><LiveAdsTrend storeId={storeId} timeZone={timeZone} currency={currency} /></div> },
-          { id: "campaigns", label: "Campaigns", content: <LiveAdsList storeId={storeId} kind="campaigns" currency={currency} /> },
-          { id: "groups", label: "Ad groups", content: <LiveAdsList storeId={storeId} kind="groups" currency={currency} /> },
-          { id: "creatives", label: "Ads and creatives", content: <div className="mx-stack"><LiveTopCreatives storeId={storeId} currency={currency} timeZone={timeZone} /><LiveCreativeAnalysis storeId={storeId} currency={currency} /><LiveAdsList storeId={storeId} kind="ads" currency={currency} /></div> },
+          { id: "campaigns", label: "Campaigns", content: <div className="mx-stack"><section aria-label="All campaigns by day" data-testid="all-campaigns-chart"><Card title="All campaigns by day"><AdPerformanceChart storeId={storeId} scope={{ provider: "ALL" }} title="All campaigns by day" testid="chart-all" /></Card></section><CampaignExplorer storeId={storeId} currency={currency} /></div> },
+          { id: "groups", label: "Ad groups", content: <OpenableAdsList storeId={storeId} kind="groups" currency={currency} /> },
+          { id: "creatives", label: "Ads and creatives", content: <div className="mx-stack"><LiveTopCreatives storeId={storeId} currency={currency} timeZone={timeZone} /><LiveCreativeAnalysis storeId={storeId} currency={currency} /><OpenableAdsList storeId={storeId} kind="ads" currency={currency} /></div> },
           { id: "regions", label: "Regions", content: <LiveAdsRegions storeId={storeId} /> },
         ]}
       />

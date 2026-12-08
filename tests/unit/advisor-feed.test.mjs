@@ -118,3 +118,37 @@ test('inventory findings link to the forecast, Product x Ads, stock value and th
   assert.equal(withLead.at(-1).label, 'Set your supplier lead time for a sharper date');
   assert.deepEqual(model.findingLinks(f('provider_roas_margin_trap', { type: 'CAMPAIGN', id: 'c1' })), []);
 });
+
+test('periods: what a finding looked at and, when it has one, what it compared with', () => {
+  const f = (over = {}) => ({ freshness: { observationStart: '2026-11-29', observationEnd: '2026-12-05', comparisonStart: null, comparisonEnd: null, evaluatedAt: 'x', ...over } });
+  assert.deepEqual(model.periodLines(f()), [{ label: 'Looked at', text: 'Nov 29, 2026 to Dec 5, 2026' }]);
+  assert.deepEqual(model.periodLines(f({ comparisonStart: '2026-11-22', comparisonEnd: '2026-11-28' })).map((l) => l.label), ['Looked at', 'Compared with']);
+  assert.equal(model.periodLines(f({ observationEnd: '2026-11-29' }))[0].text, 'Nov 29, 2026');
+});
+
+test('sources are listed once each, in the order they appear', () => {
+  assert.deepEqual(model.sourceList([{ source: 'B' }, { source: 'A' }, { source: 'B' }, { source: '' }]), ['B', 'A']);
+});
+
+test('a figure moved: computed from the two numbers, never from a missing, unknown or 0 earlier value', () => {
+  assert.deepEqual(model.evidenceMove({ value: 150, previous: { value: 100, state: 'KNOWN' } }), { text: '+50%', direction: 'up' });
+  assert.deepEqual(model.evidenceMove({ value: 60, previous: { value: 100, state: 'KNOWN' } }), { text: '-40%', direction: 'down' });
+  assert.equal(model.evidenceMove({ value: 100.2, previous: { value: 100, state: 'KNOWN' } }).direction, 'flat');
+  assert.equal(model.evidenceMove({ value: 5, previous: { value: 0, state: 'KNOWN' } }), null);
+  assert.equal(model.evidenceMove({ value: 5, previous: { value: null, state: 'UNKNOWN' } }), null);
+  assert.equal(model.evidenceMove({ value: 5 }), null);
+  assert.equal(model.evidenceMove({ value: null, previous: { value: 5, state: 'KNOWN' } }), null);
+  assert.equal(model.evidenceMove({ value: 5, previous: { value: 3, state: 'UNKNOWN' } }), null);
+});
+
+test('how it was worked out: the server explanation as sent, else only what the finding itself proves', () => {
+  const d = { freshness: { observationStart: '2026-11-29', observationEnd: '2026-12-05', comparisonStart: '2026-11-22', comparisonEnd: '2026-11-28' }, evidence: [{ source: 'Meta' }, { source: 'Shopify orders' }], confidence: { limitations: [{ message: 'Only some spend maps.' }] } };
+  const own = model.howWorkedOut({ ...d, explanation: { summary: 'S', steps: ['one'] } });
+  assert.deepEqual(own, { summary: 'S', steps: ['one'], fromServer: true });
+  const fallback = model.howWorkedOut(d);
+  assert.equal(fallback.fromServer, false);
+  assert.match(fallback.steps[0], /Looked at Nov 29, 2026 to Dec 5, 2026, compared with Nov 22, 2026 to Nov 28, 2026/);
+  assert.match(fallback.steps[1], /Meta, Shopify orders/);
+  assert.match(fallback.steps[2], /Only some spend maps\./);
+  assert.equal(model.howWorkedOut({ ...d, evidence: [], confidence: { limitations: [] } }).steps.length, 2);
+});
