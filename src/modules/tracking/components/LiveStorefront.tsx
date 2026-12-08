@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Chips, Journey, StatGrid } from "./TrackingBits";
 import { Badge, Button, Card, ChannelChip, DataTable, Drawer, EmptyState, PerformanceChart, type Column } from "@/shared/design-system";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { formatStoreDate } from "@/shared/lib/store-time";
@@ -205,23 +206,31 @@ function SessionPanel({ storeId, id, timeZone }: { storeId: string; id: string; 
   const c = d.counts;
   return (
     <div className="mx-stack" data-testid="session-drawer">
+      <div className="mx-session-hero" data-testid="session-hero">
+        <div className="mx-session-hero-main">
+          <span className="mx-note">Session</span>
+          <strong style={{ overflowWrap: "anywhere" }}>{d.id}</strong>
+        </div>
+        <span><Source s={d.source} /></span>
+        {d.source.paid === null ? null : <Badge tone={d.source.paid ? "info" : "neutral"}>{d.source.paid ? "Paid visit" : "Not paid"}</Badge>}
+      </div>
+
       <section aria-label="Overview">
         <h3 className="mx-section-title">Overview</h3>
-        <dl className="mx-finding-meta">
-          <div><dt>Session</dt><dd style={{ overflowWrap: "anywhere" }}>{d.id}</dd></div>
-          <div><dt>Started</dt><dd>{when(d.startedAt, timeZone)}</dd></div>
-          <div><dt>Ended</dt><dd>{when(d.endedAt, timeZone)}</dd></div>
-          <div><dt>Time on site</dt><dd>{duration(d.durationSeconds)}</dd></div>
-          <div><dt>How far it got</dt><dd>{reached(d)}</dd></div>
-          <div><dt>Visits that counted</dt><dd>{count(d.touchCount)}</dd></div>
-          <div><dt>Device</dt><dd title={d.device.reason}>Not captured</dd></div>
-        </dl>
+        <StatGrid label="Session overview" items={[
+          { label: "Started", value: when(d.startedAt, timeZone) },
+          { label: "Ended", value: when(d.endedAt, timeZone) },
+          { label: "Time on site", value: duration(d.durationSeconds) },
+          { label: "How far it got", value: reached(d) },
+          { label: "Visits that counted", value: count(d.touchCount) },
+          { label: "Device", value: "Not captured", tone: "muted" },
+        ]} />
         <p className="mx-note" style={{ margin: 0 }}>{d.device.reason}</p>
       </section>
 
       <section aria-label="Source">
         <h3 className="mx-section-title">Where it came from</h3>
-        <dl className="mx-finding-meta">
+        <dl className="mx-kv-grid">
           <div><dt>Source</dt><dd><Source s={d.source} /></dd></div>
           <div><dt>Channel</dt><dd>{dash(d.source.channel)}</dd></div>
           <div><dt>Provider</dt><dd>{dash(d.source.provider)}</dd></div>
@@ -233,48 +242,63 @@ function SessionPanel({ storeId, id, timeZone }: { storeId: string; id: string; 
 
       <section aria-label="Outcome">
         <h3 className="mx-section-title">Outcome</h3>
-        <dl className="mx-finding-meta">
-          <div><dt>Product viewed</dt><dd>{d.stages.productView ? "Yes" : "No"}</dd></div>
-          <div><dt>Added to cart</dt><dd>{d.stages.addToCart ? "Yes" : "No"}</dd></div>
-          <div><dt>Started checkout</dt><dd>{d.stages.checkoutStarted ? "Yes" : "No"}</dd></div>
-          <div><dt>Completed checkout</dt><dd>{d.stages.checkoutCompleted ? "Yes" : "No"}</dd></div>
-          <div><dt>Linked to a Shopify order</dt><dd>{d.purchase.linked ? "Yes" : "No"}</dd></div>
-        </dl>
-        {d.purchase.orderId ? <p style={{ margin: 0 }}><Link className="mx-card-link" href={`/app/orders?orderId=${encodeURIComponent(d.purchase.orderId)}`}>Open the order</Link></p> : <p className="mx-note" style={{ margin: 0 }}>{d.purchase.linked ? "The order is linked but its id is not available." : "No order is linked to this session."}</p>}
+        <Journey label="How far this session got" steps={[
+          { label: "Product viewed", done: d.stages.productView },
+          { label: "Added to cart", done: d.stages.addToCart },
+          { label: "Started checkout", done: d.stages.checkoutStarted },
+          { label: "Completed checkout", done: d.stages.checkoutCompleted },
+          { label: "Linked to a Shopify order", done: d.purchase.linked },
+        ]} />
+        {d.purchase.orderId ? <p style={{ margin: 0 }}><Link className="mx-card-link" href={`/app/orders?orderId=${encodeURIComponent(d.purchase.orderId)}`}>Open the order</Link></p> : <p className="mx-note" style={{ margin: 0 }}>{d.purchase.linked ? "The order is linked but its id is not available." : "No order was linked to this session."}</p>}
       </section>
 
       <section aria-label="Activity">
         <h3 className="mx-section-title">Activity</h3>
-        <dl className="mx-finding-meta">
-          <div><dt>Events</dt><dd>{count(c.events)}</dd></div>
-          <div><dt>Page views</dt><dd>{count(c.pageViews)}</dd></div>
-          <div><dt>Product views</dt><dd>{count(c.productViews)}</dd></div>
-          <div><dt>Collection views</dt><dd>{count(c.collectionViews)}</dd></div>
-          <div><dt>Searches</dt><dd>{count(c.searches)}</dd></div>
-          <div><dt>Add to cart</dt><dd>{count(c.addToCart)}</dd></div>
-          <div><dt>Cart views</dt><dd>{count(c.cartViews)}</dd></div>
-          <div><dt>Checkout steps</dt><dd>{count(c.checkoutSteps)}</dd></div>
-        </dl>
+        <StatGrid label="What the shopper did" items={[
+          { label: "Events", value: count(c.events) },
+          { label: "Page views", value: count(c.pageViews) },
+          { label: "Product views", value: count(c.productViews) },
+          { label: "Collection views", value: count(c.collectionViews) },
+          { label: "Searches", value: count(c.searches) },
+          { label: "Add to cart", value: count(c.addToCart) },
+          { label: "Cart views", value: count(c.cartViews) },
+          { label: "Checkout steps", value: count(c.checkoutSteps) },
+        ]} />
       </section>
 
       <section aria-label="Data quality">
         <h3 className="mx-section-title">Data quality</h3>
-        {d.dataQualityFlags.length ? <ul className="mx-plain" data-testid="session-flags">{d.dataQualityFlags.map((f) => <li key={f}><Badge tone="warning">{flagText(f)}</Badge></li>)}</ul> : <p className="mx-note" style={{ margin: 0 }}>No data quality flags on this session.</p>}
+        {d.dataQualityFlags.length ? <ul className="mx-chip-list" data-testid="session-flags">{d.dataQualityFlags.map((f) => <li key={f}><Badge tone="warning">{flagText(f)}</Badge></li>)}</ul> : <p className="mx-note" style={{ margin: 0 }}>No data quality flags on this session.</p>}
       </section>
 
       <section aria-label="Visits">
         <h3 className="mx-section-title">Visits that can earn credit</h3>
         {d.touches.length === 0 ? <p className="mx-note" style={{ margin: 0 }}>No visits were recorded for this session.</p> : (
-          <ol className="mx-evidence" data-testid="session-touches">
+          <ol className="mx-stack" style={{ margin: 0, padding: 0, listStyle: "none" }} data-testid="session-touches">
             {d.touches.map((t) => (
-              <li key={t.ordinal}>
-                <span className="mx-evidence-label">Visit {t.ordinal} · {when(t.at, timeZone)}</span>
-                <span className="mx-evidence-value"><Source s={t.source} /></span>
+              <li key={t.ordinal} className="mx-visit-card">
+                <header>
+                  <strong>Visit {t.ordinal}</strong>
+                  <span className="mx-note">{when(t.at, timeZone)}</span>
+                  <Source s={t.source} />
+                </header>
                 <span className="mx-note">Basis: {t.basis ? flagText(t.basis) : "Not recorded"}</span>
-                <span className="mx-note">UTM: source {t.utm.source ?? "none"} · medium {t.utm.medium ?? "none"} · campaign {t.utm.campaign ?? "none"}</span>
-                <span className="mx-note">Landing page: {t.landingPath ?? "Not recorded"} · Referrer: {t.referrerHost ?? "Not recorded"}</span>
-                <span className="mx-note">Click ids seen: {t.clickIdKinds.length ? t.clickIdKinds.join(", ") : "none"} (kinds only, never the value)</span>
-                <span className="mx-note">Campaign {t.campaignExternalId ?? "not matched"} · Ad group {t.adGroupExternalId ?? "not matched"} · Ad {t.adExternalId ?? "not matched"}</span>
+                <Chips label="Campaign tags" items={[
+                  { label: "UTM source", value: t.utm.source ?? "none", muted: !t.utm.source },
+                  { label: "medium", value: t.utm.medium ?? "none", muted: !t.utm.medium },
+                  { label: "campaign", value: t.utm.campaign ?? "none", muted: !t.utm.campaign },
+                ]} />
+                <Chips label="Landing and referrer" items={[
+                  { label: "Landing page", value: t.landingPath ?? "Not recorded", muted: !t.landingPath },
+                  { label: "Referrer", value: t.referrerHost ?? "Not recorded", muted: !t.referrerHost },
+                ]} />
+                <Chips label="Ad match" items={[
+                  { label: "Click ids seen", value: t.clickIdKinds.length ? t.clickIdKinds.join(", ") : "none", muted: t.clickIdKinds.length === 0 },
+                  { label: "Campaign", value: t.campaignExternalId ?? "not matched", muted: !t.campaignExternalId },
+                  { label: "Ad group", value: t.adGroupExternalId ?? "not matched", muted: !t.adGroupExternalId },
+                  { label: "Ad", value: t.adExternalId ?? "not matched", muted: !t.adExternalId },
+                ]} />
+                <span className="mx-note">Click id kinds only, never the value.</span>
               </li>
             ))}
           </ol>

@@ -6,8 +6,9 @@ import { Badge, BarList, Button, Card, ChannelChip, DataTable, EmptyState, Stack
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { getDeliveryHealth, type DeliveryHealth, type ProviderHealth } from "../delivery-health.api";
 import { DeliveryChartCard, PlatformGrid } from "./TrackingViews";
+import { Chips, StatGrid } from "./TrackingBits";
 import { liveChart, livePlatformCard } from "../tracking-views.model";
-import { ALERT_TEXT, IDENTIFIER_LABEL, STATE_LABEL, acceptedChange, count, eventLabel, gapSegments, isLive, percent, rateText, reasonList, toInvestigate } from "../delivery-health.model";
+import { ALERT_TEXT, IDENTIFIER_LABEL, STATE_LABEL, acceptedChange, count, eventLabel, gapSegments, isLive, percent, rateText, reasonChips, toInvestigate } from "../delivery-health.model";
 
 const CHANNEL_KEY = { META: "meta", TIKTOK: "tiktok", GOOGLE_ADS: "google" } as const;
 const CHANNEL_COLOR = { META: "var(--mx-chart-1)", TIKTOK: "var(--mx-chart-4)", GOOGLE_ADS: "var(--mx-chart-2)" } as const;
@@ -66,20 +67,24 @@ function ProviderCard({ p, d }: { p: ProviderHealth; d: DeliveryHealth }) {
         ) : null}
 
         <section aria-label="Purchase events">
-          <dl className="mx-finding-meta" data-testid={`purchases-${p.provider}`}>
-            <div><dt>Accepted</dt><dd>{count(c.accepted)}</dd></div>
-            <div><dt>Failed</dt><dd>{count(c.failed)}</dd></div>
-            <div><dt>Waiting or retrying</dt><dd>{count(c.inFlight)}</dd></div>
-            <div><dt>Not sent on purpose</dt><dd>{count(c.skipped)}</dd></div>
-            <div><dt>Acceptance rate</dt><dd data-testid={`acceptance-${p.provider}`}>{rateText(c.acceptanceRate)}</dd></div>
-            <div><dt>Failure rate</dt><dd data-testid={`failure-${p.provider}`}>{rateText(c.failureRate)}</dd></div>
-            <div><dt>Delivered late (over {d.lateAfterHours} hours)</dt><dd>{count(c.late)}</dd></div>
-            <div><dt>Overdue</dt><dd>{count(c.overdue)}</dd></div>
-            <div><dt>Duplicates removed</dt><dd><span className="mx-unknown" data-value-state="unknown" title={c.deduplicated.reason}>Unknown</span></dd></div>
-          </dl>
+          <div data-testid={`purchases-${p.provider}`} className="mx-stack">
+            <StatGrid label="Purchase events" items={[
+              { label: "Accepted", value: count(c.accepted), tone: "good" },
+              { label: "Failed", value: count(c.failed), tone: c.failed ? "bad" : undefined },
+              { label: "Waiting or retrying", value: count(c.inFlight), tone: c.inFlight ? "warn" : undefined },
+              { label: "Not sent on purpose", value: count(c.skipped), tone: "muted" },
+              { label: "Acceptance rate", value: rateText(c.acceptanceRate), testid: `acceptance-${p.provider}` },
+              { label: "Failure rate", value: rateText(c.failureRate), testid: `failure-${p.provider}` },
+            ]} />
+            <Chips label="Timing and duplicates" items={[
+              { label: `Delivered late (over ${d.lateAfterHours} hours)`, value: count(c.late), muted: c.late === 0 },
+              { label: "Overdue", value: count(c.overdue), muted: c.overdue === 0 },
+              { label: "Duplicates removed", value: <span className="mx-unknown" data-value-state="unknown" title={c.deduplicated.reason}>Unknown</span> },
+            ]} />
+          </div>
           {change ? <p className="mx-kpi-delta" data-direction={change.direction} style={{ margin: 0 }}>{change.direction === "up" ? "▲ " : change.direction === "down" ? "▼ " : "– "}Accepted purchases {change.text}</p> : null}
-          {c.failed ? <p className="mx-note" style={{ margin: 0 }} data-testid={`failed-reasons-${p.provider}`}>Why they failed: {reasonList(c.failedByReason)}</p> : null}
-          {c.skipped ? <p className="mx-note" style={{ margin: 0 }} data-testid={`skipped-reasons-${p.provider}`}>Why some were not sent: {reasonList(c.skippedByReason)}</p> : null}
+          {c.failed ? <div data-testid={`failed-reasons-${p.provider}`} className="mx-stack" style={{ gap: "var(--mx-space-1)" }}><span className="mx-note">Why they failed</span><Chips label="Why they failed" items={reasonChips(c.failedByReason)} /></div> : null}
+          {c.skipped ? <div data-testid={`skipped-reasons-${p.provider}`} className="mx-stack" style={{ gap: "var(--mx-space-1)" }}><span className="mx-note">Why some were not sent</span><Chips label="Why some were not sent" items={reasonChips(c.skippedByReason)} /></div> : null}
           <p className="mx-note" style={{ margin: 0 }}>{c.deduplicated.reason}</p>
         </section>
 

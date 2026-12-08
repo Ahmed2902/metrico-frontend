@@ -33,6 +33,11 @@ export function reasonList(by: Record<string, number>): string {
   return Object.entries(by).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([k, v]) => `${humanize(k)}: ${count(v)}`).join(" · ");
 }
 
+/** The same reasons as chips, biggest first. */
+export function reasonChips(by: Record<string, number>): { label: string; value: string }[] {
+  return Object.entries(by).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([k, v]) => ({ label: humanize(k), value: count(v) }));
+}
+
 /** The gap buckets as chart segments. They add up to the Shopify orders. */
 export function gapSegments(g: PurchaseGap) {
   return [

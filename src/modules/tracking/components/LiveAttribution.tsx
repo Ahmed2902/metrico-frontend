@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Badge, Button, Card, ChannelChip, EmptyState } from "@/shared/design-system";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { getAttribution, type Attribution } from "../storefront.api";
+import { StatGrid } from "./TrackingBits";
 import { AttributionView } from "./TrackingViews";
 import { liveAttribution } from "../tracking-views.model";
 import { STATE_HELP, STATE_LABEL, count, money, orUnknown, percent, rateText } from "../storefront.model";
@@ -37,16 +38,20 @@ export function LiveAttribution({ storeId }: { storeId: string }) {
         <h3 className="mx-section-title" style={{ margin: 0 }}>{fp.label}</h3>
         <p className="mx-note" style={{ margin: 0 }}><strong>{fp.model.name}.</strong> {fp.model.note}</p>
         <Card title="How many orders have evidence">
-          <dl className="mx-finding-meta">
-            <div><dt>Shopify orders</dt><dd>{count(fp.orders)}</dd></div>
-            <div><dt>With attribution evidence</dt><dd>{count(fp.ordersWithEvidence)}</dd></div>
-            <div><dt>Coverage</dt><dd data-testid="attribution-coverage">{rateText(fp.coverage)}</dd></div>
-          </dl>
+          <StatGrid label="How many orders have evidence" items={[
+            { label: "Shopify orders", value: count(fp.orders) },
+            { label: "With attribution evidence", value: count(fp.ordersWithEvidence), tone: "good" },
+            { label: "Coverage", value: rateText(fp.coverage), testid: "attribution-coverage" },
+          ]} />
         </Card>
         <Card title="What the evidence says">
-          <ul className="mx-plain" data-testid="attribution-states">
+          <ul className="mx-stat-grid" data-testid="attribution-states" aria-label="What the evidence says">
             {(Object.keys(STATE_LABEL) as (keyof typeof STATE_LABEL)[]).map((k) => (
-              <li key={k}><strong>{STATE_LABEL[k]}: {count(fp.states[k])}</strong> <span className="mx-note">{STATE_HELP[k]}</span></li>
+              <li key={k} className="mx-stat" data-tone={fp.states[k] === 0 ? "muted" : undefined}>
+                <span className="mx-stat-label">{STATE_LABEL[k]}</span>
+                <strong className="mx-stat-value">{count(fp.states[k])}</strong>
+                <span className="mx-stat-hint">{STATE_HELP[k]}</span>
+              </li>
             ))}
           </ul>
         </Card>
@@ -64,22 +69,22 @@ export function LiveAttribution({ storeId }: { storeId: string }) {
                 <div>
                   <h4 style={{ margin: 0 }}>{pr.label}</h4>
                   <p className="mx-note" style={{ margin: 0 }}>{pr.note}</p>
-                  <dl className="mx-finding-meta">
-                    <div><dt>Purchases</dt><dd>{orUnknown(pr.purchases, count)}</dd></div>
-                    <div><dt>Purchase value</dt><dd>{orUnknown(pr.purchaseValue, (n) => money(n, cur))}</dd></div>
-                    <div><dt>ROAS</dt><dd>{orUnknown(pr.roas, (n) => n.toFixed(2))}</dd></div>
-                    <div><dt>Clicks</dt><dd>{orUnknown(pr.clicks, count)}</dd></div>
-                    <div><dt>Impressions</dt><dd>{orUnknown(pr.impressions, count)}</dd></div>
-                    <div><dt>CTR</dt><dd>{orUnknown(pr.ctr, percent)}</dd></div>
-                    <div><dt>CPC</dt><dd>{orUnknown(pr.cpc, (n) => money(n, cur))}</dd></div>
-                  </dl>
+                  <StatGrid label={pr.label} items={[
+                    { label: "Purchases", value: orUnknown(pr.purchases, count) },
+                    { label: "Purchase value", value: orUnknown(pr.purchaseValue, (n) => money(n, cur)) },
+                    { label: "ROAS", value: orUnknown(pr.roas, (n) => n.toFixed(2)) },
+                    { label: "Clicks", value: orUnknown(pr.clicks, count) },
+                    { label: "Impressions", value: orUnknown(pr.impressions, count) },
+                    { label: "CTR", value: orUnknown(pr.ctr, percent) },
+                    { label: "CPC", value: orUnknown(pr.cpc, (n) => money(n, cur)) },
+                  ]} />
                 </div>
                 <div>
                   <h4 style={{ margin: 0 }}>{fc.label} <Badge tone={tone}>{text}</Badge></h4>
-                  <dl className="mx-finding-meta">
-                    <div><dt>Orders</dt><dd>{orUnknown(fc.orders, (n) => (fc.state === "PARTIAL" ? `At least ${count(n)}` : count(n)))}</dd></div>
-                    <div><dt>Revenue</dt><dd>{orUnknown(fc.revenue, (n) => (fc.state === "PARTIAL" ? `At least ${money(n, cur)}` : money(n, cur)))}</dd></div>
-                  </dl>
+                  <StatGrid label={fc.label} items={[
+                    { label: "Orders", value: orUnknown(fc.orders, (n) => (fc.state === "PARTIAL" ? `At least ${count(n)}` : count(n))) },
+                    { label: "Revenue", value: orUnknown(fc.revenue, (n) => (fc.state === "PARTIAL" ? `At least ${money(n, cur)}` : money(n, cur))) },
+                  ]} />
                 </div>
               </div>
             </Card>
