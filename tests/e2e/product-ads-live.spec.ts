@@ -33,6 +33,7 @@ async function openProducts(page: Page, response: () => { status?: number; json:
   await setupApproved(page, {
     [`GET ${scope}/analytics/unified/advertising`]: { json: unifiedHome(true) },
     [`GET ${scope}/analytics/product-ads/unified`]: response,
+    [`GET ${scope}/costs/returns/products`]: { json: { range: { from: "2026-11-01", to: "2026-11-30", timezone: "UTC" }, basis: "DISCOUNTED_TOTAL_EX_TAX", orders: 0, products: [], returnLoss: { orders: 0, recognisedTotal: 0, pendingTotal: 0, ordersIncomplete: 0, ordersNotInspected: 0, converted: false }, unallocatedRefunds: 0, truncated: false } },
   });
   await page.goto("/app/products");
   await expect(page.getByTestId("preview-data-badge")).toBeVisible();
@@ -84,12 +85,13 @@ test("unknown contribution says what to do and the cost basis is explained", asy
   await expect(page.getByTestId("cost-basis-note")).toContainText("does not yet include cost overrides");
 });
 
-test("an older server without the split says so, a failed load can be retried, and demo products still work", async ({ page }) => {
+test("an older server without the split says so, and the Performance tab is real data too, not preview", async ({ page }) => {
   await openProducts(page, () => ({ json: list(undefined, [item("p1", "Linen shirt")]) }));
   await expect(page.getByTestId("reconciliation-problem")).toContainText("does not send the mapped and unmapped split yet");
-  // The demo tabs are still there and still demo.
+  // Performance reads the store's own cost model now: no preview badge, and it asks the server.
   await page.getByRole("tab", { name: "Performance" }).click();
-  await expect(page.getByTestId("preview-data-badge")).toBeVisible();
+  await expect(page.getByTestId("preview-data-badge")).toHaveCount(0);
+  await expect(page.getByTestId("product-performance-live")).toBeVisible();
 });
 
 test("a failed load shows the server's message with a retry", async ({ page }) => {

@@ -12,6 +12,8 @@ import { LiveInventory } from "./LiveInventory";
 import { LiveProductsExport } from "./LiveProductsExport";
 import { useDataSource } from "@/modules/demo-data/scenario";
 import { LiveProductAds } from "./LiveProductAds";
+import { LiveProductPerformance } from "./LiveProductPerformance";
+import { LiveProductDrawer } from "./LiveProductDrawer";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import type { AdvisorData, ProductDetailData, ProductRow, ProductsData } from "@/modules/demo-data/types";
 import { useSession } from "@/modules/session/SessionProvider";
@@ -96,9 +98,9 @@ export function ProductsHubScreen() {
 
   return (
     <div className="mx-page" data-testid="products-screen">
-      <DsPageHeader title="Products" description="Performance, inventory and mapped ad spend for each product." preview={!(liveAds && (tab === "ads" || tab === "inventory"))} actions={<ScenarioSwitch live />} />
+      <DsPageHeader title="Products" description="Performance, inventory and mapped ad spend for each product." preview={!liveAds} actions={<ScenarioSwitch live />} />
       {liveAds && store ? <LiveProductsExport key={store.id} storeId={store.id} /> : null}
-      {products.error ? <EmptyState title="Could not load Products" description={products.error} /> : !products.data ? <EmptyState title="Loading…" /> : (
+      {!liveAds && products.error ? <EmptyState title="Could not load Products" description={products.error} /> : !liveAds && !products.data ? <EmptyState title="Loading…" /> : (
         <Tabs
           active={tab}
           onChange={setTab}
@@ -106,7 +108,9 @@ export function ProductsHubScreen() {
             ...(liveAds && store ? [{ id: "ads", label: "Ad spend", content: <MoneyGate title="Ad spend by product" what="Ad spend, revenue and contribution for each product, from the ads mapped to it."><LiveProductAds key={store.id} storeId={store.id} currency={store.currencyCode} /></MoneyGate> }] : []),
             {
               id: "performance", label: "Performance",
-              content: (
+              content: liveAds && store ? (
+                <MoneyGate title="Product performance" what="Revenue, units, profit and return rate for each product."><LiveProductPerformance key={store.id} storeId={store.id} currency={store.currencyCode} onOpen={(id) => update({ productId: id })} /></MoneyGate>
+              ) : (
                 <MoneyGate title="Product performance" what="Revenue, units, profit and return rate for each product.">
                 <div className="mx-stack">
                   <TopProducts rows={rows} />
@@ -138,7 +142,7 @@ export function ProductsHubScreen() {
         />
       )}
       <Drawer open={productId !== null} onClose={() => update({ productId: null })} title="Product details">
-        {productId ? <ProductDetail id={productId} leadTimes={leadTimes} onLeadTime={setLeadTimes} link={link} /> : null}
+        {productId ? (liveAds && store ? <LiveProductDrawer key={`${store.id}:${productId}`} storeId={store.id} productId={productId} currency={store.currencyCode} /> : <ProductDetail id={productId} leadTimes={leadTimes} onLeadTime={setLeadTimes} link={link} />) : null}
       </Drawer>
     </div>
   );

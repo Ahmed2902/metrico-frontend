@@ -1,0 +1,84 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import ts from 'typescript';
+
+const cache = {};
+const compile = (p) => {
+  if (cache[p]) return cache[p];
+  const m = { exports: {} };
+  const code = ts.transpileModule(readFileSync(p, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  new Function('require', 'module', 'exports', code)((id) => { if (id === '@/shared/lib/money-access') return compile('src/shared/lib/money-access.ts'); throw new Error('unexpected import ' + id); }, m, m.exports);
+  return (cache[p] = m.exports);
+};
+const m = compile('src/modules/products/product-performance.model.ts');
+const row = (over = {}) => ({ productId: 'p', title: 'T', unitsSold: 10, unitsRefunded: 1, unitsRestocked: 0, netRevenue: 1000, netRevenueKnownSubtotal: 1000, revenueStatus: 'KNOWN', netCogs: 400, netCogsKnownSubtotal: 400, cogsStatus: 'KNOWN', mixedCurrencies: false, ...over });
+
+test('an amount is Unknown when the server could not finish it, At least when part of it is known', () => {
+  assert.deepEqual(m.amountOf(100, 100, 'KNOWN'), { kind: 'known', value: 100 });
+  assert.deepEqual(m.amountOf(0, 0, 'KNOWN'), { kind: 'known', value: 0 });
+  assert.deepEqual(m.amountOf(null, 30, 'INCOMPLETE'), { kind: 'partial', value: 30 });
+  assert.deepEqual(m.amountOf(null, 0, 'INCOMPLETE'), { kind: 'unknown' });
+  assert.equal(m.amountText({ kind: 'partial', value: 30 }, 'EGP'), 'At least EGP 30');
+  assert.equal(m.amountText({ kind: 'unknown' }, 'EGP'), 'Unknown');
+  assert.equal(m.amountText({ kind: 'known', value: -1250.5 }, 'EGP'), '−EGP 1,251');
+});
+
+test('contribution needs revenue and cost both fully known', () => {
+  assert.deepEqual(m.rowOf(row(), 0).contribution, { kind: 'known', value: 600 });
+  assert.deepEqual(m.rowOf(row({ netCogs: null, netCogsKnownSubtotal: 300, cogsStatus: 'INCOMPLETE' }), 0).contribution, { kind: 'unknown' });
+  assert.deepEqual(m.rowOf(row({ netRevenue: null, netRevenueKnownSubtotal: 900, revenueStatus: 'INCOMPLETE' }), 0).contribution, { kind: 'unknown' });
+  assert.deepEqual(m.rowOf(row({ netCogs: 0, netCogsKnownSubtotal: 0 }), 0).contribution, { kind: 'known', value: 1000 });
+});
+
+test('mixed currencies are never summed or subtracted', () => {
+  const r = m.rowOf(row({ mixedCurrencies: true }), 0);
+  assert.deepEqual([r.revenue, r.cogs, r.contribution].map((a) => a.kind), ['unknown', 'unknown', 'unknown']);
+});
+
+test('refund rate is the share of units refunded, Unknown with no sales', () => {
+  assert.equal(m.rowOf(row({ unitsSold: 8, unitsRefunded: 2 }), 0).returnRate, 0.25);
+  assert.equal(m.rowOf(row({ unitsSold: 0, unitsRefunded: 0 }), 0).returnRate, null);
+  assert.equal(m.returnRateText(0.1), '10.0%');
+  assert.equal(m.returnRateText(null), 'Unknown');
+  assert.equal(m.rowOf(row({ unitsSold: 3, unitsRefunded: 5 }), 0).netUnits, 0);
+});
+
+test('a product that is not in the catalogue is listed, not linked, and keyed uniquely', () => {
+  const a = m.rowOf(row({ productId: null, title: '' }), 0);
+  const b = m.rowOf(row({ productId: null, title: '' }), 1);
+  assert.equal(a.linked, false);
+  assert.equal(a.title, 'A product no longer in the catalogue');
+  assert.notEqual(a.key, b.key);
+});
+
+test('totals: known parts add up, an unknown part makes the total At least, a missing cost leaves contribution Unknown', () => {
+  const all = m.totalsOf([row(), row({ productId: 'q', netRevenue: 500, netRevenueKnownSubtotal: 500, netCogs: 100, netCogsKnownSubtotal: 100 })].map(m.rowOf));
+  assert.deepEqual([all.revenue, all.cogs, all.contribution], [{ kind: 'known', value: 1500 }, { kind: 'known', value: 500 }, { kind: 'known', value: 1000 }]);
+  assert.equal(all.unitsSold, 20);
+  const gap = m.totalsOf([row(), row({ productId: 'q', netCogs: null, netCogsKnownSubtotal: 0, cogsStatus: 'INCOMPLETE' })].map(m.rowOf));
+  assert.deepEqual(gap.cogs, { kind: 'partial', value: 400 });
+  assert.deepEqual(gap.contribution, { kind: 'unknown' });
+  assert.equal(gap.unknownCogs, 1);
+  const none = m.totalsOf([row({ netCogs: null, netCogsKnownSubtotal: 0, cogsStatus: 'INCOMPLETE' })].map(m.rowOf));
+  assert.deepEqual(none.cogs, { kind: 'unknown' });
+});
+
+test('totals leave mixed-currency products out and count them', () => {
+  const t = m.totalsOf([row(), row({ productId: 'q', mixedCurrencies: true })].map(m.rowOf));
+  assert.equal(t.mixed, 1);
+  assert.deepEqual(t.revenue, { kind: 'known', value: 1000 });
+  assert.equal(t.unitsSold, 10);
+});
+
+test('notes say what the numbers do not cover, and say nothing when everything is covered', () => {
+  const p = (over = {}) => ({ range: {}, basis: '', orders: 1, products: [], returnLoss: {}, unallocatedRefunds: 0, truncated: false, ...over });
+  const totals = (rows) => m.totalsOf(rows.map(m.rowOf));
+  assert.deepEqual(m.qualityNotes(p(), totals([row()])), []);
+  const notes = m.qualityNotes(p({ unallocatedRefunds: 1, truncated: true }), totals([row({ netCogs: null, netCogsKnownSubtotal: 0, cogsStatus: 'INCOMPLETE' }), row({ productId: 'q', mixedCurrencies: true })]));
+  assert.equal(notes.length, 4);
+  assert.match(notes[0], /1 product has units with no cost/);
+  assert.match(notes[1], /1 product has orders in more than one currency/);
+  assert.match(notes[2], /1 refund carries money but no product lines/);
+  assert.match(notes[3], /more orders than this view reads/);
+});
