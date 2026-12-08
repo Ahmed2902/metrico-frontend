@@ -60,3 +60,8 @@ export function allocationText(v: unknown, currency: string): string[] {
     return `${name}${amt !== undefined && amt !== null ? `: ${money(amt as string | number, currency)}` : ""}`;
   }).filter(Boolean);
 }
+
+/** Flag messages come from the server with "unit(s)": say "1 unit" or "3 units". */
+export const flagText = (m: string) => m.replace(/(\d[\d,]*) unit\(s\)/g, (_, n: string) => `${n} ${n === "1" ? "unit" : "units"}`);
+/** A sales channel arrives as a code ("web", "pos"): show it in sentence case. */
+export const channelText = (v: string) => v.charAt(0).toUpperCase() + v.slice(1);
