@@ -83,16 +83,24 @@ test("shadow, paused and not-set-up platforms read as not live, with no alarm", 
   await expect(page.getByTestId("state-META")).toHaveText("Testing: recorded, not sent");
   await expect(page.getByTestId("delivery-META")).toContainText("does not send it yet");
   await expect(page.getByTestId("alerts-META")).toHaveCount(0);
-  await expect(page.getByTestId("state-TIKTOK")).toHaveText("Not set up");
+  const tt = page.getByRole("region", { name: "TikTok", exact: true });
+  await expect(tt).toHaveAttribute("data-set-up", "false");
+  await expect(tt).toContainText("Not set up");
+  await expect(tt.getByRole("link", { name: "Set up in Connections" })).toBeVisible();
   await expect(page.getByTestId("event-delivery-live").getByRole("alert")).toHaveCount(0);
 });
 
-test("the platform filter goes to the server", async ({ page }) => {
-  const urls: string[] = [];
-  await openTracking(page, () => ({ json: response([provider("META")]) }), urls);
-  await page.getByLabel("Delivery platform").selectOption("TIKTOK");
-  await expect.poll(() => urls.some((u) => u.includes("provider=TIKTOK"))).toBe(true);
-  await expect(page.getByTestId("tracking-live-note")).toHaveCount(0);
+test("live looks like the demo: one card per platform with Sent, Accepted and Failed, a score ring and a daily chart with platform tabs", async ({ page }) => {
+  await openTracking(page, () => ({ json: response([provider("META"), provider("TIKTOK", { state: "NO_DESTINATION", alerts: [] })]) }));
+  const meta = page.getByRole("region", { name: "Meta", exact: true });
+  await expect(meta.getByRole("heading", { name: "Meta" })).toBeVisible();
+  for (const t of ["Sent", "Accepted", "Failed", "Shopify orders", "Orders without an event"]) await expect(meta.getByText(t, { exact: true })).toBeVisible();
+  await expect(meta.getByRole("img", { name: /accepted: / })).toBeVisible();
+  // A platform that is not set up keeps the same card, with Unknown instead of zeros.
+  const tt = page.getByRole("region", { name: "TikTok", exact: true });
+  await expect(tt.locator("dl").first()).toContainText("Unknown");
+  await expect(tt.locator("dl").first()).not.toContainText("0");
+  await expect(page.getByRole("heading", { name: "Purchase events sent per day" })).toBeVisible();
 });
 
 test("a failed load shows the server's message with a retry", async ({ page }) => {

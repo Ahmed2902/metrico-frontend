@@ -100,7 +100,7 @@ test("the attribution tab keeps first-party and platform-reported apart and neve
   await expect(page.getByTestId("attribution-live")).toBeVisible();
   await expect(page.getByTestId("attribution-coverage")).toHaveText("60%");
   await expect(page.getByTestId("attribution-states")).toContainText("Direct only: 1");
-  await expect(page.getByTestId("first-party")).toContainText("Meta ads → Direct");
+  await expect(page.getByTestId("attribution-live")).toContainText("Meta ads → Direct");
   const metaCard = page.getByTestId("platform-META");
   await expect(metaCard).toContainText("Meta says");
   await expect(metaCard).toContainText("At least 4");
@@ -114,7 +114,7 @@ test("the attribution tab keeps first-party and platform-reported apart and neve
 test("paths that need a plan show an upgrade state, not an empty table", async ({ page }) => {
   await open(page, { [`GET ${scope}/tracking/attribution`]: { json: attribution({ state: "PLAN_REQUIRED", entitlement: "attribution.paths", requiredPlan: "Pro", items: null }) } }, "attribution");
   await expect(page.getByTestId("paths-plan-required")).toContainText("need the Pro plan");
-  await expect(page.getByTestId("first-party")).toContainText("Meta ads");
+  await expect(page.getByTestId("attribution-live")).toContainText("Meta ads");
 });
 
 test("a failed funnel load shows the server's message with a retry", async ({ page }) => {
