@@ -17,6 +17,7 @@ import { SettingsScreen } from "./SettingsScreen";
 import { BrainTab } from "./BrainTab";
 import { LiveBrainTab } from "./LiveBrainTab";
 import { LiveShippingTab } from "./LiveShippingTab";
+import { LiveCostsTab } from "./LiveCostsTab";
 import { CostsTab } from "./CostsTab";
 import { ShippingTab } from "./ShippingTab";
 import { BillingTab, TeamTab } from "./TeamBillingTabs";
@@ -80,7 +81,16 @@ function DemoTabs({ tab }: { tab: Exclude<TabId, "general"> }) {
     return (
       <div className="mx-stack" data-testid="settings-shipping">
         <div className="mx-row"><ScenarioSwitch live /></div>
-        <LiveShippingTab key={store.id} storeId={store.id} timeZone={store.ianaTimezone ?? "UTC"} />
+        <LiveShippingTab key={store.id} storeId={store.id} timeZone={store.ianaTimezone ?? "UTC"} role={store.role} currency={store.currencyCode} />
+      </div>
+    );
+  }
+  // Costs are the store's own: overrides, custom costs, payment-fee rules, fixed costs and one-off expenses, saved through the cost endpoints.
+  if (tab === "costs" && source === "live" && store?.id) {
+    return (
+      <div className="mx-stack" data-testid="settings-costs">
+        <div className="mx-row"><ScenarioSwitch live /></div>
+        <LiveCostsTab key={store.id} storeId={store.id} role={store.role} currency={store.currencyCode ?? "EGP"} timeZone={store.ianaTimezone ?? "UTC"} />
       </div>
     );
   }

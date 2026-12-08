@@ -20,6 +20,10 @@ export type ShippingSummary = {
   dataQuality: DataQualityItem[]; truncated: boolean;
 };
 
+/** What PUT /setting takes. Only a merchant rule has amounts and rates; the effective date is an ISO instant. */
+export type ShippingSettingInput = { source: ShippingSource; defaultAmount?: number; currencyCode?: string; rates?: { regionKey: string; amount: number }[]; effectiveFrom?: string };
+
 const base = (storeId: string) => `/v1/stores/${storeId}/costs/shipping`;
 export const getShippingSetting = (storeId: string) => api<ShippingSetting>(`${base(storeId)}/setting`);
 export const getShippingSummary = (storeId: string, days = 28) => api<ShippingSummary>(`${base(storeId)}/summary?days=${days}`);
+export const putShippingSetting = (storeId: string, input: ShippingSettingInput) => api<ShippingSetting>(`${base(storeId)}/setting`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) });
