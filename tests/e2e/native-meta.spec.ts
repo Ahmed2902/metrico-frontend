@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { installSignedInApiMock } from "./helpers/mock-api";
+import { installSignedInApiMock, testStore } from "./helpers/mock-api";
+
+/* Real data is the app default, and the e2e mock starts every test on demo data. These specs are about the real connections and Testing, so they start on real data. */
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript((id) => { try { window.sessionStorage.setItem(`metrico:data-source:${id}`, "live"); } catch { /* storage blocked */ } }, testStore.id);
+});
 
 const scope = "/v1/stores/store_test_1";
 const destination = {
