@@ -9,6 +9,8 @@ import { relativeTime } from "@/shared/lib/format";
 import { useWorkspaceTheme } from "../workspace-theme";
 import { ShellIcon } from "./ShellIcon";
 import { StoreSwitcher } from "./StoreSwitcher";
+import { DataSourceMenu } from "@/modules/demo-data/DataSourceMenu";
+import { useDataSource } from "@/modules/demo-data/scenario";
 
 export function AppTopbar({
   navigationOpen = false,
@@ -23,6 +25,8 @@ export function AppTopbar({
     () => dataMode(store?.id),
     () => "live" as const,
   );
+  const [dataSource] = useDataSource(store?.id);
+  const demoData = dataSource === "demo";
   const { theme, toggleTheme } = useWorkspaceTheme();
   const [syncing, setSyncing] = useState(false);
   const [syncStage, setSyncStage] = useState<"queued" | "running" | null>(null);
@@ -64,7 +68,7 @@ export function AppTopbar({
   }, [profileOpen]);
 
   async function sync() {
-    if (!store || !canManage || !active || syncing || mode === "demo") return;
+    if (!store || !canManage || !active || syncing || mode === "demo" || demoData) return;
     setSyncing(true);
     setSyncStage("queued");
     setSyncError(null);
@@ -119,6 +123,7 @@ export function AppTopbar({
       </div>
 
       <div className="stride-v2-topbar-actions">
+        <DataSourceMenu />
         {syncError ? (
           <Link
             className="stride-v2-sync-error"
@@ -131,10 +136,10 @@ export function AppTopbar({
         <button
           className="secondary-button stride-v2-sync-button"
           type="button"
-          disabled={!canManage || !active || syncing || mode === "demo"}
+          disabled={!canManage || !active || syncing || mode === "demo" || demoData}
           title={
-            mode === "demo"
-              ? "Switch to Live Data to synchronize Shopify."
+            mode === "demo" || demoData
+              ? "Switch to Real data to synchronize Shopify."
               : "Sync Shopify products, inventory, orders and refunds"
           }
           onClick={() => void sync()}

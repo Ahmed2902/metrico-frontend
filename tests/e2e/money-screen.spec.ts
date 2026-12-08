@@ -8,7 +8,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     const screen = page.getByTestId("money-screen");
     await expect(screen.getByRole("heading", { level: 1, name: "Money" })).toBeVisible();
     await expect(screen.getByTestId("preview-data-badge")).toBeVisible();
-    await page.getByLabel("Demo scenario").selectOption(scenario);
+    await page.getByLabel("Data shown").selectOption(scenario);
 
     const wf = screen.getByTestId("waterfall");
     for (const label of ["Gross sales", "Discounts", "Refunds and returns", "COGS", "Ad spend", "Payment fees", "Fixed monthly costs", "One-off expenses", "Net profit"]) await expect(wf.getByRole("rowheader", { name: label })).toBeVisible();
@@ -46,7 +46,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
   test(`Business performance tab shows revenue by state for the ${scenario} store`, async ({ page }) => {
     await setupApproved(page, {});
     await page.goto("/app/money?tab=performance");
-    await page.getByLabel("Demo scenario").selectOption(scenario);
+    await page.getByLabel("Data shown").selectOption(scenario);
     const table = page.getByRole("table", { name: "Revenue by state" });
     if (scenario === "bosta") {
       await expect(table.getByRole("rowheader", { name: "Courier-confirmed" })).toBeVisible();

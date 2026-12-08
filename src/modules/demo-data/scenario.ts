@@ -2,6 +2,7 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 import type { Scenario } from "./types";
+import { useSession } from "@/modules/session/SessionProvider";
 
 const EVENT = "metrico-demo-scenario";
 const memory = new Map<string, Scenario>();
@@ -36,9 +37,9 @@ export function useDemoScenario(storeId: string | null | undefined): [Scenario, 
 export type DataSourceChoice = "demo" | "live";
 const sourceMemory = new Map<string, DataSourceChoice>();
 const sourceKey = (storeId: string | null | undefined) => `metrico:data-source:${storeId ?? "none"}`;
-export function readDataSource(storeId?: string | null): DataSourceChoice {
+export function readDataSource(storeId?: string | null, fallback: DataSourceChoice = "live"): DataSourceChoice {
   try { const raw = window.sessionStorage.getItem(sourceKey(storeId)); if (raw === "live" || raw === "demo") return raw; } catch { /* use memory */ }
-  return sourceMemory.get(sourceKey(storeId)) ?? "live";
+  return sourceMemory.get(sourceKey(storeId)) ?? fallback;
 }
 export function saveDataSource(storeId: string | null | undefined, source: DataSourceChoice) {
   sourceMemory.set(sourceKey(storeId), source);
@@ -46,7 +47,30 @@ export function saveDataSource(storeId: string | null | undefined, source: DataS
   window.dispatchEvent(new Event(EVENT));
 }
 export function useDataSource(storeId: string | null | undefined): [DataSourceChoice, (next: DataSourceChoice) => void] {
-  const source = useSyncExternalStore(subscribe, () => readDataSource(storeId), () => "live" as DataSourceChoice);
+  const { store } = useSession();
+  // Real data is the default for a store with a connected Shopify store. Without one there is nothing real to show, so it starts on demo data. A choice the person made wins.
+  const fallback: DataSourceChoice = store && store.id === storeId && store.shopifyConnection?.status !== "ACTIVE" ? "demo" : "live";
+  const source = useSyncExternalStore(subscribe, () => readDataSource(storeId, fallback), () => "live" as DataSourceChoice);
   const set = useCallback((next: DataSourceChoice) => saveDataSource(storeId, next), [storeId]);
   return [source, set];
+}
+
+/* The one switch the person sees: three choices. Demo data with no courier, demo data with a courier (Bosta), and real data. It is two stored values
+   underneath (which data, and which demo store), so every screen keeps reading the same two. */
+export type DataChoice = "demo-no-courier" | "demo-courier" | "real";
+export const DATA_CHOICES: { id: DataChoice; label: string; demo: boolean }[] = [
+  { id: "demo-no-courier", label: "Demo · no courier", demo: true },
+  { id: "demo-courier", label: "Demo · courier (Bosta)", demo: true },
+  { id: "real", label: "Real data", demo: false },
+];
+export const choiceOf = (source: DataSourceChoice, scenario: Scenario): DataChoice => (source === "live" ? "real" : scenario === "bosta" ? "demo-courier" : "demo-no-courier");
+export function useDataChoice(storeId: string | null | undefined): [DataChoice, (next: DataChoice) => void] {
+  const [source, setSource] = useDataSource(storeId);
+  const [scenario, setScenario] = useDemoScenario(storeId);
+  const set = useCallback((next: DataChoice) => {
+    if (next === "real") { setSource("live"); return; }
+    setScenario(next === "demo-courier" ? "bosta" : "no-courier");
+    setSource("demo");
+  }, [setSource, setScenario]);
+  return [choiceOf(source, scenario), set];
 }

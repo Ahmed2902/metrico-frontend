@@ -9,7 +9,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     const screen = page.getByTestId("tracking-screen");
     await expect(screen.getByRole("heading", { level: 1, name: "Tracking" })).toBeVisible();
     await expect(screen.getByTestId("preview-data-badge")).toBeVisible();
-    await page.getByLabel("Demo scenario").selectOption(scenario);
+    await page.getByLabel("Data shown").selectOption(scenario);
 
     // Event delivery per platform. Google is always Beta; an unreported metric is Unknown, never 0.
     for (const name of ["Meta", "TikTok", "Google Ads (Beta)"]) await expect(screen.getByRole("region", { name, exact: true })).toBeVisible();

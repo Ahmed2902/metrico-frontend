@@ -19,11 +19,13 @@ function load(file, imports = {}, globals = {}) {
 }
 
 const moneyAccessStub = { RESTRICTED_TEXT: "Not available for your role", MONEY_ROUTE: /\/v1\/stores\/[^/]+\/(?:business-performance|ads|creatives|geo|advertising\/reconciliation|costs|inventory\/valuation)(?:[/?]|$)/, marked: 0, markMoneyRestricted() { moneyAccessStub.marked += 1; } };
+const demoGuard = (() => { const m = { exports: {} }; new Function("module", "exports", ts.transpileModule(readFileSync(new URL("../../src/shared/lib/demo-guard.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText)(m, m.exports); return m.exports; })();
 function transport(fetch) {
   const requests = [];
   const apiModule = load("../../src/shared/lib/api-core.ts", {
     "./api-url": { apiRequestUrl: (path) => `/api/backend${path}` },
     "./money-access": moneyAccessStub,
+    "./demo-guard": demoGuard,
   }, {
     fetch: async (...args) => { requests.push(args); return fetch(...args); },
     setTimeout: (done) => { done(); },
@@ -113,4 +115,21 @@ test("a 403 on a money route reads as Not available for your role, and the money
   const ok = transport(async () => ({ ok: true, status: 200, headers: new Headers({ "X-Metrico-Money-Restricted": "1" }), json: async () => ({ ok: true }) }));
   await ok.sendRequest("/v1/stores/s1/orders");
   assert.equal(moneyAccessStub.marked, before + 1);
+});
+
+test("while demo data is on, writes to a store are refused before they are sent; reads and sign-in are not", async () => {
+  let sent = 0;
+  const t = transport(async () => { sent += 1; return { ok: true, status: 200, headers: new Headers(), json: async () => ({ ok: true }) }; });
+  demoGuard.setDemoDataOn(true);
+  try {
+    for (const method of ["POST", "PUT", "PATCH", "DELETE"]) {
+      await assert.rejects(() => t.sendRequest("/v1/stores/s1/team/members/u1", { method }), (e) => e.code === "DEMO_DATA_READ_ONLY" && /demo data/i.test(e.message));
+    }
+    assert.equal(sent, 0);
+    await t.sendRequest("/v1/stores/s1/orders");
+    await t.sendRequest("/v1/integrations/shopify/session/bootstrap", { method: "POST" });
+    assert.equal(sent, 2);
+  } finally { demoGuard.setDemoDataOn(false); }
+  await t.sendRequest("/v1/stores/s1/team/members/u1", { method: "PATCH", body: "{}" });
+  assert.equal(sent, 3);
 });

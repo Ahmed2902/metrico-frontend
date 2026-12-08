@@ -1,6 +1,7 @@
 "use client";
 
 import { BillingAccessProvider, PlanRouteGate } from "@/modules/billing/BillingAccess";
+import { DemoBanner } from "@/modules/demo-data/DataSourceMenu";
 import { DemoDataWorkspace } from "@/modules/demo/DemoDataWorkspace";
 import { ProductMediaProvider } from "@/modules/products/ProductMediaProvider";
 import Link from "next/link";
@@ -132,6 +133,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {/* A failed store-discovery read is unknown state, not a genuinely empty account.
                   Suppress store-dependent children until retry succeeds so they cannot render
                   misleading Connect Shopify / zero-data states underneath the discovery error. */}
+              <DemoBanner />
               {storeDiscoveryFailed ? null : <DemoDataWorkspace><ProductMediaProvider key={store?.id ?? "none"} storeId={store?.id}><PlanRouteGate>{children}</PlanRouteGate></ProductMediaProvider></DemoDataWorkspace>}
             </main>
           </div>

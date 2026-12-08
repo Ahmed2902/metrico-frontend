@@ -8,7 +8,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     const screen = page.getByTestId("advisor-screen");
     await expect(screen.getByRole("heading", { level: 1, name: "Advisor" })).toBeVisible();
     await expect(screen.getByTestId("preview-data-badge")).toBeVisible();
-    await page.getByLabel("Demo scenario").selectOption(scenario);
+    await page.getByLabel("Data shown").selectOption(scenario);
     for (const group of ["Ads", "Products", "Money", "Delivery", "Customers", "Data quality"]) await expect(screen.getByRole("heading", { name: group, exact: true })).toBeVisible();
     const fatigue = screen.getByTestId("finding-fatigue");
     await expect(fatigue).toContainText("Estimated impact");

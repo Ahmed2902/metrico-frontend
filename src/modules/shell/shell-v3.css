@@ -240,3 +240,13 @@ html[data-stride-theme="dark"] .mx-pimg, html.stride-dark .mx-pimg { box-shadow:
 /* Money a role may not see. */
 .mx-restricted { color: var(--mx-text-muted); font-style: italic; font-weight: 400; }
 .mx-restricted-state { display: flex; flex-direction: column; gap: var(--mx-space-2); padding: var(--mx-space-4); border: 1px dashed var(--mx-border-strong); border-radius: var(--mx-radius-lg); background: var(--mx-surface-subtle); }
+
+/* The data switch in the app header. */
+.mx-data-menu { display: inline-flex; align-items: center; gap: var(--mx-space-2); min-inline-size: 0; }
+.mx-data-select select { max-inline-size: 15rem; min-inline-size: 0; }
+.mx-demo-label { padding: 2px 8px; border-radius: 999px; background: var(--mx-warning-bg, #fdf0d5); color: var(--mx-warning-text, #7a4b00); font: 600 var(--mx-text-xs) var(--mx-font); letter-spacing: .04em; text-transform: uppercase; }
+@media (max-width: 720px) { .mx-data-select select { max-inline-size: 9.5rem; } }
+.stride-workspace .stride-v2-topbar-context { overflow: hidden; }
+.mx-demo-banner { display: none; align-items: center; gap: var(--mx-space-2); margin: 0 0 var(--mx-space-3); color: var(--mx-text-secondary); font: 400 var(--mx-text-sm) var(--mx-font); }
+.stride-workspace .stride-v2-topbar-actions { flex: 0 0 auto; }
+@media (max-width: 720px) { .mx-data-select select { max-inline-size: 6.5rem; padding-inline: 6px 2px; font-size: 11px; } .stride-workspace .stride-v2-topbar-context { min-inline-size: 6.5rem; } .stride-workspace .stride-v2-topbar-context button, .stride-workspace .stride-v2-topbar-context span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-inline-size: 100%; } .mx-data-menu > .mx-demo-label { display: none; } .mx-demo-banner { display: flex; } }

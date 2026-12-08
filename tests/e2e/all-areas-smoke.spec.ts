@@ -26,7 +26,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await setupApproved(page, {});
     for (const area of AREAS) {
       await page.goto(area.path);
-      const scenarioSwitch = page.getByLabel("Demo scenario");
+      const scenarioSwitch = page.getByLabel("Data shown");
       if (await scenarioSwitch.count()) await scenarioSwitch.selectOption(scenario);
       await expect(page.getByRole("heading", { level: 1, name: area.heading ?? area.name, exact: true }), `${area.name} heading`).toBeVisible();
       if (area.preview) await expect(page.getByTestId("preview-data-badge"), `${area.name} preview badge`).toBeVisible();

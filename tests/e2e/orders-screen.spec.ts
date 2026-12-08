@@ -8,7 +8,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     const screen = page.getByTestId("orders-screen");
     await expect(screen.getByRole("heading", { level: 1, name: "Orders" })).toBeVisible();
     await expect(screen.getByTestId("preview-data-badge")).toBeVisible();
-    await page.getByLabel("Demo scenario").selectOption(scenario);
+    await page.getByLabel("Data shown").selectOption(scenario);
 
     // List with filters; no personal data.
     const count = async () => Number((await screen.getByTestId("order-count").innerText()).split(" ")[0]);

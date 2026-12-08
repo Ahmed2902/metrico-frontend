@@ -8,7 +8,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     const home = page.getByTestId("home-screen");
     await expect(home.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
     await expect(home.getByTestId("preview-data-badge")).toBeVisible();
-    await page.getByLabel("Demo scenario").selectOption(scenario);
+    await page.getByLabel("Data shown").selectOption(scenario);
     for (const label of ["Sales", "Orders", "Ad spend", "Profit (contribution after ads)", "Delivery rate"]) await expect(home.locator(".mx-kpi-label").filter({ hasText: new RegExp(`^${label.replace(/[()]/g, "\\$&")}$`) })).toBeVisible();
     await expect(home.getByRole("heading", { name: "Needs attention" })).toBeVisible();
     await expect(home.getByRole("heading", { name: "Top creatives this week" })).toBeVisible();
