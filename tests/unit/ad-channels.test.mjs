@@ -3,53 +3,63 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 
-function load(pathname) {
-  const m = { exports: {} };
-  const code = ts.transpileModule(readFileSync(pathname, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-  new Function('module', 'exports', code)(m, m.exports);
-  return m.exports;
-}
-const features = load('src/shared/config/features.ts');
-const ch = (() => {
-  const m = { exports: {} };
-  const code = ts.transpileModule(readFileSync('src/shared/config/ad-channels.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-  new Function('require', 'module', 'exports', code)(() => features, m, m.exports);
-  return m.exports;
-})();
-const policy = load('src/modules/analytics/launch-advertising-policy.ts');
-const on = { status: 'ACTIVE' };
+const m = { exports: {} };
+new Function('require', 'module', 'exports', ts.transpileModule(readFileSync('src/modules/money/ad-channels.model.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText)(() => { throw new Error('no imports expected'); }, m, m.exports);
+const { platformStatus, channelAmount, channelRows, totalAmount, amountText } = m.exports;
 
-test('Meta and Google Ads are enabled only while connected; TikTok stays available', () => {
-  assert.deepEqual(ch.adChannelsFromStore({ metaConnection: on, tiktokConnection: null, googleAdsConnection: on }), { meta: true, tiktok: true, googleAds: true });
-  assert.deepEqual(ch.adChannelsFromStore({ metaConnection: null, tiktokConnection: on }), { meta: false, tiktok: true, googleAds: false });
+const line = (amount, over = {}) => ({ amount, knownAmount: amount ?? 0, state: amount === null ? 'UNKNOWN' : 'KNOWN', coverage: null, sources: [], notes: [], ...over });
+const integ = (provider, over = {}) => ({ provider, connectionStatus: 'ACTIVE', freshness: 'FRESH', lastSuccessAt: 'x', suppressRecommendations: false, bytesToday: 0, alerts: [], ...over });
+const health = (...i) => ({ day: 'd', integrations: i, supabase: {}, alertCount: 0 });
+const st = (health_, l = line(10), q = []) => platformStatus('META', health_, l, q).state;
+
+test('a platform with no integration is Not connected; unreadable health is Unknown, never Connected', () => {
+  assert.equal(st(health(integ('SHOPIFY'))), 'NOT_CONNECTED');
+  assert.equal(st(null), 'UNKNOWN');
+  assert.equal(st(health(integ('META'))), 'CONNECTED');
 });
 
-test('a connection that needs reauthorization still counts; a disconnected one does not', () => {
-  const f = ch.adChannelsFromStore({ metaConnection: { status: 'REAUTH_REQUIRED' }, googleAdsConnection: { status: 'DISCONNECTED' } });
-  assert.equal(f.meta, true);
-  assert.equal(f.googleAds, false);
+test('connection problems: renewal and removal are Not connected, with different words', () => {
+  const a = platformStatus('META', health(integ('META', { connectionStatus: 'REAUTH_REQUIRED' })), line(1), []);
+  const b = platformStatus('META', health(integ('META', { connectionStatus: 'UNINSTALLED' })), line(1), []);
+  assert.equal(a.state, 'NOT_CONNECTED'); assert.equal(b.state, 'NOT_CONNECTED');
+  assert.match(a.detail, /renewed/); assert.match(b.detail, /removed/);
 });
 
-test('with nothing connected, or an older backend without Google, only TikTok is offered', () => {
-  assert.deepEqual(ch.adChannelsFromStore({}), ch.DEFAULT_AD_CHANNELS);
-  assert.deepEqual(ch.adChannelsFromStore(null), ch.DEFAULT_AD_CHANNELS);
-  assert.deepEqual(ch.DEFAULT_AD_CHANNELS, { meta: false, tiktok: true, googleAds: false });
+test('freshness: never synced is Unknown, stale is Stale', () => {
+  assert.equal(st(health(integ('META', { freshness: 'NEVER_SYNCED' }))), 'UNKNOWN');
+  assert.equal(st(health(integ('META', { freshness: 'STALE' }))), 'STALE');
 });
 
-test('the active channels follow the selected store at read time', () => {
-  ch.setActiveAdChannels(ch.adChannelsFromStore({ metaConnection: on, tiktokConnection: on, googleAdsConnection: on }));
-  assert.equal(ch.activeAdChannels.meta, true);
-  assert.equal(ch.activeAdChannels.googleAds, true);
-  assert.equal(ch.countAdChannels(ch.activeAdChannels), 3);
-  ch.setActiveAdChannels(ch.adChannelsFromStore({ tiktokConnection: on }));
-  assert.equal(ch.activeAdChannels.meta, false);
-  assert.equal(ch.countAdChannels(ch.activeAdChannels), 1);
+test('partial: a paused budget or a partly known line', () => {
+  assert.equal(st(health(integ('META', { alerts: ['BUDGET_PAUSED'] }))), 'PARTIAL');
+  assert.equal(st(health(integ('META')), line(null, { state: 'PARTIAL', knownAmount: 5, notes: ['1 account left out'] })), 'PARTIAL');
+  assert.equal(platformStatus('META', health(integ('META')), line(null, { state: 'PARTIAL', knownAmount: 5, notes: ['1 account left out'] }), []).detail, '1 account left out');
 });
 
-test('the launch policy shows a provider only while its channel is connected', () => {
-  ch.setActiveAdChannels(ch.adChannelsFromStore({ metaConnection: on, tiktokConnection: on }));
-  assert.equal(policy.isLaunchProviderVisible('META', ch.activeAdChannels), true);
-  assert.equal(policy.isLaunchProviderVisible('TIKTOK', ch.activeAdChannels), true);
-  assert.equal(policy.isLaunchProviderVisible('GOOGLE_ADS', ch.activeAdChannels), false);
-  assert.throws(() => policy.assertLaunchProviderQuery('GOOGLE_ADS', ch.activeAdChannels), /Meta or TikTok/);
+test('unsupported: the plan reads one channel and this one is unknown; unknown otherwise', () => {
+  const q = [{ code: 'AD_SPEND_UNAVAILABLE', severity: 'WARNING', message: 'm' }];
+  assert.equal(st(health(integ('META')), line(null), q), 'UNSUPPORTED');
+  assert.equal(st(health(integ('META')), line(10), q), 'CONNECTED');
+  assert.equal(st(health(integ('META')), line(null), []), 'UNKNOWN');
+});
+
+test('amounts: Not connected is never 0, a known part is At least, Unknown stays Unknown', () => {
+  assert.deepEqual(channelAmount('NOT_CONNECTED', line(0)), { kind: 'not-connected' });
+  assert.deepEqual(channelAmount('UNSUPPORTED', line(5)), { kind: 'unknown' });
+  assert.deepEqual(channelAmount('CONNECTED', line(0)), { kind: 'number', value: 0, atLeast: false });
+  assert.deepEqual(channelAmount('PARTIAL', line(null, { state: 'PARTIAL', knownAmount: 7 })), { kind: 'number', value: 7, atLeast: true });
+  assert.deepEqual(channelAmount('UNKNOWN', line(null)), { kind: 'unknown' });
+  assert.equal(amountText({ kind: 'number', value: 1234.5, atLeast: true }, 'EGP'), 'At least EGP 1,234.5');
+  assert.equal(amountText({ kind: 'not-connected' }, 'EGP'), 'Not connected');
+  assert.equal(amountText({ kind: 'unknown' }, 'EGP'), 'Unknown');
+});
+
+test('rows: every channel in a fixed order with its limit; the no-channel note is not repeated per row', () => {
+  const s = { adSpend: { ...line(0, { notes: ['NO_AD_CHANNEL_CONNECTED'] }), byChannel: { META: line(0, { notes: ['NO_AD_CHANNEL_CONNECTED'] }), TIKTOK: line(0), GOOGLE_ADS: line(0) } } };
+  const rows = channelRows(s, health(integ('SHOPIFY')), []);
+  assert.deepEqual(rows.map((r) => r.name), ['Meta', 'TikTok', 'Google Ads (Beta)']);
+  assert.match(rows[0].limit, /tester beta/);
+  assert.equal(rows[1].limit, undefined);
+  assert.deepEqual(rows[0].notes, []);
+  assert.deepEqual(totalAmount(s), { kind: 'number', value: 0, atLeast: false });
 });
