@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
+import { goLive } from "./helpers/live";
 import { openWorkspaceNavigation } from "./helpers/mock-api";
 test("Products has three sidebar views and no secondary page menu", async ({
   page,
@@ -17,6 +18,15 @@ test("Products has three sidebar views and no secondary page menu", async ({
     page.getByRole("link", { name: "Analytics", exact: true }),
   ).toHaveCount(0);
   await expect(page.locator("main nav")).toHaveCount(0);
+});
+test("on real data Products also has its Ad spend view in the sidebar, and it opens that tab", async ({ page }) => {
+  await setupApproved(page);
+  await page.goto("/app/products");
+  await goLive(page);
+  await openWorkspaceNavigation(page);
+  const nav = page.getByRole("navigation", { name: "Products views" });
+  await expect(nav.getByRole("link")).toHaveText(["Performance", "Ad spend", "Inventory", "Recommendations"]);
+  await expect(nav.getByRole("link", { name: "Ad spend" })).toHaveAttribute("href", /\/app\/products\?tab=ads/);
 });
 test("removed Analytics URLs preserve dates in the single Reporting page", async ({
   page,
