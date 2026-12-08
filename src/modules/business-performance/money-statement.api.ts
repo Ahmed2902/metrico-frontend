@@ -7,6 +7,8 @@ import { api } from "@/shared/lib/api";
 export type LineState = "KNOWN" | "PARTIAL" | "UNKNOWN";
 export type MoneyLine = { amount: number | null; knownAmount: number; state: LineState; coverage: { known: number; total: number } | null; sources: string[]; notes: string[] };
 export type AdProviderKey = "META" | "TIKTOK" | "GOOGLE_ADS";
+/** Whether the channel has an account connected. A NOT_CONNECTED channel still has a spend line of 0, which means "nothing to count", not "no spend". UNKNOWN when the plan must pick a channel first. Absent on an older server. */
+export type ChannelConnection = "CONNECTED" | "NOT_CONNECTED" | "UNKNOWN";
 
 export type MoneyStatement = {
   orders: number;
@@ -20,7 +22,7 @@ export type MoneyStatement = {
   };
   shippingProfitLoss: MoneyLine;
   contributionBeforeAds: MoneyLine;
-  adSpend: MoneyLine & { byChannel: Record<AdProviderKey, MoneyLine> };
+  adSpend: MoneyLine & { byChannel: Record<AdProviderKey, MoneyLine & { connection?: ChannelConnection }> };
   contributionAfterAds: MoneyLine;
   fixedCosts: MoneyLine;
   oneOffExpenses: MoneyLine;

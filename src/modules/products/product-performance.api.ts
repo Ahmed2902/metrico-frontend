@@ -18,13 +18,15 @@ export type ProductPerformanceRow = {
   netCogsKnownSubtotal: number;
   cogsStatus: LineStatus;
   mixedCurrencies: boolean;
+  /** The currency of this product's amounts: null when they are in more than one. Absent on a server that does not send it. */
+  currency?: string | null;
 };
 export type ProductPerformance = {
   range: { from: string; to: string; timezone: string };
   basis: string;
   orders: number;
   products: ProductPerformanceRow[];
-  returnLoss: { orders: number; recognisedTotal: number | null; pendingTotal: number | null; ordersIncomplete: number; ordersNotInspected: number; converted: false };
+  returnLoss: { orders: number; recognisedTotal: number | null; pendingTotal: number | null; ordersIncomplete: number; ordersNotInspected: number; converted: false; currency?: string | null };
   unallocatedRefunds: number;
   truncated: boolean;
 };

@@ -1,4 +1,4 @@
-import type { AdProviderKey, MoneyDataQualityItem, MoneyLine, MoneyStatement } from "@/modules/business-performance/money-statement.api";
+import type { AdProviderKey, ChannelConnection, MoneyDataQualityItem, MoneyLine, MoneyStatement } from "@/modules/business-performance/money-statement.api";
 import type { SyncHealth } from "@/modules/business-performance/business-performance.api";
 
 /* Ad spend by channel with an honest status for each platform. Spend comes from the Money statement; whether the platform is connected, stale
@@ -18,9 +18,16 @@ export type Integration = SyncHealth["integrations"][number];
 export type PlatformStatus = { state: PlatformState; detail: string };
 
 /** One platform's status. `health` is null when sync health could not be read: the status is then Unknown, never Connected. */
-export function platformStatus(provider: AdProviderKey, health: SyncHealth | null, line: MoneyLine, quality: MoneyDataQualityItem[]): PlatformStatus {
+export function platformStatus(provider: AdProviderKey, health: SyncHealth | null, line: MoneyLine & { connection?: ChannelConnection }, quality: MoneyDataQualityItem[]): PlatformStatus {
+  // The statement says whether the channel has an account. That decides "Not connected" even when sync health could not be read.
+  if (line.connection === "NOT_CONNECTED") {
+    const renew = health?.integrations.find((i) => i.provider === provider);
+    return { state: "NOT_CONNECTED", detail: renew && renew.connectionStatus === "REAUTH_REQUIRED" ? "The connection needs to be renewed in Integrations." : "Connect it in Integrations to see its spend here." };
+  }
   if (!health) return { state: "UNKNOWN", detail: "Sync health could not be read, so this platform's state is not known." };
   const integration = health.integrations.find((i) => i.provider === provider);
+  // A channel the statement calls connected but sync health does not list is not shown as Not connected: its state is not known.
+  if (!integration && line.connection === "CONNECTED") return { state: "UNKNOWN", detail: "The statement says it is connected, but sync health does not list it." };
   if (!integration) return { state: "NOT_CONNECTED", detail: "Connect it in Integrations to see its spend here." };
   if (integration.connectionStatus === "REAUTH_REQUIRED") return { state: "NOT_CONNECTED", detail: "The connection needs to be renewed in Integrations." };
   if (integration.connectionStatus !== "ACTIVE") return { state: "NOT_CONNECTED", detail: "The connection was removed. Connect it again in Integrations." };

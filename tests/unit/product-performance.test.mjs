@@ -82,3 +82,18 @@ test('notes say what the numbers do not cover, and say nothing when everything i
   assert.match(notes[2], /1 refund carries money but no product lines/);
   assert.match(notes[3], /more orders than this view reads/);
 });
+
+test('rows keep their own currency; totals are shown only when every row shares one', () => {
+  const rows = (...cs) => cs.map((c, i) => m.rowOf(row({ productId: `p${i}`, currency: c }), i));
+  assert.equal(m.rowOf(row({ currency: 'USD' }), 0).currency, 'USD');
+  assert.equal(m.rowOf(row(), 0).currency, null);
+  assert.equal(m.sharedCurrency(rows('EGP', 'EGP'), 'EGP'), 'EGP');
+  assert.equal(m.sharedCurrency(rows(undefined, 'EGP'), 'EGP'), 'EGP');
+  assert.equal(m.sharedCurrency(rows('EGP', 'USD'), 'EGP'), null);
+  assert.equal(m.sharedCurrency([], 'EGP'), 'EGP');
+  const split = m.totalsOf(rows('EGP', 'USD'), 'EGP');
+  assert.deepEqual([split.revenue, split.cogs, split.contribution].map((a) => a.kind), ['unknown', 'unknown', 'unknown']);
+  assert.equal(split.otherCurrencies, true);
+  assert.equal(m.totalsOf(rows('EGP', 'EGP'), 'EGP').revenue.value, 2000);
+  assert.match(m.qualityNotes({ unallocatedRefunds: 0, truncated: false }, split).join(' '), /more than one currency, so totals are not shown/);
+});

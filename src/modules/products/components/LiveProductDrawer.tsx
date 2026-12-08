@@ -36,22 +36,23 @@ export function LiveProductDrawer({ storeId, productId, currency }: { storeId: s
       // The performance read and the unit costs are the money part. A failure there is the drawer's error, not a silent gap.
       const [perf, valuation] = await Promise.all([
         getProductPerformance(storeId, { from: filters.from, to: filters.to }),
-        getValuation(storeId, { search: detail.product.title, limit: 100 }),
+        getValuation(storeId, { productId, limit: 100 }),
       ]);
       const row = perf.products.find((p) => p.productId === productId) ?? null;
-      const notes = row ? qualityNotes({ ...perf, unallocatedRefunds: 0, truncated: perf.truncated }, totalsOf([rowOf(row, 0)])) : [];
+      const notes = row ? qualityNotes({ ...perf, unallocatedRefunds: 0, truncated: perf.truncated }, totalsOf([rowOf(row, 0)], currency)) : [];
       return { detail, row, notes, variants: (valuation.items as VariantRow[]).filter((v) => v.product?.id === productId) } satisfies Loaded;
     })()
       .then((d) => { if (!cancelled) setData(d); })
       .catch((e: unknown) => { if (!cancelled) setError(e instanceof Error ? e.message : "Could not load this product."); });
     return () => { cancelled = true; };
-  }, [storeId, productId, filters.from, filters.to, canMoney, attempt]);
+  }, [storeId, productId, filters.from, filters.to, canMoney, currency, attempt]);
 
   if (error) return <EmptyState title="Could not load this product" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} />;
   if (!data) return <EmptyState title="Loading…" />;
   const { detail, row, notes, variants } = data;
   const p = detail.product;
   const r = row ? rowOf(row, 0) : null;
+  const cur = r?.currency ?? currency;
 
   return (
     <div className="mx-stack" data-testid="product-drawer-live">
@@ -65,9 +66,9 @@ export function LiveProductDrawer({ storeId, productId, currency }: { storeId: s
           {r ? (
             <section aria-label="Performance in this date range">
               <div className="mx-grid">
-                <KpiTile label="Net revenue" state={tileState(r.revenue)} format={fmt(r.revenue, currency)} hint={`${r.unitsSold.toLocaleString("en-US")} units sold${r.unitsRefunded ? `, ${r.unitsRefunded.toLocaleString("en-US")} refunded` : ""}`} />
-                <KpiTile label="Cost of goods" state={tileState(r.cogs)} format={fmt(r.cogs, currency)} hint={r.cogs.kind === "known" ? undefined : "Some units have no cost"} />
-                <KpiTile label="Contribution before ads" state={tileState(r.contribution)} format={(n) => money(n, currency)} hint={r.contribution.kind === "unknown" ? "Unknown until every unit has a cost" : "Ad spend is on the Ad spend tab"} />
+                <KpiTile label="Net revenue" state={tileState(r.revenue)} format={fmt(r.revenue, cur)} hint={`${r.unitsSold.toLocaleString("en-US")} units sold${r.unitsRefunded ? `, ${r.unitsRefunded.toLocaleString("en-US")} refunded` : ""}`} />
+                <KpiTile label="Cost of goods" state={tileState(r.cogs)} format={fmt(r.cogs, cur)} hint={r.cogs.kind === "known" ? undefined : "Some units have no cost"} />
+                <KpiTile label="Contribution before ads" state={tileState(r.contribution)} format={(n) => money(n, cur)} hint={r.contribution.kind === "unknown" ? "Unknown until every unit has a cost" : "Ad spend is on the Ad spend tab"} />
                 <KpiTile label="Refund rate" state={r.returnRate === null ? { kind: "unknown" } : { kind: "number", value: r.returnRate }} format={returnRateText} hint="Share of units refunded in Shopify" />
               </div>
               {notes.length ? <ul className="mx-plain">{notes.map((n) => <li key={n} className="mx-note">{n}</li>)}</ul> : null}

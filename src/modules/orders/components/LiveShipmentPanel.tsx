@@ -6,6 +6,8 @@ import { formatStoreDate } from "@/shared/lib/store-time";
 import { useSession } from "@/modules/session/SessionProvider";
 import { can } from "@/modules/team/roles";
 import { ShipmentLinkEditor } from "@/modules/couriers/ShipmentLinkEditor";
+import { getShipmentLinks, type LinkHistoryItem } from "@/modules/couriers/shipment-link.api";
+import { actorText } from "@/modules/couriers/shipment-link.model";
 import { getShipmentDetail, type ShipmentDetail } from "../order-detail.api";
 import { label, money } from "../order-detail.model";
 
@@ -19,11 +21,14 @@ export function LiveShipmentPanel({ storeId, shipmentId, timeZone, onOpenOrder, 
   const [error, setError] = useState<{ message: string; missing: boolean } | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
+  const [named, setNamed] = useState<LinkHistoryItem[] | null>(null);
   const { store } = useSession();
   const canManage = can(store?.role, "manageConnections");
   useEffect(() => {
     let cancelled = false;
-    setD(null); setError(null);
+    setD(null); setError(null); setNamed(null);
+    // The detail names nobody; the link history does. If it cannot be read the detail's own rows are used, with no name.
+    getShipmentLinks(storeId, shipmentId).then((r) => { if (!cancelled) setNamed(r.items); }).catch(() => { /* the detail's history stands */ });
     getShipmentDetail(storeId, shipmentId)
       .then((r) => { if (!cancelled) setD(r); })
       .catch((e: unknown) => { if (!cancelled) setError({ message: e instanceof Error ? e.message : "Could not load this shipment.", missing: typeof e === "object" && e !== null && (e as { status?: number }).status === 404 }); });
@@ -94,12 +99,12 @@ export function LiveShipmentPanel({ storeId, shipmentId, timeZone, onOpenOrder, 
 
       <section className="mx-order-section" aria-label="Link history" data-testid="shipment-links">
         <h3 className="mx-section-title">Who linked it to an order</h3>
-        {d.linkHistory.length === 0 ? <p className="mx-note" style={{ margin: 0 }}>It has not been linked or unlinked.</p> : (
-          <DataTable caption="Shipment link history" rows={d.linkHistory} rowKey={(l) => l.id} columns={[
+        {(named ?? d.linkHistory).length === 0 ? <p className="mx-note" style={{ margin: 0 }}>It has not been linked or unlinked.</p> : (
+          <DataTable caption="Shipment link history" rows={named ?? d.linkHistory} rowKey={(l) => l.id} columns={[
             { key: "w", header: "When", render: (l) => at(l.createdAt) },
             { key: "a", header: "What", render: (l) => (l.action === "LINKED" ? "Linked to an order" : "Unlinked") },
             { key: "m", header: "How", render: (l) => (l.method === "MANUAL" ? "By a person" : "Automatic exact match") },
-            { key: "b", header: "By", render: (l) => (l.actorUserId ? `User ${l.actorUserId.slice(0, 8)}` : <span className="mx-note">Automatic</span>) },
+            { key: "b", header: "By", render: (l) => (l.actorUserId ? actorText(l as { actorUserId: string | null; actorName?: string | null }) : <span className="mx-note">Automatic</span>) },
             { key: "r", header: "Reason", render: (l) => l.reason ?? <span className="mx-note">None given</span> },
           ]} />
         )}
