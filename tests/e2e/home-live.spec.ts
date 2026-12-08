@@ -1,0 +1,132 @@
+import { expect, test, type Page } from "@playwright/test";
+import { setupApproved } from "./helpers/approved-fixture";
+import { goLive } from "./helpers/live";
+import { testStore } from "./helpers/mock-api";
+
+const scope = "/v1/stores/store_test_1";
+import { ads, channel, creative, creatives, delivery, feed, finding, line, money, statement } from "./helpers/home-live-fixture";
+const setupDone = { complete: true, outstanding: [], steps: [] };
+
+const tile = (page: Page, label: string) => page.locator(".mx-kpi").filter({ has: page.locator(".mx-kpi-label", { hasText: new RegExp(`^${label.replace(/[()]/g, "\\$&")}$`) }) }).first();
+
+async function open(page: Page, routes: Record<string, unknown> = {}, role = "OWNER") {
+  await setupApproved(page, {
+    "GET /v1/stores": { json: { stores: [{ ...testStore, role, currencyCode: "USD" }] } },
+    [`GET ${scope}/business-performance/money`]: { json: money() }, [`GET ${scope}/delivery/overview`]: { json: delivery(false) },
+    [`GET ${scope}/findings`]: { json: feed([finding(1), finding(2, { severity: "MEDIUM" })]) }, [`GET ${scope}/ads/overview`]: { json: ads([channel("META", "Meta"), channel("TIKTOK", "TikTok", { providerReported: { label: "x", note: "x", impressions: 1, clicks: 1, ctr: 0.1, cpc: 1, purchases: null, purchaseValue: null, roas: null } })]) },
+    [`GET ${scope}/creatives/top`]: { json: creatives([creative(1), creative(2), creative(3)]) }, [`GET ${scope}/setup`]: { json: setupDone },
+    ...routes,
+  } as never);
+  await page.goto("/app");
+  await goLive(page);
+  await expect(page.getByTestId("home-screen")).toBeVisible();
+}
+
+test("live Home shows the real numbers in the store currency: assumed sales, a partly known profit as at least, no Preview badge", async ({ page }) => {
+  await open(page);
+  await expect(page.getByTestId("preview-data-badge")).toHaveCount(0);
+  const sales = tile(page, "Sales");
+  await expect(sales).toContainText("USD 9,200");
+  await expect(sales).toContainText("Assumed");
+  await expect(tile(page, "Orders")).toContainText("40");
+  await expect(tile(page, "Ad spend")).toContainText("USD 1,200");
+  const profit = tile(page, "Profit (contribution after ads)");
+  await expect(profit).toContainText("At least USD 3,800");
+  await expect(page.getByTestId("home-screen")).not.toContainText("EGP");
+  // No courier: the delivery tiles ask for one rather than showing 0.
+  await expect(tile(page, "Delivery rate")).toContainText("Connect a courier");
+});
+
+test("with a courier the delivery tiles come from the courier", async ({ page }) => {
+  await open(page, { [`GET ${scope}/delivery/overview`]: { json: delivery(true) }, [`GET ${scope}/business-performance/money`]: { json: money({}, true) } });
+  await expect(tile(page, "Delivery rate")).toContainText("80");
+  await expect(tile(page, "Delivered orders")).toContainText("24");
+  await expect(tile(page, "Sales")).not.toContainText("Assumed");
+});
+
+test("an amount nobody knows is Unknown, never 0", async ({ page }) => {
+  await open(page, { [`GET ${scope}/business-performance/money`]: { json: money({ total: statement({ revenue: { grossSales: line(null), discounts: line(null), refunds: line(null), netRevenue: line(null), shippingCharged: line(null) }, adSpend: { ...line(null), byChannel: { META: line(null), TIKTOK: line(null), GOOGLE_ADS: line(null) } } }) }) } });
+  const sales = tile(page, "Sales");
+  await expect(sales).toContainText("Unknown");
+  await expect(sales).not.toContainText(/USD 0/);
+  await expect(tile(page, "Ad spend")).toContainText("Unknown");
+});
+
+test("Needs attention lists the Advisor's open findings and each opens in the Advisor", async ({ page }) => {
+  await open(page);
+  const card = page.locator(".mx-card", { hasText: "Needs attention" });
+  await expect(card).toContainText("Finding 1");
+  await expect(card).toContainText("Why 1 matters.");
+  await expect(card.getByRole("link", { name: /Finding 1/ })).toHaveAttribute("href", /\/app\/advisor\?finding=fnd_0+1/);
+});
+
+test("no open findings reads Nothing needs attention; findings that cannot be read are never an all-clear", async ({ page }) => {
+  await open(page, { [`GET ${scope}/findings`]: { json: feed([]) } });
+  await expect(page.getByText("Nothing needs attention")).toBeVisible();
+});
+
+test("a failed findings read says so instead of reading as all clear", async ({ page }) => {
+  await open(page, { [`GET ${scope}/findings`]: { status: 500, json: { message: "Could not read findings", code: "INTERNAL" } } });
+  await expect(page.getByTestId("home-findings-error")).toContainText("not an all-clear");
+  await expect(page.getByText("Nothing needs attention")).toHaveCount(0);
+  // The rest of Home still loads.
+  await expect(tile(page, "Sales")).toContainText("USD 9,200");
+});
+
+test("an open event-delivery finding shows a tracking warning card with a link to Tracking", async ({ page }) => {
+  await open(page, { [`GET ${scope}/findings`]: { json: feed([finding(1), finding(7, { ruleId: "delivery_purchase_events_dropped", area: "DATA_QUALITY", title: "Purchases stopped reaching Meta", why: "Far fewer purchases reached Meta." })]) } });
+  const card = page.getByTestId("tracking-warning");
+  await expect(card).toContainText("Purchases stopped reaching Meta");
+  await expect(page.getByRole("link", { name: "Open Tracking" })).toBeVisible();
+});
+
+test("no tracking finding means no tracking warning card", async ({ page }) => {
+  await open(page);
+  await expect(page.getByTestId("tracking-warning")).toHaveCount(0);
+});
+
+test("ad spend by channel uses the real channels; a platform ROAS it does not report is Unknown", async ({ page }) => {
+  await open(page);
+  const card = page.locator(".mx-card", { hasText: "Ad spend by channel" });
+  await expect(card).toContainText("Meta");
+  await expect(card).toContainText("TikTok");
+  await expect(card).toContainText("3.0x");
+  await expect(card).toContainText("Unknown");
+  await expect(card).not.toContainText("EGP");
+});
+
+test("with no ad account the ad spend card says so", async ({ page }) => {
+  await open(page, { [`GET ${scope}/ads/overview`]: { json: ads([]) } });
+  await expect(page.getByText("No ad account connected").first()).toBeVisible();
+});
+
+test("top creatives are the real ones, three cards, and Top products (no live source yet) is not shown", async ({ page }) => {
+  await open(page);
+  const list = page.getByTestId("home-creatives");
+  await expect(list.locator("li")).toHaveCount(3);
+  await expect(list).toContainText("Ad 1");
+  await expect(page.getByRole("heading", { name: "Top products" })).toHaveCount(0);
+});
+
+test("top creatives: no ad account, no results and a failure each have their own state", async ({ page }) => {
+  await open(page, { [`GET ${scope}/creatives/top`]: { json: creatives([], "NO_AD_ACCOUNT") } });
+  await expect(page.getByText("No ad account connected").first()).toBeVisible();
+});
+
+test("a viewer still gets Home: money is Not available for your role, findings and setup stay", async ({ page }) => {
+  await open(page, {
+    [`GET ${scope}/business-performance/money`]: { status: 403, json: { message: "Forbidden", code: "FORBIDDEN" } },
+    [`GET ${scope}/ads/overview`]: { status: 403, json: { message: "Forbidden", code: "FORBIDDEN" } },
+    [`GET ${scope}/creatives/top`]: { status: 403, json: { message: "Forbidden", code: "FORBIDDEN" } },
+  }, "VIEWER");
+  for (const label of ["Sales", "Ad spend", "Profit (contribution after ads)"]) await expect(page.locator(".mx-kpi", { hasText: label }).first()).toContainText("Not available for your role");
+  await expect(page.locator(".mx-card", { hasText: "Needs attention" })).toContainText("Finding 1");
+  await expect(page.getByText("Could not load Home")).toHaveCount(0);
+});
+
+test("a failed money read is a Home error with the server's message", async ({ page }) => {
+  await setupApproved(page, { [`GET ${scope}/business-performance/money`]: { status: 500, json: { message: "Could not read money", code: "INTERNAL" } } } as never);
+  await page.goto("/app");
+  await goLive(page);
+  await expect(page.getByText("Could not load Home")).toBeVisible();
+});

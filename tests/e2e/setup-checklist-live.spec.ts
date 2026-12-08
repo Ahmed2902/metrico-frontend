@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
 import { goLive } from "./helpers/live";
 import { testStore } from "./helpers/mock-api";
+import { ads, creatives, delivery, feed, finding, money } from "./helpers/home-live-fixture";
 
 const scope = "/v1/stores/store_test_1";
 type Status = "DONE" | "TODO" | "WAITING" | "SKIPPED";
@@ -22,8 +23,13 @@ const fresh = () => ({
 });
 const finished = () => ({ complete: true, outstanding: [], steps: IDS.map((i) => step(i, "DONE")) });
 
+// The rest of Home loads from its own endpoints; they are not what this spec is about.
+const homeData = {
+  [`GET ${scope}/business-performance/money`]: { json: money() }, [`GET ${scope}/delivery/overview`]: { json: delivery(false) }, [`GET ${scope}/findings`]: { json: feed([finding(1)]) },
+  [`GET ${scope}/ads/overview`]: { json: ads([]) }, [`GET ${scope}/creatives/top`]: { json: creatives([], "NO_AD_ACCOUNT") },
+};
 async function open(page: Page, routes: Record<string, unknown>, role = "OWNER") {
-  await setupApproved(page, { "GET /v1/stores": { json: { stores: [{ ...testStore, role }] } }, ...routes } as never);
+  await setupApproved(page, { ...homeData, "GET /v1/stores": { json: { stores: [{ ...testStore, role }] } }, ...routes } as never);
   await page.goto("/app");
   await goLive(page);
 }
