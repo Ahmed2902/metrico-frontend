@@ -1,7 +1,6 @@
 import { expect, test, type Page, type Request } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
 import { goLive } from "./helpers/live";
-import { testStore } from "./helpers/mock-api";
 
 /* Settings > Business Brain: each saved section can show who changed it, when, and what changed. */
 const scope = "/v1/stores/store_test_1";
