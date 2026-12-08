@@ -1,4 +1,5 @@
-export function formatMoney(
+import { guardMoney } from "./money-access";
+function formatMoneyRaw(
   amount: string | number | null | undefined,
   currency: string | null | undefined,
 ) {
@@ -76,3 +77,6 @@ export function titleCase(value: string | null | undefined) {
     .replace(/[_-]+/g, " ")
     .replace(/\b\w/g, (character) => character.toUpperCase());
 }
+
+/** A money amount, or "Not available for your role" when the viewer's role may not see money. */
+export const formatMoney = guardMoney(formatMoneyRaw);

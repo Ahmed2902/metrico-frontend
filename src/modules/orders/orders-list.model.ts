@@ -1,3 +1,4 @@
+import { guardMoney } from "@/shared/lib/money-access";
 import { storeDayBound } from "@/shared/lib/store-time";
 import type { OrderListFilters, OrderListItem } from "./orders-list.api";
 
@@ -28,12 +29,12 @@ export function ordersQuery(f: OrderFilterState, today: string, timeZone: string
   return out;
 }
 
-export const money = (v: string | null, currency: string) => {
+export const money = guardMoney((v: string | null, currency: string) => {
   if (v === null || v === "") return "Unknown";
   const n = Number(v);
   if (!Number.isFinite(n)) return "Unknown";
   return `${currency} ${n.toLocaleString("en-US", { minimumFractionDigits: Math.abs(n) < 100 && n % 1 !== 0 ? 2 : 0, maximumFractionDigits: Math.abs(n) < 100 ? 2 : 0 })}`;
-};
+});
 /** What happened to the items: "3 items", or "2 of 3 after a refund". */
 export function itemsText(o: Pick<OrderListItem, "orderedQuantity" | "currentQuantity">): string {
   const n = (x: number) => `${x} ${x === 1 ? "item" : "items"}`;

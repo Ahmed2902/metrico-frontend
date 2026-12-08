@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
 import { goLive } from "./helpers/live";
+import { testStore } from "./helpers/mock-api";
 
 const scope = "/v1/stores/store_test_1";
 const ORDER = "11111111-2222-3333-4444-555555555555";
@@ -183,4 +184,16 @@ test("the order panel reads in sentence case, fits the panel, and the page has n
   const scrollWidth = await panel.evaluate((el) => el.scrollWidth);
   expect(scrollWidth).toBeLessThanOrEqual(Math.ceil(box!.width) + 1);
   await expect(page.getByTestId("preview-data-badge")).toHaveCount(0);
+});
+
+test("a viewer sees the order and what was bought, but no price, cost, margin, fee or total", async ({ page }) => {
+  await openOrder(page, detail(), { "GET /v1/stores": { json: { stores: [{ ...testStore, role: "VIEWER" }] } } });
+  const panel = page.getByTestId("order-panel");
+  await expect(panel).toContainText("#1042");
+  await expect(panel.getByRole("list", { name: "Order items" })).toContainText("Linen shirt");
+  for (const id of ["order-money", "order-shipping", "order-fees"]) {
+    await expect(page.getByTestId(id)).toContainText("Not available for your role");
+  }
+  await expect(page.getByTestId("order-cogs")).toHaveCount(0);
+  await expect(panel).not.toContainText(/EGP \d/);
 });

@@ -1,9 +1,10 @@
+import { guardMoney } from "@/shared/lib/money-access";
 import type { Cohort, CohortMonth, PeriodMetrics, Sum } from "./customers.api";
 
 /* Showing the Customers numbers honestly: Unknown is never 0, a partial sum shows what is known as "at least". Pure functions. */
 
 const num = (n: number, d = 0) => n.toLocaleString("en-US", { maximumFractionDigits: d });
-export const money = (n: number, currency: string) => `${currency} ${Math.abs(n) < 100 ? n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : num(n)}`;
+export const money = guardMoney((n: number, currency: string) => `${currency} ${Math.abs(n) < 100 ? n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : num(n)}`);
 export const percent = (fraction: number) => `${num(fraction * 100, 1)}%`;
 
 /** A sum as text. KNOWN shows the amount; PARTIAL and UNKNOWN show Unknown, with the known part when there is one. */

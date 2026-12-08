@@ -109,7 +109,7 @@ function Body({ d, measure, setMeasure }: { d: CustomersResponse; measure: Cohor
         <Card title={captured ? "New and returning customers" : "New and returning orders"}>
           <Donut ariaLabel={`${unit} in this period: ${split.map((s) => `${s.value} ${s.label.toLowerCase()}`).join(", ")}`} centerValue={String(split.reduce((a, s) => a + s.value, 0))} centerLabel={unit} size={140} thickness={18} segments={split.map((s) => ({ ...s, display: String(s.value) }))} />
         </Card>
-        <Card title="Where the revenue comes from">
+        <Card title="Where the revenue comes from" money>
           {stack ? (
             <StackedBar ariaLabel={`Revenue: new customers ${fmtMoney(revenueNew.amount!)}, returning customers ${fmtMoney(revenueRet.amount!)}`} segments={[{ label: "New customers", value: revenueNew.amount!, color: "var(--mx-chart-1)", display: fmtMoney(revenueNew.amount!) }, { label: "Returning customers", value: revenueRet.amount!, color: "var(--mx-chart-3)", display: fmtMoney(revenueRet.amount!) }]} />
           ) : <p className="mx-note" data-testid="revenue-split-unknown">The revenue split is not available: some orders have no known revenue.</p>}

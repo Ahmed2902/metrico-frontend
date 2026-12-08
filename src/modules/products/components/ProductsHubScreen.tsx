@@ -1,11 +1,13 @@
 "use client";
 
+import { guardMoney } from "@/shared/lib/money-access";
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Badge, BarList, Button, Card, DataTable, DsPageHeader, Drawer, EmptyState, KpiTile, ProductImage, SourceLabel, StatusDot, Tabs, Value, type Column } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { LiveProductRecommendations } from "./LiveProductRecommendations";
+import { MoneyGate } from "@/shared/components/MoneyGate";
 import { LiveInventory } from "./LiveInventory";
 import { LiveProductsExport } from "./LiveProductsExport";
 import { useDataSource } from "@/modules/demo-data/scenario";
@@ -17,7 +19,7 @@ import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { carryFilters } from "@/shared/filters/shared-filters";
 import { formatStoreDate } from "@/shared/lib/store-time";
 
-const egp = (n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`;
+const egp = guardMoney((n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`);
 const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
 const days = (n: number) => `${Math.round(n)} days`;
 const units = (n: number) => `${Math.round(n)} units`;
@@ -101,15 +103,17 @@ export function ProductsHubScreen() {
           active={tab}
           onChange={setTab}
           tabs={[
-            ...(liveAds && store ? [{ id: "ads", label: "Ad spend", content: <LiveProductAds key={store.id} storeId={store.id} currency={store.currencyCode} /> }] : []),
+            ...(liveAds && store ? [{ id: "ads", label: "Ad spend", content: <MoneyGate title="Ad spend by product" what="Ad spend, revenue and contribution for each product, from the ads mapped to it."><LiveProductAds key={store.id} storeId={store.id} currency={store.currencyCode} /></MoneyGate> }] : []),
             {
               id: "performance", label: "Performance",
               content: (
+                <MoneyGate title="Product performance" what="Revenue, units, profit and return rate for each product.">
                 <div className="mx-stack">
                   <TopProducts rows={rows} />
                   <Card title="Product performance" padded={false}><DataTable caption="Product performance" rows={rows} rowKey={(p) => p.id} columns={performance} /></Card>
                   <p className="mx-note">Mapped ad spend is shared by each product&apos;s part of paid orders, so it is Estimated. {rows.some((p) => p.returnRate.kind === "courier-confirmed") ? "Return rate counts Courier-confirmed returns and refusals." : "Return rate comes from Shopify refunds; connect a courier for confirmed returns and refusals."}</p>
                 </div>
+                </MoneyGate>
               ),
             },
             { id: "inventory", label: "Inventory", content: liveAds && store ? <LiveInventory key={store.id} storeId={store.id} role={store.role} timeZone={timeZone} /> : <div className="mx-stack"><LowStock rows={rows} onOpen={(id) => update({ productId: id })} /><Card title="Inventory" padded={false}><DataTable caption="Inventory" rows={rows} rowKey={(p) => p.id} columns={inventory} /></Card></div> },
@@ -154,7 +158,7 @@ function TopProducts({ rows }: { rows: ProductRow[] }) {
           items={known.map((p) => ({ key: p.id, label: p.title, value: Math.max(0, numberOf(p.contribution)!), display: egp(numberOf(p.contribution)!), leading: <ProductImage productId={p.id} title={p.title} size="sm" />, sub: `${p.unitsSold} units · net revenue ${"value" in p.netRevenue && typeof p.netRevenue.value === "number" ? egp(p.netRevenue.value) : "Unknown"}` }))}
         />
       </Card>
-      <Card title="Needs a cost to show profit">
+      <Card title="Needs a cost to show profit" money>
         {unknown.length === 0 ? <p className="mx-note">Every product has a cost.</p> : (
           <ul className="mx-plain">
             {unknown.map((p) => (
@@ -214,7 +218,7 @@ function ProductDetail({ id, leadTimes, onLeadTime, link }: { id: string; leadTi
         <KpiTile label="Net revenue" state={base.netRevenue} format={egp} />
         <KpiTile label="Contribution" state={base.contribution} format={egp} hint={base.contribution.kind === "unknown" ? "Add a cost to see it" : undefined} />
       </div>
-      <Card title="Cost per unit" padded={false}>
+      <Card title="Cost per unit" padded={false} money>
         <ul className="mx-evidence">
           {data.costBreakdown.map((l) => (
             <li key={l.name}>

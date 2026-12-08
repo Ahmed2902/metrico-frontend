@@ -108,7 +108,7 @@ export function LiveAdsRegions({ storeId }: { storeId: string }) {
     <div className="mx-stack" data-testid="ads-regions-live">
       <p className="mx-note" style={{ margin: 0 }}>Real data from Shopify orders. Revenue is {data.courier.connected ? "courier-confirmed where a shipment is linked" : "assumed at order creation until a courier is connected"}.</p>
       {rows.some((r) => r.orders > 0) ? (
-        <Card title="Order value by region">
+        <Card title="Order value by region" money>
           <BarList ariaLabel="Order value by region" items={rows.filter((r) => r.orders > 0).slice(0, 10).map((r) => ({ key: r.regionKey ?? "unknown", label: r.name, value: r.orderValue, display: money(r.orderValue, cur), sub: `${count(r.orders)} orders`, color: "var(--mx-chart-1)" }))} />
         </Card>
       ) : null}

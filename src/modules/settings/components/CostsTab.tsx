@@ -1,5 +1,6 @@
 "use client";
 
+import { guardMoney } from "@/shared/lib/money-access";
 import { useState } from "react";
 import { Button, Card, ProductImage, SourceLabel, Value } from "@/shared/design-system";
 import type { CostItem, FeeRule, SettingsDetail } from "@/modules/demo-data/types";
@@ -7,7 +8,7 @@ import { useLocalState } from "@/shared/hooks/useLocalState";
 import { BASES, CATEGORIES, SCOPES, effectiveDateNote, validateCostItem, validateFeeRule, validateOverride, type Basis, type Category } from "../settings-tools";
 import { EffectiveNote, Field, FormErrors } from "./form-kit";
 
-const egp = (n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`;
+const egp = guardMoney((n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`);
 type Override = { id: string; productId: string; title: string; variant: string; cost: number; effective: string };
 type Local = { overrides: Override[]; items: CostItem[]; fees: FeeRule[]; fixed: SettingsDetail["fixedCosts"]; oneOffs: SettingsDetail["oneOffs"] };
 const EMPTY: Local = { overrides: [], items: [], fees: [], fixed: [], oneOffs: [] };
@@ -44,7 +45,7 @@ export function CostsTab({ detail, storeKey, today, courierConnected }: { detail
     <div className="mx-stack" data-testid="costs-tab">
       {message ? <p className="mx-note" role="status" data-testid="costs-message">{message}</p> : null}
 
-      <Card title="Cost of goods per product" padded={false}>
+      <Card title="Cost of goods per product" padded={false} money>
         <div className="mx-table-wrap">
           <table className="mx-table mx-table-numeric">
             <caption className="mx-table-caption">Shopify cost, with your override and when it applies from</caption>
@@ -84,7 +85,7 @@ export function CostsTab({ detail, storeKey, today, courierConnected }: { detail
         </form>
       </Card>
 
-      <Card title="Custom cost items" padded={false}>
+      <Card title="Custom cost items" padded={false} money>
         <ul className="mx-finding-list" data-testid="cost-items">
           {[...detail.costItems, ...local.items].map((c) => (
             <li key={c.id} data-item={c.id}>
@@ -153,7 +154,7 @@ export function CostsTab({ detail, storeKey, today, courierConnected }: { detail
       </Card>
 
       <div className="mx-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))" }}>
-        <Card title="Monthly fixed costs">
+        <Card title="Monthly fixed costs" money>
           <ul className="mx-plain">{[...detail.fixedCosts, ...local.fixed].map((c) => <li key={c.id}><strong>{c.name}</strong> <span className="mx-note">{egp(c.amount)} a month from {c.effective}</span></li>)}</ul>
           <form className="mx-stack" aria-label="Add a monthly fixed cost" onSubmit={(e) => { e.preventDefault(); const errors = simple(fx, today); setFxErrors(errors); if (errors.length) return; setLocal((c) => ({ ...c, fixed: [...c.fixed, { id: `fx-new-${c.fixed.length + 1}`, name: fx.name.trim(), amount: Number(fx.amount), effective: fx.effective }] })); setMessage(`Monthly cost "${fx.name.trim()}" saved. ${effectiveDateNote(fx.effective, today)}`); setFx({ name: "", amount: "", effective: today }); }}>
             <Field label="Name"><input aria-label="Fixed cost name" value={fx.name} onChange={(e) => setFx({ ...fx, name: e.target.value })} /></Field>

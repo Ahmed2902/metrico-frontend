@@ -236,3 +236,7 @@ html[data-stride-theme="dark"] .mx-pimg, html.stride-dark .mx-pimg { box-shadow:
 .mx-order-lines .mx-line-title { font-weight: 600; overflow-wrap: anywhere; }
 .mx-order-lines .mx-line-total { text-align: end; font-weight: 600; font-variant-numeric: tabular-nums; }
 .mx-order-lines .mx-line-sub { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--mx-space-1) var(--mx-space-4); color: var(--mx-text-secondary); font: 400 var(--mx-text-sm)/1.4 var(--mx-font); }
+
+/* Money a role may not see. */
+.mx-restricted { color: var(--mx-text-muted); font-style: italic; font-weight: 400; }
+.mx-restricted-state { display: flex; flex-direction: column; gap: var(--mx-space-2); padding: var(--mx-space-4); border: 1px dashed var(--mx-border-strong); border-radius: var(--mx-radius-lg); background: var(--mx-surface-subtle); }

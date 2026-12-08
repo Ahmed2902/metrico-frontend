@@ -12,7 +12,7 @@ function load(pathname) {
   const code = ts.transpileModule(readFileSync(pathname, 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
   }).outputText;
-  const req = (id) => (id === './value-state' ? load('src/shared/design-system/value-state.ts') : nodeRequire(id));
+  const req = (id) => (id === './value-state' ? load('src/shared/design-system/value-state.ts') : id === './Restricted' ? load('src/shared/design-system/Restricted.tsx') : id === '@/shared/lib/money-access' ? load('src/shared/lib/money-access.ts') : nodeRequire(id));
   new Function('require', 'module', 'exports', code)(req, m, m.exports);
   cache.set(pathname, m.exports);
   return m.exports;
@@ -106,4 +106,33 @@ test('design-system CSS uses logical properties only (RTL-ready)', () => {
     assert.ok(!/(^|[\s;{])(margin|padding|border)-(left|right)\s*:/.test(css), `${file} uses a physical side property`);
     assert.ok(!/(^|[\s;{])(left|right)\s*:/.test(css), `${file} uses left/right`);
   }
+});
+
+test('a money figure the role may not see reads as one plain state, never 0 and never with a state badge', () => {
+  const access = load('src/shared/lib/money-access.ts');
+  const fmt = access.guardMoney((n) => `EGP ${n}`);
+  access.setMoneyAllowed(false);
+  try {
+    assert.equal(fmt(120), 'Not available for your role');
+    const out = html(React.createElement(ui.Value, { state: { kind: 'assumed', value: 120 }, format: fmt }));
+    assert.match(out, /Not available for your role/);
+    assert.match(out, /data-restricted="true"/);
+    assert.doesNotMatch(out, /Assumed/);
+    assert.doesNotMatch(out, />0</);
+  } finally { access.setMoneyAllowed(true); }
+  assert.equal(fmt(120), 'EGP 120');
+});
+
+test('money columns and tiles are recognised by their label', () => {
+  const access = load('src/shared/lib/money-access.ts');
+  for (const l of ['Revenue', 'Net revenue, new customers', 'Cost (COGS)', 'Margin', 'Total', 'Ad spend', 'Platform ROAS', 'AOV', 'Stock value', 'Fees', 'Cash to collect']) assert.equal(access.isMoneyLabel(l), true, l);
+  for (const l of ['Orders', 'Sessions', 'Customers', 'Repeat rate', 'Status', 'Delivered orders', 'Units']) assert.equal(access.isMoneyLabel(l), false, l);
+  assert.equal(access.MONEY_ROUTE.test('/v1/stores/s1/business-performance/money'), true);
+  assert.equal(access.MONEY_ROUTE.test('/v1/stores/s1/inventory/valuation?groupBy=product'), true);
+  assert.equal(access.MONEY_ROUTE.test('/v1/stores/s1/orders'), false);
+  assert.equal(access.MONEY_ROUTE.test('/v1/stores/s1/team'), false);
+  access.setMoneyAllowed(true);
+  assert.equal(access.moneyAllowed(), true);
+  access.markMoneyRestricted();
+  assert.equal(access.moneyAllowed(), false);
 });

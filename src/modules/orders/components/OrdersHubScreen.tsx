@@ -1,5 +1,6 @@
 "use client";
 
+import { guardMoney } from "@/shared/lib/money-access";
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -19,7 +20,7 @@ import { carryFilters } from "@/shared/filters/shared-filters";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { formatStoreDate } from "@/shared/lib/store-time";
 
-const egp = (n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`;
+const egp = guardMoney((n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`);
 const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
 const TABS = ["orders", "delivery"] as const;
 const PAGE = 25;
@@ -202,7 +203,7 @@ function OrderDetail({ id, timeZone, link }: { id: string; timeZone: string; lin
           <li><span className="mx-evidence-label">Total</span><span className="mx-evidence-value">{egp(data.total)}</span></li>
         </ul>
       </Card>
-      <Card title="Costs and contribution" padded={false}>
+      <Card title="Costs and contribution" padded={false} money>
         <ul className="mx-evidence">
           {data.costs.map((c) => (
             <li key={c.name}><span className="mx-evidence-label">{c.name}</span><span className="mx-evidence-value"><Value state={c.amount} format={egp} />{c.source ? <SourceLabel source={c.source} /> : null}</span></li>

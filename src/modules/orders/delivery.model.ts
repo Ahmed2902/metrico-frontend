@@ -1,10 +1,11 @@
+import { guardMoney } from "@/shared/lib/money-access";
 import type { GroupOutcome, MetricValue, OutcomeKey, RateValue } from "./delivery.api";
 
 /* Words and formatting for Delivery. Pure functions. A rate with no final orders is not 0%. */
 
 export const count = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 0 });
 export const percent = (fraction: number) => `${(fraction * 100).toLocaleString("en-US", { maximumFractionDigits: 1 })}%`;
-export const money = (n: number, currency: string) => `${currency} ${n.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+export const money = guardMoney((n: number, currency: string) => `${currency} ${n.toLocaleString("en-US", { maximumFractionDigits: 0 })}`);
 
 /** A rate as text, with the number of orders it is out of. */
 export function rateText(r: RateValue): { text: string; known: boolean; of: string | null } {

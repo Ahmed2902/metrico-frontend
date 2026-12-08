@@ -1,5 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { RestrictedValue } from "./Restricted";
+import { RESTRICTED_TEXT } from "@/shared/lib/money-access";
 import { describeValue, CONNECT_COURIER_TEXT, SOURCE_LABELS, type ValueSource, type ValueState } from "./value-state";
 
 /** Small pill used for source and state labels. */
@@ -42,6 +44,8 @@ export function Value<T extends number | string = number>({ state, format }: { s
   const display = describeValue(state, format);
   if (display.state === "connect-courier") return <ConnectCourierPrompt />;
   if (display.state === "unknown") return <UnknownValue />;
+  // A money figure the role may not see reads as one plain state, with no "Assumed" or "Estimated" badge next to it.
+  if (display.text === RESTRICTED_TEXT) return <RestrictedValue />;
   return (
     <span className="mx-value" data-value-state={display.state}>
       <span className="mx-value-number">{display.text}</span>

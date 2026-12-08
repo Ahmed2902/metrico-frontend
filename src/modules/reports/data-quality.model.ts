@@ -1,3 +1,4 @@
+import { guardMoney } from "@/shared/lib/money-access";
 import type { DqArea, DqItem, DqSeverity, DqUnit } from "./data-quality.api";
 
 /* Words and routes for the central data quality list. Pure functions. */
@@ -24,7 +25,7 @@ export function countText(i: Pick<DqItem, "count" | "unit">): string | null {
   return `${n}${u ? ` ${u}` : ""}`;
 }
 /** Money at stake: the amount when known, Unknown otherwise (never 0). */
-export const moneyText = (m: DqItem["moneyAffected"]) => (m === null ? "Unknown" : `${m.currencyCode} ${m.amount.toLocaleString("en-US", { maximumFractionDigits: Math.abs(m.amount) < 100 ? 2 : 0 })}`);
+export const moneyText = guardMoney((m: DqItem["moneyAffected"]) => (m === null ? "Unknown" : `${m.currencyCode} ${m.amount.toLocaleString("en-US", { maximumFractionDigits: Math.abs(m.amount) < 100 ? 2 : 0 })}`));
 
 export const scoreTone = (s: number | null): "success" | "warning" | "danger" => (s === null || s >= 80 ? "success" : s >= 50 ? "warning" : "danger");
 export const scoreText = (s: number | null) => (s === null ? "Unknown" : String(s));

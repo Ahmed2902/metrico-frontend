@@ -30,7 +30,7 @@ export function LiveShippingTab({ storeId, timeZone }: { storeId: string; timeZo
   return (
     <div className="mx-stack" data-testid="shipping-live">
       <p className="mx-note" style={{ margin: 0 }}>Real data from your store. Changing the shipping cost source is not available on real data yet.</p>
-      <Card title="Where shipping cost comes from">
+      <Card title="Where shipping cost comes from" money>
         <div className="mx-stack">
           <p style={{ margin: 0 }} data-testid="shipping-source"><strong>{currentSourceText(setting)}</strong>{setting.confirmed ? null : <> <Badge tone="warning">Not confirmed</Badge></>}</p>
           <p className="mx-note" style={{ margin: 0 }}>{SOURCE_HELP[setting.current.source]}</p>

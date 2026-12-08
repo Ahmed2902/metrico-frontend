@@ -53,7 +53,7 @@ export function LiveProductAds({ storeId, currency }: { storeId: string; currenc
         </div>
       </section>
 
-      <Card title="Where the ad spend goes">
+      <Card title="Where the ad spend goes" money>
         <div className="mx-stack">
           {rec.split && mappedSpend !== null && unmappedSpend !== null ? (
             <StackedBar ariaLabel={`Mapped ${money(mappedSpend, cur)}, unmapped ${money(unmappedSpend, cur)}`} segments={[{ label: "Mapped", value: mappedSpend, color: "var(--mx-chart-3)", display: money(mappedSpend, cur) }, { label: "Unmapped", value: unmappedSpend, color: "var(--mx-chart-2)", display: money(unmappedSpend, cur) }]} />

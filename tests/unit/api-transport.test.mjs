@@ -18,10 +18,12 @@ function load(file, imports = {}, globals = {}) {
   return fixtureModule.exports;
 }
 
+const moneyAccessStub = { RESTRICTED_TEXT: "Not available for your role", MONEY_ROUTE: /\/v1\/stores\/[^/]+\/(?:business-performance|ads|creatives|geo|advertising\/reconciliation|costs|inventory\/valuation)(?:[/?]|$)/, marked: 0, markMoneyRestricted() { moneyAccessStub.marked += 1; } };
 function transport(fetch) {
   const requests = [];
   const apiModule = load("../../src/shared/lib/api-core.ts", {
     "./api-url": { apiRequestUrl: (path) => `/api/backend${path}` },
+    "./money-access": moneyAccessStub,
   }, {
     fetch: async (...args) => { requests.push(args); return fetch(...args); },
     setTimeout: (done) => { done(); },
@@ -99,4 +101,16 @@ test("aborted reads issue no requests and rollout retries have a fixed bound", a
   assert.equal(api.requests.length, 0);
   await assert.rejects(api.sendRequest("/v1/stores"), (error) => error.status === 502);
   assert.equal(api.requests.length, 3);
+});
+
+test("a 403 on a money route reads as Not available for your role, and the money-restricted header is remembered", async () => {
+  const forbidden = () => ({ ok: false, status: 403, headers: new Headers(), json: async () => ({ message: "Forbidden", code: "FORBIDDEN" }) });
+  const t = transport(async () => forbidden());
+  await assert.rejects(() => t.sendRequest("/v1/stores/s1/business-performance/money"), (e) => e.message === "Not available for your role" && e.code === "MONEY_RESTRICTED" && e.status === 403);
+  // A 403 elsewhere keeps the server's own message.
+  await assert.rejects(() => t.sendRequest("/v1/stores/s1/team"), (e) => e.message === "Forbidden" && e.code === "FORBIDDEN");
+  const before = moneyAccessStub.marked;
+  const ok = transport(async () => ({ ok: true, status: 200, headers: new Headers({ "X-Metrico-Money-Restricted": "1" }), json: async () => ({ ok: true }) }));
+  await ok.sendRequest("/v1/stores/s1/orders");
+  assert.equal(moneyAccessStub.marked, before + 1);
 });
