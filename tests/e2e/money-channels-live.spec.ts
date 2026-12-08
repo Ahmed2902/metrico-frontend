@@ -99,3 +99,24 @@ test("when sync health cannot be read the spend still shows and every platform i
   await expect(box.getByTestId("channel-amount-META")).toHaveText("USD 800");
   await expect(box.locator("li[data-provider='META']")).toContainText("Sync health could not be read");
 });
+
+test("the statement's own connection field decides Not connected from no spend, even when sync health cannot be read", async ({ page }) => {
+  const withConn = (c: Record<string, string>, ch: Channels) => Object.fromEntries(Object.entries(ch).map(([k, v]) => [k, { ...v, connection: c[k] }])) as unknown as Channels;
+  const ch = withConn({ META: "CONNECTED", TIKTOK: "NOT_CONNECTED", GOOGLE_ADS: "UNKNOWN" }, { META: line(0, { notes: ["No spend rows in this period"] }), TIKTOK: line(0, { notes: ["No spend rows in this period"] }), GOOGLE_ADS: line(null) });
+  const box = await open(page, body(ch, line(0)), () => ({ status: 500, json: { message: "no", code: "INTERNAL" } }));
+  const status = box.getByTestId("platform-status");
+  // Connected and nothing spent is a real zero with its note; not connected is never a zero.
+  await expect(status.locator("[data-provider='META']")).toHaveAttribute("data-state", "UNKNOWN");
+  await expect(status.locator("[data-provider='TIKTOK']")).toHaveAttribute("data-state", "NOT_CONNECTED");
+  await expect(status.locator("[data-provider='TIKTOK']").getByTestId("channel-amount-TIKTOK")).toHaveText("Not connected");
+  await expect(status.locator("[data-provider='GOOGLE_ADS']")).toHaveAttribute("data-state", "UNKNOWN");
+});
+
+test("a connected channel with no spend reads as no spend, next to a channel that is not connected", async ({ page }) => {
+  const ch = { META: { ...line(0, { notes: ["No spend rows in this period"] }), connection: "CONNECTED" }, TIKTOK: { ...line(0, { notes: ["No spend rows in this period"] }), connection: "NOT_CONNECTED" }, GOOGLE_ADS: { ...line(0), connection: "NOT_CONNECTED" } } as unknown as Channels;
+  const box = await open(page, body(ch, line(0)), health([integ("SHOPIFY"), integ("META")]));
+  const status = box.getByTestId("platform-status");
+  await expect(status.locator("[data-provider='META']").getByTestId("channel-amount-META")).toHaveText("USD 0");
+  await expect(status.locator("[data-provider='META']")).toContainText("No spend rows in this period");
+  await expect(status.locator("[data-provider='TIKTOK']").getByTestId("channel-amount-TIKTOK")).toHaveText("Not connected");
+});

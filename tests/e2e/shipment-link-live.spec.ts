@@ -16,15 +16,16 @@ const shipment = (over: Record<string, unknown> = {}) => ({
 });
 
 type Call = { method: string; path: string; body: unknown };
-function api(opts: { role?: string; unmatched?: unknown[]; pages?: Record<string, { items: unknown[]; nextCursor: string | null }>; linkFail?: { status: number; code: string; message: string }; linked?: boolean } = {}) {
+function api(opts: { role?: string; unmatched?: unknown[]; pages?: Record<string, { items: unknown[]; nextCursor: string | null }>; linkFail?: { status: number; code: string; message: string }; linked?: boolean; total?: number; links?: unknown[] } = {}) {
   const calls: Call[] = [];
   let items = opts.unmatched ?? [item("a1"), item("a2", { merchantReference: null, waitingBecause: "NO_REFERENCE" })];
   let linked = opts.linked ?? false;
   const routes: Record<string, (r: import("@playwright/test").Request) => { status?: number; json: unknown }> = {
     "GET /v1/stores": () => ({ json: { stores: [{ ...testStore, ...(opts.role ? { role: opts.role } : {}) }] } }),
     [`GET ${scope}/shipments/health`]: () => ({ json: { checkedAt: "2026-12-06T09:00:00.000Z", courierConnected: true, thresholds: {}, coverage: { note: "n", ordersFrom: "2026-11-01T00:00:00.000Z", ordersChecked: 1, shipmentsChecked: 1, mayBeIncomplete: false }, items: [] } }),
-    [`GET ${scope}/shipments/unmatched`]: (r) => { const c = new URL(r.url()).searchParams.get("cursor"); calls.push({ method: "GET", path: `/unmatched${c ? `?cursor=${c}` : ""}`, body: undefined }); return { json: c && opts.pages?.[c] ? opts.pages[c] : { items, nextCursor: opts.pages ? "cur2" : null } }; },
+    [`GET ${scope}/shipments/unmatched`]: (r) => { const c = new URL(r.url()).searchParams.get("cursor"); calls.push({ method: "GET", path: `/unmatched${c ? `?cursor=${c}` : ""}`, body: undefined }); return { json: c && opts.pages?.[c] ? opts.pages[c] : { items, nextCursor: opts.pages ? "cur2" : null, ...(opts.total === undefined ? {} : { total: opts.total }) } }; },
     [`GET ${scope}/integrations/shopify/orders`]: (r) => { const q = new URL(r.url()).searchParams.get("q"); calls.push({ method: "GET", path: `/orders?q=${q ?? ""}`, body: undefined }); return { json: { items: [order(O1, "#1042"), order(O2, "#1043", { displayFinancialStatus: "PENDING", cancelledAt: "2026-12-02T00:00:00.000Z" })].filter((o) => !q || o.name.includes(q.replace(/^#?/, "#"))), page: 1, limit: 10, total: 2 } }; },
+    [`GET ${scope}/shipments/sh1/links`]: () => ({ json: { items: opts.links ?? [] } }),
     [`GET ${scope}/shipments/sh1`]: () => ({ json: shipment(linked ? { linkedOrderId: O1, linkedOrder: { id: O1, name: "#1042", currencyCode: "EGP", total: 100, createdAt: "2026-12-01T10:00:00.000Z" }, unknown: { shippingFee: null, codAmount: null, destination: null, order: null } } : {}) }),
   };
   for (const id of ["a1", "a2", "sh1"]) {
@@ -162,4 +163,38 @@ test("a failed read shows the server's message with a retry", async ({ page }) =
   fail = false;
   await page.getByRole("button", { name: "Try again" }).first().click();
   await expect(page.getByTestId("unmatched-shipments").locator("li[data-shipment]")).toHaveCount(2);
+});
+
+test("the card says how many shipments are waiting in all, and counts down as one is linked", async ({ page }) => {
+  await open(page, api({ total: 120 }));
+  const total = page.getByTestId("unmatched-total");
+  await expect(total).toHaveText("120 shipments are waiting. Showing 2.");
+  const row = page.getByTestId("unmatched-shipments").locator('[data-shipment="a1"]');
+  await row.getByRole("button", { name: "Link to an order" }).click();
+  const form = row.getByTestId("shipment-link-form");
+  await form.getByLabel("Find the order").fill("1042");
+  await form.locator(`[data-order="${O1}"] input`).check();
+  await form.getByLabel("Reason").fill("Matches by phone call");
+  await form.getByRole("button", { name: "Link shipment" }).click();
+  await expect(total).toHaveText("119 shipments are waiting. Showing 1.");
+});
+
+test("without a total from the server no count is claimed", async ({ page }) => {
+  await open(page, api());
+  await expect(page.getByTestId("unmatched-shipments").locator("li[data-shipment]")).toHaveCount(2);
+  await expect(page.getByTestId("unmatched-total")).toHaveCount(0);
+});
+
+test("the shipment's link history names the person; an automatic link says Automatic and a person with no name is a team member", async ({ page }) => {
+  const links = [
+    { id: "k3", orderId: O1, action: "LINKED", method: "MANUAL", actorUserId: "u1", actorName: "Mona Hassan", reason: "Customer called", createdAt: "2026-12-05T10:00:00.000Z" },
+    { id: "k2", orderId: null, action: "UNLINKED", method: "MANUAL", actorUserId: "u2", actorName: null, reason: "Wrong order", createdAt: "2026-12-04T10:00:00.000Z" },
+    { id: "k1", orderId: O1, action: "LINKED", method: "AUTO_EXACT", actorUserId: null, actorName: null, reason: null, createdAt: "2026-12-03T10:00:00.000Z" },
+  ];
+  await open(page, api({ links }), "/app/orders?tab=delivery&shipmentId=sh1");
+  const history = page.getByTestId("shipment-links");
+  await expect(history.getByRole("row", { name: /Customer called/ })).toContainText("Mona Hassan");
+  await expect(history.getByRole("row", { name: /Wrong order/ })).toContainText("A team member");
+  await expect(history.getByRole("row", { name: /Automatic exact match/ })).toContainText("Automatic");
+  await expect(history).not.toContainText(/User [0-9a-f]{8}/);
 });

@@ -63,3 +63,17 @@ test('rows: every channel in a fixed order with its limit; the no-channel note i
   assert.deepEqual(rows[0].notes, []);
   assert.deepEqual(totalAmount(s), { kind: 'number', value: 0, atLeast: false });
 });
+
+test('the statement says whether a channel has an account: Not connected holds even when sync health could not be read', () => {
+  const l = (connection, over = {}) => ({ ...line(0), connection, ...over });
+  assert.equal(platformStatus('META', null, l('NOT_CONNECTED'), []).state, 'NOT_CONNECTED');
+  assert.equal(platformStatus('META', null, l('CONNECTED'), []).state, 'UNKNOWN');
+  assert.equal(platformStatus('META', health(integ('META')), l('NOT_CONNECTED'), []).state, 'NOT_CONNECTED');
+  assert.equal(platformStatus('META', health(integ('SHOPIFY')), l('CONNECTED'), []).state, 'UNKNOWN');
+  assert.equal(platformStatus('META', health(integ('SHOPIFY')), l('UNKNOWN'), []).state, 'NOT_CONNECTED');
+  assert.equal(platformStatus('META', health(integ('META', { connectionStatus: 'REAUTH_REQUIRED' })), l('NOT_CONNECTED'), []).detail, 'The connection needs to be renewed in Integrations.');
+  // Connected with a real zero is "no spend", not "Not connected".
+  const connectedZero = platformStatus('META', health(integ('META')), l('CONNECTED'), []);
+  assert.equal(connectedZero.state, 'CONNECTED');
+  assert.deepEqual(channelAmount(connectedZero.state, l('CONNECTED')), { kind: 'number', value: 0, atLeast: false });
+});

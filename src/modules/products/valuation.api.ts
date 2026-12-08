@@ -37,7 +37,7 @@ export type Valuation<R = VariantRow | GroupRow> = {
   notes: string[];
 };
 
-export type ValuationQuery = { groupBy?: GroupBy; page?: number; limit?: number; search?: string; sort?: ValuationSort; slowMovingDays?: number; onlySlowMoving?: boolean };
+export type ValuationQuery = { /** Only this product's variants (the totals stay store-wide). */ productId?: string; groupBy?: GroupBy; page?: number; limit?: number; search?: string; sort?: ValuationSort; slowMovingDays?: number; onlySlowMoving?: boolean };
 function qs(q: Record<string, string | number | boolean | undefined>) {
   const p = new URLSearchParams();
   for (const [k, v] of Object.entries(q)) if (v !== undefined && v !== "") p.set(k, String(v));
@@ -45,4 +45,4 @@ function qs(q: Record<string, string | number | boolean | undefined>) {
   return s ? `?${s}` : "";
 }
 export const getValuation = (storeId: string, q: ValuationQuery = {}) =>
-  api<Valuation>(`/v1/stores/${storeId}/inventory/valuation${qs({ groupBy: q.groupBy && q.groupBy !== "variant" ? q.groupBy : undefined, page: q.page, limit: q.limit, search: q.search?.trim() || undefined, sort: q.sort, slowMovingDays: q.slowMovingDays, onlySlowMoving: q.onlySlowMoving ? true : undefined })}`);
+  api<Valuation>(`/v1/stores/${storeId}/inventory/valuation${qs({ groupBy: q.groupBy && q.groupBy !== "variant" ? q.groupBy : undefined, page: q.page, limit: q.limit, search: q.search?.trim() || undefined, productId: q.productId, sort: q.sort, slowMovingDays: q.slowMovingDays, onlySlowMoving: q.onlySlowMoving ? true : undefined })}`);

@@ -92,3 +92,11 @@ test("a role that cannot list members still gets the history, with people as a t
   await expect(v).toContainText('Approved claim added: "Organic"');
   await expect(v).toContainText('Banned word removed: "cheap"');
 });
+
+test("the server's changedByName is used first, so a person who has left is still named", async ({ page }) => {
+  await open(page, { notes: [{ version: 2, value: { items: [] }, previousValue: { items: [] }, changedByUserId: "gone", changedByName: "Sara Ali", changedAt: "2026-12-05T09:30:00Z" } as never] }, { saved: { notes: 2 } });
+  await page.getByRole("button", { name: "Show history of notes" }).click();
+  const v = page.getByTestId("brain-history-list-notes").locator('[data-version="2"]');
+  await expect(v).toContainText("Sara Ali");
+  await expect(v).not.toContainText("A team member");
+});

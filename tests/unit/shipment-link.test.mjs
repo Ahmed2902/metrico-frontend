@@ -39,3 +39,21 @@ test('a shipment is named by its tracking number, then its reference, then the c
   assert.equal(shipmentName({ id: 'abcdefghi', trackingNumber: null, merchantReference: null, providerShipmentId: 'P' }), 'P');
   assert.equal(shipmentName({ id: 'abcdefghi', trackingNumber: null, merchantReference: null }), 'abcdefgh');
 });
+
+test('who linked it: the name, Automatic for the robot, and an honest fallback when a person has no name', () => {
+  const { actorText, waitingCount } = m.exports;
+  assert.equal(actorText({ actorUserId: 'u', actorName: 'Mona Hassan' }), 'Mona Hassan');
+  assert.equal(actorText({ actorUserId: 'u', actorName: null }), 'A team member');
+  assert.equal(actorText({ actorUserId: 'u' }), 'A team member');
+  assert.equal(actorText({ actorUserId: null, actorName: null }), 'Automatic');
+  assert.doesNotMatch(actorText({ actorUserId: '12345678-aaaa' }), /1234/);
+});
+
+test('the waiting count is said only when the server sends it', () => {
+  const { waitingCount } = m.exports;
+  assert.equal(waitingCount(undefined, 3), null);
+  assert.equal(waitingCount(0, 0), null);
+  assert.equal(waitingCount(1, 1), '1 shipment is waiting.');
+  assert.equal(waitingCount(120, 25), '120 shipments are waiting. Showing 25.');
+  assert.equal(waitingCount(25, 25), '25 shipments are waiting.');
+});

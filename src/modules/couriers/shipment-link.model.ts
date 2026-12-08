@@ -37,5 +37,18 @@ export function linkFailureText(e: unknown, fallback = "That did not work. Try a
   return err.message?.trim() || fallback;
 }
 
+/** Who made a link change: their name, a plain "Automatic" for the exact-match robot, and only when a person has no name on file, an honest "A team member". */
+export function actorText(l: { actorUserId: string | null; actorName?: string | null }): string {
+  if (l.actorName) return l.actorName;
+  return l.actorUserId ? "A team member" : "Automatic";
+}
+
+/** "3 shipments are waiting" when the server says how many; otherwise nothing is claimed. */
+export function waitingCount(total: number | undefined | null, shown: number): string | null {
+  if (typeof total !== "number") return null;
+  if (total === 0) return null;
+  return total > shown ? `${total.toLocaleString("en-US")} ${total === 1 ? "shipment is" : "shipments are"} waiting. Showing ${shown.toLocaleString("en-US")}.` : `${total.toLocaleString("en-US")} ${total === 1 ? "shipment is" : "shipments are"} waiting.`;
+}
+
 /** What a shipment is called in a list. */
 export const shipmentName = (s: { trackingNumber: string | null; merchantReference: string | null; providerShipmentId?: string; id: string }) => s.trackingNumber ?? s.merchantReference ?? s.providerShipmentId ?? s.id.slice(0, 8);

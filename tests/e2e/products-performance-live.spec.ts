@@ -114,6 +114,29 @@ const drawerRoutes = (products: unknown[]) => ({
   [`GET ${scope}/inventory/valuation`]: { json: { contractVersion: "1", asOf: { date: "2026-12-06", timezone: "UTC", currency: "USD" }, slowMovingDays: 90, totals: {}, slowMoving: {}, groupBy: "variant", items: [variantRow(V1, "Small", 180), variantRow(V2, "Large", null), { ...variantRow("zzzzzzzz-zzzz-4zzz-8zzz-zzzzzzzzzzzz", "Other", 99), product: { id: P2, title: "Linen Shirt Pro", status: "ACTIVE" } }], pagination: { page: 1, limit: 100, total: 3 }, notes: [] } },
 });
 
+test("the drawer asks the server for this product's variants only, not a search by title", async ({ page }) => {
+  await open(page, drawerRoutes([row(P1, "Linen Shirt")]));
+  await page.getByRole("button", { name: "Open Linen Shirt" }).click();
+  await expect(page.getByTestId("product-drawer-live")).toBeVisible();
+  const reads: string[] = [];
+  page.on("request", (r) => { if (r.url().includes("/inventory/valuation")) reads.push(new URL(r.url()).search); });
+  await page.reload();
+  await expect(page.getByTestId("product-unit-costs")).toBeVisible();
+  expect(reads.length).toBeGreaterThan(0);
+  for (const q of reads) { expect(q).toContain(`productId=${P1}`); expect(q).not.toContain("search="); }
+  
+});
+
+test("each product shows its own currency; products in different currencies get no total", async ({ page }) => {
+  await open(page, base([row(P1, "Linen Shirt", { currency: "EGP" }), row(P2, "Canvas Tote", { currency: "USD", netRevenue: 100, netRevenueKnownSubtotal: 100, netCogs: 40, netCogsKnownSubtotal: 40 })], { returnLoss: { orders: 1, recognisedTotal: 75, pendingTotal: 0, ordersIncomplete: 0, ordersNotInspected: 0, converted: false, currency: "GBP" } }));
+  const live = page.getByTestId("product-performance-live");
+  await expect(live.getByRole("row", { name: /Linen Shirt/ })).toContainText("EGP 4,500");
+  await expect(live.getByRole("row", { name: /Canvas Tote/ })).toContainText("USD 100");
+  for (const label of ["Net revenue", "Cost of goods", "Contribution before ads"]) await expect(live.locator(".mx-kpi", { has: page.getByText(label, { exact: true }) })).toContainText("Unknown");
+  await expect(page.getByTestId("performance-notes")).toContainText("more than one currency, so totals are not shown");
+  await expect(live.locator(".mx-kpi", { has: page.getByText("Return loss", { exact: true }) })).toContainText("GBP 75");
+});
+
 test("opening a product shows the same numbers as its row, what a unit costs, and its variants and stock", async ({ page }) => {
   await open(page, drawerRoutes([row(P1, "Linen Shirt")]));
   await page.getByRole("button", { name: "Open Linen Shirt" }).click();
