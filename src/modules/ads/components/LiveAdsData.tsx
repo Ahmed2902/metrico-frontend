@@ -9,7 +9,7 @@ import { count, describeDelivery, groupKindOf, money, orUnknown, ratio } from ".
 const CHANNEL_KEY = { META: "meta", TIKTOK: "tiktok", GOOGLE_ADS: "google" } as const;
 
 /* Campaign and ad lists. Numbers are what the platform reports, so they say so. */
-export function LiveAdsList({ storeId, kind, currency }: { storeId: string; kind: "campaigns" | "groups" | "ads"; currency: string }) {
+export function LiveAdsList({ storeId, kind, currency, campaignId, groupId, onOpen, selectedId, title: titleOverride, compact }: { storeId: string; kind: "campaigns" | "groups" | "ads"; currency: string; /** Only this campaign's rows. */ campaignId?: string; /** Only this ad group's rows. */ groupId?: string; /** Makes each name a button that opens the row. */ onOpen?: (item: AdsEntityItem) => void; selectedId?: string | null; title?: string; /** No channel filter or search: the rows are already narrowed. */ compact?: boolean }) {
   const { filters } = useSharedFilters();
   const [provider, setProvider] = useState<ProviderFilter>("ALL");
   const [search, setSearch] = useState("");
@@ -19,19 +19,19 @@ export function LiveAdsList({ storeId, kind, currency }: { storeId: string; kind
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const noun = kind === "campaigns" ? "campaign" : kind === "groups" ? "ad group" : "ad";
-  const title = kind === "campaigns" ? "Campaigns" : kind === "groups" ? "Ad groups and asset groups" : "All ads";
+  const title = titleOverride ?? (kind === "campaigns" ? "Campaigns" : kind === "groups" ? "Ad groups and asset groups" : "All ads");
 
   useEffect(() => {
     let cancelled = false;
     setData(null); setError(null);
-    getAdsList(storeId, kind, { from: filters.from, to: filters.to, provider, search: query, page, limit: 25 })
+    getAdsList(storeId, kind, { from: filters.from, to: filters.to, provider, search: query, page, limit: 25, campaignId, groupId })
       .then((d) => { if (!cancelled) setData(d); })
       .catch((e: unknown) => { if (!cancelled) setError(e instanceof Error ? e.message : `Could not load ${kind}.`); });
     return () => { cancelled = true; };
-  }, [storeId, kind, filters.from, filters.to, provider, query, page, attempt]);
+  }, [storeId, kind, filters.from, filters.to, provider, query, page, campaignId, groupId, attempt]);
 
   const columns: Column<AdsEntityItem>[] = [
-    { key: "n", header: kind === "campaigns" ? "Campaign" : kind === "groups" ? "Group" : "Ad", render: (i) => <span className="mx-pcell-text"><span className="mx-pcell-title">{i.entity.name}</span>{kind !== "campaigns" && i.entity.campaign ? <span className="mx-pcell-sub">{i.entity.campaign.name}</span> : null}</span> },
+    { key: "n", header: kind === "campaigns" ? "Campaign" : kind === "groups" ? "Group" : "Ad", render: (i) => <span className="mx-pcell-text"><span className="mx-pcell-title">{onOpen ? <button type="button" className="mx-link-button" aria-pressed={selectedId === i.entity.id} aria-label={`Open ${i.entity.name}`} onClick={() => onOpen(i)} data-testid={`open-${i.entity.id}`}>{i.entity.name}</button> : i.entity.name}</span>{kind !== "campaigns" && i.entity.campaign ? <span className="mx-pcell-sub">{i.entity.campaign.name}</span> : null}</span> },
     ...(kind === "groups" ? [{ key: "k", header: "Kind", render: (i: AdsEntityItem) => { const g = groupKindOf(i.entity.metadata); return g ? <span data-testid={`group-kind-${i.entity.id}`}>{g.label}{g.perAd ? "" : <span className="mx-note"> · no per-ad level</span>}</span> : "Unknown"; } }] : []),
     { key: "c", header: "Channel", render: (i) => <ChannelChip channel={CHANNEL_KEY[i.channel.provider]}>{i.channel.displayLabel}</ChannelChip> },
     { key: "s", header: "Status", render: (i) => (i.entity.effectiveStatus ?? i.entity.status ? <Badge tone="neutral">{(i.entity.effectiveStatus ?? i.entity.status ?? "").toLowerCase()}</Badge> : "Unknown") },
@@ -44,7 +44,7 @@ export function LiveAdsList({ storeId, kind, currency }: { storeId: string; kind
   return (
     <Card
       title={title}
-      actions={
+      actions={compact ? undefined : (
         <div className="mx-row">
           <label className="mx-filter-field"><span>Channel</span>
             <select aria-label={`${kind} channel`} value={provider} onChange={(e) => { setProvider(e.target.value as ProviderFilter); setPage(1); }}>
@@ -55,10 +55,10 @@ export function LiveAdsList({ storeId, kind, currency }: { storeId: string; kind
             <span>Search</span><input aria-label={`Search ${kind}`} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={`Search ${kind}`} />
           </form>
         </div>
-      }
+      )}
       padded={false}
     >
-      <div data-testid={`ads-list-${kind}`}>
+      <div data-testid={`ads-list-${kind}`} data-scope={campaignId ? "campaign" : groupId ? "group" : "all"}>
         {error ? <EmptyState title={`Could not load ${kind}`} description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !data ? <EmptyState title="Loading…" /> : (
           <>
             <DataTable caption={kind === "campaigns" ? "Campaigns" : kind === "groups" ? "Ad groups" : "Ads"} rows={data.items} rowKey={(i) => i.entity.id} columns={columns} empty={<EmptyState title={`No ${kind} found`} description={query ? "Try a different search." : `No ${noun} has spend in this period.`} />} />

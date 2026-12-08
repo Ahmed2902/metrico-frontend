@@ -5,6 +5,7 @@ import { Badge, Button, Card, ChannelChip, DataTable, EmptyState, type Column } 
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { getAdsTrend, type AdsTrend, type GoogleCampaignType, type TrendChannel, type TrendDay } from "../ads-read.api";
+import { AdPerformanceChart } from "./AdPerformanceChart";
 import { campaignTypeLabel, count, dayValue, money, orUnknown, percent, ratio } from "../ads-read.model";
 
 const CHANNEL_KEY = { META: "meta", TIKTOK: "tiktok", GOOGLE_ADS: "google" } as const;
@@ -103,6 +104,7 @@ export function LiveAdsTrend({ storeId, timeZone, currency }: { storeId: string;
               </dl>
             ) : <p className="mx-note" style={{ margin: 0 }} data-testid={`trend-nototals-${ch.provider}`}>Nothing in your store currency in this period, so totals are Unknown.</p>}
             <p className="mx-note" style={{ margin: 0 }}>{ch.daysWithData} of {ch.days.length} days have data.{ch.daysInOtherCurrency > 0 ? ` ${ch.daysInOtherCurrency} days are in another currency and are left out, not converted.` : ""}</p>
+            <AdPerformanceChart storeId={storeId} scope={{ provider: ch.provider }} title={`${ch.displayLabel} by day`} testid={`chart-${ch.provider}`} />
             <DayBars ch={ch} metric={metric} timeZone={timeZone} currency={cur} />
             {ch.gaps.length ? <ul className="mx-plain" aria-label={`Not available from ${ch.displayLabel}`}>{ch.gaps.map((g) => <li key={g.metric} className="mx-note"><strong>{g.metric}:</strong> {g.reason}</li>)}</ul> : null}
             <details>

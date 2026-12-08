@@ -13,7 +13,7 @@ import {
   type CourierPromptItem, type DismissReason, type FeedContext, type FeedResponse, type FindingArea, type FindingDetail, type FindingItem, type SettableStatus, type StatusFilter,
 } from "./advisor-feed.api";
 import {
-  AREA_LABEL, CONFIDENCE_PIPS, DISMISS_REASONS, DISMISS_REASON_LABEL, SEVERITY_TONE, STATUS_FILTERS, STATUS_LABEL, buildStatusChange, describeEvent, evidenceHint, formatEvidence, findingLinks, formatImpact, iconSeverity, isReadOnly,
+  AREA_LABEL, CONFIDENCE_PIPS, DISMISS_REASONS, DISMISS_REASON_LABEL, SEVERITY_TONE, STATUS_FILTERS, STATUS_LABEL, buildStatusChange, describeEvent, evidenceHint, evidenceMove, formatEvidence, findingLinks, formatImpact, howWorkedOut, iconSeverity, isReadOnly, periodLines, sourceList,
 } from "./advisor-feed.model";
 import { askAiPrompt } from "./advisor-status";
 import { SeverityIcon } from "./SeverityIcon";
@@ -226,6 +226,14 @@ function EvidenceBody({ d, currency, timeZone, today, notice, onApply }: { d: Fi
       <p style={{ margin: 0 }}>{d.why}</p>
       {d.confidence.limitations.length ? <ul className="mx-plain" aria-label="What limits our confidence" data-testid="limitations" style={{ display: "flex", flexWrap: "wrap", gap: "var(--mx-space-2)" }}>{d.confidence.limitations.map((l) => <li key={l.code} data-code={l.code}><Badge tone="neutral">{l.message}</Badge></li>)}</ul> : null}
       <FindingLinks f={d} />
+      <section aria-label="What was looked at" data-testid="finding-period">
+        <dl className="mx-kv-grid">
+          {periodLines(d).map((p) => <div key={p.label}><dt>{p.label}</dt><dd>{p.text}</dd></div>)}
+          <div><dt>Checked</dt><dd>{formatStoreDate(d.freshness.evaluatedAt, timeZone, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</dd></div>
+          <div><dt>Numbers behind it</dt><dd>{d.evidence.length}</dd></div>
+        </dl>
+        {sourceList(d.evidence).length ? <ul className="mx-plain" aria-label="Where the numbers come from" data-testid="finding-sources" style={{ display: "flex", flexWrap: "wrap", gap: "var(--mx-space-2)" }}>{sourceList(d.evidence).map((x) => <li key={x}><Badge tone="neutral">{x}</Badge></li>)}</ul> : null}
+      </section>
       <ul className="mx-evidence mx-evidence-tiles" aria-label="Numbers behind this finding">
         {d.evidence.map((e) => (
           <li key={e.key} data-state={e.state}>
@@ -234,12 +242,24 @@ function EvidenceBody({ d, currency, timeZone, today, notice, onApply }: { d: Fi
               <span className={e.value === null || e.state === "UNKNOWN" ? "mx-unknown" : undefined} data-value-state={e.value === null || e.state === "UNKNOWN" ? "unknown" : e.state.toLowerCase()}>{formatEvidence(e, currency, d.impact.currency)}</span>
               {e.state === "PARTIAL" ? <span className="mx-source">Partly known</span> : null}
               <span className="mx-source">{e.source}</span>
+              {e.previous ? <small className="mx-note" data-testid={`evidence-previous-${e.key}`}>Before: {formatEvidence({ ...e, value: e.previous.value, state: e.previous.state }, currency, d.impact.currency)}{evidenceMove(e) ? <> <span className="mx-evidence-move" data-direction={evidenceMove(e)!.direction} data-testid={`evidence-move-${e.key}`}>{evidenceMove(e)!.direction === "up" ? "▲" : evidenceMove(e)!.direction === "down" ? "▼" : "–"} {evidenceMove(e)!.text}</span></> : null}</small> : null}
               {evidenceHint(e, d.evidence) ? <small className="mx-note" data-testid={`evidence-hint-${e.key}`}>{evidenceHint(e, d.evidence)}</small> : null}
             </span>
           </li>
         ))}
       </ul>
+      {d.suggestion ? <p style={{ margin: 0 }} data-testid="finding-suggestion"><strong>Suggestion:</strong> {d.suggestion}</p> : null}
       <p style={{ margin: 0 }}><strong>Next check:</strong> {d.nextCheck}</p>
+      {(() => {
+        const how = howWorkedOut(d);
+        return (
+          <section aria-label="How this was worked out" data-testid="finding-how">
+            <h3 className="mx-section-title">How this was worked out</h3>
+            <p style={{ margin: 0 }}>{how.summary}</p>
+            {how.steps.length ? <ol className="mx-plain" data-from-server={how.fromServer}>{how.steps.map((x, i) => <li key={i}>{x}</li>)}</ol> : null}
+          </section>
+        );
+      })()}
       {d.rank.reasons.length ? <ul className="mx-plain" aria-label="Why this ranks high for you">{d.rank.reasons.map((r) => <li key={r.code}>{r.message}</li>)}</ul> : null}
       {readOnly ? <p className="mx-note" role="status" data-testid="finding-resolved">This finding cleared by itself{d.resolvedAt ? ` on ${formatStoreDate(d.resolvedAt, timeZone)}` : ""}. It is kept for your history and can no longer be changed.</p> : (
         <fieldset className="mx-status-box" disabled={busy}>

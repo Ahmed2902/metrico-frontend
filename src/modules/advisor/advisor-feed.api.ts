@@ -18,7 +18,14 @@ export type ValueState = "KNOWN" | "PARTIAL" | "UNKNOWN";
 export type EvidenceUnit = "CURRENCY" | "RATIO" | "COUNT" | "DAYS" | "NUMBER" | "TEXT" | "DATE";
 export type Severity = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 
-export type EvidenceItem = { key: string; label: string; value: number | string | boolean | null; unit: EvidenceUnit; state: ValueState; source: string };
+/** `previous` and `change` arrive when a rule rests on history: the same figure in the comparison period and how it moved. Absent for a rule that looks at one period. */
+export type EvidenceChange = { absolute: number | null; percent: number | null };
+export type EvidenceItem = {
+  key: string; label: string; value: number | string | boolean | null; unit: EvidenceUnit; state: ValueState; source: string;
+  previous?: { value: number | string | boolean | null; state: ValueState } | null; change?: EvidenceChange | null;
+};
+/** How a finding was worked out, in the server's own words. Absent on a server that does not send it. */
+export type FindingExplanation = { summary: string; steps?: string[] };
 export type RankReason = { code: string; message: string; boost: number };
 export type Rank = { impactScore: number; boost: number; score: number; reasons: RankReason[] };
 export type BrainGoals = { targetMarginPercent: number | null; targetCostPerOrder: number | null; targetRoas: number | null; monthlyRevenueTarget: number | null };
@@ -47,7 +54,7 @@ export type FeedGeneration = { status: string; lastSucceededAt: string | null };
 /** `total` counts findings only: the "Connect a courier" prompt is a note and is not counted. */
 export type FeedResponse = { page: number; pageSize: number; total: number; items: FeedItem[]; counts: Record<FeedStatus, number>; courierMode: "none" | "bosta"; context: FeedContext; generation?: FeedGeneration };
 export type StatusEvent = { id: string; fromStatus: SettableStatus; toStatus: SettableStatus; reason: DismissReason | null; note: string | null; snoozedUntil: string | null; actorUserId: string | null; createdAt: string };
-export type FindingDetail = FindingBase & { evidence: EvidenceItem[]; history: StatusEvent[]; context: FeedContext };
+export type FindingDetail = FindingBase & { evidence: EvidenceItem[]; history: StatusEvent[]; context: FeedContext; explanation?: FindingExplanation | null; suggestion?: string | null };
 
 export type FeedQuery = { area?: FindingArea; status?: StatusFilter; page?: number; pageSize?: number };
 export type StatusChange = { status: SettableStatus; reason?: DismissReason; note?: string; snoozedUntil?: string };

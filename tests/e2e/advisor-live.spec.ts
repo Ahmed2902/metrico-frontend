@@ -27,7 +27,8 @@ const evidence = [
   { key: "changes.ctr", label: "Ctr change", value: -0.12, unit: "RATIO", state: "KNOWN", source: "Meta (provider-reported)" },
 ];
 
-function feedApi(opts: { courier?: "none" | "bosta"; prompt?: boolean; findings?: Record<string, unknown>[]; forbidDismissPrompt?: boolean; neverGenerated?: boolean } = {}) {
+function feedApi(opts: { courier?: "none" | "bosta"; prompt?: boolean; findings?: Record<string, unknown>[]; forbidDismissPrompt?: boolean; neverGenerated?: boolean; evidence?: Record<string, unknown>[]; detailExtra?: Record<string, unknown> } = {}) {
+  const ev = opts.evidence ?? evidence;
   const findings = opts.findings ?? [
     base(1, { rank: { impactScore: 0.6, boost: 0.25, score: 0.85, reasons: [{ code: "ROAS_BELOW_TARGET", message: "ROAS 1.4 is below your target of 2.5.", boost: 0.25 }] } }),
     base(2, { area: "PRODUCTS", severity: "MEDIUM", title: "Linen shirt is running low", why: "Stock covers 4 days of sales.", impact: { amount: 1800, currency: "EGP", state: "KNOWN", score: 0.4 }, rank: { impactScore: 0.4, boost: 0, score: 0.4, reasons: [] } }),
@@ -36,7 +37,7 @@ function feedApi(opts: { courier?: "none" | "bosta"; prompt?: boolean; findings?
   const eff = (f: Record<string, unknown>) => (state.status[f.id as string] ?? (f.status as Status));
   // The real feed carries the stored status fields (dismissReason, statusNote, snoozedUntil) on each item.
   const stored = (f: Record<string, unknown>) => { const last = (state.history[f.id as string]?.[0] ?? null) as Record<string, unknown> | null; return last ? { dismissReason: last.reason, statusNote: last.note, snoozedUntil: last.snoozedUntil } : {}; };
-  const summary = (f: Record<string, unknown>) => ({ kind: "FINDING", ...f, ...stored(f), status: eff(f), evidenceCount: evidence.length });
+  const summary = (f: Record<string, unknown>) => ({ kind: "FINDING", ...f, ...stored(f), status: eff(f), evidenceCount: ev.length });
   const overrides: Record<string, (r: Request) => { status?: number; json: unknown }> = {
     [`GET ${scope}/findings`]: (request) => {
       state.feedUrls.push(request.url());
@@ -54,7 +55,7 @@ function feedApi(opts: { courier?: "none" | "bosta"; prompt?: boolean; findings?
   };
   for (const f of findings) {
     const id = f.id as string;
-    const detail = () => ({ ...f, ...stored(f), status: eff(f), evidence, history: state.history[id] ?? [], context: { goals: null, rules: [], seasons: [] } });
+    const detail = () => ({ ...f, ...stored(f), status: eff(f), evidence: ev, history: state.history[id] ?? [], context: { goals: null, rules: [], seasons: [] }, ...(opts.detailExtra ?? {}) });
     overrides[`GET ${scope}/findings/${id}`] = () => ({ json: detail() });
     overrides[`POST ${scope}/findings/${id}/status`] = (request) => {
       const body = request.postDataJSON() as Record<string, unknown>;
@@ -222,4 +223,68 @@ test("a link with ?finding=<id> opens that finding's evidence", async ({ page })
   await expect(page.getByRole("dialog")).toContainText("Linen shirt is running low");
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await expect(page).not.toHaveURL(/finding=/);
+});
+
+test("the evidence drawer says what period was looked at and where the numbers come from, and explains how it was worked out even when the server sends no explanation", async ({ page }) => {
+  await openAdvisor(page, feedApi());
+  await page.getByTestId(`finding-${ID(1)}`).getByRole("button", { name: "View evidence" }).click();
+  const drawer = page.getByTestId("evidence-drawer");
+  const period = drawer.getByTestId("finding-period");
+  await expect(period).toContainText("Looked at");
+  await expect(period).toContainText("Nov 6, 2026 to Dec 5, 2026");
+  await expect(period).not.toContainText("Compared with");
+  await expect(period).toContainText("Numbers behind it");
+  const sources = drawer.getByTestId("finding-sources");
+  await expect(sources.getByRole("listitem")).toHaveCount(2);
+  await expect(sources).toContainText("Meta (provider-reported)");
+  await expect(sources).toContainText("Shopify orders");
+  const how = drawer.getByTestId("finding-how");
+  await expect(how).toContainText("How this was worked out");
+  await expect(how.locator("ol")).toHaveAttribute("data-from-server", "false");
+  await expect(how).toContainText("The numbers come from: Meta (provider-reported), Shopify orders.");
+  await expect(how).toContainText("What limits the confidence: Only some ad spend maps to products.");
+  await expect(drawer.getByTestId("finding-suggestion")).toHaveCount(0);
+});
+
+test("a finding that rests on history shows the comparison period and each figure's earlier value and how it moved", async ({ page }) => {
+  const ev = [
+    { key: "current.roas", label: "ROAS", value: 1.5, unit: "NUMBER", state: "KNOWN", source: "Meta (provider-reported)", previous: { value: 2.5, state: "KNOWN" } },
+    { key: "current.spend", label: "Spend", value: 4200, unit: "CURRENCY", state: "KNOWN", source: "Meta (provider-reported)", previous: { value: 3000, state: "KNOWN" } },
+    { key: "current.orders", label: "Orders", value: 40, unit: "COUNT", state: "KNOWN", source: "Shopify orders", previous: { value: null, state: "UNKNOWN" } },
+    { key: "current.clicks", label: "Clicks", value: 80, unit: "COUNT", state: "KNOWN", source: "Meta (provider-reported)", previous: { value: 0, state: "KNOWN" } },
+  ];
+  await openAdvisor(page, feedApi({ evidence: ev, findings: [base(1, { freshness: { observationStart: "2026-11-29", observationEnd: "2026-12-05", comparisonStart: "2026-11-22", comparisonEnd: "2026-11-28", evaluatedAt: "2026-12-06T02:00:00Z" } })] }));
+  await page.getByTestId(`finding-${ID(1)}`).getByRole("button", { name: "View evidence" }).click();
+  const drawer = page.getByTestId("evidence-drawer");
+  await expect(drawer.getByTestId("finding-period")).toContainText("Compared with");
+  await expect(drawer.getByTestId("finding-period")).toContainText("Nov 22, 2026 to Nov 28, 2026");
+  await expect(drawer.getByTestId("evidence-previous-current.roas")).toContainText("Before: 2.5");
+  await expect(drawer.getByTestId("evidence-move-current.roas")).toHaveText("▼ -40%");
+  await expect(drawer.getByTestId("evidence-move-current.roas")).toHaveAttribute("data-direction", "down");
+  await expect(drawer.getByTestId("evidence-previous-current.spend")).toContainText("USD 3,000.00".replace(".00", ""));
+  await expect(drawer.getByTestId("evidence-move-current.spend")).toHaveText("▲ +40%");
+  // An earlier value nobody knows is Unknown, and no move is invented for it or for an earlier 0.
+  await expect(drawer.getByTestId("evidence-previous-current.orders")).toContainText("Before: Unknown");
+  await expect(drawer.getByTestId("evidence-move-current.orders")).toHaveCount(0);
+  await expect(drawer.getByTestId("evidence-move-current.clicks")).toHaveCount(0);
+});
+
+test("the server's own explanation and suggestion are shown as sent", async ({ page }) => {
+  await openAdvisor(page, feedApi({ detailExtra: { explanation: { summary: "Platform ROAS fell while spend rose.", steps: ["Compared the last 7 days with the 7 before.", "Counted only spend in your store currency."] }, suggestion: "Pause the weakest ad set for a week." } }));
+  await page.getByTestId(`finding-${ID(1)}`).getByRole("button", { name: "View evidence" }).click();
+  const drawer = page.getByTestId("evidence-drawer");
+  await expect(drawer.getByTestId("finding-how")).toContainText("Platform ROAS fell while spend rose.");
+  await expect(drawer.getByTestId("finding-how").locator("ol")).toHaveAttribute("data-from-server", "true");
+  await expect(drawer.getByTestId("finding-how").getByRole("listitem")).toHaveCount(2);
+  await expect(drawer.getByTestId("finding-suggestion")).toContainText("Pause the weakest ad set for a week.");
+});
+
+test("a viewer sees no spend or earlier spend in the evidence", async ({ page }) => {
+  const ev = [{ key: "current.spend", label: "Spend", value: 4200, unit: "CURRENCY", state: "KNOWN", source: "Meta (provider-reported)", previous: { value: 3000, state: "KNOWN" } }];
+  await openAdvisor(page, feedApi({ evidence: ev }), "VIEWER");
+  await page.getByTestId(`finding-${ID(1)}`).getByRole("button", { name: "View evidence" }).click();
+  const drawer = page.getByTestId("evidence-drawer");
+  await expect(drawer.getByTestId("evidence-previous-current.spend")).toContainText("Not available for your role");
+  await expect(drawer).not.toContainText("4,200");
+  await expect(drawer).not.toContainText("3,000");
 });

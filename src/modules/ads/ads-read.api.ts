@@ -75,7 +75,7 @@ export type AdsTrend = {
 };
 
 export type AdsRangeQuery = { from?: string; to?: string; days?: number };
-export type AdsListQuery = AdsRangeQuery & { provider?: ProviderFilter; page?: number; limit?: number; search?: string; campaignId?: string };
+export type AdsListQuery = AdsRangeQuery & { provider?: ProviderFilter; page?: number; limit?: number; search?: string; campaignId?: string; groupId?: string };
 
 const base = (storeId: string) => `/v1/stores/${storeId}/ads`;
 function qs(q: Record<string, string | number | undefined>) {
@@ -90,4 +90,4 @@ export const getAdsOverview = (storeId: string, q: AdsRangeQuery = {}) => api<Ad
 export const getAdsRegions = (storeId: string, q: AdsRangeQuery = {}) => api<AdsRegions>(`${base(storeId)}/regions${qs(range(q))}`);
 export const getAdsTrend = (storeId: string, q: AdsRangeQuery & { provider?: ProviderFilter } = {}) => api<AdsTrend>(`${base(storeId)}/trend${qs({ ...range(q), provider: q.provider && q.provider !== "ALL" ? q.provider : undefined })}`);
 export const getAdsList = (storeId: string, kind: "campaigns" | "groups" | "ads", q: AdsListQuery = {}) =>
-  api<AdsEntityList>(`${base(storeId)}/${kind}${qs({ ...range(q), provider: q.provider && q.provider !== "ALL" ? q.provider : undefined, page: q.page, limit: q.limit, search: q.search?.trim() || undefined, campaignId: q.campaignId })}`);
+  api<AdsEntityList>(`${base(storeId)}/${kind}${qs({ ...range(q), provider: q.provider && q.provider !== "ALL" ? q.provider : undefined, page: q.page, limit: q.limit, search: q.search?.trim() || undefined, campaignId: q.campaignId, groupId: q.groupId })}`);
