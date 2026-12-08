@@ -52,11 +52,13 @@ test("choice 2, Demo · courier (Bosta): labelled Demo, delivery outcomes appear
   await expect(page.getByText("Connect a courier to see this")).toHaveCount(0);
   // Home and the setup checklist follow the courier.
   await page.goto("/app");
+  await menu(page).selectOption("bosta");
   await expect(page.getByTestId("home-screen")).toBeVisible();
   await page.getByRole("button", { name: "Show checklist" }).click();
   await expect(page.getByTestId("setup-checklist").locator('li[data-step="courier"]')).toHaveAttribute("data-status", "done");
   // Connections shows the demo status, not the real cards, and the Bosta row is connected.
   await page.goto("/app/integrations");
+  await menu(page).selectOption("bosta");
   await expect(page.getByTestId("connections-demo-note")).toBeVisible();
   await expect(page.getByTestId("source-status").locator('tr[data-source="bosta"]')).toContainText("Connected");
   expect(t.reads.filter((p) => p.includes("/delivery/overview") || p.includes("/setup") || p.includes("/integrations/bosta"))).toEqual([]);

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { installSignedInApiMock, testStore } from "./helpers/mock-api";
+import { goLive } from "./helpers/live";
 
 const scope = "/v1/stores/store_test_1";
 const KEY = "bsk_test_SECRET_123";
@@ -10,6 +11,7 @@ const connectedStatus: Record<string, unknown> = status({ connected: true, statu
 async function open(page: Page, overrides: Parameters<typeof installSignedInApiMock>[1]) {
   await installSignedInApiMock(page, overrides);
   await page.goto("/app/integrations");
+  await goLive(page);
 }
 
 test("the Bosta card is always shown: before the feature is on for the store it says so, and the no-courier state is explained", async ({ page }) => {
