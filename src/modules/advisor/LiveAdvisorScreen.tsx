@@ -90,6 +90,8 @@ export function LiveAdvisorScreen({ storeId, currency, role }: Props) {
   const prompt = feed?.items.find((i): i is CourierPromptItem => i.kind === "COURIER_PROMPT");
   const count = (s: StatusFilter) => (!feed ? null : s === "OPEN" ? feed.counts.NEW + feed.counts.SEEN : s === "ALL" ? Object.values(feed.counts).reduce((a, b) => a + b, 0) : feed.counts[s]);
   const pages = feed ? Math.max(1, Math.ceil(feed.total / PAGE_SIZE)) : 1;
+  // The first generation has not finished: say so instead of "all clear". Only when nothing is listed, and only on the open view.
+  const checking = !!feed && feed.generation !== undefined && feed.generation.lastSucceededAt === null && findings.length === 0;
 
   return (
     <div className="mx-page" data-testid="advisor-screen">
@@ -107,13 +109,14 @@ export function LiveAdvisorScreen({ storeId, currency, role }: Props) {
               {STATUS_FILTERS.map((s) => <option key={s.id} value={s.id}>{s.label}{count(s.id) === null ? "" : ` (${count(s.id)})`}</option>)}
             </select>
           </label>
-          {feed ? <span className="mx-filter-meta">{feed.total} {feed.total === 1 ? "item" : "items"}</span> : null}
+          {feed ? <span className="mx-filter-meta">{feed.total === 0 ? "No items" : `${feed.total} ${feed.total === 1 ? "item" : "items"}`}</span> : null}
         </FilterBar>
 
         {error ? <EmptyState title="Could not load the Advisor" description={error} action={<Button onClick={load}>Try again</Button>} /> : !feed ? <EmptyState title="Loading…" /> : (
           <>
             {feed.context.goals === null ? <p className="mx-note" data-testid="advisor-no-goals">No goals are set, so findings are ordered by impact and confidence. <Link className="mx-card-link" href={link("/app/settings?tab=brain")}>Set your goals</Link></p> : null}
-            {findings.length === 0 && !prompt ? <EmptyState title="Nothing needs attention" description={status === "OPEN" ? "Findings you finished, dismissed or snoozed are hidden. Change Show to see them again." : "There are no findings with this status."} /> : null}
+            {findings.length === 0 && checking ? <EmptyState title="Checking your store" description="Metrico is reading your store for the first time. This takes a moment, so nothing is shown as all clear yet." action={<Button onClick={load}>Check again</Button>} /> : null}
+            {findings.length === 0 && !checking ? <EmptyState title="Nothing needs attention" description={status === "OPEN" ? "Findings you finished, dismissed or snoozed are hidden. Change Show to see them again." : "There are no findings with this status."} /> : null}
             {findings.length > 0 ? (
               <Card title={area ? AREA_LABEL[area] : "Findings"} padded={false}>
                 <ul className="mx-finding-list">
@@ -122,15 +125,11 @@ export function LiveAdvisorScreen({ storeId, currency, role }: Props) {
               </Card>
             ) : null}
             {prompt ? (
-              <Card title={prompt.title}>
-                <div className="mx-stack" data-testid="courier-prompt">
-                  <p style={{ margin: 0 }}>{prompt.why}</p>
-                  <div className="mx-row">
-                    <Link className="mx-button mx-button-primary" href={link("/app/integrations")}>Connect a courier</Link>
-                    {prompt.dismissible && canClosePrompt ? <Button variant="ghost" onClick={() => void closePrompt()}>Do not show this again</Button> : null}
-                  </div>
-                </div>
-              </Card>
+              <div className="mx-note" data-testid="courier-prompt" style={{ display: "flex", flexWrap: "wrap", gap: "var(--mx-space-2)", alignItems: "center" }}>
+                <span>{prompt.title}. {prompt.why}</span>
+                <Link className="mx-card-link" href={link("/app/integrations")}>Connect a courier</Link>
+                {prompt.dismissible && canClosePrompt ? <Button variant="ghost" onClick={() => void closePrompt()}>Do not show this again</Button> : null}
+              </div>
             ) : null}
             {pages > 1 ? (
               <div className="mx-row" role="navigation" aria-label="Advisor pages">

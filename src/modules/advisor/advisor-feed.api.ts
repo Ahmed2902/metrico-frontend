@@ -42,7 +42,10 @@ export type FindingItem = FindingBase & { kind: "FINDING"; evidenceCount: number
 export type CourierPromptItem = { kind: "COURIER_PROMPT"; id: string; title: string; why: string; dismissible: boolean };
 export type FeedItem = FindingItem | CourierPromptItem;
 
-export type FeedResponse = { page: number; pageSize: number; total: number; items: FeedItem[]; counts: Record<FeedStatus, number>; courierMode: "none" | "bosta"; context: FeedContext };
+/** Whether findings have been generated yet. lastSucceededAt null means the first run has not finished: that is "Checking your store", not "all clear". */
+export type FeedGeneration = { status: string; lastSucceededAt: string | null };
+/** `total` counts findings only: the "Connect a courier" prompt is a note and is not counted. */
+export type FeedResponse = { page: number; pageSize: number; total: number; items: FeedItem[]; counts: Record<FeedStatus, number>; courierMode: "none" | "bosta"; context: FeedContext; generation?: FeedGeneration };
 export type StatusEvent = { id: string; fromStatus: SettableStatus; toStatus: SettableStatus; reason: DismissReason | null; note: string | null; snoozedUntil: string | null; actorUserId: string | null; createdAt: string };
 export type FindingDetail = FindingBase & { evidence: EvidenceItem[]; history: StatusEvent[]; context: FeedContext };
 
