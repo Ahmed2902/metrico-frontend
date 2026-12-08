@@ -8,8 +8,8 @@ import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { describeContribution, describeMethods, describeReconciliation, money } from "../product-ads.model";
 
 /* Paid spend by product, from the store's own data. Spend is Mapped (the ad has one product behind it) or Unmapped (never
-   spread across products). Unknown is never 0. Contribution before ads uses each variant's own cost only, so it can differ
-   from the Money statement's cost for the same product. */
+   spread across products). Unknown is never 0. Contribution before ads uses the same per-line figures as the Money statement
+   (overrides, custom cost items and reversals included); it can read Unknown briefly after a cost change. */
 
 export function LiveProductAds({ storeId, currency }: { storeId: string; currency: string }) {
   const { filters } = useSharedFilters();
@@ -70,7 +70,7 @@ export function LiveProductAds({ storeId, currency }: { storeId: string; currenc
       <Card title="Products" padded={false}>
         <DataTable caption="Paid spend and contribution by product" rows={data.items} rowKey={(i) => i.product.id} columns={columns} empty={<EmptyState title="No products with ad spend" description="Products appear here once an ad is mapped to them." />} />
       </Card>
-      <p className="mx-note" data-testid="cost-basis-note" style={{ margin: 0 }}>Contribution before ads uses each variant&apos;s own cost and shows a value only when every unit sold has a cost. It does not yet include cost overrides, custom cost items or cost reversals, so it can differ from the Money statement for the same product.</p>
+      <p className="mx-note" data-testid="cost-basis-note" style={{ margin: 0 }}>Contribution before ads uses the same per-line figures as the Money statement: cost overrides, custom cost items and cost reversals are included. It shows a value only when every unit sold has a cost, and for a short while after a cost change or a new order it can read Unknown until the figures are rebuilt.</p>
       {data.summary.limitations.length ? <ul className="mx-plain" aria-label="Limits of this data">{data.summary.limitations.map((l) => <li key={l} className="mx-note">{l}</li>)}</ul> : null}
     </div>
   );

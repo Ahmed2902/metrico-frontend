@@ -82,7 +82,7 @@ test("unknown contribution says what to do and the cost basis is explained", asy
   const row = page.getByTestId("product-ads-live").getByRole("row", { name: /Denim jacket/ });
   await expect(row.getByText("Unknown")).toHaveCount(2);
   await expect(row).toContainText("Add costs");
-  await expect(page.getByTestId("cost-basis-note")).toContainText("does not yet include cost overrides");
+  await expect(page.getByTestId("cost-basis-note")).toContainText("cost overrides, custom cost items and cost reversals are included");
 });
 
 test("an older server without the split says so, and the Performance tab is real data too, not preview", async ({ page }) => {
