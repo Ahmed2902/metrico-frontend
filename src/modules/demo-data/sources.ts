@@ -3,6 +3,11 @@
 import { createDemoClient } from "./client";
 import { getMoneyStatement } from "@/modules/business-performance/money-statement.api";
 import { moneyDataFromResponse, moneyRowsFromResponse } from "./live-money";
+import { getDeliveryOverview } from "@/modules/orders/delivery.api";
+import { getFindingsFeed, type FindingItem } from "@/modules/advisor/advisor-feed.api";
+import { getAdsOverview } from "@/modules/ads/ads-read.api";
+import { getSyncHealth } from "@/modules/business-performance/business-performance.api";
+import { adsOf, dailyOf, deliveryOf, findingOf, isTrackingFinding, lineNum } from "./live-home";
 import type { AreaKey, DemoClient, Scenario } from "./types";
 
 export type DataSource = "demo" | "live";
@@ -14,7 +19,7 @@ export const AREA_SOURCES: Record<AreaKey, DataSource> = {
 
 /** The real API client implements the same interface. Each domain project replaces its methods. */
 /** Areas that can show the store's real data when the merchant picks "Live store" in the switch. Everything else stays on demo data. */
-export const LIVE_AREAS: ReadonlySet<AreaKey> = new Set<AreaKey>(["money"]);
+export const LIVE_AREAS: ReadonlySet<AreaKey> = new Set<AreaKey>(["money", "home", "ads"]);
 
 export function createLiveClient(storeId?: string | null): DemoClient {
   const liveMeta = (range: { from: string; to: string }, currency: string, timezone: string) => ({ dataMode: "LIVE" as const, scenario: "no-courier" as const, currency, timezone, range });
@@ -30,6 +35,44 @@ export function createLiveClient(storeId?: string | null): DemoClient {
     async money(range) {
       const res = await getMoneyStatement(needStore(), { from: range.from, to: range.to, groupBy: "day", compare: false });
       return { data: moneyDataFromResponse(res), meta: liveMeta(range, res.currency, res.range.timezone) };
+    },
+    async home(range) {
+      const id = needStore();
+      // Money is the page: without it there is nothing to show. Delivery and findings fail on their own and say so.
+      const [res, delivery, feed] = await Promise.all([
+        // A role that may not see money gets a refusal here: Home still loads, with every money figure Not available for your role.
+        getMoneyStatement(id, { from: range.from, to: range.to, groupBy: "day", compare: false }).catch((e: unknown) => { if ((e as { code?: string })?.code === "MONEY_RESTRICTED") return null; throw e; }),
+        getDeliveryOverview(id, { from: range.from, to: range.to }).catch(() => null),
+        getFindingsFeed(id, { status: "OPEN", pageSize: 50 }).then((f) => ({ items: f.items.filter((i): i is FindingItem => i.kind === "FINDING") })).catch((e: unknown) => ({ error: e instanceof Error ? e.message : "Could not load the findings." })),
+      ]);
+      const items = "items" in feed ? feed.items : [];
+      const unknown = { kind: "unknown" } as const;
+      const t = res?.total;
+      const assumed = res ? !res.courier.connected : false;
+      const data = {
+        kpis: t && res
+          ? { revenue: lineNum(t.revenue.netRevenue, assumed), orders: { kind: "number", value: res.orders.counted, source: "shopify" }, adSpend: lineNum(t.adSpend), netProfit: lineNum(t.netProfit), contribution: lineNum(t.contributionAfterAds), roas: unknown }
+          : { revenue: unknown, orders: unknown, adSpend: unknown, netProfit: unknown, contribution: unknown, roas: unknown },
+        delivery: deliveryOf(delivery),
+        daily: res ? dailyOf(res) : [],
+        topFindings: items.slice(0, 4).map(findingOf),
+        trackingFindings: items.filter(isTrackingFinding).slice(0, 2).map(findingOf),
+        findingsError: "error" in feed ? feed.error : undefined,
+        currency: res?.currency,
+        courierConnected: res ? res.courier.connected : delivery?.courierMode === "bosta",
+        partial: t ? { revenue: t.revenue.netRevenue.state === "PARTIAL", adSpend: t.adSpend.state === "PARTIAL", contribution: t.contributionAfterAds.state === "PARTIAL" } : undefined,
+      } as import("./types").HomeData;
+      return { data, meta: { ...liveMeta(range, res?.currency ?? "", res?.range.timezone ?? "UTC"), scenario: data.courierConnected ? "bosta" : "no-courier" } };
+    },
+    async ads(range) {
+      const res = await getAdsOverview(needStore(), { from: range.from, to: range.to }).catch((e: unknown) => { if ((e as { code?: string })?.code === "MONEY_RESTRICTED") return null; throw e; });
+      // Not available for this role: an empty result, which the money cards replace with the plain state.
+      if (!res) return { data: adsOf({ spend: { amount: null, knownAmount: 0 }, channels: [] } as never), meta: liveMeta(range, "", "UTC") };
+      return { data: adsOf(res), meta: liveMeta(range, res.currency, res.range.timezone) };
+    },
+    async syncHealth() {
+      const data = await getSyncHealth(needStore());
+      return { data, meta: liveMeta({ from: data.day, to: data.day }, "", "UTC") };
     },
     async moneyTable(range, granularity) {
       const res = await getMoneyStatement(needStore(), { from: range.from, to: range.to, groupBy: granularity, compare: false });

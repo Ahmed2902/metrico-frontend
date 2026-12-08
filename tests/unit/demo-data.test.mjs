@@ -24,6 +24,12 @@ function load(p) {
     if (id === './live-money') return load('src/modules/demo-data/live-money.ts');
     if (id === '@/modules/business-performance/money-statement.api') return { getMoneyStatement: async () => { throw new Error('no network in unit tests'); } };
     if (id === './tracking') return load('src/modules/demo-data/tracking.ts');
+    if (id === './live-home') return load('src/modules/demo-data/live-home.ts');
+    if (id === '@/modules/orders/delivery.api') return { getDeliveryOverview: async () => { throw new Error('no network in unit tests'); } };
+    if (id === '@/modules/advisor/advisor-feed.api') return { getFindingsFeed: async () => { throw new Error('no network in unit tests'); } };
+    if (id === '@/modules/ads/ads-read.api') return { getAdsOverview: async () => { throw new Error('no network in unit tests'); } };
+    if (id === '@/modules/business-performance/business-performance.api') return { getSyncHealth: async () => { throw new Error('no network in unit tests'); } };
+    if (id === '@/shared/lib/money-access') return load('src/shared/lib/money-access.ts');
     if (id.startsWith('@/shared/design-system')) return {};
     throw new Error('unexpected import ' + id);
   };
@@ -412,13 +418,14 @@ test('every demo product has a picture and every ad creative and campaign points
   }
 });
 
-test('only Money can be switched to the store\'s real data in the switch, and it needs a store', async () => {
-  assert.deepEqual([...src.LIVE_AREAS], ['money']);
+test('only Money, Home and Ads can be switched to the store\'s real data, and they need a store', async () => {
+  assert.deepEqual([...src.LIVE_AREAS], ['money', 'home', 'ads']);
   await assert.rejects(() => src.clientForArea('money', 'no-courier', TODAY, src.AREA_SOURCES, { storeId: null }).money(range), /Choose a store/);
   // Without the live choice, Money stays on the demo store.
   const demo = await src.clientForArea('money', 'no-courier', TODAY).money(range);
   assert.equal(demo.meta.dataMode, 'DEMO');
+  await assert.rejects(() => src.clientForArea('home', 'no-courier', TODAY, src.AREA_SOURCES, { storeId: null }).home(range), /Choose a store/);
   // Other areas ignore the live choice and stay on demo data.
-  const home = await src.clientForArea('home', 'no-courier', TODAY, src.AREA_SOURCES, { storeId: 's1' }).home(range);
-  assert.equal(home.meta.dataMode, 'DEMO');
+  const products = await src.clientForArea('products', 'no-courier', TODAY, src.AREA_SOURCES, { storeId: 's1' }).products(range);
+  assert.equal(products.meta.dataMode, 'DEMO');
 });

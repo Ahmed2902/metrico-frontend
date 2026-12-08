@@ -108,7 +108,7 @@ function Picture({ c, size }: { c: TopCreative; size: "card" | "detail" }) {
   );
 }
 
-function CreativeCardLive({ c, currency, onOpen }: { c: TopCreative; currency: string; onOpen: (c: TopCreative) => void }) {
+export function CreativeCardLive({ c, currency, onOpen }: { c: TopCreative; currency: string; onOpen: (c: TopCreative) => void }) {
   return (
     <button type="button" className="mx-creative-card mx-creative-button" onClick={() => onOpen(c)} aria-label={`Open ${c.name}`} data-testid={`creative-${c.adId}`}>
       <Picture c={c} size="card" />

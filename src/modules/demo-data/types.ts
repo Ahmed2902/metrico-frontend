@@ -55,6 +55,12 @@ export type HomeData = {
   delivery: { delivered: Num; refused: Num; deliveryRate: Num };
   daily: DailyPoint[];
   topFindings: Finding[];
+  /* Real-data extras. The demo store leaves them out. */
+  /** Store currency; the demo store is in EGP. */ currency?: string;
+  /** Whether a courier is connected (real data). The demo store reads this from its scenario. */ courierConnected?: boolean;
+  /** Figures that are only partly known: Home reads them as "at least". */ partial?: { revenue?: boolean; adSpend?: boolean; contribution?: boolean };
+  /** Open findings about purchase events reaching the ad platforms. */ trackingFindings?: Finding[];
+  /** Set when the findings could not be read, so Home never reads as all clear. */ findingsError?: string;
 };
 export type SetupStep = {
   id: string; title: string; detail: string; status: "done" | "todo" | "skipped"; href: string; cta: string;
@@ -75,7 +81,7 @@ export type CampaignRow = { id: string; /** Lead product of the campaign's ads. 
 export type CreativeRow = { id: string; campaignId: string; productId: string; productTitle: string; video: boolean; name: string; channel: Channel; spend: number; purchases: number; frequency: number; ctrChangePct: number; fatigued: boolean };
 export type AdsData = {
   totals: { spend: number; reportedRevenue: number; purchases: number; roas: Num };
-  byChannel: { channel: Channel; spend: number; reportedRevenue: number; purchases: number }[];
+  byChannel: { channel: Channel; spend: number; reportedRevenue: number; purchases: number; /** Real data: the platform's own ROAS, or null when it reports none. */ roas?: number | null }[];
   campaigns: CampaignRow[];
   creatives: CreativeRow[];
   topCreativesOfTheWeek: CreativeRow[];
