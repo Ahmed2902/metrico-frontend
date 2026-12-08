@@ -3,13 +3,15 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Badge, Button, Card, EmptyState, KpiTile } from "@/shared/design-system";
-import { formatStoreDate } from "@/shared/lib/store-time";
-import { getShippingSetting, getShippingSummary, type ShippingSetting, type ShippingSummary, type ShippingSource } from "../shipping-cost.api";
+import { formatStoreDate, storeToday } from "@/shared/lib/store-time";
+import { getShippingSetting, getShippingSummary, type ShippingSetting, type ShippingSummary } from "../shipping-cost.api";
 import { SOURCE_HELP, SOURCE_LABEL, costText, count, currentSourceText, money, qualityText, unknownReasons } from "../shipping-cost.model";
+import { LiveShippingForm } from "./LiveShippingForm";
 
 /* Where shipping cost comes from, and what it comes to. With the courier as the source, an order without a reported fee is Unknown, never 0.
-   Changing the source is not on real data yet: this shows what is in force. */
-export function LiveShippingTab({ storeId, timeZone }: { storeId: string; timeZone: string }) {
+   The source can be changed here (owners and admins): the change is dated and orders keep the source they were created under. */
+export function LiveShippingTab({ storeId, timeZone, role, currency }: { storeId: string; timeZone: string; role?: string | null; currency?: string | null }) {
+  const [message, setMessage] = useState<string | null>(null);
   const [setting, setSetting] = useState<ShippingSetting | null>(null);
   const [summary, setSummary] = useState<ShippingSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -25,21 +27,19 @@ export function LiveShippingTab({ storeId, timeZone }: { storeId: string; timeZo
   if (error) return <EmptyState title="Could not load shipping cost" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} />;
   if (!setting || !summary) return <EmptyState title="Loading…" />;
   const cur = summary.currencyCode;
+  const canEdit = role == null || role === "OWNER" || role === "ADMIN";
   const reasons = unknownReasons(summary);
   const since = (d?: string) => (d ? formatStoreDate(d, timeZone, { month: "short", day: "numeric", year: "numeric" }) : null);
   return (
     <div className="mx-stack" data-testid="shipping-live">
-      <p className="mx-note" style={{ margin: 0 }}>Real data from your store. Changing the shipping cost source is not available on real data yet.</p>
+      <p className="mx-note" style={{ margin: 0 }}>Real data from your store.</p>
+      {message ? <p className="mx-note" role="status" data-testid="shipping-message">{message}</p> : null}
       <Card title="Where shipping cost comes from" money>
         <div className="mx-stack">
           <p style={{ margin: 0 }} data-testid="shipping-source"><strong>{currentSourceText(setting)}</strong>{setting.confirmed ? null : <> <Badge tone="warning">Not confirmed</Badge></>}</p>
           <p className="mx-note" style={{ margin: 0 }}>{SOURCE_HELP[setting.current.source]}</p>
           {setting.needsSetup ? <p className="mx-note" style={{ margin: 0 }} data-testid="shipping-needs-setup">No source has been chosen yet, so the default applies. Confirm one so shipping profit and loss mean what you expect.</p> : null}
-          <ul className="mx-plain" aria-label="Available sources">
-            {(Object.keys(SOURCE_LABEL) as ShippingSource[]).map((s) => (
-              <li key={s} data-source={s} data-available={setting.available[s]}><strong>{SOURCE_LABEL[s]}</strong> {s === setting.recommended ? <Badge tone="info">Recommended</Badge> : null} {setting.available[s] ? null : <span className="mx-note">Connect a courier to use this.</span>}</li>
-            ))}
-          </ul>
+          <LiveShippingForm key={`${setting.current.id ?? setting.current.source}-${attempt}`} storeId={storeId} setting={setting} currency={currency || cur} timeZone={timeZone} today={storeToday(timeZone)} canEdit={canEdit} onSaved={(m) => { setMessage(m); setAttempt((n) => n + 1); }} />
           {setting.history.length ? (
             <details><summary>History</summary>
               <ul className="mx-plain" data-testid="shipping-history">{setting.history.map((h, i) => <li key={h.id ?? i}>{SOURCE_LABEL[h.source]} <span className="mx-note">{since(h.effectiveFrom) ? `from ${since(h.effectiveFrom)}` : ""}{h.effectiveUntil ? ` until ${since(h.effectiveUntil)}` : " · now"}</span></li>)}</ul>
