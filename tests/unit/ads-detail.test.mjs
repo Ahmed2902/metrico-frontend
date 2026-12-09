@@ -46,3 +46,43 @@ test('daily series: the main currency only, other days counted and not converted
   const t = dailySeries([p('2026-12-01', 'EGP', 4, 2), p('2026-12-02', 'EGP', 5, null)]);
   assert.deepEqual(t.purchases, [2, 0]);
 });
+
+const { breakEvenView } = m.exports;
+const be = (over = {}, attributed = {}) => ({
+  breakEven: { roas: 1.8, cpa: 22, marginRatio: 0.55, state: 'KNOWN', coveredSpendShare: 1, neverBreaksEven: false, missing: [], basis: null, ...over },
+  attributed: { state: 'KNOWN', orders: 14, roas: 1.1, orderValueRoas: 1.2, providerRoas: 2.6, roasGap: 0.58, note: null, ...attributed },
+  roasVsBreakEven: 0.6,
+});
+
+test('break-even: nothing from the server is nothing shown; Metrico ROAS is the headline and the verdict compares it with break-even', () => {
+  assert.equal(breakEvenView(null), null);
+  assert.equal(breakEvenView(undefined), null);
+  const below = breakEvenView(be());
+  assert.equal(below.verdict, 'below');
+  assert.equal(below.metrico.text, '1.1x');
+  assert.equal(below.platform.text, '2.6x');
+  assert.equal(below.breakEvenRoas.text, '1.8x');
+  assert.match(below.verdictText, /Below break-even: 1.1x against 1.8x needed/);
+  assert.equal(breakEvenView(be({}, { roas: 2.4 })).verdict, 'above');
+  assert.equal(breakEvenView(be({}, { roas: 1.8 })).verdict, 'above');
+});
+
+test('break-even: an unknown side is Unknown, never 0, and gives no verdict; never-breaks-even says so', () => {
+  const noMine = breakEvenView(be({}, { roas: null }));
+  assert.equal(noMine.verdict, 'unknown');
+  assert.deepEqual(noMine.metrico, { text: 'Unknown', known: false, orders: 14 });
+  const noBe = breakEvenView(be({ roas: null, state: 'UNKNOWN', missing: [{ code: 'NO_COST', message: 'Add product costs.' }] }));
+  assert.equal(noBe.verdict, 'unknown');
+  assert.equal(noBe.breakEvenRoas.known, false);
+  assert.deepEqual(noBe.missing, ['Add product costs.']);
+  assert.equal(breakEvenView(be({ neverBreaksEven: true, roas: null })).verdict, 'never');
+});
+
+test('break-even: a gap above 30% lowers confidence and says so; a smaller gap does not; partial coverage is stated', () => {
+  assert.match(breakEvenView(be({}, { roasGap: 0.58 })).gapWarning, /differ by 58%/);
+  assert.equal(breakEvenView(be({}, { roasGap: 0.3 })).gapWarning, null);
+  assert.equal(breakEvenView(be({}, { roasGap: -0.4 })).gapWarning !== null, true);
+  assert.equal(breakEvenView(be({}, { roasGap: null })).gapWarning, null);
+  assert.match(breakEvenView(be({ state: 'PARTIAL', coveredSpendShare: 0.6 })).coverageText, /60% of the spend/);
+  assert.equal(breakEvenView(be()).coverageText, null);
+});

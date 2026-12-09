@@ -10,7 +10,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await expect(home.getByTestId("preview-data-badge")).toBeVisible();
     await page.getByLabel("Data shown").selectOption(scenario);
     for (const label of ["Sales", "Orders", "Ad spend", "Profit (contribution after ads)", "Delivery rate"]) await expect(home.locator(".mx-kpi-label").filter({ hasText: new RegExp(`^${label.replace(/[()]/g, "\\$&")}$`) })).toBeVisible();
-    await expect(home.getByRole("heading", { name: "Needs attention" })).toBeVisible();
+    await expect(home.getByRole("heading", { name: "Top recommendations" })).toBeVisible();
     await expect(home.getByRole("heading", { name: "Top creatives this week" })).toBeVisible();
     await expect(home.getByTestId("sync-health")).toBeVisible();
     await expect(home.getByText("Fatigued: refresh soon").first()).toBeVisible();

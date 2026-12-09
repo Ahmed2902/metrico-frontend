@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Badge, BarList, Button, Card, ChannelChip, DataTable, EmptyState, type Column } from "@/shared/design-system";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { getAdsList, getAdsRegions, type AdsEntityItem, type AdsEntityList, type AdsRegion, type AdsRegions, type ProviderFilter } from "../ads-read.api";
+import { breakEvenView } from "../ads-detail.model";
 import { count, describeDelivery, groupKindOf, money, orUnknown, ratio } from "../ads-read.model";
 
 const CHANNEL_KEY = { META: "meta", TIKTOK: "tiktok", GOOGLE_ADS: "google" } as const;
@@ -39,6 +40,11 @@ export function LiveAdsList({ storeId, kind, currency, campaignId, groupId, onOp
     { key: "cl", header: "Clicks", align: "end", render: (i) => orUnknown(i.current.clicks, count) },
     { key: "pp", header: "Platform purchases", align: "end", render: (i) => orUnknown(i.current.providerConversions, count) },
     { key: "pr", header: "Platform ROAS", align: "end", render: (i) => orUnknown(i.current.providerRoas, ratio) },
+    // Metrico's own ROAS beside the platform's, and whether it clears break-even. Only when the server sends break-even.
+    ...(data?.items.some((i) => i.breakEven !== undefined) ? [
+      { key: "mr", header: "Metrico ROAS", align: "end" as const, render: (i: AdsEntityItem) => { const v = breakEvenView(i.breakEven); return v?.metrico.known ? <span data-testid={`metrico-roas-${i.entity.id}`}>{v.metrico.text}</span> : <span className="mx-unknown" data-value-state="unknown">Unknown</span>; } },
+      { key: "be", header: "Break-even", render: (i: AdsEntityItem) => { const v = breakEvenView(i.breakEven); if (!v) return <span className="mx-unknown" data-value-state="unknown">Unknown</span>; return <span data-testid={`break-even-${i.entity.id}`} data-verdict={v.verdict}><Badge tone={v.verdict === "above" ? "success" : v.verdict === "unknown" ? "neutral" : "danger"}>{v.verdict === "above" ? "Above" : v.verdict === "below" ? "Below" : v.verdict === "never" ? "Cannot" : "Unknown"}</Badge>{v.breakEvenRoas.known ? <span className="mx-note"> needs {v.breakEvenRoas.text}</span> : null}</span>; } },
+    ] : []),
   ];
 
   return (

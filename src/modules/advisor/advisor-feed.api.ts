@@ -4,6 +4,7 @@ import { api } from "@/shared/lib/api";
    GET  /v1/stores/:storeId/findings?area=&status=&page=&pageSize=   -> ranked feed + counts + Brain context
    GET  /v1/stores/:storeId/findings/:findingId                     -> one finding with all evidence and status history
    POST /v1/stores/:storeId/findings/:findingId/status               -> { status, reason?, note?, snoozedUntil? }
+   GET  /v1/stores/:storeId/findings/top?limit=5                    -> "Top recommendations": findings that carry a decision, ranked, with why each is where it is
    POST /v1/stores/:storeId/findings/courier-prompt/dismiss          -> owner or admin
    Advice only: nothing here changes an ad, order or shipment. */
 
@@ -31,6 +32,21 @@ export type Rank = { impactScore: number; boost: number; score: number; reasons:
 export type BrainGoals = { targetMarginPercent: number | null; targetCostPerOrder: number | null; targetRoas: number | null; monthlyRevenueTarget: number | null };
 export type FeedContext = { goals: BrainGoals | null; rules: { id: string; text: string }[]; seasons: { id: string; name: string; startDate: string; endDate: string; expectedEffect: string }[] };
 
+/** What Metrico suggests doing, as one decision. Advice only. An amount that cannot be priced is null with state UNKNOWN, never 0. */
+export type DecisionAction = "CUT" | "SCALE" | "HOLD" | "RESTOCK" | "FIX_CREATIVE" | "FIX_LANDING" | "FIX_CHECKOUT" | "FILL_COSTS" | "FIX_TRACKING";
+export type DecisionChange = { metric: string; from: number | null; to: number | null; percent: number | null; unit: EvidenceUnit; currency: string | null };
+export type MoneyAtStake = { low: number | null; expected: number | null; high: number | null; currency: string | null; state: ValueState; horizonDays: number | null; basis: string | null };
+export type FindingDecision = {
+  action: DecisionAction;
+  target: { type: string; id: string | null; name: string | null };
+  change: DecisionChange | null;
+  moneyAtStake: MoneyAtStake;
+  because: { domain: string; summary: string; evidenceKeys: string[] }[];
+  blockedBy: { code: string; message: string }[];
+  reviewAfterDays: number | null;
+  alsoConsidered: { action: DecisionAction; ruleId: string; summary: string }[];
+};
+
 type FindingBase = {
   id: string; area: FindingArea; ruleId: string; category: string; severity: Severity;
   subject: { type: string; id: string | null; name: string | null };
@@ -44,6 +60,8 @@ type FindingBase = {
   status: FeedStatus; resolvedAt: string | null;
   dismissReason?: DismissReason | null; statusNote?: string | null; snoozedUntil?: string | null;
   seasonIds: string[]; rank: Rank;
+  /** Absent on a server that does not send decisions, null when the rule has none. */
+  decision?: FindingDecision | null;
 };
 export type FindingItem = FindingBase & { kind: "FINDING"; evidenceCount: number };
 export type CourierPromptItem = { kind: "COURIER_PROMPT"; id: string; title: string; why: string; dismissible: boolean };
@@ -55,6 +73,10 @@ export type FeedGeneration = { status: string; lastSucceededAt: string | null };
 export type FeedResponse = { page: number; pageSize: number; total: number; items: FeedItem[]; counts: Record<FeedStatus, number>; courierMode: "none" | "bosta"; context: FeedContext; generation?: FeedGeneration };
 export type StatusEvent = { id: string; fromStatus: SettableStatus; toStatus: SettableStatus; reason: DismissReason | null; note: string | null; snoozedUntil: string | null; actorUserId: string | null; createdAt: string };
 export type FindingDetail = FindingBase & { evidence: EvidenceItem[]; history: StatusEvent[]; context: FeedContext; explanation?: FindingExplanation | null; suggestion?: string | null };
+
+/** PRICED: Metrico could put a number on it. UNPRICED: it is advice without a price yet. */
+export type TopRecommendation = { rank: number; pricing: "PRICED" | "UNPRICED"; rankReason: string; finding: FindingItem };
+export type TopRecommendations = { limit: number; totalWithDecision: number; items: TopRecommendation[]; generation?: FeedGeneration };
 
 export type FeedQuery = { area?: FindingArea; status?: StatusFilter; page?: number; pageSize?: number };
 export type StatusChange = { status: SettableStatus; reason?: DismissReason; note?: string; snoozedUntil?: string };
@@ -70,6 +92,7 @@ export function getFindingsFeed(storeId: string, query: FeedQuery = {}) {
   const s = q.toString();
   return api<FeedResponse>(`${base(storeId)}${s ? `?${s}` : ""}`);
 }
+export const getTopRecommendations = (storeId: string, limit = 5) => api<TopRecommendations>(`${base(storeId)}/top?limit=${Math.min(10, Math.max(1, Math.round(limit)))}`);
 export const getFindingDetail = (storeId: string, findingId: string) => api<FindingDetail>(`${base(storeId)}/${encodeURIComponent(findingId)}`);
 export function changeFindingStatus(storeId: string, findingId: string, change: StatusChange) {
   return api<FindingDetail>(`${base(storeId)}/${encodeURIComponent(findingId)}/status`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(change) });

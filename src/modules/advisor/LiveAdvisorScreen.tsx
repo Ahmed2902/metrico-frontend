@@ -17,6 +17,7 @@ import {
 } from "./advisor-feed.model";
 import { askAiPrompt } from "./advisor-status";
 import { SeverityIcon } from "./SeverityIcon";
+import { DecisionBlock } from "./DecisionBlock";
 
 /* The real Advisor: the store's own Findings, ranked for this merchant, with a status the whole team shares.
    Impact is Unknown unless the rule could compute it. Evidence with no value reads Unknown, never 0. */
@@ -184,6 +185,7 @@ function FindingRow({ f, currency, timeZone, context, onOpen, onAsk }: { f: Find
           <Badge tone={f.status === "NEW" ? "info" : "neutral"}>{STATUS_LABEL[f.status]}{f.status === "SNOOZED" && f.snoozedUntil ? ` until ${formatStoreDate(f.snoozedUntil, timeZone)}` : ""}</Badge>
         </div>
         <p>{f.why}</p>
+        {f.decision ? <DecisionBlock decision={f.decision} currency={currency} testid={`decision-${f.id}`} /> : null}
         <dl className="mx-finding-meta">
           <div><dt>Estimated impact</dt><dd className="mx-finding-impact" data-testid={`impact-${f.id}`} data-known={impact.known}>{impact.known ? impact.text : <span className="mx-unknown" data-value-state="unknown" title="Metrico cannot work out the money at stake from the data it has">Unknown</span>}</dd></div>
           <div><dt>Confidence</dt><dd>{f.confidence.level.toLowerCase()} <Pips value={CONFIDENCE_PIPS[f.confidence.level]} label="Confidence" /></dd></div>
@@ -224,6 +226,7 @@ function EvidenceBody({ d, currency, timeZone, today, notice, onApply }: { d: Fi
         <div className="mx-evidence-summary-side"><span className="mx-evidence-summary-label">Confidence: {d.confidence.level.toLowerCase()}</span><Pips value={CONFIDENCE_PIPS[d.confidence.level]} label="Confidence" /></div>
       </div>
       <p style={{ margin: 0 }}>{d.why}</p>
+      {d.decision ? <DecisionBlock decision={d.decision} currency={currency} full testid="evidence-decision" /> : null}
       {d.confidence.limitations.length ? <ul className="mx-plain" aria-label="What limits our confidence" data-testid="limitations" style={{ display: "flex", flexWrap: "wrap", gap: "var(--mx-space-2)" }}>{d.confidence.limitations.map((l) => <li key={l.code} data-code={l.code}><Badge tone="neutral">{l.message}</Badge></li>)}</ul> : null}
       <FindingLinks f={d} />
       <section aria-label="What was looked at" data-testid="finding-period">

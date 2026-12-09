@@ -52,9 +52,9 @@ test("an amount nobody knows is Unknown, never 0", async ({ page }) => {
   await expect(tile(page, "Ad spend")).toContainText("Unknown");
 });
 
-test("Needs attention lists the Advisor's open findings and each opens in the Advisor", async ({ page }) => {
+test("Top recommendations lists the Advisor's open findings and each opens in the Advisor", async ({ page }) => {
   await open(page);
-  const card = page.locator(".mx-card", { hasText: "Needs attention" });
+  const card = page.locator(".mx-card", { hasText: "Top recommendations" });
   await expect(card).toContainText("Finding 1");
   await expect(card).toContainText("Why 1 matters.");
   await expect(card.getByRole("link", { name: /Finding 1/ })).toHaveAttribute("href", /\/app\/advisor\?finding=fnd_0+1/);
@@ -120,7 +120,7 @@ test("a viewer still gets Home: money is Not available for your role, findings a
     [`GET ${scope}/creatives/top`]: { status: 403, json: { message: "Forbidden", code: "FORBIDDEN" } },
   }, "VIEWER");
   for (const label of ["Sales", "Ad spend", "Profit (contribution after ads)"]) await expect(page.locator(".mx-kpi", { hasText: label }).first()).toContainText("Not available for your role");
-  await expect(page.locator(".mx-card", { hasText: "Needs attention" })).toContainText("Finding 1");
+  await expect(page.locator(".mx-card", { hasText: "Top recommendations" })).toContainText("Finding 1");
   await expect(page.getByText("Could not load Home")).toHaveCount(0);
 });
 

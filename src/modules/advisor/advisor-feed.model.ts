@@ -1,5 +1,5 @@
 import { RESTRICTED_TEXT, moneyAllowed } from "@/shared/lib/money-access";
-import type { DismissReason, EvidenceItem, FindingDetail, FeedStatus, FindingArea, SettableStatus, Severity, StatusChange, StatusFilter } from "./advisor-feed.api";
+import type { DecisionAction, DecisionChange, DismissReason, EvidenceItem, FindingDecision, MoneyAtStake, FindingDetail, FeedStatus, FindingArea, SettableStatus, Severity, StatusChange, StatusFilter } from "./advisor-feed.api";
 
 /* Words and rules for showing the Advisor feed. Pure functions: no network, easy to test. */
 
@@ -133,4 +133,37 @@ export function howWorkedOut(d: Pick<FindingDetail, "explanation" | "freshness" 
     ...(d.confidence.limitations.length ? [`What limits the confidence: ${d.confidence.limitations.map((l) => l.message).join(" ")}`] : []),
   ];
   return { summary: "Metrico checked your store's own figures for this period. These are the periods and sources it used.", steps, fromServer: false };
+}
+
+/* ---- Decisions: what to do, how much money is at stake, what it rests on ---- */
+
+export const DECISION_LABEL: Record<DecisionAction, string> = {
+  CUT: "Cut", SCALE: "Scale", HOLD: "Hold", RESTOCK: "Restock", FIX_CREATIVE: "Fix the creative", FIX_LANDING: "Fix the landing page", FIX_CHECKOUT: "Fix checkout", FILL_COSTS: "Fill in costs", FIX_TRACKING: "Fix tracking",
+};
+export const DECISION_TONE: Record<DecisionAction, "danger" | "success" | "warning" | "info" | "neutral"> = {
+  CUT: "danger", SCALE: "success", HOLD: "neutral", RESTOCK: "warning", FIX_CREATIVE: "warning", FIX_LANDING: "warning", FIX_CHECKOUT: "warning", FILL_COSTS: "info", FIX_TRACKING: "info",
+};
+/** The decision as a sentence: the action and what it is about. */
+export const decisionHeadline = (d: Pick<FindingDecision, "action" | "target">): string => `${DECISION_LABEL[d.action]}${d.target.name ? `: ${d.target.name}` : ""}`;
+
+const n0 = (v: number) => Math.round(v).toLocaleString("en-US");
+const num = (v: number, unit: DecisionChange["unit"], currency: string | null, storeCurrency: string) =>
+  unit === "CURRENCY" ? `${currency ?? storeCurrency} ${Math.abs(v) < 100 ? v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : n0(v)}` : unit === "RATIO" ? `${(v * 100).toLocaleString("en-US", { maximumFractionDigits: 1 })}%` : v.toLocaleString("en-US", { maximumFractionDigits: 2 });
+/** "Daily budget: EGP 500 to EGP 350 (-30%)". Null when the decision proposes no change. A role that may not see money gets nothing for a money figure. */
+export function changeText(c: DecisionChange | null | undefined, storeCurrency: string): string | null {
+  if (!c) return null;
+  if (c.unit === "CURRENCY" && !moneyAllowed()) return null;
+  if (c.from === null || c.to === null) return c.percent === null ? null : `${c.metric}: ${c.percent > 0 ? "+" : ""}${(c.percent * 100).toFixed(0)}%`;
+  const pct = c.percent === null ? "" : ` (${c.percent > 0 ? "+" : ""}${(c.percent * 100).toFixed(Math.abs(c.percent) < 0.1 ? 1 : 0)}%)`;
+  return `${c.metric}: ${num(c.from, c.unit, c.currency, storeCurrency)} to ${num(c.to, c.unit, c.currency, storeCurrency)}${pct}`;
+}
+
+/** The money at stake in words. An amount that is not known reads "Can't price this yet", never 0. A role that may not see money gets null: show nothing. */
+export function moneyAtStakeText(m: MoneyAtStake | null | undefined, storeCurrency: string): { known: boolean; text: string; range: string | null } | null {
+  if (!moneyAllowed()) return null;
+  if (!m || m.state === "UNKNOWN" || m.expected === null) return { known: false, text: "Can't price this yet", range: null };
+  const cur = m.currency ?? storeCurrency;
+  const horizon = m.horizonDays ? ` over ${m.horizonDays} days` : "";
+  const range = m.low !== null && m.high !== null && (m.low !== m.expected || m.high !== m.expected) ? `${cur} ${n0(m.low)} to ${cur} ${n0(m.high)}` : null;
+  return { known: true, text: `${m.state === "PARTIAL" ? "At least " : ""}${cur} ${n0(m.expected)}${horizon}`, range };
 }
