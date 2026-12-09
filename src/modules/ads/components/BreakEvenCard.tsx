@@ -18,6 +18,8 @@ export function BreakEvenCard({ view }: { view: BreakEvenView | null }) {
         <div><dt>Break-even ROAS</dt><dd data-testid="break-even-roas">{view.breakEvenRoas.known ? view.breakEvenRoas.text : <span className="mx-unknown" data-value-state="unknown">Unknown</span>}</dd></div>
       </dl>
       {view.gapWarning ? <p className="mx-note" role="note" data-testid="break-even-gap">{view.gapWarning}</p> : null}
+      {view.returnedText ? <p className="mx-note" data-testid="break-even-returned">{view.returnedText}</p> : null}
+      {view.movingText ? <p className="mx-note" data-testid="break-even-moving">{view.movingText}</p> : null}
       {view.coverageText ? <p className="mx-note" data-testid="break-even-coverage">{view.coverageText}</p> : null}
       {view.missing.length ? <ul className="mx-plain" aria-label="What is needed first" data-testid="break-even-missing">{view.missing.map((m) => <li key={m}><Badge tone="info">Needed first</Badge> {m}</li>)}</ul> : null}
       {view.note ? <p className="mx-note">{view.note}</p> : null}

@@ -171,6 +171,13 @@ test("a campaign shows Metrico's ROAS beside the platform's, whether it clears b
   await expect(card.getByTestId("break-even-gap")).toContainText("58%");
 });
 
+test("a campaign says how many credited orders came back and how many are still with the courier", async ({ page }) => {
+  await open(page, "/app/ads?tab=campaigns", { [`GET ${scope}/ads/campaigns`]: { json: list([adItem(CAMPAIGN, "Winter sale", be({}, { returnedOrders: 3, stillMovingShare: 0.25 }))]) } });
+  await page.getByRole("button", { name: "Open Winter sale" }).click();
+  await expect(page.getByTestId("break-even-returned")).toContainText("3 orders came back");
+  await expect(page.getByTestId("break-even-moving")).toContainText("25% of the counted orders are still with the courier");
+});
+
 test("a campaign with no cost data says what to fill in and never shows a verdict", async ({ page }) => {
   await open(page, "/app/ads?tab=campaigns", { [`GET ${scope}/ads/campaigns`]: { json: list([adItem("c3", "Needs costs", be({ roas: null, state: "UNKNOWN", missing: [{ code: "NO_COST", message: "Add product costs in Settings → Costs." }] }, { roas: null, state: "UNKNOWN", orders: null, providerRoas: 2.0, roasGap: null }))]) } });
   await page.getByRole("button", { name: "Open Needs costs" }).click();

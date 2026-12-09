@@ -10,7 +10,9 @@ export type MetricValue =
   | { state: "DATA_NOT_SYNCED"; message: string }
   | { state: "COURIER_DATA_PENDING"; message: string };
 export type RateValue = { state: "AVAILABLE" | "NO_FINAL_ORDERS"; value: number | null; of: number };
-export type GroupOutcome = { key: string; label: string; orders: number; final: number; delivered: number; returnedToOrigin: number; returnedAfterDelivery: number; deliveryRate: RateValue; returnToOriginRate: RateValue; postDeliveryReturnRate?: RateValue; lowSample: boolean };
+/** What refused parcels cost in courier fees. Money: null for a role that cannot see it, and absent on a server that does not send it. */
+export type RefusalFees = { byCurrency: { currencyCode: string; amount: number }[]; parcelsWithoutFee: number };
+export type GroupOutcome = { refusalFees?: RefusalFees | null; key: string; label: string; orders: number; final: number; delivered: number; returnedToOrigin: number; returnedAfterDelivery: number; deliveryRate: RateValue; returnToOriginRate: RateValue; postDeliveryReturnRate?: RateValue; lowSample: boolean };
 export type OutcomeKey = "NO_SHIPMENT" | "IN_PROGRESS" | "DELIVERED" | "PARTIALLY_DELIVERED" | "RETURNED" | "FAILED" | "CANCELLED" | "UNKNOWN";
 export type CourierOutcomes = {
   range: { from: string; to: string; timezone: string }; courierConnectedSince: string | null; truncated: boolean; unmatchedShipments: number;

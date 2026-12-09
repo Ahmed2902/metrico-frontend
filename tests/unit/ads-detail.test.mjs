@@ -86,3 +86,12 @@ test('break-even: a gap above 30% lowers confidence and says so; a smaller gap d
   assert.match(breakEvenView(be({ state: 'PARTIAL', coveredSpendShare: 0.6 })).coverageText, /60% of the spend/);
   assert.equal(breakEvenView(be()).coverageText, null);
 });
+
+test('break-even: returned orders and orders still with the courier are said plainly, and only when there are some', () => {
+  assert.equal(breakEvenView(be()).returnedText, null);
+  assert.equal(breakEvenView(be({}, { returnedOrders: 0, stillMovingShare: null })).returnedText, null);
+  assert.equal(breakEvenView(be({}, { returnedOrders: 0, stillMovingShare: 0 })).movingText, null);
+  assert.match(breakEvenView(be({}, { returnedOrders: 3 })).returnedText, /^3 orders came back and are left out/);
+  assert.match(breakEvenView(be({}, { returnedOrders: 1 })).returnedText, /^1 order came back and is left out/);
+  assert.match(breakEvenView(be({}, { stillMovingShare: 0.25 })).movingText, /^25% of the counted orders are still with the courier/);
+});

@@ -83,6 +83,8 @@ export type BreakEvenView = {
   /** What the merchant must fill in before this can be worked out. */ missing: string[];
   /** Partly known: the share of spend the break-even covers. */ coverageText: string | null;
   note: string | null;
+  /** "3 orders came back": credited orders the courier returned, left out of Metrico's ROAS. Null when there are none. */ returnedText: string | null;
+  /** Orders the courier has not finished with, so the ROAS can still move. Null when none or not known. */ movingText: string | null;
 };
 export const GAP_LIMIT = 0.3;
 
@@ -111,5 +113,7 @@ export function breakEvenView(b: BreakEven | null | undefined): BreakEvenView | 
     missing: b.breakEven.missing.map((m) => m.message),
     coverageText: b.breakEven.state === "PARTIAL" && share !== null ? `Worked out on ${Math.round(share * 100)}% of the spend: the rest has no known cost.` : null,
     note: b.attributed.note,
+    returnedText: typeof b.attributed.returnedOrders === "number" && b.attributed.returnedOrders > 0 ? `${b.attributed.returnedOrders} ${b.attributed.returnedOrders === 1 ? "order" : "orders"} came back and ${b.attributed.returnedOrders === 1 ? "is" : "are"} left out of Metrico's ROAS.` : null,
+    movingText: typeof b.attributed.stillMovingShare === "number" && b.attributed.stillMovingShare > 0 ? `${Math.round(b.attributed.stillMovingShare * 100)}% of the counted orders are still with the courier, so this can still change.` : null,
   };
 }
