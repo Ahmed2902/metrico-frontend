@@ -218,3 +218,9 @@ test('did the advice work: pending shows the review date, inconclusive is not a 
   assert.equal(inc.label, 'Not enough data to tell');
   assert.equal(inc.tone, 'neutral');
 });
+
+test('a change with no suggested figure says where it stands now; units are plain numbers', () => {
+  assert.equal(model.changeText({ metric: 'Ad spend on this product', from: 1200, to: null, percent: null, unit: 'CURRENCY', currency: 'EGP' }, 'USD'), 'Ad spend on this product: EGP 1,200 now');
+  assert.equal(model.changeText({ metric: 'Units to order', from: 40, to: 120, percent: 2, unit: 'UNITS', currency: null }, 'USD'), 'Units to order: 40 to 120 (+200%)');
+  assert.equal(model.changeText({ metric: 'Ad spend', from: null, to: null, percent: null, unit: 'NUMBER', currency: null }, 'USD'), null);
+});

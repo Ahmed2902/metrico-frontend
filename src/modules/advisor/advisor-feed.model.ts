@@ -183,6 +183,8 @@ const num = (v: number, unit: DecisionChange["unit"], currency: string | null, s
 export function changeText(c: DecisionChange | null | undefined, storeCurrency: string): string | null {
   if (!c) return null;
   if (c.unit === "CURRENCY" && !moneyAllowed()) return null;
+  // A decision can name what to look at without suggesting a new figure (to is null): say where it stands now.
+  if (c.from !== null && c.to === null && c.percent === null) return `${c.metric}: ${num(c.from, c.unit, c.currency, storeCurrency)} now`;
   if (c.from === null || c.to === null) return c.percent === null ? null : `${c.metric}: ${c.percent > 0 ? "+" : ""}${(c.percent * 100).toFixed(0)}%`;
   const pct = c.percent === null ? "" : ` (${c.percent > 0 ? "+" : ""}${(c.percent * 100).toFixed(Math.abs(c.percent) < 0.1 ? 1 : 0)}%)`;
   return `${c.metric}: ${num(c.from, c.unit, c.currency, storeCurrency)} to ${num(c.to, c.unit, c.currency, storeCurrency)}${pct}`;
