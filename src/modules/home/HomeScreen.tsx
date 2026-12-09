@@ -203,7 +203,7 @@ function TopRecommendations({ rec, currency, link }: { rec: NonNullable<HomeData
           <div className="mx-stack" style={{ gap: "var(--mx-space-2)" }}>
             <Link href={link(`/app/advisor?finding=${encodeURIComponent(t.finding.id)}`)} className="mx-finding-link"><strong>{t.finding.title}</strong></Link>
             <p className="mx-note" style={{ margin: 0 }} data-testid={`top-rec-reason-${t.rank}`}>{t.rankReason}</p>
-            {t.finding.decision ? <DecisionBlock decision={t.finding.decision} currency={currency} testid={`top-rec-decision-${t.rank}`} /> : null}
+            {t.finding.decision ? <DecisionBlock decision={t.finding.decision} currency={currency} testid={`top-rec-decision-${t.rank}`} outcome={t.finding.outcome} /> : null}
           </div>
         </li>
       ))}

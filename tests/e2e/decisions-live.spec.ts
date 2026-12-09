@@ -113,6 +113,29 @@ test("on Top recommendations a viewer sees the advice but no money", async ({ pa
   await expect(page.getByTestId("top-rec-decision-1")).not.toContainText("Can't price");
 });
 
+test("did the advice work shows a small line on the card; inconclusive is not called a failure", async ({ page }) => {
+  const outcome = (verdict: string, over: Record<string, unknown> = {}) => ({ verdict, summary: null, doneOn: "2026-12-01", reviewOn: "2026-12-15", windowDays: 14, action: "CUT", ...over });
+  await open(page, "/app/advisor", advisorRoutes([withDecision(1, decision(), { outcome: outcome("PENDING") }), withDecision(2, unpriced, { outcome: outcome("WORKED", { summary: "Spend fell 30% and sales held." }) }), withDecision(3, needsCosts, { outcome: outcome("INCONCLUSIVE") })]));
+  await expect(page.getByTestId(`decision-${ID(1)}`).getByTestId("decision-outcome")).toContainText("Checking");
+  await expect(page.getByTestId(`decision-${ID(1)}`).getByTestId("decision-outcome")).toContainText("Dec 15");
+  await expect(page.getByTestId(`decision-${ID(2)}`).getByTestId("decision-outcome")).toContainText("It worked");
+  await expect(page.getByTestId(`decision-${ID(2)}`).getByTestId("decision-outcome")).toContainText("Spend fell 30% and sales held.");
+  const inc = page.getByTestId(`decision-${ID(3)}`).getByTestId("decision-outcome");
+  await expect(inc).toContainText("Not enough data to tell");
+  await expect(inc).not.toContainText("did not work");
+});
+
+test("a tracking decision reads 'Fix tracking first' with the platform, and the drawer says how many decisions are held back", async ({ page }) => {
+  const tracking = withDecision(4, decision({ action: "FIX_TRACKING", target: { type: "AD_ACCOUNT", id: "AD_ACCOUNT:META", name: "Main account" }, change: null, moneyAtStake: { low: null, expected: null, high: null, currency: null, state: "UNKNOWN", horizonDays: null, basis: null }, because: [], alsoConsidered: [] }), { ruleId: "ads_tracking_untrusted", title: "Meta tracking cannot be trusted yet" });
+  await open(page, "/app/advisor", {
+    ...advisorRoutes([tracking]),
+    [`GET ${scope}/findings/${ID(4)}`]: { json: { ...detail(tracking), evidence: [{ key: "heldDecisions", label: "Decisions held back", value: 3, unit: "COUNT", state: "KNOWN", source: "Metrico" }] } },
+  });
+  await expect(page.getByTestId(`decision-${ID(4)}`).getByTestId("decision-headline")).toHaveText("Fix tracking first: Meta");
+  await page.getByTestId(`finding-${ID(4)}`).getByRole("button", { name: "View evidence" }).click();
+  await expect(page.getByTestId("evidence-decision").getByTestId("decision-held")).toHaveText("3 decisions are held back until tracking can be trusted.");
+});
+
 /* ---- Break-even on the ads lists ---- */
 const be = (over: Record<string, unknown> = {}, attributed: Record<string, unknown> = {}) => ({
   breakEven: { roas: 1.8, cpa: 22, marginRatio: 0.55, state: "KNOWN", coveredSpendShare: 1, neverBreaksEven: false, missing: [], basis: "Product margin 55%", ...over },

@@ -47,6 +47,10 @@ export type FindingDecision = {
   alsoConsidered: { action: DecisionAction; ruleId: string; summary: string }[];
 };
 
+/** Did the advice work (backend AHM-254). Appears after the owner marks a CUT, SCALE or RESTOCK finding Done. INCONCLUSIVE means "not enough data to tell", not a failure. Null when there is none, and for a role that cannot see money. */
+export type OutcomeVerdict = "PENDING" | "WORKED" | "DID_NOT_WORK" | "INCONCLUSIVE";
+export type FindingOutcome = { verdict: OutcomeVerdict; summary: string | null; doneOn: string | null; reviewOn: string | null; windowDays: number | null; action: DecisionAction | null };
+
 type FindingBase = {
   id: string; area: FindingArea; ruleId: string; category: string; severity: Severity;
   subject: { type: string; id: string | null; name: string | null };
@@ -62,6 +66,7 @@ type FindingBase = {
   seasonIds: string[]; rank: Rank;
   /** Absent on a server that does not send decisions, null when the rule has none. */
   decision?: FindingDecision | null;
+  outcome?: FindingOutcome | null;
 };
 export type FindingItem = FindingBase & { kind: "FINDING"; evidenceCount: number };
 export type CourierPromptItem = { kind: "COURIER_PROMPT"; id: string; title: string; why: string; dismissible: boolean };

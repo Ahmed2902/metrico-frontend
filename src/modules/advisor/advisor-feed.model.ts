@@ -1,5 +1,5 @@
 import { RESTRICTED_TEXT, moneyAllowed } from "@/shared/lib/money-access";
-import type { DecisionAction, DecisionChange, DismissReason, EvidenceItem, FindingDecision, MoneyAtStake, FindingDetail, FeedStatus, FindingArea, SettableStatus, Severity, StatusChange, StatusFilter } from "./advisor-feed.api";
+import type { DecisionAction, DecisionChange, DismissReason, EvidenceItem, FindingDecision, FindingOutcome, MoneyAtStake, FindingDetail, FeedStatus, FindingArea, SettableStatus, Severity, StatusChange, StatusFilter } from "./advisor-feed.api";
 
 /* Words and rules for showing the Advisor feed. Pure functions: no network, easy to test. */
 
@@ -144,7 +144,37 @@ export const DECISION_TONE: Record<DecisionAction, "danger" | "success" | "warni
   CUT: "danger", SCALE: "success", HOLD: "neutral", RESTOCK: "warning", FIX_CREATIVE: "warning", FIX_LANDING: "warning", FIX_CHECKOUT: "warning", FILL_COSTS: "info", FIX_TRACKING: "info",
 };
 /** The decision as a sentence: the action and what it is about. */
-export const decisionHeadline = (d: Pick<FindingDecision, "action" | "target">): string => `${DECISION_LABEL[d.action]}${d.target.name ? `: ${d.target.name}` : ""}`;
+const PROVIDER_NAME: Record<string, string> = { META: "Meta", TIKTOK: "TikTok", GOOGLE_ADS: "Google Ads (Beta)" };
+/** The ad platform a tracking decision is about, from a target id like AD_ACCOUNT:META. */
+export const trackingProvider = (d: Pick<FindingDecision, "action" | "target">): string | null => {
+  if (d.action !== "FIX_TRACKING") return null;
+  const m = /^AD_ACCOUNT:([A-Z_]+)$/.exec(d.target.id ?? "");
+  return m ? PROVIDER_NAME[m[1]!] ?? null : null;
+};
+export const decisionHeadline = (d: Pick<FindingDecision, "action" | "target">): string => {
+  const provider = trackingProvider(d);
+  // Tracking that cannot be trusted holds back Cut and Scale for that platform, so it comes first.
+  if (provider) return `Fix tracking first: ${provider}`;
+  return `${DECISION_LABEL[d.action]}${d.target.name ? `: ${d.target.name}` : ""}`;
+};
+
+/** How many Cut and Scale decisions are held back until tracking can be trusted. Null when the evidence does not say. */
+export function heldDecisionCount(evidence: Pick<EvidenceItem, "key" | "value" | "state">[]): number | null {
+  const e = evidence.find((x) => x.key === "heldDecisions" || x.key.endsWith(".heldDecisions"));
+  return e && typeof e.value === "number" && e.state !== "UNKNOWN" && e.value > 0 ? e.value : null;
+}
+
+/** Did the advice work, as a short line. Pending shows the review date; no verdict yet is never shown as a failure. */
+export function outcomeLine(o: FindingOutcome | null | undefined): { tone: "success" | "danger" | "neutral" | "info"; label: string; text: string } | null {
+  if (!o) return null;
+  const on = (iso: string | null) => (iso && /^\d{4}-\d{2}-\d{2}/.test(iso) ? new Date(`${iso.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" }) : null);
+  switch (o.verdict) {
+    case "WORKED": return { tone: "success", label: "It worked", text: o.summary ?? "The numbers moved the way the advice expected." };
+    case "DID_NOT_WORK": return { tone: "danger", label: "It did not work", text: o.summary ?? "The numbers did not move the way the advice expected." };
+    case "INCONCLUSIVE": return { tone: "neutral", label: "Not enough data to tell", text: o.summary ?? "There is not enough data yet to say whether it helped." };
+    default: return { tone: "info", label: "Checking", text: o.summary ?? `Metrico will check whether it helped${on(o.reviewOn) ? ` on ${on(o.reviewOn)}` : " after the review window"}.` };
+  }
+}
 
 const n0 = (v: number) => Math.round(v).toLocaleString("en-US");
 const num = (v: number, unit: DecisionChange["unit"], currency: string | null, storeCurrency: string) =>
