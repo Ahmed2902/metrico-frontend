@@ -34,7 +34,7 @@ export type FeedContext = { goals: BrainGoals | null; rules: { id: string; text:
 
 /** What Metrico suggests doing, as one decision. Advice only. An amount that cannot be priced is null with state UNKNOWN, never 0. */
 export type DecisionAction = "CUT" | "SCALE" | "HOLD" | "RESTOCK" | "FIX_CREATIVE" | "FIX_LANDING" | "FIX_CHECKOUT" | "FILL_COSTS" | "FIX_TRACKING";
-export type DecisionChange = { metric: string; from: number | null; to: number | null; percent: number | null; unit: EvidenceUnit; currency: string | null };
+export type DecisionChange = { metric: string; from: number | null; to: number | null; percent: number | null; unit: "CURRENCY" | "UNITS" | "RATIO" | "DAYS" | "NUMBER"; currency: string | null };
 export type MoneyAtStake = { low: number | null; expected: number | null; high: number | null; currency: string | null; state: ValueState; horizonDays: number | null; basis: string | null };
 export type FindingDecision = {
   action: DecisionAction;
