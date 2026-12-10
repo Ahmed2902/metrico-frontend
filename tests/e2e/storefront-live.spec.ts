@@ -131,3 +131,51 @@ test("a failed funnel load shows the server's message with a retry", async ({ pa
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByTestId("funnel-reconciliation")).toBeVisible();
 });
+
+const devices = (over: Record<string, unknown> = {}) => ({
+  window: {}, devices: [
+    { deviceClass: "MOBILE", sessions: 120, linkedPurchaseSessions: 4 }, { deviceClass: "TABLET", sessions: 10, linkedPurchaseSessions: 0 },
+    { deviceClass: "DESKTOP", sessions: 60, linkedPurchaseSessions: 2 }, { deviceClass: "UNKNOWN", sessions: 0, linkedPurchaseSessions: 0 },
+  ], notCaptured: { sessions: 0, linkedPurchaseSessions: 0 }, totalSessions: 190, methodology: { source: "x", deviceClass: "x", linkedPurchaseSessions: "x" }, ...over,
+});
+
+test("with the device route, sessions by device are shown with the server's numbers, and no rate is invented", async ({ page }) => {
+  await open(page, { [`GET ${scope}/pixel/analytics/devices`]: { json: devices() } });
+  const card = page.getByTestId("device-breakdown");
+  await expect(card).toBeVisible();
+  await expect(page.getByTestId("device-not-captured")).toHaveCount(0);
+  const table = card.getByRole("table", { name: "Sessions by device" });
+  await expect(table.getByRole("row", { name: /Mobile/ })).toContainText("120");
+  await expect(table.getByRole("row", { name: /Desktop/ })).toContainText("60");
+  await expect(table).not.toContainText("Unknown device");
+  await expect(table).not.toContainText("Not captured");
+  await expect(table).not.toContainText("%");
+});
+
+test("sessions from before capture began are their own Not captured row, outside the chart and never an Unknown device", async ({ page }) => {
+  await open(page, { [`GET ${scope}/pixel/analytics/devices`]: { json: devices({ notCaptured: { sessions: 40, linkedPurchaseSessions: 5 }, totalSessions: 230 }) } });
+  const card = page.getByTestId("device-breakdown");
+  await expect(card.getByRole("table", { name: "Sessions by device" }).getByRole("row", { name: /Not captured/ })).toContainText("40");
+  await expect(card.getByTestId("device-not-captured-note")).toContainText("before device capture began");
+  await expect(card.getByRole("img", { name: /Sessions by device: Mobile 120, Tablet 10, Desktop 60$/ })).toBeVisible();
+});
+
+test("right after capture starts, every session is Not captured: it says so and shows no zero devices", async ({ page }) => {
+  await open(page, { [`GET ${scope}/pixel/analytics/devices`]: { json: devices({ devices: ["MOBILE", "TABLET", "DESKTOP", "UNKNOWN"].map((deviceClass) => ({ deviceClass, sessions: 0, linkedPurchaseSessions: 0 })), notCaptured: { sessions: 190, linkedPurchaseSessions: 6 }, totalSessions: 190 }) } });
+  const card = page.getByTestId("device-breakdown");
+  await expect(card).toContainText("Not captured yet. Device data starts with new visits.");
+  await expect(card).toContainText("190 sessions in this period are from before it began.");
+  await expect(card.getByRole("table")).toHaveCount(0);
+});
+
+test("an Unknown device row appears only when there are sessions the browser did not identify", async ({ page }) => {
+  await open(page, { [`GET ${scope}/pixel/analytics/devices`]: { json: devices({ devices: [{ deviceClass: "MOBILE", sessions: 100, linkedPurchaseSessions: 1 }, { deviceClass: "TABLET", sessions: 0, linkedPurchaseSessions: 0 }, { deviceClass: "DESKTOP", sessions: 50, linkedPurchaseSessions: 1 }, { deviceClass: "UNKNOWN", sessions: 7, linkedPurchaseSessions: 0 }] }) } });
+  await expect(page.getByTestId("device-breakdown").getByRole("table", { name: "Sessions by device" }).getByRole("row", { name: /Unknown device/ })).toContainText("7");
+});
+
+test("a server that answers the device route with an error keeps the funnel and the Not captured card", async ({ page }) => {
+  await open(page, { [`GET ${scope}/pixel/analytics/devices`]: { status: 500, json: { error: { code: "INTERNAL_ERROR", message: "INTERNAL_ERROR" } } } });
+  await expect(page.getByTestId("storefront-live")).toBeVisible();
+  await expect(page.getByTestId("device-not-captured")).toContainText("Not captured");
+  await expect(page.getByTestId("device-breakdown")).toHaveCount(0);
+});

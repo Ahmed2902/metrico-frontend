@@ -6,7 +6,7 @@ import { Chips, Journey, StatGrid } from "./TrackingBits";
 import { Badge, Button, Card, ChannelChip, DataTable, Drawer, EmptyState, PerformanceChart, type Column } from "@/shared/design-system";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { formatStoreDate } from "@/shared/lib/store-time";
-import { getFunnel, getSession, getSessions, type Funnel, type SessionDetail, type SessionList, type SessionSummary } from "../storefront.api";
+import { getDeviceBreakdown, getFunnel, getSession, getSessions, type DeviceBreakdown, type Funnel, type SessionDetail, type SessionList, type SessionSummary } from "../storefront.api";
 import { FunnelVisual } from "./TrackingViews";
 import { liveFunnelVisual } from "../tracking-views.model";
 import { adChannel, count, duration, flagText, rateText, reached } from "../storefront.model";
@@ -23,13 +23,16 @@ function Source({ s }: { s: SessionSummary["source"] }) {
 export function LiveStorefront({ storeId, timeZone, sessionId, onSession }: { storeId: string; timeZone: string; sessionId: string | null; onSession: (id: string | null) => void }) {
   const { filters } = useSharedFilters();
   const [funnel, setFunnel] = useState<Funnel | null>(null);
+  // Device is read beside the funnel. If it cannot be read (the server may not have it yet) the card keeps saying Not captured.
+  const [devices, setDevices] = useState<DeviceBreakdown | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let cancelled = false;
-    setFunnel(null); setError(null);
-    getFunnel(storeId, { from: filters.from, to: filters.to })
-      .then((d) => { if (!cancelled) setFunnel(d); })
+    setFunnel(null); setDevices(null); setError(null);
+    // Read together, so the device card never shows Not captured for a moment and then changes.
+    Promise.all([getFunnel(storeId, { from: filters.from, to: filters.to }), getDeviceBreakdown(storeId, { from: filters.from, to: filters.to }).catch(() => null)])
+      .then(([d, dev]) => { if (!cancelled) { setFunnel(d); setDevices(dev); } })
       .catch((e: unknown) => { if (!cancelled) setError(e instanceof Error ? e.message : "Could not load the storefront funnel."); });
     return () => { cancelled = true; };
   }, [storeId, filters.from, filters.to, attempt]);
@@ -39,7 +42,7 @@ export function LiveStorefront({ storeId, timeZone, sessionId, onSession }: { st
       {error ? <EmptyState title="Could not load the storefront funnel" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !funnel ? <EmptyState title="Loading…" /> : (
         <>
           <p className="mx-note" style={{ margin: 0 }} data-testid="storefront-note">Real data: what the Metrico Pixel observed on your storefront. Sessions are anonymous. This is behaviour, not ad attribution.</p>
-          <FunnelView f={funnel} timeZone={timeZone} />
+          <FunnelView f={funnel} devices={devices} timeZone={timeZone} />
           <SessionsView storeId={storeId} f={funnel} timeZone={timeZone} onSession={onSession} />
           <ul className="mx-plain" aria-label="About these numbers">{funnel.notes.map((n) => <li key={n} className="mx-note">{n}</li>)}</ul>
         </>
@@ -51,7 +54,7 @@ export function LiveStorefront({ storeId, timeZone, sessionId, onSession }: { st
   );
 }
 
-function FunnelView({ f, timeZone }: { f: Funnel; timeZone: string }) {
+function FunnelView({ f, devices, timeZone }: { f: Funnel; devices: DeviceBreakdown | null; timeZone: string }) {
   const t = f.totals;
   const p = f.purchases;
   const sourceCols: Column<Funnel["bySource"][number]>[] = [
@@ -75,7 +78,7 @@ function FunnelView({ f, timeZone }: { f: Funnel; timeZone: string }) {
   ];
   return (
     <>
-      <FunnelVisual m={liveFunnelVisual(f)} />
+      <FunnelVisual m={liveFunnelVisual(f, devices)} />
       <div className="mx-grid mx-grid-2">
         <Card title="Rates">
           <dl className="mx-finding-meta" data-testid="funnel-rates">

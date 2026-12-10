@@ -72,3 +72,22 @@ export const getFunnel = (storeId: string, q: RangeQuery & { excludeToday?: bool
 export const getSessions = (storeId: string, q: SessionQuery = {}) => api<SessionList>(`${base(storeId)}/sessions${qs({ ...range(q), page: q.page, limit: q.limit, channel: q.channel, provider: q.provider, checkoutCompleted: q.checkoutCompleted, purchased: q.purchased })}`);
 export const getSession = (storeId: string, id: string) => api<SessionDetail>(`${base(storeId)}/sessions/${encodeURIComponent(id)}`);
 export const getAttribution = (storeId: string, q: RangeQuery & { pathLimit?: number } = {}) => api<Attribution>(`${base(storeId)}/attribution${qs({ ...range(q), pathLimit: q.pathLimit })}`);
+
+/* Sessions by device class (backend AHM-247): GET /v1/stores/:storeId/pixel/analytics/devices?from&to. The four classes always come back, in this order.
+   Sessions from before capture began have no class: they are `notCaptured`, never a device and never 0. UNKNOWN means the browser sent nothing readable. */
+export type DeviceClass = "MOBILE" | "TABLET" | "DESKTOP" | "UNKNOWN";
+export type DeviceBreakdown = {
+  devices: { deviceClass: DeviceClass; sessions: number; linkedPurchaseSessions: number }[];
+  notCaptured: { sessions: number; linkedPurchaseSessions: number };
+  totalSessions: number;
+};
+
+/** The breakdown, or null when the server does not have the route yet (404): the card then keeps saying Not captured. */
+export async function getDeviceBreakdown(storeId: string, q: { from: string; to: string }): Promise<DeviceBreakdown | null> {
+  try {
+    return await api<DeviceBreakdown>(`/v1/stores/${storeId}/pixel/analytics/devices${qs({ from: q.from, to: q.to })}`);
+  } catch (error) {
+    if (typeof error === "object" && error !== null && (error as { status?: number }).status === 404) return null;
+    throw error;
+  }
+}
