@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Badge, Button } from "@/shared/design-system";
 import { SourceCard } from "@/modules/connections/SourceCard";
+import { CopyField } from "@/modules/connections/CopyField";
 import { useSession } from "@/modules/session/SessionProvider";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { ApiRequestError } from "@/shared/lib/api-core";
@@ -21,19 +22,6 @@ function safeMessage(error: unknown, fallback: string) {
     return error.message || fallback;
   }
   return fallback;
-}
-
-function CopyField({ label, value }: { label: string; value: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <div className="mx-bosta-field">
-      <span className="mx-note">{label}</span>
-      <div className="mx-row">
-        <input className="mx-link-input" readOnly value={value} aria-label={label} onFocus={(e) => e.currentTarget.select()} />
-        <Button onClick={() => { void navigator.clipboard?.writeText(value).catch(() => undefined); setCopied(true); window.setTimeout(() => setCopied(false), 2000); }} aria-label={`Copy ${label.toLowerCase()}`}>{copied ? "Copied" : "Copy"}</Button>
-      </div>
-    </div>
-  );
 }
 
 /** Shown once, right after connecting or rotating. The value lives only in this component's state and is dropped when dismissed. */
