@@ -6,25 +6,24 @@ import { TrackedLink } from "./TrackedLink";
 
 const plans = [
   { name: "Essentials", price: STRIDE_PRICING.essentials,
-    description: "Understand your Shopify store and track TikTok purchases.",
-    summary: "Sales, products, inventory, storefront sessions, and TikTok Purchase tracking.",
+    description: "The full product for one store: your money, your stock and your ad campaigns.",
+    summary: "Money statement, stock, campaign-level ad decisions, tracking fixes, visitor journeys and read-only AI access.",
     highlights: PLAN_FEATURES.ESSENTIALS },
   { name: "Pro", price: STRIDE_PRICING.pro,
-    description: "Connect store performance with TikTok advertising to guide your next move.",
-    summary: "Everything in Essentials, plus campaign analytics, product mapping, recommendations, and AI access.",
+    description: "For bigger brands: more people and more depth.",
+    summary: "Everything in Essentials, plus ad-level reads and creatives, Product × Ads, cross-channel findings, more team seats and more recommendations.",
     highlights: PLAN_FEATURES.PRO },
 ] as const;
 const comparisonRows = [
-  ["Shopify sales and product analytics", "Included", "Included"],
-  ["Orders and inventory reporting", "Included", "Included"],
-  ["Storefront sessions and funnels", "Included", "Included"],
-  ["TikTok Purchase tracking and testing", "Included", "Included"],
-  ["TikTok campaign and ad analytics", "—", "Included"],
-  ["Product-to-ad destination mapping", "—", "Included"],
-  ["Advertising spend and reported ROAS", "—", "Included"],
-  ["Inventory-aware recommendations", "—", "Included"],
-  ["Visitor journeys and advanced attribution", "—", "Included"],
-  ["Read-only AI assistant access", "—", "Included"],
+  ["Money statement, stock and restock, costs", "Included", "Included"],
+  ["Ad spend, ROAS and decisions, every channel (campaign level)", "Included", "Included"],
+  ["Storefront sessions, visitor journeys, advanced attribution", "Included", "Included"],
+  ["Server-side conversions to every configured channel", "Included", "Included"],
+  ["Read-only AI assistant access", "Included", "Included"],
+  ["Top recommendations", "10", "50"],
+  ["Team seats", "3", "10"],
+  ["Ad-level reads, creatives, ad exposure, Product × Ads", "—", "Included"],
+  ["Cross-channel findings", "—", "Included"],
 ] as const;
 
 export function PricingSection({ standalone = false }: { standalone?: boolean } = {}) {

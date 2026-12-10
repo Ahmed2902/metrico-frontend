@@ -22,6 +22,7 @@ import { CostsTab } from "./CostsTab";
 import { ShippingTab } from "./ShippingTab";
 import { BillingTab, TeamTab } from "./TeamBillingTabs";
 import { LiveTeamTab } from "@/modules/team/LiveTeamTab";
+import { LiveBillingTab } from "@/modules/billing/components/LiveBillingTab";
 import { LiveAuditTab } from "@/modules/audit/LiveAuditTab";
 import { can } from "@/modules/team/roles";
 
@@ -100,6 +101,15 @@ function DemoTabs({ tab }: { tab: Exclude<TabId, "general"> }) {
       <div className="mx-stack" data-testid="settings-team">
         <div className="mx-row"><ScenarioSwitch live /></div>
         <LiveTeamTab key={store.id} storeId={store.id} role={store.role} userId={user?.id} timeZone={store.ianaTimezone ?? "UTC"} />
+      </div>
+    );
+  }
+  // The plan is real: name, price, status, seats and what it includes come from the store's subscription.
+  if (tab === "billing" && source === "live" && store?.id) {
+    return (
+      <div className="mx-stack" data-testid="settings-billing">
+        <div className="mx-row"><ScenarioSwitch live /></div>
+        <LiveBillingTab key={store.id} storeId={store.id} />
       </div>
     );
   }

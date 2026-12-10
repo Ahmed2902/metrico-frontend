@@ -3,8 +3,8 @@ import { useState } from "react";
 import {
   getBillingState,
   getBillingPortal,
-  selectEssentialsAdProvider,
 } from "@/modules/billing/billing.api";
+import { useCanViewMoney } from "@/shared/components/MoneyGate";
 import { openShopifyPlan } from "@/modules/shopify/shopify-app";
 import { useSession } from "@/modules/session/SessionProvider";
 import { useWorkspaceTheme } from "@/modules/shell/workspace-theme";
@@ -44,24 +44,8 @@ export function SettingsScreen({ tabs }: { tabs?: React.ReactNode } = {}) {
       setBusy(false);
     }
   }
-  async function chooseTikTokTracking() {
-    if (!store) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await selectEssentialsAdProvider(store.id, "TIKTOK");
-      await billing.reload();
-      setMessage("TikTok is selected for Purchase tracking.");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "TikTok could not be selected.");
-    } finally {
-      setBusy(false);
-    }
-  }
+  const canSeePrices = useCanViewMoney();
   if (!store) return null;
-  // Shopify checks charge-approval permissions after redirect. Keep separate authorization
-  // for Metrico configuration mutations, but don't block pricing for store members.
-  const canChangeTrackingDestination = store.role === "OWNER" || store.role === "ADMIN";
   // A failed fresh read must not display a cached subscription as verified.
   const d = billing.error ? null : billing.data;
   return (
@@ -116,7 +100,7 @@ export function SettingsScreen({ tabs }: { tabs?: React.ReactNode } = {}) {
                 ) : null}
               </div>
               <div className="plan-comparison">
-                {d.plans.map((plan) => (
+                {canSeePrices ? d.plans.map((plan) => (
                   <div key={plan.code}>
                     <h3>{plan.name}</h3>
                     <strong>
@@ -124,15 +108,9 @@ export function SettingsScreen({ tabs }: { tabs?: React.ReactNode } = {}) {
                     </strong>
                     <ul>{PLAN_FEATURES[plan.code].map((feature) => <li key={feature}>{feature}</li>)}</ul>
                   </div>
-                ))}
+                )) : <p className="report-note" role="status">Plans and prices: Not available for your role.</p>}
               </div>
             </div>
-            {d.accessActive && d.effectivePlan === "ESSENTIALS" && d.essentialsAdProvider !== "TIKTOK" && store.tiktokConnection?.status === "ACTIVE" ? (
-              <div className="report-toolbar">
-                <p>Select TikTok as your Purchase tracking destination. Campaign analytics remain a Pro feature.</p>
-                <button className="secondary-button" disabled={!canChangeTrackingDestination || busy} onClick={() => void chooseTikTokTracking()}>Use TikTok for Purchase tracking</button>
-              </div>
-            ) : null}
           </>
         ) : billing.loading ? (
           <p className="report-empty">Loading plan…</p>

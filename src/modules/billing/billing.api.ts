@@ -76,10 +76,3 @@ export function selectBillingPlan(storeId: string, plan: BillingPlanCode) {
     body: JSON.stringify({ plan }),
   });
 }
-
-export function selectEssentialsAdProvider(storeId: string, provider: BillingAdProvider) {
-  return storeApi<BillingState>(storeId, "/billing/ad-provider", {
-    method: "PATCH",
-    body: JSON.stringify({ provider }),
-  });
-}

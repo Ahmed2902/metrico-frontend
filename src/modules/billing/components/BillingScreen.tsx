@@ -12,9 +12,12 @@ import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { errorMessage } from "@/shared/lib/error-message";
+import { useCanViewMoney } from "@/shared/components/MoneyGate";
+import { RESTRICTED_TEXT } from "@/shared/lib/money-access";
 
 export function BillingScreen() {
   const { store } = useSession();
+  const canSeePrices = useCanViewMoney();
   const billing = useApiResource(
     store ? `billing-page:${store.id}` : null,
     () => getBillingState(store!.id, { fresh: true }),
@@ -134,8 +137,10 @@ export function BillingScreen() {
               </button>
             </div>
           </section>
+          {/* Prices and plan cards are money: a role that cannot see money gets the plain state, not a price. */}
+          {!canSeePrices ? <p className="mx-note" role="status" data-testid="plans-restricted">Plans and prices: {RESTRICTED_TEXT}. Ask an owner or admin about your plan.</p> : null}
           <div className="settings-grid">
-            {data.plans.map((plan) => (
+            {canSeePrices ? data.plans.map((plan) => (
               <section className="surface-card settings-card" key={plan.code}>
                 <h2>{plan.name}</h2>
                 <p>
@@ -143,7 +148,7 @@ export function BillingScreen() {
                 </p>
                 <ul>{PLAN_FEATURES[plan.code].map((feature) => <li key={feature}>{feature}</li>)}</ul>
               </section>
-            ))}
+            )) : null}
           </div>
 
         </>

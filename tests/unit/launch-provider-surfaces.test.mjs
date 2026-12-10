@@ -20,6 +20,7 @@ function renderSurface(file, exportName, googleAds) {
     __esModule: true,
     default: noop,
     openShopifyPlan: noop,
+    useCanViewMoney: () => true,
     PageHeader: noop,
     SourceBadge: noop,
     StatePanel: noop,
