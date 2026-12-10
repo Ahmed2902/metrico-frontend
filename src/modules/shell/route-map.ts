@@ -136,7 +136,7 @@ export const LEGACY_REDIRECTS: Record<string, string> = {
   "/app": "/app/overview",
   "/app/business-performance": "/app/money?tab=performance",
   "/app/activity": "/app/settings",
-  "/app/billing": "/app/settings",
+  "/app/billing": "/app/settings?tab=billing",
   "/app/developer/mcp": "/app/integrations?tab=ai",
   "/app/settings/inventory": "/app/products?tab=inventory",
   "/app/settings/data-quality": "/app/integrations",
