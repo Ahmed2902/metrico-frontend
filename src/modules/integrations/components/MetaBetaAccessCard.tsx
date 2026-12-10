@@ -4,7 +4,9 @@ import { useState, type FormEvent } from "react";
 
 import { useSession } from "@/modules/session/SessionProvider";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
+import { plainError } from "@/modules/connections/plain-error";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
+import { MetaIntegrationPanel, type MetaRequestStep } from "./MetaIntegrationPanel";
 import { useStoreResource } from "@/shared/hooks/useStoreResource";
 import {
   submitMetaBetaAccess,
@@ -81,6 +83,7 @@ export function MetaBetaAccessView({
   error,
   onSubmit,
   connectAction,
+  bare = false,
 }: {
   access: MetaBetaAccess;
   canManage: boolean;
@@ -89,6 +92,8 @@ export function MetaBetaAccessView({
   onSubmit: (input: { facebookId: string; consent: boolean }) => void;
   /** The existing Connect Meta button. It is rendered only once the backend allows it. */
   connectAction?: React.ReactNode;
+  /** Inside the Meta card the card header already names it, so the section title and the accept steps (shown at the connect step instead) are left out. */
+  bare?: boolean;
 }) {
   const [facebookId, setFacebookId] = useState("");
   const [consent, setConsent] = useState(false);
@@ -137,10 +142,12 @@ export function MetaBetaAccessView({
   );
 
   return (
-    <section aria-labelledby="meta-beta-title" data-testid="meta-beta-access">
-      <h3 id="meta-beta-title">
-        Meta Ads <StatusBadge status="Beta" tone="info" />
-      </h3>
+    <section aria-labelledby={bare ? undefined : "meta-beta-title"} aria-label={bare ? "Request Meta tester access" : undefined} data-testid="meta-beta-access">
+      {bare ? null : (
+        <h3 id="meta-beta-title">
+          Meta Ads <StatusBadge status="Beta" tone="info" />
+        </h3>
+      )}
 
       {status ? (
         <p role="status">
@@ -161,7 +168,7 @@ export function MetaBetaAccessView({
         </p>
       ) : null}
 
-      {accepted ? <AcceptInvitationSteps /> : null}
+      {accepted && !bare ? <AcceptInvitationSteps /> : null}
 
       {/* Connect is never hidden: Meta itself shows an error page to an account that was not invited. */}
       {connectAction}
@@ -182,8 +189,8 @@ export function MetaBetaAccessView({
   );
 }
 
-/** Mounted in IntegrationsScreen (AHM-138). The Meta panel is passed as `connectAction` and shown only when allowed. */
-export function MetaBetaAccessCard({ connectAction }: { connectAction?: React.ReactNode }) {
+/** Mounted in IntegrationsScreen (AHM-138). Loads the tester request and hands it to the Meta card as its first step. With the gate off there is no first step. */
+export function MetaBetaAccessCard() {
   const { store } = useSession();
   const canManage = store?.role === "OWNER" || store?.role === "ADMIN";
   const [version, setVersion] = useState(0);
@@ -198,24 +205,37 @@ export function MetaBetaAccessCard({ connectAction }: { connectAction?: React.Re
       await work();
       setVersion((value) => value + 1);
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : "Request failed");
+      setError(plainError(requestError, "Your request could not be sent."));
     } finally {
       setBusy(false);
     }
   }
 
   if (!store) return null;
-  if (resource.error) return <StatePanel tone="error" title="Beta access could not be loaded." description={resource.error} />;
-  if (!resource.data) return null;
-
-  return (
-    <MetaBetaAccessView
-      access={resource.data}
-      canManage={canManage}
-      busy={busy}
-      error={error}
-      onSubmit={(input) => void run(() => submitMetaBetaAccess(store.id, input))}
-      connectAction={connectAction}
-    />
-  );
+  if (!resource.data && !resource.error) return null;
+  const access = resource.data;
+  if (access?.mode === "self_serve") return <MetaIntegrationPanel />;
+  const status = access?.request?.status ?? null;
+  const request: MetaRequestStep = {
+    done: status === "ACCEPTED",
+    summary: status === "ACCEPTED" ? "Accepted" : null,
+    beforeConnect: status === "ACCEPTED" ? <AcceptInvitationSteps /> : undefined,
+    render: (connectAction) => access ? (
+      <MetaBetaAccessView
+        bare
+        access={access}
+        canManage={canManage}
+        busy={busy}
+        error={error}
+        onSubmit={(input) => void run(() => submitMetaBetaAccess(store.id, input))}
+        connectAction={connectAction}
+      />
+    ) : (
+      <>
+        <StatePanel tone="error" title="Beta access could not be loaded." description="Try again later, or contact support if it keeps happening. You can still connect Meta." />
+        {connectAction}
+      </>
+    ),
+  };
+  return <MetaIntegrationPanel request={request} />;
 }

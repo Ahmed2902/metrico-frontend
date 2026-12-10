@@ -4,29 +4,39 @@ Prepared for the current product. Ahmed set the current plans and prices on 2026
 
 ## Listing fields
 
+These match the live Partner form as Ahmed pasted it on 2026-12-10. Character limits are in brackets; every line below is within its limit.
+
 **App name:** Metrico
 
-**App card subtitle:** Connect product sales and ad spend to guide your next decision
+**App card subtitle** (51/62): Product margin, ad spend and stock in one workspace
 
-**App introduction:** See product sales, ad spend and stock together to decide what needs attention.
+**App introduction** (85/100): See product sales, ad spend and stock together. Know which ads to cut, scale or hold.
 
-**App details:** Metrico connects Shopify commerce with your advertising activity so you can investigate products, campaigns and stock in one workspace. Review product-to-ad relationships, storefront behavior and calculated recommendations before deciding what to change. The public release supports TikTok Ads. Both plans include campaign-level ad reporting for the ad channels you connect, stock and restock, and storefront tracking. Pro adds ad-level reads, creatives, product-to-ad mapping and cross-channel findings, with more team seats and recommendations. Recommendations are read-only; Metrico does not change your campaign budgets automatically. Provider features require authorized accounts and completed setup.
+**App details** (490/500): Metrico connects your Shopify orders, product costs and stock with ad spend from Meta Ads, TikTok Ads and Google Ads (Beta). See product margin, ad results and low stock in one workspace, with anything unknown shown as unknown instead of guessed. Metrico suggests which campaigns to cut, scale or hold and shows the calculation behind each suggestion. It never changes your campaigns or budgets. Each ad channel needs an authorized account. Meta Ads access is by invitation during the beta.
 
-**Features:**
+**Features** (max 80 each):
 
-1. Connect Shopify product sales, refunds and inventory with advertising activity.
-2. Investigate your campaigns in one workspace, and on Pro your ads, creatives and product-to-ad relationships.
-3. Review stock context alongside paid activity before changing your campaigns.
-4. Explore storefront sessions and purchase paths with the Metrico Pixel.
-5. Use calculated, read-only recommendations to prioritize your next review.
+1. Money statement and product margin, with unknown costs shown as unknown
+2. Cut, scale or hold suggestions for Meta, TikTok and Google Ads (Beta)
+3. Stock and restock planning, with warnings when ads send traffic to low stock
+4. Storefront visitor journeys and attribution from the Metrico pixel
+5. Read-only AI assistant access and Shopify purchases sent to TikTok and Meta
+
+**Integrations** (max 6): Meta Ads; TikTok Ads; Google Ads
 
 **Supported UI language:** English. Do not list languages unsupported by the complete merchant UI.
 
-**Suggested search terms:** product analytics; ad analytics; inventory analytics; attribution; conversion tracking. Select matching categories/tags from the actual form.
+**Search terms:** ad analytics; product profit; conversion tracking; inventory analytics; attribution. Select matching categories/tags from the actual form.
+
+**Title tag** (53/60): Metrico: Product Margin, Ad Spend and Stock Analytics
+
+**Meta description** (137/160): Connect Shopify orders, costs and stock with Meta, TikTok and Google Ads spend. See margin, ad decisions and restock timing in one place.
+
+Inside the app, keep these labels exactly: **Google Ads (Beta)** is always written with its Beta label, and Meta Ads is described as invitation-only tester access while the beta lasts. Do not write "Google Ads" without "(Beta)" in screenshots or the screencast.
 
 ## Integration and storefront requirements
 
-Shopify order/product/inventory access is required. Advertising integrations need authorized provider accounts and API permissions. The current submitted launch path is TikTok only. Keep Meta and Google Ads out of the submitted listing, screenshots, screencast and reviewer setup instructions until those provider flows are independently production-verified and enabled for review.
+Shopify order/product/inventory access is required. Advertising integrations need an authorized account for each channel and the provider's API permissions. The listing names Meta Ads, TikTok Ads and Google Ads (Beta). Meta Ads is a manual Tester beta today (an invited Meta tester account, no role-invitation writes by Metrico), and Google Ads is Beta, so describe both that way and see **Provider reviewer paths** below for how a reviewer gets access.
 
 Pixel features require a supported Shopify Online Store and the deployed extension. Set sales-channel requirements accordingly; do not imply verified headless or POS support. Purchase-conversion destinations need provider configuration and permitted buyer consent.
 
@@ -42,9 +52,39 @@ Essentials: the full product for one store. Money statement, stock and restock, 
 
 Pro: everything in Essentials, plus 10 team seats, 50 top recommendations, ad-level reads, creatives, ad exposure and Product × Ads, and cross-channel findings.
 
-Do not describe as working features in the listing copy: Bosta or any courier, Google Ads, payment gateways, or customer cohorts. Multi-provider features must not be advertised until each provider is live and reviewer-testable.
+**Plan features** (max 40 each; display names Essentials and Pro):
+
+Essentials (8):
+- Money statement and product margins
+- Cut, scale and hold ad decisions
+- Meta, TikTok and Google Ads (Beta)
+- Campaign spend, ROAS and break-even
+- Stock and restock planning
+- Storefront funnel and attribution
+- Purchases sent to TikTok and Meta
+- Read-only AI assistant access
+
+Pro (6):
+- Everything in Essentials
+- Ad-level and creative reports
+- Product × Ads mapping
+- Cross-channel findings
+- 50 top recommendations
+- 10 team seats
+
+Do not describe as working features in the listing copy: Bosta or any courier, payment gateways, or customer cohorts. Purchase sharing is named for TikTok and Meta only: Google Ads (Beta) purchase sharing is left out of the copy until it passes live testing.
 
 A Shopify-confirmed trial keeps the features of the plan the merchant picked; it does not upgrade an Essentials trial to Pro. (Only the internal pre-launch trial, with Shopify App Pricing off, grants Pro features for 14 days.) Shopify determines returning-store eligibility. No annual, usage-based, free-forever or additional per-order fee is part of this contract. Put prices in the designated pricing area, not introduction/features/screenshots.
+
+## Provider reviewer paths
+
+A reviewer needs a way to see each ad channel working, or a screencast that shows it.
+
+- **TikTok Ads:** connect with a TikTok test advertiser account. Demo data in Metrico covers TikTok only, so use it where a live account is not possible.
+- **Meta Ads (manual Tester beta):** Meta only lets accounts that were added as Testers sign in to the app. The reviewer needs a Meta test account added as a Tester, which Metrico does by hand after the reviewer sends their Facebook ID from Connections. If a Tester account cannot be arranged in time, review Meta from the screencast only and say so in the reviewer notes. Metrico does not add Testers or change roles in Meta itself.
+- **Google Ads (Beta):** connect with a Google Ads test account. If one is not available, review it from the screencast only and say so in the reviewer notes.
+
+Say in the reviewer instructions which channel to test with. TikTok is the one that works end to end with a test account and with demo data.
 
 ## Public links
 
@@ -61,6 +101,7 @@ Capture real shipped UI with sensitive details removed. Capture the Pro-only scr
 | `/app/overview` | See what needs your attention | Metrico overview with commerce and connected advertising activity |
 | `/app/intelligence/product-ads` | Connect products with paid activity | Product-to-ad analysis with commerce, ads and mapping status |
 | `/app/inventory` | Put stock beside campaign decisions | Product stock and observed sales context |
+| `/app/integrations` | Connect Meta, TikTok and Google Ads (Beta) | Connections with Shopify and the three ad channels, each with its status and Beta or Tester label |
 | `/app/ads/campaigns` | Investigate your campaigns | Campaign reporting for an authorized advertising account |
 | `/app/behavior/sessions` | Understand storefront sessions | Session Explorer with captured storefront events |
 | `/app/intelligence` | Review calculated recommendations | Read-only findings and their calculations |
@@ -73,7 +114,7 @@ Record a functional walkthrough in the linked test installation, separate from p
 
 1. “Metrico opens from Shopify Admin using your Shopify session. No separate password is needed.” Show installation and opening.
 2. “Plan & billing opens Shopify's hosted plans. Essentials is $34.99 and Pro is $49.99 every 30 days, and Pro adds ad-level reads, cross-channel findings, more seats and more recommendations. Shopify confirms trial eligibility.” Show decline recovery, approval and refresh.
-3. “Connections shows Shopify and your advertising account.” Show sync and reviewer-safe account selection.
+3. “Connections shows Shopify and your ad channels: Meta Ads (tester beta), TikTok Ads and Google Ads (Beta).” Show each card with its Beta or Tester label, then sync and reviewer-safe account selection on the channel the reviewer can test.
 4. “Home brings commerce and advertising together.” Show actual populated and unavailable states.
 5. “Product × Ads links products to paid activity. Ambiguous relationships stay visible.” Open a product relationship.
 6. “Inventory adds stock context to the decision.” Open inventory and a related finding.

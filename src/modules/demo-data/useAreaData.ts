@@ -9,7 +9,7 @@ import { AREA_SOURCES, LIVE_AREAS, clientForArea, isDemoArea } from "./sources";
 import type { ApiResult, AreaKey, DemoClient, Scenario } from "./types";
 
 /** The one hook screens use to load an area's data. Source (demo or live) is decided per area in sources.ts. */
-export function useAreaData<T>(area: AreaKey, load: (client: DemoClient, range: { from: string; to: string }, comparison: { from: string; to: string } | null) => Promise<ApiResult<T>>) {
+export function useAreaData<T>(area: AreaKey, load: (client: DemoClient, range: { from: string; to: string }, comparison: { from: string; to: string } | null) => Promise<ApiResult<T>>, extraKey = "") {
   const { store } = useSession();
   const { filters, timeZone } = useSharedFilters();
   const [scenario, setScenario] = useDemoScenario(store?.id);
@@ -17,7 +17,7 @@ export function useAreaData<T>(area: AreaKey, load: (client: DemoClient, range: 
   const wantLive = source === "live" && LIVE_AREAS.has(area);
   const [state, setState] = useState<{ data: ApiResult<T> | null; error: string | null; key: string }>({ data: null, error: null, key: "" });
   const today = useMemo(() => storeToday(timeZone), [timeZone]);
-  const requestKey = `${area}|${wantLive ? "live" : scenario}|${filters.from}|${filters.to}|${filters.comparison?.from ?? ""}|${filters.comparison?.to ?? ""}|${today}`;
+  const requestKey = `${area}|${wantLive ? "live" : scenario}|${filters.from}|${filters.to}|${filters.comparison?.from ?? ""}|${filters.comparison?.to ?? ""}|${today}|${extraKey}`;
   // Real data for an area that has no real source yet: nothing is loaded, and sample data is never served in its place.
   const noRealSource = source === "live" && !LIVE_AREAS.has(area);
   const demo = !wantLive && !noRealSource && isDemoArea(area);

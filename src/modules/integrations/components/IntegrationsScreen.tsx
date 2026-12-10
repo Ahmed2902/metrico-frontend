@@ -19,7 +19,6 @@ import { relativeTime } from "@/shared/lib/format";
 // Meta stays behind the temporary manual beta gate (AHM-138): the request card is always shown, and
 // Connect Meta is always shown; Meta itself rejects accounts that were not invited as testers.
 import { MetaBetaAccessCard } from "./MetaBetaAccessCard";
-import { MetaIntegrationPanel } from "./MetaIntegrationPanel";
 import { ShopifySyncCard } from "./ShopifySyncCard";
 import { MerchantAction } from "./TrackingWorkspace";
 import styles from "../tracking-workspace.module.css";
@@ -337,9 +336,7 @@ export function IntegrationsScreen({
           )
         ) : null}
         {store && connected ? (
-          <section className={styles.card} key={`meta:${store.id}`}>
-            <MetaBetaAccessCard connectAction={<MetaIntegrationPanel />} />
-          </section>
+          <MetaBetaAccessCard key={`meta:${store.id}`} />
         ) : null}
         {extra}
       </div>

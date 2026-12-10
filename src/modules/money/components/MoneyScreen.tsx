@@ -1,5 +1,8 @@
 "use client";
 
+import { CostPerOrderLine } from "@/modules/business-performance/components/CostPerOrder";
+import { RevenueBasisControl } from "./RevenueBasisControl";
+import { useMoneyBasis } from "../useMoneyBasis";
 import { MoneyScreenGate } from "@/shared/components/MoneyGate";
 import { guardMoney } from "@/shared/lib/money-access";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
@@ -135,10 +138,11 @@ function MoneyScreenBody() {
   const { filters, timeZone } = useSharedFilters();
   const { store } = useSession();
   const tab = (TABS as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as (typeof TABS)[number]) : "inout";
-  const money = useAreaData<MoneyData>("money", (c, r) => c.money(r));
+  const [basis, setBasis] = useMoneyBasis();
+  const money = useAreaData<MoneyData>("money", (c, r) => c.money(r, { basis }), basis);
   const [granularity, setGranularity] = useState<Granularity | null>(null);
   const effective: Granularity = granularity ?? (filters.days <= 14 ? "day" : filters.days <= 92 ? "week" : "month");
-  const table = useAreaData<MoneyRow[]>("money", (c, r) => c.moneyTable(r, effective));
+  const table = useAreaData<MoneyRow[]>("money", (c, r) => c.moneyTable(r, effective, { basis }), basis);
   const setTab = (id: string) => {
     const next = new URLSearchParams(params.toString());
     if (id === "inout") next.delete("tab"); else next.set("tab", id);
@@ -159,8 +163,9 @@ function MoneyScreenBody() {
               id: "inout", label: "Money in and out",
               content: (
                 <div className="mx-stack">
+                  {data.revenueBasis ? <RevenueBasisControl info={data.revenueBasis} value={basis} onChange={setBasis} format={egp} /> : null}
                   <div className="mx-grid">
-                    <KpiTile label="Net revenue" spark={data.expectedByDay.map((d) => d.amount)} sparkColor="var(--mx-chart-1)" state={data.revenue} format={egp} hint={bosta ? "Delivered orders only" : "Delivery assumed: no courier connected"} />
+                    <KpiTile label="Net revenue" spark={data.expectedByDay.map((d) => d.amount)} sparkColor="var(--mx-chart-1)" state={data.revenue} format={egp} hint={data.revenueBasis?.applied === "ORDER_PLACED" ? "Counted on the day the order was placed" : bosta ? "Delivered orders only" : "Delivery assumed: no courier connected"} />
                     <KpiTile label="Net profit" state={data.netProfit} format={egp} hint="After every cost below" />
                     <KpiTile label="Cost coverage" state={data.costCoverage} format={pct} hint="Share of orders where every product has a known cost" />
                     {"value" in data.shippingProfitLoss && data.shippingProfitLoss.value !== 0
@@ -171,6 +176,7 @@ function MoneyScreenBody() {
                     <GrossSplit steps={data.waterfall} />
                   </Card>
                   <Card title="From gross sales to net profit" padded={false}><Waterfall steps={data.waterfall} /></Card>
+                  <CostPerOrderLine />
                   {data.live && store ? <LiveMoneyChannels key={store.id} storeId={store.id} /> : null}
                   {data.live ? (
                     <Card title="What this statement could not work out">
@@ -228,7 +234,7 @@ function MoneyScreenBody() {
                       dates={data.expectedByDay.map((d) => d.date)}
                       labels={data.expectedByDay.map((d) => formatStoreDate(d.date, timeZone, { month: "short", day: "numeric" }))}
                       longLabels={data.expectedByDay.map((d) => formatStoreDate(d.date, timeZone, { weekday: "short", month: "short", day: "numeric" }))}
-                      metrics={[{ key: "expected", label: "Expected revenue", color: "var(--mx-chart-1)", values: data.expectedByDay.map((d) => d.amount), format: egp, note: bosta ? "Courier-confirmed where delivered" : "Net revenue per order date, delivery assumed" }]}
+                      metrics={[{ key: "expected", label: "Expected revenue", color: "var(--mx-chart-1)", values: data.expectedByDay.map((d) => d.amount), format: egp, note: data.revenueBasis?.applied === "ORDER_PLACED" ? "Counted on the day the order was placed" : bosta ? "Courier-confirmed where delivered" : "Net revenue per order date, delivery assumed" }]}
                     />
                     <p className="mx-visually-hidden">{`Net revenue expected per order date from ${formatStoreDate(filters.from, timeZone)} to ${formatStoreDate(filters.to, timeZone)}.`}</p>
                   </Card>

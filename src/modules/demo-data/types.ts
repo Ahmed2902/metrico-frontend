@@ -1,8 +1,10 @@
+import type { CostPerOrderResponse } from "@/modules/business-performance/cost-per-order.api";
 /* Typed, API-shaped demo responses (AHM-154). Every screen reads these through DemoClient,
    the same interface the real API client will implement. Fields that can be unknown,
    estimated, assumed or courier-confirmed use the design-system ValueState. */
 import type { ValueSource, ValueState } from "@/shared/design-system/value-state";
 import type { SyncHealth } from "@/modules/business-performance/business-performance.api";
+import type { RevenueBasisInfo, RevenueBasisKey } from "@/modules/business-performance/money-statement.api";
 
 export type Scenario = "no-courier" | "bosta";
 export const SCENARIOS: { id: Scenario; label: string; description: string }[] = [
@@ -209,7 +211,12 @@ export type MoneyData = {
   refusedOrdersMessage?: string;
   /** Live data has no revenue-by-state or expected-revenue series yet. */
   live?: boolean;
+  /** When revenue counts, and what that leaves waiting. Both live and demo data say it. */
+  revenueBasis?: RevenueBasisInfo & { orderDate: string };
 };
+/** The two ways to count revenue that can be asked for today. */
+export type MoneyBasisChoice = Exclude<RevenueBasisKey, "CASH_PAID_OUT">;
+export type MoneyReadOptions = { basis?: MoneyBasisChoice };
 export type ShopifyStatus = "unfulfilled" | "fulfilled" | "partially fulfilled" | "cancelled" | "refunded";
 export type OrderListRow = {
   id: string; date: string; total: number; status: ShopifyStatus; payment: string; region: string; source: string;
@@ -298,8 +305,10 @@ export interface DemoClient {
   products(range: Range): Promise<ApiResult<ProductsData>>;
   productDetail(id: string, range: Range): Promise<ApiResult<ProductDetailData | null>>;
   customers(range: Range): Promise<ApiResult<CustomersData>>;
-  money(range: Range): Promise<ApiResult<MoneyData>>;
-  moneyTable(range: Range, granularity: Granularity): Promise<ApiResult<MoneyRow[]>>;
+  money(range: Range, options?: MoneyReadOptions): Promise<ApiResult<MoneyData>>;
+  moneyTable(range: Range, granularity: Granularity, options?: MoneyReadOptions): Promise<ApiResult<MoneyRow[]>>;
+  /** Cost per delivered order. The comparison is the previous period of the same length, worked out by whoever answers. */
+  costPerOrder(range: Range, compare: boolean): Promise<ApiResult<CostPerOrderResponse>>;
   orders(range: Range): Promise<ApiResult<OrdersData>>;
   ordersList(range: Range): Promise<ApiResult<OrderListRow[]>>;
   orderDetail(id: string): Promise<ApiResult<OrderDetailData | null>>;

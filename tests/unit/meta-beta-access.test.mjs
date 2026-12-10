@@ -20,6 +20,8 @@ const { MetaBetaAccessView } = load('src/modules/integrations/components/MetaBet
   '@/shared/components/ui/StatusBadge': { StatusBadge: ({ status }) => React.createElement('span', {}, status) },
   '@/shared/hooks/useStoreResource': { useStoreResource: () => ({}) },
   '../meta-beta-access.api': {},
+  '@/modules/connections/plain-error': { plainError: (_e, fallback) => fallback },
+  './MetaIntegrationPanel': { MetaIntegrationPanel: () => null },
 });
 
 const connect = React.createElement('button', {}, 'Connect Meta');

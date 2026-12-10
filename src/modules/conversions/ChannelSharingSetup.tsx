@@ -18,9 +18,10 @@ export function ChannelSharingSetup({ provider, onChange }: { provider: AdProvid
   const { store } = useSession();
   const canManage = store?.role === "OWNER" || store?.role === "ADMIN";
   const billing = useApiResource(store ? `billing:${store.id}` : null, () => getBillingState(store!.id));
-  const allowed = provider === "TIKTOK" && billing.data?.accessActive === true &&
+  const allowed = (provider === "TIKTOK" || provider === "META") && billing.data?.accessActive === true &&
     (billing.data.entitlements.serverSideConversions === "ALL_CONFIGURED_PROVIDERS" || billing.data.essentialsAdProvider === provider);
-  const destinations = useApiResource(store && allowed ? `conversion-destinations:${store.id}` : null, () => getConversionDestinations(store!.id));
+  // TikTok keeps its original cache key so the TikTok panel and this setup share one read.
+  const destinations = useApiResource(store && allowed ? `conversion-destinations:${store.id}${provider === "TIKTOK" ? "" : `:${provider}`}` : null, () => getConversionDestinations(store!.id, [provider]));
   const options = useApiResource(store && allowed && canManage ? `conversion-setup:${store.id}:${provider}` : null, () => getManagedConversionOptions(store!.id, provider));
   const [selection, setSelection] = useState("");
   const [changing, setChanging] = useState(false);
@@ -78,7 +79,7 @@ export function ChannelSharingSetup({ provider, onChange }: { provider: AdProvid
       await openProviderAuthorization(() => provider === "GOOGLE_ADS" ? beginGoogleAdsInstall(store.id) : beginMetaPurchaseSharingPermission(store.id));
     });
   }
-  if (!store || provider !== "TIKTOK") return null;
+  if (!store || (provider !== "TIKTOK" && provider !== "META")) return null;
   if (billing.loading) return <p className={styles.muted}>Checking event-sharing access…</p>;
   if (billing.error) return <StatePanel tone="error" title="We couldn’t check your plan." description={billing.error} action={<button className="secondary-button" onClick={() => void billing.reload()}>Try again</button>} />;
   if (!allowed) return <StatePanel title="Event sharing needs an active plan with this channel." action={<Link href="/app/billing" className="secondary-button">Review plan</Link>} />;
@@ -93,7 +94,7 @@ export function ChannelSharingSetup({ provider, onChange }: { provider: AdProvid
       <p><strong>{destination.displayName || `${name} pixel`}</strong> · {mode === "LIVE" ? "Live sharing enabled" : mode === "SHADOW" ? "Preview only" : "Sharing paused"}</p>
       <div className={styles.actions}><button className="secondary-button" disabled={busy} onClick={() => { setChanging(true); setSelection(""); }}>Change pixel</button><button className="secondary-button" disabled={busy} onClick={() => void disconnectPixel(destination)}>Disconnect pixel</button><Link href="/app/events" className="text-action">View events →</Link></div>
       {mode !== "LIVE" ? <MerchantAction title="Check other tracking apps before enabling sharing" steps={[
-        "In Shopify, review Apps and sales channels for TikTok or other tracking apps.",
+        `In Shopify, review Apps and sales channels for ${name} or other tracking apps.`,
         `If another integration sends the same events to this ${name} pixel, turn off that overlapping sharing first. You can keep its reporting connection.`,
         "Confirm below, then enable Metrico event sharing.",
       ]} after="Metrico can send eligible purchases and supported storefront events. Your pixel’s Events Manager may take time to update.">

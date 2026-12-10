@@ -31,10 +31,10 @@ Current-velocity days cover is observed runway evidence, **not a forecast**. Met
 ## Public provider status
 
 - **Shopify — available.** Catalog, variants, inventory, locations, orders, refunds and operating history are merchant-facing product surfaces.
-- **Meta Ads — available/beta while real-store validation is ongoing.** OAuth, account selection, hierarchy, insights, catalogs, mappings, tracking setup and analytical surfaces exist. Wording should reflect operational maturity rather than pretend the provider is disconnected or unimplemented.
+- **Meta Ads — tester beta (invitation only).** OAuth, account selection, hierarchy, insights, catalogs, mappings, tracking setup and analytical surfaces exist. Access is a manual Tester beta: a merchant sends their Facebook ID from Connections, Metrico adds them by hand, and Meta sends its own invitation. Metrico makes no role-invitation writes in Meta. Name it in the App Store listing as Meta Ads and say it is by invitation during the beta.
 - **Metrico Pixel — beta until production extension + real-store journey validation passes.** Installation/status, behavioral analytics, sessions, journeys, attribution and operational-health UI exist; public wording must not imply causal measurement.
-- **TikTok Ads — integration foundation/beta where developer access is enabled.** OAuth/configuration/sync/monitor flows exist, but additional-provider identity/mapping expansion remains after the Shopify + Meta + Pixel V1 proof gate.
-- **Google Ads — supported reporting and server-side conversion integration.** Merchant Google Ads OAuth is separate from merchant authentication. Verify real account permissions, reporting sync and conversion-action setup before claiming operational validation.
+- **TikTok Ads — available.** OAuth, account selection, sync, monitor and purchase-event sharing flows exist, and it is the channel that works end to end with a test advertiser account and with demo data. Name it in the App Store listing as TikTok Ads.
+- **Google Ads (Beta) — reporting beta.** Merchant Google Ads OAuth is separate from merchant authentication. In the app and in the listing it is always written **Google Ads (Beta)**. Verify real account permissions and reporting sync before claiming operational validation.
 
 ## Recommendation truth
 
