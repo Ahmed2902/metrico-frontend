@@ -139,3 +139,23 @@ test('the Billing tab: price from the plans the server sent, status in words, an
   assert.deepEqual(m.whatProAdds({ effectivePlan: 'PRO', plans, entitlements: { productAds: true, crossChannelIntelligence: true, recommendationLimit: 50 } }), []);
   assert.deepEqual(m.whatProAdds({ effectivePlan: 'ESSENTIALS', plans: [plans[0]], entitlements: ent }), []);
 });
+
+test('the workspace billing notice: quiet when all is well, loud when access is lost, and a trial is mentioned only in its last 3 days', () => {
+  const m = load('src/modules/billing/billing-tab.model.ts', {});
+  const NOW = Date.parse('2026-12-10T12:00:00Z');
+  const day = (n) => new Date(NOW + n * 86_400_000).toISOString();
+  const base = { status: 'ACTIVE', accessActive: true, trial: { active: false, endsAt: day(-30) }, currentPeriodEndsAt: day(10), cancelAtEndOfCycle: false };
+  assert.equal(m.billingNotice(base, NOW), null);
+  assert.equal(m.billingNotice({ ...base, trial: { active: true, endsAt: day(10) } }, NOW), null);
+  assert.equal(m.billingNotice({ ...base, trial: { active: true, endsAt: day(2) } }, NOW).tone, 'info');
+  assert.equal(m.billingNotice({ ...base, trial: { active: true, endsAt: 'not a date' } }, NOW), null);
+  const due = m.billingNotice({ ...base, status: 'PAST_DUE' }, NOW);
+  assert.equal(due.tone, 'warning');
+  assert.match(due.text, /could not collect/);
+  const ending = m.billingNotice({ ...base, cancelAtEndOfCycle: true }, NOW);
+  assert.equal(ending.label, 'Ending');
+  const lost = m.billingNotice({ ...base, accessActive: false, status: 'CANCELED' }, NOW);
+  assert.equal(lost.tone, 'danger');
+  assert.match(lost.text, /not active/);
+  assert.equal(m.billingNotice({ ...base, accessActive: false, status: 'EXPIRED' }, NOW).label, 'Expired');
+});

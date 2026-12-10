@@ -33,3 +33,16 @@ export function whatProAdds(b: Pick<BillingState, "effectivePlan" | "plans" | "e
   if (pro.recommendationLimit > b.entitlements.recommendationLimit) out.push(`Top recommendations: ${pro.recommendationLimit} instead of ${b.entitlements.recommendationLimit}`);
   return out;
 }
+
+const TRIAL_NOTICE_DAYS = 3;
+
+/** What to say app-wide about the subscription, if anything: not active, payment due, ending, or a trial that is nearly over. Null when all is well, or while it is not known. */
+export function billingNotice(b: Pick<BillingState, "status" | "accessActive" | "trial" | "currentPeriodEndsAt" | "cancelAtEndOfCycle">, now: number): { tone: "warning" | "danger" | "info"; label: string; text: string } | null {
+  const line = statusLine(b);
+  if (line.tone === "success") return null;
+  if (line.label === "Trial") {
+    const ends = Date.parse(b.trial.endsAt);
+    if (!Number.isFinite(ends) || ends - now > TRIAL_NOTICE_DAYS * 86_400_000) return null;
+  }
+  return { tone: line.tone as "warning" | "danger" | "info", label: line.label, text: line.text };
+}
