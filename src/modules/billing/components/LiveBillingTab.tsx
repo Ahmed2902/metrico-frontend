@@ -9,7 +9,7 @@ import { openShopifyPlan } from "@/modules/shopify/shopify-app";
 import { getTeam, type Team } from "@/modules/team/team.api";
 import { seatsDetail, seatsText } from "@/modules/team/team.model";
 import { getBillingPortal, getBillingState, type BillingState } from "../billing.api";
-import { currentPlan, statusLine, whatProAdds } from "../billing-tab.model";
+import { currentPlan, statusLine, usd, whatProAdds } from "../billing-tab.model";
 import { PLAN_FEATURES } from "../plan-content";
 
 /* The store's real plan: what it is, what it costs (from the plans the server sends), where the subscription stands, what it includes, seats used and what the other plan adds.
@@ -56,6 +56,19 @@ export function BillingView({ state: b, seats, seatsError = null, busy = false, 
         {message ? <p role="status" className="mx-note" style={{ margin: 0 }}>{message}</p> : null}
         {problem ? <p role="alert" className="mx-form-errors" style={{ margin: 0 }}>{problem}</p> : null}
       </Card>
+      {b.plans.length ? (
+        <Card title="Plans">
+          <ul className="mx-plain" data-testid="billing-plans">
+            {b.plans.map((p) => (
+              <li key={p.code} data-plan={p.code}>
+                <strong>{p.name}</strong> {p.code === plan.code ? <Badge tone="info">Current plan</Badge> : null}
+                <span style={{ display: "block" }}>{usd(p.monthlyUsd)} every 30 days</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mx-note" style={{ margin: 0 }}>Prices are what Shopify charges. A trial, if you are eligible, is confirmed by Shopify.</p>
+        </Card>
+      ) : null}
       <Card title="What your plan includes">
         <ul className="mx-plain" data-testid="billing-includes">{PLAN_FEATURES[plan.code].map((f) => <li key={f}>{f}</li>)}</ul>
         {adds.length ? (
