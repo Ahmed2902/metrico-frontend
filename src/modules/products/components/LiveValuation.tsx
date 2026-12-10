@@ -94,7 +94,7 @@ function Body({ data, page, setPage, onOpen, hasFilter }: { data: Valuation; pag
 
       <section aria-label="Slow-moving stock" style={{ padding: "0 var(--mx-space-3)" }} data-testid="valuation-slow">
         <h3 className="mx-section-title" style={{ margin: 0 }}>Slow-moving stock</h3>
-        <p className="mx-note" style={{ margin: 0 }}>{slowRule(s.days)} The number of days is a store setting, under lead time and supplier.</p>
+        <p className="mx-note" style={{ margin: 0 }}>{slowRule(s.days)} {s.days} days is the store default.</p>
         <dl className="mx-finding-meta">
           <div><dt>Slow-moving value</dt><dd data-testid="slow-value">{money(s.value, cur)}{s.shareOfValue !== null ? <span className="mx-note"> · {percent(s.shareOfValue)} of stock value</span> : null}</dd></div>
           <div><dt>Slow-moving units</dt><dd>{units(s.units)}</dd></div>
