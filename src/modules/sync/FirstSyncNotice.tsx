@@ -59,9 +59,9 @@ export function FirstSyncNotice() {
         <span>Shopify import</span>
         <strong>{notice.title}</strong>
         <p className="mx-note" style={{ margin: 0 }}>{notice.detail}</p>
-        {failed ? <p className="mx-note" style={{ margin: 0 }} role="alert" data-testid="first-sync-retry-failed">Metrico could not start that. Try again in a minute, or contact support.</p> : null}
+        {failed ? <p className="mx-note" style={{ margin: 0 }} role="alert" data-testid="first-sync-retry-failed">Metrico could not start that. Wait a minute and retry, or contact support.</p> : null}
       </div>
-      {canRetry ? <button className="secondary-button" type="button" disabled={busy} onClick={() => void retry()}>{busy ? "Starting…" : "Try again"}</button> : null}
+      {canRetry ? <button className="secondary-button" type="button" disabled={busy} onClick={() => void retry()}>{busy ? "Starting…" : notice.kind === "history-missing" ? "Import past orders" : "Retry import"}</button> : null}
       {needsHelp ? <a className="secondary-button" href={help} data-testid="first-sync-support">Contact support</a> : null}
     </div>
   );

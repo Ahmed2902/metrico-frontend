@@ -42,11 +42,11 @@ test("an import running over half an hour says it is slow and offers a retry and
   const n = page.getByTestId("first-sync-notice");
   await expect(n).toHaveAttribute("data-kind", "slow");
   await expect(n).toContainText("taking longer than usual");
-  await expect(n.getByRole("button", { name: "Try again" })).toBeVisible();
+  await expect(n.getByRole("button", { name: "Retry import" })).toBeVisible();
   await expect(page.getByTestId("first-sync-support")).toBeVisible();
 });
 
-test("a failed import says so without the raw error, and Try again starts it and reloads the status", async ({ page }) => {
+test("a failed import says so without the raw error, and Retry import starts it and reloads the status", async ({ page }) => {
   let state = "FAILED";
   const posts: string[] = [];
   await open(page, () => ({ json: status({ orderHistory: run(state, state === "FAILED" ? { finishedAt: minutesAgo(1), lastError: "ECONNRESET shopify.bulk.poll 500" } : {}) }, { lastSyncedAt: minutesAgo(10) }) }), {
@@ -57,7 +57,7 @@ test("a failed import says so without the raw error, and Try again starts it and
   await expect(n).toContainText("did not finish importing");
   await expect(n).not.toContainText("ECONNRESET");
   await expect(page.getByTestId("first-sync-support")).toBeVisible();
-  await n.getByRole("button", { name: "Try again" }).click();
+  await n.getByRole("button", { name: "Retry import" }).click();
   await expect.poll(() => posts.length).toBe(1);
   await expect(n).toHaveAttribute("data-kind", "importing");
 });
@@ -66,7 +66,7 @@ test("a retry the server refuses says so in plain words and keeps the support li
   await open(page, { json: status({ orderHistory: run("FAILED", { finishedAt: minutesAgo(1) }) }, { lastSyncedAt: minutesAgo(10) }) }, {
     [`POST ${scope}/integrations/shopify/orders/backfill`]: { status: 500, json: { message: "boom", code: "INTERNAL" } },
   });
-  await page.getByRole("button", { name: "Try again" }).click();
+  await page.getByRole("button", { name: "Retry import" }).click();
   await expect(page.getByTestId("first-sync-retry-failed")).toContainText("could not start that");
   await expect(page.getByTestId("first-sync-notice")).not.toContainText("boom");
   await expect(page.getByTestId("first-sync-support")).toBeVisible();
@@ -78,10 +78,10 @@ test("without a configured support address the support link is the Contact page"
   expect(href === "/contact" || href?.startsWith("mailto:")).toBe(true);
 });
 
-test("a viewer sees what is happening but no Try again button", async ({ page }) => {
+test("a viewer sees what is happening but no Retry import button", async ({ page }) => {
   await open(page, { json: status({ orderHistory: run("FAILED", { finishedAt: minutesAgo(1) }) }, { lastSyncedAt: minutesAgo(10) }) }, {}, { role: "VIEWER" });
   await expect(page.getByTestId("first-sync-notice")).toContainText("did not finish importing");
-  await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Retry import" })).toHaveCount(0);
   await expect(page.getByTestId("first-sync-support")).toBeVisible();
 });
 

@@ -10,7 +10,7 @@ export type FirstSyncNotice = {
   kind: FirstSyncKind;
   title: string;
   detail: string;
-  /** What the Try again button starts, if the person may press it. */
+  /** What the retry button starts, if the person may press it. */
   retry: "catalog" | "history" | null;
   /** The import is still going, so the page keeps asking. */
   working: boolean;
@@ -27,19 +27,19 @@ export function firstSyncNotice(status: ShopifyStatus | null, now: number): Firs
   const state = h?.status.toUpperCase() ?? null;
 
   if (state === "SUCCEEDED") return null;
-  if (state === "FAILED") return { kind: "failed", title: "Your past orders did not finish importing", detail: "Metrico could not finish reading them. Totals on these screens are partial until it works. Try again, and contact support if it fails again.", retry: "history", working: false };
-  if (state === "PARTIAL") return { kind: "partial", title: "Some of your past orders could not be imported", detail: "Totals on these screens leave those orders out. Try again, and contact support if it keeps happening.", retry: "history", working: false };
+  if (state === "FAILED") return { kind: "failed", title: "Your past orders did not finish importing", detail: "Metrico could not finish reading them. Totals on these screens are partial until it works. Retry the import, and contact support if it fails again.", retry: "history", working: false };
+  if (state === "PARTIAL") return { kind: "partial", title: "Some of your past orders could not be imported", detail: "Totals on these screens leave those orders out. Retry the import, and contact support if it keeps happening.", retry: "history", working: false };
 
   if (state === "RUNNING") {
     const started = ms(h?.startedAt);
-    if (started !== null && now - started > SLOW_AFTER_MS) return { kind: "slow", title: "Importing your past orders is taking longer than usual", detail: "It has been running for over half an hour. You can leave it running. If it does not finish, try again or contact support.", retry: "history", working: true };
+    if (started !== null && now - started > SLOW_AFTER_MS) return { kind: "slow", title: "Importing your past orders is taking longer than usual", detail: "It has been running for over half an hour. You can leave it running. If it does not finish, retry it or contact support.", retry: "history", working: true };
     const n = status.counts?.orders ?? 0;
     return { kind: "importing", title: "Importing your past orders", detail: `${n > 0 ? `${orders(n)} so far. ` : ""}Totals on these screens are partial until this finishes.`, retry: null, working: true };
   }
 
   if (!c.lastSyncedAt) {
     const installed = ms(c.installedAt);
-    if (installed !== null && now - installed > SLOW_AFTER_MS) return { kind: "slow", title: "Reading your store is taking longer than usual", detail: "Metrico has not finished its first read of your products and orders. Try again, or contact support if it stays like this.", retry: "catalog", working: true };
+    if (installed !== null && now - installed > SLOW_AFTER_MS) return { kind: "slow", title: "Reading your store is taking longer than usual", detail: "Metrico has not finished its first read of your products and orders. Retry it, or contact support if it stays like this.", retry: "catalog", working: true };
     return { kind: "starting", title: "Metrico is reading your Shopify store", detail: "This usually takes a few minutes. These screens stay empty or partial until it finishes.", retry: null, working: true };
   }
 
