@@ -121,6 +121,8 @@ test("the slow-moving threshold shown is the store's own number of days, not a f
   await open(page, { [`GET ${scope}/inventory/valuation`]: { json: response(ITEMS, { slowMoving: slow({ days: 120 }), slowMovingDays: 120 }) } });
   await expect(page.getByTestId("valuation-slow")).toContainText("More than 120 days of cover, or no sales in 28 days.");
   await expect(page.getByTestId("valuation-slow")).not.toContainText("More than 90 days");
+  await expect(page.getByTestId("valuation-slow")).toContainText("120 days is the store default.");
+  await expect(page.getByTestId("valuation-slow")).not.toContainText("under lead time and supplier");
 });
 
 test("a failed load shows the server's message with a retry", async ({ page }) => {
