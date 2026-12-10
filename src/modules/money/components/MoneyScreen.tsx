@@ -6,7 +6,7 @@ import { useMoneyBasis } from "../useMoneyBasis";
 import { MoneyScreenGate } from "@/shared/components/MoneyGate";
 import { guardMoney } from "@/shared/lib/money-access";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Badge, BarList, Card, DsPageHeader, EmptyState, KpiTile, PerformanceChart, SourceLabel, StackedBar, Tabs, Value } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
@@ -140,6 +140,8 @@ function MoneyScreenBody() {
   const tab = (TABS as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as (typeof TABS)[number]) : "inout";
   const [basis, setBasis] = useMoneyBasis();
   const money = useAreaData<MoneyData>("money", (c, r) => c.money(r, { basis }), basis);
+  // A saved Paid out that this server does not offer (it refuses it) must not leave Money stuck on an error: go back to Ordered.
+  useEffect(() => { if (money.error && basis === "CASH_PAID_OUT") setBasis("ORDER_PLACED"); }, [money.error, basis, setBasis]);
   const [granularity, setGranularity] = useState<Granularity | null>(null);
   const effective: Granularity = granularity ?? (filters.days <= 14 ? "day" : filters.days <= 92 ? "week" : "month");
   const table = useAreaData<MoneyRow[]>("money", (c, r) => c.moneyTable(r, effective, { basis }), basis);
@@ -165,7 +167,7 @@ function MoneyScreenBody() {
                 <div className="mx-stack">
                   {data.revenueBasis ? <RevenueBasisControl info={data.revenueBasis} value={basis} onChange={setBasis} format={egp} /> : null}
                   <div className="mx-grid">
-                    <KpiTile label="Net revenue" spark={data.expectedByDay.map((d) => d.amount)} sparkColor="var(--mx-chart-1)" state={data.revenue} format={egp} hint={data.revenueBasis?.applied === "ORDER_PLACED" ? "Counted on the day the order was placed" : bosta ? "Delivered orders only" : "Delivery assumed: no courier connected"} />
+                    <KpiTile label="Net revenue" spark={data.expectedByDay.map((d) => d.amount)} sparkColor="var(--mx-chart-1)" state={data.revenue} format={egp} hint={data.revenueBasis?.applied === "ORDER_PLACED" ? "Counted on the day the order was placed" : data.revenueBasis?.applied === "CASH_PAID_OUT" ? "Delivered orders, counted when their money is assumed paid out" : bosta ? "Delivered orders only" : "Delivery assumed: no courier connected"} />
                     <KpiTile label="Net profit" state={data.netProfit} format={egp} hint="After every cost below" />
                     <KpiTile label="Cost coverage" state={data.costCoverage} format={pct} hint="Share of orders where every product has a known cost" />
                     {"value" in data.shippingProfitLoss && data.shippingProfitLoss.value !== 0
@@ -234,7 +236,7 @@ function MoneyScreenBody() {
                       dates={data.expectedByDay.map((d) => d.date)}
                       labels={data.expectedByDay.map((d) => formatStoreDate(d.date, timeZone, { month: "short", day: "numeric" }))}
                       longLabels={data.expectedByDay.map((d) => formatStoreDate(d.date, timeZone, { weekday: "short", month: "short", day: "numeric" }))}
-                      metrics={[{ key: "expected", label: "Expected revenue", color: "var(--mx-chart-1)", values: data.expectedByDay.map((d) => d.amount), format: egp, note: data.revenueBasis?.applied === "ORDER_PLACED" ? "Counted on the day the order was placed" : bosta ? "Courier-confirmed where delivered" : "Net revenue per order date, delivery assumed" }]}
+                      metrics={[{ key: "expected", label: "Expected revenue", color: "var(--mx-chart-1)", values: data.expectedByDay.map((d) => d.amount), format: egp, note: data.revenueBasis?.applied === "ORDER_PLACED" ? "Counted on the day the order was placed" : data.revenueBasis?.applied === "CASH_PAID_OUT" ? "Counted when the money is assumed paid out" : bosta ? "Courier-confirmed where delivered" : "Net revenue per order date, delivery assumed" }]}
                     />
                     <p className="mx-visually-hidden">{`Net revenue expected per order date from ${formatStoreDate(filters.from, timeZone)} to ${formatStoreDate(filters.to, timeZone)}.`}</p>
                   </Card>

@@ -5,21 +5,24 @@ import { money, scope } from "./helpers/home-live-fixture";
 
 const ORDERED_TEXT = "Orders are dated by the day they were created in the store timezone. A refund reduces the day the order was placed.";
 const DELIVERED_TEXT = "Revenue and the costs of an order are dated by the day it was delivered (courier-confirmed), or by the day it was placed when no courier covers it (Assumed). Ad spend stays on the day it was spent.";
-const basisInfo = (applied: "ORDER_PLACED" | "DELIVERED", over: Record<string, unknown> = {}) => ({
-  applied, available: { ORDER_PLACED: true, DELIVERED: true, CASH_PAID_OUT: false },
-  unavailableReasons: { CASH_PAID_OUT: "Needs the courier payout data (AHM-272). Bosta does not expose payouts in the documentation we can read yet." },
+const ASSUMPTION = "Assumed: every delivered order's money is counted as paid out 3 days after delivery. Parcels that came back keep their own day. This is not a confirmed bank transfer.";
+const PAID_TEXT = "Revenue and the costs of a delivered order are dated 3 days after it was delivered, the day its money is assumed to be paid out.";
+const basisInfo = (applied: "ORDER_PLACED" | "DELIVERED" | "CASH_PAID_OUT", over: Record<string, unknown> = {}) => ({
+  applied, available: { ORDER_PLACED: true, DELIVERED: true, CASH_PAID_OUT: true },
+  unavailableReasons: {},
+  assumption: applied === "CASH_PAID_OUT" ? { text: ASSUMPTION, payoutLagDays: 3, state: "ASSUMED" } : null,
   pendingDelivery: applied === "DELIVERED" ? { orders: 12, netRevenue: 5400, unknownOrders: 0 } : null,
   deliveredBy: applied === "DELIVERED" ? "COURIER_CONFIRMED" : null,
   counted: applied === "DELIVERED" ? { courierConfirmed: 60, assumed: 0, notDelivered: 3, withoutDeliveryDate: 0 } : null,
   lookbackDays: applied === "DELIVERED" ? 60 : null, ...over,
 });
 const body = (basis: string | null, over: Record<string, unknown> = {}) => {
-  const applied = basis === "DELIVERED" ? "DELIVERED" : "ORDER_PLACED";
-  return money({ revenueBasis: basisInfo(applied, over), basis: { orderDate: applied === "DELIVERED" ? DELIVERED_TEXT : ORDERED_TEXT } }, applied === "DELIVERED");
+  const applied = basis === "DELIVERED" ? "DELIVERED" : basis === "CASH_PAID_OUT" ? "CASH_PAID_OUT" : "ORDER_PLACED";
+  return money({ revenueBasis: basisInfo(applied, over), basis: { orderDate: applied === "DELIVERED" ? DELIVERED_TEXT : applied === "CASH_PAID_OUT" ? PAID_TEXT : ORDERED_TEXT } }, applied !== "ORDER_PLACED");
 };
 
 async function open(page: Page, answer: (url: URL) => Record<string, unknown> = (u) => body(u.searchParams.get("basis")), urls: string[] = []) {
-  await setupApproved(page, { [`GET ${scope}/business-performance/money`]: (request: { url(): string }) => { urls.push(request.url()); return { json: answer(new URL(request.url())) }; } } as never);
+  await setupApproved(page, { [`GET ${scope}/business-performance/money`]: (request: { url(): string }) => { urls.push(request.url()); const out = answer(new URL(request.url())) as { __status?: number }; return out.__status ? { status: out.__status, json: { error: { code: "MONEY_BASIS_UNAVAILABLE", message: "That way of counting revenue is not available." } } } : { json: out }; } } as never);
   await page.goto("/app/money");
   await goLive(page);
 }
@@ -38,16 +41,40 @@ test("Money offers Ordered, Delivered and Paid out; it opens on Ordered, asks fo
   expect(urls.every((u) => !new URL(u).searchParams.has("basis"))).toBe(true);
 });
 
-test("Paid out is shown but disabled, with the reason, and is never asked for", async ({ page }) => {
+test("Paid out can be chosen: it asks the server for it, and says under the control that it is an assumption, not a confirmed transfer", async ({ page }) => {
   const urls: string[] = [];
   await open(page, undefined, urls);
   const paid = radio(page, "Paid out");
-  await expect(paid).toBeDisabled();
-  await expect(control(page).getByTestId("basis-paid-out-reason")).toContainText("Needs the courier payout data");
+  await expect(paid).toBeEnabled();
+  await expect(control(page).getByTestId("basis-assumption")).toHaveCount(0);
+  urls.length = 0;
+  await paid.check();
+  await expect(control(page)).toHaveAttribute("data-applied", "CASH_PAID_OUT");
+  const asked = () => urls.filter((u) => new URL(u).searchParams.get("basis") === "CASH_PAID_OUT");
+  await expect.poll(() => asked().length).toBeGreaterThanOrEqual(2);
+  await expect(control(page).getByTestId("basis-sentence")).toContainText("3 days after it was delivered");
+  const note = control(page).getByTestId("basis-assumption");
+  await expect(note).toHaveText(ASSUMPTION);
   await expect(paid).toHaveAttribute("aria-describedby", /.+/);
-  await paid.click({ force: true }).catch(() => undefined);
-  await expect(radio(page, "Ordered")).toBeChecked();
+  await expect(control(page).getByTestId("pending-delivery")).toHaveCount(0);
+  // Back to Ordered: the assumption goes away.
+  await radio(page, "Ordered").check();
+  await expect(control(page).getByTestId("basis-assumption")).toHaveCount(0);
+});
+
+test("if the server says Paid out is not available, it stays disabled with the server's reason and is never asked for", async ({ page }) => {
+  const urls: string[] = [];
+  await open(page, (u) => body(u.searchParams.get("basis"), { available: { ORDER_PLACED: true, DELIVERED: true, CASH_PAID_OUT: false }, unavailableReasons: { CASH_PAID_OUT: "Not set up for this store yet." } }), urls);
+  await expect(radio(page, "Paid out")).toBeDisabled();
+  await expect(control(page).getByTestId("basis-paid-out-reason")).toContainText("Not set up for this store yet.");
   expect(urls.some((u) => u.includes("CASH_PAID_OUT"))).toBe(false);
+});
+
+test("a saved Paid out that the server refuses falls back to Ordered instead of leaving Money on an error", async ({ page }) => {
+  await page.addInitScript(() => { try { window.localStorage.setItem("metrico:money-basis:store_test_1:live", "CASH_PAID_OUT"); } catch { /* storage blocked */ } });
+  await open(page, (u) => (u.searchParams.get("basis") === "CASH_PAID_OUT" ? ({ __status: 409 } as never) : body(u.searchParams.get("basis"))));
+  await expect(control(page)).toBeVisible();
+  await expect(radio(page, "Ordered")).toBeChecked();
 });
 
 test("choosing Delivered asks the server for it, for the totals and the table, and shows how delivery was read and what is pending", async ({ page }) => {
@@ -119,7 +146,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await page.goto("/app/money");
     await page.getByLabel("Data shown").selectOption(scenario);
     await expect(control(page)).toBeVisible();
-    await expect(radio(page, "Paid out")).toBeDisabled();
+    await expect(radio(page, "Paid out")).toBeEnabled();
     const amount = async () => Number((await page.getByTestId("waterfall").getByRole("row", { name: /^Net revenue/ }).innerText()).replace(/[^\d]/g, "").slice(0, 12));
     if (scenario === "bosta") {
       // The courier store has always counted delivered orders, so it opens on Delivered.

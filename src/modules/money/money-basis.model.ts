@@ -2,12 +2,15 @@ import type { RevenueBasisKey } from "@/modules/business-performance/money-state
 
 /* Words and rules for the "Count revenue when" control on Money. Pure functions. The server works every figure out; this decides only what to ask for and what to say. */
 
-export type BasisChoice = Exclude<RevenueBasisKey, "CASH_PAID_OUT">;
+export type BasisChoice = RevenueBasisKey;
 export const BASIS_ORDER: RevenueBasisKey[] = ["ORDER_PLACED", "DELIVERED", "CASH_PAID_OUT"];
 export const BASIS_LABEL: Record<RevenueBasisKey, string> = { ORDER_PLACED: "Ordered", DELIVERED: "Delivered", CASH_PAID_OUT: "Paid out" };
 
-/** A choice that is safe to ask the server for. Paid out is never asked for (it answers 409), and anything unknown falls back to Ordered. */
-export const askable = (value: unknown): value is BasisChoice => value === "ORDER_PLACED" || value === "DELIVERED";
+/** A choice that can be asked for. Anything else falls back to Ordered. */
+export const askable = (value: unknown): value is BasisChoice => value === "ORDER_PLACED" || value === "DELIVERED" || value === "CASH_PAID_OUT";
+
+/** What to say under the control when Paid out is counted: the server's own words, or a plain line that never reads as a confirmed transfer. */
+export const paidOutAssumption = (info: { assumption?: { text: string } | null }): string => info.assumption?.text?.trim() || "Assumed: every delivered order's money is counted as paid out a few days after delivery. This is not a confirmed bank transfer.";
 
 export const storageKey = (storeId: string, source: string) => `metrico:money-basis:${storeId}:${source}`;
 

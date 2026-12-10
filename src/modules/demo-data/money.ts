@@ -44,7 +44,7 @@ export function buildMoneyTable(w: DemoWorld, range: Range, granularity: Granula
   return buckets(range, granularity).map((b) => moneyRowFor(w, b.range, b.label));
 }
 
-export function buildWaterfall(w: DemoWorld, range: Range, revenue: Num, basis: "ORDER_PLACED" | "DELIVERED" = w.scenario === "bosta" ? "DELIVERED" : "ORDER_PLACED"): WaterfallStep[] {
+export function buildWaterfall(w: DemoWorld, range: Range, revenue: Num, basis: "ORDER_PLACED" | "DELIVERED" | "CASH_PAID_OUT" = w.scenario === "bosta" ? "DELIVERED" : "ORDER_PLACED"): WaterfallStep[] {
   const lines = costLines(w, range);
   const bosta = w.scenario === "bosta";
   const cogsLines = lines.filter((l) => l.category === "COGS");
@@ -61,7 +61,7 @@ export function buildWaterfall(w: DemoWorld, range: Range, revenue: Num, basis: 
     { id: "gross", label: "Gross sales", kind: "plus", amount: asNum(grossSalesOf(w, range), "shopify"), source: "shopify" },
     { id: "discounts", label: "Discounts", kind: "minus", amount: asNum(discountsOf(w, range), "shopify"), source: "shopify" },
     { id: "refunds", label: "Refunds and returns", kind: "minus", amount: asNum(refundsOf(w, range), "shopify"), source: "shopify" },
-    { id: "net", label: bosta ? (basis === "DELIVERED" ? "Net revenue (delivered)" : "Net revenue (ordered)") : "Net revenue (assumed delivered)", kind: "total", amount: { ...revenue, value: net } as Num, source: null },
+    { id: "net", label: basis === "CASH_PAID_OUT" ? "Net revenue (paid out, assumed)" : bosta ? (basis === "DELIVERED" ? "Net revenue (delivered)" : "Net revenue (ordered)") : "Net revenue (assumed delivered)", kind: "total", amount: { ...revenue, value: net } as Num, source: null },
     {
       id: "cogs", label: "COGS", kind: "minus", amount: asNum(sumOf(lines, "COGS")), ...sourceOf("COGS"),
       children: cogsLines.map((l) => ({ name: l.name, amount: asNum(l.amount, l.source ?? undefined), source: l.source })),
