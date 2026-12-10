@@ -6,6 +6,7 @@ import { buildSetupChecklist } from "./setup";
 import { buildSessionDetail, buildSessions, buildTracking } from "./tracking";
 import { buildDataQuality, buildLibrary, buildSavedViews, buildSchedules } from "./reports";
 import { buildDelivery, buildOrderDetail, buildOrderList } from "./orders";
+import { defaultBasis, revenueBasisInfo, worldForBasis } from "./money-basis";
 import { buildMoneyTable, buildWaterfall, costCoverage, expectedByDay, revenueStates } from "./money";
 import { buildProductDetail, buildProductRows } from "./products";
 import type { SyncHealth } from "@/modules/business-performance/business-performance.api";
@@ -15,8 +16,9 @@ import { REGIONS, addDays, buildWorld, eachDay, regionOf, type DemoWorld } from 
 const ratio = (n: number, d: number): Num => (d > 0 ? { kind: "number", value: n / d } : { kind: "unknown" });
 
 /** Revenue carries the courier rule: Assumed delivered without a courier, Courier-confirmed with Bosta. */
-export function revenueState(w: DemoWorld, value: number): Num {
-  return { kind: w.scenario === "bosta" ? "courier-confirmed" : "assumed", value };
+export function revenueState(w: DemoWorld, value: number, basis: "ORDER_PLACED" | "DELIVERED" = "DELIVERED"): Num {
+  // Counting parcels that are still on their way is an assumption, whatever the courier says about the rest.
+  return { kind: w.scenario === "bosta" && basis === "DELIVERED" ? "courier-confirmed" : "assumed", value };
 }
 
 /** Delivery states follow the courier rule: rates never show 0 or Unknown when no courier is connected. */
@@ -159,26 +161,29 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
     async customers(range) {
       return delay(wrap(range, buildCustomers(w, range, scenario === "bosta" ? "courier-confirmed" : "assumed")));
     },
-    async money(range) {
-      const lines = costLines(w, range);
-      const revenue = revenueState(w, revenueOf(w, range));
+    async money(range, options) {
+      const basis = options?.basis ?? defaultBasis(scenario);
+      const wb = worldForBasis(w, basis);
+      const lines = costLines(wb, range);
+      const revenue = revenueState(wb, revenueOf(wb, range), basis);
       const profitKind = lines.some((l) => l.source === "estimated") ? "estimated" : "number";
-      const charged = shippingChargedOf(w, range);
+      const charged = shippingChargedOf(wb, range);
       const data: MoneyData = {
-        revenue, refunds: refundsOf(w, range), costs: lines, totalCosts: totalCosts(lines),
-        netProfit: { kind: profitKind, value: netProfitOf(w, range) } as ValueState<number>,
+        revenue, refunds: refundsOf(wb, range), costs: lines, totalCosts: totalCosts(lines),
+        netProfit: { kind: profitKind, value: netProfitOf(wb, range) } as ValueState<number>,
         shippingSource: scenario === "bosta" ? "Bosta courier fees" : "Shopify shipping charge",
         // Store A uses the charge as the cost, so shipping profit/loss is zero by definition; Store B compares what customers paid with what Bosta charged.
-        shippingProfitLoss: { kind: scenario === "bosta" ? "courier-confirmed" : "number", value: charged - (scenario === "bosta" ? courierFeesOf(w, range) : charged) } as ValueState<number>,
-        waterfall: buildWaterfall(w, range, revenue),
-        costCoverage: costCoverage(w, range),
-        revenueStates: revenueStates(w, range, scenario === "bosta" ? "courier-confirmed" : "assumed"),
-        expectedByDay: expectedByDay(w, range),
+        shippingProfitLoss: { kind: scenario === "bosta" ? "courier-confirmed" : "number", value: charged - (scenario === "bosta" ? courierFeesOf(wb, range) : charged) } as ValueState<number>,
+        waterfall: buildWaterfall(wb, range, revenue, basis),
+        costCoverage: costCoverage(wb, range),
+        revenueStates: revenueStates(wb, range, scenario === "bosta" && basis === "DELIVERED" ? "courier-confirmed" : "assumed"),
+        expectedByDay: expectedByDay(wb, range),
+        revenueBasis: revenueBasisInfo(w, range, basis),
       };
       return delay(wrap(range, data));
     },
-    async moneyTable(range, granularity) {
-      return delay(wrap(range, buildMoneyTable(w, range, granularity)));
+    async moneyTable(range, granularity, options) {
+      return delay(wrap(range, buildMoneyTable(worldForBasis(w, options?.basis ?? defaultBasis(scenario)), range, granularity)));
     },
     async orders(range) {
       const all = ordersIn(w, range);

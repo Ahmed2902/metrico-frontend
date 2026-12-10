@@ -32,8 +32,8 @@ export function createLiveClient(storeId?: string | null): DemoClient {
   };
   return {
     ...base,
-    async money(range) {
-      const res = await getMoneyStatement(needStore(), { from: range.from, to: range.to, groupBy: "day", compare: false });
+    async money(range, options) {
+      const res = await getMoneyStatement(needStore(), { from: range.from, to: range.to, groupBy: "day", compare: false, basis: options?.basis });
       return { data: moneyDataFromResponse(res), meta: liveMeta(range, res.currency, res.range.timezone) };
     },
     async home(range) {
@@ -77,8 +77,8 @@ export function createLiveClient(storeId?: string | null): DemoClient {
       const data = await getSyncHealth(needStore());
       return { data, meta: liveMeta({ from: data.day, to: data.day }, "", "UTC") };
     },
-    async moneyTable(range, granularity) {
-      const res = await getMoneyStatement(needStore(), { from: range.from, to: range.to, groupBy: granularity, compare: false });
+    async moneyTable(range, granularity, options) {
+      const res = await getMoneyStatement(needStore(), { from: range.from, to: range.to, groupBy: granularity, compare: false, basis: options?.basis });
       return { data: moneyRowsFromResponse(res), meta: liveMeta(range, res.currency, res.range.timezone) };
     },
   };

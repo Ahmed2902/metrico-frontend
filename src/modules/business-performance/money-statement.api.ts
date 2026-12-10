@@ -35,6 +35,9 @@ export type MoneyResponse = {
   groupBy: "day" | "week" | "month";
   currency: string;
   courier: { connected: boolean; mode: string; lineModes?: Record<string, string>; refusedOrderLosses: { state: string; message: string } };
+  revenueBasis?: RevenueBasisInfo;
+  /** `orderDate` says in words how orders are dated under the basis that was applied. */
+  basis?: { orderDate?: string };
   orders: { total: number; cancelled: number; otherCurrency: number; counted: number };
   buckets: { from: string; to: string; statement: MoneyStatement }[];
   total: MoneyStatement;
@@ -42,13 +45,27 @@ export type MoneyResponse = {
   dataQuality: MoneyDataQualityItem[];
 };
 
-export type MoneyQuery = { from?: string; to?: string; days?: number; groupBy?: "day" | "week" | "month"; compare?: boolean };
+/** When revenue counts (AHM-273). Paid out is not available yet and is never requested: the server answers 409 MONEY_BASIS_UNAVAILABLE. */
+export type RevenueBasisKey = "ORDER_PLACED" | "DELIVERED" | "CASH_PAID_OUT";
+export type RevenueBasisInfo = {
+  applied: RevenueBasisKey;
+  available: Record<RevenueBasisKey, boolean>;
+  unavailableReasons: Partial<Record<RevenueBasisKey, string>>;
+  /** Only under Delivered: orders placed in the range that are not delivered yet. netRevenue is what is known of their revenue. */
+  pendingDelivery: { orders: number; netRevenue: number; unknownOrders: number } | null;
+  deliveredBy: "COURIER_CONFIRMED" | "MIXED" | "ASSUMED" | null;
+  counted: { courierConfirmed: number; assumed: number; notDelivered: number; withoutDeliveryDate: number } | null;
+  lookbackDays: number | null;
+};
+
+export type MoneyQuery = { from?: string; to?: string; days?: number; groupBy?: "day" | "week" | "month"; compare?: boolean; /** Sent only when it is not the server default (Ordered). */ basis?: Exclude<RevenueBasisKey, "CASH_PAID_OUT"> };
 
 export function getMoneyStatement(storeId: string, query: MoneyQuery = {}) {
   const q = new URLSearchParams();
   if (query.from && query.to) { q.set("from", query.from); q.set("to", query.to); } else if (query.days) q.set("days", String(query.days));
   if (query.groupBy) q.set("groupBy", query.groupBy);
   if (query.compare !== undefined) q.set("compare", String(query.compare));
+  if (query.basis && query.basis !== "ORDER_PLACED") q.set("basis", query.basis);
   const s = q.toString();
   return api<MoneyResponse>(`/v1/stores/${storeId}/business-performance/money${s ? `?${s}` : ""}`);
 }

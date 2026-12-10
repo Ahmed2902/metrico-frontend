@@ -18,6 +18,7 @@ function load(p) {
     if (id === './products') return load('src/modules/demo-data/products.ts');
     if (id === './customers') return load('src/modules/demo-data/customers.ts');
     if (id === './money') return load('src/modules/demo-data/money.ts');
+    if (id === './money-basis') return load('src/modules/demo-data/money-basis.ts');
     if (id === './orders') return load('src/modules/demo-data/orders.ts');
     if (id === './reports') return load('src/modules/demo-data/reports.ts');
     if (id === './setup') return load('src/modules/demo-data/setup.ts');
@@ -428,4 +429,35 @@ test('only Money, Home and Ads can be switched to the store\'s real data, and th
   // Other areas ignore the live choice and stay on demo data.
   const products = await src.clientForArea('products', 'no-courier', TODAY, src.AREA_SOURCES, { storeId: 's1' }).products(range);
   assert.equal(products.meta.dataMode, 'DEMO');
+});
+
+test('Money by delivery: Delivered differs from Ordered only by what is in transit, parcels that came back earn nothing either way, and the default matches Home', async () => {
+  const last = { from: '2026-11-25', to: '2026-12-04' };
+  for (const scenario of scenarios) {
+    const c = createDemoClient(scenario, TODAY);
+    const [ordered, delivered, dflt, home] = await Promise.all([c.money(last, { basis: 'ORDER_PLACED' }), c.money(last, { basis: 'DELIVERED' }), c.money(last), c.home(last)]);
+    assert.equal(ordered.data.revenueBasis.applied, 'ORDER_PLACED');
+    assert.equal(delivered.data.revenueBasis.applied, 'DELIVERED');
+    assert.equal(ordered.data.revenueBasis.pendingDelivery, null);
+    const pending = delivered.data.revenueBasis.pendingDelivery;
+    if (scenario === 'bosta') {
+      assert.ok(pending.orders > 0, 'the courier store has parcels on their way');
+      assert.equal(pending.unknownOrders, 0);
+      assert.equal(ordered.data.revenue.value - delivered.data.revenue.value, pending.netRevenue);
+      assert.equal(delivered.data.revenue.kind, 'courier-confirmed');
+      assert.equal(ordered.data.revenue.kind, 'assumed');
+      assert.equal(delivered.data.revenueBasis.deliveredBy, 'COURIER_CONFIRMED');
+      assert.equal(dflt.data.revenue.value, delivered.data.revenue.value);
+    } else {
+      assert.equal(pending.orders, 0);
+      assert.equal(ordered.data.revenue.value, delivered.data.revenue.value);
+      assert.equal(delivered.data.revenueBasis.deliveredBy, 'ASSUMED');
+      assert.equal(dflt.data.revenue.value, ordered.data.revenue.value);
+    }
+    // Paid out is shown but cannot be asked for, with its reason.
+    assert.equal(delivered.data.revenueBasis.available.CASH_PAID_OUT, false);
+    assert.ok(delivered.data.revenueBasis.unavailableReasons.CASH_PAID_OUT.length > 10);
+    // The screen the merchant opens on counts the same revenue as Home.
+    assert.equal(dflt.data.revenue.value, home.data.kpis.revenue.value);
+  }
 });
