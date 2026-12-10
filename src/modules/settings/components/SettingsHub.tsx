@@ -1,5 +1,6 @@
 "use client";
 
+import { DemoCourierFees } from "./CourierFeeCheck";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Card, EmptyState, PreviewDataBadge, RestrictedState } from "@/shared/design-system";
@@ -122,6 +123,7 @@ function DemoTabs({ tab }: { tab: Exclude<TabId, "general"> }) {
           {tab === "brain" ? <BrainTab key={storeKey} seed={detail.data.brain} storeKey={storeKey} author={user?.name ?? "You"} /> : null}
           {tab === "costs" ? <CostsTab key={storeKey} detail={detail.data} storeKey={storeKey} today={today} courierConnected={courier} /> : null}
           {tab === "shipping" ? <ShippingTab key={storeKey} detail={detail.data} storeKey={storeKey} today={today} courierConnected={courier} /> : null}
+          {tab === "shipping" ? <DemoCourierFees key={`fees:${storeKey}`} scenario={detail.scenario} today={today} timeZone={store?.ianaTimezone ?? "UTC"} /> : null}
           {tab === "team" ? <TeamTab key={storeKey} seed={detail.data.team} storeKey={storeKey} /> : null}
           {tab === "billing" ? <DemoBillingTab seatsUsed={detail.data.team.length} /> : null}
           {tab === "costs" || tab === "shipping" ? <Card title="How changes apply"><p style={{ margin: 0 }}>Every cost and shipping change has an effective date. It applies from that date forward; reports for earlier dates keep the values they were saved with.</p></Card> : null}
