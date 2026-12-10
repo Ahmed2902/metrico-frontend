@@ -83,6 +83,8 @@ export function ProductsHubScreen() {
     { key: "u", header: "Units", align: "end", render: (p) => p.unitsSold },
     { key: "c", header: "COGS", align: "end", render: (p) => (p.cogs.kind === "unknown" ? <span><Value state={p.cogs} /> <AddCost /></span> : <Value state={p.cogs} format={egp} />) },
     { key: "k", header: "Contribution", align: "end", render: (p) => <Value state={p.contribution} format={egp} /> },
+    // Margin before ads: contribution over net revenue. Unknown unless both are known, never 0.
+    { key: "m", header: "Margin", align: "end", render: (p) => { const c = numberOf(p.contribution), r = numberOf(p.netRevenue); return c === null || r === null || r <= 0 ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : <span>{`${((c / r) * 100).toLocaleString("en-US", { maximumFractionDigits: 1 })}%`}</span>; } },
     { key: "a", header: "Mapped ad spend", align: "end", render: (p) => <Value state={p.mappedAdSpend} format={egp} /> },
     { key: "r", header: "Return rate", align: "end", render: (p) => <Value state={p.returnRate} format={pct} /> },
   ];
