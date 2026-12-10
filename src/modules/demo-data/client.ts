@@ -17,7 +17,7 @@ import { REGIONS, addDays, buildWorld, eachDay, regionOf, type DemoWorld } from 
 const ratio = (n: number, d: number): Num => (d > 0 ? { kind: "number", value: n / d } : { kind: "unknown" });
 
 /** Revenue carries the courier rule: Assumed delivered without a courier, Courier-confirmed with Bosta. */
-export function revenueState(w: DemoWorld, value: number, basis: "ORDER_PLACED" | "DELIVERED" = "DELIVERED"): Num {
+export function revenueState(w: DemoWorld, value: number, basis: "ORDER_PLACED" | "DELIVERED" | "CASH_PAID_OUT" = "DELIVERED"): Num {
   // Counting parcels that are still on their way is an assumption, whatever the courier says about the rest.
   return { kind: w.scenario === "bosta" && basis === "DELIVERED" ? "courier-confirmed" : "assumed", value };
 }

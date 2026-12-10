@@ -456,9 +456,19 @@ test('Money by delivery: Delivered differs from Ordered only by what is in trans
       assert.equal(delivered.data.revenueBasis.deliveredBy, 'ASSUMED');
       assert.equal(dflt.data.revenue.value, ordered.data.revenue.value);
     }
-    // Paid out is shown but cannot be asked for, with its reason.
-    assert.equal(delivered.data.revenueBasis.available.CASH_PAID_OUT, false);
-    assert.ok(delivered.data.revenueBasis.unavailableReasons.CASH_PAID_OUT.length > 10);
+    // Paid out can be asked for. It counts delivered orders 3 days after delivery, says it is assumed, and never claims a confirmed transfer.
+    assert.equal(delivered.data.revenueBasis.available.CASH_PAID_OUT, true);
+    assert.equal(delivered.data.revenueBasis.assumption, null);
+    const paid = await c.money(last, { basis: 'CASH_PAID_OUT' });
+    assert.equal(paid.data.revenueBasis.applied, 'CASH_PAID_OUT');
+    assert.equal(paid.data.revenueBasis.assumption.state, 'ASSUMED');
+    assert.equal(paid.data.revenueBasis.assumption.payoutLagDays, 3);
+    assert.match(paid.data.revenueBasis.assumption.text, /not a confirmed bank transfer/);
+    assert.equal(paid.data.revenue.kind, 'assumed');
+    assert.equal(paid.data.revenueBasis.pendingDelivery, null);
+    // Paid out over a range is what Delivered counts over the same range three days earlier.
+    const earlier = await c.money({ from: '2026-11-22', to: '2026-12-01' }, { basis: 'DELIVERED' });
+    assert.equal(paid.data.revenue.value, earlier.data.revenue.value);
     // The screen the merchant opens on counts the same revenue as Home.
     assert.equal(dflt.data.revenue.value, home.data.kpis.revenue.value);
   }

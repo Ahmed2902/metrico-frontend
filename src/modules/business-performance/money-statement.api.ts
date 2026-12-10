@@ -45,7 +45,7 @@ export type MoneyResponse = {
   dataQuality: MoneyDataQualityItem[];
 };
 
-/** When revenue counts (AHM-273). Paid out is not available yet and is never requested: the server answers 409 MONEY_BASIS_UNAVAILABLE. */
+/** When revenue counts (AHM-273). Paid out counts a delivered order's money a few days after delivery. It is an assumption, not a bank transfer, and the server says so in `assumption`. */
 export type RevenueBasisKey = "ORDER_PLACED" | "DELIVERED" | "CASH_PAID_OUT";
 export type RevenueBasisInfo = {
   applied: RevenueBasisKey;
@@ -56,9 +56,11 @@ export type RevenueBasisInfo = {
   deliveredBy: "COURIER_CONFIRMED" | "MIXED" | "ASSUMED" | null;
   counted: { courierConfirmed: number; assumed: number; notDelivered: number; withoutDeliveryDate: number } | null;
   lookbackDays: number | null;
+  /** Only under Paid out: what is assumed, in the server's words. It is never a confirmed transfer. */
+  assumption?: { text: string; payoutLagDays: number; state: "ASSUMED" } | null;
 };
 
-export type MoneyQuery = { from?: string; to?: string; days?: number; groupBy?: "day" | "week" | "month"; compare?: boolean; /** Sent only when it is not the server default (Ordered). */ basis?: Exclude<RevenueBasisKey, "CASH_PAID_OUT"> };
+export type MoneyQuery = { from?: string; to?: string; days?: number; groupBy?: "day" | "week" | "month"; compare?: boolean; /** Sent only when it is not the server default (Ordered). */ basis?: RevenueBasisKey };
 
 export function getMoneyStatement(storeId: string, query: MoneyQuery = {}) {
   const q = new URLSearchParams();

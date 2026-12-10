@@ -214,8 +214,8 @@ export type MoneyData = {
   /** When revenue counts, and what that leaves waiting. Both live and demo data say it. */
   revenueBasis?: RevenueBasisInfo & { orderDate: string };
 };
-/** The two ways to count revenue that can be asked for today. */
-export type MoneyBasisChoice = Exclude<RevenueBasisKey, "CASH_PAID_OUT">;
+/** The ways to count revenue that can be asked for. */
+export type MoneyBasisChoice = RevenueBasisKey;
 export type MoneyReadOptions = { basis?: MoneyBasisChoice };
 export type ShopifyStatus = "unfulfilled" | "fulfilled" | "partially fulfilled" | "cancelled" | "refunded";
 export type OrderListRow = {
