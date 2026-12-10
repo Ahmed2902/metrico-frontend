@@ -77,7 +77,7 @@ test('public calculators reject malformed costs and preserve genuine zero', asyn
 
 test('public price and alternative navigation are consistent', async ({ page }) => {
   await page.goto('/faq');
-  await expect(page.getByText(/Essentials at \$49\.99\/month and Pro at \$84\.99\/month/)).toBeVisible();
+  await expect(page.getByText(/Essentials at \$34\.99\/month and Pro at \$49\.99\/month/)).toBeVisible();
   await page.goto('/alternatives');
   const href = await page.locator('a[href^="/alternatives/"]').first().getAttribute('href');
   await page.goto(href!);
