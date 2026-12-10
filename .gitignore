@@ -12,3 +12,7 @@ __pycache__/
 # tasteskill 2.5.1 installed by `npx skills add Leonxlnx/taste-skill` (~40 MB); reinstall rather than commit
 .claude/skills/design-taste-frontend/
 test-results-shots/
+
+# Local release (scripts/local-release.mjs): your settings and the record of what was verified here
+.env.release
+.local-release/
