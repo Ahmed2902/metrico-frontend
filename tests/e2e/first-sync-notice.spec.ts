@@ -85,6 +85,19 @@ test("a viewer sees what is happening but no Retry import button", async ({ page
   await expect(page.getByTestId("first-sync-support")).toBeVisible();
 });
 
+test("no history import with no orders offers to import them, and with orders it only says so", async ({ page }) => {
+  await open(page, { json: status({}, { lastSyncedAt: minutesAgo(10) }) });
+  const n = page.getByTestId("first-sync-notice");
+  await expect(n).toHaveAttribute("data-kind", "history-missing");
+  await expect(n.getByRole("button", { name: "Import past orders" })).toBeVisible();
+  await setupApproved(page, { [`GET ${scope}/integrations/shopify/status`]: { json: status({ counts: { products: 3, variants: 3, inventoryLevels: 3, locations: 1, orders: 250 } }, { lastSyncedAt: minutesAgo(10) }) } } as never);
+  await page.reload();
+  await expect(n).toHaveAttribute("data-kind", "history-unrecorded");
+  await expect(n).toContainText("250 orders are in Metrico already");
+  await expect(n.getByRole("button")).toHaveCount(0);
+  await expect(page.getByTestId("first-sync-support")).toHaveCount(0);
+});
+
 test("once the history import has succeeded there is no notice", async ({ page }) => {
   await open(page, { json: status({ orderHistory: run("SUCCEEDED", { finishedAt: minutesAgo(1) }) }, { lastSyncedAt: minutesAgo(10) }) });
   await page.waitForLoadState("networkidle");

@@ -40,7 +40,7 @@ export function FirstSyncNotice() {
 
   if (!store || !notice) return null;
   const canRetry = notice.retry !== null && (store.role === "OWNER" || store.role === "ADMIN");
-  const needsHelp = notice.kind !== "starting" && notice.kind !== "importing";
+  const needsHelp = notice.kind !== "starting" && notice.kind !== "importing" && notice.kind !== "history-unrecorded";
 
   async function retry() {
     if (!storeId || !notice?.retry || busy) return;

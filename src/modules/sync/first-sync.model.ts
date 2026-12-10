@@ -5,7 +5,7 @@ import type { ShopifyStatus } from "@/modules/shopify/shopify.types";
 
 export const SLOW_AFTER_MS = 30 * 60 * 1000;
 
-export type FirstSyncKind = "starting" | "importing" | "slow" | "failed" | "partial" | "history-missing";
+export type FirstSyncKind = "starting" | "importing" | "slow" | "failed" | "partial" | "history-missing" | "history-unrecorded";
 export type FirstSyncNotice = {
   kind: FirstSyncKind;
   title: string;
@@ -43,6 +43,9 @@ export function firstSyncNotice(status: ShopifyStatus | null, now: number): Firs
     return { kind: "starting", title: "Metrico is reading your Shopify store", detail: "This usually takes a few minutes. These screens stay empty or partial until it finishes.", retry: null, working: true };
   }
 
-  // The catalogue is in but the order history was never started.
+  // The catalogue is in. A null history means no history import was ever recorded for this connection. With no orders at all it was never started, so it can be started here.
+  // With orders already in Metrico it may have come in another way, so it is only said, with no button.
+  const n = status.counts?.orders ?? 0;
+  if (n > 0) return { kind: "history-unrecorded", title: "No order history import is recorded", detail: `${orders(n)} ${n === 1 ? "is" : "are"} in Metrico already. Past orders that were never read may be missing from the totals.`, retry: null, working: false };
   return { kind: "history-missing", title: "Your past orders are not imported yet", detail: "Until they are, totals only include what Metrico has already read from Shopify.", retry: "history", working: false };
 }

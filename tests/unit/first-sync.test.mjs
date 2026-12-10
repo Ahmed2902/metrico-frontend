@@ -62,10 +62,18 @@ test('a failed or partial history import says so plainly, offers a retry, and ne
   assert.equal(partial.kind, 'partial');
 });
 
-test('a catalogue that is in with no history import started says the past orders are missing', () => {
+test('a catalogue that is in with no orders and no history import offers to start it', () => {
   const n = sync.firstSyncNotice(status({}, { lastSyncedAt: minutesAgo(10) }), NOW);
   assert.equal(n.kind, 'history-missing');
   assert.equal(n.retry, 'history');
+});
+
+test('no history import recorded but orders already in Metrico is only said, with no button', () => {
+  const n = sync.firstSyncNotice(status({ counts: { products: 3, variants: 3, inventoryLevels: 3, locations: 1, orders: 250 } }, { lastSyncedAt: minutesAgo(10) }), NOW);
+  assert.equal(n.kind, 'history-unrecorded');
+  assert.equal(n.retry, null);
+  assert.equal(n.working, false);
+  assert.match(n.detail, /250 orders are in Metrico/);
 });
 
 test('the support link is a mail to the configured address, or the Contact page when there is none', () => {
