@@ -25,7 +25,7 @@ test("a subscription that is not active says so and points to choosing a plan", 
   const n = page.getByTestId("billing-notice");
   await expect(n).toHaveAttribute("data-tone", "danger");
   await expect(n).toContainText("Your subscription is not active");
-  await expect(n.getByRole("link", { name: "Choose a plan" })).toHaveAttribute("href", "/app/billing");
+  await expect(n.getByRole("link", { name: "Choose a plan" })).toHaveAttribute("href", "/app/settings?tab=billing");
 });
 
 test("a payment that could not be collected warns and keeps access", async ({ page }) => {
@@ -45,9 +45,9 @@ test("a trial is mentioned only when it is nearly over", async ({ page }) => {
   await expect(page.getByTestId("billing-notice")).toContainText("Your trial ends");
 });
 
-test("the notice is not shown on the Billing page itself, on demo data, or when the plan could not be read", async ({ page }) => {
+test("the notice is not shown on the Billing tab itself, on demo data, or when the plan could not be read", async ({ page }) => {
   const lost = billing({ ...ACTIVE, status: "EXPIRED", accessActive: false });
-  await open(page, lost, "/app/billing");
+  await open(page, lost, "/app/settings?tab=billing");
   await page.waitForLoadState("networkidle");
   await expect(page.getByTestId("billing-notice")).toHaveCount(0);
   await page.goto("/app/overview");
