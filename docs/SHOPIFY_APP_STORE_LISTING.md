@@ -20,7 +20,7 @@ These match the live Partner form as Ahmed pasted it on 2026-12-10. Character li
 2. Cut, scale or hold suggestions for Meta, TikTok and Google Ads (Beta)
 3. Stock and restock planning, with warnings when ads send traffic to low stock
 4. Storefront visitor journeys and attribution from the Metrico pixel
-5. Read-only AI assistant access and purchase events sent to your ad channels
+5. Read-only AI assistant access and Shopify purchases sent to TikTok and Meta
 
 **Integrations** (max 6): Meta Ads; TikTok Ads; Google Ads
 
@@ -61,7 +61,7 @@ Essentials (8):
 - Campaign spend, ROAS and break-even
 - Stock and restock planning
 - Storefront funnel and attribution
-- Purchase events to your ad channels
+- Purchases sent to TikTok and Meta
 - Read-only AI assistant access
 
 Pro (6):
@@ -72,7 +72,7 @@ Pro (6):
 - 50 top recommendations
 - 10 team seats
 
-Do not describe as working features in the listing copy: Bosta or any courier, payment gateways, or customer cohorts.
+Do not describe as working features in the listing copy: Bosta or any courier, payment gateways, or customer cohorts. Purchase sharing is named for TikTok and Meta only: Google Ads (Beta) purchase sharing is left out of the copy until it passes live testing.
 
 A Shopify-confirmed trial keeps the features of the plan the merchant picked; it does not upgrade an Essentials trial to Pro. (Only the internal pre-launch trial, with Shopify App Pricing off, grants Pro features for 14 days.) Shopify determines returning-store eligibility. No annual, usage-based, free-forever or additional per-order fee is part of this contract. Put prices in the designated pricing area, not introduction/features/screenshots.
 
