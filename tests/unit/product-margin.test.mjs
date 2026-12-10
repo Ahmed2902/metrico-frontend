@@ -94,3 +94,7 @@ test('a partly known revenue shows as partly known and makes the contribution Un
   assert.equal(lines[0].text, 'At least USD 700');
   assert.equal(lines[2].state, 'UNKNOWN');
 });
+
+test('the margin definition is one plain sentence', () => {
+  assert.equal(m.MARGIN_DEFINITION, 'Margin is product revenue minus product cost, before ads, fees and return loss.');
+});

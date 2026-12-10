@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Button, Card, DataTable, EmptyState, ProductCell, type Column } from "@/shared/design-system";
-import { MARGIN_SORTS, SORT_LABEL, arrange, marginOf, marginText, type MarginFilter, type MarginSort } from "../product-margin.model";
+import { MARGIN_DEFINITION, MARGIN_SORTS, SORT_LABEL, arrange, marginOf, marginText, type MarginFilter, type MarginSort } from "../product-margin.model";
 import { amountText, returnRateText, type Amount, type PerformanceRow } from "../product-performance.model";
 
 const SET_COST_HREF = "/app/settings?tab=costs";
@@ -50,6 +50,7 @@ export function MarginTable({ rows, currency, onOpen }: { rows: PerformanceRow[]
         {filter.kind === "below" ? <label className="mx-filter-field"><span>Percent</span><input type="number" aria-label="Margin under percent" min={0} max={100} value={belowText} onChange={(e) => { setBelowText(e.target.value); const n = Number(e.target.value); setFilter({ kind: "below", belowPct: Number.isFinite(n) ? n : 0 }); }} /></label> : null}
         <Button variant="ghost" onClick={lowest} data-testid="lowest-margin">Lowest margin first</Button>
       </div>
+      <p className="mx-note" style={{ margin: 0 }} data-testid="margin-definition">{MARGIN_DEFINITION}</p>
       <Card title="Product performance" padded={false} money>
         <div data-testid="margin-known">
           <DataTable caption="Product performance" rows={view.known} rowKey={(r) => r.key} columns={columns} empty={<EmptyState title={filter.kind === "all" && view.unknown.length === 0 ? "No products sold in this range" : "No product with a known margin matches"} description={filter.kind === "all" && view.unknown.length === 0 ? "Products appear here once they have orders in the date range." : "Change the filter, or add the missing product costs so more margins are known."} />} />

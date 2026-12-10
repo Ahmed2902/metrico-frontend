@@ -7,7 +7,7 @@ import { getUnifiedProductAdsDetail } from "@/modules/analytics/analytics.api";
 import { useBillingAccess } from "@/modules/billing/BillingAccess";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { getDemoProductAds } from "../demo-products.api";
-import { addsUp, breakdownOf, marginOf, marginText, type LineState } from "../product-margin.model";
+import { addsUp, breakdownOf, MARGIN_DEFINITION, marginOf, marginText, type LineState } from "../product-margin.model";
 import type { PerformanceRow } from "../product-performance.model";
 
 const TONE: Record<LineState, "success" | "warning" | "neutral"> = { KNOWN: "success", PARTIAL: "warning", UNKNOWN: "neutral" };
@@ -47,7 +47,7 @@ export function ProductBreakdown({ storeId, productId, row, currency, demo = fal
             </li>
           ))}
         </ul>
-        <p className="mx-note" style={{ margin: 0, padding: "var(--mx-space-3) var(--mx-space-4)" }} data-testid="breakdown-margin">Margin before ads: {margin === null ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : <strong>{marginText(margin)}</strong>}. Returns and discounts are already taken off net revenue. Payment fees and shipping are not split out per product yet.</p>
+        <p className="mx-note" style={{ margin: 0, padding: "var(--mx-space-3) var(--mx-space-4)" }} data-testid="breakdown-margin">Margin before ads: {margin === null ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : <strong>{marginText(margin)}</strong>}. {MARGIN_DEFINITION}</p>
       </div>
     </Card>
   );
