@@ -329,6 +329,13 @@ test('a failed migration/revision fails deployment even if the old revision serv
   await assert.rejects(deployAzure(h.config, h.dependencies), /failed/);
   assert.equal(h.httpCalls.length, 0);
 });
+test('a retried deployment reuses the image published by the first attempt and gets its own revision', async () => {
+  const original = deploymentConfig(environment('frontend'));
+  const retry = deploymentConfig({ ...environment('frontend'), GITHUB_RUN_ATTEMPT: '2', PUBLICATION_RUN_ATTEMPT: '1' });
+  assert.equal(retry.image, original.image);
+  assert.notEqual(retry.revision, original.revision);
+  assert.equal(retry.suffix, `gh-${sha.slice(0, 12)}-123456-2`);
+});
 for (const overrides of [
   { GITHUB_REF: 'refs/heads/feature' },
   { GITHUB_REPOSITORY: 'someone/fork' },
@@ -337,6 +344,11 @@ for (const overrides of [
   { RELEASE_IMAGE: `ghcr.io/ahmed2902/metrico-frontend:release-${sha}-123456-1` },
   { RELEASE_IMAGE: `ghcr.io/ahmed2902/metrico-backend:azure-release-${sha}-999999-1` },
   { GITHUB_RUN_ATTEMPT: '2' },
+  { PUBLICATION_RUN_ATTEMPT: '2' },
+  { PUBLICATION_RUN_ATTEMPT: '' },
+  { PUBLICATION_RUN_ATTEMPT: '0' },
+  { PUBLICATION_RUN_ATTEMPT: 'not-an-attempt' },
+  { GITHUB_RUN_ATTEMPT: '2', PUBLICATION_RUN_ATTEMPT: '1', RELEASE_IMAGE: `ghcr.io/ahmed2902/metrico-frontend:release-${sha}-999999-1` },
   { AZURE_RESOURCE_GROUP: '' },
   { AZURE_CONTAINER_APP: '' },
   { GITHUB_RUN_ID: 'not-a-run' },
