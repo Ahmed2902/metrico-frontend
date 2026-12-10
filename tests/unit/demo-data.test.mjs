@@ -18,10 +18,12 @@ function load(p) {
     if (id === './products') return load('src/modules/demo-data/products.ts');
     if (id === './customers') return load('src/modules/demo-data/customers.ts');
     if (id === './money') return load('src/modules/demo-data/money.ts');
+    if (id === './cost-per-order') return load('src/modules/demo-data/cost-per-order.ts');
     if (id === './orders') return load('src/modules/demo-data/orders.ts');
     if (id === './reports') return load('src/modules/demo-data/reports.ts');
     if (id === './setup') return load('src/modules/demo-data/setup.ts');
     if (id === './live-money') return load('src/modules/demo-data/live-money.ts');
+    if (id === '@/modules/business-performance/cost-per-order.api') return { getCostPerOrder: async () => { throw new Error('no network in unit tests'); } };
     if (id === '@/modules/business-performance/money-statement.api') return { getMoneyStatement: async () => { throw new Error('no network in unit tests'); } };
     if (id === './tracking') return load('src/modules/demo-data/tracking.ts');
     if (id === './live-home') return load('src/modules/demo-data/live-home.ts');

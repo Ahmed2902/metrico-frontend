@@ -107,9 +107,12 @@ test("a courier with no final outcome yet shows Unknown rates, not 0%", async ({
   await expect(page.getByTestId("delivery-unmatched")).toContainText("Every courier shipment in this range is linked");
 });
 
+// The Delivery tab also shows cost per delivered order; with nothing delivered it has no figure, so only the delivery panel fails here.
+const costless = { range: { from: "2026-11-06", to: "2026-12-05", timezone: "UTC" }, currency: "USD", courier: { connected: false }, basis: { formula: "f", delivered: "d", deliveredBasis: "ASSUMED", packaging: "p", returnLoss: "r", unknown: "u" }, total: { orders: 0, deliveredOrders: 0, components: {}, knownTotal: 0, value: null, knownValue: null, state: "NO_DELIVERED_ORDERS", missing: [] }, byRegion: [], byProduct: [], comparison: null, dataQuality: [] };
+
 test("a failed delivery load shows the server's message with a retry", async ({ page }) => {
   let fail = true;
-  await setupApproved(page, { [`GET ${scope}/delivery/overview`]: () => (fail ? { status: 500, json: { message: "Could not read delivery", code: "INTERNAL" } } : { json: overview(false) }), [`GET ${scope}/shipments/health`]: { json: health }, [`GET ${scope}/shipments/unmatched`]: { json: { items: [], nextCursor: null, total: 0 } } });
+  await setupApproved(page, { [`GET ${scope}/delivery/overview`]: () => (fail ? { status: 500, json: { message: "Could not read delivery", code: "INTERNAL" } } : { json: overview(false) }), [`GET ${scope}/shipments/health`]: { json: health }, [`GET ${scope}/shipments/unmatched`]: { json: { items: [], nextCursor: null, total: 0 } }, [`GET ${scope}/business-performance/cost-per-order`]: { json: costless } });
   await page.goto("/app/orders");
   await goLive(page);
   await page.goto("/app/orders?tab=delivery");

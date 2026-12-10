@@ -1,5 +1,6 @@
 "use client";
 
+import { CostPerOrderLine } from "@/modules/business-performance/components/CostPerOrder";
 import { MoneyScreenGate } from "@/shared/components/MoneyGate";
 import { guardMoney } from "@/shared/lib/money-access";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
@@ -171,6 +172,7 @@ function MoneyScreenBody() {
                     <GrossSplit steps={data.waterfall} />
                   </Card>
                   <Card title="From gross sales to net profit" padded={false}><Waterfall steps={data.waterfall} /></Card>
+                  <CostPerOrderLine />
                   {data.live && store ? <LiveMoneyChannels key={store.id} storeId={store.id} /> : null}
                   {data.live ? (
                     <Card title="What this statement could not work out">

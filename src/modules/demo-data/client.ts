@@ -6,6 +6,7 @@ import { buildSetupChecklist } from "./setup";
 import { buildSessionDetail, buildSessions, buildTracking } from "./tracking";
 import { buildDataQuality, buildLibrary, buildSavedViews, buildSchedules } from "./reports";
 import { buildDelivery, buildOrderDetail, buildOrderList } from "./orders";
+import { buildCostPerOrder } from "./cost-per-order";
 import { buildMoneyTable, buildWaterfall, costCoverage, expectedByDay, revenueStates } from "./money";
 import { buildProductDetail, buildProductRows } from "./products";
 import type { SyncHealth } from "@/modules/business-performance/business-performance.api";
@@ -176,6 +177,9 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
         expectedByDay: expectedByDay(w, range),
       };
       return delay(wrap(range, data));
+    },
+    async costPerOrder(range, compare) {
+      return delay(wrap(range, buildCostPerOrder(w, range, compare)));
     },
     async moneyTable(range, granularity) {
       return delay(wrap(range, buildMoneyTable(w, range, granularity)));
