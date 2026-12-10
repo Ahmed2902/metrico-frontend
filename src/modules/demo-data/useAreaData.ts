@@ -18,9 +18,12 @@ export function useAreaData<T>(area: AreaKey, load: (client: DemoClient, range: 
   const [state, setState] = useState<{ data: ApiResult<T> | null; error: string | null; key: string }>({ data: null, error: null, key: "" });
   const today = useMemo(() => storeToday(timeZone), [timeZone]);
   const requestKey = `${area}|${wantLive ? "live" : scenario}|${filters.from}|${filters.to}|${filters.comparison?.from ?? ""}|${filters.comparison?.to ?? ""}|${today}`;
-  const demo = !wantLive && isDemoArea(area);
+  // Real data for an area that has no real source yet: nothing is loaded, and sample data is never served in its place.
+  const noRealSource = source === "live" && !LIVE_AREAS.has(area);
+  const demo = !wantLive && !noRealSource && isDemoArea(area);
 
   useEffect(() => {
+    if (noRealSource) return;
     let cancelled = false;
     load(clientForArea(area, scenario, today, AREA_SOURCES, wantLive ? { storeId: store?.id ?? null } : undefined), { from: filters.from, to: filters.to }, filters.comparison)
       .then((data) => { if (!cancelled) setState({ data, error: null, key: requestKey }); })
@@ -30,6 +33,7 @@ export function useAreaData<T>(area: AreaKey, load: (client: DemoClient, range: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requestKey]);
 
-  const loading = state.key !== requestKey;
+  const loading = !noRealSource && state.key !== requestKey;
+  if (noRealSource) return { data: null as T | null, error: null as string | null, loading: false, isDemo: false, isLive: false, scenario: scenario as Scenario, setScenario, filters };
   return { data: loading ? null : state.data?.data ?? null, error: loading ? null : state.error, loading, isDemo: demo, isLive: wantLive, scenario: scenario as Scenario, setScenario, filters };
 }
