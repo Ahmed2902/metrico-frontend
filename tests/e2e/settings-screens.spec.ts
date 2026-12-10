@@ -159,8 +159,10 @@ test("Business Brain, Team and Billing are demo forms that validate and save loc
   await expect(team.locator('[data-member="new@example.test"]')).toHaveCount(0);
 
   await page.goto("/app/settings?tab=billing");
-  await expect(page.getByTestId("billing-tab")).toContainText("Pro");
-  await expect(page.getByTestId("billing-tab").getByLabel("Seats used")).toBeVisible();
+  // Demo billing: the real plan cards in each state a store can be in, with seats.
+  const demoBilling = page.getByTestId("demo-billing");
+  await expect(demoBilling.getByTestId("billing-plan")).toHaveText("Essentials");
+  await expect(demoBilling.getByTestId("billing-seats")).toContainText("seats used");
 });
 
 test("General keeps the real plan and read-only store settings", async ({ page }) => {

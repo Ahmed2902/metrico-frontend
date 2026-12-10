@@ -27,6 +27,11 @@ export function demoScenario(storeId?: string | null): "courier" | "no-courier" 
   if (!storeId || typeof window === "undefined") return "no-courier";
   return read(`metrico:demo-scenario:${storeId}`, sourceFallback) === "bosta" ? "courier" : "no-courier";
 }
+/** Whether this store is on the demo data source right now (a person's explicit choice). */
+export function isDemoSource(storeId?: string | null): boolean {
+  if (!storeId || typeof window === "undefined") return false;
+  return read(`metrico:data-source:${storeId}`, sourceFallback) === "demo";
+}
 export function requestDataMode(path: string): DataMode {
   const storeId = /^\/v1\/stores\/([^/?]+)/.exec(path)?.[1];
   // Findings and ads follow the demo data source too: the server answers them from simulated data.

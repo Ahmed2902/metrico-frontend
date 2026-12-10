@@ -13,6 +13,8 @@ import { LiveProductsExport } from "./LiveProductsExport";
 import { useDataSource } from "@/modules/demo-data/scenario";
 import { LiveProductAds } from "./LiveProductAds";
 import { ProOnly } from "@/modules/billing/components/ProOnly";
+import { DemoServerProducts } from "./DemoServerProducts";
+import { DemoServerProductDrawer } from "./DemoServerProductDrawer";
 import { LiveProductPerformance } from "./LiveProductPerformance";
 import { LiveProductDrawer } from "./LiveProductDrawer";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
@@ -114,11 +116,13 @@ export function ProductsHubScreen() {
                 <MoneyGate title="Product performance" what="Revenue, units, profit and return rate for each product."><LiveProductPerformance key={store.id} storeId={store.id} currency={store.currencyCode} onOpen={(id) => update({ productId: id })} /></MoneyGate>
               ) : (
                 <MoneyGate title="Product performance" what="Revenue, units, profit and return rate for each product.">
+                <DemoServerProducts storeId={store?.id ?? ""} currency={store?.currencyCode ?? "EGP"} onOpen={(id) => update({ productId: id, productSource: "server" })} fallback={
                 <div className="mx-stack">
                   <TopProducts rows={rows} />
                   <Card title="Product performance" padded={false}><DataTable caption="Product performance" rows={rows} rowKey={(p) => p.id} columns={performance} /></Card>
                   <p className="mx-note">Mapped ad spend is shared by each product&apos;s part of paid orders, so it is Estimated. {rows.some((p) => p.returnRate.kind === "courier-confirmed") ? "Return rate counts Courier-confirmed returns and refusals." : "Return rate comes from Shopify refunds; connect a courier for confirmed returns and refusals."}</p>
                 </div>
+                } />
                 </MoneyGate>
               ),
             },
@@ -144,8 +148,8 @@ export function ProductsHubScreen() {
           ]}
         />
       )}
-      <Drawer open={productId !== null} onClose={() => update({ productId: null })} title="Product details">
-        {productId ? (liveAds && store ? <LiveProductDrawer key={`${store.id}:${productId}`} storeId={store.id} productId={productId} currency={store.currencyCode} /> : <ProductDetail id={productId} leadTimes={leadTimes} onLeadTime={setLeadTimes} link={link} />) : null}
+      <Drawer open={productId !== null} onClose={() => update({ productId: null, productSource: null })} title="Product details">
+        {productId ? (liveAds && store ? <LiveProductDrawer key={`${store.id}:${productId}`} storeId={store.id} productId={productId} currency={store.currencyCode} /> : params.get("productSource") === "server" && store?.id ? <DemoServerProductDrawer key={`${store.id}:${productId}`} storeId={store.id} productId={productId} currency={store.currencyCode ?? "EGP"} /> : <ProductDetail id={productId} leadTimes={leadTimes} onLeadTime={setLeadTimes} link={link} />) : null}
       </Drawer>
     </div>
   );

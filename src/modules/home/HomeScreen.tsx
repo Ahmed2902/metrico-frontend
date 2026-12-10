@@ -11,7 +11,7 @@ import { DecisionBlock } from "@/modules/advisor/DecisionBlock";
 import { atLeast, homeMoney } from "@/modules/demo-data/live-home";
 import { LiveSetupChecklist } from "./LiveSetupChecklist";
 import { useSession } from "@/modules/session/SessionProvider";
-import { useDataSource } from "@/modules/demo-data/scenario";
+import { useDataSource, useDemoScenario } from "@/modules/demo-data/scenario";
 import { SyncHealthView } from "@/modules/business-performance/components/SyncHealthPanel";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import type { AdsData, HomeData, Num, ProductsData } from "@/modules/demo-data/types";
@@ -21,6 +21,8 @@ import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { Value } from "@/shared/design-system";
 import { useSearchParams } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
+import { getTopRecommendations } from "@/modules/advisor/advisor-feed.api";
 
 const egp = guardMoney((n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`);
 const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
@@ -116,6 +118,7 @@ export function HomeScreen() {
               <TopRecommendations rec={data.recommendations} currency={data.currency ?? ""} link={link} />
             </Card>
           ) : (
+          <DemoServerRecommendations enabled={!live && !!store?.id} storeId={store?.id ?? ""} currency={store?.currencyCode ?? "EGP"} link={link} fallback={
           <Card title="Top recommendations" actions={<Link className="mx-card-link" href={link("/app/advisor")}>Open Advisor</Link>} padded={false}>
             {data.findingsError ? <p role="alert" className="mx-note" data-testid="home-findings-error" style={{ margin: 0, padding: "var(--mx-space-3) var(--mx-space-4)" }}>The findings could not be read ({data.findingsError}), so this is not an all-clear. Open the Advisor to try again.</p> : null}
             {live && !data.findingsError && data.topFindings.length === 0 ? <EmptyState title="Nothing needs attention" description="No open findings right now." /> : null}
@@ -130,6 +133,7 @@ export function HomeScreen() {
               ))}
             </ul>
           </Card>
+          } />
           )}
           </div>
 
@@ -209,5 +213,27 @@ function TopRecommendations({ rec, currency, link }: { rec: NonNullable<HomeData
         </li>
       ))}
     </ol>
+  );
+}
+
+/** Demo: the top recommendations the server's demo dataset produces (real rules on simulated data). A store with no demo catalogue, or a server that cannot answer, shows the local sample list. */
+function DemoServerRecommendations({ enabled, storeId, currency, link, fallback }: { enabled: boolean; storeId: string; currency: string; link: (href: string) => string; fallback: ReactNode }) {
+  const [scenario] = useDemoScenario(storeId);
+  const key = `${storeId}|${scenario}`;
+  const [state, setState] = useState<{ key: string; rec: NonNullable<HomeData["recommendations"]> | null } | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    let cancelled = false;
+    getTopRecommendations(storeId, 5).then(
+      (t) => { if (!cancelled) setState({ key, rec: t.items.length ? { items: t.items, totalWithDecision: t.totalWithDecision, checking: false } : null }); },
+      () => { if (!cancelled) setState({ key, rec: null }); },
+    );
+    return () => { cancelled = true; };
+  }, [enabled, key, storeId]);
+  if (!enabled || !state || state.key !== key || !state.rec) return <>{fallback}</>;
+  return (
+    <Card title="Top recommendations" actions={<Link className="mx-card-link" href={link("/app/advisor")}>Open Advisor</Link>} padded={false}>
+      <div data-testid="demo-top-recs"><TopRecommendations rec={state.rec} currency={currency} link={link} /></div>
+    </Card>
   );
 }

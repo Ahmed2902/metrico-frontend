@@ -6,7 +6,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Badge, Button, Card, ChannelMark, CreativeThumb, DsPageHeader, Drawer, EmptyState, FilterBar, Pips, ProductImage } from "@/shared/design-system";
 import { SourceLabel, Value } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
-import { useDataSource } from "@/modules/demo-data/scenario";
+import { useDataSource, useDemoScenario } from "@/modules/demo-data/scenario";
+import { getFindingsFeed } from "./advisor-feed.api";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import { FINDING_GROUPS, type AdvisorData, type EvidenceRow, type Finding, type FindingGroup } from "@/modules/demo-data/types";
 import { useSession } from "@/modules/session/SessionProvider";
@@ -63,7 +64,22 @@ function useLocalStatus(key: string): [StatusMap, (updater: (current: StatusMap)
 export function AdvisorScreen() {
   const { store } = useSession();
   const [source] = useDataSource(store?.id);
-  return source === "live" && store?.id ? <LiveAdvisorScreen key={store.id} storeId={store.id} currency={store.currencyCode} role={store.role} /> : <DemoAdvisorScreen />;
+  if (source === "live" && store?.id) return <LiveAdvisorScreen key={store.id} storeId={store.id} currency={store.currencyCode} role={store.role} />;
+  return store?.id ? <DemoServerAdvisor storeId={store.id} currency={store.currencyCode ?? "EGP"} role={store.role} /> : <DemoAdvisorScreen />;
+}
+
+/** Demo: the findings the server's demo dataset produces (real rules on simulated data). A store with no demo catalogue, or a server that cannot answer, falls back to the local sample findings. */
+function DemoServerAdvisor({ storeId, currency, role }: { storeId: string; currency: string; role?: string | null }) {
+  const [scenario] = useDemoScenario(storeId);
+  const [ok, setOk] = useState<{ key: string; ok: boolean } | null>(null);
+  const key = `${storeId}|${scenario}`;
+  useEffect(() => {
+    let cancelled = false;
+    getFindingsFeed(storeId, { status: "ALL", pageSize: 1 }).then((f) => { if (!cancelled) setOk({ key, ok: f.total > 0 }); }, () => { if (!cancelled) setOk({ key, ok: false }); });
+    return () => { cancelled = true; };
+  }, [key, storeId]);
+  if (!ok || ok.key !== key) return <EmptyState title="Loading…" />;
+  return ok.ok ? <LiveAdvisorScreen key={key} storeId={storeId} currency={currency} role={role} demo /> : <DemoAdvisorScreen />;
 }
 
 function DemoAdvisorScreen() {

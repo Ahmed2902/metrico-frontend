@@ -20,9 +20,10 @@ import { LiveShippingTab } from "./LiveShippingTab";
 import { LiveCostsTab } from "./LiveCostsTab";
 import { CostsTab } from "./CostsTab";
 import { ShippingTab } from "./ShippingTab";
-import { BillingTab, TeamTab } from "./TeamBillingTabs";
+import { TeamTab } from "./TeamBillingTabs";
 import { LiveTeamTab } from "@/modules/team/LiveTeamTab";
 import { LiveBillingTab } from "@/modules/billing/components/LiveBillingTab";
+import { DemoBillingTab } from "@/modules/billing/components/DemoBillingTab";
 import { LiveAuditTab } from "@/modules/audit/LiveAuditTab";
 import { can } from "@/modules/team/roles";
 
@@ -122,7 +123,7 @@ function DemoTabs({ tab }: { tab: Exclude<TabId, "general"> }) {
           {tab === "costs" ? <CostsTab key={storeKey} detail={detail.data} storeKey={storeKey} today={today} courierConnected={courier} /> : null}
           {tab === "shipping" ? <ShippingTab key={storeKey} detail={detail.data} storeKey={storeKey} today={today} courierConnected={courier} /> : null}
           {tab === "team" ? <TeamTab key={storeKey} seed={detail.data.team} storeKey={storeKey} /> : null}
-          {tab === "billing" ? <BillingTab billing={detail.data.billing} seats={detail.data.team.length} /> : null}
+          {tab === "billing" ? <DemoBillingTab seatsUsed={detail.data.team.length} /> : null}
           {tab === "costs" || tab === "shipping" ? <Card title="How changes apply"><p style={{ margin: 0 }}>Every cost and shipping change has an effective date. It applies from that date forward; reports for earlier dates keep the values they were saved with.</p></Card> : null}
         </>
       )}

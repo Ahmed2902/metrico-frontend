@@ -6,6 +6,7 @@ import { Badge, Card } from "@/shared/design-system";
 import { getUnifiedProductAdsDetail } from "@/modules/analytics/analytics.api";
 import { useBillingAccess } from "@/modules/billing/BillingAccess";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
+import { getDemoProductAds } from "../demo-products.api";
 import { addsUp, breakdownOf, marginOf, marginText, type LineState } from "../product-margin.model";
 import type { PerformanceRow } from "../product-performance.model";
 
@@ -14,7 +15,7 @@ const STATE_LABEL: Record<LineState, string> = { KNOWN: "Known", PARTIAL: "Partl
 
 /* From sales to contribution for one product: net revenue, minus product cost, equals contribution before ads; minus the ad spend mapped to it, equals contribution after ads.
    Every line has its own state and, when something is missing, says what to add and where. A result is known only when everything feeding it is. */
-export function ProductBreakdown({ storeId, productId, row, currency }: { storeId: string; productId: string; row: PerformanceRow; currency: string }) {
+export function ProductBreakdown({ storeId, productId, row, currency, demo = false }: { storeId: string; productId: string; row: PerformanceRow; currency: string; /** Read the mapped ad spend from the server's demo dataset. */ demo?: boolean }) {
   const { filters } = useSharedFilters();
   const access = useBillingAccess();
   // Ad-level reads are a Pro entitlement. While the plan is not known (loading, or the check failed) the server still decides.
@@ -24,11 +25,11 @@ export function ProductBreakdown({ storeId, productId, row, currency }: { storeI
     let cancelled = false;
     setAd(null);
     if (!adLevel) return;
-    getUnifiedProductAdsDetail(storeId, productId, { from: filters.from, to: filters.to })
+    (demo ? getDemoProductAds(storeId, productId, { from: filters.from, to: filters.to }) : getUnifiedProductAdsDetail(storeId, productId, { from: filters.from, to: filters.to }))
       .then((d) => { if (!cancelled) setAd({ spend: d.current?.advertising?.spend ?? null, failed: false }); })
       .catch(() => { if (!cancelled) setAd({ spend: null, failed: true }); });
     return () => { cancelled = true; };
-  }, [storeId, productId, filters.from, filters.to, adLevel]);
+  }, [storeId, productId, filters.from, filters.to, adLevel, demo]);
   const lines = breakdownOf(row, ad?.spend ?? null, currency);
   const margin = marginOf(row);
   return (

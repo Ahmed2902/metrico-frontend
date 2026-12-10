@@ -6,9 +6,9 @@ import { useCanViewMoney } from "@/shared/components/MoneyGate";
 import { RESTRICTED_TEXT } from "@/shared/lib/money-access";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { openShopifyPlan } from "@/modules/shopify/shopify-app";
-import { getTeam } from "@/modules/team/team.api";
+import { getTeam, type Team } from "@/modules/team/team.api";
 import { seatsDetail, seatsText } from "@/modules/team/team.model";
-import { getBillingPortal, getBillingState } from "../billing.api";
+import { getBillingPortal, getBillingState, type BillingState } from "../billing.api";
 import { currentPlan, statusLine, whatProAdds } from "../billing-tab.model";
 import { PLAN_FEATURES } from "../plan-content";
 
@@ -33,19 +33,25 @@ export function LiveBillingTab({ storeId }: { storeId: string }) {
   if (billing.error) return <EmptyState title="Your subscription could not be confirmed" description={billing.error} action={<Button onClick={() => void billing.reload()}>Try again</Button>} />;
   const b = billing.data;
   if (!b) return <EmptyState title="Loading your subscription…" />;
+  return <BillingView state={b} seats={team.data ?? null} seatsError={team.error} busy={busy} message={message} problem={problem} onManage={() => void manage()} onRefresh={() => void billing.reload()} refreshing={billing.loading} />;
+}
+
+/** The plan cards for one subscription state: shared by the real Billing tab and the demo preview, so they cannot drift apart. */
+export function BillingView({ state: b, seats, seatsError = null, busy = false, message = null, problem = null, onManage, onRefresh, refreshing = false, testid = "live-billing" }: { state: BillingState; seats: Team | null; seatsError?: string | null; busy?: boolean; message?: string | null; problem?: string | null; onManage: () => void; onRefresh: () => void; refreshing?: boolean; testid?: string }) {
   const plan = currentPlan(b);
   const status = statusLine(b);
   const adds = whatProAdds(b);
+  const team = { data: seats, error: seatsError };
   return (
-    <div className="mx-stack" data-testid="live-billing">
+    <div className="mx-stack" data-testid={testid}>
       <Card title="Your plan">
         <p style={{ margin: 0 }}><strong data-testid="billing-plan">{plan.name}</strong> <Badge tone={status.tone}>{status.label}</Badge></p>
         <p style={{ margin: 0 }} data-testid="billing-price">{plan.price ?? <span className="mx-unknown" data-value-state="unknown">Price unknown</span>}</p>
         <p className="mx-note" style={{ margin: 0 }} data-testid="billing-status">{status.text}</p>
         <p className="mx-note" style={{ margin: 0 }}>Shopify handles payment and plan changes. Eligible stores get a 14-day trial, and Shopify confirms the charge before you approve it.</p>
         <div className="mx-row">
-          <Button onClick={() => void manage()} disabled={busy}>{busy ? "Opening…" : b.accessActive ? "Manage plan in Shopify" : "Choose plan in Shopify"}</Button>
-          <Button variant="ghost" onClick={() => void billing.reload()} disabled={billing.loading}>Refresh subscription</Button>
+          <Button onClick={onManage} disabled={busy}>{busy ? "Opening…" : b.accessActive ? "Manage plan in Shopify" : "Choose plan in Shopify"}</Button>
+          <Button variant="ghost" onClick={onRefresh} disabled={refreshing}>Refresh subscription</Button>
         </div>
         {message ? <p role="status" className="mx-note" style={{ margin: 0 }}>{message}</p> : null}
         {problem ? <p role="alert" className="mx-form-errors" style={{ margin: 0 }}>{problem}</p> : null}

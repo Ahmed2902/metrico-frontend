@@ -1,10 +1,13 @@
 import { amountText, money, type Amount, type PerformanceRow } from "./product-performance.model";
+import type { LeaderboardItem } from "./demo-products.api";
 
 /* Profit and margin per product. Pure functions. A margin needs a known contribution and a known, positive net revenue: otherwise it is Unknown, never 0, and the
    product is grouped with the other Unknown ones instead of being mixed into the sorted list. */
 
 /** Contribution before ads as a share of net revenue, or null when either is not fully known (or there was no revenue). */
-export function marginOf(r: Pick<PerformanceRow, "revenue" | "contribution" | "mixedCurrencies">): number | null {
+export function marginOf(r: Pick<PerformanceRow, "revenue" | "contribution" | "mixedCurrencies"> & { marginPct?: number | null }): number | null {
+  // A margin the server already worked out (one definition, on the server) is used as it is: it is never worked out a second time here.
+  if (r.marginPct !== undefined) return r.marginPct === null ? null : r.marginPct / 100;
   if (r.mixedCurrencies || r.revenue.kind !== "known" || r.contribution.kind !== "known" || r.revenue.value <= 0) return null;
   return r.contribution.value / r.revenue.value;
 }
@@ -87,4 +90,16 @@ export function addsUp(lines: BreakdownLine[]): boolean {
   if (con?.state === "KNOWN" && (rev?.state !== "KNOWN" || cogs?.state !== "KNOWN")) return false;
   if (after?.state === "KNOWN" && (con?.state !== "KNOWN" || ad?.state !== "KNOWN")) return false;
   return true;
+}
+
+/** A leaderboard item as a list row. Amounts the server could not work out are Unknown, never 0, and the margin is the server's own. */
+export function rowFromLeaderboard(item: LeaderboardItem, currency: string): PerformanceRow {
+  const c = item.current;
+  const amount = (n: number | null): Amount => (n === null ? { kind: "unknown" } : { kind: "known", value: n });
+  return {
+    key: item.product.id, productId: item.product.id, title: item.product.title, linked: true,
+    unitsSold: c.soldUnits, unitsRefunded: c.refundedUnits, netUnits: c.netUnits,
+    revenue: amount(c.netProductRevenue), cogs: amount(c.cogs), contribution: amount(c.contributionBeforeAds),
+    mixedCurrencies: false, currency, returnRate: c.soldUnits > 0 ? c.refundedUnits / c.soldUnits : null, marginPct: c.marginPct,
+  };
 }
