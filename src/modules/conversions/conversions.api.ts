@@ -78,9 +78,10 @@ export type ConversionDelivery = {
   destination: { id: string; externalId: string; displayName: string | null };
 };
 
-export function getConversionDestinations(storeId: string) {
+/** The store's event-sharing destinations for the channels asked about. TikTok only unless a screen asks for more: Events and Testing still list TikTok alone. */
+export function getConversionDestinations(storeId: string, providers: AdProvider[] = ['TIKTOK']) {
   return storeApi<{ items: Destination[] }>(storeId, '/conversion-delivery/destinations')
-    .then(data => ({ ...data, items: data.items.filter(item => item.provider === 'TIKTOK') }));
+    .then(data => ({ ...data, items: data.items.filter(item => providers.includes(item.provider)) }));
 }
 
 export type TrackingTestResult = {
