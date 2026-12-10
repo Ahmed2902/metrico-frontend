@@ -119,12 +119,12 @@ test("Google Ads (Beta) keeps its Beta name before and after connection", async 
   });
 
   await page.goto("/app/integrations");
-  await expect(page.getByRole("heading", { name: "Google Ads (Beta)", exact: true })).toHaveCount(2);
+  await expect(page.getByRole("heading", { name: "Google Ads (Beta)", exact: true })).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Connect Google Ads" })).toBeVisible();
 
   status = activeStatus();
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Google Ads (Beta)", exact: true })).toHaveCount(2);
+  await expect(page.getByRole("heading", { name: "Google Ads (Beta)", exact: true })).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Choose accounts" })).toBeVisible();
 });
 

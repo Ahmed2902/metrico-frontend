@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { getBillingState } from "@/modules/billing/billing.api";
 import { PixelIntegrationPanel } from "@/modules/pixel/components/PixelIntegrationPanel";
@@ -13,7 +12,7 @@ import { launchFeatures } from "@/shared/config/features";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { SyncActivity } from "./SyncActivity";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
-import { StatusBadge } from "@/shared/components/ui/StatusBadge";
+import { SourceCard } from "@/modules/connections/SourceCard";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { trackProductEvent } from "@/shared/lib/analytics";
 import { relativeTime } from "@/shared/lib/format";
@@ -242,47 +241,22 @@ export function IntegrationsScreen({
         </p>
       ) : null}
       <div className={styles.grid}>
-        <section
+        <SourceCard
           id="shopify-integration"
-          className={styles.card}
-          aria-label="Shopify connection"
+          ariaLabel="Shopify connection"
+          logo="/brand/providers/shopify.svg"
+          channel="shopify"
+          name="Shopify"
+          reads="Orders, products, refunds and stock."
+          badges={[connected ? { label: "Connected", tone: "success" } : { label: "Not connected", tone: "neutral" }]}
+          lastSynced={connected && store ? (connection?.lastSyncedAt ?? store.shopifyConnection?.lastSyncedAt ? relativeTime(connection?.lastSyncedAt ?? store.shopifyConnection?.lastSyncedAt) : null) : undefined}
         >
-          <div className={styles.cardHeader}>
-            <div className={styles.identity}>
-              <span
-                className={`${styles.logo} ${styles.logoBrand}`}
-                aria-hidden="true"
-              >
-                <Image
-                  src="/brand/providers/shopify.svg"
-                  width={24}
-                  height={24}
-                  alt=""
-                />
-              </span>
-              <div>
-                <h2>Shopify</h2>
-                <p>Orders, products and refunds</p>
-              </div>
-            </div>
-            <StatusBadge
-              status={connected ? "Connected" : "Not connected"}
-              tone={connected ? "good" : "neutral"}
-            />
-          </div>
           {connected && store ? (
             <>
               <p>
                 <strong>{store.name}</strong>
                 <br />
                 {store.myshopifyDomain}
-              </p>
-              <p className={styles.muted}>
-                Last refresh:{" "}
-                {relativeTime(
-                  connection?.lastSyncedAt ??
-                    store.shopifyConnection?.lastSyncedAt,
-                )}
               </p>
               {status.data ? (
                 <ShopifySyncCard
@@ -325,17 +299,13 @@ export function IntegrationsScreen({
               </Link>
             </MerchantAction>
           )}
-        </section>
+        </SourceCard>
         {connected && store ? (
           <PixelIntegrationPanel key={`pixel:${store.id}`} />
         ) : (
-          <section className={styles.card}>
-            <h2>Metrico Pixel</h2>
-            <p>
-              Connect Shopify first. You can then enable storefront tracking
-              here.
-            </p>
-          </section>
+          <SourceCard ariaLabel="Storefront tracking" channel="shopify" name="Storefront tracking" reads="Visits, carts and checkouts on your storefront." badges={[{ label: "Not installed", tone: "neutral" }]}>
+            <p className="mx-note" style={{ margin: 0 }}>Connect Shopify first. You can then enable storefront tracking here.</p>
+          </SourceCard>
         )}
         {launchFeatures.tiktok ? (
           store && connected ? (
@@ -344,10 +314,9 @@ export function IntegrationsScreen({
               oauthConnected={oauthReturn.tiktok}
             />
           ) : (
-            <section className={styles.card}>
-              <h2>TikTok</h2>
-              <p>Connect Shopify first, then choose your TikTok ad account.</p>
-            </section>
+            <SourceCard ariaLabel="TikTok connection" logo="/brand/providers/tiktok.svg" channel="tiktok" name="TikTok" reads="Ad spend and performance, and store events shared with TikTok." badges={[{ label: "Not connected", tone: "neutral" }]}>
+              <p className="mx-note" style={{ margin: 0 }}>Connect Shopify first, then choose your TikTok ad account.</p>
+            </SourceCard>
           )
         ) : null}
         {launchFeatures.googleAdsConnection ? (
@@ -362,13 +331,9 @@ export function IntegrationsScreen({
               }
             />
           ) : (
-            <section className={styles.card} id="google-ads-integration">
-              <h2>Google Ads (Beta)</h2>
-              <p>
-                Connect Shopify first, then choose your Google Ads customer
-                account.
-              </p>
-            </section>
+            <SourceCard id="google-ads-integration" logo="/brand/providers/google-ads.svg" channel="google" name="Google Ads (Beta)" reads="Ad spend, conversions and attribution as Google reports them. Not Shopify orders or revenue." badges={[{ label: "Not connected", tone: "neutral" }, { label: "Beta", tone: "info" }]}>
+              <p className="mx-note" style={{ margin: 0 }}>Connect Shopify first, then choose your Google Ads customer account.</p>
+            </SourceCard>
           )
         ) : null}
         {store && connected ? (
