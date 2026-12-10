@@ -96,7 +96,7 @@ export function ReportsHubScreen() {
 
   return (
     <div className="mx-page" data-testid="reports-screen">
-      <DsPageHeader title="Reports" description="Saved reports, saved views, scheduled emails and the data gaps that affect them." preview={!(dataSource === "live" && (tab === "quality" || tab === "library" || tab === "scheduled"))} actions={<ScenarioSwitch live />} />
+      <DsPageHeader title="Reports" description="Saved reports, saved views, scheduled emails and the data gaps that affect them." preview={!(dataSource === "live" && (tab === "quality" || tab === "library" || tab === "scheduled" || tab === "views"))} actions={<ScenarioSwitch live />} />
       {message ? <p className="mx-note" role="status" data-testid="reports-message">{message}</p> : null}
       <Tabs
         active={tab}
@@ -150,7 +150,12 @@ export function ReportsHubScreen() {
           },
           {
             id: "views", label: "Saved views",
-            content: (
+            content: dataSource === "live" && store?.id ? (
+              // Real data: views are saved from each screen's own Views menu (the server keeps them), so there is no sample list here.
+              <div className="mx-stack" data-testid="reports-views-live">
+                <EmptyState title="Your saved views are on each screen" description="Use the Saved views button at the top of Money, Ads, Products, Orders, Customers, Tracking or Reports to save the filters you have set, and to open or share a view. A saved view keeps the filters, never the numbers, so it always shows today's data." />
+              </div>
+            ) : (
               <div className="mx-stack">
                 {(["personal", "team"] as const).map((scope) => (
                   <Card key={scope} title={scope === "personal" ? "Personal views" : "Team views"} padded={false}>
