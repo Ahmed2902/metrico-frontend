@@ -16,3 +16,18 @@
   .mx-source-card { padding: var(--mx-space-4, 16px); }
   .mx-source-badges { max-inline-size: 100%; justify-content: flex-start; margin-inline-start: 48px; }
 }
+
+.mx-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--mx-space-2, 8px); }
+.mx-step { border: 1px solid var(--mx-border, #d8dde3); border-radius: var(--mx-radius, 10px); background: var(--mx-surface, #fff); }
+.mx-step[data-state="current"] { border-color: var(--mx-accent, currentColor); }
+.mx-step > details > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: var(--mx-space-3, 12px); min-block-size: 44px; padding: 8px var(--mx-space-3, 12px); }
+.mx-step > details > summary::-webkit-details-marker { display: none; }
+.mx-step > details > summary:focus-visible { outline: 2px solid var(--mx-focus, currentColor); outline-offset: 2px; border-radius: var(--mx-radius, 10px); }
+.mx-step-num { inline-size: 24px; block-size: 24px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--mx-border-strong, #aab2bd); font-size: var(--mx-text-xs, .78rem); font-weight: 600; }
+.mx-step[data-state="done"] .mx-step-num { background: var(--mx-success-bg, #e6f4ea); border-color: var(--mx-success, #1a7f37); color: var(--mx-success, #1a7f37); }
+.mx-step[data-state="current"] .mx-step-num { background: var(--mx-accent, #252a30); border-color: var(--mx-accent, #252a30); color: var(--mx-on-accent, #fff); }
+.mx-step-title { flex: 1; min-width: 0; font-weight: 600; font-size: var(--mx-text-sm, .9rem); }
+.mx-step[data-state="later"] .mx-step-title { font-weight: 500; color: var(--mx-text-secondary, #5b6573); }
+.mx-step-summary { font-weight: 400; color: var(--mx-text-secondary, #5b6573); }
+.mx-step-state { flex-shrink: 0; font-size: var(--mx-text-xs, .78rem); color: var(--mx-text-secondary, #5b6573); }
+.mx-step-body { display: flex; flex-direction: column; gap: var(--mx-space-3, 12px); padding: 0 var(--mx-space-3, 12px) var(--mx-space-3, 12px); min-width: 0; }
