@@ -165,7 +165,8 @@ test("a product with no orders in the range says so instead of showing zeros", a
   await open(page, drawerRoutes([row(P2, "Canvas Tote")]), { path: `/app/products?productId=${P1}`, tab: false });
   const drawer = page.getByTestId("product-drawer-live");
   await expect(drawer.getByTestId("product-no-sales")).toContainText("No orders for this product");
-  await expect(drawer.locator(".mx-kpi")).toHaveCount(0);
+  // The Stock and ads panel has its own tiles: this is about the performance figures.
+  await expect(drawer.getByRole("region", { name: "Performance in this date range" })).toHaveCount(0);
   await expect(drawer.getByTestId("product-unit-costs")).toBeVisible();
 });
 
@@ -176,7 +177,7 @@ test("a viewer's drawer has the product and its stock, with no prices, costs or 
   const variants = drawer.getByRole("table", { name: "Variants" });
   await expect(variants.getByRole("row", { name: /Small/ })).toContainText("12");
   await expect(variants.getByRole("columnheader", { name: "Price" })).toHaveCount(0);
-  await expect(drawer.locator(".mx-kpi")).toHaveCount(0);
+  await expect(drawer.getByRole("region", { name: "Performance in this date range" })).toHaveCount(0);
   await expect(drawer.getByTestId("product-unit-costs")).toHaveCount(0);
   expect(calls.filter((c) => c.includes("/costs/") || c.includes("/valuation"))).toHaveLength(0);
 });

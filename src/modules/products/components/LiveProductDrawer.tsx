@@ -11,6 +11,7 @@ import { getProductPerformance, type ProductPerformanceRow } from "../product-pe
 import { amountText, money, qualityNotes, returnRateText, rowOf, totalsOf, type Amount } from "../product-performance.model";
 import { getValuation, type VariantRow } from "../valuation.api";
 import { costBreakdown } from "../valuation.model";
+import { LiveStockAds } from "./LiveStockAds";
 
 /* One real product: what it is, how it sold in the date range, what a unit costs and how many are in stock. The numbers are the ones in the
    Performance table (same model as the Money statement). A role that may not see money gets the product and its stock, and no prices or costs. */
@@ -92,6 +93,8 @@ export function LiveProductDrawer({ storeId, productId, currency }: { storeId: s
           </Card>
         </>
       ) : null}
+
+      <LiveStockAds storeId={storeId} productId={productId} variants={p.variants} currency={currency} />
 
       <Card title="Variants" padded={false}>
         <DataTable caption="Variants" rows={p.variants} rowKey={(v) => v.id} columns={[
