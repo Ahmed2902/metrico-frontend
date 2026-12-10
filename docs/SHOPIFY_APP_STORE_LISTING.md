@@ -1,6 +1,6 @@
 # Metrico — App Store listing package
 
-Prepared for the current product. Ahmed confirmed the commercial terms on 2026-10-03 (Africa/Cairo). Publish after live validation of the linked Shopify installation and advertised providers. This document is not a submitted listing.
+Prepared for the current product. Ahmed set the current plans and prices on 2026-12-10 (Africa/Cairo). They match the backend's `docs/BILLING_PLANS.md`, which is the source if the two ever differ. Publish after live validation of the linked Shopify installation and advertised providers. This document is not a submitted listing.
 
 ## Listing fields
 
@@ -10,12 +10,12 @@ Prepared for the current product. Ahmed confirmed the commercial terms on 2026-1
 
 **App introduction:** See product sales, ad spend and stock together to decide what needs attention.
 
-**App details:** Metrico connects Shopify commerce with your advertising activity so you can investigate products, campaigns and stock in one workspace. Review product-to-ad relationships, storefront behavior and calculated recommendations before deciding what to change. The public release supports TikTok Ads. Pro adds campaign analysis, product-to-ad mapping and read-only recommendations. Recommendations are read-only; Metrico does not change your campaign budgets automatically. Provider features require authorized accounts and completed setup.
+**App details:** Metrico connects Shopify commerce with your advertising activity so you can investigate products, campaigns and stock in one workspace. Review product-to-ad relationships, storefront behavior and calculated recommendations before deciding what to change. The public release supports TikTok Ads. Both plans include campaign-level ad reporting for the ad channels you connect, stock and restock, and storefront tracking. Pro adds ad-level reads, creatives, product-to-ad mapping and cross-channel findings, with more team seats and recommendations. Recommendations are read-only; Metrico does not change your campaign budgets automatically. Provider features require authorized accounts and completed setup.
 
 **Features:**
 
 1. Connect Shopify product sales, refunds and inventory with advertising activity.
-2. Investigate campaigns, ads and product-to-ad relationships in one workspace.
+2. Investigate your campaigns in one workspace, and on Pro your ads, creatives and product-to-ad relationships.
 3. Review stock context alongside paid activity before changing your campaigns.
 4. Explore storefront sessions and purchase paths with the Metrico Pixel.
 5. Use calculated, read-only recommendations to prioritize your next review.
@@ -34,15 +34,17 @@ Pixel features require a supported Shopify Online Store and the deployed extensi
 
 | Field | Essentials | Pro |
 | --- | --- | --- |
-| Recurring price | $49.99 USD every 30 days | $84.99 USD every 30 days |
+| Recurring price | $34.99 USD every 30 days | $49.99 USD every 30 days |
 | Trial | 14 days for eligible stores | 14 days for eligible stores |
-| Summary | Shopify commerce, inventory, storefront sessions and consented TikTok Purchase tracking | TikTok campaign reporting, product-to-ad mapping and read-only intelligence |
+| Summary | The full product for one store: money statement, stock and restock, tracking and storefront funnel, campaign-level ad reporting, read-only AI assistant access | Everything in Essentials, with more people and more depth: ad-level reads, creatives, Product × Ads and cross-channel findings |
 
-Essentials: Shopify sales, orders, inventory, supported storefront sessions/funnels, event tests, and eligible consented TikTok Purchase tracking. Essentials does not include campaign/ad reporting, Product × Ads, or read-only AI assistant access.
+Essentials: the full product for one store. Money statement, stock and restock, filling in costs, tracking fixes, storefront sessions and funnel, visitor journeys, advanced attribution, weekly briefs and the session explorer, campaign-level ad spend, ROAS and decisions for the ad channels you connect, server-side conversions to the providers you configure, and read-only AI assistant access. 3 team seats (the owner, members and pending invitations) and 10 top recommendations.
 
-Pro: everything in Essentials, plus the currently supported TikTok campaign/ad reporting, Product × Ads mapping, inventory-aware recommendations and read-only AI assistant access. Multi-provider features must not be advertised until each provider is live and reviewer-testable.
+Pro: everything in Essentials, plus 10 team seats, 50 top recommendations, ad-level reads, creatives, ad exposure and Product × Ads, and cross-channel findings.
 
-A Shopify-confirmed trial grants the features of the selected Essentials or Pro plan; it does not automatically upgrade an Essentials trial to Pro. Shopify determines returning-store eligibility. No annual, usage-based, free-forever or additional per-order fee is part of this contract. Put prices in the designated pricing area, not introduction/features/screenshots.
+Do not describe as working features in the listing copy: Bosta or any courier, Google Ads, payment gateways, or customer cohorts. Multi-provider features must not be advertised until each provider is live and reviewer-testable.
+
+A Shopify-confirmed trial keeps the features of the plan the merchant picked; it does not upgrade an Essentials trial to Pro. (Only the internal pre-launch trial, with Shopify App Pricing off, grants Pro features for 14 days.) Shopify determines returning-store eligibility. No annual, usage-based, free-forever or additional per-order fee is part of this contract. Put prices in the designated pricing area, not introduction/features/screenshots.
 
 ## Public links
 
@@ -52,7 +54,7 @@ The domain and support/reviewer/emergency mailboxes are pending Ahmed's domain. 
 
 ## Asset capture sheet
 
-Capture real shipped UI with sensitive details removed. Do not use landing-page illustrations as production evidence or invent customer results. Prepare 3–6 desktop screenshots at 1600 × 900 (16:9), plus the approved Metrico logo exported as a 1200 × 1200 icon.
+Capture real shipped UI with sensitive details removed. Capture the Pro-only screens (Product × Ads, ads and creatives) in a store on the Pro plan. Do not use landing-page illustrations as production evidence or invent customer results. Prepare 3–6 desktop screenshots at 1600 × 900 (16:9), plus the approved Metrico logo exported as a 1200 × 1200 icon.
 
 | Route | Caption | Alt text |
 | --- | --- | --- |
@@ -70,14 +72,14 @@ Optional mobile capture: actual Home and workspace navigation. Exclude browser c
 Record a functional walkthrough in the linked test installation, separate from promotional media:
 
 1. “Metrico opens from Shopify Admin using your Shopify session. No separate password is needed.” Show installation and opening.
-2. “Plan & billing opens Shopify's hosted plans. Essentials uses one channel; Pro supports multiple channels. Shopify confirms trial eligibility.” Show decline recovery, approval and refresh.
+2. “Plan & billing opens Shopify's hosted plans. Essentials is $34.99 and Pro is $49.99 every 30 days, and Pro adds ad-level reads, cross-channel findings, more seats and more recommendations. Shopify confirms trial eligibility.” Show decline recovery, approval and refresh.
 3. “Connections shows Shopify and your advertising account.” Show sync and reviewer-safe account selection.
 4. “Home brings commerce and advertising together.” Show actual populated and unavailable states.
 5. “Product × Ads links products to paid activity. Ambiguous relationships stay visible.” Open a product relationship.
 6. “Inventory adds stock context to the decision.” Open inventory and a related finding.
 7. “The Pixel records permitted storefront behavior. Purchase sharing also needs advertising permissions.” Show installation, a captured session, withdrawal and acknowledged revocation in a disposable store.
 8. “Recommendations are calculated and read-only.” Show a finding and its calculations; no automatic campaign changes occur.
-9. “Plan changes stay in Shopify.” Show Shopify-hosted upgrade/downgrade; only demonstrate a provider-selection control if the submitted build exposes it for the review store.
+9. “Plan changes stay in Shopify.” Show Shopify-hosted upgrade/downgrade. There is no channel-selection step: every plan includes every connected ad channel.
 10. “Uninstall ends access. Privacy requests export or remove retained data.” Show uninstall/reinstall and the privacy panel. Destructive redaction uses a disposable store only.
 
 Never record credentials. The video and screenshots remain uncaptured until the actual account/deployment is available.

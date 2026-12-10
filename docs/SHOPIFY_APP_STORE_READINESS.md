@@ -1,10 +1,10 @@
 # Shopify App Store frontend companion
 
-Ahmed confirmed Essentials $49.99 USD and Pro $84.99 USD every 30 days, with 14 trial days on both plans for Shopify-eligible stores; trial entitlements follow the selected plan, on 2026-10-03 (Africa/Cairo). Source catalogs already match. [The listing package](SHOPIFY_APP_STORE_LISTING.md) supplies copy, pricing fields, public links, asset captions and an English screencast script. Contacts remain pending the domain; these documents do not create hosted plans or account approvals.
+Ahmed set Essentials at $34.99 USD and Pro at $49.99 USD every 30 days, with 14 trial days on both plans for Shopify-eligible stores, on 2026-12-10 (Africa/Cairo). Trial entitlements follow the selected plan. Essentials is the full product for one store with 3 team seats and 10 top recommendations; Pro adds 10 seats, 50 top recommendations, ad-level reads and cross-channel findings (the backend's `docs/BILLING_PLANS.md` is the source). Source catalogs already match. [The listing package](SHOPIFY_APP_STORE_LISTING.md) supplies copy, pricing fields, public links, asset captions and an English screencast script. Contacts remain pending the domain; these documents do not create hosted plans or account approvals.
 
 ## Merchant changes
 
-`/app/billing` is available without an active subscription and shows the catalog, eligibility-qualified trial, renewal/cancellation state, owner/admin Shopify-hosted plan action, subscription refresh, Essentials channel selection and public support/privacy links. Legacy authentication entry pages continue to redirect to Shopify installation.
+`/app/billing` is available without an active subscription and shows the catalog, eligibility-qualified trial, renewal/cancellation state, owner/admin Shopify-hosted plan action, subscription refresh and public support/privacy links. There is no channel selection: every plan includes every connected ad channel. Legacy authentication entry pages continue to redirect to Shopify installation.
 
 Production `/app` HTML documents are delivered through a fixed-origin document route that places the public API-key meta tag and current Shopify App Bridge CDN before every other script. Initialization waits for that SDK rather than injecting a duplicate after hydration. Embedded app responses have Shopify framing policy, private/no-store headers and noindex. RSC navigation and assets bypass the document route; local development retains its automatic local session. Public marketing/policy pages remain static.
 
@@ -18,7 +18,7 @@ Privacy, terms, refund, cookies and data deletion pages describe Shopify authent
 - `NEXT_PUBLIC_SUPPORT_EMAIL`: real monitored mailbox, matching the listing and backend support configuration.
 - `NEXT_PUBLIC_SHOPIFY_APP_STORE_URL`: actual approved Shopify-owned listing/install URL when published.
 
-Backend `SHOPIFY_APP_URL` must target this frontend `/app` route. The backend configuration generator includes the frontend callback and backend webhook URLs. Configure hosted Essentials $49.99 / Pro $84.99 USD every 30 days with eligible 14-day trials in Shopify's dashboard, then verify live billing. Nothing in this PR creates or approves a charge.
+Backend `SHOPIFY_APP_URL` must target this frontend `/app` route. The backend configuration generator includes the frontend callback and backend webhook URLs. Configure hosted Essentials $34.99 / Pro $49.99 USD every 30 days with eligible 14-day trials in Shopify's dashboard, then verify live billing. A test store subscribed at the old prices ($49.99 and $84.99) fails the backend's contract check until it approves its plan again. Nothing in this PR creates or approves a charge.
 
 ## Verification and limitations
 
