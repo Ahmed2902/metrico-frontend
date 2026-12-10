@@ -43,7 +43,7 @@ function TabNav({ tab }: { tab: "sources" | "ai" }) {
 
 const HEALTH = { healthy: ["success", "Healthy"], "needs-attention": ["warning", "Needs attention"], "not-connected": ["neutral", "Not connected"] } as const;
 
-/** Preview-data status of every data source, shown next to (never instead of) the real connection cards. */
+/** Preview-data status of every data source. Demo data only: on real data the connection cards are the whole page and nothing here is shown. */
 function SourceStatus() {
   const { data, scenario } = useAreaData<{ items: ConnectionRow[] }>("connections", (c) => c.connections());
   const [bostaMessage, setBostaMessage] = useState<string | null>(null);
@@ -170,7 +170,7 @@ export function ConnectionsHub({ oauthReturn, endpoint, requestId }: { oauthRetu
       </div>
     );
   }
-  if (tab === "sources") return <IntegrationsWorkspace oauthReturn={oauthReturn} tabs={<TabNav tab="sources" />} extra={<><BostaConnectionCard /><SourceStatus /></>} />;
+  if (tab === "sources") return <IntegrationsWorkspace oauthReturn={oauthReturn} tabs={<TabNav tab="sources" />} extra={<BostaConnectionCard />} />;
   return (
     <div className="feature-page merchant-page workspace-page connections-page">
       <PageHeader title="Connections" eyebrow="Store setup" description="Your store, advertising accounts and AI clients." />

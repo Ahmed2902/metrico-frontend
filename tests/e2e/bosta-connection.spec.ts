@@ -16,7 +16,9 @@ async function open(page: Page, overrides: Parameters<typeof installSignedInApiM
 
 test("the Bosta card is always shown: before the feature is on for the store it says so, and the no-courier state is explained", async ({ page }) => {
   await open(page, { [`GET ${scope}/integrations/bosta/status`]: { status: 404, json: { error: { code: "NOT_ENABLED", message: "Not found" } } } });
-  await expect(page.getByTestId("source-status")).toBeVisible();
+  // On real data the connection cards are the whole page: the preview status table is demo data only.
+  await expect(page.getByTestId("source-status")).toHaveCount(0);
+  await expect(page.getByTestId("preview-data-badge")).toHaveCount(0);
   const card = page.getByTestId("bosta-card");
   await expect(card).toBeVisible();
   await expect(card.getByTestId("bosta-not-enabled")).toContainText("Bosta is not turned on for this store yet.");
