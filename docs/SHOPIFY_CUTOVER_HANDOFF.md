@@ -39,7 +39,7 @@ Date: 2026-10-01. Backend implementation: Shopify cutover PR #140, MCP consent P
 - Point Shopify's embedded application URL at the frontend `/app` route; enable Shopify-managed installation and configure required scopes/redirects/webhooks.
 - Configure backend `SHOPIFY_APP_PRICING_ENABLED=true`, Partner API credentials and exact plan handles; ensure Dashboard prices and 14-day trial match. Leave `LEGACY_MERCHANT_AUTH_ENABLED=false`.
 - Test install/open/refresh/deep links, owner/staff permissions, provider OAuth, billing trial/upgrade/downgrade/cancel and uninstall/reinstall on a real safe Shopify store.
-- Validate Meta/TikTok/Google delivery against provider test assets. Real V1/MCP runtime release verification remains unexecuted. Backend #145 CI built the production container. Local browser mocks do not prove live Shopify/provider behavior.
+- Validate Meta/TikTok/Google delivery against provider test assets. The listing names Meta Ads (tester beta), TikTok Ads and Google Ads (Beta); see the listing's "Provider reviewer paths". Real V1/MCP runtime release verification remains unexecuted. Backend #145 CI built the production container. Local browser mocks do not prove live Shopify/provider behavior.
 
 ## Evidence and release limits
 
