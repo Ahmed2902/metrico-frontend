@@ -1,6 +1,8 @@
 import type { Channel, PlatformDelivery, TrackingDetail } from "@/modules/demo-data/types";
 import type { ProviderHealth, DeliveryHealth } from "./delivery-health.api";
-import type { Attribution, Funnel } from "./storefront.api";
+import type { Attribution, DeviceBreakdown, Funnel } from "./storefront.api";
+import { deviceModel, isDevicesModel, type DevicesModel } from "./device-breakdown.model";
+export { isDevicesModel, type DevicesModel };
 import { STATE_LABEL, isLive, reasonList } from "./delivery-health.model";
 import { adChannel, money, pathText } from "./storefront.model";
 
@@ -85,8 +87,8 @@ export { isLive };
 
 export type FunnelVisualModel = {
   steps: { label: string; value: number }[];
-  /** Sessions by device, or null when it is not captured (the card says so). */
-  devices: { label: string; sessions: number }[] | { reason: string };
+  /** Sessions by device: plain rows (the demo), the real breakdown, or why there is none (the card says Not captured). */
+  devices: { label: string; sessions: number }[] | DevicesModel | { reason: string };
   sources: { label: string; sessions: number }[];
   totalSessions: number;
 };
@@ -97,11 +99,11 @@ export function demoFunnelVisual(t: TrackingDetail): FunnelVisualModel {
     devices: t.funnel.byDevice.map((r) => ({ label: r.label, sessions: r.sessions })), sources: t.funnel.bySource.map((r) => ({ label: r.label, sessions: r.sessions })), totalSessions: f.sessions,
   };
 }
-export function liveFunnelVisual(f: Funnel): FunnelVisualModel {
+export function liveFunnelVisual(f: Funnel, devices: DeviceBreakdown | null = null): FunnelVisualModel {
   const t = f.totals;
   return {
     steps: [{ label: "Sessions", value: t.sessions }, { label: "Viewed a product", value: t.productViewSessions }, { label: "Added to cart", value: t.addToCartSessions }, { label: "Started checkout", value: t.checkoutStartedSessions }, { label: "Linked to a Shopify order", value: t.purchaseSessions }],
-    devices: { reason: f.byDevice.reason }, sources: f.bySource.map((r) => ({ label: r.label, sessions: r.sessions })), totalSessions: t.sessions,
+    devices: devices ? deviceModel(devices) : { reason: f.byDevice.reason }, sources: f.bySource.map((r) => ({ label: r.label, sessions: r.sessions })), totalSessions: t.sessions,
   };
 }
 

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Badge, BarList, Card, ChannelMark, DataTable, Donut, PerformanceChart, ScoreRing, Value } from "@/shared/design-system";
 import { formatStoreDate } from "@/shared/lib/store-time";
-import { CH_COLOR, sourceChannel, type AttributionModel, type DeliveryChartModel, type FunnelVisualModel, type PlatformCardModel } from "../tracking-views.model";
+import { CH_COLOR, isDevicesModel, sourceChannel, type AttributionModel, type DeliveryChartModel, type DevicesModel, type FunnelVisualModel, type PlatformCardModel } from "../tracking-views.model";
 
 /* The Tracking cards and charts. The demo store and the real store both render through these, so they look the same. Unknown and Not set up are states of
    the same card, not a different page. */
@@ -77,7 +77,7 @@ export function FunnelVisual({ m }: { m: FunnelVisualModel }) {
         />
       </Card>
       <Card title="Sessions by device and source">
-        {Array.isArray(m.devices) ? (
+        {isDevicesModel(m.devices) ? <DeviceBreakdownView d={m.devices} /> : Array.isArray(m.devices) ? (
           <Donut
             ariaLabel={`Sessions by device: ${m.devices.map((r) => `${r.label} ${r.sessions}`).join(", ")}`}
             centerValue={n0(m.totalSessions)}
@@ -161,6 +161,46 @@ export function AttributionView({ m }: { m: AttributionModel }) {
         ]} />
         <p className="mx-note mx-cohort-note">Platforms count on their own rules (windows, views, modelled conversions), so their numbers rarely match your orders. Platform-reported numbers are never mixed into your revenue.</p>
       </Card>
+    </div>
+  );
+}
+
+const DEVICE_COLORS = ["var(--mx-chart-1)", "var(--mx-chart-4)", "var(--mx-chart-2)", "var(--mx-chart-3)"];
+
+/* Sessions by device from the server's breakdown. Sessions from before capture began are their own "Not captured" row and are never in the chart, never an
+   Unknown device and never 0. No conversion rate is worked out here. */
+function DeviceBreakdownView({ d }: { d: DevicesModel }) {
+  if (d.empty) return <p className="mx-note" style={{ margin: 0 }} data-testid="device-breakdown">No sessions in this period.</p>;
+  if (d.onlyNotCaptured) {
+    return (
+      <p style={{ margin: 0 }} data-testid="device-breakdown" data-state="not-captured-yet"><Badge tone="neutral">Not captured</Badge> <span className="mx-note">Not captured yet. Device data starts with new visits. {d.notCaptured ? `${n0(d.notCaptured.sessions)} ${d.notCaptured.sessions === 1 ? "session in this period is" : "sessions in this period are"} from before it began.` : ""}</span></p>
+    );
+  }
+  const shown = d.rows.filter((r) => r.sessions > 0);
+  const withDevice = d.rows.reduce((s, r) => s + r.sessions, 0);
+  type Row = { key: string; label: string; sessions: number; linked: number; muted?: boolean };
+  const rows: Row[] = [...d.rows, ...(d.notCaptured ? [{ key: "not-captured", label: "Not captured", sessions: d.notCaptured.sessions, linked: d.notCaptured.linked, muted: true }] : [])];
+  return (
+    <div className="mx-stack" data-testid="device-breakdown" data-state="captured">
+      <Donut
+        ariaLabel={`Sessions by device: ${shown.map((r) => `${r.label} ${r.sessions}`).join(", ")}`}
+        centerValue={n0(withDevice)}
+        centerLabel="sessions with a device"
+        size={140}
+        thickness={18}
+        segments={shown.map((r, i) => ({ label: r.label, value: r.sessions, color: DEVICE_COLORS[i % DEVICE_COLORS.length]!, display: n0(r.sessions) }))}
+      />
+      <DataTable
+        caption="Sessions by device"
+        rows={rows}
+        rowKey={(r) => r.key}
+        columns={[
+          { key: "d", header: "Device", render: (r: Row) => (r.muted ? <span className="mx-note">{r.label}</span> : r.label) },
+          { key: "s", header: "Sessions", align: "end", render: (r: Row) => n0(r.sessions) },
+          { key: "l", header: "Linked to an order", align: "end", render: (r: Row) => n0(r.linked) },
+        ]}
+      />
+      {d.notCaptured ? <p className="mx-note" style={{ margin: 0 }} data-testid="device-not-captured-note">Not captured: sessions from before device capture began. They are not counted in the chart and are not an Unknown device.</p> : null}
     </div>
   );
 }
