@@ -7,6 +7,7 @@ import { formatStoreDate, storeToday } from "@/shared/lib/store-time";
 import { getShippingSetting, getShippingSummary, type ShippingSetting, type ShippingSummary } from "../shipping-cost.api";
 import { SOURCE_HELP, SOURCE_LABEL, costText, count, currentSourceText, money, qualityText, unknownReasons } from "../shipping-cost.model";
 import { LiveShippingForm } from "./LiveShippingForm";
+import { CourierFeeCheck } from "./CourierFeeCheck";
 
 /* Where shipping cost comes from, and what it comes to. With the courier as the source, an order without a reported fee is Unknown, never 0.
    The source can be changed here (owners and admins): the change is dated and orders keep the source they were created under. */
@@ -71,6 +72,8 @@ export function LiveShippingTab({ storeId, timeZone, role, currency }: { storeId
           ) : null}
         </div>
       </Card>
+
+      <CourierFeeCheck storeId={storeId} currency={currency || cur} timeZone={timeZone} canEdit={canEdit} />
     </div>
   );
 }
