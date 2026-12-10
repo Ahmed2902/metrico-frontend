@@ -6,6 +6,7 @@ import { Badge, BarList, Card, ChannelMark, CreativeThumb, Donut, DsPageHeader, 
 import { SetupChecklist } from "./SetupChecklist";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { LiveHomeCreatives } from "./LiveHomeCreatives";
+import { DecisionBlock } from "@/modules/advisor/DecisionBlock";
 import { atLeast, homeMoney } from "@/modules/demo-data/live-home";
 import { LiveSetupChecklist } from "./LiveSetupChecklist";
 import { useSession } from "@/modules/session/SessionProvider";
@@ -109,7 +110,12 @@ export function HomeScreen() {
               />
               <p className="mx-visually-hidden">{`Daily sales, ad spend and profit after ads from ${formatStoreDate(filters.from, timeZone)} to ${formatStoreDate(filters.to, timeZone)}. Total sales ${fmt(data.daily.reduce((s, d) => s + d.revenue, 0))}.`}</p>
             </Card>
-          <Card title="Needs attention" actions={<Link className="mx-card-link" href={link("/app/advisor")}>Open Advisor</Link>} padded={false}>
+          {live && data.recommendations ? (
+            <Card title="Top recommendations" actions={<Link className="mx-card-link" href={link("/app/advisor")}>Open Advisor</Link>} padded={false}>
+              <TopRecommendations rec={data.recommendations} currency={data.currency ?? ""} link={link} />
+            </Card>
+          ) : (
+          <Card title="Top recommendations" actions={<Link className="mx-card-link" href={link("/app/advisor")}>Open Advisor</Link>} padded={false}>
             {data.findingsError ? <p role="alert" className="mx-note" data-testid="home-findings-error" style={{ margin: 0, padding: "var(--mx-space-3) var(--mx-space-4)" }}>The findings could not be read ({data.findingsError}), so this is not an all-clear. Open the Advisor to try again.</p> : null}
             {live && !data.findingsError && data.topFindings.length === 0 ? <EmptyState title="Nothing needs attention" description="No open findings right now." /> : null}
             <ul className="mx-finding-list">
@@ -123,6 +129,7 @@ export function HomeScreen() {
               ))}
             </ul>
           </Card>
+          )}
           </div>
 
           <div className="mx-grid mx-grid-2">
@@ -180,5 +187,26 @@ export function HomeScreen() {
         </div>
       )}
     </div>
+  );
+}
+
+function TopRecommendations({ rec, currency, link }: { rec: NonNullable<HomeData["recommendations"]>; currency: string; link: (href: string) => string }) {
+  if (rec.error) return <p role="alert" className="mx-note" data-testid="home-top-error" style={{ margin: 0, padding: "var(--mx-space-3) var(--mx-space-4)" }}>The top recommendations could not be read ({rec.error}), so this is not an all-clear. Open the Advisor to try again.</p>;
+  if (rec.items.length === 0) return rec.checking
+    ? <EmptyState title="Checking your store" description="Metrico is reading your store for the first time, so nothing is shown as all clear yet." />
+    : <EmptyState title="Nothing to recommend" description="No open finding has a suggested decision right now." />;
+  return (
+    <ol className="mx-top-recs" data-testid="home-top-recs">
+      {rec.items.map((t) => (
+        <li key={t.finding.id} data-testid={`top-rec-${t.rank}`} data-pricing={t.pricing}>
+          <span className="mx-top-rank" aria-label={`Number ${t.rank}`}>{t.rank}</span>
+          <div className="mx-stack" style={{ gap: "var(--mx-space-2)" }}>
+            <Link href={link(`/app/advisor?finding=${encodeURIComponent(t.finding.id)}`)} className="mx-finding-link"><strong>{t.finding.title}</strong></Link>
+            <p className="mx-note" style={{ margin: 0 }} data-testid={`top-rec-reason-${t.rank}`}>{t.rankReason}</p>
+            {t.finding.decision ? <DecisionBlock decision={t.finding.decision} currency={currency} testid={`top-rec-decision-${t.rank}`} outcome={t.finding.outcome} /> : null}
+          </div>
+        </li>
+      ))}
+    </ol>
   );
 }

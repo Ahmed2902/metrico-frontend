@@ -1,5 +1,5 @@
 import { guardMoney } from "@/shared/lib/money-access";
-import type { GroupOutcome, MetricValue, OutcomeKey, RateValue } from "./delivery.api";
+import type { GroupOutcome, MetricValue, OutcomeKey, RateValue, RefusalFees } from "./delivery.api";
 
 /* Words and formatting for Delivery. Pure functions. A rate with no final orders is not 0%. */
 
@@ -29,3 +29,11 @@ export const LOW_SAMPLE_NOTE = "few orders, not a signal";
 
 /** Orders that have not left Shopify's hands yet are not counted as failed. */
 export const funnelTotal = (f: Record<OutcomeKey, number>) => FUNNEL_ORDER.reduce((t, k) => t + (f[k] ?? 0), 0);
+
+/** What refused parcels cost in courier fees. Different currencies are listed, never added. Parcels with no fee from the courier make it "At least"; nothing known is Unknown, never 0. */
+export function refusalFeeText(f: RefusalFees | null | undefined): { text: string; known: boolean } {
+  if (!f) return { text: "Unknown", known: false };
+  if (f.byCurrency.length === 0) return f.parcelsWithoutFee > 0 ? { text: `Unknown: ${count(f.parcelsWithoutFee)} refused ${f.parcelsWithoutFee === 1 ? "parcel has" : "parcels have"} no fee from the courier`, known: false } : { text: "No refused parcels", known: true };
+  const amounts = f.byCurrency.map((x) => money(x.amount, x.currencyCode)).join(" + ");
+  return { text: f.parcelsWithoutFee > 0 ? `At least ${amounts}` : amounts, known: true };
+}

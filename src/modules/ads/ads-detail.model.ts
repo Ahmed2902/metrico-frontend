@@ -1,5 +1,6 @@
 import type { UnifiedMetrics, UnifiedPaidEntityItem } from "@/modules/analytics/unified-analytics.types";
 import type { AdvertisingDailyPoint } from "./advertising-daily.api";
+import type { BreakEven } from "./ads-read.api";
 import { count, money, percent, ratio } from "./ads-read.model";
 
 /* What a campaign, ad group, ad or creative shows when it is opened: every figure the platform reported with how it moved against the previous period,
@@ -67,5 +68,52 @@ export function dailySeries(points: AdvertisingDailyPoint[]): DailySeries | null
     dates: sorted.map((p) => p.date), currency, spend: sorted.map((p) => p.spend), clicks: sorted.map((p) => p.clicks), impressions: sorted.map((p) => p.impressions),
     purchases: any((p) => p.purchases) ? sorted.map((p) => p.purchases ?? 0) : null, purchaseValue: any((p) => p.purchaseValue) ? sorted.map((p) => p.purchaseValue ?? 0) : null,
     otherCurrencyDays: points.length - mine.length,
+  };
+}
+
+/* ---- Break-even: is this spending more than it earns, on Metrico's own numbers? ---- */
+
+export type BreakEvenView = {
+  /** Metrico's own ROAS on product revenue: the headline. */ metrico: { text: string; known: boolean; orders: number | null };
+  /** The platform's ROAS, shown beside it, never instead of it. */ platform: { text: string; known: boolean };
+  /** The ROAS at which this stops losing money. */ breakEvenRoas: { text: string; known: boolean };
+  /** Above or below break-even; Unknown when either side is not known. */ verdict: "above" | "below" | "never" | "unknown";
+  verdictText: string;
+  /** The two ROAS figures disagree by more than 30%: confidence is lower. */ gapWarning: string | null;
+  /** What the merchant must fill in before this can be worked out. */ missing: string[];
+  /** Partly known: the share of spend the break-even covers. */ coverageText: string | null;
+  note: string | null;
+  /** "3 orders came back": credited orders the courier returned, left out of Metrico's ROAS. Null when there are none. */ returnedText: string | null;
+  /** Orders the courier has not finished with, so the ROAS can still move. Null when none or not known. */ movingText: string | null;
+};
+export const GAP_LIMIT = 0.3;
+
+/** Break-even for one ad entity, worked out from what the server sent. A missing figure is Unknown, never 0. Null when the server sent none. */
+export function breakEvenView(b: BreakEven | null | undefined): BreakEvenView | null {
+  if (!b) return null;
+  const mine = b.attributed.roas;
+  const theirs = b.attributed.providerRoas;
+  const be = b.breakEven.roas;
+  const x = (n: number | null) => (n === null ? { text: "Unknown", known: false } : { text: ratio(n), known: true });
+  let verdict: BreakEvenView["verdict"] = "unknown";
+  let verdictText = "Metrico cannot say yet whether this earns more than it costs.";
+  if (b.breakEven.neverBreaksEven) { verdict = "never"; verdictText = "At your current margin this cannot break even at any ROAS."; }
+  else if (mine !== null && be !== null) {
+    verdict = mine >= be ? "above" : "below";
+    verdictText = mine >= be ? `Above break-even: ${ratio(mine)} against ${ratio(be)} needed.` : `Below break-even: ${ratio(mine)} against ${ratio(be)} needed.`;
+  }
+  const gap = b.attributed.roasGap;
+  const gapWarning = gap !== null && Math.abs(gap) > GAP_LIMIT ? `Metrico's ROAS and the platform's differ by ${Math.round(Math.abs(gap) * 100)}%, so Metrico is less sure about this one.` : null;
+  const share = b.breakEven.coveredSpendShare;
+  return {
+    metrico: { ...x(mine), orders: b.attributed.orders },
+    platform: x(theirs),
+    breakEvenRoas: x(be),
+    verdict, verdictText, gapWarning,
+    missing: b.breakEven.missing.map((m) => m.message),
+    coverageText: b.breakEven.state === "PARTIAL" && share !== null ? `Worked out on ${Math.round(share * 100)}% of the spend: the rest has no known cost.` : null,
+    note: b.attributed.note,
+    returnedText: typeof b.attributed.returnedOrders === "number" && b.attributed.returnedOrders > 0 ? `${b.attributed.returnedOrders} ${b.attributed.returnedOrders === 1 ? "order" : "orders"} came back and ${b.attributed.returnedOrders === 1 ? "is" : "are"} left out of Metrico's ROAS.` : null,
+    movingText: typeof b.attributed.stillMovingShare === "number" && b.attributed.stillMovingShare > 0 ? `${Math.round(b.attributed.stillMovingShare * 100)}% of the counted orders are still with the courier, so this can still change.` : null,
   };
 }

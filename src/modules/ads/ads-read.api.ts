@@ -35,7 +35,14 @@ export type AdsOverview = {
   labels: { googleAds: string };
 };
 
-export type AdsEntityItem = UnifiedPaidEntityItem & { channel: ProviderLabel };
+/** Break-even for an ad entity (backend AHM-249). `attributed.roas` is Metrico's own number on product revenue and is the headline; `providerRoas` is the platform's, shown beside it. */
+export type BreakEvenMissing = { code: string; message: string };
+export type BreakEven = {
+  breakEven: { roas: number | null; cpa: number | null; marginRatio: number | null; state: SpendState; coveredSpendShare: number | null; neverBreaksEven: boolean; missing: BreakEvenMissing[]; basis: string | null };
+  attributed: { state: SpendState; orders: number | null; roas: number | null; orderValueRoas: number | null; providerRoas: number | null; roasGap: number | null; note: string | null; /** Credited orders the courier brought back: they are left out of `orders` and `roas`. */ returnedOrders?: number | null; /** Share of counted orders still with the courier; null without orders. */ stillMovingShare?: number | null };
+  roasVsBreakEven: number | null;
+};
+export type AdsEntityItem = UnifiedPaidEntityItem & { channel: ProviderLabel; breakEven?: BreakEven | null };
 export type AdsEntityList = {
   contractVersion: string; items: AdsEntityItem[];
   pagination: { page: number; limit: number; total: number; totalPages: number };

@@ -2,7 +2,8 @@
 
 import { Badge, ChannelChip, KpiTile } from "@/shared/design-system";
 import type { AdsEntityItem } from "../ads-read.api";
-import { metadataRows, metricRows } from "../ads-detail.model";
+import { breakEvenView, metadataRows, metricRows } from "../ads-detail.model";
+import { BreakEvenCard } from "./BreakEvenCard";
 import { AdPerformanceChart, type ChartScope } from "./AdPerformanceChart";
 
 const CHANNEL_KEY = { META: "meta", TIKTOK: "tiktok", GOOGLE_ADS: "google" } as const;
@@ -23,6 +24,7 @@ export function AdEntityPanel({ storeId, item, currency, chart }: { storeId: str
         {e.campaign || e.group ? <p className="mx-note" style={{ margin: 0 }}>{[e.campaign ? `Campaign: ${e.campaign.name}` : null, e.group ? `Ad group: ${e.group.name}` : null].filter(Boolean).join(" · ")}</p> : null}
         <p className="mx-note" style={{ margin: 0 }}>Account: {e.account.name}</p>
       </div>
+      <BreakEvenCard view={breakEvenView(item.breakEven)} />
       <section aria-label="Figures" data-testid="ad-entity-figures">
         <div className="mx-grid">
           {rows.map((r) => (

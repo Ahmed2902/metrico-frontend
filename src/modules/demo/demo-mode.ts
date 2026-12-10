@@ -16,9 +16,23 @@ export function subscribeDataMode(listener: () => void) {
   window.addEventListener("storage", listener);
   return () => { window.removeEventListener(eventName, listener); window.removeEventListener("storage", listener); };
 }
+const read = (key: string, fallbackValue: Map<string, string>): string | null => {
+  try { return window.sessionStorage.getItem(key); } catch { return fallbackValue.get(key) ?? null; }
+};
+/** Findings and ads are the reads the server's demo runs its real rules for. The screens choose the demo data source (demo or real) and the courier switch; these follow it. */
+export const isServerDemoRoute = (path: string) => /^\/v1\/stores\/[^/]+\/(?:findings|ads)(?:\/|\?|$)/.test(path);
+const sourceFallback = new Map<string, string>();
+/** Which demo store the server should build: courier (Bosta) or no courier, from the same switch the screens use. */
+export function demoScenario(storeId?: string | null): "courier" | "no-courier" {
+  if (!storeId || typeof window === "undefined") return "no-courier";
+  return read(`metrico:demo-scenario:${storeId}`, sourceFallback) === "bosta" ? "courier" : "no-courier";
+}
 export function requestDataMode(path: string): DataMode {
-  return dataMode(/^\/v1\/stores\/([^/?]+)/.exec(path)?.[1]);
+  const storeId = /^\/v1\/stores\/([^/?]+)/.exec(path)?.[1];
+  // Findings and ads follow the demo data source too: the server answers them from simulated data.
+  if (storeId && typeof window !== "undefined" && isServerDemoRoute(path) && read(`metrico:data-source:${storeId}`, sourceFallback) === "demo") return "demo";
+  return dataMode(storeId);
 }
 export function supportsDemoRead(path: string) {
-  return /^\/v1\/stores\/[^/]+\/(?:analytics(?:\/|\?|$)|intelligence(?:\/|\?|$)|commerce(?:\/|\?|$)|pixel\/(?:analytics|attribution|sessions|journeys)(?:\/|\?|$)|integrations\/shopify\/(?:summary|products|inventory|orders|locations)(?:\/|\?|$))/.test(path);
+  return isServerDemoRoute(path) || /^\/v1\/stores\/[^/]+\/(?:analytics(?:\/|\?|$)|intelligence(?:\/|\?|$)|commerce(?:\/|\?|$)|pixel\/(?:analytics|attribution|sessions|journeys)(?:\/|\?|$)|integrations\/shopify\/(?:summary|products|inventory|orders|locations)(?:\/|\?|$))/.test(path);
 }

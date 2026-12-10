@@ -287,3 +287,12 @@ html[data-stride-theme="dark"] .mx-pimg, html.stride-dark .mx-pimg { box-shadow:
 .mx-visit-card > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--mx-space-2); }
 .mx-session-hero { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mx-space-3); padding: var(--mx-space-4); border: 1px solid var(--mx-border); border-radius: var(--mx-radius-lg); background: var(--mx-surface-subtle); }
 .mx-session-hero > .mx-session-hero-main { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; flex: 1 1 14rem; }
+.mx-decision { display: flex; flex-direction: column; gap: var(--mx-space-1); padding: var(--mx-space-3); border: 1px solid var(--mx-border); border-radius: var(--mx-radius); background: var(--mx-surface-subtle); }
+.mx-decision p { margin: 0; }
+.mx-decision-stake strong { font-size: var(--mx-text-lg); }
+.mx-top-recs { display: flex; flex-direction: column; gap: var(--mx-space-3); margin: 0; padding: 0; list-style: none; }
+.mx-top-recs > li { display: grid; grid-template-columns: auto 1fr; gap: var(--mx-space-3); padding: var(--mx-space-3) var(--mx-space-4); border-top: 1px solid var(--mx-border); }
+.mx-top-recs > li:first-child { border-top: 0; }
+.mx-top-rank { display: inline-grid; place-items: center; inline-size: 1.75rem; block-size: 1.75rem; border-radius: 999px; background: var(--mx-surface-subtle); font-weight: 600; }
+.mx-breakeven { display: flex; flex-direction: column; gap: var(--mx-space-1); }
+.mx-breakeven p { margin: 0; }

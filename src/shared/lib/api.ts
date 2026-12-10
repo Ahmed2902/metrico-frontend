@@ -1,4 +1,4 @@
-import { requestDataMode, supportsDemoRead } from "@/modules/demo/demo-mode";
+import { demoScenario, isServerDemoRoute, requestDataMode, supportsDemoRead } from "@/modules/demo/demo-mode";
 import { getAccessToken } from "@/modules/auth/auth.store";
 import {
   developmentAutoSessionEnabled,
@@ -64,6 +64,8 @@ export function api<T>(path: string, init: RequestInit = {}, options: ApiOptions
   if (mode === "demo" && supportsDemoRead(path)) {
     const headers = new Headers(init.headers);
     headers.set("X-Metrico-Data-Mode", "demo");
+    // The server builds a different demo store for each scenario, so it must be told which one.
+    if (isServerDemoRoute(path)) headers.set("X-Metrico-Demo-Scenario", demoScenario(/^\/v1\/stores\/([^/?]+)/.exec(path)?.[1]));
     init = { ...init, headers };
   }
   const canCoalesce = method === "GET" && init.body === undefined && init.signal === undefined;
