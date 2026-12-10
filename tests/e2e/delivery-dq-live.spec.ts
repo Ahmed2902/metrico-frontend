@@ -109,7 +109,7 @@ test("a courier with no final outcome yet shows Unknown rates, not 0%", async ({
 
 test("a failed delivery load shows the server's message with a retry", async ({ page }) => {
   let fail = true;
-  await setupApproved(page, { [`GET ${scope}/delivery/overview`]: () => (fail ? { status: 500, json: { message: "Could not read delivery", code: "INTERNAL" } } : { json: overview(false) }), [`GET ${scope}/shipments/health`]: { json: health } });
+  await setupApproved(page, { [`GET ${scope}/delivery/overview`]: () => (fail ? { status: 500, json: { message: "Could not read delivery", code: "INTERNAL" } } : { json: overview(false) }), [`GET ${scope}/shipments/health`]: { json: health }, [`GET ${scope}/shipments/unmatched`]: { json: { items: [], nextCursor: null, total: 0 } } });
   await page.goto("/app/orders");
   await goLive(page);
   await page.goto("/app/orders?tab=delivery");

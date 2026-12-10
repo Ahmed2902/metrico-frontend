@@ -117,19 +117,10 @@ test("a variant opens a panel with the cost breakdown, value, cover and slow-mov
   await expect(page.getByTestId("valuation-no-count")).toContainText("No stock count, so it is not valued");
 });
 
-test("the slow-moving threshold is a store setting: it is sent with the defaults and checked as 1 to 730", async ({ page }) => {
-  const bodies: Record<string, unknown>[] = [];
-  await open(page, { [`GET ${scope}/inventory/planning/history`]: { json: { total: 0, page: 1, limit: 10, items: [] } }, [`PATCH ${scope}/intelligence/settings/inventory-planning`]: (r: { postData(): string | null }) => { bodies.push(JSON.parse(r.postData() ?? "{}")); return { json: {} }; } });
-  const f = page.getByTestId("planning-defaults");
-  await expect(f.getByLabel("Slow-moving days")).toHaveValue("90");
-  await f.getByLabel("Slow-moving days").fill("0");
-  await f.getByRole("button", { name: "Save defaults" }).click();
-  await expect(page.getByTestId("planning-errors")).toContainText("from 1 to 730");
-  expect(bodies).toHaveLength(0);
-  await f.getByLabel("Slow-moving days").fill("120");
-  await f.getByRole("button", { name: "Save defaults" }).click();
-  await expect.poll(() => bodies.length).toBe(1);
-  expect(bodies[0]).toMatchObject({ slowMovingDays: 120, restockLeadTimeDays: 14 });
+test("the slow-moving threshold shown is the store's own number of days, not a fixed 90", async ({ page }) => {
+  await open(page, { [`GET ${scope}/inventory/valuation`]: { json: response(ITEMS, { slowMoving: slow({ days: 120 }), slowMovingDays: 120 }) } });
+  await expect(page.getByTestId("valuation-slow")).toContainText("More than 120 days of cover, or no sales in 28 days.");
+  await expect(page.getByTestId("valuation-slow")).not.toContainText("More than 90 days");
 });
 
 test("a failed load shows the server's message with a retry", async ({ page }) => {
