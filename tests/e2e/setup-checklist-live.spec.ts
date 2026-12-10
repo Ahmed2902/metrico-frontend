@@ -68,7 +68,7 @@ test("each step links to where it is done", async ({ page }) => {
 
 test("a fully set-up store shows no checklist", async ({ page }) => {
   await open(page, { [`GET ${scope}/setup`]: { json: finished() } });
-  await expect(page.getByRole("heading", { name: "Needs attention" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Top recommendations" })).toBeVisible();
   await expect(page.getByTestId("setup-checklist")).toHaveCount(0);
 });
 
@@ -113,6 +113,6 @@ test("analysts and viewers can read the checklist but are not offered Skip", asy
 
 test("a failed read shows no checklist and Home still loads", async ({ page }) => {
   await open(page, { [`GET ${scope}/setup`]: { status: 500, json: { message: "boom", code: "INTERNAL" } } });
-  await expect(page.getByRole("heading", { name: "Needs attention" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Top recommendations" })).toBeVisible();
   await expect(page.getByTestId("setup-checklist")).toHaveCount(0);
 });

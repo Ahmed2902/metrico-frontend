@@ -152,3 +152,75 @@ test('how it was worked out: the server explanation as sent, else only what the 
   assert.match(fallback.steps[2], /Only some spend maps\./);
   assert.equal(model.howWorkedOut({ ...d, evidence: [], confidence: { limitations: [] } }).steps.length, 2);
 });
+
+test('top recommendations ask for 1 to 10 items on the backend path', async () => {
+  await feed.getTopRecommendations('s1');
+  assert.equal(calls.at(-1).path, '/v1/stores/s1/findings/top?limit=5');
+  await feed.getTopRecommendations('s1', 99);
+  assert.equal(calls.at(-1).path, '/v1/stores/s1/findings/top?limit=10');
+  await feed.getTopRecommendations('s1', 0);
+  assert.equal(calls.at(-1).path, '/v1/stores/s1/findings/top?limit=1');
+});
+
+test('a decision reads as an action and its target; a budget change shows both figures and the move', () => {
+  assert.equal(model.decisionHeadline({ action: 'CUT', target: { type: 'CAMPAIGN', id: 'c', name: 'Winter sale' } }), 'Cut: Winter sale');
+  assert.equal(model.decisionHeadline({ action: 'FILL_COSTS', target: { type: 'STORE', id: null, name: null } }), 'Fill in costs');
+  assert.equal(model.changeText({ metric: 'Daily budget', from: 500, to: 350, percent: -0.3, unit: 'CURRENCY', currency: 'EGP' }, 'USD'), 'Daily budget: EGP 500 to EGP 350 (-30%)');
+  assert.equal(model.changeText({ metric: 'Daily budget', from: 120, to: 150, percent: 0.25, unit: 'CURRENCY', currency: null }, 'USD'), 'Daily budget: USD 120 to USD 150 (+25%)');
+  assert.equal(model.changeText({ metric: 'Daily budget', from: null, to: null, percent: null, unit: 'CURRENCY', currency: null }, 'USD'), null);
+  assert.equal(model.changeText(null, 'USD'), null);
+});
+
+test('money at stake: unknown is "Can\'t price this yet" (never 0), partial is "At least", a range shows only when it differs', () => {
+  const ms = (o) => ({ low: null, expected: null, high: null, currency: 'EGP', state: 'UNKNOWN', horizonDays: null, basis: null, ...o });
+  assert.deepEqual(model.moneyAtStakeText(ms({}), 'USD'), { known: false, text: "Can't price this yet", range: null });
+  assert.equal(model.moneyAtStakeText(null, 'USD').text, "Can't price this yet");
+  assert.equal(model.moneyAtStakeText(ms({ state: 'UNKNOWN', expected: 0 }), 'USD').known, false);
+  assert.deepEqual(model.moneyAtStakeText(ms({ state: 'KNOWN', low: 900, expected: 1200, high: 1500, horizonDays: 7 }), 'USD'), { known: true, text: 'EGP 1,200 over 7 days', range: 'EGP 900 to EGP 1,500' });
+  assert.equal(model.moneyAtStakeText(ms({ state: 'PARTIAL', low: 500, expected: 500, high: 500 }), 'USD').text, 'At least EGP 500');
+  assert.equal(model.moneyAtStakeText(ms({ state: 'PARTIAL', low: 500, expected: 500, high: 500 }), 'USD').range, null);
+});
+
+test('a role that may not see money gets no money at stake and no money change', () => {
+  const mm = moneyAccess();
+  mm.setMoneyAllowed(false);
+  try {
+    assert.equal(model.moneyAtStakeText({ low: 1, expected: 2, high: 3, currency: 'EGP', state: 'KNOWN', horizonDays: 7, basis: null }, 'USD'), null);
+    assert.equal(model.moneyAtStakeText(null, 'USD'), null);
+    assert.equal(model.changeText({ metric: 'Daily budget', from: 500, to: 350, percent: -0.3, unit: 'CURRENCY', currency: 'EGP' }, 'USD'), null);
+    assert.equal(model.changeText({ metric: 'Frequency', from: 4, to: 2, percent: -0.5, unit: 'NUMBER', currency: null }, 'USD'), 'Frequency: 4 to 2 (-50%)');
+  } finally { mm.setMoneyAllowed(true); }
+});
+
+test('a tracking decision names the platform and comes first; held decisions are counted from the evidence', () => {
+  const d = (id) => ({ action: 'FIX_TRACKING', target: { type: 'AD_ACCOUNT', id, name: 'Main account' } });
+  assert.equal(model.decisionHeadline(d('AD_ACCOUNT:META')), 'Fix tracking first: Meta');
+  assert.equal(model.decisionHeadline(d('AD_ACCOUNT:GOOGLE_ADS')), 'Fix tracking first: Google Ads (Beta)');
+  assert.equal(model.decisionHeadline(d('AD_ACCOUNT:TIKTOK')), 'Fix tracking first: TikTok');
+  assert.equal(model.decisionHeadline(d('something-else')), 'Fix tracking: Main account');
+  assert.equal(model.heldDecisionCount([{ key: 'heldDecisions', value: 3, state: 'KNOWN' }]), 3);
+  assert.equal(model.heldDecisionCount([{ key: 'heldDecisions', value: 0, state: 'KNOWN' }]), null);
+  assert.equal(model.heldDecisionCount([{ key: 'heldDecisions', value: null, state: 'UNKNOWN' }]), null);
+  assert.equal(model.heldDecisionCount([]), null);
+});
+
+test('did the advice work: pending shows the review date, inconclusive is not a failure, no outcome shows nothing', () => {
+  assert.equal(model.outcomeLine(null), null);
+  assert.equal(model.outcomeLine(undefined), null);
+  const o = (verdict, over = {}) => ({ verdict, summary: null, doneOn: '2026-12-01', reviewOn: '2026-12-15', windowDays: 14, action: 'CUT', ...over });
+  const pending = model.outcomeLine(o('PENDING'));
+  assert.equal(pending.label, 'Checking');
+  assert.match(pending.text, /on Dec 15/);
+  assert.equal(model.outcomeLine(o('WORKED', { summary: 'Spend fell 30% and sales held.' })).text, 'Spend fell 30% and sales held.');
+  assert.equal(model.outcomeLine(o('WORKED')).tone, 'success');
+  assert.equal(model.outcomeLine(o('DID_NOT_WORK')).tone, 'danger');
+  const inc = model.outcomeLine(o('INCONCLUSIVE'));
+  assert.equal(inc.label, 'Not enough data to tell');
+  assert.equal(inc.tone, 'neutral');
+});
+
+test('a change with no suggested figure says where it stands now; units are plain numbers', () => {
+  assert.equal(model.changeText({ metric: 'Ad spend on this product', from: 1200, to: null, percent: null, unit: 'CURRENCY', currency: 'EGP' }, 'USD'), 'Ad spend on this product: EGP 1,200 now');
+  assert.equal(model.changeText({ metric: 'Units to order', from: 40, to: 120, percent: 2, unit: 'UNITS', currency: null }, 'USD'), 'Units to order: 40 to 120 (+200%)');
+  assert.equal(model.changeText({ metric: 'Ad spend', from: null, to: null, percent: null, unit: 'NUMBER', currency: null }, 'USD'), null);
+});

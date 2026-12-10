@@ -7,7 +7,7 @@ import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { BostaConnectionCard } from "@/modules/couriers/BostaConnectionCard";
 import { getDeliveryOverview, type CourierOutcomes, type DeliveryOverview, type GroupOutcome } from "../delivery.api";
-import { FUNNEL_COLOR, FUNNEL_LABEL, FUNNEL_ORDER, LOW_SAMPLE_NOTE, count, days, groupLabel, metricText, money, rateText } from "../delivery.model";
+import { FUNNEL_COLOR, FUNNEL_LABEL, FUNNEL_ORDER, LOW_SAMPLE_NOTE, count, days, groupLabel, metricText, money, rateText, refusalFeeText } from "../delivery.model";
 
 const unknown = (why: string | null) => <span className="mx-unknown" data-value-state="unknown" title={why ?? undefined}>Unknown</span>;
 
@@ -65,7 +65,7 @@ function Courier({ c, o, timeZone }: { c: DeliveryOverview["courier"]; o: Courie
   const dr = rateText(o.deliveryRate), rr = rateText(o.returnToOriginRate), pr = rateText(o.postDeliveryReturnRate);
   const avg = o.averageDeliveryDays;
   const refusal = metricText(c.refusalRate, (n) => `${n}`);
-  const groupCols = (title: string): Column<GroupOutcome>[] => [
+  const groupCols = (title: string, rows: GroupOutcome[] = []): Column<GroupOutcome>[] => [
     { key: "l", header: title, render: (g) => <span>{groupLabel(g)}{g.lowSample ? <span className="mx-note" style={{ display: "block" }}>{LOW_SAMPLE_NOTE}</span> : null}</span> },
     { key: "o", header: "Orders", align: "end", render: (g) => count(g.orders) },
     { key: "f", header: "With a final outcome", align: "end", render: (g) => count(g.final) },
@@ -73,6 +73,8 @@ function Courier({ c, o, timeZone }: { c: DeliveryOverview["courier"]; o: Courie
     { key: "dr", header: "Delivery rate", align: "end", render: (g) => { const r = rateText(g.deliveryRate); return r.known ? <span data-low={g.lowSample}>{r.text}</span> : unknown("No order here has a final outcome yet"); } },
     { key: "ro", header: "Returned to you", align: "end", render: (g) => count(g.returnedToOrigin) },
     { key: "rr", header: "Return rate", align: "end", render: (g) => { const r = rateText(g.returnToOriginRate); return r.known ? r.text : unknown("No order here has a final outcome yet"); } },
+    // Courier fees on refused parcels, only when the server sends them (it does not for a role that cannot see money).
+    ...(rows.some((g) => g.refusalFees) ? [{ key: "rf", header: "Refusal fees", align: "end" as const, render: (g: GroupOutcome) => { const t = refusalFeeText(g.refusalFees); return <span data-testid={`refusal-fees-${g.key}`} data-known={t.known}>{t.known ? t.text : unknown(t.text)}</span>; } }] : []),
   ];
   return (
     <>
@@ -110,8 +112,8 @@ function Courier({ c, o, timeZone }: { c: DeliveryOverview["courier"]; o: Courie
         </div>
       </Card>
 
-      <Card title="By region" padded={false}><div data-testid="delivery-regions"><DataTable caption="Delivery by region" rows={o.byRegion} rowKey={(g) => g.key} columns={groupCols("Region")} empty={<EmptyState title="No orders with a region" />} /></div></Card>
-      <Card title="By product" padded={false}><div data-testid="delivery-products"><DataTable caption="Delivery by product" rows={o.byProduct} rowKey={(g) => g.key} columns={groupCols("Product")} empty={<EmptyState title="No products to show" />} /></div></Card>
+      <Card title="By region" padded={false}><div data-testid="delivery-regions"><DataTable caption="Delivery by region" rows={o.byRegion} rowKey={(g) => g.key} columns={groupCols("Region", o.byRegion)} empty={<EmptyState title="No orders with a region" />} /></div></Card>
+      <Card title="By product" padded={false}><div data-testid="delivery-products"><DataTable caption="Delivery by product" rows={o.byProduct} rowKey={(g) => g.key} columns={groupCols("Product", o.byProduct)} empty={<EmptyState title="No products to show" />} /></div></Card>
 
       <p className="mx-note" style={{ margin: 0 }} data-testid="delivery-unmatched">{o.unmatchedShipments > 0 ? <><Badge tone="warning">{count(o.unmatchedShipments)} shipments</Badge> from your courier are not linked to a Shopify order, so they are not in these numbers. They appear under Courier data quality.</> : "Every courier shipment in this range is linked to a Shopify order."}</p>
     </>

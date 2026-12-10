@@ -61,6 +61,7 @@ export type HomeData = {
   /** Figures that are only partly known: Home reads them as "at least". */ partial?: { revenue?: boolean; adSpend?: boolean; contribution?: boolean };
   /** Open findings about purchase events reaching the ad platforms. */ trackingFindings?: Finding[];
   /** Set when the findings could not be read, so Home never reads as all clear. */ findingsError?: string;
+  /** Real data: the ranked "Top recommendations", each a finding that carries a decision. Absent on the demo store and on a server that does not send them. */ recommendations?: { items: import("@/modules/advisor/advisor-feed.api").TopRecommendation[]; totalWithDecision: number; checking: boolean; error?: string };
 };
 export type SetupStep = {
   id: string; title: string; detail: string; status: "done" | "todo" | "skipped"; href: string; cta: string;

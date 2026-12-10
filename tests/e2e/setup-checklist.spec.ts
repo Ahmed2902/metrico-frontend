@@ -58,5 +58,5 @@ test("Setup checklist: skip, undo, collapse, and hide once complete", async ({ p
   // Skipping every remaining step completes the setup and the card disappears.
   for (const name of [/^Skip: Add fee rules/, /^Skip: Check product costs/]) await card.getByRole("button", { name }).click();
   await expect(page.getByTestId("setup-checklist")).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Needs attention" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Top recommendations" })).toBeVisible();
 });

@@ -2,8 +2,10 @@
 
 import { Badge, ChannelChip, KpiTile } from "@/shared/design-system";
 import type { AdsEntityItem } from "../ads-read.api";
-import { metadataRows, metricRows } from "../ads-detail.model";
+import { breakEvenView, metadataRows, metricRows } from "../ads-detail.model";
+import { BreakEvenCard } from "./BreakEvenCard";
 import { AdPerformanceChart, type ChartScope } from "./AdPerformanceChart";
+import { CampaignFunnelCard, CampaignRetentionCard } from "./CampaignDiagnosis";
 
 const CHANNEL_KEY = { META: "meta", TIKTOK: "tiktok", GOOGLE_ADS: "google" } as const;
 const KIND_LABEL = { CAMPAIGN: "Campaign", GROUP: "Ad group", AD: "Ad", CREATIVE: "Creative" } as const;
@@ -23,6 +25,7 @@ export function AdEntityPanel({ storeId, item, currency, chart }: { storeId: str
         {e.campaign || e.group ? <p className="mx-note" style={{ margin: 0 }}>{[e.campaign ? `Campaign: ${e.campaign.name}` : null, e.group ? `Ad group: ${e.group.name}` : null].filter(Boolean).join(" · ")}</p> : null}
         <p className="mx-note" style={{ margin: 0 }}>Account: {e.account.name}</p>
       </div>
+      <BreakEvenCard view={breakEvenView(item.breakEven)} />
       <section aria-label="Figures" data-testid="ad-entity-figures">
         <div className="mx-grid">
           {rows.map((r) => (
@@ -33,6 +36,12 @@ export function AdEntityPanel({ storeId, item, currency, chart }: { storeId: str
       </section>
       {chart ? <section aria-label="Day by day"><h3 className="mx-section-title">Day by day</h3><AdPerformanceChart storeId={storeId} scope={chart} title={`${KIND_LABEL[e.kind]} by day`} testid="ad-entity-chart" /></section>
         : <p className="mx-note" style={{ margin: 0 }} data-testid="ad-entity-no-chart">A day-by-day chart is not available for a creative yet: the daily data cannot be filtered by creative.</p>}
+      {e.kind === "CAMPAIGN" ? (
+        <>
+          <CampaignFunnelCard storeId={storeId} campaignId={e.id} />
+          <CampaignRetentionCard storeId={storeId} provider={item.channel.provider} providerEntityId={e.providerEntityId} currency={cur} />
+        </>
+      ) : null}
       {facts.length ? (
         <section aria-label="From the platform" data-testid="ad-entity-facts">
           <h3 className="mx-section-title">From the platform</h3>

@@ -4,7 +4,7 @@ import { createDemoClient } from "./client";
 import { getMoneyStatement } from "@/modules/business-performance/money-statement.api";
 import { moneyDataFromResponse, moneyRowsFromResponse } from "./live-money";
 import { getDeliveryOverview } from "@/modules/orders/delivery.api";
-import { getFindingsFeed, type FindingItem } from "@/modules/advisor/advisor-feed.api";
+import { getFindingsFeed, getTopRecommendations, type FindingItem } from "@/modules/advisor/advisor-feed.api";
 import { getAdsOverview } from "@/modules/ads/ads-read.api";
 import { getSyncHealth } from "@/modules/business-performance/business-performance.api";
 import { adsOf, dailyOf, deliveryOf, findingOf, isTrackingFinding, lineNum } from "./live-home";
@@ -39,11 +39,13 @@ export function createLiveClient(storeId?: string | null): DemoClient {
     async home(range) {
       const id = needStore();
       // Money is the page: without it there is nothing to show. Delivery and findings fail on their own and say so.
-      const [res, delivery, feed] = await Promise.all([
+      const [res, delivery, feed, top] = await Promise.all([
         // A role that may not see money gets a refusal here: Home still loads, with every money figure Not available for your role.
         getMoneyStatement(id, { from: range.from, to: range.to, groupBy: "day", compare: false }).catch((e: unknown) => { if ((e as { code?: string })?.code === "MONEY_RESTRICTED") return null; throw e; }),
         getDeliveryOverview(id, { from: range.from, to: range.to }).catch(() => null),
         getFindingsFeed(id, { status: "OPEN", pageSize: 50 }).then((f) => ({ items: f.items.filter((i): i is FindingItem => i.kind === "FINDING") })).catch((e: unknown) => ({ error: e instanceof Error ? e.message : "Could not load the findings." })),
+        // A server that does not have the endpoint yet answers 404: Home then keeps its plain findings list.
+        getTopRecommendations(id, 5).then((t) => ({ top: t })).catch((e: unknown) => ((e as { status?: number })?.status === 404 ? null : { error: e instanceof Error ? e.message : "Could not load the top recommendations." })),
       ]);
       const items = "items" in feed ? feed.items : [];
       const unknown = { kind: "unknown" } as const;
@@ -58,6 +60,7 @@ export function createLiveClient(storeId?: string | null): DemoClient {
         topFindings: items.slice(0, 4).map(findingOf),
         trackingFindings: items.filter(isTrackingFinding).slice(0, 2).map(findingOf),
         findingsError: "error" in feed ? feed.error : undefined,
+        recommendations: top === null ? undefined : "top" in top ? { items: top.top.items, totalWithDecision: top.top.totalWithDecision, checking: top.top.generation !== undefined && top.top.generation.lastSucceededAt === null && top.top.items.length === 0 } : { items: [], totalWithDecision: 0, checking: false, error: top.error },
         currency: res?.currency,
         courierConnected: res ? res.courier.connected : delivery?.courierMode === "bosta",
         partial: t ? { revenue: t.revenue.netRevenue.state === "PARTIAL", adSpend: t.adSpend.state === "PARTIAL", contribution: t.contributionAfterAds.state === "PARTIAL" } : undefined,

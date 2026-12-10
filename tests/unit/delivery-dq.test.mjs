@@ -78,3 +78,13 @@ test('counts and money: Unknown unless known, plural units, score tone', () => {
   assert.equal(qModel.scoreTone(60), 'warning');
   assert.equal(qModel.scoreTone(20), 'danger');
 });
+
+test('refusal fees: amounts per currency are never added, a parcel with no fee makes it "At least", nothing known is Unknown (never 0)', () => {
+  assert.deepEqual(dModel.refusalFeeText(null), { text: 'Unknown', known: false });
+  assert.deepEqual(dModel.refusalFeeText(undefined), { text: 'Unknown', known: false });
+  assert.deepEqual(dModel.refusalFeeText({ byCurrency: [], parcelsWithoutFee: 0 }), { text: 'No refused parcels', known: true });
+  assert.deepEqual(dModel.refusalFeeText({ byCurrency: [], parcelsWithoutFee: 2 }), { text: 'Unknown: 2 refused parcels have no fee from the courier', known: false });
+  assert.equal(dModel.refusalFeeText({ byCurrency: [{ currencyCode: 'EGP', amount: 540 }], parcelsWithoutFee: 0 }).text, 'EGP 540');
+  assert.equal(dModel.refusalFeeText({ byCurrency: [{ currencyCode: 'EGP', amount: 540 }, { currencyCode: 'USD', amount: 12 }], parcelsWithoutFee: 0 }).text, 'EGP 540 + USD 12');
+  assert.equal(dModel.refusalFeeText({ byCurrency: [{ currencyCode: 'EGP', amount: 540 }], parcelsWithoutFee: 1 }).text, 'At least EGP 540');
+});

@@ -68,6 +68,22 @@ test("regions and products flag few orders as not a signal, and an empty rate is
   await expect(page.getByRole("table", { name: "Delivery by product" })).toContainText("Linen shirt");
 });
 
+test("refused parcels show their courier fees per product; a parcel with no fee reads at least, and nothing known is Unknown", async ({ page }) => {
+  const fees = (byCurrency: { currencyCode: string; amount: number }[], parcelsWithoutFee: number) => ({ refusalFees: { byCurrency, parcelsWithoutFee } });
+  const byProduct = [group("p1", "Linen shirt", fees([{ currencyCode: "EGP", amount: 540 }], 0)), group("p2", "Sun hat", fees([{ currencyCode: "EGP", amount: 200 }], 2)), group("p3", "Wool scarf", fees([], 3))];
+  await openDelivery(page, () => ({ json: overview(true, { courier: { ...(overview(true).courier as object), outcomes: outcomes({ byProduct }) } }) }));
+  await expect(page.getByTestId("refusal-fees-p1")).toHaveText("EGP 540");
+  await expect(page.getByTestId("refusal-fees-p2")).toHaveText("At least EGP 200");
+  await expect(page.getByTestId("refusal-fees-p3")).toContainText("Unknown");
+  await expect(page.getByTestId("refusal-fees-p3")).toHaveAttribute("data-known", "false");
+});
+
+test("a server that sends no refusal fees (a viewer) adds no column", async ({ page }) => {
+  await openDelivery(page, () => ({ json: overview(true, { courier: { ...(overview(true).courier as object), outcomes: outcomes() } }) }));
+  await expect(page.getByTestId("delivery-products")).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Refusal fees" })).toHaveCount(0);
+});
+
 test("with no courier every courier metric is Unknown and a Connect a courier prompt is shown", async ({ page }) => {
   await openDelivery(page, () => ({ json: overview(false) }));
   const n = page.getByTestId("delivery-needs-courier");
