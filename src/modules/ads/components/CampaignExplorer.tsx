@@ -10,6 +10,7 @@ import { count, money, orUnknown, ratio } from "../ads-read.model";
 import { AdEntityPanel } from "./AdEntityPanel";
 import type { ChartScope } from "./AdPerformanceChart";
 import { LiveAdsList } from "./LiveAdsData";
+import { ProOnly } from "@/modules/billing/components/ProOnly";
 
 const CHANNEL_KEY = { META: "meta", TIKTOK: "tiktok", GOOGLE_ADS: "google" } as const;
 const LABEL = { META: "Meta", TIKTOK: "TikTok", GOOGLE_ADS: "Google Ads (Beta)" } as const;
@@ -47,8 +48,10 @@ export function CampaignExplorer({ storeId, currency }: { storeId: string; curre
               <div data-testid="selected-group" data-group={group.entity.id}><AdEntityPanel key={group.entity.id} storeId={storeId} item={group} currency={currency} chart={chartScopeOf(group)} /></div>
             </Card>
           ) : null}
+          <ProOnly what="The ads and creatives in a campaign">
           <LiveAdsList key={`ads-${group?.entity.id ?? "all"}`} storeId={storeId} kind="ads" currency={currency} campaignId={campaign.entity.id} groupId={group?.entity.id} compact title={group ? "Ads in this ad group" : "Ads in this campaign"} onOpen={setOpen} />
           <CampaignCreatives storeId={storeId} currency={currency} campaignId={campaign.entity.id} groupId={group?.entity.id} onOpen={setOpen} />
+          </ProOnly>
         </div>
       ) : <p className="mx-note" style={{ margin: 0 }} data-testid="select-a-campaign">Select a campaign to see its ad groups, ads and creatives, and every figure the platform reported for it.</p>}
       <Drawer open={open !== null} onClose={() => setOpen(null)} title={open?.entity.name ?? "Details"}>

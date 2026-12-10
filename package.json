@@ -13,7 +13,10 @@
     "test:readiness": "node scripts/run-readiness.mjs",
     "test:shopify-integrations": "playwright test tests/e2e/app-store-billing.spec.ts tests/e2e/auth.spec.ts tests/e2e/auth-oauth.spec.ts tests/e2e/auth-refresh-performance.spec.ts tests/e2e/session-store.spec.ts tests/e2e/shopify-app-cutover.spec.ts tests/e2e/remaining-integrations.spec.ts --project=chromium",
     "audit:public": "python3 scripts/audit-public-site.py",
-    "test:public-audit": "python3 -m unittest discover -s scripts -p \"test_public_site_audit.py\""
+    "test:public-audit": "python3 -m unittest discover -s scripts -p \"test_public_site_audit.py\"",
+    "release:verify": "node scripts/local-release.mjs verify",
+    "release:deploy": "node scripts/local-release.mjs deploy",
+    "release:local": "node scripts/local-release.mjs release"
   },
   "allowScripts": {
     "sharp": true,

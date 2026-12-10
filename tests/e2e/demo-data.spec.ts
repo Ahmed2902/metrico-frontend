@@ -11,7 +11,7 @@ const availability = { available: true, hasLiveCampaigns: false, productCount: 4
 const location = { id: "location-1", name: "Live warehouse", isActive: true,
   availableInventory: 8, onHandInventory: 9, incomingInventory: 2 };
 
-test("AI assistants remains discoverable on Essentials and explains its Pro requirement", async ({ page }) => {
+test("AI assistants stays discoverable and says so when the plan does not include it", async ({ page }) => {
   await setupApproved(page, {
     [`GET ${scope}/billing`]: { json: { ...testBillingState, effectivePlan: "ESSENTIALS",
       entitlements: { ...testBillingState.entitlements, readOnlyMcp: false, productAds: false } } },
@@ -19,7 +19,7 @@ test("AI assistants remains discoverable on Essentials and explains its Pro requ
   await page.goto("/app/integrations");
   await openWorkspaceNavigation(page);
   await page.getByLabel("Connections views").getByRole("link", { name: "AI connections", exact: true }).click();
-  await expect(page.getByText("AI assistants are included in Pro.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Your plan does not include AI assistant access.", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Connection address")).toHaveCount(0);
 });
 

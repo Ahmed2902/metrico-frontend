@@ -12,6 +12,7 @@ import { LiveInventory } from "./LiveInventory";
 import { LiveProductsExport } from "./LiveProductsExport";
 import { useDataSource } from "@/modules/demo-data/scenario";
 import { LiveProductAds } from "./LiveProductAds";
+import { ProOnly } from "@/modules/billing/components/ProOnly";
 import { LiveProductPerformance } from "./LiveProductPerformance";
 import { LiveProductDrawer } from "./LiveProductDrawer";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
@@ -121,7 +122,7 @@ export function ProductsHubScreen() {
                 </MoneyGate>
               ),
             },
-            ...(liveAds && store ? [{ id: "ads", label: "Ad spend", content: <MoneyGate title="Ad spend by product" what="Ad spend, revenue and contribution for each product, from the ads mapped to it."><LiveProductAds key={store.id} storeId={store.id} currency={store.currencyCode} /></MoneyGate> }] : []),
+            ...(liveAds && store ? [{ id: "ads", label: "Ad spend", content: <MoneyGate title="Ad spend by product" what="Ad spend, revenue and contribution for each product, from the ads mapped to it."><ProOnly what="Product × Ads"><LiveProductAds key={store.id} storeId={store.id} currency={store.currencyCode} /></ProOnly></MoneyGate> }] : []),
             { id: "inventory", label: "Inventory", content: liveAds && store ? <LiveInventory key={store.id} storeId={store.id} role={store.role} timeZone={timeZone} /> : <div className="mx-stack"><LowStock rows={rows} onOpen={(id) => update({ productId: id })} /><Card title="Inventory" padded={false}><DataTable caption="Inventory" rows={rows} rowKey={(p) => p.id} columns={inventory} /></Card></div> },
             {
               id: "recommendations", label: "Recommendations",

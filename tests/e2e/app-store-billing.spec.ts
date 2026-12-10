@@ -22,9 +22,9 @@ const inactiveBilling = {
     ...testBillingState.entitlements,
     productAds: false,
     readOnlyMcp: false,
-    maxAdChannels: 1,
-    visitorJourneys: false,
-    advancedAttribution: false,
+    maxAdChannels: null,
+    visitorJourneys: true,
+    advancedAttribution: true,
     crossChannelIntelligence: false,
   },
   verification: {
@@ -42,8 +42,8 @@ test("a fresh installation reaches the current Settings & billing screen from th
   await expect(page).toHaveURL(/\/app\/settings(?:[?#]|$)/);
   await expect(page.getByRole("heading", { level: 1, name: "Settings & billing" })).toBeVisible();
   await expect(page.getByText("Your plan", { exact: true })).toBeVisible();
-  await expect(page.getByText(/49\.99/)).toBeVisible();
-  await expect(page.getByText(/84\.99/)).toBeVisible();
+  // The prices on the plan list are the ones the server sent, so the test reads them from the fixture.
+  for (const plan of inactiveBilling.plans) await expect(page.getByText(new RegExp(plan.monthlyUsd.toFixed(2).replace(".", "\\.")))).toBeVisible();
   await expect(page.getByRole("button", { name: "Manage plan in Shopify" })).toBeEnabled();
 });
 

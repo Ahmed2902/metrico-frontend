@@ -163,12 +163,12 @@ test("commercial and install paths keep canonical launch plans", async ({ page }
   const pricing = page.locator("#pricing");
   await expect(pricing.getByRole("heading", { name: "Essentials", exact: true })).toBeVisible();
   await expect(pricing.getByRole("heading", { name: "Pro", exact: true })).toBeVisible();
+  await expect(pricing.getByText("$34.99", { exact: true })).toBeVisible();
   await expect(pricing.getByText("$49.99", { exact: true })).toBeVisible();
-  await expect(pricing.getByText("$84.99", { exact: true })).toBeVisible();
   await expect(page.getByText("$149", { exact: true })).toHaveCount(0);
   await expect(pricing.getByRole("heading", { name: "Compare features", exact: true })).toBeVisible();
-  await expect(pricing.getByRole("rowheader", { name: "TikTok Purchase tracking and testing", exact: true })).toBeVisible();
-  await expect(pricing.getByRole("rowheader", { name: "TikTok campaign and ad analytics", exact: true })).toBeVisible();
+  await expect(pricing.getByRole("rowheader", { name: "Ad spend, ROAS and decisions, every channel (campaign level)", exact: true })).toBeVisible();
+  await expect(pricing.getByRole("rowheader", { name: "Ad-level reads, creatives, ad exposure, Product × Ads", exact: true })).toBeVisible();
   await expect(pricing.getByRole("rowheader", { name: "Read-only AI assistant access", exact: true })).toBeVisible();
 
   const schemaTexts = await page.locator('script[type="application/ld+json"]').allTextContents();
@@ -176,8 +176,8 @@ test("commercial and install paths keep canonical launch plans", async ({ page }
   const softwareSchema = schemas.find((schema) => schema["@type"] === "SoftwareApplication");
   expect(softwareSchema).toBeDefined();
   expect(softwareSchema.offers).toEqual([
-    { "@type": "Offer", name: "Essentials", price: "49.99", priceCurrency: "USD", url: expect.stringMatching(/\/pricing$/) },
-    { "@type": "Offer", name: "Pro", price: "84.99", priceCurrency: "USD", url: expect.stringMatching(/\/pricing$/) },
+    { "@type": "Offer", name: "Essentials", price: "34.99", priceCurrency: "USD", url: expect.stringMatching(/\/pricing$/) },
+    { "@type": "Offer", name: "Pro", price: "49.99", priceCurrency: "USD", url: expect.stringMatching(/\/pricing$/) },
   ]);
 
   await page.goto("/signup");
