@@ -90,6 +90,8 @@ test("the product page walks from net revenue to contribution with a state on ev
   for (const k of ["revenue", "cogs", "contribution", "adSpend", "afterAds"]) await expect(b.getByTestId(`breakdown-${k}`)).toHaveAttribute("data-state", "KNOWN");
   await expect(b).toHaveAttribute("data-adds-up", "true");
   await expect(b.getByTestId("breakdown-margin")).toContainText("60%");
+  await expect(b.getByTestId("breakdown-margin")).toContainText("Margin is product revenue minus product cost, before ads, fees and return loss.");
+  await expect(page.getByTestId("product-drawer-live").getByTestId("margin-definition")).toHaveText("Margin is product revenue minus product cost, before ads, fees and return loss.");
 });
 
 test("an unknown cost says what to add and where, and the contribution lines are Unknown, not 0", async ({ page }) => {
@@ -103,6 +105,7 @@ test("an unknown cost says what to add and where, and the contribution lines are
   await expect(b.getByTestId("breakdown-adSpend")).toHaveAttribute("data-state", "UNKNOWN");
   await expect(b.getByTestId("breakdown-afterAds")).toHaveAttribute("data-state", "UNKNOWN");
   await expect(b.getByTestId("breakdown-margin")).toContainText("Unknown");
+  await expect(b.getByTestId("breakdown-margin")).toContainText("Margin is product revenue minus product cost, before ads, fees and return loss.");
   await expect(b).toHaveAttribute("data-adds-up", "true");
 });
 
@@ -115,6 +118,7 @@ test("a viewer sees no profit or margin on the list or the product page, and no 
   await page.goto("/app/products");
   await goLive(page);
   await expect(page.getByTestId("margin-controls")).toHaveCount(0);
+  await expect(page.getByTestId("margin-definition")).toHaveCount(0);
   await expect(page.getByText(/\d+(\.\d)?%/).filter({ hasText: "margin" })).toHaveCount(0);
   await expect(page.getByTestId(`margin-${IDS.hi}`)).toHaveCount(0);
 });

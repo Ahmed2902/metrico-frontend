@@ -12,7 +12,7 @@ import { amountText, money, qualityNotes, returnRateText, rowOf, totalsOf, type 
 import { getValuation, type VariantRow } from "../valuation.api";
 import { costBreakdown } from "../valuation.model";
 import { ProductBreakdown } from "./ProductBreakdown";
-import { marginOf, marginText } from "../product-margin.model";
+import { MARGIN_DEFINITION, marginOf, marginText } from "../product-margin.model";
 import { LiveStockAds } from "./LiveStockAds";
 
 /* One real product: what it is, how it sold in the date range, what a unit costs and how many are in stock. The numbers are the ones in the
@@ -72,9 +72,10 @@ export function LiveProductDrawer({ storeId, productId, currency }: { storeId: s
                 <KpiTile label="Net revenue" state={tileState(r.revenue)} format={fmt(r.revenue, cur)} hint={`${r.unitsSold.toLocaleString("en-US")} units sold${r.unitsRefunded ? `, ${r.unitsRefunded.toLocaleString("en-US")} refunded` : ""}`} />
                 <KpiTile label="Cost of goods" state={tileState(r.cogs)} format={fmt(r.cogs, cur)} hint={r.cogs.kind === "known" ? undefined : "Some units have no cost"} />
                 <KpiTile label="Contribution before ads" state={tileState(r.contribution)} format={(n) => money(n, cur)} hint={r.contribution.kind === "unknown" ? "Unknown until every unit has a cost" : "Ad spend is on the Ad spend tab"} />
-                <KpiTile label="Margin before ads" state={marginOf(r) === null ? { kind: "unknown" } : { kind: "number", value: marginOf(r)! }} format={() => marginText(marginOf(r))} hint={marginOf(r) === null ? "Unknown until every unit has a cost" : "Contribution as a share of net revenue"} />
+                <KpiTile label="Margin before ads" state={marginOf(r) === null ? { kind: "unknown" } : { kind: "number", value: marginOf(r)! }} format={() => marginText(marginOf(r))} hint={marginOf(r) === null ? "Unknown until every unit has a cost" : "Before ads, fees and return loss"} />
                 <KpiTile label="Refund rate" state={r.returnRate === null ? { kind: "unknown" } : { kind: "number", value: r.returnRate }} format={returnRateText} hint="Share of units refunded in Shopify" />
               </div>
+              <p className="mx-note" data-testid="margin-definition">{MARGIN_DEFINITION}</p>
               {notes.length ? <ul className="mx-plain">{notes.map((n) => <li key={n} className="mx-note">{n}</li>)}</ul> : null}
             </section>
           ) : <p className="mx-note" data-testid="product-no-sales">No orders for this product in the date range, so there is nothing to total yet.</p>}

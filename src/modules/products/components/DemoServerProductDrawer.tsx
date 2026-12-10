@@ -6,7 +6,7 @@ import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { useDemoScenario } from "@/modules/demo-data/scenario";
 import { useCanViewMoney } from "@/shared/components/MoneyGate";
 import { getDemoForecast, getDemoLeaderboard } from "../demo-products.api";
-import { marginOf, marginText, rowFromLeaderboard } from "../product-margin.model";
+import { MARGIN_DEFINITION, marginOf, marginText, rowFromLeaderboard } from "../product-margin.model";
 import type { PerformanceRow } from "../product-performance.model";
 import { LiveStockAds } from "./LiveStockAds";
 import { ProductBreakdown } from "./ProductBreakdown";
@@ -50,8 +50,8 @@ export function DemoServerProductDrawer({ storeId, productId, currency }: { stor
       {canMoney && row ? (
         <>
           <section aria-label="Margin"><div className="mx-grid">
-            <KpiTile label="Margin before ads" state={margin === null ? { kind: "unknown" } : { kind: "number", value: margin }} format={() => marginText(margin)} hint={margin === null ? "Unknown until every unit has a cost, and something sold" : "Contribution as a share of net revenue"} />
-          </div></section>
+            <KpiTile label="Margin before ads" state={margin === null ? { kind: "unknown" } : { kind: "number", value: margin }} format={() => marginText(margin)} hint={margin === null ? "Unknown until every unit has a cost, and something sold" : "Before ads, fees and return loss"} />
+          </div><p className="mx-note" data-testid="margin-definition">{MARGIN_DEFINITION}</p></section>
           <ProductBreakdown storeId={storeId} productId={productId} row={row} currency={cur} demo />
         </>
       ) : null}

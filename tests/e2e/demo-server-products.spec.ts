@@ -50,6 +50,7 @@ for (const scenario of ["no-courier", "courier"] as const) {
     await page.getByLabel("Data shown").selectOption(scenario === "courier" ? "bosta" : "no-courier");
     const live = page.getByTestId("demo-server-products");
     await expect(live).toBeVisible();
+    await expect(live.getByTestId("margin-definition")).toHaveText("Margin is product revenue minus product cost, before ads, fees and return loss.");
     await expect(live.getByTestId(`margin-${P.p1}`)).toHaveText("65%");
     await expect(live.getByTestId(`margin-${P.p2}`)).toHaveText("45%");
     await expect(live.getByTestId(`margin-${P.p5}`)).toHaveText("20%");
@@ -70,6 +71,8 @@ for (const scenario of ["no-courier", "courier"] as const) {
     // The product page.
     await live.getByRole("button", { name: "Open Product 2" }).click();
     const drawer = page.getByTestId("product-drawer-demo-server");
+    await expect(drawer.getByTestId("margin-definition")).toHaveText("Margin is product revenue minus product cost, before ads, fees and return loss.");
+    await expect(drawer.getByTestId("breakdown-margin")).toContainText("Margin is product revenue minus product cost, before ads, fees and return loss.");
     await expect(drawer.getByTestId("product-breakdown")).toHaveAttribute("data-adds-up", "true");
     await expect(drawer.getByTestId("breakdown-contribution")).toContainText("USD 1,350");
     await expect(drawer.getByTestId("breakdown-adSpend")).toContainText("USD 600");

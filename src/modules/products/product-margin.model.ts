@@ -11,6 +11,9 @@ export function marginOf(r: Pick<PerformanceRow, "revenue" | "contribution" | "m
   if (r.mixedCurrencies || r.revenue.kind !== "known" || r.contribution.kind !== "known" || r.revenue.value <= 0) return null;
   return r.contribution.value / r.revenue.value;
 }
+/** What a product margin is. One sentence, shown wherever a product margin appears. */
+export const MARGIN_DEFINITION = "Margin is product revenue minus product cost, before ads, fees and return loss.";
+
 export const marginText = (m: number | null) => (m === null ? "Unknown" : `${(m * 100).toLocaleString("en-US", { maximumFractionDigits: 1 })}%`);
 
 export type MarginSort = "contribution" | "margin_high" | "margin_low" | "revenue" | "units";
