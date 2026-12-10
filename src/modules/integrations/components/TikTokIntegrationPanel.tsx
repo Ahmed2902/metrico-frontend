@@ -19,11 +19,10 @@ import type { TikTokAssets, TikTokStatus } from "@/modules/advertising/advertisi
 import { ApiRequestError } from "@/shared/lib/api";
 import { useStoreResource } from "@/shared/hooks/useStoreResource";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
-import { StatusBadge } from "@/shared/components/ui/StatusBadge";
+import { SourceCard } from "@/modules/connections/SourceCard";
 import { relativeTime } from "@/shared/lib/format";
 import { TikTokTrackingPanel } from "./TikTokTrackingPanel";
 import Link from "next/link";
-import Image from "next/image";
 import { getBillingState } from "@/modules/billing/billing.api";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { getConversionDestinations } from "@/modules/conversions/conversions.api";
@@ -180,11 +179,16 @@ export function TikTokIntegrationPanel({
   const pixelMode = pixel?.configJson?.deliveryMode ?? "LIVE";
   const needsReconnect = connected && (status.data?.status ?? store?.tiktokConnection?.status) === "REAUTH_REQUIRED";
   return (
-    <section id="tiktok-integration" className={styles.card} aria-label="TikTok connection">
-      <div className={styles.cardHeader}>
-        <div className={styles.identity}><span className={`${styles.logo} ${styles.logoBrand}`} aria-hidden="true"><Image src="/brand/providers/tiktok.svg" width={24} height={24} alt="" /></span><div><h2>TikTok</h2><p>TikTok ads and store events</p></div></div>
-        <StatusBadge status={needsReconnect ? "Reconnect required" : connected ? hasAccounts ? "Connected" : "Finish setup" : "Not connected"} tone={needsReconnect ? "warn" : connected && hasAccounts ? "good" : "neutral"} />
-      </div>
+    <SourceCard
+      id="tiktok-integration"
+      ariaLabel="TikTok connection"
+      logo="/brand/providers/tiktok.svg"
+      channel="tiktok"
+      name="TikTok"
+      reads="Ad spend and performance, and store events shared with TikTok."
+      badges={[needsReconnect ? { label: "Reconnect needed", tone: "warning" } : connected ? hasAccounts ? { label: "Connected", tone: "success" } : { label: "Finish setup", tone: "warning" } : { label: "Not connected", tone: "neutral" }]}
+      lastSynced={connected ? (status.data?.lastSyncedAt ? relativeTime(status.data.lastSyncedAt) : null) : undefined}
+    >
       {status.loading && !status.data ? <p role="status">Checking your TikTok connection…</p> : null}
       {status.error ? <StatePanel tone="error" title="We couldn’t check TikTok." description={status.error} action={<button className="secondary-button" onClick={() => void status.reload()}>Try again</button>} /> : null}
       {error ? <StatePanel tone="error" title="TikTok needs attention." description={error} /> : null}
@@ -217,7 +221,7 @@ export function TikTokIntegrationPanel({
           <TrackingDisclosure title="Connection details and report refresh"><p className={styles.muted}>Last report refresh: {relativeTime(status.data?.lastSyncedAt)}</p><div className={styles.actions}><button className="secondary-button" disabled={Boolean(busy) || !hasAccounts} onClick={() => void syncAll()}>{busy === "sync" ? "Refreshing…" : "Refresh campaign reports"}</button><button className="secondary-button" disabled={Boolean(busy)} onClick={() => void connect()}>Update account access</button></div><p className={styles.muted}>Need access to another ad account? Choose Update account access and approve it in TikTok. To use a different login, choose Disconnect TikTok account first.</p></TrackingDisclosure>
         </div> : null}
       </>}
-    </section>
+    </SourceCard>
   );
 }
 

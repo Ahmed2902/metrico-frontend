@@ -1,5 +1,6 @@
 .mx-source-card { display: flex; flex-direction: column; gap: var(--mx-space-3, 12px); min-width: 0; padding: var(--mx-space-5, 20px); border: 1px solid var(--mx-border, #d8dde3); border-radius: var(--mx-radius-lg, 14px); background: var(--mx-surface, #fff); color: var(--mx-text, inherit); overflow-wrap: anywhere; }
 .mx-source-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--mx-space-3, 12px); }
+.mx-source-logo { inline-size: 36px; block-size: 36px; flex-shrink: 0; display: grid; place-items: center; border-radius: 10px; background: #252a30; }
 .mx-source-id { flex: 1 1 11rem; min-width: 0; }
 .mx-source-id h2 { margin: 0; font-size: var(--mx-text-lg, 1.1rem); line-height: 1.25; }
 .mx-source-id p { margin: 2px 0 0; color: var(--mx-text-secondary, #5b6573); font-size: var(--mx-text-sm, .9rem); line-height: 1.45; }

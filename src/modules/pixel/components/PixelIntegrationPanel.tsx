@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
-import { StatusBadge } from "@/shared/components/ui/StatusBadge";
+import { SourceCard } from "@/modules/connections/SourceCard";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { errorMessage } from "@/shared/lib/error-message";
 import { relativeTime } from "@/shared/lib/format";
@@ -108,21 +108,16 @@ export function PixelIntegrationPanel() {
   }
 
   return (
-    <section
+    <SourceCard
       id="pixel-integration"
-      className={styles.card}
-      aria-label="Storefront tracking"
+      ariaLabel="Storefront tracking"
+      channel="shopify"
+      name="Storefront tracking"
+      reads="Visits, carts and checkouts on your storefront."
+      badges={[installed ? { label: "Installed", tone: "success" } : { label: "Not installed", tone: "neutral" }]}
+      syncLabel="Last activity"
+      lastSynced={installed ? (data?.lastEventAt ? relativeTime(data.lastEventAt) : "No events yet") : undefined}
     >
-      <div className={styles.cardHeader}>
-        <div>
-          <h2>Storefront tracking</h2>
-          <p>Visits, carts and checkouts</p>
-        </div>
-        <StatusBadge
-          status={installed ? "Installed" : "Not installed"}
-          tone={installed ? "good" : "neutral"}
-        />
-      </div>
       {status.error ? (
         <StatePanel
           tone="error"
@@ -134,7 +129,6 @@ export function PixelIntegrationPanel() {
       {notice ? <p role="status">{notice}</p> : null}
       {installed ? (
         <>
-          <p>Last activity: {relativeTime(data?.lastEventAt)}</p>
           <p>
             To enable browser signals, open Online Store → Themes → Customize →
             App embeds, enable Metrico browser signals and save.
@@ -177,6 +171,6 @@ export function PixelIntegrationPanel() {
           {installing ? "Enabling…" : "Enable tracking"}
         </button>
       )}
-    </section>
+    </SourceCard>
   );
 }

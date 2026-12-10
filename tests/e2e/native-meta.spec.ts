@@ -58,7 +58,7 @@ test("connections show the Meta beta request with an always-on Connect Meta, and
   await expect(page.locator("#google-ads-integration")).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Google Ads (Beta)", exact: true }),
-  ).toHaveCount(2);
+  ).toHaveCount(1);
   await expect(
     page.getByRole("button", { name: "Connect Google Ads" }),
   ).toBeVisible();

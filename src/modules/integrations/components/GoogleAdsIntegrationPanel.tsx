@@ -20,6 +20,7 @@ import type {
 import { getBillingState } from "@/modules/billing/billing.api";
 import { useSession } from "@/modules/session/SessionProvider";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
+import { SourceCard } from "@/modules/connections/SourceCard";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { launchFeatures } from "@/shared/config/features";
 import { useApiResource } from "@/shared/hooks/useApiResource";
@@ -235,31 +236,15 @@ export function GoogleAdsIntegrationPanel({
   }
 
   return (
-    <section id="google-ads-integration" className="integration-provider-zone integration-provider-zone-google">
-      <header className="integration-zone-header">
-        <div className="integration-zone-marker" aria-hidden="true" />
-        <div className="integration-zone-copy">
-          <span>Paid-media evidence</span>
-          <h2>Google Ads (Beta)</h2>
-          <p>Connect client accounts, sync Google-reported delivery and attribution, and keep Performance Max limitations explicit.</p>
-        </div>
-        <StatusBadge status={status.data?.status ?? "NOT CONNECTED"} />
-      </header>
-
-      <div className="integration-zone-body">
-        <section className="integration-provider-card">
-          <div className="provider-card-top">
-            <div className="provider-identity">
-              <div className="provider-logo">G</div>
-              <div>
-                <span>Provider account</span>
-                <h2>Google Ads (Beta)</h2>
-                <p>Provider conversions and conversion value are Google-attributed evidence, not Shopify orders or revenue.</p>
-              </div>
-            </div>
-            {status.data ? <StatusBadge status={status.data.status} /> : null}
-          </div>
-
+    <SourceCard
+      id="google-ads-integration"
+      logo="/brand/providers/google-ads.svg"
+      channel="google"
+      name="Google Ads (Beta)"
+      reads="Ad spend, conversions and attribution as Google reports them. Not Shopify orders or revenue."
+      badges={[reauthRequired ? { label: "Reconnect needed", tone: "warning" } : active ? { label: "Connected", tone: "success" } : googleConnected ? { label: "Finish setup", tone: "warning" } : { label: "Not connected", tone: "neutral" }, { label: "Beta", tone: "info" }]}
+      lastSynced={active && status.data ? (status.data.lastSyncedAt ? relativeTime(status.data.lastSyncedAt) : null) : undefined}
+    >
           {status.loading ? <div className="surface-loading">Reading Google Ads connection…</div> : null}
           {status.error ? <StatePanel tone="error" title="Google Ads status could not be loaded." description={status.error} action={<button className="secondary-button" type="button" onClick={() => void status.reload()}>Retry status</button>} /> : null}
           {oauthConnected ? <div className="oauth-success-banner"><div className="oauth-success-icon">✓</div><div><span>Google Ads connected</span><strong>Authorization complete.</strong><p>Choose the client customer accounts this store should use, then sync.</p></div></div> : null}
@@ -350,8 +335,6 @@ export function GoogleAdsIntegrationPanel({
               </section>
             </>
           ) : null}
-        </section>
-      </div>
-    </section>
+    </SourceCard>
   );
 }
