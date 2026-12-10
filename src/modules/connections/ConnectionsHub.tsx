@@ -117,7 +117,7 @@ function DemoAiConnections({ endpoint, requestId }: { endpoint: string; requestI
   const [revoked, setRevoked] = useLocalState<string[]>(`metrico:ai-revoked:${store?.id ?? "none"}:${clients.scenario}`, []);
   if (error) return <StatePanel tone="error" title="Plan access could not be checked." description={error} />;
   if (loading) return <StatePanel title="Checking your plan…" />;
-  if (!ai) return <StatePanel eyebrow="PRO" title="AI assistants are included in Pro." description="Essentials includes Shopify reporting, storefront tracking, and TikTok Purchase tracking. Upgrade in Shopify to access Pro features." action={<Link className="primary-button" href="/app/settings">Manage plan in Shopify</Link>} />;
+  if (!ai) return <StatePanel eyebrow="PLAN" title="Your plan does not include AI assistant access." description="Your subscription is not active. Choose a plan in Shopify to continue." action={<Link className="primary-button" href="/app/settings">Manage plan in Shopify</Link>} />;
   const visible = (clients.data ?? []).filter((c) => !revoked.includes(c.id));
   return (
     <div className="mx-stack" data-testid="ai-connections">

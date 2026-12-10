@@ -72,7 +72,7 @@ export default function TermsPage() {
         <h2>Subscriptions and billing</h2>
         <p>
           Metrico app subscriptions are approved and billed through Shopify App
-          Pricing. Essentials is $49.99 USD per 30 days and Pro is $84.99 USD
+          Pricing. Essentials is $34.99 USD per 30 days and Pro is $49.99 USD
           per 30 days, before applicable taxes. Eligible stores may receive a 14-day
           trial with the features of their selected Essentials or Pro plan. Shopify displays eligibility, the selected
           plan, trial deadline and charge before approval; reinstalling does not

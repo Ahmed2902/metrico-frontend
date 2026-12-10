@@ -285,7 +285,7 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
           { id: "m-analyst", email: "analyst@example.test", role: "Analyst", status: "Active" },
           { id: "m-viewer", email: "viewer@example.test", role: "Viewer", status: "Invited" },
         ],
-        billing: { plan: "Pro", price: "$84.99 per month", renews: addDays(today, 17), usage: [{ label: "Stores", used: 1, limit: 1 }, { label: "Seats", used: 4, limit: 10 }, { label: "AI clients", used: bosta ? 3 : 1, limit: 10 }, { label: "Report schedules", used: 3, limit: 10 }] },
+        billing: { plan: "Pro", price: "$49.99 per month", renews: addDays(today, 17), usage: [{ label: "Stores", used: 1, limit: 1 }, { label: "Seats", used: 4, limit: 10 }, { label: "AI clients", used: bosta ? 3 : 1, limit: 10 }, { label: "Report schedules", used: 3, limit: 10 }] },
         store: { timezone: "America/New_York", currency: "USD" },
       };
       return delay(wrap({ from: w.start, to: w.today }, detail));
@@ -298,7 +298,7 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
           { gateway: "Cash on delivery", rule: scenario === "bosta" ? "Bosta COD fee" : "1% of order total", label: scenario === "bosta" ? ("bosta" as const) : ("estimated" as const) },
         ],
         roles: [{ role: "Owner", members: 1 }, { role: "Admin", members: 1 }, { role: "Analyst", members: 2 }, { role: "Viewer", members: 1 }],
-        plan: "Pro $84.99 / month",
+        plan: "Pro $49.99 / month",
       }));
     },
   };
