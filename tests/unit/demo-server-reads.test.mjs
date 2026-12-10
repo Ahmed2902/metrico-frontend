@@ -15,6 +15,9 @@ test('findings and ads are demo reads the server can answer; writes and other ar
     assert.equal(isServerDemoRoute(p), true, p);
   }
   assert.equal(supportsDemoRead('/v1/stores/s1/analytics/products'), true);
+  assert.equal(supportsDemoRead('/v1/stores/s1/inventory/forecast?limit=100'), true);
+  assert.equal(supportsDemoRead('/v1/stores/s1/inventory'), true);
+  assert.equal(supportsDemoRead('/v1/stores/s1/inventoryx'), false);
   assert.equal(isServerDemoRoute('/v1/stores/s1/analytics/products'), false);
   assert.equal(supportsDemoRead('/v1/stores/s1/adsense'), false);
   assert.equal(supportsDemoRead('/v1/stores/s1/findings-export'), false);

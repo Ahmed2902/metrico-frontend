@@ -49,7 +49,7 @@ export function LiveAdvisorScreen({ storeId, currency, role, demo = false }: Pro
   const load = useCallback(() => {
     setError(null);
     getFindingsFeed(storeId, { ...(area ? { area } : {}), status, page, pageSize: PAGE_SIZE }).then(setFeed).catch((e: unknown) => setError(e instanceof Error ? e.message : "Could not load the Advisor."));
-  }, [storeId, area, status, page, demo, demoScenario]);
+  }, [storeId, area, status, page, demo, demoScenario]); // eslint-disable-line react-hooks/exhaustive-deps -- demo data reloads when the demo store changes
   useEffect(() => { load(); }, [load]);
   // A link from another screen (Products > Recommendations) opens that finding: /app/advisor?finding=<id>.
   const deepLink = params.get("finding");

@@ -39,5 +39,5 @@ export function requestDataMode(path: string): DataMode {
   return dataMode(storeId);
 }
 export function supportsDemoRead(path: string) {
-  return isServerDemoRoute(path) || /^\/v1\/stores\/[^/]+\/(?:analytics(?:\/|\?|$)|intelligence(?:\/|\?|$)|commerce(?:\/|\?|$)|pixel\/(?:analytics|attribution|sessions|journeys)(?:\/|\?|$)|integrations\/shopify\/(?:summary|products|inventory|orders|locations)(?:\/|\?|$))/.test(path);
+  return isServerDemoRoute(path) || /^\/v1\/stores\/[^/]+\/(?:analytics(?:\/|\?|$)|intelligence(?:\/|\?|$)|commerce(?:\/|\?|$)|inventory(?:\/|\?|$)|pixel\/(?:analytics|attribution|sessions|journeys)(?:\/|\?|$)|integrations\/shopify\/(?:summary|products|inventory|orders|locations)(?:\/|\?|$))/.test(path);
 }

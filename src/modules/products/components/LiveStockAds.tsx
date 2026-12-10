@@ -12,10 +12,10 @@ import { useBillingAccess } from "@/modules/billing/BillingAccess";
 import { useCanViewMoney } from "@/shared/components/MoneyGate";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { getForecastItem, type ForecastItem } from "../forecast.api";
-import { getDemoInventory, getDemoPlanningDefaults, getDemoProductAds } from "../demo-products.api";
+import { getDemoForecast, getDemoProductAds } from "../demo-products.api";
 import { useDemoScenario } from "@/modules/demo-data/scenario";
 import { money, percent } from "../product-ads.model";
-import { campaignsOf, coverOf, decisionsFor, forecastItemFromInventory, leadTimeOf, spendShare, stockLines } from "../stock-ads.model";
+import { campaignsOf, coverOf, decisionsFor, leadTimeOf, spendShare, stockLines } from "../stock-ads.model";
 
 const LEAD_TIME_HREF = "/app/settings?tab=brain";
 const CAMPAIGNS_HREF = "/app/ads?tab=campaigns";
@@ -24,19 +24,18 @@ const MAPPING_HREF = "/app/ads?tab=creatives";
 type Variant = { id: string; title: string; displayName?: string | null; sku?: string | null };
 type Loaded = { items: ForecastItem[]; failed: number; ads: UnifiedProductAdsDetail | null; adsError: string | null; decisions: { finding: FindingItem; detail: FindingDetail | null }[]; decisionsError: string | null };
 
-/** Demo: the cover of the product's variants from the server's demo inventory, with the store's default lead time. */
-async function demoForecasts(storeId: string, productId: string, variantIds: string[], range: { from: string; to: string }) {
-  const [inventory, planning] = await Promise.allSettled([getDemoInventory(storeId, range), getDemoPlanningDefaults(storeId)]);
-  if (inventory.status === "rejected") return variantIds.map(() => ({ status: "rejected" as const, reason: inventory.reason }));
-  const lead = planning.status === "fulfilled" ? planning.value.inventoryRestockLeadTimeDays ?? null : null;
-  const rows = inventory.value.items.filter((i) => i.product.id === productId);
-  return rows.map((r) => ({ status: "fulfilled" as const, value: { item: forecastItemFromInventory({ ...r, variant: { ...r.variant, id: r.variant.id } }, lead) } }));
+/** Demo: the forecast of the product's variants from the server's demo inventory (the same forecast a real store reads, over simulated stock and sales). */
+async function demoForecasts(storeId: string, productId: string) {
+  try {
+    const list = await getDemoForecast(storeId);
+    return list.items.filter((i) => i.product.id === productId).map((item) => ({ status: "fulfilled" as const, value: { item } }));
+  } catch (reason) { return [{ status: "rejected" as const, reason }]; }
 }
 
 /* A product's stock next to the ads running on it: days of cover, the lead time and supplier (with where each came from), the campaigns mapped to it, its share of
    the mapped ad spend, and the decision that joins them. Cover or lead time that is not known says what is missing and where to fill it: never 0. A role that cannot see
    money gets the stock and no spend; a plan without ad-level reads gets the stock and the decision, with a note where the ads would be. */
-export function LiveStockAds({ storeId, productId, variants, currency, demo = false }: { storeId: string; productId: string; variants: Variant[]; currency: string; /** Read the server's demo dataset (cover from the demo inventory, the store's default lead time) instead of the real forecast. */ demo?: boolean }) {
+export function LiveStockAds({ storeId, productId, variants, currency, demo = false }: { storeId: string; productId: string; variants: Variant[]; currency: string; /** Read the server's demo dataset (its forecast, ads and findings) instead of the real store's. */ demo?: boolean }) {
   const { filters } = useSharedFilters();
   const [scenario] = useDemoScenario(storeId);
   const canMoney = useCanViewMoney();
@@ -53,7 +52,7 @@ export function LiveStockAds({ storeId, productId, variants, currency, demo = fa
       const ids = variants.slice(0, 10).map((v) => v.id);
       const range = { from: filters.from, to: filters.to };
       const [forecasts, ads, feed] = await Promise.all([
-        demo ? demoForecasts(storeId, productId, ids, range) : Promise.allSettled(ids.map((id) => getForecastItem(storeId, id))),
+        demo ? demoForecasts(storeId, productId) : Promise.allSettled(ids.map((id) => getForecastItem(storeId, id))),
         canMoney && adLevel ? (demo ? getDemoProductAds(storeId, productId, range) : getUnifiedProductAdsDetail(storeId, productId, range)).then((d) => ({ d }), (e: unknown) => ({ e })) : Promise.resolve(null),
         getFindingsFeed(storeId, { status: "OPEN", pageSize: 50 }).then((f) => ({ f }), (e: unknown) => ({ e })),
       ]);

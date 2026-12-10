@@ -5,7 +5,7 @@ import { Badge, EmptyState, KpiTile, ProductCell } from "@/shared/design-system"
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { useDemoScenario } from "@/modules/demo-data/scenario";
 import { useCanViewMoney } from "@/shared/components/MoneyGate";
-import { getDemoInventory, getDemoLeaderboard } from "../demo-products.api";
+import { getDemoForecast, getDemoLeaderboard } from "../demo-products.api";
 import { marginOf, marginText, rowFromLeaderboard } from "../product-margin.model";
 import type { PerformanceRow } from "../product-performance.model";
 import { LiveStockAds } from "./LiveStockAds";
@@ -24,13 +24,13 @@ export function DemoServerProductDrawer({ storeId, productId, currency }: { stor
   useEffect(() => {
     let cancelled = false;
     const range = { from: filters.from, to: filters.to };
-    Promise.all([canMoney ? getDemoLeaderboard(storeId, range) : Promise.resolve(null), getDemoInventory(storeId, range).catch(() => null)])
+    Promise.all([canMoney ? getDemoLeaderboard(storeId, range) : Promise.resolve(null), getDemoForecast(storeId).catch(() => null)])
       .then(([board, inventory]) => {
         if (cancelled) return;
         const item = board?.items.find((i) => i.product.id === productId) ?? null;
         const invRows = inventory?.items.filter((i) => i.product.id === productId) ?? [];
         const title = item?.product.title ?? invRows[0]?.product.title ?? "Product";
-        const variants = invRows.map((r) => ({ id: r.variant.id, title: r.variant.title, displayName: r.variant.displayName, sku: r.variant.sku }));
+        const variants = invRows.map((r) => ({ id: r.variantId, title: r.variant.title ?? "Variant", displayName: r.variant.displayName ?? null, sku: r.variant.sku ?? null }));
         setState({ key, error: null, data: { row: item ? rowFromLeaderboard(item, board?.currency || currency) : null, title, variants, currency: board?.currency || currency } });
       })
       .catch((e: unknown) => { if (!cancelled) setState({ key, data: null, error: e instanceof Error ? e.message : "Could not load this demo product." }); });

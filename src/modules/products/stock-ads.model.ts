@@ -114,21 +114,3 @@ export function stockLines(decision: Pick<FindingDecision, "because"> | null | u
   }
   return out;
 }
-
-type InventoryRow = { variant: { id?: string; title: string; displayName?: string | null; sku?: string | null }; inventoryItemId: string; tracked: boolean; available: number; daysCover: number | null; unitsPerDay: number };
-/** A demo inventory row as the forecast item the cover and lead-time views read. The server's demo has days of cover per variant and the store's default lead time (never confirmed),
-   not a per-variant forecast: so there is no reorder status and no supplier, and a variant with no days of cover says why. */
-export function forecastItemFromInventory(row: InventoryRow, leadTimeDays: number | null): ForecastItem {
-  const known = row.tracked && row.daysCover !== null;
-  return {
-    variantId: row.variant.id ?? row.inventoryItemId,
-    variant: { title: row.variant.title, displayName: row.variant.displayName ?? null, sku: row.variant.sku ?? null },
-    supplier: null,
-    planningSources: { leadTimeDays: leadTimeDays === null ? "NONE" : "STORE", safetyBufferDays: "STORE", supplierName: "NONE" },
-    forecast: {
-      state: known ? "FORECAST" : "NOT_ENOUGH_HISTORY", reason: row.tracked ? (known ? null : "Not enough sales yet to work out days of cover.") : "Stock is not tracked for this variant.", status: null,
-      stock: { available: row.available, incoming: 0, position: row.available }, unitsPerDay: row.unitsPerDay, daysOfCover: row.daysCover,
-      planning: { leadTimeDays: leadTimeDays ?? 0, safetyBufferDays: 0, coverDays: 0, merchantConfirmed: false },
-    },
-  } as unknown as ForecastItem;
-}

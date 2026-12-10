@@ -20,7 +20,18 @@ const board = (scenario: string) => ({
     { rank: 5, product: { id: P.p5, title: "Product 5" }, current: metrics({ netProductRevenue: 500, cogs: 400, contributionBeforeAds: 100, marginPct: 20 }) },
   ],
 });
-const inventory = (scenario: string) => ({ ...envelope(scenario), window: {}, inventoryMode: "FULL", pagination: { page: 1, limit: 100, total: 1, totalPages: 1 }, items: [{ inventoryItemId: "i2", product: { id: P.p2, title: "Product 2" }, variant: { id: V2, shopifyVariantId: "2", title: "Default", displayName: "Product 2", sku: "P2" }, tracked: true, available: 25, incoming: 0, committed: 0, onHand: 25, unitsSoldInWindow: 50, unitsPerDay: 1.8, daysCover: 14, locations: [] }] });
+const forecast = (scenario: string) => ({
+  ...envelope(scenario), contractVersion: "1", asOf: { date: "2026-12-06", timezone: "UTC", demandWindow: { from: "2026-11-09", to: "2026-12-06", days: 28 } }, thresholds: { minHistoryDays: 14, reorderSoonDays: 7, velocityWindows: [7, 28, 90] }, seasonality: { label: "x", items: [] }, notes: [],
+  counts: { total: 2, byState: {}, byStatus: {} }, pagination: { page: 1, limit: 100, total: 2 }, stored: null,
+  items: [
+    { variantId: V2, product: { id: P.p2, title: "Product 2", status: "ACTIVE" }, variant: { title: "Default", displayName: "Product 2", sku: "P2" }, supplier: null, planningSources: { leadTimeDays: "STORE", safetyBufferDays: "STORE", supplierName: "NONE" }, unitsLast28: 50,
+      forecast: { state: "FORECAST", reason: null, status: "REORDER_NOW", stock: { available: 25, incoming: 0, position: 25 }, unitsPerDay: 1.8, daysOfCover: 14.6, daysOfCoverWithIncoming: 14.6, stockOutDate: "2026-12-20", stockOutDateWithIncoming: "2026-12-20", reorderPoint: 40, daysUntilReorder: -1, reorderDate: "2026-12-05", stockOutBeforeRestock: false,
+        planning: { leadTimeDays: 14, safetyBufferDays: 7, coverDays: 30, merchantConfirmed: false }, confidence: { level: "MEDIUM", reasons: [] }, variability: { weeks: 4, weeklyCv: 0.1 }, velocityState: "KNOWN" } },
+    { variantId: "other", product: { id: P.p3, title: "Product 3", status: "ACTIVE" }, variant: { title: "Default", displayName: "Product 3", sku: "P3" }, supplier: null, planningSources: { leadTimeDays: "STORE", safetyBufferDays: "STORE", supplierName: "NONE" }, unitsLast28: 20,
+      forecast: { state: "FORECAST", reason: null, status: "REORDER_NOW", stock: { available: 1, incoming: 0, position: 1 }, unitsPerDay: 1, daysOfCover: 1, daysOfCoverWithIncoming: 1, stockOutDate: "2026-12-07", stockOutDateWithIncoming: "2026-12-07", reorderPoint: 20, daysUntilReorder: -10, reorderDate: "2026-11-26", stockOutBeforeRestock: true,
+        planning: { leadTimeDays: 14, safetyBufferDays: 7, coverDays: 30, merchantConfirmed: false }, confidence: { level: "LOW", reasons: [] }, variability: { weeks: 4, weeklyCv: 0.3 }, velocityState: "KNOWN" } },
+  ],
+});
 const ads = (scenario: string) => ({ ...envelope(scenario), currency: "USD", summary: { currency: "USD", current: { reconciliation: { state: "KNOWN", reconciles: true, total: { spend: 1500 }, mapped: { spend: 1000 }, unmapped: { spend: 500 } } } }, product: { id: P.p2, shopifyProductId: "2", title: "Product 2", status: "ACTIVE" }, mapping: { confidence: 0.9, merchantConfirmed: true, exactMappedAdCount: 1, limitations: [], evidence: [{ provider: "TIKTOK", account: { id: "a", name: "Demo" }, mappingType: "EXACT", granularity: "AD", source: "x", confidence: 0.9, evidence: null, merchantConfirmed: true, ad: { id: "ad1", providerEntityId: "p", name: "Ad", targetScope: null }, campaign: { id: "c1", providerEntityId: "pc1", name: "Demo · Prospecting · Best sellers" }, group: null }] }, current: { commerce: { evidenceAvailable: true }, advertising: { spend: 600, providerConversionValue: 0 } }, comparison: {} });
 const restock = finding(7, { status: "SEEN", ruleId: "stock_restock", area: "PRODUCTS", subject: { type: "PRODUCT", id: P.p2, name: "Product 2" }, title: "Product 2 needs a restock", decision: { action: "RESTOCK", target: { type: "PRODUCT", id: P.p2, name: "Product 2" }, change: { metric: "Units to order", from: 25, to: 120, percent: 3.8, unit: "UNITS", currency: null }, moneyAtStake: { low: null, expected: null, high: null, currency: null, state: "UNKNOWN", horizonDays: null, basis: "" }, because: [{ domain: "STOCK", summary: "25 units cover 14 days.", evidenceKeys: ["coverDays"] }], blockedBy: [], reviewAfterDays: 7, alsoConsidered: [] } });
 
@@ -30,8 +41,7 @@ for (const scenario of ["no-courier", "courier"] as const) {
     const track = (path: string, make: (s: string) => unknown) => (r: Request) => { seen.push({ path, mode: r.headers()["x-metrico-data-mode"], scenario: scenarioOf(r) }); return { json: make(scenarioOf(r)) }; };
     await setupApproved(page, {
       [`GET ${scope}/analytics/products/leaderboard`]: track("leaderboard", board),
-      [`GET ${scope}/analytics/inventory`]: track("inventory", inventory),
-      [`GET ${scope}/intelligence/settings/inventory-planning`]: track("planning", (s) => ({ ...envelope(s), inventoryRestockLeadTimeDays: 14, inventoryLowStockThreshold: 5 })),
+      [`GET ${scope}/inventory/forecast`]: track("forecast", forecast),
       [`GET ${scope}/analytics/product-ads/unified/${P.p2}`]: track("ads", ads),
       [`GET ${scope}/findings`]: track("findings", (s) => ({ ...envelope(s), ...feed([restock]) })),
       [`GET ${scope}/findings/${restock.id}`]: track("finding", (s) => ({ ...envelope(s), ...restock, evidence: [{ key: "coverDays", label: "Days of cover", value: 14, unit: "DAYS", state: "KNOWN", source: "Demo stock" }], history: [], context: { goals: null, rules: [], seasons: [] } })),
@@ -65,7 +75,7 @@ for (const scenario of ["no-courier", "courier"] as const) {
     await expect(drawer.getByTestId("breakdown-adSpend")).toContainText("USD 600");
     await expect(drawer.getByTestId("breakdown-afterAds")).toContainText("USD 750");
     const panel = drawer.getByTestId("stock-ads");
-    await expect(panel.locator(".mx-kpi", { hasText: "Days of cover" })).toContainText("14 days");
+    await expect(panel.locator(".mx-kpi", { hasText: "Days of cover" })).toContainText("14.6 days");
     await expect(panel.locator(".mx-kpi", { hasText: "Lead time" })).toContainText("14 days");
     await expect(panel.locator(".mx-kpi", { hasText: "Lead time" })).toContainText("Store default, not confirmed");
     await expect(panel.getByTestId("stock-campaigns")).toContainText("Demo · Prospecting · Best sellers");
