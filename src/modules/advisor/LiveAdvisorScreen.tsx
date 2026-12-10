@@ -18,6 +18,7 @@ import {
 import { askAiPrompt } from "./advisor-status";
 import { SeverityIcon } from "./SeverityIcon";
 import { DecisionBlock } from "./DecisionBlock";
+import { stockLines } from "@/modules/products/stock-ads.model";
 
 /* The real Advisor: the store's own Findings, ranked for this merchant, with a status the whole team shares.
    Impact is Unknown unless the rule could compute it. Evidence with no value reads Unknown, never 0. */
@@ -226,7 +227,7 @@ function EvidenceBody({ d, currency, timeZone, today, notice, onApply }: { d: Fi
         <div className="mx-evidence-summary-side"><span className="mx-evidence-summary-label">Confidence: {d.confidence.level.toLowerCase()}</span><Pips value={CONFIDENCE_PIPS[d.confidence.level]} label="Confidence" /></div>
       </div>
       <p style={{ margin: 0 }}>{d.why}</p>
-      {d.decision ? <DecisionBlock decision={d.decision} currency={currency} full testid="evidence-decision" outcome={d.outcome} evidence={d.evidence} /> : null}
+      {d.decision ? <DecisionBlock decision={d.decision} currency={currency} full testid="evidence-decision" outcome={d.outcome} evidence={d.evidence} stock={stockLines(d.decision, d.evidence, (e) => formatEvidence(e, currency, d.impact.currency))} /> : null}
       {d.confidence.limitations.length ? <ul className="mx-plain" aria-label="What limits our confidence" data-testid="limitations" style={{ display: "flex", flexWrap: "wrap", gap: "var(--mx-space-2)" }}>{d.confidence.limitations.map((l) => <li key={l.code} data-code={l.code}><Badge tone="neutral">{l.message}</Badge></li>)}</ul> : null}
       <FindingLinks f={d} />
       <section aria-label="What was looked at" data-testid="finding-period">

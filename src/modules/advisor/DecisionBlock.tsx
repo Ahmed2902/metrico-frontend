@@ -2,11 +2,12 @@
 
 import { Badge } from "@/shared/design-system";
 import type { EvidenceItem, FindingDecision, FindingOutcome } from "./advisor-feed.api";
+import type { StockLine } from "@/modules/products/stock-ads.model";
 import { DECISION_LABEL, DECISION_TONE, changeText, decisionHeadline, heldDecisionCount, moneyAtStakeText, outcomeLine } from "./advisor-feed.model";
 
 /* One decision, in words: what to do, what it would change, how much money is at stake and what it rests on.
    Advice only. An amount Metrico cannot price reads "Can't price this yet", never 0. A role that may not see money sees no money. */
-export function DecisionBlock({ decision, currency, full = false, testid, outcome, evidence }: { decision: FindingDecision; currency: string; full?: boolean; testid?: string; outcome?: FindingOutcome | null; evidence?: Pick<EvidenceItem, "key" | "value" | "state">[] }) {
+export function DecisionBlock({ decision, currency, full = false, testid, outcome, evidence, stock }: { decision: FindingDecision; currency: string; full?: boolean; testid?: string; outcome?: FindingOutcome | null; evidence?: Pick<EvidenceItem, "key" | "value" | "state">[]; /** The stock numbers behind the decision (cover, lead time), shown inside the card. */ stock?: StockLine[] }) {
   const stake = moneyAtStakeText(decision.moneyAtStake, currency);
   const change = changeText(decision.change, currency);
   const result = outcomeLine(outcome);
@@ -27,6 +28,11 @@ export function DecisionBlock({ decision, currency, full = false, testid, outcom
       ) : null}
       {held !== null ? <p className="mx-note" style={{ margin: 0 }} data-testid="decision-held">{held} {held === 1 ? "decision is" : "decisions are"} held back until tracking can be trusted.</p> : null}
       {result ? <p className="mx-decision-outcome" style={{ margin: 0 }} data-testid="decision-outcome" data-verdict={outcome!.verdict}><Badge tone={result.tone}>{result.label}</Badge> {result.text}</p> : null}
+      {stock && stock.length ? (
+        <dl className="mx-kv-grid" aria-label="The stock behind this" data-testid="decision-stock">
+          {stock.map((l) => <div key={l.key}><dt>{l.label}</dt><dd>{l.unknown ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : l.text}</dd></div>)}
+        </dl>
+      ) : null}
       {decision.blockedBy.length ? (
         <ul className="mx-plain" aria-label="What is needed first" data-testid="decision-blocked">
           {decision.blockedBy.map((b) => <li key={b.code} data-code={b.code}><Badge tone="info">Needed first</Badge> {b.message}</li>)}
