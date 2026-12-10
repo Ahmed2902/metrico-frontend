@@ -21,17 +21,12 @@ import { getBillingState } from "@/modules/billing/billing.api";
 import { useSession } from "@/modules/session/SessionProvider";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { SourceCard } from "@/modules/connections/SourceCard";
+import { SourceSteps, type SourceStep } from "@/modules/connections/SourceSteps";
+import { plainError, plainMessage } from "@/modules/connections/plain-error";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { launchFeatures } from "@/shared/config/features";
 import { useApiResource } from "@/shared/hooks/useApiResource";
-import { ApiRequestError } from "@/shared/lib/api";
 import { formatNumber, relativeTime } from "@/shared/lib/format";
-
-function describeGoogleAdsError(error: unknown, fallback: string) {
-  if (!(error instanceof Error)) return fallback;
-  if (!(error instanceof ApiRequestError)) return error.message;
-  return error.code ? `${error.message} (${error.code})` : error.message;
-}
 
 function countsAsConnected(status: string | null | undefined) {
   return status === "ACTIVE" || status === "REAUTH_REQUIRED";
@@ -47,9 +42,8 @@ function customerLabel(customer: GoogleAdsCustomer) {
 
 function syncFailureSummary(result: GoogleAdsSyncResult) {
   if (!result.failures.length) return null;
-  const first = result.failures[0];
-  const detail = first?.message ?? first?.code ?? first?.stage ?? "One or more Google Ads reads failed.";
-  return result.failures.length === 1 ? String(detail) : `${String(detail)} · ${result.failures.length} failures total`;
+  const detail = plainMessage(result.failures[0]?.message, "One or more Google Ads reads failed.");
+  return result.failures.length === 1 ? detail : `${detail} · ${result.failures.length} failures total`;
 }
 
 export function GoogleAdsIntegrationPanel({
@@ -139,7 +133,7 @@ export function GoogleAdsIntegrationPanel({
       setAwaitingReturn(true);
       setBusy(null);
     } catch (requestError) {
-      setError(describeGoogleAdsError(requestError, "Unable to start Google Ads authorization."));
+      setError(plainError(requestError, "Google Ads could not be opened."));
       setBusy(null);
     }
   }
@@ -154,7 +148,7 @@ export function GoogleAdsIntegrationPanel({
       setCustomers(result);
       setSelectedCustomerIds(status.data?.selectedCustomerIds ?? []);
     } catch (requestError) {
-      setError(describeGoogleAdsError(requestError, "Google Ads customers could not be discovered."));
+      setError(plainError(requestError, "Your Google Ads accounts could not be loaded."));
     } finally {
       setBusy(null);
     }
@@ -170,7 +164,7 @@ export function GoogleAdsIntegrationPanel({
       await status.reload();
       setNotice("Google Ads account selection saved. Sync before relying on provider performance evidence.");
     } catch (requestError) {
-      setError(describeGoogleAdsError(requestError, "Google Ads account selection could not be saved."));
+      setError(plainError(requestError, "Your Google Ads account selection could not be saved."));
     } finally {
       setBusy(null);
     }
@@ -200,7 +194,7 @@ export function GoogleAdsIntegrationPanel({
       );
     } catch (requestError) {
       await status.reload();
-      setError(describeGoogleAdsError(requestError, "Google Ads sync failed."));
+      setError(plainError(requestError, "Google Ads data could not be refreshed."));
     } finally {
       setBusy(null);
     }
@@ -223,7 +217,7 @@ export function GoogleAdsIntegrationPanel({
       await status.reload();
       setNotice("Google Ads disconnected. Metrico no longer has reusable Google Ads credentials for this store.");
     } catch (requestError) {
-      setError(describeGoogleAdsError(requestError, "Google Ads could not be disconnected."));
+      setError(plainError(requestError, "Google Ads could not be disconnected."));
     } finally {
       setBusy(null);
     }
@@ -235,6 +229,98 @@ export function GoogleAdsIntegrationPanel({
       : current.filter((id) => id !== customerId));
   }
 
+  const hasSelection = selectedCount > 0;
+  const synced = Boolean(status.data?.lastSyncedAt);
+  const lastFailed = status.data?.lastSyncStatus === "FAILED";
+  const done = [googleConnected && !reauthRequired, active && hasSelection, active && hasSelection && synced && !lastFailed];
+  const current = done.findIndex((d) => !d);
+  const stateOf = (i: number): "done" | "current" | "later" => (done[i] ? "done" : i === current ? "current" : "later");
+  const steps: SourceStep[] = [
+    { id: "connect", title: "Connect your Google Ads account", summary: "Connected", state: stateOf(0), body: (
+      <>
+        {!status.loading && !googleConnected ? (
+          <>
+            <p>Authorize Google Ads with read-only access. This is a separate approval from signing in to Google, and Metrico never shows access tokens in your browser.</p>
+            {entitlementPending ? <StatePanel eyebrow="PLAN CHECK" title="Checking your plan…" description="Metrico is checking whether this store can add another advertising channel." /> : null}
+            {entitlementUnavailable ? <StatePanel tone="error" eyebrow="PLAN CHECK" title="We couldn’t check your plan." description="Metrico could not check whether this store can add another advertising channel. Try again, or contact support if it keeps happening." action={<button className="secondary-button" type="button" onClick={() => void billing.reload()}>Retry plan check</button>} /> : null}
+            {connectBlockedReason ? <StatePanel eyebrow="ESSENTIALS LIMIT" title="One advertising provider is already in use." description={connectBlockedReason} /> : null}
+            {canManage ? <button className="primary-button" type="button" disabled={connectDisabled} onClick={() => void connect()}>{connectBlockedReason ? "Pro required for another channel" : entitlementPending ? "Checking plan…" : entitlementUnavailable ? "Plan check required" : busy === "connect" ? "Opening Google…" : "Connect Google Ads"}</button> : <p className="mx-note" style={{ margin: 0 }}>Ask a store owner or admin to connect Google Ads.</p>}
+          </>
+        ) : null}
+        {reauthRequired ? <StatePanel tone="warning" eyebrow="ACCESS" title="Google Ads needs reauthorization." description="Metrico can no longer read Google Ads with the current approval. Reconnect to keep your reports up to date." action={canManage ? <button className="primary-button" type="button" disabled={busy !== null} onClick={() => void connect()}>{busy === "connect" ? "Opening Google…" : "Reauthorize Google Ads"}</button> : undefined} /> : null}
+        {active ? <p className="mx-note" style={{ margin: 0 }}>Google Ads is connected.</p> : null}
+        {active && canManage ? <div className="mt-3 flex flex-wrap gap-3"><button className="secondary-button" type="button" disabled={busy !== null} onClick={() => void disconnect()}>{busy === "disconnect" ? "Disconnecting…" : "Disconnect"}</button></div> : null}
+      </>
+    ) },
+    { id: "choose", title: "Choose the accounts to include", summary: `${formatNumber(selectedCount)} account${selectedCount === 1 ? "" : "s"} selected`, state: stateOf(1), body: !active ? <p className="mx-note" style={{ margin: 0 }}>Connect your Google Ads account first.</p> : (
+      <>
+        <p>{hasSelection ? `${formatNumber(selectedCount)} account${selectedCount === 1 ? "" : "s"} selected.` : "Choose the advertising accounts that belong to this store."}</p>
+        {canManage ? <div className="flex flex-wrap gap-3"><button className={hasSelection ? "secondary-button" : "primary-button"} type="button" disabled={busy !== null} onClick={() => void discoverCustomers()}>{busy === "customers" ? "Loading accounts…" : customers ? "Refresh accounts" : "Choose accounts"}</button></div> : <p className="mx-note" style={{ margin: 0 }}>Only a store owner or admin can change this connection.</p>}
+        {customers ? (
+          <section className="mt-4" aria-labelledby="google-customer-selection-title">
+            <div className="v1-data-toolbar">
+              <div><h3 id="google-customer-selection-title">Your Google Ads accounts</h3></div>
+              <strong>{selectedCustomerIds.length} selected</strong>
+            </div>
+            <div className="grid gap-2">
+              {customers.customers.length ? customers.customers.map((customer) => (
+                <label key={`${customer.customerId}:${customer.loginCustomerId ?? "direct"}`} className={`flex items-start gap-3 rounded-xl border border-[var(--v3-border)] px-3 py-3 text-sm ${customer.manager ? "cursor-not-allowed opacity-70" : "cursor-pointer"}`} style={{ marginInlineStart: `${Math.min(customer.level, 4) * 0.75}rem` }}>
+                  <input
+                    type="checkbox"
+                    checked={!customer.manager && selectedCustomerIds.includes(customer.customerId)}
+                    disabled={customer.manager || busy !== null}
+                    onChange={(event) => toggleCustomer(customer.customerId, event.target.checked)}
+                    aria-label={`${customer.manager ? "Manager account" : "Select account"}: ${customer.descriptiveName || customer.customerId}`}
+                  />
+                  <span className="min-w-0 flex-1">
+                    <strong className="block">{customerLabel(customer)}</strong>
+                    <small className="block text-[var(--v3-text-3)]">Account ID {customer.customerId}{customer.manager ? " · Manager account, shown for context only" : ""}</small>
+                  </span>
+                  <StatusBadge status={customer.manager ? "MANAGER" : selectedCustomerIds.includes(customer.customerId) ? "SELECTED" : "AVAILABLE"} />
+                </label>
+              )) : <StatePanel title="No selectable Google Ads accounts were found." description="This Google login does not give Metrico access to an advertising account. Manager accounts only organize other accounts and cannot be selected. Check access in Google Ads, then refresh." />}
+            </div>
+            <div className="mt-4"><button className="primary-button" type="button" disabled={busy !== null || selectedCustomerIds.length === 0} onClick={() => void saveSelection()}>{busy === "configure" ? "Saving selection…" : "Save Google Ads selection"}</button></div>
+          </section>
+        ) : null}
+      </>
+    ) },
+    { id: "sync", title: "Bring in your data", summary: status.data?.lastSyncedAt ? `Last refreshed ${relativeTime(status.data.lastSyncedAt)}` : null, state: stateOf(2), body: !active || !hasSelection ? <p className="mx-note" style={{ margin: 0 }}>Choose your accounts first.</p> : (
+      <>
+        <p>{synced ? "Refresh the last 35 days at any time. Read the full last year once, when you first connect." : "Read the last 35 days to start. You can read the full last year afterwards."}</p>
+        {canManage ? (
+          <div className="flex flex-wrap gap-3">
+            <button className="primary-button" type="button" disabled={busy !== null || !hasSelection} onClick={() => void runSync("INCREMENTAL")}>{busy === "sync:INCREMENTAL" ? "Syncing recent data…" : "Sync recent 35 days"}</button>
+            <button className="secondary-button" type="button" disabled={busy !== null || !hasSelection} onClick={() => void runSync("HISTORICAL")}>{busy === "sync:HISTORICAL" ? "Backfilling history…" : "Historical 365-day sync"}</button>
+          </div>
+        ) : <p className="mx-note" style={{ margin: 0 }}>Only a store owner or admin can refresh Google Ads data.</p>}
+        {status.data?.lastSyncStatus === "PARTIAL" ? <StatePanel tone="warning" eyebrow="LATEST SYNC" title="Google Ads sync completed partially." description="Some Google Ads data could not be refreshed. The last complete refresh time has not changed. Try again in a few minutes." /> : null}
+        {lastFailed ? <StatePanel tone="error" eyebrow="LATEST SYNC" title="Google Ads sync failed." description="The latest refresh did not finish. The last complete refresh time has not changed. Try again, or contact support if it keeps happening." /> : null}
+        {syncResult ? (
+          <section className="mt-4 v1-data-surface" aria-label="Latest Google Ads sync result">
+            <div className="v1-data-toolbar"><div><span>{syncResult.partial ? "COMPLETED WITH WARNINGS" : "SYNC COMPLETE"}</span><h3>Latest Google Ads refresh</h3></div><StatusBadge status={syncResult.partial ? "PARTIAL" : "SUCCEEDED"} /></div>
+            <div className="provider-stat-grid">
+              <div><span>Records read</span><strong>{formatNumber(syncResult.recordsRead)}</strong></div>
+              <div><span>Records written</span><strong>{formatNumber(syncResult.recordsWritten)}</strong></div>
+              <div><span>Product mappings</span><strong>{formatNumber(syncResult.mappings.productMappings)}</strong></div>
+              <div><span>Unmapped ads</span><strong>{formatNumber(syncResult.mappings.unmappedAds)}</strong></div>
+            </div>
+            {syncFailureSummary(syncResult) ? <p className="data-footnote compact">{syncFailureSummary(syncResult)}</p> : null}
+          </section>
+        ) : null}
+      </>
+    ) },
+    { id: "health", title: "Check what Google reports", summary: null, state: (done[2] ? "current" : "later") as "current" | "later", body: !active || !hasSelection ? <p className="mx-note" style={{ margin: 0 }}>Choose your accounts first.</p> : (
+      <>
+        <p>{synced ? `Google Ads data was last refreshed ${relativeTime(status.data?.lastSyncedAt)}.` : "No Google Ads data has been read yet."}</p>
+        <section className="grid gap-3 md:grid-cols-2" aria-label="Google Ads evidence limitations">
+          <StatePanel eyebrow="PERFORMANCE MAX" title="Asset groups are not ads." description="Performance Max reports by asset group. Metrico does not invent ad rows or split Performance Max and Shopping spend across products without product-level data from Google." />
+          <StatePanel eyebrow="WHAT GOOGLE REPORTS" title="Google’s numbers stay Google’s." description="Conversions and value are what Google reports. Metrico never shows them as Shopify orders or revenue, and anything Google does not report stays unavailable." />
+        </section>
+        {canManage ? <div className="flex flex-wrap gap-3"><button className="secondary-button" type="button" disabled={busy !== null} onClick={() => void connect()}>Reauthorize</button></div> : null}
+      </>
+    ) },
+  ];
   return (
     <SourceCard
       id="google-ads-integration"
@@ -242,99 +328,16 @@ export function GoogleAdsIntegrationPanel({
       channel="google"
       name="Google Ads (Beta)"
       reads="Ad spend, conversions and attribution as Google reports them. Not Shopify orders or revenue."
-      badges={[reauthRequired ? { label: "Reconnect needed", tone: "warning" } : active ? { label: "Connected", tone: "success" } : googleConnected ? { label: "Finish setup", tone: "warning" } : { label: "Not connected", tone: "neutral" }, { label: "Beta", tone: "info" }]}
+      badges={[reauthRequired ? { label: "Reconnect needed", tone: "warning" } : active && hasSelection ? { label: "Connected", tone: "success" } : googleConnected ? { label: "Finish setup", tone: "warning" } : { label: "Not connected", tone: "neutral" }, { label: "Beta", tone: "info" }]}
       lastSynced={active && status.data ? (status.data.lastSyncedAt ? relativeTime(status.data.lastSyncedAt) : null) : undefined}
     >
-          {status.loading ? <div className="surface-loading">Reading Google Ads connection…</div> : null}
-          {status.error ? <StatePanel tone="error" title="Google Ads status could not be loaded." description={status.error} action={<button className="secondary-button" type="button" onClick={() => void status.reload()}>Retry status</button>} /> : null}
-          {oauthConnected ? <div className="oauth-success-banner"><div className="oauth-success-icon">✓</div><div><span>Google Ads connected</span><strong>Authorization complete.</strong><p>Choose the client customer accounts this store should use, then sync.</p></div></div> : null}
-          {oauthError ? <StatePanel tone="error" eyebrow="GOOGLE ADS" title="Google Ads was not connected." description={`${oauthError} — reconnect after resolving the authorization issue.`} /> : null}
-          {error ? <StatePanel tone="error" eyebrow="GOOGLE ADS" title="Google Ads action failed." description={error} /> : null}
-          {notice ? <div className="oauth-success-banner"><div className="oauth-success-icon">✓</div><div><span>Google Ads</span><strong>{notice}</strong></div></div> : null}
-
-          {!status.loading && !googleConnected ? (
-            <div className="provider-coming-soon">
-              <span>Connect provider</span>
-              <strong>Authorize Google Ads with read-only Metrico workflows.</strong>
-              <p>Google Ads uses a separate OAuth grant from ordinary Google sign-in. Metrico never exposes provider tokens to the browser.</p>
-              {entitlementPending ? <StatePanel eyebrow="PLAN CHECK" title="Checking advertising-channel entitlement…" description="Metrico is verifying whether this store can add another paid-media provider before enabling Google Ads authorization." /> : null}
-              {entitlementUnavailable ? <StatePanel tone="error" eyebrow="PLAN CHECK" title="Advertising-channel entitlement could not be verified." description={billing.error ?? "Retry the billing check before connecting another provider."} action={<button className="secondary-button" type="button" onClick={() => void billing.reload()}>Retry plan check</button>} /> : null}
-              {connectBlockedReason ? <StatePanel eyebrow="ESSENTIALS LIMIT" title="One advertising provider is already in use." description={connectBlockedReason} /> : null}
-              {canManage ? <button className="primary-button" type="button" disabled={connectDisabled} onClick={() => void connect()}>{connectBlockedReason ? "Pro required for another channel" : entitlementPending ? "Checking plan…" : entitlementUnavailable ? "Plan check required" : busy === "connect" ? "Opening Google…" : "Connect Google Ads"}</button> : <small>Owner or admin access is required to connect Google Ads.</small>}
-            </div>
-          ) : null}
-
-          {reauthRequired ? <StatePanel tone="warning" eyebrow="ACCESS" title="Google Ads needs reauthorization." description="Metrico cannot refresh Google Ads access with the current credential. Reconnect before account discovery or sync." action={canManage ? <button className="primary-button" type="button" disabled={busy !== null} onClick={() => void connect()}>{busy === "connect" ? "Opening Google…" : "Reauthorize Google Ads"}</button> : undefined} /> : null}
-
-          {active && status.data ? (
-            <>
-              <div className="provider-detail-row">
-                <div><span>Selected accounts</span><strong>{formatNumber(selectedCount)}</strong></div>
-                <div><span>Last successful sync</span><strong>{relativeTime(status.data.lastSyncedAt)}</strong></div>
-                <div><span>Latest sync</span><strong>{status.data.lastSyncStatus ? status.data.lastSyncStatus.replaceAll("_", " ") : "Not run"}</strong></div>
-                <div><span>API version</span><strong>{status.data.apiVersion}</strong></div>
-              </div>
-
-              {status.data.lastSyncStatus === "PARTIAL" ? <StatePanel tone="warning" eyebrow="LATEST SYNC" title="Google Ads sync completed partially." description={status.data.lastSyncError ?? "Some selected Google Ads evidence could not be refreshed. Last successful sync has not been advanced."} /> : null}
-              {status.data.lastSyncStatus === "FAILED" ? <StatePanel tone="error" eyebrow="LATEST SYNC" title="Google Ads sync failed." description={status.data.lastSyncError ?? "The latest sync did not complete. Last successful sync has not been advanced."} /> : null}
-
-              {canManage ? (
-                <div className="mt-6 flex flex-wrap gap-3">
-                  <button className="secondary-button" type="button" disabled={busy !== null} onClick={() => void discoverCustomers()}>{busy === "customers" ? "Discovering accounts…" : customers ? "Refresh accounts" : "Choose accounts"}</button>
-                  <button className="primary-button" type="button" disabled={busy !== null || selectedCount === 0} onClick={() => void runSync("INCREMENTAL")}>{busy === "sync:INCREMENTAL" ? "Syncing recent data…" : "Sync recent 35 days"}</button>
-                  <button className="secondary-button" type="button" disabled={busy !== null || selectedCount === 0} onClick={() => void runSync("HISTORICAL")}>{busy === "sync:HISTORICAL" ? "Backfilling history…" : "Historical 365-day sync"}</button>
-                  <button className="secondary-button" type="button" disabled={busy !== null} onClick={() => void connect()}>Reauthorize</button>
-                  <button className="secondary-button" type="button" disabled={busy !== null} onClick={() => void disconnect()}>{busy === "disconnect" ? "Disconnecting…" : "Disconnect"}</button>
-                </div>
-              ) : null}
-
-              {customers ? (
-                <section className="mt-6" aria-labelledby="google-customer-selection-title">
-                  <div className="v1-data-toolbar">
-                    <div><span>ACCOUNT SELECTION</span><h3 id="google-customer-selection-title">Google Ads customers</h3></div>
-                    <strong>{selectedCustomerIds.length} selected</strong>
-                  </div>
-                  <div className="grid gap-2">
-                    {customers.customers.length ? customers.customers.map((customer) => (
-                      <label key={`${customer.customerId}:${customer.loginCustomerId ?? "direct"}`} className={`flex items-start gap-3 rounded-xl border border-[var(--v3-border)] px-3 py-3 text-sm ${customer.manager ? "cursor-not-allowed opacity-70" : "cursor-pointer"}`} style={{ marginInlineStart: `${Math.min(customer.level, 4) * 0.75}rem` }}>
-                        <input
-                          type="checkbox"
-                          checked={!customer.manager && selectedCustomerIds.includes(customer.customerId)}
-                          disabled={customer.manager || busy !== null}
-                          onChange={(event) => toggleCustomer(customer.customerId, event.target.checked)}
-                          aria-label={`${customer.manager ? "Manager account" : "Select account"}: ${customer.descriptiveName || customer.customerId}`}
-                        />
-                        <span className="min-w-0 flex-1">
-                          <strong className="block">{customerLabel(customer)}</strong>
-                          <small className="block text-[var(--v3-text-3)]">Customer {customer.customerId}{customer.parentCustomerId ? ` · parent ${customer.parentCustomerId}` : " · direct access"} · {customer.status}</small>
-                        </span>
-                        <StatusBadge status={customer.manager ? "MANAGER" : selectedCustomerIds.includes(customer.customerId) ? "SELECTED" : "AVAILABLE"} />
-                      </label>
-                    )) : <StatePanel title="No selectable Google Ads customers were found." description="The connected Google identity did not expose a client customer account that Metrico can ingest. Manager accounts are hierarchy context and cannot be selected as analytics accounts." />}
-                  </div>
-                  <div className="mt-4"><button className="primary-button" type="button" disabled={busy !== null || selectedCustomerIds.length === 0} onClick={() => void saveSelection()}>{busy === "configure" ? "Saving selection…" : "Save Google Ads selection"}</button></div>
-                </section>
-              ) : null}
-
-              {syncResult ? (
-                <section className="mt-6 v1-data-surface" aria-label="Latest Google Ads sync result">
-                  <div className="v1-data-toolbar"><div><span>{syncResult.partial ? "COMPLETED WITH WARNINGS" : "SYNC COMPLETE"}</span><h3>Latest Google Ads ingestion</h3></div><StatusBadge status={syncResult.partial ? "PARTIAL" : "SUCCEEDED"} /></div>
-                  <div className="provider-stat-grid">
-                    <div><span>Records read</span><strong>{formatNumber(syncResult.recordsRead)}</strong></div>
-                    <div><span>Records written</span><strong>{formatNumber(syncResult.recordsWritten)}</strong></div>
-                    <div><span>Product mappings</span><strong>{formatNumber(syncResult.mappings.productMappings)}</strong></div>
-                    <div><span>Unmapped ads</span><strong>{formatNumber(syncResult.mappings.unmappedAds)}</strong></div>
-                  </div>
-                  {syncFailureSummary(syncResult) ? <p className="data-footnote compact">{syncFailureSummary(syncResult)}</p> : null}
-                </section>
-              ) : null}
-
-              <section className="mt-6 grid gap-3 md:grid-cols-2" aria-label="Google Ads evidence limitations">
-                <StatePanel eyebrow="PERFORMANCE MAX" title="Asset Groups are not fake ads." description="Performance Max uses Asset Groups. Metrico does not invent Ad rows or divide PMax/Shopping spend across products without trustworthy product-level evidence." />
-                <StatePanel eyebrow="METRIC AVAILABILITY" title="Unavailable evidence stays unavailable." description="Period reach and normalized asset-level delivery can be unavailable. Google-attributed conversions/value remain provider evidence and are never relabeled as Shopify revenue." />
-              </section>
-            </>
-          ) : null}
+      {status.loading && !status.data ? <div className="surface-loading">Reading Google Ads connection…</div> : null}
+      {status.error ? <StatePanel tone="error" title="We couldn’t check Google Ads." description="Metrico could not read your Google Ads connection. Try again, or contact support if it keeps happening." action={<button className="secondary-button" type="button" onClick={() => void status.reload()}>Retry status</button>} /> : null}
+      {oauthConnected ? <div className="oauth-success-banner"><div className="oauth-success-icon">✓</div><div><span>Google Ads connected</span><strong>Authorization complete.</strong><p>Choose the accounts this store should use, then refresh the data.</p></div></div> : null}
+      {oauthError ? <StatePanel tone="error" eyebrow="GOOGLE ADS" title="Google Ads was not connected." description={`${oauthError} — reconnect after resolving the authorization issue.`} /> : null}
+      {error ? <StatePanel tone="error" eyebrow="GOOGLE ADS" title="Google Ads needs attention." description={error} /> : null}
+      {notice ? <div className="oauth-success-banner"><div className="oauth-success-icon">✓</div><div><span>Google Ads</span><strong>{notice}</strong></div></div> : null}
+      <SourceSteps label="Google Ads setup" steps={steps} />
     </SourceCard>
   );
 }

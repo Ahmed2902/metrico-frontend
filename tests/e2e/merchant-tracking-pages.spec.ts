@@ -224,11 +224,6 @@ test("live activation requires a deliberate ownership confirmation", async ({
     name: "TikTok connection",
     exact: true,
   });
-  await meta
-    .getByRole("button", {
-      name: /Manage connection|Review sharing|Finish setup/,
-    })
-    .click();
   const activate = meta.getByRole("button", {
     name: "Enable live event sharing",
     exact: true,
@@ -241,8 +236,10 @@ test("live activation requires a deliberate ownership confirmation", async ({
     })
     .check();
   await activate.click();
+  // The pixel step is done once sharing is live, so the card moves on to the delivery step.
+  await expect(meta.locator('li[data-step="choose"]')).toHaveAttribute("data-state", "done");
   await expect(
-    meta.getByText("Live sharing enabled", { exact: false }),
+    meta.getByText("Live event sharing is on.", { exact: false }),
   ).toBeVisible();
   expect(state.writes).toEqual([
     {
@@ -378,7 +375,10 @@ for (const provider of ["tiktok"] as const) {
     await expect(button).toHaveCount(0);
     expect(disconnected).toBe(1);
     await expect(
-      card.getByText("Choose your ad account", { exact: false }),
+      card.getByText("Connect your TikTok account first.", { exact: true }),
+    ).toBeAttached();
+    await expect(
+      card.getByRole("button", { name: "Choose ad account", exact: true }),
     ).toHaveCount(0);
   });
 }
