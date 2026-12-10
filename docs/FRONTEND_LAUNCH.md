@@ -50,11 +50,13 @@ Merchant authentication starts in Shopify Admin using App Bridge ID tokens and b
 
 The launch pricing contract is:
 
-- Essentials — $49.99 USD per 30 days
-- Pro — $84.99 USD per 30 days
-- eligible stores receive a Shopify-approved 14-day trial with Pro-equivalent features; returning-store eligibility is confirmed by Shopify
-- Essentials supports one active advertising channel and up to 10 current recommendations
-- Pro unlocks multiple advertising channels, Visitor Journeys, advanced attribution and up to 50 current recommendations
+- Essentials — $34.99 USD per 30 days
+- Pro — $49.99 USD per 30 days
+- eligible stores receive a Shopify-approved 14-day trial that keeps the features of the plan the merchant picked; returning-store eligibility is confirmed by Shopify
+- Essentials is the full product for one store: every connected ad channel with campaign-level reads, Visitor Journeys, advanced attribution, read-only MCP, 3 team seats and up to 10 top recommendations
+- Pro adds 10 team seats, up to 50 top recommendations, ad-level reads (ads, creatives, ad exposure, Product × Ads) and cross-channel findings
+
+Source: the backend's `docs/BILLING_PLANS.md`, updated 2026-12-10. There is no ad-channel selection step on either plan.
 
 The landing page, structured metadata, frontend billing gates, backend billing catalog and Shopify hosted pricing configuration must use these same plan names, prices and entitlements before paid launch.
 
