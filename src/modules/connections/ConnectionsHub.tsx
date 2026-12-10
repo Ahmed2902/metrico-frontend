@@ -19,6 +19,7 @@ import { useAreaData } from "@/modules/demo-data/useAreaData";
 import type { AiClientRow, ConnectionRow } from "@/modules/demo-data/types";
 import { useSession } from "@/modules/session/SessionProvider";
 import { BostaConnectionCard } from "@/modules/couriers/BostaConnectionCard";
+import { PaymentGatewayCards } from "@/modules/payments/PaymentGatewayCards";
 import { useLocalState } from "@/shared/hooks/useLocalState";
 import { useDataSource } from "@/modules/demo-data/scenario";
 import { LiveAiConnections } from "@/modules/mcp/LiveAiConnections";
@@ -167,7 +168,7 @@ export function ConnectionsHub({ oauthReturn, endpoint, requestId }: { oauthRetu
       </div>
     );
   }
-  if (tab === "sources") return <IntegrationsWorkspace oauthReturn={oauthReturn} tabs={<TabNav tab="sources" />} extra={<BostaConnectionCard />} />;
+  if (tab === "sources") return <IntegrationsWorkspace oauthReturn={oauthReturn} tabs={<TabNav tab="sources" />} extra={<><BostaConnectionCard /><PaymentGatewayCards /></>} />;
   return (
     <div className="feature-page merchant-page workspace-page connections-page">
       <PageHeader title="Connections" eyebrow="Store setup" description="Your store, advertising accounts and AI clients." />
