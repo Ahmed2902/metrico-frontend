@@ -8,10 +8,15 @@ const access = (mode: string, status: string | null) => ({ json: { mode, request
 const meta = (over: Record<string, unknown> = {}) => ({ json: { connected: false, configured: false, status: "DISCONNECTED", connection: null, adAccounts: [], catalogs: [], ...over } });
 const connectedMeta = (accounts: boolean, synced = true) => meta({ connected: true, configured: accounts, status: "ACTIVE", connection: { metaBusinessId: null, lastSyncedAt: synced ? ago(3) : null }, adAccounts: accounts ? [{ metaAccountId: "act_1", name: "Main ad account" }] : [] });
 
+const destinations = (mode: string | null) => ({ json: { items: mode ? [{ id: "d1", provider: "META", externalId: "px1", displayName: "Main pixel", status: "ACTIVE", configJson: { deliveryMode: mode } }] : [] } });
+const setupOptions = (over: Record<string, unknown> = {}) => ({ json: { provider: "META", automaticSetupAvailable: true, ready: true, needsPermission: false, needsAdAccountSelection: false, options: [{ id: "px1", name: "Main pixel", accountName: "Main ad account", adAccountId: "act_1", lastActivityAt: null }], ...over } });
+
 async function open(page: Page, routes: Record<string, unknown>) {
   await installSignedInApiMock(page, {
     [`GET ${scope}/integrations/google-ads/status`]: { json: { status: "DISCONNECTED", selectedCustomerIds: [] } },
     [`GET ${scope}/integrations/tiktok/status`]: { json: { status: "DISCONNECTED", selectedAdvertiserIds: [], selectedCatalogIds: [], scopes: [] } },
+    [`GET ${scope}/conversion-delivery/setup-options`]: setupOptions(),
+    [`GET ${scope}/conversion-delivery/destinations`]: destinations(null),
     ...routes,
   } as never);
   await page.goto("/app/integrations");
@@ -72,18 +77,76 @@ test("connected with no ad account: choosing the ad account is the current step"
   await expect(card(page)).toContainText("Last synced");
 });
 
-test("ad account chosen and reports read: all four steps are done, the badge says Connected, and the last step says when", async ({ page }) => {
-  await open(page, { [`GET ${scope}/integrations/meta/beta-access`]: access("manual_beta", "ACCEPTED"), [`GET ${scope}/integrations/meta/status`]: connectedMeta(true) });
+test("ad account, pixel live and reports read: all four steps are done, the badge says Connected, and the last step says where to see delivery", async ({ page }) => {
+  await open(page, { [`GET ${scope}/integrations/meta/beta-access`]: access("manual_beta", "ACCEPTED"), [`GET ${scope}/integrations/meta/status`]: connectedMeta(true), [`GET ${scope}/conversion-delivery/destinations`]: destinations("LIVE") });
   await expect(card(page).locator('li[data-state="done"]')).toHaveCount(4);
   await expect(card(page)).toContainText("Connected");
   await expect(step(page, "choose")).toContainText("Main ad account");
   await expect(step(page, "health")).toContainText("Reports refreshed");
-  // No pixel or event-sharing step: Meta purchase sharing is not part of the product.
-  await expect(card(page)).not.toContainText("pixel");
+  await step(page, "health").locator("summary").click();
+  await expect(step(page, "health").getByRole("link", { name: "View delivery results" })).toHaveAttribute("href", "/app/events");
+  await expect(step(page, "health")).toContainText("Live purchase sharing is on.");
 });
 
-test("an ad account chosen but no report read yet leaves the data step as the one to look at", async ({ page }) => {
+test("an ad account saved with no pixel yet: the pixel is the step to do, and the list comes from the server's setup options", async ({ page }) => {
   await open(page, { [`GET ${scope}/integrations/meta/beta-access`]: access("manual_beta", "ACCEPTED"), [`GET ${scope}/integrations/meta/status`]: connectedMeta(true, false) });
+  await expect(step(page, "choose")).toHaveAttribute("data-state", "current");
+  const picker = step(page, "choose").getByLabel("Meta pixel");
+  await expect(picker).toBeVisible();
+  await expect(picker.locator("option")).toContainText(["Choose the pixel used by this store", "Main pixel"]);
+  await expect(step(page, "health")).toHaveAttribute("data-state", "later");
+});
+
+test("choosing a pixel saves it with the server's own option id, then live sharing needs the other-trackers check", async ({ page }) => {
+  const posts: unknown[] = [];
+  const patches: unknown[] = [];
+  let mode: string | null = null;
+  await open(page, {
+    [`GET ${scope}/integrations/meta/beta-access`]: access("manual_beta", "ACCEPTED"), [`GET ${scope}/integrations/meta/status`]: connectedMeta(true, false),
+    [`GET ${scope}/conversion-delivery/destinations`]: () => destinations(mode),
+    [`POST ${scope}/conversion-delivery/managed-destinations`]: (r: { postData(): string | null }) => { posts.push(JSON.parse(r.postData() ?? "{}")); mode = "SHADOW"; return { json: { id: "d1", provider: "META", externalId: "px1", displayName: "Main pixel", status: "ACTIVE", configJson: { deliveryMode: "SHADOW" } } }; },
+    [`PATCH ${scope}/conversion-delivery/destinations/d1/signals`]: (r: { postData(): string | null }) => { patches.push(JSON.parse(r.postData() ?? "{}")); mode = "LIVE"; return { json: {} }; },
+  });
+  await step(page, "choose").getByLabel("Meta pixel").selectOption("px1");
+  await step(page, "choose").getByRole("button", { name: "Save pixel" }).click();
+  await expect.poll(() => posts.length).toBe(1);
+  expect(posts[0]).toEqual({ provider: "META", optionId: "px1" });
+  await expect(step(page, "choose")).toContainText("Preview only");
+  await expect(step(page, "choose")).toHaveAttribute("data-state", "current");
+  const enable = step(page, "choose").getByRole("button", { name: "Enable live event sharing" });
+  await expect(enable).toBeDisabled();
+  await step(page, "choose").getByLabel(/I checked other trackers/).check();
+  await enable.click();
+  await expect.poll(() => patches.length).toBe(1);
+  expect(patches[0]).toMatchObject({ deliveryMode: "LIVE" });
+  await expect(step(page, "choose")).toHaveAttribute("data-state", "done");
+});
+
+test("Meta needs permission to send purchases: the step asks for it plainly and does nothing until clicked", async ({ page }) => {
+  const writes: string[] = [];
+  page.on("request", (r) => { if (r.method() !== "GET" && r.url().includes("/meta/")) writes.push(r.url()); });
+  await open(page, { [`GET ${scope}/integrations/meta/beta-access`]: access("manual_beta", "ACCEPTED"), [`GET ${scope}/integrations/meta/status`]: connectedMeta(true, false), [`GET ${scope}/conversion-delivery/setup-options`]: setupOptions({ needsPermission: true, ready: false, options: [] }) });
+  await expect(step(page, "choose")).toContainText("Allow Metrico to send events to Meta");
+  await expect(step(page, "choose").getByRole("button", { name: "Continue with Meta" })).toBeVisible();
+  expect(writes).toEqual([]);
+});
+
+test("a pixel step that needs an ad account first says so, and no pixel list is guessed", async ({ page }) => {
+  await open(page, { [`GET ${scope}/integrations/meta/beta-access`]: access("manual_beta", "ACCEPTED"), [`GET ${scope}/integrations/meta/status`]: connectedMeta(true, false), [`GET ${scope}/conversion-delivery/setup-options`]: setupOptions({ needsAdAccountSelection: true, ready: false, options: [] }) });
+  await expect(step(page, "choose")).toContainText("First choose and save the ad account");
+  await expect(step(page, "choose").getByLabel("Meta pixel")).toHaveCount(0);
+});
+
+test("a pixel in preview keeps the delivery step waiting, and says nothing is sent live yet", async ({ page }) => {
+  await open(page, { [`GET ${scope}/integrations/meta/beta-access`]: access("manual_beta", "ACCEPTED"), [`GET ${scope}/integrations/meta/status`]: connectedMeta(true), [`GET ${scope}/conversion-delivery/destinations`]: destinations("SHADOW") });
+  await expect(step(page, "choose")).toHaveAttribute("data-state", "current");
+  await expect(step(page, "health")).toHaveAttribute("data-state", "later");
+  await step(page, "health").locator("summary").click();
+  await expect(step(page, "health")).toContainText("Preview only");
+});
+
+test("pixel live but no report read yet leaves the delivery step as the one to look at", async ({ page }) => {
+  await open(page, { [`GET ${scope}/integrations/meta/beta-access`]: access("manual_beta", "ACCEPTED"), [`GET ${scope}/integrations/meta/status`]: connectedMeta(true, false), [`GET ${scope}/conversion-delivery/destinations`]: destinations("LIVE") });
   await expect(step(page, "choose")).toHaveAttribute("data-state", "done");
   await expect(step(page, "health")).toHaveAttribute("data-state", "current");
   await expect(step(page, "health")).toContainText("has not read any campaign reports yet");
