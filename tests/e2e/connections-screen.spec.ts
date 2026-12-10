@@ -19,8 +19,9 @@ for (const scenario of ["no-courier", "bosta"] as const) {
       await expect(status.locator('tr[data-source="bosta"]')).toContainText("Connected");
       await expect(status.locator('tr[data-source="tiktok"]')).toContainText("Needs attention");
     } else {
-      await status.getByRole("button", { name: "Connect Bosta" }).click();
-      await expect(status.getByRole("status")).toContainText("later project");
+      // No fake connect button on demo data: connecting is real, on real data only.
+      await expect(status.getByRole("button", { name: "Connect Bosta" })).toHaveCount(0);
+      await expect(page.getByTestId("connections-demo-note")).toContainText("Real data");
       await expect(status.locator('tr[data-source="bosta"]')).toContainText("Not connected");
     }
   });
