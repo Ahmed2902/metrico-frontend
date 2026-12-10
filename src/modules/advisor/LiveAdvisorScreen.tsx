@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Badge, Button, Card, DsPageHeader, Drawer, EmptyState, FilterBar, Pips } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
+import { useDemoScenario } from "@/modules/demo-data/scenario";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { carryFilters } from "@/shared/filters/shared-filters";
 import { formatStoreDate, storeToday } from "@/shared/lib/store-time";
@@ -24,9 +25,9 @@ import { stockLines } from "@/modules/products/stock-ads.model";
    Impact is Unknown unless the rule could compute it. Evidence with no value reads Unknown, never 0. */
 
 const PAGE_SIZE = 20;
-type Props = { storeId: string; currency: string; role?: string | null };
+type Props = { storeId: string; currency: string; role?: string | null; /** The server's demo findings: read only, labelled as preview data. */ demo?: boolean };
 
-export function LiveAdvisorScreen({ storeId, currency, role }: Props) {
+export function LiveAdvisorScreen({ storeId, currency, role, demo = false }: Props) {
   const { timeZone } = useSharedFilters();
   const params = useSearchParams();
   const router = useRouter();
@@ -42,12 +43,13 @@ export function LiveAdvisorScreen({ storeId, currency, role }: Props) {
   const [detailError, setDetailError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
-  const canClosePrompt = role == null || role === "OWNER" || role === "ADMIN";
+  const [demoScenario] = useDemoScenario(storeId);
+  const canClosePrompt = !demo && (role == null || role === "OWNER" || role === "ADMIN");
 
   const load = useCallback(() => {
     setError(null);
     getFindingsFeed(storeId, { ...(area ? { area } : {}), status, page, pageSize: PAGE_SIZE }).then(setFeed).catch((e: unknown) => setError(e instanceof Error ? e.message : "Could not load the Advisor."));
-  }, [storeId, area, status, page]);
+  }, [storeId, area, status, page, demo, demoScenario]); // eslint-disable-line react-hooks/exhaustive-deps -- demo data reloads when the demo store changes
   useEffect(() => { load(); }, [load]);
   // A link from another screen (Products > Recommendations) opens that finding: /app/advisor?finding=<id>.
   const deepLink = params.get("finding");
@@ -63,7 +65,7 @@ export function LiveAdvisorScreen({ storeId, currency, role }: Props) {
     try {
       let d = await getFindingDetail(storeId, item.id);
       // Opening a New finding marks it Seen. It never touches a status the team chose.
-      if (d.status === "NEW") {
+      if (d.status === "NEW" && !demo) {
         try { d = await changeFindingStatus(storeId, item.id, { status: "SEEN" }); load(); } catch { /* still readable as New */ }
       }
       setDetail(d);
@@ -109,7 +111,7 @@ export function LiveAdvisorScreen({ storeId, currency, role }: Props) {
 
   return (
     <div className="mx-page" data-testid="advisor-screen">
-      <DsPageHeader title="Advisor" description="What needs attention, why it matters and what to check next. Advice only: Metrico never changes your ads, orders or shipments." actions={<ScenarioSwitch live />} />
+      <DsPageHeader title="Advisor" description="What needs attention, why it matters and what to check next. Advice only: Metrico never changes your ads, orders or shipments." preview={demo} actions={<ScenarioSwitch live />} />
       <div className="mx-stack" data-testid="advisor-live">
         <FilterBar label="Advisor view">
           <label className="mx-filter-field"><span>Area</span>
@@ -159,7 +161,7 @@ export function LiveAdvisorScreen({ storeId, currency, role }: Props) {
 
       <Drawer open={open !== null} onClose={closeFinding} title={open?.title ?? "Evidence"}>
         {detailError ? <EmptyState title="Could not load the evidence" description={detailError} /> : !detail ? <EmptyState title="Loading…" /> : (
-          <EvidenceBody key={`${detail.id}:${detail.status}`} d={detail} currency={currency} timeZone={timeZone} today={today} notice={notice} onApply={apply} />
+          <EvidenceBody key={`${detail.id}:${detail.status}`} d={detail} currency={currency} timeZone={timeZone} today={today} notice={notice} onApply={apply} demo={demo} />
         )}
       </Drawer>
     </div>
@@ -207,7 +209,7 @@ function FindingRow({ f, currency, timeZone, context, onOpen, onAsk }: { f: Find
   );
 }
 
-function EvidenceBody({ d, currency, timeZone, today, notice, onApply }: { d: FindingDetail; currency: string; timeZone: string; today: string; notice: string | null; onApply(status: SettableStatus, input: { reason?: DismissReason | ""; note?: string; snoozeUntil?: string }): Promise<string | null> }) {
+function EvidenceBody({ d, currency, timeZone, today, notice, onApply, demo = false }: { demo?: boolean; d: FindingDetail; currency: string; timeZone: string; today: string; notice: string | null; onApply(status: SettableStatus, input: { reason?: DismissReason | ""; note?: string; snoozeUntil?: string }): Promise<string | null> }) {
   const impact = formatImpact(d.impact, currency);
   const [reason, setReason] = useState<DismissReason | "">("NOT_RELEVANT");
   const [note, setNote] = useState("");
@@ -215,7 +217,7 @@ function EvidenceBody({ d, currency, timeZone, today, notice, onApply }: { d: Fi
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const run = async (status: SettableStatus) => { setBusy(true); setProblem(null); setProblem(await onApply(status, { reason, note, snoozeUntil: until })); setBusy(false); };
-  const readOnly = isReadOnly(d.status);
+  const readOnly = isReadOnly(d.status) || demo;
   return (
     <div className="mx-stack" data-testid="evidence-drawer" data-status={d.status}>
       <div className="mx-evidence-summary" data-severity={iconSeverity(d.severity)}>
@@ -265,7 +267,7 @@ function EvidenceBody({ d, currency, timeZone, today, notice, onApply }: { d: Fi
         );
       })()}
       {d.rank.reasons.length ? <ul className="mx-plain" aria-label="Why this ranks high for you">{d.rank.reasons.map((r) => <li key={r.code}>{r.message}</li>)}</ul> : null}
-      {readOnly ? <p className="mx-note" role="status" data-testid="finding-resolved">This finding cleared by itself{d.resolvedAt ? ` on ${formatStoreDate(d.resolvedAt, timeZone)}` : ""}. It is kept for your history and can no longer be changed.</p> : (
+      {readOnly ? <p className="mx-note" role="status" data-testid="finding-resolved">{demo ? "Demo data is read only: a finding cannot be marked done, dismissed or snoozed here." : `This finding cleared by itself${d.resolvedAt ? ` on ${formatStoreDate(d.resolvedAt, timeZone)}` : ""}. It is kept for your history and can no longer be changed.`}</p> : (
         <fieldset className="mx-status-box" disabled={busy}>
           <legend>Status: {STATUS_LABEL[d.status]}{d.status === "SNOOZED" && d.snoozedUntil ? ` until ${formatStoreDate(d.snoozedUntil, timeZone)}` : ""}</legend>
           <div className="mx-row">

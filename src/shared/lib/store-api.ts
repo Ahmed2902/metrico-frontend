@@ -2,6 +2,8 @@ import { api } from "./api";
 
 export type ApiOptions = {
   retryOnUnauthorized?: boolean;
+  /** Answered by the server's demo data while the store is on the demo data source. */
+  serverDemo?: boolean;
 };
 
 function normalizedStorePath(path: string) {

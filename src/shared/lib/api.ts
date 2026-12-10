@@ -1,4 +1,4 @@
-import { demoScenario, isServerDemoRoute, requestDataMode, supportsDemoRead } from "@/modules/demo/demo-mode";
+import { demoScenario, isDemoSource, isServerDemoRoute, requestDataMode, supportsDemoRead } from "@/modules/demo/demo-mode";
 import { getAccessToken } from "@/modules/auth/auth.store";
 import {
   developmentAutoSessionEnabled,
@@ -14,6 +14,8 @@ const inFlightGets = new Map<string, Promise<unknown>>();
 export type ApiOptions = {
   retryOnUnauthorized?: boolean;
   invalidateResourceCache?: boolean;
+  /** This read is answered by the server's demo data while the store is on the demo data source (a supported read surface only). Findings and ads follow the data source on their own. */
+  serverDemo?: boolean;
 };
 
 export function clearApiClientReadState() {
@@ -55,7 +57,8 @@ async function execute<T>(path: string, init: RequestInit, retry: boolean): Prom
 
 export function api<T>(path: string, init: RequestInit = {}, options: ApiOptions = {}): Promise<T> {
   const method = (init.method ?? "GET").toUpperCase();
-  const mode = requestDataMode(path);
+  const storeIdOfPath = /^\/v1\/stores\/([^/?]+)/.exec(path)?.[1];
+  const mode = options.serverDemo && supportsDemoRead(path) && isDemoSource(storeIdOfPath) ? "demo" : requestDataMode(path);
   // Capture the mode before token refresh/async work, preventing a late live response from
   // being interpreted as demo (or the reverse) during a toggle.
   if (mode === "demo" && !["GET", "HEAD", "OPTIONS"].includes(method)) {
@@ -65,7 +68,7 @@ export function api<T>(path: string, init: RequestInit = {}, options: ApiOptions
     const headers = new Headers(init.headers);
     headers.set("X-Metrico-Data-Mode", "demo");
     // The server builds a different demo store for each scenario, so it must be told which one.
-    if (isServerDemoRoute(path)) headers.set("X-Metrico-Demo-Scenario", demoScenario(/^\/v1\/stores\/([^/?]+)/.exec(path)?.[1]));
+    if (isServerDemoRoute(path) || options.serverDemo) headers.set("X-Metrico-Demo-Scenario", demoScenario(storeIdOfPath));
     init = { ...init, headers };
   }
   const canCoalesce = method === "GET" && init.body === undefined && init.signal === undefined;
@@ -100,7 +103,8 @@ export function api<T>(path: string, init: RequestInit = {}, options: ApiOptions
   const sessionKey = developmentAutoSessionEnabled()
     ? `dev-auto:${getAccessToken() ? "authenticated" : "bootstrapping"}`
     : getShopifySessionKey();
-  const key = `${sessionKey}\n${mode}\n${path}`;
+  // The demo scenario builds a different dataset, so it is part of what a shared in-flight read means.
+  const key = `${sessionKey}\n${mode}${mode === "demo" ? `:${demoScenario(storeIdOfPath)}` : ""}\n${path}`;
   const existing = inFlightGets.get(key) as Promise<T> | undefined;
   if (existing) return existing;
 

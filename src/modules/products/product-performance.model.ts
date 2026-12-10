@@ -24,6 +24,8 @@ export type PerformanceRow = {
   currency: string | null;
   /** Share of units sold that were refunded (Shopify refunds). Unknown when nothing was sold. */
   returnRate: number | null;
+  /** The margin the server worked out, as a percent (null = Unknown). Set for rows that come from the products leaderboard; absent for rows worked out from revenue and cost. */
+  marginPct?: number | null;
 };
 
 /** Contribution before ads = net revenue − cost of goods, only when both are fully known. Otherwise it is Unknown, never the difference of two partial numbers. */

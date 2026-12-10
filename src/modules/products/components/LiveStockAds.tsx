@@ -12,6 +12,8 @@ import { useBillingAccess } from "@/modules/billing/BillingAccess";
 import { useCanViewMoney } from "@/shared/components/MoneyGate";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { getForecastItem, type ForecastItem } from "../forecast.api";
+import { getDemoForecast, getDemoProductAds } from "../demo-products.api";
+import { useDemoScenario } from "@/modules/demo-data/scenario";
 import { money, percent } from "../product-ads.model";
 import { campaignsOf, coverOf, decisionsFor, leadTimeOf, spendShare, stockLines } from "../stock-ads.model";
 
@@ -22,11 +24,20 @@ const MAPPING_HREF = "/app/ads?tab=creatives";
 type Variant = { id: string; title: string; displayName?: string | null; sku?: string | null };
 type Loaded = { items: ForecastItem[]; failed: number; ads: UnifiedProductAdsDetail | null; adsError: string | null; decisions: { finding: FindingItem; detail: FindingDetail | null }[]; decisionsError: string | null };
 
+/** Demo: the forecast of the product's variants from the server's demo inventory (the same forecast a real store reads, over simulated stock and sales). */
+async function demoForecasts(storeId: string, productId: string) {
+  try {
+    const list = await getDemoForecast(storeId);
+    return list.items.filter((i) => i.product.id === productId).map((item) => ({ status: "fulfilled" as const, value: { item } }));
+  } catch (reason) { return [{ status: "rejected" as const, reason }]; }
+}
+
 /* A product's stock next to the ads running on it: days of cover, the lead time and supplier (with where each came from), the campaigns mapped to it, its share of
    the mapped ad spend, and the decision that joins them. Cover or lead time that is not known says what is missing and where to fill it: never 0. A role that cannot see
    money gets the stock and no spend; a plan without ad-level reads gets the stock and the decision, with a note where the ads would be. */
-export function LiveStockAds({ storeId, productId, variants, currency }: { storeId: string; productId: string; variants: Variant[]; currency: string }) {
+export function LiveStockAds({ storeId, productId, variants, currency, demo = false }: { storeId: string; productId: string; variants: Variant[]; currency: string; /** Read the server's demo dataset (its forecast, ads and findings) instead of the real store's. */ demo?: boolean }) {
   const { filters } = useSharedFilters();
+  const [scenario] = useDemoScenario(storeId);
   const canMoney = useCanViewMoney();
   const access = useBillingAccess();
   // Ad-level reads are a Pro entitlement. While the plan is not known (loading, or the check failed) the server still decides, so the part shows.
@@ -39,9 +50,10 @@ export function LiveStockAds({ storeId, productId, variants, currency }: { store
     setData(null);
     (async () => {
       const ids = variants.slice(0, 10).map((v) => v.id);
+      const range = { from: filters.from, to: filters.to };
       const [forecasts, ads, feed] = await Promise.all([
-        Promise.allSettled(ids.map((id) => getForecastItem(storeId, id))),
-        canMoney && adLevel ? getUnifiedProductAdsDetail(storeId, productId, { from: filters.from, to: filters.to }).then((d) => ({ d }), (e: unknown) => ({ e })) : Promise.resolve(null),
+        demo ? demoForecasts(storeId, productId) : Promise.allSettled(ids.map((id) => getForecastItem(storeId, id))),
+        canMoney && adLevel ? (demo ? getDemoProductAds(storeId, productId, range) : getUnifiedProductAdsDetail(storeId, productId, range)).then((d) => ({ d }), (e: unknown) => ({ e })) : Promise.resolve(null),
         getFindingsFeed(storeId, { status: "OPEN", pageSize: 50 }).then((f) => ({ f }), (e: unknown) => ({ e })),
       ]);
       const items = forecasts.flatMap((r) => (r.status === "fulfilled" ? [r.value.item] : []));
@@ -52,7 +64,7 @@ export function LiveStockAds({ storeId, productId, variants, currency }: { store
       return { items, failed: forecasts.length - items.length, ads: ads && "d" in ads ? ads.d : null, adsError: ads && "e" in ads ? (ads.e instanceof Error ? ads.e.message : "Could not load the ads for this product.") : null, decisions, decisionsError: feed && "e" in feed ? (feed.e instanceof Error ? feed.e.message : "Could not load the decisions.") : null } satisfies Loaded;
     })().then((d) => { if (!cancelled) setData(d); }).catch(() => { if (!cancelled) setData({ items: [], failed: variants.length, ads: null, adsError: null, decisions: [], decisionsError: "Could not load the stock for this product." }); });
     return () => { cancelled = true; };
-  }, [storeId, productId, variantKey, filters.from, filters.to, canMoney, adLevel, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [storeId, productId, variantKey, filters.from, filters.to, canMoney, adLevel, attempt, demo, scenario]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!data) return <Card title="Stock and ads"><p className="mx-note" style={{ margin: 0 }}>Loading…</p></Card>;
   const cover = coverOf(data.items);
