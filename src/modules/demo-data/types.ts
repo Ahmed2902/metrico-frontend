@@ -1,3 +1,4 @@
+import type { CostPerOrderResponse } from "@/modules/business-performance/cost-per-order.api";
 /* Typed, API-shaped demo responses (AHM-154). Every screen reads these through DemoClient,
    the same interface the real API client will implement. Fields that can be unknown,
    estimated, assumed or courier-confirmed use the design-system ValueState. */
@@ -300,6 +301,8 @@ export interface DemoClient {
   customers(range: Range): Promise<ApiResult<CustomersData>>;
   money(range: Range): Promise<ApiResult<MoneyData>>;
   moneyTable(range: Range, granularity: Granularity): Promise<ApiResult<MoneyRow[]>>;
+  /** Cost per delivered order. The comparison is the previous period of the same length, worked out by whoever answers. */
+  costPerOrder(range: Range, compare: boolean): Promise<ApiResult<CostPerOrderResponse>>;
   orders(range: Range): Promise<ApiResult<OrdersData>>;
   ordersList(range: Range): Promise<ApiResult<OrderListRow[]>>;
   orderDetail(id: string): Promise<ApiResult<OrderDetailData | null>>;

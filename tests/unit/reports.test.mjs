@@ -9,7 +9,7 @@ function load(p) {
   const m = { exports: {} };
   const code = ts.transpileModule(readFileSync(p, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   const req = (id) => {
-    const map = { './world': 'demo-data/world', './aggregate': 'demo-data/aggregate', './advisor': 'demo-data/advisor', './client': 'demo-data/client', './sources': 'demo-data/sources', './products': 'demo-data/products', './customers': 'demo-data/customers', './money': 'demo-data/money', './orders': 'demo-data/orders', './reports': 'demo-data/reports', './tracking': 'demo-data/tracking', './setup': 'demo-data/setup' };
+    const map = { './world': 'demo-data/world', './aggregate': 'demo-data/aggregate', './advisor': 'demo-data/advisor', './client': 'demo-data/client', './sources': 'demo-data/sources', './products': 'demo-data/products', './customers': 'demo-data/customers', './money': 'demo-data/money', './cost-per-order': 'demo-data/cost-per-order', './orders': 'demo-data/orders', './reports': 'demo-data/reports', './tracking': 'demo-data/tracking', './setup': 'demo-data/setup' };
     if (map[id]) return load(`src/modules/${map[id]}.ts`);
     if (id === './types') return { FINDING_GROUPS: [] };
     if (id.startsWith('@/')) return {};
