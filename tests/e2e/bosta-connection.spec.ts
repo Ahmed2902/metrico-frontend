@@ -241,3 +241,32 @@ test("a server without the field at all behaves like no import yet", async ({ pa
   await open(page, { [`GET ${scope}/integrations/bosta/status`]: { json: connectedStatus } });
   await expect(page.getByTestId("bosta-history-none")).toBeVisible();
 });
+
+test("Bosta is a source card in the same list as Shopify: what it reads, its status, when it last synced, and its details collapsed", async ({ page }) => {
+  await open(page, { [`GET ${scope}/integrations/bosta/status`]: { json: connectedStatus } });
+  const card = page.getByTestId("bosta-card");
+  await expect(card).toBeVisible();
+  // Same grid as the other sources, not a block under them.
+  await expect(page.locator('section[aria-label="Shopify connection"]').locator("xpath=..").getByTestId("bosta-card")).toHaveCount(1);
+  await expect(card.getByRole("heading", { level: 2, name: "Bosta" })).toBeVisible();
+  await expect(card).toContainText("Shipment status, courier fees and returns.");
+  await expect(card).toContainText("Last synced: Not synced yet");
+  await expect(card.getByText("Connected", { exact: true }).first()).toBeVisible();
+  await expect(card.getByText("Unverified", { exact: true }).first()).toBeVisible();
+  const details = card.locator("details.mx-source-details");
+  await expect(details.locator("summary")).toHaveText("Webhook details");
+  await expect(details).not.toHaveAttribute("open", "");
+  await details.locator("summary").focus();
+  await page.keyboard.press("Enter");
+  await expect(details.getByLabel("Webhook URL", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Connect Bosta" })).toHaveCount(0);
+});
+
+test("a Bosta card that is not connected shows no last-synced line and no fake connected state", async ({ page }) => {
+  await open(page, { [`GET ${scope}/integrations/bosta/status`]: { json: status() } });
+  const card = page.getByTestId("bosta-card");
+  await expect(card.getByText("Not connected", { exact: true }).first()).toBeVisible();
+  await expect(card).not.toContainText("Last synced");
+  await expect(card.getByText("Connected", { exact: true })).toHaveCount(0);
+  await expect(card.locator("details.mx-source-details")).toHaveCount(0);
+});

@@ -376,9 +376,9 @@ export function IntegrationsScreen({
             <MetaBetaAccessCard connectAction={<MetaIntegrationPanel />} />
           </section>
         ) : null}
+        {extra}
       </div>
       <SyncActivity />
-      {extra}
     </div>
   );
 }

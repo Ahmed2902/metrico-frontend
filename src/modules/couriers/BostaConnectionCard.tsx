@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, ChannelMark } from "@/shared/design-system";
+import { Badge, Button } from "@/shared/design-system";
+import { SourceCard } from "@/modules/connections/SourceCard";
 import { useSession } from "@/modules/session/SessionProvider";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { ApiRequestError } from "@/shared/lib/api-core";
@@ -49,6 +50,9 @@ function WebhookOnce({ webhook, title, onDone }: { webhook: BostaWebhookSecret; 
   );
 }
 
+/** What Metrico reads from Bosta, in one line. */
+const BOSTA_READS = "Shipment status, courier fees and returns.";
+
 const NO_COURIER_NOTE = "Without a courier, delivery numbers stay Assumed: Metrico counts an order from its Shopify date and cannot say whether it was delivered or returned. Delivery rate, returns, delivery time and cash at risk are Unknown until a courier is connected.";
 
 export function BostaConnectionCard() {
@@ -74,28 +78,27 @@ export function BostaConnectionCard() {
   const [confirm, setConfirm] = useState<"disconnect" | "rotate" | null>(null);
 
   // The card is always shown, so the courier is never hidden: loading, not turned on for this store, a read error and the connect form are all states of it.
-  const title = <span className="mx-pcell"><ChannelMark channel="bosta" size={26} />Bosta courier</span>;
   if (!storeId) return null;
+  const frame = { id: "bosta", testId: "bosta-card", channel: "bosta", name: "Bosta", reads: BOSTA_READS } as const;
   if (status.loading && !status.data) {
-    return <section className="mx-connections-preview" id="bosta" aria-label="Bosta connection" data-testid="bosta-card"><Card title={title}><p className="mx-note" role="status" style={{ margin: 0 }}>Checking your Bosta connection…</p></Card></section>;
+    return <SourceCard {...frame} badges={[]}><p className="mx-note" role="status" style={{ margin: 0 }}>Checking your Bosta connection…</p></SourceCard>;
   }
   if (!status.data && (status.errorCode === "NOT_ENABLED" || status.errorCode === "NOT_FOUND")) {
     return (
-      <section className="mx-connections-preview" id="bosta" aria-label="Bosta connection" data-testid="bosta-card">
-        <Card title={title} actions={<Badge tone="neutral">Not available yet</Badge>}>
-          <div className="mx-stack" data-testid="bosta-not-enabled">
-            <p style={{ margin: 0 }}><strong>Bosta is not turned on for this store yet.</strong></p>
-            <p className="mx-note" style={{ margin: 0 }}>{NO_COURIER_NOTE}</p>
-          </div>
-        </Card>
-      </section>
+      <SourceCard {...frame} badges={[{ label: "Not available yet", tone: "neutral" }]}>
+        <div className="mx-stack" data-testid="bosta-not-enabled">
+          <p style={{ margin: 0 }}><strong>Bosta is not turned on for this store yet.</strong></p>
+          <p className="mx-note" style={{ margin: 0 }}>{NO_COURIER_NOTE}</p>
+        </div>
+      </SourceCard>
     );
   }
   if (status.error && !status.data) {
     return (
-      <section className="mx-connections-preview" id="bosta" aria-label="Bosta connection" data-testid="bosta-card">
-        <Card title={title}><p className="mx-note" role="alert">{status.error}</p><Button onClick={() => void status.reload()}>Try again</Button></Card>
-      </section>
+      <SourceCard {...frame} badges={[]}>
+        <p className="mx-note" role="alert" style={{ margin: 0 }}>{status.error}</p>
+        <div><Button onClick={() => void status.reload()}>Try again</Button></div>
+      </SourceCard>
     );
   }
   const s = status.data;
@@ -184,13 +187,17 @@ export function BostaConnectionCard() {
     }
   }
 
+  const badges = [{ label: STATUS_LABEL[s.status], tone: STATUS_TONE[s.status] }, s.verification === "UNVERIFIED" ? { label: "Unverified", tone: "warning" as const } : { label: "Verified", tone: "success" as const }];
+  const webhookDetails = connected && s.webhook ? (
+    <div className="mx-stack" style={{ gap: "var(--mx-space-2)" }}>
+      <span className="mx-note">Webhook set in Bosta (the secret value is not shown again)</span>
+      <CopyField label="Webhook URL" value={s.webhook.url} />
+      <CopyField label="Header name" value={s.webhook.headerName} />
+    </div>
+  ) : null;
   return (
-    <section className="mx-connections-preview" id="bosta" aria-label="Bosta connection" data-testid="bosta-card">
-      <Card
-        title={title}
-        actions={<span className="mx-inline-status"><Badge tone={STATUS_TONE[s.status]}>{STATUS_LABEL[s.status]}</Badge>{s.verification === "UNVERIFIED" ? <Badge tone="warning">Unverified</Badge> : <Badge tone="success">Verified</Badge>}</span>}
-      >
-        <div className="mx-stack">
+    <SourceCard {...frame} badges={badges} lastSynced={connected ? (s.lastSyncedAt ? relativeTime(s.lastSyncedAt) : null) : undefined} detailsLabel="Webhook details" details={webhookDetails}>
+      <>
           {!connected ? <p className="mx-note" data-testid="bosta-no-courier">{NO_COURIER_NOTE}</p> : null}
           {s.verification === "UNVERIFIED" ? <p className="mx-note" data-testid="bosta-unverified">Unverified: this connection has been tested with mock data only. It stays Unverified until a real Bosta account has been used with it.</p> : null}
           <p className="mx-note">Metrico never asks for your Bosta email or password. It only needs a key with <strong>Read Only</strong> permission, so it can read your shipments and never change them.</p>
@@ -226,15 +233,7 @@ export function BostaConnectionCard() {
             <>
               <dl className="mx-finding-meta">
                 <div><dt>Connected</dt><dd>{s.connectedAt ? relativeTime(s.connectedAt) : "Just now"}</dd></div>
-                <div><dt>Last sync</dt><dd>{s.lastSyncedAt ? relativeTime(s.lastSyncedAt) : "Not synced yet"}</dd></div>
               </dl>
-              {s.webhook ? (
-                <div className="mx-stack" style={{ gap: "var(--mx-space-2)" }}>
-                  <span className="mx-note">Webhook set in Bosta (the secret value is not shown again)</span>
-                  <CopyField label="Webhook URL" value={s.webhook.url} />
-                  <CopyField label="Header name" value={s.webhook.headerName} />
-                </div>
-              ) : null}
               {(() => {
                 const when = (iso: string, withTime?: boolean) => formatStoreDate(iso, timeZone, withTime ? { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" } : { month: "short", day: "numeric", year: "numeric" });
                 const view = describeImport(s.historyImport, when);
@@ -283,8 +282,7 @@ export function BostaConnectionCard() {
               ) : <p className="mx-note">Only a store owner or admin can sync or change this connection.</p>}
             </>
           ) : null}
-        </div>
-      </Card>
-    </section>
+      </>
+    </SourceCard>
   );
 }

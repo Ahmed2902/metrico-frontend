@@ -46,7 +46,6 @@ const HEALTH = { healthy: ["success", "Healthy"], "needs-attention": ["warning",
 /** Preview-data status of every data source. Demo data only: on real data the connection cards are the whole page and nothing here is shown. */
 function SourceStatus() {
   const { data, scenario } = useAreaData<{ items: ConnectionRow[] }>("connections", (c) => c.connections());
-  const [bostaMessage, setBostaMessage] = useState<string | null>(null);
   if (!data) return null;
   const rows = data.items.filter((i) => i.kind !== "ai");
   return (
@@ -65,7 +64,6 @@ function SourceStatus() {
                     <td>{r.status === "not-connected" ? "Not connected" : r.status === "beta" ? "Connected (Beta)" : "Connected"}</td>
                     <td>{r.lastSyncAt ? relativeTime(r.lastSyncAt) : "Never"}</td>
                     <td><StatusDot tone={tone === "success" ? "success" : tone === "warning" ? "warning" : "neutral"} /> <Badge tone={tone}>{label}</Badge>{r.note ? <span className="mx-note"> {r.note}</span> : null}
-                      {r.id === "bosta" && r.status === "not-connected" ? <> <Button variant="primary" onClick={() => setBostaMessage("The Bosta connection flow arrives in a later project. Preview data only.")}>Connect Bosta</Button></> : null}
                     </td>
                   </tr>
                 );
@@ -73,7 +71,6 @@ function SourceStatus() {
             </tbody>
           </table>
         </div>
-        {bostaMessage ? <p className="mx-note mx-cohort-note" role="status">{bostaMessage}</p> : null}
         <p className="mx-note mx-cohort-note" data-scenario={scenario}>Bosta is the only courier at launch and stays Unverified until a real account confirms it.</p>
       </Card>
     </section>
