@@ -7,7 +7,7 @@ import type { MoneyData, MoneyRow, Num, WaterfallStep } from "./types";
 
 const known = (line: MoneyLine) => line.state === "KNOWN" && line.amount !== null;
 const num = (line: MoneyLine): Num => (known(line) ? { kind: "number", value: line.amount as number } : { kind: "unknown" });
-const SOURCE_LABEL: Record<string, string> = { SHOPIFY: "Shopify", MERCHANT_RULE: "Merchant rule", SHOPIFY_SHIPPING_CHARGE: "Shopify shipping charge", COURIER: "Courier", MANUAL: "Manual", ACTUAL: "Actual", ESTIMATED: "Estimated" };
+const SOURCE_LABEL: Record<string, string> = { SHOPIFY: "Shopify", MERCHANT_RULE: "Merchant rule", SHOPIFY_SHIPPING_CHARGE: "Shopify shipping charge", COURIER: "Courier", MANUAL: "Manual", ACTUAL: "Actual", ESTIMATED: "Estimated", PAYMENT_GATEWAYS: "Reported by Paymob and Kashier (Unverified)", GATEWAY: "Reported by Paymob and Kashier (Unverified)" };
 const labelOf = (source: string) => SOURCE_LABEL[source] ?? source.toLowerCase().replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 const sourceText = (line: MoneyLine) => (line.sources.length ? line.sources.map(labelOf).join(", ") : undefined);
 const CHANNEL_NAME = { META: "Meta", TIKTOK: "TikTok", GOOGLE_ADS: "Google Ads (Beta)" } as const;
@@ -36,7 +36,7 @@ function waterfallOf(s: MoneyStatement): WaterfallStep[] {
     step("cogs", "COGS", "minus", c.cogs, c.cogs.components ? [child("Unit cost", c.cogs.components.unit), child("Custom cost items", c.cogs.components.custom)] : undefined),
     step("ads", "Ad spend", "minus", s.adSpend, ads),
     step("shipping", "Shipping cost", "minus", c.shippingCost),
-    step("fees", "Payment fees", "minus", c.paymentFees, c.paymentFees.components ? [child("Actual", c.paymentFees.components.actual), child("Estimated", c.paymentFees.components.estimated)] : undefined),
+    step("fees", "Payment fees", "minus", c.paymentFees, c.paymentFees.components ? [child("Actual", c.paymentFees.components.actual), ...(c.paymentFees.components.gateway ? [child("Reported by Paymob and Kashier (Unverified)", c.paymentFees.components.gateway)] : []), child("Estimated", c.paymentFees.components.estimated)] : undefined),
     step("return-loss", "Return loss", "minus", c.returnLoss),
     step("other", "Other costs", "minus", c.otherCosts, otherCategories),
     step("fixed", "Fixed monthly costs", "minus", s.fixedCosts),

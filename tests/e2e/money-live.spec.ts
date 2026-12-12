@@ -72,3 +72,18 @@ test("live Money shows the server's error instead of demo numbers when the state
   await expect(page.getByText("Could not load Money")).toBeVisible();
   await expect(page.getByTestId("waterfall")).toHaveCount(0);
 });
+
+test("Money labels fees reported by the gateways as their own, Unverified source, beside Actual and Estimated", async ({ page }) => {
+  const withGateway = () => {
+    const b = body("day");
+    const fees = line(null, { knownAmount: 150, state: "PARTIAL", sources: ["PAYMENT_GATEWAYS", "MERCHANT_RULE"], components: { actual: line(0), estimated: line(100), gateway: line(50, { sources: ["PAYMENT_GATEWAYS"] }) } });
+    b.total.costs.paymentFees = fees; b.buckets[0]!.statement.costs.paymentFees = fees;
+    return b;
+  };
+  await setupApproved(page, { [`GET ${scope}/business-performance/money`]: () => ({ json: withGateway() }) });
+  await page.goto("/app/money");
+  await goLive(page);
+  const row = page.getByTestId("money-screen").getByTestId("waterfall").getByRole("row", { name: /Payment fees/ });
+  await expect(row).toContainText("Reported by Paymob and Kashier (Unverified)");
+  await expect(row).not.toContainText("payment gateways");
+});
