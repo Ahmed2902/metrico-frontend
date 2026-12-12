@@ -11,10 +11,10 @@ const load = (p, stubs = {}) => {
 const m = load('src/modules/money/money-basis.model.ts');
 const fmt = (n) => `EGP ${n}`;
 
-test('Ordered, Delivered and Paid out can be asked for; anything else never is', () => {
+test('Ordered and Delivered can be asked for; the removed Paid out and anything else never are', () => {
   assert.equal(m.askable('ORDER_PLACED'), true);
   assert.equal(m.askable('DELIVERED'), true);
-  assert.equal(m.askable('CASH_PAID_OUT'), true);
+  assert.equal(m.askable('CASH_PAID_OUT'), false);
   assert.equal(m.askable(null), false);
   assert.equal(m.askable('nonsense'), false);
 });
@@ -22,7 +22,8 @@ test('Ordered, Delivered and Paid out can be asked for; anything else never is',
 test('a saved choice is used when it is valid, otherwise the default', () => {
   assert.equal(m.chosenBasis('DELIVERED', 'ORDER_PLACED'), 'DELIVERED');
   assert.equal(m.chosenBasis(null, 'DELIVERED'), 'DELIVERED');
-  assert.equal(m.chosenBasis('CASH_PAID_OUT', 'ORDER_PLACED'), 'CASH_PAID_OUT');
+  // A Paid out saved before it was removed (2026-12-12) opens on the default instead of an error.
+  assert.equal(m.chosenBasis('CASH_PAID_OUT', 'ORDER_PLACED'), 'ORDER_PLACED');
   assert.equal(m.chosenBasis('garbage', 'ORDER_PLACED'), 'ORDER_PLACED');
 });
 
@@ -31,8 +32,8 @@ test('each store, and real data apart from each demo store, keeps its own choice
   assert.notEqual(m.storageKey('s1', 'live'), m.storageKey('s1', 'bosta'));
 });
 
-test('the labels are Ordered, Delivered and Paid out', () => {
-  assert.deepEqual(m.BASIS_ORDER.map((k) => m.BASIS_LABEL[k]), ['Ordered', 'Delivered', 'Paid out']);
+test('the labels are Ordered and Delivered, with no assumed Paid out', () => {
+  assert.deepEqual(m.BASIS_ORDER.map((k) => m.BASIS_LABEL[k]), ['Ordered', 'Delivered']);
 });
 
 test('how delivery was read is named: Courier-confirmed, Partly courier-confirmed or Assumed, and nothing under Ordered', () => {
@@ -53,13 +54,4 @@ test('the pending delivery line counts the orders and their known revenue; an or
   const partial = m.pendingLine({ orders: 12, netRevenue: 5000, unknownOrders: 3 }, fmt);
   assert.match(partial.text, /at least EGP 5000/);
   assert.match(partial.unknownNote, /3 of them have no known revenue yet, so that amount is Unknown/);
-});
-
-test('Paid out says what is assumed in the server\'s words, and never reads as a confirmed transfer when the server sent none', () => {
-  assert.equal(m.paidOutAssumption({ assumption: { text: ' Assumed: 3 days after delivery. ' } }), 'Assumed: 3 days after delivery.');
-  for (const none of [{}, { assumption: null }, { assumption: { text: '  ' } }]) {
-    const text = m.paidOutAssumption(none);
-    assert.match(text, /^Assumed/);
-    assert.match(text, /not a confirmed bank transfer/);
-  }
 });
