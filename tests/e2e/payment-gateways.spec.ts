@@ -20,14 +20,14 @@ async function open(page: Page, overrides: Record<string, unknown>) {
   await expect(page.getByTestId("bosta-card")).toBeVisible();
 }
 
-test("with the feature off (404) no gateway card is shown", async ({ page }) => {
-  await open(page, { [`GET ${scope}/integrations/payment-gateways`]: { status: 404, json: { error: { code: "NOT_ENABLED", message: "Not found" } } } });
+test("a 404 on the gateway list hides the cards and says nothing", async ({ page }) => {
+  await open(page, { [`GET ${scope}/integrations/payment-gateways`]: { status: 404, json: { error: { code: "NOT_FOUND", message: "Not found" } } } });
   await expect(page.getByTestId("gateway-paymob")).toHaveCount(0);
   await expect(page.getByTestId("gateway-kashier")).toHaveCount(0);
   await expect(page.getByTestId("payment-gateways-error")).toHaveCount(0);
 });
 
-test("with it on, a card for each gateway sits next to Bosta, with the secret's name from the API and the Unverified label", async ({ page }) => {
+test("a card for each gateway sits next to Bosta, with the secret's name from the API and the Unverified label", async ({ page }) => {
   await open(page, { [`GET ${scope}/integrations/payment-gateways`]: { json: list() } });
   const paymob = page.getByTestId("gateway-paymob");
   const kashier = page.getByTestId("gateway-kashier");
