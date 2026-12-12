@@ -14,16 +14,21 @@ async function open(page: Page, overrides: Parameters<typeof installSignedInApiM
   await goLive(page);
 }
 
-test("the Bosta card is always shown: before the feature is on for the store it says so, and the no-courier state is explained", async ({ page }) => {
-  await open(page, { [`GET ${scope}/integrations/bosta/status`]: { status: 404, json: { error: { code: "NOT_ENABLED", message: "Not found" } } } });
+test("Bosta is available to every store: no flag state, no 'not available yet' wording, and a failed read says so plainly with a retry", async ({ page }) => {
+  let fail = true;
+  await open(page, { [`GET ${scope}/integrations/bosta/status`]: () => (fail ? { status: 500, json: { error: { code: "INTERNAL_ERROR", message: "INTERNAL_ERROR" } } } : { json: status() }) });
   // On real data the connection cards are the whole page: the preview status table is demo data only.
   await expect(page.getByTestId("source-status")).toHaveCount(0);
   await expect(page.getByTestId("preview-data-badge")).toHaveCount(0);
   const card = page.getByTestId("bosta-card");
   await expect(card).toBeVisible();
-  await expect(card.getByTestId("bosta-not-enabled")).toContainText("Bosta is not turned on for this store yet.");
-  await expect(card).toContainText("Without a courier, delivery numbers stay Assumed");
-  await expect(card.getByLabel("Bosta API key")).toHaveCount(0);
+  await expect(card.getByRole("alert")).toContainText("We couldn’t check your Bosta connection.");
+  await expect(card).not.toContainText("INTERNAL_ERROR");
+  await expect(card).not.toContainText(/not turned on|not available yet/i);
+  fail = false;
+  await card.getByRole("button", { name: "Try again" }).click();
+  await expect(card.getByLabel("Bosta API key")).toBeVisible();
+  await expect(card).not.toContainText(/not turned on|not available yet/i);
 });
 
 test("a store with Bosta not connected sees the card with the status, the no-courier explanation and the connect form", async ({ page }) => {

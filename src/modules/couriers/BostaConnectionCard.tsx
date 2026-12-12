@@ -65,26 +65,16 @@ export function BostaConnectionCard() {
   const [sync, setSync] = useState<BostaSyncResult | null>(null);
   const [confirm, setConfirm] = useState<"disconnect" | "rotate" | null>(null);
 
-  // The card is always shown, so the courier is never hidden: loading, not turned on for this store, a read error and the connect form are all states of it.
+  // The card is always shown, so the courier is never hidden: loading, a read error and the connect form are all states of it.
   if (!storeId) return null;
   const frame = { id: "bosta", testId: "bosta-card", channel: "bosta", name: "Bosta", reads: BOSTA_READS } as const;
   if (status.loading && !status.data) {
     return <SourceCard {...frame} badges={[]}><p className="mx-note" role="status" style={{ margin: 0 }}>Checking your Bosta connection…</p></SourceCard>;
   }
-  if (!status.data && (status.errorCode === "NOT_ENABLED" || status.errorCode === "NOT_FOUND")) {
-    return (
-      <SourceCard {...frame} badges={[{ label: "Not available yet", tone: "neutral" }]}>
-        <div className="mx-stack" data-testid="bosta-not-enabled">
-          <p style={{ margin: 0 }}><strong>Bosta is not turned on for this store yet.</strong></p>
-          <p className="mx-note" style={{ margin: 0 }}>{NO_COURIER_NOTE}</p>
-        </div>
-      </SourceCard>
-    );
-  }
   if (status.error && !status.data) {
     return (
       <SourceCard {...frame} badges={[]}>
-        <p className="mx-note" role="alert" style={{ margin: 0 }}>{status.error}</p>
+        <p className="mx-note" role="alert" style={{ margin: 0 }}>We couldn’t check your Bosta connection. Try again, or contact support if it keeps happening.</p>
         <div><Button onClick={() => void status.reload()}>Try again</Button></div>
       </SourceCard>
     );

@@ -11,13 +11,13 @@ import { relativeTime } from "@/shared/lib/format";
 import { connectPaymentGateway, disconnectPaymentGateway, getPaymentGateways, type GatewayList, type GatewayRow } from "./payment-gateways.api";
 import { GATEWAY_NAME, gatewayBadge, isConnected, secretReady, webhookInstruction } from "./payment-gateways.model";
 
-/* Paymob and Kashier, beside Bosta in Connections. Shown only when the backend has the feature on for this store: with it off the list answers 404 and nothing is drawn.
+/* Paymob and Kashier, beside Bosta in Connections. Hidden only when the list answers 404.
    No money number appears here. The secret is typed into a password field, sent once in the request body and cleared; the webhook address is shown once. */
 export function PaymentGatewayCards() {
   const { store } = useSession();
   const storeId = store?.id ?? null;
   const list = useApiResource(storeId ? `payment-gateways:${storeId}` : null, () => getPaymentGateways(storeId!));
-  // Cards stay mounted while the list is read again (the one-time webhook address lives in a card). With no list yet: nothing while loading, nothing when the feature is not on for this store (a 404 reads as no data), and one plain line when the read failed.
+  // Cards stay mounted while the list is read again (the one-time webhook address lives in a card). With no list yet: nothing while loading, nothing on a 404 (it reads as no data), and one plain line when the read failed.
   if (!storeId || !list.data) {
     if (storeId && list.error && !list.loading) {
       return <section className="mx-source-card" aria-label="Payment gateways" data-testid="payment-gateways-error"><p className="mx-note" role="alert" style={{ margin: 0 }}>We couldn’t check your payment gateways. Try again, or contact support if it keeps happening.</p><div><Button onClick={() => void list.reload()}>Try again</Button></div></section>;
