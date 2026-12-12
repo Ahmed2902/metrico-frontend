@@ -7,7 +7,7 @@ import { useCanViewMoney } from "@/shared/components/MoneyGate";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { getOrderDetail, type OrderDetail, type OrderLine, type OrderShipment, type Section } from "../order-detail.api";
 import { contributionOf, shopifyOrderUrl, timelineOf } from "../order-summary.model";
-import { FEE_SOURCE, channelText, flagText, OUTCOME_LABEL, allocationText, costFor, coverageText, discountCodeList, feeReason, label, lineMargin, money, num, qty, refundedUnits } from "../order-detail.model";
+import { GATEWAY_FEE_NOTE, feeSourceText, feeSourceTone, channelText, flagText, OUTCOME_LABEL, allocationText, costFor, coverageText, discountCodeList, feeReason, label, lineMargin, money, num, qty, refundedUnits } from "../order-detail.model";
 
 const unknown = (why: string | null) => <span className="mx-unknown" data-value-state="unknown" title={why ?? undefined}>Unknown</span>;
 const Row = ({ label: l, children }: { label: string; children: React.ReactNode }) => <div><dt>{l}</dt><dd>{children}</dd></div>;
@@ -222,7 +222,7 @@ export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: {
           <>
             {d.paymentFees.data.lines.length === 0 ? <p className="mx-note" style={{ margin: 0 }}>No payment gateway was recorded for this order.</p> : (
               <ul className="mx-plain">{d.paymentFees.data.lines.map((l) => (
-                <li key={l.gatewayKey} data-source={l.source}><strong>{l.gatewayName}</strong> <Badge tone={FEE_SOURCE[l.source]?.tone ?? "neutral"}>{FEE_SOURCE[l.source]?.text ?? l.source}</Badge> {l.amount === null ? unknown(feeReason(l.reason)) : money(l.amount, l.currencyCode)}{l.reason ? <span className="mx-note"> {feeReason(l.reason)}</span> : null}{l.fallbackFromActual ? <span className="mx-note"> An estimate stands in because no actual fee was reported.</span> : null}</li>
+                <li key={l.gatewayKey} data-source={l.source}><strong>{l.gatewayName}</strong> <Badge tone={feeSourceTone(l.source)}>{feeSourceText(l.source, l.gatewayName)}</Badge> {l.source === "GATEWAY" ? <Badge tone="warning">Unverified</Badge> : null} {l.amount === null ? unknown(feeReason(l.reason)) : money(l.amount, l.currencyCode)}{l.reason ? <span className="mx-note"> {feeReason(l.reason)}</span> : null}{l.fallbackFromActual ? <span className="mx-note"> An estimate stands in because no actual fee was reported.</span> : null}{l.source === "GATEWAY" ? <span className="mx-note" data-testid="gateway-fee-note"> {GATEWAY_FEE_NOTE}.</span> : null}</li>
               ))}</ul>
             )}
             <p style={{ margin: 0 }} data-testid="fees-total">Total: {d.paymentFees.data.total === null ? <>At least {money(d.paymentFees.data.knownSubtotal, cur)} <span className="mx-note">(some fees are Unknown)</span></> : money(d.paymentFees.data.total, cur)}</p>

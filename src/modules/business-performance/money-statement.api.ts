@@ -16,7 +16,7 @@ export type MoneyStatement = {
   costs: {
     cogs: MoneyLine & { components?: { unit: MoneyLine; custom: MoneyLine } };
     shippingCost: MoneyLine;
-    paymentFees: MoneyLine & { components?: { actual: MoneyLine; estimated: MoneyLine } };
+    paymentFees: MoneyLine & { components?: { actual: MoneyLine; estimated: MoneyLine; /** Fees Paymob or Kashier reported. Absent on a server without them. */ gateway?: MoneyLine } };
     returnLoss: MoneyLine & { pendingAmount?: number };
     otherCosts: MoneyLine & { byCategory?: Record<string, number> };
   };

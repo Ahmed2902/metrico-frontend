@@ -39,6 +39,11 @@ export const OUTCOME_LABEL: Record<OrderOutcome, { text: string; tone: "success"
   RETURNED: { text: "Returned to you", tone: "warning" }, FAILED: { text: "Delivery failed", tone: "danger" }, CANCELLED: { text: "Cancelled", tone: "neutral" }, UNKNOWN: { text: "Outcome not known yet", tone: "neutral" }, NO_SHIPMENT: { text: "No shipment linked", tone: "neutral" },
 };
 export const FEE_SOURCE: Record<string, { text: string; tone: "success" | "info" | "warning" | "neutral" }> = { ACTUAL: { text: "Actual", tone: "success" }, ESTIMATED: { text: "Estimated", tone: "warning" }, COURIER: { text: "Courier", tone: "info" }, UNKNOWN: { text: "Unknown", tone: "neutral" } };
+
+/* A fee Paymob or Kashier reported on a paid transaction. It is its own source: never Estimated, never 0. It stays Unverified until a live account confirms it. */
+export const GATEWAY_FEE_NOTE = "Built from the gateway documentation, not yet confirmed on a live account";
+export const feeSourceText = (source: string, gatewayName: string) => (source === "GATEWAY" ? `Reported by ${gatewayName}` : (FEE_SOURCE[source]?.text ?? source));
+export const feeSourceTone = (source: string) => (source === "GATEWAY" ? "info" as const : (FEE_SOURCE[source]?.tone ?? "neutral" as const));
 export const FEE_REASON: Record<string, string> = { NO_RULE: "No fee rule is set for this gateway.", NO_AMOUNT: "The gateway amount is not known.", CURRENCY_MISMATCH: "The fee rule is in another currency.", NO_GATEWAY_DATA: "Shopify gave no payment gateway for this order." };
 export const feeReason = (r: string | null) => (r ? (FEE_REASON[r] ?? label(r)) : null);
 

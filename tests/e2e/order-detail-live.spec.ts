@@ -267,3 +267,16 @@ test("a viewer gets none of the money summary", async ({ page }) => {
   await expect(page.getByTestId("order-contribution")).toHaveCount(0);
   await expect(page.locator(".mx-line-chip")).toHaveCount(0);
 });
+
+test("a fee Paymob reported is its own source, Unverified, never Estimated and never 0", async ({ page }) => {
+  await openOrder(page, detail({ paymentFees: ok({ orderId: ORDER, lines: [{ gatewayKey: "kashier", gatewayName: "Kashier", source: "GATEWAY", amount: 18.75, currencyCode: "EGP", reason: null, basis: { gatewayTransactions: 1 }, fallbackFromActual: false }, { gatewayKey: "paymob", gatewayName: "Paymob", source: "UNKNOWN", amount: null, currencyCode: "EGP", reason: "NO_RULE", basis: {}, fallbackFromActual: false }], total: null, knownSubtotal: 18.75, status: "INCOMPLETE" }) }));
+  const row = page.getByTestId("order-fees").locator("[data-source='GATEWAY']");
+  await expect(row).toContainText("Reported by Kashier");
+  await expect(row).toContainText("Unverified");
+  await expect(row).toContainText("EGP 18.75");
+  await expect(row.getByTestId("gateway-fee-note")).toContainText("Built from the gateway documentation, not yet confirmed on a live account");
+  await expect(row).not.toContainText("Estimated");
+  // Paymob sends no fee: its line stays Unknown, not 0.
+  await expect(page.getByTestId("order-fees").locator("[data-source='UNKNOWN']")).toContainText("No fee rule is set for this gateway.");
+  await expect(page.getByTestId("fees-total")).toContainText("At least EGP 18.75");
+});
