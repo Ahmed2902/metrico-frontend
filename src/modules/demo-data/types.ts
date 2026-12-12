@@ -4,7 +4,7 @@ import type { CostPerOrderResponse } from "@/modules/business-performance/cost-p
    estimated, assumed or courier-confirmed use the design-system ValueState. */
 import type { ValueSource, ValueState } from "@/shared/design-system/value-state";
 import type { SyncHealth } from "@/modules/business-performance/business-performance.api";
-import type { RevenueBasisInfo, RevenueBasisKey } from "@/modules/business-performance/money-statement.api";
+import type { MoneyFlow, RevenueBasisInfo, RevenueBasisKey } from "@/modules/business-performance/money-statement.api";
 
 export type Scenario = "no-courier" | "bosta";
 export const SCENARIOS: { id: Scenario; label: string; description: string }[] = [
@@ -213,6 +213,8 @@ export type MoneyData = {
   live?: boolean;
   /** When revenue counts, and what that leaves waiting. Both live and demo data say it. */
   revenueBasis?: RevenueBasisInfo & { orderDate: string };
+  /** Where the money is, stage by stage: Shopify sales, after every cost, Bosta cash and card payments. Absent on an older server. */
+  moneyFlow?: MoneyFlow;
 };
 /** The ways to count revenue that can be asked for. */
 export type MoneyBasisChoice = RevenueBasisKey;

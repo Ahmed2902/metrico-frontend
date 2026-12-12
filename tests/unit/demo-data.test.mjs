@@ -20,6 +20,7 @@ function load(p) {
     if (id === './money') return load('src/modules/demo-data/money.ts');
     if (id === './cost-per-order') return load('src/modules/demo-data/cost-per-order.ts');
     if (id === './money-basis') return load('src/modules/demo-data/money-basis.ts');
+    if (id === './money-flow') return load('src/modules/demo-data/money-flow.ts');
     if (id === './orders') return load('src/modules/demo-data/orders.ts');
     if (id === './reports') return load('src/modules/demo-data/reports.ts');
     if (id === './setup') return load('src/modules/demo-data/setup.ts');
@@ -456,19 +457,25 @@ test('Money by delivery: Delivered differs from Ordered only by what is in trans
       assert.equal(delivered.data.revenueBasis.deliveredBy, 'ASSUMED');
       assert.equal(dflt.data.revenue.value, ordered.data.revenue.value);
     }
-    // Paid out can be asked for. It counts delivered orders 3 days after delivery, says it is assumed, and never claims a confirmed transfer.
-    assert.equal(delivered.data.revenueBasis.available.CASH_PAID_OUT, true);
-    assert.equal(delivered.data.revenueBasis.assumption, null);
-    const paid = await c.money(last, { basis: 'CASH_PAID_OUT' });
-    assert.equal(paid.data.revenueBasis.applied, 'CASH_PAID_OUT');
-    assert.equal(paid.data.revenueBasis.assumption.state, 'ASSUMED');
-    assert.equal(paid.data.revenueBasis.assumption.payoutLagDays, 3);
-    assert.match(paid.data.revenueBasis.assumption.text, /not a confirmed bank transfer/);
-    assert.equal(paid.data.revenue.kind, 'assumed');
-    assert.equal(paid.data.revenueBasis.pendingDelivery, null);
-    // Paid out over a range is what Delivered counts over the same range three days earlier.
-    const earlier = await c.money({ from: '2026-11-22', to: '2026-12-01' }, { basis: 'DELIVERED' });
-    assert.equal(paid.data.revenue.value, earlier.data.revenue.value);
+    // No assumed Paid out (2026-12-12): where the money is comes from real sources, stage by stage.
+    assert.equal('CASH_PAID_OUT' in delivered.data.revenueBasis.available, false);
+    const flow = dflt.data.moneyFlow;
+    assert.deepEqual(flow.stages.map((x) => x.id), ['SHOPIFY_SALES', 'AFTER_COSTS', 'COURIER_CASH', 'GATEWAY_CASH']);
+    assert.equal(flow.stages[0].amount, Math.round(dflt.data.revenue.value * 100) / 100);
+    assert.equal(flow.stages[1].amount, Math.round(dflt.data.netProfit.value * 100) / 100);
+    const gateway = flow.stages[3];
+    assert.equal(gateway.state, 'NOT_CONNECTED');
+    assert.equal(gateway.amount, null, 'a source that is not connected is never 0');
+    const courier = flow.stages[2];
+    if (scenario === 'bosta') {
+      assert.equal(courier.state, 'KNOWN');
+      assert.ok(courier.amount > 0);
+      assert.deepEqual(flow.received, { amount: courier.amount, knownAmount: courier.amount, state: 'KNOWN' });
+    } else {
+      assert.equal(courier.state, 'NOT_CONNECTED');
+      assert.equal(flow.received.state, 'NOT_CONNECTED');
+      assert.equal(flow.received.amount, null);
+    }
     // The screen the merchant opens on counts the same revenue as Home.
     assert.equal(dflt.data.revenue.value, home.data.kpis.revenue.value);
   }

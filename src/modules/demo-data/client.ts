@@ -8,6 +8,7 @@ import { buildDataQuality, buildLibrary, buildSavedViews, buildSchedules } from 
 import { buildDelivery, buildOrderDetail, buildOrderList } from "./orders";
 import { buildCostPerOrder } from "./cost-per-order";
 import { defaultBasis, revenueBasisInfo, worldForBasis } from "./money-basis";
+import { demoMoneyFlow } from "./money-flow";
 import { buildMoneyTable, buildWaterfall, costCoverage, expectedByDay, revenueStates } from "./money";
 import { buildProductDetail, buildProductRows } from "./products";
 import type { SyncHealth } from "@/modules/business-performance/business-performance.api";
@@ -17,7 +18,7 @@ import { REGIONS, addDays, buildWorld, eachDay, regionOf, type DemoWorld } from 
 const ratio = (n: number, d: number): Num => (d > 0 ? { kind: "number", value: n / d } : { kind: "unknown" });
 
 /** Revenue carries the courier rule: Assumed delivered without a courier, Courier-confirmed with Bosta. */
-export function revenueState(w: DemoWorld, value: number, basis: "ORDER_PLACED" | "DELIVERED" | "CASH_PAID_OUT" = "DELIVERED"): Num {
+export function revenueState(w: DemoWorld, value: number, basis: "ORDER_PLACED" | "DELIVERED" = "DELIVERED"): Num {
   // Counting parcels that are still on their way is an assumption, whatever the courier says about the rest.
   return { kind: w.scenario === "bosta" && basis === "DELIVERED" ? "courier-confirmed" : "assumed", value };
 }
@@ -180,6 +181,7 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
         revenueStates: revenueStates(wb, range, scenario === "bosta" && basis === "DELIVERED" ? "courier-confirmed" : "assumed"),
         expectedByDay: expectedByDay(wb, range),
         revenueBasis: revenueBasisInfo(w, range, basis),
+        moneyFlow: demoMoneyFlow(wb, range, revenueOf(wb, range), netProfitOf(wb, range)),
       };
       return delay(wrap(range, data));
     },

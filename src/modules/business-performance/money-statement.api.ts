@@ -43,10 +43,30 @@ export type MoneyResponse = {
   total: MoneyStatement;
   comparison: { range: { from: string; to: string }; total: MoneyStatement; changes: Record<string, { absolute: number; percent: number | null } | null> } | null;
   dataQuality: MoneyDataQualityItem[];
+  /** Where the money stands, stage by stage, from real sources. Absent on an older server. */
+  moneyFlow?: MoneyFlow;
 };
 
-/** When revenue counts (AHM-273). Paid out counts a delivered order's money a few days after delivery. It is an assumption, not a bank transfer, and the server says so in `assumption`. */
-export type RevenueBasisKey = "ORDER_PLACED" | "DELIVERED" | "CASH_PAID_OUT";
+/* Money flow (backend, 2026-12-12): Shopify sales, what is left after every cost, what Bosta collected after its fees,
+   and card payments after gateway fees. Each stage uses the day its source reports, with no assumed delay.
+   A source that is not connected is NOT_CONNECTED, never 0. A PARTIAL stage has amount null and its known part in knownAmount. */
+export type FlowState = LineState | "NOT_CONNECTED";
+export type FlowStage = {
+  id: "SHOPIFY_SALES" | "AFTER_COSTS" | "COURIER_CASH" | "GATEWAY_CASH";
+  label: string;
+  amount: number | null;
+  knownAmount: number;
+  state: FlowState;
+  source: "SHOPIFY" | "METRICO" | "BOSTA" | "PAYMENT_GATEWAYS";
+  notes: string[];
+};
+export type MoneyFlow = {
+  stages: FlowStage[];
+  received: { amount: number | null; knownAmount: number; state: FlowState };
+};
+
+/** When revenue counts (AHM-273). The assumed "Paid out" basis was removed on 2026-12-12: real money by stage is in `moneyFlow`. */
+export type RevenueBasisKey = "ORDER_PLACED" | "DELIVERED";
 export type RevenueBasisInfo = {
   applied: RevenueBasisKey;
   available: Record<RevenueBasisKey, boolean>;
@@ -56,8 +76,6 @@ export type RevenueBasisInfo = {
   deliveredBy: "COURIER_CONFIRMED" | "MIXED" | "ASSUMED" | null;
   counted: { courierConfirmed: number; assumed: number; notDelivered: number; withoutDeliveryDate: number } | null;
   lookbackDays: number | null;
-  /** Only under Paid out: what is assumed, in the server's words. It is never a confirmed transfer. */
-  assumption?: { text: string; payoutLagDays: number; state: "ASSUMED" } | null;
 };
 
 export type MoneyQuery = { from?: string; to?: string; days?: number; groupBy?: "day" | "week" | "month"; compare?: boolean; /** Sent only when it is not the server default (Ordered). */ basis?: RevenueBasisKey };
