@@ -42,13 +42,13 @@ test('expired ID tokens retry once only when the backend requests refresh', asyn
   expect(requests).toBe(2);
 });
 
-test('login and signup lead to Shopify entry without standalone account forms', async ({ page }) => {
-  await page.goto('/login');
-  await expect(page).toHaveURL(/\/install/);
-  await expect(page.getByRole('heading', { name: 'Find Metrico on the Shopify App Store' })).toBeVisible();
-  await page.goto('/signup');
-  await expect(page).toHaveURL(/\/install/);
-  await expect(page.getByLabel('Password', { exact: true })).toHaveCount(0);
+test('login and signup lead to Shopify entry without standalone account forms', async ({ request }) => {
+  for (const path of ['/login', '/signup']) {
+    const response = await request.get(path, { maxRedirects: 0 });
+    expect(response.status()).toBe(307);
+    expect(response.headers()['location']).toBe('/install');
+  }
+  expect((await request.get('/install', { maxRedirects: 0 })).headers()['location']).toMatch(/^https:\/\/apps\.shopify\.com\/[a-z0-9-]+$/);
 });
 
 test('Google incremental sync reports queued work without fabricating completion totals', async ({ page }) => {

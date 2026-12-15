@@ -31,7 +31,7 @@ export function LiveAdsScreen({ storeId, currency }: { storeId: string; currency
   };
   return (
     <div className="mx-page" data-testid="ads-screen">
-      <DsPageHeader title="Ads" description="Meta, TikTok and Google Ads (Beta) in one place. Platform-reported numbers are never mixed with Shopify revenue." actions={<ScenarioSwitch live />} />
+      <DsPageHeader title="Ads" description="Meta, TikTok and Google Ads in one place. Platform-reported numbers are never mixed with Shopify revenue." actions={<ScenarioSwitch live />} />
       <Tabs
         active={tab}
         onChange={setTab}

@@ -4,10 +4,10 @@ const integrations = [
   { name: "Shopify", icon: "shopify" },
   { name: "Meta Ads", icon: "meta" },
   { name: "TikTok Ads", icon: "tiktok" },
-  { name: "Google Ads (Beta)", icon: "google-ads" },
-  { name: "Bosta", icon: null },
-  { name: "Paymob", icon: null },
-  { name: "Kashier", icon: null },
+  { name: "Google Ads", icon: "google-ads" },
+  { name: "Bosta", icon: "bosta" },
+  { name: "Paymob", icon: "paymob" },
+  { name: "Kashier", icon: "kashier" },
 ] as const;
 
 export function IntegrationsSection() {
@@ -23,7 +23,7 @@ export function IntegrationsSection() {
             </li>
           ))}
         </ul>
-        <p className="lp-strip-note">Read-only reporting from your ad accounts. Purchases sent to TikTok and Meta. Amounts from Bosta, Paymob and Kashier are shown as reported, Unverified until you check them against your own statements.</p>
+        <p className="lp-strip-note">Read-only reporting from your ad accounts. Purchases sent to TikTok and Meta. Bosta, Paymob and Kashier amounts are shown as they report them.</p>
       </div>
     </section>
   );

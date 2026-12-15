@@ -75,7 +75,7 @@ export function LiveMoneyChannels({ storeId }: { storeId: string }) {
                 ) : null}
                 {share !== null ? <span className="mx-note">{Math.round(share * 100)}% of ad spend</span> : null}
                 <span className="mx-note">{r.status.detail}{r.status.state === "NOT_CONNECTED" ? <> <Link className="mx-card-link" href="/app/integrations">Open Integrations</Link></> : null}</span>
-                {r.limit ? <span><Badge tone="info">Beta</Badge> <span className="mx-note">{r.limit}</span></span> : null}
+                {r.limit ? <span className="mx-note">{r.limit}</span> : null}
                 {r.notes.map((n) => <span key={n} className="mx-note">{n}</span>)}
               </li>
             );

@@ -16,7 +16,7 @@ const destination = {
   configJson: { deliveryMode: "SHADOW", adAccountId: "act_123" },
 };
 
-test("connections show the Meta beta request with an always-on Connect Meta, and Google Ads (Beta)", async ({
+test("connections show the Meta beta request with an always-on Connect Meta, and Google Ads", async ({
   page,
 }) => {
   const requests: string[] = [];
@@ -54,10 +54,10 @@ test("connections show the Meta beta request with an always-on Connect Meta, and
   ).toBeVisible();
   // Connect Meta is always offered; Meta itself rejects an account that was not invited as a tester.
   await expect(page.getByRole("button", { name: "Connect Meta", exact: true })).toBeVisible();
-  // Google Ads is restored as a connection-only Beta card (AHM-139). It is never an auto-connect.
+  // Google Ads is restored as a connection-only card (AHM-139). It is never an auto-connect.
   await expect(page.locator("#google-ads-integration")).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Google Ads (Beta)", exact: true }),
+    page.getByRole("heading", { name: "Google Ads", exact: true }),
   ).toHaveCount(1);
   await expect(
     page.getByRole("button", { name: "Connect Google Ads" }),
@@ -66,7 +66,7 @@ test("connections show the Meta beta request with an always-on Connect Meta, and
   await expect(page.getByTestId("meta-beta-access")).toBeVisible();
   await expect(page.getByLabel("Your Facebook ID")).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Request Meta Ads beta access" }),
+    page.getByRole("button", { name: "Request Meta Ads access" }),
   ).toBeVisible();
   await page
     .getByRole("button", { name: "Connect TikTok", exact: true })

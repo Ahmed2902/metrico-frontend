@@ -117,7 +117,7 @@ export function LiveAdsTrend({ storeId, timeZone, currency }: { storeId: string;
       {data.googleCampaignTypes && data.googleCampaignTypes.items.length ? (
         <Card title={data.googleCampaignTypes.label} padded={false}>
           <div data-testid="google-campaign-types">
-            <DataTable caption="Google Ads (Beta) by campaign type" rows={data.googleCampaignTypes.items} rowKey={(r) => r.campaignType} columns={typeCols} />
+            <DataTable caption="Google Ads by campaign type" rows={data.googleCampaignTypes.items} rowKey={(r) => r.campaignType} columns={typeCols} />
             <p className="mx-note mx-cohort-note" style={{ margin: 0 }}>{data.googleCampaignTypes.note}</p>
           </div>
         </Card>

@@ -38,7 +38,7 @@ export function LiveAdsOverview({ storeId, timeZone }: { storeId: string; timeZo
       </div>
     );
   }
-  if (data.state === "NO_AD_ACCOUNT") return <EmptyState title="No ad account connected" description="Connect Meta, TikTok or Google Ads (Beta) to see your ad spend." action={<Link className="mx-card-link" href="/app/integrations">Open Connections</Link>} />;
+  if (data.state === "NO_AD_ACCOUNT") return <EmptyState title="No ad account connected" description="Connect Meta, TikTok or Google Ads to see your ad spend." action={<Link className="mx-card-link" href="/app/integrations">Open Connections</Link>} />;
 
   const cur = data.currency;
   const total = describeSpend(data.spend, cur);

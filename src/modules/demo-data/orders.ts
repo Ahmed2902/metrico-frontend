@@ -3,7 +3,7 @@ import { dispatched, ordersIn } from "./aggregate";
 import type { DeliveryData, Num, OrderDetailData, OrderListRow, Range, ShopifyStatus } from "./types";
 import { REGIONS, addDays, regionOf, unitCostForTotals, type DemoOrder, type DemoWorld } from "./world";
 
-const SOURCE_NAME: Record<string, string> = { meta: "Meta", tiktok: "TikTok", google: "Google Ads (Beta)", organic: "Organic", direct: "Direct" };
+const SOURCE_NAME: Record<string, string> = { meta: "Meta", tiktok: "TikTok", google: "Google Ads", organic: "Organic", direct: "Direct" };
 export const sourceName = (s: string) => SOURCE_NAME[s] ?? s;
 const hash = (text: string) => { let h = 7; for (const ch of text) h = (h * 33 + ch.charCodeAt(0)) >>> 0; return h; };
 const age = (w: DemoWorld, o: DemoOrder) => Math.round((Date.parse(`${w.today}T00:00:00Z`) - Date.parse(`${o.date}T00:00:00Z`)) / 86_400_000);

@@ -10,10 +10,10 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await expect(screen.getByTestId("preview-data-badge")).toBeVisible();
     await page.getByLabel("Data shown").selectOption(scenario);
 
-    // Overview: spend by channel, platform-reported vs Shopify (separate), data quality. Google is always Beta.
+    // Overview: spend by channel, platform-reported vs Shopify (separate), data quality. 
     await expect(screen.getByText("Platform-reported revenue", { exact: true })).toBeVisible();
     await expect(screen.getByText("Shopify sales (all channels)", { exact: true })).toBeVisible();
-    await expect(screen.getByText("Google Ads (Beta) spend", { exact: true })).toBeVisible();
+    await expect(screen.getByText("Google Ads spend", { exact: true })).toBeVisible();
     await expect(screen.getByText("Google Ads", { exact: true })).toHaveCount(0);
     await expect(screen.getByRole("table", { name: "Data quality by platform" })).toBeVisible();
 

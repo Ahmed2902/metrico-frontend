@@ -27,7 +27,7 @@ test("a 404 on the gateway list hides the cards and says nothing", async ({ page
   await expect(page.getByTestId("payment-gateways-error")).toHaveCount(0);
 });
 
-test("a card for each gateway sits next to Bosta, with the secret's name from the API and the Unverified label", async ({ page }) => {
+test("a card for each gateway sits next to Bosta, with the secret's name from the API and no verification label", async ({ page }) => {
   await open(page, { [`GET ${scope}/integrations/payment-gateways`]: { json: list() } });
   const paymob = page.getByTestId("gateway-paymob");
   const kashier = page.getByTestId("gateway-kashier");
@@ -35,8 +35,8 @@ test("a card for each gateway sits next to Bosta, with the secret's name from th
   await expect(kashier).toBeVisible();
   await expect(paymob.getByRole("heading", { level: 2, name: "Paymob" })).toBeVisible();
   await expect(paymob).toContainText("Not connected");
-  await expect(paymob).toContainText("Unverified");
-  await expect(paymob.getByTestId("gateway-unverified")).toContainText("built from the gateway's documentation");
+  await expect(paymob).not.toContainText("Unverified");
+  await expect(paymob.getByTestId("gateway-unverified")).toHaveCount(0);
   await expect(paymob.getByLabel("Paymob HMAC secret")).toBeVisible();
   await expect(kashier.getByLabel("Kashier Payment API Key")).toBeVisible();
   await expect(paymob).not.toContainText(/EGP|\d,\d{3}/);

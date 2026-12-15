@@ -7,7 +7,7 @@ const ratio = (n: number, d: number): Num => (d > 0 ? { kind: "number", value: n
 const net = (o: DemoOrder) => o.subtotal - o.discount;
 const monthIndex = (date: string) => Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7)) - 1;
 const dayNumber = (date: string) => Date.parse(`${date}T00:00:00Z`) / 86_400_000;
-const CHANNEL_NAME: Record<string, string> = { meta: "Meta", tiktok: "TikTok", google: "Google Ads (Beta)", organic: "Organic", direct: "Direct" };
+const CHANNEL_NAME: Record<string, string> = { meta: "Meta", tiktok: "TikTok", google: "Google Ads", organic: "Organic", direct: "Direct" };
 export const COHORT_MONTHS = 13;
 
 export function buildCustomers(w: DemoWorld, range: Range, revenueKind: "assumed" | "courier-confirmed"): CustomersData {

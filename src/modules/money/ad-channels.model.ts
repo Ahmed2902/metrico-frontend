@@ -6,12 +6,11 @@ import type { SyncHealth } from "@/modules/business-performance/business-perform
 
 export type PlatformState = "CONNECTED" | "NOT_CONNECTED" | "STALE" | "PARTIAL" | "UNSUPPORTED" | "UNKNOWN";
 export const CHANNELS: AdProviderKey[] = ["META", "TIKTOK", "GOOGLE_ADS"];
-export const CHANNEL_NAME: Record<AdProviderKey, string> = { META: "Meta", TIKTOK: "TikTok", GOOGLE_ADS: "Google Ads (Beta)" };
+export const CHANNEL_NAME: Record<AdProviderKey, string> = { META: "Meta", TIKTOK: "TikTok", GOOGLE_ADS: "Google Ads" };
 export const STATE_LABEL: Record<PlatformState, string> = { CONNECTED: "Connected", NOT_CONNECTED: "Not connected", STALE: "Stale", PARTIAL: "Partial", UNSUPPORTED: "Unsupported", UNKNOWN: "Unknown" };
 /** Limits the merchant should know about, per platform. */
 export const CHANNEL_LIMIT: Partial<Record<AdProviderKey, string>> = {
-  META: "Meta is in tester beta until Meta approves production access, so its data can be limited.",
-  GOOGLE_ADS: "Google Ads is in beta.",
+  META: "Meta data can be limited until Meta approves production access.",
 };
 
 export type Integration = SyncHealth["integrations"][number];

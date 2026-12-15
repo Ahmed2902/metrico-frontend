@@ -27,12 +27,12 @@ export function PaymentGatewayCards() {
   const data: GatewayList = list.data;
   return (
     <>
-      {data.gateways.map((g) => <GatewayCard key={g.provider} gateway={g} storeId={storeId} verification={data.verification} canManage={store?.role === "OWNER" || store?.role === "ADMIN"} onChanged={() => void list.reload()} />)}
+      {data.gateways.map((g) => <GatewayCard key={g.provider} gateway={g} storeId={storeId} canManage={store?.role === "OWNER" || store?.role === "ADMIN"} onChanged={() => void list.reload()} />)}
     </>
   );
 }
 
-function GatewayCard({ gateway, storeId, verification, canManage, onChanged }: { gateway: GatewayRow; storeId: string; verification: GatewayList["verification"]; canManage: boolean; onChanged: () => void }) {
+function GatewayCard({ gateway, storeId, canManage, onChanged }: { gateway: GatewayRow; storeId: string; canManage: boolean; onChanged: () => void }) {
   const name = GATEWAY_NAME[gateway.provider] ?? gateway.provider;
   const connected = isConnected(gateway);
   const [secret, setSecret] = useState("");
@@ -41,7 +41,6 @@ function GatewayCard({ gateway, storeId, verification, canManage, onChanged }: {
   const [notice, setNotice] = useState<string | null>(null);
   const [webhookUrl, setWebhookUrl] = useState<string | null>(null);
   const [confirm, setConfirm] = useState(false);
-  const unverified = verification.state !== "VERIFIED";
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -73,10 +72,9 @@ function GatewayCard({ gateway, storeId, verification, canManage, onChanged }: {
 
   const badge = gatewayBadge(gateway.status);
   return (
-    <SourceCard id={`payment-gateway-${gateway.provider.toLowerCase()}`} testId={`gateway-${gateway.provider.toLowerCase()}`} channel={gateway.provider.toLowerCase()} name={name} reads="Payment confirmations the gateway sends to Metrico. No money numbers are shown here." badges={[badge, ...(unverified ? [{ label: "Unverified", tone: "warning" as const }] : [])]}
+    <SourceCard id={`payment-gateway-${gateway.provider.toLowerCase()}`} testId={`gateway-${gateway.provider.toLowerCase()}`} channel={gateway.provider.toLowerCase()} name={name} reads="Payment confirmations the gateway sends to Metrico. No money numbers are shown here." badges={[badge]}
       lastSynced={connected && gateway.connectedAt ? relativeTime(gateway.connectedAt) : undefined} syncLabel="Connected">
       <>
-        {unverified ? <p className="mx-note" data-testid="gateway-unverified">{verification.label}</p> : null}
         {error ? <p className="mx-form-errors" role="alert">{error}</p> : null}
         {notice ? <p className="mx-note" role="status">{notice}</p> : null}
         {webhookUrl ? (

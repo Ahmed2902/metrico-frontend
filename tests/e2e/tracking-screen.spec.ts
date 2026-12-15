@@ -11,8 +11,8 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await expect(screen.getByTestId("preview-data-badge")).toBeVisible();
     await page.getByLabel("Data shown").selectOption(scenario);
 
-    // Event delivery per platform. Google is always Beta; an unreported metric is Unknown, never 0.
-    for (const name of ["Meta", "TikTok", "Google Ads (Beta)"]) await expect(screen.getByRole("region", { name, exact: true })).toBeVisible();
+    // Event delivery per platform. An unreported metric is Unknown, never 0.
+    for (const name of ["Meta", "TikTok", "Google Ads"]) await expect(screen.getByRole("region", { name, exact: true })).toBeVisible();
     const tiktok = screen.getByRole("region", { name: "TikTok", exact: true });
     await expect(tiktok).toContainText("Not reported by TikTok");
     await expect(tiktok.getByText("Unknown")).toBeVisible();
@@ -31,7 +31,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await expect(devices).toHaveAttribute("data-state", "captured");
     await expect(devices.getByRole("table", { name: "Sessions by device" })).toContainText("Mobile");
     await expect(devices.getByRole("table", { name: "Sessions by device" })).toContainText("Linked to an order");
-    await expect(screen.getByRole("table", { name: "Funnel by source" })).toContainText("Google Ads (Beta)");
+    await expect(screen.getByRole("table", { name: "Funnel by source" })).toContainText("Google Ads");
     await screen.getByRole("table", { name: "Sessions", exact: true }).getByRole("button").first().click();
     const drawer = page.getByTestId("session-drawer");
     await expect(drawer.getByRole("list", { name: "Session events" })).toContainText("Landed");

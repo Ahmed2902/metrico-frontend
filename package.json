@@ -16,7 +16,8 @@
     "test:public-audit": "python3 -m unittest discover -s scripts -p \"test_public_site_audit.py\"",
     "release:verify": "node scripts/local-release.mjs verify",
     "release:deploy": "node scripts/local-release.mjs deploy",
-    "release:local": "node scripts/local-release.mjs release"
+    "release:local": "node scripts/local-release.mjs release",
+    "capture:demo": "node scripts/capture-demo.mjs"
   },
   "allowScripts": {
     "sharp": true,

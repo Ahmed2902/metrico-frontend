@@ -165,7 +165,7 @@ export function BostaConnectionCard() {
     }
   }
 
-  const badges = [{ label: STATUS_LABEL[s.status], tone: STATUS_TONE[s.status] }, s.verification === "UNVERIFIED" ? { label: "Unverified", tone: "warning" as const } : { label: "Verified", tone: "success" as const }];
+  const badges = [{ label: STATUS_LABEL[s.status], tone: STATUS_TONE[s.status] }];
   const webhookDetails = connected && s.webhook ? (
     <div className="mx-stack" style={{ gap: "var(--mx-space-2)" }}>
       <span className="mx-note">Webhook set in Bosta (the secret value is not shown again)</span>
@@ -177,7 +177,6 @@ export function BostaConnectionCard() {
     <SourceCard {...frame} badges={badges} lastSynced={connected ? (s.lastSyncedAt ? relativeTime(s.lastSyncedAt) : null) : undefined} detailsLabel="Webhook details" details={webhookDetails}>
       <>
           {!connected ? <p className="mx-note" data-testid="bosta-no-courier">{NO_COURIER_NOTE}</p> : null}
-          {s.verification === "UNVERIFIED" ? <p className="mx-note" data-testid="bosta-unverified">Unverified: this connection has been tested with mock data only. It stays Unverified until a real Bosta account has been used with it.</p> : null}
           <p className="mx-note">Metrico never asks for your Bosta email or password. It only needs a key with <strong>Read Only</strong> permission, so it can read your shipments and never change them.</p>
 
           {error ? <p className="mx-form-errors" role="alert">{error}</p> : null}

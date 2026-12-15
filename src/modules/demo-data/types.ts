@@ -272,7 +272,7 @@ export type ScheduleRow = {
 export type DataQualityGap = { id: string; kind: "Missing cost" | "Stale sync" | "Unmatched shipments" | "Unknown values" | "FX unavailable" | "Missing source"; severity: "high" | "medium" | "low"; title: string; detail: string; fixLabel: string; fixHref: string };
 export type ReportsData = { revenue: number; orders: number; adSpend: number; saved: { id: string; name: string; schedule: string | null }[] };
 export type ConnectionRow = {
-  id: string; name: string; kind: "store" | "ads" | "courier" | "gateway" | "ai"; status: "connected" | "not-connected" | "beta"; note?: string; unverified?: boolean;
+  id: string; name: string; kind: "store" | "ads" | "courier" | "gateway" | "ai"; status: "connected" | "not-connected"; note?: string;
   /** ISO time of the last successful sync; null when none. */
   lastSyncAt?: string | null;
   health?: "healthy" | "needs-attention" | "not-connected";

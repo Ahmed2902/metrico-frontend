@@ -36,7 +36,7 @@ export type ProviderOAuthReturn = {
   onboarding?: boolean;
 };
 
-function providerError(provider: "TikTok" | "Google Ads (Beta)", code: string) {
+function providerError(provider: "TikTok" | "Google Ads", code: string) {
   const messages: Record<string, string> = {
     TIKTOK_OAUTH_DENIED: "TikTok authorization was cancelled or denied.",
     TIKTOK_OAUTH_FAILED: "TikTok could not finish the authorization exchange.",
@@ -325,12 +325,12 @@ export function IntegrationsScreen({
               oauthConnected={Boolean(oauthReturn.google)}
               oauthError={
                 oauthReturn.googleError
-                  ? providerError("Google Ads (Beta)", oauthReturn.googleError)
+                  ? providerError("Google Ads", oauthReturn.googleError)
                   : undefined
               }
             />
           ) : (
-            <SourceCard id="google-ads-integration" logo="/brand/providers/google-ads.svg" channel="google" name="Google Ads (Beta)" reads="Ad spend, conversions and attribution as Google reports them. Not Shopify orders or revenue." badges={[{ label: "Not connected", tone: "neutral" }, { label: "Beta", tone: "info" }]}>
+            <SourceCard id="google-ads-integration" logo="/brand/providers/google-ads.svg" channel="google" name="Google Ads" reads="Ad spend, conversions and attribution as Google reports them. Not Shopify orders or revenue." badges={[{ label: "Not connected", tone: "neutral" }]}>
               <p className="mx-note" style={{ margin: 0 }}>Connect Shopify first, then choose your Google Ads customer account.</p>
             </SourceCard>
           )

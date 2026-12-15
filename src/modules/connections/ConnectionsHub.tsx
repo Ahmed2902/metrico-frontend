@@ -61,8 +61,8 @@ function SourceStatus() {
                 const [tone, label] = HEALTH[r.health ?? "not-connected"];
                 return (
                   <tr key={r.id} data-source={r.id}>
-                    <th scope="row"><span className="mx-pcell"><ChannelMark channel={r.id === "shopify" ? "shopify" : r.id === "meta" ? "meta" : r.id === "tiktok" ? "tiktok" : r.id === "google" ? "google" : r.id === "paymob" ? "paymob" : r.id === "kashier" ? "kashier" : "bosta"} size={28} />{r.name}</span>{r.unverified ? <> <Badge tone="warning">Unverified</Badge></> : null}</th>
-                    <td>{r.status === "not-connected" ? "Not connected" : r.status === "beta" ? "Connected (Beta)" : "Connected"}</td>
+                    <th scope="row"><span className="mx-pcell"><ChannelMark channel={r.id === "shopify" ? "shopify" : r.id === "meta" ? "meta" : r.id === "tiktok" ? "tiktok" : r.id === "google" ? "google" : r.id === "paymob" ? "paymob" : r.id === "kashier" ? "kashier" : "bosta"} size={28} />{r.name}</span></th>
+                    <td>{r.status === "not-connected" ? "Not connected" : "Connected"}</td>
                     <td>{r.lastSyncAt ? relativeTime(r.lastSyncAt) : "Never"}</td>
                     <td><StatusDot tone={tone === "success" ? "success" : tone === "warning" ? "warning" : "neutral"} /> <Badge tone={tone}>{label}</Badge>{r.note ? <span className="mx-note"> {r.note}</span> : null}
                     </td>
@@ -72,7 +72,7 @@ function SourceStatus() {
             </tbody>
           </table>
         </div>
-        <p className="mx-note mx-cohort-note" data-scenario={scenario}>Amounts reported by Bosta, Paymob and Kashier are shown as reported and marked Unverified until you have checked them against your own statements.</p>
+        <p className="mx-note mx-cohort-note" data-scenario={scenario}>Amounts reported by Bosta, Paymob and Kashier are shown as reported.</p>
       </Card>
     </section>
   );

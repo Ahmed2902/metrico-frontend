@@ -326,9 +326,9 @@ export function GoogleAdsIntegrationPanel({
       id="google-ads-integration"
       logo="/brand/providers/google-ads.svg"
       channel="google"
-      name="Google Ads (Beta)"
+      name="Google Ads"
       reads="Ad spend, conversions and attribution as Google reports them. Not Shopify orders or revenue."
-      badges={[reauthRequired ? { label: "Reconnect needed", tone: "warning" } : active && hasSelection ? { label: "Connected", tone: "success" } : googleConnected ? { label: "Finish setup", tone: "warning" } : { label: "Not connected", tone: "neutral" }, { label: "Beta", tone: "info" }]}
+      badges={[reauthRequired ? { label: "Reconnect needed", tone: "warning" } : active && hasSelection ? { label: "Connected", tone: "success" } : googleConnected ? { label: "Finish setup", tone: "warning" } : { label: "Not connected", tone: "neutral" }]}
       lastSynced={active && status.data ? (status.data.lastSyncedAt ? relativeTime(status.data.lastSyncedAt) : null) : undefined}
     >
       {status.loading && !status.data ? <div className="surface-loading">Reading Google Ads connection…</div> : null}

@@ -16,3 +16,4 @@ test-results-shots/
 # Local release (scripts/local-release.mjs): your settings and the record of what was verified here
 .env.release
 .local-release/
+tmp/

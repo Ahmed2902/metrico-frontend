@@ -2,32 +2,27 @@ import { mkdirSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { parseShopifyListing } from "../../src/shared/config/shopify-listing.mjs";
 
-test("install buttons use the configured Shopify listing across the public pages and open in the same tab", async ({ page }) => {
-  const listing = parseShopifyListing(process.env.NEXT_PUBLIC_SHOPIFY_APP_STORE_URL);
-  const destination = listing ?? "/install";
+test("every install button goes to the Shopify App Store listing and opens in the same tab", async ({ page, request }) => {
+  // The listing is hard-coded as the default; a deployment may override it with NEXT_PUBLIC_SHOPIFY_APP_STORE_URL.
+  const listing = parseShopifyListing(process.env.NEXT_PUBLIC_SHOPIFY_APP_STORE_URL) ?? "https://apps.shopify.com/metrico";
   for (const path of ["/", "/privacy", "/contact"]) {
     await page.goto(path);
     const links = page.getByRole("link", { name: /Install on Shopify/i });
     expect(await links.count()).toBeGreaterThan(0);
     for (const link of await links.all()) {
-      await expect(link).toHaveAttribute("href", destination);
-      // An external listing opens in the same tab; the in-site /install page is an ordinary link.
-      if (listing) await expect(link).toHaveAttribute("target", "_top");
+      await expect(link).toHaveAttribute("href", listing);
+      await expect(link).toHaveAttribute("target", "_top");
     }
   }
-  if (listing) {
-    await page.goto("/");
-    await page.route("https://apps.shopify.com/**", route => route.fulfill({ contentType: "text/html", body: "<h1>Shopify listing test destination</h1>" }));
-    await page.getByRole("link", { name: "Install on Shopify", exact: true }).first().click();
-    await expect(page).toHaveURL(listing);
-    await expect(page.getByRole("heading", { name: "Shopify listing test destination" })).toBeVisible();
-  } else {
-    // Without a listing the install page is tiny and honest: where to find Metrico, and a way to reach support. No dead loop back to itself.
-    await page.goto("/install");
-    await expect(page.getByRole("heading", { name: "Find Metrico on the Shopify App Store", exact: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Contact support" })).toHaveAttribute("href", "/contact");
-    await expect(page.getByText(/coming soon/i)).toHaveCount(0);
-  }
+  await page.route("https://apps.shopify.com/**", route => route.fulfill({ contentType: "text/html", body: "<h1>Shopify listing test destination</h1>" }));
+  await page.goto("/");
+  await page.getByRole("link", { name: "Install on Shopify", exact: true }).first().click();
+  await expect(page).toHaveURL(listing);
+  await expect(page.getByRole("heading", { name: "Shopify listing test destination" })).toBeVisible();
+  // /install forwards to the same listing.
+  const forward = await request.get("/install", { maxRedirects: 0 });
+  expect(forward.status()).toBe(307);
+  expect(forward.headers()["location"]).toBe(listing);
 });
 
 test("removed pages redirect permanently to the matching section of the home page", async ({ request }) => {
@@ -47,17 +42,18 @@ test("removed pages redirect permanently to the matching section of the home pag
   expect((await request.get("/integrations/complete?provider=TIKTOK&status=connected", { maxRedirects: 0 })).status()).toBe(200);
 });
 
-test("the sitemap, llms.txt and footer list only the home page, install and the legal pages", async ({ page, request }) => {
+test("the sitemap, llms.txt and footer list only the home page and the legal pages", async ({ page, request }) => {
   const sitemap = await (await request.get("/sitemap.xml")).text();
   for (const gone of ["/pricing", "/features", "/guides", "/glossary", "/tools", "/integrations", "/use-cases", "/compare", "/docs", "/changelog"]) expect(sitemap, gone).not.toContain(`${gone}<`);
   expect(sitemap).toContain("/privacy<");
-  expect(sitemap).toContain("/install<");
+  expect(sitemap).not.toContain("/install<");
   expect((await request.get("/feed.xml", { maxRedirects: 0 })).status()).toBe(308);
   const llms = await (await request.get("/llms.txt")).text();
   expect(llms).not.toMatch(/\/(guides|glossary|tools|features|use-cases|compare)\b/);
   await page.goto("/");
   const links = await page.locator("footer.lp-footer a").evaluateAll((els) => els.map((a) => a.getAttribute("href")));
-  for (const href of links) expect(href, String(href)).toMatch(/^(\/#(product|mcp|demo|pricing|faq)|\/(security|data-processing|subprocessors|data-deletion|responsible-disclosure|accessibility|contact|privacy|terms|cookies|refund-policy|install)|\/)$/);
+  // The footer install button goes to the App Store listing; every other link is a section of this page or a legal page.
+  for (const href of links.filter((link) => link !== "https://apps.shopify.com/metrico" && !String(link).startsWith("https://apps.shopify.com/"))) expect(href, String(href)).toMatch(/^(\/#(product|mcp|demo|pricing|faq)|\/(security|data-processing|subprocessors|data-deletion|responsible-disclosure|accessibility|contact|privacy|terms|cookies|refund-policy)|\/)$/);
 });
 
 test("pricing: a centred serif heading and two equal cards in Resend's layout, with our content", async ({ page, isMobile }, testInfo) => {
@@ -141,34 +137,31 @@ test("landing is a dark page, and the integrations strip names Bosta, Paymob and
   const main = page.locator("main").first();
   await expect(main).toHaveCSS("background-color", "rgb(0, 0, 0)");
   const strip = page.locator("#integrations");
-  for (const name of ["Shopify", "Meta Ads", "TikTok Ads", "Google Ads (Beta)", "Bosta", "Paymob", "Kashier"]) await expect(strip.getByText(name, { exact: true })).toBeVisible();
-  await expect(strip.getByText("Google Ads", { exact: true })).toHaveCount(0);
-  for (const name of ["Bosta", "Paymob", "Kashier"]) await expect(strip.locator("li", { hasText: name }).getByText("Beta", { exact: true })).toHaveCount(0);
+  for (const name of ["Shopify", "Meta Ads", "TikTok Ads", "Google Ads", "Bosta", "Paymob", "Kashier"]) await expect(strip.getByText(name, { exact: true })).toBeVisible();
+  // Every name has a mark beside it. Bosta, Paymob and Kashier carry placeholder monograms until the official files are supplied.
+  await expect(strip.locator("img")).toHaveCount(7);
+  for (const name of ["Bosta", "Paymob", "Kashier"]) await expect(strip.locator("li", { hasText: name }).locator("img")).toHaveAttribute("src", new RegExp(`${name.toLowerCase()}\\.svg`));
+  await expect(strip).not.toContainText("Beta");
   await expect(strip.getByRole("link")).toHaveCount(0);
   await expect(strip).toContainText("Purchases sent to TikTok and Meta");
 });
 
-test("landing claims only what is real: honest wording, no invented proof, samples are labelled", async ({ page }) => {
+test("landing claims only what is real: no Beta, no Unverified, no invented proof, samples are labelled", async ({ page }) => {
   await page.goto("/");
   const body = await page.locator("main").innerText();
-  // Nothing says verified, guaranteed or reconciled automatically. Gateways and couriers are Unverified Beta.
-  expect(body).not.toMatch(/(?<!un)verified/i);
+  // Nothing says verified, unverified, guaranteed or reconciled automatically, and nothing says Beta.
+  expect(body).not.toMatch(/verified/i);
+  expect(body).not.toMatch(/\bbeta\b/i);
+  expect(body).not.toMatch(/at least/i);
   expect(body).not.toMatch(/automatic(ally)? reconcil|reconciliation/i);
   expect(body).not.toMatch(/guaranteed? (profit|revenue|roas|results)/i);
   expect(body).not.toMatch(/cohort/i);
   expect(body).not.toMatch(/trusted by|testimonial|★|rated \d|\d+\s*\+?\s*(merchants|brands|stores) (use|trust)/i);
   // Purchase sharing is TikTok and Meta only, never Google.
   expect(body).not.toMatch(/purchases? (are |is )?sent to[^.]*google/i);
-  // Bosta, Paymob and Kashier are not tagged Beta anywhere; only Google Ads is.
-  expect(body).not.toMatch(/(bosta|paymob|kashier)[^.\n]{0,40}\(?beta/i);
-  expect(body).not.toMatch(/in beta, your courier|beta, shown as reported/i);
   const stage = page.locator("#feature-stage");
   await expect(stage.getByRole("heading", { name: "Money by stage", exact: true })).toBeVisible();
   await expect(stage).toContainText("exact order number only");
-  await expect(stage).toContainText("Unverified");
-  const demo = page.locator("#demo");
-  await expect(demo).toContainText("Not connected");
-  await expect(demo).toContainText("At least");
   // Every drawn product panel says Sample data.
   const panels = page.locator("figure[aria-label$='shown with sample data'], figure[aria-label$='Metrico, shown with sample data']");
   expect(await panels.count()).toBeGreaterThanOrEqual(5);
@@ -178,8 +171,8 @@ test("landing claims only what is real: honest wording, no invented proof, sampl
   await expect(faq.getByText("Which couriers and payment gateways work with Metrico?", { exact: true })).toBeVisible();
   await faq.getByText("Which couriers and payment gateways work with Metrico?", { exact: true }).click();
   await expect(faq).toContainText("Bosta, Paymob and Kashier are available to every store.");
-  await expect(faq).toContainText("marked Unverified until you have checked them against your own statements");
-  await expect(faq).not.toContainText("in beta");
+  await expect(faq).toContainText("Payments are matched to Shopify orders by exact order number only.");
+  await expect(faq).not.toContainText(/beta|unverified/i);
 });
 
 test("the feature trio names money by stage, ad decisions and visitor journeys", async ({ page }) => {
@@ -226,7 +219,7 @@ test("the primary button turns solid on hover and keeps a visible focus ring", a
 
 test("every public page uses the same dark theme and the shared nav and footer", async ({ page }) => {
   test.setTimeout(120_000);
-  for (const path of ["/", "/privacy", "/install", "/contact", "/security", "/definitely-not-a-page"]) {
+  for (const path of ["/", "/privacy", "/contact", "/security", "/definitely-not-a-page"]) {
     await page.goto(path);
     await expect(page.locator("main").first(), path).toHaveCSS("background-color", "rgb(0, 0, 0)");
     await expect(page.locator("header.lp-nav"), path).toBeVisible();
@@ -245,7 +238,7 @@ test("landing logos load, nothing scrolls sideways, and the page works at 1440 a
       await page.locator("#outcomes").screenshot({ path: `${prefix}-landing-features.png` });
     }
     const marks = page.locator("#integrations img");
-    await expect(marks).toHaveCount(4);
+    await expect(marks).toHaveCount(7);
     for (const mark of await marks.all()) {
       await expect.poll(() => mark.evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth > 0)).toBe(true);
     }
@@ -261,11 +254,12 @@ test("landing keeps its anchors, JSON-LD and tracked install links, and the JSON
   const schemas = (await page.locator('script[type="application/ld+json"]').allTextContents()).map((t) => JSON.parse(t));
   const software = schemas.find((x) => x["@type"] === "SoftwareApplication");
   const features = (software.featureList as string[]).join(" | ");
-  expect(features).toMatch(/Meta Ads, TikTok Ads and Google Ads \(Beta\)/);
+  expect(features).toMatch(/Meta Ads, TikTok Ads and Google Ads\b/);
+  expect(features).not.toMatch(/beta|unverified/i);
   expect(features).toMatch(/Purchases sent to TikTok and Meta/);
   expect(features).toMatch(/Read-only MCP access for AI assistants/);
   expect(features).toMatch(/Bosta courier cash/);
-  expect(features).toMatch(/Paymob and Kashier gateway cash matched to Shopify orders by exact order number; shown as reported and Unverified/);
+  expect(features).toMatch(/Paymob and Kashier gateway cash matched to Shopify orders by exact order number/);
   expect(features).not.toMatch(/cohort|google[^|]*purchase|\bbeta\b[^|]*(bosta|paymob|kashier)|(bosta|paymob|kashier)[^|]*\(beta/i);
   expect(schemas.find((x) => x["@type"] === "Organization")).toBeDefined();
 });
@@ -281,7 +275,7 @@ test("keyboard focus is visible on the dark landing, and reduced motion shows ev
   expect(await install.evaluate((el) => parseFloat(getComputedStyle(el).outlineWidth))).toBeGreaterThanOrEqual(2);
 });
 
-test("commercial and install paths keep canonical launch plans", async ({ page }) => {
+test("commercial and install paths keep canonical launch plans", async ({ page, request }) => {
   await page.goto("/");
   const pricing = page.locator("#pricing");
   await expect(pricing.getByRole("heading", { name: "Essentials", exact: true })).toBeVisible();
@@ -303,10 +297,10 @@ test("commercial and install paths keep canonical launch plans", async ({ page }
     { "@type": "Offer", name: "Pro", price: "49.99", priceCurrency: "USD", url: expect.stringMatching(/\/#pricing$/) },
   ]);
 
-  await page.goto("/signup");
-  await expect(page).toHaveURL(/\/install$/);
-  await expect(page.getByRole("heading", { name: "Find Metrico on the Shopify App Store" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /continue with google/i })).toHaveCount(0);
+  // Signing up is done in Shopify: /signup leads to /install, which leads to the App Store listing. No account form here.
+  const signup = await request.get("/signup", { maxRedirects: 0 });
+  expect(signup.status()).toBe(307);
+  expect(signup.headers()["location"]).toBe("/install");
 });
 
 test("contact page never publishes a guessed support mailbox", async ({ page }) => {
@@ -431,12 +425,13 @@ test("the explainer: a plain white headline and two panels with the finished con
   const rows = statement.locator("li");
   await expect(rows).toHaveCount(7);
   for (const row of await rows.all()) await expect(row).toHaveCSS("opacity", "1");
-  // A missing cost is Unknown, never 0, and the partial total says At least.
+  // Full sample numbers: payment fees, total costs and contribution are all plain amounts.
   await expect(rows.nth(4)).toContainText("Payment fees");
-  await expect(rows.nth(4).locator("strong")).toHaveText("Unknown");
-  await expect(rows.nth(5).locator("strong")).toHaveText("At least $45,600");
+  await expect(rows.nth(4).locator("strong")).toHaveText("−$2,100");
+  await expect(rows.nth(5)).toContainText("Total costs");
+  await expect(rows.nth(5).locator("strong")).toHaveText("−$47,700");
   await expect(rows.nth(6)).toContainText("Contribution after ads");
-  await expect(rows.nth(6).locator("strong")).toHaveText("Unknown");
+  await expect(rows.nth(6).locator("strong")).toHaveText("$16,500");
   const timeline = section.getByRole("figure", { name: /Recommendations/ });
   await expect(timeline.locator("li")).toHaveCount(4);
   for (const chip of ["Restock now", "Review budget", "Room to scale", "Add a cost"]) await expect(timeline.getByText(chip, { exact: true })).toBeVisible();
@@ -463,37 +458,43 @@ test("animations stop under reduced motion: no glow drift, no caret, no spinner,
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await expect(page.locator(".lp-hero-glow")).toHaveCSS("animation-name", "none");
-  await page.locator("#mcp .lp-terminal").scrollIntoViewIfNeeded();
+  await page.locator("#mcp .lp-chat").scrollIntoViewIfNeeded();
   await expect(page.locator("#mcp .lp-caret")).toHaveCount(0);
   await expect(page.locator("#mcp .lp-spinner")).toHaveCount(0);
   for (const el of await page.locator("[data-reveal]").all()) await expect(el).toHaveCSS("opacity", "1");
 });
 
-test("MCP section: read-only, the real endpoint, a real tool name, sample answers, and the four read tools", async ({ page }) => {
+test("MCP section: read-only, no endpoint, button or setup steps, a chat-style assistant with a real tool name, and the four read tools", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const mcp = page.locator("#mcp");
   await expect(mcp.getByRole("heading", { level: 2, name: "Ask your store anything, through MCP", exact: true })).toBeVisible();
   await expect(mcp).toContainText("Connect Claude, ChatGPT or any MCP client to Metrico. Read-only: it can look, never change.");
-  // The setup steps are on the page, for every client, with the real address in them.
-  const setup = mcp.getByRole("heading", { name: "Connect your agent", exact: true });
-  await expect(setup).toBeVisible();
-  const panel = mcp.getByRole("tabpanel");
-  await expect(panel).toContainText("Open Settings, then Connectors.");
-  await mcp.getByRole("tab", { name: "Claude Code" }).click();
-  await expect(panel).toContainText(/claude mcp add --transport http metrico https?:\/\/\S+\/mcp/);
-  await mcp.getByRole("tab", { name: "Cursor" }).click();
-  await expect(panel).toContainText("mcpServers");
-  const endpoint = mcp.locator(".lp-copypill code");
-  await expect(endpoint).toHaveText(/^https?:\/\/[^\s<>]+\/mcp$/);
-  expect(await endpoint.innerText()).not.toContain("<");
-  await mcp.getByRole("button", { name: "Copy mcp endpoint" }).click();
-  await expect(mcp.getByRole("button", { name: "Copy mcp endpoint" })).toHaveText("Copied");
-  const terminal = mcp.getByRole("figure", { name: /Your assistant/ });
-  await expect(terminal).toContainText("What did I really make last week, after ads?");
-  await expect(terminal).toContainText("metrico_get_money_summary");
-  await expect(terminal).toContainText("Payment fees are Unknown");
-  await expect(terminal.getByText("Sample data", { exact: true })).toBeVisible();
+  await expect(mcp).toContainText("Works with any MCP client.");
+  // Connecting is done in the dashboard, so none of it is here: no button, no setup steps, no address, no copy control.
+  await expect(mcp.getByRole("link")).toHaveCount(0);
+  await expect(mcp.getByRole("button")).toHaveCount(0);
+  await expect(mcp.getByRole("tab")).toHaveCount(0);
+  await expect(mcp.getByText("Connect your agent")).toHaveCount(0);
+  expect(await mcp.innerText()).not.toMatch(/https?:\/\/|\/mcp\b|Copy/);
+  // The assistant looks like a chat: header with a generic avatar, a right-aligned user bubble, a collapsed tool-call card, the answer, a disabled input bar.
+  const chat = mcp.getByRole("figure", { name: /Your assistant/ });
+  await expect(chat.getByText("Sample data", { exact: true })).toBeVisible();
+  const body = chat.locator(".lp-chat-body");
+  await expect(body.locator(".lp-bubble-user")).toHaveText("What did I really make last week, after ads?");
+  const bubble = await body.locator(".lp-bubble-user").boundingBox();
+  const area = await body.boundingBox();
+  expect(bubble!.x + bubble!.width).toBeGreaterThan(area!.x + area!.width - 40);
+  await expect(body.locator(".lp-toolcard")).toContainText("Used metrico_get_money_summary");
+  await expect(body.locator(".lp-toolcard")).toContainText("read-only");
+  for (const [label, value] of [["Net revenue", "$41,200"], ["Cost of goods", "−$18,150"], ["Ad spend", "−$9,800"], ["Shipping", "−$3,550"], ["Payment fees", "−$1,350"]]) {
+    await expect(body.locator(".lp-answer-rows div", { hasText: label })).toContainText(value);
+  }
+  await expect(body.locator(".lp-answer-outro")).toHaveText("That leaves $8,350 for the week.");
+  await expect(chat.locator(".lp-chat-input")).toContainText("Ask anything about your store");
+  await expect(chat.locator("img")).toHaveCount(0);
+  const answer = await body.innerText();
+  expect(answer).not.toMatch(/unknown|at least/i);
   const tools = mcp.getByRole("figure", { name: /Read-only tools/ });
   for (const name of ["metrico_get_money_summary", "metrico_get_ads", "metrico_get_inventory", "metrico_get_storefront"]) await expect(tools).toContainText(name);
   for (const chip of ["Money", "Ads", "Stock", "Storefront"]) await expect(tools.getByText(chip, { exact: true })).toBeVisible();
@@ -501,54 +502,72 @@ test("MCP section: read-only, the real endpoint, a real tool name, sample answer
   await expect(mcp.locator("img")).toHaveCount(0);
 });
 
-test("the terminal types a question and answers while on screen", async ({ page }) => {
+test("the assistant chat types and answers while on screen, and gives screen readers a transcript", async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto("/");
-  await page.locator("#mcp .lp-terminal").scrollIntoViewIfNeeded();
-  const body = page.locator("#mcp .lp-terminal-body");
+  await page.locator("#mcp .lp-chat").scrollIntoViewIfNeeded();
+  const body = page.locator("#mcp .lp-chat-body");
   await expect.poll(async () => (await body.innerText()).includes("metrico_get_money_summary"), { timeout: 10_000 }).toBe(true);
-  await expect.poll(async () => (await body.innerText()).includes("Payment fees are Unknown"), { timeout: 20_000 }).toBe(true);
+  await expect.poll(async () => (await body.innerText()).includes("That leaves $8,350 for the week."), { timeout: 20_000 }).toBe(true);
   // The animated copy is hidden from assistive technology, and a full transcript is there instead.
   await expect(body).toHaveAttribute("aria-hidden", "true");
-  await expect(page.locator("#mcp .lp-terminal .lp-sr")).toContainText("metrico_get_money_summary");
+  await expect(page.locator("#mcp .lp-chat .lp-sr")).toContainText("metrico_get_money_summary");
+  await expect(page.locator("#mcp .lp-chat .lp-sr")).toContainText("$8,350");
 });
 
-test("the demo is a tabbed window of the current screens, with sample data and Unknown never 0", async ({ page }) => {
+test("the demo is the real app, captured: a tour of Money, Ads, Stock, Visitors and Assistant with sample data labelled once", async ({ page, isMobile }) => {
   await page.goto("/");
   const demo = page.locator("#demo");
   await expect(demo.getByRole("heading", { level: 2, name: "See it with a sample store", exact: true })).toBeVisible();
   await expect(demo.getByRole("link")).toHaveCount(0);
   const window = demo.getByRole("figure", { name: /Metrico, shown with sample data/ });
-  await expect(window.getByText("Sample data", { exact: true })).toBeVisible();
+  await expect(window.getByText("Sample data", { exact: true })).toHaveCount(1);
   const tabs = window.getByRole("tablist").getByRole("tab");
   await expect(tabs).toHaveText(["Money", "Ads", "Stock", "Visitors", "Assistant"]);
-  await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
-  // Money: the statement, Where the money is by stage including courier and gateway cash, and the connection cards.
-  await expect(window.getByRole("heading", { name: "Money statement" })).toBeVisible();
-  await expect(window.getByRole("heading", { name: "Where the money is" })).toBeVisible();
-  for (const stage of ["Shopify sales", "After product cost and every other cost", "Bosta collected, after its fees", "Card payments, after gateway fees", "Money you received"]) await expect(window.locator("th[scope=row]", { hasText: stage }).first()).toBeVisible();
-  await expect(window).toContainText("Unverified");
-  await expect(window).toContainText("At least");
-  await expect(window).toContainText("Not connected");
-  for (const name of ["Bosta", "Paymob", "Kashier"]) await expect(window.locator(".lp-conn strong", { hasText: name })).toBeVisible();
-  await expect(window.getByText("Beta", { exact: true })).toHaveCount(0);
-  // Keyboard: arrow keys move between tabs.
-  await tabs.first().focus();
-  await page.keyboard.press("ArrowRight");
+  // Pictures of the real app (sidebar, top bar, page header), not drawn cards, and loaded.
+  const shots = window.locator(".lp-shot img");
+  await expect(shots).toHaveCount(5);
+  await window.scrollIntoViewIfNeeded();
+  const first = shots.first();
+  await expect.poll(() => first.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0), { timeout: 15_000 }).toBe(true);
+  await expect(first).toHaveAttribute("alt", /Money screen/);
+  expect(await first.evaluate((img: HTMLImageElement) => img.currentSrc)).toMatch(isMobile ? /money-mobile\.webp$/ : /money-desktop\.webp$/);
+  // Clicking a tab jumps to it and stops the tour; arrow keys, Home and End move between tabs.
+  await tabs.nth(1).click();
   await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
-  await expect(window.getByRole("table")).toContainText("Meta Ads");
-  await expect(window.getByRole("table")).toContainText("Google Ads (Beta)");
-  await tabs.nth(2).click();
-  await expect(window).toContainText("days of cover");
-  await expect(window).toContainText("Restock now");
-  await tabs.nth(3).click();
-  await expect(window.getByRole("heading", { name: "Visitor journeys" })).toBeVisible();
-  await expect(window.getByRole("heading", { name: "Sessions by device" })).toBeVisible();
-  await expect(window).toContainText("Mobile");
-  await tabs.nth(4).click();
-  await expect(window.getByRole("heading", { name: "Recommendations" })).toBeVisible();
-  await expect(window.getByRole("heading", { name: "MCP connection" })).toBeVisible();
-  await expect(window).toContainText("Read-only access to your store");
+  await expect(window.locator(".lp-shot[data-active] img")).toHaveAttribute("alt", /Ads screen/);
+  await expect(window.getByRole("button", { name: "Play tour" })).toBeVisible();
+  await tabs.nth(1).focus();
+  await page.keyboard.press("End");
+  await expect(tabs.nth(4)).toHaveAttribute("aria-selected", "true");
+  await expect(window.locator(".lp-shot[data-active] img")).toHaveAttribute("alt", /AI connections/);
+  await page.keyboard.press("Home");
+  await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
+  // No Unverified, no At least, no Beta label anywhere in the window.
+  const text = await window.innerText();
+  expect(text).not.toMatch(/unverified|at least|beta/i);
+});
+
+test("the demo tour advances by itself while on screen, and stands still on the first tab under reduced motion", async ({ page, browser }) => {
+  test.setTimeout(60_000);
+  await page.goto("/");
+  const window = page.locator("#demo .lp-appwindow");
+  await window.scrollIntoViewIfNeeded();
+  await page.mouse.move(2, 2);
+  await expect(window.getByRole("tab", { name: "Money" })).toHaveAttribute("aria-selected", "true");
+  await expect(window.getByRole("tab", { name: "Ads" })).toHaveAttribute("aria-selected", "true", { timeout: 12_000 });
+  // Hovering pauses it.
+  await window.hover();
+  await page.waitForTimeout(7000);
+  await expect(window.getByRole("tab", { name: "Ads" })).toHaveAttribute("aria-selected", "true");
+  const calm = await browser.newContext({ reducedMotion: "reduce" });
+  const still = await calm.newPage();
+  await still.goto("/");
+  await still.locator("#demo .lp-appwindow").scrollIntoViewIfNeeded();
+  await still.waitForTimeout(7000);
+  await expect(still.getByRole("tab", { name: "Money" })).toHaveAttribute("aria-selected", "true");
+  await expect(still.getByRole("button", { name: /tour/ })).toHaveCount(0);
+  await calm.close();
 });
 
 test("only green, amber and red are used as colours; blue and purple are gone", async ({ page }) => {

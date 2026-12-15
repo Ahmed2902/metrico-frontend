@@ -30,13 +30,13 @@ test("nothing yet: the request step is the one open, with Connect Meta still ava
   await open(page, { [`GET ${scope}/integrations/meta/beta-access`]: access("manual_beta", null), [`GET ${scope}/integrations/meta/status`]: meta() });
   await expect(card(page).getByRole("heading", { level: 2, name: "Meta" })).toBeVisible();
   await expect(card(page)).toContainText("Not connected");
-  await expect(card(page)).toContainText("Beta");
+  await expect(card(page)).not.toContainText("Beta");
   await expect(step(page, "request")).toHaveAttribute("data-state", "current");
   await expect(step(page, "connect")).toHaveAttribute("data-state", "later");
   await expect(step(page, "choose")).toHaveAttribute("data-state", "later");
   await expect(step(page, "health")).toHaveAttribute("data-state", "later");
   await expect(page.getByLabel("Your Facebook ID")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Request Meta Ads beta access" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Request Meta Ads access" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Connect Meta", exact: true })).toBeVisible();
   // Collapsed steps show their heading only.
   await expect(step(page, "choose").getByText("Connect your Meta account first.")).toBeHidden();
@@ -65,7 +65,7 @@ test("once accepted the connect step is the open one, with what to accept in Met
   await expect(step(page, "connect")).toHaveAttribute("data-state", "current");
   await expect(step(page, "connect")).toContainText("accept Meta's tester invitation");
   await expect(step(page, "connect").getByRole("button", { name: "Connect Meta", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Request Meta Ads beta access" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Request Meta Ads access" })).toBeHidden();
 });
 
 test("connected with no ad account: choosing the ad account is the current step", async ({ page }) => {
@@ -180,6 +180,6 @@ test("a Meta status that cannot be read says so in plain words, with no path or 
 test("a member who is not an owner or admin sees the steps but no request form or connect button", async ({ page }) => {
   await open(page, { "GET /v1/stores": { json: { stores: [{ ...testStore, role: "MEMBER" }] } }, [`GET ${scope}/integrations/meta/beta-access`]: access("manual_beta", null), [`GET ${scope}/integrations/meta/status`]: meta() });
   await expect(step(page, "request")).toContainText("Ask a store Owner or Admin");
-  await expect(page.getByRole("button", { name: "Request Meta Ads beta access" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Request Meta Ads access" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Connect Meta", exact: true })).toHaveCount(0);
 });

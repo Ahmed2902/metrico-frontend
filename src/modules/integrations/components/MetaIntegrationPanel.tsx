@@ -236,7 +236,7 @@ export function MetaIntegrationPanel({
       channel="meta"
       name="Meta"
       reads="Ad spend and performance, and Shopify purchases shared with Meta."
-      badges={[needsReconnect ? { label: "Reconnect needed", tone: "warning" } : connected ? hasAccounts ? { label: "Connected", tone: "success" } : { label: "Finish setup", tone: "warning" } : { label: "Not connected", tone: "neutral" }, { label: "Beta", tone: "info" }]}
+      badges={[needsReconnect ? { label: "Reconnect needed", tone: "warning" } : connected ? hasAccounts ? { label: "Connected", tone: "success" } : { label: "Finish setup", tone: "warning" } : { label: "Not connected", tone: "neutral" }]}
       lastSynced={connected ? (status.data?.connection?.lastSyncedAt ? relativeTime(status.data.connection.lastSyncedAt) : null) : undefined}
     >
       {status.loading && !status.data ? <p role="status">Checking your Meta connection…</p> : null}

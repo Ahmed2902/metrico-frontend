@@ -5,7 +5,7 @@ import { goLive } from "./helpers/live";
 /* Ads on real data: pick a campaign and everything below it narrows to it (ad groups, ads, creatives); every figure the platform reported, with graphs for all
    campaigns, each channel, a campaign, an ad group and an ad. */
 const scope = "/v1/stores/store_test_1";
-const label = (provider: string) => ({ META: { provider, label: "Meta", displayLabel: "Meta", beta: false }, TIKTOK: { provider, label: "TikTok", displayLabel: "TikTok", beta: false }, GOOGLE_ADS: { provider, label: "Google Ads", displayLabel: "Google Ads (Beta)", beta: true } } as Record<string, unknown>)[provider];
+const label = (provider: string) => ({ META: { provider, label: "Meta", displayLabel: "Meta", beta: false }, TIKTOK: { provider, label: "TikTok", displayLabel: "TikTok", beta: false }, GOOGLE_ADS: { provider, label: "Google Ads", displayLabel: "Google Ads", beta: true } } as Record<string, unknown>)[provider];
 const CAMPAIGN = "11111111-1111-4111-8111-111111111111";
 const GROUP = "22222222-2222-4222-8222-222222222222";
 const AD = "33333333-3333-4333-8333-333333333333";
@@ -20,7 +20,7 @@ const list = (items: unknown[]) => ({ contractVersion: "1", schemaVersion: "1", 
 const point = (date: string, spend: number, over: Record<string, unknown> = {}) => ({ date, currency: "USD", spend, purchaseValue: spend * 3, purchases: 2, impressions: 1000, clicks: 40, ...over });
 const daily = (points: unknown[]) => ({ window: { days: 4, current: { from: "2026-12-01", to: "2026-12-04" }, comparison: { from: "2026-11-27", to: "2026-11-30" } }, provider: "ALL", accounts: [], points, methodology: "CANONICAL_PROVIDER_DAILY_FACTS_NO_CURRENCY_CONVERSION" });
 const POINTS = [point("2026-12-01", 100), point("2026-12-02", 120), point("2026-12-03", 90), point("2026-12-04", 110)];
-const overview = () => ({ contractVersion: "1", range: { from: "2026-12-01", to: "2026-12-04", timezone: "America/New_York" }, currency: "USD", state: "OK", blocked: null, spend: { amount: 420, knownAmount: 420, state: "KNOWN", coverage: { known: 1, total: 1 }, matchesMoneyLine: true }, channels: [], firstParty: { orders: 10, ordersWithEvidence: 6, coverage: 0.6, note: "n" }, labels: { googleAds: "Google Ads (Beta)" } });
+const overview = () => ({ contractVersion: "1", range: { from: "2026-12-01", to: "2026-12-04", timezone: "America/New_York" }, currency: "USD", state: "OK", blocked: null, spend: { amount: 420, knownAmount: 420, state: "KNOWN", coverage: { known: 1, total: 1 }, matchesMoneyLine: true }, channels: [], firstParty: { orders: 10, ordersWithEvidence: 6, coverage: 0.6, note: "n" }, labels: { googleAds: "Google Ads" } });
 const trend = () => ({ contractVersion: "1", range: { from: "2026-12-01", to: "2026-12-04", timezone: "America/New_York", days: 4 }, currency: "USD", state: "OK", blocked: null, channels: [{ ...(label("META") as object), reportedBy: "PLATFORM", note: "n", totals: { spend: 300, impressions: 5000, clicks: 80, ctr: 0.016, cpc: 1.25, cpm: 20, conversions: 4, conversionValue: 400, costPerConversion: 25, roas: 4 }, daysWithData: 4, daysInOtherCurrency: 0, days: ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"].map((date) => ({ date, hasData: true, spend: 75, clicks: 20, conversions: 1 })), gaps: [] }], googleCampaignTypes: null, unavailable: { device: { state: "UNKNOWN", reason: "r" } } });
 
 type Req = { path: string; query: URLSearchParams };

@@ -7,7 +7,7 @@ const cell = (over: Record<string, unknown> = {}) => ({ accepted: 0, failed: 0, 
 const gap = (over: Record<string, unknown> = {}) => ({ state: "KNOWN", shopifyOrders: 100, accepted: 70, waiting: 5, failed: 8, excluded: 12, notQueued: 5, gapRate: 0.3, unexplainedGapRate: 0.13, basis: "Non-test, non-cancelled Shopify orders from this installation. Acceptance is not ad attribution.", ...over });
 const labels = { META: ["Meta", false], TIKTOK: ["TikTok", false], GOOGLE_ADS: ["Google Ads", true] } as const;
 const provider = (key: "META" | "TIKTOK" | "GOOGLE_ADS", over: Record<string, unknown> = {}) => ({
-  provider: key, label: labels[key][0], displayLabel: key === "GOOGLE_ADS" ? "Google Ads (Beta)" : labels[key][0], beta: labels[key][1],
+  provider: key, label: labels[key][0], displayLabel: key === "GOOGLE_ADS" ? "Google Ads" : labels[key][0], beta: labels[key][1],
   state: "LIVE", activeDestinations: 1, capabilities: { purchaseEvents: true, funnelEvents: [], platformMatchQuality: false, platformDeduplicationCount: false },
   purchases: cell({ accepted: 70, failed: 8, failedByReason: { CONNECTION_REAUTH_REQUIRED: 5, UNSPECIFIED: 3 }, inFlight: 5, skipped: 12, skippedByReason: { CONSENT_DENIED: 12 }, late: 4, overdue: 1, finished: 78, acceptanceRate: 0.8974, failureRate: 0.1026 }),
   purchaseGap: gap(),
@@ -77,7 +77,7 @@ test("rates with nothing finished read Unknown, and a platform that does not tak
   await expect(g.getByTestId("gap-GOOGLE_ADS")).toContainText("No Shopify orders in this period");
   await expect(g).toContainText("no delivered purchase has been measured yet");
   await expect(g.getByRole("table", { name: /events/ })).toContainText("Not supported by this platform");
-  await expect(page.locator(".mx-channel-chip", { hasText: "Google Ads (Beta)" })).toBeVisible();
+  await expect(page.locator(".mx-channel-chip", { hasText: "Google Ads" })).toBeVisible();
 });
 
 test("shadow, paused and not-set-up platforms read as not live, with no alarm", async ({ page }) => {

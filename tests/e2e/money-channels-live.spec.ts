@@ -40,8 +40,8 @@ test("each channel shows its spend and a status; the total is the statement's ow
   await expect(box.getByTestId("channel-amount-TIKTOK")).toHaveText("USD 400");
   await expect(box.getByTestId("channel-amount-GOOGLE_ADS")).toHaveText("USD 150");
   await expect(box.locator(".mx-kpi", { hasText: "Ad spend" })).toContainText("USD 1,350");
-  await expect(box.getByTestId("platform-status").locator("[data-provider='GOOGLE_ADS']")).toContainText("Google Ads (Beta)");
-  await expect(box.getByTestId("platform-status").locator("[data-provider='META']")).toContainText("tester beta");
+  await expect(box.getByTestId("platform-status").locator("[data-provider='GOOGLE_ADS']")).toContainText("Google Ads");
+  await expect(box.getByTestId("platform-status").locator("[data-provider='META']")).toContainText("Meta data can be limited");
   // Next to revenue, by period.
   const period = box.getByTestId("channel-periods").locator('tr[data-period="2026-11-09"]');
   await expect(period).toContainText("Week of 2026-11-09");

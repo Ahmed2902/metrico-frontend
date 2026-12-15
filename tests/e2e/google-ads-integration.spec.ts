@@ -72,7 +72,7 @@ test("Google Ads customer selection excludes managers and partial sync stays an 
   });
 
   await page.goto("/app/integrations");
-  await expect(page.getByRole("heading", { name: "Google Ads (Beta)", exact: true }).last()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Google Ads", exact: true }).last()).toBeVisible();
   await page.getByRole("button", { name: "Choose accounts" }).click();
   const manager = page.getByRole("checkbox", { name: "Manager account: Agency MCC" });
   await expect(manager).toBeDisabled();
@@ -112,19 +112,19 @@ test("Google Ads discovery resets when Shopify establishes a different store on 
   await expect(page.getByRole('checkbox', { name: 'Select account: Store A Customer' })).toHaveCount(0);
 });
 
-test("Google Ads (Beta) keeps its Beta name before and after connection", async ({ page }) => {
+test("Google Ads keeps its name before and after connection", async ({ page }) => {
   let status: Record<string, unknown> = { ...activeStatus(), status: "DISCONNECTED", selectedCustomerIds: [] };
   await installSignedInApiMock(page, {
     [`GET ${storePath}/status`]: () => ({ json: status }),
   });
 
   await page.goto("/app/integrations");
-  await expect(page.getByRole("heading", { name: "Google Ads (Beta)", exact: true })).toHaveCount(1);
+  await expect(page.getByRole("heading", { name: "Google Ads", exact: true })).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Connect Google Ads" })).toBeVisible();
 
   status = activeStatus();
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Google Ads (Beta)", exact: true })).toHaveCount(1);
+  await expect(page.getByRole("heading", { name: "Google Ads", exact: true })).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Choose accounts" })).toBeVisible();
 });
 
@@ -140,7 +140,7 @@ test("Google Ads authorization cancelled or failed shows a clear error and offer
   await expect(page.getByRole("button", { name: "Connect Google Ads" })).toBeVisible();
 
   await page.goto("/app/integrations?provider=GOOGLE_ADS&status=error&code=GOOGLE_ADS_SOMETHING_NEW&storeId=store_test_1");
-  await expect(page.getByText("Google Ads (Beta) could not be connected. (GOOGLE_ADS_SOMETHING_NEW)", { exact: false })).toBeVisible();
+  await expect(page.getByText("Google Ads could not be connected. (GOOGLE_ADS_SOMETHING_NEW)", { exact: false })).toBeVisible();
 });
 
 test("Google Ads reauthorization is offered when access must be renewed", async ({ page }) => {

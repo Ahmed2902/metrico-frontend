@@ -43,7 +43,7 @@ test('live Money statement: Unknown stays Unknown with the known part kept, cove
   assert.equal(d.dataQuality[0].code, 'ORDERS_CANCELLED_EXCLUDED');
   assert.equal(d.live, true);
   assert.deepEqual(d.waterfall.map((s) => s.id), ['gross', 'discounts', 'refunds', 'net', 'shipping-charged', 'cogs', 'ads', 'shipping', 'fees', 'return-loss', 'other', 'fixed', 'one-offs', 'profit']);
-  assert.deepEqual(step('ads').children.map((c) => c.name), ['Meta', 'TikTok', 'Google Ads (Beta)']);
+  assert.deepEqual(step('ads').children.map((c) => c.name), ['Meta', 'TikTok', 'Google Ads']);
 });
 
 test('live Money table rows keep the known part and list which values are partial', () => {
