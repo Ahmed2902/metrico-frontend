@@ -14,6 +14,7 @@ import { CostPerOrderCard } from "@/modules/business-performance/components/Cost
 import { LiveCourierQuality } from "./LiveCourierQuality";
 import { DeliveryBoard } from "./DeliveryBoard";
 import { LiveDelivery } from "./LiveDelivery";
+import { LiveLostStuck } from "./LiveLostStuck";
 import { LiveOrderPanel } from "./LiveOrderPanel";
 import { LiveOrdersList } from "./LiveOrdersList";
 import { LiveShipmentPanel } from "./LiveShipmentPanel";
@@ -157,7 +158,7 @@ export function OrdersHubScreen() {
                 </div>
               ),
             },
-            { id: "delivery", label: "Delivery outcomes", content: dataSource === "live" && store?.id ? <div className="mx-stack"><CostPerOrderCard key={`c-${store.id}`} /><LiveCourierQuality key={store.id} storeId={store.id} timeZone={timeZone} onOpenOrder={(id) => update({ orderId: id })} onOpenShipment={(id) => update({ shipmentId: id })} /><UnmatchedShipments key={`u-${store.id}`} storeId={store.id} timeZone={timeZone} onOpenShipment={(id) => update({ shipmentId: id })} /><LiveDelivery key={`d-${store.id}`} storeId={store.id} timeZone={timeZone} /></div> : delivery.data ? (delivery.data.board ? <DeliveryBoard board={delivery.data.board} link={link} /> : <DeliveryOutcomes d={delivery.data} timeZone={timeZone} link={link} />) : <EmptyState title="Loading…" /> },
+            { id: "delivery", label: "Delivery outcomes", content: dataSource === "live" && store?.id ? <div className="mx-stack"><CostPerOrderCard key={`c-${store.id}`} /><LiveCourierQuality key={store.id} storeId={store.id} timeZone={timeZone} onOpenOrder={(id) => update({ orderId: id })} onOpenShipment={(id) => update({ shipmentId: id })} /><UnmatchedShipments key={`u-${store.id}`} storeId={store.id} timeZone={timeZone} onOpenShipment={(id) => update({ shipmentId: id })} /><LiveLostStuck key={`ls-${store.id}`} storeId={store.id} timeZone={timeZone} onOpenOrder={(id) => update({ orderId: id })} /><LiveDelivery key={`d-${store.id}`} storeId={store.id} timeZone={timeZone} /></div> : delivery.data ? (delivery.data.board ? <DeliveryBoard board={delivery.data.board} link={link} /> : <DeliveryOutcomes d={delivery.data} timeZone={timeZone} link={link} />) : <EmptyState title="Loading…" /> },
           ]}
         />
       )}

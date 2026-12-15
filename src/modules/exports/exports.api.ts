@@ -16,6 +16,7 @@ const base = (storeId: string) => `/v1/stores/${storeId}/exports`;
 
 export const exportOrders = (storeId: string, f: OrderExportFilters, format: ExportFormat): Promise<ApiFile> => apiFile(`${base(storeId)}/orders?${qs({ ...f, format })}`);
 export const exportProducts = (storeId: string, f: ProductExportFilters, format: ExportFormat): Promise<ApiFile> => apiFile(`${base(storeId)}/products?${qs({ ...f, format })}`);
+export const exportLostStuck = (storeId: string, format: ExportFormat): Promise<ApiFile> => apiFile(`${base(storeId)}/lost-stuck?${qs({ format })}`);
 export const exportReportPdf = (storeId: string, reportId: string): Promise<ApiFile> => apiFile(`${base(storeId)}/reports/${encodeURIComponent(reportId)}`);
 
 /** Hands a file to the browser's download. */
