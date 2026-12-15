@@ -14,7 +14,7 @@ export type ChannelSpend = { amount: number | null; knownAmount: number; state: 
 export type AdsChannel = ProviderLabel & {
   connected: boolean;
   spend: ChannelSpend;
-  providerReported: { label: string; note: string; impressions: number | null; clicks: number | null; ctr: number | null; cpc: number | null; purchases: number | null; purchaseValue: number | null; roas: number | null };
+  providerReported: { label: string; note: string; impressions: number | null; clicks: number | null; ctr: number | null; cpc: number | null; purchases: number | null; purchaseValue: number | null; roas: number | null; /** Null on an older server, or when the platform has no data to split. */ roasDrivers?: RoasDrivers | null };
   shopify: { label: string; note: string; state: SpendState; orders: number | null; revenue: number | null; roas: number | null };
   dataQuality: {
     freshness: { state: "FRESH" | "STALE" | "NO_DATA"; latestSyncedAt: string | null; hoursSinceSync: number | null; staleAfterHours: number };
@@ -23,6 +23,13 @@ export type AdsChannel = ProviderLabel & {
     items: { provider?: string; code?: string; message?: string; status?: string; [key: string]: unknown }[];
   };
 };
+/** What moved a platform's ROAS since the previous period (backend AHM-306). sharePercent is signed and adds up to 100; a higher CPM counts against ROAS. */
+export type RoasDriverKey = "cpm" | "clickRate" | "clickToPurchase" | "orderValue";
+export type RoasDriver = { key: RoasDriverKey; current: number; previous: number; contribution: number; sharePercent: number };
+export type RoasDrivers =
+  | { status: "OK"; roas: { current: number; previous: number }; roasChange: number; drivers: RoasDriver[]; biggest: RoasDriverKey }
+  | { status: "NOTHING_TO_COMPARE"; reason: "NO_PREVIOUS_SPEND" | "NO_CURRENT_SPEND" | "NO_CHANGE" }
+  | { status: "NOT_AVAILABLE"; reason: "PURCHASES_NOT_REPORTED" | "NO_CLICKS" | "NO_PURCHASES" };
 export type AdsOverview = {
   contractVersion: string;
   range: { from: string; to: string; timezone: string };
