@@ -9,11 +9,15 @@ import { PricingSection } from "@/modules/landing/components/PricingSection";
 import { FAQSection } from "@/modules/landing/components/FAQSection";
 import { LandingFooter } from "@/modules/landing/components/LandingFooter";
 import { LandingAnalytics } from "@/modules/landing/components/LandingAnalytics";
-import { absoluteUrl, buildPublicMetadata, DEFAULT_DESCRIPTION, safeJsonLd } from "@/modules/marketing-site/seo";
+import { LandingMotion } from "@/modules/landing/components/LandingMotion";
+import { absoluteUrl, buildPublicMetadata, safeJsonLd } from "@/modules/marketing-site/seo";
+
+/* What the home page says, in one sentence. It matches the visible claims and the structured data below. */
+const LANDING_DESCRIPTION = "Metrico turns Shopify orders, costs and ad spend into one profit statement, with stock, campaign decisions and visitor journeys. Read-only reporting from Meta Ads, TikTok Ads and Google Ads (Beta); purchases sent to TikTok and Meta.";
 
 export const metadata: Metadata = buildPublicMetadata({
   title: "Metrico — Shopify Commerce & Advertising Intelligence",
-  description: DEFAULT_DESCRIPTION,
+  description: LANDING_DESCRIPTION,
   path: "/",
   keywords: [
     "Shopify advertising analytics",
@@ -32,20 +36,16 @@ const softwareApplicationSchema = {
   url: absoluteUrl("/"),
   applicationCategory: "BusinessApplication",
   operatingSystem: "Web",
-  description: DEFAULT_DESCRIPTION,
+  description: LANDING_DESCRIPTION,
   featureList: [
-    "Shopify commerce, product, and inventory analysis",
-    "TikTok Ads reporting with authorized advertisers",
-    "Campaign and supported creative analysis",
-    "Product-to-ad performance review",
-    "Inventory-aware promotion review where supported",
-    "Metrico Pixel storefront behavior analysis",
-    "Automatic sales-change, availability, refund and discount analysis",
-    "Basket associations and weekly business briefs",
-    "Eligible TikTok Purchase events through the Events API after setup and consent",
+    "Money statement from Shopify orders, costs and ad spend, with the source of each line",
+    "Stock, days of cover and restock review",
+    "Read-only reporting from Meta Ads, TikTok Ads and Google Ads (Beta)",
+    "Campaign-level ad decisions and suggestions",
+    "Metrico Pixel visitor journeys, funnels and first-party attribution",
+    "Purchases sent to TikTok and Meta after setup and consent",
     "Merchant-controlled recommendations",
-    "Read-only MCP advisor access",
-    "Shopify product-readiness checks and identifiable AI referral reporting",
+    "Read-only AI assistant access",
   ],
   offers: [
     { "@type": "Offer", name: "Essentials", price: STRIDE_PRICING.essentials.slice(1), priceCurrency: "USD", url: absoluteUrl("/pricing") },
@@ -58,23 +58,24 @@ const organizationSchema = {
   "@type": "Organization",
   name: "Metrico",
   url: absoluteUrl("/"),
-  description: DEFAULT_DESCRIPTION,
+  description: LANDING_DESCRIPTION,
 };
 
 export default function HomePage() {
   return (
-    <main className="public-site w-full max-w-full overflow-x-hidden bg-[#f7f7f5] text-[#111216]">
+    <main className="lp-dark">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(softwareApplicationSchema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(organizationSchema) }} />
       <LandingAnalytics />
-      <LandingNav />
+      <LandingMotion />
+      <LandingNav tone="dark" />
       <LandingHero />
       <IntegrationsSection />
       <ValueProps />
       <HowItWorks />
-      <PricingSection />
+      <PricingSection tone="dark" />
       <FAQSection />
-      <LandingFooter />
+      <LandingFooter tone="dark" />
     </main>
   );
 }

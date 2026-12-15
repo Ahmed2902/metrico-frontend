@@ -26,8 +26,9 @@ test("pricing stays aligned and the comparison fits the viewport", async ({ page
   await page.goto("/pricing");
   const cards = page.locator(".metrico-plan");
   await expect(cards).toHaveCount(2);
-  await expect(cards.nth(0)).toHaveCSS("background-color", "rgb(255, 255, 255)");
-  await expect(cards.nth(1)).toHaveCSS("background-color", "rgb(25, 25, 25)");
+  // Dark page: both plan cards sit on dark surfaces, and Pro is the raised one.
+  await expect(cards.nth(0)).toHaveCSS("background-color", "rgb(14, 15, 17)");
+  await expect(cards.nth(1)).toHaveCSS("background-color", "rgb(20, 21, 23)");
   const table = page.getByRole("table", { name: "Metrico Essentials and Pro feature comparison" });
   await expect(table.getByRole("columnheader", { name: "Essentials", exact: true })).toBeVisible();
   await expect(table.getByRole("columnheader", { name: "Pro", exact: true })).toBeVisible();
@@ -45,58 +46,77 @@ test("landing leads with the merchant decision promise", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Know what's working. Know what to do next.", exact: true })).toBeVisible();
   const hero = page.locator("#top");
-  await expect(hero.getByText(/Connect TikTok Ads for campaign reporting/)).toBeVisible();
-  await expect(page.locator("#outcomes").getByText(/AI product discovery/)).toBeVisible();
+  await expect(hero.getByText(/one honest profit statement/)).toBeVisible();
+  await expect(hero.getByRole("link", { name: "Install on Shopify", exact: true })).toBeVisible();
+  await expect(hero.getByRole("link", { name: "View demo", exact: true })).toHaveAttribute("href", "/demo");
   await expect(page.getByRole("link", { name: /install on shopify/i }).first()).toBeVisible();
-  await expect(page.getByText(/recommendations stay under merchant control/i)).toBeVisible();
+  await expect(page.locator("#how-it-works").getByText(/stays under your control/i)).toBeVisible();
   await expect(page.getByText(/historical decision intelligence/i)).toHaveCount(0);
   await expect(page.getByText(/confidence score/i)).toHaveCount(0);
 });
 
-test("landing uses the approved public palette and supported integrations", async ({ page }) => {
+test("landing is a dark page and names only the supported integrations", async ({ page }) => {
   await page.goto("/");
   const main = page.locator("main").first();
-  await expect(main).toHaveCSS("background-color", "rgb(247, 247, 245)");
-  await expect(page.getByText("Shopify", { exact: true }).filter({ visible: true }).first()).toBeVisible();
-  await expect(page.locator("#integrations").getByText("Meta Ads", { exact: true })).toHaveCount(0);
-  await expect(page.getByText("TikTok Ads", { exact: true }).filter({ visible: true }).first()).toBeVisible();
-  await expect(page.locator("#integrations").getByText("Google Ads", { exact: true })).toHaveCount(0);
+  await expect(main).toHaveCSS("background-color", "rgb(8, 9, 10)");
+  const strip = page.locator("#integrations");
+  for (const name of ["Shopify", "Meta Ads", "TikTok Ads", "Google Ads (Beta)"]) await expect(strip.getByText(name, { exact: true })).toBeVisible();
+  await expect(strip).toContainText("Purchases sent to TikTok and Meta");
+  await expect(strip.getByText("Google Ads", { exact: true })).toHaveCount(0);
+});
+
+test("landing claims only what is real: no couriers, gateways or cohorts in headlines, no invented proof, samples are labelled", async ({ page }) => {
+  await page.goto("/");
+  const headings = (await page.getByRole("heading").allTextContents()).join(" | ");
+  expect(headings).not.toMatch(/bosta|courier|paymob|kashier|gateway|cohort/i);
+  const featureText = await page.locator("#outcomes").innerText();
+  expect(featureText).not.toMatch(/bosta|paymob|kashier|cohort/i);
+  const body = await page.locator("main").innerText();
+  expect(body).not.toMatch(/trusted by|testimonial|★|rated \d|\d+\s*\+?\s*(merchants|brands|stores) (use|trust)/i);
+  // Purchase sharing is TikTok and Meta only, never Google.
+  expect(body).not.toMatch(/purchases? (are |is )?sent to[^.]*google/i);
+  // Couriers and gateways appear once, in the FAQ, marked Beta and Unverified.
+  const faq = page.locator("#faq");
+  await expect(faq.getByText(/Bosta courier and the Paymob and Kashier payment gateways are in Beta/)).toHaveCount(1);
+  await expect(faq).toContainText("Unverified");
+  // Every drawn product panel says Sample data.
+  const panels = page.locator("figure[aria-label$='shown with sample data']");
+  expect(await panels.count()).toBeGreaterThanOrEqual(5);
+  for (const panel of await panels.all()) await expect(panel).toContainText("Sample data");
 });
 
 test("merchant questions are concrete and easy to scan", async ({ page }) => {
   await page.goto("/");
   const section = page.locator("#outcomes");
-  await expect(section.getByRole("heading", { name: "Keep your spend in step with your stock.", exact: true })).toBeVisible();
-  await expect(section.getByRole("heading", { name: "See what your ads leave behind.", exact: true })).toBeVisible();
-  await expect(section.getByRole("heading", { name: "Check your catalog. Understand identifiable AI traffic.", exact: true })).toBeVisible();
+  await expect(section.getByRole("heading", { name: "Every cost in one honest profit.", exact: true })).toBeVisible();
+  await expect(section.getByRole("heading", { name: "Stop paying to advertise what you cannot ship.", exact: true })).toBeVisible();
+  await expect(section.getByRole("heading", { name: "Know which campaigns deserve more, and which do not.", exact: true })).toBeVisible();
+  await expect(section.getByRole("heading", { name: "See where visitors leave, and on which device.", exact: true })).toBeVisible();
   for (const link of await section.getByRole("link").all()) {
     const response = await page.request.get((await link.getAttribute("href"))!);
     expect(response.ok()).toBe(true);
   }
 });
 
-test("interactive product demo is the hero proof surface", async ({ page }) => {
+test("the hero shows a Money statement with sample data, and the interactive demo lives on /demo", async ({ page }) => {
   await page.goto("/");
+  const shot = page.locator("#product");
+  await expect(shot).toBeVisible();
+  await expect(shot.getByText("Sample data", { exact: true }).first()).toBeVisible();
+  const table = shot.getByRole("table", { name: "Money statement, sample data" });
+  await expect(table.getByRole("row", { name: /Net revenue/ })).toContainText("$182,430");
+  await expect(table.getByRole("row", { name: /Contribution after ads/ })).toContainText("$38,900");
+  await page.goto("/demo");
   const demo = page.locator('[data-track-view="product_walkthrough_view"]');
-  await expect(demo).toBeVisible();
-  await expect(demo.getByText("Illustrative Shopify store", { exact: true })).toBeVisible();
   await expect(demo.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
-  await expect(demo.getByText("Performance trend", { exact: true })).toBeVisible();
-
+  await expect(demo.getByText("Illustrative Shopify store", { exact: true })).toBeVisible();
   await demo.getByRole("tab", { name: "Advertising" }).click();
   await expect(demo.getByRole("heading", { name: "Understand delivery before changing budget.", exact: true })).toBeVisible();
-  await expect(demo.getByText("Prospecting · Broad", { exact: true })).toBeVisible();
-
   await demo.getByRole("tab", { name: "Products" }).click();
-  await expect(demo.getByRole("heading", { name: "Connect demand, margin, inventory, and paid exposure.", exact: true })).toBeVisible();
   await expect(demo.getByText("Classic Trouser", { exact: true })).toBeVisible();
-
   await demo.getByRole("tab", { name: "Storefront" }).click();
-  await expect(demo.getByRole("heading", { name: "See where the buying journey actually leaks.", exact: true })).toBeVisible();
   await expect(demo.getByText("Observed funnel", { exact: true })).toBeVisible();
   await expect(page.locator('[data-track-view="product_walkthrough_view"]')).toHaveCount(1);
-  await expect(page.locator("[data-stack-card]")).toHaveCount(0);
-  await expect(page.getByText("Metrico workspace", { exact: true })).toHaveCount(0);
 });
 
 test("public demo route renders the interactive workspace", async ({ page }) => {
@@ -136,8 +156,8 @@ test("Shopify onboarding order is explicit", async ({ page }) => {
   await expect(section.getByRole("heading", { name: "Find your next move", exact: true })).toBeVisible();
 });
 
-test("reference-led landing surfaces load their marks and fit narrow screens", async ({ page }) => {
-  for (const width of [1440, 390]) {
+test("landing logos load, nothing scrolls sideways, and the page works at 1440 and 375", async ({ page }) => {
+  for (const width of [1440, 375]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
     if (process.env.CI) {
@@ -145,17 +165,38 @@ test("reference-led landing surfaces load their marks and fit narrow screens", a
       await page.screenshot({ path: `${prefix}-landing-header.png` });
       await page.locator("#outcomes").screenshot({ path: `${prefix}-landing-features.png` });
     }
-    const strip = page.locator("#integrations");
-    await expect(strip).toHaveCSS("background-color", "rgb(25, 25, 25)");
-    const marks = strip.locator("img");
-    await expect(marks).toHaveCount(3);
+    const marks = page.locator("#integrations img");
+    await expect(marks).toHaveCount(4);
     for (const mark of await marks.all()) {
       await expect.poll(() => mark.evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth > 0)).toBe(true);
     }
-    await expect(page.locator(".metrico-footer-wordmark")).toHaveText("metrico");
-    await expect(page.locator(".metrico-footer-wordmark")).toHaveCSS("text-align", "center");
+    await expect(page.locator(".lp-footer")).toBeVisible();
+    await expect(page.locator("#cta").getByRole("link", { name: "Install on Shopify", exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   }
+});
+
+test("landing keeps its anchors, JSON-LD and tracked install links, and the JSON-LD matches what the page says", async ({ page }) => {
+  await page.goto("/");
+  for (const id of ["product", "pricing", "integrations", "outcomes", "how-it-works", "faq", "cta"]) await expect(page.locator(`#${id}`)).toHaveCount(1);
+  const schemas = (await page.locator('script[type="application/ld+json"]').allTextContents()).map((t) => JSON.parse(t));
+  const software = schemas.find((x) => x["@type"] === "SoftwareApplication");
+  const features = (software.featureList as string[]).join(" | ");
+  expect(features).toMatch(/Meta Ads, TikTok Ads and Google Ads \(Beta\)/);
+  expect(features).toMatch(/Purchases sent to TikTok and Meta/);
+  expect(features).not.toMatch(/bosta|paymob|kashier|cohort|google[^|]*purchase/i);
+  expect(schemas.find((x) => x["@type"] === "Organization")).toBeDefined();
+});
+
+test("keyboard focus is visible on the dark landing, and reduced motion shows everything", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.locator("#faq")).toBeVisible();
+  for (const el of await page.locator("[data-reveal]").all()) await expect(el).toHaveCSS("opacity", "1");
+  const install = page.locator("#top").getByRole("link", { name: "Install on Shopify", exact: true });
+  await install.focus();
+  expect(await install.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe("none");
+  expect(await install.evaluate((el) => parseFloat(getComputedStyle(el).outlineWidth))).toBeGreaterThanOrEqual(2);
 });
 
 test("commercial and install paths keep canonical launch plans", async ({ page }) => {

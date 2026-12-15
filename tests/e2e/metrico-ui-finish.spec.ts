@@ -39,7 +39,7 @@ test("keyboard users can skip the workspace chrome", async ({ page }) => {
 });
 
 test("public demo tabs have a single tab stop and support arrows, Home and End", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/demo");
   const demo = page.locator("#product");
   const overview = demo.getByRole("tab", { name: "Overview" });
   await overview.focus();

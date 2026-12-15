@@ -26,14 +26,14 @@ const comparisonRows = [
   ["Cross-channel findings", "—", "Included"],
 ] as const;
 
-export function PricingSection({ standalone = false }: { standalone?: boolean } = {}) {
+export function PricingSection({ standalone = false, tone = "light" }: { standalone?: boolean; tone?: "light" | "dark" } = {}) {
   const Heading = standalone ? "h1" : "h2";
   return (
-    <section id="pricing" className="metrico-pricing" data-track-view="pricing_view">
+    <section id="pricing" className={`metrico-pricing${tone === "dark" ? " metrico-pricing-dark" : ""}`} data-track-view="pricing_view">
       <div className="metrico-pricing-container">
         <header className="metrico-pricing-heading">
           <Heading>Two plans. Same product philosophy.</Heading>
-          <p>Choose store reporting or add TikTok advertising intelligence. Shopify handles app billing.</p>
+          <p>Start with store reporting, or add ad-level depth with Pro. Shopify handles app billing.</p>
           <span className="metrico-pricing-trial">Eligible stores get a {STRIDE_PRICING.trialDays}-day trial of their selected plan, confirmed by Shopify.</span>
           {!standalone ? <Link href="/pricing">See the full pricing page <span aria-hidden="true">↗</span></Link> : null}
         </header>
