@@ -52,11 +52,19 @@ export type Finding = {
   linkLabel: string;
 };
 
+/** The Home numbers in the shared metric shape. Keys the screen does not get (no courier, an older server) are simply absent. */
+export type HomeMetrics = Partial<Record<"netRevenue" | "grossSales" | "refunds" | "cogs" | "shippingCost" | "paymentFees" | "adSpend" | "contributionAfterAds" | "netProfit" | "profitPerOrder" | "roasOnDelivered" | "orders" | "aov" | "blendedRoas" | "codCollected" | "deliveredShare" | "courierFees", import("@/shared/design-system/kit").Metric>>;
+/** Sales by channel for the Home donut: orders per source from the first-party attribution, with the orders that have no touch kept apart as Not attributed. */
+export type HomeChannels = { items: { key: string; label: string; orders: number; share: number | null }[]; notAttributed: number };
 export type HomeData = {
   kpis: { revenue: Num; orders: Num; adSpend: Num; netProfit: Num; /** Profit after variable costs and ads, before fixed costs. */ contribution: Num; roas: Num };
   /** Delivery KPIs: Connect a courier to see this without a courier; Courier-confirmed counts with Bosta. */
   delivery: { delivered: Num; refused: Num; deliveryRate: Num };
   daily: DailyPoint[];
+  /** Shared metric shape for the new Home. Absent where the server does not send it yet: Home then shows today's numbers. */
+  metrics?: HomeMetrics;
+  /** Sales by channel (donut). */
+  channels?: HomeChannels;
   topFindings: Finding[];
   /* Real-data extras. The demo store leaves them out. */
   /** Store currency; the demo store is in EGP. */ currency?: string;

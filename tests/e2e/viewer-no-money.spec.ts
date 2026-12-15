@@ -47,19 +47,23 @@ test("Products: ad spend, performance and stock value are not available; the sto
 
 test("Home shows counts but its revenue, ad spend and profit read Not available for your role", async ({ page }) => {
   await asViewer(page, "/app", {}, false);
-  for (const label of ["Sales", "Ad spend", "Profit (contribution after ads)"]) {
-    const tile = page.locator(".mx-kpi", { hasText: label }).first();
+  for (const label of ["Net sales", "Ad spend", "MER", "Average order value"]) {
+    const tile = page.locator(".mx-metric", { hasText: label }).first();
     await expect(tile).toBeVisible();
     await expect(tile).toContainText("Not available for your role");
     await expect(tile).not.toContainText(/EGP \d/);
   }
-  await expect(page.locator(".mx-kpi", { hasText: "Orders" }).first()).not.toContainText("Not available");
+  // The hero numbers are money too: one plain state, no chart and no breakdown.
+  await expect(page.getByTestId("home-hero").getByRole("tab").first()).toContainText("Not available for your role");
+  await expect(page.getByTestId("home-hero")).not.toContainText(/EGP \d/);
+  await expect(page.getByTestId("hero-breakdown")).toHaveCount(0);
+  await expect(page.locator(".mx-metric", { hasText: "Orders" }).first()).not.toContainText("Not available");
 });
 
 test("an owner is unaffected: the same screens show their numbers", async ({ page }) => {
   await setupApproved(page, {});
   await page.goto("/app");
-  const tile = page.locator(".mx-kpi", { hasText: "Sales" }).first();
+  const tile = page.locator(".mx-metric", { hasText: "Net sales" }).first();
   await expect(tile).toContainText(/EGP \d/);
   await expect(page.getByTestId("restricted-state")).toHaveCount(0);
 });

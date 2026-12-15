@@ -230,6 +230,8 @@ export type PeriodPair<T extends object> = {
 };
 
 export type OverviewAnalytics = {
+  /** Home numbers in the shared metric shape (backend AHM-315): revenue, orders, aov, units, refunds, adSpend, blendedRoas, contributionAfterAds. Absent on an older server. */
+  metrics?: Record<string, import("@/shared/design-system/kit").Metric>;
   window: AnalyticsWindow;
   currency: string;
   methodology: {

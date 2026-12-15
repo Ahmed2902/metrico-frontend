@@ -1,12 +1,14 @@
 "use client";
 
 import { useId, type ReactNode } from "react";
+import { RestrictedValue } from "../Restricted";
 import { ConnectCourierPrompt, UnknownValue } from "../ValueStates";
+import { moneyAllowed } from "@/shared/lib/money-access";
 import { ChangeChip } from "./ChangeChip";
 import { isUnknown, type Formatter, type Metric } from "./metric";
 import { useUrlChoice } from "./useUrlChoice";
 
-export type HeroItem = { id: string; label: string; metric: Metric; format: Formatter; /** Only exists with a courier. Without one the slot and its panel say so instead of disappearing. */ courierOnly?: boolean };
+export type HeroItem = { id: string; label: string; metric: Metric; format: Formatter; /** Only exists with a courier. Without one the slot and its panel say so instead of disappearing. */ courierOnly?: boolean; /** A money number: roles that may not see money get one plain state, with no change and no chart. */ money?: boolean };
 
 /* Three to five big numbers in a row. Choosing one shows its chart and breakdown underneath (`children`). The choice stays in the URL.
    An unknown number reads "Unknown" in its slot, never 0, and a missing previous period shows no change. */
@@ -31,7 +33,7 @@ export function HeroTabStrip({ items: all, param = "metric", ariaLabel, courierC
         {items.map((item, index) => (
           <button key={item.id} id={`${base}-tab-${item.id}`} type="button" role="tab" className="mx-hero-tab" aria-selected={item.id === active.id} aria-controls={`${base}-panel`} tabIndex={item.id === active.id ? 0 : -1} onClick={() => setActive(item.id)} onKeyDown={(event) => onKey(event, index)}>
             <span className="mx-hero-label">{item.label}</span>
-            {item.courierOnly && !courierConnected ? <span className="mx-hero-value mx-hero-courier" data-value-state="connect-courier">Connect a courier to see this</span> : (
+            {item.money && !moneyAllowed() ? <span className="mx-hero-value" data-restricted="true"><RestrictedValue /></span> : item.courierOnly && !courierConnected ? <span className="mx-hero-value mx-hero-courier" data-value-state="connect-courier">Connect a courier to see this</span> : (
               <>
                 <span className="mx-hero-value">{isUnknown(item.metric) ? <UnknownValue /> : item.format(item.metric.value as number)}</span>
                 {isUnknown(item.metric) ? null : <ChangeChip metric={item.metric} format={item.format} />}
@@ -40,7 +42,7 @@ export function HeroTabStrip({ items: all, param = "metric", ariaLabel, courierC
           </button>
         ))}
       </div>
-      <div id={`${base}-panel`} role="tabpanel" aria-labelledby={`${base}-tab-${active.id}`} className="mx-hero-panel">{active.courierOnly && !courierConnected ? <p style={{ margin: 0 }}><ConnectCourierPrompt /></p> : children(active)}</div>
+      <div id={`${base}-panel`} role="tabpanel" aria-labelledby={`${base}-tab-${active.id}`} className="mx-hero-panel">{active.money && !moneyAllowed() ? <p className="mx-note" style={{ margin: 0 }}><RestrictedValue /></p> : active.courierOnly && !courierConnected ? <p style={{ margin: 0 }}><ConnectCourierPrompt /></p> : children(active)}</div>
     </div>
   );
 }

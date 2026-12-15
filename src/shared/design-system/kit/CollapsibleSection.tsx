@@ -6,15 +6,15 @@ const KEY = (id: string) => `metrico:section:${id}`;
 
 /* A page section that can be collapsed. The lower sections (from the fourth on) start collapsed on a phone, and any section can be collapsed on a desktop.
    The choice is remembered per section, so a merchant who opens one finds it open next time. */
-export function CollapsibleSection({ id, title, index, children }: { id: string; title: string; /** Position on the page, from 0. Sections after the third start collapsed on a phone. */ index: number; children: ReactNode }) {
-  const [open, setOpen] = useState(true);
+export function CollapsibleSection({ id, title, index, defaultOpen, children }: { id: string; title: string; /** Position on the page, from 0. Sections after the third start collapsed on a phone. */ index: number; /** Overrides where the section starts when nothing is remembered: false for a section that always starts collapsed. */ defaultOpen?: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(defaultOpen ?? true);
   const body = useId();
   useEffect(() => {
     let saved: string | null = null;
     try { saved = window.localStorage.getItem(KEY(id)); } catch { /* storage blocked: use the default */ }
     if (saved === "open" || saved === "closed") { setOpen(saved === "open"); return; }
-    setOpen(!(index >= 3 && window.matchMedia("(max-width: 640px)").matches));
-  }, [id, index]);
+    setOpen(defaultOpen ?? !(index >= 3 && window.matchMedia("(max-width: 640px)").matches));
+  }, [id, index, defaultOpen]);
   const toggle = () => {
     const next = !open;
     setOpen(next);

@@ -4,6 +4,7 @@ import { buildAdvisor } from "./advisor";
 import { buildCustomers } from "./customers";
 import { buildSetupChecklist } from "./setup";
 import { buildMcpSample } from "./mcp-sample";
+import { demoHomeChannels, demoHomeMetrics } from "./home-metrics";
 import { buildSessionDetail, buildSessions, buildTracking } from "./tracking";
 import { buildDataQuality, buildLibrary, buildSavedViews, buildSchedules } from "./reports";
 import { buildDelivery, buildOrderDetail, buildOrderList } from "./orders";
@@ -79,6 +80,8 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
         },
         delivery: (({ delivered, refused, deliveryRate }) => ({ delivered, refused, deliveryRate }))(deliveryStates(w, range)),
         daily,
+        metrics: demoHomeMetrics(w, range),
+        channels: demoHomeChannels(w, range),
         topFindings: findings.slice(0, 4),
       };
       return delay(wrap(range, data));

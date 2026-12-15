@@ -22,6 +22,8 @@ export type MetricCardProps = {
   /** The card is about money: roles that may not see money get one plain state and nothing else. */
   money?: boolean;
   href?: string;
+  /** False when the comparison is switched off: no change chip, no previous value. Default true. */
+  comparison?: boolean;
   /** Larger value and sparkline, for the hero row. */
   size?: "default" | "hero";
 };
@@ -29,7 +31,7 @@ export type MetricCardProps = {
 /* KPI card, compact: label, value, state badge, the change chip coloured by goodWhen and a sparkline. The secondary detail (the previous value, the share, the source
    marks) is not extra text on the card: it appears on hover or keyboard focus, and is always there for assistive technology.
    An unknown value reads "Unknown" with the reason, never 0. Nothing is calculated here: it all comes from the metric. */
-export function MetricCard({ label, metric, format, shareLabel, unknownReason, courierOnly = false, courierConnected = true, money = false, href, size = "default" }: MetricCardProps) {
+export function MetricCard({ label, metric, format, shareLabel, unknownReason, courierOnly = false, courierConnected = true, money = false, href, comparison = true, size = "default" }: MetricCardProps) {
   if (money && !moneyAllowed()) {
     return <div className="mx-metric" data-restricted="true"><span className="mx-metric-label">{label}</span><strong className="mx-metric-value"><RestrictedValue /></strong></div>;
   }
@@ -37,7 +39,7 @@ export function MetricCard({ label, metric, format, shareLabel, unknownReason, c
   const unknown = isUnknown(metric);
   const stateKey = metric.state === "MEASURED" || metric.state === "UNKNOWN" ? null : metric.state;
   const points = metric.series ? knownPoints(metric.series.current) : [];
-  const hasMore = !needsCourier && !unknown && (metric.previous !== null || metric.share !== null || metric.sources.length > 0);
+  const hasMore = !needsCourier && !unknown && ((comparison && metric.previous !== null) || metric.share !== null || metric.sources.length > 0);
   const body = (
     <>
       <span className="mx-metric-head">
@@ -56,11 +58,11 @@ export function MetricCard({ label, metric, format, shareLabel, unknownReason, c
       ) : (
         <>
           <strong className="mx-metric-value">{format(metric.value as number)}</strong>
-          <ChangeChip metric={metric} format={format} showEmpty />
+          {comparison ? <ChangeChip metric={metric} format={format} showEmpty /> : null}
           {points.length > 1 ? <span className="mx-metric-spark"><Sparkline values={points} height={size === "hero" ? 36 : 24} /></span> : null}
           {hasMore ? (
             <span className="mx-metric-more">
-              {metric.previous !== null ? <span>Previous {format(metric.previous)}</span> : null}
+              {comparison && metric.previous !== null ? <span>Previous {format(metric.previous)}</span> : null}
               {metric.share !== null ? <span data-testid="metric-share">{`${Number(metric.share.toFixed(1))}%`}{shareLabel ? ` of ${shareLabel}` : ""}</span> : null}
             </span>
           ) : null}
