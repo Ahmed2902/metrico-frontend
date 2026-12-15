@@ -15,12 +15,12 @@ export default function DemoPage() {
   return (
     <main className="lp-dark min-h-screen">
       <LandingNav />
-      <section className="px-5 pb-28 pt-20 sm:px-6 md:pb-36 md:pt-28">
-        <div className="mx-auto max-w-[1380px]">
+      <section className="px-6 py-12 sm:py-24">
+        <div className="mx-auto max-w-7xl">
           <div className="grid gap-8 lg:grid-cols-[1.05fr_.95fr] lg:items-end lg:gap-16">
             <div>
               <p className="text-sm font-semibold text-[var(--lp-accent)]">Interactive demo</p>
-              <h1 className="mt-5 max-w-4xl text-5xl font-semibold leading-[0.96] tracking-[-0.06em] sm:text-6xl md:text-7xl">Explore Metrico before you install.</h1>
+              <h1 className="mt-5 max-w-4xl text-5xl font-medium leading-[1.2] tracking-[-0.05em] md:text-[3.5rem]">Explore Metrico before you install.</h1>
             </div>
             <div className="max-w-xl lg:justify-self-end">
               <p className="text-lg leading-8 text-[var(--lp-text-2)]">Click through an illustrative merchant workspace. Review the overview, recommendations, advertising, products, and storefront journey without connecting a real store.</p>

@@ -18,9 +18,9 @@ const releases = [
 
 export default function ChangelogPage() {
   return <main className="lp-dark min-h-screen"><LandingNav />
-    <section className="mx-auto max-w-[980px] px-5 py-16 sm:px-6 md:py-24">
+    <section className="mx-auto max-w-[980px] px-6 py-12 sm:py-24">
       <p className="text-sm font-semibold text-[var(--lp-accent)]">Changelog</p>
-      <h1 className="mt-6 text-5xl leading-[0.98] tracking-[-0.055em] sm:text-6xl md:text-7xl">What Metrico is shipping.</h1>
+      <h1 className="mt-6 text-5xl font-medium leading-[1.2] tracking-[-0.05em] md:text-[3.5rem]">What Metrico is shipping.</h1>
       <p className="mt-7 max-w-3xl text-lg leading-8 text-[var(--lp-text-2)]">Product updates for Shopify merchants. Provider availability can still depend on the integrations enabled for the deployment and the accounts you authorize.</p>
       <div className="mt-16">
         {releases.map((release) => <article key={release.title} className="grid gap-5 border-t border-[var(--lp-line)] py-9 md:grid-cols-[180px_1fr] md:py-10">

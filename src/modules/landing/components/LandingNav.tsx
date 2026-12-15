@@ -18,6 +18,15 @@ const links = [
 /* The public site's navigation: dark, translucent, with a hairline under it. Shared by the home page and every public page. */
 export function LandingNav() {
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  // At the top the header is clear; after a few pixels of scroll it gets a translucent fill and a blur.
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     const handleResize = () => { if (window.innerWidth > 1024) setOpen(false); };
@@ -31,7 +40,7 @@ export function LandingNav() {
   }, []);
 
   return (
-    <header className="lp-nav">
+    <header className="lp-nav" data-scrolled={scrolled || open || undefined}>
       <nav className="lp-nav-inner" aria-label="Primary navigation">
         <div className="lp-nav-brand"><Brand href="/" compact tone="light" /></div>
         <div className="lp-nav-links">

@@ -21,18 +21,18 @@ export function ResourceDetailPage({ page, path, parentLabel, parentHref }: { pa
   return <main className="lp-dark min-h-screen">
     <LandingNav />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(schema) }} />
-    <section className="mx-auto max-w-[1080px] px-5 pb-14 pt-16 sm:px-6 md:pb-20 md:pt-24">
+    <section className="mx-auto max-w-[1080px] px-6 pb-14 pt-16 md:pb-20 md:pt-24">
       <nav aria-label="Breadcrumb" className="mb-9 text-sm text-[var(--lp-text-3)]"><Link className="hover:text-[var(--lp-text)]" href={parentHref}>{parentLabel}</Link><span aria-hidden="true"> / </span><span className="text-[var(--lp-text-2)]">{page.eyebrow}</span></nav>
       <p className="text-sm font-semibold text-[var(--lp-accent)]">{page.eyebrow}</p>
-      <h1 className="mt-6 max-w-5xl text-5xl leading-[0.98] tracking-[-0.055em] sm:text-6xl md:text-7xl">{page.title}</h1>
+      <h1 className="mt-6 max-w-5xl text-5xl font-medium leading-[1.2] tracking-[-0.05em] md:text-[3.5rem]">{page.title}</h1>
       <p className="mt-7 max-w-3xl text-lg leading-8 text-[var(--lp-text-2)] md:text-xl md:leading-9">{page.summary}</p>
     </section>
 
-    <section className="border-y border-[var(--lp-line)] bg-[var(--lp-surface)]"><div className="mx-auto max-w-[1080px] px-5 sm:px-6">
+    <section className="border-y border-[var(--lp-line)] bg-[var(--lp-surface)]"><div className="mx-auto max-w-[1080px] px-6">
       {page.points.map((point, index) => <article key={point.title} className="grid gap-4 border-b border-[var(--lp-line)] py-8 last:border-b-0 md:grid-cols-[64px_.8fr_1.2fr] md:gap-8 md:py-10"><span className="text-sm font-semibold text-[var(--lp-text-3)]">0{index + 1}</span><h2 className="text-2xl tracking-[-0.03em]">{point.title}</h2><p className="text-base leading-7 text-[var(--lp-text-2)]">{point.body}</p></article>)}
     </div></section>
 
-    <section className="mx-auto max-w-[920px] px-5 py-16 sm:px-6 md:py-24">
+    <section className="mx-auto max-w-[920px] px-6 py-12 sm:py-24">
       <div className="space-y-14">
         {page.sections.map((section, index) => <section key={section.title} className="scroll-mt-24 border-t border-[var(--lp-line)] pt-10 first:border-0 first:pt-0">
           <div className="grid gap-5 md:grid-cols-[56px_1fr]"><span className="font-mono text-xs text-[var(--lp-text-3)]">{String(index + 1).padStart(2, "0")}</span><div className="min-w-0"><h2 className="text-3xl tracking-[-0.04em]">{section.title}</h2><p className="mt-4 max-w-3xl leading-8 text-[var(--lp-text-2)]">{section.intro}</p>
@@ -40,7 +40,7 @@ export function ResourceDetailPage({ page, path, parentLabel, parentHref }: { pa
           </div></div>
         </section>)}
       </div>
-      <aside className="mt-20 rounded-[20px] bg-[var(--lp-raised)] p-7 text-white md:p-9"><p className="text-sm font-semibold text-[var(--lp-accent)]">Use it on your store</p><h2 className="mt-4 text-3xl tracking-[-0.04em]">Turn the framework into a Metrico review.</h2><p className="mt-4 max-w-2xl leading-7 text-[var(--lp-text-2)]">Templates and checklists structure the question. Metrico connects the Shopify and supported paid-media context needed to review it for your store.</p><div className="mt-7 flex flex-wrap gap-3"><Link href={SHOPIFY_INSTALL_URL} className="rounded-lg bg-[var(--lp-surface)] px-6 py-3 text-sm font-semibold !text-[var(--lp-text)]">Install on Shopify</Link><Link href="/pricing" className="rounded-lg border border-[var(--lp-line-strong)] px-6 py-3 text-sm font-semibold !text-white">See pricing</Link></div></aside>
+      <aside className="mt-20 rounded-[20px] bg-[var(--lp-raised)] p-7 text-white md:p-9"><p className="text-sm font-semibold text-[var(--lp-accent)]">Use it on your store</p><h2 className="mt-4 text-3xl tracking-[-0.04em]">Turn the framework into a Metrico review.</h2><p className="mt-4 max-w-2xl leading-7 text-[var(--lp-text-2)]">Templates and checklists structure the question. Metrico connects the Shopify and supported paid-media context needed to review it for your store.</p><div className="mt-7 flex flex-wrap gap-3"><Link href={SHOPIFY_INSTALL_URL} className="rounded-lg bg-[var(--lp-surface)] px-6 py-3 text-sm font-semibold !text-[var(--lp-text)]">Install on Shopify</Link><Link href="/pricing" className="lp-btn lp-btn-secondary">See pricing</Link></div></aside>
     </section>
     <LandingFooter />
   </main>;

@@ -13,9 +13,9 @@ export const metadata = buildPublicMetadata({
 
 export default function ToolsPage() {
   return <main className="lp-dark min-h-screen"><LandingNav />
-    <section className="mx-auto max-w-[1180px] px-5 py-16 sm:px-6 md:py-24 lg:px-8">
+    <section className="mx-auto max-w-7xl px-6 py-12 sm:py-24">
       <p className="text-sm font-semibold text-[var(--lp-accent)]">Free tools</p>
-      <h1 className="mt-6 max-w-5xl text-5xl leading-[0.98] tracking-[-0.055em] sm:text-6xl md:text-7xl">Useful formulas for Shopify and paid-media decisions.</h1>
+      <h1 className="mt-6 max-w-5xl text-5xl font-medium leading-[1.2] tracking-[-0.05em] md:text-[3.5rem]">Useful formulas for Shopify and paid-media decisions.</h1>
       <p className="mt-7 max-w-3xl text-lg leading-8 text-[var(--lp-text-2)] md:text-xl md:leading-9">Calculate common metrics directly, understand what each number can and cannot tell you, then use Metrico when you want the same questions answered against connected store and advertising data.</p>
       <div className="mt-14 border-t border-[var(--lp-line)]">
         {calculators.map((calculator, index) => <Link key={calculator.slug} href={`/tools/${calculator.slug}`} className="group grid gap-4 border-b border-[var(--lp-line)] py-8 md:grid-cols-[64px_1fr_1fr_auto] md:items-start md:gap-8 md:py-10">

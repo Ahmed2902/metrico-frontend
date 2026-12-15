@@ -31,19 +31,19 @@ export function PublicMarketingPage({ page, path, parentLabel = "Metrico", paren
     <main className="lp-dark min-h-screen">
       <LandingNav />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(schema) }} />
-      <section className="mx-auto max-w-[1240px] px-5 pb-20 pt-14 sm:px-6 md:pb-24 md:pt-20 lg:px-8">
+      <section className="mx-auto max-w-7xl px-6 py-12 sm:py-24">
         <nav aria-label="Breadcrumb" className="mb-8 text-sm text-[var(--lp-text-3)]"><Link className="hover:text-[var(--lp-text)]" href={parentHref}>{parentLabel}</Link><span aria-hidden="true"> / </span><span className="text-[var(--lp-text-2)]">{page.eyebrow}</span></nav>
         <p className="text-sm font-semibold text-[var(--lp-accent)]">{page.eyebrow}</p>
-        <h1 className="mt-5 max-w-4xl text-4xl font-bold leading-[1.02] tracking-[-0.045em] sm:text-5xl md:text-6xl">{page.title}</h1>
+        <h1 className="mt-5 max-w-4xl text-5xl font-medium leading-[1.2] tracking-[-0.05em] md:text-[3.5rem]">{page.title}</h1>
         <p className="mt-6 max-w-3xl text-lg leading-8 text-[var(--lp-text-2)] md:text-xl md:leading-9">{page.summary}</p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <Link href={SHOPIFY_INSTALL_URL} className="inline-flex min-h-12 items-center justify-center rounded-full bg-[var(--lp-btn)] px-6 text-sm font-semibold !text-[#08090a] transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lp-accent)] focus-visible:ring-offset-2">Install on Shopify</Link>
-          <Link href="/pricing" className="inline-flex min-h-12 items-center justify-center rounded-full border border-[var(--lp-line)] bg-[var(--lp-surface)] px-6 text-sm font-semibold !text-[var(--lp-text)] transition-colors hover:bg-[var(--lp-raised)]">See pricing</Link>
+          <Link href={SHOPIFY_INSTALL_URL} className="lp-btn lp-btn-primary">Install on Shopify</Link>
+          <Link href="/pricing" className="lp-btn lp-btn-secondary">See pricing</Link>
         </div>
       </section>
 
       <section className="border-y border-[var(--lp-line)] bg-[var(--lp-surface)]">
-        <div className="mx-auto max-w-[1240px] px-5 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl px-6">
           {page.points.map((point, index) => (
             <article key={point.title} className="grid gap-4 border-b border-[var(--lp-line)] py-8 last:border-b-0 md:grid-cols-[64px_0.8fr_1.2fr] md:gap-8 md:py-10">
               <span className="text-sm font-semibold text-[var(--lp-text-3)]">0{index + 1}</span>
@@ -54,8 +54,8 @@ export function PublicMarketingPage({ page, path, parentLabel = "Metrico", paren
         </div>
       </section>
 
-      <section className="mx-auto grid max-w-[1240px] gap-10 px-5 py-20 sm:px-6 md:py-24 lg:grid-cols-[0.75fr_1.25fr] lg:gap-20 lg:px-8">
-        <div><p className="text-sm font-semibold text-[var(--lp-accent)]">Common questions</p><h2 className="mt-4 text-3xl font-semibold tracking-[-0.035em] md:text-4xl">What merchants usually want to know.</h2></div>
+      <section className="mx-auto grid max-w-7xl gap-10 px-6 py-12 sm:py-24 lg:grid-cols-[0.75fr_1.25fr] lg:gap-20">
+        <div><p className="text-sm font-semibold text-[var(--lp-accent)]">Common questions</p><h2 className="mt-4 text-4xl font-medium leading-[1.2] tracking-[-0.05em] md:text-5xl">What merchants usually want to know.</h2></div>
         <div className="border-t border-[var(--lp-line)]">
           {faq.map((item) => (
             <article key={item.question} className="border-b border-[var(--lp-line)] py-7">

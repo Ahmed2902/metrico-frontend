@@ -19,23 +19,23 @@ export function GuideArticle({ guide }: { guide: Guide }) {
       <LandingNav />
       <article>
         <header className="border-b border-[var(--lp-line)]">
-          <div className="mx-auto max-w-[1040px] px-5 py-14 sm:px-6 md:py-20">
+          <div className="mx-auto max-w-[1040px] px-6 py-12 sm:py-24">
             <nav className="flex flex-wrap items-center gap-2 text-sm text-[var(--lp-text-3)]" aria-label="Breadcrumb"><Link className="hover:text-[var(--lp-text)]" href="/">Home</Link><span aria-hidden="true">/</span><Link className="hover:text-[var(--lp-text)]" href="/guides">Guides</Link><span aria-hidden="true">/</span><span className="text-[var(--lp-text-2)]" aria-current="page">{guide.category}</span></nav>
             <div className="mt-10 max-w-4xl">
               <p className="text-sm font-semibold text-[var(--lp-accent)]">{guide.category}</p>
-              <h1 className="mt-5 text-5xl font-semibold leading-[0.98] tracking-[-0.055em] sm:text-6xl md:text-7xl">{guide.title}</h1>
+              <h1 className="mt-5 text-5xl font-medium leading-[1.2] tracking-[-0.05em] md:text-[3.5rem]">{guide.title}</h1>
               <p className="mt-7 max-w-3xl text-lg leading-8 text-[var(--lp-text-2)] md:text-xl">{guide.excerpt}</p>
               <div className="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-sm text-[var(--lp-text-3)]"><span>Metrico Editorial</span><span>{guide.readingTime}</span><time dateTime={guide.updated}>Updated {new Date(`${guide.updated}T00:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })}</time></div>
             </div>
           </div>
         </header>
 
-        <div className="mx-auto grid max-w-[1040px] gap-12 px-5 py-14 sm:px-6 md:py-20 lg:grid-cols-[minmax(0,1fr)_230px]">
+        <div className="mx-auto grid max-w-[1040px] gap-12 px-6 py-12 sm:py-24 lg:grid-cols-[minmax(0,1fr)_230px]">
           <div className="min-w-0">
             {guide.sections.map((section, index) => (
               <section className={index ? "mt-14 border-t border-[var(--lp-line)] pt-14" : ""} id={`section-${index + 1}`} key={section.heading}>
                 <span className="text-xs font-semibold text-[var(--lp-text-3)]">0{index + 1}</span>
-                <h2 className="mt-3 text-3xl font-semibold tracking-[-0.04em] md:text-4xl">{section.heading}</h2>
+                <h2 className="mt-3 text-4xl font-medium leading-[1.2] tracking-[-0.05em] md:text-5xl">{section.heading}</h2>
                 <div className="mt-6 space-y-5 text-[17px] leading-8 text-[var(--lp-text-2)]">{section.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}</div>
                 {section.formula ? <div className="mt-7 rounded-xl border border-[var(--lp-line)] bg-[var(--lp-surface)] p-5 font-mono text-sm font-semibold">{section.formula}</div> : null}
                 {section.bullets?.length ? <ul className="mt-7 grid gap-3 border-y border-[var(--lp-line)] bg-[var(--lp-surface)] px-5 py-6">{section.bullets.map((bullet) => <li className="flex gap-3 text-sm leading-6 text-[var(--lp-text-2)]" key={bullet}><span className="font-bold text-[var(--lp-accent)]" aria-hidden="true">✓</span><span>{bullet}</span></li>)}</ul> : null}
@@ -44,7 +44,7 @@ export function GuideArticle({ guide }: { guide: Guide }) {
 
             <section className="mt-16 border-t border-[var(--lp-line)] pt-14">
               <p className="text-sm font-semibold text-[var(--lp-accent)]">FAQ</p>
-              <h2 className="mt-3 text-3xl font-semibold tracking-[-0.04em] md:text-4xl">Questions this guide should answer</h2>
+              <h2 className="mt-3 text-4xl font-medium leading-[1.2] tracking-[-0.05em] md:text-5xl">Questions this guide should answer</h2>
               <div className="mt-7 divide-y divide-[var(--lp-line)] border-y border-[var(--lp-line)]">
                 {guide.faqs.map((faq) => <details className="group py-6" key={faq.question}><summary className="flex cursor-pointer list-none justify-between gap-6 text-lg font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lp-accent)]"><span>{faq.question}</span><span className="text-[var(--lp-text-3)] group-open:rotate-45" aria-hidden="true">+</span></summary><p className="mt-4 max-w-3xl pr-8 text-base leading-7 text-[var(--lp-text-2)]">{faq.answer}</p></details>)}
               </div>
@@ -52,7 +52,7 @@ export function GuideArticle({ guide }: { guide: Guide }) {
 
             {related.length ? <section className="mt-16"><p className="text-sm font-semibold text-[var(--lp-accent)]">Related guides</p><div className="mt-6 divide-y divide-[var(--lp-line)] border-y border-[var(--lp-line)]">{related.map((item) => <Link className="group grid gap-2 py-5 sm:grid-cols-[1fr_auto]" href={`/guides/${item.slug}`} key={item.slug}><strong className="leading-snug group-hover:text-[var(--lp-accent)]">{item.title}</strong><span className="text-sm text-[var(--lp-text-3)]">{item.category}</span></Link>)}</div></section> : null}
 
-            <section className="mt-16 rounded-[20px] border border-[var(--lp-line)] bg-[var(--lp-raised)] p-8 text-[var(--lp-text)] md:p-10"><p className="text-sm font-semibold text-[var(--lp-accent)]">Use it on your store</p><h2 className="mt-4 text-3xl font-semibold tracking-[-0.04em]">Bring the same question into Metrico.</h2><p className="mt-4 max-w-2xl leading-7 text-[var(--lp-text-2)]">Connect Shopify and supported ad channels, then review products and paid-media performance without rebuilding the same context in spreadsheets.</p><div className="mt-7 flex flex-wrap gap-3"><Link className="rounded-full bg-[var(--lp-btn)] px-6 py-3 text-sm font-semibold !text-[#08090a]" href={SHOPIFY_INSTALL_URL}>Install on Shopify</Link><Link className="rounded-full border border-[var(--lp-line-strong)] px-6 py-3 text-sm font-semibold !text-[var(--lp-text)]" href="/features">Explore Metrico</Link></div></section>
+            <section className="mt-16 rounded-[20px] border border-[var(--lp-line)] bg-[var(--lp-raised)] p-8 text-[var(--lp-text)] md:p-10"><p className="text-sm font-semibold text-[var(--lp-accent)]">Use it on your store</p><h2 className="mt-4 text-3xl font-semibold tracking-[-0.04em]">Bring the same question into Metrico.</h2><p className="mt-4 max-w-2xl leading-7 text-[var(--lp-text-2)]">Connect Shopify and supported ad channels, then review products and paid-media performance without rebuilding the same context in spreadsheets.</p><div className="mt-7 flex flex-wrap gap-3"><Link className="lp-btn lp-btn-primary" href={SHOPIFY_INSTALL_URL}>Install on Shopify</Link><Link className="lp-btn lp-btn-secondary" href="/features">Explore Metrico</Link></div></section>
           </div>
 
           <aside className="hidden lg:block"><div className="sticky top-28 border-l border-[var(--lp-line)] pl-5"><span className="text-xs font-semibold text-[var(--lp-text-3)]">In this guide</span><nav className="mt-4 grid gap-3" aria-label="Article sections">{guide.sections.map((section, index) => <a className="text-sm leading-5 text-[var(--lp-text-2)] hover:text-[var(--lp-text)]" href={`#section-${index + 1}`} key={section.heading}>{section.heading}</a>)}</nav><Link className="mt-6 block border-t border-[var(--lp-line)] pt-5 text-sm font-semibold text-[var(--lp-accent)]" href="/guides">Browse all guides →</Link></div></aside>
