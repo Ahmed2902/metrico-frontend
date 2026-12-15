@@ -14,7 +14,8 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     }
     // The cohort label says which revenue it uses.
     await expect(screen.getByTestId("cohort-label")).toContainText(scenario === "bosta" ? "Courier-confirmed revenue (Bosta)" : "Assumed revenue (no courier connected)");
-    await expect(screen.locator(".mx-kpi", { hasText: "Revenue from new customers" }).getByText(scenario === "bosta" ? "Courier-confirmed" : "Assumed", { exact: true })).toBeVisible();
+    // The value state is not drawn as a badge on the card.
+    await expect(screen.locator(".mx-kpi", { hasText: "Revenue from new customers" }).getByText(/^(Courier-confirmed|Assumed)$/)).toHaveCount(0);
 
     const cohorts = screen.getByTestId("cohort-table");
     await expect(cohorts.getByRole("columnheader", { name: "M12" })).toBeVisible();

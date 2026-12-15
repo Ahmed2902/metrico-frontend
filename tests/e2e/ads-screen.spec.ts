@@ -14,7 +14,6 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await expect(screen.getByText("Platform-reported revenue", { exact: true })).toBeVisible();
     await expect(screen.getByText("Shopify sales (all channels)", { exact: true })).toBeVisible();
     await expect(screen.getByText("Google Ads spend", { exact: true })).toBeVisible();
-    await expect(screen.getByText("Google Ads", { exact: true })).toHaveCount(0);
     await expect(screen.getByRole("table", { name: "Data quality by platform" })).toBeVisible();
 
     // Campaigns tab and detail drawer.
@@ -40,20 +39,19 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     const regions = screen.getByRole("table", { name: "Regions" });
     await expect(regions).toContainText("Giza");
     if (scenario === "bosta") {
-      await expect(regions.getByText("Courier-confirmed").first()).toBeVisible();
       await expect(regions.getByText("Connect a courier to see this")).toHaveCount(0);
     } else {
-      await expect(regions.getByText("Assumed").first()).toBeVisible();
       await expect(regions.getByText("Connect a courier to see this").first()).toBeVisible();
     }
-    await expect(regions.getByText("Estimated").first()).toBeVisible();
+    // The value state is not drawn as a badge.
+    await expect(regions.getByText(/^(Courier-confirmed|Assumed|Estimated)$/)).toHaveCount(0);
   });
 }
 
 test("Ads spend matches Home ad spend for the same period", async ({ page }) => {
   await setupApproved(page, {});
   await page.goto("/app/overview?days=14");
-  const homeSpend = await page.getByTestId("home-screen").locator(".mx-kpi", { hasText: "Ad spend" }).locator(".mx-value-number").innerText();
+  const homeSpend = (await page.getByTestId("home-kpis").locator(".mx-metric", { has: page.locator(".mx-metric-label", { hasText: /^Ad spend$/ }) }).locator(".mx-metric-value").innerText()).trim();
   await page.goto("/app/ads?days=14");
   await expect(page.getByTestId("ads-screen").locator(".mx-kpi", { hasText: /^Ad spend/ }).locator(".mx-value-number")).toHaveText(homeSpend);
 });

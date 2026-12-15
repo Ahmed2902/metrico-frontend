@@ -36,11 +36,11 @@ for (const scenario of ["no-courier", "bosta"] as const) {
 
     if (scenario === "bosta") {
       await expect(wf.locator('tr[data-step="shipping"]')).toContainText("Bosta");
-      await expect(wf.locator('tr[data-step="refused"]')).toContainText("Courier-confirmed");
+      await expect(wf.locator('tr[data-step="refused"]')).not.toContainText("Courier-confirmed");
       await expect(screen.getByText(/Shipping profit or loss \(Bosta courier fees\)/)).toBeVisible();
     } else {
       await expect(wf.locator('tr[data-step="refused"]')).toContainText("Connect a courier to see this");
-      await expect(wf.locator('tr[data-step="net"]')).toContainText("Assumed");
+      await expect(wf.locator('tr[data-step="net"]')).toContainText("assumed delivered");
       await expect(screen.getByText("so there is no difference to show", { exact: false })).toBeVisible();
     }
 

@@ -64,7 +64,7 @@ test("when customer identity is not collected the screen says so and still shows
   await expect(screen.getByTestId("customers-data-quality")).toContainText("Customer identity is not being collected yet");
 });
 
-test("captured identity: key numbers, comparison, Assumed revenue, and Unknown instead of a partial sum", async ({ page }) => {
+test("captured identity: key numbers, comparison, no state badge, and Unknown instead of a partial sum", async ({ page }) => {
   const urls: string[] = [];
   await openCustomers(page, () => ({ json: body() }), urls);
   expect(urls[0]).toContain("compare=true");
@@ -77,7 +77,7 @@ test("captured identity: key numbers, comparison, Assumed revenue, and Unknown i
   await expect(tile("Repeat rate")).toContainText("5 points vs previous period");
   await expect(tile("Average time to second order")).toContainText("21.5 days");
   await expect(tile("Net revenue, new customers")).toContainText("EGP 4,000");
-  await expect(tile("Net revenue, new customers")).toContainText("Assumed");
+  await expect(tile("Net revenue, new customers")).not.toContainText("Assumed");
   await expect(tile("AOV, returning customers")).toContainText("EGP 250");
   await expect(screen.getByTestId("identity-not-captured")).toHaveCount(0);
 });

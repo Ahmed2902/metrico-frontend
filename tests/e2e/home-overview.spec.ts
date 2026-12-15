@@ -72,7 +72,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     for (const label of ["Delivered share", "Courier return fees", "COD collected"]) {
       await expect(card(page, label)).toHaveCount(1);
       if (scenario === "bosta") {
-        await expect(card(page, label)).toContainText("Courier-confirmed");
+        await expect(card(page, label)).not.toContainText("Courier-confirmed");
         await expect(card(page, label).getByRole("link", { name: "Connect a courier to see this" })).toHaveCount(0);
         await expect(card(page, label)).not.toContainText("Unknown");
       } else {

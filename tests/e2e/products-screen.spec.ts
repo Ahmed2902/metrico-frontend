@@ -18,8 +18,8 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await expect(silk.getByRole("link", { name: "Add cost" })).toHaveAttribute("href", /\/app\/settings\?tab=costs/);
     await expect(silk).not.toContainText("EGP 0");
     // Return rate follows the courier rule.
-    if (scenario === "bosta") await expect(performance.getByText("Courier-confirmed").first()).toBeVisible();
-    else await expect(performance.getByText("Shopify", { exact: true }).first()).toBeVisible();
+    await expect(performance.getByText(/^(Courier-confirmed|Assumed)$/)).toHaveCount(0);
+    if (scenario === "no-courier") await expect(performance.getByText("Shopify", { exact: true }).first()).toBeVisible();
 
     await page.getByRole("tab", { name: "Inventory" }).click();
     await expect(page).toHaveURL(/tab=inventory/);

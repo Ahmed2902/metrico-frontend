@@ -8,7 +8,7 @@ import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { LiveHomeCreatives } from "./LiveHomeCreatives";
 import { ProOnly } from "@/modules/billing/components/ProOnly";
 import { DecisionBlock } from "@/modules/advisor/DecisionBlock";
-import { atLeast, homeMoney } from "@/modules/demo-data/live-home";
+import { homeMoney } from "@/modules/demo-data/live-home";
 import { LiveSetupChecklist } from "./LiveSetupChecklist";
 import { useSession } from "@/modules/session/SessionProvider";
 import { useDataSource, useDemoScenario } from "@/modules/demo-data/scenario";
@@ -60,7 +60,8 @@ export function HomeScreen() {
   const useNew = !!data?.metrics;
   // Real data is in the store's currency and may be only partly known ("at least"); the demo store is in EGP.
   const fmt = data?.currency ? homeMoney(data.currency) : egp;
-  const fmtOf = (partial?: boolean) => (partial ? atLeast(fmt) : fmt);
+  // A figure that is only partly known reads Unknown, with no "At least" and no badge: we show the numbers we have, and nothing is invented.
+  const stateOf = (state: Num, partial?: boolean): Num => (partial ? { kind: "unknown" } : state);
 
   return (
     <div className="mx-page" data-testid="home-screen">
@@ -90,10 +91,10 @@ export function HomeScreen() {
           ) : (
           <section aria-label="Key numbers">
             <div className="mx-grid mx-grid-kpis">
-              <KpiTile label="Sales" spark={data.daily.map((d) => d.revenue)} sparkColor="var(--mx-chart-1)" state={data.kpis.revenue} format={fmtOf(data.partial?.revenue)} href={link("/app/money")} delta={change(data.kpis.revenue, before?.revenue)} hint={bosta ? "Delivered orders only" : "All fulfilled orders, delivery assumed"} />
+              <KpiTile label="Sales" spark={data.daily.map((d) => d.revenue)} sparkColor="var(--mx-chart-1)" state={stateOf(data.kpis.revenue, data.partial?.revenue)} format={fmt} href={link("/app/money")} delta={change(data.kpis.revenue, before?.revenue)} hint={bosta ? "Delivered orders only" : "All fulfilled orders, delivery assumed"} />
               <KpiTile label="Orders" spark={data.daily.map((d) => d.orders)} sparkColor="var(--mx-chart-3)" state={data.kpis.orders} href={link("/app/orders")} delta={change(data.kpis.orders, before?.orders)} />
-              <KpiTile label="Ad spend" spark={data.daily.map((d) => d.adSpend)} sparkColor="var(--mx-chart-2)" state={data.kpis.adSpend} format={fmtOf(data.partial?.adSpend)} href={link("/app/ads")} delta={change(data.kpis.adSpend, before?.adSpend, true)} hint="Meta, TikTok and Google Ads" />
-              <KpiTile label="Profit (contribution after ads)" spark={data.daily.map((d) => d.profit)} sparkColor="var(--mx-chart-4)" state={data.kpis.contribution} format={fmtOf(data.partial?.contribution)} href={link("/app/money")} delta={change(data.kpis.contribution, before?.contribution)} hint="Before fixed monthly costs" />
+              <KpiTile label="Ad spend" spark={data.daily.map((d) => d.adSpend)} sparkColor="var(--mx-chart-2)" state={stateOf(data.kpis.adSpend, data.partial?.adSpend)} format={fmt} href={link("/app/ads")} delta={change(data.kpis.adSpend, before?.adSpend, true)} hint="Meta, TikTok and Google Ads" />
+              <KpiTile label="Profit (contribution after ads)" spark={data.daily.map((d) => d.profit)} sparkColor="var(--mx-chart-4)" state={stateOf(data.kpis.contribution, data.partial?.contribution)} format={fmt} href={link("/app/money")} delta={change(data.kpis.contribution, before?.contribution)} hint="Before fixed monthly costs" />
               <KpiTile label="Delivery rate" state={data.delivery.deliveryRate} format={pct} href={link("/app/orders")} />
               {bosta ? (
                 <>
