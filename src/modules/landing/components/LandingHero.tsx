@@ -14,7 +14,7 @@ export function LandingHero() {
           </p>
           <div className="lp-hero-actions">
             <TrackedLink className="lp-btn lp-btn-primary" href="/install" event="hero_install_click" properties={{ origin: "hero" }}>Install on Shopify</TrackedLink>
-            <TrackedLink className="lp-textlink lp-hero-demo" href="/demo" event="hero_demo_click" properties={{ origin: "hero" }}>View demo <span aria-hidden="true">→</span></TrackedLink>
+            <TrackedLink className="lp-textlink lp-hero-demo" href="/#demo" event="hero_demo_click" properties={{ origin: "hero" }}>View demo <span aria-hidden="true">→</span></TrackedLink>
           </div>
         </div>
         <HeroVisual />

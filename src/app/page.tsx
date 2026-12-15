@@ -16,7 +16,7 @@ import { absoluteUrl, buildPublicMetadata, safeJsonLd } from "@/modules/marketin
 import { apiBaseUrl } from "@/shared/lib/api-url";
 
 /* What the home page says, in one sentence. It matches the visible claims and the structured data below. */
-const LANDING_DESCRIPTION = "Metrico turns Shopify orders, costs and ad spend into one profit statement, with stock, campaign decisions and visitor journeys. Read-only reporting from Meta Ads, TikTok Ads and Google Ads (Beta); purchases sent to TikTok and Meta. Bosta, Paymob and Kashier in Beta.";
+const LANDING_DESCRIPTION = "Metrico turns Shopify orders, costs and ad spend into one profit statement, with stock, campaign decisions and visitor journeys. Read-only reporting from Meta Ads, TikTok Ads and Google Ads (Beta); purchases sent to TikTok and Meta. Bosta, Paymob and Kashier supported.";
 
 export const metadata: Metadata = buildPublicMetadata({
   title: "Metrico — Shopify Commerce & Advertising Intelligence",
@@ -42,8 +42,8 @@ const softwareApplicationSchema = {
   description: LANDING_DESCRIPTION,
   featureList: [
     "Money statement from Shopify orders, costs and ad spend, with the source of each line",
-    "Money by stage: Shopify sales, after costs, Bosta courier cash with its COD fee, and Paymob and Kashier gateway cash matched to Shopify orders by exact order number (Beta, Unverified)",
-    "Payment gateway fees reported by Paymob and Kashier counted against profit (Beta, Unverified)",
+    "Money by stage: Shopify sales, after costs, Bosta courier cash with its COD fee, and Paymob and Kashier gateway cash matched to Shopify orders by exact order number; shown as reported and Unverified",
+    "Payment gateway fees reported by Paymob and Kashier counted against profit; shown as reported and Unverified",
     "Stock, days of cover and restock review",
     "Read-only reporting from Meta Ads, TikTok Ads and Google Ads (Beta)",
     "Campaign-level ad decisions and suggestions",
@@ -53,8 +53,8 @@ const softwareApplicationSchema = {
     "Read-only MCP access for AI assistants: money, ads, stock and storefront tools",
   ],
   offers: [
-    { "@type": "Offer", name: "Essentials", price: STRIDE_PRICING.essentials.slice(1), priceCurrency: "USD", url: absoluteUrl("/pricing") },
-    { "@type": "Offer", name: "Pro", price: STRIDE_PRICING.pro.slice(1), priceCurrency: "USD", url: absoluteUrl("/pricing") },
+    { "@type": "Offer", name: "Essentials", price: STRIDE_PRICING.essentials.slice(1), priceCurrency: "USD", url: absoluteUrl("/#pricing") },
+    { "@type": "Offer", name: "Pro", price: STRIDE_PRICING.pro.slice(1), priceCurrency: "USD", url: absoluteUrl("/#pricing") },
   ],
 };
 

@@ -6,7 +6,7 @@ for (const path of ['/login', '/signup', '/forgot-password', '/auth/reset-passwo
     await page.route('**/v1/auth/**', route => { legacy++; return route.fulfill({ status: 410 }); });
     await page.goto(`${path}?next=https%3A%2F%2Fevil.example&token=untrusted`);
     await expect(page).toHaveURL(/\/install$/);
-    await expect(page.getByRole('heading', { name: 'Use Metrico inside Shopify.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Find Metrico on the Shopify App Store' })).toBeVisible();
     await expect(page.getByLabel('Password', { exact: true })).toHaveCount(0);
     expect(legacy).toBe(0);
   });

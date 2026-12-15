@@ -25,6 +25,6 @@ export function LandingIcon({ name, size = 20 }: { name: LandingIconName; size?:
 }
 
 /** A rounded tile holding an icon, in one of the status colours. */
-export function IconTile({ name, tone = "neutral", size = 56 }: { name: LandingIconName; tone?: "neutral" | "green" | "blue" | "purple" | "amber" | "red"; size?: number }) {
+export function IconTile({ name, tone = "neutral", size = 56 }: { name: LandingIconName; tone?: "neutral" | "green" | "amber" | "red"; size?: number }) {
   return <span className="lp-tile" data-tone={tone} style={{ width: size, height: size }}><LandingIcon name={name} size={Math.round(size * 0.42)} /></span>;
 }

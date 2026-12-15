@@ -1,9 +1,10 @@
 "use client";
 
+import { useState } from "react";
+import { aiClientSetups } from "@/modules/mcp/mcp-config";
 import { MCP_ANSWER, MCP_PROMPT, MCP_TOOL, MCP_TOOLS, SAMPLE_LABEL } from "../landing-sample-data";
 import { CopyPill } from "./CopyPill";
 import { IconTile } from "./LandingIcons";
-import { TrackedLink } from "./TrackedLink";
 import { useLoopingStep } from "./useLoopingStep";
 
 const TYPE = MCP_PROMPT.length;
@@ -61,16 +62,44 @@ function ToolsPanel() {
   );
 }
 
+/* The real connection steps for each AI client, from the same setup the app shows. Read-only access; you sign in and approve it yourself. */
+function McpSetup({ endpoint }: { endpoint: string }) {
+  const setups = aiClientSetups(endpoint);
+  const [active, setActive] = useState(setups[0].id);
+  const current = setups.find((setup) => setup.id === active) ?? setups[0];
+  return (
+    <div className="lp-setup" data-reveal>
+      <h3>Connect your agent</h3>
+      <div className="lp-tabs" role="tablist" aria-label="AI client">
+        {setups.map((setup) => (
+          <button key={setup.id} type="button" role="tab" id={`mcp-tab-${setup.id}`} aria-selected={setup.id === active} aria-controls="mcp-setup-panel" tabIndex={setup.id === active ? 0 : -1} onClick={() => setActive(setup.id)}
+            onKeyDown={(event) => {
+              if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+              event.preventDefault();
+              const index = setups.findIndex((item) => item.id === active);
+              const next = setups[(index + (event.key === "ArrowRight" ? 1 : setups.length - 1)) % setups.length];
+              setActive(next.id);
+              document.getElementById(`mcp-tab-${next.id}`)?.focus();
+            }}>{setup.name}</button>
+        ))}
+      </div>
+      <div id="mcp-setup-panel" role="tabpanel" aria-labelledby={`mcp-tab-${current.id}`} className="lp-setup-panel">
+        <ol>{current.steps.map((step) => <li key={step}>{step}</li>)}</ol>
+        {current.config ? <div><p className="lp-setup-label">{current.configLabel}</p><pre className="lp-setup-code"><code>{current.config}</code></pre></div> : null}
+      </div>
+    </div>
+  );
+}
+
 export function McpSection({ endpoint }: { endpoint: string | null }) {
   return (
     <section id="mcp" className="lp-mcp" aria-labelledby="mcp-title">
       <div className="lp-container">
         <header className="lp-section-head lp-head-center" data-reveal>
-          <IconTile name="terminal" tone="purple" />
+          <IconTile name="terminal" />
           <h2 id="mcp-title">Ask your store anything, through MCP</h2>
           <p className="lp-intro">Connect Claude, ChatGPT or any MCP client to Metrico. Read-only: it can look, never change.</p>
           <div className="lp-mcp-actions">
-            <TrackedLink className="lp-btn lp-btn-primary" href="/product/mcp-advisor" event="hero_demo_click" properties={{ origin: "mcp" }}>Connect your agent</TrackedLink>
             {endpoint ? <CopyPill value={endpoint} label="MCP endpoint" /> : null}
           </div>
           <p className="lp-mcp-note">Works with any MCP client.</p>
@@ -79,6 +108,7 @@ export function McpSection({ endpoint }: { endpoint: string | null }) {
           <Terminal />
           <ToolsPanel />
         </div>
+        {endpoint ? <McpSetup endpoint={endpoint} /> : null}
       </div>
     </section>
   );

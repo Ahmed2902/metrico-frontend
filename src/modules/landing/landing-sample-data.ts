@@ -47,12 +47,21 @@ export const SAMPLE_DEVICES = [
   { label: "Tablet", share: 4 },
 ] as const;
 
-/* Money by stage. Sample numbers; a source that is not connected says so, and an amount that is only partly known reads "At least". */
-export const SAMPLE_STAGES = [
-  { id: "sales", label: "Shopify sales", value: "$182,430", note: "Orders placed, net of discounts and refunds", beta: false, muted: false },
-  { id: "costs", label: "After costs", value: "$38,900", note: "Contribution after ads", beta: false, muted: false },
-  { id: "courier", label: "Courier cash · Bosta", value: "At least $21,400", note: "COD collected, minus the COD fee", beta: true, muted: false },
-  { id: "gateway", label: "Gateway cash · Paymob, Kashier", value: "Not connected", note: "Matched to Shopify orders by exact order number only", beta: true, muted: true },
+/* Money by stage, in the same order and wording as the Money screen. Sample numbers. A source that is not connected says so, and a stage that is only partly known reads "At least".
+   Amounts reported by a gateway are shown as reported and marked Unverified until the merchant has checked them against their own statements. */
+export type DemoStage = { id: string; label: string; source: string; value: string; share: number | null; note?: string; flag?: "unverified" | "off" };
+export const DEMO_STAGES: DemoStage[] = [
+  { id: "sales", label: "Shopify sales", source: "Shopify", value: "$182,430", share: 100 },
+  { id: "after", label: "After product cost and every other cost", source: "Metrico, from your costs", value: "$38,900", share: 21 },
+  { id: "courier", label: "Bosta collected, after its fees", source: "Bosta", value: "$21,400", share: 12, note: "COD collected, minus the COD fee" },
+  { id: "gateway", label: "Card payments, after gateway fees", source: "Paymob and Kashier", value: "$9,800", share: 5, note: "Paymob only so far, matched by exact order number", flag: "unverified" },
+];
+export const DEMO_RECEIVED = { label: "Money you received", value: "$31,200", note: "Bosta and card payments that are connected" } as const;
+
+export const DEMO_CONNECTIONS = [
+  { name: "Bosta", status: "Connected", detail: "COD collected and its fees" },
+  { name: "Paymob", status: "Connected", detail: "Payments as reported, Unverified" },
+  { name: "Kashier", status: "Not connected", detail: "Connect it to match card payments" },
 ] as const;
 
 /* The Money statement shown one line at a time. A cost Metrico does not have yet is Unknown, the total of what is known reads "At least", and a profit that depends on it stays Unknown. */
@@ -68,12 +77,12 @@ export const STATEMENT_CYCLE: CycleLine[] = [
 ];
 
 /* Recommendations arriving one after another. */
-export type TimelineItem = { id: string; chip: string; tone: "amber" | "blue" | "green" | "purple"; title: string; detail: string; time: string; icon: "stock" | "ads" | "growth" | "cost" };
+export type TimelineItem = { id: string; chip: string; tone: "amber" | "neutral" | "green"; title: string; detail: string; time: string; icon: "stock" | "ads" | "growth" | "cost" };
 export const SAMPLE_TIMELINE: TimelineItem[] = [
   { id: "restock", chip: "Restock now", tone: "amber", title: "Linen shirt", detail: "3 days of cover left, and its ads are still running", time: "09:12", icon: "stock" },
-  { id: "budget", chip: "Review budget", tone: "blue", title: "Prospecting · Meta Ads", detail: "ROAS as reported by Meta is below your other campaigns", time: "09:14", icon: "ads" },
+  { id: "budget", chip: "Review budget", tone: "neutral", title: "Prospecting · Meta Ads", detail: "ROAS as reported by Meta is below your other campaigns", time: "09:14", icon: "ads" },
   { id: "scale", chip: "Room to scale", tone: "green", title: "Retargeting · TikTok Ads", detail: "Reported ROAS is the strongest of your three channels", time: "09:21", icon: "growth" },
-  { id: "cost", chip: "Add a cost", tone: "purple", title: "2 products have no cost yet", detail: "Their margin stays Unknown until a cost is added", time: "09:30", icon: "cost" },
+  { id: "cost", chip: "Add a cost", tone: "neutral", title: "2 products have no cost yet", detail: "Their margin stays Unknown until a cost is added", time: "09:30", icon: "cost" },
 ];
 
 /* The assistant conversation. The tool name is a real read-only Metrico MCP tool. */
@@ -90,8 +99,19 @@ export const MCP_ANSWER = [
 ] as const;
 
 export const MCP_TOOLS = [
-  { chip: "Money", tone: "green", name: "metrico_get_money_summary", reads: "Revenue, costs and contribution" },
-  { chip: "Ads", tone: "blue", name: "metrico_get_ads", reads: "Spend and results per campaign" },
-  { chip: "Stock", tone: "amber", name: "metrico_get_inventory", reads: "Days of cover and restock" },
-  { chip: "Storefront", tone: "purple", name: "metrico_get_storefront", reads: "Sessions, funnels and devices" },
+  { chip: "Money", tone: "neutral", name: "metrico_get_money_summary", reads: "Revenue, costs and contribution" },
+  { chip: "Ads", tone: "neutral", name: "metrico_get_ads", reads: "Spend and results per campaign" },
+  { chip: "Stock", tone: "neutral", name: "metrico_get_inventory", reads: "Days of cover and restock" },
+  { chip: "Storefront", tone: "neutral", name: "metrico_get_storefront", reads: "Sessions, funnels and devices" },
 ] as const;
+
+export const DEMO_TABS = [
+  { id: "money", label: "Money" },
+  { id: "ads", label: "Ads" },
+  { id: "stock", label: "Stock" },
+  { id: "visitors", label: "Visitors" },
+  { id: "assistant", label: "Assistant" },
+] as const;
+export type DemoTabId = (typeof DEMO_TABS)[number]["id"];
+
+export const DEMO_MCP = { client: "Claude", scope: "Read-only", lastAsked: "What did I really make last week, after ads?" } as const;
