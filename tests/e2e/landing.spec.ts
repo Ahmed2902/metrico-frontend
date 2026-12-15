@@ -60,28 +60,67 @@ test("the sitemap, llms.txt and footer list only the home page, install and the 
   for (const href of links) expect(href, String(href)).toMatch(/^(\/#(product|mcp|demo|pricing|faq)|\/(security|data-processing|subprocessors|data-deletion|responsible-disclosure|accessibility|contact|privacy|terms|cookies|refund-policy|install)|\/)$/);
 });
 
-test("pricing stays aligned and the comparison fits the viewport", async ({ page, isMobile }, testInfo) => {
+test("pricing: a centred serif heading and two equal cards in Resend's layout, with our content", async ({ page, isMobile }, testInfo) => {
+  await page.setViewportSize(isMobile ? { width: 375, height: 800 } : { width: 1440, height: 900 });
   await page.goto("/#pricing");
-  const cards = page.locator(".metrico-plan");
+  const section = page.locator("#pricing");
+  const heading = section.getByRole("heading", { level: 2, name: "Pricing", exact: true });
+  await expect(heading).toBeVisible();
+  expect(await heading.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/serif/i);
+  expect(await heading.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBe(isMobile ? 64 : 96);
+  expect(await heading.evaluate((el) => getComputedStyle(el).textAlign)).toBe("center");
+  await expect(section).toContainText("Pick a plan. Shopify handles app billing.");
+  await expect(section).toContainText("Eligible stores get a 14-day trial of their selected plan, confirmed by Shopify.");
+  const cards = section.locator(".lp-plan");
   await expect(cards).toHaveCount(2);
-  // Dark page: both plan cards sit on dark surfaces, and Pro is the raised one.
-  await expect(cards.nth(0)).toHaveCSS("background-color", "rgba(216, 244, 246, 0.035)");
+  await expect(section.getByText(/enterprise/i)).toHaveCount(0);
+  // Rounded-3xl cards with a slate-6 hairline; Pro is the active card with a brighter hairline and a faint top wash.
+  await expect(cards.nth(0)).toHaveCSS("border-top-left-radius", "24px");
   await expect(cards.nth(0)).toHaveCSS("border-top-color", "rgba(214, 235, 253, 0.19)");
-  // Pro is the active card: a stronger hairline and a faint top-to-bottom wash.
   await expect(cards.nth(1)).toHaveCSS("border-top-color", "rgba(217, 237, 255, 0.365)");
   expect(await cards.nth(1).evaluate((el) => getComputedStyle(el).backgroundImage)).toContain("linear-gradient");
-  await expect(cards.nth(1)).toHaveCSS("border-top-left-radius", "16px");
-  const table = page.getByRole("table", { name: "Metrico Essentials and Pro feature comparison" });
-  await expect(table.getByRole("columnheader", { name: "Essentials", exact: true })).toBeVisible();
-  await expect(table.getByRole("columnheader", { name: "Pro", exact: true })).toBeVisible();
+  // Name, big price with USD / 30 days (never per month), key line, checklist with green check icons, glass CTA.
+  await expect(cards.nth(0).getByRole("heading", { name: "Essentials", exact: true })).toBeVisible();
+  await expect(cards.nth(0).getByText("$34.99", { exact: true })).toBeVisible();
+  await expect(cards.nth(1).getByText("$49.99", { exact: true })).toBeVisible();
+  await expect(section.getByText("USD / 30 days", { exact: true })).toHaveCount(2);
+  await expect(section).not.toContainText(/\/ ?mo(nth)?\b/i);
+  await expect(cards.nth(0).locator(".lp-plan-key")).toHaveText("3 team seats · 10 top recommendations");
+  await expect(cards.nth(1).locator(".lp-plan-key")).toHaveText("10 team seats · 50 top recommendations");
+  const icon = cards.nth(0).locator(".lp-plan-list svg").first();
+  await expect(icon).toHaveCSS("color", "rgb(34, 197, 94)");
+  await expect(cards.nth(0).locator(".lp-plan-list li").first()).toHaveCSS("font-size", "14px");
+  await expect(cards.nth(1).locator(".lp-plan-list li").first()).toContainText("Everything in Essentials");
+  for (const card of await cards.all()) await expect(card.getByRole("link", { name: "Install on Shopify", exact: true })).toHaveClass(/lp-btn-primary/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   mkdirSync("artifacts/visual", { recursive: true });
-  await page.locator("#pricing").screenshot({ path: `artifacts/visual/pricing-${testInfo.project.name}.png` });
-  if (!isMobile) {
-    const first = await cards.nth(0).locator(".metrico-plan-cta").boundingBox();
-    const second = await cards.nth(1).locator(".metrico-plan-cta").boundingBox();
+  await section.screenshot({ path: `artifacts/visual/pricing-${testInfo.project.name}.png` });
+  const boxes = [await cards.nth(0).boundingBox(), await cards.nth(1).boundingBox()];
+  if (isMobile) {
+    expect(boxes[1]!.y).toBeGreaterThan(boxes[0]!.y + boxes[0]!.height - 1);
+  } else {
+    // One row, equal heights, CTAs on one line.
+    expect(Math.abs(boxes[0]!.y - boxes[1]!.y)).toBeLessThan(2);
+    expect(Math.abs(boxes[0]!.height - boxes[1]!.height)).toBeLessThan(2);
+    const first = await cards.nth(0).getByRole("link").boundingBox();
+    const second = await cards.nth(1).getByRole("link").boundingBox();
     expect(Math.abs(first!.y - second!.y)).toBeLessThan(2);
   }
+});
+
+test("the plan comparison sits behind a quiet, keyboard-operable disclosure", async ({ page }) => {
+  await page.goto("/");
+  const details = page.locator("#pricing .lp-compare");
+  const summary = details.getByText("Compare plans", { exact: true });
+  await expect(summary).toBeVisible();
+  await expect(details.getByRole("table")).toBeHidden();
+  await summary.focus();
+  await page.keyboard.press("Enter");
+  const table = details.getByRole("table", { name: "Metrico Essentials and Pro feature comparison" });
+  await expect(table).toBeVisible();
+  await expect(table.getByRole("columnheader", { name: "Essentials", exact: true })).toBeVisible();
+  await expect(table.getByRole("columnheader", { name: "Pro", exact: true })).toBeVisible();
+  await expect(table.getByRole("rowheader", { name: "Ad-level reads, creatives, ad exposure, Product × Ads", exact: true })).toBeVisible();
 });
 
 test("landing leads with the merchant decision promise", async ({ page }) => {
@@ -250,7 +289,7 @@ test("commercial and install paths keep canonical launch plans", async ({ page }
   await expect(pricing.getByText("$34.99", { exact: true })).toBeVisible();
   await expect(pricing.getByText("$49.99", { exact: true })).toBeVisible();
   await expect(page.getByText("$149", { exact: true })).toHaveCount(0);
-  await expect(pricing.getByRole("heading", { name: "Compare features", exact: true })).toBeVisible();
+  await pricing.getByText("Compare plans", { exact: true }).click();
   await expect(pricing.getByRole("rowheader", { name: "Ad spend, ROAS and decisions, every channel (campaign level)", exact: true })).toBeVisible();
   await expect(pricing.getByRole("rowheader", { name: "Ad-level reads, creatives, ad exposure, Product × Ads", exact: true })).toBeVisible();
   await expect(pricing.getByRole("rowheader", { name: "Read-only AI assistant access", exact: true })).toBeVisible();
@@ -552,8 +591,7 @@ test("every section starts on the same left edge: 80rem container, 24px sides", 
     ["mcp", "#mcp .lp-mcp-grid"],
     ["demo", "#demo .lp-appwindow"],
     ["trio", "#outcomes .lp-trio-grid"],
-    ["pricing plans", "#pricing .metrico-plan-grid"],
-    ["pricing comparison", "#pricing .metrico-comparison"],
+    ["pricing plans", "#pricing .lp-plan-grid"],
     ["closing band", "#cta .lp-cta"],
     ["footer links", "#cta .lp-footer-grid"],
   ] as const) {
@@ -562,7 +600,7 @@ test("every section starts on the same left edge: 80rem container, 24px sides", 
   }
   await page.goto("/");
   // Containers themselves: the FAQ, the strip, pricing and the footer use the same 80rem box.
-  for (const selector of ["#faq .lp-container", "#integrations .lp-container", "#pricing .metrico-pricing-container", "#cta .lp-container"]) {
+  for (const selector of ["#faq .lp-container", "#integrations .lp-container", "#pricing .lp-container", "#cta .lp-container"]) {
     const box = await page.locator(selector).first().boundingBox();
     expect(Math.round(box!.x), selector).toBe(isMobile ? 0 : 80);
     expect(Math.round(box!.width), selector).toBe(isMobile ? 375 : 1280);

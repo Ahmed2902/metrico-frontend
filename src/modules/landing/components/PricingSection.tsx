@@ -1,19 +1,25 @@
-import "./pricing.css";
 import "../landing-dark.css";
 import { STRIDE_PRICING } from "@/shared/config/pricing";
 import { PLAN_FEATURES } from "@/modules/billing/plan-content";
 import { TrackedLink } from "./TrackedLink";
 
+/* The plans come from the same config the app uses: PLAN_FEATURES for what is included, STRIDE_PRICING for price and trial.
+   The seat and recommendation counts are lifted out of that list into the key line, so nothing is written twice. */
+const SEATS = /^(\d+) team seats?$/;
+const RECOMMENDATIONS = /^Top recommendations \((\d+)\)$/;
+
+function planOf(name: string, price: string, features: readonly string[]) {
+  const seats = features.map((f) => f.match(SEATS)?.[1]).find(Boolean);
+  const recommendations = features.map((f) => f.match(RECOMMENDATIONS)?.[1]).find(Boolean);
+  const key = [seats ? `${seats} team seats` : null, recommendations ? `${recommendations} top recommendations` : null].filter(Boolean).join(" · ");
+  return { name, price, key, checklist: features.filter((f) => !SEATS.test(f) && !RECOMMENDATIONS.test(f)) };
+}
+
 const plans = [
-  { name: "Essentials", price: STRIDE_PRICING.essentials,
-    description: "The full product for one store: your money, your stock and your ad campaigns.",
-    summary: "Money statement, stock, campaign-level ad decisions, tracking fixes, visitor journeys and read-only AI access.",
-    highlights: PLAN_FEATURES.ESSENTIALS },
-  { name: "Pro", price: STRIDE_PRICING.pro,
-    description: "For bigger brands: more people and more depth.",
-    summary: "Everything in Essentials, plus ad-level reads and creatives, Product × Ads, cross-channel findings, more team seats and more recommendations.",
-    highlights: PLAN_FEATURES.PRO },
-] as const;
+  planOf("Essentials", STRIDE_PRICING.essentials, PLAN_FEATURES.ESSENTIALS),
+  planOf("Pro", STRIDE_PRICING.pro, PLAN_FEATURES.PRO),
+];
+
 const comparisonRows = [
   ["Money statement, stock and restock, costs", "Included", "Included"],
   ["Ad spend, ROAS and decisions, every channel (campaign level)", "Included", "Included"],
@@ -26,73 +32,63 @@ const comparisonRows = [
   ["Cross-channel findings", "—", "Included"],
 ] as const;
 
+function CheckCircle() {
+  return (
+    <svg viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true" focusable="false">
+      <circle cx="10" cy="10" r="8.25" stroke="currentColor" strokeWidth="1.5" />
+      <path d="m6.5 10.2 2.3 2.3 4.7-4.9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export function PricingSection() {
   return (
-    <section id="pricing" className="metrico-pricing" data-track-view="pricing_view">
-      <div className="metrico-pricing-container">
-        <header className="metrico-pricing-heading">
-          <h2>Two plans. Same product philosophy.</h2>
-          <p>Start with store reporting, or add ad-level depth with Pro. Shopify handles app billing.</p>
-          <span className="metrico-pricing-trial">Eligible stores get a {STRIDE_PRICING.trialDays}-day trial of their selected plan, confirmed by Shopify.</span>
+    <section id="pricing" className="lp-pricing" data-track-view="pricing_view" aria-labelledby="pricing-title">
+      <div className="lp-container">
+        <header className="lp-pricing-head" data-reveal>
+          <h2 id="pricing-title">Pricing</h2>
+          <p>Pick a plan. Shopify handles app billing.</p>
+          <span className="lp-pricing-trial">Eligible stores get a {STRIDE_PRICING.trialDays}-day trial of their selected plan, confirmed by Shopify.</span>
         </header>
 
-        <div className="metrico-plan-grid">
-          {plans.map((plan) => {
-            const featured = plan.name === "Pro";
-            return (
-              <article className={`metrico-plan${featured ? " metrico-plan-pro" : ""}`} key={plan.name}>
-                <header className="metrico-plan-heading">
-                  <h3>{plan.name}</h3>
-                  <span>{featured ? "For advertising insights" : "For store reporting"}</span>
-                </header>
-                <div className="metrico-plan-price">
-                  <strong>{plan.price}</strong>
-                  <span>USD<span>per 30 days</span></span>
-                </div>
-                <p className="metrico-plan-description">{plan.description}</p>
-                <p className="metrico-plan-summary">{plan.summary}</p>
-                <ul className="metrico-plan-features">
-                  {plan.highlights.map((feature) => (
-                    <li key={feature}>
-                      <svg viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true"><path d="m3 8 3 3 7-7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                      <span>{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-                <TrackedLink href="/install" className="metrico-plan-cta" event="pricing_cta_click" properties={{ plan: plan.name.toLowerCase() }}>
-                  Explore plans in Shopify <span aria-hidden="true">↗</span>
-                </TrackedLink>
-              </article>
-            );
-          })}
+        <div className="lp-plan-grid" data-reveal>
+          {plans.map((plan) => (
+            <article className="lp-plan" key={plan.name} data-active={plan.name === "Pro" || undefined} aria-labelledby={`plan-${plan.name}`}>
+              <h3 id={`plan-${plan.name}`}>{plan.name}</h3>
+              <div className="lp-plan-price">
+                <strong>{plan.price}</strong>
+                <span>USD / 30 days</span>
+              </div>
+              <hr className="lp-plan-rule" />
+              <p className="lp-plan-key">{plan.key}</p>
+              <hr className="lp-plan-rule" />
+              <ul className="lp-plan-list">
+                {plan.checklist.map((feature) => <li key={feature}><CheckCircle /><span>{feature}</span></li>)}
+              </ul>
+              <TrackedLink href="/install" className="lp-btn lp-btn-primary" event="pricing_cta_click" properties={{ plan: plan.name.toLowerCase() }}>
+                Install on Shopify
+              </TrackedLink>
+            </article>
+          ))}
         </div>
 
-        <div className="metrico-comparison">
-          <header className="metrico-comparison-heading">
-            <div><h3>Compare features</h3><p>The same foundation. More depth with Pro.</p></div>
-            <span>All plans use Shopify app billing.</span>
-          </header>
-          <table className="metrico-comparison-table">
-            <caption className="sr-only">Metrico Essentials and Pro feature comparison</caption>
-            <colgroup><col className="metrico-comparison-label" /><col /><col className="metrico-comparison-pro" /></colgroup>
+        <details className="lp-compare" data-reveal>
+          <summary>Compare plans</summary>
+          <table className="lp-compare-table">
+            <caption className="lp-sr">Metrico Essentials and Pro feature comparison</caption>
             <thead><tr><th scope="col">Feature</th><th scope="col">Essentials</th><th scope="col">Pro</th></tr></thead>
             <tbody>
-              {comparisonRows.map(([feature, essentials, pro], index) => (
-                <tr className={index === 0 || index === 6 || index === 8 || index === 11 ? "metrico-comparison-group" : undefined} key={feature}>
+              {comparisonRows.map(([feature, essentials, pro]) => (
+                <tr key={feature}>
                   <th scope="row">{feature}</th>
-                  <td>{essentials === "—" ? <><span aria-hidden="true">—</span><span className="sr-only">Not included</span></> : essentials}</td>
+                  <td>{essentials === "—" ? <><span aria-hidden="true">—</span><span className="lp-sr">Not included</span></> : essentials}</td>
                   <td>{pro}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <footer className="metrico-comparison-footer">
-            <p>Available reporting depends on your authorized accounts and data coverage. Shopify remains the source for store revenue.</p>
-            <TrackedLink href="/install" className="metrico-comparison-cta" event="pricing_cta_click" properties={{ plan: "comparison" }}>
-              Explore plans in Shopify <span aria-hidden="true">↗</span>
-            </TrackedLink>
-          </footer>
-        </div>
+          <p className="lp-compare-note">Available reporting depends on your authorized accounts and data coverage. Shopify remains the source for store revenue.</p>
+        </details>
       </div>
     </section>
   );

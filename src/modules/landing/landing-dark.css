@@ -176,7 +176,7 @@
 .lp-section-head { max-width: 42rem; margin-inline: auto; text-align: center; }
 .lp-section-head h2, .lp-faq h2, .lp-cta h2 { margin-top: 0.75rem; margin-bottom: 0.5rem; font-size: 3rem; line-height: 1.2; font-weight: 500; letter-spacing: -0.05em; text-wrap: balance; }
 .lp-section-head h2 em, .lp-faq h2 em, .lp-cta h2 em { font-family: var(--lp-serif); font-style: italic; font-weight: 400; letter-spacing: -0.03em; }
-.lp-dark h1, .lp-section-head h2, .lp-faq h2, .lp-cta h2, .lp-dark .metrico-pricing-heading h1, .lp-dark .metrico-pricing-heading h2 { color: var(--lp-text); background: var(--lp-gradient); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.lp-dark h1, .lp-section-head h2, .lp-faq h2, .lp-cta h2, .lp-pricing-head h2 { color: var(--lp-text); background: var(--lp-gradient); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 .lp-head-center { display: grid; justify-items: center; gap: 0.25rem; max-width: 46rem; }
 .lp-head-center .lp-tile { margin-bottom: 0.75rem; }
 .lp-intro { max-width: 36rem; margin-top: 0.25rem; font-size: 1.125rem; line-height: 1.55; color: var(--lp-text-2); text-wrap: pretty; }
@@ -289,43 +289,43 @@
 .lp-trio-card p { font-size: 15px; line-height: 1.6; color: var(--lp-text-2); }
 @media (min-width: 900px) { .lp-trio-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
-/* Pricing, dark */
-.lp-dark .metrico-pricing { background: transparent; color: var(--lp-text); padding: 3rem 0; border-top: 1px solid var(--lp-line); }
-@media (min-width: 640px) { .lp-dark .metrico-pricing { padding-block: 6rem; } }
-/* Same box as .lp-container: 80rem wide including 24px sides, so the left edge lines up with every other section. */
-.lp-dark .metrico-pricing-container { width: 100%; max-width: 80rem; margin-inline: auto; padding-inline: 1.5rem; }
-.lp-dark .metrico-pricing-heading { max-width: 42rem; margin: 0 auto; text-align: center; }
-.lp-dark .metrico-pricing-heading h1, .lp-dark .metrico-pricing-heading h2 { font-size: 3rem; line-height: 1.2; font-weight: 500; letter-spacing: -0.05em; text-wrap: balance; }
-@media (min-width: 768px) {
-  .lp-dark .metrico-pricing-heading { margin: 0; text-align: start; }
-  .lp-dark .metrico-pricing-heading > p, .lp-dark .metrico-pricing-trial { margin-inline: 0; }
-  .lp-dark .metrico-pricing-heading h1, .lp-dark .metrico-pricing-heading h2 { font-size: 3.5rem; }
-}
-.lp-dark .metrico-pricing-heading > p, .lp-dark .metrico-pricing-trial { color: var(--lp-text-2); }
-.lp-dark .metrico-pricing-heading > a { color: var(--lp-text); }
-.lp-dark .metrico-plan { background: var(--lp-surface); border-color: var(--lp-line); border-radius: var(--lp-r4); color: var(--lp-text); }
-.lp-dark .metrico-plan-pro { background: linear-gradient(to bottom, rgba(255, 255, 255, 0.03), transparent); border-color: var(--lp-line-strong); box-shadow: none; }
-.lp-dark .metrico-plan-heading > span, .lp-dark .metrico-plan-price > span, .lp-dark .metrico-plan-description { color: var(--lp-text-2); }
-.lp-dark .metrico-plan-pro .metrico-plan-heading > span, .lp-dark .metrico-plan-pro .metrico-plan-price > span, .lp-dark .metrico-plan-pro .metrico-plan-description { color: var(--lp-text-2); }
-.lp-dark .metrico-plan-summary { color: var(--lp-text-2); border-color: var(--lp-line); }
-.lp-dark .metrico-plan-pro .metrico-plan-summary { color: var(--lp-text-2); border-color: var(--lp-line); }
-.lp-dark .metrico-plan-features li, .lp-dark .metrico-plan-pro .metrico-plan-features li { color: var(--lp-text-2); }
-.lp-dark .metrico-plan-features svg, .lp-dark .metrico-plan-pro .metrico-plan-features svg { color: var(--lp-accent); }
-.lp-dark .metrico-plan-cta { height: 2.5rem; min-height: 0; padding: 0 1rem; gap: 8px; background: linear-gradient(104deg, rgba(253, 253, 253, 0.02) 5%, rgba(240, 240, 228, 0.05) 100%); color: var(--lp-text) !important; border: 2px solid rgba(255, 255, 255, 0.05); border-radius: var(--lp-r4); font-size: 14px; font-weight: 600; transform: none; transition: all 0.2s ease; }
-.lp-dark .metrico-plan-cta:hover { background: rgba(255, 255, 255, 0.9); color: #000000 !important; transform: none; box-shadow: 0 0 4px #ffffff0f, 0 1px 14px #ffffff1f, 0 3px 32px #ffffff2e; }
-.lp-dark .metrico-plan-pro .metrico-plan-cta { background: linear-gradient(104deg, rgba(253, 253, 253, 0.05) 5%, rgba(240, 240, 228, 0.1) 100%); color: var(--lp-text) !important; border-color: rgba(255, 255, 255, 0.05); }
-.lp-dark .metrico-plan-pro .metrico-plan-cta:hover { background: rgba(255, 255, 255, 0.9); color: #000000 !important; }
-.lp-dark .metrico-pricing a:focus-visible { outline: 2px solid var(--lp-slate-11); outline-offset: 3px; }
-.lp-dark .metrico-plan-cta:focus-visible { outline: 2px solid var(--lp-slate-11); outline-offset: 3px; box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.3); }
-.lp-dark .metrico-comparison-heading p, .lp-dark .metrico-comparison-heading > span, .lp-dark .metrico-comparison-footer p { color: var(--lp-text-2); }
-.lp-dark .metrico-comparison-pro { background: rgba(255, 255, 255, 0.04); }
-.lp-dark .metrico-comparison-table thead { border-color: var(--lp-line-strong); }
-.lp-dark .metrico-comparison-table thead th:first-child { color: var(--lp-text-3); }
-.lp-dark .metrico-comparison-table tbody th, .lp-dark .metrico-comparison-table td { border-color: var(--lp-line); }
-.lp-dark .metrico-comparison-table td { color: var(--lp-text-2); }
-.lp-dark .metrico-comparison-table td:last-child { color: var(--lp-text); }
-.lp-dark .metrico-comparison-table .metrico-comparison-group th, .lp-dark .metrico-comparison-table .metrico-comparison-group td { border-top-color: var(--lp-line-strong); }
-.lp-dark .metrico-comparison-cta { color: var(--lp-text); }
+/* Pricing: a centred serif heading and two equal cards, one per plan. */
+.lp-pricing { padding: 3rem 0; border-top: 1px solid var(--lp-line); }
+@media (min-width: 640px) { .lp-pricing { padding-block: 6rem; } }
+.lp-pricing-head { display: grid; justify-items: center; gap: 1rem; text-align: center; }
+.lp-pricing-head h2 { font-family: var(--lp-serif); font-size: 4rem; line-height: 1; font-weight: 400; letter-spacing: -0.01em; }
+.lp-pricing-head p { max-width: 36rem; font-size: 1.125rem; line-height: 1.6; color: var(--lp-text-2); }
+.lp-pricing-head .lp-pricing-trial { font-size: 14px; color: var(--lp-text-3); }
+@media (min-width: 640px) { .lp-pricing-head h2 { font-size: 6rem; } }
+.lp-plan-grid { display: grid; gap: 1.5rem; margin-top: 3.5rem; }
+@media (min-width: 900px) { .lp-plan-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.lp-plan { display: flex; flex-direction: column; align-items: center; padding: 2rem 1.5rem; border: 1px solid var(--lp-slate-6); border-radius: 1.5rem; background: transparent; text-align: center; }
+@media (min-width: 640px) { .lp-plan { padding: 2.5rem 2rem; } }
+.lp-plan[data-active] { border-color: var(--lp-slate-8); background: linear-gradient(to bottom, rgba(255, 255, 255, 0.04), transparent 40%); }
+.lp-plan h3 { font-size: 1rem; font-weight: 500; color: var(--lp-text-2); }
+.lp-plan-price { display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.lp-plan-price strong { font-size: 3rem; line-height: 1; font-weight: 500; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; color: var(--lp-text); }
+.lp-plan-price span { font-size: 14px; color: var(--lp-text-3); }
+@media (min-width: 640px) { .lp-plan-price strong { font-size: 4rem; } }
+.lp-plan-rule { align-self: stretch; margin: 1.5rem 0; border: 0; border-top: 1px solid var(--lp-slate-6); }
+.lp-plan-key { font-size: 15px; font-weight: 500; color: var(--lp-text); }
+.lp-plan-list { align-self: stretch; display: grid; gap: 1rem; margin-bottom: 2rem; text-align: start; }
+.lp-plan-list li { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; font-size: 14px; line-height: 1.5; color: var(--lp-slate-11); }
+.lp-plan-list svg { margin-top: 1px; color: var(--lp-green); }
+.lp-plan .lp-btn { margin-top: auto; }
+.lp-compare { max-width: 60rem; margin: 3rem auto 0; }
+.lp-compare summary { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; cursor: pointer; font-size: 14px; font-weight: 500; color: var(--lp-text-2); list-style: none; }
+.lp-compare summary::-webkit-details-marker { display: none; }
+.lp-compare summary:hover { color: var(--lp-text); }
+.lp-compare summary:focus-visible { outline: 2px solid var(--lp-slate-11); outline-offset: 3px; border-radius: var(--lp-r2); }
+.lp-compare summary::after { content: "+"; font-size: 18px; line-height: 1; }
+.lp-compare[open] summary::after { content: "−"; }
+.lp-compare-table { width: 100%; margin-top: 1rem; border-collapse: collapse; font-size: 14px; }
+.lp-compare-table th, .lp-compare-table td { padding: 14px 12px; border-bottom: 1px solid var(--lp-line); text-align: start; font-weight: 400; color: var(--lp-text-2); }
+.lp-compare-table thead th { font-size: 12.5px; color: var(--lp-text-3); font-weight: 500; }
+.lp-compare-table tbody th { color: var(--lp-text); }
+.lp-compare-table td:last-child, .lp-compare-table th:last-child { text-align: end; }
+.lp-compare-note { margin-top: 1rem; font-size: 12.5px; line-height: 1.55; color: var(--lp-text-3); text-align: center; }
 
 
 /* FAQ */
