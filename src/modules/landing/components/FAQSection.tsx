@@ -1,33 +1,29 @@
 import Link from "next/link";
 
 const faqs = [
-  ["Does Metrico send TikTok Purchase events?", "Yes. After an authorized TikTok advertiser and Pixel are connected and eligible event sharing is configured, Metrico can send consented server-side Purchase events backed by Shopify orders. Delivery depends on permitted matching evidence and provider acceptance."],
-  ["What does Metrico connect?", "Metrico connects Shopify commerce data with supported TikTok Ads reporting and eligible Purchase event delivery. Meta and Google Ads connections are not offered in this release."],
-  ["What does Metrico help me review?", "Metrico helps you review products, campaigns, supported creatives, Product × Ads relationships, and inventory context where the required data is available."],
-  ["Does Metrico change my campaigns automatically?", "No. Metrico is a review and recommendation workspace. Campaign changes remain under merchant control."],
-  ["How does setup work?", "Install Metrico through Shopify, connect the supported advertising accounts you want to use, then review the available commerce and advertising views inside Metrico."],
-  ["How is billing handled?", "Metrico is moving through the Shopify app flow. The public pricing catalog currently lists Essentials and Pro, with eligible stores receiving a Shopify-confirmed 14-day trial of their selected plan. Billing and subscription handling are presented through the Shopify app flow."],
-  ["Can Metrico guarantee my products appear in AI shopping results?", "No. Metrico audits synchronized Shopify product content and reports identifiable AI referral visits where evidence exists. It cannot guarantee rankings, mentions, citations or recommendations."],
+  ["Does Metrico send purchases to my ad platforms?", "Yes, to TikTok and Meta. After you connect the account, choose a pixel and turn on live sharing, Metrico can send server-side Purchase events backed by Shopify orders. Delivery depends on the matching evidence available and on each platform accepting the event."],
+  ["What does Metrico connect?", "Shopify, plus read-only reporting from Meta Ads, TikTok Ads and Google Ads (Beta). Meta Ads access is currently a beta that is turned on by invitation. Metrico never changes your campaigns."],
+  ["Which couriers and payment gateways work with Metrico?", "Bosta, Paymob and Kashier are available to every store in beta. Amounts reported by gateways are shown as reported and marked Unverified until you have checked them against your own statements."],
+  ["What does Metrico help me review?", "Your profit by line, stock and days of cover, campaign results, and where visitors leave your storefront, wherever the data needed is available."],
+  ["Does Metrico change my campaigns automatically?", "No. Metrico is a review and recommendation workspace. Campaign changes stay under your control."],
+  ["How is billing handled?", "Shopify handles app billing. The plans are Essentials and Pro, and eligible stores get a Shopify-confirmed 14-day trial of the plan they pick."],
+  ["Can Metrico guarantee my products appear in AI shopping results?", "No. Metrico checks synchronized Shopify product content and reports identifiable AI referral visits where evidence exists. It cannot guarantee rankings, mentions or recommendations."],
 ] as const;
 
 export function FAQSection() {
   return (
-    <section id="faq" className="bg-white px-5 py-20 text-[#24282d] sm:px-6 md:py-24" data-track-view="faq_view">
-      <div className="mx-auto grid max-w-[1180px] gap-12 lg:grid-cols-[0.72fr_1.28fr] lg:gap-20">
-        <div>
-          <h2 className="max-w-md text-3xl font-semibold leading-[1.2] tracking-[-0.04em] sm:text-4xl">Questions worth answering before you install.</h2>
-          <p className="mt-6 max-w-md text-lg leading-8 text-[#696d75]">Setup, channels, recommendations, and billing—without turning the homepage into documentation.</p>
-          <Link className="mt-8 inline-flex text-sm font-semibold text-[#555a64] underline decoration-[#b8bbc1] underline-offset-4 transition-colors hover:text-[#24282d]" href="/faq">See every question</Link>
+    <section id="faq" className="lp-faq" data-track-view="faq_view">
+      <div className="lp-container lp-faq-grid">
+        <div data-reveal>
+          <p className="lp-eyebrow">03 — FAQ</p>
+          <h2>Questions worth answering before you install.</h2>
+          <Link className="lp-textlink" href="/faq">See every question <span aria-hidden="true">↗</span></Link>
         </div>
-
-        <div className="border-t border-[#dedfe2]">
+        <div className="lp-faq-list" data-reveal>
           {faqs.map(([question, answer]) => (
-            <details className="group border-b border-[#dedfe2]" key={question}>
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-6 text-lg font-semibold tracking-[-0.02em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#355cde] focus-visible:ring-offset-2 [&::-webkit-details-marker]:hidden">
-                <span>{question}</span>
-                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-[#d7d9dd] text-[#858990] transition-all duration-300 group-open:rotate-45 group-open:bg-[#f3f4f8]" aria-hidden="true">+</span>
-              </summary>
-              <p className="max-w-2xl pb-7 pr-10 text-base leading-7 text-[#676b73]">{answer}</p>
+            <details key={question}>
+              <summary><span>{question}</span><span className="lp-faq-plus" aria-hidden="true" /></summary>
+              <p>{answer}</p>
             </details>
           ))}
         </div>

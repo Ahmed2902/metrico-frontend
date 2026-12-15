@@ -1,94 +1,29 @@
 "use client";
 
-import Script from "next/script";
-import { useCallback, useEffect, useRef } from "react";
+import { useEffect } from "react";
 
-type Killable = { kill: () => void };
-type GsapTween = Killable & { scrollTrigger?: Killable };
-type GsapLike = {
-  registerPlugin: (...plugins: unknown[]) => void;
-  fromTo: (target: Element | Element[], from: Record<string, unknown>, to: Record<string, unknown>) => GsapTween;
-};
-
-declare global {
-  interface Window {
-    gsap?: GsapLike;
-    ScrollTrigger?: unknown;
-  }
-}
-
+/* Scroll reveal for the landing page: elements marked data-reveal fade in and rise a few pixels once, as they enter the viewport.
+   No external script. Nothing is hidden until this has run, and nothing is hidden at all for people who prefer reduced motion,
+   so the page reads fully without JavaScript. */
 export function LandingMotion() {
-  const cleanupRef = useRef<(() => void) | null>(null);
-  const initializedRef = useRef(false);
-
-  const initialize = useCallback(() => {
-    if (initializedRef.current || typeof window === "undefined") return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-    const gsap = window.gsap;
-    const ScrollTrigger = window.ScrollTrigger;
-    if (!gsap || !ScrollTrigger) return;
-
-    initializedRef.current = true;
-    gsap.registerPlugin(ScrollTrigger);
-
-    const owned: Killable[] = [];
-
-    document.querySelectorAll<HTMLElement>("#outcomes article").forEach((card) => {
-      const tween = gsap.fromTo(
-        card,
-        { opacity: 0.55, y: 30, scale: 0.985 },
-        {
-          opacity: 1,
-          y: 0,
-          scale: 1,
-          ease: "none",
-          scrollTrigger: {
-            trigger: card,
-            start: "top 92%",
-            end: "top 72%",
-            scrub: 0.45,
-          },
-        },
-      );
-      owned.push(tween);
-      if (tween.scrollTrigger) owned.push(tween.scrollTrigger);
-    });
-
-    const demo = document.querySelector<HTMLElement>("[data-demo-shell]");
-    if (demo) {
-      const tween = gsap.fromTo(
-        demo,
-        { opacity: 0.72, y: 34, scale: 0.985 },
-        {
-          opacity: 1,
-          y: 0,
-          scale: 1,
-          ease: "none",
-          scrollTrigger: {
-            trigger: demo,
-            start: "top 92%",
-            end: "top 68%",
-            scrub: 0.45,
-          },
-        },
-      );
-      owned.push(tween);
-      if (tween.scrollTrigger) owned.push(tween.scrollTrigger);
+  useEffect(() => {
+    const root = document.querySelector<HTMLElement>(".lp-dark");
+    if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
+    const items = Array.from(root.querySelectorAll<HTMLElement>("[data-reveal]"));
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        (entry.target as HTMLElement).dataset.revealed = "true";
+        observer.unobserve(entry.target);
+      }
+    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+    // Anything already on screen is shown straight away, so there is no flash.
+    for (const el of items) {
+      const top = el.getBoundingClientRect().top;
+      if (top < window.innerHeight * 0.92) el.dataset.revealed = "true"; else observer.observe(el);
     }
-
-    cleanupRef.current = () => {
-      owned.reverse().forEach((item) => item.kill());
-      initializedRef.current = false;
-    };
+    root.classList.add("lp-motion");
+    return () => { observer.disconnect(); root.classList.remove("lp-motion"); };
   }, []);
-
-  useEffect(() => () => cleanupRef.current?.(), []);
-
-  return (
-    <>
-      <Script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js" strategy="afterInteractive" onReady={initialize} />
-      <Script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/ScrollTrigger.min.js" strategy="afterInteractive" onReady={initialize} />
-    </>
-  );
+  return null;
 }

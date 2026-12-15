@@ -1,26 +1,25 @@
-import { InteractiveProductDemo } from "./InteractiveProductDemo";
+import Link from "next/link";
+import "../landing-dark.css";
+import { HeroProductShot } from "./HeroProductShot";
 import { TrackedLink } from "./TrackedLink";
 
 export function LandingHero() {
   return (
-    <section id="top" className="metrico-hero">
-      <div className="metrico-hero-container">
-        <div className="metrico-hero-copy">
-          <p className="metrico-hero-eyebrow">Commerce intelligence. Clearer Shopify decisions.</p>
-          <h1>Know what&apos;s working.<br />Know what to do next.</h1>
-          <p className="metrico-hero-description">
-            Understand Shopify sales, margins, refunds and stock. Connect TikTok Ads for campaign reporting and eligible, consented Purchase event delivery.
+    <section id="top" className="lp-hero">
+      <div className="lp-hero-grid" aria-hidden="true" />
+      <div className="lp-container">
+        <div className="lp-hero-copy" data-reveal>
+          <Link className="lp-announce" href="#feature-stage"><b>New</b> Money by stage: Bosta, Paymob and Kashier in Beta <span aria-hidden="true">→</span></Link>
+          <h1><span>Know what&apos;s working.</span> <span>Know what to do <em>next</em>.</span></h1>
+          <p className="lp-subline">
+            Metrico turns your Shopify orders, costs, courier cash and ad spend into one honest profit statement, then points to the next decision.
           </p>
-          <div className="metrico-hero-actions">
-            <TrackedLink className="metrico-hero-install" href="/install" event="hero_install_click" properties={{ origin: "hero" }}>
-              Install on Shopify
-            </TrackedLink>
-            <TrackedLink className="metrico-hero-demo" href="#product" event="hero_demo_click" properties={{ origin: "hero" }}>
-              Explore the interactive demo <span aria-hidden="true">↓</span>
-            </TrackedLink>
+          <div className="lp-hero-actions">
+            <TrackedLink className="lp-btn lp-btn-primary" href="/install" event="hero_install_click" properties={{ origin: "hero" }}>Install on Shopify</TrackedLink>
+            <TrackedLink className="lp-btn lp-btn-secondary" href="/demo" event="hero_demo_click" properties={{ origin: "hero" }}>View demo</TrackedLink>
           </div>
         </div>
-        <InteractiveProductDemo />
+        <HeroProductShot />
       </div>
     </section>
   );

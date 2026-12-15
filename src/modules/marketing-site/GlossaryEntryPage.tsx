@@ -15,38 +15,38 @@ export function GlossaryEntryPage({ entry }: { entry: GlossaryEntry }) {
   ];
 
   return (
-    <main className="public-site min-h-screen bg-[#f7f6f2] text-[#24282d]">
+    <main className="lp-dark min-h-screen">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(schemas) }} />
       <LandingNav />
       <article>
-        <header className="border-b border-[#e5e5e1]">
+        <header className="border-b border-[var(--lp-line)]">
           <div className="mx-auto max-w-[960px] px-5 py-14 sm:px-6 md:py-20">
-            <nav className="flex items-center gap-2 text-sm text-[#8a8d92]" aria-label="Breadcrumb"><Link className="hover:text-[#24282d]" href="/">Home</Link><span>/</span><Link className="hover:text-[#24282d]" href="/glossary">Glossary</Link></nav>
-            <p className="mt-10 text-sm font-semibold text-[#355cde]">Metrico glossary</p>
+            <nav className="flex items-center gap-2 text-sm text-[var(--lp-text-3)]" aria-label="Breadcrumb"><Link className="hover:text-[var(--lp-text)]" href="/">Home</Link><span>/</span><Link className="hover:text-[var(--lp-text)]" href="/glossary">Glossary</Link></nav>
+            <p className="mt-10 text-sm font-semibold text-[var(--lp-accent)]">Metrico glossary</p>
             <h1 className="mt-4 text-5xl tracking-[-0.055em] sm:text-6xl md:text-7xl">{displayName}</h1>
-            <p className="mt-7 max-w-3xl text-xl leading-9 text-[#595d64]">{entry.shortDefinition}</p>
+            <p className="mt-7 max-w-3xl text-xl leading-9 text-[var(--lp-text-2)]">{entry.shortDefinition}</p>
           </div>
         </header>
 
         <div className="mx-auto max-w-[960px] px-5 py-14 sm:px-6 md:py-20">
           <section className="grid gap-7 md:grid-cols-[170px_1fr]">
-            <div><span className="text-xs font-semibold text-[#8a8d92]">Definition</span></div>
-            <div><p className="text-xl leading-9 text-[#595d64]">{entry.description}</p></div>
+            <div><span className="text-xs font-semibold text-[var(--lp-text-3)]">Definition</span></div>
+            <div><p className="text-xl leading-9 text-[var(--lp-text-2)]">{entry.description}</p></div>
           </section>
 
           {entry.formula || entry.example ? <section className="mt-12 grid gap-5 md:grid-cols-2">
-            {entry.formula ? <div className="rounded-xl border border-[#d9d9d4] bg-white p-6"><span className="text-xs font-semibold text-[#8a8d92]">Formula</span><p className="mt-4 font-mono text-base font-semibold leading-7">{entry.formula}</p></div> : null}
-            {entry.example ? <div className="rounded-xl border border-[#d9d9d4] bg-[#24282d] p-6 text-white"><span className="text-xs font-semibold text-white/50">Example</span><p className="mt-4 text-base font-semibold leading-7 text-white/80">{entry.example}</p></div> : null}
+            {entry.formula ? <div className="rounded-xl border border-[var(--lp-line)] bg-[var(--lp-surface)] p-6"><span className="text-xs font-semibold text-[var(--lp-text-3)]">Formula</span><p className="mt-4 font-mono text-base font-semibold leading-7">{entry.formula}</p></div> : null}
+            {entry.example ? <div className="rounded-xl border border-[var(--lp-line)] bg-[var(--lp-raised)] p-6 text-white"><span className="text-xs font-semibold text-white/50">Example</span><p className="mt-4 text-base font-semibold leading-7 text-white/80">{entry.example}</p></div> : null}
           </section> : null}
 
-          <section className="mt-14 border-t border-[#d9d9d4] pt-12">
+          <section className="mt-14 border-t border-[var(--lp-line)] pt-12">
             <h2 className="text-3xl tracking-[-0.04em]">What to remember</h2>
-            <ul className="mt-6 divide-y divide-[#e5e5e1] border-y border-[#e5e5e1]">{entry.notes.map((note) => <li className="py-5 text-base leading-7 text-[#595d64]" key={note}>{note}</li>)}</ul>
+            <ul className="mt-6 divide-y divide-[var(--lp-line)] border-y border-[var(--lp-line)]">{entry.notes.map((note) => <li className="py-5 text-base leading-7 text-[var(--lp-text-2)]" key={note}>{note}</li>)}</ul>
           </section>
 
-          <section className="mt-14 grid gap-10 border-t border-[#d9d9d4] pt-12 md:grid-cols-2">
-            <div><h2 className="text-2xl tracking-[-0.035em]">Related terms</h2><div className="mt-5 flex flex-wrap gap-2">{relatedTerms.map((item) => <Link className="rounded-lg border border-[#d9d9d4] bg-white px-4 py-2 text-sm font-semibold hover:border-[#bfc0bb]" href={`/glossary/${item.slug}`} key={item.slug}>{item.abbreviation ?? item.term}</Link>)}</div></div>
-            <div><h2 className="text-2xl tracking-[-0.035em]">Go deeper</h2><div className="mt-5 grid divide-y divide-[#e5e5e1] border-y border-[#e5e5e1]">{relatedGuides.map((guide) => <Link className="py-4 text-sm font-semibold leading-5 hover:text-[#355cde]" href={`/guides/${guide.slug}`} key={guide.slug}>{guide.title} <span aria-hidden="true">→</span></Link>)}</div></div>
+          <section className="mt-14 grid gap-10 border-t border-[var(--lp-line)] pt-12 md:grid-cols-2">
+            <div><h2 className="text-2xl tracking-[-0.035em]">Related terms</h2><div className="mt-5 flex flex-wrap gap-2">{relatedTerms.map((item) => <Link className="rounded-lg border border-[var(--lp-line)] bg-[var(--lp-surface)] px-4 py-2 text-sm font-semibold hover:border-[var(--lp-line-strong)]" href={`/glossary/${item.slug}`} key={item.slug}>{item.abbreviation ?? item.term}</Link>)}</div></div>
+            <div><h2 className="text-2xl tracking-[-0.035em]">Go deeper</h2><div className="mt-5 grid divide-y divide-[var(--lp-line)] border-y border-[var(--lp-line)]">{relatedGuides.map((guide) => <Link className="py-4 text-sm font-semibold leading-5 hover:text-[var(--lp-accent)]" href={`/guides/${guide.slug}`} key={guide.slug}>{guide.title} <span aria-hidden="true">→</span></Link>)}</div></div>
           </section>
         </div>
       </article>
