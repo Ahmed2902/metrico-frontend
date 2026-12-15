@@ -1,5 +1,5 @@
 import type { Metric, MetricGoodWhen, MetricState } from "@/shared/design-system/kit";
-import { adSpendOf, contributionOf, costLines, courierFeesOf, dispatched, netProfitOf, ordersIn, recognised, refundsOf, revenueOf, grossSalesOf } from "./aggregate";
+import { adSpendOf, contributionOf, discountsOf, refusedLossesOf, costLines, courierFeesOf, dispatched, netProfitOf, ordersIn, recognised, refundsOf, revenueOf, grossSalesOf } from "./aggregate";
 import type { HomeChannels, HomeMetrics, Range } from "./types";
 import { addDays, eachDay, type DemoWorld } from "./world";
 
@@ -34,6 +34,9 @@ export function previousRange(range: Range): Range {
 
 const sumCategory = (w: DemoWorld, r: Range, category: string) => costLines(w, r).filter((l) => l.category === category).reduce((s, l) => s + l.amount, 0);
 
+/** Courier fees on refused and returned parcels are their own line (return losses), not part of shipping. Without a courier there are none. */
+const returnLoss = (w: DemoWorld, r: Range) => (w.scenario === "bosta" ? refusedLossesOf(w, r) : 0);
+
 /** One range's figures, before they are turned into metrics. */
 function figures(w: DemoWorld, r: Range) {
   const rec = recognised(w, r);
@@ -46,7 +49,8 @@ function figures(w: DemoWorld, r: Range) {
   return {
     revenue, adSpend, orders, netProfit,
     gross: grossSalesOf(w, r), refunds: refundsOf(w, r),
-    cogs: sumCategory(w, r, "COGS"), shipping: sumCategory(w, r, "Shipping"), fees: sumCategory(w, r, "Payment fees"),
+    cogs: sumCategory(w, r, "COGS"), shipping: sumCategory(w, r, "Shipping") - returnLoss(w, r), fees: sumCategory(w, r, "Payment fees"),
+    discounts: discountsOf(w, r), returnLoss: returnLoss(w, r), fixed: sumCategory(w, r, "Operations"), oneOff: sumCategory(w, r, "Other"),
     contribution: contributionOf(w, r),
     units: rec.reduce((s, o) => s + o.lines.reduce((t, l) => t + l.qty, 0), 0),
     deliveredShare: sent.length > 0 ? (delivered.length / sent.length) * 100 : null,
@@ -74,6 +78,7 @@ export function demoHomeMetrics(w: DemoWorld, range: Range): HomeMetrics {
 
   const m: HomeMetrics = {
     grossSales: build({ ...common, value: cur.gross, previous: prevOr(prev.gross), goodWhen: "up", sources: ["SHOPIFY"], series: series((f) => f.gross) }),
+    discounts: build({ ...common, value: cur.discounts, previous: prevOr(prev.discounts), goodWhen: "down", sources: ["SHOPIFY"], series: series((f) => f.discounts) }),
     refunds: build({ ...common, value: cur.refunds, previous: prevOr(prev.refunds), goodWhen: "down", sources: ["SHOPIFY"], series: series((f) => f.refunds) }),
     netRevenue: build({ ...common, value: cur.revenue, previous: prevOr(prev.revenue), goodWhen: "up", state: revenueState, sources: bosta ? ["SHOPIFY", "BOSTA"] : ["SHOPIFY"], series: series((f) => f.revenue) }),
     cogs: build({ ...common, value: cur.cogs, previous: prevOr(prev.cogs), goodWhen: "down", sources: ["SHOPIFY", "MANUAL"], shareOf: cur.revenue, series: series((f) => f.cogs) }),
@@ -81,6 +86,8 @@ export function demoHomeMetrics(w: DemoWorld, range: Range): HomeMetrics {
     shippingCost: build({ ...common, value: cur.shipping, previous: prevOr(prev.shipping), goodWhen: "down", sources: bosta ? ["BOSTA"] : ["SHOPIFY"], shareOf: cur.revenue, series: series((f) => f.shipping) }),
     paymentFees: build({ ...common, value: cur.fees, previous: prevOr(prev.fees), goodWhen: "down", sources: ["SHOPIFY", "MANUAL"], shareOf: cur.revenue, series: series((f) => f.fees) }),
     contributionAfterAds: build({ ...common, value: cur.contribution, previous: prevOr(prev.contribution), goodWhen: "up", state: profitState, sources: ["SHOPIFY", ...ads, ...(bosta ? ["BOSTA"] : []), "MANUAL"], shareOf: cur.revenue, series: series((f) => f.contribution) }),
+    fixedCosts: build({ ...common, value: cur.fixed, previous: prevOr(prev.fixed), goodWhen: "down", sources: ["MANUAL"], series: series((f) => f.fixed) }),
+    oneOffExpenses: build({ ...common, value: cur.oneOff, previous: prevOr(prev.oneOff), goodWhen: "down", sources: ["MANUAL"], series: series((f) => f.oneOff) }),
     netProfit: build({ ...common, value: cur.netProfit, previous: prevOr(prev.netProfit), goodWhen: "up", state: profitState, sources: ["SHOPIFY", ...ads, "MANUAL"], shareOf: cur.revenue, series: series((f) => f.netProfit) }),
     orders: build({ ...common, value: cur.orders, previous: prevOr(prev.orders), goodWhen: "up", sources: ["SHOPIFY"], series: series((f) => f.orders) }),
     aov: build({ ...common, value: cur.orders > 0 ? cur.revenue / cur.orders : null, previous: hasPrev ? prev.revenue / prev.orders : null, goodWhen: "up", sources: ["SHOPIFY"], series: series((f) => (f.orders > 0 ? f.revenue / f.orders : null)) }),
@@ -92,6 +99,8 @@ export function demoHomeMetrics(w: DemoWorld, range: Range): HomeMetrics {
       ? build({ ...common, value: cur.revenue / cur.adSpend, previous: prev.adSpend > 0 ? prev.revenue / prev.adSpend : null, goodWhen: "up", state: "COURIER_CONFIRMED", sources: ["SHOPIFY", "BOSTA", ...ads], series: series((f) => (f.adSpend > 0 ? f.revenue / f.adSpend : null)) })
       : build({ value: null, previous: null, goodWhen: "up" }),
   };
+  // Return losses are the courier fees on refused and returned parcels, so they exist only with a courier.
+  if (bosta) m.returnLoss = build({ ...common, value: cur.returnLoss, previous: prevOr(prev.returnLoss), goodWhen: "down", state: "COURIER_CONFIRMED", sources: ["BOSTA"], series: series((f) => f.returnLoss) });
   if (bosta) {
     // Courier numbers: present only with a courier, with a previous period but no daily series.
     m.codCollected = build({ value: cur.cod, previous: prevOr(prev.cod), goodWhen: "up", state: "COURIER_CONFIRMED", sources: ["BOSTA"] });

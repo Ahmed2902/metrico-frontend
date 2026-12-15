@@ -9,7 +9,7 @@ import {
 } from "@/shared/design-system/kit";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import type { HomeData, ProductsData, RegionsData, TrackingDetail } from "@/modules/demo-data/types";
-import { heroBreakdown, plainMetric, unavailableMetric, withoutComparison, type BreakdownRow } from "./home-metrics";
+import { grossToNetRows, hasNetProfitBreakdown, heroBreakdown, plainMetric, unavailableMetric, withoutComparison, type BreakdownRow } from "./home-metrics";
 
 /* The new Home, on the shared kit: a hero strip whose chosen number shows its daily chart and how it is worked out, a compact KPI grid, two charts and a tabbed card,
    and the sales detail collapsed. Every number is a metric the server sent; nothing is calculated here. A number the server has no read for yet says so.
@@ -47,8 +47,12 @@ export function HomeOverview({ data, fmt, courier, live, compare, timeZone, link
   const m = compare ? data.metrics! : withoutComparison(data.metrics!);
   const heroId = useId();
   const unavailable = unavailableMetric();
+  // Net profit leads when the server sends the costs that add up to it; an older server leads with profit after ads.
+  const netProfitFirst = hasNetProfitBreakdown(m);
   const hero: HeroItem[] = [
-    { id: "profit", label: "Profit after ads", metric: m.contributionAfterAds ?? unavailable, format: fmt, money: true },
+    netProfitFirst
+      ? { id: "profit", label: "Net profit", metric: m.netProfit ?? unavailable, format: fmt, money: true }
+      : { id: "profit", label: "Profit after ads", metric: m.contributionAfterAds ?? unavailable, format: fmt, money: true },
     { id: "roas", label: "ROAS on delivered orders", metric: m.roasOnDelivered ?? unavailable, format: x2, money: true },
     { id: "per-order", label: "Profit per order", metric: m.profitPerOrder ?? unavailable, format: fmt, money: true },
     { id: "cod", label: "COD collected", metric: m.codCollected ?? unavailable, format: fmt, courierOnly: true, money: true },
@@ -78,7 +82,7 @@ export function HomeOverview({ data, fmt, courier, live, compare, timeZone, link
                   : item.metric.series ? <CompareChart series={item.metric.series} format={item.format} height={150} ariaLabel={`${item.label}, by day, against the previous period`} />
                   : <p className="mx-note" style={{ margin: 0 }}>No daily figures for this number.</p>}
               </div>
-              {item.id === "profit" ? <Breakdown rows={heroBreakdown("profit", m)} format={fmt} />
+              {item.id === "profit" ? <Breakdown rows={heroBreakdown(netProfitFirst ? "netProfit" : "profit", m)} format={fmt} />
                 : item.id === "roas" ? <Breakdown rows={heroBreakdown("roas", m)} format={fmt} formatOf={{ roasOnDelivered: x2 }} />
                 : item.id === "per-order" ? <Breakdown rows={heroBreakdown("profitPerOrder", m)} format={fmt} formatOf={{ orders: n0 }} />
                 : null}
@@ -157,14 +161,7 @@ export function HomeOverview({ data, fmt, courier, live, compare, timeZone, link
             {m.netRevenue?.series ? <CompareChart series={m.netRevenue.series} format={fmt} ariaLabel="Net sales by day against the previous period" /> : <p className="mx-note" style={{ margin: 0 }}>No daily figures for this number.</p>}
           </Card>
           <Card title="Gross to net sales" money>
-            <Breakdown
-              rows={[
-                ...(m.grossSales ? [{ key: "grossSales", label: "Gross sales", sign: "" as const, metric: m.grossSales }] : []),
-                ...(m.refunds ? [{ key: "refunds", label: "Refunds and returns", sign: "" as const, metric: m.refunds }] : []),
-                ...(m.netRevenue ? [{ key: "netRevenue", label: "Net sales", sign: "" as const, metric: m.netRevenue }] : []),
-              ]}
-              format={fmt}
-            />
+            <Breakdown rows={grossToNetRows(m)} format={fmt} />
           </Card>
         </div>
       </CollapsibleSection>

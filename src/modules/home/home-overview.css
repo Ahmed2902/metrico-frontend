@@ -3,7 +3,7 @@
 @media (max-width: 860px) { .mx-home-hero-panel { grid-template-columns: minmax(0, 1fr); } }
 .mx-home-hero-chart { display: grid; gap: 8px; min-inline-size: 0; }
 .mx-breakdown { display: grid; margin: 0; padding: 0; list-style: none; border: 1px solid var(--mx-border); border-radius: var(--mx-radius); }
-.mx-breakdown li { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 6px 10px; border-block-end: 1px solid var(--mx-border); font: 400 var(--mx-text-sm)/1.3 var(--mx-font); }
+.mx-breakdown li { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 4px 10px; border-block-end: 1px solid var(--mx-border); font: 400 var(--mx-text-sm)/1.3 var(--mx-font); }
 .mx-breakdown li:last-child { border-block-end: 0; }
 .mx-breakdown li[data-sign="="] { font-weight: 600; background: var(--mx-surface-subtle); }
 .mx-breakdown-sign { color: var(--mx-text-muted); text-align: center; }

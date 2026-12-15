@@ -4,7 +4,7 @@ import type { HomeMetrics } from "@/modules/demo-data/types";
 /* Home reads its numbers from the shared metric shape. Real data merges the Money `metrics` with the Home overview `metrics`; nothing is calculated here.
    A key the server does not send is simply absent (a courier number without a courier, or an older server). */
 
-const KEYS = ["netRevenue", "grossSales", "refunds", "cogs", "shippingCost", "paymentFees", "adSpend", "contributionAfterAds", "netProfit", "profitPerOrder", "roasOnDelivered", "orders", "aov", "blendedRoas", "codCollected", "deliveredShare", "courierFees"] as const;
+const KEYS = ["netRevenue", "grossSales", "discounts", "refunds", "shippingCharged", "returnLoss", "otherCosts", "fixedCosts", "oneOffExpenses", "cogs", "shippingCost", "paymentFees", "adSpend", "contributionAfterAds", "netProfit", "profitPerOrder", "roasOnDelivered", "orders", "aov", "blendedRoas", "codCollected", "deliveredShare", "courierFees"] as const;
 
 /** Money `metrics` first, then the overview's for the keys Money does not have (orders, AOV, blended ROAS). The overview names net revenue `revenue`. */
 export function homeMetricsFromApi(money: Record<string, Metric> | undefined, overview: Record<string, Metric> | undefined): HomeMetrics | undefined {
@@ -24,9 +24,11 @@ export const plainMetric = (value: number | null, goodWhen: "up" | "down" = "up"
 export type BreakdownRow = { key: string; label: string; /** "+" adds to the total, "−" takes away from it, "=" is the total itself, "" is an input to a ratio. */ sign: "+" | "−" | "=" | ""; metric: Metric };
 
 /** The parts of a hero number, in order, each straight from its own metric. Nothing here is worked out: the total row is the API's own number for the same period. */
-export function heroBreakdown(hero: "profit" | "roas" | "profitPerOrder", m: import("@/modules/demo-data/types").HomeMetrics): BreakdownRow[] {
+export function heroBreakdown(hero: "netProfit" | "profit" | "roas" | "profitPerOrder", m: import("@/modules/demo-data/types").HomeMetrics): BreakdownRow[] {
   const row = (key: keyof import("@/modules/demo-data/types").HomeMetrics, label: string, sign: BreakdownRow["sign"]): BreakdownRow[] => (m[key] ? [{ key, label, sign, metric: m[key] as Metric }] : []);
-  if (hero === "profit") return [...row("netRevenue", "Net sales", "+"), ...row("cogs", "Cost of goods", "−"), ...row("adSpend", "Ad spend", "−"), ...row("shippingCost", "Shipping", "−"), ...row("paymentFees", "Payment fees", "−"), ...row("contributionAfterAds", "Profit after ads", "=")];
+  // Net profit, from the server's own keys. They add up to net profit (backend test): net sales + shipping charged − cost of goods − shipping − payment fees − return losses − other costs − ad spend − fixed costs − one-off expenses.
+  if (hero === "netProfit") return [...row("netRevenue", "Net sales", "+"), ...row("shippingCharged", "Shipping charged", "+"), ...row("cogs", "Cost of goods", "−"), ...row("shippingCost", "Shipping", "−"), ...row("paymentFees", "Payment fees", "−"), ...row("returnLoss", "Return losses", "−"), ...row("otherCosts", "Other costs", "−"), ...row("adSpend", "Ad spend", "−"), ...row("fixedCosts", "Fixed costs", "−"), ...row("oneOffExpenses", "One-off expenses", "−"), ...row("netProfit", "Net profit", "=")];
+  if (hero === "profit") return [...row("netRevenue", "Net sales", "+"), ...row("cogs", "Cost of goods", "−"), ...row("adSpend", "Ad spend", "−"), ...row("shippingCost", "Shipping", "−"), ...row("paymentFees", "Payment fees", "−"), ...row("returnLoss", "Return losses", "−"), ...row("contributionAfterAds", "Profit after ads", "=")];
   // A ratio is not a sum: its inputs are listed without signs.
   if (hero === "roas") return [...row("netRevenue", "Net sales", ""), ...row("adSpend", "Ad spend", "")];
   return [...row("netProfit", "Net profit", ""), ...row("orders", "Orders", "")];
@@ -39,4 +41,14 @@ export function withoutComparison(m: import("@/modules/demo-data/types").HomeMet
     out[key] = { ...metric, previous: null, change: null, series: metric.series ? { current: metric.series.current, previous: metric.series.previous.map((p) => ({ ...p, value: null })) } : null };
   }
   return out;
+}
+
+/** Whether the server sent the costs that add up to net profit (older servers send only the first nine Money keys). */
+export const hasNetProfitBreakdown = (m: import("@/modules/demo-data/types").HomeMetrics) => !!(m.netProfit && (m.fixedCosts || m.oneOffExpenses || m.returnLoss || m.otherCosts));
+
+/** Gross sales to net sales, in order: gross sales, discounts, refunds, net sales. Discounts show only when the server sends them. */
+export function grossToNetRows(m: import("@/modules/demo-data/types").HomeMetrics): BreakdownRow[] {
+  const row = (key: keyof import("@/modules/demo-data/types").HomeMetrics, label: string, sign: BreakdownRow["sign"]): BreakdownRow[] => (m[key] ? [{ key, label, sign, metric: m[key] as Metric }] : []);
+  const signed = !!m.discounts;
+  return [...row("grossSales", "Gross sales", signed ? "+" : ""), ...row("discounts", "Discounts", "−"), ...row("refunds", "Refunds and returns", signed ? "−" : ""), ...row("netRevenue", "Net sales", signed ? "=" : "")];
 }

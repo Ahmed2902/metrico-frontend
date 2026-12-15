@@ -540,7 +540,7 @@ test('demo: the assistant sample answers from the read-only money summary tool w
 });
 
 /* ---- The new Home: numbers in the shared metric shape (backend AHM-315), in both courier modes ---- */
-const { heroBreakdown, homeMetricsFromApi, unavailableMetric } = load('src/modules/home/home-metrics.ts');
+const { heroBreakdown, homeMetricsFromApi, unavailableMetric, grossToNetRows, hasNetProfitBreakdown } = load('src/modules/home/home-metrics.ts');
 
 test('Home metrics: both modes send the shared shape, with a previous period and a daily series aligned by day', async () => {
   for (const scenario of scenarios) {
@@ -569,8 +569,9 @@ test('Home metrics: the hero breakdown rows add up to the hero number, and match
     const c = createDemoClient(scenario, TODAY);
     const { data } = await c.home(range);
     const rows = heroBreakdown('profit', data.metrics);
-    assert.deepEqual(rows.map((r) => r.key), ['netRevenue', 'cogs', 'adSpend', 'shippingCost', 'paymentFees', 'contributionAfterAds']);
-    assert.deepEqual(rows.map((r) => r.sign), ['+', '−', '−', '−', '−', '=']);
+    const keys = ['netRevenue', 'cogs', 'adSpend', 'shippingCost', 'paymentFees', ...(scenario === 'bosta' ? ['returnLoss'] : []), 'contributionAfterAds'];
+    assert.deepEqual(rows.map((r) => r.key), keys);
+    assert.deepEqual(rows.map((r) => r.sign), keys.map((k, i) => (i === 0 ? '+' : i === keys.length - 1 ? '=' : '−')));
     const parts = rows.slice(0, -1).reduce((sum, r) => sum + (r.sign === '+' ? 1 : -1) * r.metric.value, 0);
     const total = rows.at(-1).metric.value;
     assert.ok(Math.abs(parts - total) < 0.5, `${scenario}: ${parts} vs ${total}`);
@@ -581,6 +582,34 @@ test('Home metrics: the hero breakdown rows add up to the hero number, and match
     const money = await c.money(range);
     assert.equal(Math.round(data.metrics.netRevenue.value), Math.round(money.data.revenue.value));
   }
+});
+
+test('Home metrics: the net profit rows add up to net profit, this period and the previous, with the new Money keys', async () => {
+  for (const scenario of scenarios) {
+    const c = createDemoClient(scenario, TODAY);
+    const { data } = await c.home(range);
+    assert.ok(hasNetProfitBreakdown(data.metrics), 'the demo sends the new keys');
+    const rows = heroBreakdown('netProfit', data.metrics);
+    assert.equal(rows[0].key, 'netRevenue');
+    assert.equal(rows.at(-1).key, 'netProfit');
+    for (const key of ['fixedCosts', 'oneOffExpenses', 'cogs', 'shippingCost', 'paymentFees', 'adSpend']) assert.ok(rows.some((r) => r.key === key), `${scenario}: ${key}`);
+    assert.equal(rows.some((r) => r.key === 'returnLoss'), scenario === 'bosta', 'return losses are the courier fees on refused parcels');
+    const sum = (field) => rows.slice(0, -1).reduce((t, r) => t + (r.sign === '+' ? 1 : -1) * r.metric[field], 0);
+    assert.ok(Math.abs(sum('value') - rows.at(-1).metric.value) < 0.5, `${scenario}: ${sum('value')} vs ${rows.at(-1).metric.value}`);
+    assert.ok(Math.abs(sum('previous') - rows.at(-1).metric.previous) < 0.5, `${scenario}: previous`);
+    // The net profit is the Money screen's.
+    const money = await c.money(range);
+    assert.equal(Math.round(data.metrics.netProfit.value), Math.round(money.data.netProfit.value));
+    // Gross sales, discounts, refunds and net sales line up.
+    const g = grossToNetRows(data.metrics);
+    assert.deepEqual(g.map((r) => r.key), ['grossSales', 'discounts', 'refunds', 'netRevenue']);
+    assert.ok(Math.abs(g[0].metric.value - g[1].metric.value - g[2].metric.value - g[3].metric.value) < 0.5);
+  }
+  // An older server (first nine Money keys only) leads with profit after ads.
+  const old = (await createDemoClient('bosta', TODAY).home(range)).data.metrics;
+  for (const k of ['fixedCosts', 'oneOffExpenses', 'returnLoss', 'discounts']) delete old[k];
+  assert.equal(hasNetProfitBreakdown(old), false);
+  assert.deepEqual(grossToNetRows(old).map((r) => r.sign), ['', '', '']);
 });
 
 test('Home metrics: courier numbers exist only with a courier, and ROAS on delivered orders is Unknown without one', async () => {

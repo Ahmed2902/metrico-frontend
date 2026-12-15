@@ -21,7 +21,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await open(page, scenario);
     const tabs = page.getByRole("tablist", { name: "Headline numbers" }).getByRole("tab");
     await expect(tabs).toHaveCount(5);
-    await expect(tabs).toHaveText([/Profit after ads/, /ROAS on delivered orders/, /Profit per order/, /COD collected/, /Money at risk from returns/]);
+    await expect(tabs).toHaveText([/Net profit/, /ROAS on delivered orders/, /Profit per order/, /COD collected/, /Money at risk from returns/]);
     await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
     const panel = page.getByTestId("hero-panel");
     await expect(panel).toHaveAttribute("data-metric", "profit");
@@ -31,8 +31,10 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await expect(page.getByTestId("hero-share")).toContainText("of net sales");
     // The rows are in order and add up to the hero number.
     const rows = panel.getByTestId("hero-breakdown").locator("li");
-    await expect(rows).toHaveCount(6);
-    await expect(rows).toContainText(["Net sales", "Cost of goods", "Ad spend", "Shipping", "Payment fees", "Profit after ads"]);
+    await expect(rows).toHaveCount(scenario === "bosta" ? 9 : 8);
+    await expect(rows).toContainText(scenario === "bosta"
+      ? ["Net sales", "Cost of goods", "Shipping", "Payment fees", "Return losses", "Ad spend", "Fixed costs", "One-off expenses", "Net profit"]
+      : ["Net sales", "Cost of goods", "Shipping", "Payment fees", "Ad spend", "Fixed costs", "One-off expenses", "Net profit"]);
     const parts = await rows.evaluateAll((els) => els.map((el) => ({ sign: el.getAttribute("data-sign"), value: Number(el.getAttribute("data-value")) })));
     const sum = parts.slice(0, -1).reduce((s, p) => s + (p.sign === "+" ? p.value : -p.value), 0);
     expect(Math.abs(sum - parts.at(-1)!.value)).toBeLessThan(0.5);
@@ -135,8 +137,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     const detail = page.getByTestId("home-sales-detail");
     await expect(detail.getByRole("heading", { name: "Total sales, this period against the previous" })).toBeVisible();
     expect(await detail.locator("rect[data-layer='previous']").count()).toBeGreaterThan(10);
-    await expect(detail.getByTestId("hero-breakdown")).toContainText("Gross sales");
-    await expect(detail.getByTestId("hero-breakdown")).toContainText("Net sales");
+    await expect(detail.getByTestId("hero-breakdown").locator("li")).toContainText(["Gross sales", "Discounts", "Refunds and returns", "Net sales"]);
     await page.reload();
     await expect(page.getByRole("button", { name: /Sales detail/ })).toHaveAttribute("aria-expanded", "true");
   });
