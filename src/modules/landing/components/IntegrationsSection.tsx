@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 
 const integrations = [
   { name: "Shopify", icon: "shopify", beta: false },
@@ -14,8 +15,8 @@ export function IntegrationsSection() {
   return (
     <section id="integrations" className="lp-strip" aria-label="Supported integrations" data-track-view="integrations_view">
       <div className="lp-container">
-        <p className="lp-strip-label">Works with</p>
-        <ul className="lp-strip-logos">
+        <p className="lp-strip-label" data-reveal>Connects to the tools your store already runs on.</p>
+        <ul className="lp-strip-logos" data-reveal>
           {integrations.map(({ name, icon, beta }) => (
             <li key={name}>
               {icon ? <Image src={`/brand/providers/${icon}.svg`} alt="" width={20} height={20} /> : null}
@@ -24,6 +25,7 @@ export function IntegrationsSection() {
             </li>
           ))}
         </ul>
+        <Link className="lp-textlink" href="/integrations">Explore integrations <span aria-hidden="true">→</span></Link>
         <p className="lp-strip-note">Read-only reporting from your ad accounts. Purchases sent to TikTok and Meta. Bosta, Paymob and Kashier are in Beta and shown as reported, Unverified until you check them against your own statements.</p>
       </div>
     </section>
