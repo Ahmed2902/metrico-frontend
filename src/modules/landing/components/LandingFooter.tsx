@@ -3,10 +3,9 @@ import { Brand } from "@/modules/shell/components/Brand";
 import { TrackedLink } from "./TrackedLink";
 
 const footerGroups = [
-  { label: "Product", links: [["Features", "/features"], ["Use cases", "/use-cases"], ["Integrations", "/integrations"], ["Pricing", "/pricing"]] },
-  { label: "Resources", links: [["Guides", "/guides"], ["Documentation", "/docs"], ["Glossary", "/glossary"], ["Tools", "/tools"], ["Compare", "/compare"], ["FAQ", "/faq"], ["Changelog", "/changelog"]] },
+  { label: "Product", links: [["Product", "/#product"], ["MCP", "/#mcp"], ["Demo", "/#demo"], ["Pricing", "/#pricing"], ["FAQ", "/#faq"]] },
   { label: "Trust", links: [["Security & data", "/security"], ["Data processing", "/data-processing"], ["Subprocessors", "/subprocessors"], ["Data deletion", "/data-deletion"], ["Responsible disclosure", "/responsible-disclosure"], ["Accessibility", "/accessibility"]] },
-  { label: "Company & legal", links: [["About", "/about"], ["Contact", "/contact"], ["Privacy", "/privacy"], ["Terms", "/terms"], ["Cookies", "/cookies"], ["Refund policy", "/refund-policy"]] },
+  { label: "Legal", links: [["Contact", "/contact"], ["Privacy", "/privacy"], ["Terms", "/terms"], ["Cookies", "/cookies"], ["Refund policy", "/refund-policy"]] },
 ] as const;
 
 /* The public site's footer: one closing call to action, then the links. Shared by every public page. */

@@ -10,13 +10,13 @@ test("unknown public links return an unindexed branded 404 with a useful recover
   await expect(recovery.getByRole("link", { name: "Return home" })).toHaveAttribute("href", "/");
   await expect(recovery.getByRole("link", { name: "Contact Metrico" })).toHaveAttribute("href", "/contact");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await recovery.getByRole("link", { name: "Explore guides" }).click();
-  await expect(page).toHaveURL(/\/guides$/);
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await recovery.getByRole("link", { name: "See the product" }).click();
+  await expect(page).toHaveURL(/\/#product$/);
+  await expect(page.locator("#product")).toBeVisible();
 });
 
-test("unknown guide slugs retain 404 status and keyboard-operable home recovery", async ({ page }) => {
-  const response = await page.goto("/guides/no-such-metrico-guide");
+test("unknown paths retain 404 status and keyboard-operable home recovery", async ({ page }) => {
+  const response = await page.goto("/no-such-metrico-page/deeper");
   expect(response?.status()).toBe(404);
   const home = page.getByRole("region", { name: "Page recovery" }).getByRole("link", { name: "Return home" });
   await home.focus();

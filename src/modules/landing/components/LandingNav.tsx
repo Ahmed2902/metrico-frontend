@@ -9,10 +9,10 @@ import { TrackedLink } from "./TrackedLink";
 
 const links = [
   ["Product", "/#product"],
-  ["Solutions", "/use-cases"],
-  ["Integrations", "/integrations"],
-  ["Pricing", "/pricing"],
-  ["Resources", "/guides"],
+  ["MCP", "/#mcp"],
+  ["Demo", "/#demo"],
+  ["Pricing", "/#pricing"],
+  ["FAQ", "/#faq"],
 ] as const;
 
 /* The public site's navigation: dark, translucent, with a hairline under it. Shared by the home page and every public page. */
@@ -47,7 +47,6 @@ export function LandingNav() {
           {links.map(([label, href]) => <Link href={href} key={href}>{label}</Link>)}
         </div>
         <div className="lp-nav-actions">
-          <Link className="lp-nav-demo" href="/demo">View demo</Link>
           <TrackedLink className="lp-btn lp-btn-primary lp-btn-sm" href="/install" event="hero_install_click" properties={{ origin: "navigation" }}>Install on Shopify</TrackedLink>
         </div>
         <button className="lp-nav-toggle" type="button" aria-label={open ? "Close navigation" : "Open navigation"} aria-expanded={open} aria-controls="landing-mobile-menu" onClick={() => setOpen((value) => !value)}>
@@ -61,7 +60,6 @@ export function LandingNav() {
             {links.map(([label, href]) => <Link href={href} key={href} onClick={() => setOpen(false)}>{label}</Link>)}
           </nav>
           <div className="lp-nav-menu-actions">
-            <Link className="lp-btn lp-btn-secondary" href="/demo" onClick={() => setOpen(false)}>View demo</Link>
             <TrackedLink className="lp-btn lp-btn-primary" href="/install" event="hero_install_click" properties={{ origin: "mobile_navigation" }} onPointerDown={() => setOpen(false)}>Install on Shopify</TrackedLink>
           </div>
         </div>

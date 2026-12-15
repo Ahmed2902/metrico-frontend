@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 test('standalone Google merchant callback returns to Shopify entry', async ({ page }) => {
   await page.goto('/auth/callback?error=GOOGLE_OAUTH_DENIED&next=https%3A%2F%2Fevil.example');
   await expect(page).toHaveURL(/\/install$/);
-  await expect(page.getByRole('heading', { name: 'Use Metrico inside Shopify.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Find Metrico on the Shopify App Store' })).toBeVisible();
 });
 test('advertising callback handoff does not establish a tenant or claim a connection from query parameters', async ({ page }) => {
   let reads = 0;

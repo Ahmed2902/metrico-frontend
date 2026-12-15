@@ -45,7 +45,7 @@ test('expired ID tokens retry once only when the backend requests refresh', asyn
 test('login and signup lead to Shopify entry without standalone account forms', async ({ page }) => {
   await page.goto('/login');
   await expect(page).toHaveURL(/\/install/);
-  await expect(page.getByRole('heading', { name: 'Use Metrico inside Shopify.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Find Metrico on the Shopify App Store' })).toBeVisible();
   await page.goto('/signup');
   await expect(page).toHaveURL(/\/install/);
   await expect(page.getByLabel('Password', { exact: true })).toHaveCount(0);
@@ -60,26 +60,4 @@ test('Google incremental sync reports queued work without fabricating completion
   await page.getByRole('button', { name: 'Sync recent 35 days' }).click();
   await expect(page.getByText('Google Ads sync is queued.', { exact: false })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Latest Google Ads sync result' })).toHaveCount(0);
-});
-
-test('public calculators reject malformed costs and preserve genuine zero', async ({ page }) => {
-  await page.goto('/tools/contribution-margin-calculator');
-  await page.getByLabel('Net revenue', { exact: false }).fill('10000');
-  await page.getByLabel('COGS', { exact: false }).fill('3,500');
-  await page.getByLabel('Other variable costs', { exact: false }).fill('1000');
-  await page.getByLabel('Compatible ad spend', { exact: false }).fill('2000');
-  await expect(page.getByText('Enter values', { exact: true })).toBeVisible();
-  await page.getByLabel('COGS', { exact: false }).fill('3500');
-  await expect(page.getByText('$3,500.00', { exact: true })).toBeVisible();
-  await page.getByLabel('COGS', { exact: false }).fill('0');
-  await expect(page.getByText('$7,000.00', { exact: true })).toBeVisible();
-});
-
-test('public price and alternative navigation are consistent', async ({ page }) => {
-  await page.goto('/faq');
-  await expect(page.getByText(/Essentials at \$34\.99\/month and Pro at \$49\.99\/month/)).toBeVisible();
-  await page.goto('/alternatives');
-  const href = await page.locator('a[href^="/alternatives/"]').first().getAttribute('href');
-  await page.goto(href!);
-  await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Alternatives', exact: true })).toHaveAttribute('href', '/alternatives');
 });

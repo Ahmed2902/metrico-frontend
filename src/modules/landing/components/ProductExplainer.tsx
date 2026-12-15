@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { SAMPLE_LABEL, SAMPLE_TIMELINE, STATEMENT_CYCLE } from "../landing-sample-data";
 import { IconTile, LandingIcon } from "./LandingIcons";
 import { useLoopingStep } from "./useLoopingStep";
@@ -51,27 +50,25 @@ export function ProductExplainer() {
     <section id="product" className="lp-explainer" data-track-view="product_walkthrough_view" aria-labelledby="explainer-title">
       <div className="lp-container">
         <header className="lp-section-head lp-head-center" data-reveal>
-          <IconTile name="plug" tone="amber" />
-          <h2 id="explainer-title">Connect <span className="lp-amber">this morning</span></h2>
-          <p className="lp-intro">Connect Shopify and your ad accounts, and in Beta your courier and payment gateways. Metrico builds the statement and keeps the next decisions coming.</p>
+          <IconTile name="plug" />
+          <h2 id="explainer-title">Connect this morning</h2>
+          <p className="lp-intro">Connect Shopify and your ad accounts, and your courier and payment gateways. Metrico builds the statement and keeps the next decisions coming.</p>
         </header>
         <div className="lp-explainer-grid" data-reveal>
           <div className="lp-explainer-col">
             <StatementPanel />
             <div className="lp-caption">
-              <IconTile name="money" tone="green" size={44} />
+              <IconTile name="money" size={44} />
               <h3>A statement you can trust</h3>
               <p>Every line names its source. A cost Metrico does not have yet shows as Unknown, never as 0.</p>
-              <Link className="lp-textlink" href="/features">Learn more <span aria-hidden="true">→</span></Link>
             </div>
           </div>
           <div className="lp-explainer-col">
             <TimelinePanel />
             <div className="lp-caption">
-              <IconTile name="growth" tone="blue" size={44} />
+              <IconTile name="growth" size={44} />
               <h3>Recommendations with their evidence</h3>
               <p>Each suggestion points back to the numbers behind it. Metrico never changes your campaigns.</p>
-              <Link className="lp-textlink" href="/product/campaign-intelligence">Learn more <span aria-hidden="true">→</span></Link>
             </div>
           </div>
         </div>

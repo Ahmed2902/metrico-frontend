@@ -1,6 +1,5 @@
 import "./pricing.css";
 import "../landing-dark.css";
-import Link from "next/link";
 import { STRIDE_PRICING } from "@/shared/config/pricing";
 import { PLAN_FEATURES } from "@/modules/billing/plan-content";
 import { TrackedLink } from "./TrackedLink";
@@ -27,16 +26,14 @@ const comparisonRows = [
   ["Cross-channel findings", "—", "Included"],
 ] as const;
 
-export function PricingSection({ standalone = false }: { standalone?: boolean } = {}) {
-  const Heading = standalone ? "h1" : "h2";
+export function PricingSection() {
   return (
     <section id="pricing" className="metrico-pricing" data-track-view="pricing_view">
       <div className="metrico-pricing-container">
         <header className="metrico-pricing-heading">
-          <Heading>Two plans. Same product philosophy.</Heading>
+          <h2>Two plans. Same product philosophy.</h2>
           <p>Start with store reporting, or add ad-level depth with Pro. Shopify handles app billing.</p>
           <span className="metrico-pricing-trial">Eligible stores get a {STRIDE_PRICING.trialDays}-day trial of their selected plan, confirmed by Shopify.</span>
-          {!standalone ? <Link href="/pricing">See the full pricing page <span aria-hidden="true">↗</span></Link> : null}
         </header>
 
         <div className="metrico-plan-grid">
