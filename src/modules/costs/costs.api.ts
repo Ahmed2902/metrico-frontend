@@ -45,3 +45,16 @@ export function readOrderCogs(cogs: OrderCogs | undefined): { kind: "known"; tot
   if (cogs.status === "KNOWN" && cogs.total !== null) return { kind: "known", total: cogs.total };
   return { kind: "unknown", knownSubtotal: cogs.knownSubtotal, coverage: cogs.coverage };
 }
+
+/* Variant costs with an only-missing filter and a coverage figure, and the bulk "cost as % of price" change with undo (backend AHM-313). A variant with no cost has unitCost null: Unknown, never 0. */
+export type VariantCostRow = { variantId: string; productId: string; productTitle: string; variantTitle: string | null; sku: string | null; price: number | null; unitCost: number | null; hasCost: boolean; source: "SHOPIFY" | "MANUAL" | null; setAsPercentOfPrice: number | null };
+export type VariantCostList = { coverage: { known: number; total: number; missing: number }; page: number; limit: number; total: number; truncated: boolean; variants: VariantCostRow[] };
+export type BulkPercentInput = { variantIds?: string[]; filter?: { onlyMissing: boolean; search?: string }; percent: number; replaceExisting: boolean };
+export type BulkSkipReason = "NO_PRICE" | "HAS_COST" | "CHANGED_JUST_NOW";
+export type BulkPercentResult = { batchId: string; percent: number; applied: number; skipped: { variantId: string; reason: BulkSkipReason }[]; counts: { applied: number; skippedNoPrice: number; skippedHasCost: number; skippedChangedJustNow: number } };
+export type BulkUndoResult = { batchId: string; restored: number; changedSince: number };
+
+export const listVariantCosts = (storeId: string, q: { onlyMissing?: boolean; search?: string; page?: number; limit?: number } = {}) =>
+  api<VariantCostList>(`${base(storeId)}/variants${query({ onlyMissing: q.onlyMissing ? "true" : undefined, search: q.search?.trim() || undefined, page: q.page, limit: q.limit })}`);
+export const applyBulkPercent = (storeId: string, input: BulkPercentInput) => api<BulkPercentResult>(`${base(storeId)}/bulk-percent`, json("POST", input));
+export const undoBulkPercent = (storeId: string, batchId: string) => api<BulkUndoResult>(`${base(storeId)}/bulk-percent/${batchId}/undo`, json("POST"));
