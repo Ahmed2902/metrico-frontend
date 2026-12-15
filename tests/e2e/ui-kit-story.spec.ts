@@ -54,7 +54,9 @@ test("an unknown number reads Unknown with its reason, shows what is known, and 
   await open(page);
   const fees = card(page, "Payment fees");
   await expect(fees).toContainText("Unknown");
-  await expect(fees.getByTestId("metric-known")).toHaveText("At least EGP 4,200");
+  // The part that is known is not drawn as "At least": a number we do not fully have is Unknown.
+  await expect(fees).not.toContainText("At least");
+  await expect(fees).not.toContainText("4,200");
   await expect(fees.getByTestId("metric-reason")).toContainText("8 of 10 gateways report a fee");
   await expect(fees.locator(".mx-change")).toHaveCount(0);
   await page.getByRole("button", { name: "Show more (2)" }).click();
@@ -66,10 +68,11 @@ test("an unknown number reads Unknown with its reason, shows what is known, and 
   expect(text).not.toMatch(/EGP 0(?!\d|,)/);
 });
 
-test("a card shows its state, share, previous value, sparkline and source marks", async ({ page, isMobile }) => {
+test("a card shows its share, previous value, sparkline and source marks", async ({ page, isMobile }) => {
   await open(page);
   const contribution = card(page, "Contribution");
-  await expect(contribution).toContainText("Estimated");
+  // The state is not drawn: no Estimated, Assumed or Courier-confirmed badge anywhere.
+  await expect(contribution).not.toContainText(/Estimated|Assumed|Courier-confirmed|Measured/);
   await expect(contribution.locator(".mx-spark")).toHaveCount(1);
   // The secondary detail is not extra text on the card: out of sight until hover or focus, and always there for assistive technology.
   const more = contribution.locator(".mx-metric-more");
@@ -91,7 +94,7 @@ test("a card shows its state, share, previous value, sparkline and source marks"
 test("courier-only numbers say Connect a courier to see this inside the card, and the cards stay", async ({ page }) => {
   await open(page, "courier");
   await expect(card(page, "Return rate")).toContainText("8.2%");
-  await expect(card(page, "Return rate")).toContainText("Courier-confirmed");
+  await expect(card(page, "Return rate")).not.toContainText("Courier-confirmed");
   await expect(page.getByRole("link", { name: "Connect a courier to see this" })).toHaveCount(0);
   await page.getByRole("radio", { name: "Without courier" }).click();
   await expect(page).toHaveURL(/mode=no-courier/);
