@@ -12,5 +12,5 @@ export const metadata = buildPublicMetadata({
 });
 
 export default function PricingPage() {
-  return <main className="lp-dark min-h-screen"><LandingNav tone="dark" /><PricingSection standalone tone="dark" /><LandingFooter tone="dark" /></main>;
+  return <main className="lp-dark min-h-screen"><LandingNav /><PricingSection standalone /><LandingFooter /></main>;
 }

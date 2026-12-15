@@ -13,7 +13,7 @@ import { LandingMotion } from "@/modules/landing/components/LandingMotion";
 import { absoluteUrl, buildPublicMetadata, safeJsonLd } from "@/modules/marketing-site/seo";
 
 /* What the home page says, in one sentence. It matches the visible claims and the structured data below. */
-const LANDING_DESCRIPTION = "Metrico turns Shopify orders, costs and ad spend into one profit statement, with stock, campaign decisions and visitor journeys. Read-only reporting from Meta Ads, TikTok Ads and Google Ads (Beta); purchases sent to TikTok and Meta.";
+const LANDING_DESCRIPTION = "Metrico turns Shopify orders, costs and ad spend into one profit statement, with stock, campaign decisions and visitor journeys. Read-only reporting from Meta Ads, TikTok Ads and Google Ads (Beta); purchases sent to TikTok and Meta. Bosta, Paymob and Kashier in Beta.";
 
 export const metadata: Metadata = buildPublicMetadata({
   title: "Metrico — Shopify Commerce & Advertising Intelligence",
@@ -39,6 +39,8 @@ const softwareApplicationSchema = {
   description: LANDING_DESCRIPTION,
   featureList: [
     "Money statement from Shopify orders, costs and ad spend, with the source of each line",
+    "Money by stage: Shopify sales, after costs, Bosta courier cash with its COD fee, and Paymob and Kashier gateway cash matched to Shopify orders by exact order number (Beta, Unverified)",
+    "Payment gateway fees reported by Paymob and Kashier counted against profit (Beta, Unverified)",
     "Stock, days of cover and restock review",
     "Read-only reporting from Meta Ads, TikTok Ads and Google Ads (Beta)",
     "Campaign-level ad decisions and suggestions",
@@ -68,14 +70,14 @@ export default function HomePage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(organizationSchema) }} />
       <LandingAnalytics />
       <LandingMotion />
-      <LandingNav tone="dark" />
+      <LandingNav />
       <LandingHero />
       <IntegrationsSection />
       <ValueProps />
       <HowItWorks />
-      <PricingSection tone="dark" />
+      <PricingSection />
       <FAQSection />
-      <LandingFooter tone="dark" />
+      <LandingFooter />
     </main>
   );
 }

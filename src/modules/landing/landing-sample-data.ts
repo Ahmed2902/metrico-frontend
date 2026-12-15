@@ -14,7 +14,7 @@ export const SAMPLE_STATEMENT: StatementRow[] = [
   { id: "cogs", label: "Cost of goods", amount: -80100, kind: "minus", source: "Your costs" },
   { id: "ads", label: "Ad spend", amount: -41280, kind: "minus", source: "Meta, TikTok, Google Ads (Beta)" },
   { id: "shipping", label: "Shipping", amount: -15650, kind: "minus", source: "Shopify shipping charge" },
-  { id: "fees", label: "Payment fees", amount: -6500, kind: "minus", source: "Your fee rules" },
+  { id: "fees", label: "Payment fees", amount: -6500, kind: "minus", source: "Reported by gateway · Unverified" },
   { id: "contribution", label: "Contribution after ads", amount: 38900, kind: "total", source: "Calculated" },
 ];
 
@@ -45,4 +45,12 @@ export const SAMPLE_DEVICES = [
   { label: "Mobile", share: 68 },
   { label: "Desktop", share: 28 },
   { label: "Tablet", share: 4 },
+] as const;
+
+/* Money by stage. Sample numbers; a source that is not connected says so, and an amount that is only partly known reads "At least". */
+export const SAMPLE_STAGES = [
+  { id: "sales", label: "Shopify sales", value: "$182,430", note: "Orders placed, net of discounts and refunds", beta: false, muted: false },
+  { id: "costs", label: "After costs", value: "$38,900", note: "Contribution after ads", beta: false, muted: false },
+  { id: "courier", label: "Courier cash · Bosta", value: "At least $21,400", note: "COD collected, minus the COD fee", beta: true, muted: false },
+  { id: "gateway", label: "Gateway cash · Paymob, Kashier", value: "Not connected", note: "Matched to Shopify orders by exact order number only", beta: true, muted: true },
 ] as const;

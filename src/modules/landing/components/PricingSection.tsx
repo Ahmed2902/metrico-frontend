@@ -1,4 +1,5 @@
 import "./pricing.css";
+import "../landing-dark.css";
 import Link from "next/link";
 import { STRIDE_PRICING } from "@/shared/config/pricing";
 import { PLAN_FEATURES } from "@/modules/billing/plan-content";
@@ -26,10 +27,10 @@ const comparisonRows = [
   ["Cross-channel findings", "—", "Included"],
 ] as const;
 
-export function PricingSection({ standalone = false, tone = "light" }: { standalone?: boolean; tone?: "light" | "dark" } = {}) {
+export function PricingSection({ standalone = false }: { standalone?: boolean } = {}) {
   const Heading = standalone ? "h1" : "h2";
   return (
-    <section id="pricing" className={`metrico-pricing${tone === "dark" ? " metrico-pricing-dark" : ""}`} data-track-view="pricing_view">
+    <section id="pricing" className="metrico-pricing" data-track-view="pricing_view">
       <div className="metrico-pricing-container">
         <header className="metrico-pricing-heading">
           <Heading>Two plans. Same product philosophy.</Heading>

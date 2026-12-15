@@ -9,13 +9,13 @@ export function HowItWorks() {
     <section id="how-it-works" className="lp-how">
       <div className="lp-container">
         <header className="lp-section-head" data-reveal>
-          <p className="lp-eyebrow">How it works</p>
-          <h2>From connection to a clearer decision.</h2>
+          <p className="lp-eyebrow">02 — HOW IT WORKS</p>
+          <h2>From connection to a clearer <em>decision</em>.</h2>
         </header>
         <ol className="lp-steps">
           {steps.map((step, index) => (
             <li key={step.title} data-reveal>
-              <span className="lp-step-num" aria-hidden="true">{index + 1}</span>
+              <span className="lp-step-num" aria-hidden="true">0{index + 1}</span>
               <h3>{step.title}</h3>
               <p>{step.copy}</p>
             </li>

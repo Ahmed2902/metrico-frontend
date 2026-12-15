@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { SAMPLE_CAMPAIGNS, SAMPLE_DEVICES, SAMPLE_FUNNEL, SAMPLE_LABEL, SAMPLE_STATEMENT, SAMPLE_STOCK, sampleMoney } from "../landing-sample-data";
+import { SAMPLE_CAMPAIGNS, SAMPLE_DEVICES, SAMPLE_FUNNEL, SAMPLE_LABEL, SAMPLE_STAGES, SAMPLE_STATEMENT, SAMPLE_STOCK, sampleMoney } from "../landing-sample-data";
 
 /* Small drawn product panels for the feature blocks. Sample numbers only, and each says so. */
 
@@ -54,14 +54,13 @@ export function AdsVisual() {
     <Panel title="Campaigns" label="Campaign decisions">
       <table className="lp-mini-table">
         <caption className="lp-sr">Campaigns with spend, platform-reported ROAS and a suggestion, sample data</caption>
-        <thead><tr><th scope="col">Campaign</th><th scope="col" className="lp-num">Spend</th><th scope="col" className="lp-num">ROAS<span className="lp-sr"> reported by the platform</span></th><th scope="col">Suggestion</th></tr></thead>
+        <thead><tr><th scope="col">Campaign and suggestion</th><th scope="col" className="lp-num">Spend</th><th scope="col" className="lp-num">ROAS<span className="lp-sr"> reported by the platform</span></th></tr></thead>
         <tbody>
           {SAMPLE_CAMPAIGNS.map((c) => (
             <tr key={c.name}>
-              <th scope="row"><Image src={`/brand/providers/${c.provider}.svg`} alt="" width={16} height={16} /><span>{c.name}<small>{c.channelName}</small></span></th>
+              <th scope="row"><Image src={`/brand/providers/${c.provider}.svg`} alt="" width={16} height={16} /><span>{c.name}<small>{c.channelName}</small><em className="lp-chip" data-tone="info">{c.suggestion}</em></span></th>
               <td className="lp-num">{sampleMoney(c.spend)}</td>
               <td className="lp-num">{c.roas}</td>
-              <td><span className="lp-chip" data-tone="info">{c.suggestion}</span></td>
             </tr>
           ))}
         </tbody>
@@ -84,6 +83,23 @@ export function JourneyVisual() {
         {SAMPLE_DEVICES.map((d) => <span key={d.label}><b>{d.share}%</b> {d.label}</span>)}
       </div>
       <p className="lp-panel-note">Device is recorded for new visits only. Earlier sessions stay Not captured.</p>
+    </Panel>
+  );
+}
+
+export function StageVisual() {
+  return (
+    <Panel title="Where the money is" label="Money by stage">
+      <ul className="lp-flow">
+        {SAMPLE_STAGES.map((stage) => (
+          <li key={stage.id} data-muted={stage.muted || undefined}>
+            <span>{stage.label}{stage.beta ? <em className="lp-beta">Beta</em> : null}</span>
+            <strong>{stage.value}</strong>
+            <small>{stage.note}</small>
+          </li>
+        ))}
+      </ul>
+      <p className="lp-panel-note">Gateway fees reduce profit. A source that is not connected says so, and a partly known amount reads “At least”, never 0.</p>
     </Panel>
   );
 }

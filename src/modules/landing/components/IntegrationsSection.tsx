@@ -1,10 +1,13 @@
 import Image from "next/image";
 
 const integrations = [
-  { name: "Shopify", icon: "shopify" },
-  { name: "Meta Ads", icon: "meta" },
-  { name: "TikTok Ads", icon: "tiktok" },
-  { name: "Google Ads (Beta)", icon: "google-ads" },
+  { name: "Shopify", icon: "shopify", beta: false },
+  { name: "Meta Ads", icon: "meta", beta: false },
+  { name: "TikTok Ads", icon: "tiktok", beta: false },
+  { name: "Google Ads (Beta)", icon: "google-ads", beta: false },
+  { name: "Bosta", icon: null, beta: true },
+  { name: "Paymob", icon: null, beta: true },
+  { name: "Kashier", icon: null, beta: true },
 ] as const;
 
 export function IntegrationsSection() {
@@ -13,14 +16,15 @@ export function IntegrationsSection() {
       <div className="lp-container">
         <p className="lp-strip-label">Works with</p>
         <ul className="lp-strip-logos">
-          {integrations.map(({ name, icon }) => (
+          {integrations.map(({ name, icon, beta }) => (
             <li key={name}>
-              <Image src={`/brand/providers/${icon}.svg`} alt="" width={22} height={22} />
+              {icon ? <Image src={`/brand/providers/${icon}.svg`} alt="" width={20} height={20} /> : null}
               <span>{name}</span>
+              {beta ? <em className="lp-beta">Beta</em> : null}
             </li>
           ))}
         </ul>
-        <p className="lp-strip-note">Read-only reporting from your ad accounts. Purchases sent to TikTok and Meta.</p>
+        <p className="lp-strip-note">Read-only reporting from your ad accounts. Purchases sent to TikTok and Meta. Bosta, Paymob and Kashier are in Beta and shown as reported, Unverified until you check them against your own statements.</p>
       </div>
     </section>
   );

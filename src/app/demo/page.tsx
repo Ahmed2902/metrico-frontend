@@ -13,18 +13,18 @@ export const metadata: Metadata = buildPublicMetadata({
 
 export default function DemoPage() {
   return (
-    <main className="public-site min-h-screen bg-[#f7f7f5] text-[#111216]">
+    <main className="lp-dark min-h-screen">
       <LandingNav />
       <section className="px-5 pb-28 pt-20 sm:px-6 md:pb-36 md:pt-28">
         <div className="mx-auto max-w-[1380px]">
           <div className="grid gap-8 lg:grid-cols-[1.05fr_.95fr] lg:items-end lg:gap-16">
             <div>
-              <p className="text-sm font-semibold text-[#5368c9]">Interactive demo</p>
+              <p className="text-sm font-semibold text-[var(--lp-accent)]">Interactive demo</p>
               <h1 className="mt-5 max-w-4xl text-5xl font-semibold leading-[0.96] tracking-[-0.06em] sm:text-6xl md:text-7xl">Explore Metrico before you install.</h1>
             </div>
             <div className="max-w-xl lg:justify-self-end">
-              <p className="text-lg leading-8 text-[#62666d]">Click through an illustrative merchant workspace. Review the overview, recommendations, advertising, products, and storefront journey without connecting a real store.</p>
-              <p className="mt-4 text-sm leading-6 text-[#8a8e95]">All values are illustrative. No live merchant information is used on this page.</p>
+              <p className="text-lg leading-8 text-[var(--lp-text-2)]">Click through an illustrative merchant workspace. Review the overview, recommendations, advertising, products, and storefront journey without connecting a real store.</p>
+              <p className="mt-4 text-sm leading-6 text-[var(--lp-text-3)]">All values are illustrative. No live merchant information is used on this page.</p>
             </div>
           </div>
 

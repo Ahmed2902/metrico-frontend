@@ -62,7 +62,7 @@ export default function PrivacyPage() {
           </li>
           <li>Provide support and service notices.</li>
           <li>
-            Measure public-site conversion events when measurement is
+            Measure conversion events when measurement is
             intentionally configured.
           </li>
           <li>

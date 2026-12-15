@@ -17,15 +17,15 @@ const releases = [
 ] as const;
 
 export default function ChangelogPage() {
-  return <main className="public-site min-h-screen bg-[#f7f6f2] text-[#24282d]"><LandingNav />
+  return <main className="lp-dark min-h-screen"><LandingNav />
     <section className="mx-auto max-w-[980px] px-5 py-16 sm:px-6 md:py-24">
-      <p className="text-sm font-semibold text-[#355cde]">Changelog</p>
+      <p className="text-sm font-semibold text-[var(--lp-accent)]">Changelog</p>
       <h1 className="mt-6 text-5xl leading-[0.98] tracking-[-0.055em] sm:text-6xl md:text-7xl">What Metrico is shipping.</h1>
-      <p className="mt-7 max-w-3xl text-lg leading-8 text-[#595d64]">Product updates for Shopify merchants. Provider availability can still depend on the integrations enabled for the deployment and the accounts you authorize.</p>
+      <p className="mt-7 max-w-3xl text-lg leading-8 text-[var(--lp-text-2)]">Product updates for Shopify merchants. Provider availability can still depend on the integrations enabled for the deployment and the accounts you authorize.</p>
       <div className="mt-16">
-        {releases.map((release) => <article key={release.title} className="grid gap-5 border-t border-[#d9d9d4] py-9 md:grid-cols-[180px_1fr] md:py-10">
-          <time className="text-sm text-[#8a8d92]">{release.date}</time>
-          <div><h2 className="text-2xl tracking-[-0.03em]">{release.title}</h2><ul className="mt-5 divide-y divide-[#e5e5e1] border-y border-[#e5e5e1]">{release.items.map((item) => <li key={item} className="flex gap-3 py-4 leading-7 text-[#595d64]"><span className="mt-[11px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#355cde]" aria-hidden="true" /><span>{item}</span></li>)}</ul></div>
+        {releases.map((release) => <article key={release.title} className="grid gap-5 border-t border-[var(--lp-line)] py-9 md:grid-cols-[180px_1fr] md:py-10">
+          <time className="text-sm text-[var(--lp-text-3)]">{release.date}</time>
+          <div><h2 className="text-2xl tracking-[-0.03em]">{release.title}</h2><ul className="mt-5 divide-y divide-[var(--lp-line)] border-y border-[var(--lp-line)]">{release.items.map((item) => <li key={item} className="flex gap-3 py-4 leading-7 text-[var(--lp-text-2)]"><span className="mt-[11px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#355cde]" aria-hidden="true" /><span>{item}</span></li>)}</ul></div>
         </article>)}
       </div>
     </section><LandingFooter /></main>;
