@@ -665,3 +665,35 @@ test('Home metrics from the API: Money metrics first, the overview fills the res
   assert.equal(u.state, 'UNKNOWN');
   assert.equal(u.change, null);
 });
+
+test('Delivery board: both modes send the shared metric shape; courier-only parts are null without a courier', async () => {
+  const none = (await createDemoClient('no-courier', TODAY).delivery(range)).data.board;
+  const bosta = (await createDemoClient('bosta', TODAY).delivery(range)).data.board;
+  assert.equal(none.courierConnected, false);
+  assert.equal(none.avgDays, null);
+  assert.equal(none.shipping.fees, null);
+  assert.equal(none.shipping.covered, null);
+  for (const key of ['rightNow', 'cash', 'returns', 'areas']) assert.equal(none[key], null, `no courier: ${key}`);
+  assert.ok(none.outcomes.length >= 4 && none.pay.length >= 1, 'Shopify fulfilment and how customers pay still show');
+  assert.equal(bosta.courierConnected, true);
+  assert.ok(bosta.avgDays.value > 0);
+  assert.ok(bosta.shipping.fees.value > 0 && bosta.shipping.covered.value >= 0);
+  for (const m of [bosta.delivered, bosta.avgDays, bosta.shipping.paid, bosta.shipping.fees, bosta.cash.paidOut, bosta.returns.returned]) {
+    assert.ok(['MEASURED', 'ESTIMATED', 'ASSUMED', 'COURIER_CONFIRMED', 'UNKNOWN'].includes(m.state));
+    assert.ok('goodWhen' in m && 'sources' in m);
+  }
+  assert.equal(bosta.shipping.fees.goodWhen, 'down');
+  assert.equal(bosta.avgDays.goodWhen, 'down');
+  // The change is the metric's own: value minus previous.
+  const d = bosta.delivered;
+  if (d.previous !== null) assert.equal(d.change.absolute, Math.round((d.value - d.previous) * 1e6) / 1e6);
+  // Waiting on the merchant comes first.
+  const waits = bosta.rightNow.map((t) => t.waitsOnYou);
+  assert.deepEqual(waits, [...waits].sort((a, b) => Number(b) - Number(a)));
+  // Pay shares add up to 100.
+  assert.ok(Math.abs(bosta.pay.reduce((s, p) => s + p.share, 0) - 100) < 0.2);
+  // Areas and products are ranked worst first and have no personal data.
+  const rates = bosta.areas.map((a) => a.rate.value);
+  assert.deepEqual(rates, [...rates].sort((a, b) => b - a));
+  assert.equal(/@|\+\d{6,}/.test(JSON.stringify(bosta)), false);
+});

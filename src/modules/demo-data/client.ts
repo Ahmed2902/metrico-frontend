@@ -7,7 +7,7 @@ import { buildMcpSample } from "./mcp-sample";
 import { demoHomeChannels, demoHomeMetrics } from "./home-metrics";
 import { buildSessionDetail, buildSessions, buildTracking } from "./tracking";
 import { buildDataQuality, buildLibrary, buildSavedViews, buildSchedules } from "./reports";
-import { buildDelivery, buildOrderDetail, buildOrderList } from "./orders";
+import { buildDelivery, buildDeliveryBoard, buildOrderDetail, buildOrderList } from "./orders";
 import { buildCostPerOrder } from "./cost-per-order";
 import { defaultBasis, revenueBasisInfo, worldForBasis } from "./money-basis";
 import { demoMoneyFlow } from "./money-flow";
@@ -211,7 +211,7 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
       return delay(wrap({ from: w.start, to: w.today }, buildOrderDetail(w, id)));
     },
     async delivery(range) {
-      return delay(wrap(range, buildDelivery(w, range)));
+      return delay(wrap(range, { ...buildDelivery(w, range), board: buildDeliveryBoard(w, range) }));
     },
     async reports(range) {
       return delay(wrap(range, {

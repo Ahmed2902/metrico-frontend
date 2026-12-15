@@ -10,7 +10,7 @@ import { addDays, eachDay, type DemoWorld } from "./world";
 const round = (n: number, digits = 6) => Math.round(n * 10 ** digits) / 10 ** digits;
 type Series = { current: (number | null)[]; previous: (number | null)[] } | null;
 
-function build(input: { value: number | null; previous: number | null; goodWhen: MetricGoodWhen; state?: MetricState; series?: Series; dates?: string[]; previousDates?: string[]; shareOf?: number | null; sources?: string[]; coverage?: { known: number; total: number } | null }): Metric {
+export function build(input: { value: number | null; previous: number | null; goodWhen: MetricGoodWhen; state?: MetricState; series?: Series; dates?: string[]; previousDates?: string[]; shareOf?: number | null; sources?: string[]; coverage?: { known: number; total: number } | null }): Metric {
   const { value, previous } = input;
   const absolute = value !== null && previous !== null ? round(value - previous) : null;
   return {

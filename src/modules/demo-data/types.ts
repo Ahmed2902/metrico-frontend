@@ -245,7 +245,23 @@ export type OrderDetailData = {
   shopifyUrl: string;
 };
 export type DeliveryGroup = { label: string; shipments: number; deliveryRate: Num; refusalRate: Num };
+/** The Delivery screen's numbers in the shared metric shape (backend AHM-315). Courier-only parts are null without a courier; parts whose backend is not there yet are null too. */
+export type DeliveryBoard = {
+  courierConnected: boolean;
+  /** Delivered orders with a courier; Shopify-fulfilled orders without one. */ delivered: import("@/shared/design-system/kit").Metric;
+  /** Average days from pickup to door. Courier only. */ avgDays: import("@/shared/design-system/kit").Metric | null;
+  outcomes: { key: string; label: string; value: number }[];
+  /** What customers paid for shipping against what the courier charged. */
+  shipping: { paid: import("@/shared/design-system/kit").Metric; fees: import("@/shared/design-system/kit").Metric | null; covered: import("@/shared/design-system/kit").Metric | null };
+  rightNow: { key: string; label: string; value: number; waitsOnYou: boolean }[] | null;
+  cash: { onTheRoad: import("@/shared/design-system/kit").Metric; collectedNotPaid: import("@/shared/design-system/kit").Metric; paidOut: import("@/shared/design-system/kit").Metric } | null;
+  pay: { key: string; label: string; orders: number; share: number }[];
+  returns: { returned: import("@/shared/design-system/kit").Metric; costPerReturn: import("@/shared/design-system/kit").Metric; byProduct: { key: string; label: string; rate: import("@/shared/design-system/kit").Metric }[] } | null;
+  areas: { key: string; label: string; rate: import("@/shared/design-system/kit").Metric }[] | null;
+};
 export type DeliveryData = {
+  /** The new Delivery layout's numbers. Absent on an older server. */
+  board?: DeliveryBoard;
   courierConnected: boolean;
   statusCounts: Record<ShopifyStatus, number>;
   avgFulfilHours: Num;

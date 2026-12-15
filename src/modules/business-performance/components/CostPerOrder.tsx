@@ -7,7 +7,7 @@ import { MoneyGate, useCanViewMoney } from "@/shared/components/MoneyGate";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import { guardMoney } from "@/shared/lib/money-access";
 import type { CostPerOrderResponse } from "../cost-per-order.api";
-import { basisLabel, changeLine, componentRows, groupRows, headline, moneyText } from "../cost-per-order.model";
+import { changeLine, componentRows, groupRows, headline, moneyText } from "../cost-per-order.model";
 
 /* Cost per delivered order: the same costs the Money statement adds up, divided by the orders that were delivered, so parcels that came back make the delivered ones
    dearer. The card shows what the server worked out and never works anything out itself. A value that is not fully known shows the known part as "known so far", with what is
@@ -20,12 +20,10 @@ function useCostPerOrder() {
 function Figure({ d }: { d: CostPerOrderResponse }) {
   const fmt = guardMoney((n: number) => moneyText(n, d.currency));
   const h = headline(d.total, fmt);
-  const basis = basisLabel(d.basis.deliveredBasis);
   return (
     <>
       <div className="mx-row" style={{ alignItems: "baseline", gap: "var(--mx-space-3)", flexWrap: "wrap" }}>
         <strong style={{ fontSize: "var(--mx-text-kpi)" }} data-testid="cpo-figure" data-state={d.total.state}>{h.kind === "none" ? <span className="mx-unknown" data-value-state="unknown">{h.text}</span> : h.text}</strong>
-        <Badge tone={basis.tone}>{basis.label}</Badge>
       </div>
       {h.caption ? <p className="mx-note" style={{ margin: 0 }} data-testid="cpo-missing">{h.caption}</p> : null}
       <p className="mx-note" style={{ margin: 0 }} data-testid="cpo-basis">{d.basis.delivered} {d.total.deliveredOrders.toLocaleString("en-US")} of {d.total.orders.toLocaleString("en-US")} orders counted as delivered.</p>
@@ -116,10 +114,9 @@ function LineInner() {
   if (error || loading || !data) return null;
   const fmt = guardMoney((n: number) => moneyText(n, data.currency));
   const h = headline(data.total, fmt);
-  const basis = basisLabel(data.basis.deliveredBasis);
   return (
     <p className="mx-note" style={{ margin: 0 }} data-testid="cpo-money-line" data-demo={isDemo ? "true" : undefined}>
-      <strong>Cost per delivered order:</strong> {h.kind === "none" ? <span className="mx-unknown" data-value-state="unknown">{h.text}</span> : h.text} <Badge tone={basis.tone}>{basis.label}</Badge>{h.caption ? <> {h.caption}</> : null} <Link className="mx-card-link" href="/app/orders?tab=delivery">See the split on Delivery</Link>
+      <strong>Cost per delivered order:</strong> {h.kind === "none" ? <span className="mx-unknown" data-value-state="unknown">{h.text}</span> : h.text} {h.caption ? <>{" "}{h.caption}</> : null} <Link className="mx-card-link" href="/app/orders?tab=delivery">See the split on Delivery</Link>
     </p>
   );
 }

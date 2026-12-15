@@ -31,7 +31,7 @@ test("a fully known cost: the figure, Assumed delivery, each cost per order, reg
   await openDelivery(page, { json: response() });
   await expect(page.getByTestId("cpo-figure")).toHaveText("USD 75.00");
   await expect(page.getByTestId("cpo-figure")).toHaveAttribute("data-state", "KNOWN");
-  await expect(card(page)).toContainText("Assumed");
+  await expect(card(page).getByText(/^(Assumed|Courier-confirmed)$/)).toHaveCount(0);
   await expect(page.getByTestId("cpo-basis")).toContainText("Assumed: Shopify says fulfilled");
   await expect(page.getByTestId("cpo-basis")).toContainText("80 of 100 orders counted as delivered");
   await expect(page.getByTestId("cpo-components").getByRole("row", { name: /Shipping/ })).toContainText("USD 50.00");
@@ -64,12 +64,13 @@ test("with no delivered order it says so, shows no figure and no cost table", as
   await expect(card(page)).not.toContainText("USD 0");
 });
 
-test("the delivery basis is named: Courier-confirmed with a courier, and Partly courier-confirmed when some orders were assumed", async ({ page }) => {
+test("the delivery basis is explained in words, with no badge", async ({ page }) => {
   await openDelivery(page, { json: response({ courier: { connected: true }, basis: { ...response().basis, deliveredBasis: "COURIER_CONFIRMED", delivered: "Courier-confirmed: the courier says the parcel was delivered." } }) });
-  await expect(card(page).getByText("Courier-confirmed", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("cpo-basis")).toContainText("Courier-confirmed: the courier says");
+  await expect(card(page).getByText("Courier-confirmed", { exact: true })).toHaveCount(0);
   await setupApproved(page, { [`GET ${scope}/business-performance/cost-per-order`]: { json: response({ courier: { connected: true }, basis: { ...response().basis, deliveredBasis: "MIXED" } }) } } as never);
   await page.reload();
-  await expect(card(page).getByText("Partly courier-confirmed", { exact: true })).toBeVisible();
+  await expect(card(page).getByText("Partly courier-confirmed", { exact: true })).toHaveCount(0);
 });
 
 test("a group with few delivered orders is tagged, and a partial group stays partial", async ({ page }) => {
@@ -114,7 +115,7 @@ test("Money shows one line with the same figure and a link to the split on Deliv
   const line = page.getByTestId("cpo-money-line");
   await expect(line).toContainText("Cost per delivered order:");
   await expect(line).toContainText("USD 61.25 known so far");
-  await expect(line).toContainText("Assumed");
+  await expect(line).not.toContainText("Assumed");
   await expect(line.getByRole("link", { name: "See the split on Delivery" })).toHaveAttribute("href", "/app/orders?tab=delivery");
 });
 
@@ -142,13 +143,13 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     const figure = page.getByTestId("cpo-figure");
     if (scenario === "bosta") {
       await expect(figure).toHaveAttribute("data-state", "KNOWN");
-      await expect(c.getByText("Courier-confirmed", { exact: true })).toBeVisible();
+      await expect(c.getByText("Courier-confirmed", { exact: true })).toHaveCount(0);
       await expect(c.locator('tr[data-component="returnLoss"]')).not.toContainText("Unknown");
       await expect(c).not.toContainText("known so far");
     } else {
       await expect(figure).toHaveAttribute("data-state", "PARTIAL");
       await expect(figure).toContainText("known so far");
-      await expect(c.getByText("Assumed", { exact: true }).first()).toBeVisible();
+      await expect(c.getByText("Assumed", { exact: true })).toHaveCount(0);
       await expect(page.getByTestId("cpo-missing")).toContainText("cod fees, return loss");
       await expect(c.locator('tr[data-component="returnLoss"]')).toContainText("Unknown");
       await expect(c.locator('tr[data-component="codFee"]')).toContainText("Unknown");

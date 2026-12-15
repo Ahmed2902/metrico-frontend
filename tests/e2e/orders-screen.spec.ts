@@ -29,7 +29,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     const text = await screen.getByRole("table", { name: "Orders" }).innerText();
     expect(text).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.]+/);
     await expect(screen.getByRole("link", { name: /^Open #\d+ in Shopify$/ }).first()).toHaveAttribute("href", /^https:\/\/admin\.shopify\.com\//);
-    if (scenario === "bosta") await expect(screen.getByRole("table", { name: "Orders" })).toContainText("Courier-confirmed");
+    if (scenario === "bosta") await expect(screen.getByRole("table", { name: "Orders" })).toContainText("Delivered");
     else await expect(screen.getByRole("table", { name: "Orders" })).toContainText("Assumed delivered");
 
     // Order detail drawer: lines, costs with sources, contribution, timeline.
@@ -47,23 +47,17 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     // Delivery outcomes.
     await page.getByRole("tab", { name: "Delivery outcomes" }).click();
     await expect(page).toHaveURL(/tab=delivery/);
-    const tab = screen.getByTestId("delivery-tab");
-    for (const status of ["Unfulfilled", "Fulfilled", "Partially fulfilled", "Cancelled", "Refunded"]) await expect(tab.locator(".mx-kpi-label", { hasText: new RegExp(`^${status}$`) })).toBeVisible();
-    await expect(tab.getByText("Average time to fulfil", { exact: true })).toBeVisible();
+    const tab = screen.getByTestId("delivery-board");
+    await expect(tab.getByTestId("delivery-top")).toBeVisible();
     if (scenario === "no-courier") {
-      // No delivery rate is ever 0 or Unknown without a courier.
-      await expect(tab.locator(".mx-kpi", { hasText: "Delivery rate" })).toContainText("Connect a courier to see this");
-      await expect(tab.locator(".mx-kpi", { hasText: "Refusal rate" })).toContainText("Connect a courier to see this");
-      await expect(tab.locator(".mx-kpi", { hasText: "Return-to-origin rate" })).toContainText("Connect a courier to see this");
-      await expect(tab.getByRole("link", { name: "Connect Bosta" })).toHaveAttribute("href", /\/app\/integrations/);
-      await expect(tab.locator(".mx-kpi", { hasText: /Delivery rate|Refusal rate/ }).getByText("0.0%")).toHaveCount(0);
+      // Without a courier: Shopify fulfilment on top, and every courier tab says so. Never 0 or Unknown.
+      await expect(tab.getByTestId("delivery-shopify-note")).toBeVisible();
+      await expect(tab.getByTestId("delivery-right-now").getByRole("link", { name: "Connect a courier to see this" })).toBeVisible();
+      await expect(tab.getByTestId("delivery-top").getByText(/^Courier-confirmed$/)).toHaveCount(0);
     } else {
-      await expect(tab.locator(".mx-kpi", { hasText: "Delivery rate" })).toContainText("%");
-      await expect(tab.getByRole("table", { name: "Shipment status funnel" })).toContainText("Out for delivery");
-      await expect(tab.getByRole("table", { name: "Delivery by region" })).toContainText("Giza");
-      await expect(tab.getByRole("table", { name: "Delivery by product" })).toContainText("Linen shirt");
-      await expect(tab.getByRole("table", { name: "Unmatched shipments" })).toContainText("BST-DEMO");
-      await expect(tab.getByText("Bosta fee per order")).toBeVisible();
+      await expect(tab.getByTestId("delivery-days")).toContainText("from pickup to door");
+      await expect(tab.getByTestId("delivery-right-now")).toContainText("On the way");
+      await expect(tab.getByTestId("delivery-top").getByText(/^Courier-confirmed$/)).toHaveCount(0);
     }
   });
 }
