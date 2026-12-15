@@ -65,6 +65,8 @@ export function moneyDataFromResponse(res: MoneyResponse): MoneyData {
     refusedOrdersMessage: res.courier.refusedOrderLosses.message,
     revenueBasis: res.revenueBasis ? { ...res.revenueBasis, orderDate: res.basis?.orderDate ?? "" } : undefined,
     moneyFlow: res.moneyFlow,
+    metrics: res.metrics,
+    currency: res.currency,
     live: true,
   };
 }

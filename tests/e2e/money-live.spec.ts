@@ -87,3 +87,34 @@ test("Money labels fees reported by the gateways as their own source, beside Act
   await expect(row).toContainText("Reported by Paymob and Kashier");
   await expect(row).not.toContainText("payment gateways");
 });
+
+/* AHM-322 on real data: the Money cost cards are the server's own metrics. The parts add up to totalCosts, returned-parcel fees stay apart, an Unknown total stays Unknown. */
+const m = (value: number | null, over: Record<string, unknown> = {}) => ({ value, knownValue: null, state: value === null ? "UNKNOWN" : "MEASURED", previous: value === null ? null : Math.round(value * 0.9), change: value === null ? null : { absolute: Math.round(value * 0.1), percent: 11.1 }, goodWhen: "down", series: null, share: value === null ? null : Math.round((value / 9200) * 1000) / 10, sources: [], coverage: null, ...over });
+const costMetrics = (unknownTotal = false) => ({
+  totalCosts: m(unknownTotal ? null : 6300), totalCostsShareOfSales: m(unknownTotal ? null : 68), cogs: m(3100), adSpend: m(1200), shippingCost: m(700), paymentFees: m(400), otherCosts: m(0), fixedCosts: m(900), oneOffExpenses: m(0), returnLoss: m(1700),
+  costPerOrder: m(unknownTotal ? null : 200), cogsPerOrder: m(77), adSpendPerOrder: m(30), shippingPerOrder: m(17), otherCostsPerOrder: m(22),
+});
+
+for (const unknownTotal of [false, true]) {
+  test(`Money cost cards on real data: ${unknownTotal ? "an Unknown total stays Unknown" : "parts add up, return losses apart"}`, async ({ page }) => {
+    await setupApproved(page, { [`GET ${scope}/business-performance/money`]: (request) => ({ json: { ...body(new URL(request.url()).searchParams.get("groupBy") ?? "day"), metrics: costMetrics(unknownTotal) } }) });
+    await page.goto("/app/money");
+    await goLive(page);
+    const row = page.getByTestId("costs-row");
+    await expect(row).toBeVisible();
+    await expect(row.getByTestId("costs-parts").locator("li")).toHaveCount(7);
+    await expect(row.getByTestId("costs-parts")).toContainText("of sales");
+    await expect(row.getByTestId("costs-return-fees")).toContainText("USD 1,700");
+    if (unknownTotal) {
+      await expect(row.getByTestId("costs-total")).toContainText("Unknown");
+      await expect(row.getByTestId("costs-per-order-total")).toContainText("Unknown");
+      await expect(row.getByTestId("costs-total")).not.toContainText("6,300");
+    } else {
+      const parts = await row.getByTestId("costs-parts").locator("li").evaluateAll((els) => els.map((el) => Number(el.getAttribute("data-value"))));
+      expect(parts.reduce((a, b) => a + b, 0)).toBe(6300);
+      await expect(row.getByTestId("costs-total")).toContainText("6,300");
+      await expect(row.getByTestId("costs-share")).toContainText("68% of sales");
+    }
+    await expect(row.getByText(/^(Courier-confirmed|Assumed|Estimated)$/)).toHaveCount(0);
+  });
+}

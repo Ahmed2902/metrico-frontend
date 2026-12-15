@@ -273,7 +273,7 @@ export type RevenueStateKey = "ASSUMED" | "PENDING_UNVERIFIED" | "DELIVERED" | "
 export type CostBoard = {
   total: import("@/shared/design-system/kit").Metric;
   /** Percent of sales, 0 to 100. */ shareOfSales: import("@/shared/design-system/kit").Metric;
-  parts: { key: string; label: string; metric: import("@/shared/design-system/kit").Metric; /** Percent of total costs. */ share: number | null }[];
+  parts: { key: string; label: string; metric: import("@/shared/design-system/kit").Metric; /** Percent of net sales, as the server sends it. */ share: number | null }[];
   /** Courier fees on refused and returned parcels, shown apart. Null without a courier. */
   returnFees: import("@/shared/design-system/kit").Metric | null;
   perOrder: { total: import("@/shared/design-system/kit").Metric; parts: { key: string; label: string; metric: import("@/shared/design-system/kit").Metric }[] };
@@ -281,6 +281,10 @@ export type CostBoard = {
 export type MoneyData = {
   /** The new Money layout's cost numbers. Absent on an older server. */
   costBoard?: CostBoard;
+  /** Real data: the store currency. The demo store is in EGP. */
+  currency?: string;
+  /** Real data: the server's Money `metrics`, from which the cost cards are read. */
+  metrics?: Record<string, import("@/shared/design-system/kit").Metric>;
   revenue: Num; refunds: number; costs: CostLine[]; totalCosts: number; netProfit: Num;
   shippingProfitLoss: Num; shippingSource: "Shopify shipping charge" | "Bosta courier fees" | string;
   waterfall: WaterfallStep[];

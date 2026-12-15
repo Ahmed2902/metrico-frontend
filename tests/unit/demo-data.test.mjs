@@ -711,9 +711,8 @@ test('Money costs: the parts add up to total costs (this period and the previous
     }
     // The total is the Money statement's own total costs.
     assert.equal(Math.round(b.total.value), Math.round(data.totalCosts));
-    // Shares are the server's and add up to 100 with the return fees.
-    const shares = b.parts.reduce((t, p) => t + p.share, 0) + (b.returnFees ? (b.returnFees.value / b.total.value) * 100 : 0);
-    assert.ok(Math.abs(shares - 100) < 0.6, `${scenario}: shares ${shares}`);
+    // Each part's share is its share of net sales, as the server sends it.
+    for (const p of b.parts) assert.ok(p.share === null || Math.abs(p.share - (p.metric.value / data.revenue.value) * 100) < 0.2, `${scenario}: ${p.key} share`);
     for (const m of [b.total, b.shareOfSales, b.perOrder.total, ...parts, ...b.perOrder.parts.map((p) => p.metric)]) assert.equal(m.goodWhen, 'down');
     assert.equal(b.returnFees === null, scenario !== 'bosta', 'returned-parcel fees only with a courier');
     // Per order parts add up to per order total.

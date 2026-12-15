@@ -4,6 +4,7 @@ import { CostPerOrderLine } from "@/modules/business-performance/components/Cost
 import { RevenueBasisControl } from "./RevenueBasisControl";
 import { MoneyFlowCard } from "./MoneyFlowCard";
 import { CostsRow, WhatIfPanel } from "./CostsRow";
+import { costBoardFromMetrics } from "../cost-board.model";
 import { useMoneyBasis } from "../useMoneyBasis";
 import { MoneyScreenGate } from "@/shared/components/MoneyGate";
 import { guardMoney } from "@/shared/lib/money-access";
@@ -151,6 +152,8 @@ function MoneyScreenBody() {
     router.replace(`${pathname}${next.size ? `?${next}` : ""}`, { scroll: false });
   };
   const data = money.data;
+  // The demo store sends its cost numbers ready; real data sends the Money metrics they are read from.
+  const costBoard = data?.costBoard ?? costBoardFromMetrics(data?.metrics);
   const bosta = money.scenario === "bosta";
 
   return (
@@ -174,14 +177,14 @@ function MoneyScreenBody() {
                       ? <KpiTile label={`Shipping profit or loss (${data.shippingSource})`} state={data.shippingProfitLoss} format={signed} hint="What customers paid minus what the courier charged" />
                       : <KpiTile label="Shipping profit or loss" state={{ kind: "number", value: 0, source: "shopify" }} format={egp} hint={`Shipping cost is the ${data.shippingSource.toLowerCase()}, so there is no difference to show.`} />}
                   </div>
-                  {data.costBoard ? <CostsRow board={data.costBoard} /> : null}
+                  {costBoard ? <CostsRow board={costBoard} currency={data?.currency} /> : null}
                   {data.moneyFlow ? <MoneyFlowCard flow={data.moneyFlow} format={signed} /> : null}
                   <Card title="Where gross sales go">
                     <GrossSplit steps={data.waterfall} />
                   </Card>
                   <Card title="From gross sales to net profit" padded={false}><Waterfall steps={data.waterfall} /></Card>
                   <CostPerOrderLine />
-                  {data.costBoard ? <WhatIfPanel /> : null}
+                  {costBoard ? <WhatIfPanel /> : null}
                   {data.live && store ? <LiveMoneyChannels key={store.id} storeId={store.id} /> : null}
                   {data.live ? (
                     <Card title="What this statement could not work out">

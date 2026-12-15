@@ -143,7 +143,7 @@ export function demoCostBoard(w: DemoWorld, range: Range): CostBoard {
   const pct = (n: number, of: number) => (of > 0 ? round((n / of) * 100, 1) : null);
   const per = (n: number, orders: number) => (orders > 0 ? round(n / orders, 2) : null);
   const m = (value: number | null, previous: number | null, sources: string[] = ["SHOPIFY"]) => build({ value, previous, goodWhen: "down", sources });
-  const part = (key: string, label: string, value: number, previous: number, sources: string[]) => ({ key, label, metric: m(value, pv(previous), sources), share: pct(value, cur.total) });
+  const part = (key: string, label: string, value: number, previous: number, sources: string[]) => ({ key, label, metric: m(value, pv(previous), sources), share: pct(value, cur.revenue) });
   return {
     total: m(cur.total, pv(prev.total), ["SHOPIFY", "MANUAL", ...(bosta ? ["BOSTA"] : [])]),
     shareOfSales: m(pct(cur.total, cur.revenue), hasPrev ? pct(prev.total, prev.revenue) : null),
