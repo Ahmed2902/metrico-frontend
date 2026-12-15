@@ -54,7 +54,7 @@ test("landing leads with the merchant decision promise", async ({ page }) => {
   await expect(hero.getByRole("link", { name: "Install on Shopify", exact: true })).toBeVisible();
   await expect(hero.getByRole("link", { name: "View demo", exact: true })).toHaveAttribute("href", "/demo");
   await expect(page.getByRole("link", { name: /install on shopify/i }).first()).toBeVisible();
-  await expect(page.locator("#how-it-works").getByText(/stays under your control/i)).toBeVisible();
+  await expect(page.locator("#product").getByText(/never changes your campaigns/i)).toBeVisible();
   await expect(page.getByText(/historical decision intelligence/i)).toHaveCount(0);
   await expect(page.getByText(/confidence score/i)).toHaveCount(0);
 });
@@ -83,14 +83,15 @@ test("landing claims only what is real: honest Beta wording, no invented proof, 
   expect(body).not.toMatch(/purchases? (are |is )?sent to[^.]*google/i);
   // Bosta, Paymob and Kashier are always marked Beta where they are named as features.
   const stage = page.locator("#feature-stage");
-  await expect(stage.getByRole("heading", { name: "Know where the money actually is.", exact: true })).toBeVisible();
+  await expect(stage.getByRole("heading", { name: "Money by stage", exact: true })).toBeVisible();
   await expect(stage).toContainText("exact order number only");
   await expect(stage).toContainText("Unverified");
-  await expect(stage).toContainText("Not connected");
-  await expect(stage).toContainText("At least");
+  const demo = page.locator("#demo");
+  await expect(demo).toContainText("Not connected");
+  await expect(demo).toContainText("At least");
   // Every drawn product panel says Sample data.
   const panels = page.locator("figure[aria-label$='shown with sample data']");
-  expect(await panels.count()).toBeGreaterThanOrEqual(5);
+  expect(await panels.count()).toBeGreaterThanOrEqual(6);
   for (const panel of await panels.all()) await expect(panel).toContainText("Sample data");
   // The FAQ answers the courier and gateway question in the agreed words.
   const faq = page.locator("#faq");
@@ -100,30 +101,25 @@ test("landing claims only what is real: honest Beta wording, no invented proof, 
   await expect(faq).toContainText("marked Unverified until you have checked them against your own statements");
 });
 
-test("merchant questions are concrete and easy to scan", async ({ page }) => {
+test("the feature trio names money by stage, ad decisions and visitor journeys, and every link works", async ({ page }) => {
   await page.goto("/");
   const section = page.locator("#outcomes");
-  await expect(section.getByRole("heading", { name: "Know where the money actually is.", exact: true })).toBeVisible();
-  await expect(section.getByRole("heading", { name: "Every cost in one honest profit.", exact: true })).toBeVisible();
-  await expect(section.getByRole("heading", { name: "Stop paying to advertise what you cannot ship.", exact: true })).toBeVisible();
-  await expect(section.getByRole("heading", { name: "Know which campaigns deserve more, and which do not.", exact: true })).toBeVisible();
-  await expect(section.getByRole("heading", { name: "See where visitors leave, and on which device.", exact: true })).toBeVisible();
-  for (const link of await section.getByRole("link").all()) {
+  await expect(section.getByRole("heading", { name: "One system for money, ads and visitors.", exact: true })).toBeVisible();
+  for (const name of ["Money by stage", "Ad decisions", "Visitor journeys"]) await expect(section.getByRole("heading", { name, exact: true })).toBeVisible();
+  await expect(section.locator("article")).toHaveCount(3);
+  for (const link of await section.getByRole("link", { name: /Learn more/ }).all()) {
     const response = await page.request.get((await link.getAttribute("href"))!);
     expect(response.ok()).toBe(true);
   }
 });
 
-test("the hero shows a Money statement with sample data, and the interactive demo lives on /demo", async ({ page }) => {
+test("the hero shows a small Money statement with sample data, and the interactive demo lives on /demo", async ({ page }) => {
   await page.goto("/");
-  const shot = page.locator("#product");
-  await expect(shot).toBeVisible();
-  await expect(shot.getByText("Sample data", { exact: true }).first()).toBeVisible();
-  const table = shot.getByRole("table");
+  const hero = page.locator("#top");
+  await expect(hero.getByText("Sample data", { exact: true })).toBeVisible();
+  const table = hero.getByRole("table");
   await expect(table.getByRole("row", { name: /Net revenue/ })).toContainText("$182,430");
   await expect(table.getByRole("row", { name: /Contribution after ads/ })).toContainText("$38,900");
-  await expect(shot.getByText("Where the money is", { exact: true })).toBeVisible();
-  await expect(shot.getByText("Not connected", { exact: true })).toBeVisible();
   await page.goto("/demo");
   const demo = page.locator('[data-track-view="product_walkthrough_view"]');
   await expect(demo.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
@@ -183,14 +179,6 @@ test("every public page uses the same dark theme and the shared nav and footer",
   }
 });
 
-test("Shopify onboarding order is explicit", async ({ page }) => {
-  await page.goto("/");
-  const section = page.locator("#how-it-works");
-  await expect(section.getByRole("heading", { name: "Start inside Shopify", exact: true })).toBeVisible();
-  await expect(section.getByRole("heading", { name: "Connect your ad accounts", exact: true })).toBeVisible();
-  await expect(section.getByRole("heading", { name: "Find your next move", exact: true })).toBeVisible();
-});
-
 test("landing logos load, nothing scrolls sideways, and the page works at 1440 and 375", async ({ page }) => {
   for (const width of [1440, 375]) {
     await page.setViewportSize({ width, height: 900 });
@@ -213,12 +201,13 @@ test("landing logos load, nothing scrolls sideways, and the page works at 1440 a
 
 test("landing keeps its anchors, JSON-LD and tracked install links, and the JSON-LD matches what the page says", async ({ page }) => {
   await page.goto("/");
-  for (const id of ["product", "pricing", "integrations", "outcomes", "how-it-works", "faq", "cta"]) await expect(page.locator(`#${id}`)).toHaveCount(1);
+  for (const id of ["top", "integrations", "product", "mcp", "demo", "outcomes", "pricing", "faq", "cta"]) await expect(page.locator(`#${id}`)).toHaveCount(1);
   const schemas = (await page.locator('script[type="application/ld+json"]').allTextContents()).map((t) => JSON.parse(t));
   const software = schemas.find((x) => x["@type"] === "SoftwareApplication");
   const features = (software.featureList as string[]).join(" | ");
   expect(features).toMatch(/Meta Ads, TikTok Ads and Google Ads \(Beta\)/);
   expect(features).toMatch(/Purchases sent to TikTok and Meta/);
+  expect(features).toMatch(/Read-only MCP access for AI assistants/);
   expect(features).toMatch(/Bosta courier cash/);
   expect(features).toMatch(/Paymob and Kashier gateway cash matched to Shopify orders by exact order number \(Beta, Unverified\)/);
   expect(features).not.toMatch(/cohort|google[^|]*purchase/i);
@@ -338,4 +327,150 @@ test("the public site loads its own fonts: Inter, Instrument Serif and Commit Mo
   expect(families.join(" ")).toMatch(/publicSerif/i);
   expect(families.join(" ")).toMatch(/productSans/i);
   expect([...hosts].every((h) => h === new URL(page.url()).host)).toBe(true);
+});
+
+/* ---- Landing flow: hero, works with, explainer, MCP, demo window, trio, pricing, FAQ, closing band ---- */
+
+test("the landing follows one flow, in order", async ({ page }) => {
+  await page.goto("/");
+  const ids = ["top", "integrations", "product", "mcp", "demo", "outcomes", "pricing", "faq", "cta"];
+  let last = -1;
+  for (const id of ids) {
+    const top = await page.locator(`#${id}`).evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    expect(top, id).toBeGreaterThan(last);
+    last = top;
+  }
+});
+
+test("the hero has one glass primary button and a small View demo link, and a calm panel instead of invented art", async ({ page, isMobile }) => {
+  await page.goto("/");
+  const hero = page.locator("#top");
+  await expect(hero.getByRole("link", { name: "Install on Shopify", exact: true })).toHaveClass(/lp-btn-primary/);
+  const demo = hero.getByRole("link", { name: "View demo", exact: true });
+  await expect(demo).toHaveAttribute("href", "/demo");
+  await expect(demo).not.toHaveClass(/lp-btn/);
+  await expect(hero.locator(".lp-hero-visual")).toBeVisible();
+  await expect(hero.locator("img, video, canvas, svg:not([aria-hidden])")).toHaveCount(0);
+  if (!isMobile) {
+    const copy = await hero.locator(".lp-hero-copy").boundingBox();
+    const visual = await hero.locator(".lp-hero-visual").boundingBox();
+    expect(visual!.x).toBeGreaterThan(copy!.x + copy!.width - 1);
+  }
+});
+
+test("works-with strip: the line above, no customer logos, an Explore integrations link", async ({ page }) => {
+  await page.goto("/");
+  const strip = page.locator("#integrations");
+  await expect(strip.getByText("Connects to the tools your store already runs on.", { exact: true })).toBeVisible();
+  await expect(strip.getByRole("link", { name: "Explore integrations", exact: true })).toHaveAttribute("href", "/integrations");
+  expect((await page.locator("main").innerText()).toLowerCase()).not.toContain("trusted by");
+});
+
+test("the explainer: an amber headline word and two panels with the finished content under reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const section = page.locator("#product");
+  const amber = section.getByRole("heading", { level: 2 }).locator(".lp-amber");
+  await expect(amber).toHaveText("this morning");
+  await expect(amber).toHaveCSS("color", "rgb(245, 181, 68)");
+  const statement = section.getByRole("figure", { name: /Money statement/ });
+  await expect(statement.getByText("Sample data", { exact: true })).toBeVisible();
+  const rows = statement.locator("li");
+  await expect(rows).toHaveCount(7);
+  for (const row of await rows.all()) await expect(row).toHaveCSS("opacity", "1");
+  // A missing cost is Unknown, never 0, and the partial total says At least.
+  await expect(rows.nth(4)).toContainText("Payment fees");
+  await expect(rows.nth(4).locator("strong")).toHaveText("Unknown");
+  await expect(rows.nth(5).locator("strong")).toHaveText("At least $45,600");
+  await expect(rows.nth(6)).toContainText("Contribution after ads");
+  await expect(rows.nth(6).locator("strong")).toHaveText("Unknown");
+  const timeline = section.getByRole("figure", { name: /Recommendations/ });
+  await expect(timeline.locator("li")).toHaveCount(4);
+  for (const chip of ["Restock now", "Review budget", "Room to scale", "Add a cost"]) await expect(timeline.getByText(chip, { exact: true })).toBeVisible();
+  for (const link of await section.getByRole("link", { name: /Learn more/ }).all()) expect((await page.request.get((await link.getAttribute("href"))!)).ok()).toBe(true);
+});
+
+test("the explainer plays while on screen, loops, and stands still under reduced motion", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto("/");
+  const shown = () => page.locator("#product .lp-cycle li[data-shown]").count();
+  await page.locator("#product .lp-explainer-grid").scrollIntoViewIfNeeded();
+  // It starts from nothing, fills in line by line, then holds the finished statement.
+  await expect.poll(shown, { timeout: 8000 }).toBeLessThan(7);
+  await expect.poll(shown, { timeout: 20_000 }).toBe(7);
+  // Leaving the screen stops it on the finished state.
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect.poll(shown, { timeout: 5000 }).toBe(7);
+  const settled = await shown();
+  await page.waitForTimeout(2500);
+  expect(await shown()).toBe(settled);
+});
+
+test("animations stop under reduced motion: no glow drift, no caret, no spinner, no reveal hiding", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.locator(".lp-hero-glow")).toHaveCSS("animation-name", "none");
+  await page.locator("#mcp .lp-terminal").scrollIntoViewIfNeeded();
+  await expect(page.locator("#mcp .lp-caret")).toHaveCount(0);
+  await expect(page.locator("#mcp .lp-spinner")).toHaveCount(0);
+  for (const el of await page.locator("[data-reveal]").all()) await expect(el).toHaveCSS("opacity", "1");
+});
+
+test("MCP section: read-only, the real endpoint, a real tool name, sample answers, and the four read tools", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const mcp = page.locator("#mcp");
+  await expect(mcp.getByRole("heading", { level: 2, name: "Ask your store anything, through MCP", exact: true })).toBeVisible();
+  await expect(mcp).toContainText("Connect Claude, ChatGPT or any MCP client to Metrico. Read-only: it can look, never change.");
+  await expect(mcp.getByRole("link", { name: "Connect your agent", exact: true })).toHaveAttribute("href", "/product/mcp-advisor");
+  const endpoint = mcp.locator(".lp-copypill code");
+  await expect(endpoint).toHaveText(/^https?:\/\/[^\s<>]+\/mcp$/);
+  expect(await endpoint.innerText()).not.toContain("<");
+  await mcp.getByRole("button", { name: "Copy mcp endpoint" }).click();
+  await expect(mcp.getByRole("button", { name: "Copy mcp endpoint" })).toHaveText("Copied");
+  const terminal = mcp.getByRole("figure", { name: /Your assistant/ });
+  await expect(terminal).toContainText("What did I really make last week, after ads?");
+  await expect(terminal).toContainText("metrico_get_money_summary");
+  await expect(terminal).toContainText("Payment fees are Unknown");
+  await expect(terminal.getByText("Sample data", { exact: true })).toBeVisible();
+  const tools = mcp.getByRole("figure", { name: /Read-only tools/ });
+  for (const name of ["metrico_get_money_summary", "metrico_get_ads", "metrico_get_inventory", "metrico_get_storefront"]) await expect(tools).toContainText(name);
+  for (const chip of ["Money", "Ads", "Stock", "Storefront"]) await expect(tools.getByText(chip, { exact: true })).toBeVisible();
+  // No trademark logos.
+  await expect(mcp.locator("img")).toHaveCount(0);
+});
+
+test("the terminal types a question and answers while on screen", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto("/");
+  await page.locator("#mcp .lp-terminal").scrollIntoViewIfNeeded();
+  const body = page.locator("#mcp .lp-terminal-body");
+  await expect.poll(async () => (await body.innerText()).includes("metrico_get_money_summary"), { timeout: 10_000 }).toBe(true);
+  await expect.poll(async () => (await body.innerText()).includes("Payment fees are Unknown"), { timeout: 20_000 }).toBe(true);
+  // The animated copy is hidden from assistive technology, and a full transcript is there instead.
+  await expect(body).toHaveAttribute("aria-hidden", "true");
+  await expect(page.locator("#mcp .lp-terminal .lp-sr")).toContainText("metrico_get_money_summary");
+});
+
+test("the demo window previews the dashboard with sample data and links to the real demo", async ({ page }) => {
+  await page.goto("/");
+  const demo = page.locator("#demo");
+  const open = demo.getByRole("link", { name: "View live demo", exact: true });
+  await expect(open).toHaveAttribute("href", "/demo");
+  await expect(demo.getByText("Metrico", { exact: true })).toBeVisible();
+  await expect(demo).toContainText("Not connected");
+  await expect(demo).toContainText("At least");
+  await expect(demo.getByRole("table")).toContainText("Meta Ads");
+  expect((await page.request.get("/demo")).ok()).toBe(true);
+});
+
+test("one accent system: green, blue, purple, amber and red tokens drive the chips, tiles and glows", async ({ page }) => {
+  await page.goto("/");
+  const tokens = await page.locator("main").evaluate((el) => Object.fromEntries(["--lp-green", "--lp-blue", "--lp-purple", "--lp-amber", "--lp-red"].map((k) => [k, getComputedStyle(el).getPropertyValue(k).trim()])));
+  expect(tokens).toEqual({ "--lp-green": "#22c55e", "--lp-blue": "#60a5fa", "--lp-purple": "#a78bfa", "--lp-amber": "#f5b544", "--lp-red": "#f87171" });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  const chip = page.locator("#product .lp-chip[data-tone='green']").first();
+  await expect(chip).toHaveCSS("color", "rgb(34, 197, 94)");
+  await expect(page.locator("#product .lp-chip[data-tone='amber']").first()).toHaveCSS("color", "rgb(245, 181, 68)");
 });

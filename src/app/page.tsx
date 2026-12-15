@@ -3,14 +3,17 @@ import type { Metadata } from "next";
 import { LandingNav } from "@/modules/landing/components/LandingNav";
 import { LandingHero } from "@/modules/landing/components/LandingHero";
 import { IntegrationsSection } from "@/modules/landing/components/IntegrationsSection";
-import { ValueProps } from "@/modules/landing/components/ValueProps";
-import { HowItWorks } from "@/modules/landing/components/HowItWorks";
+import { ProductExplainer } from "@/modules/landing/components/ProductExplainer";
+import { McpSection } from "@/modules/landing/components/McpSection";
+import { DemoSection } from "@/modules/landing/components/DemoSection";
+import { FeatureTrio } from "@/modules/landing/components/FeatureTrio";
 import { PricingSection } from "@/modules/landing/components/PricingSection";
 import { FAQSection } from "@/modules/landing/components/FAQSection";
 import { LandingFooter } from "@/modules/landing/components/LandingFooter";
 import { LandingAnalytics } from "@/modules/landing/components/LandingAnalytics";
 import { LandingMotion } from "@/modules/landing/components/LandingMotion";
 import { absoluteUrl, buildPublicMetadata, safeJsonLd } from "@/modules/marketing-site/seo";
+import { apiBaseUrl } from "@/shared/lib/api-url";
 
 /* What the home page says, in one sentence. It matches the visible claims and the structured data below. */
 const LANDING_DESCRIPTION = "Metrico turns Shopify orders, costs and ad spend into one profit statement, with stock, campaign decisions and visitor journeys. Read-only reporting from Meta Ads, TikTok Ads and Google Ads (Beta); purchases sent to TikTok and Meta. Bosta, Paymob and Kashier in Beta.";
@@ -47,7 +50,7 @@ const softwareApplicationSchema = {
     "Metrico Pixel visitor journeys, funnels and first-party attribution",
     "Purchases sent to TikTok and Meta after setup and consent",
     "Merchant-controlled recommendations",
-    "Read-only AI assistant access",
+    "Read-only MCP access for AI assistants: money, ads, stock and storefront tools",
   ],
   offers: [
     { "@type": "Offer", name: "Essentials", price: STRIDE_PRICING.essentials.slice(1), priceCurrency: "USD", url: absoluteUrl("/pricing") },
@@ -63,7 +66,13 @@ const organizationSchema = {
   description: LANDING_DESCRIPTION,
 };
 
+/* The real read-only MCP address, the same one the app shows. If the API address is not configured the pill is left out rather than guessed. */
+function mcpEndpoint() {
+  try { return `${apiBaseUrl()}/mcp`; } catch { return null; }
+}
+
 export default function HomePage() {
+  const endpoint = mcpEndpoint();
   return (
     <main className="lp-dark">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(softwareApplicationSchema) }} />
@@ -73,8 +82,10 @@ export default function HomePage() {
       <LandingNav />
       <LandingHero />
       <IntegrationsSection />
-      <ValueProps />
-      <HowItWorks />
+      <ProductExplainer />
+      <McpSection endpoint={endpoint} />
+      <DemoSection />
+      <FeatureTrio />
       <PricingSection />
       <FAQSection />
       <LandingFooter />

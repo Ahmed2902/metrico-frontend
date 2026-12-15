@@ -54,3 +54,44 @@ export const SAMPLE_STAGES = [
   { id: "courier", label: "Courier cash · Bosta", value: "At least $21,400", note: "COD collected, minus the COD fee", beta: true, muted: false },
   { id: "gateway", label: "Gateway cash · Paymob, Kashier", value: "Not connected", note: "Matched to Shopify orders by exact order number only", beta: true, muted: true },
 ] as const;
+
+/* The Money statement shown one line at a time. A cost Metrico does not have yet is Unknown, the total of what is known reads "At least", and a profit that depends on it stays Unknown. */
+export type CycleLine = { id: string; label: string; value: string; note?: string; tone: "plain" | "unknown" | "partial" };
+export const STATEMENT_CYCLE: CycleLine[] = [
+  { id: "net", label: "Net revenue", value: "$64,200", tone: "plain" },
+  { id: "cogs", label: "Cost of goods", value: "−$27,900", tone: "plain" },
+  { id: "ads", label: "Ad spend", value: "−$12,400", tone: "plain" },
+  { id: "shipping", label: "Shipping", value: "−$5,300", tone: "plain" },
+  { id: "fees", label: "Payment fees", value: "Unknown", note: "No fee rule set yet", tone: "unknown" },
+  { id: "costs", label: "Costs so far", value: "At least $45,600", note: "Payment fees are not counted yet", tone: "partial" },
+  { id: "profit", label: "Contribution after ads", value: "Unknown", note: "Shown once payment fees are known", tone: "unknown" },
+];
+
+/* Recommendations arriving one after another. */
+export type TimelineItem = { id: string; chip: string; tone: "amber" | "blue" | "green" | "purple"; title: string; detail: string; time: string; icon: "stock" | "ads" | "growth" | "cost" };
+export const SAMPLE_TIMELINE: TimelineItem[] = [
+  { id: "restock", chip: "Restock now", tone: "amber", title: "Linen shirt", detail: "3 days of cover left, and its ads are still running", time: "09:12", icon: "stock" },
+  { id: "budget", chip: "Review budget", tone: "blue", title: "Prospecting · Meta Ads", detail: "ROAS as reported by Meta is below your other campaigns", time: "09:14", icon: "ads" },
+  { id: "scale", chip: "Room to scale", tone: "green", title: "Retargeting · TikTok Ads", detail: "Reported ROAS is the strongest of your three channels", time: "09:21", icon: "growth" },
+  { id: "cost", chip: "Add a cost", tone: "purple", title: "2 products have no cost yet", detail: "Their margin stays Unknown until a cost is added", time: "09:30", icon: "cost" },
+];
+
+/* The assistant conversation. The tool name is a real read-only Metrico MCP tool. */
+export const MCP_PROMPT = "What did I really make last week, after ads?";
+export const MCP_TOOL = "metrico_get_money_summary";
+export const MCP_ANSWER = [
+  "Last week, before payment fees:",
+  "Net revenue      $41,200",
+  "Cost of goods   −$18,150",
+  "Ad spend         −$9,800",
+  "Shipping         −$3,550",
+  "That leaves $9,700 before payment fees.",
+  "Payment fees are Unknown (no fee rule yet), so I can't give a final profit.",
+] as const;
+
+export const MCP_TOOLS = [
+  { chip: "Money", tone: "green", name: "metrico_get_money_summary", reads: "Revenue, costs and contribution" },
+  { chip: "Ads", tone: "blue", name: "metrico_get_ads", reads: "Spend and results per campaign" },
+  { chip: "Stock", tone: "amber", name: "metrico_get_inventory", reads: "Days of cover and restock" },
+  { chip: "Storefront", tone: "purple", name: "metrico_get_storefront", reads: "Sessions, funnels and devices" },
+] as const;
