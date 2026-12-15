@@ -697,3 +697,29 @@ test('Delivery board: both modes send the shared metric shape; courier-only part
   assert.deepEqual(rates, [...rates].sort((a, b) => b - a));
   assert.equal(/@|\+\d{6,}/.test(JSON.stringify(bosta)), false);
 });
+
+test('Money costs: the parts add up to total costs (this period and the previous), and cost metrics colour an increase as bad', async () => {
+  for (const scenario of scenarios) {
+    const c = createDemoClient(scenario, TODAY);
+    const { data } = await c.money(range);
+    const b = data.costBoard;
+    assert.ok(b, `${scenario}: cost board`);
+    const parts = [...b.parts.map((p) => p.metric), ...(b.returnFees ? [b.returnFees] : [])];
+    for (const field of ['value', 'previous']) {
+      const sum = parts.reduce((t, m) => t + m[field], 0);
+      assert.ok(Math.abs(sum - b.total[field]) < 0.5, `${scenario} ${field}: ${sum} vs ${b.total[field]}`);
+    }
+    // The total is the Money statement's own total costs.
+    assert.equal(Math.round(b.total.value), Math.round(data.totalCosts));
+    // Shares are the server's and add up to 100 with the return fees.
+    const shares = b.parts.reduce((t, p) => t + p.share, 0) + (b.returnFees ? (b.returnFees.value / b.total.value) * 100 : 0);
+    assert.ok(Math.abs(shares - 100) < 0.6, `${scenario}: shares ${shares}`);
+    for (const m of [b.total, b.shareOfSales, b.perOrder.total, ...parts, ...b.perOrder.parts.map((p) => p.metric)]) assert.equal(m.goodWhen, 'down');
+    assert.equal(b.returnFees === null, scenario !== 'bosta', 'returned-parcel fees only with a courier');
+    // Per order parts add up to per order total.
+    const per = b.perOrder.parts.reduce((t, p) => t + p.metric.value, 0);
+    assert.ok(Math.abs(per - b.perOrder.total.value) < 0.1, `${scenario}: per order ${per} vs ${b.perOrder.total.value}`);
+  }
+  const detail = (await createDemoClient('bosta', TODAY).settingsDetail()).data;
+  assert.ok(detail.costCoverage.known < detail.costCoverage.total, 'the demo has a product without a cost');
+});

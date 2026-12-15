@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { guardMoney } from "@/shared/lib/money-access";
 import { Card, ConnectCourierPrompt, EmptyState } from "@/shared/design-system";
-import { ChangeChip, DonutCard, MetricCard, RankedList, TabbedCard, isUnknown, type Metric } from "@/shared/design-system/kit";
+import { ChangeChip, CompareBars, DonutCard, MetricCard, RankedList, TabbedCard, isUnknown, type Metric } from "@/shared/design-system/kit";
 import { CostPerOrderCard } from "@/modules/business-performance/components/CostPerOrder";
 import type { DeliveryBoard as Board } from "@/modules/demo-data/types";
 import "./delivery-board.css";
@@ -25,22 +25,6 @@ function NeedsCourier({ what, link }: { what: string; link: (href: string) => st
 /** A tab whose numbers the server does not send yet. It says so instead of showing a made-up figure. */
 function NotYet({ title, description }: { title: string; description: string }) {
   return <div className="mx-tabbed-pad" data-testid="not-yet"><EmptyState title={title} description={description} /></div>;
-}
-
-/** Two amounts side by side as bars, for "customers paid" against "courier charged". Each bar is its own metric: nothing is worked out here. */
-function CompareBars({ rows, format }: { rows: { key: string; label: string; metric: Metric }[]; format: (n: number) => string }) {
-  const top = Math.max(1, ...rows.map((r) => r.metric.value ?? 0));
-  return (
-    <ul className="mx-comparebars" aria-label="Shipping customers paid against what the courier charged">
-      {rows.map((r) => (
-        <li key={r.key} data-key={r.key}>
-          <span className="mx-comparebars-top"><span>{r.label}</span><strong>{isUnknown(r.metric) ? "Unknown" : format(r.metric.value as number)}</strong></span>
-          <span className="mx-comparebars-track" aria-hidden="true"><span style={{ inlineSize: isUnknown(r.metric) ? "0%" : `${Math.max(2, ((r.metric.value as number) / top) * 100)}%` }} /></span>
-          <ChangeChip metric={r.metric} format={format} />
-        </li>
-      ))}
-    </ul>
-  );
 }
 
 const rankedRate = (rows: { key: string; label: string; rate: Metric }[]) => rows.map((r) => ({ key: r.key, label: r.label, name: r.label, metric: r.rate }));
@@ -75,6 +59,7 @@ export function DeliveryBoard({ board, link }: { board: Board; link: (href: stri
           <div data-testid="delivery-shipping">
             <CompareBars
               format={egp}
+              ariaLabel="Shipping customers paid against what the courier charged"
               rows={[
                 { key: "paid", label: "Customers paid", metric: board.shipping.paid },
                 ...(board.shipping.fees ? [{ key: "fees", label: "Courier charged", metric: board.shipping.fees }] : []),

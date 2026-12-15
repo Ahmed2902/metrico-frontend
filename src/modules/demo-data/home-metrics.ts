@@ -1,6 +1,6 @@
 import type { Metric, MetricGoodWhen, MetricState } from "@/shared/design-system/kit";
 import { adSpendOf, contributionOf, discountsOf, refusedLossesOf, costLines, courierFeesOf, dispatched, netProfitOf, ordersIn, recognised, refundsOf, revenueOf, grossSalesOf } from "./aggregate";
-import type { HomeChannels, HomeMetrics, Range } from "./types";
+import type { CostBoard, HomeChannels, HomeMetrics, Range } from "./types";
 import { addDays, eachDay, type DemoWorld } from "./world";
 
 /* The Home numbers for the demo stores, in the shape the server sends them (backend AHM-315): value, previous, change, goodWhen, a daily series with the previous
@@ -119,4 +119,50 @@ export function demoHomeChannels(w: DemoWorld, range: Range): HomeChannels {
   const total = orders.length;
   const items = [...by.entries()].sort((a, b) => b[1] - a[1]).map(([key, n]) => ({ key, label: NAME[key] ?? key, orders: n, share: total ? round((n / total) * 100, 1) : null }));
   return { items, notAttributed: 0 };
+}
+
+
+/** Costs as a share of sales, each part against the previous period, and per order. The parts add up to total costs. */
+export function demoCostBoard(w: DemoWorld, range: Range): CostBoard {
+  const prevRange = previousRange(range);
+  const bosta = w.scenario === "bosta";
+  const parts = (r: Range) => {
+    const lines = costLines(w, r);
+    const sum = (f: (l: (typeof lines)[number]) => boolean) => lines.filter(f).reduce((s, l) => s + l.amount, 0);
+    const returnFees = bosta ? refusedLossesOf(w, r) : 0;
+    return {
+      cogs: sum((l) => l.category === "COGS"), ads: sum((l) => l.category === "Marketing"),
+      shipping: sum((l) => l.category === "Shipping") - returnFees, fees: sum((l) => l.category === "Payment fees"),
+      other: sum((l) => l.category === "Operations" || l.category === "Other"), returnFees,
+      total: lines.reduce((s, l) => s + l.amount, 0), revenue: revenueOf(w, r), orders: recognised(w, r).length,
+    };
+  };
+  const cur = parts(range), prev = parts(prevRange);
+  const hasPrev = prev.orders > 0;
+  const pv = (n: number) => (hasPrev ? n : null);
+  const pct = (n: number, of: number) => (of > 0 ? round((n / of) * 100, 1) : null);
+  const per = (n: number, orders: number) => (orders > 0 ? round(n / orders, 2) : null);
+  const m = (value: number | null, previous: number | null, sources: string[] = ["SHOPIFY"]) => build({ value, previous, goodWhen: "down", sources });
+  const part = (key: string, label: string, value: number, previous: number, sources: string[]) => ({ key, label, metric: m(value, pv(previous), sources), share: pct(value, cur.total) });
+  return {
+    total: m(cur.total, pv(prev.total), ["SHOPIFY", "MANUAL", ...(bosta ? ["BOSTA"] : [])]),
+    shareOfSales: m(pct(cur.total, cur.revenue), hasPrev ? pct(prev.total, prev.revenue) : null),
+    parts: [
+      part("cogs", "Product cost", cur.cogs, prev.cogs, ["SHOPIFY", "MANUAL"]),
+      part("ads", "Ads", cur.ads, prev.ads, ["META", "TIKTOK", "GOOGLE_ADS"]),
+      part("shipping", "Shipping", cur.shipping, prev.shipping, bosta ? ["BOSTA"] : ["SHOPIFY"]),
+      part("fees", "Payment fees", cur.fees, prev.fees, ["SHOPIFY", "MANUAL"]),
+      part("other", "Fixed and one-off", cur.other, prev.other, ["MANUAL"]),
+    ],
+    returnFees: bosta ? m(cur.returnFees, pv(prev.returnFees), ["BOSTA"]) : null,
+    perOrder: {
+      total: m(per(cur.total, cur.orders), hasPrev ? per(prev.total, prev.orders) : null),
+      parts: [
+        { key: "cogs", label: "Product cost", metric: m(per(cur.cogs, cur.orders), hasPrev ? per(prev.cogs, prev.orders) : null) },
+        { key: "ads", label: "Ads", metric: m(per(cur.ads, cur.orders), hasPrev ? per(prev.ads, prev.orders) : null) },
+        { key: "shipping", label: "Shipping", metric: m(per(cur.shipping + cur.returnFees, cur.orders), hasPrev ? per(prev.shipping + prev.returnFees, prev.orders) : null) },
+        { key: "other", label: "Other", metric: m(per(cur.fees + cur.other, cur.orders), hasPrev ? per(prev.fees + prev.other, prev.orders) : null) },
+      ],
+    },
+  };
 }

@@ -2,9 +2,8 @@
 
 import { useId } from "react";
 import "./revenue-basis.css";
-import { Badge } from "@/shared/design-system";
 import type { MoneyData } from "@/modules/demo-data/types";
-import { BASIS_LABEL, BASIS_ORDER, askable, deliveredByLabel, pendingLine, type BasisChoice } from "../money-basis.model";
+import { BASIS_LABEL, BASIS_ORDER, askable, pendingLine, type BasisChoice } from "../money-basis.model";
 
 /* "Count revenue when: Ordered, Delivered". Ordered counts an order on the day it was placed; Delivered on the day it arrived, so what is still on its way waits.
    A basis the server says is not available stays disabled. Every figure under it is the server's. The money actually received is in "Where the money is", not here. */
@@ -12,7 +11,6 @@ export function RevenueBasisControl({ info, value, onChange, format, disabled }:
   const name = useId();
   const fmt = format;
   const pending = info.applied === "DELIVERED" ? pendingLine(info.pendingDelivery, fmt) : null;
-  const by = info.applied === "DELIVERED" ? deliveredByLabel(info.deliveredBy) : null;
   return (
     <section className="mx-basis" aria-label="Count revenue when" data-testid="revenue-basis" data-applied={info.applied}>
       <fieldset className="mx-basis-fieldset" disabled={disabled}>
@@ -33,7 +31,6 @@ export function RevenueBasisControl({ info, value, onChange, format, disabled }:
       {info.orderDate ? <p className="mx-note" style={{ margin: 0 }} data-testid="basis-sentence">{info.orderDate}</p> : null}
       {info.applied === "DELIVERED" ? (
         <div className="mx-stack" style={{ gap: "var(--mx-space-1)" }} data-testid="pending-delivery">
-          {by ? <p className="mx-note" style={{ margin: 0 }}>Delivery is read as <Badge tone={by.tone}>{by.label}</Badge></p> : null}
           {pending ? <p style={{ margin: 0 }} data-testid="pending-delivery-line"><strong>Pending delivery:</strong> {pending.text}{pending.unknownNote ? <> <span className="mx-unknown" data-value-state="unknown">{pending.unknownNote}</span></> : null}</p> : null}
         </div>
       ) : null}

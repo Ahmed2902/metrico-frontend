@@ -14,3 +14,4 @@ export { CoverageBar } from "./CoverageBar";
 export { useUrlChoice } from "./useUrlChoice";
 export { MetricGrid, METRIC_GRID_MAX } from "./MetricGrid";
 export { CollapsibleSection } from "./CollapsibleSection";
+export { CompareBars } from "./CompareBars";

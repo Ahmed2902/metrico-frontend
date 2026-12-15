@@ -3,6 +3,7 @@
 import { guardMoney } from "@/shared/lib/money-access";
 import { useState } from "react";
 import { Button, Card, ProductImage, SourceLabel, Value } from "@/shared/design-system";
+import { CoverageBar } from "@/shared/design-system/kit";
 import type { CostItem, FeeRule, SettingsDetail } from "@/modules/demo-data/types";
 import { useLocalState } from "@/shared/hooks/useLocalState";
 import { BASES, CATEGORIES, SCOPES, effectiveDateNote, validateCostItem, validateFeeRule, validateOverride, type Basis, type Category } from "../settings-tools";
@@ -16,6 +17,8 @@ const EMPTY: Local = { overrides: [], items: [], fees: [], fixed: [], oneOffs: [
 export function CostsTab({ detail, storeKey, today, courierConnected }: { detail: SettingsDetail; storeKey: string; today: string; courierConnected: boolean }) {
   const [local, setLocal] = useLocalState<Local>(`metrico:costs:${storeKey}`, EMPTY);
   const [message, setMessage] = useState<string | null>(null);
+  const [onlyMissing, setOnlyMissing] = useState(false);
+  const shownProducts = onlyMissing ? detail.products.filter((p) => p.shopifyCost.kind === "unknown") : detail.products;
 
   // COGS override
   const [ov, setOv] = useState({ product: "", variant: "All variants", cost: "", effective: today });
@@ -46,17 +49,22 @@ export function CostsTab({ detail, storeKey, today, courierConnected }: { detail
       {message ? <p className="mx-note" role="status" data-testid="costs-message">{message}</p> : null}
 
       <Card title="Cost of goods per product" padded={false} money>
+        {detail.costCoverage ? (
+          <div className="mx-cohort-note" data-testid="cost-coverage">
+            <CoverageBar coverage={detail.costCoverage} noun="products have a cost" actionLabel={onlyMissing ? "Show all" : "Show missing"} onAction={() => setOnlyMissing((v) => !v)} />
+          </div>
+        ) : null}
         <div className="mx-table-wrap">
           <table className="mx-table mx-table-numeric">
             <caption className="mx-table-caption">Shopify cost, with your override and when it applies from</caption>
             <thead><tr><th scope="col">Product</th><th scope="col" data-align="end">Shopify cost</th><th scope="col">Your override</th></tr></thead>
             <tbody>
-              {detail.products.map((p) => {
+              {shownProducts.map((p) => {
                 const mine = local.overrides.filter((o) => o.productId === p.id);
                 return (
                   <tr key={p.id} data-product={p.id}>
                     <th scope="row"><span className="mx-pcell"><ProductImage productId={p.id} title={p.title} size="sm" /><span>{p.title}</span></span>{p.variants.length ? <span className="mx-note"> · {p.variants.length} variants</span> : null}</th>
-                    <td data-align="end"><Value state={p.shopifyCost} format={egp} /></td>
+                    <td data-align="end">{p.shopifyCost.kind === "unknown" ? <span className="mx-unknown" data-value-state="unknown" data-testid="cost-not-set">Not set</span> : <Value state={p.shopifyCost} format={egp} />}</td>
                     <td>{mine.length ? mine.map((o) => <div key={o.id}>{o.variant}: {egp(o.cost)} from {o.effective} <button type="button" className="mx-link-button" onClick={() => setLocal((c) => ({ ...c, overrides: c.overrides.filter((x) => x.id !== o.id) }))} aria-label={`Remove override for ${p.title} ${o.variant}`}>Remove</button></div>) : <span className="mx-note">Using Shopify cost</span>}</td>
                   </tr>
                 );

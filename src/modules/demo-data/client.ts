@@ -4,7 +4,7 @@ import { buildAdvisor } from "./advisor";
 import { buildCustomers } from "./customers";
 import { buildSetupChecklist } from "./setup";
 import { buildMcpSample } from "./mcp-sample";
-import { demoHomeChannels, demoHomeMetrics } from "./home-metrics";
+import { demoCostBoard, demoHomeChannels, demoHomeMetrics } from "./home-metrics";
 import { buildSessionDetail, buildSessions, buildTracking } from "./tracking";
 import { buildDataQuality, buildLibrary, buildSavedViews, buildSchedules } from "./reports";
 import { buildDelivery, buildDeliveryBoard, buildOrderDetail, buildOrderList } from "./orders";
@@ -186,6 +186,7 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
         expectedByDay: expectedByDay(wb, range),
         revenueBasis: revenueBasisInfo(w, range, basis),
         moneyFlow: demoMoneyFlow(wb, range, revenueOf(wb, range), netProfitOf(wb, range)),
+        costBoard: demoCostBoard(wb, range),
       };
       return delay(wrap(range, data));
     },
@@ -278,6 +279,7 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
       const detail: SettingsDetail = {
         brain: { ...buildBrain(w).context, targetRoas: 3 },
         products: w.products.map((p) => ({ id: p.id, title: p.title, variants: ["p-linen-shirt", "p-cotton-tee"].includes(p.id) ? ["S", "M", "L", "XL"] : p.id === "p-sneakers" ? ["40", "41", "42", "43"] : [], shopifyCost: p.cost === null ? { kind: "unknown" } : { kind: "number", value: p.cost, source: "shopify" } })),
+        costCoverage: { known: w.products.filter((p) => p.cost !== null).length, total: w.products.length },
         costItems: [
           { id: "ci-box", name: "Box", category: "COGS", basis: "per order", amount: 6, scope: "all products", effective: addDays(today, -120), source: "manual" },
           { id: "ci-embroidery", name: "Embroidery", category: "COGS", basis: "per unit", amount: 15, scope: "product: Linen shirt", effective: addDays(today, -120), source: "manual" },

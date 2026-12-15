@@ -205,7 +205,18 @@ export type MoneyRow = {
 };
 export type Granularity = "day" | "week" | "month";
 export type RevenueStateKey = "ASSUMED" | "PENDING_UNVERIFIED" | "DELIVERED" | "EXCLUDED" | "UNKNOWN";
+/** Costs in the shared metric shape: the parts add up to total costs (the parts plus returned-parcel fees). Per order is the server's own figure for the same period. */
+export type CostBoard = {
+  total: import("@/shared/design-system/kit").Metric;
+  /** Percent of sales, 0 to 100. */ shareOfSales: import("@/shared/design-system/kit").Metric;
+  parts: { key: string; label: string; metric: import("@/shared/design-system/kit").Metric; /** Percent of total costs. */ share: number | null }[];
+  /** Courier fees on refused and returned parcels, shown apart. Null without a courier. */
+  returnFees: import("@/shared/design-system/kit").Metric | null;
+  perOrder: { total: import("@/shared/design-system/kit").Metric; parts: { key: string; label: string; metric: import("@/shared/design-system/kit").Metric }[] };
+};
 export type MoneyData = {
+  /** The new Money layout's cost numbers. Absent on an older server. */
+  costBoard?: CostBoard;
   revenue: Num; refunds: number; costs: CostLine[]; totalCosts: number; netProfit: Num;
   shippingProfitLoss: Num; shippingSource: "Shopify shipping charge" | "Bosta courier fees" | string;
   waterfall: WaterfallStep[];
@@ -311,6 +322,8 @@ export type TeamMember = { id: string; email: string; role: "Owner" | "Admin" | 
 export type SettingsDetail = {
   brain: BrainData["context"] & { targetRoas: number };
   products: { id: string; title: string; variants: string[]; shopifyCost: Num }[];
+  /** Products with a cost against all products. Absent on an older server. */
+  costCoverage?: { known: number; total: number };
   costItems: CostItem[];
   feeRules: FeeRule[];
   fixedCosts: { id: string; name: string; amount: number; effective: string }[];

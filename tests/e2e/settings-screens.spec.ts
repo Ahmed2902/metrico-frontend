@@ -11,9 +11,9 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await page.getByLabel("Data shown").selectOption(scenario);
     const costs = page.getByTestId("costs-tab");
 
-    // Shopify cost shown; missing cost is Unknown.
+    // Shopify cost shown; a missing cost reads Not set.
     await expect(costs.locator('tr[data-product="p-linen-shirt"]')).toContainText("EGP 380");
-    await expect(costs.locator('tr[data-product="p-silk-scarf"]')).toContainText("Unknown");
+    await expect(costs.locator('tr[data-product="p-silk-scarf"]')).toContainText("Not set");
 
     // COGS override: validation, effective-date note, save, remove.
     await costs.getByRole("button", { name: "Save override" }).click();
