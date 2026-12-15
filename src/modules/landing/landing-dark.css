@@ -299,9 +299,10 @@
 @media (min-width: 900px) { .lp-trio-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 /* Pricing, dark */
-.lp-dark .metrico-pricing { background: transparent; color: var(--lp-text); padding: 3rem 1.5rem; border-top: 1px solid var(--lp-line); }
+.lp-dark .metrico-pricing { background: transparent; color: var(--lp-text); padding: 3rem 0; border-top: 1px solid var(--lp-line); }
 @media (min-width: 640px) { .lp-dark .metrico-pricing { padding-block: 6rem; } }
-.lp-dark .metrico-pricing-container { max-width: 80rem; }
+/* Same box as .lp-container: 80rem wide including 24px sides, so the left edge lines up with every other section. */
+.lp-dark .metrico-pricing-container { width: 100%; max-width: 80rem; margin-inline: auto; padding-inline: 1.5rem; }
 .lp-dark .metrico-pricing-heading { max-width: 42rem; margin: 0 auto; text-align: center; }
 .lp-dark .metrico-pricing-heading h1, .lp-dark .metrico-pricing-heading h2 { font-size: 3rem; line-height: 1.2; font-weight: 500; letter-spacing: -0.05em; text-wrap: balance; }
 @media (min-width: 768px) {
