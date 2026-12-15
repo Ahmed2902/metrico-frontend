@@ -12,7 +12,7 @@ import { buildCostPerOrder } from "./cost-per-order";
 import { defaultBasis, revenueBasisInfo, worldForBasis } from "./money-basis";
 import { demoMoneyFlow } from "./money-flow";
 import { buildMoneyTable, buildWaterfall, costCoverage, expectedByDay, revenueStates } from "./money";
-import { buildProductDetail, buildProductRows } from "./products";
+import { buildProductDetail, buildProductRows, buildProductsBoard } from "./products";
 import type { SyncHealth } from "@/modules/business-performance/business-performance.api";
 import type { SettingsDetail, AdsData, ApiResult, Channel, DailyPoint, DemoClient, DemoMeta, Finding, HomeData, Num, MoneyData, OrdersData, ProductsData, Range, Scenario } from "./types";
 import { REGIONS, addDays, buildWorld, eachDay, regionOf, type DemoWorld } from "./world";
@@ -158,7 +158,7 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
     },
     async products(range) {
       const items = buildProductRows(w, scenario, range);
-      const data: ProductsData = { items, lowStockCount: items.filter((i) => i.stock.kind === "number" && (i.stock.value ?? 0) < 20).length };
+      const data: ProductsData = { board: buildProductsBoard(w, scenario, range, items), items, lowStockCount: items.filter((i) => i.stock.kind === "number" && (i.stock.value ?? 0) < 20).length };
       return delay(wrap(range, data));
     },
     async productDetail(id, range) {

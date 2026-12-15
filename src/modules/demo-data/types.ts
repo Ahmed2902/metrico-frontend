@@ -174,7 +174,24 @@ export type ProductRow = {
   leadTimeDays: number;
   safetyBufferDays: number;
 };
-export type ProductsData = { items: ProductRow[]; lowStockCount: number };
+/** The Products screen's summary cards and explorer tags in the shared metric shape (backend AHM-315, AHM-309, AHM-310). Parts whose backend is not there yet are null. */
+export type ProductChipId = "all" | "selling" | "stalled" | "low" | "high-return";
+export type ProductsBoard = {
+  netSales: import("@/shared/design-system/kit").Metric;
+  coverage: { known: number; total: number };
+  top: { id: string; title: string; metric: import("@/shared/design-system/kit").Metric }[];
+  adSales: {
+    matched: import("@/shared/design-system/kit").Metric; mismatched: import("@/shared/design-system/kit").Metric;
+    /** Sales with no campaign tag: not tracked yet. */ noTag: import("@/shared/design-system/kit").Metric;
+    byProduct: { id: string; title: string; metric: import("@/shared/design-system/kit").Metric }[];
+  };
+  advertisedStock: { id: string; title: string; daysOfCover: import("@/shared/design-system/kit").Metric; adSpend: import("@/shared/design-system/kit").Metric }[];
+  discounts: { given: import("@/shared/design-system/kit").Metric; shareOfGross: import("@/shared/design-system/kit").Metric; marginWith: import("@/shared/design-system/kit").Metric; marginWithout: import("@/shared/design-system/kit").Metric; /** First-time buyers from discounts and how many came back (AHM-309). Null until the server sends it. */ buyers: null };
+  /** Counts for the filter chips, and which chips each product belongs to. Both are the server's. */
+  chips: { id: ProductChipId; label: string; count: number }[];
+  tags: Record<string, ProductChipId[]>;
+};
+export type ProductsData = { board?: ProductsBoard; items: ProductRow[]; lowStockCount: number };
 export type ProductDetailData = {
   product: ProductRow;
   variants: { id: string; title: string; sku: string; stock: Num; unitsSold: number }[];

@@ -756,3 +756,31 @@ test('Ads board: one view per platform tab, a field a platform does not report i
     assert.ok(Math.abs(sum - data.totals.spend) < 1);
   }
 });
+
+test('Products board: chip counts match the rows, summary cards carry the shared shape, and discounts add up', async () => {
+  for (const scenario of scenarios) {
+    const { data } = await createDemoClient(scenario, TODAY).products(range);
+    const b = data.board;
+    assert.ok(b, `${scenario}: board`);
+    // Chip counts match the rows tagged with each chip.
+    for (const chip of b.chips) {
+      const n = data.items.filter((p) => b.tags[p.id].includes(chip.id)).length;
+      assert.equal(chip.count, n, `${scenario}: chip ${chip.id}`);
+    }
+    assert.equal(b.chips.find((c) => c.id === 'all').count, data.items.length);
+    assert.deepEqual(b.chips.map((c) => c.id), ['all', 'selling', 'stalled', 'low', 'high-return']);
+    assert.ok(b.top.length <= 5 && b.advertisedStock.length <= 5 && b.adSales.byProduct.length <= 5);
+    const tops = b.top.map((t) => t.metric.value);
+    assert.deepEqual(tops, [...tops].sort((a, c) => c - a), 'top products are ranked');
+    // Net sales from products is the sum of the products' net revenue, and the cost coverage counts products with a cost.
+    const sum = data.items.reduce((t, p) => t + (p.netRevenue.value ?? 0), 0);
+    assert.ok(Math.abs(b.netSales.value - sum) < 1);
+    assert.equal(b.coverage.known, data.items.filter((p) => p.cogs.kind !== 'unknown').length);
+    assert.ok(b.coverage.known < b.coverage.total, 'the demo has a product without a cost');
+    // Sales with no campaign tag are not tracked yet: Unknown, never 0.
+    assert.equal(b.adSales.noTag.value, null);
+    assert.equal(b.discounts.buyers, null);
+    assert.equal(b.discounts.given.goodWhen, 'down');
+    assert.ok(b.discounts.marginWith.value !== null && b.discounts.marginWithout.value !== null);
+  }
+});

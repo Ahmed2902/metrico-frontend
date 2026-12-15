@@ -1,5 +1,6 @@
-import { adSpendOf, ordersIn, recognised } from "./aggregate";
-import type { Num, ProductDetailData, ProductRow, Range, Scenario } from "./types";
+import { adSpendOf, discountsOf, grossSalesOf, ordersIn, recognised } from "./aggregate";
+import { build as buildMetric, previousRange } from "./home-metrics";
+import type { Num, ProductChipId, ProductDetailData, ProductRow, ProductsBoard, Range, Scenario } from "./types";
 import { addDays, unitCostForTotals, type DemoOrder, type DemoWorld, type Product } from "./world";
 
 const num = (value: number, source?: "shopify" | "bosta" | "manual" | "estimated"): Num => ({ kind: "number", value, source });
@@ -87,4 +88,80 @@ export function buildProductDetail(w: DemoWorld, scenario: Scenario, id: string,
     { name: "Payment fee (COD rule)", amount: { kind: "estimated", value: Math.round(source.price * 0.01) }, source: "estimated" },
   ];
   return { product, variants, costBreakdown, findings: findingsFor(id) };
+}
+
+
+const numOf = (n: Num) => (typeof (n as { value?: number | null }).value === "number" ? ((n as { value: number }).value) : null);
+const PAID = ["meta", "tiktok", "google"];
+
+/* Summary cards and explorer tags. The previous period is the same number of days before the range. Sales with no campaign tag are not tracked yet. */
+export function buildProductsBoard(w: DemoWorld, scenario: Scenario, range: Range, items: ProductRow[]): ProductsBoard {
+  const prevRange = previousRange(range);
+  const prevItems = buildProductRows(w, scenario, prevRange);
+  const prevHas = prevItems.some((p) => p.unitsSold > 0);
+  const prevOf = (id: string) => prevItems.find((p) => p.id === id);
+  const sumNet = (rows: ProductRow[]) => rows.reduce((t, p) => t + (numOf(p.netRevenue) ?? 0), 0);
+  const metric = (value: number | null, previous: number | null, goodWhen: "up" | "down" = "up", sources = ["SHOPIFY"]) => buildMetric({ value, previous: prevHas ? previous : null, goodWhen, sources });
+  const ranked = [...items].filter((p) => numOf(p.netRevenue) !== null).sort((a, b) => numOf(b.netRevenue)! - numOf(a.netRevenue)!);
+
+  // Sales from ads by product: paid-source orders whose products have an ad on that channel are matched; the rest do not match any campaign.
+  const adProducts = (channel: string) => new Set(w.creatives.filter((c) => c.channel === channel).map((c) => c.productId));
+  const paid = recognised(w, range).filter((o) => PAID.includes(o.source));
+  const matchedOrders = paid.filter((o) => o.lines.some((l) => adProducts(o.source).has(l.productId)));
+  const net = (o: DemoOrder) => o.subtotal - o.discount - o.refund;
+  const prevPaid = recognised(w, prevRange).filter((o) => PAID.includes(o.source));
+  const prevMatched = prevPaid.filter((o) => o.lines.some((l) => adProducts(o.source).has(l.productId)));
+  const byProduct = new Map<string, number>();
+  for (const o of matchedOrders) for (const l of o.lines) if (adProducts(o.source).has(l.productId)) byProduct.set(l.productId, (byProduct.get(l.productId) ?? 0) + (net(o) * l.qty) / Math.max(1, o.lines.reduce((s, x) => s + x.qty, 0)));
+  const titleOf = (id: string) => w.products.find((p) => p.id === id)?.title ?? id;
+  const sumOf = (list: DemoOrder[]) => list.reduce((t, o) => t + net(o), 0);
+
+  const advertised = new Set(w.creatives.map((c) => c.productId));
+  const stock = items.filter((p) => advertised.has(p.id) && numOf(p.daysOfCover) !== null).sort((a, b) => numOf(a.daysOfCover)! - numOf(b.daysOfCover)!).slice(0, 5);
+
+  // Discounts: what they cost, and the margin of orders with a discount against those without.
+  const margin = (orders: DemoOrder[]) => {
+    const revenue = orders.reduce((t, o) => t + net(o), 0);
+    const cost = orders.reduce((t, o) => t + o.lines.reduce((s, l) => s + unitCostForTotals(w.products.find((p) => p.id === l.productId)!) * l.qty, 0), 0);
+    return revenue > 0 ? Math.round(((revenue - cost) / revenue) * 1000) / 10 : null;
+  };
+  const recCur = recognised(w, range), recPrev = recognised(w, prevRange);
+  const given = discountsOf(w, range), givenPrev = discountsOf(w, prevRange);
+  const share = (d: number, g: number) => (g > 0 ? Math.round((d / g) * 1000) / 10 : null);
+
+  const tags: Record<string, ProductChipId[]> = {};
+  const counts: Record<ProductChipId, number> = { all: items.length, selling: 0, stalled: 0, low: 0, "high-return": 0 };
+  for (const p of items) {
+    const t: ProductChipId[] = ["all"];
+    if (p.unitsSold > 0 && p.dailyUnits >= 0.2) t.push("selling"); else t.push("stalled");
+    const days = numOf(p.daysOfCover); if (days !== null && days < 21) t.push("low");
+    const rr = numOf(p.returnRate); if (rr !== null && rr > 0.1) t.push("high-return");
+    tags[p.id] = t;
+    for (const c of t) if (c !== "all") counts[c] += 1;
+  }
+  const costKnown = items.filter((p) => p.cogs.kind !== "unknown").length;
+  return {
+    netSales: metric(sumNet(items), sumNet(prevItems)),
+    coverage: { known: costKnown, total: items.length },
+    top: ranked.slice(0, 5).map((p) => ({ id: p.id, title: p.title, metric: metric(numOf(p.netRevenue), prevOf(p.id) ? numOf(prevOf(p.id)!.netRevenue) : null) })),
+    adSales: {
+      matched: metric(sumOf(matchedOrders), sumOf(prevMatched), "up", ["SHOPIFY", "META", "TIKTOK", "GOOGLE_ADS"]),
+      mismatched: metric(sumOf(paid) - sumOf(matchedOrders), sumOf(prevPaid) - sumOf(prevMatched), "down", ["SHOPIFY", "META", "TIKTOK", "GOOGLE_ADS"]),
+      noTag: buildMetric({ value: null, previous: null, goodWhen: "up", sources: ["SHOPIFY"] }),
+      byProduct: [...byProduct.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id, v]) => ({ id, title: titleOf(id), metric: buildMetric({ value: Math.round(v), previous: null, goodWhen: "up", sources: ["SHOPIFY"] }) })),
+    },
+    advertisedStock: stock.map((p) => ({ id: p.id, title: p.title, daysOfCover: buildMetric({ value: Math.round(numOf(p.daysOfCover)!), previous: null, goodWhen: "up", sources: ["SHOPIFY"] }), adSpend: numOf(p.mappedAdSpend) === null ? buildMetric({ value: null, previous: null, goodWhen: "up", sources: [] }) : buildMetric({ value: Math.round(numOf(p.mappedAdSpend)!), previous: null, goodWhen: "up", sources: ["META", "TIKTOK", "GOOGLE_ADS"] }) })),
+    discounts: {
+      given: metric(given, givenPrev, "down"),
+      shareOfGross: metric(share(given, grossSalesOf(w, range)), share(givenPrev, grossSalesOf(w, prevRange)), "down"),
+      marginWith: metric(margin(recCur.filter((o) => o.discount > 0)), margin(recPrev.filter((o) => o.discount > 0)), "up"),
+      marginWithout: metric(margin(recCur.filter((o) => o.discount === 0)), margin(recPrev.filter((o) => o.discount === 0)), "up"),
+      buyers: null,
+    },
+    chips: [
+      { id: "all", label: "All", count: counts.all }, { id: "selling", label: "Selling", count: counts.selling }, { id: "stalled", label: "Stalled", count: counts.stalled },
+      { id: "low", label: "Low or out of stock", count: counts.low }, { id: "high-return", label: "High return rate", count: counts["high-return"] },
+    ],
+    tags,
+  };
 }

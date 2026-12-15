@@ -141,3 +141,6 @@ button.mx-ranked-row:focus-visible { outline: 2px solid var(--mx-focus); outline
 .mx-costs-value { font: 600 var(--mx-text-kpi)/1.1 var(--mx-font); font-variant-numeric: tabular-nums; }
 
 .mx-tabbed-pad { padding: 4px 0 0; }
+
+.mx-stackedbar { display: flex; block-size: 12px; border-radius: 999px; overflow: hidden; background: var(--mx-surface-muted); margin-block-end: var(--mx-space-3); }
+.mx-stackedbar > span { display: block; block-size: 100%; }
