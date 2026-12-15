@@ -3,7 +3,7 @@ import type { Formatter, MetricSeries } from "./metric";
 
 /* This period against the previous one, bars or a line, the previous period as a lighter layer. A day with no value is a gap, never a zero.
    A table with the same points is provided for assistive technology, and every bar and point carries its value as a tooltip. */
-export function CompareChart({ series, format, mode = "bars", ariaLabel, currentLabel = "This period", previousLabel = "Previous period", height = 220 }: { series: MetricSeries; format: Formatter; mode?: "bars" | "line"; ariaLabel: string; currentLabel?: string; previousLabel?: string; height?: number }) {
+export function CompareChart({ series, format, mode = "bars", ariaLabel, currentLabel = "This period", previousLabel = "Previous period", height = 180 }: { series: MetricSeries; format: Formatter; mode?: "bars" | "line"; ariaLabel: string; currentLabel?: string; previousLabel?: string; height?: number }) {
   const id = useId().replace(/:/g, "");
   const n = series.current.length;
   if (n === 0) return <p className="mx-note" style={{ margin: 0 }}>No days in this period.</p>;

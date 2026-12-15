@@ -8,9 +8,13 @@ import { useUrlChoice } from "./useUrlChoice";
 
 export type HeroItem = { id: string; label: string; metric: Metric; format: Formatter; /** Only exists with a courier. Without one the slot and its panel say so instead of disappearing. */ courierOnly?: boolean };
 
-/* Four to six big numbers in a row. Choosing one shows its chart and breakdown underneath (`children`). The choice stays in the URL.
+/* Three to five big numbers in a row. Choosing one shows its chart and breakdown underneath (`children`). The choice stays in the URL.
    An unknown number reads "Unknown" in its slot, never 0, and a missing previous period shows no change. */
-export function HeroTabStrip({ items, param = "metric", ariaLabel, courierConnected = true, children }: { items: HeroItem[]; param?: string; ariaLabel: string; courierConnected?: boolean; children: (item: HeroItem) => ReactNode }) {
+export const HERO_MAX = 5;
+
+export function HeroTabStrip({ items: all, param = "metric", ariaLabel, courierConnected = true, children }: { items: HeroItem[]; param?: string; ariaLabel: string; courierConnected?: boolean; children: (item: HeroItem) => ReactNode }) {
+  // Three to five numbers: more is too crowded, so anything past five is not drawn.
+  const items = all.slice(0, HERO_MAX);
   const [activeId, setActive] = useUrlChoice(param, items.map((i) => i.id), items[0]!.id);
   const base = useId();
   const active = items.find((i) => i.id === activeId) ?? items[0]!;

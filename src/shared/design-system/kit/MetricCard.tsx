@@ -24,13 +24,12 @@ export type MetricCardProps = {
   href?: string;
   /** Larger value and sparkline, for the hero row. */
   size?: "default" | "hero";
-  /** A short second line, for example the unit. */
-  hint?: ReactNode;
 };
 
-/* KPI card: label, value, state badge, change chip coloured by goodWhen, sparkline, source marks and an optional share line.
+/* KPI card, compact: label, value, state badge, the change chip coloured by goodWhen and a sparkline. The secondary detail (the previous value, the share, the source
+   marks) is not extra text on the card: it appears on hover or keyboard focus, and is always there for assistive technology.
    An unknown value reads "Unknown" with the reason, never 0. Nothing is calculated here: it all comes from the metric. */
-export function MetricCard({ label, metric, format, shareLabel, unknownReason, courierOnly = false, courierConnected = true, money = false, href, size = "default", hint }: MetricCardProps) {
+export function MetricCard({ label, metric, format, shareLabel, unknownReason, courierOnly = false, courierConnected = true, money = false, href, size = "default" }: MetricCardProps) {
   if (money && !moneyAllowed()) {
     return <div className="mx-metric" data-restricted="true"><span className="mx-metric-label">{label}</span><strong className="mx-metric-value"><RestrictedValue /></strong></div>;
   }
@@ -38,11 +37,13 @@ export function MetricCard({ label, metric, format, shareLabel, unknownReason, c
   const unknown = isUnknown(metric);
   const stateKey = metric.state === "MEASURED" || metric.state === "UNKNOWN" ? null : metric.state;
   const points = metric.series ? knownPoints(metric.series.current) : [];
+  const hasMore = !needsCourier && !unknown && (metric.previous !== null || metric.share !== null || metric.sources.length > 0);
   const body = (
     <>
       <span className="mx-metric-head">
         <span className="mx-metric-label">{label}</span>
         {!needsCourier && stateKey ? <StateBadge tone={STATE_TONE[stateKey]}>{STATE_LABEL[stateKey]}</StateBadge> : null}
+        {!needsCourier ? <SourceMarks sources={metric.sources} /> : null}
       </span>
       {needsCourier ? (
         <strong className="mx-metric-value" data-value-state="connect-courier"><ConnectCourierPrompt /></strong>
@@ -55,18 +56,18 @@ export function MetricCard({ label, metric, format, shareLabel, unknownReason, c
       ) : (
         <>
           <strong className="mx-metric-value">{format(metric.value as number)}</strong>
-          <span className="mx-metric-compare">
-            <ChangeChip metric={metric} format={format} showEmpty />
-            {metric.previous !== null ? <span className="mx-metric-sub">previous {format(metric.previous)}</span> : null}
-          </span>
-          {metric.share !== null ? <span className="mx-metric-sub" data-testid="metric-share">{`${Number(metric.share.toFixed(1))}%`}{shareLabel ? ` of ${shareLabel}` : ""}</span> : null}
-          {hint ? <span className="mx-metric-sub">{hint}</span> : null}
-          {points.length > 1 ? <span className="mx-metric-spark"><Sparkline values={points} height={size === "hero" ? 44 : 32} /></span> : null}
+          <ChangeChip metric={metric} format={format} showEmpty />
+          {points.length > 1 ? <span className="mx-metric-spark"><Sparkline values={points} height={size === "hero" ? 36 : 24} /></span> : null}
+          {hasMore ? (
+            <span className="mx-metric-more">
+              {metric.previous !== null ? <span>Previous {format(metric.previous)}</span> : null}
+              {metric.share !== null ? <span data-testid="metric-share">{`${Number(metric.share.toFixed(1))}%`}{shareLabel ? ` of ${shareLabel}` : ""}</span> : null}
+            </span>
+          ) : null}
         </>
       )}
-      {!needsCourier ? <SourceMarks sources={metric.sources} /> : null}
     </>
   );
-  const props = { className: "mx-metric", "data-size": size, "data-unknown": unknown || needsCourier || undefined } as const;
-  return href && !needsCourier ? <Link {...props} href={href}>{body}</Link> : <div {...props}>{body}</div>;
+  const props = { className: "mx-metric", "data-size": size, "data-unknown": unknown || needsCourier || undefined, "data-more": hasMore || undefined } as const;
+  return href && !needsCourier ? <Link {...props} href={href}>{body}</Link> : <div {...props} tabIndex={hasMore ? 0 : undefined}>{body}</div>;
 }

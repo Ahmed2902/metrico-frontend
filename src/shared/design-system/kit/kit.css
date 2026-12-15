@@ -9,34 +9,44 @@
 .mx-sources { display: flex; flex-wrap: wrap; gap: var(--mx-space-1); margin: 0; padding: 0; list-style: none; }
 .mx-source-word { font: 500 var(--mx-text-xs)/1.4 var(--mx-font); color: var(--mx-text-muted); border: 1px solid var(--mx-border); border-radius: var(--mx-radius-sm); padding-inline: 6px; }
 
-/* KPI card */
-.mx-metric { display: flex; flex-direction: column; gap: var(--mx-space-2); min-inline-size: 0; padding: var(--mx-space-4); background: var(--mx-surface); border: 1px solid var(--mx-border); border-radius: var(--mx-radius-lg); color: var(--mx-text); text-decoration: none; }
-a.mx-metric:hover { border-color: var(--mx-border-strong); }
-.mx-metric-head { display: flex; align-items: center; justify-content: space-between; gap: var(--mx-space-2); }
-.mx-metric-label { color: var(--mx-text-muted); font: 500 var(--mx-text-sm)/1.3 var(--mx-font); }
-.mx-metric-value { font: 600 var(--mx-text-kpi)/1.15 var(--mx-font); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; overflow-wrap: anywhere; }
-.mx-metric[data-size="hero"] .mx-metric-value { font-size: 34px; }
-.mx-metric-value .mx-unknown, .mx-metric-value .mx-connect-courier { font-size: var(--mx-text-lg); }
-.mx-metric-compare { display: flex; align-items: center; flex-wrap: wrap; gap: var(--mx-space-2); }
+/* KPI card, compact: 12px padding, 22px value, 12px label. The secondary detail shows on hover or focus. */
+.mx-metric { position: relative; display: flex; flex-direction: column; gap: 4px; min-inline-size: 0; padding: 12px; background: var(--mx-surface); border: 1px solid var(--mx-border); border-radius: var(--mx-radius-lg); color: var(--mx-text); text-decoration: none; }
+a.mx-metric:hover, .mx-metric[data-more]:hover { border-color: var(--mx-border-strong); }
+.mx-metric:focus-visible { outline: 2px solid var(--mx-focus); outline-offset: 2px; }
+.mx-metric-head { display: flex; align-items: center; justify-content: space-between; gap: var(--mx-space-2); min-block-size: 18px; }
+.mx-metric-label { color: var(--mx-text-muted); font: 500 12px/1.3 var(--mx-font); }
+.mx-metric-value { font: 600 22px/1.2 var(--mx-font); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.mx-metric[data-size="hero"] .mx-metric-value { font-size: 24px; }
+.mx-metric-value .mx-unknown, .mx-metric-value .mx-connect-courier { font-size: var(--mx-text-base); }
 .mx-metric-sub { color: var(--mx-text-muted); font: 400 var(--mx-text-xs)/1.4 var(--mx-font); }
-.mx-metric-spark { display: block; margin-block-start: var(--mx-space-1); }
-.mx-metric[data-restricted] .mx-metric-value { font-size: var(--mx-text-lg); }
+.mx-metric-spark { display: block; }
+.mx-metric[data-restricted] .mx-metric-value { font-size: var(--mx-text-base); }
+.mx-metric .mx-change { align-self: flex-start; }
+/* Previous value, share and source marks: out of sight until hover or focus, never display:none, so assistive technology always has them. */
+.mx-metric-more { position: absolute; inset-inline: 12px; inset-block-end: 6px; display: flex; flex-wrap: wrap; gap: var(--mx-space-2); padding: 4px 6px; border-radius: var(--mx-radius-sm); background: var(--mx-surface-muted); color: var(--mx-text-secondary); font: 500 11px/1.3 var(--mx-font); opacity: 0; pointer-events: none; transition: opacity 0.12s; }
+.mx-metric:hover .mx-metric-more, .mx-metric:focus-within .mx-metric-more, .mx-metric:focus .mx-metric-more { opacity: 1; }
+.mx-metric .mx-sources { opacity: 0; transition: opacity 0.12s; }
+.mx-metric:hover .mx-sources, .mx-metric:focus-within .mx-sources, .mx-metric:focus .mx-sources { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .mx-metric-more, .mx-metric .mx-sources { transition: none; } }
+.mx-metricgrid-wrap { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.mx-metricgrid { inline-size: 100%; display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 960px) { .mx-metricgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* Hero tab strip */
-.mx-hero { display: flex; flex-direction: column; gap: var(--mx-space-4); }
-.mx-hero-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--mx-space-3); }
-.mx-hero-tab { display: flex; flex-direction: column; align-items: flex-start; gap: var(--mx-space-1); padding: var(--mx-space-4); text-align: start; background: var(--mx-surface); border: 1px solid var(--mx-border); border-radius: var(--mx-radius-lg); color: var(--mx-text); font: inherit; cursor: pointer; }
+.mx-hero { display: flex; flex-direction: column; gap: 12px; }
+.mx-hero-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.mx-hero-tab { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px; text-align: start; background: var(--mx-surface); border: 1px solid var(--mx-border); border-radius: var(--mx-radius-lg); color: var(--mx-text); font: inherit; cursor: pointer; }
 .mx-hero-tab:hover { border-color: var(--mx-border-strong); }
 .mx-hero-tab[aria-selected="true"] { border-color: var(--mx-accent); box-shadow: inset 0 -3px 0 var(--mx-accent); }
 .mx-hero-tab:focus-visible { outline: 2px solid var(--mx-focus); outline-offset: 2px; }
-.mx-hero-label { color: var(--mx-text-muted); font: 500 var(--mx-text-sm)/1.3 var(--mx-font); }
-.mx-hero-value { font: 600 var(--mx-text-2xl)/1.15 var(--mx-font); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.mx-hero-label { color: var(--mx-text-muted); font: 500 12px/1.3 var(--mx-font); }
+.mx-hero-value { font: 600 22px/1.2 var(--mx-font); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
 .mx-hero-courier { font-size: var(--mx-text-sm); font-weight: 500; color: var(--mx-text-muted); }
-.mx-hero-panel { padding: var(--mx-space-4); background: var(--mx-surface); border: 1px solid var(--mx-border); border-radius: var(--mx-radius-lg); }
+.mx-hero-panel { padding: 12px; background: var(--mx-surface); border: 1px solid var(--mx-border); border-radius: var(--mx-radius-lg); }
 
 /* Tabbed card */
-.mx-tabbed-body { padding: var(--mx-space-2) var(--mx-space-4) var(--mx-space-4); }
-.mx-tabbed-body .mx-tabpanel { padding-block-start: var(--mx-space-4); }
+.mx-tabbed-body { padding: 4px 12px 12px; }
+.mx-tabbed-body .mx-tabpanel { padding-block-start: 12px; }
 
 /* This vs previous chart */
 .mx-compare { display: flex; flex-direction: column; gap: var(--mx-space-2); }
@@ -101,8 +111,20 @@ button.mx-ranked-row:focus-visible { outline: 2px solid var(--mx-focus); outline
 .mx-kit-switch button { padding: 8px 14px; border: 0; background: var(--mx-surface); color: var(--mx-text-secondary); font: 500 var(--mx-text-sm)/1.2 var(--mx-font); cursor: pointer; }
 .mx-kit-switch button[aria-checked="true"] { background: var(--mx-accent-soft); color: var(--mx-accent-hover); }
 .mx-kit-switch button:focus-visible { outline: 2px solid var(--mx-focus); outline-offset: -2px; }
-.mx-kit-grid { display: grid; gap: var(--mx-space-4); grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
-.mx-kit-two { display: grid; gap: var(--mx-space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+.mx-kit-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.mx-kit-two { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
 .mx-kit-chips { padding: var(--mx-space-3) var(--mx-space-4); border-block-end: 1px solid var(--mx-border); }
 .mx-link-button { padding: 0; border: 0; background: none; color: var(--mx-accent); font: inherit; text-decoration: underline; cursor: pointer; }
 @media (max-width: 640px) { .mx-hero-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mx-donutcard { justify-content: center; } }
+
+/* Density: card padding 12 to 16, gaps 12, table rows 32 to 36, one section after another with tight spacing. */
+.mx-kit .mx-stack { gap: 16px; }
+.mx-kit .mx-card-body { padding: 12px; }
+.mx-kit .mx-card-header { padding-block: 8px; padding-inline: 12px; }
+.mx-kit .mx-card-header h2 { font-size: var(--mx-text-base); }
+.mx-kit .mx-table th, .mx-kit .mx-table td { padding-block: 8px; line-height: 1.3; }
+.mx-kit-controls { margin-block-end: 12px; }
+.mx-collapsible-title { margin: 0 0 8px; font: 600 var(--mx-text-base)/1.3 var(--mx-font); }
+.mx-collapsible-title button { display: flex; align-items: center; justify-content: space-between; inline-size: 100%; padding: 4px 0; border: 0; background: none; color: var(--mx-text); font: inherit; text-align: start; cursor: pointer; }
+.mx-collapsible-title button:focus-visible { outline: 2px solid var(--mx-focus); outline-offset: 2px; border-radius: var(--mx-radius-sm); }
+.mx-collapsible-icon { color: var(--mx-text-muted); font-size: var(--mx-text-lg); }

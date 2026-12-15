@@ -4,20 +4,30 @@ import { setupApproved } from "./helpers/approved-fixture";
 
 /* AHM-315 story page: every kit component on fixtures in the backend's metric shape, in both courier modes, light and dark, desktop and mobile. */
 
-const open = async (page: Page, mode: "courier" | "no-courier" = "courier", extra = "") => {
+/** Opens the story. Sections that start collapsed on a phone are opened, unless the test is about that. */
+const open = async (page: Page, mode: "courier" | "no-courier" = "courier", extra = "", expand = true) => {
   await setupApproved(page, {});
   await page.goto(`/app/design-system/kit?mode=${mode}${extra}`);
   await expect(page.getByTestId("kit-story")).toBeVisible();
+  if (expand) {
+    const closed = page.locator(".mx-collapsible-title button[aria-expanded='false']");
+    while ((await closed.count()) > 0) await closed.first().click();
+  }
 };
 const card = (page: Page, label: string) => page.locator(".mx-metric", { has: page.locator(".mx-metric-label", { hasText: new RegExp(`^${label}$`) }) });
 
 test("hero numbers come first, then charts and ranked lists, tables last", async ({ page }) => {
   await open(page);
-  const order = await page.locator("[data-testid='kit-story'] section[aria-labelledby]").evaluateAll((sections) => sections.map((s) => s.getAttribute("aria-labelledby")));
-  expect(order).toEqual(["kit-hero", "kit-cards", "kit-tabbed", "kit-charts", "kit-donut", "kit-table", "kit-coverage"]);
-  const tops = await page.locator("#kit-hero, #kit-charts, #kit-table").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top + window.scrollY));
-  expect(tops[0]).toBeLessThan(tops[1]!);
-  expect(tops[1]).toBeLessThan(tops[2]!);
+  const titles = await page.locator("[data-testid='kit-story'] .mx-collapsible-title").allInnerTexts();
+  expect(titles.map((t) => t.replace(/[−+]$/, "").trim())).toEqual(["Hero tab strip", "KPI cards", "Tabbed card", "This period against the previous period", "Donut with legend and ranked list", "Filter chips and table", "Coverage bar"]);
+  const tops = await page.locator(".mx-collapsible").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top + window.scrollY));
+  expect(tops).toEqual([...tops].sort((a, b) => a - b));
+  // Hero strip first, the shipments table (the table) after the charts and the ranked list.
+  const hero = (await page.locator(".mx-hero").boundingBox())!.y;
+  const chart = (await page.locator(".mx-compare-svg").nth(1).boundingBox())!.y;
+  const table = (await page.getByRole("table", { name: "Shipments" }).boundingBox())!.y;
+  expect(hero).toBeLessThan(chart);
+  expect(chart).toBeLessThan(table);
 });
 
 test("a change is coloured by goodWhen: a cost that went up is red, a cost that went down is green, revenue up is green, flat and no previous period are grey", async ({ page }) => {
@@ -47,6 +57,7 @@ test("an unknown number reads Unknown with its reason, shows what is known, and 
   await expect(fees.getByTestId("metric-known")).toHaveText("At least EGP 4,200");
   await expect(fees.getByTestId("metric-reason")).toContainText("8 of 10 gateways report a fee");
   await expect(fees.locator(".mx-change")).toHaveCount(0);
+  await page.getByRole("button", { name: "Show more (2)" }).click();
   const refunds = card(page, "Refunds");
   await expect(refunds).toContainText("Unknown");
   await expect(refunds).toContainText("Not synced yet");
@@ -55,15 +66,26 @@ test("an unknown number reads Unknown with its reason, shows what is known, and 
   expect(text).not.toMatch(/EGP 0(?!\d|,)/);
 });
 
-test("a card shows its state, share, previous value, sparkline and source marks", async ({ page }) => {
+test("a card shows its state, share, previous value, sparkline and source marks", async ({ page, isMobile }) => {
   await open(page);
   const contribution = card(page, "Contribution");
   await expect(contribution).toContainText("Estimated");
-  await expect(contribution.getByTestId("metric-share")).toHaveText("21.3% of net revenue");
-  await expect(contribution).toContainText("previous EGP 31,400");
   await expect(contribution.locator(".mx-spark")).toHaveCount(1);
-  await expect(contribution.getByLabel(/^Sources: Shopify, Meta, TikTok, Bosta, Manual$/)).toBeVisible();
-  await expect(card(page, "Net revenue").getByLabel("Sources: Shopify")).toBeVisible();
+  // The secondary detail is not extra text on the card: out of sight until hover or focus, and always there for assistive technology.
+  const more = contribution.locator(".mx-metric-more");
+  await expect(more).toHaveCSS("opacity", "0");
+  await expect(contribution.getByTestId("metric-share")).toHaveText("21.3% of net revenue");
+  await expect(more).toContainText("Previous EGP 31,400");
+  await expect(contribution.getByLabel(/^Sources: Shopify, Meta, TikTok, Bosta, Manual$/)).toHaveCount(1);
+  await expect(contribution.locator(".mx-sources")).toHaveCSS("opacity", "0");
+  // A pointer reveals it on hover; on a touch screen a tap focuses the card, which does the same.
+  if (isMobile) await contribution.tap(); else await contribution.hover();
+  await expect(more).toHaveCSS("opacity", "1");
+  await expect(contribution.locator(".mx-sources")).toHaveCSS("opacity", "1");
+  // Keyboard focus reveals it too.
+  await page.mouse.move(0, 0);
+  await card(page, "Net revenue").focus();
+  await expect(card(page, "Net revenue").locator(".mx-metric-more")).toHaveCSS("opacity", "1");
 });
 
 test("courier-only numbers say Connect a courier to see this inside the card, and the cards stay", async ({ page }) => {
@@ -73,6 +95,7 @@ test("courier-only numbers say Connect a courier to see this inside the card, an
   await expect(page.getByRole("link", { name: "Connect a courier to see this" })).toHaveCount(0);
   await page.getByRole("radio", { name: "Without courier" }).click();
   await expect(page).toHaveURL(/mode=no-courier/);
+  await page.getByRole("button", { name: "Show more (2)" }).click();
   for (const label of ["Return rate", "COD collected"]) {
     await expect(card(page, label)).toHaveCount(1);
     await expect(card(page, label).getByRole("link", { name: "Connect a courier to see this" })).toBeVisible();
@@ -101,7 +124,6 @@ test("the hero strip shows a chart for the chosen number and keeps the choice in
   expect(await panel.locator("rect[data-layer='current']").count()).toBeGreaterThan(5);
   expect(await panel.locator("rect[data-layer='previous']").count()).toBeGreaterThan(5);
   await expect(panel.locator(".mx-visually-hidden table tbody tr")).toHaveCount(14);
-  // Contribution has partial inputs, so the coverage bar appears with a way to fix it.
   await page.getByRole("tab", { name: /^Contribution/ }).click();
   await expect(page.getByTestId("hero-panel")).toBeVisible();
   // Arrow keys move between hero numbers.
@@ -109,7 +131,7 @@ test("the hero strip shows a chart for the chosen number and keeps the choice in
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("tab", { name: /^Ad spend/ })).toBeFocused();
   await page.keyboard.press("End");
-  await expect(page.getByRole("tab", { name: /^COD collected/ })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: /^Return rate/ })).toHaveAttribute("aria-selected", "true");
 });
 
 test("the tabbed card keeps its tab in the URL, so a link reopens it", async ({ page }) => {
@@ -181,6 +203,7 @@ test("filter chips show the backend's counts, and a count that was not sent is n
 
 test("the coverage bar says how complete the inputs are and offers a fix", async ({ page }) => {
   await open(page);
+  await page.getByRole("button", { name: "Coverage bar" }).scrollIntoViewIfNeeded();
   const bar = page.locator(".mx-coverage").last();
   await expect(bar).toContainText("8 of 10 variants have a cost");
   await expect(bar.getByRole("progressbar", { name: "8 of 10 variants have a cost" })).toHaveAttribute("aria-valuenow", "8");
@@ -193,6 +216,8 @@ test("light and dark: the same components, readable in both, nothing scrolls sid
   const project = testInfo.project.name;
   for (const mode of ["courier", "no-courier"] as const) {
     await page.goto(`/app/design-system/kit?mode=${mode}`);
+    const closed = page.locator(".mx-collapsible-title button[aria-expanded='false']");
+    while ((await closed.count()) > 0) await closed.first().click();
     for (const theme of ["Light", "Dark"] as const) {
       await page.getByRole("radio", { name: theme }).click();
       await expect(page.locator("html")).toHaveAttribute("data-stride-theme", theme.toLowerCase());
@@ -202,4 +227,94 @@ test("light and dark: the same components, readable in both, nothing scrolls sid
     }
   }
   await page.getByRole("radio", { name: "Light" }).click();
+});
+
+/* ---- Density: Analify's card types and order, but more compact and not crowded ---- */
+
+test("the hero strip holds three to five numbers, and anything past five is not drawn", async ({ page }) => {
+  await open(page);
+  const tabs = page.getByRole("tablist", { name: "Headline numbers" }).getByRole("tab");
+  expect(await tabs.count()).toBeGreaterThanOrEqual(3);
+  expect(await tabs.count()).toBeLessThanOrEqual(5);
+  await expect(tabs).toHaveText([/Net revenue/, /Ad spend/, /Contribution/, /Orders/, /Return rate/]);
+});
+
+test("the KPI grid shows eight cards, four to a row on a desktop, and the rest behind Show more", async ({ page, isMobile }) => {
+  await open(page);
+  const grid = page.getByRole("group", { name: "KPI cards" });
+  await expect(grid.locator(".mx-metric")).toHaveCount(8);
+  await expect(page.getByRole("button", { name: "Show more (2)" })).toBeVisible();
+  const lefts = await grid.locator(".mx-metric").evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().left)));
+  // Four columns on a desktop (never five), two on a phone.
+  expect(new Set(lefts).size).toBe(isMobile ? 2 : 4);
+  await page.getByRole("button", { name: "Show more (2)" }).click();
+  await expect(grid.locator(".mx-metric")).toHaveCount(10);
+  await expect(page.getByRole("button", { name: /Show more/ })).toHaveCount(0);
+});
+
+test("cards are tight: 12px padding and gaps, a 22px value, a 12px label, table rows 32 to 36px", async ({ page, isMobile }) => {
+  await open(page);
+  const cardEl = card(page, "Net revenue");
+  await expect(cardEl).toHaveCSS("padding-top", "12px");
+  await expect(cardEl.locator(".mx-metric-value")).toHaveCSS("font-size", "22px");
+  await expect(cardEl.locator(".mx-metric-label")).toHaveCSS("font-size", "12px");
+  await expect(page.locator(".mx-metricgrid")).toHaveCSS("row-gap", "12px");
+  await expect(page.locator(".mx-hero-strip")).toHaveCSS("column-gap", "12px");
+  await expect(page.locator(".mx-hero-tab").first()).toHaveCSS("padding-top", "12px");
+  await expect(page.locator(".mx-hero-value").first()).toHaveCSS("font-size", "22px");
+  if (!isMobile) {
+    // The shipments table sits in the sixth section.
+    const row = page.locator("tr", { hasText: "#1048" });
+    await row.scrollIntoViewIfNeeded();
+    const height = (await row.boundingBox())!.height;
+    expect(height).toBeGreaterThanOrEqual(32);
+    expect(height).toBeLessThanOrEqual(36);
+  }
+});
+
+test("the first screen at 1440 by 900 holds the hero strip and the first row of cards", async ({ page, isMobile }) => {
+  test.skip(isMobile, "the 1440 by 900 rule is about a desktop screen");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page);
+  const hero = (await page.locator(".mx-hero").boundingBox())!;
+  const firstRow = (await page.getByRole("group", { name: "KPI cards" }).locator(".mx-metric").first().boundingBox())!;
+  expect(hero.y + hero.height).toBeLessThanOrEqual(900);
+  expect(firstRow.y + firstRow.height).toBeLessThanOrEqual(900);
+});
+
+test("a card holds one idea and no explanation paragraph: no hint text, no notes on the card", async ({ page }) => {
+  await open(page);
+  for (const label of ["Net revenue", "Ad spend", "Shipping cost", "Orders", "Contribution"]) {
+    const cardEl = card(page, label);
+    await expect(cardEl.locator("p")).toHaveCount(0);
+    await expect(cardEl).not.toContainText("Up is bad");
+  }
+  // A card has the value, one change chip and one sparkline: no second chart and no list.
+  const cardEl = card(page, "Contribution");
+  await expect(cardEl.locator(".mx-spark")).toHaveCount(1);
+  await expect(cardEl.locator("table, ul.mx-ranked-list, .mx-compare")).toHaveCount(0);
+});
+
+test("lower sections collapse: after the third they start collapsed on a phone, any section collapses on a desktop, and the choice is remembered", async ({ page, isMobile }) => {
+  await open(page, "courier", "", false);
+  const toggle = (title: string) => page.getByRole("button", { name: title, exact: false }).filter({ has: page.locator(".mx-collapsible-icon") }).first();
+  if (isMobile) {
+    for (const title of ["Hero tab strip", "KPI cards", "Tabbed card"]) await expect(toggle(title)).toHaveAttribute("aria-expanded", "true");
+    for (const title of ["This period against the previous period", "Donut with legend and ranked list", "Filter chips and table", "Coverage bar"]) await expect(toggle(title)).toHaveAttribute("aria-expanded", "false");
+    // Opening one is remembered.
+    await toggle("Coverage bar").click();
+    await expect(toggle("Coverage bar")).toHaveAttribute("aria-expanded", "true");
+    await page.reload();
+    await expect(toggle("Coverage bar")).toHaveAttribute("aria-expanded", "true");
+    await expect(toggle("Filter chips and table")).toHaveAttribute("aria-expanded", "false");
+  } else {
+    for (const title of ["Hero tab strip", "KPI cards", "Coverage bar"]) await expect(toggle(title)).toHaveAttribute("aria-expanded", "true");
+    await toggle("Coverage bar").click();
+    await expect(toggle("Coverage bar")).toHaveAttribute("aria-expanded", "false");
+    await expect(page.locator(".mx-coverage")).toBeHidden();
+    await page.reload();
+    await expect(toggle("Coverage bar")).toHaveAttribute("aria-expanded", "false");
+    await toggle("Coverage bar").click();
+    await expect(page.locator(".mx-coverage")).toBeVisible();
+  }
 });
