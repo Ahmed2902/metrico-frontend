@@ -130,7 +130,26 @@ export type PlatformDelivery = {
   daily: DeliveryDay[];
 };
 export type FunnelRow = { label: string; sessions: number; productViews: number; addToCart: number; checkout: number; purchases: number; share: number };
+/** The Tracking screen's store funnel in the shared metric shape (backend AHM-236, AHM-307, AHM-308). Step percentages use the denominators of the storefront funnel read: cart over visits, checkout over carts, orders over checkouts. */
+type FunnelMetric = import("@/shared/design-system/kit").Metric;
+export type FunnelBoard = {
+  visitToOrder: FunnelMetric;
+  steps: { key: string; label: string; count: FunnelMetric; /** Share of the step before it; null for the first step. */ rate: FunnelMetric | null }[];
+  unfinished: { count: FunnelMetric; value: FunnelMetric };
+  /** What happened after the order; null without a courier. */
+  afterOrder: { created: FunnelMetric; outcomes: { key: string; label: string; value: number; share: number }[]; returnRate: FunnelMetric } | null;
+  /** Where orders are lost, ranked: a source and the step it loses visitors at (AHM-307). */
+  lost: { key: string; label: string; lost: FunnelMetric; share: number }[];
+  /** Cancelled before shipping, by reason (AHM-308). Null until the server sends it. */
+  cancelled: null;
+  /** Channel groups that expand to their sources. A row under the visit threshold is marked too few to judge. */
+  channels: { key: string; label: string; sessions: number; cart: number | null; checkout: number | null; ordered: number | null; tooFew: boolean; sources: { key: string; label: string; sessions: number; cart: number | null; checkout: number | null; ordered: number | null; tooFew: boolean }[] }[];
+  visits: { sessions: FunnelMetric; onePageShare: FunnelMetric; minutesPerVisit: FunnelMetric; pagesPerVisit: FunnelMetric };
+  /** Top UTM campaigns (not sent yet). */ campaigns: null;
+};
 export type TrackingDetail = {
+  /** The new store funnel layout's numbers. Absent on an older server. */
+  board?: FunnelBoard;
   delivery: PlatformDelivery[];
   funnel: { total: Omit<FunnelRow, "label">; bySource: FunnelRow[]; byDevice: FunnelRow[]; /** Sessions by device class, shaped like GET /v1/stores/:storeId/pixel/analytics/devices. */ devices: DeviceBreakdown };
   attribution: {

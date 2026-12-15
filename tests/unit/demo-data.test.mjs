@@ -813,3 +813,37 @@ test('Customers board: aggregates only, the ratio is profit per customer over co
   const early = (await createDemoClient('no-courier', TODAY).customers({ from: '2026-01-01', to: '2026-01-10' })).data.board;
   assert.ok(early);
 });
+
+test('Funnel board: step percentages use the funnel read\'s denominators, channel groups hold their sources, and without a courier there is no after-the-order block', async () => {
+  for (const scenario of scenarios) {
+    const { data } = await createDemoClient(scenario, TODAY).trackingDetail(range);
+    const b = data.board;
+    const t = data.funnel.total;
+    assert.ok(b, `${scenario}: board`);
+    const step = (k) => b.steps.find((s) => s.key === k);
+    // Denominators: cart over visits, checkout over carts, orders over checkouts.
+    const near = (a, c) => assert.ok(Math.abs(a - c) < 0.06, `${scenario}: ${a} vs ${c}`);
+    near(step('cart').rate.value, Math.round((t.addToCart / t.sessions) * 1000) / 10);
+    near(step('checkout').rate.value, Math.round((t.checkout / t.addToCart) * 1000) / 10);
+    near(step('ordered').rate.value, Math.round((t.purchases / t.checkout) * 1000) / 10);
+    near(b.visitToOrder.value, Math.round((t.purchases / t.sessions) * 1000) / 10);
+    assert.equal(step('visits').rate, null);
+    assert.deepEqual(b.steps.map((s) => s.key), ['visits', 'cart', 'checkout', 'ordered']);
+    // Unfinished checkouts are the checkouts that did not become orders, valued as an estimate.
+    assert.equal(b.unfinished.count.value, t.checkout - t.purchases);
+    assert.equal(b.unfinished.value.state, 'ESTIMATED');
+    assert.equal(b.unfinished.count.goodWhen, 'down');
+    // Lost orders are ranked biggest first.
+    const lost = b.lost.map((l) => l.lost.value);
+    assert.deepEqual(lost, [...lost].sort((a, c) => c - a));
+    // Channel groups hold their sources; the group's visits are the sum of its sources'.
+    for (const g of b.channels) assert.ok(Math.abs(g.sessions - g.sources.reduce((s, x) => s + x.sessions, 0)) < 1);
+    assert.equal(b.channels.flatMap((g) => g.sources).length, data.funnel.bySource.length);
+    assert.ok(b.channels.some((g) => g.sources.some((x) => x.tooFew)), `${scenario}: a small source is marked ${JSON.stringify(b.channels.map((g) => g.sources.map((x) => [x.label, x.sessions])))}`);
+    assert.equal(b.cancelled, null);
+    assert.equal(b.campaigns, null);
+    assert.equal(b.afterOrder === null, scenario !== 'bosta');
+  }
+  const bosta = (await createDemoClient('bosta', TODAY).trackingDetail(range)).data.board.afterOrder;
+  assert.ok(bosta.outcomes.length === 3 && Math.abs(bosta.outcomes.reduce((s, o) => s + o.share, 0) - 100) < 0.3);
+});

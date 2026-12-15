@@ -2,8 +2,9 @@
    Sessions are anonymous ids; no names, emails, IP addresses or exact locations. */
 import { addDays, eachDay, type DemoOrder, type DemoWorld } from "./world";
 import { inRange, ordersIn } from "./aggregate";
+import { build as buildMetric, previousRange } from "./home-metrics";
 import type { DeviceBreakdown, DeviceClass } from "@/modules/tracking/storefront.api";
-import type { Channel, Num, Range, SessionDetail, SessionRow, TrackingDetail } from "./types";
+import type { Channel, FunnelBoard, Num, Range, SessionDetail, SessionRow, TrackingDetail } from "./types";
 
 const hash = (text: string) => { let h = 11; for (const ch of text) h = (h * 37 + ch.charCodeAt(0)) >>> 0; return h; };
 const DEVICES = ["Mobile", "Desktop", "Tablet"] as const;
@@ -118,4 +119,76 @@ export function buildSessionDetail(w: DemoWorld, range: Range, id: string): Sess
   const at = (minutes: number) => { const m = base + minutes; return `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; };
   const events = STEP_NAMES.slice(0, row.steps).map((name, i) => ({ step: name, time: at(Math.round((row.durationMinutes / Math.max(1, row.steps)) * i)), page: i === 0 ? row.landing : i === 1 ? "/products/" + ["linen-shirt", "canvas-tote", "wool-scarf"][hash(id) % 3] : i === 2 ? "/cart" : i === 3 ? "/checkout" : "/thank-you" }));
   return { ...row, events, purchaseEventSent: row.order ? true : null };
+}
+
+
+/** The visit threshold under which a row is marked "too few visits to judge". The demo store is small, so its threshold is too. */
+const TOO_FEW_VISITS = 4000;
+const GROUPS: { key: string; label: string; sources: string[] }[] = [
+  { key: "paid", label: "Paid ads", sources: ["Meta", "TikTok", "Google Ads"] },
+  { key: "free", label: "Organic and direct", sources: ["Organic", "Direct"] },
+];
+
+/* The store funnel as numbers in the shared shape. Step percentages use the funnel read's denominators (cart over visits, checkout over carts, orders over checkouts). The
+   previous period is the same number of days before the range; unfinished checkouts are the checkouts that did not become orders, valued at the average order. */
+export function buildFunnelBoard(w: DemoWorld, range: Range, detail: TrackingDetail): FunnelBoard {
+  const prevDetail = buildTracking(w, previousRange(range));
+  const t = detail.funnel.total, p = prevDetail.funnel.total;
+  const hasPrev = p.sessions > 0;
+  const round = (n: number, d = 1) => Math.round(n * 10 ** d) / 10 ** d;
+  const pct = (a: number, b: number) => (b > 0 ? round((a / b) * 100, 1) : null);
+  const m = (value: number | null, previous: number | null, goodWhen: "up" | "down" = "up", sources = ["SHOPIFY"]) => buildMetric({ value, previous: hasPrev ? previous : null, goodWhen, sources });
+  const orders = live(w, range);
+  const aov = orders.length ? orders.reduce((s, o) => s + o.subtotal - o.discount, 0) / orders.length : null;
+  const prevOrders = live(w, previousRange(range));
+  const prevAov = prevOrders.length ? prevOrders.reduce((s, o) => s + o.subtotal - o.discount, 0) / prevOrders.length : null;
+  const unfinished = Math.max(0, t.checkout - t.purchases), unfinishedPrev = Math.max(0, p.checkout - p.purchases);
+  const bosta = w.scenario === "bosta";
+  const sent = orders.filter((o) => o.delivery !== "assumed-delivered" && o.delivery !== "cancelled");
+  const delivered = sent.filter((o) => o.delivery === "delivered").length;
+  const returned = sent.filter((o) => o.delivery === "refused" || o.delivery === "returned").length;
+  const onTheWay = sent.filter((o) => o.delivery === "in-transit").length;
+  const outcomeTotal = delivered + returned + onTheWay;
+  const share = (n: number) => (outcomeTotal > 0 ? round((n / outcomeTotal) * 100, 1) : 0);
+
+  // Where orders are lost: for each source, the visitors lost at each step, biggest first.
+  const stepPairs: [string, keyof typeof t, keyof typeof t][] = [["visit to cart", "sessions", "addToCart"], ["cart to checkout", "addToCart", "checkout"], ["checkout to order", "checkout", "purchases"]];
+  const leaks = detail.funnel.bySource.flatMap((r) => stepPairs.map(([label, from, to]) => ({ key: `${r.label}-${label}`, label: `${r.label}: ${label}`, lost: Math.max(0, (r[from] as number) - (r[to] as number)) }))).sort((a, b) => b.lost - a.lost).slice(0, 8);
+  const leakTotal = leaks.reduce((s, l) => s + l.lost, 0);
+  const row = (r: { label: string; sessions: number; addToCart: number; checkout: number; purchases: number }) => ({ key: r.label, label: r.label, sessions: r.sessions, cart: pct(r.addToCart, r.sessions), checkout: pct(r.checkout, r.addToCart), ordered: pct(r.purchases, r.checkout), tooFew: r.sessions < TOO_FEW_VISITS });
+  const sourceRows = detail.funnel.bySource.map(row);
+  const sessions = buildSessions(w, range);
+  const sessionsPrev = buildSessions(w, previousRange(range));
+  const mean = (list: number[]) => (list.length ? round(list.reduce((a, b) => a + b, 0) / list.length, 1) : null);
+  const onePage = (list: typeof sessions) => (list.length ? round((list.filter((s) => s.steps === 1).length / list.length) * 100, 1) : null);
+
+  return {
+    visitToOrder: m(pct(t.purchases, t.sessions), pct(p.purchases, p.sessions)),
+    steps: [
+      { key: "visits", label: "Visits", count: m(t.sessions, p.sessions), rate: null },
+      { key: "cart", label: "Added to cart", count: m(t.addToCart, p.addToCart), rate: m(pct(t.addToCart, t.sessions), pct(p.addToCart, p.sessions)) },
+      { key: "checkout", label: "Reached checkout", count: m(t.checkout, p.checkout), rate: m(pct(t.checkout, t.addToCart), pct(p.checkout, p.addToCart)) },
+      { key: "ordered", label: "Ordered", count: m(t.purchases, p.purchases), rate: m(pct(t.purchases, t.checkout), pct(p.purchases, p.checkout)) },
+    ],
+    unfinished: { count: m(unfinished, unfinishedPrev, "down"), value: aov === null ? m(null, null, "down") : buildMetric({ value: Math.round(unfinished * aov), previous: hasPrev && prevAov !== null ? Math.round(unfinishedPrev * prevAov) : null, goodWhen: "down", state: "ESTIMATED", sources: ["SHOPIFY"] }) },
+    afterOrder: bosta ? {
+      created: m(sent.length, null),
+      outcomes: [{ key: "delivered", label: "Delivered", value: delivered, share: share(delivered) }, { key: "returned", label: "Returned", value: returned, share: share(returned) }, { key: "on-the-way", label: "On the way", value: onTheWay, share: share(onTheWay) }],
+      returnRate: buildMetric({ value: outcomeTotal > 0 ? round((returned / outcomeTotal) * 100, 1) : null, previous: null, goodWhen: "down", sources: ["BOSTA"] }),
+    } : null,
+    lost: leaks.map((l) => ({ key: l.key, label: l.label, lost: buildMetric({ value: l.lost, previous: null, goodWhen: "down", sources: ["SHOPIFY"] }), share: leakTotal > 0 ? round((l.lost / leakTotal) * 100, 1) : 0 })),
+    cancelled: null,
+    channels: GROUPS.map((g) => {
+      const members = detail.funnel.bySource.filter((r) => g.sources.includes(r.label));
+      const total = members.reduce((a, r) => ({ label: g.label, sessions: a.sessions + r.sessions, addToCart: a.addToCart + r.addToCart, checkout: a.checkout + r.checkout, purchases: a.purchases + r.purchases }), { label: g.label, sessions: 0, addToCart: 0, checkout: 0, purchases: 0 });
+      return { ...row(total), key: g.key, sources: members.map(row) };
+    }).filter((g) => g.sources.length > 0),
+    visits: {
+      sessions: m(t.sessions, p.sessions),
+      onePageShare: m(onePage(sessions), onePage(sessionsPrev), "down"),
+      minutesPerVisit: m(mean(sessions.map((s) => s.durationMinutes)), mean(sessionsPrev.map((s) => s.durationMinutes))),
+      pagesPerVisit: m(mean(sessions.map((s) => s.steps)), mean(sessionsPrev.map((s) => s.steps))),
+    },
+    campaigns: null,
+  };
 }

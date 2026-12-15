@@ -8,6 +8,7 @@ import { useAreaData } from "@/modules/demo-data/useAreaData";
 import { useDataSource } from "@/modules/demo-data/scenario";
 import { useSession } from "@/modules/session/SessionProvider";
 import { LiveTrackingScreen } from "./LiveTrackingScreen";
+import { FunnelBoardView } from "./FunnelBoard";
 import { AttributionView, DeliveryChartCard, FunnelVisual, PlatformGrid } from "./TrackingViews";
 import { demoAttribution, demoChart, demoFunnelVisual, demoPlatformCard } from "../tracking-views.model";
 import type { FunnelRow, SessionDetail, SessionRow, TrackingDetail } from "@/modules/demo-data/types";
@@ -83,6 +84,7 @@ function DemoTrackingHubScreen() {
               id: "funnel", label: "Storefront funnel",
               content: (
                 <div className="mx-stack">
+                  {t.board ? <FunnelBoardView board={t.board} link={link} /> : null}
                   <FunnelVisual m={demoFunnelVisual(t)} />
                   <Card title="Sessions to purchase" padded={false}>
                     <DataTable caption="Storefront funnel" rows={[{ label: "All sessions", ...t.funnel.total }]} rowKey={(r) => r.label} columns={funnelCols("Segment")} />

@@ -5,7 +5,7 @@ import { buildCustomers, buildCustomersBoard } from "./customers";
 import { buildSetupChecklist } from "./setup";
 import { buildMcpSample } from "./mcp-sample";
 import { demoAdsBoard, demoCostBoard, demoHomeChannels, demoHomeMetrics } from "./home-metrics";
-import { buildSessionDetail, buildSessions, buildTracking } from "./tracking";
+import { buildSessionDetail, buildSessions, buildTracking, buildFunnelBoard } from "./tracking";
 import { buildDataQuality, buildLibrary, buildSavedViews, buildSchedules } from "./reports";
 import { buildDelivery, buildDeliveryBoard, buildOrderDetail, buildOrderList } from "./orders";
 import { buildCostPerOrder } from "./cost-per-order";
@@ -109,7 +109,7 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
       };
       return delay(wrap(range, data));
     },
-    async trackingDetail(range) { return delay(wrap(range, buildTracking(w, range))); },
+    async trackingDetail(range) { const detail = buildTracking(w, range); return delay(wrap(range, { ...detail, board: buildFunnelBoard(w, range, detail) })); },
     async sessions(range) { return delay(wrap(range, buildSessions(w, range))); },
     async sessionDetail(range, id) { return delay(wrap(range, buildSessionDetail(w, range, id))); },
     async regions(range) {
