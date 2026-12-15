@@ -36,8 +36,6 @@ export function changeTone(metric: Pick<Metric, "change" | "goodWhen">): ChangeT
 
 export const isUnknown = (metric: Pick<Metric, "value" | "state">) => metric.value === null || metric.state === "UNKNOWN";
 
-export const STATE_LABEL: Record<Exclude<MetricState, "MEASURED" | "UNKNOWN">, string> = { ESTIMATED: "Estimated", ASSUMED: "Assumed", COURIER_CONFIRMED: "Courier-confirmed" };
-export const STATE_TONE: Record<Exclude<MetricState, "MEASURED" | "UNKNOWN">, "estimated" | "assumed" | "confirmed"> = { ESTIMATED: "estimated", ASSUMED: "assumed", COURIER_CONFIRMED: "confirmed" };
 
 export const SOURCE_NAME: Record<string, string> = { SHOPIFY: "Shopify", META: "Meta", TIKTOK: "TikTok", GOOGLE_ADS: "Google Ads", GOOGLE: "Google Ads", BOSTA: "Bosta", MANUAL: "Manual" };
 export const sourceName = (source: string) => SOURCE_NAME[source] ?? source.charAt(0) + source.slice(1).toLowerCase();

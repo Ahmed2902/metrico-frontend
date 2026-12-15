@@ -1,12 +1,12 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { RestrictedValue } from "../Restricted";
-import { ConnectCourierPrompt, StateBadge, UnknownValue } from "../ValueStates";
+import { ConnectCourierPrompt, UnknownValue } from "../ValueStates";
 import { Sparkline } from "../Visuals";
 import { moneyAllowed } from "@/shared/lib/money-access";
 import { ChangeChip } from "./ChangeChip";
 import { SourceMarks } from "./SourceMarks";
-import { isUnknown, knownPoints, STATE_LABEL, STATE_TONE, type Formatter, type Metric } from "./metric";
+import { isUnknown, knownPoints, type Formatter, type Metric } from "./metric";
 
 export type MetricCardProps = {
   label: string;
@@ -26,23 +26,21 @@ export type MetricCardProps = {
   size?: "default" | "hero";
 };
 
-/* KPI card, compact: label, value, state badge, the change chip coloured by goodWhen and a sparkline. The secondary detail (the previous value, the share, the source
+/* KPI card, compact: label, value, the change chip coloured by goodWhen and a sparkline. The secondary detail (the previous value, the share, the source
    marks) is not extra text on the card: it appears on hover or keyboard focus, and is always there for assistive technology.
-   An unknown value reads "Unknown" with the reason, never 0. Nothing is calculated here: it all comes from the metric. */
+   An unknown value reads "Unknown" with the reason, never 0. The metric's state is part of the API contract and is not drawn: no Estimated, Assumed or Courier-confirmed badge, and no "At least". Nothing is calculated here: it all comes from the metric. */
 export function MetricCard({ label, metric, format, shareLabel, unknownReason, courierOnly = false, courierConnected = true, money = false, href, size = "default" }: MetricCardProps) {
   if (money && !moneyAllowed()) {
     return <div className="mx-metric" data-restricted="true"><span className="mx-metric-label">{label}</span><strong className="mx-metric-value"><RestrictedValue /></strong></div>;
   }
   const needsCourier = courierOnly && !courierConnected;
   const unknown = isUnknown(metric);
-  const stateKey = metric.state === "MEASURED" || metric.state === "UNKNOWN" ? null : metric.state;
   const points = metric.series ? knownPoints(metric.series.current) : [];
   const hasMore = !needsCourier && !unknown && (metric.previous !== null || metric.share !== null || metric.sources.length > 0);
   const body = (
     <>
       <span className="mx-metric-head">
         <span className="mx-metric-label">{label}</span>
-        {!needsCourier && stateKey ? <StateBadge tone={STATE_TONE[stateKey]}>{STATE_LABEL[stateKey]}</StateBadge> : null}
         {!needsCourier ? <SourceMarks sources={metric.sources} /> : null}
       </span>
       {needsCourier ? (
@@ -50,7 +48,6 @@ export function MetricCard({ label, metric, format, shareLabel, unknownReason, c
       ) : unknown ? (
         <>
           <strong className="mx-metric-value"><UnknownValue /></strong>
-          {metric.knownValue !== null ? <span className="mx-metric-sub" data-testid="metric-known">At least {format(metric.knownValue)}</span> : null}
           {unknownReason ? <span className="mx-metric-sub" data-testid="metric-reason">{unknownReason}</span> : null}
         </>
       ) : (
