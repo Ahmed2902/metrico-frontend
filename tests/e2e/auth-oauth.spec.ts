@@ -1,8 +1,11 @@
 import { expect, test } from '@playwright/test';
-test('standalone Google merchant callback returns to Shopify entry', async ({ page }) => {
-  await page.goto('/auth/callback?error=GOOGLE_OAUTH_DENIED&next=https%3A%2F%2Fevil.example');
-  await expect(page).toHaveURL(/\/install$/);
-  await expect(page.getByRole('heading', { name: 'Find Metrico on the Shopify App Store' })).toBeVisible();
+test('standalone Google merchant callback returns to Shopify entry', async ({ request }) => {
+  // Shopify entry is /install, which forwards to the App Store listing; the untrusted next parameter is never followed.
+  const callback = await request.get('/auth/callback?error=GOOGLE_OAUTH_DENIED&next=https%3A%2F%2Fevil.example', { maxRedirects: 0 });
+  expect(callback.status()).toBe(307);
+  expect(callback.headers()['location']).toBe('/install');
+  const install = await request.get('/install', { maxRedirects: 0 });
+  expect(install.headers()['location']).toMatch(/^https:\/\/apps\.shopify\.com\/[a-z0-9-]+$/);
 });
 test('advertising callback handoff does not establish a tenant or claim a connection from query parameters', async ({ page }) => {
   let reads = 0;

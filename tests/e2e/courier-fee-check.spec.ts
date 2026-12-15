@@ -64,7 +64,7 @@ test("with fees saved, the form shows them, and the parcels charged above them a
   await expect(row).toContainText("+EGP 15.00");
   await expect(table.locator('tr[data-flag="f2"]')).toContainText("COD fee above your rate");
   await expect(over(page).getByTestId("overcharge-totals")).toContainText("EGP 30.00 over on 2 parcels");
-  await expect(page.getByText("Built, mocked").first()).toBeVisible();
+  await expect(page.getByText("Built, mocked")).toHaveCount(0);
 });
 
 test("totals are per currency and never added across currencies", async ({ page }) => {
@@ -183,7 +183,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     const root = page.getByTestId("courier-fee-check");
     await expect(root).toBeVisible();
     await expect(page.getByTestId("preview-data-badge")).toHaveCount(1);
-    await expect(root.getByText("Built, mocked").first()).toBeVisible();
+    await expect(root.getByText("Built, mocked")).toHaveCount(0);
     if (scenario === "no-courier") {
       await expect(root.getByTestId("rate-card-no-courier")).toBeVisible();
       await expect(root.getByTestId("overcharges-no-courier")).toBeVisible();

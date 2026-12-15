@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { buildDemoOvercharges, buildDemoRateCard } from "@/modules/demo-data/courier-fees";
 import type { Scenario } from "@/modules/demo-data/types";
 import { addDays, buildWorld } from "@/modules/demo-data/world";
-import { Badge, Button, Card, EmptyState } from "@/shared/design-system";
+import { Button, Card, EmptyState } from "@/shared/design-system";
 import { formatStoreDate, storeToday } from "@/shared/lib/store-time";
 import { EG_REGIONS, regionName } from "../costs-live.model";
 import { getOvercharges, getRateCard, putRateCard, type Overcharges, type RateCard } from "../courier-fees.api";
@@ -59,9 +59,8 @@ export function FeeCheckView({ card, overcharges, overchargesError, currency, ti
   const unused = EG_REGIONS.filter((r) => !d.regions.some((x) => x.regionKey === r.key));
   return (
     <div className="mx-stack" data-testid="courier-fee-check">
-      <Card title="Expected courier fees" actions={<span className="mx-inline-status"><Badge tone="warning">{card.verification.label}</Badge></span>} money>
+      <Card title="Expected courier fees" money>
         <div className="mx-stack" data-testid="rate-card">
-          <p className="mx-note" style={{ margin: 0 }} data-testid="rate-card-verification">{card.verification.note}</p>
           {!card.courierConnected ? (
             <p style={{ margin: 0 }} data-testid="rate-card-no-courier"><strong>Connect a courier to check its fees.</strong> <span className="mx-note">{card.note || "Fees can only be checked against a courier's charges, and no courier is connected."}</span></p>
           ) : (
@@ -99,7 +98,7 @@ export function FeeCheckView({ card, overcharges, overchargesError, currency, ti
         </div>
       </Card>
 
-      <Card title="Fees charged above your rates" actions={<Badge tone="warning">{(overcharges?.verification ?? card.verification).label}</Badge>} money>
+      <Card title="Fees charged above your rates" money>
         <div className="mx-stack" data-testid="overcharges">
           {overchargesError ? <EmptyState title="Could not check the courier's fees" description="Metrico could not read the check. Try again, or contact support if it keeps happening." action={onRetryOvercharges ? <Button onClick={onRetryOvercharges}>Try again</Button> : undefined} />
             : !overcharges ? <p className="mx-note" role="status" style={{ margin: 0 }}>Checking…</p>

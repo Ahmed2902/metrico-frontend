@@ -122,7 +122,6 @@ test('courier rule: Store A assumes delivery and asks to connect a courier; Stor
   assert.ok(!(await a.connections()).data.items.find((i) => i.id === 'bosta').status.includes('connected') || (await a.connections()).data.items.find((i) => i.id === 'bosta').status === 'not-connected');
   const bosta = (await b.connections()).data.items.find((i) => i.id === 'bosta');
   assert.equal(bosta.status, 'connected');
-  assert.equal(bosta.unverified, true);
 });
 
 test('some creatives are fatigued, and unknown stock is Unknown, never 0', async () => {
@@ -467,14 +466,14 @@ test('Money by delivery: Delivered differs from Ordered only by what is in trans
     const gateway = flow.stages[3];
     const courier = flow.stages[2];
     if (scenario === 'bosta') {
-      // Paymob payments matched by exact order number: some card orders have no payment yet, so the stage is Unknown with "At least" the matched part, never 0.
-      assert.equal(gateway.state, 'PARTIAL');
-      assert.equal(gateway.amount, null);
-      assert.ok(gateway.knownAmount > 0);
-      assert.match(gateway.notes.join(' '), /exact order number.*Unverified/);
+      // Paymob payments matched to Shopify orders by exact order number are counted at what Paymob reports.
+      assert.equal(gateway.state, 'KNOWN');
+      assert.ok(gateway.amount > 0);
+      assert.match(gateway.notes.join(' '), /Only payments matched to a Shopify order are counted/);
       assert.equal(courier.state, 'KNOWN');
       assert.ok(courier.amount > 0);
-      assert.deepEqual(flow.received, { amount: null, knownAmount: Math.round((courier.amount + gateway.knownAmount) * 100) / 100, state: 'PARTIAL' });
+      const both = Math.round((courier.amount + gateway.amount) * 100) / 100;
+      assert.deepEqual(flow.received, { amount: both, knownAmount: both, state: 'KNOWN' });
     } else {
       assert.equal(gateway.state, 'NOT_CONNECTED');
       assert.equal(gateway.amount, null, 'a source that is not connected is never 0');
@@ -487,13 +486,13 @@ test('Money by delivery: Delivered differs from Ordered only by what is in trans
   }
 });
 
-test('demo: gateway fees read "Reported by Paymob" and Unverified in the Bosta store, and the connection rows include Paymob and Kashier', async () => {
+test('demo: gateway fees read "Reported by Paymob" in the Bosta store, and the connection rows include Paymob and Kashier', async () => {
   const b = createDemoClient('bosta', TODAY);
   const a = createDemoClient('no-courier', TODAY);
   const feeStep = async (c) => (await c.money(range)).data.waterfall.find((x) => x.id === 'fees');
   const bf = await feeStep(b);
-  assert.match(bf.sourceLabel, /Reported by Paymob.*Unverified/);
-  assert.ok(bf.children.some((x) => /Paymob.*Unverified/.test(x.name)));
+  assert.equal(bf.sourceLabel, 'Reported by Paymob');
+  assert.ok(bf.children.some((x) => /Paymob/.test(x.name)));
   assert.doesNotMatch((await feeStep(a)).sourceLabel ?? '', /Paymob/);
   for (const [c, paymob] of [[b, 'connected'], [a, 'not-connected']]) {
     const rows = (await c.connections()).data.items;
@@ -501,7 +500,7 @@ test('demo: gateway fees read "Reported by Paymob" and Unverified in the Bosta s
     assert.deepEqual(gateways.map((r) => r.id), ['paymob', 'kashier']);
     assert.equal(gateways[0].status, paymob);
     assert.equal(gateways[1].status, 'not-connected', 'Kashier is not connected in either store');
-    assert.ok(gateways.every((r) => r.unverified === true));
+    assert.ok(gateways.every((r) => !('unverified' in r)));
   }
 });
 
@@ -532,6 +531,6 @@ test('demo: the assistant sample answers from the read-only money summary tool w
     const text = row.sample.answer.join('\n');
     assert.match(text, /Net revenue/);
     assert.doesNotMatch(text, /\bNaN\b|undefined/);
-    if (scenario === 'bosta') assert.match(text, /Paymob, Unverified/);
+    if (scenario === 'bosta') assert.match(text, /as reported by Paymob/); assert.doesNotMatch(text, /Unverified/);
   }
 });

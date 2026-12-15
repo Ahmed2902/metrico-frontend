@@ -9,7 +9,7 @@ export const SECTION_LABEL: Record<string, string> = { commerce: "Money", fulfil
 export const sectionLabel = (s: string) => SECTION_LABEL[s] ?? s;
 export const SECTION_ORDER = ["commerce", "fulfilment", "courierOutcomes", "dataQuality"] as const;
 
-export const SOURCE_LABEL: Record<string, string> = { SHOPIFY: "Shopify", META: "Meta", TIKTOK: "TikTok", GOOGLE_ADS: "Google Ads (Beta)", COURIER: "Courier" };
+export const SOURCE_LABEL: Record<string, string> = { SHOPIFY: "Shopify", META: "Meta", TIKTOK: "TikTok", GOOGLE_ADS: "Google Ads", COURIER: "Courier" };
 export const sourceLabel = (s: string) => SOURCE_LABEL[s] ?? s;
 export const SOURCE_STATE: Record<SourceState, { text: string; tone: "success" | "warning" | "neutral" | "danger" }> = {
   READY: { text: "Up to date", tone: "success" }, STALE: { text: "Out of date", tone: "warning" }, NOT_CONNECTED: { text: "Not connected", tone: "neutral" }, NEVER_SYNCED: { text: "Never synced", tone: "warning" }, NEEDS_ATTENTION: { text: "Needs attention", tone: "danger" },

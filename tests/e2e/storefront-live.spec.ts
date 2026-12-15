@@ -35,7 +35,7 @@ const attribution = (paths: unknown) => ({
   firstParty: { label: "First-party attribution (Metrico Pixel)", model: { name: "Last non-direct touch", note: "A visit before the order, within the window." }, orders: 10, ordersWithEvidence: 6, coverage: 0.6, states: { attributed: 4, directOnly: 1, noTouches: 1, noEvidence: 4 }, sources: [{ ...meta, orders: 4, revenue: 8000, share: 0.4 }, { ...direct, orders: 1, revenue: 900, share: 0.1 }], paths },
   platformReported: { label: "Reported by the ad platforms", note: "Each platform counts on its own rules. Not added to your revenue.", channels: [
     { provider: "META", displayLabel: "Meta", connected: true, providerReported: { purchases: 9, purchaseValue: 15000, roas: 3.1, clicks: 400, impressions: 20000, ctr: 0.02, cpc: null, label: "Meta says", note: "Platform number." }, firstPartyCredited: { label: "Credited by Metrico", state: "PARTIAL", orders: 4, revenue: 8000 } },
-    { provider: "GOOGLE_ADS", displayLabel: "Google Ads (Beta)", connected: false, providerReported: { purchases: null, purchaseValue: null, roas: null, clicks: null, impressions: null, ctr: null, cpc: null, label: "Google says", note: "Not connected." }, firstPartyCredited: { label: "Credited by Metrico", state: "UNKNOWN", orders: null, revenue: null } },
+    { provider: "GOOGLE_ADS", displayLabel: "Google Ads", connected: false, providerReported: { purchases: null, purchaseValue: null, roas: null, clicks: null, impressions: null, ctr: null, cpc: null, label: "Google says", note: "Not connected." }, firstPartyCredited: { label: "Credited by Metrico", state: "UNKNOWN", orders: null, revenue: null } },
   ] },
   notes: ["Platform-reported and first-party numbers are never summed."],
 });
@@ -113,7 +113,7 @@ test("the attribution tab keeps first-party and platform-reported apart and neve
   await expect(metaCard.locator("div", { has: page.getByText("CPC", { exact: true }) }).first()).toContainText("Unknown");
   const google = page.getByTestId("platform-GOOGLE_ADS");
   await expect(google).toContainText("Unknown");
-  await expect(page.getByTestId("platform-reported")).toContainText("Google Ads (Beta)");
+  await expect(page.getByTestId("platform-reported")).toContainText("Google Ads");
   await expect(page.getByTestId("platform-reported")).toContainText("Not connected");
 });
 

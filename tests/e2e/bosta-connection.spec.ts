@@ -55,8 +55,8 @@ test("connecting Bosta: plain instructions, key only in the request body, cleare
   });
   const card = page.getByTestId("bosta-card");
   await expect(card).toBeVisible();
-  await expect(card.getByText("Unverified", { exact: true }).first()).toBeVisible();
-  await expect(card.getByTestId("bosta-unverified")).toContainText("mock data only");
+  await expect(card).not.toContainText("Unverified");
+  await expect(card.getByTestId("bosta-unverified")).toHaveCount(0);
   await expect(card).toContainText("never asks for your Bosta email or password");
   await expect(card).toContainText("Read Only");
   for (const step of ["Request OTP", "Create API key", "API Integration"]) await expect(card.getByText(step).first()).toBeVisible();
@@ -257,7 +257,7 @@ test("Bosta is a source card in the same list as Shopify: what it reads, its sta
   await expect(card).toContainText("Shipment status, courier fees and returns.");
   await expect(card).toContainText("Last synced: Not synced yet");
   await expect(card.getByText("Connected", { exact: true }).first()).toBeVisible();
-  await expect(card.getByText("Unverified", { exact: true }).first()).toBeVisible();
+  await expect(card).not.toContainText("Unverified");
   const details = card.locator("details.mx-source-details");
   await expect(details.locator("summary")).toHaveText("Webhook details");
   await expect(details).not.toHaveAttribute("open", "");

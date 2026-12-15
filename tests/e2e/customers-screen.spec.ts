@@ -26,7 +26,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await expect(cohorts.locator("tbody tr").first().locator("td").nth(1)).toContainText("EGP");
 
     await expect(screen.getByRole("table", { name: "New customers by first-order channel" })).toContainText("Meta");
-    await expect(screen.getByRole("table", { name: "New customers by first-order channel" })).toContainText("Google Ads (Beta)");
+    await expect(screen.getByRole("table", { name: "New customers by first-order channel" })).toContainText("Google Ads");
     await expect(screen.getByRole("table", { name: "New customers by first product" })).toContainText("Linen shirt");
 
     // No personal data anywhere on the page.

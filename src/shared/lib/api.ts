@@ -1,4 +1,5 @@
 import { demoScenario, isDemoSource, isServerDemoRoute, requestDataMode, supportsDemoRead } from "@/modules/demo/demo-mode";
+import { stripBetaLabels } from "./provider-label";
 import { getAccessToken } from "@/modules/auth/auth.store";
 import {
   developmentAutoSessionEnabled,
@@ -72,7 +73,8 @@ export function api<T>(path: string, init: RequestInit = {}, options: ApiOptions
     init = { ...init, headers };
   }
   const canCoalesce = method === "GET" && init.body === undefined && init.signal === undefined;
-  const request = () => execute<T>(path, init, options.retryOnUnauthorized !== false).then((result) => {
+  const request = () => execute<T>(path, init, options.retryOnUnauthorized !== false).then((response) => {
+    const result = stripBetaLabels(response);
     if (mode === "demo" && supportsDemoRead(path)) {
       const envelope = result as { items?: unknown; dataMode?: { mode?: string; simulated?: boolean; readOnly?: boolean; responseShape?: string } } | null;
       const metadata = envelope?.dataMode;

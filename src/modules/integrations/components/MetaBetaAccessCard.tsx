@@ -128,7 +128,7 @@ export function MetaBetaAccessView({
       </label>
       <FindFacebookId />
       <p>
-        We use this only to add you to our restricted Meta beta app. A Metrico team member does this by hand, so it can take
+        We use this only to add you to our restricted Meta app. A Metrico team member does this by hand, so it can take
         some time. Meta then sends you its own invitation, which you must accept before you connect.
       </p>
       <label>
@@ -136,7 +136,7 @@ export function MetaBetaAccessView({
         this Facebook ID with Metrico for this purpose.
       </label>
       <button className="primary-button" type="submit" disabled={busy || !consent || !facebookId.trim()}>
-        {busy ? "Sending…" : status ? "Send another request" : "Request Meta Ads beta access"}
+        {busy ? "Sending…" : status ? "Send another request" : "Request Meta Ads access"}
       </button>
     </form>
   );
@@ -145,7 +145,7 @@ export function MetaBetaAccessView({
     <section aria-labelledby={bare ? undefined : "meta-beta-title"} aria-label={bare ? "Request Meta tester access" : undefined} data-testid="meta-beta-access">
       {bare ? null : (
         <h3 id="meta-beta-title">
-          Meta Ads <StatusBadge status="Beta" tone="info" />
+          Meta Ads
         </h3>
       )}
 
@@ -158,7 +158,7 @@ export function MetaBetaAccessView({
           {access.request?.message}
         </p>
       ) : (
-        <p>Meta Ads is invite-only while we complete Meta&apos;s approvals. Send us your Facebook ID to join the beta.</p>
+        <p>Meta Ads is invite-only while we complete Meta&apos;s approvals. Send us your Facebook ID to get access.</p>
       )}
 
       {status === "PENDING" && access.request?.facebookId ? (
@@ -232,7 +232,7 @@ export function MetaBetaAccessCard() {
       />
     ) : (
       <>
-        <StatePanel tone="error" title="Beta access could not be loaded." description="Try again later, or contact support if it keeps happening. You can still connect Meta." />
+        <StatePanel tone="error" title="Access could not be loaded." description="Try again later, or contact support if it keeps happening. You can still connect Meta." />
         {connectAction}
       </>
     ),

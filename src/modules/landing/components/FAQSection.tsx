@@ -1,7 +1,7 @@
 const faqs = [
   ["Does Metrico send purchases to my ad platforms?", "Yes, to TikTok and Meta. After you connect the account, choose a pixel and turn on live sharing, Metrico can send server-side Purchase events backed by Shopify orders. Delivery depends on the matching evidence available and on each platform accepting the event."],
-  ["What does Metrico connect?", "Shopify, plus read-only reporting from Meta Ads, TikTok Ads and Google Ads (Beta). Meta Ads access is currently a beta that is turned on by invitation. Metrico never changes your campaigns."],
-  ["Which couriers and payment gateways work with Metrico?", "Bosta, Paymob and Kashier are available to every store. Amounts reported by gateways are shown as reported and marked Unverified until you have checked them against your own statements."],
+  ["What does Metrico connect?", "Shopify, plus read-only reporting from Meta Ads, TikTok Ads and Google Ads. Meta Ads access is currently by invitation. Metrico never changes your campaigns."],
+  ["Which couriers and payment gateways work with Metrico?", "Bosta, Paymob and Kashier are available to every store. Payments are matched to Shopify orders by exact order number only."],
   ["What does Metrico help me review?", "Your profit by line, stock and days of cover, campaign results, and where visitors leave your storefront, wherever the data needed is available."],
   ["Does Metrico change my campaigns automatically?", "No. Metrico is a review and recommendation workspace. Campaign changes stay under your control."],
   ["How is billing handled?", "Shopify handles app billing. The plans are Essentials and Pro, and eligible stores get a Shopify-confirmed 14-day trial of the plan they pick."],

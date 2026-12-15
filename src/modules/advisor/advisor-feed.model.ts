@@ -145,7 +145,7 @@ export const DECISION_TONE: Record<DecisionAction, "danger" | "success" | "warni
   CUT: "danger", SCALE: "success", HOLD: "neutral", RESTOCK: "warning", FIX_CREATIVE: "warning", FIX_LANDING: "warning", FIX_CHECKOUT: "warning", FILL_COSTS: "info", FIX_TRACKING: "info",
 };
 /** The decision as a sentence: the action and what it is about. */
-const PROVIDER_NAME: Record<string, string> = { META: "Meta", TIKTOK: "TikTok", GOOGLE_ADS: "Google Ads (Beta)" };
+const PROVIDER_NAME: Record<string, string> = { META: "Meta", TIKTOK: "TikTok", GOOGLE_ADS: "Google Ads" };
 /** The ad platform a tracking decision is about, from a target id like AD_ACCOUNT:META. */
 export const trackingProvider = (d: Pick<FindingDecision, "action" | "target">): string | null => {
   if (d.action !== "FIX_TRACKING") return null;

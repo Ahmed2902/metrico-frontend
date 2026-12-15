@@ -3,7 +3,7 @@ import { setupApproved } from "./helpers/approved-fixture";
 import { goLive } from "./helpers/live";
 
 const scope = "/v1/stores/store_test_1";
-const label = (provider: string) => ({ META: { provider, label: "Meta", displayLabel: "Meta", beta: false }, TIKTOK: { provider, label: "TikTok", displayLabel: "TikTok", beta: false }, GOOGLE_ADS: { provider, label: "Google Ads", displayLabel: "Google Ads (Beta)", beta: true } } as Record<string, unknown>)[provider];
+const label = (provider: string) => ({ META: { provider, label: "Meta", displayLabel: "Meta", beta: false }, TIKTOK: { provider, label: "TikTok", displayLabel: "TikTok", beta: false }, GOOGLE_ADS: { provider, label: "Google Ads", displayLabel: "Google Ads", beta: true } } as Record<string, unknown>)[provider];
 const figures = (over: Record<string, unknown> = {}) => ({ spend: 100, impressions: 5000, clicks: 80, ctr: 0.016, cpc: 1.25, cpm: 20, conversions: 4, conversionValue: 400, costPerConversion: 25, roas: 4, ...over });
 const days = (dates: string[], noData: string[], over: Record<string, unknown> = {}) => dates.map((date) => (noData.includes(date) ? { date, hasData: false } : { date, hasData: true, ...figures(over) }));
 const DATES = ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"];
@@ -17,13 +17,13 @@ const trend = (over: Record<string, unknown> = {}) => ({
     channel("META"),
     channel("GOOGLE_ADS", { totals: figures({ spend: 90, conversions: null, conversionValue: null, costPerConversion: null, roas: null }), days: days(DATES, ["2026-12-02"], { conversions: null, conversionValue: null, costPerConversion: null, roas: null }), gaps: [{ metric: "frequency", reason: "Google Ads does not report frequency." }], daysInOtherCurrency: 1 }),
   ],
-  googleCampaignTypes: { label: "Google Ads (Beta) by campaign type", note: "Performance Max reports at asset-group level, not per ad.", items: [{ campaignType: "PERFORMANCE_MAX", campaigns: 2, ...figures({ spend: 70 }) }, { campaignType: "SEARCH", campaigns: 1, ...figures({ spend: 20, conversions: null, roas: null }) }] },
+  googleCampaignTypes: { label: "Google Ads by campaign type", note: "Performance Max reports at asset-group level, not per ad.", items: [{ campaignType: "PERFORMANCE_MAX", campaigns: 2, ...figures({ spend: 70 }) }, { campaignType: "SEARCH", campaigns: 1, ...figures({ spend: 20, conversions: null, roas: null }) }] },
   unavailable: { device: { state: "UNKNOWN", reason: "Delivery by device is not collected from any ad platform yet, so it is never split by guess." } }, ...over,
 });
 const overview = () => ({
   contractVersion: "1", range: { from: "2026-12-01", to: "2026-12-04", timezone: "America/New_York" }, currency: "USD", state: "OK", blocked: null,
   spend: { amount: 390, knownAmount: 390, state: "KNOWN", coverage: { known: 2, total: 2 }, matchesMoneyLine: true }, channels: [],
-  firstParty: { orders: 10, ordersWithEvidence: 6, coverage: 0.6, note: "n" }, labels: { googleAds: "Google Ads (Beta)" },
+  firstParty: { orders: 10, ordersWithEvidence: 6, coverage: 0.6, note: "n" }, labels: { googleAds: "Google Ads" },
 });
 const group = (id: string, name: string, provider: string, groupKind: string) => ({
   entity: { id, providerEntityId: `p-${id}`, kind: "GROUP", name, status: "ACTIVE", effectiveStatus: "ACTIVE", account: { id: "a1", provider }, campaign: { id: "c1", providerEntityId: "pc1", name: "Summer" }, metadata: { groupKind } },
@@ -53,7 +53,7 @@ test("trend: a day with no data is a gap, not zero, and unreported conversions a
   await expect(meta).toContainText("Dotted slot = no data for that day (not zero)");
   await expect(page.getByTestId("trend-totals-META")).toContainText("ROAS4x");
   const google = page.getByTestId("trend-GOOGLE_ADS");
-  await expect(google).toContainText("Google Ads (Beta)");
+  await expect(google).toContainText("Google Ads");
   await expect(google.getByTestId("trend-conversions-GOOGLE_ADS")).toHaveText("Unknown");
   await expect(google).toContainText("1 days are in another currency and are left out, not converted");
   await expect(google).toContainText("frequency: Google Ads does not report frequency.");
@@ -66,7 +66,7 @@ test("trend: the every-day table shows No data for a missing day and Unknown for
   await open(page, {}, "/app/ads");
   const google = page.getByTestId("trend-GOOGLE_ADS");
   await google.getByText("Every day").click();
-  const table = google.getByRole("table", { name: "Google Ads (Beta) by day" });
+  const table = google.getByRole("table", { name: "Google Ads by day" });
   await expect(table.getByRole("row", { name: /Dec 2/ })).toContainText("No data");
   await expect(table.getByRole("row", { name: /Dec 3/ })).toContainText("Unknown");
 });
@@ -124,5 +124,5 @@ test("creative analysis: Google video shows views and view rate, quartiles again
   await expect(d.getByTestId("video-definitions")).toContainText("Watch quartiles");
   await expect(d.getByRole("list", { name: "Share of impressions that watched each part" })).toContainText("Watched 95%");
   await expect(d.getByTestId("analysis-video")).toContainText("not called a drop-off");
-  await expect(d).toContainText("Google Ads (Beta)");
+  await expect(d).toContainText("Google Ads");
 });

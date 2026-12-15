@@ -3,7 +3,7 @@ import { setupApproved } from "./helpers/approved-fixture";
 import { goLive } from "./helpers/live";
 
 const scope = "/v1/stores/store_test_1";
-const label = (provider: string) => ({ META: { provider, label: "Meta", displayLabel: "Meta", beta: false }, TIKTOK: { provider, label: "TikTok", displayLabel: "TikTok", beta: false }, GOOGLE_ADS: { provider, label: "Google Ads", displayLabel: "Google Ads (Beta)", beta: true } })[provider as "META"];
+const label = (provider: string) => ({ META: { provider, label: "Meta", displayLabel: "Meta", beta: false }, TIKTOK: { provider, label: "TikTok", displayLabel: "TikTok", beta: false }, GOOGLE_ADS: { provider, label: "Google Ads", displayLabel: "Google Ads", beta: true } })[provider as "META"];
 const spend = (amount: number | null, knownAmount = amount ?? 0, state = amount === null ? "UNKNOWN" : "KNOWN") => ({ amount, knownAmount, state, coverage: { known: 1, total: 1 }, currency: "USD" });
 const channel = (provider: string, over: Record<string, unknown> = {}) => ({
   ...label(provider), connected: true, spend: spend(800),
@@ -21,7 +21,7 @@ const overview = (over: Record<string, unknown> = {}) => ({
     channel("GOOGLE_ADS", { connected: false, spend: spend(null, 0) }),
   ],
   firstParty: { orders: 100, ordersWithEvidence: 60, coverage: 0.6, note: "Orders placed before attribution evidence was recorded are not credited to any channel." },
-  labels: { googleAds: "Google Ads (Beta)" }, ...over,
+  labels: { googleAds: "Google Ads" }, ...over,
 });
 const entity = (id: string, name: string, provider: string, over: Record<string, unknown> = {}) => ({
   entity: { id, providerEntityId: `p-${id}`, kind: "CAMPAIGN", name, status: "ACTIVE", effectiveStatus: "ACTIVE", account: { id: "a1", provider }, campaign: { id: "c1", providerEntityId: "pc1", name: "Winter sale" }, metadata: {} },
@@ -64,7 +64,7 @@ test("overview: spend is Unknown when it is only partly known, and what platform
   await expect(live.locator(".mx-kpi", { has: page.getByText("Ad spend", { exact: true }) })).toContainText("At least USD 1,000");
   await expect(live.locator(".mx-kpi", { has: page.getByText("Meta spend", { exact: true }) })).toContainText("USD 800");
   await expect(live.locator(".mx-kpi", { has: page.getByText("TikTok spend", { exact: true }) })).toContainText("Unknown");
-  // Google Ads is not connected, so it has no card, and it is always labelled Beta where it appears.
+  // Google Ads is not connected, so it has no card.
   await expect(live.getByTestId("channel-GOOGLE_ADS")).toHaveCount(0);
   const meta = live.getByTestId("channel-META");
   await expect(meta.getByTestId("reported-META")).toContainText("Reported by the platform");
@@ -98,7 +98,7 @@ test("campaigns list the channel with its display label, Unknown ROAS, and send 
   const table = page.getByRole("table", { name: "Campaigns" });
   await expect(table.getByRole("row", { name: /Winter sale/ })).toContainText("2.6x");
   const google = table.getByRole("row", { name: /Spring teaser/ });
-  await expect(google).toContainText("Google Ads (Beta)");
+  await expect(google).toContainText("Google Ads");
   await expect(google).toContainText("Unknown");
   await expect(page.getByTestId("ads-list-campaigns")).toContainText("reported by the ad platform");
   await page.getByLabel("campaigns channel").selectOption("GOOGLE_ADS");

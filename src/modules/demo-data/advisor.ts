@@ -152,17 +152,6 @@ export function buildAdvisor(w: DemoWorld): Finding[] {
         ],
         href: "/app/orders", linkLabel: "Open Orders",
       },
-      {
-        id: "bosta-unverified", area: "connections", group: "Data quality", severity: "low",
-        title: "Bosta data is Unverified",
-        why: "Courier numbers drive revenue here, so a wrong response would move your profit.",
-        evidence: "Responses are built from the public docs; no test account has confirmed them.",
-        suggestion: "Treat courier numbers as provisional until verified.",
-        nextCheck: "Compare one week of Bosta outcomes with the Bosta dashboard.",
-        impact: { kind: "unknown" }, confidence: "high", freshness: fresh,
-        evidenceRows: [row("Bosta connection", { kind: "unknown" }, "count", "bosta")],
-        href: "/app/integrations", linkLabel: "Open Connections",
-      },
     );
   } else {
     list.push({

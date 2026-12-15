@@ -8,7 +8,7 @@ export type ChannelKey = "meta" | "tiktok" | "google" | "shopify" | "bosta" | "p
 export const CHANNELS: Record<ChannelKey, { label: string; color: string; soft: string; mark: string }> = {
   meta: { label: "Meta", color: "var(--mx-chart-1)", soft: "var(--mx-info-bg)", mark: "M" },
   tiktok: { label: "TikTok", color: "var(--mx-chart-4)", soft: "color-mix(in srgb, var(--mx-chart-4) 16%, transparent)", mark: "T" },
-  google: { label: "Google Ads (Beta)", color: "var(--mx-chart-2)", soft: "color-mix(in srgb, var(--mx-chart-2) 16%, transparent)", mark: "G" },
+  google: { label: "Google Ads", color: "var(--mx-chart-2)", soft: "color-mix(in srgb, var(--mx-chart-2) 16%, transparent)", mark: "G" },
   shopify: { label: "Shopify", color: "var(--mx-chart-3)", soft: "var(--mx-success-bg)", mark: "S" },
   bosta: { label: "Bosta", color: "var(--mx-danger)", soft: "var(--mx-danger-bg)", mark: "B" },
   paymob: { label: "Paymob", color: "var(--mx-chart-1)", soft: "var(--mx-info-bg)", mark: "P" },

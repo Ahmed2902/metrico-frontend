@@ -8,7 +8,7 @@ import type { UnifiedPaidEntityItem } from "@/modules/analytics/unified-analytic
 export type AdsProvider = "META" | "TIKTOK" | "GOOGLE_ADS";
 export type ProviderFilter = "ALL" | AdsProvider;
 export type SpendState = "KNOWN" | "PARTIAL" | "UNKNOWN";
-export type ProviderLabel = { provider: AdsProvider; label: string; /** What a screen shows. Google Ads is always "(Beta)". */ displayLabel: string; beta: boolean };
+export type ProviderLabel = { provider: AdsProvider; label: string; /** What a screen shows. */ displayLabel: string; beta: boolean };
 
 export type ChannelSpend = { amount: number | null; knownAmount: number; state: SpendState; coverage: { known: number; total: number }; currency: string };
 export type AdsChannel = ProviderLabel & {
@@ -66,7 +66,7 @@ export type AdsRegions = {
   notes: string[];
 };
 
-/* GET /ads/trend (AHM-243): the same daily shape for Meta, TikTok and Google Ads (Beta). A day with hasData false has no figures: it is "no data",
+/* GET /ads/trend (AHM-243): the same daily shape for Meta, TikTok and Google Ads. A day with hasData false has no figures: it is "no data",
    never 0. conversions, conversionValue, costPerConversion and roas are null when the platform reported none: Unknown, never 0. They are the
    platform's own counting, not Shopify orders. */
 export type TrendFigures = { spend: number; impressions: number; clicks: number; ctr: number | null; cpc: number | null; cpm: number | null; conversions: number | null; conversionValue: number | null; costPerConversion: number | null; roas: number | null };

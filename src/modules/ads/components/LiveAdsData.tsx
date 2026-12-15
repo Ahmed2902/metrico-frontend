@@ -54,7 +54,7 @@ export function LiveAdsList({ storeId, kind, currency, campaignId, groupId, onOp
         <div className="mx-row">
           <label className="mx-filter-field"><span>Channel</span>
             <select aria-label={`${kind} channel`} value={provider} onChange={(e) => { setProvider(e.target.value as ProviderFilter); setPage(1); }}>
-              <option value="ALL">All channels</option><option value="META">Meta</option><option value="TIKTOK">TikTok</option><option value="GOOGLE_ADS">Google Ads (Beta)</option>
+              <option value="ALL">All channels</option><option value="META">Meta</option><option value="TIKTOK">TikTok</option><option value="GOOGLE_ADS">Google Ads</option>
             </select>
           </label>
           <form className="mx-filter-field" onSubmit={(e) => { e.preventDefault(); setQuery(search); setPage(1); }}>

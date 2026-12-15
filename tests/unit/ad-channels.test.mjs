@@ -57,8 +57,8 @@ test('amounts: Not connected is never 0, a known part is At least, Unknown stays
 test('rows: every channel in a fixed order with its limit; the no-channel note is not repeated per row', () => {
   const s = { adSpend: { ...line(0, { notes: ['NO_AD_CHANNEL_CONNECTED'] }), byChannel: { META: line(0, { notes: ['NO_AD_CHANNEL_CONNECTED'] }), TIKTOK: line(0), GOOGLE_ADS: line(0) } } };
   const rows = channelRows(s, health(integ('SHOPIFY')), []);
-  assert.deepEqual(rows.map((r) => r.name), ['Meta', 'TikTok', 'Google Ads (Beta)']);
-  assert.match(rows[0].limit, /tester beta/);
+  assert.deepEqual(rows.map((r) => r.name), ['Meta', 'TikTok', 'Google Ads']);
+  assert.match(rows[0].limit, /Meta data can be limited/);
   assert.equal(rows[1].limit, undefined);
   assert.deepEqual(rows[0].notes, []);
   assert.deepEqual(totalAmount(s), { kind: 'number', value: 0, atLeast: false });

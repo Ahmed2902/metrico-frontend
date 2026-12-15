@@ -13,10 +13,9 @@ import { LandingFooter } from "@/modules/landing/components/LandingFooter";
 import { LandingAnalytics } from "@/modules/landing/components/LandingAnalytics";
 import { LandingMotion } from "@/modules/landing/components/LandingMotion";
 import { absoluteUrl, buildPublicMetadata, safeJsonLd } from "@/modules/marketing-site/seo";
-import { apiBaseUrl } from "@/shared/lib/api-url";
 
 /* What the home page says, in one sentence. It matches the visible claims and the structured data below. */
-const LANDING_DESCRIPTION = "Metrico turns Shopify orders, costs and ad spend into one profit statement, with stock, campaign decisions and visitor journeys. Read-only reporting from Meta Ads, TikTok Ads and Google Ads (Beta); purchases sent to TikTok and Meta. Bosta, Paymob and Kashier supported.";
+const LANDING_DESCRIPTION = "Metrico turns Shopify orders, costs and ad spend into one profit statement, with stock, campaign decisions and visitor journeys. Read-only reporting from Meta Ads, TikTok Ads and Google Ads; purchases sent to TikTok and Meta. Bosta, Paymob and Kashier supported.";
 
 export const metadata: Metadata = buildPublicMetadata({
   title: "Metrico — Shopify Commerce & Advertising Intelligence",
@@ -42,10 +41,10 @@ const softwareApplicationSchema = {
   description: LANDING_DESCRIPTION,
   featureList: [
     "Money statement from Shopify orders, costs and ad spend, with the source of each line",
-    "Money by stage: Shopify sales, after costs, Bosta courier cash with its COD fee, and Paymob and Kashier gateway cash matched to Shopify orders by exact order number; shown as reported and Unverified",
-    "Payment gateway fees reported by Paymob and Kashier counted against profit; shown as reported and Unverified",
+    "Money by stage: Shopify sales, after costs, Bosta courier cash with its COD fee, and Paymob and Kashier gateway cash matched to Shopify orders by exact order number",
+    "Payment gateway fees reported by Paymob and Kashier counted against profit",
     "Stock, days of cover and restock review",
-    "Read-only reporting from Meta Ads, TikTok Ads and Google Ads (Beta)",
+    "Read-only reporting from Meta Ads, TikTok Ads and Google Ads",
     "Campaign-level ad decisions and suggestions",
     "Metrico Pixel visitor journeys, funnels and first-party attribution",
     "Purchases sent to TikTok and Meta after setup and consent",
@@ -66,13 +65,7 @@ const organizationSchema = {
   description: LANDING_DESCRIPTION,
 };
 
-/* The real read-only MCP address, the same one the app shows. If the API address is not configured the pill is left out rather than guessed. */
-function mcpEndpoint() {
-  try { return `${apiBaseUrl()}/mcp`; } catch { return null; }
-}
-
 export default function HomePage() {
-  const endpoint = mcpEndpoint();
   return (
     <main className="lp-dark">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(softwareApplicationSchema) }} />
@@ -83,7 +76,7 @@ export default function HomePage() {
       <LandingHero />
       <IntegrationsSection />
       <ProductExplainer />
-      <McpSection endpoint={endpoint} />
+      <McpSection />
       <DemoSection />
       <FeatureTrio />
       <PricingSection />

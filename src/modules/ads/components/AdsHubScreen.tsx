@@ -17,8 +17,8 @@ import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 
 const egp = guardMoney((n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`);
 const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
-/** Google Ads is always shown as "Google Ads (Beta)". */
-export const CHANNEL_LABEL: Record<Channel, string> = { meta: "Meta", tiktok: "TikTok", google: "Google Ads (Beta)" };
+/** Google Ads is always shown as "Google Ads". */
+export const CHANNEL_LABEL: Record<Channel, string> = { meta: "Meta", tiktok: "TikTok", google: "Google Ads" };
 const TABS = ["overview", "campaigns", "creatives", "regions"] as const;
 type TabId = (typeof TABS)[number];
 
@@ -72,7 +72,7 @@ function DemoAdsHubScreen() {
 
   return (
     <div className="mx-page" data-testid="ads-screen">
-      <DsPageHeader title="Ads" description="Meta, TikTok and Google Ads (Beta) in one place. Platform-reported numbers are never mixed with Shopify revenue." preview actions={<ScenarioSwitch live />} />
+      <DsPageHeader title="Ads" description="Meta, TikTok and Google Ads in one place. Platform-reported numbers are never mixed with Shopify revenue." preview actions={<ScenarioSwitch live />} />
       {ads.error ? <EmptyState title="Could not load Ads" description={ads.error} /> : !data ? <EmptyState title="Loading…" /> : (
         <Tabs
           active={tab}

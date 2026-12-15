@@ -24,8 +24,8 @@ function deviceBreakdown(w: DemoWorld, orders: DemoOrder[]): DeviceBreakdown {
   const notCaptured = { sessions: sessionsOf(earlier.length), linkedPurchaseSessions: earlier.length };
   return { devices, notCaptured, totalSessions: devices.reduce((s, d) => s + d.sessions, 0) + notCaptured.sessions };
 }
-const SOURCE_NAME: Record<string, string> = { meta: "Meta", tiktok: "TikTok", google: "Google Ads (Beta)", organic: "Organic", direct: "Direct" };
-const PLATFORM_LABEL: Record<Channel, string> = { meta: "Meta", tiktok: "TikTok", google: "Google Ads (Beta)" };
+const SOURCE_NAME: Record<string, string> = { meta: "Meta", tiktok: "TikTok", google: "Google Ads", organic: "Organic", direct: "Direct" };
+const PLATFORM_LABEL: Record<Channel, string> = { meta: "Meta", tiktok: "TikTok", google: "Google Ads" };
 /** Share of Shopify orders each platform receives as purchase events, and the share it rejects. */
 const DELIVERY: Record<Channel, { sent: number; failed: number }> = { meta: { sent: 0.97, failed: 0.02 }, tiktok: { sent: 0.9, failed: 0.07 }, google: { sent: 0.94, failed: 0.03 } };
 const FAILURE: Record<Channel, string> = { meta: "Missing customer information parameters on a purchase event", tiktok: "Duplicate event_id rejected", google: "Conversion action not found for one event" };
@@ -104,7 +104,7 @@ export function buildSessions(w: DemoWorld, range: Range): SessionRow[] {
   const visits: SessionRow[] = Array.from({ length: 30 }, (_, i) => {
     const key = `visit-${range.to}-${i}`;
     const steps = 1 + (hash(key) % 4);
-    return { id: `S-${String(60_000 + hash(key) % 19_999)}`, date: addDays(lastDay, -(hash(key + "d") % 6)), device: deviceOf(key), source: ["Meta", "TikTok", "Organic", "Direct", "Google Ads (Beta)"][hash(key + "s") % 5]!, landing: ["/", "/collections/new", "/products/canvas-tote"][hash(key + "l") % 3]!, steps, durationMinutes: 1 + (hash(key + "d") % 9), order: null };
+    return { id: `S-${String(60_000 + hash(key) % 19_999)}`, date: addDays(lastDay, -(hash(key + "d") % 6)), device: deviceOf(key), source: ["Meta", "TikTok", "Organic", "Direct", "Google Ads"][hash(key + "s") % 5]!, landing: ["/", "/collections/new", "/products/canvas-tote"][hash(key + "l") % 3]!, steps, durationMinutes: 1 + (hash(key + "d") % 9), order: null };
   });
   const rows = [...purchases, ...visits];
   const seen = new Set<string>();

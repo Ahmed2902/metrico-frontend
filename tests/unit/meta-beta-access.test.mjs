@@ -37,7 +37,7 @@ test('first visit asks for a Facebook ID, explains how to find it, needs consent
   assert.match(html, /How do I find my Facebook ID\?/);
   assert.match(html, /profile\.php\?id=/);
   assert.match(html, /by hand/);
-  assert.match(html, /Request Meta Ads beta access/);
+  assert.match(html, /Request Meta Ads access/);
   assert.match(html, /type="checkbox"/);
   assert.match(html, /Connect Meta/);
 });
@@ -76,7 +76,7 @@ test('Declined offers a new request and keeps Connect Meta', () => {
 
 test('only Owner or Admin can send a request; Connect Meta is still rendered for the panel to decide', () => {
   const html = render({ mode: 'manual_beta', request: null }, false);
-  assert.doesNotMatch(html, /Request Meta Ads beta access/);
+  assert.doesNotMatch(html, /Request Meta Ads access/);
   assert.match(html, /Owner or Admin/);
   assert.match(html, /Connect Meta/);
 });

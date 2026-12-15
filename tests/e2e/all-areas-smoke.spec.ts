@@ -13,7 +13,7 @@ const AREAS: { name: string; path: string; preview: boolean; heading?: string }[
   { name: "Money", path: "/app/money", preview: true },
   { name: "Orders", path: "/app/orders", preview: true },
   { name: "Reports", path: "/app/reports", preview: true },
-  // Connections keeps the real Meta and Google Ads (Beta) cards next to the preview source status; Settings General keeps the real plan.
+  // Connections keeps the real Meta and Google Ads cards next to the preview source status; Settings General keeps the real plan.
   { name: "Connections", path: "/app/integrations", preview: false },
   { name: "Settings", heading: "Settings & billing", path: "/app/settings", preview: false },
 ];

@@ -195,7 +195,7 @@ test('a role that may not see money gets no money at stake and no money change',
 test('a tracking decision names the platform and comes first; held decisions are counted from the evidence', () => {
   const d = (id) => ({ action: 'FIX_TRACKING', target: { type: 'AD_ACCOUNT', id, name: 'Main account' } });
   assert.equal(model.decisionHeadline(d('AD_ACCOUNT:META')), 'Fix tracking first: Meta');
-  assert.equal(model.decisionHeadline(d('AD_ACCOUNT:GOOGLE_ADS')), 'Fix tracking first: Google Ads (Beta)');
+  assert.equal(model.decisionHeadline(d('AD_ACCOUNT:GOOGLE_ADS')), 'Fix tracking first: Google Ads');
   assert.equal(model.decisionHeadline(d('AD_ACCOUNT:TIKTOK')), 'Fix tracking first: TikTok');
   assert.equal(model.decisionHeadline(d('something-else')), 'Fix tracking: Main account');
   assert.equal(model.heldDecisionCount([{ key: 'heldDecisions', value: 3, state: 'KNOWN' }]), 3);

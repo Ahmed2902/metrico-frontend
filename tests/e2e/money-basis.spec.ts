@@ -141,8 +141,8 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await expect(control(page)).toBeVisible();
     await expect(radio(page, "Paid out")).toHaveCount(0);
     await expect(page.getByTestId("money-flow")).toBeVisible();
-    // The no-courier store has no gateway. The Bosta store has Paymob payments matched to some of its card orders, so that stage is Unknown with "At least".
-    if (scenario === "bosta") await expect(page.getByTestId("flow-at-least-GATEWAY_CASH")).toContainText("At least");
+    // The no-courier store has no gateway. The Bosta store has Paymob payments matched to its card orders, so that stage has an amount.
+    if (scenario === "bosta") await expect(page.locator('tr[data-stage="GATEWAY_CASH"]')).toHaveAttribute("data-state", "KNOWN");
     else await expect(page.getByTestId("connect-GATEWAY_CASH")).toHaveText("Not connected");
     const amount = async () => Number((await page.getByTestId("waterfall").getByRole("row", { name: /^Net revenue/ }).innerText()).replace(/[^\d]/g, "").slice(0, 12));
     if (scenario === "bosta") {

@@ -13,7 +13,7 @@ import { LiveAdsList } from "./LiveAdsData";
 import { ProOnly } from "@/modules/billing/components/ProOnly";
 
 const CHANNEL_KEY = { META: "meta", TIKTOK: "tiktok", GOOGLE_ADS: "google" } as const;
-const LABEL = { META: "Meta", TIKTOK: "TikTok", GOOGLE_ADS: "Google Ads (Beta)" } as const;
+const LABEL = { META: "Meta", TIKTOK: "TikTok", GOOGLE_ADS: "Google Ads" } as const;
 /** The unified lists carry the account, from which the channel follows. */
 const withChannel = (i: UnifiedPaidEntityItem): AdsEntityItem => ({ ...i, channel: { provider: i.entity.account.provider, label: LABEL[i.entity.account.provider], displayLabel: LABEL[i.entity.account.provider], beta: i.entity.account.provider === "GOOGLE_ADS" } });
 

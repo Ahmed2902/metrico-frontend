@@ -53,7 +53,7 @@ test("the table shows hook, hold and click rate, Unknown for what the platform d
   expect(urls[0]).toContain("limit=25");
   const table = page.getByRole("table", { name: "Creative analysis" });
   await expect(table.getByRole("row", { name: /Winter reel/ })).toContainText("17.3%");
-  await expect(table.getByRole("row", { name: /Search video/ })).toContainText("Google Ads (Beta)");
+  await expect(table.getByRole("row", { name: /Search video/ })).toContainText("Google Ads");
   await expect(table.getByRole("row", { name: /Search video/ })).toContainText("Unknown");
   await expect(table.getByRole("row", { name: /Static banner/ })).toContainText("n/a");
   await expect(table.getByRole("row", { name: /Static banner/ })).toContainText("Not judged");

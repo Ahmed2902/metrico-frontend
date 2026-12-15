@@ -97,8 +97,8 @@ test("TikTok, a member sees no connect, change or disconnect buttons", async ({ 
   await expect(card(page, T).getByRole("button", { name: /Disconnect|Choose ad account|Change ad account|Connect TikTok/ })).toHaveCount(0);
 });
 
-/* Google Ads (Beta) */
-const G = "Google Ads (Beta)";
+/* Google Ads */
+const G = "Google Ads";
 const gcard = (page: Page) => page.locator("#google-ads-integration");
 const gstep = (page: Page, id: string) => gcard(page).locator(`li[data-step="${id}"]`);
 
@@ -114,10 +114,10 @@ async function openGoogle(page: Page, routes: Record<string, unknown>, role?: st
   await expect(gcard(page)).toBeVisible();
 }
 
-test("Google Ads, nothing yet: keeps its Beta name, connecting is the open step", async ({ page }) => {
+test("Google Ads, nothing yet: keeps its name, connecting is the open step", async ({ page }) => {
   await openGoogle(page, { [`GET ${scope}/integrations/google-ads/status`]: google() });
   await expect(gcard(page).getByRole("heading", { level: 2, name: G })).toBeVisible();
-  await expect(gcard(page)).toContainText("Beta");
+  await expect(gcard(page)).not.toContainText("Beta");
   await expect(gcard(page)).toContainText("Not connected");
   await expect(gstep(page, "connect")).toHaveAttribute("data-state", "current");
   for (const id of ["choose", "sync", "health"]) await expect(gstep(page, id)).toHaveAttribute("data-state", "later");

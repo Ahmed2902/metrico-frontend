@@ -153,13 +153,13 @@ export function HomeScreen() {
                   ariaLabel={`Ad spend this week by channel: ${ads.data.byChannel.map((c) => `${c.channel} ${fmt(c.spend)}`).join(", ")}`}
                   centerValue={`${data.currency ?? "EGP"} ${Math.round(ads.data.totals.spend / 1000)}k`}
                   centerLabel="last 7 days"
-                  segments={ads.data.byChannel.map((c) => ({ label: c.channel === "meta" ? "Meta" : c.channel === "tiktok" ? "TikTok" : "Google Ads (Beta)", value: c.spend, color: c.channel === "meta" ? "var(--mx-chart-1)" : c.channel === "tiktok" ? "var(--mx-chart-4)" : "var(--mx-chart-2)", display: fmt(c.spend) }))}
+                  segments={ads.data.byChannel.map((c) => ({ label: c.channel === "meta" ? "Meta" : c.channel === "tiktok" ? "TikTok" : "Google Ads", value: c.spend, color: c.channel === "meta" ? "var(--mx-chart-1)" : c.channel === "tiktok" ? "var(--mx-chart-4)" : "var(--mx-chart-2)", display: fmt(c.spend) }))}
                 />
                 <div style={{ marginBlockStart: "var(--mx-space-4)" }}>
                   <BarList
                     ariaLabel="Platform-reported ROAS by channel"
                     max={5}
-                    items={ads.data.byChannel.map((c) => { const given = c.roas !== undefined; const r = given ? (c.roas ?? 0) : c.spend > 0 ? c.reportedRevenue / c.spend : 0; const unknownRoas = given && c.roas === null; return { key: c.channel, label: `${c.channel === "meta" ? "Meta" : c.channel === "tiktok" ? "TikTok" : "Google Ads (Beta)"} platform ROAS`, value: r, display: unknownRoas ? "Unknown" : `${r.toFixed(1)}x`, color: c.channel === "meta" ? "var(--mx-chart-1)" : c.channel === "tiktok" ? "var(--mx-chart-4)" : "var(--mx-chart-2)", leading: <ChannelMark channel={c.channel} size={24} /> }; })}
+                    items={ads.data.byChannel.map((c) => { const given = c.roas !== undefined; const r = given ? (c.roas ?? 0) : c.spend > 0 ? c.reportedRevenue / c.spend : 0; const unknownRoas = given && c.roas === null; return { key: c.channel, label: `${c.channel === "meta" ? "Meta" : c.channel === "tiktok" ? "TikTok" : "Google Ads"} platform ROAS`, value: r, display: unknownRoas ? "Unknown" : `${r.toFixed(1)}x`, color: c.channel === "meta" ? "var(--mx-chart-1)" : c.channel === "tiktok" ? "var(--mx-chart-4)" : "var(--mx-chart-2)", leading: <ChannelMark channel={c.channel} size={24} /> }; })}
                   />
                 </div>
                 </>

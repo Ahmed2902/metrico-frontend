@@ -3,7 +3,7 @@
 //
 // `googleAds` gates Google Ads in merchant reporting, analytics scopes and the public
 // marketing site. It stays off until the Ads Analysis surfaces ship (AHM-56, AHM-79).
-// `googleAdsConnection` only restores the "Google Ads (Beta)" connection card on the
+// `googleAdsConnection` only restores the "Google Ads" connection card on the
 // Integrations screen (AHM-139). It never exposes Google data in reports.
 export const launchFeatures = {
   meta: false,

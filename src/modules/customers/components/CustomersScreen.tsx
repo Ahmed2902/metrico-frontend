@@ -25,7 +25,7 @@ function DemoCustomersScreen() {
   const [metric, setMetric] = useState<"retention" | "ltv">("retention");
 
   const groupColumns = (title: string): Column<CustomerGroup>[] => [
-    { key: "l", header: title, render: (g) => (title === "First product" ? <ProductCell productId={demoProductIdFromTitle(g.label)} title={g.label} /> : title === "Channel" && ["Meta", "TikTok", "Google Ads", "Google Ads (Beta)"].includes(g.label) ? <ChannelChip channel={g.label.startsWith("Google") ? "google" : g.label.toLowerCase()}>{g.label}</ChannelChip> : g.label) },
+    { key: "l", header: title, render: (g) => (title === "First product" ? <ProductCell productId={demoProductIdFromTitle(g.label)} title={g.label} /> : title === "Channel" && ["Meta", "TikTok", "Google Ads", "Google Ads"].includes(g.label) ? <ChannelChip channel={g.label.startsWith("Google") ? "google" : g.label.toLowerCase()}>{g.label}</ChannelChip> : g.label) },
     { key: "c", header: "New customers", align: "end", render: (g) => g.customers },
     { key: "r", header: "Revenue", align: "end", render: (g) => egp(g.revenue) },
     { key: "a", header: "AOV", align: "end", render: (g) => (g.aov === null ? <Value state={{ kind: "unknown" }} /> : egp(g.aov)) },

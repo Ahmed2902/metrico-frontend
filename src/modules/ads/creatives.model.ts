@@ -3,7 +3,7 @@ import type { CreativeProvider, FatigueReason, TopCreative } from "./creatives.a
 
 /* Words and formatting for top creatives. Pure functions. */
 
-export const PROVIDER_LABEL: Record<CreativeProvider, string> = { META: "Meta", TIKTOK: "TikTok", GOOGLE_ADS: "Google Ads (Beta)" };
+export const PROVIDER_LABEL: Record<CreativeProvider, string> = { META: "Meta", TIKTOK: "TikTok", GOOGLE_ADS: "Google Ads" };
 /** The design system's channel keys. */
 export const PROVIDER_CHANNEL: Record<CreativeProvider, "meta" | "tiktok" | "google"> = { META: "meta", TIKTOK: "tiktok", GOOGLE_ADS: "google" };
 export const WEEK_OPTIONS = [0, 1, 2, 3, 4].map((n) => ({ value: n, label: n === 0 ? "Last full week" : n === 1 ? "The week before" : `${n + 1} weeks ago` }));
