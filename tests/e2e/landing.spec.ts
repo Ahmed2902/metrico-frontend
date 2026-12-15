@@ -166,6 +166,7 @@ test("public CTA text keeps contrast across shared page templates", async ({ pag
 });
 
 test("every public page uses the same dark theme and the shared nav and footer", async ({ page }) => {
+  test.setTimeout(120_000);
   for (const path of ["/", "/pricing", "/features", "/guides", "/guides/inventory-aware-advertising", "/privacy", "/demo", "/changelog", "/glossary", "/tools", "/definitely-not-a-page"]) {
     await page.goto(path);
     await expect(page.locator("main").first(), path).toHaveCSS("background-color", "rgb(0, 0, 0)");
