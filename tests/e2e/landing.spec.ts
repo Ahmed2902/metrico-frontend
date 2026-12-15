@@ -27,9 +27,12 @@ test("pricing stays aligned and the comparison fits the viewport", async ({ page
   const cards = page.locator(".metrico-plan");
   await expect(cards).toHaveCount(2);
   // Dark page: both plan cards sit on dark surfaces, and Pro is the raised one.
-  await expect(cards.nth(0)).toHaveCSS("background-color", "rgb(10, 10, 11)");
-  await expect(cards.nth(1)).toHaveCSS("background-color", "rgb(16, 16, 18)");
-  await expect(cards.nth(1)).toHaveCSS("border-top-color", "rgba(255, 255, 255, 0.24)");
+  await expect(cards.nth(0)).toHaveCSS("background-color", "rgba(216, 244, 246, 0.035)");
+  await expect(cards.nth(0)).toHaveCSS("border-top-color", "rgba(214, 235, 253, 0.19)");
+  // Pro is the active card: a stronger hairline and a faint top-to-bottom wash.
+  await expect(cards.nth(1)).toHaveCSS("border-top-color", "rgba(217, 237, 255, 0.365)");
+  expect(await cards.nth(1).evaluate((el) => getComputedStyle(el).backgroundImage)).toContain("linear-gradient");
+  await expect(cards.nth(1)).toHaveCSS("border-top-left-radius", "16px");
   const table = page.getByRole("table", { name: "Metrico Essentials and Pro feature comparison" });
   await expect(table.getByRole("columnheader", { name: "Essentials", exact: true })).toBeVisible();
   await expect(table.getByRole("columnheader", { name: "Pro", exact: true })).toBeVisible();
@@ -143,26 +146,30 @@ test("public demo route renders the interactive workspace", async ({ page }) => 
   await expect(demo.getByText("Illustrative Shopify store", { exact: true })).toBeVisible();
 });
 
-test("public CTA text keeps contrast across shared page templates", async ({ page }) => {
-  const ink = "rgb(8, 9, 10)";
-  const light = "rgb(250, 250, 250)";
-  await page.goto("/integrations/tiktok-ads");
-  const integrationInstall = page.getByRole("link", { name: "Install on Shopify", exact: true }).first();
-  await expect(integrationInstall).toBeVisible();
-  await expect(page.locator("main").first()).toHaveCSS("background-color", "rgb(0, 0, 0)");
-  await expect(integrationInstall).toHaveCSS("color", /^rgb\(\d+, \d+, \d+\)$/);
+test("public CTAs share one glass button, white text on a dark page, 40px high with a 16px radius", async ({ page }) => {
+  for (const [path, scope] of [["/integrations/tiktok-ads", "main section"], ["/use-cases/first-party-storefront-intelligence", "main section"], ["/guides/inventory-aware-advertising", "article"]] as const) {
+    await page.goto(path);
+    const install = page.locator(scope).getByRole("link", { name: "Install on Shopify", exact: true }).first();
+    await expect(install, path).toBeVisible();
+    await expect(install, path).toHaveCSS("color", /^rgba\(252, 253, 255, 0\.9\d*\)$/);
+    await expect(install, path).toHaveCSS("border-top-left-radius", "16px");
+    expect((await install.boundingBox())!.height, path).toBe(40);
+    expect(await install.evaluate((el) => getComputedStyle(el).backgroundImage), path).toContain("linear-gradient");
+  }
+});
 
-  await page.goto("/use-cases/first-party-storefront-intelligence");
-  const useCaseInstall = page.locator("main section").getByRole("link", { name: "Install on Shopify", exact: true }).first();
-  await expect(useCaseInstall).toBeVisible();
-  await expect(useCaseInstall).toHaveCSS("background-color", light);
-  await expect(useCaseInstall).toHaveCSS("color", ink);
-
-  await page.goto("/guides/inventory-aware-advertising");
-  const guideInstall = page.locator("article").getByRole("link", { name: "Install on Shopify", exact: true });
-  await expect(guideInstall).toBeVisible();
-  await expect(guideInstall).toHaveCSS("background-color", light);
-  await expect(guideInstall).toHaveCSS("color", ink);
+test("the primary button turns solid on hover and keeps a visible focus ring", async ({ page, isMobile }) => {
+  test.skip(isMobile, "hover is a desktop behaviour");
+  await page.goto("/");
+  const install = page.locator("#top").getByRole("link", { name: "Install on Shopify", exact: true });
+  await install.hover();
+  await expect(install).toHaveCSS("color", "rgb(0, 0, 0)");
+  await expect(install).toHaveCSS("background-color", "rgba(255, 255, 255, 0.9)");
+  await page.mouse.move(0, 0);
+  await install.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  expect(await install.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe("none");
 });
 
 test("every public page uses the same dark theme and the shared nav and footer", async ({ page }) => {
@@ -283,4 +290,52 @@ test("AI discovery claims stay evidence-based and crawlable", async ({ page }) =
   await page.goto("/guides/shopify-ai-search-visibility");
   await expect(page.getByRole("heading", { name: "Shopify AI Search Visibility: A Practical GEO Checklist" })).toBeVisible();
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /metrico\.live\/guides\/shopify-ai-search-visibility$/);
+});
+
+test("measurements follow the public-site spec: container, type scale, rhythm, header", async ({ page, isMobile }) => {
+  await page.setViewportSize(isMobile ? { width: 375, height: 800 } : { width: 1440, height: 900 });
+  await page.goto("/");
+  const px = (locator: ReturnType<typeof page.locator>, prop: string) => locator.evaluate((el, p) => parseFloat(getComputedStyle(el).getPropertyValue(p)), prop);
+  // Hero headline: serif, 4rem on phones and 6rem on desktop, left on desktop and centred on phones.
+  const h1 = page.locator("#top h1");
+  expect(await px(h1, "font-size")).toBe(isMobile ? 64 : 96);
+  expect(await h1.evaluate((el) => getComputedStyle(el).textAlign)).toBe(isMobile ? "center" : "start");
+  expect(await h1.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/serif/i);
+  expect(await px(h1, "line-height")).toBe(isMobile ? 64 : 96);
+  // Section headings: 3rem on phones and 3.5rem on desktop, tracking -0.05em, line height 120%.
+  const h2 = page.locator("#outcomes h2").first();
+  const size = isMobile ? 48 : 56;
+  expect(await px(h2, "font-size")).toBe(size);
+  expect(Math.round((await px(h2, "letter-spacing")) * 100) / 100).toBeCloseTo(-0.05 * size, 1);
+  expect(await px(h2, "line-height")).toBeCloseTo(size * 1.2, 1);
+  expect(await h2.evaluate((el) => getComputedStyle(el).textAlign)).toBe(isMobile ? "center" : "start");
+  // Section rhythm: 96px between sections from 640px, 48px on phones, each divided by a hairline.
+  const features = page.locator("#outcomes");
+  expect(await px(features, "padding-top")).toBe(isMobile ? 48 : 96);
+  expect(await px(features, "padding-bottom")).toBe(isMobile ? 48 : 96);
+  expect(await px(features, "border-top-width")).toBe(1);
+  // Container: 80rem, 24px sides.
+  const box = await page.locator("#outcomes .lp-container").boundingBox();
+  expect(box!.width).toBe(isMobile ? 375 : 1280);
+  expect(await px(page.locator("#outcomes .lp-container"), "padding-left")).toBe(24);
+  // Header: 64px, sticky; clear at the top, blurred fill once the page scrolls.
+  const header = page.locator("header.lp-nav");
+  expect((await header.boundingBox())!.height).toBe(65);
+  expect(await header.evaluate((el) => getComputedStyle(el).position)).toBe("sticky");
+  const fill = () => header.evaluate((el) => parseFloat(getComputedStyle(el, "::before").opacity));
+  expect(await fill()).toBe(0);
+  await page.evaluate(() => window.scrollTo(0, 400));
+  await expect.poll(fill).toBe(1);
+  expect(await header.evaluate((el) => getComputedStyle(el, "::before").backdropFilter)).toContain("blur(12px)");
+});
+
+test("the public site loads its own fonts: Inter, Instrument Serif and Commit Mono, with no third-party font host", async ({ page }) => {
+  const hosts = new Set<string>();
+  page.on("request", (r) => { if (/\.(woff2?|ttf|otf)(\?|$)/.test(r.url())) hosts.add(new URL(r.url()).host); });
+  await page.goto("/");
+  await page.evaluate(() => document.fonts.ready);
+  const families = await page.evaluate(() => Array.from(document.fonts).filter((f) => f.status === "loaded").map((f) => f.family));
+  expect(families.join(" ")).toMatch(/publicSerif/i);
+  expect(families.join(" ")).toMatch(/productSans/i);
+  expect([...hosts].every((h) => h === new URL(page.url()).host)).toBe(true);
 });

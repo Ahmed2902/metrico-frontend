@@ -10,12 +10,12 @@ export function GlossaryHub() {
     <main className="lp-dark min-h-screen">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(schema) }} />
       <LandingNav />
-      <header className="mx-auto max-w-[1200px] px-5 py-16 sm:px-6 md:py-24 lg:px-8">
+      <header className="mx-auto max-w-[1200px] px-6 py-12 sm:py-24">
         <p className="text-sm font-semibold text-[var(--lp-accent)]">Metrico glossary</p>
-        <h1 className="mt-6 max-w-5xl text-5xl font-semibold leading-[0.98] tracking-[-0.055em] sm:text-6xl md:text-7xl">Plain-language definitions for the metrics behind paid growth.</h1>
+        <h1 className="mt-6 max-w-5xl text-5xl font-medium leading-[1.2] tracking-[-0.05em] md:text-[3.5rem]">Plain-language definitions for the metrics behind paid growth.</h1>
         <p className="mt-7 max-w-3xl text-lg leading-8 text-[var(--lp-text-2)] md:text-xl md:leading-9">ROAS, MER, CPA, attribution, pixels, contribution, creative delivery, and the commerce metrics Shopify merchants see across Metrico.</p>
       </header>
-      <section className="mx-auto max-w-[1200px] px-5 pb-20 sm:px-6 md:pb-28 lg:px-8">
+      <section className="mx-auto max-w-[1200px] px-6 pb-12 sm:pb-24">
         <div className="grid border-t border-[var(--lp-line)] md:grid-cols-2 lg:grid-cols-3">
           {glossaryEntries.map((entry) => (
             <Link className="group border-b border-[var(--lp-line)] py-7 md:px-6 md:first:pl-0 lg:min-h-[220px]" href={`/glossary/${entry.slug}`} key={entry.slug}>

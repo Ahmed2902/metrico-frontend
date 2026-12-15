@@ -16,13 +16,13 @@ export function GuidesHub() {
     <main className="lp-dark min-h-screen">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(schema) }} />
       <LandingNav />
-      <header className="mx-auto max-w-[1240px] px-5 py-16 sm:px-6 md:py-24 lg:px-8">
+      <header className="mx-auto max-w-7xl px-6 py-12 sm:py-24">
         <p className="text-sm font-semibold text-[var(--lp-accent)]">Metrico Guides</p>
-        <h1 className="mt-6 max-w-5xl text-5xl font-semibold leading-[0.98] tracking-[-0.055em] sm:text-6xl md:text-7xl">Practical answers for Shopify brands running paid media.</h1>
+        <h1 className="mt-6 max-w-5xl text-5xl font-medium leading-[1.2] tracking-[-0.05em] md:text-[3.5rem]">Practical answers for Shopify brands running paid media.</h1>
         <p className="mt-7 max-w-3xl text-lg leading-8 text-[var(--lp-text-2)] md:text-xl md:leading-9">Guides for understanding advertising metrics, product performance, creatives, attribution, profitability, and inventory context without turning every question into another dashboard.</p>
       </header>
 
-      <div className="mx-auto max-w-[1240px] px-5 pb-20 sm:px-6 md:pb-28 lg:px-8">
+      <div className="mx-auto max-w-7xl px-6 pb-12 sm:pb-24">
         {guideCategories.map((category) => {
           const categoryGuides = guides.filter((guide) => guide.category === category);
           return (

@@ -20,7 +20,7 @@ export function GlossaryEntryPage({ entry }: { entry: GlossaryEntry }) {
       <LandingNav />
       <article>
         <header className="border-b border-[var(--lp-line)]">
-          <div className="mx-auto max-w-[960px] px-5 py-14 sm:px-6 md:py-20">
+          <div className="mx-auto max-w-[960px] px-6 py-12 sm:py-24">
             <nav className="flex items-center gap-2 text-sm text-[var(--lp-text-3)]" aria-label="Breadcrumb"><Link className="hover:text-[var(--lp-text)]" href="/">Home</Link><span>/</span><Link className="hover:text-[var(--lp-text)]" href="/glossary">Glossary</Link></nav>
             <p className="mt-10 text-sm font-semibold text-[var(--lp-accent)]">Metrico glossary</p>
             <h1 className="mt-4 text-5xl tracking-[-0.055em] sm:text-6xl md:text-7xl">{displayName}</h1>
@@ -28,7 +28,7 @@ export function GlossaryEntryPage({ entry }: { entry: GlossaryEntry }) {
           </div>
         </header>
 
-        <div className="mx-auto max-w-[960px] px-5 py-14 sm:px-6 md:py-20">
+        <div className="mx-auto max-w-[960px] px-6 py-12 sm:py-24">
           <section className="grid gap-7 md:grid-cols-[170px_1fr]">
             <div><span className="text-xs font-semibold text-[var(--lp-text-3)]">Definition</span></div>
             <div><p className="text-xl leading-9 text-[var(--lp-text-2)]">{entry.description}</p></div>
