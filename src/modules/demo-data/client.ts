@@ -3,6 +3,7 @@ import { adSpendOf, contributionOf, costLines, grossOf, inRange, netProfitOf, or
 import { buildAdvisor } from "./advisor";
 import { buildCustomers } from "./customers";
 import { buildSetupChecklist } from "./setup";
+import { buildMcpSample } from "./mcp-sample";
 import { buildSessionDetail, buildSessions, buildTracking } from "./tracking";
 import { buildDataQuality, buildLibrary, buildSavedViews, buildSchedules } from "./reports";
 import { buildDelivery, buildOrderDetail, buildOrderList } from "./orders";
@@ -252,6 +253,8 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
           { id: "google", name: "Google Ads (Beta)", kind: "ads" as const, status: "beta" as const, note: "Beta", lastSyncAt: ago(5), health: "healthy" as const },
           { id: "tiktok", name: "TikTok Ads", kind: "ads" as const, status: "connected" as const, lastSyncAt: ago(bosta ? 31 : 4), health: bosta ? ("needs-attention" as const) : ("healthy" as const), note: bosta ? "Data is more than 26 hours old" : undefined },
           { id: "bosta", name: "Bosta", kind: "courier" as const, status: bosta ? ("connected" as const) : ("not-connected" as const), unverified: true, lastSyncAt: bosta ? ago(2) : null, health: bosta ? ("healthy" as const) : ("not-connected" as const), note: bosta ? "Unverified: built from public docs, no test account yet" : "Connect a courier to see delivery data" },
+          { id: "paymob", name: "Paymob", kind: "gateway" as const, status: bosta ? ("connected" as const) : ("not-connected" as const), unverified: true, lastSyncAt: bosta ? ago(2) : null, health: bosta ? ("healthy" as const) : ("not-connected" as const), note: bosta ? "Payments matched to Shopify orders by exact order number" : undefined },
+          { id: "kashier", name: "Kashier", kind: "gateway" as const, status: "not-connected" as const, unverified: true, lastSyncAt: null, health: "not-connected" as const },
           { id: "claude", name: "Claude", kind: "ai" as const, status: "connected" as const },
           { id: "chatgpt", name: "ChatGPT", kind: "ai" as const, status: "not-connected" as const },
         ],
@@ -261,7 +264,7 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
     async aiClients() {
       const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
       const rows = [
-        { id: "ai-claude", name: "Claude.ai", connectedAt: ago(24 * 20), lastUsedAt: ago(2), access: "Read-only" as const },
+        { id: "ai-claude", name: "Claude.ai", connectedAt: ago(24 * 20), lastUsedAt: ago(2), access: "Read-only" as const, sample: buildMcpSample(w) },
         ...(scenario === "bosta" ? [{ id: "ai-cursor", name: "Cursor", connectedAt: ago(24 * 6), lastUsedAt: ago(30), access: "Read-only" as const }, { id: "ai-codex", name: "Codex", connectedAt: ago(24 * 2), lastUsedAt: null, access: "Read-only" as const }] : []),
       ];
       return delay(wrap({ from: w.start, to: w.today }, rows));

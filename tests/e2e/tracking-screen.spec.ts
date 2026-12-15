@@ -26,13 +26,18 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await page.getByRole("tab", { name: "Storefront funnel" }).click();
     await expect(page).toHaveURL(/tab=funnel/);
     await expect(screen.getByRole("table", { name: "Funnel by device" })).toContainText("Mobile");
+    // The device card is the same one the real store shows, fed from the demo's copy of the pixel devices response: mobile first, and no not-captured row inside the capture window.
+    const devices = screen.getByTestId("device-breakdown");
+    await expect(devices).toHaveAttribute("data-state", "captured");
+    await expect(devices.getByRole("table", { name: "Sessions by device" })).toContainText("Mobile");
+    await expect(devices.getByRole("table", { name: "Sessions by device" })).toContainText("Linked to an order");
     await expect(screen.getByRole("table", { name: "Funnel by source" })).toContainText("Google Ads (Beta)");
-    await screen.getByRole("table", { name: "Sessions" }).getByRole("button").first().click();
+    await screen.getByRole("table", { name: "Sessions", exact: true }).getByRole("button").first().click();
     const drawer = page.getByTestId("session-drawer");
     await expect(drawer.getByRole("list", { name: "Session events" })).toContainText("Landed");
     await expect(drawer).toContainText("Anonymous session");
     await page.keyboard.press("Escape");
-    const text = await screen.getByRole("table", { name: "Sessions" }).innerText();
+    const text = await screen.getByRole("table", { name: "Sessions", exact: true }).innerText();
     expect(text).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.]+|\b\d{1,3}(\.\d{1,3}){3}\b/);
 
     // Attribution compared with platform-reported conversions.

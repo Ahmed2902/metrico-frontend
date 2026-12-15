@@ -96,7 +96,7 @@ export function demoFunnelVisual(t: TrackingDetail): FunnelVisualModel {
   const f = t.funnel.total;
   return {
     steps: [{ label: "Sessions", value: f.sessions }, { label: "Product views", value: f.productViews }, { label: "Added to cart", value: f.addToCart }, { label: "Reached checkout", value: f.checkout }, { label: "Purchases", value: f.purchases }],
-    devices: t.funnel.byDevice.map((r) => ({ label: r.label, sessions: r.sessions })), sources: t.funnel.bySource.map((r) => ({ label: r.label, sessions: r.sessions })), totalSessions: f.sessions,
+    devices: deviceModel(t.funnel.devices), sources: t.funnel.bySource.map((r) => ({ label: r.label, sessions: r.sessions })), totalSessions: f.sessions,
   };
 }
 export function liveFunnelVisual(f: Funnel, devices: DeviceBreakdown | null = null): FunnelVisualModel {

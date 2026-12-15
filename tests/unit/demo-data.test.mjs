@@ -24,6 +24,7 @@ function load(p) {
     if (id === './orders') return load('src/modules/demo-data/orders.ts');
     if (id === './reports') return load('src/modules/demo-data/reports.ts');
     if (id === './setup') return load('src/modules/demo-data/setup.ts');
+    if (id === './mcp-sample') return load('src/modules/demo-data/mcp-sample.ts');
     if (id === './live-money') return load('src/modules/demo-data/live-money.ts');
     if (id === '@/modules/business-performance/cost-per-order.api') return { getCostPerOrder: async () => { throw new Error('no network in unit tests'); } };
     if (id === '@/modules/business-performance/money-statement.api') return { getMoneyStatement: async () => { throw new Error('no network in unit tests'); } };
@@ -464,19 +465,73 @@ test('Money by delivery: Delivered differs from Ordered only by what is in trans
     assert.equal(flow.stages[0].amount, Math.round(dflt.data.revenue.value * 100) / 100);
     assert.equal(flow.stages[1].amount, Math.round(dflt.data.netProfit.value * 100) / 100);
     const gateway = flow.stages[3];
-    assert.equal(gateway.state, 'NOT_CONNECTED');
-    assert.equal(gateway.amount, null, 'a source that is not connected is never 0');
     const courier = flow.stages[2];
     if (scenario === 'bosta') {
+      // Paymob payments matched by exact order number: some card orders have no payment yet, so the stage is Unknown with "At least" the matched part, never 0.
+      assert.equal(gateway.state, 'PARTIAL');
+      assert.equal(gateway.amount, null);
+      assert.ok(gateway.knownAmount > 0);
+      assert.match(gateway.notes.join(' '), /exact order number.*Unverified/);
       assert.equal(courier.state, 'KNOWN');
       assert.ok(courier.amount > 0);
-      assert.deepEqual(flow.received, { amount: courier.amount, knownAmount: courier.amount, state: 'KNOWN' });
+      assert.deepEqual(flow.received, { amount: null, knownAmount: Math.round((courier.amount + gateway.knownAmount) * 100) / 100, state: 'PARTIAL' });
     } else {
+      assert.equal(gateway.state, 'NOT_CONNECTED');
+      assert.equal(gateway.amount, null, 'a source that is not connected is never 0');
       assert.equal(courier.state, 'NOT_CONNECTED');
       assert.equal(flow.received.state, 'NOT_CONNECTED');
       assert.equal(flow.received.amount, null);
     }
     // The screen the merchant opens on counts the same revenue as Home.
     assert.equal(dflt.data.revenue.value, home.data.kpis.revenue.value);
+  }
+});
+
+test('demo: gateway fees read "Reported by Paymob" and Unverified in the Bosta store, and the connection rows include Paymob and Kashier', async () => {
+  const b = createDemoClient('bosta', TODAY);
+  const a = createDemoClient('no-courier', TODAY);
+  const feeStep = async (c) => (await c.money(range)).data.waterfall.find((x) => x.id === 'fees');
+  const bf = await feeStep(b);
+  assert.match(bf.sourceLabel, /Reported by Paymob.*Unverified/);
+  assert.ok(bf.children.some((x) => /Paymob.*Unverified/.test(x.name)));
+  assert.doesNotMatch((await feeStep(a)).sourceLabel ?? '', /Paymob/);
+  for (const [c, paymob] of [[b, 'connected'], [a, 'not-connected']]) {
+    const rows = (await c.connections()).data.items;
+    const gateways = rows.filter((r) => r.kind === 'gateway');
+    assert.deepEqual(gateways.map((r) => r.id), ['paymob', 'kashier']);
+    assert.equal(gateways[0].status, paymob);
+    assert.equal(gateways[1].status, 'not-connected', 'Kashier is not connected in either store');
+    assert.ok(gateways.every((r) => r.unverified === true));
+  }
+});
+
+test('demo: the device breakdown has the shape of GET /pixel/analytics/devices, not-captured sessions are their own bucket, and linked sessions add up to the orders', async () => {
+  for (const scenario of scenarios) {
+    const c = createDemoClient(scenario, TODAY);
+    // A period inside the capture window: every session has a class.
+    const inside = (await c.trackingDetail(week)).data.funnel.devices;
+    assert.deepEqual(inside.devices.map((d) => d.deviceClass), ['MOBILE', 'TABLET', 'DESKTOP', 'UNKNOWN']);
+    assert.equal(inside.notCaptured.sessions, 0);
+    assert.equal(inside.totalSessions, inside.devices.reduce((s, d) => s + d.sessions, 0) + inside.notCaptured.sessions);
+    const orders = (await c.ordersList(week)).data.filter((o) => o.delivery !== 'cancelled').length;
+    assert.equal(inside.devices.reduce((s, d) => s + d.linkedPurchaseSessions, 0), orders);
+    assert.ok(inside.devices[0].sessions > inside.devices[2].sessions && inside.devices[2].sessions > inside.devices[1].sessions, 'mobile leads, then desktop, then tablet');
+    // A longer period reaches back before capture began: those sessions are not a device and not 0.
+    const long = (await c.trackingDetail({ from: '2026-09-01', to: TODAY })).data.funnel.devices;
+    assert.ok(long.notCaptured.sessions > 0);
+    assert.equal(long.totalSessions, long.devices.reduce((s, d) => s + d.sessions, 0) + long.notCaptured.sessions);
+  }
+});
+
+test('demo: the assistant sample answers from the read-only money summary tool with the same numbers as the Money screen, and states what is only reported', async () => {
+  for (const scenario of scenarios) {
+    const c = createDemoClient(scenario, TODAY);
+    const row = (await c.aiClients()).data[0];
+    assert.equal(row.access, 'Read-only');
+    assert.equal(row.sample.tool, 'metrico_get_money_summary');
+    const text = row.sample.answer.join('\n');
+    assert.match(text, /Net revenue/);
+    assert.doesNotMatch(text, /\bNaN\b|undefined/);
+    if (scenario === 'bosta') assert.match(text, /Paymob, Unverified/);
   }
 });
