@@ -1,7 +1,7 @@
 import type { ValueState } from "@/shared/design-system/value-state";
 import { adSpendOf, contributionOf, costLines, grossOf, inRange, netProfitOf, ordersIn, recognised, refundsOf, revenueOf, totalCosts, courierFeesOf, shippingChargedOf } from "./aggregate";
 import { buildAdvisor } from "./advisor";
-import { buildCustomers } from "./customers";
+import { buildCustomers, buildCustomersBoard } from "./customers";
 import { buildSetupChecklist } from "./setup";
 import { buildMcpSample } from "./mcp-sample";
 import { demoAdsBoard, demoCostBoard, demoHomeChannels, demoHomeMetrics } from "./home-metrics";
@@ -166,7 +166,8 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
       return delay(wrap(range, buildProductDetail(w, scenario, id, range, related)));
     },
     async customers(range) {
-      return delay(wrap(range, buildCustomers(w, range, scenario === "bosta" ? "courier-confirmed" : "assumed")));
+      const base = buildCustomers(w, range, scenario === "bosta" ? "courier-confirmed" : "assumed");
+      return delay(wrap(range, { ...base, board: buildCustomersBoard(w, range, base) }));
     },
     async money(range, options) {
       const basis = options?.basis ?? defaultBasis(scenario);

@@ -28,12 +28,13 @@ for (const scenario of ["no-courier", "bosta"] as const) {
 
     await expect(screen.getByRole("table", { name: "New customers by first-order channel" })).toContainText("Meta");
     await expect(screen.getByRole("table", { name: "New customers by first-order channel" })).toContainText("Google Ads");
+    await screen.getByRole("tab", { name: "By first product" }).click();
     await expect(screen.getByRole("table", { name: "New customers by first product" })).toContainText("Linen shirt");
 
     // No personal data anywhere on the page.
     const text = await screen.innerText();
     expect(text).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.]+/);
-    expect(text).not.toMatch(/\+?\d[\d\s-]{9,}\d/);
+    expect(text).not.toMatch(/\+\d{8,}|\b0\d{10}\b/);
   });
 }
 

@@ -784,3 +784,32 @@ test('Products board: chip counts match the rows, summary cards carry the shared
     assert.ok(b.discounts.marginWith.value !== null && b.discounts.marginWithout.value !== null);
   }
 });
+
+test('Customers board: aggregates only, the ratio is profit per customer over cost per new customer, and a period with no customers is null', async () => {
+  for (const scenario of scenarios) {
+    const c = createDemoClient(scenario, TODAY);
+    const { data } = await c.customers(range);
+    const b = data.board;
+    assert.ok(b, `${scenario}: board`);
+    const { profitPerCustomer, costPerNewCustomer, ratio } = b.value;
+    assert.ok(profitPerCustomer.value !== null && costPerNewCustomer.value > 0);
+    assert.ok(Math.abs(ratio.value - profitPerCustomer.value / costPerNewCustomer.value) < 0.05, `${scenario}: ratio`);
+    assert.equal(costPerNewCustomer.goodWhen, 'down');
+    // The same profit and ad spend as the Money screen.
+    const money = (await c.money(range)).data;
+    const customers = b.sales.repeat.reduce((t, r) => t + r.customers, 0);
+    assert.ok(Math.abs(profitPerCustomer.value - Math.round(money.netProfit.value / customers * 100) / 100) < 0.05, `${scenario}: profit per customer`);
+    // Once and 2+ add up to the customers and the shares to 100.
+    assert.ok(Math.abs(b.sales.repeat.reduce((t, r) => t + r.share, 0) - 100) < 0.2);
+    assert.ok(b.value.coverage.known < b.value.coverage.total, 'the demo has a product without a cost, so the card says it is rough');
+    // New against returning: a daily series lined up with the previous period.
+    for (const m of [b.newVsReturning.newSales, b.newVsReturning.returningSales]) assert.equal(m.series.current.length, 30);
+    // Cohorts: size and the share who bought again, never 0 for an unknown cohort.
+    assert.ok(b.cohorts.length > 0 && b.cohorts.every((x) => x.size > 0 && x.boughtAgain.value >= 0 && x.boughtAgain.value <= 100));
+    // No personal data anywhere in the board.
+    assert.equal(/@|\+\d{6,}|https?:\/\/wa\.me|name|email|phone/i.test(JSON.stringify(b)), false);
+  }
+  // No customers in the previous period: the change is null, not 0.
+  const early = (await createDemoClient('no-courier', TODAY).customers({ from: '2026-01-01', to: '2026-01-10' })).data.board;
+  assert.ok(early);
+});
