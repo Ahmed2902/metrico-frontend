@@ -474,3 +474,38 @@ test("one accent system: green, blue, purple, amber and red tokens drive the chi
   await expect(chip).toHaveCSS("color", "rgb(34, 197, 94)");
   await expect(page.locator("#product .lp-chip[data-tone='amber']").first()).toHaveCSS("color", "rgb(245, 181, 68)");
 });
+
+test("every section starts on the same left edge: 80rem container, 24px sides", async ({ page, isMobile }) => {
+  await page.setViewportSize(isMobile ? { width: 375, height: 800 } : { width: 1440, height: 900 });
+  await page.goto("/");
+  const edge = isMobile ? 24 : 104;
+  const firstContent = async (selector: string) => {
+    const box = await page.locator(selector).first().boundingBox();
+    return Math.round(box!.x);
+  };
+  for (const [name, selector] of [
+    ["hero", "#top .lp-hero-copy h1"],
+    ["explainer", "#product .lp-explainer-grid"],
+    ["mcp", "#mcp .lp-mcp-grid"],
+    ["demo", "#demo .lp-appwindow"],
+    ["trio", "#outcomes .lp-trio-grid"],
+    ["pricing plans", "#pricing .metrico-plan-grid"],
+    ["pricing comparison", "#pricing .metrico-comparison"],
+    ["closing band", "#cta .lp-cta"],
+    ["footer links", "#cta .lp-footer-grid"],
+  ] as const) {
+    const x = await firstContent(selector);
+    expect(x, name).toBe(edge);
+  }
+  // The standalone pricing page lines up the same way.
+  await page.goto("/pricing");
+  expect(await firstContent("#pricing .metrico-plan-grid"), "/pricing plans").toBe(edge);
+  expect(await firstContent("#pricing .metrico-comparison"), "/pricing comparison").toBe(edge);
+  await page.goto("/");
+  // Containers themselves: the FAQ, the strip, pricing and the footer use the same 80rem box.
+  for (const selector of ["#faq .lp-container", "#integrations .lp-container", "#pricing .metrico-pricing-container", "#cta .lp-container"]) {
+    const box = await page.locator(selector).first().boundingBox();
+    expect(Math.round(box!.x), selector).toBe(isMobile ? 0 : 80);
+    expect(Math.round(box!.width), selector).toBe(isMobile ? 375 : 1280);
+  }
+});
