@@ -1,7 +1,7 @@
 import type { Metric, MetricGoodWhen, MetricState } from "@/shared/design-system/kit";
 import { adSpendOf, contributionOf, discountsOf, refusedLossesOf, costLines, courierFeesOf, dispatched, netProfitOf, ordersIn, recognised, refundsOf, revenueOf, grossSalesOf } from "./aggregate";
-import type { CostBoard, HomeChannels, HomeMetrics, Range } from "./types";
-import { addDays, eachDay, type DemoWorld } from "./world";
+import type { AdsBoard, AdsBoardView, AdsPlatformKey, Channel, CostBoard, HomeChannels, HomeMetrics, Range } from "./types";
+import { addDays, eachDay, type DemoOrder, type DemoWorld } from "./world";
 
 /* The Home numbers for the demo stores, in the shape the server sends them (backend AHM-315): value, previous, change, goodWhen, a daily series with the previous
    period lined up by day, share, sources and coverage. Built from the same helpers as the rest of the demo, so every figure agrees with Money. Without a courier the
@@ -165,4 +165,90 @@ export function demoCostBoard(w: DemoWorld, range: Range): CostBoard {
       ],
     },
   };
+}
+
+
+/* Ads in the shared metric shape, one view per platform tab. Each platform reports what it reports: TikTok sends no order value and Google Ads no frequency, so those are
+   Unknown metrics ("Not reported by this platform"), never 0. Platform-reported numbers stay apart from Shopify numbers. */
+const CH_SOURCE: Record<Channel, string> = { meta: "META", tiktok: "TIKTOK", google: "GOOGLE_ADS" };
+const REPORTS_ORDER_VALUE: Record<Channel, boolean> = { meta: true, tiktok: false, google: true };
+const REPORTS_FREQUENCY: Record<Channel, boolean> = { meta: true, tiktok: true, google: false };
+
+export function demoAdsBoard(w: DemoWorld, range: Range): AdsBoard {
+  const prevRange = previousRange(range);
+  const dates = eachDay(range.from, range.to);
+  const previousDates = eachDay(prevRange.from, prevRange.to);
+  const channelOf = new Map(w.campaigns.map((c) => [c.id, c.channel]));
+  const bosta = w.scenario === "bosta";
+  const sums = (r: Range, channels: Channel[]) => {
+    const days = w.adDays.filter((d) => d.date >= r.from && d.date <= r.to && channels.includes(channelOf.get(d.campaignId)!));
+    return { spend: days.reduce((s, d) => s + d.spend, 0), clicks: days.reduce((s, d) => s + d.clicks, 0), impressions: days.reduce((s, d) => s + d.impressions, 0), purchases: days.reduce((s, d) => s + d.purchases, 0), revenue: days.reduce((s, d) => s + d.reportedRevenue, 0) };
+  };
+  type S = ReturnType<typeof sums>;
+  const ratio = (a: number, b: number, k = 1): number | null => (b > 0 ? round((a / b) * k, 4) : null);
+  const view = (platform: AdsPlatformKey): AdsBoardView => {
+    const channels: Channel[] = platform === "all" ? ["meta", "tiktok", "google"] : [platform];
+    const cur = sums(range, channels), prev = sums(prevRange, channels);
+    const hasPrev = prev.spend > 0;
+    const daily = (pick: (s: S) => number | null): Series => ({ current: dates.map((d) => pick(sums({ from: d, to: d }, channels))), previous: previousDates.map((d) => pick(sums({ from: d, to: d }, channels))) });
+    const sources = channels.map((c) => CH_SOURCE[c]);
+    const metric = (value: number | null, previous: number | null, goodWhen: MetricGoodWhen, pick?: (s: S) => number | null, extra: string[] = []) =>
+      build({ value, previous: hasPrev ? previous : null, goodWhen, sources: [...sources, ...extra], dates, previousDates, series: pick ? daily(pick) : null });
+    const notReported = () => build({ value: null, previous: null, goodWhen: "up", sources });
+    // Order value is reported by Meta and Google only; an All view uses the platforms that report it.
+    const ovChannels = channels.filter((c) => REPORTS_ORDER_VALUE[c]);
+    const ov = ovChannels.length ? sums(range, ovChannels) : null, ovPrev = ovChannels.length ? sums(prevRange, ovChannels) : null;
+    const fatigued = w.creatives.filter((c) => channels.includes(c.channel) && c.frequency > 3.5).length;
+    const freqChannels = channels.filter((c) => REPORTS_FREQUENCY[c]);
+    const freqCreatives = w.creatives.filter((c) => freqChannels.includes(c.channel));
+    const frequency = freqCreatives.length ? round(freqCreatives.reduce((s, c) => s + c.frequency, 0) / freqCreatives.length, 2) : null;
+    // Shopify orders credited to the platform, shown apart from what the platform reports.
+    const credited = (r: Range) => ordersIn(w, r).filter((o) => !o.cancelled && channels.includes(o.source as Channel));
+    const units = (list: DemoOrder[]) => list.reduce((s, o) => s + o.lines.reduce((t, l) => t + l.qty, 0), 0);
+    const cc = credited(range), cp = credited(prevRange);
+    const lineSubtotal = (list: DemoOrder[]) => list.reduce((s, o) => s + o.subtotal, 0);
+    const perOrder = (list: DemoOrder[], f: (l: DemoOrder[]) => number) => (list.length > 0 ? round(f(list) / list.length, 2) : null);
+    const rows = (["meta", "tiktok", "google"] as Channel[]).filter((c) => channels.includes(c)).map((channel) => {
+      const a = sums(range, [channel]), b = sums(prevRange, [channel]);
+      const reports = REPORTS_ORDER_VALUE[channel];
+      const pv = (n: number | null) => (b.spend > 0 ? n : null);
+      return {
+        channel,
+        spend: build({ value: a.spend, previous: b.spend > 0 ? b.spend : null, goodWhen: "up", sources: [CH_SOURCE[channel]] }),
+        roas: build({ value: ratio(a.revenue, a.spend), previous: pv(ratio(b.revenue, b.spend)), goodWhen: "up", sources: [CH_SOURCE[channel]] }),
+        costPerSale: build({ value: ratio(a.spend, a.purchases), previous: pv(ratio(b.spend, b.purchases)), goodWhen: "down", sources: [CH_SOURCE[channel]] }),
+        clickToPurchase: build({ value: ratio(a.purchases, a.clicks, 100), previous: pv(ratio(b.purchases, b.clicks, 100)), goodWhen: "up", sources: [CH_SOURCE[channel]] }),
+        orderValue: reports ? build({ value: ratio(a.revenue, a.purchases), previous: pv(ratio(b.revenue, b.purchases)), goodWhen: "up", sources: [CH_SOURCE[channel]] }) : build({ value: null, previous: null, goodWhen: "up", sources: [CH_SOURCE[channel]] }),
+      };
+    });
+    return {
+      roas: metric(ratio(cur.revenue, cur.spend), ratio(prev.revenue, prev.spend), "up", (s) => ratio(s.revenue, s.spend)),
+      roasDelivered: platform === "all" && bosta && cur.spend > 0 ? build({ value: round(revenueOf(w, range) / cur.spend, 4), previous: hasPrev ? round(revenueOf(w, prevRange) / prev.spend, 4) : null, goodWhen: "up", state: "COURIER_CONFIRMED", sources: ["SHOPIFY", "BOSTA", ...sources] }) : null,
+      drivers: null,
+      tiles: {
+        costPerSale: metric(ratio(cur.spend, cur.purchases), ratio(prev.spend, prev.purchases), "down", (s) => ratio(s.spend, s.purchases)),
+        costPerClick: metric(ratio(cur.spend, cur.clicks), ratio(prev.spend, prev.clicks), "down", (s) => ratio(s.spend, s.clicks)),
+        cpm: metric(ratio(cur.spend, cur.impressions, 1000), ratio(prev.spend, prev.impressions, 1000), "down", (s) => ratio(s.spend, s.impressions, 1000)),
+        clickRate: metric(ratio(cur.clicks, cur.impressions, 100), ratio(prev.clicks, prev.impressions, 100), "up", (s) => ratio(s.clicks, s.impressions, 100)),
+        clickToPurchase: metric(ratio(cur.purchases, cur.clicks, 100), ratio(prev.purchases, prev.clicks, 100), "up", (s) => ratio(s.purchases, s.clicks, 100)),
+        orderValue: ov && ovPrev ? build({ value: ratio(ov.revenue, ov.purchases), previous: hasPrev ? ratio(ovPrev.revenue, ovPrev.purchases) : null, goodWhen: "up", sources: ovChannels.map((c) => CH_SOURCE[c]) }) : notReported(),
+      },
+      platforms: rows,
+      drill: {
+        frequency: frequency === null ? notReported() : build({ value: frequency, previous: null, goodWhen: "down", sources: freqChannels.map((c) => CH_SOURCE[c]) }),
+        adsAboveFatigue: freqCreatives.length ? build({ value: fatigued, previous: null, goodWhen: "down", sources: freqChannels.map((c) => CH_SOURCE[c]) }) : notReported(),
+        // Steps from click to purchase. A platform reports the clicks and the purchases; the steps in between it does not report.
+        steps: [
+          { key: "clicks", label: "Clicks", value: build({ value: cur.clicks, previous: hasPrev ? prev.clicks : null, goodWhen: "up", sources }) },
+          { key: "landing", label: "Landing page views", value: notReported() },
+          { key: "cart", label: "Added to cart", value: notReported() },
+          { key: "purchases", label: "Purchases", value: build({ value: cur.purchases, previous: hasPrev ? prev.purchases : null, goodWhen: "up", sources }) },
+        ],
+        unitsPerOrder: cc.length ? build({ value: perOrder(cc, units), previous: cp.length ? perOrder(cp, units) : null, goodWhen: "up", sources: ["SHOPIFY"] }) : notReported(),
+        averagePrice: cc.length && units(cc) > 0 ? build({ value: round(lineSubtotal(cc) / units(cc), 2), previous: cp.length && units(cp) > 0 ? round(lineSubtotal(cp) / units(cp), 2) : null, goodWhen: "up", sources: ["SHOPIFY"] }) : notReported(),
+        averageDiscount: cc.length ? build({ value: perOrder(cc, (l) => l.reduce((s, o) => s + o.discount, 0)), previous: cp.length ? perOrder(cp, (l) => l.reduce((s, o) => s + o.discount, 0)) : null, goodWhen: "down", sources: ["SHOPIFY"] }) : notReported(),
+      },
+    };
+  };
+  return { all: view("all"), meta: view("meta"), tiktok: view("tiktok"), google: view("google") };
 }

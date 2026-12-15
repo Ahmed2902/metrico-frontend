@@ -723,3 +723,36 @@ test('Money costs: the parts add up to total costs (this period and the previous
   const detail = (await createDemoClient('bosta', TODAY).settingsDetail()).data;
   assert.ok(detail.costCoverage.known < detail.costCoverage.total, 'the demo has a product without a cost');
 });
+
+test('Ads board: one view per platform tab, a field a platform does not report is Unknown (never 0), platform numbers stay apart from Shopify', async () => {
+  for (const scenario of scenarios) {
+    const { data } = await createDemoClient(scenario, TODAY).ads(range);
+    const b = data.board;
+    assert.deepEqual(Object.keys(b).sort(), ['all', 'google', 'meta', 'tiktok']);
+    for (const key of Object.keys(b)) {
+      const v = b[key];
+      assert.ok(v.roas.value > 0 && v.roas.series.current.length === 30 && v.roas.series.previous.length === 30, `${scenario}/${key}: roas`);
+      assert.equal(v.drivers, null, 'the driver split is not sent yet');
+      assert.equal(v.tiles.costPerSale.goodWhen, 'down');
+      assert.equal(v.tiles.cpm.goodWhen, 'down');
+      assert.equal(v.tiles.clickRate.goodWhen, 'up');
+    }
+    // TikTok reports no order value and Google Ads no frequency: Unknown, never 0.
+    assert.equal(b.tiktok.tiles.orderValue.value, null);
+    assert.equal(b.tiktok.tiles.orderValue.state, 'UNKNOWN');
+    assert.equal(b.google.drill.frequency.value, null);
+    assert.ok(b.meta.tiles.orderValue.value > 0 && b.meta.drill.frequency.value > 0);
+    // The steps between click and purchase are not reported by the platforms.
+    const steps = b.meta.drill.steps;
+    assert.deepEqual(steps.map((s) => s.value.value === null), [false, true, true, false]);
+    // ROAS on delivered orders is Shopify-based: only All platforms, only with a courier.
+    assert.equal(b.meta.roasDelivered, null);
+    assert.equal(b.all.roasDelivered !== null, scenario === 'bosta');
+    // The All table lists every platform; a platform tab lists itself.
+    assert.equal(b.all.platforms.length, 3);
+    assert.deepEqual(b.tiktok.platforms.map((p) => p.channel), ['tiktok']);
+    // The All spend is the sum of the platforms.
+    const sum = b.all.platforms.reduce((t, p) => t + p.spend.value, 0);
+    assert.ok(Math.abs(sum - data.totals.spend) < 1);
+  }
+});

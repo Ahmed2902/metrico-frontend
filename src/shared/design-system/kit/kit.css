@@ -136,3 +136,8 @@ button.mx-ranked-row:focus-visible { outline: 2px solid var(--mx-focus); outline
 .mx-comparebars-track { display: block; block-size: 10px; border-radius: 999px; background: var(--mx-surface-muted); overflow: hidden; }
 .mx-comparebars-track > span { display: block; block-size: 100%; border-radius: 999px; background: var(--mx-chart-1); }
 .mx-comparebars li[data-key="fees"] .mx-comparebars-track > span { background: var(--mx-chart-2); }
+
+.mx-costs-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 12px; margin-block-end: var(--mx-space-3); }
+.mx-costs-value { font: 600 var(--mx-text-kpi)/1.1 var(--mx-font); font-variant-numeric: tabular-nums; }
+
+.mx-tabbed-pad { padding: 4px 0 0; }

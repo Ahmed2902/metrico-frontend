@@ -91,7 +91,25 @@ export type BrainData = {
 export type AdvisorData = { findings: Finding[]; brain: BrainData };
 export type CampaignRow = { id: string; /** Lead product of the campaign's ads. */ productId: string; productTitle: string; name: string; channel: Channel; daily: number[]; spend: number; clicks: number; purchases: number; reportedRevenue: number; roas: Num };
 export type CreativeRow = { id: string; campaignId: string; productId: string; productTitle: string; video: boolean; name: string; channel: Channel; spend: number; purchases: number; frequency: number; ctrChangePct: number; fatigued: boolean };
+/** The Ads screen's ROAS, driver tiles, platform table and drill-downs in the shared metric shape, one view per platform tab (one request). A field a platform does not report is an Unknown metric, never 0. */
+export type AdsPlatformKey = "all" | "meta" | "tiktok" | "google";
+type KitMetric = import("@/shared/design-system/kit").Metric;
+export type AdsBoardView = {
+  /** Platform-reported ROAS. */ roas: KitMetric;
+  /** ROAS on delivered orders is Shopify-based, so it only exists for All platforms and with a courier. */ roasDelivered: KitMetric | null;
+  /** What drove the ROAS change (backend AHM-306). Null until the server sends it. */ drivers: { key: string; label: string; contribution: KitMetric }[] | null;
+  tiles: { costPerSale: KitMetric; costPerClick: KitMetric; cpm: KitMetric; clickRate: KitMetric; clickToPurchase: KitMetric; orderValue: KitMetric };
+  platforms: { channel: Channel; spend: KitMetric; roas: KitMetric; costPerSale: KitMetric; clickToPurchase: KitMetric; orderValue: KitMetric }[];
+  drill: {
+    frequency: KitMetric; adsAboveFatigue: KitMetric;
+    steps: { key: string; label: string; value: KitMetric }[];
+    unitsPerOrder: KitMetric; averagePrice: KitMetric; averageDiscount: KitMetric;
+  };
+};
+export type AdsBoard = Record<AdsPlatformKey, AdsBoardView>;
 export type AdsData = {
+  /** The new Ads layout's numbers. Absent on an older server. */
+  board?: AdsBoard;
   totals: { spend: number; reportedRevenue: number; purchases: number; roas: Num };
   byChannel: { channel: Channel; spend: number; reportedRevenue: number; purchases: number; /** Real data: the platform's own ROAS, or null when it reports none. */ roas?: number | null }[];
   campaigns: CampaignRow[];

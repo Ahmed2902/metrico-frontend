@@ -5,6 +5,7 @@ import { guardMoney } from "@/shared/lib/money-access";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Badge, BarList, Card, ChannelChip, ChannelMark, CreativeThumb, DataTable, Donut, DsPageHeader, Drawer, EmptyState, KpiTile, PerformanceChart, Pips, ProductImage, Sparkline, StatusDot, Tabs, Value, type Column } from "@/shared/design-system";
+import { AdsPerformance } from "./AdsPerformance";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import { useDataSource } from "@/modules/demo-data/scenario";
@@ -82,6 +83,7 @@ function DemoAdsHubScreen() {
               id: "overview", label: "Overview",
               content: (
                 <div className="mx-stack">
+                  {data.board ? <AdsPerformance board={data.board} /> : null}
                   <div className="mx-grid">
                     <KpiTile label="Ad spend" state={{ kind: "number", value: data.totals.spend }} format={egp} hint="All channels" spark={sumDaily(data.campaigns)} sparkColor="var(--mx-chart-1)" />
                     {data.byChannel.map((c) => <KpiTile key={c.channel} label={`${CHANNEL_LABEL[c.channel]} spend`} state={{ kind: "number", value: c.spend }} format={egp} spark={sumDaily(data.campaigns.filter((x) => x.channel === c.channel))} sparkColor={CHANNEL_COLOR[c.channel]} />)}

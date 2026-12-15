@@ -4,7 +4,7 @@ import { buildAdvisor } from "./advisor";
 import { buildCustomers } from "./customers";
 import { buildSetupChecklist } from "./setup";
 import { buildMcpSample } from "./mcp-sample";
-import { demoCostBoard, demoHomeChannels, demoHomeMetrics } from "./home-metrics";
+import { demoAdsBoard, demoCostBoard, demoHomeChannels, demoHomeMetrics } from "./home-metrics";
 import { buildSessionDetail, buildSessions, buildTracking } from "./tracking";
 import { buildDataQuality, buildLibrary, buildSavedViews, buildSchedules } from "./reports";
 import { buildDelivery, buildDeliveryBoard, buildOrderDetail, buildOrderList } from "./orders";
@@ -97,6 +97,7 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
         return { id: cr.id, campaignId: cr.campaignId, productId: cr.productId, productTitle: w.products.find((p) => p.id === cr.productId)?.title ?? "Product", video: cr.video, name: cr.name, channel: cr.channel, spend: Math.round(campaign.spend * cr.share), purchases: Math.round(campaign.purchases * cr.share), frequency: cr.frequency, ctrChangePct: cr.ctrChangePct, fatigued: cr.frequency >= 3.5 && cr.ctrChangePct <= -25 };
       });
       const data: AdsData = {
+        board: demoAdsBoard(w, range),
         totals: { ...totals, roas: ratio(totals.reportedRevenue, totals.spend) },
         byChannel: (["meta", "tiktok", "google"] as Channel[]).map((channel) => {
           const rows = campaigns.filter((c) => c.channel === channel);
