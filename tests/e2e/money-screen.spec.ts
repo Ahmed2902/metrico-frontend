@@ -14,7 +14,18 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     for (const label of ["Gross sales", "Discounts", "Refunds and returns", "COGS", "Ad spend", "Payment fees", "Fixed monthly costs", "One-off expenses", "Net profit"]) await expect(wf.getByRole("rowheader", { name: label })).toBeVisible();
     await expect(wf.locator('tr[data-step="gross"]').getByText("Shopify", { exact: true })).toBeVisible();
     await expect(wf.locator('tr[data-step="fixed"]').getByText("Manual", { exact: true })).toBeVisible();
-    await expect(wf.locator('tr[data-step="fees"]').getByText(/Estimated|Shopify/).first()).toBeVisible();
+    await expect(wf.locator('tr[data-step="fees"]').getByText(scenario === "bosta" ? /Reported by Paymob/ : /Estimated|Shopify/).first()).toBeVisible();
+    if (scenario === "bosta") await expect(wf.locator('tr[data-step="fees"]')).toContainText("Unverified");
+    // Where the money is: the Bosta store has matched Paymob payments, only part of the card orders so far, so the stage is Unknown with "At least"; the other store says Not connected.
+    const flow = screen.getByTestId("money-flow");
+    const gateway = flow.locator('tr[data-stage="GATEWAY_CASH"]');
+    if (scenario === "bosta") {
+      await expect(gateway).toHaveAttribute("data-state", "PARTIAL");
+      await expect(gateway.getByTestId("flow-at-least-GATEWAY_CASH")).toContainText("At least");
+      await expect(gateway).toContainText("exact order number");
+    } else {
+      await expect(gateway.getByTestId("connect-GATEWAY_CASH")).toHaveText("Not connected");
+    }
     await expect(screen.getByText("Cost coverage", { exact: true })).toBeVisible();
     await expect(screen.locator(".mx-kpi", { hasText: "Cost coverage" })).toContainText("%");
 

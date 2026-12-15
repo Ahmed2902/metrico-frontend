@@ -49,7 +49,10 @@ export function costLines(w: DemoWorld, r: Range): CostLine[] {
   }
   else lines.push({ category: "Shipping", name: "Shopify shipping charge (as cost)", amount: shippingChargedOf(w, r), source: "shopify" });
   const shopifyPay = rec.filter((o) => o.gateway === "shopify_payments");
-  lines.push({ category: "Payment fees", name: "Shopify Payments fees", amount: shopifyPay.reduce((s, o) => s + Math.round(o.total * 0.025), 0), source: "shopify" });
+  // Store B takes cards through Paymob: its fee is the amount Paymob reports, so it reads "Reported by Paymob" and Unverified. Store A keeps Shopify Payments.
+  const cardFees = shopifyPay.reduce((s, o) => s + Math.round(o.total * 0.025), 0);
+  if (w.scenario === "bosta") lines.push({ category: "Payment fees", name: "Paymob fees (as reported, Unverified)", amount: cardFees, source: null, sourceLabel: "Reported by Paymob · Unverified" });
+  else lines.push({ category: "Payment fees", name: "Shopify Payments fees", amount: cardFees, source: "shopify" });
   const cod = rec.filter((o) => o.gateway === "cod");
   if (w.scenario === "no-courier") lines.push({ category: "Payment fees", name: "COD fee rule (1%)", amount: cod.reduce((s, o) => s + Math.round(o.total * 0.01), 0), source: "estimated" });
   // Store B: the 1% COD fee is part of the Bosta courier fee line above, not counted twice.

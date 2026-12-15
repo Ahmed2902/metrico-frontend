@@ -2,11 +2,28 @@
    Sessions are anonymous ids; no names, emails, IP addresses or exact locations. */
 import { addDays, eachDay, type DemoOrder, type DemoWorld } from "./world";
 import { inRange, ordersIn } from "./aggregate";
+import type { DeviceBreakdown, DeviceClass } from "@/modules/tracking/storefront.api";
 import type { Channel, Num, Range, SessionDetail, SessionRow, TrackingDetail } from "./types";
 
 const hash = (text: string) => { let h = 11; for (const ch of text) h = (h * 37 + ch.charCodeAt(0)) >>> 0; return h; };
 const DEVICES = ["Mobile", "Desktop", "Tablet"] as const;
 const deviceOf = (key: string) => { const n = hash(key) % 100; return n < 68 ? "Mobile" : n < 96 ? "Desktop" : "Tablet"; };
+const CLASS_OF = { Mobile: "MOBILE", Desktop: "DESKTOP", Tablet: "TABLET" } as const;
+/** Device capture began 30 days before the last day of data. Sessions from before that have no device class: they are "not captured", never a device and never 0. */
+const CAPTURE_DAYS = 30;
+const SESSIONS_PER_PURCHASE = 1 / 0.024;
+/** The same shape as GET /v1/stores/:storeId/pixel/analytics/devices: the four classes in order, UNKNOWN for a browser that sent nothing readable, and not-captured sessions on their own. */
+function deviceBreakdown(w: DemoWorld, orders: DemoOrder[]): DeviceBreakdown {
+  const captureStart = addDays(w.today, -(CAPTURE_DAYS - 1));
+  const captured = orders.filter((o) => o.date >= captureStart);
+  const earlier = orders.filter((o) => o.date < captureStart);
+  const count = (cls: DeviceClass) => captured.filter((o) => CLASS_OF[deviceOf(o.id)] === cls).length;
+  const sessionsOf = (purchases: number) => Math.round(purchases * SESSIONS_PER_PURCHASE);
+  const devices: DeviceBreakdown["devices"] = (["MOBILE", "TABLET", "DESKTOP"] as const).map((deviceClass) => ({ deviceClass, sessions: sessionsOf(count(deviceClass)), linkedPurchaseSessions: count(deviceClass) }));
+  devices.push({ deviceClass: "UNKNOWN", sessions: Math.round(devices.reduce((s, d) => s + d.sessions, 0) * 0.01), linkedPurchaseSessions: 0 });
+  const notCaptured = { sessions: sessionsOf(earlier.length), linkedPurchaseSessions: earlier.length };
+  return { devices, notCaptured, totalSessions: devices.reduce((s, d) => s + d.sessions, 0) + notCaptured.sessions };
+}
 const SOURCE_NAME: Record<string, string> = { meta: "Meta", tiktok: "TikTok", google: "Google Ads (Beta)", organic: "Organic", direct: "Direct" };
 const PLATFORM_LABEL: Record<Channel, string> = { meta: "Meta", tiktok: "TikTok", google: "Google Ads (Beta)" };
 /** Share of Shopify orders each platform receives as purchase events, and the share it rejects. */
@@ -73,7 +90,7 @@ export function buildTracking(w: DemoWorld, range: Range): TrackingDetail {
   }
   const pathRows = [...paths.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([path, orders]) => ({ path, orders, multiTouch: path.includes("→") }));
 
-  return { delivery, funnel: { ...funnel, bySource: sourceRows, byDevice: deviceRows }, attribution: { bySource: bySourceRows, paths: pathRows, compare: firstParty } };
+  return { delivery, funnel: { ...funnel, bySource: sourceRows, byDevice: deviceRows, devices: deviceBreakdown(w, orders) }, attribution: { bySource: bySourceRows, paths: pathRows, compare: firstParty } };
 }
 
 const STEP_NAMES = ["Landed", "Viewed a product", "Added to cart", "Started checkout", "Purchased"];

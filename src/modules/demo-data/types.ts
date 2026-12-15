@@ -4,6 +4,7 @@ import type { CostPerOrderResponse } from "@/modules/business-performance/cost-p
    estimated, assumed or courier-confirmed use the design-system ValueState. */
 import type { ValueSource, ValueState } from "@/shared/design-system/value-state";
 import type { SyncHealth } from "@/modules/business-performance/business-performance.api";
+import type { DeviceBreakdown } from "@/modules/tracking/storefront.api";
 import type { MoneyFlow, RevenueBasisInfo, RevenueBasisKey } from "@/modules/business-performance/money-statement.api";
 
 export type Scenario = "no-courier" | "bosta";
@@ -105,7 +106,7 @@ export type PlatformDelivery = {
 export type FunnelRow = { label: string; sessions: number; productViews: number; addToCart: number; checkout: number; purchases: number; share: number };
 export type TrackingDetail = {
   delivery: PlatformDelivery[];
-  funnel: { total: Omit<FunnelRow, "label">; bySource: FunnelRow[]; byDevice: FunnelRow[] };
+  funnel: { total: Omit<FunnelRow, "label">; bySource: FunnelRow[]; byDevice: FunnelRow[]; /** Sessions by device class, shaped like GET /v1/stores/:storeId/pixel/analytics/devices. */ devices: DeviceBreakdown };
   attribution: {
     bySource: { source: string; orders: number; revenue: number; attributed: boolean }[];
     paths: { path: string; orders: number; multiTouch: boolean }[];
@@ -271,12 +272,14 @@ export type ScheduleRow = {
 export type DataQualityGap = { id: string; kind: "Missing cost" | "Stale sync" | "Unmatched shipments" | "Unknown values" | "FX unavailable" | "Missing source"; severity: "high" | "medium" | "low"; title: string; detail: string; fixLabel: string; fixHref: string };
 export type ReportsData = { revenue: number; orders: number; adSpend: number; saved: { id: string; name: string; schedule: string | null }[] };
 export type ConnectionRow = {
-  id: string; name: string; kind: "store" | "ads" | "courier" | "ai"; status: "connected" | "not-connected" | "beta"; note?: string; unverified?: boolean;
+  id: string; name: string; kind: "store" | "ads" | "courier" | "gateway" | "ai"; status: "connected" | "not-connected" | "beta"; note?: string; unverified?: boolean;
   /** ISO time of the last successful sync; null when none. */
   lastSyncAt?: string | null;
   health?: "healthy" | "needs-attention" | "not-connected";
 };
-export type AiClientRow = { id: string; name: string; connectedAt: string; lastUsedAt: string | null; access: "Read-only" };
+/** One sample exchange: what an assistant asked, the read-only tool it used and the answer. Sample data. */
+export type AiSampleAnswer = { tool: string; question: string; answer: string[] };
+export type AiClientRow = { id: string; name: string; connectedAt: string; lastUsedAt: string | null; access: "Read-only"; sample?: AiSampleAnswer };
 export type ConnectionsData = { items: ConnectionRow[] };
 export type CostItem = { id: string; name: string; category: CostLine["category"]; basis: "per unit" | "per order" | "% of revenue" | "monthly" | "one-off"; amount: number; scope: string; effective: string; source: ValueSource };
 export type FeeRule = { id: string; gateway: string; percent: number | null; fixed: number | null; effective: string; actual: boolean; note?: string };

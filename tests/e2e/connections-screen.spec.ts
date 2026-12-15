@@ -13,8 +13,13 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     const status = page.getByTestId("source-status");
     await expect(status.getByTestId("preview-data-badge")).toBeVisible();
     await page.getByLabel("Data shown").selectOption(scenario);
-    for (const source of ["Shopify", "Meta Ads", "Google Ads (Beta)", "TikTok Ads", "Bosta"]) await expect(status.getByRole("rowheader", { name: new RegExp(`^${source.replace(/[()]/g, "\\$&")}`) })).toBeVisible();
+    for (const source of ["Shopify", "Meta Ads", "Google Ads (Beta)", "TikTok Ads", "Bosta", "Paymob", "Kashier"]) await expect(status.getByRole("rowheader", { name: new RegExp(`^${source.replace(/[()]/g, "\\$&")}`) })).toBeVisible();
     await expect(status.locator('tr[data-source="bosta"]')).toContainText("Unverified");
+    for (const gateway of ["paymob", "kashier"]) await expect(status.locator(`tr[data-source="${gateway}"]`)).toContainText("Unverified");
+    await expect(status.locator('tr[data-source="kashier"]')).toContainText("Not connected");
+    await expect(status.locator('tr[data-source="paymob"]')).toContainText(scenario === "bosta" ? "Connected" : "Not connected");
+    await expect(status).toContainText("Bosta, Paymob and Kashier are shown as reported and marked Unverified");
+    await expect(status).not.toContainText("Bosta is the only courier");
     if (scenario === "bosta") {
       await expect(status.locator('tr[data-source="bosta"]')).toContainText("Connected");
       await expect(status.locator('tr[data-source="tiktok"]')).toContainText("Needs attention");
@@ -43,6 +48,12 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await page.getByLabel("Data shown").selectOption(scenario);
     const clients = ai.getByTestId("ai-clients");
     await expect(clients.locator('[data-client="ai-claude"]')).toContainText("Last used");
+    // A sample of what the assistant sees from the read-only money summary tool, with the demo's own numbers.
+    const sample = clients.locator('[data-client="ai-claude"]').getByTestId("ai-sample");
+    await expect(sample).toContainText("metrico_get_money_summary");
+    await expect(sample).toContainText("What did I really make last week, after ads?");
+    await expect(sample.getByLabel("Answer, sample data")).toContainText("Net revenue");
+    if (scenario === "bosta") await expect(sample).toContainText("Paymob, Unverified");
     if (scenario === "bosta") {
       await expect(clients.locator('[data-client="ai-codex"]')).toContainText("Never used");
       await clients.getByRole("button", { name: "Revoke Cursor" }).click();

@@ -61,7 +61,7 @@ function SourceStatus() {
                 const [tone, label] = HEALTH[r.health ?? "not-connected"];
                 return (
                   <tr key={r.id} data-source={r.id}>
-                    <th scope="row"><span className="mx-pcell"><ChannelMark channel={r.id === "shopify" ? "shopify" : r.id === "meta" ? "meta" : r.id === "tiktok" ? "tiktok" : r.id === "google" ? "google" : "bosta"} size={28} />{r.name}</span>{r.unverified ? <> <Badge tone="warning">Unverified</Badge></> : null}</th>
+                    <th scope="row"><span className="mx-pcell"><ChannelMark channel={r.id === "shopify" ? "shopify" : r.id === "meta" ? "meta" : r.id === "tiktok" ? "tiktok" : r.id === "google" ? "google" : r.id === "paymob" ? "paymob" : r.id === "kashier" ? "kashier" : "bosta"} size={28} />{r.name}</span>{r.unverified ? <> <Badge tone="warning">Unverified</Badge></> : null}</th>
                     <td>{r.status === "not-connected" ? "Not connected" : r.status === "beta" ? "Connected (Beta)" : "Connected"}</td>
                     <td>{r.lastSyncAt ? relativeTime(r.lastSyncAt) : "Never"}</td>
                     <td><StatusDot tone={tone === "success" ? "success" : tone === "warning" ? "warning" : "neutral"} /> <Badge tone={tone}>{label}</Badge>{r.note ? <span className="mx-note"> {r.note}</span> : null}
@@ -72,7 +72,7 @@ function SourceStatus() {
             </tbody>
           </table>
         </div>
-        <p className="mx-note mx-cohort-note" data-scenario={scenario}>Bosta is the only courier at launch and stays Unverified until a real account confirms it.</p>
+        <p className="mx-note mx-cohort-note" data-scenario={scenario}>Amounts reported by Bosta, Paymob and Kashier are shown as reported and marked Unverified until you have checked them against your own statements.</p>
       </Card>
     </section>
   );
@@ -142,6 +142,13 @@ function DemoAiConnections({ endpoint, requestId }: { endpoint: string; requestI
               <li key={c.id} data-client={c.id}>
                 <div className="mx-finding-head"><strong>{c.name}</strong><Badge tone="neutral">{c.access}</Badge></div>
                 <p className="mx-note">Connected {relativeTime(c.connectedAt)} · {c.lastUsedAt ? `Last used ${relativeTime(c.lastUsedAt)}` : "Never used"}</p>
+                {c.sample ? (
+                  <figure className="mx-ai-sample" data-testid="ai-sample" aria-label={`A question ${c.name} asked, shown with sample data`}>
+                    <figcaption className="mx-note">Last question · read-only tool <code>{c.sample.tool}</code></figcaption>
+                    <p style={{ margin: 0 }}><strong>“{c.sample.question}”</strong></p>
+                    <pre className="mx-code" tabIndex={0} aria-label="Answer, sample data">{c.sample.answer.join("\n")}</pre>
+                  </figure>
+                ) : null}
                 <Button onClick={() => setRevoked((r) => [...r, c.id])} aria-label={`Revoke ${c.name}`}>Revoke</Button>
               </li>
             ))}

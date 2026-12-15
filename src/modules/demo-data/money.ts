@@ -52,6 +52,8 @@ export function buildWaterfall(w: DemoWorld, range: Range, revenue: Num, basis: 
   /** One source when every line shares it; otherwise the list of sources, so a mixed line never claims a single one. */
   const sourceOf = (cat: CostLine["category"]): { source: WaterfallStep["source"]; sourceLabel?: string } => {
     const sources = [...new Set(lines.filter((l) => l.category === cat).map((l) => l.source))];
+    const reported = cat === "Payment fees" ? lines.find((l) => l.category === cat && l.sourceLabel)?.sourceLabel : undefined;
+    if (reported && sources.length === 1) return { source: null, sourceLabel: reported };
     return sources.length === 1 ? { source: sources[0] ?? null } : { source: null, sourceLabel: sources.map((x) => (x ? LABEL[x] : "")).filter(Boolean).join(", ") };
   };
   const known = (cat: CostLine["category"], skip?: (l: CostLine) => boolean) => lines.filter((l) => l.category === cat && !skip?.(l));
