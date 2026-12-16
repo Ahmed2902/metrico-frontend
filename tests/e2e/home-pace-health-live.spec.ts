@@ -86,3 +86,36 @@ test("needs attention lists the unfulfilled orders with a Shopify link, and risk
   await expect(card.getByTestId("risky-not-available")).toContainText("Not available yet");
   await expect(card.locator("li[data-check='RISKY_ORDERS']")).not.toContainText(/\b0\b/);
 });
+
+/* AHM-292 guardrail alerts. */
+const guard = (items: unknown[], anySet = true) => ({ currency: "USD", courierConnected: false, items, crossed: [], anySet });
+async function openGuard(page: Page, g: unknown) {
+  await setupApproved(page, {
+    "GET /v1/stores": { json: { stores: [{ ...testStore, role: "OWNER", currencyCode: "USD" }] } },
+    [`GET ${scope}/business-performance/money`]: { json: money() }, [`GET ${scope}/delivery/overview`]: { json: delivery(false) },
+    [`GET ${scope}/findings`]: { json: feed([finding(1)]) }, [`GET ${scope}/ads/overview`]: { json: ads([channel("META", "Meta")]) },
+    [`GET ${scope}/creatives/top`]: { json: creatives([creative(1)]) }, [`GET ${scope}/setup`]: { json: { complete: true, outstanding: [], steps: [] } },
+    [`GET ${scope}/business-performance/guardrails`]: { json: g },
+  } as never);
+  await page.goto("/app");
+  await goLive(page);
+  await expect(page.getByTestId("home-screen")).toBeVisible();
+}
+test("a crossed guardrail is an alert; Unknown is not fine; a courier limit asks for a courier; OK ones stay quiet", async ({ page }) => {
+  await openGuard(page, guard([
+    { key: "MAX_DAILY_AD_SPEND", title: "Daily ad spend", state: "CROSSED", limit: 1000, actual: 1500, amountAtStake: 500, daysOver: 3, message: null },
+    { key: "MIN_CONTRIBUTION_MARGIN", title: "Contribution margin", state: "UNKNOWN", limit: 20, actual: null, amountAtStake: null, message: "Some costs are missing." },
+    { key: "MAX_REFUSAL_RATE", title: "Refusal rate", state: "NEEDS_COURIER", limit: 10, actual: null, amountAtStake: null },
+  ]));
+  const alerts = page.getByTestId("guardrail-alerts");
+  await expect(alerts.locator("[data-guardrail='MAX_DAILY_AD_SPEND']")).toHaveAttribute("role", "alert");
+  await expect(alerts.locator("[data-guardrail='MAX_DAILY_AD_SPEND']")).toContainText("Limit USD 1,000, now USD 1,500, over on 3 days. About USD 500 at stake.");
+  await expect(alerts.getByTestId("guardrail-unknown")).toContainText("cannot tell yet");
+  await expect(alerts.locator("[data-guardrail='MAX_REFUSAL_RATE']")).toContainText("Connect a courier to use this limit.");
+});
+test("with no guardrail set, or every one fine, nothing is shown", async ({ page }) => {
+  await openGuard(page, guard([], false));
+  await expect(page.getByTestId("guardrail-alerts")).toHaveCount(0);
+  await openGuard(page, guard([{ key: "MAX_DAILY_AD_SPEND", title: "Daily ad spend", state: "OK", limit: 1000, actual: 600, amountAtStake: null }]));
+  await expect(page.getByTestId("guardrail-alerts")).toHaveCount(0);
+});

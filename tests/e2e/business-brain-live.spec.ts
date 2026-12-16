@@ -71,7 +71,7 @@ test("goals left empty are sent as no goal (null), never 0", async ({ page }) =>
   await goals.getByLabel("Target margin (%)", { exact: true }).fill("35");
   await goals.getByRole("button", { name: "Save goals" }).click();
   await expect(goals).toContainText("Version 1");
-  expect(api.puts[0]).toEqual({ slug: "goals", body: { value: { targetMarginPercent: 35, targetCostPerOrder: null, targetRoas: null, monthlyRevenueTarget: null }, expectedVersion: 0 } });
+  expect(api.puts[0]).toEqual({ slug: "goals", body: { value: { targetMarginPercent: 35, targetCostPerOrder: null, targetRoas: null, monthlyRevenueTarget: null, maxDailyAdSpend: null, minContributionMarginPercent: null, maxRefusalRatePercent: null }, expectedVersion: 0 } });
 
   await goals.getByLabel("Target ROAS", { exact: true }).fill("-2");
   await goals.getByRole("button", { name: "Save goals" }).click();
@@ -166,4 +166,18 @@ test("the demo Business Brain still works without the live switch", async ({ pag
   await page.goto("/app/settings?tab=brain");
   await expect(page.getByTestId("brain-tab")).toBeVisible();
   await expect(page.getByTestId("preview-data-badge")).toBeVisible();
+});
+
+test("guardrails are a group in the goals editor: empty is no limit (null), a limit is sent with the goals", async ({ page }) => {
+  const api = brainApi();
+  await openBrain(page, api);
+  const goals = page.getByTestId("brain-goals");
+  await expect(goals.getByTestId("guardrail-fields")).toBeVisible();
+  await goals.getByLabel("Lowest contribution margin (%)", { exact: true }).fill("20");
+  await goals.getByRole("button", { name: "Save goals" }).click();
+  await expect(goals).toContainText("Version 1");
+  expect((api.puts[0] as unknown as { body: { value: Record<string, unknown> } }).body.value).toMatchObject({ minContributionMarginPercent: 20, maxDailyAdSpend: null, maxRefusalRatePercent: null });
+  await goals.getByLabel("Highest refusal rate (%)", { exact: true }).fill("150");
+  await goals.getByRole("button", { name: "Save goals" }).click();
+  await expect(goals.getByRole("alert")).toContainText("Highest refusal rate (%) must be 100 or less");
 });

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button, Card, EmptyState } from "@/shared/design-system";
 import { guardMoney } from "@/shared/lib/money-access";
-import { getHealthScore, getMonthPace, getNeedsAttention, type HealthPart, type NeedsAttention, type HealthScore, type MonthPace, type PaceFigure } from "./pace-health.api";
+import { getGuardrails, type Guardrails, getHealthScore, getMonthPace, getNeedsAttention, type HealthPart, type NeedsAttention, type HealthScore, type MonthPace, type PaceFigure } from "./pace-health.api";
 
 const FIX: Record<HealthPart["fixAt"], { label: string; href: string }> = { MONEY: { label: "Open Money", href: "/app/money" }, ADS: { label: "Open Ads", href: "/app/ads" }, DELIVERY: { label: "Open Delivery", href: "/app/orders?tab=delivery" }, COSTS: { label: "Add costs", href: "/app/settings?tab=costs" } };
 
@@ -105,5 +105,29 @@ export function NeedsAttentionCard({ storeId }: { storeId: string }) {
           )}
       </div>
     </Card>
+  );
+}
+
+/* Guardrails (AHM-292): a limit that is crossed is an alert above the other recommendations; Unknown is not "fine"; a limit that needs a courier says so. With none set it stays out of the way. */
+export function GuardrailAlerts({ storeId }: { storeId: string }) {
+  const { data } = useRead<Guardrails>(() => getGuardrails(storeId), [storeId]);
+  if (!data || !data.anySet) return null;
+  const cur = data.currency;
+  const isPct = (k: string) => k !== "MAX_DAILY_AD_SPEND";
+  const money = guardMoney((n: number) => `${cur} ${Math.round(n).toLocaleString("en-US")}`);
+  const val = (k: string, n: number | null) => (n === null ? "Unknown" : isPct(k) ? `${Number(n.toFixed(1))}%` : money(n));
+  const shown = data.items.filter((i) => i.state === "CROSSED" || i.state === "UNKNOWN" || i.state === "NEEDS_COURIER");
+  if (shown.length === 0) return null;
+  return (
+    <section aria-label="Guardrails" className="mx-stack" data-testid="guardrail-alerts">
+      {shown.map((i) => (
+        <div key={i.key} role={i.state === "CROSSED" ? "alert" : "status"} className="mx-card" data-guardrail={i.key} data-state={i.state} style={{ padding: "var(--mx-space-3) var(--mx-space-4)" }}>
+          <strong>{i.title}</strong>{" "}
+          {i.state === "CROSSED" ? <span>Limit {val(i.key, i.limit)}, now {val(i.key, i.actual)}{i.daysOver ? `, over on ${i.daysOver} ${i.daysOver === 1 ? "day" : "days"}` : ""}{i.amountAtStake !== null ? `. About ${money(i.amountAtStake)} at stake.` : "."}</span>
+            : i.state === "NEEDS_COURIER" ? <span className="mx-note">Connect a courier to use this limit.</span>
+            : <span className="mx-note" data-testid="guardrail-unknown">We cannot tell yet whether this limit is crossed.{i.message ? ` ${i.message}` : ""}</span>}
+        </div>
+      ))}
+    </section>
   );
 }

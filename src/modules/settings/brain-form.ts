@@ -23,12 +23,19 @@ export const GOAL_FIELDS: { key: keyof GoalsValue; label: string; max: number }[
   { key: "targetRoas", label: "Target ROAS", max: 1000 },
   { key: "monthlyRevenueTarget", label: "Monthly revenue target", max: 1_000_000_000 },
 ];
+/** Guardrails: limits the app watches for (AHM-292). Empty means no limit is set. */
+export const GUARDRAIL_FIELDS: { key: "maxDailyAdSpend" | "minContributionMarginPercent" | "maxRefusalRatePercent"; label: string; max: number }[] = [
+  { key: "maxDailyAdSpend", label: "Most to spend on ads in a day", max: 1_000_000_000 },
+  { key: "minContributionMarginPercent", label: "Lowest contribution margin (%)", max: 100 },
+  { key: "maxRefusalRatePercent", label: "Highest refusal rate (%)", max: 100 },
+];
 /** An empty box means "no goal set" (null), never 0. */
-export function buildGoals(draft: Record<keyof GoalsValue, string>): Built<GoalsValue> {
+export function buildGoals(draft: Partial<Record<keyof GoalsValue, string>>): Built<GoalsValue> {
   const errors: string[] = [];
   const value = {} as GoalsValue;
-  for (const f of GOAL_FIELDS) {
-    const raw = draft[f.key].trim();
+  // A guardrail is sent only when the screen has the box, so an older server is never sent a key it does not know.
+  for (const f of [...GOAL_FIELDS, ...GUARDRAIL_FIELDS.filter((g) => g.key in draft)]) {
+    const raw = (draft[f.key] ?? "").trim();
     if (raw === "") { value[f.key] = null; continue; }
     const n = Number(raw);
     if (!Number.isFinite(n) || n < 0) errors.push(`${f.label} must be a number, zero or more. Leave it empty if you have no goal.`);

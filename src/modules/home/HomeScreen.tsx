@@ -7,7 +7,7 @@ import { SetupChecklist } from "./SetupChecklist";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { LiveHomeCreatives } from "./LiveHomeCreatives";
 import { HowItAddsUp } from "./HowItAddsUp";
-import { HealthScoreCard, MonthPaceCard, NeedsAttentionCard } from "./LivePaceHealth";
+import { GuardrailAlerts, HealthScoreCard, MonthPaceCard, NeedsAttentionCard } from "./LivePaceHealth";
 import { ProOnly } from "@/modules/billing/components/ProOnly";
 import { DecisionBlock } from "@/modules/advisor/DecisionBlock";
 import { homeMoney } from "@/modules/demo-data/live-home";
@@ -128,6 +128,7 @@ export function HomeScreen() {
               <p className="mx-visually-hidden">{`Daily sales, ad spend and profit after ads from ${formatStoreDate(filters.from, timeZone)} to ${formatStoreDate(filters.to, timeZone)}. Total sales ${fmt(data.daily.reduce((s, d) => s + d.revenue, 0))}.`}</p>
             </Card>
             )}
+          {live && store ? <GuardrailAlerts key={`guard-${store.id}`} storeId={store.id} /> : null}
           {live && data.recommendations ? (
             <Card title="Top recommendations" actions={<Link className="mx-card-link" href={link("/app/advisor")}>Open Advisor</Link>} padded={false}>
               <TopRecommendations rec={data.recommendations} currency={data.currency ?? ""} link={link} />
