@@ -82,7 +82,13 @@ export function buildCompetitors(items: CompetitorItem[], limits: BrainLimits): 
       if (!/^https?:\/\/\S+\.\S+$/i.test(website)) errors.push(`${who}: the website must be a full link starting with http:// or https://.`);
       else if (website.length > limits.competitor.website) errors.push(`${who}: the website link is too long.`);
     }
-    return { ...(c.id ? { id: c.id } : {}), name: c.name.trim(), ...(website ? { website } : {}), positioning: c.positioning, note: c.note.trim() };
+    const fb = (c.facebookPage ?? "").trim(), fbId = (c.facebookPageId ?? "").trim();
+    if (fb && !/^https?:\/\/([a-z0-9-]+\.)?(facebook|fb)\.com\/\S+$/i.test(fb)) errors.push(`${who}: the Facebook page must be a facebook.com link.`);
+    if (fbId && !/^\d{5,25}$/.test(fbId)) errors.push(`${who}: the Facebook page id is 5 to 25 digits.`);
+    const notes = (c.priceNotes ?? []).filter((x) => x.date.trim() || x.text.trim());
+    if (notes.length > 30) errors.push(`${who}: keep up to 30 price notes.`);
+    for (const x of notes) { if (!isDate(x.date.trim())) errors.push(`${who}: each price note needs a date like 2026-12-01.`); errors.push(...tooLong(`${who} price note`, x.text.trim(), 400)); }
+    return { ...(c.id ? { id: c.id } : {}), name: c.name.trim(), ...(website ? { website } : {}), positioning: c.positioning, note: c.note.trim(), ...(fb ? { facebookPage: fb } : {}), ...(fbId ? { facebookPageId: fbId } : {}), ...(notes.length ? { priceNotes: notes.map((x) => ({ date: x.date.trim(), text: x.text.trim() })) } : {}) };
   });
   return errors.length ? fail(errors) : { value: { items: value } };
 }

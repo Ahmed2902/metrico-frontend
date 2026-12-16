@@ -41,7 +41,7 @@ function SectionCard<S extends BrainSlug>({ title, hint, section, ctx, build, ch
   }
   return (
     <Card title={title}>
-      <div className="mx-stack" data-testid={`brain-${section.slug}`} data-version={section.version}>
+      <div className="mx-stack" id={`brain-${section.slug}`} data-testid={`brain-${section.slug}`} data-version={section.version}>
         {hint ? <p className="mx-note" style={{ margin: 0 }}>{hint}</p> : null}
         {children}
         <FormErrors errors={errors} />
@@ -164,6 +164,12 @@ function CompetitorsSection({ section, ctx }: { section: BrainSection<"competito
             </select>
           </Field>
           <Field label={`Competitor ${n + 1} note`}><input aria-label={`Competitor ${n + 1} note`} maxLength={competitor.note} disabled={ctx.readOnly} value={item.note} onChange={(e) => update({ note: e.target.value })} /></Field>
+          <Field label={`Competitor ${n + 1} Facebook page`}><input aria-label={`Competitor ${n + 1} Facebook page`} inputMode="url" placeholder="https://facebook.com/" disabled={ctx.readOnly} value={item.facebookPage ?? ""} onChange={(e) => update({ facebookPage: e.target.value })} /></Field>
+          <Field label={`Competitor ${n + 1} Facebook page id`}><input aria-label={`Competitor ${n + 1} Facebook page id`} inputMode="numeric" disabled={ctx.readOnly} value={item.facebookPageId ?? ""} onChange={(e) => update({ facebookPageId: e.target.value })} /></Field>
+          <Field label={`Competitor ${n + 1} price notes`} hint="One per line, like 2026-12-01: dropped the linen shirt to 900">
+            <textarea aria-label={`Competitor ${n + 1} price notes`} rows={2} disabled={ctx.readOnly} value={(item.priceNotes ?? []).map((x) => `${x.date}: ${x.text}`).join("\n")} onChange={(e) => update({ priceNotes: e.target.value.split("\n").filter((l) => l.trim()).map((l) => { const k = l.indexOf(":"); return k < 0 ? { date: l.trim(), text: "" } : { date: l.slice(0, k).trim(), text: l.slice(k + 1).trim() }; }) })} />
+          </Field>
+          {section.adLibraryLinks?.[n] && item.id ? <a className="mx-card-link" data-testid={`ad-library-${n}`} href={section.adLibraryLinks[n]!.url} target="_blank" rel="noopener noreferrer">Open in Meta Ad Library</a> : null}
         </>
       )} />
     </SectionCard>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button, Card, EmptyState } from "@/shared/design-system";
 import { guardMoney } from "@/shared/lib/money-access";
+import { getBrainCoverage, type BrainCoverage } from "@/modules/settings/business-brain.api";
 import { getGuardrails, type Guardrails, getHealthScore, getMonthPace, getNeedsAttention, type HealthPart, type NeedsAttention, type HealthScore, type MonthPace, type PaceFigure } from "./pace-health.api";
 
 const FIX: Record<HealthPart["fixAt"], { label: string; href: string }> = { MONEY: { label: "Open Money", href: "/app/money" }, ADS: { label: "Open Ads", href: "/app/ads" }, DELIVERY: { label: "Open Delivery", href: "/app/orders?tab=delivery" }, COSTS: { label: "Add costs", href: "/app/settings?tab=costs" } };
@@ -129,5 +130,33 @@ export function GuardrailAlerts({ storeId }: { storeId: string }) {
         </div>
       ))}
     </section>
+  );
+}
+
+const BRAIN_TAB: Record<BrainCoverage["questions"][number]["where"], string> = { GOALS: "goals", SEASONALITY: "seasonality", AD_POLICY: "ad-policy", PRODUCT_FACTS: "product-facts", RULES: "rules", COMPETITORS: "competitors", PERSONAS: "personas", BRAND_VOICE: "brand-voice", COSTS: "" };
+const whereHref = (w: keyof typeof BRAIN_TAB) => (w === "COSTS" ? "/app/settings?tab=costs" : `/app/settings?tab=brain#brain-${BRAIN_TAB[w]}`);
+
+/* How much your AI knows about the business (AHM-291): the server's one-line summary, and the few questions that would unlock the most. */
+export function BrainCoverageCard({ storeId }: { storeId: string }) {
+  const { data, error, retry } = useRead<BrainCoverage>(() => getBrainCoverage(storeId), [storeId]);
+  return (
+    <Card title="What your AI knows" actions={<Link className="mx-card-link" href="/app/settings?tab=brain">Open Business Brain</Link>}>
+      <div data-testid="brain-coverage">
+        {error ? <EmptyState title="Could not load Business Brain coverage" description={error} action={<Button onClick={retry}>Try again</Button>} />
+          : !data ? <p className="mx-note">Loading…</p>
+          : (
+            <div className="mx-stack">
+              <p style={{ margin: 0 }} data-testid="brain-coverage-summary"><strong>{data.summary}</strong></p>
+              {data.questions.length ? (
+                <ul className="mx-plain" aria-label="Questions that would help most">
+                  {data.questions.slice(0, 3).map((q) => (
+                    <li key={q.topic + q.question}><Link href={whereHref(q.where)}>{q.question}</Link> <span className="mx-note">{q.unlocks}</span></li>
+                  ))}
+                </ul>
+              ) : <p className="mx-note" style={{ margin: 0 }}>Nothing more to add right now.</p>}
+            </div>
+          )}
+      </div>
+    </Card>
   );
 }

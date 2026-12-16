@@ -18,7 +18,10 @@ export type GoalsValue = { targetMarginPercent: number | null; targetCostPerOrde
 export type RuleItem = { id?: string; text: string };
 export type NoteItem = { id?: string; text: string; authorName?: string | null; authorUserId?: string | null; createdAt?: string | null };
 export type SeasonItem = { id?: string; name: string; startDate: string; endDate: string; expectedEffect: string };
-export type CompetitorItem = { id?: string; name: string; website?: string; positioning: Positioning; note: string };
+export type PriceNote = { date: string; text: string };
+/** facebookPage, facebookPageId and priceNotes are optional (backend AHM-305); an older server never sends them. */
+export type CompetitorItem = { id?: string; name: string; website?: string; positioning: Positioning; note: string; facebookPage?: string; facebookPageId?: string; priceNotes?: PriceNote[] };
+export type AdLibraryLink = { id: string; name: string; url: string };
 export type AdPolicyValue = { approvedClaims: string[]; bannedWords: string[] };
 export type PersonaItem = { id?: string; name: string; description: string };
 export type ProductFactItem = { id?: string; productId: string; hero: boolean; facts: string };
@@ -35,7 +38,7 @@ export type BrainValues = {
   "product-facts": { items: ProductFactItem[] };
 };
 
-export type BrainSection<S extends BrainSlug = BrainSlug> = { slug: S; value: BrainValues[S]; version: number; updatedAt: string | null; updatedByUserId: string | null };
+export type BrainSection<S extends BrainSlug = BrainSlug> = { slug: S; value: BrainValues[S]; version: number; updatedAt: string | null; updatedByUserId: string | null; /** Competitors only: a Meta Ad Library link for each competitor, in the same order as the items. */ adLibraryLinks?: AdLibraryLink[] };
 
 /** The server sends its own limits; these are the documented defaults for when it does not. */
 export type BrainLimits = {
@@ -83,7 +86,8 @@ export function normalizeBrain(res: BusinessBrainResponse): BusinessBrain {
   for (const slug of BRAIN_SLUGS) {
     const raw = res.sections?.[SECTION_BY_SLUG[slug]];
     const value = { ...(EMPTY_BRAIN[slug] as object), ...((raw?.value ?? {}) as object) };
-    (sections as Record<string, unknown>)[slug] = { slug, value, version: raw?.version ?? 0, updatedAt: raw?.updatedAt ?? null, updatedByUserId: raw?.updatedByUserId ?? null };
+    const links = (raw as { adLibraryLinks?: AdLibraryLink[] } | undefined)?.adLibraryLinks;
+    (sections as Record<string, unknown>)[slug] = { slug, value, version: raw?.version ?? 0, updatedAt: raw?.updatedAt ?? null, updatedByUserId: raw?.updatedByUserId ?? null, ...(links ? { adLibraryLinks: links } : {}) };
   }
   return { currencyCode: res.currencyCode, sections, limits: { ...DEFAULT_BRAIN_LIMITS, ...(res.limits ?? {}) } as BrainLimits };
 }
@@ -117,3 +121,11 @@ export const PERSONAL_DATA_MESSAGE = "Personas describe groups of customers. Rem
 
 /** Owners and admins can edit. An unknown role is allowed to try: the server decides and a 403 turns the page read-only. */
 export const canEditBrain = (role: string | null | undefined) => role == null || role === "OWNER" || role === "ADMIN";
+
+/* Brain coverage (backend AHM-291): GET /business-brain/coverage. One line for Home, and the questions that would unlock the most. */
+export type BrainCoverage = {
+  score: number; topics: number; filled: number; summary: string; costsNotJudged?: boolean;
+  items: { topic: string; filled: number }[];
+  questions: { topic: string; question: string; unlocks: string; where: "GOALS" | "SEASONALITY" | "AD_POLICY" | "PRODUCT_FACTS" | "RULES" | "COMPETITORS" | "PERSONAS" | "BRAND_VOICE" | "COSTS"; weight: number }[];
+};
+export const getBrainCoverage = (storeId: string) => api<BrainCoverage>(`${base(storeId)}/coverage`);
