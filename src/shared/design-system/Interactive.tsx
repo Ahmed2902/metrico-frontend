@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
+import { ResetEmbed, useEmbed } from "./embed";
 export type TabItem = { id: string; label: string; content: ReactNode };
 
 export function Tabs({ tabs, initial, active: controlled, onChange }: { tabs: TabItem[]; initial?: string; /** Controlled active tab, for tabs kept in the URL. */ active?: string; onChange?: (id: string) => void }) {
@@ -9,6 +10,7 @@ export function Tabs({ tabs, initial, active: controlled, onChange }: { tabs: Ta
   const active = controlled ?? internal;
   const setActive = (id: string) => { setInternal(id); onChange?.(id); };
   const base = useId();
+  const embed = useEmbed();
   const onKey = (event: React.KeyboardEvent, index: number) => {
     if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
     event.preventDefault();
@@ -19,6 +21,10 @@ export function Tabs({ tabs, initial, active: controlled, onChange }: { tabs: Ta
     setActive(next.id);
     document.getElementById(`${base}-tab-${next.id}`)?.focus();
   };
+  if (embed) {
+    const pinned = tabs.find((t) => t.id === embed.pin) ?? tabs[0];
+    return <ResetEmbed>{pinned?.content}</ResetEmbed>;
+  }
   return (
     <div className="mx-tabs">
       <div className="mx-tablist" role="tablist">

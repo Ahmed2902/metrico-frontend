@@ -1,4 +1,5 @@
 import { Sparkline } from "./Visuals";
+import { useEmbed } from "./embed";
 import Link from "next/link";
 import { useId, type ReactNode } from "react";
 import { PreviewDataBadge, Value } from "./ValueStates";
@@ -7,6 +8,7 @@ import { RestrictedState, RestrictedValue } from "./Restricted";
 import { RESTRICTED_TEXT, isMoneyLabel, moneyAllowed } from "@/shared/lib/money-access";
 
 export function DsPageHeader({ title, description, actions, preview = false }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; preview?: boolean }) {
+  if (useEmbed()) return null;
   return (
     <header className="mx-page-header">
       <div className="mx-page-header-copy">

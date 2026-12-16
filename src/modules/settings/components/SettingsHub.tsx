@@ -54,7 +54,7 @@ function TabNav({ tab }: { tab: TabId }) {
   );
 }
 
-function DemoTabs({ tab }: { tab: Exclude<TabId, "general"> }) {
+export function DemoTabs({ tab }: { tab: Exclude<TabId, "general"> }) {
   const { store, user } = useSession();
   const detail = useAreaData<SettingsDetail>("settings", (c) => c.settingsDetail());
   const today = storeToday(store?.ianaTimezone ?? "UTC");

@@ -7,10 +7,19 @@ const AREAS: { name: string; path: string; preview: boolean; heading?: string }[
   { name: "Home", path: "/app/overview", preview: true },
   { name: "Advisor", path: "/app/advisor", preview: true },
   { name: "Ads", path: "/app/ads", preview: true },
+  { name: "Business", heading: "Business overview", path: "/app/business", preview: true },
+  { name: "Business products", heading: "Products", path: "/app/business?tab=products", preview: true },
+  { name: "Business customers", heading: "Customers", path: "/app/business?tab=customers", preview: true },
+  { name: "Business funnel", heading: "Funnel analysis", path: "/app/business?tab=funnel", preview: true },
+  { name: "Business delivery", heading: "Delivery", path: "/app/business?tab=delivery", preview: true },
+  { name: "Finance", heading: "Entries", path: "/app/finance", preview: true },
+  { name: "Finance costs", heading: "Costs", path: "/app/finance?tab=costs", preview: true },
+  { name: "Finance economics", heading: "Business economics", path: "/app/finance?tab=economics", preview: true },
+  { name: "Finance calculators", heading: "Calculators", path: "/app/finance?tab=calculators", preview: true },
   { name: "Tracking", path: "/app/tracking", preview: true },
-  { name: "Products", path: "/app/products", preview: true },
-  { name: "Customers", path: "/app/customers", preview: true },
-  { name: "Money", path: "/app/money", preview: true },
+  { name: "Money (old link)", heading: "Money", path: "/app/money", preview: true },
+  { name: "Products (old link)", heading: "Products", path: "/app/products", preview: true },
+  { name: "Customers (old link)", heading: "Customers", path: "/app/customers", preview: true },
   { name: "Orders", path: "/app/orders", preview: true },
   { name: "Reports", path: "/app/reports", preview: true },
   // Connections keeps the real Meta and Google Ads cards next to the preview source status; Settings General keeps the real plan.
@@ -29,7 +38,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
       const scenarioSwitch = page.getByLabel("Data shown");
       if (await scenarioSwitch.count()) await scenarioSwitch.selectOption(scenario);
       await expect(page.getByRole("heading", { level: 1, name: area.heading ?? area.name, exact: true }), `${area.name} heading`).toBeVisible();
-      if (area.preview) await expect(page.getByTestId("preview-data-badge"), `${area.name} preview badge`).toBeVisible();
+      if (area.preview) await expect(page.getByTestId("preview-data-badge").first(), `${area.name} preview badge`).toBeVisible();
       await expect(page.getByText("Could not load"), `${area.name} loads`).toHaveCount(0);
       await expect(page.locator(".mx-page, .mx-connections, main").first(), `${area.name} uses the new page layout`).toBeVisible();
     }
