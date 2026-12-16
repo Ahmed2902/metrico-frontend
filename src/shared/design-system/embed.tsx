@@ -12,3 +12,8 @@ export const useEmbed = () => useContext(Embed);
 export function ResetEmbed({ children }: { children: ReactNode }) {
   return <Embed.Provider value={null}>{children}</Embed.Provider>;
 }
+
+/** Hides its children when the page is shown inside another page (Business, Finance). Lets server components such as the page header stay server components. */
+export function HideInEmbed({ children }: { children: ReactNode }) {
+  return useContext(Embed) ? null : <>{children}</>;
+}
