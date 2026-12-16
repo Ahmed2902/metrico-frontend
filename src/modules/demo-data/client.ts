@@ -1,17 +1,18 @@
 import type { ValueState } from "@/shared/design-system/value-state";
 import { adSpendOf, contributionOf, costLines, grossOf, inRange, netProfitOf, ordersIn, recognised, refundsOf, revenueOf, totalCosts, courierFeesOf, shippingChargedOf } from "./aggregate";
 import { buildAdvisor } from "./advisor";
-import { buildCustomers } from "./customers";
+import { buildCustomers, buildCustomersBoard } from "./customers";
 import { buildSetupChecklist } from "./setup";
 import { buildMcpSample } from "./mcp-sample";
-import { buildSessionDetail, buildSessions, buildTracking } from "./tracking";
+import { demoAdsBoard, demoCostBoard, demoHomeChannels, demoHomeMetrics } from "./home-metrics";
+import { buildSessionDetail, buildSessions, buildTracking, buildFunnelBoard } from "./tracking";
 import { buildDataQuality, buildLibrary, buildSavedViews, buildSchedules } from "./reports";
-import { buildDelivery, buildOrderDetail, buildOrderList } from "./orders";
+import { buildDelivery, buildDeliveryBoard, buildOrderDetail, buildOrderList } from "./orders";
 import { buildCostPerOrder } from "./cost-per-order";
 import { defaultBasis, revenueBasisInfo, worldForBasis } from "./money-basis";
 import { demoMoneyFlow } from "./money-flow";
 import { buildMoneyTable, buildWaterfall, costCoverage, expectedByDay, revenueStates } from "./money";
-import { buildProductDetail, buildProductRows } from "./products";
+import { buildProductDetail, buildProductRows, buildProductsBoard } from "./products";
 import type { SyncHealth } from "@/modules/business-performance/business-performance.api";
 import type { SettingsDetail, AdsData, ApiResult, Channel, DailyPoint, DemoClient, DemoMeta, Finding, HomeData, Num, MoneyData, OrdersData, ProductsData, Range, Scenario } from "./types";
 import { REGIONS, addDays, buildWorld, eachDay, regionOf, type DemoWorld } from "./world";
@@ -79,6 +80,8 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
         },
         delivery: (({ delivered, refused, deliveryRate }) => ({ delivered, refused, deliveryRate }))(deliveryStates(w, range)),
         daily,
+        metrics: demoHomeMetrics(w, range),
+        channels: demoHomeChannels(w, range),
         topFindings: findings.slice(0, 4),
       };
       return delay(wrap(range, data));
@@ -94,6 +97,7 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
         return { id: cr.id, campaignId: cr.campaignId, productId: cr.productId, productTitle: w.products.find((p) => p.id === cr.productId)?.title ?? "Product", video: cr.video, name: cr.name, channel: cr.channel, spend: Math.round(campaign.spend * cr.share), purchases: Math.round(campaign.purchases * cr.share), frequency: cr.frequency, ctrChangePct: cr.ctrChangePct, fatigued: cr.frequency >= 3.5 && cr.ctrChangePct <= -25 };
       });
       const data: AdsData = {
+        board: demoAdsBoard(w, range),
         totals: { ...totals, roas: ratio(totals.reportedRevenue, totals.spend) },
         byChannel: (["meta", "tiktok", "google"] as Channel[]).map((channel) => {
           const rows = campaigns.filter((c) => c.channel === channel);
@@ -105,7 +109,7 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
       };
       return delay(wrap(range, data));
     },
-    async trackingDetail(range) { return delay(wrap(range, buildTracking(w, range))); },
+    async trackingDetail(range) { const detail = buildTracking(w, range); return delay(wrap(range, { ...detail, board: buildFunnelBoard(w, range, detail) })); },
     async sessions(range) { return delay(wrap(range, buildSessions(w, range))); },
     async sessionDetail(range, id) { return delay(wrap(range, buildSessionDetail(w, range, id))); },
     async regions(range) {
@@ -154,7 +158,7 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
     },
     async products(range) {
       const items = buildProductRows(w, scenario, range);
-      const data: ProductsData = { items, lowStockCount: items.filter((i) => i.stock.kind === "number" && (i.stock.value ?? 0) < 20).length };
+      const data: ProductsData = { board: buildProductsBoard(w, scenario, range, items), items, lowStockCount: items.filter((i) => i.stock.kind === "number" && (i.stock.value ?? 0) < 20).length };
       return delay(wrap(range, data));
     },
     async productDetail(id, range) {
@@ -162,7 +166,8 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
       return delay(wrap(range, buildProductDetail(w, scenario, id, range, related)));
     },
     async customers(range) {
-      return delay(wrap(range, buildCustomers(w, range, scenario === "bosta" ? "courier-confirmed" : "assumed")));
+      const base = buildCustomers(w, range, scenario === "bosta" ? "courier-confirmed" : "assumed");
+      return delay(wrap(range, { ...base, board: buildCustomersBoard(w, range, base) }));
     },
     async money(range, options) {
       const basis = options?.basis ?? defaultBasis(scenario);
@@ -183,6 +188,7 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
         expectedByDay: expectedByDay(wb, range),
         revenueBasis: revenueBasisInfo(w, range, basis),
         moneyFlow: demoMoneyFlow(wb, range, revenueOf(wb, range), netProfitOf(wb, range)),
+        costBoard: demoCostBoard(wb, range),
       };
       return delay(wrap(range, data));
     },
@@ -208,7 +214,7 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
       return delay(wrap({ from: w.start, to: w.today }, buildOrderDetail(w, id)));
     },
     async delivery(range) {
-      return delay(wrap(range, buildDelivery(w, range)));
+      return delay(wrap(range, { ...buildDelivery(w, range), board: buildDeliveryBoard(w, range) }));
     },
     async reports(range) {
       return delay(wrap(range, {
@@ -275,6 +281,7 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
       const detail: SettingsDetail = {
         brain: { ...buildBrain(w).context, targetRoas: 3 },
         products: w.products.map((p) => ({ id: p.id, title: p.title, variants: ["p-linen-shirt", "p-cotton-tee"].includes(p.id) ? ["S", "M", "L", "XL"] : p.id === "p-sneakers" ? ["40", "41", "42", "43"] : [], shopifyCost: p.cost === null ? { kind: "unknown" } : { kind: "number", value: p.cost, source: "shopify" } })),
+        costCoverage: { known: w.products.filter((p) => p.cost !== null).length, total: w.products.length },
         costItems: [
           { id: "ci-box", name: "Box", category: "COGS", basis: "per order", amount: 6, scope: "all products", effective: addDays(today, -120), source: "manual" },
           { id: "ci-embroidery", name: "Embroidery", category: "COGS", basis: "per unit", amount: 15, scope: "product: Linen shirt", effective: addDays(today, -120), source: "manual" },

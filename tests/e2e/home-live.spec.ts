@@ -22,16 +22,18 @@ async function open(page: Page, routes: Record<string, unknown> = {}, role = "OW
   await expect(page.getByTestId("home-screen")).toBeVisible();
 }
 
-test("live Home shows the real numbers in the store currency: assumed sales, a partly known profit as at least, no Preview badge", async ({ page }) => {
+test("live Home shows the real numbers in the store currency: no state badges, a partly known profit as Unknown, no Preview badge", async ({ page }) => {
   await open(page);
   await expect(page.getByTestId("preview-data-badge")).toHaveCount(0);
   const sales = tile(page, "Sales");
   await expect(sales).toContainText("USD 9,200");
-  await expect(sales).toContainText("Assumed");
+  await expect(sales).not.toContainText("Assumed");
   await expect(tile(page, "Orders")).toContainText("40");
   await expect(tile(page, "Ad spend")).toContainText("USD 1,200");
   const profit = tile(page, "Profit (contribution after ads)");
-  await expect(profit).toContainText("At least USD 3,800");
+  await expect(profit).toContainText("Unknown");
+  await expect(profit).not.toContainText("At least");
+  await expect(profit).not.toContainText("3,800");
   await expect(page.getByTestId("home-screen")).not.toContainText("EGP");
   // No courier: the delivery tiles ask for one rather than showing 0.
   await expect(tile(page, "Delivery rate")).toContainText("Connect a courier");

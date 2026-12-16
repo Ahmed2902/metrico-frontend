@@ -167,7 +167,7 @@ test("an empty list and a failed load are different states, and the failure can 
   await open(page, { [`GET ${scope}`]: () => (fail ? { status: 500, json: { message: "Could not read schedules", code: "INTERNAL" } } : { json: { schedules: [] } }) });
   await expect(page.getByText("Could not read schedules")).toBeVisible();
   fail = false;
-  await page.getByRole("button", { name: "Try again" }).first().click();
+  await page.getByRole("button", { name: "Try again" }).last().click();
   await expect(page.getByText("No scheduled reports")).toBeVisible();
 });
 
@@ -197,4 +197,27 @@ test("an unknown unsubscribe link is said plainly, and a network failure is retr
   fail = false;
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByTestId("unsubscribe-done")).toBeVisible();
+});
+
+/* AHM-294 ready-made reports */
+const tmpl = (key: string, title: string, over: Record<string, unknown> = {}) => ({ key, title, description: `${title} description`, reportType: "X", frequency: "DAILY", weekday: null, dayOfMonth: null, sendTime: "08:00", format: "EMAIL_PDF", needsCourier: false, available: true, unavailableReason: null, ...over });
+const templates = { courierConnected: false, templates: [tmpl("MORNING_PROFIT_BRIEF", "Morning profit brief"), tmpl("WEEKLY_REFUSAL_WATCH", "Weekly refusal watch", { needsCourier: true, available: false, unavailableReason: "Needs a courier" })] };
+
+test("ready-made reports turn on and send a sample; one that needs a courier stays off and says why", async ({ page }) => {
+  const calls: string[] = [];
+  await open(page, {
+    [`GET ${scope}/templates`]: { json: templates },
+    [`POST ${scope}/templates/MORNING_PROFIT_BRIEF/turn-on`]: () => { calls.push("on"); return { status: 201, json: sched("s9") }; },
+    [`POST ${scope}/templates/MORNING_PROFIT_BRIEF/sample`]: () => { calls.push("sample"); return { status: 202, json: { sent: true, to: "you", period: null } }; },
+  });
+  const box = page.getByTestId("report-templates");
+  const off = box.locator("li[data-template='WEEKLY_REFUSAL_WATCH']");
+  await expect(off.getByTestId("template-reason-WEEKLY_REFUSAL_WATCH")).toHaveText("Needs a courier");
+  await expect(off.getByRole("button", { name: "Turn on" })).toBeDisabled();
+  const on = box.locator("li[data-template='MORNING_PROFIT_BRIEF']");
+  await on.getByRole("button", { name: "Email me a sample" }).click();
+  await expect(page.getByTestId("templates-notice")).toContainText("sample is on its way");
+  await on.getByRole("button", { name: "Turn on" }).click();
+  await expect(page.getByTestId("templates-notice")).toContainText("Turned on");
+  expect(calls).toEqual(["sample", "on"]);
 });

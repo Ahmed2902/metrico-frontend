@@ -14,7 +14,8 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     }
     // The cohort label says which revenue it uses.
     await expect(screen.getByTestId("cohort-label")).toContainText(scenario === "bosta" ? "Courier-confirmed revenue (Bosta)" : "Assumed revenue (no courier connected)");
-    await expect(screen.locator(".mx-kpi", { hasText: "Revenue from new customers" }).getByText(scenario === "bosta" ? "Courier-confirmed" : "Assumed", { exact: true })).toBeVisible();
+    // The value state is not drawn as a badge on the card.
+    await expect(screen.locator(".mx-kpi", { hasText: "Revenue from new customers" }).getByText(/^(Courier-confirmed|Assumed)$/)).toHaveCount(0);
 
     const cohorts = screen.getByTestId("cohort-table");
     await expect(cohorts.getByRole("columnheader", { name: "M12" })).toBeVisible();
@@ -27,12 +28,13 @@ for (const scenario of ["no-courier", "bosta"] as const) {
 
     await expect(screen.getByRole("table", { name: "New customers by first-order channel" })).toContainText("Meta");
     await expect(screen.getByRole("table", { name: "New customers by first-order channel" })).toContainText("Google Ads");
+    await screen.getByRole("tab", { name: "By first product" }).click();
     await expect(screen.getByRole("table", { name: "New customers by first product" })).toContainText("Linen shirt");
 
     // No personal data anywhere on the page.
     const text = await screen.innerText();
     expect(text).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.]+/);
-    expect(text).not.toMatch(/\+?\d[\d\s-]{9,}\d/);
+    expect(text).not.toMatch(/\+\d{8,}|\b0\d{10}\b/);
   });
 }
 

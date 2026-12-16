@@ -12,7 +12,10 @@ import { useSession } from "@/modules/session/SessionProvider";
 import { UnmatchedShipments } from "./UnmatchedShipments";
 import { CostPerOrderCard } from "@/modules/business-performance/components/CostPerOrder";
 import { LiveCourierQuality } from "./LiveCourierQuality";
+import { DeliveryBoard } from "./DeliveryBoard";
 import { LiveDelivery } from "./LiveDelivery";
+import { LiveLostStuck } from "./LiveLostStuck";
+import { LiveReturns, LiveRightNow } from "./LiveDeliveryBoards";
 import { LiveOrderPanel } from "./LiveOrderPanel";
 import { LiveOrdersList } from "./LiveOrdersList";
 import { LiveShipmentPanel } from "./LiveShipmentPanel";
@@ -66,9 +69,9 @@ function OrdersSummary({ rows }: { rows: OrderListRow[] }) {
 function DeliveryBadge({ d }: { d: OrderListRow["delivery"] }) {
   switch (d) {
     case "assumed-delivered": return <Badge tone="info">Assumed delivered</Badge>;
-    case "delivered": return <Badge tone="success">Delivered · Courier-confirmed</Badge>;
-    case "refused": return <Badge tone="danger">Refused · Courier-confirmed</Badge>;
-    case "returned": return <Badge tone="warning">Returned · Courier-confirmed</Badge>;
+    case "delivered": return <Badge tone="success">Delivered</Badge>;
+    case "refused": return <Badge tone="danger">Refused</Badge>;
+    case "returned": return <Badge tone="warning">Returned</Badge>;
     case "in-transit": return <Badge tone="neutral">In transit</Badge>;
     default: return <Badge tone="neutral">Cancelled</Badge>;
   }
@@ -156,7 +159,7 @@ export function OrdersHubScreen() {
                 </div>
               ),
             },
-            { id: "delivery", label: "Delivery outcomes", content: dataSource === "live" && store?.id ? <div className="mx-stack"><CostPerOrderCard key={`c-${store.id}`} /><LiveCourierQuality key={store.id} storeId={store.id} timeZone={timeZone} onOpenOrder={(id) => update({ orderId: id })} onOpenShipment={(id) => update({ shipmentId: id })} /><UnmatchedShipments key={`u-${store.id}`} storeId={store.id} timeZone={timeZone} onOpenShipment={(id) => update({ shipmentId: id })} /><LiveDelivery key={`d-${store.id}`} storeId={store.id} timeZone={timeZone} /></div> : delivery.data ? <DeliveryOutcomes d={delivery.data} timeZone={timeZone} link={link} /> : <EmptyState title="Loading…" /> },
+            { id: "delivery", label: "Delivery outcomes", content: dataSource === "live" && store?.id ? <div className="mx-stack"><CostPerOrderCard key={`c-${store.id}`} /><LiveCourierQuality key={store.id} storeId={store.id} timeZone={timeZone} onOpenOrder={(id) => update({ orderId: id })} onOpenShipment={(id) => update({ shipmentId: id })} /><UnmatchedShipments key={`u-${store.id}`} storeId={store.id} timeZone={timeZone} onOpenShipment={(id) => update({ shipmentId: id })} /><LiveRightNow key={`rn-${store.id}`} storeId={store.id} /><LiveLostStuck key={`ls-${store.id}`} storeId={store.id} timeZone={timeZone} onOpenOrder={(id) => update({ orderId: id })} /><LiveReturns key={`rt-${store.id}`} storeId={store.id} /><LiveDelivery key={`d-${store.id}`} storeId={store.id} timeZone={timeZone} /></div> : delivery.data ? (delivery.data.board ? <DeliveryBoard board={delivery.data.board} link={link} /> : <DeliveryOutcomes d={delivery.data} timeZone={timeZone} link={link} />) : <EmptyState title="Loading…" /> },
           ]}
         />
       )}
@@ -288,8 +291,8 @@ function DeliveryOutcomes({ d, timeZone, link }: { d: DeliveryData; timeZone: st
               labels={d.timeline!.map((x) => formatStoreDate(x.date, timeZone, { month: "short", day: "numeric" }))}
               longLabels={d.timeline!.map((x) => formatStoreDate(x.date, timeZone, { weekday: "short", month: "short", day: "numeric" }))}
               metrics={[
-                { key: "delivered", label: "Delivered", color: "var(--mx-chart-3)", values: d.timeline!.map((x) => x.delivered), format: (n) => `${Math.round(n)} shipments`, note: "Courier-confirmed" },
-                { key: "returned", label: "Returned or refused", color: "var(--mx-chart-2)", values: d.timeline!.map((x) => x.returned), format: (n) => `${Math.round(n)} shipments`, note: "Courier-confirmed" },
+                { key: "delivered", label: "Delivered", color: "var(--mx-chart-3)", values: d.timeline!.map((x) => x.delivered), format: (n) => `${Math.round(n)} shipments` },
+                { key: "returned", label: "Returned or refused", color: "var(--mx-chart-2)", values: d.timeline!.map((x) => x.returned), format: (n) => `${Math.round(n)} shipments` },
               ]}
             />
             <p className="mx-visually-hidden">Shipments delivered, and returned or refused, on each day of the period.</p>

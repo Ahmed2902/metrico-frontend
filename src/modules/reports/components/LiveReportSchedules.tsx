@@ -8,6 +8,7 @@ import {
   type Delivery, type Schedule, type StoreMember,
 } from "../report-schedules.api";
 import { FORMAT_LABEL, FREQUENCY_LABEL, MAX_EXTERNAL, PERIOD_NOTE, WEEKDAYS, attemptsText, deliveryStatus, emptyForm, formOf, inputOf, parseEmails, recipientLabel, recipientSummary, resultView, validateForm, whenText, type FormState } from "../report-schedules.model";
+import { ReportTemplates } from "./ReportTemplates";
 import { TYPE_LABEL, typeLabel } from "../report-snapshots.model";
 
 /* Reports emailed on a schedule. Anyone in the store can read; owners and admins change. Send time is store time. A partial report is still sent and says
@@ -42,6 +43,7 @@ export function LiveReportSchedules({ storeId, canManage, timeZone }: { storeId:
 
   return (
     <div className="mx-stack" data-testid="schedules-live">
+      <ReportTemplates storeId={storeId} canManage={canManage} onTurnedOn={load} />
       <Card title="Scheduled reports" actions={canManage ? <Button variant="primary" onClick={() => { setNotice(null); setEditing("new"); }}>New schedule</Button> : undefined} padded={false}>
         <div style={{ padding: "var(--mx-space-3) var(--mx-space-4)" }}>
           <p className="mx-note" style={{ margin: 0 }}>Reports are emailed on a schedule, made from whole finished days in store time ({tz}). A partial report is still sent and says what is missing. If nothing can be made, nobody is emailed and the owners are told why.</p>

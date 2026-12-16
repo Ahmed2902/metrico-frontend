@@ -52,11 +52,19 @@ export type Finding = {
   linkLabel: string;
 };
 
+/** The Home numbers in the shared metric shape. Keys the screen does not get (no courier, an older server) are simply absent. */
+export type HomeMetrics = Partial<Record<"netRevenue" | "grossSales" | "discounts" | "refunds" | "shippingCharged" | "returnLoss" | "otherCosts" | "fixedCosts" | "oneOffExpenses" | "cogs" | "shippingCost" | "paymentFees" | "adSpend" | "contributionAfterAds" | "netProfit" | "profitPerOrder" | "roasOnDelivered" | "orders" | "aov" | "blendedRoas" | "codCollected" | "deliveredShare" | "courierFees", import("@/shared/design-system/kit").Metric>>;
+/** Sales by channel for the Home donut: orders per source from the first-party attribution, with the orders that have no touch kept apart as Not attributed. */
+export type HomeChannels = { items: { key: string; label: string; orders: number; share: number | null }[]; notAttributed: number };
 export type HomeData = {
   kpis: { revenue: Num; orders: Num; adSpend: Num; netProfit: Num; /** Profit after variable costs and ads, before fixed costs. */ contribution: Num; roas: Num };
   /** Delivery KPIs: Connect a courier to see this without a courier; Courier-confirmed counts with Bosta. */
   delivery: { delivered: Num; refused: Num; deliveryRate: Num };
   daily: DailyPoint[];
+  /** Shared metric shape for the new Home. Absent where the server does not send it yet: Home then shows today's numbers. */
+  metrics?: HomeMetrics;
+  /** Sales by channel (donut). */
+  channels?: HomeChannels;
   topFindings: Finding[];
   /* Real-data extras. The demo store leaves them out. */
   /** Store currency; the demo store is in EGP. */ currency?: string;
@@ -83,7 +91,25 @@ export type BrainData = {
 export type AdvisorData = { findings: Finding[]; brain: BrainData };
 export type CampaignRow = { id: string; /** Lead product of the campaign's ads. */ productId: string; productTitle: string; name: string; channel: Channel; daily: number[]; spend: number; clicks: number; purchases: number; reportedRevenue: number; roas: Num };
 export type CreativeRow = { id: string; campaignId: string; productId: string; productTitle: string; video: boolean; name: string; channel: Channel; spend: number; purchases: number; frequency: number; ctrChangePct: number; fatigued: boolean };
+/** The Ads screen's ROAS, driver tiles, platform table and drill-downs in the shared metric shape, one view per platform tab (one request). A field a platform does not report is an Unknown metric, never 0. */
+export type AdsPlatformKey = "all" | "meta" | "tiktok" | "google";
+type KitMetric = import("@/shared/design-system/kit").Metric;
+export type AdsBoardView = {
+  /** Platform-reported ROAS. */ roas: KitMetric;
+  /** ROAS on delivered orders is Shopify-based, so it only exists for All platforms and with a courier. */ roasDelivered: KitMetric | null;
+  /** What drove the ROAS change (backend AHM-306). Null until the server sends it. */ drivers: { key: string; label: string; contribution: KitMetric }[] | null;
+  tiles: { costPerSale: KitMetric; costPerClick: KitMetric; cpm: KitMetric; clickRate: KitMetric; clickToPurchase: KitMetric; orderValue: KitMetric };
+  platforms: { channel: Channel; spend: KitMetric; roas: KitMetric; costPerSale: KitMetric; clickToPurchase: KitMetric; orderValue: KitMetric }[];
+  drill: {
+    frequency: KitMetric; adsAboveFatigue: KitMetric;
+    steps: { key: string; label: string; value: KitMetric }[];
+    unitsPerOrder: KitMetric; averagePrice: KitMetric; averageDiscount: KitMetric;
+  };
+};
+export type AdsBoard = Record<AdsPlatformKey, AdsBoardView>;
 export type AdsData = {
+  /** The new Ads layout's numbers. Absent on an older server. */
+  board?: AdsBoard;
   totals: { spend: number; reportedRevenue: number; purchases: number; roas: Num };
   byChannel: { channel: Channel; spend: number; reportedRevenue: number; purchases: number; /** Real data: the platform's own ROAS, or null when it reports none. */ roas?: number | null }[];
   campaigns: CampaignRow[];
@@ -104,7 +130,26 @@ export type PlatformDelivery = {
   daily: DeliveryDay[];
 };
 export type FunnelRow = { label: string; sessions: number; productViews: number; addToCart: number; checkout: number; purchases: number; share: number };
+/** The Tracking screen's store funnel in the shared metric shape (backend AHM-236, AHM-307, AHM-308). Step percentages use the denominators of the storefront funnel read: cart over visits, checkout over carts, orders over checkouts. */
+type FunnelMetric = import("@/shared/design-system/kit").Metric;
+export type FunnelBoard = {
+  visitToOrder: FunnelMetric;
+  steps: { key: string; label: string; count: FunnelMetric; /** Share of the step before it; null for the first step. */ rate: FunnelMetric | null }[];
+  unfinished: { count: FunnelMetric; value: FunnelMetric };
+  /** What happened after the order; null without a courier. */
+  afterOrder: { created: FunnelMetric; outcomes: { key: string; label: string; value: number; share: number }[]; returnRate: FunnelMetric } | null;
+  /** Where orders are lost, ranked: a source and the step it loses visitors at (AHM-307). */
+  lost: { key: string; label: string; lost: FunnelMetric; share: number }[];
+  /** Cancelled before shipping, by reason (AHM-308). Null until the server sends it. */
+  cancelled: null;
+  /** Channel groups that expand to their sources. A row under the visit threshold is marked too few to judge. */
+  channels: { key: string; label: string; sessions: number; cart: number | null; checkout: number | null; ordered: number | null; tooFew: boolean; sources: { key: string; label: string; sessions: number; cart: number | null; checkout: number | null; ordered: number | null; tooFew: boolean }[] }[];
+  visits: { sessions: FunnelMetric; onePageShare: FunnelMetric; minutesPerVisit: FunnelMetric; pagesPerVisit: FunnelMetric };
+  /** Top UTM campaigns (not sent yet). */ campaigns: null;
+};
 export type TrackingDetail = {
+  /** The new store funnel layout's numbers. Absent on an older server. */
+  board?: FunnelBoard;
   delivery: PlatformDelivery[];
   funnel: { total: Omit<FunnelRow, "label">; bySource: FunnelRow[]; byDevice: FunnelRow[]; /** Sessions by device class, shaped like GET /v1/stores/:storeId/pixel/analytics/devices. */ devices: DeviceBreakdown };
   attribution: {
@@ -148,7 +193,24 @@ export type ProductRow = {
   leadTimeDays: number;
   safetyBufferDays: number;
 };
-export type ProductsData = { items: ProductRow[]; lowStockCount: number };
+/** The Products screen's summary cards and explorer tags in the shared metric shape (backend AHM-315, AHM-309, AHM-310). Parts whose backend is not there yet are null. */
+export type ProductChipId = "all" | "selling" | "stalled" | "low" | "high-return";
+export type ProductsBoard = {
+  netSales: import("@/shared/design-system/kit").Metric;
+  coverage: { known: number; total: number };
+  top: { id: string; title: string; metric: import("@/shared/design-system/kit").Metric }[];
+  adSales: {
+    matched: import("@/shared/design-system/kit").Metric; mismatched: import("@/shared/design-system/kit").Metric;
+    /** Sales with no campaign tag: not tracked yet. */ noTag: import("@/shared/design-system/kit").Metric;
+    byProduct: { id: string; title: string; metric: import("@/shared/design-system/kit").Metric }[];
+  };
+  advertisedStock: { id: string; title: string; daysOfCover: import("@/shared/design-system/kit").Metric; adSpend: import("@/shared/design-system/kit").Metric }[];
+  discounts: { given: import("@/shared/design-system/kit").Metric; shareOfGross: import("@/shared/design-system/kit").Metric; marginWith: import("@/shared/design-system/kit").Metric; marginWithout: import("@/shared/design-system/kit").Metric; /** First-time buyers from discounts and how many came back (AHM-309). Null until the server sends it. */ buyers: null };
+  /** Counts for the filter chips, and which chips each product belongs to. Both are the server's. */
+  chips: { id: ProductChipId; label: string; count: number }[];
+  tags: Record<string, ProductChipId[]>;
+};
+export type ProductsData = { board?: ProductsBoard; items: ProductRow[]; lowStockCount: number };
 export type ProductDetailData = {
   product: ProductRow;
   variants: { id: string; title: string; sku: string; stock: Num; unitsSold: number }[];
@@ -157,7 +219,17 @@ export type ProductDetailData = {
 };
 export type CohortMonth = { retentionPct: number; ltv: number };
 export type CustomerGroup = { label: string; customers: number; revenue: number; aov: number | null; repeatRatePct: Num };
+/** The Customers screen's value-versus-cost, sales per customer and new-versus-returning numbers in the shared metric shape (backend AHM-315, AHM-187, AHM-261). Aggregates only: no customer is named or located. */
+export type CustomersBoard = {
+  value: { profitPerCustomer: import("@/shared/design-system/kit").Metric; costPerNewCustomer: import("@/shared/design-system/kit").Metric; /** Profit per customer over cost per new customer, the same profit and cost to win a customer as the customer intelligence read. */ ratio: import("@/shared/design-system/kit").Metric; coverage: { known: number; total: number } | null };
+  sales: { perCustomer: import("@/shared/design-system/kit").Metric; ordersPerCustomer: import("@/shared/design-system/kit").Metric; repeat: { key: string; label: string; customers: number; share: number }[] };
+  newVsReturning: { firstTime: import("@/shared/design-system/kit").Metric; newSales: import("@/shared/design-system/kit").Metric; returningSales: import("@/shared/design-system/kit").Metric };
+  /** By first-order month: the cohort size and the share who bought again. A month that has not happened is not listed. */
+  cohorts: { cohort: string; size: number; boughtAgain: import("@/shared/design-system/kit").Metric }[];
+};
 export type CustomersData = {
+  /** The new Customers layout's numbers. Absent on an older server. */
+  board?: CustomersBoard;
   newCustomers: number; returningCustomers: number; ordersFromNew: number; ordersFromReturning: number;
   repeatRatePct: Num; aov: number;
   cohorts: { cohort: string; size: number; revenuePerCustomer: number }[];
@@ -197,7 +269,22 @@ export type MoneyRow = {
 };
 export type Granularity = "day" | "week" | "month";
 export type RevenueStateKey = "ASSUMED" | "PENDING_UNVERIFIED" | "DELIVERED" | "EXCLUDED" | "UNKNOWN";
+/** Costs in the shared metric shape: the parts add up to total costs (the parts plus returned-parcel fees). Per order is the server's own figure for the same period. */
+export type CostBoard = {
+  total: import("@/shared/design-system/kit").Metric;
+  /** Percent of sales, 0 to 100. */ shareOfSales: import("@/shared/design-system/kit").Metric;
+  parts: { key: string; label: string; metric: import("@/shared/design-system/kit").Metric; /** Percent of net sales, as the server sends it. */ share: number | null }[];
+  /** Courier fees on refused and returned parcels, shown apart. Null without a courier. */
+  returnFees: import("@/shared/design-system/kit").Metric | null;
+  perOrder: { total: import("@/shared/design-system/kit").Metric; parts: { key: string; label: string; metric: import("@/shared/design-system/kit").Metric }[] };
+};
 export type MoneyData = {
+  /** The new Money layout's cost numbers. Absent on an older server. */
+  costBoard?: CostBoard;
+  /** Real data: the store currency. The demo store is in EGP. */
+  currency?: string;
+  /** Real data: the server's Money `metrics`, from which the cost cards are read. */
+  metrics?: Record<string, import("@/shared/design-system/kit").Metric>;
   revenue: Num; refunds: number; costs: CostLine[]; totalCosts: number; netProfit: Num;
   shippingProfitLoss: Num; shippingSource: "Shopify shipping charge" | "Bosta courier fees" | string;
   waterfall: WaterfallStep[];
@@ -237,7 +324,23 @@ export type OrderDetailData = {
   shopifyUrl: string;
 };
 export type DeliveryGroup = { label: string; shipments: number; deliveryRate: Num; refusalRate: Num };
+/** The Delivery screen's numbers in the shared metric shape (backend AHM-315). Courier-only parts are null without a courier; parts whose backend is not there yet are null too. */
+export type DeliveryBoard = {
+  courierConnected: boolean;
+  /** Delivered orders with a courier; Shopify-fulfilled orders without one. */ delivered: import("@/shared/design-system/kit").Metric;
+  /** Average days from pickup to door. Courier only. */ avgDays: import("@/shared/design-system/kit").Metric | null;
+  outcomes: { key: string; label: string; value: number }[];
+  /** What customers paid for shipping against what the courier charged. */
+  shipping: { paid: import("@/shared/design-system/kit").Metric; fees: import("@/shared/design-system/kit").Metric | null; covered: import("@/shared/design-system/kit").Metric | null };
+  rightNow: { key: string; label: string; value: number; waitsOnYou: boolean }[] | null;
+  cash: { onTheRoad: import("@/shared/design-system/kit").Metric; collectedNotPaid: import("@/shared/design-system/kit").Metric; paidOut: import("@/shared/design-system/kit").Metric } | null;
+  pay: { key: string; label: string; orders: number; share: number }[];
+  returns: { returned: import("@/shared/design-system/kit").Metric; costPerReturn: import("@/shared/design-system/kit").Metric; byProduct: { key: string; label: string; rate: import("@/shared/design-system/kit").Metric }[] } | null;
+  areas: { key: string; label: string; rate: import("@/shared/design-system/kit").Metric }[] | null;
+};
 export type DeliveryData = {
+  /** The new Delivery layout's numbers. Absent on an older server. */
+  board?: DeliveryBoard;
   courierConnected: boolean;
   statusCounts: Record<ShopifyStatus, number>;
   avgFulfilHours: Num;
@@ -287,6 +390,8 @@ export type TeamMember = { id: string; email: string; role: "Owner" | "Admin" | 
 export type SettingsDetail = {
   brain: BrainData["context"] & { targetRoas: number };
   products: { id: string; title: string; variants: string[]; shopifyCost: Num }[];
+  /** Products with a cost against all products. Absent on an older server. */
+  costCoverage?: { known: number; total: number };
   costItems: CostItem[];
   feeRules: FeeRule[];
   fixedCosts: { id: string; name: string; amount: number; effective: string }[];

@@ -23,12 +23,19 @@ export const GOAL_FIELDS: { key: keyof GoalsValue; label: string; max: number }[
   { key: "targetRoas", label: "Target ROAS", max: 1000 },
   { key: "monthlyRevenueTarget", label: "Monthly revenue target", max: 1_000_000_000 },
 ];
+/** Guardrails: limits the app watches for (AHM-292). Empty means no limit is set. */
+export const GUARDRAIL_FIELDS: { key: "maxDailyAdSpend" | "minContributionMarginPercent" | "maxRefusalRatePercent"; label: string; max: number }[] = [
+  { key: "maxDailyAdSpend", label: "Most to spend on ads in a day", max: 1_000_000_000 },
+  { key: "minContributionMarginPercent", label: "Lowest contribution margin (%)", max: 100 },
+  { key: "maxRefusalRatePercent", label: "Highest refusal rate (%)", max: 100 },
+];
 /** An empty box means "no goal set" (null), never 0. */
-export function buildGoals(draft: Record<keyof GoalsValue, string>): Built<GoalsValue> {
+export function buildGoals(draft: Partial<Record<keyof GoalsValue, string>>): Built<GoalsValue> {
   const errors: string[] = [];
   const value = {} as GoalsValue;
-  for (const f of GOAL_FIELDS) {
-    const raw = draft[f.key].trim();
+  // A guardrail is sent only when the screen has the box, so an older server is never sent a key it does not know.
+  for (const f of [...GOAL_FIELDS, ...GUARDRAIL_FIELDS.filter((g) => g.key in draft)]) {
+    const raw = (draft[f.key] ?? "").trim();
     if (raw === "") { value[f.key] = null; continue; }
     const n = Number(raw);
     if (!Number.isFinite(n) || n < 0) errors.push(`${f.label} must be a number, zero or more. Leave it empty if you have no goal.`);
@@ -75,7 +82,13 @@ export function buildCompetitors(items: CompetitorItem[], limits: BrainLimits): 
       if (!/^https?:\/\/\S+\.\S+$/i.test(website)) errors.push(`${who}: the website must be a full link starting with http:// or https://.`);
       else if (website.length > limits.competitor.website) errors.push(`${who}: the website link is too long.`);
     }
-    return { ...(c.id ? { id: c.id } : {}), name: c.name.trim(), ...(website ? { website } : {}), positioning: c.positioning, note: c.note.trim() };
+    const fb = (c.facebookPage ?? "").trim(), fbId = (c.facebookPageId ?? "").trim();
+    if (fb && !/^https?:\/\/([a-z0-9-]+\.)?(facebook|fb)\.com\/\S+$/i.test(fb)) errors.push(`${who}: the Facebook page must be a facebook.com link.`);
+    if (fbId && !/^\d{5,25}$/.test(fbId)) errors.push(`${who}: the Facebook page id is 5 to 25 digits.`);
+    const notes = (c.priceNotes ?? []).filter((x) => x.date.trim() || x.text.trim());
+    if (notes.length > 30) errors.push(`${who}: keep up to 30 price notes.`);
+    for (const x of notes) { if (!isDate(x.date.trim())) errors.push(`${who}: each price note needs a date like 2026-12-01.`); errors.push(...tooLong(`${who} price note`, x.text.trim(), 400)); }
+    return { ...(c.id ? { id: c.id } : {}), name: c.name.trim(), ...(website ? { website } : {}), positioning: c.positioning, note: c.note.trim(), ...(fb ? { facebookPage: fb } : {}), ...(fbId ? { facebookPageId: fbId } : {}), ...(notes.length ? { priceNotes: notes.map((x) => ({ date: x.date.trim(), text: x.text.trim() })) } : {}) };
   });
   return errors.length ? fail(errors) : { value: { items: value } };
 }

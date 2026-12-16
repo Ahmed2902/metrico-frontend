@@ -6,15 +6,18 @@ import { Badge, BarList, Card, ChannelMark, CreativeThumb, Donut, DsPageHeader, 
 import { SetupChecklist } from "./SetupChecklist";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { LiveHomeCreatives } from "./LiveHomeCreatives";
+import { HowItAddsUp } from "./HowItAddsUp";
+import { BrainCoverageCard, GuardrailAlerts, HealthScoreCard, MonthPaceCard, NeedsAttentionCard } from "./LivePaceHealth";
 import { ProOnly } from "@/modules/billing/components/ProOnly";
 import { DecisionBlock } from "@/modules/advisor/DecisionBlock";
-import { atLeast, homeMoney } from "@/modules/demo-data/live-home";
+import { homeMoney } from "@/modules/demo-data/live-home";
 import { LiveSetupChecklist } from "./LiveSetupChecklist";
 import { useSession } from "@/modules/session/SessionProvider";
 import { useDataSource, useDemoScenario } from "@/modules/demo-data/scenario";
 import { SyncHealthView } from "@/modules/business-performance/components/SyncHealthPanel";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
-import type { AdsData, HomeData, Num, ProductsData } from "@/modules/demo-data/types";
+import type { AdsData, HomeData, Num, ProductsData, RegionsData, TrackingDetail } from "@/modules/demo-data/types";
+import { HomeOverview } from "./HomeOverview";
 import type { SyncHealth } from "@/modules/business-performance/business-performance.api";
 import { carryFilters } from "@/shared/filters/shared-filters";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
@@ -48,13 +51,19 @@ export function HomeScreen() {
   const ads = useAreaData<AdsData>("ads", (c, r) => c.ads({ from: new Date(Date.parse(`${r.to}T00:00:00Z`) - 6 * 86_400_000).toISOString().slice(0, 10), to: r.to }));
   const products = useAreaData<ProductsData>("products", (c, r) => c.products(r));
   const health = useAreaData<SyncHealth>("home", (c) => c.syncHealth());
+  // The tabbed card on the new Home reads the demo store's regions and funnel; real data shows a link to the screen that has them.
+  const regions = useAreaData<RegionsData>("orders", (c, r) => c.regions(r));
+  const tracking = useAreaData<TrackingDetail>("tracking", (c, r) => c.trackingDetail(r));
   const data = home.data;
   const before = filters.comparison ? prior.data?.kpis : undefined;
   const live = home.isLive;
   const bosta = data?.courierConnected ?? home.scenario === "bosta";
+  // The shared metric shape drives the new Home. Where the server does not send it yet, Home keeps today's numbers.
+  const useNew = !!data?.metrics;
   // Real data is in the store's currency and may be only partly known ("at least"); the demo store is in EGP.
   const fmt = data?.currency ? homeMoney(data.currency) : egp;
-  const fmtOf = (partial?: boolean) => (partial ? atLeast(fmt) : fmt);
+  // A figure that is only partly known reads Unknown, with no "At least" and no badge: we show the numbers we have, and nothing is invented.
+  const stateOf = (state: Num, partial?: boolean): Num => (partial ? { kind: "unknown" } : state);
 
   return (
     <div className="mx-page" data-testid="home-screen">
@@ -79,12 +88,15 @@ export function HomeScreen() {
               </ul>
             </Card>
           ) : null}
+          {useNew ? (
+            <HomeOverview data={data} fmt={fmt} courier={bosta} live={live} compare={!!filters.comparison} timeZone={timeZone} link={link} products={products.data} regions={regions.data} funnel={tracking.data?.funnel.total ?? null} />
+          ) : (
           <section aria-label="Key numbers">
             <div className="mx-grid mx-grid-kpis">
-              <KpiTile label="Sales" spark={data.daily.map((d) => d.revenue)} sparkColor="var(--mx-chart-1)" state={data.kpis.revenue} format={fmtOf(data.partial?.revenue)} href={link("/app/money")} delta={change(data.kpis.revenue, before?.revenue)} hint={bosta ? "Delivered orders only" : "All fulfilled orders, delivery assumed"} />
+              <KpiTile label="Sales" spark={data.daily.map((d) => d.revenue)} sparkColor="var(--mx-chart-1)" state={stateOf(data.kpis.revenue, data.partial?.revenue)} format={fmt} href={link("/app/money")} delta={change(data.kpis.revenue, before?.revenue)} hint={bosta ? "Delivered orders only" : "All fulfilled orders, delivery assumed"} />
               <KpiTile label="Orders" spark={data.daily.map((d) => d.orders)} sparkColor="var(--mx-chart-3)" state={data.kpis.orders} href={link("/app/orders")} delta={change(data.kpis.orders, before?.orders)} />
-              <KpiTile label="Ad spend" spark={data.daily.map((d) => d.adSpend)} sparkColor="var(--mx-chart-2)" state={data.kpis.adSpend} format={fmtOf(data.partial?.adSpend)} href={link("/app/ads")} delta={change(data.kpis.adSpend, before?.adSpend, true)} hint="Meta, TikTok and Google Ads" />
-              <KpiTile label="Profit (contribution after ads)" spark={data.daily.map((d) => d.profit)} sparkColor="var(--mx-chart-4)" state={data.kpis.contribution} format={fmtOf(data.partial?.contribution)} href={link("/app/money")} delta={change(data.kpis.contribution, before?.contribution)} hint="Before fixed monthly costs" />
+              <KpiTile label="Ad spend" spark={data.daily.map((d) => d.adSpend)} sparkColor="var(--mx-chart-2)" state={stateOf(data.kpis.adSpend, data.partial?.adSpend)} format={fmt} href={link("/app/ads")} delta={change(data.kpis.adSpend, before?.adSpend, true)} hint="Meta, TikTok and Google Ads" />
+              <KpiTile label="Profit (contribution after ads)" spark={data.daily.map((d) => d.profit)} sparkColor="var(--mx-chart-4)" state={stateOf(data.kpis.contribution, data.partial?.contribution)} format={fmt} href={link("/app/money")} delta={change(data.kpis.contribution, before?.contribution)} hint="Before fixed monthly costs" />
               <KpiTile label="Delivery rate" state={data.delivery.deliveryRate} format={pct} href={link("/app/orders")} />
               {bosta ? (
                 <>
@@ -96,8 +108,10 @@ export function HomeScreen() {
               )}
             </div>
           </section>
+          )}
 
           <div className="mx-home-main">
+            {useNew ? null : (
             <Card title="Performance">
               <PerformanceChart
                 title="Daily"
@@ -113,6 +127,8 @@ export function HomeScreen() {
               />
               <p className="mx-visually-hidden">{`Daily sales, ad spend and profit after ads from ${formatStoreDate(filters.from, timeZone)} to ${formatStoreDate(filters.to, timeZone)}. Total sales ${fmt(data.daily.reduce((s, d) => s + d.revenue, 0))}.`}</p>
             </Card>
+            )}
+          {live && store ? <GuardrailAlerts key={`guard-${store.id}`} storeId={store.id} /> : null}
           {live && data.recommendations ? (
             <Card title="Top recommendations" actions={<Link className="mx-card-link" href={link("/app/advisor")}>Open Advisor</Link>} padded={false}>
               <TopRecommendations rec={data.recommendations} currency={data.currency ?? ""} link={link} />
@@ -138,7 +154,7 @@ export function HomeScreen() {
           </div>
 
           <div className="mx-grid mx-grid-2">
-            {live ? null : <Card title="Top products" actions={<Link className="mx-card-link" href={link("/app/products")}>Open Products</Link>}>
+            {live || useNew ? null : <Card title="Top products" actions={<Link className="mx-card-link" href={link("/app/products")}>Open Products</Link>}>
               {products.data ? (
                 <BarList
                   ariaLabel="Top products by net revenue"
@@ -167,6 +183,10 @@ export function HomeScreen() {
             </Card>
           </div>
 
+          {live && store ? <div className="mx-grid mx-grid-2"><MonthPaceCard key={`pace-${store.id}`} storeId={store.id} /><HealthScoreCard key={`health-${store.id}`} storeId={store.id} /></div> : null}
+          {live && store ? <NeedsAttentionCard key={`attn-${store.id}`} storeId={store.id} /> : null}
+          {live && store ? <BrainCoverageCard key={`brain-${store.id}`} storeId={store.id} /> : null}
+          {live && store ? <HowItAddsUp key={`explain-${store.id}`} storeId={store.id} /> : null}
           {live && store ? <ProOnly what="Top creatives"><LiveHomeCreatives key={store.id} storeId={store.id} currency={store.currencyCode} link={link} /></ProOnly> : <Card title="Top creatives this week" actions={<Link className="mx-card-link" href={link("/app/ads?tab=creatives")}>Open Ads</Link>}>
             {ads.data ? (
               <ul className="mx-creative-grid">

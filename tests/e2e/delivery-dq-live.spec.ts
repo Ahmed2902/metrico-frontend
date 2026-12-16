@@ -22,10 +22,13 @@ const overview = (courier: boolean, over: Record<string, unknown> = {}) => ({
     : { deliveryRate: { state: "NEEDS_COURIER", message: "Connect a courier to see this" }, refusalRate: { state: "NEEDS_COURIER", message: "Connect a courier to see this" }, returnToOriginRate: { state: "NEEDS_COURIER", message: "Connect a courier to see this" }, averageDeliveryDays: { state: "NEEDS_COURIER", message: "Connect a courier to see this" }, outcomes: null },
   ...over,
 });
+const lostStuck = { courierConnected: false, note: "Connect a courier to see lost and stuck parcels.", items: [], total: 0 };
+const rightNow = { courierConnected: false, checkedAt: "2026-12-06T09:00:00.000Z", basis: "SHOPIFY_FULFILMENT", note: "Connect a courier to see where your parcels are.", shopify: { unfulfilled: 0, partiallyFulfilled: 0 } };
+const returnsNone = { courierConnected: false, note: "Connect a courier to see why parcels come back." };
 const health = { checkedAt: "2026-12-06T09:00:00.000Z", courierConnected: false, thresholds: {}, items: [], note: "No courier is connected." };
 
 async function openDelivery(page: Page, answer: () => { status?: number; json: unknown }) {
-  await setupApproved(page, { [`GET ${scope}/delivery/overview`]: answer, [`GET ${scope}/shipments/health`]: { json: health }, [`GET ${scope}/integrations/bosta/status`]: { json: { connected: false, status: "NOT_CONNECTED", verification: "UNVERIFIED", verifiedAt: null, connectedAt: null, lastSyncedAt: null, webhook: null } } });
+  await setupApproved(page, { [`GET ${scope}/delivery/overview`]: answer, [`GET ${scope}/shipments/health`]: { json: health }, [`GET ${scope}/shipments/lost-stuck`]: { json: lostStuck }, [`GET ${scope}/shipments/right-now`]: { json: rightNow }, [`GET ${scope}/shipments/returns`]: { json: returnsNone }, [`GET ${scope}/integrations/bosta/status`]: { json: { connected: false, status: "NOT_CONNECTED", verification: "UNVERIFIED", verifiedAt: null, connectedAt: null, lastSyncedAt: null, webhook: null } } });
   await page.goto("/app/orders");
   await goLive(page);
   await page.goto("/app/orders?tab=delivery");
@@ -112,7 +115,7 @@ const costless = { range: { from: "2026-11-06", to: "2026-12-05", timezone: "UTC
 
 test("a failed delivery load shows the server's message with a retry", async ({ page }) => {
   let fail = true;
-  await setupApproved(page, { [`GET ${scope}/delivery/overview`]: () => (fail ? { status: 500, json: { message: "Could not read delivery", code: "INTERNAL" } } : { json: overview(false) }), [`GET ${scope}/shipments/health`]: { json: health }, [`GET ${scope}/shipments/unmatched`]: { json: { items: [], nextCursor: null, total: 0 } }, [`GET ${scope}/business-performance/cost-per-order`]: { json: costless } });
+  await setupApproved(page, { [`GET ${scope}/delivery/overview`]: () => (fail ? { status: 500, json: { message: "Could not read delivery", code: "INTERNAL" } } : { json: overview(false) }), [`GET ${scope}/shipments/health`]: { json: health }, [`GET ${scope}/shipments/lost-stuck`]: { json: lostStuck }, [`GET ${scope}/shipments/right-now`]: { json: rightNow }, [`GET ${scope}/shipments/returns`]: { json: returnsNone }, [`GET ${scope}/shipments/unmatched`]: { json: { items: [], nextCursor: null, total: 0 } }, [`GET ${scope}/business-performance/cost-per-order`]: { json: costless } });
   await page.goto("/app/orders");
   await goLive(page);
   await page.goto("/app/orders?tab=delivery");

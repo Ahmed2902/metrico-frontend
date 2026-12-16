@@ -87,3 +87,76 @@ test("Money labels fees reported by the gateways as their own source, beside Act
   await expect(row).toContainText("Reported by Paymob and Kashier");
   await expect(row).not.toContainText("payment gateways");
 });
+
+/* AHM-322 on real data: the Money cost cards are the server's own metrics. The parts add up to totalCosts, returned-parcel fees stay apart, an Unknown total stays Unknown. */
+const m = (value: number | null, over: Record<string, unknown> = {}) => ({ value, knownValue: null, state: value === null ? "UNKNOWN" : "MEASURED", previous: value === null ? null : Math.round(value * 0.9), change: value === null ? null : { absolute: Math.round(value * 0.1), percent: 11.1 }, goodWhen: "down", series: null, share: value === null ? null : Math.round((value / 9200) * 1000) / 10, sources: [], coverage: null, ...over });
+const costMetrics = (unknownTotal = false) => ({
+  totalCosts: m(unknownTotal ? null : 6300), totalCostsShareOfSales: m(unknownTotal ? null : 68), cogs: m(3100), adSpend: m(1200), shippingCost: m(700), paymentFees: m(400), otherCosts: m(0), fixedCosts: m(900), oneOffExpenses: m(0), returnLoss: m(1700),
+  costPerOrder: m(unknownTotal ? null : 200), cogsPerOrder: m(77), adSpendPerOrder: m(30), shippingPerOrder: m(17), otherCostsPerOrder: m(22),
+});
+
+for (const unknownTotal of [false, true]) {
+  test(`Money cost cards on real data: ${unknownTotal ? "an Unknown total stays Unknown" : "parts add up, return losses apart"}`, async ({ page }) => {
+    await setupApproved(page, { [`GET ${scope}/business-performance/money`]: (request) => ({ json: { ...body(new URL(request.url()).searchParams.get("groupBy") ?? "day"), metrics: costMetrics(unknownTotal) } }) });
+    await page.goto("/app/money");
+    await goLive(page);
+    const row = page.getByTestId("costs-row");
+    await expect(row).toBeVisible();
+    await expect(row.getByTestId("costs-parts").locator("li")).toHaveCount(7);
+    await expect(row.getByTestId("costs-parts")).toContainText("of sales");
+    await expect(row.getByTestId("costs-return-fees")).toContainText("USD 1,700");
+    if (unknownTotal) {
+      await expect(row.getByTestId("costs-total")).toContainText("Unknown");
+      await expect(row.getByTestId("costs-per-order-total")).toContainText("Unknown");
+      await expect(row.getByTestId("costs-total")).not.toContainText("6,300");
+    } else {
+      const parts = await row.getByTestId("costs-parts").locator("li").evaluateAll((els) => els.map((el) => Number(el.getAttribute("data-value"))));
+      expect(parts.reduce((a, b) => a + b, 0)).toBe(6300);
+      await expect(row.getByTestId("costs-total")).toContainText("6,300");
+      await expect(row.getByTestId("costs-share")).toContainText("68% of sales");
+    }
+    await expect(row.getByText(/^(Courier-confirmed|Assumed|Estimated)$/)).toHaveCount(0);
+  });
+}
+
+/* AHM-296 What if on real data: typed figures go to the server, which works the scenario out. */
+const wi = (over: Record<string, unknown> = {}) => ({
+  currency: "USD", courierConnected: false,
+  inputs: ["price", "productCost", "shippingCost", "paymentFees", "otherCosts", "shippingCharged", "deliveryRate"].map((key) => ({ key, today: key === "deliveryRate" ? null : key === "price" ? 200 : 50, scenario: key === "deliveryRate" ? null : key === "price" ? 200 : 50, changed: false, state: key === "deliveryRate" ? "UNKNOWN" : "KNOWN" })),
+  today: { price: 200, profitPerOrder: 40, contributionMargin: 0.2, breakEvenRoas: 5, breakEvenCpa: 40, neverBreaksEven: false, roasHeadroom: -2, unknownInputs: ["deliveryRate"] },
+  scenario: { price: 200, profitPerOrder: 40, contributionMargin: 0.2, breakEvenRoas: 5, breakEvenCpa: 40, neverBreaksEven: false, roasHeadroom: -2, unknownInputs: ["deliveryRate"] }, currentRoas: 3, ...over,
+});
+test("what if: typed figures are sent, the server's scenario is shown against today, Unknown asks to be typed, and scenarios save locally up to 5", async ({ page }) => {
+  const asked: string[] = [];
+  await setupApproved(page, {
+    [`GET ${scope}/business-performance/money`]: (request) => ({ json: { ...body(new URL(request.url()).searchParams.get("groupBy") ?? "day"), metrics: costMetrics() } }),
+    [`GET ${scope}/business-performance/what-if`]: (request) => {
+      const u = new URL(request.url()); asked.push(u.search);
+      const price = Number(u.searchParams.get("price") ?? 200);
+      const dr = u.searchParams.get("deliveryRate");
+      const scenario = { price, profitPerOrder: price - 160, contributionMargin: (price - 160) / price, breakEvenRoas: price / (price - 160), breakEvenCpa: price - 160, neverBreaksEven: price <= 160, roasHeadroom: 1, unknownInputs: dr ? [] : ["deliveryRate"] };
+      return { json: wi({ scenario, inputs: wi().inputs.map((i) => (i.key === "deliveryRate" && dr ? { ...i, scenario: Number(dr) / 100, changed: true, state: "ASSUMED" } : i)) }) };
+    },
+  });
+  await page.goto("/app/money");
+  await goLive(page);
+  await page.getByRole("button", { name: /What if/ }).click();
+  const panel = page.getByTestId("what-if-live");
+  await expect(panel.getByTestId("unknown-deliveryRate")).toContainText("Unknown today: type it to include it.");
+  await expect(panel.getByTestId("unknown-inputs")).toContainText("deliveryRate");
+  await panel.getByLabel("Price per order").fill("260");
+  await expect(panel.getByTestId("scenario-profitPerOrder")).toHaveText("USD 100");
+  expect(asked.some((q) => q.includes("price=260"))).toBe(true);
+  await panel.getByLabel("Delivery rate (%)").fill("70");
+  await expect(panel.getByTestId("assumed-deliveryRate")).toContainText("no courier is connected");
+  await expect(panel.getByTestId("unknown-inputs")).toHaveCount(0);
+  await panel.getByLabel("Price per order").fill("150");
+  await expect(panel.getByTestId("never-breaks-even")).toBeVisible();
+  await panel.getByRole("button", { name: "Save this scenario" }).click();
+  await expect(panel.getByTestId("saved-scenarios").locator("tbody tr")).toHaveCount(1);
+  for (let i = 0; i < 4; i++) await panel.getByRole("button", { name: "Save this scenario" }).click();
+  await expect(panel.getByTestId("saved-scenarios").locator("tbody tr")).toHaveCount(5);
+  await expect(panel.getByRole("button", { name: "Save this scenario" })).toBeDisabled();
+  await panel.getByRole("button", { name: "Remove" }).first().click();
+  await expect(panel.getByTestId("saved-scenarios").locator("tbody tr")).toHaveCount(4);
+});

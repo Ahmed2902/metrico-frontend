@@ -15,6 +15,7 @@ import {
   failureText, itemAmountText, money, monthOf, parseAmount, startOfDay, type ItemDraft,
 } from "../costs-live.model";
 import { EffectiveNote, Field, FormErrors } from "./form-kit";
+import { VariantCostsCard } from "./VariantCostsCard";
 
 /* The store's real costs, read and changed through the cost endpoints. Every change is dated and applies from that date: reports for earlier dates
    keep the values they were saved with. A cost nobody entered is Unknown and is never shown or sent as 0. Only owners and admins can change anything. */
@@ -405,6 +406,7 @@ export function LiveCostsTab({ storeId, role, currency, timeZone }: { storeId: s
     <div className="mx-stack" data-testid="costs-live">
       <p className="mx-note" style={{ margin: 0 }}>Real costs for your store. Every change applies from the date you choose; reports for earlier dates keep the values they were saved with.{canEdit ? "" : " Only owners and admins can change costs."}</p>
       {message ? <p className="mx-note" role="status" data-testid="costs-message">{message}</p> : null}
+      <VariantCostsCard key={`v-${storeId}`} storeId={storeId} currency={currency} canEdit={canEdit} say={setMessage} />
       <OverridesCard key={`o-${storeId}`} ctx={ctx} />
       <ItemsCard key={`i-${storeId}`} ctx={ctx} />
       <FeesCard key={`f-${storeId}`} ctx={ctx} />

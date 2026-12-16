@@ -25,6 +25,10 @@ function load(p) {
     if (id === './reports') return load('src/modules/demo-data/reports.ts');
     if (id === './setup') return load('src/modules/demo-data/setup.ts');
     if (id === './mcp-sample') return load('src/modules/demo-data/mcp-sample.ts');
+    if (id === './home-metrics') return load('src/modules/demo-data/home-metrics.ts');
+    if (id === '@/modules/analytics/analytics.api') return { getOverviewAnalytics: async () => { throw new Error('no network in unit tests'); } };
+    if (id === '@/modules/tracking/storefront.api') return { getAttribution: async () => { throw new Error('no network in unit tests'); } };
+    if (id === '@/modules/home/home-metrics') return load('src/modules/home/home-metrics.ts');
     if (id === './live-money') return load('src/modules/demo-data/live-money.ts');
     if (id === '@/modules/business-performance/cost-per-order.api') return { getCostPerOrder: async () => { throw new Error('no network in unit tests'); } };
     if (id === '@/modules/business-performance/money-statement.api') return { getMoneyStatement: async () => { throw new Error('no network in unit tests'); } };
@@ -533,4 +537,312 @@ test('demo: the assistant sample answers from the read-only money summary tool w
     assert.doesNotMatch(text, /\bNaN\b|undefined/);
     if (scenario === 'bosta') assert.match(text, /as reported by Paymob/); assert.doesNotMatch(text, /Unverified/);
   }
+});
+
+/* ---- The new Home: numbers in the shared metric shape (backend AHM-315), in both courier modes ---- */
+const { heroBreakdown, homeMetricsFromApi, unavailableMetric, grossToNetRows, hasNetProfitBreakdown } = load('src/modules/home/home-metrics.ts');
+
+test('Home metrics: both modes send the shared shape, with a previous period and a daily series aligned by day', async () => {
+  for (const scenario of scenarios) {
+    const { data } = await createDemoClient(scenario, TODAY).home(range);
+    const m = data.metrics;
+    assert.ok(m, 'Home has metrics');
+    for (const key of ['netRevenue', 'adSpend', 'contributionAfterAds', 'netProfit', 'orders', 'aov', 'blendedRoas', 'profitPerOrder', 'cogs', 'shippingCost', 'paymentFees', 'grossSales', 'refunds']) {
+      const metric = m[key];
+      assert.ok(metric, `${scenario}: ${key}`);
+      assert.ok(['MEASURED', 'ESTIMATED', 'ASSUMED', 'COURIER_CONFIRMED', 'UNKNOWN'].includes(metric.state));
+      assert.equal(metric.series.current.length, 30);
+      assert.equal(metric.series.previous.length, 30, 'the previous period is lined up by day');
+      assert.equal(metric.series.current[0].date, range.from);
+      assert.ok(metric.previous !== null, 'a previous period with orders has a value');
+      assert.ok(metric.change && typeof metric.change.absolute === 'number');
+      assert.equal(Math.round((metric.value - metric.previous) * 1e6) / 1e6, metric.change.absolute, 'the change is the API\'s own');
+    }
+    // The cost metrics colour the other way round.
+    for (const key of ['cogs', 'adSpend', 'shippingCost', 'paymentFees', 'refunds']) assert.equal(m[key].goodWhen, 'down', key);
+    for (const key of ['netRevenue', 'contributionAfterAds', 'netProfit', 'orders', 'blendedRoas']) assert.equal(m[key].goodWhen, 'up', key);
+  }
+});
+
+test('Home metrics: the hero breakdown rows add up to the hero number, and match the Money statement', async () => {
+  for (const scenario of scenarios) {
+    const c = createDemoClient(scenario, TODAY);
+    const { data } = await c.home(range);
+    const rows = heroBreakdown('profit', data.metrics);
+    const keys = ['netRevenue', 'cogs', 'adSpend', 'shippingCost', 'paymentFees', ...(scenario === 'bosta' ? ['returnLoss'] : []), 'contributionAfterAds'];
+    assert.deepEqual(rows.map((r) => r.key), keys);
+    assert.deepEqual(rows.map((r) => r.sign), keys.map((k, i) => (i === 0 ? '+' : i === keys.length - 1 ? '=' : '−')));
+    const parts = rows.slice(0, -1).reduce((sum, r) => sum + (r.sign === '+' ? 1 : -1) * r.metric.value, 0);
+    const total = rows.at(-1).metric.value;
+    assert.ok(Math.abs(parts - total) < 0.5, `${scenario}: ${parts} vs ${total}`);
+    // The same period's previous values add up too, so each row's change is honest.
+    const prevParts = rows.slice(0, -1).reduce((sum, r) => sum + (r.sign === '+' ? 1 : -1) * r.metric.previous, 0);
+    assert.ok(Math.abs(prevParts - rows.at(-1).metric.previous) < 0.5, `${scenario}: previous`);
+    // Home agrees with the rest of the demo: net revenue is the Money screen's.
+    const money = await c.money(range);
+    assert.equal(Math.round(data.metrics.netRevenue.value), Math.round(money.data.revenue.value));
+  }
+});
+
+test('Home metrics: the net profit rows add up to net profit, this period and the previous, with the new Money keys', async () => {
+  for (const scenario of scenarios) {
+    const c = createDemoClient(scenario, TODAY);
+    const { data } = await c.home(range);
+    assert.ok(hasNetProfitBreakdown(data.metrics), 'the demo sends the new keys');
+    const rows = heroBreakdown('netProfit', data.metrics);
+    assert.equal(rows[0].key, 'netRevenue');
+    assert.equal(rows.at(-1).key, 'netProfit');
+    for (const key of ['fixedCosts', 'oneOffExpenses', 'cogs', 'shippingCost', 'paymentFees', 'adSpend']) assert.ok(rows.some((r) => r.key === key), `${scenario}: ${key}`);
+    assert.equal(rows.some((r) => r.key === 'returnLoss'), scenario === 'bosta', 'return losses are the courier fees on refused parcels');
+    const sum = (field) => rows.slice(0, -1).reduce((t, r) => t + (r.sign === '+' ? 1 : -1) * r.metric[field], 0);
+    assert.ok(Math.abs(sum('value') - rows.at(-1).metric.value) < 0.5, `${scenario}: ${sum('value')} vs ${rows.at(-1).metric.value}`);
+    assert.ok(Math.abs(sum('previous') - rows.at(-1).metric.previous) < 0.5, `${scenario}: previous`);
+    // The net profit is the Money screen's.
+    const money = await c.money(range);
+    assert.equal(Math.round(data.metrics.netProfit.value), Math.round(money.data.netProfit.value));
+    // Gross sales, discounts, refunds and net sales line up.
+    const g = grossToNetRows(data.metrics);
+    assert.deepEqual(g.map((r) => r.key), ['grossSales', 'discounts', 'refunds', 'netRevenue']);
+    assert.ok(Math.abs(g[0].metric.value - g[1].metric.value - g[2].metric.value - g[3].metric.value) < 0.5);
+  }
+  // An older server (first nine Money keys only) leads with profit after ads.
+  const old = (await createDemoClient('bosta', TODAY).home(range)).data.metrics;
+  for (const k of ['fixedCosts', 'oneOffExpenses', 'returnLoss', 'discounts']) delete old[k];
+  assert.equal(hasNetProfitBreakdown(old), false);
+  assert.deepEqual(grossToNetRows(old).map((r) => r.sign), ['', '', '']);
+});
+
+test('Home metrics: courier numbers exist only with a courier, and ROAS on delivered orders is Unknown without one', async () => {
+  const none = (await createDemoClient('no-courier', TODAY).home(range)).data.metrics;
+  const bosta = (await createDemoClient('bosta', TODAY).home(range)).data.metrics;
+  for (const key of ['codCollected', 'deliveredShare', 'courierFees']) {
+    assert.equal(key in none, false, `no courier: ${key} is absent`);
+    assert.ok(bosta[key] && bosta[key].value !== null, `courier: ${key}`);
+    assert.equal(bosta[key].state, 'COURIER_CONFIRMED');
+    assert.equal(bosta[key].series, null, 'courier numbers have no daily series');
+  }
+  assert.equal(bosta.courierFees.goodWhen, 'down');
+  assert.ok(bosta.deliveredShare.value > 0 && bosta.deliveredShare.value <= 100);
+  assert.equal(none.roasOnDelivered.value, null);
+  assert.equal(none.roasOnDelivered.state, 'UNKNOWN');
+  assert.ok(bosta.roasOnDelivered.value > 0);
+  assert.equal(bosta.roasOnDelivered.state, 'COURIER_CONFIRMED');
+});
+
+test('Home metrics: a previous period with no data is null with no change, never 0', async () => {
+  // The world starts 150 days back: a range at its very start has nothing before it.
+  const first = { from: '2026-07-08', to: '2026-07-14' };
+  const { data } = await createDemoClient('no-courier', TODAY).home(first);
+  const m = data.metrics;
+  for (const key of ['netRevenue', 'orders', 'adSpend', 'cogs']) {
+    assert.equal(m[key].previous, null, key);
+    assert.equal(m[key].change, null, key);
+  }
+  assert.ok(m.netRevenue.value > 0, 'the current period still has its number');
+});
+
+test('Home metrics: sales by channel come from first-party sources with a share, and Not attributed is kept apart', async () => {
+  const { data } = await createDemoClient('no-courier', TODAY).home(range);
+  assert.ok(data.channels.items.length >= 3);
+  assert.equal(data.channels.notAttributed, 0);
+  const orders = data.channels.items.reduce((s, c) => s + c.orders, 0);
+  assert.equal(orders, data.metrics.orders.value, 'the channel orders add up to the orders');
+  for (const c of data.channels.items) assert.ok(c.share > 0 && c.share <= 100);
+});
+
+test('Home metrics from the API: Money metrics first, the overview fills the rest, and a server with neither gives nothing so Home keeps today\'s numbers', () => {
+  const metric = (value) => ({ ...unavailableMetric(), value, state: 'MEASURED' });
+  const merged = homeMetricsFromApi({ adSpend: metric(10), netRevenue: metric(100) }, { revenue: metric(99), orders: metric(7), aov: metric(14), blendedRoas: metric(4) });
+  assert.equal(merged.netRevenue.value, 100, 'Money wins');
+  assert.equal(merged.orders.value, 7);
+  assert.equal(merged.blendedRoas.value, 4);
+  assert.equal(homeMetricsFromApi(undefined, undefined), undefined);
+  // The overview alone still gives net sales, under the name Home uses.
+  assert.equal(homeMetricsFromApi(undefined, { revenue: metric(99) }).netRevenue.value, 99);
+  // An unavailable metric is Unknown with no change, never 0.
+  const u = unavailableMetric();
+  assert.equal(u.value, null);
+  assert.equal(u.state, 'UNKNOWN');
+  assert.equal(u.change, null);
+});
+
+test('Delivery board: both modes send the shared metric shape; courier-only parts are null without a courier', async () => {
+  const none = (await createDemoClient('no-courier', TODAY).delivery(range)).data.board;
+  const bosta = (await createDemoClient('bosta', TODAY).delivery(range)).data.board;
+  assert.equal(none.courierConnected, false);
+  assert.equal(none.avgDays, null);
+  assert.equal(none.shipping.fees, null);
+  assert.equal(none.shipping.covered, null);
+  for (const key of ['rightNow', 'cash', 'returns', 'areas']) assert.equal(none[key], null, `no courier: ${key}`);
+  assert.ok(none.outcomes.length >= 4 && none.pay.length >= 1, 'Shopify fulfilment and how customers pay still show');
+  assert.equal(bosta.courierConnected, true);
+  assert.ok(bosta.avgDays.value > 0);
+  assert.ok(bosta.shipping.fees.value > 0 && bosta.shipping.covered.value >= 0);
+  for (const m of [bosta.delivered, bosta.avgDays, bosta.shipping.paid, bosta.shipping.fees, bosta.cash.paidOut, bosta.returns.returned]) {
+    assert.ok(['MEASURED', 'ESTIMATED', 'ASSUMED', 'COURIER_CONFIRMED', 'UNKNOWN'].includes(m.state));
+    assert.ok('goodWhen' in m && 'sources' in m);
+  }
+  assert.equal(bosta.shipping.fees.goodWhen, 'down');
+  assert.equal(bosta.avgDays.goodWhen, 'down');
+  // The change is the metric's own: value minus previous.
+  const d = bosta.delivered;
+  if (d.previous !== null) assert.equal(d.change.absolute, Math.round((d.value - d.previous) * 1e6) / 1e6);
+  // Waiting on the merchant comes first.
+  const waits = bosta.rightNow.map((t) => t.waitsOnYou);
+  assert.deepEqual(waits, [...waits].sort((a, b) => Number(b) - Number(a)));
+  // Pay shares add up to 100.
+  assert.ok(Math.abs(bosta.pay.reduce((s, p) => s + p.share, 0) - 100) < 0.2);
+  // Areas and products are ranked worst first and have no personal data.
+  const rates = bosta.areas.map((a) => a.rate.value);
+  assert.deepEqual(rates, [...rates].sort((a, b) => b - a));
+  assert.equal(/@|\+\d{6,}/.test(JSON.stringify(bosta)), false);
+});
+
+test('Money costs: the parts add up to total costs (this period and the previous), and cost metrics colour an increase as bad', async () => {
+  for (const scenario of scenarios) {
+    const c = createDemoClient(scenario, TODAY);
+    const { data } = await c.money(range);
+    const b = data.costBoard;
+    assert.ok(b, `${scenario}: cost board`);
+    const parts = [...b.parts.map((p) => p.metric), ...(b.returnFees ? [b.returnFees] : [])];
+    for (const field of ['value', 'previous']) {
+      const sum = parts.reduce((t, m) => t + m[field], 0);
+      assert.ok(Math.abs(sum - b.total[field]) < 0.5, `${scenario} ${field}: ${sum} vs ${b.total[field]}`);
+    }
+    // The total is the Money statement's own total costs.
+    assert.equal(Math.round(b.total.value), Math.round(data.totalCosts));
+    // Each part's share is its share of net sales, as the server sends it.
+    for (const p of b.parts) assert.ok(p.share === null || Math.abs(p.share - (p.metric.value / data.revenue.value) * 100) < 0.2, `${scenario}: ${p.key} share`);
+    for (const m of [b.total, b.shareOfSales, b.perOrder.total, ...parts, ...b.perOrder.parts.map((p) => p.metric)]) assert.equal(m.goodWhen, 'down');
+    assert.equal(b.returnFees === null, scenario !== 'bosta', 'returned-parcel fees only with a courier');
+    // Per order parts add up to per order total.
+    const per = b.perOrder.parts.reduce((t, p) => t + p.metric.value, 0);
+    assert.ok(Math.abs(per - b.perOrder.total.value) < 0.1, `${scenario}: per order ${per} vs ${b.perOrder.total.value}`);
+  }
+  const detail = (await createDemoClient('bosta', TODAY).settingsDetail()).data;
+  assert.ok(detail.costCoverage.known < detail.costCoverage.total, 'the demo has a product without a cost');
+});
+
+test('Ads board: one view per platform tab, a field a platform does not report is Unknown (never 0), platform numbers stay apart from Shopify', async () => {
+  for (const scenario of scenarios) {
+    const { data } = await createDemoClient(scenario, TODAY).ads(range);
+    const b = data.board;
+    assert.deepEqual(Object.keys(b).sort(), ['all', 'google', 'meta', 'tiktok']);
+    for (const key of Object.keys(b)) {
+      const v = b[key];
+      assert.ok(v.roas.value > 0 && v.roas.series.current.length === 30 && v.roas.series.previous.length === 30, `${scenario}/${key}: roas`);
+      assert.equal(v.drivers, null, 'the driver split is not sent yet');
+      assert.equal(v.tiles.costPerSale.goodWhen, 'down');
+      assert.equal(v.tiles.cpm.goodWhen, 'down');
+      assert.equal(v.tiles.clickRate.goodWhen, 'up');
+    }
+    // TikTok reports no order value and Google Ads no frequency: Unknown, never 0.
+    assert.equal(b.tiktok.tiles.orderValue.value, null);
+    assert.equal(b.tiktok.tiles.orderValue.state, 'UNKNOWN');
+    assert.equal(b.google.drill.frequency.value, null);
+    assert.ok(b.meta.tiles.orderValue.value > 0 && b.meta.drill.frequency.value > 0);
+    // The steps between click and purchase are not reported by the platforms.
+    const steps = b.meta.drill.steps;
+    assert.deepEqual(steps.map((s) => s.value.value === null), [false, true, true, false]);
+    // ROAS on delivered orders is Shopify-based: only All platforms, only with a courier.
+    assert.equal(b.meta.roasDelivered, null);
+    assert.equal(b.all.roasDelivered !== null, scenario === 'bosta');
+    // The All table lists every platform; a platform tab lists itself.
+    assert.equal(b.all.platforms.length, 3);
+    assert.deepEqual(b.tiktok.platforms.map((p) => p.channel), ['tiktok']);
+    // The All spend is the sum of the platforms.
+    const sum = b.all.platforms.reduce((t, p) => t + p.spend.value, 0);
+    assert.ok(Math.abs(sum - data.totals.spend) < 1);
+  }
+});
+
+test('Products board: chip counts match the rows, summary cards carry the shared shape, and discounts add up', async () => {
+  for (const scenario of scenarios) {
+    const { data } = await createDemoClient(scenario, TODAY).products(range);
+    const b = data.board;
+    assert.ok(b, `${scenario}: board`);
+    // Chip counts match the rows tagged with each chip.
+    for (const chip of b.chips) {
+      const n = data.items.filter((p) => b.tags[p.id].includes(chip.id)).length;
+      assert.equal(chip.count, n, `${scenario}: chip ${chip.id}`);
+    }
+    assert.equal(b.chips.find((c) => c.id === 'all').count, data.items.length);
+    assert.deepEqual(b.chips.map((c) => c.id), ['all', 'selling', 'stalled', 'low', 'high-return']);
+    assert.ok(b.top.length <= 5 && b.advertisedStock.length <= 5 && b.adSales.byProduct.length <= 5);
+    const tops = b.top.map((t) => t.metric.value);
+    assert.deepEqual(tops, [...tops].sort((a, c) => c - a), 'top products are ranked');
+    // Net sales from products is the sum of the products' net revenue, and the cost coverage counts products with a cost.
+    const sum = data.items.reduce((t, p) => t + (p.netRevenue.value ?? 0), 0);
+    assert.ok(Math.abs(b.netSales.value - sum) < 1);
+    assert.equal(b.coverage.known, data.items.filter((p) => p.cogs.kind !== 'unknown').length);
+    assert.ok(b.coverage.known < b.coverage.total, 'the demo has a product without a cost');
+    // Sales with no campaign tag are not tracked yet: Unknown, never 0.
+    assert.equal(b.adSales.noTag.value, null);
+    assert.equal(b.discounts.buyers, null);
+    assert.equal(b.discounts.given.goodWhen, 'down');
+    assert.ok(b.discounts.marginWith.value !== null && b.discounts.marginWithout.value !== null);
+  }
+});
+
+test('Customers board: aggregates only, the ratio is profit per customer over cost per new customer, and a period with no customers is null', async () => {
+  for (const scenario of scenarios) {
+    const c = createDemoClient(scenario, TODAY);
+    const { data } = await c.customers(range);
+    const b = data.board;
+    assert.ok(b, `${scenario}: board`);
+    const { profitPerCustomer, costPerNewCustomer, ratio } = b.value;
+    assert.ok(profitPerCustomer.value !== null && costPerNewCustomer.value > 0);
+    assert.ok(Math.abs(ratio.value - profitPerCustomer.value / costPerNewCustomer.value) < 0.05, `${scenario}: ratio`);
+    assert.equal(costPerNewCustomer.goodWhen, 'down');
+    // The same profit and ad spend as the Money screen.
+    const money = (await c.money(range)).data;
+    const customers = b.sales.repeat.reduce((t, r) => t + r.customers, 0);
+    assert.ok(Math.abs(profitPerCustomer.value - Math.round(money.netProfit.value / customers * 100) / 100) < 0.05, `${scenario}: profit per customer`);
+    // Once and 2+ add up to the customers and the shares to 100.
+    assert.ok(Math.abs(b.sales.repeat.reduce((t, r) => t + r.share, 0) - 100) < 0.2);
+    assert.ok(b.value.coverage.known < b.value.coverage.total, 'the demo has a product without a cost, so the card says it is rough');
+    // New against returning: a daily series lined up with the previous period.
+    for (const m of [b.newVsReturning.newSales, b.newVsReturning.returningSales]) assert.equal(m.series.current.length, 30);
+    // Cohorts: size and the share who bought again, never 0 for an unknown cohort.
+    assert.ok(b.cohorts.length > 0 && b.cohorts.every((x) => x.size > 0 && x.boughtAgain.value >= 0 && x.boughtAgain.value <= 100));
+    // No personal data anywhere in the board.
+    assert.equal(/@|\+\d{6,}|https?:\/\/wa\.me|name|email|phone/i.test(JSON.stringify(b)), false);
+  }
+  // No customers in the previous period: the change is null, not 0.
+  const early = (await createDemoClient('no-courier', TODAY).customers({ from: '2026-01-01', to: '2026-01-10' })).data.board;
+  assert.ok(early);
+});
+
+test('Funnel board: step percentages use the funnel read\'s denominators, channel groups hold their sources, and without a courier there is no after-the-order block', async () => {
+  for (const scenario of scenarios) {
+    const { data } = await createDemoClient(scenario, TODAY).trackingDetail(range);
+    const b = data.board;
+    const t = data.funnel.total;
+    assert.ok(b, `${scenario}: board`);
+    const step = (k) => b.steps.find((s) => s.key === k);
+    // Denominators: cart over visits, checkout over carts, orders over checkouts.
+    const near = (a, c) => assert.ok(Math.abs(a - c) < 0.06, `${scenario}: ${a} vs ${c}`);
+    near(step('cart').rate.value, Math.round((t.addToCart / t.sessions) * 1000) / 10);
+    near(step('checkout').rate.value, Math.round((t.checkout / t.addToCart) * 1000) / 10);
+    near(step('ordered').rate.value, Math.round((t.purchases / t.checkout) * 1000) / 10);
+    near(b.visitToOrder.value, Math.round((t.purchases / t.sessions) * 1000) / 10);
+    assert.equal(step('visits').rate, null);
+    assert.deepEqual(b.steps.map((s) => s.key), ['visits', 'cart', 'checkout', 'ordered']);
+    // Unfinished checkouts are the checkouts that did not become orders, valued as an estimate.
+    assert.equal(b.unfinished.count.value, t.checkout - t.purchases);
+    assert.equal(b.unfinished.value.state, 'ESTIMATED');
+    assert.equal(b.unfinished.count.goodWhen, 'down');
+    // Lost orders are ranked biggest first.
+    const lost = b.lost.map((l) => l.lost.value);
+    assert.deepEqual(lost, [...lost].sort((a, c) => c - a));
+    // Channel groups hold their sources; the group's visits are the sum of its sources'.
+    for (const g of b.channels) assert.ok(Math.abs(g.sessions - g.sources.reduce((s, x) => s + x.sessions, 0)) < 1);
+    assert.equal(b.channels.flatMap((g) => g.sources).length, data.funnel.bySource.length);
+    assert.ok(b.channels.some((g) => g.sources.some((x) => x.tooFew)), `${scenario}: a small source is marked ${JSON.stringify(b.channels.map((g) => g.sources.map((x) => [x.label, x.sessions])))}`);
+    assert.equal(b.cancelled, null);
+    assert.equal(b.campaigns, null);
+    assert.equal(b.afterOrder === null, scenario !== 'bosta');
+  }
+  const bosta = (await createDemoClient('bosta', TODAY).trackingDetail(range)).data.board.afterOrder;
+  assert.ok(bosta.outcomes.length === 3 && Math.abs(bosta.outcomes.reduce((s, o) => s + o.share, 0) - 100) < 0.3);
 });

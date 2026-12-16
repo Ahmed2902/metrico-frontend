@@ -82,6 +82,17 @@ test('seasons need a real date range; competitors need an http(s) link', () => {
   assert.equal(c.value.items[0].website, 'https://rival.example');
 });
 
+test('competitor Facebook page, page id and price notes are checked and kept', () => {
+  const base = { name: 'Rival', website: '', positioning: 'LOWER', note: '' };
+  const ok = form.buildCompetitors([{ ...base, facebookPage: 'https://facebook.com/rival', facebookPageId: '12345', priceNotes: [{ date: '2026-12-01', text: 'Cut to 900' }] }], L);
+  assert.equal(ok.errors, undefined);
+  assert.equal(ok.value.items[0].facebookPageId, '12345');
+  assert.deepEqual(ok.value.items[0].priceNotes, [{ date: '2026-12-01', text: 'Cut to 900' }]);
+  assert.ok(form.buildCompetitors([{ ...base, facebookPage: 'https://example.com/x' }], L).errors?.length);
+  assert.ok(form.buildCompetitors([{ ...base, facebookPageId: '12' }], L).errors?.length);
+  assert.ok(form.buildCompetitors([{ ...base, priceNotes: [{ date: 'soon', text: 'x' }] }], L).errors?.length);
+});
+
 test('ad policy splits lines and words, and removes repeated banned words', () => {
   const a = form.buildAdPolicy('Free returns\n\n 30-day guarantee ', 'cheap, Cheap\nmiracle', L);
   assert.deepEqual(a.value, { approvedClaims: ['Free returns', '30-day guarantee'], bannedWords: ['cheap', 'miracle'] });

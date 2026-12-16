@@ -38,7 +38,8 @@ export function PreviewDataBadge() {
 
 /**
  * The one way to render a metric value. Unknown / missing values render the word
- * "Unknown" — never 0 and never an empty string.
+ * "Unknown" — never 0 and never an empty string. The value-state badges (Estimated, Assumed, Courier-confirmed) are not drawn: the state stays in the data and the
+ * number is shown as it is. Only a neutral source label (Shopify, Manual) remains.
  */
 export function Value<T extends number | string = number>({ state, format }: { state: ValueState<T>; format?: (value: T) => string }) {
   const display = describeValue(state, format);
@@ -49,9 +50,7 @@ export function Value<T extends number | string = number>({ state, format }: { s
   return (
     <span className="mx-value" data-value-state={display.state}>
       <span className="mx-value-number">{display.text}</span>
-      {display.label ? (
-        <StateBadge tone={display.tone === "neutral" ? "neutral" : display.tone}>{display.label}</StateBadge>
-      ) : null}
+      {display.label && display.tone === "neutral" ? <StateBadge tone="neutral">{display.label}</StateBadge> : null}
     </span>
   );
 }

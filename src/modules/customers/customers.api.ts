@@ -19,13 +19,27 @@ export type PeriodMetrics = {
 };
 
 export type CohortMonth = { month: number; reached: boolean; complete: boolean; retention: number | null; revenuePerCustomer: number | null; contributionPerCustomer: number | null; revenue: Sum | null; contribution: Sum | null };
-export type Cohort = { cohort: string; customers: number; months: CohortMonth[] };
+export type Cohort = { cohort: string; customers: number; months: CohortMonth[]; /** Customers who bought again, and their share of the cohort (0 to 1). */ boughtAgain?: { customers: number | null; share: number | null } };
 export type BreakdownGroup = { key: string; label: string; customers: number; repeatRate: number | null; revenuePerCustomer: number | null; contributionPerCustomer: number | null; revenue: Sum; contribution: Sum };
 export type Breakdown = { groups: BreakdownGroup[]; otherGroups: number };
 export type IdentityState = "CAPTURED" | "PARTIAL" | "NOT_CAPTURED";
 export type CustomersDataQuality = { code: string; severity: "INFO" | "WARNING"; message: string; count?: number };
 
+/** A summary figure: null is Unknown (shown as a dash), never 0. Money-named keys are null for a role that cannot see money (backend AHM-261, AHM-187). */
+export type SummaryFigure = { value: number | null; previous: number | null; change: { absolute: number; percent: number | null } | null };
+export type CustomersSummary = {
+  customers: SummaryFigure; newCustomers: SummaryFigure; salesPerCustomer: SummaryFigure; ordersPerCustomer: SummaryFigure; contributionPerCustomer: SummaryFigure; profitPerCustomer: SummaryFigure;
+  costPerNewCustomer: SummaryFigure; /** Contribution per customer over cost per new customer. */ costRatio: SummaryFigure; repeatRate: SummaryFigure;
+  repeatSplit: { current: RepeatSplit; previous: RepeatSplit | null };
+  newSales: SummaryFigure; returningSales: SummaryFigure;
+  series: { current: { date: string; newSales: number | null; returningSales: number | null }[]; previous: { date: string; newSales: number | null; returningSales: number | null }[] };
+  basis?: Record<string, string>;
+};
+export type RepeatSplit = { newCustomers: number; returningCustomers: number; unknownCustomers: number; newShare: number | null; returningShare: number | null };
+
 export type CustomersResponse = {
+  /** The summary the new Customers layout reads. Absent on an older server. */
+  summary?: CustomersSummary;
   contractVersion: number;
   range: { from: string; to: string; timezone: string };
   currency: string;

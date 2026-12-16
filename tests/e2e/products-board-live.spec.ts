@@ -1,0 +1,117 @@
+import { mkdirSync } from "node:fs";
+import { expect, test, type Page, type Request } from "@playwright/test";
+import { setupApproved } from "./helpers/approved-fixture";
+import { goLive } from "./helpers/live";
+
+/* AHM-310 and AHM-309 on real data: the Products explorer with filter chips, return rate, break-even ROAS and stock, and the discounts card. */
+const scope = "/v1/stores/store_test_1";
+const metrics = (over: Record<string, unknown> = {}) => ({ orderCount: 10, soldUnits: 20, refundedUnits: 2, netUnits: 18, productRevenue: 5000, refunds: 400, netProductRevenue: 4600, cogs: 1800, costCoverage: 1, contributionBeforeAds: 2800, marginPct: 60.9, ...over });
+const item = (id: string, title: string, tags: string[], over: Record<string, unknown> = {}) => ({
+  rank: 1, product: { id, title }, current: metrics(), comparison: metrics(), tags,
+  returnRate: { value: 10, basis: "SHOPIFY_REFUNDS", unitsSold: 20, unitsRefunded: 2 }, breakEvenRoas: { value: 1.64, reason: null },
+  stock: { state: "KNOWN", reason: null, available: 40, daysOfCover: 30, atRisk: false }, ...over,
+});
+const ALL = [
+  item("p1", "Linen shirt", ["SELLING"]),
+  item("p2", "Canvas tote", ["SELLING", "LOW_STOCK"], { stock: { state: "KNOWN", reason: null, available: 3, daysOfCover: 4, atRisk: true } }),
+  item("p3", "Wool scarf", ["SELLING", "HIGH_RETURN_RATE"], { returnRate: { value: 35, basis: "SHOPIFY_REFUNDS", unitsSold: 20, unitsRefunded: 7 } }),
+  item("p4", "Silk scarf", ["SELLING"], { current: metrics({ cogs: null, contributionBeforeAds: null, marginPct: null }), breakEvenRoas: { value: null, reason: "COST_OR_REVENUE_UNKNOWN" }, stock: { state: "UNKNOWN", reason: "NO_FORECAST", available: null, daysOfCover: null, atRisk: false } }),
+  item("p5", "Sun hat", ["STALLED"], { current: metrics({ soldUnits: 0, refundedUnits: 0, netProductRevenue: 0, contributionBeforeAds: null, marginPct: null }), returnRate: { value: null, basis: "SHOPIFY_REFUNDS", unitsSold: 0, unitsRefunded: 0 } }),
+];
+const chipsOf = (): Record<string, number> => ({ ALL: 5, SELLING: 4, STALLED: 1, LOW_STOCK: 1, HIGH_RETURN_RATE: 1 });
+const listFor = (filter: string | null) => {
+  const items = filter && filter !== "ALL" ? ALL.filter((i) => (filter === "LOW_STOCK" ? i.tags.includes("LOW_STOCK") || i.tags.includes("OUT_OF_STOCK") : i.tags.includes(filter))) : ALL;
+  return { currency: "USD", window: {}, ranking: { sort: "REVENUE", filter: filter ?? "ALL", chips: chipsOf(), storeReturnRate: 12.5, windowActiveProducts: 5 }, items };
+};
+const buyers = (n: number, back: number | null) => ({ firstTimeBuyers: n, cameBack: back === null ? null : Math.round(n * back), cameBackRate: back, enoughToJudge: back !== null });
+const discounts = (over: Record<string, unknown> = {}) => ({
+  range: { from: "2026-11-16", to: "2026-12-15" }, orders: { total: 100, discounted: 30, fullPrice: 70, discountedShare: 0.3 }, discountGiven: { amount: 1800, knownAmount: 1800, known: 30, total: 30 },
+  margin: { discounted: { pct: 41.2, known: 28, total: 30 }, fullPrice: { pct: 58.4, known: 66, total: 70 } },
+  firstTimeBuyers: { withDiscount: buyers(40, 0.25), fullPrice: buyers(6, null) },
+  topCodes: [{ code: "WELCOME10", orders: 12, discountGiven: { amount: 600, knownAmount: 600 }, margin: { pct: 38.5, known: 12, total: 12 }, firstTimeBuyers: 8, cameBackRate: null, enoughToJudge: false }], note: "n", ...over,
+});
+const perf = { range: { from: "2026-11-09", to: "2026-12-06", timezone: "UTC" }, basis: "DISCOUNTED_TOTAL_EX_TAX", orders: 42, products: [], returnLoss: { orders: 0, recognisedTotal: 0, pendingTotal: 0, ordersIncomplete: 0, ordersNotInspected: 0, converted: false }, unallocatedRefunds: 0, truncated: false };
+
+async function open(page: Page, extra: Record<string, unknown> = {}) {
+  const filters: (string | null)[] = [];
+  await setupApproved(page, {
+    [`GET ${scope}/costs/returns/products`]: { json: perf },
+    [`GET ${scope}/analytics/products/leaderboard`]: (r: Request) => { const f = new URL(r.url()).searchParams.get("filter"); filters.push(f); return { json: listFor(f) }; },
+    [`GET ${scope}/customers/discounts`]: { json: discounts() },
+    ...extra,
+  } as never);
+  await page.goto("/app/products");
+  await goLive(page);
+  await page.getByRole("tab", { name: "Performance" }).click();
+  const explorer = page.getByTestId("products-explorer-live");
+  await expect(explorer).toBeVisible();
+  return { explorer, filters };
+}
+
+test("chips carry the server's counts, and each chip asks for its filter and shows that many rows", async ({ page }) => {
+  const { explorer, filters } = await open(page);
+  const table = explorer.getByRole("table", { name: "Product explorer" });
+  const chips = explorer.getByRole("group", { name: "Product filters" }).getByRole("button");
+  await expect(chips).toHaveText(["All (5)", "Selling (4)", "Stalled (1)", "Low or out of stock (1)", "High return rate (1)"]);
+  const counts = [5, 4, 1, 1, 1];
+  for (let i = 0; i < 5; i++) {
+    await chips.nth(i).click();
+    await expect(chips.nth(i)).toHaveAttribute("aria-pressed", "true");
+    await expect(table.locator("tbody tr")).toHaveCount(counts[i]!);
+  }
+  expect(filters).toContain("HIGH_RETURN_RATE");
+  expect(filters).toContain("LOW_STOCK");
+});
+
+test("a missing cost is Add cost and Unknown, never 0; the status says what is wrong; More columns adds return rate, break-even ROAS and stock", async ({ page }) => {
+  const { explorer } = await open(page);
+  const table = explorer.getByRole("table", { name: "Product explorer" });
+  const silk = table.getByRole("row", { name: /Silk scarf/ });
+  await expect(silk.getByRole("link", { name: "Add cost" })).toHaveAttribute("href", /\/app\/settings\?tab=costs/);
+  await expect(silk).toContainText("Unknown");
+  await expect(silk).not.toContainText("USD 0");
+  await expect(table.getByRole("row", { name: /Canvas tote/ })).toContainText("Low stock");
+  await expect(table.getByRole("row", { name: /Wool scarf/ })).toContainText("High return rate");
+  await expect(table.getByRole("row", { name: /Sun hat/ })).toContainText("Stalled");
+  await expect(table.getByRole("columnheader")).toHaveText(["Product", "Units", "Net revenue", "Profit", "Margin", "Status"]);
+  await explorer.getByRole("button", { name: "More columns" }).click();
+  await expect(table.getByRole("columnheader")).toHaveText(["Product", "Units", "Net revenue", "Profit", "Margin", "Status", "Return rate", "Break-even ROAS", "Stock"]);
+  await expect(explorer.getByTestId("break-even-p1")).toHaveText("1.64x");
+  await expect(table.getByRole("row", { name: /Silk scarf/ }).getByText("Unknown").first()).toBeVisible();
+  await expect(explorer.getByTestId("return-rate-p3")).toHaveText("35%");
+  await expect(explorer.getByTestId("store-return-rate")).toContainText("12.5%");
+  await expect(explorer.getByText(/^(Courier-confirmed|Assumed|Estimated)$/)).toHaveCount(0);
+});
+
+test("discounts: what they cost, margin with and without one, and first-time buyers with too few to judge", async ({ page }) => {
+  await open(page);
+  const card = page.getByRole("heading", { name: "Discounts" }).locator("xpath=ancestor::section[1]");
+  await expect(card.getByTestId("live-discounts-cost")).toContainText("USD 1,800");
+  await expect(card.getByTestId("live-discounts-cost")).toContainText("30 of 100 orders had a discount");
+  await card.getByRole("tab", { name: "With vs without" }).click();
+  await expect(page).toHaveURL(/discounts=margin/);
+  await expect(card.getByTestId("live-discounts-margin")).toContainText("41.2%");
+  await expect(card.getByTestId("live-discounts-margin")).toContainText("58.4%");
+  await card.getByRole("tab", { name: "Discount buyers" }).click();
+  const buyersTab = card.getByTestId("live-discounts-buyers");
+  await expect(buyersTab).toContainText("25% came back");
+  await expect(buyersTab).toContainText("too few to judge whether they came back");
+  await expect(buyersTab.locator("li[data-code='WELCOME10']")).toContainText("12 orders, margin 38.5%");
+});
+
+test("discounts with an Unknown amount says so and never shows 0", async ({ page }) => {
+  await open(page, { [`GET ${scope}/customers/discounts`]: { json: discounts({ discountGiven: { amount: null, knownAmount: 900, known: 15, total: 30 }, margin: { discounted: { pct: null, known: 0, total: 30 }, fullPrice: { pct: 58.4, known: 66, total: 70 } } }) } });
+  const card = page.getByRole("heading", { name: "Discounts" }).locator("xpath=ancestor::section[1]");
+  await expect(card.getByTestId("live-discounts-cost")).toContainText("Unknown");
+  await expect(card.getByTestId("live-discounts-cost")).toContainText("Only 15 of 30 orders have a discount amount");
+  await expect(card.getByTestId("live-discounts-cost")).not.toContainText("900");
+  await card.getByRole("tab", { name: "With vs without" }).click();
+  await expect(card.getByTestId("live-discounts-margin")).toContainText("Unknown");
+});
+
+test("screenshots at 375 and 1440", async ({ page }, testInfo) => {
+  mkdirSync("artifacts/visual", { recursive: true });
+  const { explorer } = await open(page);
+  await explorer.getByRole("button", { name: "More columns" }).click();
+  await page.getByTestId("product-performance-live").screenshot({ path: `artifacts/visual/products-live-${testInfo.project.name}.png` });
+});

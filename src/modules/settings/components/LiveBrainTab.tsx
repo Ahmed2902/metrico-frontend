@@ -8,7 +8,7 @@ import {
   type BrainSection, type BrainSlug, type BrainValues, type BusinessBrain, type CompetitorItem, type NoteItem, type PersonaItem, type Positioning, type ProductFactItem, type RuleItem, type SeasonItem,
 } from "../business-brain.api";
 import {
-  GOAL_FIELDS, buildAdPolicy, buildCompetitors, buildGoals, buildPersonas, buildSeasons, buildTextItems, buildVoice, messageFromInvalid, type Built,
+  GOAL_FIELDS, GUARDRAIL_FIELDS, buildAdPolicy, buildCompetitors, buildGoals, buildPersonas, buildSeasons, buildTextItems, buildVoice, messageFromInvalid, type Built,
 } from "../brain-form";
 import { Field, FormErrors } from "./form-kit";
 import { BrainHistory } from "./BrainHistory";
@@ -41,7 +41,7 @@ function SectionCard<S extends BrainSlug>({ title, hint, section, ctx, build, ch
   }
   return (
     <Card title={title}>
-      <div className="mx-stack" data-testid={`brain-${section.slug}`} data-version={section.version}>
+      <div className="mx-stack" id={`brain-${section.slug}`} data-testid={`brain-${section.slug}`} data-version={section.version}>
         {hint ? <p className="mx-note" style={{ margin: 0 }}>{hint}</p> : null}
         {children}
         <FormErrors errors={errors} />
@@ -84,12 +84,20 @@ function VoiceSection({ section, ctx }: { section: BrainSection<"brand-voice">; 
 }
 
 function GoalsSection({ section, ctx, currency }: { section: BrainSection<"goals">; ctx: Ctx; currency: string }) {
-  const [draft, setDraft] = useState(() => Object.fromEntries(GOAL_FIELDS.map((f) => [f.key, section.value[f.key] === null ? "" : String(section.value[f.key])])) as Record<(typeof GOAL_FIELDS)[number]["key"], string>);
+  const all = [...GOAL_FIELDS, ...GUARDRAIL_FIELDS];
+  const [draft, setDraft] = useState(() => Object.fromEntries(all.map((f) => [f.key, section.value[f.key] == null ? "" : String(section.value[f.key])])) as Record<keyof typeof section.value, string>);
   return (
     <SectionCard title="Goals" hint={`Leave a box empty if you have no goal for it. Money goals are in ${currency}.`} section={section} ctx={ctx} build={() => buildGoals(draft)}>
       <div className="mx-row">
         {GOAL_FIELDS.map((f) => (
-          <Field key={f.key} label={f.label}><input aria-label={f.label} inputMode="decimal" disabled={ctx.readOnly} value={draft[f.key]} onChange={(e) => setDraft({ ...draft, [f.key]: e.target.value })} /></Field>
+          <Field key={f.key} label={f.label}><input aria-label={f.label} inputMode="decimal" disabled={ctx.readOnly} value={draft[f.key] ?? ""} onChange={(e) => setDraft({ ...draft, [f.key]: e.target.value })} /></Field>
+        ))}
+      </div>
+      <h4 className="mx-section-title" style={{ marginBlockStart: "var(--mx-space-3)" }}>Guardrails</h4>
+      <p className="mx-note" style={{ margin: 0 }}>Limits Metrico watches for you. When one is crossed it shows as an alert on Home. Leave a box empty for no limit.</p>
+      <div className="mx-row" data-testid="guardrail-fields">
+        {GUARDRAIL_FIELDS.map((f) => (
+          <Field key={f.key} label={f.label}><input aria-label={f.label} inputMode="decimal" disabled={ctx.readOnly} value={draft[f.key] ?? ""} onChange={(e) => setDraft({ ...draft, [f.key]: e.target.value })} /></Field>
         ))}
       </div>
     </SectionCard>
@@ -156,6 +164,12 @@ function CompetitorsSection({ section, ctx }: { section: BrainSection<"competito
             </select>
           </Field>
           <Field label={`Competitor ${n + 1} note`}><input aria-label={`Competitor ${n + 1} note`} maxLength={competitor.note} disabled={ctx.readOnly} value={item.note} onChange={(e) => update({ note: e.target.value })} /></Field>
+          <Field label={`Competitor ${n + 1} Facebook page`}><input aria-label={`Competitor ${n + 1} Facebook page`} inputMode="url" placeholder="https://facebook.com/" disabled={ctx.readOnly} value={item.facebookPage ?? ""} onChange={(e) => update({ facebookPage: e.target.value })} /></Field>
+          <Field label={`Competitor ${n + 1} Facebook page id`}><input aria-label={`Competitor ${n + 1} Facebook page id`} inputMode="numeric" disabled={ctx.readOnly} value={item.facebookPageId ?? ""} onChange={(e) => update({ facebookPageId: e.target.value })} /></Field>
+          <Field label={`Competitor ${n + 1} price notes`} hint="One per line, like 2026-12-01: dropped the linen shirt to 900">
+            <textarea aria-label={`Competitor ${n + 1} price notes`} rows={2} disabled={ctx.readOnly} value={(item.priceNotes ?? []).map((x) => `${x.date}: ${x.text}`).join("\n")} onChange={(e) => update({ priceNotes: e.target.value.split("\n").filter((l) => l.trim()).map((l) => { const k = l.indexOf(":"); return k < 0 ? { date: l.trim(), text: "" } : { date: l.slice(0, k).trim(), text: l.slice(k + 1).trim() }; }) })} />
+          </Field>
+          {section.adLibraryLinks?.[n] && item.id ? <a className="mx-card-link" data-testid={`ad-library-${n}`} href={section.adLibraryLinks[n]!.url} target="_blank" rel="noopener noreferrer">Open in Meta Ad Library</a> : null}
         </>
       )} />
     </SectionCard>

@@ -1,0 +1,36 @@
+import { api } from "@/shared/lib/api";
+
+/* Delivery boards (backend AHM-312 and AHM-311). Right now: GET /v1/stores/:storeId/shipments/right-now. Returns: GET /v1/stores/:storeId/shipments/returns?days= (or from, to).
+   A figure the server cannot work out is null: Unknown, never 0. Without a courier both reads say so, and Right now is Shopify fulfilment only, never proof of delivery. */
+
+export type RightNowGroupKey = "WAITING_ON_YOU" | "OUT_FOR_DELIVERY" | "IN_TRANSIT" | "NOT_PICKED_UP" | "COMING_BACK";
+export type RightNowGroup = {
+  group: RightNowGroupKey; label: string; hint: string; count: number; oldestDays: number | null; olderThanLimit: number; olderThanDays: number;
+  cashToCollect: { amount: number | null; shipmentsWithAmount: number; shipmentsWithoutAmount: number; currency: string | null };
+};
+export type RightNow =
+  | { courierConnected: false; checkedAt: string; basis: "SHOPIFY_FULFILMENT"; note: string; shopify: { unfulfilled: number; partiallyFulfilled: number } }
+  | { courierConnected: true; checkedAt: string; basis: "COURIER"; groups: RightNowGroup[]; open: number; mayBeIncomplete: boolean };
+
+export type ReturnReasonKey = "NOT_ANSWERING" | "REJECTED_AT_DOOR" | "WRONG_ADDRESS" | "CHANGED_MIND" | "STORE_ISSUE" | "COURIER_ISSUE" | "OTHER" | "UNKNOWN";
+export type ReturnSideKey = "CUSTOMER" | "STORE" | "COURIER" | "UNKNOWN";
+export type ReturnsRead =
+  | { courierConnected: false; note: string }
+  | {
+    courierConnected: true; label?: string; currency: string; window: { from: string; to: string };
+    closedParcels: number; returned: number; returnRate: number | null; previousReturnRate: number | null;
+    why: { reason: ReturnReasonKey; count: number; sharePercent: number | null; previousSharePercent: number | null }[];
+    who: { side: ReturnSideKey; count: number; sharePercent: number | null }[];
+    cost: { total: number | null; knownTotal: number; perReturn: number | null; returnsWithBothFees: number; returns: number } | null;
+    areas: { storeReturnRate: number | null; minParcels: number; hiddenForTooFewParcels: number; rows: { area: string; parcels: number; returned: number; returnRate: number | null; previousReturnRate: number | null; vsStore: number | null }[] };
+    drivers: { state: "NOT_AVAILABLE"; reason: string };
+    mayBeIncomplete: boolean;
+  };
+
+export const getRightNow = (storeId: string) => api<RightNow>(`/v1/stores/${storeId}/shipments/right-now`);
+export const getReturns = (storeId: string, q: { from?: string; to?: string; days?: number } = {}) => {
+  const p = new URLSearchParams();
+  if (q.from && q.to) { p.set("from", q.from); p.set("to", q.to); } else if (q.days) p.set("days", String(q.days));
+  const s = p.toString();
+  return api<ReturnsRead>(`/v1/stores/${storeId}/shipments/returns${s ? `?${s}` : ""}`);
+};

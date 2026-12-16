@@ -64,10 +64,12 @@ test('connect-courier shows the prompt and links to Connections, never a number'
   assert.match(out, /Connect a courier to see this/);
 });
 
-test('Value renders number, source and state badge; Preview data badge renders', () => {
+test('Value renders the number and its source label, never a value-state badge; Preview data badge renders', () => {
   const out = html(React.createElement(ui.Value, { state: { kind: 'assumed', value: 1200 }, format: (n) => `EGP ${n}` }));
   assert.match(out, /EGP 1200/);
-  assert.match(out, /Assumed/);
+  assert.doesNotMatch(out, /Assumed|Estimated|Courier-confirmed/);
+  for (const kind of ['estimated', 'courier-confirmed']) assert.doesNotMatch(html(React.createElement(ui.Value, { state: { kind, value: 5 } })), /mx-state/);
+  assert.match(html(React.createElement(ui.Value, { state: { kind: 'number', value: 5, source: 'shopify' } })), /Shopify/);
   assert.match(html(React.createElement(ui.PreviewDataBadge)), /Preview data/);
 });
 

@@ -5,6 +5,7 @@ import { Button, EmptyState, KpiTile } from "@/shared/design-system";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { getProductPerformance, type ProductPerformance } from "../product-performance.api";
 import { MarginTable } from "./MarginTable";
+import { LiveDiscounts, LiveProductsExplorer } from "./LiveProductsBoard";
 import { amountText, money, qualityNotes, rowOf, sharedCurrency, totalsOf, type Amount } from "../product-performance.model";
 
 /* Revenue, cost of goods and contribution for each product, from the same cost and refund model the Money statement uses. Unknown is never 0:
@@ -48,6 +49,8 @@ export function LiveProductPerformance({ storeId, currency, onOpen }: { storeId:
           <KpiTile label="Return loss" state={loss.recognisedTotal === null ? { kind: "unknown" } : { kind: "number", value: loss.recognisedTotal }} format={(n) => money(n, lossCur)} hint={loss.ordersNotInspected > 0 ? `${loss.ordersNotInspected} returned orders not inspected yet` : loss.pendingTotal ? `${money(loss.pendingTotal, lossCur)} more pending` : undefined} />
         </div>
       </section>
+      <LiveProductsExplorer storeId={storeId} currency={totalCur} onOpen={onOpen} />
+      <LiveDiscounts storeId={storeId} currency={totalCur} />
       <MarginTable rows={rows} currency={currency} onOpen={onOpen} />
       {notes.length ? <ul className="mx-plain" aria-label="What these numbers do not cover" data-testid="performance-notes">{notes.map((n) => <li key={n} className="mx-note">{n}</li>)}</ul> : null}
       <p className="mx-note" style={{ margin: 0 }}>Ad spend mapped to each product is on the Ad spend tab, and shown there with what is not mapped. The refunded-units share counts Shopify refunds; courier-confirmed returns are in Orders.</p>

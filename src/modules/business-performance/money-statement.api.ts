@@ -45,6 +45,8 @@ export type MoneyResponse = {
   dataQuality: MoneyDataQualityItem[];
   /** Where the money stands, stage by stage, from real sources. Absent on an older server. */
   moneyFlow?: MoneyFlow;
+  /** Every line in the shared metric shape (backend AHM-315): previous, change, goodWhen, daily series. Absent on an older server. */
+  metrics?: Record<string, import("@/shared/design-system/kit").Metric>;
 };
 
 /* Money flow (backend, 2026-12-12): Shopify sales, what is left after every cost, what Bosta collected after its fees,

@@ -125,6 +125,7 @@ export const REAL_ROUTES: Record<string, AreaId> = {
   "/app/settings": "settings",
   "/app/testing": "settings",
   "/app/design-system": "settings",
+  "/app/design-system/kit": "settings",
 };
 
 /**

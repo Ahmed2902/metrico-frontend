@@ -17,6 +17,7 @@ import { DemoServerProducts } from "./DemoServerProducts";
 import { DemoServerProductDrawer } from "./DemoServerProductDrawer";
 import { LiveProductPerformance } from "./LiveProductPerformance";
 import { LiveProductDrawer } from "./LiveProductDrawer";
+import { ProductExplorer, ProductsSummary } from "./ProductsBoard";
 import { MARGIN_DEFINITION } from "../product-margin.model";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import type { AdvisorData, ProductDetailData, ProductRow, ProductsData } from "@/modules/demo-data/types";
@@ -63,6 +64,7 @@ export function ProductsHubScreen() {
   const productId = params.get("productId");
   const products = useAreaData<ProductsData>("products", (c, r) => c.products(r));
   const advisor = useAreaData<AdvisorData>("advisor", (c, r) => c.advisor(r));
+  const board = products.data?.board;
   const [leadTimes, setLeadTimes] = useLeadTimes(store?.id);
   const link = (href: string) => carryFilters(href, params);
 
@@ -119,9 +121,9 @@ export function ProductsHubScreen() {
                 <MoneyGate title="Product performance" what="Revenue, units, profit and return rate for each product.">
                 <DemoServerProducts storeId={store?.id ?? ""} currency={store?.currencyCode ?? "EGP"} onOpen={(id) => update({ productId: id, productSource: "server" })} fallback={
                 <div className="mx-stack">
-                  <TopProducts rows={rows} />
+                  {board ? <><ProductsSummary board={board} onOpen={(id) => update({ productId: id })} /><ProductExplorer rows={rows} board={board} onOpen={(id) => update({ productId: id })} addCost={<AddCost />} /></> : <TopProducts rows={rows} />}
                   <p className="mx-note" style={{ margin: 0 }} data-testid="margin-definition">{MARGIN_DEFINITION}</p>
-                  <Card title="Product performance" padded={false}><DataTable caption="Product performance" rows={rows} rowKey={(p) => p.id} columns={performance} /></Card>
+                  {board ? null : <Card title="Product performance" padded={false}><DataTable caption="Product performance" rows={rows} rowKey={(p) => p.id} columns={performance} /></Card>}
                   <p className="mx-note">Mapped ad spend is shared by each product&apos;s part of paid orders, so it is Estimated. {rows.some((p) => p.returnRate.kind === "courier-confirmed") ? "Return rate counts Courier-confirmed returns and refusals." : "Return rate comes from Shopify refunds; connect a courier for confirmed returns and refusals."}</p>
                 </div>
                 } />

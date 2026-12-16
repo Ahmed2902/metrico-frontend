@@ -17,7 +17,6 @@ export function lineNum(l: MoneyLine, assumed = false): Num {
 }
 /** True when a line is only partly known: its figure is "at least" the known part. */
 export const isPartial = (l: MoneyLine) => !known(l) && l.state === "PARTIAL" && l.knownAmount > 0;
-export const atLeast = (format: (n: number) => string) => (n: number) => `At least ${format(n)}`;
 export const homeMoney = (currency: string) => guardMoney((n: number) => `${currency} ${Math.round(n).toLocaleString("en-US")}`);
 
 const dayValue = (l: MoneyLine) => (known(l) ? (l.amount as number) : l.knownAmount);

@@ -7,6 +7,9 @@ import { moneyDataFromResponse, moneyRowsFromResponse } from "./live-money";
 import { getDeliveryOverview } from "@/modules/orders/delivery.api";
 import { getFindingsFeed, getTopRecommendations, type FindingItem } from "@/modules/advisor/advisor-feed.api";
 import { getAdsOverview } from "@/modules/ads/ads-read.api";
+import { getOverviewAnalytics } from "@/modules/analytics/analytics.api";
+import { getAttribution } from "@/modules/tracking/storefront.api";
+import { homeMetricsFromApi } from "@/modules/home/home-metrics";
 import { getSyncHealth } from "@/modules/business-performance/business-performance.api";
 import { adsOf, dailyOf, deliveryOf, findingOf, isTrackingFinding, lineNum } from "./live-home";
 import type { AreaKey, DemoClient, Scenario } from "./types";
@@ -40,13 +43,16 @@ export function createLiveClient(storeId?: string | null): DemoClient {
     async home(range) {
       const id = needStore();
       // Money is the page: without it there is nothing to show. Delivery and findings fail on their own and say so.
-      const [res, delivery, feed, top] = await Promise.all([
+      const [res, delivery, feed, top, overview, attribution] = await Promise.all([
         // A role that may not see money gets a refusal here: Home still loads, with every money figure Not available for your role.
         getMoneyStatement(id, { from: range.from, to: range.to, groupBy: "day", compare: false }).catch((e: unknown) => { if ((e as { code?: string })?.code === "MONEY_RESTRICTED") return null; throw e; }),
         getDeliveryOverview(id, { from: range.from, to: range.to }).catch(() => null),
         getFindingsFeed(id, { status: "OPEN", pageSize: 50 }).then((f) => ({ items: f.items.filter((i): i is FindingItem => i.kind === "FINDING") })).catch((e: unknown) => ({ error: e instanceof Error ? e.message : "Could not load the findings." })),
         // A server that does not have the endpoint yet answers 404: Home then keeps its plain findings list.
         getTopRecommendations(id, 5).then((t) => ({ top: t })).catch((e: unknown) => ((e as { status?: number })?.status === 404 ? null : { error: e instanceof Error ? e.message : "Could not load the top recommendations." })),
+        // The Home numbers in the shared metric shape, and sales by channel. A server that does not have them yet answers with an error: Home then keeps today's numbers.
+        getOverviewAnalytics(id, { from: range.from, to: range.to }).catch(() => null),
+        getAttribution(id, { from: range.from, to: range.to }).catch(() => null),
       ]);
       const items = "items" in feed ? feed.items : [];
       const unknown = { kind: "unknown" } as const;
@@ -58,6 +64,8 @@ export function createLiveClient(storeId?: string | null): DemoClient {
           : { revenue: unknown, orders: unknown, adSpend: unknown, netProfit: unknown, contribution: unknown, roas: unknown },
         delivery: deliveryOf(delivery),
         daily: res ? dailyOf(res) : [],
+        metrics: homeMetricsFromApi(res?.metrics, overview?.metrics),
+        channels: attribution ? { items: attribution.firstParty.sources.map((x) => ({ key: x.key ?? x.label, label: x.label, orders: x.orders, share: x.share })), notAttributed: attribution.firstParty.states.noTouches } : undefined,
         topFindings: items.slice(0, 4).map(findingOf),
         trackingFindings: items.filter(isTrackingFinding).slice(0, 2).map(findingOf),
         findingsError: "error" in feed ? feed.error : undefined,

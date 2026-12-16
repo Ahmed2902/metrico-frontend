@@ -1,0 +1,107 @@
+"use client";
+
+import { Fragment, useState } from "react";
+import Link from "next/link";
+import { guardMoney } from "@/shared/lib/money-access";
+import { Card, ConnectCourierPrompt, EmptyState } from "@/shared/design-system";
+import { ChangeChip, CollapsibleSection, DonutCard, MetricCard, RankedList, TabbedCard, isUnknown } from "@/shared/design-system/kit";
+import type { FunnelBoard as Board } from "@/modules/demo-data/types";
+import "./funnel-board.css";
+
+const egp = guardMoney((n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`);
+const n0 = (n: number) => Math.round(n).toLocaleString("en-US");
+const pct1 = (n: number) => `${Number(n.toFixed(1))}%`;
+const pctOrDash = (n: number | null) => (n === null ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : pct1(n));
+
+/* The store funnel (AHM-320): visit to order as the hero with step bars (this against the previous), what happened after the order, where orders are lost, the channel by step table
+   with expandable groups, and the visits card (collapsed). Step percentages use the funnel read's denominators: cart over visits, checkout over carts, orders over checkouts. */
+export function FunnelBoardView({ board, link }: { board: Board; link: (href: string) => string }) {
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+  const top = Math.max(1, ...board.steps.map((s) => s.count.value ?? 0));
+  const v = board.visits;
+  return (
+    <div className="mx-stack" data-testid="funnel-board">
+      <Card title="Visit to order">
+        <div className="mx-costs-head" data-testid="funnel-hero">
+          <strong className="mx-costs-value">{isUnknown(board.visitToOrder) ? "Unknown" : pct1(board.visitToOrder.value as number)}</strong>
+          <ChangeChip metric={board.visitToOrder} format={pct1} showEmpty />
+          <span className="mx-note">of visits end in an order</span>
+        </div>
+        <ol className="mx-funnelsteps" data-testid="funnel-steps" aria-label="Funnel steps from visit to order">
+          {board.steps.map((s) => (
+            <li key={s.key} data-step={s.key} data-rate={s.rate?.value ?? ""}>
+              <span className="mx-funnelsteps-top">
+                <span>{s.label}</span>
+                <strong>{isUnknown(s.count) ? "Unknown" : n0(s.count.value as number)} <ChangeChip metric={s.count} format={n0} /></strong>
+              </span>
+              <span className="mx-funnelsteps-track" aria-hidden="true"><span style={{ inlineSize: isUnknown(s.count) ? "0%" : `${Math.max(2, ((s.count.value as number) / top) * 100)}%` }} /></span>
+              {s.rate ? <span className="mx-note">{isUnknown(s.rate) ? "Unknown" : pct1(s.rate.value as number)} of {s.key === "cart" ? "visits" : s.key === "checkout" ? "carts" : "checkouts"} <ChangeChip metric={s.rate} format={pct1} /></span> : null}
+            </li>
+          ))}
+        </ol>
+        <p className="mx-note" style={{ margin: "var(--mx-space-2) 0 0" }} data-testid="funnel-unfinished">
+          Unfinished checkouts: <strong>{isUnknown(board.unfinished.count) ? "Unknown" : n0(board.unfinished.count.value as number)}</strong>
+          {!isUnknown(board.unfinished.value) ? <>, worth about <strong>{egp(board.unfinished.value.value as number)}</strong> <ChangeChip metric={board.unfinished.value} format={egp} /></> : null}
+        </p>
+      </Card>
+
+      <div className="mx-grid mx-grid-2">
+        <Card title="What happened after the order">
+          {board.afterOrder ? (
+            <div data-testid="funnel-after-order">
+              <DonutCard ariaLabel="Shipments by outcome: delivered, returned, on the way" items={board.afterOrder.outcomes.map((o) => ({ key: o.key, label: o.label, value: o.value, share: o.share, display: n0(o.value) }))} centerValue={n0(board.afterOrder.outcomes.reduce((t, o) => t + o.value, 0))} centerLabel="shipments" formatValue={n0} size={124} />
+              <p className="mx-note" style={{ margin: "var(--mx-space-2) 0 0" }}>Return rate: <strong>{isUnknown(board.afterOrder.returnRate) ? "Unknown" : pct1(board.afterOrder.returnRate.value as number)}</strong></p>
+            </div>
+          ) : <div data-testid="funnel-needs-courier"><EmptyState title="Shipments, deliveries and returns" description="This comes from your courier." action={<ConnectCourierPrompt href={link("/app/integrations")} />} /></div>}
+        </Card>
+        <TabbedCard
+          title="Where you lose orders"
+          param="loss"
+          tabs={[
+            { id: "lost", label: "Where you lose orders", content: <div className="mx-tabbed-pad" data-testid="funnel-lost"><RankedList ariaLabel="Where orders are lost, biggest first" format={n0} topN={5} items={board.lost.map((l) => ({ key: l.key, name: l.label, label: l.label, metric: l.lost }))} /></div> },
+            { id: "cancelled", label: "Cancelled before shipping", content: <div className="mx-tabbed-pad" data-testid="funnel-cancelled"><EmptyState title="Not available yet" description="Orders cancelled before they shipped, with the reasons, appear here once Metrico reads them." /></div> },
+          ]}
+        />
+      </div>
+
+      <Card title="Channel by step" padded={false}>
+        <div className="mx-table-wrap">
+          <table className="mx-table mx-table-numeric" data-testid="funnel-channels">
+            <caption className="mx-visually-hidden">Funnel by channel and step</caption>
+            <thead><tr><th scope="col">Channel</th><th scope="col" data-align="end">Visits</th><th scope="col" data-align="end">Added to cart</th><th scope="col" data-align="end">Reached checkout</th><th scope="col" data-align="end">Ordered</th></tr></thead>
+            <tbody>
+              {board.channels.map((g) => (
+                <Fragment key={g.key}>
+                  <tr data-group={g.key}>
+                    <th scope="row"><button type="button" className="mx-link-button" aria-expanded={Boolean(open[g.key])} onClick={() => setOpen({ ...open, [g.key]: !open[g.key] })}>{open[g.key] ? "▾" : "▸"} {g.label}</button></th>
+                    <td data-align="end">{n0(g.sessions)}</td><td data-align="end">{pctOrDash(g.cart)}</td><td data-align="end">{pctOrDash(g.checkout)}</td><td data-align="end">{pctOrDash(g.ordered)}</td>
+                  </tr>
+                  {open[g.key] ? g.sources.map((s) => (
+                    <tr key={s.key} data-source={s.key} className="mx-funnel-source">
+                      <th scope="row">{s.label}{s.tooFew ? <span className="mx-note" data-testid="too-few"> too few visits to judge</span> : null}</th>
+                      <td data-align="end">{n0(s.sessions)}</td><td data-align="end">{pctOrDash(s.cart)}</td><td data-align="end">{pctOrDash(s.checkout)}</td><td data-align="end">{pctOrDash(s.ordered)}</td>
+                    </tr>
+                  )) : null}
+                </Fragment>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mx-note mx-cohort-note">Each step is a share of the step before it. Sources with few visits are marked, so a small sample is not read as a signal.</p>
+      </Card>
+
+      <CollapsibleSection id="funnel-visits" index={3} title="Visits and campaigns" defaultOpen={false}>
+        <div className="mx-stack" data-testid="funnel-visits">
+          <div className="mx-grid mx-grid-4x">
+            <MetricCard comparison label="Visits" metric={v.sessions} format={n0} />
+            <MetricCard comparison label="One-page visits" metric={v.onePageShare} format={pct1} />
+            <MetricCard comparison label="Minutes per visit" metric={v.minutesPerVisit} format={(n) => `${Number(n.toFixed(1))} min`} />
+            <MetricCard comparison label="Pages per visit" metric={v.pagesPerVisit} format={(n) => Number(n.toFixed(1)).toString()} />
+          </div>
+          <EmptyState title="Top campaigns: not available yet" description="The campaigns that brought the most visits appear here once Metrico reads the campaign tags." />
+          <p className="mx-note" style={{ margin: 0 }}>Visits are anonymous: no names, emails, addresses or IP addresses. <Link className="mx-card-link" href={link("/app/tracking?tab=attribution")}>Open attribution</Link></p>
+        </div>
+      </CollapsibleSection>
+    </div>
+  );
+}
