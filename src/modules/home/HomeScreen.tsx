@@ -6,6 +6,7 @@ import { Badge, BarList, Card, ChannelMark, CreativeThumb, Donut, DsPageHeader, 
 import { SetupChecklist } from "./SetupChecklist";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { LiveHomeCreatives } from "./LiveHomeCreatives";
+import { HowItAddsUp } from "./HowItAddsUp";
 import { HealthScoreCard, MonthPaceCard } from "./LivePaceHealth";
 import { ProOnly } from "@/modules/billing/components/ProOnly";
 import { DecisionBlock } from "@/modules/advisor/DecisionBlock";
@@ -182,6 +183,7 @@ export function HomeScreen() {
           </div>
 
           {live && store ? <div className="mx-grid mx-grid-2"><MonthPaceCard key={`pace-${store.id}`} storeId={store.id} /><HealthScoreCard key={`health-${store.id}`} storeId={store.id} /></div> : null}
+          {live && store ? <HowItAddsUp key={`explain-${store.id}`} storeId={store.id} /> : null}
           {live && store ? <ProOnly what="Top creatives"><LiveHomeCreatives key={store.id} storeId={store.id} currency={store.currencyCode} link={link} /></ProOnly> : <Card title="Top creatives this week" actions={<Link className="mx-card-link" href={link("/app/ads?tab=creatives")}>Open Ads</Link>}>
             {ads.data ? (
               <ul className="mx-creative-grid">

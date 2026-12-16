@@ -6,6 +6,7 @@ import { Badge, Button, Card, ChannelChip, DataTable, Donut, EmptyState, KpiTile
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { RoasDriversCard } from "./RoasDriversCard";
+import { PlatformVsStoreCard } from "./PlatformVsStoreCard";
 import { getAdsOverview, type AdsChannel, type AdsOverview } from "../ads-read.api";
 import { FRESHNESS_LABEL, FX_LABEL, STATE_NOTE, count, describeSpend, money, orUnknown, percent, ratio, spendSegments } from "../ads-read.model";
 
@@ -79,6 +80,7 @@ export function LiveAdsOverview({ storeId, timeZone }: { storeId: string; timeZo
       <div className="mx-grid mx-grid-2" data-testid="channel-results">
         {data.channels.filter((c) => c.connected).map((c) => <ChannelResults key={c.provider} c={c} currency={cur} />)}
       </div>
+      <PlatformVsStoreCard channels={data.channels} currency={cur} />
       {data.channels.some((c) => c.connected && c.providerReported.roasDrivers !== undefined) ? <RoasDriversCard channels={data.channels} currency={cur} /> : null}
 
       <p className="mx-note" data-testid="first-party-coverage" style={{ margin: 0 }}>

@@ -13,6 +13,7 @@ export type ProviderLabel = { provider: AdsProvider; label: string; /** What a s
 export type ChannelSpend = { amount: number | null; knownAmount: number; state: SpendState; coverage: { known: number; total: number }; currency: string };
 export type AdsChannel = ProviderLabel & {
   connected: boolean;
+  /** Absent on an older server. */ comparison?: AdsComparison | null;
   spend: ChannelSpend;
   providerReported: { label: string; note: string; impressions: number | null; clicks: number | null; ctr: number | null; cpc: number | null; purchases: number | null; purchaseValue: number | null; roas: number | null; /** Null on an older server, or when the platform has no data to split. */ roasDrivers?: RoasDrivers | null };
   shopify: { label: string; note: string; state: SpendState; orders: number | null; revenue: number | null; roas: number | null };
@@ -30,6 +31,13 @@ export type RoasDrivers =
   | { status: "OK"; roas: { current: number; previous: number }; roasChange: number; drivers: RoasDriver[]; biggest: RoasDriverKey }
   | { status: "NOTHING_TO_COMPARE"; reason: "NO_PREVIOUS_SPEND" | "NO_CURRENT_SPEND" | "NO_CHANGE" }
   | { status: "NOT_AVAILABLE"; reason: "PURCHASES_NOT_REPORTED" | "NO_CLICKS" | "NO_PURCHASES" };
+/** Platform against store against courier (backend AHM-290). null is Unknown. Without a courier the delivered column is the message. */
+export type AdsComparison = {
+  platform: { orders: number | null; revenue: number | null }; store: { orders: number | null; revenue: number | null };
+  delivered: { state: "COURIER" | "NO_COURIER"; message?: string | null; orders: number | null; revenue: number | null };
+  platformOverStorePercent: { orders: number | null; revenue: number | null }; storeOverDeliveredPercent: { orders: number | null; revenue: number | null };
+  decisionsUse?: string | null;
+};
 export type AdsOverview = {
   contractVersion: string;
   range: { from: string; to: string; timezone: string };
