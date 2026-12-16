@@ -31,6 +31,10 @@ export async function getTopSkus(storeId: string, range: { from: string; to: str
 
 /** What-if scenarios in one call (up to 6): POST /business-performance/what-if/scenarios. Each column overrides today's per-order figures; the server works out every result. */
 export type ScenarioOverrides = Partial<Record<WhatIfKey, number>>;
-export type ScenarioColumn = { label: string; scenario: WhatIfScenario; inputs?: Record<string, number | null> };
-export const postScenarios = (storeId: string, scenarios: { label: string; overrides: ScenarioOverrides }[]) =>
+export type AdTargetKind = "roas" | "adSpend" | "adCostPerOrder" | "netProfit";
+export type AdTarget = { kind: AdTargetKind; value: number };
+/** What the ad plan comes to in one column; null is Unknown (for example net profit when fixed costs are not known). */
+export type AdPlan = { roas: number | null; adSpend: number | null; adCostPerOrder: number | null; netProfit: number | null; netMargin: number | null };
+export type ScenarioColumn = { label: string; scenario: WhatIfScenario; inputs?: Record<string, number | null>; adPlan?: AdPlan; adPlanBasis?: "TYPED" | "TODAYS_AD_SPEND" };
+export const postScenarios = (storeId: string, scenarios: { label: string; overrides: ScenarioOverrides; adTarget?: AdTarget }[]) =>
   api<{ today: WhatIfScenario; currentRoas: number | null; scenarios: ScenarioColumn[] }>(`/v1/stores/${storeId}/business-performance/what-if/scenarios`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ scenarios }) });
