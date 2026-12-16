@@ -1,4 +1,5 @@
 import { Sparkline } from "./Visuals";
+import { HideInEmbed } from "./embed";
 import Link from "next/link";
 import { useId, type ReactNode } from "react";
 import { PreviewDataBadge, Value } from "./ValueStates";
@@ -8,6 +9,7 @@ import { RESTRICTED_TEXT, isMoneyLabel, moneyAllowed } from "@/shared/lib/money-
 
 export function DsPageHeader({ title, description, actions, preview = false }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; preview?: boolean }) {
   return (
+    <HideInEmbed>
     <header className="mx-page-header">
       <div className="mx-page-header-copy">
         <div className="mx-page-title-row">
@@ -18,6 +20,7 @@ export function DsPageHeader({ title, description, actions, preview = false }: {
       </div>
       {actions ? <div className="mx-page-header-actions">{actions}</div> : null}
     </header>
+    </HideInEmbed>
   );
 }
 

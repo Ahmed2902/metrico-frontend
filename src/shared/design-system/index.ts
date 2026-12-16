@@ -9,3 +9,4 @@ export * from "./ProductArt";
 export * from "./Visuals";
 export * from "./PerformanceChart";
 export * from "./Restricted";
+export * from "./embed";

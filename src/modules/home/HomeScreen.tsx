@@ -7,6 +7,7 @@ import { SetupChecklist } from "./SetupChecklist";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { LiveHomeCreatives } from "./LiveHomeCreatives";
 import { HowItAddsUp } from "./HowItAddsUp";
+import { LiveOverviewCards } from "./LiveOverviewCards";
 import { BrainCoverageCard, GuardrailAlerts, HealthScoreCard, MonthPaceCard, NeedsAttentionCard } from "./LivePaceHealth";
 import { ProOnly } from "@/modules/billing/components/ProOnly";
 import { DecisionBlock } from "@/modules/advisor/DecisionBlock";
@@ -184,6 +185,7 @@ export function HomeScreen() {
           </div>
 
           {live && store ? <div className="mx-grid mx-grid-2"><MonthPaceCard key={`pace-${store.id}`} storeId={store.id} /><HealthScoreCard key={`health-${store.id}`} storeId={store.id} /></div> : null}
+          {live && store ? <LiveOverviewCards key={`ov-${store.id}`} storeId={store.id} currency={store.currencyCode ?? "EGP"} /> : null}
           {live && store ? <NeedsAttentionCard key={`attn-${store.id}`} storeId={store.id} /> : null}
           {live && store ? <BrainCoverageCard key={`brain-${store.id}`} storeId={store.id} /> : null}
           {live && store ? <HowItAddsUp key={`explain-${store.id}`} storeId={store.id} /> : null}

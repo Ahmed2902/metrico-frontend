@@ -12,7 +12,9 @@ export type MonthPace =
     margin: { projected: number | null; target: number | null; gapPoints: number | null } | null; basis?: string; currency: string;
   };
 export type HealthPart = { key: "margin" | "adEfficiency" | "cash" | "delivery" | "dataCoverage"; label: string; weight: number; score: number | null; value: number | null; valueLabel: string | null; leftOut: string | null; fixAt: "MONEY" | "ADS" | "DELIVERY" | "COSTS"; detail?: string | null };
-export type HealthScore = { score: number | null; basedOn: { parts: number; of: number; label: string }; weakestPart: string | null; parts: HealthPart[]; history?: { from: string; to: string; score: number | null }[]; historyNote?: string | null; currency?: string };
+export type HealthScore = { score: number | null; basedOn: { parts: number; of: number; label: string }; weakestPart: string | null; parts: HealthPart[]; history?: { from: string; to: string; score: number | null }[]; historyNote?: string | null; currency?: string;
+  groups?: { key: "profitability" | "ads" | "operations"; label: string; score: number | null }[]; label?: string | null; delta?: number | null; deltaNote?: string | null;
+  strongest?: { key: string; label: string; score: number | null; display: string | null } | null; mainRisk?: { key: string; label: string; score: number | null; display: string | null } | null };
 export const getMonthPace = (storeId: string) => api<MonthPace>(`/v1/stores/${storeId}/business-performance/month-pace`);
 export const getHealthScore = (storeId: string) => api<HealthScore>(`/v1/stores/${storeId}/business-performance/health-score`);
 

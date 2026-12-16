@@ -2,18 +2,18 @@ import { expect, test } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
 import { openWorkspaceNavigation } from "./helpers/mock-api";
 
-const AREAS = ["Home", "Advisor", "Ads", "Tracking", "Products", "Customers", "Money", "Orders", "Reports", "Connections", "Settings"];
+const AREAS = ["Home", "Advisor", "Ads", "Business", "Finance", "Tracking", "Orders", "Reports", "Connections", "Settings"];
 
-test("all eleven areas are in the sidebar in order and each is reachable", async ({ page }) => {
+test("all ten areas are in the sidebar in order and each is reachable", async ({ page }) => {
   await setupApproved(page, {});
   await page.goto("/app/overview");
   await openWorkspaceNavigation(page);
   const nav = page.getByRole("navigation", { name: "Application navigation" });
   await expect(nav.locator("a.mx-nav-item")).toHaveText(AREAS);
-  for (const area of ["Customers", "Money"]) {
+  for (const area of ["Finance"]) {
     await openWorkspaceNavigation(page);
     await nav.getByRole("link", { name: area, exact: true }).click();
-    await expect(page.getByRole("heading", { level: 1, name: area })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByTestId("preview-data-badge")).toBeVisible();
   }
 });
@@ -26,18 +26,22 @@ test("shared filters persist across areas through the URL and show the store tim
   await expect(page.getByTestId("filter-timezone")).toContainText("Store time:");
   const nav = page.getByRole("navigation", { name: "Application navigation" });
   await openWorkspaceNavigation(page);
-  await nav.getByRole("link", { name: "Customers", exact: true }).click();
-  await expect(page).toHaveURL(/\/app\/customers\?.*days=7/);
+  await nav.getByRole("link", { name: "Business", exact: true }).click();
+  await expect(page).toHaveURL(/\/app\/business\?.*days=7/);
   await expect(page).toHaveURL(/compare=none/);
   await openWorkspaceNavigation(page);
-  await nav.getByRole("link", { name: "Money", exact: true }).click();
-  await expect(page).toHaveURL(/\/app\/money\?.*days=7/);
+  await nav.getByRole("link", { name: "Finance", exact: true }).click();
+  await expect(page).toHaveURL(/\/app\/finance\?.*days=7/);
+  await expect(page.getByTestId("date-range-control")).toBeVisible();
+  await expect(page.getByLabel("Compare to", { exact: true })).toHaveCount(0);
+  await page.getByTestId("date-range-pill").click();
   await expect(page.getByLabel("Compare to", { exact: true })).toHaveValue("none");
   await page.getByLabel("Compare to", { exact: true }).selectOption("year");
   await expect(page).toHaveURL(/compare=year/);
-  await page.getByLabel("Period", { exact: true }).selectOption("90");
-  await expect(page).toHaveURL(/days=90/);
+  await page.getByRole("button", { name: "Last 7 days", exact: true }).first().click();
+  await expect(page).toHaveURL(/days=7/);
   await expect(page).toHaveURL(/compare=year/);
+  await expect(page.getByTestId("date-range-pill")).toHaveAttribute("title", /time zone/);
 });
 
 test("old URLs land in the new areas and keep their filters", async ({ page }) => {

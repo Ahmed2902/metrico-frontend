@@ -73,7 +73,7 @@ const pct = (n: number | null) => (n === null ? "Unknown" : `${Number(n.toFixed(
 const change = (now: number | null, before: number | null) => (now === null || before === null ? "" : ` (${now - before >= 0 ? "▲" : "▼"} ${Math.abs(Number((now - before).toFixed(1)))} pts)`);
 
 /* Why parcels come back (AHM-311): the return rate against the previous period, then tabs for the reasons, who it is down to, the cost of a return, and the areas. The
-   reasons are read from the courier's wording. The driver split is Not available yet. A cost the server cannot total is Unknown, never the smaller known part as a total. */
+   reasons are read from the courier's wording. A cost the server cannot total is Unknown, never the smaller known part as a total. */
 export function LiveReturns({ storeId }: { storeId: string }) {
   const { filters } = useSharedFilters();
   const { data, error, retry } = useRead<ReturnsRead>(() => getReturns(storeId, { from: filters.from, to: filters.to }), [storeId, filters.from, filters.to]);
@@ -124,7 +124,6 @@ export function LiveReturns({ storeId }: { storeId: string }) {
                       </ol>
                     )}
                     {data.areas.hiddenForTooFewParcels > 0 ? <p className="mx-note" style={{ margin: 0 }}>{count(data.areas.hiddenForTooFewParcels)} {data.areas.hiddenForTooFewParcels === 1 ? "area has" : "areas have"} too few parcels to judge (under {data.areas.minParcels}).</p> : null}
-                    <p className="mx-note" style={{ margin: 0 }} data-testid="returns-drivers">Drivers: Not available yet. {data.drivers.reason}</p>
                   </div>
                 ),
               },

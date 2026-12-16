@@ -15,8 +15,8 @@ export type NavIconName =
   | "quality" | "activity" | "integrations" | "settings";
 
 export type AreaId =
-  | "home" | "advisor" | "ads" | "tracking" | "products" | "customers"
-  | "money" | "orders" | "reports" | "connections" | "settings";
+  | "home" | "advisor" | "ads" | "business" | "finance" | "tracking"
+  | "orders" | "reports" | "connections" | "settings";
 
 export type AreaChild = { label: string; href: string; flag?: string; /** Only on real data: the view does not exist in the demo store. */ liveOnly?: boolean };
 export type Area = {
@@ -45,6 +45,28 @@ export const AREAS: Area[] = [
     ],
   },
   {
+    id: "business", label: "Business", href: "/app/business", icon: "analytics", sharedFilters: true,
+    prefixes: ["/app/business", "/app/products", "/app/customers", "/app/inventory"],
+    children: [
+      { label: "Overview", href: "/app/business" },
+      { label: "Products", href: "/app/business?tab=products" },
+      { label: "Customers", href: "/app/business?tab=customers" },
+      { label: "Funnel analysis", href: "/app/business?tab=funnel" },
+      { label: "Delivery", href: "/app/business?tab=delivery" },
+    ],
+  },
+  {
+    id: "finance", label: "Finance", href: "/app/finance", icon: "orders", sharedFilters: true,
+    prefixes: ["/app/finance", "/app/money", "/app/business-performance"],
+    children: [
+      { label: "Entries", href: "/app/finance" },
+      { label: "Costs", href: "/app/finance?tab=costs" },
+      { label: "Cost per product", href: "/app/finance?tab=products" },
+      { label: "Business economics", href: "/app/finance?tab=economics" },
+      { label: "Calculators", href: "/app/finance?tab=calculators" },
+    ],
+  },
+  {
     id: "tracking", label: "Tracking", href: "/app/tracking", icon: "activity",
     prefixes: ["/app/behavior", "/app/attribution", "/app/geo", "/app/tracking"],
     children: [
@@ -52,23 +74,6 @@ export const AREAS: Area[] = [
       { label: "Storefront funnel", href: "/app/tracking?tab=funnel" },
       { label: "Attribution", href: "/app/tracking?tab=attribution" },
       { label: "AI discovery", href: "/app/geo" },
-    ],
-  },
-  {
-    id: "products", label: "Products", href: "/app/products", icon: "products", prefixes: ["/app/products", "/app/inventory"],
-    children: [
-      { label: "Performance", href: "/app/products" },
-      { label: "Ad spend", href: "/app/products?tab=ads", liveOnly: true },
-      { label: "Inventory", href: "/app/products?tab=inventory" },
-      { label: "Recommendations", href: "/app/products?tab=recommendations" },
-    ],
-  },
-  { id: "customers", label: "Customers", href: "/app/customers", icon: "customers", prefixes: ["/app/customers"], sharedFilters: true },
-  {
-    id: "money", label: "Money", href: "/app/money", icon: "analytics", prefixes: ["/app/money", "/app/business-performance"], sharedFilters: true,
-    children: [
-      { label: "Money in and out", href: "/app/money" },
-      { label: "Business performance", href: "/app/money?tab=performance" },
     ],
   },
   {
@@ -116,9 +121,11 @@ export const REAL_ROUTES: Record<string, AreaId> = {
   "/app/ads/ads/[adId]": "ads",
   "/app/tracking": "tracking",
   "/app/geo": "tracking",
-  "/app/products": "products",
-  "/app/customers": "customers",
-  "/app/money": "money",
+  "/app/business": "business",
+  "/app/finance": "finance",
+  "/app/products": "business",
+  "/app/customers": "business",
+  "/app/money": "finance",
   "/app/orders": "orders",
   "/app/reports": "reports",
   "/app/integrations": "connections",
@@ -231,5 +238,7 @@ export function resolveLegacyRoute(pathname: string): string | null {
 }
 
 export function areaShowsSharedFilters(pathname: string) {
+  // Business and Finance carry their own date control in the page header.
+  if (/^\/app\/(business|finance)(\/|$)/.test(pathname.split("?")[0]!)) return false;
   return Boolean(areaForPath(pathname).sharedFilters);
 }

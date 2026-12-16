@@ -26,8 +26,8 @@ function pages(dir, base = '/app') {
 }
 const all = pages('src/app/app');
 
-test('the menu has the eleven areas in the agreed order', () => {
-  assert.deepEqual(map.AREAS.map((a) => a.label), ['Home', 'Advisor', 'Ads', 'Tracking', 'Products', 'Customers', 'Money', 'Orders', 'Reports', 'Connections', 'Settings']);
+test('the menu has the ten areas in the agreed order', () => {
+  assert.deepEqual(map.AREAS.map((a) => a.label), ['Home', 'Advisor', 'Ads', 'Business', 'Finance', 'Tracking', 'Orders', 'Reports', 'Connections', 'Settings']);
 });
 
 test('every /app page is either a real route or a legacy redirect, and each lives in the map', () => {
@@ -72,7 +72,7 @@ test('areas own their routes, including detail pages', () => {
   assert.equal(map.resolveLegacyRoute('/app/ads/campaigns'), '/app/ads?tab=campaigns');
   assert.equal(map.areaForPath('/app/behavior/sessions/s1').id, 'tracking');
   assert.equal(map.areaForPath('/app/developer/mcp').id, 'connections');
-  assert.equal(map.areaForPath('/app/business-performance').id, 'money');
+  assert.equal(map.areaForPath('/app/business-performance').id, 'finance');
   for (const [route, id] of Object.entries(map.REAL_ROUTES)) assert.equal(map.areaForPath(route.replace(/\[[^\]]+\]/g, 'x1')).id, id, route);
 });
 
