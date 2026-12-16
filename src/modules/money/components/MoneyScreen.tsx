@@ -89,7 +89,7 @@ function PeriodTable({ rows }: { rows: MoneyRow[] }) {
         <caption className="mx-table-caption">Amounts in EGP</caption>
         <thead><tr><th scope="col">Period</th>{cols.map(([h]) => <th key={h} scope="col" data-align="end">{h}</th>)}</tr></thead>
         <tbody>
-          {rows.map((r) => <tr key={r.label}><th scope="row">{r.label}</th>{cols.map(([h, k]) => <td key={h} data-align="end">{r.partial?.includes(k as never) ? <span title="Only the known part: some inputs are missing">≥ {num(r[k] as number)}</span> : num(r[k] as number)}</td>)}</tr>)}
+          {rows.map((r) => <tr key={r.label}><th scope="row"><span aria-hidden="true" className="mx-rowicon">📅</span> {r.label}</th>{cols.map(([h, k]) => <td key={h} data-align="end" data-tone={k === "profit" ? ((r[k] as number) >= 0 ? "good" : "bad") : k === "net" ? "good" : undefined}>{r.partial?.includes(k as never) ? <span title="Only the known part: some inputs are missing">≥ {num(r[k] as number)}</span> : num(r[k] as number)}</td>)}</tr>)}
         </tbody>
         <tfoot><tr><th scope="row">Total</th>{cols.map(([h, k]) => <td key={h} data-align="end"><strong>{num(total(k))}</strong></td>)}</tr></tfoot>
       </table>

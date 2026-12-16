@@ -31,10 +31,10 @@ export function CustomersBoardView({ board, tables }: { board: Board; tables: Ta
               <ChangeChip metric={v.ratio} format={x1} showEmpty />
               <span className="mx-note">profit per customer for each EGP of cost per new customer</span>
             </div>
-            <dl className="mx-finding-meta">
-              <div><dt>Profit per customer</dt><dd data-testid="customers-profit">{isUnknown(v.profitPerCustomer) ? "Unknown" : <>{egp(v.profitPerCustomer.value as number)} <ChangeChip metric={v.profitPerCustomer} format={egp} /></>}</dd></div>
-              <div><dt>Cost per new customer</dt><dd data-testid="customers-cac">{isUnknown(v.costPerNewCustomer) ? "Unknown" : <>{egp(v.costPerNewCustomer.value as number)} <ChangeChip metric={v.costPerNewCustomer} format={egp} /></>}</dd></div>
-            </dl>
+            <div className="mx-grid mx-grid-2" style={{ marginBlockStart: "var(--mx-space-3)" }}>
+              <div data-testid="customers-profit"><MetricCard comparison label="Profit per customer" metric={v.profitPerCustomer} format={egp} money /></div>
+              <div data-testid="customers-cac"><MetricCard comparison label="Cost per new customer" metric={v.costPerNewCustomer} format={egp} money /></div>
+            </div>
             {rough && v.coverage ? <p className="mx-note" data-testid="customers-rough" style={{ margin: 0 }}>Rough: only {v.coverage.known} of {v.coverage.total} products have a cost, so profit is approximate.</p> : v.coverage ? <p className="mx-note" style={{ margin: 0 }}>Every product has a cost.</p> : null}
           </div>
         </Card>
@@ -59,7 +59,7 @@ export function CustomersBoardView({ board, tables }: { board: Board; tables: Ta
           <ChangeChip metric={chosen} format={egp} showEmpty />
           <span className="mx-note">sales from {side === "new" ? "first orders" : "returning orders"}</span>
         </div>
-        {chosen.series ? <CompareChart series={chosen.series} format={egp} height={150} ariaLabel={`Sales from ${side === "new" ? "first" : "returning"} orders by day against the previous period`} /> : null}
+        {chosen.series ? <CompareChart mode="line" series={chosen.series} format={egp} height={220} ariaLabel={`Sales from ${side === "new" ? "first" : "returning"} orders by day against the previous period`} /> : null}
       </Card>
 
       <CollapsibleSection id="customers-cohorts" index={2} title="Buy-again by first-order month" defaultOpen={false}>

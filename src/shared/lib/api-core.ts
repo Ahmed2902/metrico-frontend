@@ -48,10 +48,16 @@ export async function sendRequest<T>(
     (method === "POST" && path === "/v1/integrations/shopify/session/bootstrap"))
     && init.body == null;
   let response: Response | undefined;
+  // The server's demo data pool can be full for a few seconds (503 DEMO_BUSY). A read waits for a slot instead of failing at once.
+  let busyRetries = 0;
   for (let attempt = 0; attempt <= (safeToRetry ? 2 : 0); attempt++) {
     if (init.signal?.aborted) throw init.signal.reason ?? new DOMException("Aborted", "AbortError");
     try {
       response = await fetch(url, request);
+      if (safeToRetry && response.status === 503 && busyRetries < 6) {
+        const code = await response.clone().json().then((b: { code?: string; error?: { code?: string } } | null) => b?.code ?? b?.error?.code).catch(() => undefined);
+        if (code === "DEMO_BUSY") { busyRetries++; attempt--; await new Promise((resolve) => setTimeout(resolve, 1200)); continue; }
+      }
       if (![502, 503, 504].includes(response.status) || attempt === 2 || !safeToRetry) break;
     } catch (error) {
       if (!safeToRetry || !(error instanceof TypeError) || attempt === 2 || init.signal?.aborted) throw error;

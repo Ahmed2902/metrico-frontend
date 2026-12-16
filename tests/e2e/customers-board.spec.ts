@@ -34,7 +34,8 @@ for (const scenario of ["bosta", "no-courier"] as const) {
       const board = await open(page, scenario);
       await expect(board.getByTestId("customers-nvr-total")).toContainText("first orders");
       await expect(board.getByTestId("customers-first-time")).toContainText("First-time customers");
-      expect(await board.locator("rect[data-layer='current']").count()).toBeGreaterThan(10);
+      await expect(board.locator("path[data-layer='current']")).toHaveCount(1);
+      await expect(board.locator(".mx-compare-svg text").first()).toBeVisible();
       await board.getByRole("button", { name: "Returning customers" }).click();
       await expect(page).toHaveURL(/nvr=returning/);
       await expect(board.getByTestId("customers-nvr-total")).toContainText("returning orders");
@@ -73,8 +74,10 @@ test("screenshots at 375 and 1440, both courier modes", async ({ page }, testInf
   for (const scenario of ["no-courier", "bosta"] as const) {
     const board = await open(page, scenario);
     const cohorts = board.getByRole("button", { name: /Buy-again by first-order month/ });
-    if ((await cohorts.getAttribute("aria-expanded")) === "false") await cohorts.click();
-    await expect(board.getByTestId("customers-cohort-bars")).toBeVisible();
+    await expect(async () => {
+      if ((await cohorts.getAttribute("aria-expanded")) === "false") await cohorts.click();
+      await expect(board.getByTestId("customers-cohort-bars")).toBeVisible({ timeout: 1500 });
+    }).toPass({ timeout: 10_000 });
     await page.screenshot({ path: `artifacts/visual/customers-${testInfo.project.name}-${scenario}.png`, fullPage: true });
   }
 });

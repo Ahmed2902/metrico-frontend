@@ -23,14 +23,14 @@ export function headline(t: CostTotals, fmt: (n: number) => string): Headline {
   return { kind: "partial", text: `${fmt(t.knownValue)} known so far`, caption: t.missing.length ? `Not counted yet: ${missingText(t.missing)}.` : "Some costs are not known yet." };
 }
 
-export type ComponentRow = { key: CostComponentKey; label: string; state: "KNOWN" | "PARTIAL"; perOrder: string | null; /** What is known in total. A partial cost says "At least", or "Nothing known yet" when no part of it is known: never an amount that reads like 0. */ known: string; why: string | null };
+export type ComponentRow = { /** The server's per-order amount, only to size a bar. */ value?: number | null; key: CostComponentKey; label: string; state: "KNOWN" | "PARTIAL"; perOrder: string | null; /** What is known in total. A partial cost says "At least", or "Nothing known yet" when no part of it is known: never an amount that reads like 0. */ known: string; why: string | null };
 
 /** One row per cost. A known cost shows its per-order amount from the server; a partial one shows only the amount known so far and how many orders it is unknown for. */
 export function componentRows(t: CostTotals, fmt: (n: number) => string): ComponentRow[] {
   return COMPONENT_ORDER.map((key) => {
     const c = t.components[key];
     return {
-      key, label: COMPONENT_LABEL[key], state: c.state,
+      key, label: COMPONENT_LABEL[key], state: c.state, value: c.state === "KNOWN" ? c.perDeliveredOrder : null,
       perOrder: c.state === "KNOWN" && c.perDeliveredOrder !== null ? fmt(c.perDeliveredOrder) : null,
       known: c.state === "KNOWN" ? fmt(c.knownAmount) : c.knownAmount > 0 ? `At least ${fmt(c.knownAmount)}` : "Nothing known yet",
       why: c.state === "PARTIAL" ? `Unknown for ${c.unknownOrders.toLocaleString("en-US")} ${c.unknownOrders === 1 ? "order" : "orders"}, so only what is known is counted` : null,
@@ -54,13 +54,13 @@ export function changeLine(cmp: CostPerOrderResponse["comparison"], fmt: (n: num
   return { text: `${dir} ${fmt(Math.abs(absolute))}${pct} from the previous period.`, tone: absolute < 0 ? "success" : "warning" };
 }
 
-export type GroupRow = { key: string; label: string; delivered: string; figure: string; partial: boolean; none: boolean; fewOrders: boolean; missing: string | null };
+export type GroupRow = { value?: number | null; key: string; label: string; delivered: string; figure: string; partial: boolean; none: boolean; fewOrders: boolean; missing: string | null };
 
 export function groupRows(groups: CostGroup[], fmt: (n: number) => string): GroupRow[] {
   return groups.map((g) => {
     const h = headline(g, fmt);
     return {
-      key: g.key, label: g.label,
+      key: g.key, label: g.label, value: g.state === "KNOWN" ? g.value : g.knownValue ?? null,
       delivered: `${g.deliveredOrders.toLocaleString("en-US")} of ${g.orders.toLocaleString("en-US")}`,
       figure: h.text, partial: h.kind === "partial", none: h.kind === "none", fewOrders: g.lowSample,
       missing: g.missing.length ? missingText(g.missing) : null,

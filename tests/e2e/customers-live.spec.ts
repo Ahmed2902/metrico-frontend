@@ -182,5 +182,5 @@ test("an Unknown profit or cost is Unknown, never 0 or a made-up ratio; an older
   await openCustomers(page, () => ({ json: withBoard({ profitPerCustomer: fig(null), costRatio: fig(null) }) }));
   const board = page.getByTestId("customers-board");
   await expect(board.getByTestId("customers-ratio")).toHaveText("Unknown");
-  await expect(board.getByTestId("customers-profit")).toHaveText("Unknown");
+  await expect(board.getByTestId("customers-profit")).toContainText("Unknown");
 });
