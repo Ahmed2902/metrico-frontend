@@ -69,7 +69,7 @@ test("returns: the rate against the previous period, the reasons, who, the cost 
   await expect(areas.locator("li").first()).toContainText("Delta");
   await expect(areas.locator("li").first()).toContainText("+10 pts against the store");
   await expect(areas).toContainText("3 areas have too few parcels to judge (under 10)");
-  await expect(board.getByTestId("returns-drivers")).toContainText("Drivers: Not available yet");
+  await expect(board.getByTestId("returns-drivers")).toHaveCount(0);
 });
 
 test("an Unknown return cost stays Unknown, never the smaller known part as a total", async ({ page }) => {

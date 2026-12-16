@@ -30,3 +30,27 @@ test("the pill strip moves between tabs and keeps the date filters", async ({ pa
   await expect(page).toHaveURL(/days=7/);
   await expect(page.getByRole("heading", { level: 1, name: "Delivery", exact: true })).toBeVisible();
 });
+
+test("the header date control replaces the grey filter bar: presets, a range pill, no currency", async ({ page }) => {
+  await setupApproved(page, {});
+  for (const path of ["/app/business", "/app/finance?tab=costs"]) {
+    await page.goto(path);
+    await expect(page.getByTestId("shared-filters")).toHaveCount(0);
+    await expect(page.getByLabel("Currency", { exact: true })).toHaveCount(0);
+    await expect(page.getByTestId("filter-timezone")).toHaveCount(0);
+  }
+  await page.goto("/app/business");
+  const control = page.getByTestId("date-range-control");
+  await control.getByRole("button", { name: "Last 7 days" }).click();
+  await expect(page).toHaveURL(/days=7/);
+  await expect(control.getByRole("button", { name: "Last 7 days" })).toHaveAttribute("aria-pressed", "true");
+  await control.getByRole("button", { name: "Yesterday" }).click();
+  await expect(page).toHaveURL(/from=(\d{4}-\d{2}-\d{2})&to=\1/);
+  await expect(control.getByRole("button", { name: "Yesterday" })).toHaveAttribute("aria-pressed", "true");
+  await control.getByRole("button", { name: "Today" }).click();
+  await expect(control.getByRole("button", { name: "Today" })).toHaveAttribute("aria-pressed", "true");
+  await control.getByTestId("date-range-pill").click();
+  await expect(page.getByRole("dialog", { name: "Choose dates" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Choose dates" })).toHaveCount(0);
+});

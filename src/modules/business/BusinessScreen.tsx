@@ -10,6 +10,7 @@ import { ProductsHubScreen } from "@/modules/products/components/ProductsHubScre
 import { CustomersScreen } from "@/modules/customers/components/CustomersScreen";
 import { TrackingHubScreen } from "@/modules/tracking/components/TrackingHubScreen";
 import { OrdersHubScreen } from "@/modules/orders/components/OrdersHubScreen";
+import { DateRangeControl } from "@/shared/filters/DateRangeControl";
 import { PillNav } from "./PillNav";
 
 export const BUSINESS_TABS = [
@@ -31,7 +32,7 @@ export function BusinessScreen() {
   return (
     <div className="mx-page" data-testid="business-screen" data-tab={tab}>
       <PillNav base="/app/business" tabs={BUSINESS_TABS} active={tab} label="Business sections" />
-      <DsPageHeader title={title} preview={source !== "live"} actions={<ScenarioSwitch live />} />
+      <DsPageHeader title={title} preview={source !== "live"} actions={<><ScenarioSwitch live /><DateRangeControl /></>} />
       <div data-testid={`business-${tab}`}>
         {tab === "overview" ? <EmbedPage pin={null}><HomeScreen /></EmbedPage> : null}
         {tab === "products" ? <EmbedPage pin="performance"><ProductsHubScreen /></EmbedPage> : null}

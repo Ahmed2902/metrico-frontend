@@ -14,6 +14,7 @@ import { useCanViewMoney } from "@/shared/components/MoneyGate";
 import { RestrictedState } from "@/shared/design-system";
 import { can } from "@/modules/team/roles";
 import { useState } from "react";
+import { DateRangeControl } from "@/shared/filters/DateRangeControl";
 import { PillNav } from "./PillNav";
 
 export const FINANCE_TABS = [
@@ -57,7 +58,7 @@ export function FinanceScreen() {
   return (
     <div className="mx-page" data-testid="finance-screen" data-tab={tab}>
       <PillNav base="/app/finance" tabs={FINANCE_TABS} active={tab} label="Finance sections" />
-      <DsPageHeader title={title} preview={source !== "live"} actions={<ScenarioSwitch live />} />
+      <DsPageHeader title={title} preview={source !== "live"} actions={<><ScenarioSwitch live /><DateRangeControl /></>} />
       <div data-testid={`finance-${tab}`}>
         {!canMoney ? <RestrictedState title="Finance" what="Money in and out, costs and break-even figures." /> : (
           <>

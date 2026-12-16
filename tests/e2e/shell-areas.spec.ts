@@ -20,7 +20,7 @@ test("all ten areas are in the sidebar in order and each is reachable", async ({
 
 test("shared filters persist across areas through the URL and show the store timezone", async ({ page }) => {
   await setupApproved(page, {});
-  await page.goto("/app/finance?days=7&compare=none&currency=USD");
+  await page.goto("/app/money?days=7&compare=none&currency=USD");
   await expect(page.getByLabel("Compare to", { exact: true })).toHaveValue("none");
   await expect(page.getByLabel("Currency", { exact: true })).toHaveValue("USD");
   await expect(page.getByTestId("filter-timezone")).toContainText("Store time:");
@@ -32,12 +32,16 @@ test("shared filters persist across areas through the URL and show the store tim
   await openWorkspaceNavigation(page);
   await nav.getByRole("link", { name: "Finance", exact: true }).click();
   await expect(page).toHaveURL(/\/app\/finance\?.*days=7/);
+  await expect(page.getByTestId("date-range-control")).toBeVisible();
+  await expect(page.getByLabel("Compare to", { exact: true })).toHaveCount(0);
+  await page.getByTestId("date-range-pill").click();
   await expect(page.getByLabel("Compare to", { exact: true })).toHaveValue("none");
   await page.getByLabel("Compare to", { exact: true }).selectOption("year");
   await expect(page).toHaveURL(/compare=year/);
-  await page.getByLabel("Period", { exact: true }).selectOption("90");
-  await expect(page).toHaveURL(/days=90/);
+  await page.getByRole("button", { name: "Last 7 days", exact: true }).first().click();
+  await expect(page).toHaveURL(/days=7/);
   await expect(page).toHaveURL(/compare=year/);
+  await expect(page.getByTestId("date-range-pill")).toHaveAttribute("title", /time zone/);
 });
 
 test("old URLs land in the new areas and keep their filters", async ({ page }) => {

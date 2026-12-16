@@ -98,7 +98,6 @@ export function FunnelBoardView({ board, link }: { board: Board; link: (href: st
             <MetricCard comparison label="Minutes per visit" metric={v.minutesPerVisit} format={(n) => `${Number(n.toFixed(1))} min`} />
             <MetricCard comparison label="Pages per visit" metric={v.pagesPerVisit} format={(n) => Number(n.toFixed(1)).toString()} />
           </div>
-          <EmptyState title="Top campaigns: not available yet" description="The campaigns that brought the most visits appear here once Metrico reads the campaign tags." />
           <p className="mx-note" style={{ margin: 0 }}>Visits are anonymous: no names, emails, addresses or IP addresses. <Link className="mx-card-link" href={link("/app/tracking?tab=attribution")}>Open attribution</Link></p>
         </div>
       </CollapsibleSection>
