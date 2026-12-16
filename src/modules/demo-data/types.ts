@@ -221,7 +221,7 @@ export type CohortMonth = { retentionPct: number; ltv: number };
 export type CustomerGroup = { label: string; customers: number; revenue: number; aov: number | null; repeatRatePct: Num };
 /** The Customers screen's value-versus-cost, sales per customer and new-versus-returning numbers in the shared metric shape (backend AHM-315, AHM-187, AHM-261). Aggregates only: no customer is named or located. */
 export type CustomersBoard = {
-  value: { profitPerCustomer: import("@/shared/design-system/kit").Metric; costPerNewCustomer: import("@/shared/design-system/kit").Metric; /** Profit per customer over cost per new customer, the same profit and cost to win a customer as the customer intelligence read. */ ratio: import("@/shared/design-system/kit").Metric; coverage: { known: number; total: number } };
+  value: { profitPerCustomer: import("@/shared/design-system/kit").Metric; costPerNewCustomer: import("@/shared/design-system/kit").Metric; /** Profit per customer over cost per new customer, the same profit and cost to win a customer as the customer intelligence read. */ ratio: import("@/shared/design-system/kit").Metric; coverage: { known: number; total: number } | null };
   sales: { perCustomer: import("@/shared/design-system/kit").Metric; ordersPerCustomer: import("@/shared/design-system/kit").Metric; repeat: { key: string; label: string; customers: number; share: number }[] };
   newVsReturning: { firstTime: import("@/shared/design-system/kit").Metric; newSales: import("@/shared/design-system/kit").Metric; returningSales: import("@/shared/design-system/kit").Metric };
   /** By first-order month: the cohort size and the share who bought again. A month that has not happened is not listed. */

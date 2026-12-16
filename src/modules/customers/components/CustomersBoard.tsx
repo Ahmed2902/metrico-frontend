@@ -18,7 +18,7 @@ const monthLabel = (cohort: string) => new Date(`${cohort}-01T00:00:00Z`).toLoca
 export function CustomersBoardView({ board, tables }: { board: Board; tables: TabbedCardTab[] }) {
   const [side, setSide] = useUrlChoice("nvr", ["new", "returning"], "new");
   const v = board.value, nvr = board.newVsReturning;
-  const rough = v.coverage.known < v.coverage.total;
+  const rough = v.coverage !== null && v.coverage.known < v.coverage.total;
   const chosen = side === "new" ? nvr.newSales : nvr.returningSales;
   const topSize = Math.max(1, ...board.cohorts.map((c) => c.size));
   return (
@@ -35,7 +35,7 @@ export function CustomersBoardView({ board, tables }: { board: Board; tables: Ta
               <div><dt>Profit per customer</dt><dd data-testid="customers-profit">{isUnknown(v.profitPerCustomer) ? "Unknown" : <>{egp(v.profitPerCustomer.value as number)} <ChangeChip metric={v.profitPerCustomer} format={egp} /></>}</dd></div>
               <div><dt>Cost per new customer</dt><dd data-testid="customers-cac">{isUnknown(v.costPerNewCustomer) ? "Unknown" : <>{egp(v.costPerNewCustomer.value as number)} <ChangeChip metric={v.costPerNewCustomer} format={egp} /></>}</dd></div>
             </dl>
-            {rough ? <p className="mx-note" data-testid="customers-rough" style={{ margin: 0 }}>Rough: only {v.coverage.known} of {v.coverage.total} products have a cost, so profit is approximate.</p> : <p className="mx-note" style={{ margin: 0 }}>Every product has a cost.</p>}
+            {rough && v.coverage ? <p className="mx-note" data-testid="customers-rough" style={{ margin: 0 }}>Rough: only {v.coverage.known} of {v.coverage.total} products have a cost, so profit is approximate.</p> : v.coverage ? <p className="mx-note" style={{ margin: 0 }}>Every product has a cost.</p> : null}
           </div>
         </Card>
         <Card title="Sales per customer">
@@ -78,7 +78,7 @@ export function CustomersBoardView({ board, tables }: { board: Board; tables: Ta
         </div>
       </CollapsibleSection>
 
-      <TabbedCard title="Where customers come from" param="by" tabs={tables} />
+      {tables.length ? <TabbedCard title="Where customers come from" param="by" tabs={tables} /> : null}
     </div>
   );
 }

@@ -149,3 +149,38 @@ test("a viewer sees customer counts but no revenue: the revenue tiles and the re
   }
   await expect(screen.locator(".mx-card", { hasText: "Where the revenue comes from" })).toContainText("Not available for your role");
 });
+
+/* AHM-261 and AHM-187 on real data: the value-against-cost board reads the server's summary. */
+const fig = (value: number | null, previous: number | null = null) => ({ value, previous, change: value !== null && previous !== null ? { absolute: value - previous, percent: previous ? Math.round(((value - previous) / previous) * 1000) / 10 : null } : null });
+const days = (n: number) => Array.from({ length: n }, (_, i) => ({ date: `2026-11-${String(i + 1).padStart(2, "0")}`, newSales: 100 + i, returningSales: i % 3 === 0 ? null : 50 + i }));
+const summary = (over: Record<string, unknown> = {}) => ({
+  customers: fig(375, 300), newCustomers: fig(256, 200), salesPerCustomer: fig(1328, 1400), ordersPerCustomer: fig(1.1, 1.1), contributionPerCustomer: fig(260, 250), profitPerCustomer: fig(126, 150),
+  costPerNewCustomer: fig(655, 600), costRatio: fig(0.4, 0.42), repeatRate: fig(0.38, 0.3),
+  repeatSplit: { current: { newCustomers: 256, returningCustomers: 119, unknownCustomers: 0, newShare: 0.683, returningShare: 0.317 }, previous: null },
+  newSales: fig(330686, 380000), returningSales: fig(167231, 150000), series: { current: days(5), previous: days(5) }, ...over,
+});
+const withBoard = (over: Record<string, unknown> = {}) => body({ summary: summary(over), cohorts: { maxMonths: 12, firstCohort: "2026-07", customersLeftOut: 0, items: [{ cohort: "2026-07", customers: 123, months: [month(0)], boughtAgain: { customers: 40, share: 0.325 } }, { cohort: "2026-08", customers: 268, months: [month(0)], boughtAgain: { customers: null, share: null } }] } });
+
+test("the customer board reads the server's summary: the server's cost ratio, change chips, new against returning, and a dash for Unknown", async ({ page }) => {
+  await openCustomers(page, () => ({ json: withBoard() }));
+  const board = page.getByTestId("customers-board");
+  await expect(board.getByTestId("customers-ratio")).toHaveText("0.4×");
+  await expect(board.getByTestId("customers-profit")).toContainText("126");
+  await expect(board.getByTestId("customers-cac")).toContainText("655");
+  await expect(board.getByTestId("customers-nvr-total")).toContainText("first orders");
+  await expect(board.getByTestId("customers-first-time")).toContainText("256");
+  await board.getByRole("button", { name: "Returning customers" }).click();
+  await expect(board.getByTestId("customers-nvr-total")).toContainText("returning orders");
+  await board.getByRole("button", { name: /Buy-again by first-order month/ }).click();
+  const bars = board.getByTestId("customers-cohort-bars").locator("li");
+  await expect(bars.first()).toContainText("32.5%");
+  await expect(bars.nth(1)).toContainText("Unknown");
+  await expect(board.getByText(/^(Courier-confirmed|Assumed|Estimated)$/)).toHaveCount(0);
+});
+
+test("an Unknown profit or cost is Unknown, never 0 or a made-up ratio; an older server shows no board", async ({ page }) => {
+  await openCustomers(page, () => ({ json: withBoard({ profitPerCustomer: fig(null), costRatio: fig(null) }) }));
+  const board = page.getByTestId("customers-board");
+  await expect(board.getByTestId("customers-ratio")).toHaveText("Unknown");
+  await expect(board.getByTestId("customers-profit")).toHaveText("Unknown");
+});

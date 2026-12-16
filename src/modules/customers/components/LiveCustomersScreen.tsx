@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { Badge, Button, Card, ChannelChip, DataTable, Donut, DsPageHeader, EmptyState, KpiTile, PerformanceChart, ProductCell, ScoreRing, StackedBar, type Column, type ValueState } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
+import { CustomersBoardView } from "./CustomersBoard";
+import { customersBoardFromSummary } from "../customers-board.model";
 import { getCustomers, type BreakdownGroup, type CustomersResponse, type Sum } from "../customers.api";
 import { averageRetention, changeText, cohortCell, cohortHeat, describePer, describeSum, monthLabel, money, percent, type CohortMeasure } from "../customers.model";
 
@@ -67,8 +69,10 @@ function Body({ d, measure, setMeasure }: { d: CustomersResponse; measure: Cohor
     { key: "t", header: "Revenue", align: "end", render: (g) => { const s = describeSum(g.revenue, cur); return s.known ? s.text : <span className="mx-unknown" data-value-state="unknown">{s.atLeast ?? "Unknown"}</span>; } },
   ];
 
+  const board = d.summary ? customersBoardFromSummary(d.summary, d.cohorts.items) : null;
   return (
     <>
+      {board && captured ? <CustomersBoardView board={board} tables={[]} /> : null}
       {!captured ? (
         <Card title="Customer identity is not collected yet">
           <div className="mx-stack" data-testid="identity-not-captured">
