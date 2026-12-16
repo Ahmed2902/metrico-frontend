@@ -257,3 +257,20 @@
 .mx-bosta-field { display: flex; flex-direction: column; gap: 4px; }
 .mx-bosta-field .mx-link-input { flex: 1; min-inline-size: 200px; }
 .mx-bosta-once { display: flex; flex-direction: column; gap: var(--mx-space-3); padding: var(--mx-space-4); border: 1px solid var(--mx-chart-2); border-radius: 12px; background: var(--mx-warning-bg); }
+
+/* Tables: soft header, plain row labels, zebra rows, bars inside figures. Less spreadsheet, more report. */
+.mx-table thead th { background: var(--mx-surface-subtle); }
+.mx-table tbody th[scope="row"] { padding-inline: var(--mx-space-4); padding-block: var(--mx-space-3); background: transparent; text-transform: none; letter-spacing: normal; color: var(--mx-text); font: 500 var(--mx-text-base)/1.4 var(--mx-font); white-space: normal; border-block-end: 1px solid var(--mx-border); }
+.mx-table tbody tr:nth-child(even) { background: color-mix(in srgb, var(--mx-surface-subtle) 55%, transparent); }
+.mx-table tbody tr:last-child th[scope="row"] { border-block-end: 0; }
+.mx-rowicon { display: inline-grid; place-items: center; inline-size: 26px; block-size: 26px; margin-inline-end: 6px; border-radius: 8px; background: var(--mx-surface-muted); font-size: 14px; vertical-align: middle; }
+.mx-cellbar { position: relative; display: inline-flex; align-items: center; justify-content: flex-end; min-inline-size: 9rem; padding: 3px 8px; border-radius: 6px; overflow: hidden; }
+.mx-cellbar-fill { position: absolute; inset-block: 0; inset-inline-end: 0; opacity: .16; border-radius: 6px; }
+.mx-cellbar-text { position: relative; font-weight: 600; }
+.mx-table td[data-tone="good"], .mx-pos { color: var(--mx-success); font-weight: 600; }
+.mx-table td[data-tone="bad"], .mx-neg { color: var(--mx-danger); font-weight: 600; }
+
+/* KPI tiles share the metric card look: compact label, 22px figure, soft chip, trend line at the foot. */
+.mx-kpi { padding: 12px; gap: 4px; border-radius: var(--mx-radius-lg); }
+.mx-kpi-label { font: 500 12px/1.3 var(--mx-font); }
+.mx-kpi-value { font: 600 22px/1.2 var(--mx-font); }

@@ -50,20 +50,18 @@ for (const scenario of ["bosta", "no-courier"] as const) {
       }
     });
 
-    test("Cash and Problems are two tabbed cards whose tab is kept in the URL", async ({ page }) => {
+    test("Cash is a row of big cards and Problems is a tabbed card whose tab is kept in the URL", async ({ page }) => {
       const board = await open(page, scenario);
-      const cash = board.getByRole("heading", { name: "Cash" }).locator("xpath=ancestor::section[1]");
+      const cash = board.getByTestId("delivery-cash");
       const problems = board.getByRole("heading", { name: "Problems" }).locator("xpath=ancestor::section[1]");
-      await expect(cash.getByRole("tab")).toHaveText(["On the road", "Collected, not paid out", "Paid out", "How customers pay"]);
+      await expect(cash.getByRole("tab")).toHaveCount(0);
+      await expect(cash).toContainText(scenario === "bosta" ? "Paid out to you" : "Connect a courier");
       await expect(problems.getByRole("tab")).toHaveText(["Returns", "Areas", "Lost and stuck", "Check before shipping"]);
-      await cash.getByRole("tab", { name: "Paid out", exact: true }).click();
-      await expect(page).toHaveURL(/cash=paid-out/);
       await problems.getByRole("tab", { name: "Areas" }).click();
       await expect(page).toHaveURL(/problems=areas/);
       await page.reload();
-      await expect(page.getByTestId("delivery-board").getByRole("heading", { name: "Cash" }).locator("xpath=ancestor::section[1]").getByRole("tab", { name: "Paid out", exact: true })).toHaveAttribute("aria-selected", "true");
       if (scenario === "bosta") {
-        await expect(cash.getByRole("tabpanel")).toContainText("Paid out to you");
+        await expect(cash).toContainText("Collected, not paid out");
         await expect(board.getByTestId("delivery-areas").locator("li").first()).toBeVisible();
         await problems.getByRole("tab", { name: "Returns" }).click();
         await expect(board.getByTestId("delivery-returns")).toContainText("Courier cost per return");
@@ -77,7 +75,6 @@ for (const scenario of ["bosta", "no-courier"] as const) {
         await expect(cash.getByTestId("needs-courier")).toContainText("Connect a courier to see this");
         await problems.getByRole("tab", { name: "Returns" }).click();
         await expect(problems.getByTestId("needs-courier")).toBeVisible();
-        await cash.getByRole("tab", { name: "How customers pay" }).click();
         await expect(board.getByTestId("delivery-pay")).toContainText("Cash on delivery");
       }
     });

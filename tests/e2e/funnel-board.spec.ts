@@ -39,14 +39,14 @@ for (const scenario of ["bosta", "no-courier"] as const) {
       }
     });
 
-    test("where you lose orders and cancelled before shipping are one tabbed card", async ({ page }) => {
+    test("where you lose orders is one card with the biggest losses first, and there is no cancelled placeholder", async ({ page }) => {
       const board = await open(page, scenario);
       const card = board.getByRole("heading", { name: "Where you lose orders" }).locator("xpath=ancestor::section[1]");
-      await expect(card.getByRole("tab")).toHaveText(["Where you lose orders", "Cancelled before shipping"]);
+      await expect(card.getByRole("tab")).toHaveCount(0);
       expect(await board.getByTestId("funnel-lost").locator("li").count()).toBeLessThanOrEqual(6);
-      await card.getByRole("tab", { name: "Cancelled before shipping" }).click();
-      await expect(page).toHaveURL(/loss=cancelled/);
-      await expect(board.getByTestId("funnel-cancelled")).toContainText("Not available yet");
+      await expect(board.getByTestId("funnel-cancelled")).toHaveCount(0);
+      await expect(board).not.toContainText("Not available yet");
+      await expect(board).not.toContainText("too few visits");
     });
 
     test("channel groups expand to their sources without a reload, and small sources are marked", async ({ page }) => {
@@ -62,17 +62,16 @@ for (const scenario of ["bosta", "no-courier"] as const) {
       expect(reloads.length).toBe(before);
       await table.getByRole("button", { name: /Organic and direct/ }).click();
       await expect(table.locator("tr[data-source]")).toHaveCount(5);
-      await expect(table.getByTestId("too-few").first()).toContainText("too few visits to judge");
+      await expect(table.getByTestId("too-few")).toHaveCount(0);
     });
 
-    test("visits and campaigns start collapsed and say what is not available yet", async ({ page }) => {
+    test("visits and campaigns start collapsed", async ({ page }) => {
       const board = await open(page, scenario);
       const toggle = board.getByRole("button", { name: /Visits and campaigns/ });
       await expect(toggle).toHaveAttribute("aria-expanded", "false");
       await expect(board.getByTestId("funnel-visits")).toBeHidden();
       await toggle.click();
       await expect(board.getByTestId("funnel-visits")).toContainText("Minutes per visit");
-      await expect(board.getByTestId("funnel-visits")).toContainText("not available yet");
     });
   });
 }

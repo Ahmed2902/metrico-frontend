@@ -63,7 +63,6 @@ export const AREAS: Area[] = [
       { label: "Costs", href: "/app/finance?tab=costs" },
       { label: "Cost per product", href: "/app/finance?tab=products" },
       { label: "Business economics", href: "/app/finance?tab=economics" },
-      { label: "Calculators", href: "/app/finance?tab=calculators" },
     ],
   },
   {

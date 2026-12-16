@@ -49,19 +49,14 @@ export function FunnelBoardView({ board, link }: { board: Board; link: (href: st
         <Card title="What happened after the order">
           {board.afterOrder ? (
             <div data-testid="funnel-after-order">
-              <DonutCard ariaLabel="Shipments by outcome: delivered, returned, on the way" items={board.afterOrder.outcomes.map((o) => ({ key: o.key, label: o.label, value: o.value, share: o.share, display: n0(o.value) }))} centerValue={n0(board.afterOrder.outcomes.reduce((t, o) => t + o.value, 0))} centerLabel="shipments" formatValue={n0} size={124} />
+              <DonutCard ariaLabel="Shipments by outcome: delivered, returned, on the way" items={board.afterOrder.outcomes.map((o) => ({ key: o.key, label: o.label, value: o.value, share: o.share, display: n0(o.value) }))} size={176} thickness={22} centerValue={n0(board.afterOrder.outcomes.reduce((t, o) => t + o.value, 0))} centerLabel="shipments" formatValue={n0} />
               <p className="mx-note" style={{ margin: "var(--mx-space-2) 0 0" }}>Return rate: <strong>{isUnknown(board.afterOrder.returnRate) ? "Unknown" : pct1(board.afterOrder.returnRate.value as number)}</strong></p>
             </div>
           ) : <div data-testid="funnel-needs-courier"><EmptyState title="Shipments, deliveries and returns" description="This comes from your courier." action={<ConnectCourierPrompt href={link("/app/integrations")} />} /></div>}
         </Card>
-        <TabbedCard
-          title="Where you lose orders"
-          param="loss"
-          tabs={[
-            { id: "lost", label: "Where you lose orders", content: <div className="mx-tabbed-pad" data-testid="funnel-lost"><RankedList ariaLabel="Where orders are lost, biggest first" format={n0} topN={5} items={board.lost.map((l) => ({ key: l.key, name: l.label, label: l.label, metric: l.lost }))} /></div> },
-            { id: "cancelled", label: "Cancelled before shipping", content: <div className="mx-tabbed-pad" data-testid="funnel-cancelled"><EmptyState title="Not available yet" description="Orders cancelled before they shipped, with the reasons, appear here once Metrico reads them." /></div> },
-          ]}
-        />
+        <Card title="Where you lose orders">
+          <div data-testid="funnel-lost"><RankedList ariaLabel="Where orders are lost, biggest first" format={n0} topN={5} items={board.lost.map((l) => ({ key: l.key, name: l.label, label: l.label, metric: l.lost }))} /></div>
+        </Card>
       </div>
 
       <Card title="Channel by step" padded={false}>
@@ -78,7 +73,7 @@ export function FunnelBoardView({ board, link }: { board: Board; link: (href: st
                   </tr>
                   {open[g.key] ? g.sources.map((s) => (
                     <tr key={s.key} data-source={s.key} className="mx-funnel-source">
-                      <th scope="row">{s.label}{s.tooFew ? <span className="mx-note" data-testid="too-few"> too few visits to judge</span> : null}</th>
+                      <th scope="row">{s.label}</th>
                       <td data-align="end">{n0(s.sessions)}</td><td data-align="end">{pctOrDash(s.cart)}</td><td data-align="end">{pctOrDash(s.checkout)}</td><td data-align="end">{pctOrDash(s.ordered)}</td>
                     </tr>
                   )) : null}
@@ -87,7 +82,7 @@ export function FunnelBoardView({ board, link }: { board: Board; link: (href: st
             </tbody>
           </table>
         </div>
-        <p className="mx-note mx-cohort-note">Each step is a share of the step before it. Sources with few visits are marked, so a small sample is not read as a signal.</p>
+        <p className="mx-note mx-cohort-note">Each step is a share of the step before it.</p>
       </Card>
 
       <CollapsibleSection id="funnel-visits" index={3} title="Visits and campaigns" defaultOpen={false}>

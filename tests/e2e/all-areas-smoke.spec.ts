@@ -15,7 +15,6 @@ const AREAS: { name: string; path: string; preview: boolean; heading?: string }[
   { name: "Finance", heading: "Entries", path: "/app/finance", preview: true },
   { name: "Finance costs", heading: "Costs", path: "/app/finance?tab=costs", preview: true },
   { name: "Finance economics", heading: "Business economics", path: "/app/finance?tab=economics", preview: true },
-  { name: "Finance calculators", heading: "Calculators", path: "/app/finance?tab=calculators", preview: true },
   { name: "Tracking", path: "/app/tracking", preview: true },
   { name: "Money (old link)", heading: "Money", path: "/app/money", preview: true },
   { name: "Products (old link)", heading: "Products", path: "/app/products", preview: true },

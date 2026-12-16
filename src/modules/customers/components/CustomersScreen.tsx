@@ -38,10 +38,6 @@ function DemoCustomersScreen() {
       <DsPageHeader title="Customers" description="Aggregate customer analytics. No names, emails, phone numbers or addresses are shown anywhere." preview={isDemo} actions={<ScenarioSwitch live />} />
       {error ? <EmptyState title="Could not load Customers" description={error} /> : loading || !data ? <EmptyState title="Loading…" /> : (
         <div className="mx-stack">
-          {data.board ? <CustomersBoardView board={data.board} tables={[
-            { id: "channel", label: "By first-order channel", content: <div data-testid="customers-by-channel"><DataTable caption="New customers by first-order channel" rows={data.byChannel} rowKey={(g) => g.label} columns={groupColumns("Channel")} /><p className="mx-note mx-cohort-note">Organic and Direct orders are not attributed to an ad.</p></div> },
-            { id: "product", label: "By first product", content: <div data-testid="customers-by-product"><DataTable caption="New customers by first product" rows={data.byProduct} rowKey={(g) => g.label} columns={groupColumns("First product")} /></div> },
-          ]} /> : null}
           <section aria-label="Key numbers">
             <div className="mx-grid">
               <KpiTile label="New customers" state={{ kind: "number", value: data.newCustomers, source: "shopify" }} hint="First order in this period" />
@@ -54,6 +50,11 @@ function DemoCustomersScreen() {
               <KpiTile label="AOV, returning customers" state={data.aovReturning} format={egp} />
             </div>
           </section>
+
+          {data.board ? <CustomersBoardView board={data.board} tables={[
+            { id: "channel", label: "By first-order channel", content: <div data-testid="customers-by-channel"><DataTable caption="New customers by first-order channel" rows={data.byChannel} rowKey={(g) => g.label} columns={groupColumns("Channel")} /><p className="mx-note mx-cohort-note">Organic and Direct orders are not attributed to an ad.</p></div> },
+            { id: "product", label: "By first product", content: <div data-testid="customers-by-product"><DataTable caption="New customers by first product" rows={data.byProduct} rowKey={(g) => g.label} columns={groupColumns("First product")} /></div> },
+          ]} /> : null}
 
           <div className="mx-grid mx-grid-3" data-testid="customers-visuals">
             <Card title="New and returning customers">

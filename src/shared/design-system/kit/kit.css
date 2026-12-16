@@ -153,3 +153,7 @@ button.mx-ranked-row:focus-visible { outline: 2px solid var(--mx-focus); outline
 .mx-driverbars-bar { position: absolute; inset-block: 0; border-radius: 999px; }
 .mx-driverbars-bar[data-sign="up"] { inset-inline-start: 50%; background: var(--mx-success, var(--mx-chart-3)); }
 .mx-driverbars-bar[data-sign="down"] { inset-inline-end: 50%; background: var(--mx-danger, var(--mx-chart-2)); }
+
+.mx-compare-tip { display: grid; gap: 2px; min-inline-size: 140px; padding: 8px 10px; border: 1px solid var(--mx-border); border-radius: 10px; background: var(--mx-surface); box-shadow: 0 6px 20px rgba(0,0,0,.12); font: 500 var(--mx-text-sm)/1.3 var(--mx-font); z-index: 2; }
+.mx-compare-tip strong { font-weight: 600; }
+.mx-compare-svg text { font-family: var(--mx-font); }

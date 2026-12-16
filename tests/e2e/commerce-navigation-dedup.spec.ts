@@ -16,7 +16,7 @@ test("on real data Business and Finance keep the same sidebar views", async ({ p
   await goLive(page);
   await openWorkspaceNavigation(page);
   const nav = page.getByRole("navigation", { name: "Finance views" });
-  await expect(nav.getByRole("link")).toHaveText(["Entries", "Costs", "Cost per product", "Business economics", "Calculators"]);
+  await expect(nav.getByRole("link")).toHaveText(["Entries", "Costs", "Cost per product", "Business economics"]);
   await expect(nav.getByRole("link", { name: "Costs" })).toHaveAttribute("href", /\/app\/finance\?tab=costs/);
 });
 test("removed Analytics URLs preserve dates in the single Reporting page", async ({

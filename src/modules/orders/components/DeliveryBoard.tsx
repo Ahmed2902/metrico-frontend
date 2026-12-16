@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { guardMoney } from "@/shared/lib/money-access";
-import { Card, ConnectCourierPrompt, EmptyState } from "@/shared/design-system";
-import { ChangeChip, CompareBars, DonutCard, MetricCard, RankedList, TabbedCard, isUnknown, type Metric } from "@/shared/design-system/kit";
+import { Card, ConnectCourierPrompt, EmptyState, HideInEmbed } from "@/shared/design-system";
 import { CostPerOrderCard } from "@/modules/business-performance/components/CostPerOrder";
+import { ChangeChip, CompareBars, DonutCard, MetricCard, RankedList, TabbedCard, isUnknown, type Metric } from "@/shared/design-system/kit";
 import type { DeliveryBoard as Board } from "@/modules/demo-data/types";
 import "./delivery-board.css";
 
@@ -38,7 +38,7 @@ export function DeliveryBoard({ board, link }: { board: Board; link: (href: stri
     <div className="mx-stack" data-testid="delivery-board">
       <div className="mx-grid mx-grid-3 mx-delivery-top" data-testid="delivery-top">
         <div className="mx-stack" style={{ gap: "var(--mx-space-2)" }}>
-          <MetricCard label={courier ? "Delivered orders" : "Fulfilled orders"} metric={board.delivered} format={n0} comparison />
+          <MetricCard size="hero" label={courier ? "Delivered orders" : "Fulfilled orders"} metric={board.delivered} format={n0} comparison />
           {courier && board.avgDays ? (
             <p className="mx-note mx-delivery-days" data-testid="delivery-days" style={{ margin: 0 }}>
               {isUnknown(board.avgDays) ? "Average time from pickup to door is Unknown" : <>Average <strong>{daysText(board.avgDays.value as number)}</strong> from pickup to door</>}
@@ -89,25 +89,25 @@ export function DeliveryBoard({ board, link }: { board: Board; link: (href: stri
         ) : <NeedsCourier what="Open shipments" link={link} />}
       </section>
 
-      <div className="mx-grid mx-grid-2 mx-delivery-tabs" data-testid="delivery-tabs">
-        <TabbedCard
-          title="Cash"
-          param="cash"
-          money
-          tabs={[
-            { id: "on-the-road", label: "On the road", content: board.cash ? <div className="mx-tabbed-pad"><MetricCard label="Cash to collect on the road" metric={board.cash.onTheRoad} format={egp} money comparison={false} /></div> : <NeedsCourier what="Cash on the road" link={link} /> },
-            { id: "collected", label: "Collected, not paid out", content: board.cash ? <div className="mx-tabbed-pad"><MetricCard label="Collected by the courier, not paid out yet" metric={board.cash.collectedNotPaid} format={egp} money comparison={false} /></div> : <NeedsCourier what="Cash collected" link={link} /> },
-            { id: "paid-out", label: "Paid out", content: board.cash ? <div className="mx-tabbed-pad"><MetricCard label="Paid out to you" metric={board.cash.paidOut} format={egp} money comparison={false} /></div> : <NeedsCourier what="Payouts" link={link} /> },
-            {
-              id: "pay", label: "How customers pay",
-              content: (
-                <div className="mx-tabbed-pad" data-testid="delivery-pay">
-                  <DonutCard ariaLabel="How customers pay" items={board.pay.map((p) => ({ key: p.key, label: p.label, value: p.orders, share: p.share, display: n0(p.orders) }))} centerValue={n0(board.pay.reduce((t, p) => t + p.orders, 0))} centerLabel="orders" formatValue={n0} size={120} />
-                </div>
-              ),
-            },
-          ]}
-        />
+      <section aria-label="Cash" data-testid="delivery-cash">
+        <h3 className="mx-section-title">Cash</h3>
+        <div className="mx-grid mx-grid-4x mx-delivery-cash">
+          {board.cash ? (
+            <>
+              <MetricCard size="hero" label="Cash on the road" metric={board.cash.onTheRoad} format={egp} money comparison={false} />
+              <MetricCard size="hero" label="Collected, not paid out" metric={board.cash.collectedNotPaid} format={egp} money comparison={false} />
+              <MetricCard size="hero" label="Paid out to you" metric={board.cash.paidOut} format={egp} money comparison={false} />
+            </>
+          ) : <div style={{ gridColumn: "span 3" }}><Card><NeedsCourier what="Cash on the road, collected and paid out" link={link} /></Card></div>}
+          <Card title="How customers pay">
+            <div data-testid="delivery-pay">
+              <DonutCard ariaLabel="How customers pay" items={board.pay.map((p) => ({ key: p.key, label: p.label, value: p.orders, share: p.share, display: n0(p.orders) }))} centerValue={n0(board.pay.reduce((t, p) => t + p.orders, 0))} centerLabel="orders" formatValue={n0} size={110} thickness={16} />
+            </div>
+          </Card>
+        </div>
+      </section>
+
+      <div className="mx-stack mx-delivery-tabs" data-testid="delivery-tabs">
         <TabbedCard
           title="Problems"
           param="problems"
@@ -134,7 +134,7 @@ export function DeliveryBoard({ board, link }: { board: Board; link: (href: stri
         />
       </div>
 
-      <CostPerOrderCard />
+      <HideInEmbed><CostPerOrderCard /></HideInEmbed>
       <p className="mx-note">
         {courier ? "Sample data in this preview. " : null}Buyers and drivers never appear here. <Link className="mx-card-link" href={link("/app/orders")}>Open the orders list</Link>
       </p>
