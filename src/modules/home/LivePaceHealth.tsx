@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button, Card, EmptyState } from "@/shared/design-system";
 import { guardMoney } from "@/shared/lib/money-access";
-import { getHealthScore, getMonthPace, type HealthPart, type HealthScore, type MonthPace, type PaceFigure } from "./pace-health.api";
+import { getHealthScore, getMonthPace, getNeedsAttention, type HealthPart, type NeedsAttention, type HealthScore, type MonthPace, type PaceFigure } from "./pace-health.api";
 
 const FIX: Record<HealthPart["fixAt"], { label: string; href: string }> = { MONEY: { label: "Open Money", href: "/app/money" }, ADS: { label: "Open Ads", href: "/app/ads" }, DELIVERY: { label: "Open Delivery", href: "/app/orders?tab=delivery" }, COSTS: { label: "Add costs", href: "/app/settings?tab=costs" } };
 
@@ -74,6 +74,34 @@ export function HealthScoreCard({ storeId }: { storeId: string }) {
                 ))}
               </ul>
             </div>
+          )}
+      </div>
+    </Card>
+  );
+}
+
+/* Orders that need attention (AHM-314): unfulfilled orders that have waited too long, with their numbers and a link to Shopify. Risky orders are Not available yet, never 0. */
+export function NeedsAttentionCard({ storeId }: { storeId: string }) {
+  const { data, error, retry } = useRead<NeedsAttention>(() => getNeedsAttention(storeId), [storeId]);
+  return (
+    <Card title="Orders that need attention">
+      <div data-testid="needs-attention">
+        {error ? <EmptyState title="Could not load orders that need attention" description={error} action={<Button onClick={retry}>Try again</Button>} />
+          : !data ? <p className="mx-note">Loading…</p>
+          : (
+            <ul className="mx-plain">
+              {data.checks.map((c) => c.key === "RISKY_ORDERS" ? (
+                <li key={c.key} data-check={c.key}><strong>Risky orders</strong> <span className="mx-note" data-testid="risky-not-available">Not available yet. {c.reason}</span></li>
+              ) : (
+                <li key={c.key} data-check={c.key}>
+                  <strong>{c.title}</strong>{" "}
+                  {c.count === null ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : c.count === 0 ? <span className="mx-note">None open for more than {c.hours} hours.</span> : (
+                    <span className="mx-note">{c.count} open for more than {c.hours} hours{c.oldestHoursOpen !== null ? `, the oldest for ${Math.round(c.oldestHoursOpen)} hours` : ""}: {c.orderNumbers.join(", ")}{c.count > c.orderNumbers.length ? ` and ${c.count - c.orderNumbers.length} more` : ""}.</span>
+                  )}
+                  {c.count ? (c.adminUrl ? <> <a className="mx-card-link" href={c.adminUrl} target="_blank" rel="noreferrer">Open in Shopify</a></> : null) : null}
+                </li>
+              ))}
+            </ul>
           )}
       </div>
     </Card>

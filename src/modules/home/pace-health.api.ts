@@ -15,3 +15,10 @@ export type HealthPart = { key: "margin" | "adEfficiency" | "cash" | "delivery" 
 export type HealthScore = { score: number | null; basedOn: { parts: number; of: number; label: string }; weakestPart: string | null; parts: HealthPart[]; history?: { from: string; to: string; score: number | null }[]; historyNote?: string | null; currency?: string };
 export const getMonthPace = (storeId: string) => api<MonthPace>(`/v1/stores/${storeId}/business-performance/month-pace`);
 export const getHealthScore = (storeId: string) => api<HealthScore>(`/v1/stores/${storeId}/business-performance/health-score`);
+
+/* Orders that need attention (backend AHM-314): GET /v1/stores/:storeId/orders/needs-attention. Risky orders are Not available yet, never 0. */
+export type AttentionCheck =
+  | { key: "UNFULFILLED_ORDERS"; state: string; count: number | null; hours: number; oldestHoursOpen: number | null; orderNumbers: string[]; title: string; adminUrl: string | null }
+  | { key: "RISKY_ORDERS"; state: "NOT_AVAILABLE"; reason: string };
+export type NeedsAttention = { items?: unknown[]; count: number; checks: AttentionCheck[]; empty: boolean };
+export const getNeedsAttention = (storeId: string) => api<NeedsAttention>(`/v1/stores/${storeId}/orders/needs-attention`);

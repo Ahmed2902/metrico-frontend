@@ -64,3 +64,25 @@ test("not enough data is said, not a score of 0", async ({ page }) => {
   await open(page, pace(), health({ score: null, basedOn: { parts: 1, of: 5, label: "Based on 1 of 5 parts" }, weakestPart: null }));
   await expect(page.getByTestId("health-number")).toHaveText("Not enough data");
 });
+
+/* AHM-314 orders that need attention. */
+const attention = (over: Record<string, unknown> = {}) => ({ items: [], count: 1, empty: false, checks: [
+  { key: "UNFULFILLED_ORDERS", state: "OK", count: 12, hours: 24, oldestHoursOpen: 52.4, orderNumbers: ["#1001", "#1002", "#1003"], title: "Unfulfilled orders", adminUrl: "https://admin.shopify.com/store/x/orders" },
+  { key: "RISKY_ORDERS", state: "NOT_AVAILABLE", reason: "Risk checks need your courier history." },
+], ...over });
+test("needs attention lists the unfulfilled orders with a Shopify link, and risky orders are Not available yet, never 0", async ({ page }) => {
+  await setupApproved(page, {
+    "GET /v1/stores": { json: { stores: [{ ...testStore, role: "OWNER", currencyCode: "USD" }] } },
+    [`GET ${scope}/business-performance/money`]: { json: money() }, [`GET ${scope}/delivery/overview`]: { json: delivery(false) },
+    [`GET ${scope}/findings`]: { json: feed([finding(1)]) }, [`GET ${scope}/ads/overview`]: { json: ads([channel("META", "Meta")]) },
+    [`GET ${scope}/creatives/top`]: { json: creatives([creative(1)]) }, [`GET ${scope}/setup`]: { json: { complete: true, outstanding: [], steps: [] } },
+    [`GET ${scope}/orders/needs-attention`]: { json: attention() },
+  } as never);
+  await page.goto("/app");
+  await goLive(page);
+  const card = page.getByTestId("needs-attention");
+  await expect(card.locator("li[data-check='UNFULFILLED_ORDERS']")).toContainText("12 open for more than 24 hours, the oldest for 52 hours: #1001, #1002, #1003 and 9 more.");
+  await expect(card.getByRole("link", { name: "Open in Shopify" })).toHaveAttribute("href", /admin\.shopify\.com/);
+  await expect(card.getByTestId("risky-not-available")).toContainText("Not available yet");
+  await expect(card.locator("li[data-check='RISKY_ORDERS']")).not.toContainText(/\b0\b/);
+});
