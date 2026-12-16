@@ -40,7 +40,19 @@ export const scheduleErrorText = (e: unknown): string => {
   const x: ErrorLike = e && typeof e === "object" ? (e as ErrorLike) : {};
   if (x.status === 403) return "Only owners and admins can change scheduled reports.";
   if (x.code === "REPORT_SCHEDULE_LIMIT") return x.message || "This store already has the most scheduled reports it can have.";
+  if (x.code === "REPORT_TEMPLATE_NEEDS_COURIER") return "Connect a courier first, then turn this on.";
+  if (x.code === "REPORT_BLOCKED") return "A sample cannot be made yet because some data is not connected.";
   if (x.code === "REPORT_SCHEDULE_INVALID") return x.message || "That schedule is not valid.";
   if (x.status === 429) return "Too many requests. Try again in a little while.";
   return x.message || "Something went wrong. Try again.";
 };
+
+/* Ready-made schedules (backend AHM-294). A template that needs a courier says so and cannot be turned on until one is connected. */
+export type ReportTemplate = {
+  key: "MORNING_PROFIT_BRIEF" | "WEEKLY_REFUSAL_WATCH" | "MONTHLY_PROFIT_AND_LOSS"; title: string; description: string; reportType: string; frequency: Frequency;
+  weekday: number | null; dayOfMonth: number | null; sendTime: string; format: ScheduleFormat; needsCourier: boolean; available: boolean; unavailableReason: string | null;
+};
+const tpl = (storeId: string, key: string) => `${base(storeId)}/templates/${encodeURIComponent(key)}`;
+export const listReportTemplates = (storeId: string) => api<{ courierConnected: boolean; templates: ReportTemplate[] }>(`${base(storeId)}/templates`);
+export const turnOnTemplate = (storeId: string, key: string) => api<Schedule>(`${tpl(storeId, key)}/turn-on`, json("POST"));
+export const sendTemplateSample = (storeId: string, key: string) => api<{ sent: boolean; to: string; period?: unknown }>(`${tpl(storeId, key)}/sample`, json("POST"));
