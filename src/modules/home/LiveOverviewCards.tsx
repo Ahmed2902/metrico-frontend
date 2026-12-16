@@ -1,0 +1,121 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { Button, Card, EmptyState, PerformanceChart } from "@/shared/design-system";
+import { guardMoney } from "@/shared/lib/money-access";
+import { useSharedFilters } from "@/shared/filters/useSharedFilters";
+import { formatStoreDate } from "@/shared/lib/store-time";
+import { getOverview, getTopSkus, type BreakdownLine, type Overview, type TopSku } from "./overview.api";
+
+function useRead<T>(load: () => Promise<T>, deps: unknown[]) {
+  const [data, setData] = useState<T | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    let off = false;
+    setData(null);
+    load().then((d) => { if (!off) { setData(d); setError(null); } }).catch((e: unknown) => { if (!off) setError(e instanceof Error ? e.message : "Could not load."); });
+    return () => { off = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [...deps, n]);
+  return { data, error, retry: () => setN((v) => v + 1) };
+}
+
+const pct = (n: number) => `${Number((n * 100).toFixed(1))}%`;
+const SIGN: Record<BreakdownLine["kind"], string> = { add: "+", subtract: "−", memo: "·", total: "=" };
+
+/* One read of the overview endpoint feeds every card below, so the cards share a loading and error state. */
+export function LiveOverviewCards({ storeId, currency }: { storeId: string; currency: string }) {
+  const { filters, timeZone } = useSharedFilters();
+  const { data, error, retry } = useRead<Overview>(() => getOverview(storeId, { from: filters.from, to: filters.to }), [storeId, filters.from, filters.to]);
+  const top = useRead(() => getTopSkus(storeId, { from: filters.from, to: filters.to }), [storeId, filters.from, filters.to]);
+  const cur = data?.currency ?? currency;
+  const money = guardMoney((n: number) => `${cur} ${Math.round(n).toLocaleString("en-US")}`);
+  if (error) return <EmptyState title="Could not load the business overview" description={error} action={<Button onClick={retry}>Try again</Button>} />;
+  if (!data) return <p className="mx-note" data-testid="overview-loading">Loading…</p>;
+  const roas = data.kpiSeries.roas, rto = data.kpiSeries.rtoExposure, cash = data.kpiSeries.cashMissing;
+  const spark = (pts: { date: string; value: number | null }[]) => {
+    const vals = pts.map((p) => p.value);
+    const known = vals.filter((v): v is number => v !== null);
+    if (known.length < 2) return null;
+    const lo = Math.min(...known), hi = Math.max(...known), span = hi - lo || 1;
+    const d = vals.map((v, i) => (v === null ? null : `${i === 0 || vals[i - 1] === null ? "M" : "L"}${((i / (vals.length - 1)) * 100).toFixed(1)},${(28 - ((v - lo) / span) * 26).toFixed(1)}`)).filter(Boolean).join(" ");
+    return <svg viewBox="0 0 100 30" preserveAspectRatio="none" width="100%" height="30" aria-hidden="true"><path d={d} fill="none" stroke="var(--mx-chart-1)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" /></svg>;
+  };
+  const lastRoas = roas ? [...roas.daily].reverse().find((p) => p.value !== null)?.value ?? null : null;
+  return (
+    <div className="mx-stack" data-testid="overview-cards">
+      <Card title="Profit breakdown" money>
+        <div className="mx-stack" data-testid="profit-breakdown">
+          <ul className="mx-plain" aria-label="How profit is worked out">
+            {data.profitBreakdown.map((l) => (
+              <li key={l.key} data-line={l.key} data-kind={l.kind} style={{ display: "flex", justifyContent: "space-between", gap: "var(--mx-space-3)", fontWeight: l.kind === "total" ? 600 : undefined, opacity: l.kind === "memo" ? 0.8 : 1 }}>
+                <span><span aria-hidden="true">{SIGN[l.kind]} </span>{l.label}{l.kind === "memo" ? <span className="mx-note"> (already counted, not subtracted)</span> : null}{l.note ? <span className="mx-note"> {l.note}</span> : null}</span>
+                <span>{l.amount === null ? <span className="mx-unknown" data-value-state="unknown">—</span> : money(l.amount)}</span>
+              </li>
+            ))}
+          </ul>
+          {data.marginWarning ? <p role="note" data-testid="margin-warning" style={{ margin: 0 }}><strong>Thin margin.</strong> {data.marginWarning.message}</p> : null}
+        </div>
+      </Card>
+
+      <div className="mx-grid mx-grid-3" data-testid="kpi-series">
+        <Card title="ROAS" money>
+          <div data-testid="kpi-roas"><strong>{lastRoas === null ? "—" : `${lastRoas.toFixed(2)}x`}</strong> <span className="mx-note">ROAS on orders placed, latest day</span>{roas ? spark(roas.daily) : null}</div>
+        </Card>
+        <Card title="RTO exposure" money>
+          <div data-testid="kpi-rto">{rto && rto.total !== null ? <strong>{money(rto.total)}</strong> : <span className="mx-unknown" data-value-state="unknown">—</span>}{rto?.returnedParcels != null ? <span className="mx-note"> {rto.returnedParcels.toLocaleString("en-US")} returned parcels</span> : null}{rto ? spark(rto.daily) : null}</div>
+        </Card>
+        <Card title="Cash missing" money>
+          <div data-testid="kpi-cash">{cash && cash.value !== null ? <strong>{money(cash.value)}</strong> : <span className="mx-unknown" data-value-state="unknown">—</span>}{cash?.note ? <span className="mx-note"> {cash.note}</span> : null} <span className="mx-note">Right now</span></div>
+        </Card>
+      </div>
+
+      <div className="mx-grid mx-grid-2">
+        {data.rtoByCity && data.rtoByCity.state === "AVAILABLE" ? (
+          <Card title="RTO by city">
+            <ol className="mx-plain" data-testid="rto-by-city" aria-label="Return rate by city">
+              {data.rtoByCity.rows.map((r) => (
+                <li key={r.area} data-area={r.area}><span>{r.area}</span> <strong>{r.returnRate === null ? "—" : pct(r.returnRate)}</strong> <span className="mx-note">{r.returned.toLocaleString("en-US")} of {r.parcels.toLocaleString("en-US")} shipped{r.vsStore !== null ? `, ${r.vsStore > 0 ? "above" : "below"} the store rate` : ""}</span></li>
+              ))}
+            </ol>
+          </Card>
+        ) : null}
+        <Card title="Top SKUs">
+          <div data-testid="top-skus">
+            {top.error ? <EmptyState title="Could not load top products" description={top.error} action={<Button onClick={top.retry}>Try again</Button>} />
+              : !top.data ? <p className="mx-note">Loading…</p>
+              : top.data.items.length === 0 ? <p className="mx-note" style={{ margin: 0 }}>No product sales in these dates.</p>
+              : <ol className="mx-plain" aria-label="Top products by revenue">{top.data.items.map((i: TopSku) => <li key={i.rank} data-rank={i.rank}><span>{i.title}</span> <strong>{i.revenue === null ? "—" : `${top.data!.currency} ${Math.round(i.revenue).toLocaleString("en-US")}`}</strong> <span className="mx-note">{i.units.toLocaleString("en-US")} units</span></li>)}</ol>}
+          </div>
+        </Card>
+      </div>
+
+      {data.monthSoFar && data.monthSoFar.cumulative.length > 1 ? (
+        <Card title="Month so far" money>
+          <div data-testid="month-so-far">
+            <PerformanceChart
+              title="Cumulative net revenue"
+              dates={data.monthSoFar.cumulative.map((d) => d.date)}
+              labels={data.monthSoFar.cumulative.map((d) => formatStoreDate(d.date, timeZone, { month: "short", day: "numeric" }))}
+              longLabels={data.monthSoFar.cumulative.map((d) => formatStoreDate(d.date, timeZone, { weekday: "short", month: "short", day: "numeric" }))}
+              metrics={[{ key: "cum", label: "Net revenue so far", color: "var(--mx-chart-1)", values: data.monthSoFar.cumulative.map((d) => d.netRevenue ?? 0), format: (n: number) => `${cur} ${Math.round(n).toLocaleString("en-US")}`, money: true }]}
+              height={220}
+            />
+            {data.monthSoFar.pace != null ? <p className="mx-note" style={{ margin: 0 }}>On pace for {money(data.monthSoFar.pace)}</p> : null}
+          </div>
+        </Card>
+      ) : null}
+
+      {data.platformClaim && data.platformClaim.state !== "UNAVAILABLE" && data.platformClaim.percentOfStoreSales !== null ? (
+        <Card title="What ad platforms claim" money>
+          <div data-testid="platform-claim" className="mx-stack">
+            <p style={{ margin: 0 }}><strong>{Math.round(data.platformClaim.percentOfStoreSales)}%</strong> <span className="mx-note">of your store&apos;s sales</span></p>
+            <p className="mx-note" style={{ margin: 0 }}>{data.platformClaim.overClaim ? "Platforms claim more than your store sold. " : ""}These are platform-reported numbers, not Shopify&apos;s. {data.platformClaim.note ?? ""} <Link className="mx-card-link" href="/app/ads">Open Ads</Link></p>
+          </div>
+        </Card>
+      ) : null}
+    </div>
+  );
+}

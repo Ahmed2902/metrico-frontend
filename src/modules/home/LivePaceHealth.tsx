@@ -56,7 +56,7 @@ export function MonthPaceCard({ storeId }: { storeId: string }) {
 export function HealthScoreCard({ storeId }: { storeId: string }) {
   const { data, error, retry } = useRead<HealthScore>(() => getHealthScore(storeId), [storeId]);
   return (
-    <Card title="Business health" money>
+    <Card title="Month health" money>
       <div data-testid="health-score">
         {error ? <EmptyState title="Could not load the health score" description={error} action={<Button onClick={retry}>Try again</Button>} />
           : !data ? <p className="mx-note">Loading…</p>
@@ -66,6 +66,19 @@ export function HealthScoreCard({ storeId }: { storeId: string }) {
                 <strong className="mx-costs-value" data-testid="health-number">{data.score === null ? "Not enough data" : Math.round(data.score)}</strong>
                 {data.score !== null ? <span className="mx-note"> out of 100</span> : null} <span className="mx-note" data-testid="health-basis">{data.basedOn.label}</span>
               </p>
+              {data.label ? <p style={{ margin: 0 }} data-testid="health-label"><strong>{data.label}</strong>{data.delta !== null && data.delta !== undefined ? <span className="mx-note"> {data.delta > 0 ? "+" : data.delta < 0 ? "−" : ""}{Math.abs(Math.round(data.delta))} {data.deltaNote ?? "this month"}</span> : null}</p> : null}
+              {data.groups?.length ? (
+                <ul className="mx-plain" aria-label="Health by area" data-testid="health-groups">
+                  {data.groups.map((g) => (
+                    <li key={g.key} data-group={g.key}>
+                      <span style={{ display: "flex", justifyContent: "space-between" }}><span>{g.label}</span><strong>{g.score === null ? "—" : Math.round(g.score)}</strong></span>
+                      <span className="mx-driverbars-track" aria-hidden="true"><span className="mx-driverbars-bar" data-sign="up" style={{ inlineSize: `${g.score === null ? 0 : Math.max(2, Math.min(100, g.score))}%` }} /></span>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {data.strongest ? <p style={{ margin: 0 }} data-testid="health-strongest"><span className="mx-note">Strongest</span> <strong>{data.strongest.label}</strong> {data.strongest.display ? <span>{data.strongest.display}</span> : null}</p> : null}
+              {data.mainRisk ? <p style={{ margin: 0 }} data-testid="health-main-risk"><span className="mx-note">Main risk</span> <strong>{data.mainRisk.label}</strong> {data.mainRisk.display ? <span>{data.mainRisk.display}</span> : null}</p> : null}
               <ul className="mx-plain" aria-label="Parts of the health score">
                 {data.parts.map((p) => (
                   <li key={p.key} data-part={p.key} data-left-out={p.leftOut ? "true" : undefined} style={p.leftOut ? { opacity: 0.6 } : undefined}>

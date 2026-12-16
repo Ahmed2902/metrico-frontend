@@ -15,6 +15,7 @@ import { RestrictedState } from "@/shared/design-system";
 import { can } from "@/modules/team/roles";
 import { useState } from "react";
 import { DateRangeControl } from "@/shared/filters/DateRangeControl";
+import { ScenariosTable } from "@/modules/money/components/ScenariosTable";
 import { PillNav } from "./PillNav";
 
 export const FINANCE_TABS = [
@@ -41,6 +42,17 @@ function CostPerProduct() {
   return <div data-testid="finance-cost-per-product"><EmptyState title="Cost per product shows your real store" description="Turn demo data off in Settings > General to see and edit what each product costs you." /></div>;
 }
 
+function Economics() {
+  const { store } = useSession();
+  const [source] = useDataSource(store?.id);
+  return (
+    <div className="mx-stack">
+      <EmbedPage pin="performance"><MoneyScreen /></EmbedPage>
+      {source === "live" && store?.id ? <ScenariosTable key={store.id} storeId={store.id} currency={store.currencyCode ?? "EGP"} /> : null}
+    </div>
+  );
+}
+
 function Calculators() {
   const { store } = useSession();
   const [source] = useDataSource(store?.id);
@@ -65,7 +77,7 @@ export function FinanceScreen() {
             {tab === "entries" ? <EmbedPage pin="inout"><MoneyScreen /></EmbedPage> : null}
             {tab === "costs" ? <EmbedPage pin={null}><DemoTabs tab="costs" /></EmbedPage> : null}
             {tab === "products" ? <CostPerProduct /> : null}
-            {tab === "economics" ? <EmbedPage pin="performance"><MoneyScreen /></EmbedPage> : null}
+            {tab === "economics" ? <Economics /> : null}
             {tab === "calculators" ? <Calculators /> : null}
           </>
         )}
