@@ -4,6 +4,7 @@ import { CostPerOrderLine } from "@/modules/business-performance/components/Cost
 import { RevenueBasisControl } from "./RevenueBasisControl";
 import { MoneyFlowCard } from "./MoneyFlowCard";
 import { CostsRow, WhatIfPanel } from "./CostsRow";
+import { WhatIfLive } from "./WhatIfLive";
 import { costBoardFromMetrics } from "../cost-board.model";
 import { useMoneyBasis } from "../useMoneyBasis";
 import { MoneyScreenGate } from "@/shared/components/MoneyGate";
@@ -184,7 +185,7 @@ function MoneyScreenBody() {
                   </Card>
                   <Card title="From gross sales to net profit" padded={false}><Waterfall steps={data.waterfall} /></Card>
                   <CostPerOrderLine />
-                  {costBoard ? <WhatIfPanel /> : null}
+                  {data?.live && store ? <WhatIfLive key={`wi-${store.id}`} storeId={store.id} /> : costBoard ? <WhatIfPanel /> : null}
                   {data.live && store ? <LiveMoneyChannels key={store.id} storeId={store.id} /> : null}
                   {data.live ? (
                     <Card title="What this statement could not work out">

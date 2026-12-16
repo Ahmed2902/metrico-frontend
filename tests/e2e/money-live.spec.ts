@@ -118,3 +118,45 @@ for (const unknownTotal of [false, true]) {
     await expect(row.getByText(/^(Courier-confirmed|Assumed|Estimated)$/)).toHaveCount(0);
   });
 }
+
+/* AHM-296 What if on real data: typed figures go to the server, which works the scenario out. */
+const wi = (over: Record<string, unknown> = {}) => ({
+  currency: "USD", courierConnected: false,
+  inputs: ["price", "productCost", "shippingCost", "paymentFees", "otherCosts", "shippingCharged", "deliveryRate"].map((key) => ({ key, today: key === "deliveryRate" ? null : key === "price" ? 200 : 50, scenario: key === "deliveryRate" ? null : key === "price" ? 200 : 50, changed: false, state: key === "deliveryRate" ? "UNKNOWN" : "KNOWN" })),
+  today: { price: 200, profitPerOrder: 40, contributionMargin: 0.2, breakEvenRoas: 5, breakEvenCpa: 40, neverBreaksEven: false, roasHeadroom: -2, unknownInputs: ["deliveryRate"] },
+  scenario: { price: 200, profitPerOrder: 40, contributionMargin: 0.2, breakEvenRoas: 5, breakEvenCpa: 40, neverBreaksEven: false, roasHeadroom: -2, unknownInputs: ["deliveryRate"] }, currentRoas: 3, ...over,
+});
+test("what if: typed figures are sent, the server's scenario is shown against today, Unknown asks to be typed, and scenarios save locally up to 5", async ({ page }) => {
+  const asked: string[] = [];
+  await setupApproved(page, {
+    [`GET ${scope}/business-performance/money`]: (request) => ({ json: { ...body(new URL(request.url()).searchParams.get("groupBy") ?? "day"), metrics: costMetrics() } }),
+    [`GET ${scope}/business-performance/what-if`]: (request) => {
+      const u = new URL(request.url()); asked.push(u.search);
+      const price = Number(u.searchParams.get("price") ?? 200);
+      const dr = u.searchParams.get("deliveryRate");
+      const scenario = { price, profitPerOrder: price - 160, contributionMargin: (price - 160) / price, breakEvenRoas: price / (price - 160), breakEvenCpa: price - 160, neverBreaksEven: price <= 160, roasHeadroom: 1, unknownInputs: dr ? [] : ["deliveryRate"] };
+      return { json: wi({ scenario, inputs: wi().inputs.map((i) => (i.key === "deliveryRate" && dr ? { ...i, scenario: Number(dr) / 100, changed: true, state: "ASSUMED" } : i)) }) };
+    },
+  });
+  await page.goto("/app/money");
+  await goLive(page);
+  await page.getByRole("button", { name: /What if/ }).click();
+  const panel = page.getByTestId("what-if-live");
+  await expect(panel.getByTestId("unknown-deliveryRate")).toContainText("Unknown today: type it to include it.");
+  await expect(panel.getByTestId("unknown-inputs")).toContainText("deliveryRate");
+  await panel.getByLabel("Price per order").fill("260");
+  await expect(panel.getByTestId("scenario-profitPerOrder")).toHaveText("USD 100");
+  expect(asked.some((q) => q.includes("price=260"))).toBe(true);
+  await panel.getByLabel("Delivery rate (%)").fill("70");
+  await expect(panel.getByTestId("assumed-deliveryRate")).toContainText("no courier is connected");
+  await expect(panel.getByTestId("unknown-inputs")).toHaveCount(0);
+  await panel.getByLabel("Price per order").fill("150");
+  await expect(panel.getByTestId("never-breaks-even")).toBeVisible();
+  await panel.getByRole("button", { name: "Save this scenario" }).click();
+  await expect(panel.getByTestId("saved-scenarios").locator("tbody tr")).toHaveCount(1);
+  for (let i = 0; i < 4; i++) await panel.getByRole("button", { name: "Save this scenario" }).click();
+  await expect(panel.getByTestId("saved-scenarios").locator("tbody tr")).toHaveCount(5);
+  await expect(panel.getByRole("button", { name: "Save this scenario" })).toBeDisabled();
+  await panel.getByRole("button", { name: "Remove" }).first().click();
+  await expect(panel.getByTestId("saved-scenarios").locator("tbody tr")).toHaveCount(4);
+});
