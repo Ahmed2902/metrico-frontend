@@ -1,0 +1,81 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { Button, Card, EmptyState } from "@/shared/design-system";
+import { guardMoney } from "@/shared/lib/money-access";
+import { getHealthScore, getMonthPace, type HealthPart, type HealthScore, type MonthPace, type PaceFigure } from "./pace-health.api";
+
+const FIX: Record<HealthPart["fixAt"], { label: string; href: string }> = { MONEY: { label: "Open Money", href: "/app/money" }, ADS: { label: "Open Ads", href: "/app/ads" }, DELIVERY: { label: "Open Delivery", href: "/app/orders?tab=delivery" }, COSTS: { label: "Add costs", href: "/app/settings?tab=costs" } };
+
+function useRead<T>(load: () => Promise<T>, deps: unknown[]) {
+  const [data, setData] = useState<T | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    load().then((d) => { if (!cancelled) { setData(d); setError(null); } }).catch((e: unknown) => { if (!cancelled) setError(e instanceof Error ? e.message : "Could not load."); });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [...deps, n]);
+  return { data, error, retry: () => setN((v) => v + 1) };
+}
+
+/* Where this month is heading (AHM-295): a projection, so every figure says projected, and a figure that cannot be worked out is Unknown. With no target set only the projection shows. */
+export function MonthPaceCard({ storeId }: { storeId: string }) {
+  const { data, error, retry } = useRead<MonthPace>(() => getMonthPace(storeId), [storeId]);
+  const cur = data && data.state === "PROJECTED" ? data.currency : "";
+  const money = guardMoney((n: number) => `${cur} ${Math.round(n).toLocaleString("en-US")}`);
+  const row = (label: string, f: PaceFigure, key: string) => (
+    <li key={key} data-pace={key}><span>{label}</span> <strong>{f.projected === null ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : <>{money(f.projected)} <span className="mx-note">projected</span></>}</strong> <span className="mx-note">{f.actual === null ? "so far Unknown" : `${money(f.actual)} so far`}</span></li>
+  );
+  return (
+    <Card title="This month's pace" money>
+      <div data-testid="month-pace">
+        {error ? <EmptyState title="Could not load the month's pace" description={error} action={<Button onClick={retry}>Try again</Button>} />
+          : !data ? <p className="mx-note">Loading…</p>
+          : data.state === "TOO_EARLY" ? <p className="mx-note" style={{ margin: 0 }} data-testid="pace-too-early">{data.reason}</p>
+          : (
+            <div className="mx-stack">
+              <p className="mx-note" style={{ margin: 0 }}>Day {data.daysElapsed} of {data.daysInMonth}{data.weekdayAdjusted ? ", adjusted for the days of the week" : ""}. This is a projection, not a result.</p>
+              <ul className="mx-plain" aria-label="Projected figures for the month">
+                {row("Sales", data.sales, "sales")}{row("Ad spend", data.adSpend, "adSpend")}{row("Profit after ads", data.contributionAfterAds, "contributionAfterAds")}{row("Net profit", data.netProfit, "netProfit")}
+              </ul>
+              {data.target ? (
+                <p style={{ margin: 0 }} data-testid="pace-target">{data.target.status === "AHEAD" ? "Ahead of" : data.target.status === "BEHIND" ? "Behind" : "On pace for"} your target{data.target.target !== null ? ` of ${money(data.target.target)}` : ""}{data.target.gap !== null && data.target.status !== "ON_PACE" ? `, ${money(Math.abs(data.target.gap))} ${data.target.status === "AHEAD" ? "over" : "short"}` : ""}.</p>
+              ) : <p className="mx-note" style={{ margin: 0 }} data-testid="pace-no-target">No target is set, so only the projection is shown.</p>}
+            </div>
+          )}
+      </div>
+    </Card>
+  );
+}
+
+/* The health score (AHM-297): one number out of 100 from the parts that can be judged, with the parts left out greyed and their reason, never as 0. */
+export function HealthScoreCard({ storeId }: { storeId: string }) {
+  const { data, error, retry } = useRead<HealthScore>(() => getHealthScore(storeId), [storeId]);
+  return (
+    <Card title="Business health" money>
+      <div data-testid="health-score">
+        {error ? <EmptyState title="Could not load the health score" description={error} action={<Button onClick={retry}>Try again</Button>} />
+          : !data ? <p className="mx-note">Loading…</p>
+          : (
+            <div className="mx-stack">
+              <p style={{ margin: 0 }}>
+                <strong className="mx-costs-value" data-testid="health-number">{data.score === null ? "Not enough data" : Math.round(data.score)}</strong>
+                {data.score !== null ? <span className="mx-note"> out of 100</span> : null} <span className="mx-note" data-testid="health-basis">{data.basedOn.label}</span>
+              </p>
+              <ul className="mx-plain" aria-label="Parts of the health score">
+                {data.parts.map((p) => (
+                  <li key={p.key} data-part={p.key} data-left-out={p.leftOut ? "true" : undefined} style={p.leftOut ? { opacity: 0.6 } : undefined}>
+                    <span>{p.label}</span> {p.leftOut ? <span className="mx-note" data-testid={`left-out-${p.key}`}>Left out: {p.leftOut}</span> : <><strong>{p.score === null ? "Unknown" : Math.round(p.score)}</strong> <span className="mx-note">{p.valueLabel ?? ""}</span></>}
+                    {!p.leftOut && data.weakestPart === p.key ? <> <Link className="mx-card-link" href={FIX[p.fixAt].href}>{FIX[p.fixAt].label}</Link></> : null}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+      </div>
+    </Card>
+  );
+}
