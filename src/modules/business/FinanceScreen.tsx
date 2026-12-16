@@ -7,6 +7,7 @@ import { MoneyScreen } from "@/modules/money/components/MoneyScreen";
 import { WhatIfLive } from "@/modules/money/components/WhatIfLive";
 import { WhatIfPanel } from "@/modules/money/components/CostsRow";
 import { DemoTabs } from "@/modules/settings/components/SettingsHub";
+import { LiveEntries } from "@/modules/settings/components/LiveCostsTab";
 import { VariantCostsCard } from "@/modules/settings/components/VariantCostsCard";
 import { useSession } from "@/modules/session/SessionProvider";
 import { useDataSource } from "@/modules/demo-data/scenario";
@@ -42,6 +43,17 @@ function CostPerProduct() {
   return <div data-testid="finance-cost-per-product"><EmptyState title="Cost per product shows your real store" description="Turn demo data off in Settings > General to see and edit what each product costs you." /></div>;
 }
 
+function Entries() {
+  const { store } = useSession();
+  const [source] = useDataSource(store?.id);
+  return (
+    <div className="mx-stack">
+      <EmbedPage pin="inout"><MoneyScreen /></EmbedPage>
+      {source === "live" && store?.id ? <LiveEntries key={store.id} storeId={store.id} role={store.role} currency={store.currencyCode ?? "EGP"} timeZone={store.ianaTimezone ?? "UTC"} /> : null}
+    </div>
+  );
+}
+
 function Economics() {
   const { store } = useSession();
   const [source] = useDataSource(store?.id);
@@ -74,7 +86,7 @@ export function FinanceScreen() {
       <div data-testid={`finance-${tab}`}>
         {!canMoney ? <RestrictedState title="Finance" what="Money in and out, costs and break-even figures." /> : (
           <>
-            {tab === "entries" ? <EmbedPage pin="inout"><MoneyScreen /></EmbedPage> : null}
+            {tab === "entries" ? <Entries /> : null}
             {tab === "costs" ? <EmbedPage pin={null}><DemoTabs tab="costs" /></EmbedPage> : null}
             {tab === "products" ? <CostPerProduct /> : null}
             {tab === "economics" ? <Economics /> : null}

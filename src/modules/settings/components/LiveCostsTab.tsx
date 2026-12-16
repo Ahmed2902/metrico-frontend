@@ -417,3 +417,19 @@ export function LiveCostsTab({ storeId, role, currency, timeZone }: { storeId: s
     </div>
   );
 }
+
+/* Finance > Entries: the monthly fixed costs and the one-off expenses, listed, added and removed through the same cost endpoints as the Costs tab. */
+export function LiveEntries({ storeId, role, currency, timeZone }: { storeId: string; role: string | null | undefined; currency: string; timeZone: string }) {
+  const [message, setMessage] = useState<string | null>(null);
+  const canEdit = role == null || role === "OWNER" || role === "ADMIN";
+  const ctx: Ctx = { storeId, currency, timeZone, today: storeToday(timeZone), canEdit, say: setMessage };
+  return (
+    <div className="mx-stack" data-testid="finance-entries-live">
+      {message ? <p className="mx-note" role="status" data-testid="entries-message">{message}</p> : null}
+      <div className="mx-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(340px, 100%), 1fr))" }}>
+        <FixedCard key={`ex-${storeId}`} ctx={ctx} />
+        <OneOffCard key={`ez-${storeId}`} ctx={ctx} />
+      </div>
+    </div>
+  );
+}

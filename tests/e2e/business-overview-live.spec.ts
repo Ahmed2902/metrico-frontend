@@ -73,3 +73,14 @@ test("scenarios side by side are worked out by the server in one call", async ({
   await expect.poll(() => JSON.stringify(posted)).toContain('"price":1200');
   expect((posted as { scenarios: unknown[] }).scenarios).toHaveLength(6);
 });
+
+test("Finance Entries lists the fixed costs and one-off expenses beside the money statement", async ({ page }) => {
+  const costs = `${scope}/costs`;
+  await open(page, "/app/finance", {
+    [`GET ${costs}/fixed`]: { json: { costs: [{ costKey: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", name: "Rent", category: "OPERATIONS", amount: 9000, currencyCode: "USD", startMonth: "2026-01", endMonth: null }] } },
+    [`GET ${costs}/one-offs`]: { json: { expenses: [{ id: "oo1", name: "Photo shoot", category: "MARKETING", amount: 1200, currencyCode: "USD", incurredOn: "2026-12-02", voidedAt: null }] } },
+  });
+  const entries = page.getByTestId("finance-entries-live");
+  await expect(entries).toContainText("Rent");
+  await expect(entries).toContainText("Photo shoot");
+});
