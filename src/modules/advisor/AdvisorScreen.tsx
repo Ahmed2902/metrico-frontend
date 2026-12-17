@@ -16,6 +16,7 @@ import { carryFilters } from "@/shared/filters/shared-filters";
 import { formatStoreDate, storeToday } from "@/shared/lib/store-time";
 import { useSearchParams } from "next/navigation";
 import { SeverityIcon } from "./SeverityIcon";
+import { AdvisorSummary } from "./AdvisorSummary";
 import { LiveAdvisorScreen } from "./LiveAdvisorScreen";
 import { DISMISS_REASONS, STATE_LABEL, askAiPrompt, effectiveStatus, markSeen, setStatus, type FindingState, type StatusMap } from "./advisor-status";
 
@@ -116,6 +117,12 @@ function DemoAdvisorScreen() {
       <DsPageHeader title="Advisor" description="What needs attention, why it matters and what to check next. Advice only: Metrico never changes your ads, orders or shipments." preview actions={<ScenarioSwitch live />} />
       {error ? <EmptyState title="Could not load the Advisor" description={error} /> : loading || !data ? <EmptyState title="Loading…" /> : (
         <div className="mx-stack">
+          {(() => {
+            const n = (sev: string) => visible.filter((f) => f.severity === sev).length;
+            const amounts = visible.map((f) => (f.impact.kind !== "unknown" && "value" in f.impact && typeof f.impact.value === "number" ? f.impact.value : null));
+            const known = amounts.filter((v): v is number => v !== null);
+            return <AdvisorSummary high={n("high")} medium={n("medium")} low={n("low")} impact={known.length ? `${egp(known.reduce((a, b) => a + b, 0))}` : null} unknownImpact={amounts.length - known.length} />;
+          })()}
           <FilterBar label="Advisor view">
             <label className="mx-filter-field"><span>Show</span>
               <select aria-label="Show findings" value={show} onChange={(e) => setShow(e.target.value as "active" | "all")}>

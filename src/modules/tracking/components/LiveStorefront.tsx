@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { StepCell } from "./funnel-cells";
+import "./funnel-cells.css";
 import { Chips, Journey, StatGrid } from "./TrackingBits";
 import { Badge, Button, Card, ChannelChip, DataTable, Drawer, EmptyState, PerformanceChart, type Column } from "@/shared/design-system";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
@@ -61,21 +63,21 @@ function FunnelView({ f, devices, timeZone }: { f: Funnel; devices: DeviceBreakd
   const p = f.purchases;
   const sourceCols: Column<Funnel["bySource"][number]>[] = [
     { key: "s", header: "Source", render: (r) => <Source s={{ ...r }} /> },
-    { key: "n", header: "Sessions", align: "end", render: (r) => count(r.sessions) },
-    { key: "v", header: "Product views", align: "end", render: (r) => count(r.productViewSessions) },
-    { key: "a", header: "Added to cart", align: "end", render: (r) => count(r.addToCartSessions) },
-    { key: "c", header: "Started checkout", align: "end", render: (r) => count(r.checkoutStartedSessions) },
-    { key: "cc", header: "Completed checkout", align: "end", render: (r) => count(r.checkoutCompletedSessions) },
-    { key: "p", header: "Linked to an order", align: "end", render: (r) => count(r.purchaseSessions) },
+    { key: "n", header: "Sessions", align: "end", render: (r) => (typeof r.sessions === "number" && typeof r.sessions === "number" ? <StepCell value={r.sessions} of={r.sessions} tone="blue" /> : count(r.sessions)) },
+    { key: "v", header: "Product views", align: "end", render: (r) => (typeof r.productViewSessions === "number" && typeof r.sessions === "number" ? <StepCell value={r.productViewSessions} of={r.sessions} tone="teal" /> : count(r.productViewSessions)) },
+    { key: "a", header: "Added to cart", align: "end", render: (r) => (typeof r.addToCartSessions === "number" && typeof r.sessions === "number" ? <StepCell value={r.addToCartSessions} of={r.sessions} tone="amber" /> : count(r.addToCartSessions)) },
+    { key: "c", header: "Started checkout", align: "end", render: (r) => (typeof r.checkoutStartedSessions === "number" && typeof r.sessions === "number" ? <StepCell value={r.checkoutStartedSessions} of={r.sessions} tone="amber" /> : count(r.checkoutStartedSessions)) },
+    { key: "cc", header: "Completed checkout", align: "end", render: (r) => (typeof r.checkoutCompletedSessions === "number" && typeof r.sessions === "number" ? <StepCell value={r.checkoutCompletedSessions} of={r.sessions} tone="amber" /> : count(r.checkoutCompletedSessions)) },
+    { key: "p", header: "Linked to an order", align: "end", render: (r) => (typeof r.purchaseSessions === "number" && typeof r.sessions === "number" ? <StepCell value={r.purchaseSessions} of={r.sessions} tone="green" /> : count(r.purchaseSessions)) },
     { key: "r", header: "Session to order", align: "end", render: (r) => rateText(r.rates.sessionToPurchase) },
   ];
   const dayCols: Column<Funnel["byDay"][number]>[] = [
     { key: "d", header: "Day", render: (r) => formatStoreDate(r.date, timeZone, { month: "short", day: "numeric" }) },
-    { key: "n", header: "Sessions", align: "end", render: (r) => count(r.sessions) },
-    { key: "v", header: "Product views", align: "end", render: (r) => count(r.productViewSessions) },
-    { key: "a", header: "Added to cart", align: "end", render: (r) => count(r.addToCartSessions) },
-    { key: "c", header: "Started checkout", align: "end", render: (r) => count(r.checkoutStartedSessions) },
-    { key: "p", header: "Linked to an order", align: "end", render: (r) => count(r.purchaseSessions) },
+    { key: "n", header: "Sessions", align: "end", render: (r) => (typeof r.sessions === "number" && typeof r.sessions === "number" ? <StepCell value={r.sessions} of={r.sessions} tone="blue" /> : count(r.sessions)) },
+    { key: "v", header: "Product views", align: "end", render: (r) => (typeof r.productViewSessions === "number" && typeof r.sessions === "number" ? <StepCell value={r.productViewSessions} of={r.sessions} tone="teal" /> : count(r.productViewSessions)) },
+    { key: "a", header: "Added to cart", align: "end", render: (r) => (typeof r.addToCartSessions === "number" && typeof r.sessions === "number" ? <StepCell value={r.addToCartSessions} of={r.sessions} tone="amber" /> : count(r.addToCartSessions)) },
+    { key: "c", header: "Started checkout", align: "end", render: (r) => (typeof r.checkoutStartedSessions === "number" && typeof r.sessions === "number" ? <StepCell value={r.checkoutStartedSessions} of={r.sessions} tone="amber" /> : count(r.checkoutStartedSessions)) },
+    { key: "p", header: "Linked to an order", align: "end", render: (r) => (typeof r.purchaseSessions === "number" && typeof r.sessions === "number" ? <StepCell value={r.purchaseSessions} of={r.sessions} tone="green" /> : count(r.purchaseSessions)) },
     { key: "r", header: "Session to order", align: "end", render: (r) => rateText(r.rates.sessionToPurchase) },
   ];
   return (

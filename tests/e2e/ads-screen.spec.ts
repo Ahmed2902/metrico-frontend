@@ -21,7 +21,11 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await expect(screen.getByTestId("ads-kpis")).toContainText("Cost per purchase");
     const manager = screen.getByTestId("ad-manager");
     await expect(manager).toContainText("Read only");
-    await expect(manager.getByRole("button", { name: "Meta: Prospecting, summer" })).toBeVisible();
+    await expect(manager.getByText("Meta: Prospecting, summer")).toBeVisible();
+    // Campaigns are plain text: nothing opens.
+    await expect(manager.getByRole("button", { name: "Meta: Prospecting, summer" })).toHaveCount(0);
+    await expect(manager.getByText("Profit after ads")).toHaveCount(0);
+    await expect(manager.getByRole("columnheader", { name: "Sales after ad spend" })).toBeVisible();
     await expect(manager.getByTestId("ad-manager-table").locator("tfoot")).toContainText("Result from 7 campaigns");
     await expect(manager.getByRole("columnheader", { name: "ROAS" })).toBeVisible();
     await manager.getByRole("button", { name: "Funnel" }).click();
@@ -34,11 +38,14 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await manager.getByRole("button", { name: /^Ads/ }).click();
     await expect(manager.getByTestId("ad-manager-table").locator("tfoot")).toContainText("Result from 12 ads");
     await expect(manager.getByRole("switch")).toHaveCount(0);
-    await manager.getByRole("button", { name: /^Campaigns/ }).click();
-    await screen.getByRole("button", { name: "Meta: Prospecting, summer" }).click();
-    const drawer = page.getByTestId("campaign-drawer");
-    await expect(drawer).toContainText("platform-reported, not Shopify revenue");
+    // An ad opens a side panel with its artwork, headline numbers and every figure.
+    await manager.getByTestId("ad-manager-table").getByRole("button").first().click();
+    const adDrawer = page.getByTestId("ad-drawer");
+    await expect(adDrawer).toContainText("Every number");
+    await expect(adDrawer).toContainText("Purchase value");
+    await expect(adDrawer).toContainText("not your Shopify orders");
     await page.keyboard.press("Escape");
+    await manager.getByRole("button", { name: /^Campaigns/ }).click();
 
     // Creatives: spend and ROAS bars with artwork, the best ROAS line, and the table with the best third marked.
     await screen.getByRole("navigation", { name: "Ads sections" }).getByRole("link", { name: "Creatives" }).click();

@@ -1,8 +1,8 @@
 "use client";
 
 import { guardMoney } from "@/shared/lib/money-access";
-import { useState } from "react";
-import { Button, Card, ProductImage, SourceLabel, Value } from "@/shared/design-system";
+import { useEffect, useState } from "react";
+import { Button, Card, Drawer, ProductImage, SourceLabel, Value } from "@/shared/design-system";
 import { CoverageBar } from "@/shared/design-system/kit";
 import type { CostItem, FeeRule, SettingsDetail } from "@/modules/demo-data/types";
 import { useLocalState } from "@/shared/hooks/useLocalState";
@@ -10,6 +10,8 @@ import { BASES, CATEGORIES, SCOPES, effectiveDateNote, validateCostItem, validat
 import { EffectiveNote, Field, FormErrors } from "./form-kit";
 
 const egp = guardMoney((n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`);
+type FormType = "product" | "custom" | "fee" | "fixed" | "oneoff";
+const FORM_LABEL: Record<FormType, string> = { product: "Product cost", custom: "Custom cost item", fee: "Payment fee rule", fixed: "Monthly fixed cost", oneoff: "One-off expense" };
 type Override = { id: string; productId: string; title: string; variant: string; cost: number; effective: string };
 type Local = { overrides: Override[]; items: CostItem[]; fees: FeeRule[]; fixed: SettingsDetail["fixedCosts"]; oneOffs: SettingsDetail["oneOffs"] };
 const EMPTY: Local = { overrides: [], items: [], fees: [], fixed: [], oneOffs: [] };
@@ -17,6 +19,9 @@ const EMPTY: Local = { overrides: [], items: [], fees: [], fixed: [], oneOffs: [
 export function CostsTab({ detail, storeKey, today, courierConnected }: { detail: SettingsDetail; storeKey: string; today: string; courierConnected: boolean }) {
   const [local, setLocal] = useLocalState<Local>(`metrico:costs:${storeKey}`, EMPTY);
   const [message, setMessage] = useState<string | null>(null);
+  const [drawer, setDrawer] = useState<FormType | null>(null);
+  useEffect(() => { if (message) setDrawer(null); }, [message]);
+  const openEditor = (type: FormType, productId = "") => { if (type === "product") setOv((o) => ({ ...o, product: productId, variant: "All variants" })); setDrawer(type); };
   const [onlyMissing, setOnlyMissing] = useState(false);
   const shownProducts = onlyMissing ? detail.products.filter((p) => p.shopifyCost.kind === "unknown") : detail.products;
 
@@ -44,35 +49,9 @@ export function CostsTab({ detail, storeKey, today, courierConnected }: { detail
     return [...errors, ...validateOverride({ product: "x", cost: "0", effective: f.effective }, today)];
   };
 
-  return (
-    <div className="mx-stack" data-testid="costs-tab">
-      {message ? <p className="mx-note" role="status" data-testid="costs-message">{message}</p> : null}
-
-      <Card title="Cost of goods per product" padded={false} money>
-        {detail.costCoverage ? (
-          <div className="mx-cohort-note" data-testid="cost-coverage">
-            <CoverageBar coverage={detail.costCoverage} noun="products have a cost" actionLabel={onlyMissing ? "Show all" : "Show missing"} onAction={() => setOnlyMissing((v) => !v)} />
-          </div>
-        ) : null}
-        <div className="mx-table-wrap">
-          <table className="mx-table mx-table-numeric">
-            <caption className="mx-table-caption">Shopify cost, with your override and when it applies from</caption>
-            <thead><tr><th scope="col">Product</th><th scope="col" data-align="end">Shopify cost</th><th scope="col">Your override</th></tr></thead>
-            <tbody>
-              {shownProducts.map((p) => {
-                const mine = local.overrides.filter((o) => o.productId === p.id);
-                return (
-                  <tr key={p.id} data-product={p.id}>
-                    <th scope="row"><span className="mx-pcell"><ProductImage productId={p.id} title={p.title} size="sm" /><span>{p.title}</span></span>{p.variants.length ? <span className="mx-note"> · {p.variants.length} variants</span> : null}</th>
-                    <td data-align="end">{p.shopifyCost.kind === "unknown" ? <span className="mx-unknown" data-value-state="unknown" data-testid="cost-not-set">Not set</span> : <Value state={p.shopifyCost} format={egp} />}</td>
-                    <td>{mine.length ? mine.map((o) => <div key={o.id}>{o.variant}: {egp(o.cost)} from {o.effective} <button type="button" className="mx-link-button" onClick={() => setLocal((c) => ({ ...c, overrides: c.overrides.filter((x) => x.id !== o.id) }))} aria-label={`Remove override for ${p.title} ${o.variant}`}>Remove</button></div>) : <span className="mx-note">Using Shopify cost</span>}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        <form className="mx-stack mx-cohort-note" aria-label="Add a cost override" onSubmit={(e) => {
+  const forms: Record<FormType, React.ReactNode> = {
+    product: (
+      <form className="mx-stack mx-cohort-note" aria-label="Add a cost override" onSubmit={(e) => {
           e.preventDefault();
           const errors = validateOverride({ product: ov.product, cost: ov.cost, effective: ov.effective }, today);
           setOvErrors(errors);
@@ -91,18 +70,9 @@ export function CostsTab({ detail, storeKey, today, courierConnected }: { detail
           <FormErrors errors={ovErrors} />
           <div className="mx-row"><Button variant="primary" type="submit">Save override</Button></div>
         </form>
-      </Card>
-
-      <Card title="Custom cost items" padded={false} money>
-        <ul className="mx-finding-list" data-testid="cost-items">
-          {[...detail.costItems, ...local.items].map((c) => (
-            <li key={c.id} data-item={c.id}>
-              <strong>{c.name}</strong> <span className="mx-note">{c.category} · {c.basis === "% of revenue" ? `${c.amount}% of revenue` : `${egp(c.amount)} ${c.basis}`} · {c.scope} · from {c.effective}</span> <SourceLabel source={c.source} />
-              {local.items.some((x) => x.id === c.id) ? <button type="button" className="mx-link-button" onClick={() => setLocal((l) => ({ ...l, items: l.items.filter((x) => x.id !== c.id) }))} aria-label={`Remove ${c.name}`}> Remove</button> : null}
-            </li>
-          ))}
-        </ul>
-        <form className="mx-stack mx-cohort-note" aria-label="Add a custom cost" onSubmit={(e) => {
+    ),
+    custom: (
+      <form className="mx-stack mx-cohort-note" aria-label="Add a custom cost" onSubmit={(e) => {
           e.preventDefault();
           const errors = validateCostItem(item, today);
           setItemErrors(errors);
@@ -119,28 +89,16 @@ export function CostsTab({ detail, storeKey, today, courierConnected }: { detail
           </div>
           <div className="mx-row">
             <Field label="Applies to"><select aria-label="Cost scope" value={item.scope} onChange={(e) => setItem({ ...item, scope: e.target.value })}>{SCOPES.map((s) => <option key={s}>{s}</option>)}</select></Field>
-            {item.scope !== "all products" ? <Field label={`Which ${item.scope}`}><input aria-label="Scope name" value={item.scopeValue} onChange={(e) => setItem({ ...item, scopeValue: e.target.value })} /></Field> : null}
+            {item.scope === "product" || item.scope === "variant" ? <Field label="Which product"><select aria-label="Scope name" value={item.scopeValue} onChange={(e) => setItem({ ...item, scopeValue: e.target.value })}><option value="">Choose a product</option>{detail.products.map((p) => <option key={p.id} value={p.title}>{p.title}</option>)}</select></Field> : item.scope !== "all products" ? <Field label={`Which ${item.scope}`}><input aria-label="Scope name" value={item.scopeValue} onChange={(e) => setItem({ ...item, scopeValue: e.target.value })} /></Field> : null}
             <Field label="Applies from"><input type="date" aria-label="Cost effective date" value={item.effective} onChange={(e) => setItem({ ...item, effective: e.target.value })} /></Field>
           </div>
           <EffectiveNote text={effectiveDateNote(item.effective, today)} />
           <FormErrors errors={itemErrors} />
           <div className="mx-row"><Button variant="primary" type="submit">Add cost</Button></div>
         </form>
-      </Card>
-
-      <Card title="Payment fee rules" padded={false}>
-        <ul className="mx-finding-list" data-testid="fee-rules">
-          {[...detail.feeRules, ...local.fees].map((f) => (
-            <li key={f.id} data-gateway={f.gateway}>
-              <strong>{f.gateway}</strong>{" "}
-              {f.actual ? <span>{f.note}</span> : <span>{f.percent}% + {egp(f.fixed ?? 0)} per order</span>}{" "}
-              {f.actual ? <SourceLabel source={f.gateway.includes("Shopify") ? "shopify" : "bosta"} /> : <SourceLabel source="estimated" />}
-              <span className="mx-note"> · from {f.effective}</span>
-            </li>
-          ))}
-        </ul>
-        {!courierConnected ? <p className="mx-note mx-cohort-note">Without a courier, cash-on-delivery fees come from this rule and are labelled Estimated. With Bosta connected they are actual.</p> : null}
-        <form className="mx-stack mx-cohort-note" aria-label="Add a payment fee rule" onSubmit={(e) => {
+    ),
+    fee: (
+      <form className="mx-stack mx-cohort-note" aria-label="Add a payment fee rule" onSubmit={(e) => {
           e.preventDefault();
           const errors = validateFeeRule(fee, today);
           setFeeErrors(errors);
@@ -159,12 +117,9 @@ export function CostsTab({ detail, storeKey, today, courierConnected }: { detail
           <FormErrors errors={feeErrors} />
           <div className="mx-row"><Button variant="primary" type="submit">Save fee rule</Button></div>
         </form>
-      </Card>
-
-      <div className="mx-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))" }}>
-        <Card title="Monthly fixed costs" money>
-          <ul className="mx-plain">{[...detail.fixedCosts, ...local.fixed].map((c) => <li key={c.id}><strong>{c.name}</strong> <span className="mx-note">{egp(c.amount)} a month from {c.effective}</span></li>)}</ul>
-          <form className="mx-stack" aria-label="Add a monthly fixed cost" onSubmit={(e) => { e.preventDefault(); const errors = simple(fx, today); setFxErrors(errors); if (errors.length) return; setLocal((c) => ({ ...c, fixed: [...c.fixed, { id: `fx-new-${c.fixed.length + 1}`, name: fx.name.trim(), amount: Number(fx.amount), effective: fx.effective }] })); setMessage(`Monthly cost "${fx.name.trim()}" saved. ${effectiveDateNote(fx.effective, today)}`); setFx({ name: "", amount: "", effective: today }); }}>
+    ),
+    fixed: (
+      <form className="mx-stack" aria-label="Add a monthly fixed cost" onSubmit={(e) => { e.preventDefault(); const errors = simple(fx, today); setFxErrors(errors); if (errors.length) return; setLocal((c) => ({ ...c, fixed: [...c.fixed, { id: `fx-new-${c.fixed.length + 1}`, name: fx.name.trim(), amount: Number(fx.amount), effective: fx.effective }] })); setMessage(`Monthly cost "${fx.name.trim()}" saved. ${effectiveDateNote(fx.effective, today)}`); setFx({ name: "", amount: "", effective: today }); }}>
             <Field label="Name"><input aria-label="Fixed cost name" value={fx.name} onChange={(e) => setFx({ ...fx, name: e.target.value })} /></Field>
             <Field label="Amount per month (EGP)"><input aria-label="Fixed cost amount" inputMode="decimal" value={fx.amount} onChange={(e) => setFx({ ...fx, amount: e.target.value })} /></Field>
             <Field label="Applies from"><input type="date" aria-label="Fixed cost effective date" value={fx.effective} onChange={(e) => setFx({ ...fx, effective: e.target.value })} /></Field>
@@ -172,18 +127,94 @@ export function CostsTab({ detail, storeKey, today, courierConnected }: { detail
             <FormErrors errors={fxErrors} />
             <div className="mx-row"><Button variant="primary" type="submit">Add monthly cost</Button></div>
           </form>
-        </Card>
-        <Card title="One-off expenses">
-          <ul className="mx-plain">{[...detail.oneOffs, ...local.oneOffs].map((c) => <li key={c.id}><strong>{c.name}</strong> <span className="mx-note">{egp(c.amount)} on {c.date}</span></li>)}</ul>
-          <form className="mx-stack" aria-label="Add a one-off expense" onSubmit={(e) => { e.preventDefault(); const errors = simple(oo, today); setOoErrors(errors); if (errors.length) return; setLocal((c) => ({ ...c, oneOffs: [...c.oneOffs, { id: `oo-new-${c.oneOffs.length + 1}`, name: oo.name.trim(), amount: Number(oo.amount), date: oo.effective }] })); setMessage(`One-off expense "${oo.name.trim()}" saved. It counts on ${oo.effective} only; past reports keep their old values.`); setOo({ name: "", amount: "", effective: today }); }}>
+    ),
+    oneoff: (
+      <form className="mx-stack" aria-label="Add a one-off expense" onSubmit={(e) => { e.preventDefault(); const errors = simple(oo, today); setOoErrors(errors); if (errors.length) return; setLocal((c) => ({ ...c, oneOffs: [...c.oneOffs, { id: `oo-new-${c.oneOffs.length + 1}`, name: oo.name.trim(), amount: Number(oo.amount), date: oo.effective }] })); setMessage(`One-off expense "${oo.name.trim()}" saved. It counts on ${oo.effective} only; past reports keep their old values.`); setOo({ name: "", amount: "", effective: today }); }}>
             <Field label="Name"><input aria-label="One-off name" value={oo.name} onChange={(e) => setOo({ ...oo, name: e.target.value })} /></Field>
             <Field label="Amount (EGP)"><input aria-label="One-off amount" inputMode="decimal" value={oo.amount} onChange={(e) => setOo({ ...oo, amount: e.target.value })} /></Field>
             <Field label="Date"><input type="date" aria-label="One-off date" value={oo.effective} onChange={(e) => setOo({ ...oo, effective: e.target.value })} /></Field>
             <FormErrors errors={ooErrors} />
             <div className="mx-row"><Button variant="primary" type="submit">Add expense</Button></div>
           </form>
+    ),
+  };
+
+  return (
+    <div className="mx-stack" data-testid="costs-tab">
+      {message ? <p className="mx-note" role="status" data-testid="costs-message">{message}</p> : null}
+
+      <Card title="Cost of goods per product" padded={false} money actions={<Button onClick={() => openEditor("product")}>Add a cost</Button>}>
+        {detail.costCoverage ? (
+          <div className="mx-cohort-note" data-testid="cost-coverage">
+            <CoverageBar coverage={detail.costCoverage} noun="products have a cost" actionLabel={onlyMissing ? "Show all" : "Show missing"} onAction={() => setOnlyMissing((v) => !v)} />
+          </div>
+        ) : null}
+        <div className="mx-table-wrap">
+          <table className="mx-table mx-table-numeric">
+            <caption className="mx-table-caption">Shopify cost, with your override and when it applies from</caption>
+            <thead><tr><th scope="col">Product</th><th scope="col" data-align="end">Shopify cost</th><th scope="col">Your override</th><th scope="col" data-align="end"><span className="mx-visually-hidden">Edit</span></th></tr></thead>
+            <tbody>
+              {shownProducts.map((p) => {
+                const mine = local.overrides.filter((o) => o.productId === p.id);
+                return (
+                  <tr key={p.id} data-product={p.id}>
+                    <th scope="row"><span className="mx-pcell"><ProductImage productId={p.id} title={p.title} size="sm" /><span>{p.title}</span></span>{p.variants.length ? <span className="mx-note"> · {p.variants.length} variants</span> : null}</th>
+                    <td data-align="end">{p.shopifyCost.kind === "unknown" ? <span className="mx-unknown" data-value-state="unknown" data-testid="cost-not-set">Not set</span> : <Value state={p.shopifyCost} format={egp} />}</td>
+                    <td>{mine.length ? mine.map((o) => <div key={o.id}>{o.variant}: {egp(o.cost)} from {o.effective} <button type="button" className="mx-link-button" onClick={() => setLocal((c) => ({ ...c, overrides: c.overrides.filter((x) => x.id !== o.id) }))} aria-label={`Remove override for ${p.title} ${o.variant}`}>Remove</button></div>) : <span className="mx-note">Using Shopify cost</span>}</td>
+                    <td data-align="end"><button type="button" className="mx-icon-button" aria-label={`Edit the cost of ${p.title}`} title="Edit cost" onClick={() => openEditor("product", p.id)}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        
+      </Card>
+
+      <Card title="Custom cost items" padded={false} money actions={<Button onClick={() => openEditor("custom")}>Add a cost</Button>}>
+        <ul className="mx-finding-list" data-testid="cost-items">
+          {[...detail.costItems, ...local.items].map((c) => (
+            <li key={c.id} data-item={c.id}>
+              <strong>{c.name}</strong> <span className="mx-note">{c.category} · {c.basis === "% of revenue" ? `${c.amount}% of revenue` : `${egp(c.amount)} ${c.basis}`} · {c.scope} · from {c.effective}</span> <SourceLabel source={c.source} />
+              {local.items.some((x) => x.id === c.id) ? <button type="button" className="mx-link-button" onClick={() => setLocal((l) => ({ ...l, items: l.items.filter((x) => x.id !== c.id) }))} aria-label={`Remove ${c.name}`}> Remove</button> : null}
+            </li>
+          ))}
+        </ul>
+        
+      </Card>
+
+      <Card title="Payment fee rules" padded={false} actions={<Button onClick={() => openEditor("fee")}>Add a rule</Button>}>
+        <ul className="mx-finding-list" data-testid="fee-rules">
+          {[...detail.feeRules, ...local.fees].map((f) => (
+            <li key={f.id} data-gateway={f.gateway}>
+              <strong>{f.gateway}</strong>{" "}
+              {f.actual ? <span>{f.note}</span> : <span>{f.percent}% + {egp(f.fixed ?? 0)} per order</span>}{" "}
+              {f.actual ? <SourceLabel source={f.gateway.includes("Shopify") ? "shopify" : "bosta"} /> : <SourceLabel source="estimated" />}
+              <span className="mx-note"> · from {f.effective}</span>
+            </li>
+          ))}
+        </ul>
+        {!courierConnected ? <p className="mx-note mx-cohort-note">Without a courier, cash-on-delivery fees come from this rule and are labelled Estimated. With Bosta connected they are actual.</p> : null}
+        
+      </Card>
+
+      <div className="mx-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))" }}>
+        <Card title="Monthly fixed costs" money actions={<Button onClick={() => openEditor("fixed")}>Add</Button>}>
+          <ul className="mx-plain">{[...detail.fixedCosts, ...local.fixed].map((c) => <li key={c.id}><strong>{c.name}</strong> <span className="mx-note">{egp(c.amount)} a month from {c.effective}</span></li>)}</ul>
+          
+        </Card>
+        <Card title="One-off expenses" actions={<Button onClick={() => openEditor("oneoff")}>Add</Button>}>
+          <ul className="mx-plain">{[...detail.oneOffs, ...local.oneOffs].map((c) => <li key={c.id}><strong>{c.name}</strong> <span className="mx-note">{egp(c.amount)} on {c.date}</span></li>)}</ul>
+          
         </Card>
       </div>
+
+      <Drawer open={drawer !== null} onClose={() => setDrawer(null)} title="Add a cost">
+        <div className="mx-stack" data-testid="cost-editor">
+          <Field label="What kind of cost"><select aria-label="Kind of cost" value={drawer ?? "product"} onChange={(e) => setDrawer(e.target.value as FormType)}>{(Object.keys(FORM_LABEL) as FormType[]).map((k) => <option key={k} value={k}>{FORM_LABEL[k]}</option>)}</select></Field>
+          {drawer ? forms[drawer] : null}
+        </div>
+      </Drawer>
     </div>
   );
 }

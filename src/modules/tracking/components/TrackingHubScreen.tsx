@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import { RowLabel, StepCell, ConversionPill } from "./funnel-cells";
+import "./funnel-cells.css";
 import { Badge, Card, DataTable, DsPageHeader, Drawer, EmptyState, Tabs, Value, type Column } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
@@ -43,22 +45,22 @@ function DemoTrackingHubScreen() {
   };
   const t = tracking.data;
 
-  const funnelCols = (title: string): Column<FunnelRow>[] => [
-    { key: "l", header: title, render: (r) => r.label },
-    { key: "s", header: "Sessions", align: "end", render: (r) => n0(r.sessions) },
-    { key: "v", header: "Product views", align: "end", render: (r) => n0(r.productViews) },
-    { key: "a", header: "Added to cart", align: "end", render: (r) => n0(r.addToCart) },
-    { key: "c", header: "Checkout", align: "end", render: (r) => n0(r.checkout) },
-    { key: "p", header: "Purchases", align: "end", render: (r) => n0(r.purchases) },
-    { key: "r", header: "Conversion", align: "end", render: (r) => (r.sessions ? pct(r.purchases / r.sessions) : <Value state={{ kind: "unknown" }} />) },
+  const funnelCols = (title: string, kind: "segment" | "device" | "source"): Column<FunnelRow>[] => [
+    { key: "l", header: title, render: (r) => <RowLabel label={r.label} kind={kind} /> },
+    { key: "s", header: "Sessions", align: "end", render: (r) => <StepCell value={r.sessions} of={r.sessions} tone="blue" /> },
+    { key: "v", header: "Product views", align: "end", render: (r) => <StepCell value={r.productViews} of={r.sessions} tone="teal" /> },
+    { key: "a", header: "Added to cart", align: "end", render: (r) => <StepCell value={r.addToCart} of={r.sessions} tone="amber" /> },
+    { key: "c", header: "Checkout", align: "end", render: (r) => <StepCell value={r.checkout} of={r.sessions} tone="amber" /> },
+    { key: "p", header: "Purchases", align: "end", render: (r) => <StepCell value={r.purchases} of={r.sessions} tone="green" /> },
+    { key: "r", header: "Conversion", align: "end", render: (r) => <ConversionPill rate={r.sessions ? r.purchases / r.sessions : null} /> },
   ];
   const sessionCols: Column<SessionRow>[] = [
     { key: "id", header: "Session", render: (s) => <button type="button" className="mx-link-button" onClick={() => update({ sessionId: s.id })}>{s.id}</button> },
     { key: "d", header: "Date", render: (s) => formatStoreDate(s.date, timeZone) },
-    { key: "dev", header: "Device", render: (s) => s.device },
-    { key: "src", header: "Source", render: (s) => s.source },
+    { key: "dev", header: "Device", render: (s) => <RowLabel label={s.device} kind="device" /> },
+    { key: "src", header: "Source", render: (s) => <RowLabel label={s.source} kind="source" /> },
     { key: "land", header: "Landing page", render: (s) => s.landing },
-    { key: "st", header: "Reached", render: (s) => ["Landed", "Product", "Cart", "Checkout", "Purchase"][s.steps - 1] },
+    { key: "st", header: "Reached", render: (s) => <span className="mx-fn-reach" data-step={s.steps}>{["Landed", "Product", "Cart", "Checkout", "Purchase"][s.steps - 1]}</span> },
     { key: "min", header: "Minutes", align: "end", render: (s) => s.durationMinutes },
   ];
 
@@ -87,10 +89,10 @@ function DemoTrackingHubScreen() {
                   {t.board ? <FunnelBoardView board={t.board} link={link} /> : null}
                   <FunnelVisual m={demoFunnelVisual(t)} />
                   <Card title="Sessions to purchase" padded={false}>
-                    <DataTable caption="Storefront funnel" rows={[{ label: "All sessions", ...t.funnel.total }]} rowKey={(r) => r.label} columns={funnelCols("Segment")} />
+                    <DataTable caption="Storefront funnel" rows={[{ label: "All sessions", ...t.funnel.total }]} rowKey={(r) => r.label} columns={funnelCols("Segment", "segment")} />
                   </Card>
-                  <Card title="By device" padded={false}><DataTable caption="Funnel by device" rows={t.funnel.byDevice} rowKey={(r) => r.label} columns={funnelCols("Device")} /></Card>
-                  <Card title="By source" padded={false}><DataTable caption="Funnel by source" rows={t.funnel.bySource} rowKey={(r) => r.label} columns={funnelCols("Source")} /></Card>
+                  <Card title="By device" padded={false}><DataTable caption="Funnel by device" rows={t.funnel.byDevice} rowKey={(r) => r.label} columns={funnelCols("Device", "device")} /></Card>
+                  <Card title="By source" padded={false}><DataTable caption="Funnel by source" rows={t.funnel.bySource} rowKey={(r) => r.label} columns={funnelCols("Source", "source")} /></Card>
                   <Card title="Recent sessions" padded={false}>
                     {sessions.data ? <DataTable caption="Sessions" rows={sessions.data} rowKey={(s) => s.id} columns={sessionCols} /> : <EmptyState title="Loading…" />}
                     <p className="mx-note mx-cohort-note">Sessions are anonymous: no names, emails, addresses or IP addresses.</p>

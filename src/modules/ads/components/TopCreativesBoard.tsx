@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { guardMoney } from "@/shared/lib/money-access";
 import { Card, ChannelMark, CreativeThumb, EmptyState } from "@/shared/design-system";
 import { type AdRow } from "../ad-manager.model";
+import { AdDetailDrawer } from "./AdDetailDrawer";
 import "./ad-manager.css";
 
 const n0 = (n: number) => Math.round(n).toLocaleString("en-US");
@@ -49,6 +50,7 @@ export function TopCreativesBoard({ rows, currency = "EGP" }: { rows: AdRow[]; c
   const money2 = useMemo(() => guardMoney((n: number) => `${currency} ${n.toFixed(2)}`), [currency]);
   const COLS = useMemo(() => colsFor(money, money2), [money, money2]);
   const [picked, setPicked] = useState<Set<string>>(() => new Set(rows.slice().sort((a, b) => b.spend - a.spend).slice(0, 8).map((r) => r.id)));
+  const [openAd, setOpenAd] = useState<AdRow | null>(null);
   const [view, setView] = useState<"bars" | "gallery">("bars");
   const [showSpend, setShowSpend] = useState(true);
   const [showRoas, setShowRoas] = useState(true);
@@ -109,7 +111,7 @@ export function TopCreativesBoard({ rows, currency = "EGP" }: { rows: AdRow[]; c
                     <span className="mx-cr-ad">
                       <input type="checkbox" aria-label={`Show ${r.name} in the chart`} checked={picked.has(r.id)} onChange={(e) => setPicked((s) => { const n = new Set(s); if (e.target.checked) n.add(r.id); else n.delete(r.id); return n; })} />
                       <Art r={r} size="sm" />
-                      <span className="mx-cr-text"><strong title={r.name}>{r.name}</strong><span className="mx-note"><ChannelMark channel={r.channel} size={14} /> <span style={{ textTransform: "capitalize" }}>{r.kind}</span></span></span>
+                      <span className="mx-cr-text"><button type="button" className="mx-link-button" onClick={() => setOpenAd(r)} aria-label={`Open ${r.name}`} title={r.name}><strong>{r.name}</strong></button><span className="mx-note"><ChannelMark channel={r.channel} size={14} /> <span style={{ textTransform: "capitalize" }}>{r.kind}</span></span></span>
                     </span>
                   </th>
                   <td><span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><span className="mx-adm-dot" data-status={r.status} aria-hidden="true" />{r.status === "ACTIVE" ? "Active" : "Paused"}</span></td>
@@ -125,6 +127,7 @@ export function TopCreativesBoard({ rows, currency = "EGP" }: { rows: AdRow[]; c
           </table>
         </div>
       </Card>
+      <AdDetailDrawer row={openAd} currency={currency} onClose={() => setOpenAd(null)} />
     </div>
   );
 }

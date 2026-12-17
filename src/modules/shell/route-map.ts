@@ -66,12 +66,11 @@ export const AREAS: Area[] = [
   },
   {
     id: "tracking", label: "Tracking", href: "/app/tracking", icon: "activity",
-    prefixes: ["/app/behavior", "/app/attribution", "/app/geo", "/app/tracking"],
+    prefixes: ["/app/behavior", "/app/attribution", "/app/tracking"],
     children: [
       { label: "Event delivery", href: "/app/tracking" },
       { label: "Storefront funnel", href: "/app/tracking?tab=funnel" },
       { label: "Attribution", href: "/app/tracking?tab=attribution" },
-      { label: "AI discovery", href: "/app/geo" },
     ],
   },
   {
@@ -118,7 +117,6 @@ export const REAL_ROUTES: Record<string, AreaId> = {
   "/app/ads": "ads",
   "/app/ads/ads/[adId]": "ads",
   "/app/tracking": "tracking",
-  "/app/geo": "tracking",
   "/app/business": "business",
   "/app/finance": "finance",
   "/app/products": "business",
