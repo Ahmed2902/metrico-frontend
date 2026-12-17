@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Badge, EmptyState, KpiTile, ProductCell } from "@/shared/design-system";
+import { Badge, Button, EmptyState, KpiTile, ProductCell } from "@/shared/design-system";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { useDemoScenario } from "@/modules/demo-data/scenario";
 import { useCanViewMoney } from "@/shared/components/MoneyGate";
@@ -20,7 +20,8 @@ export function DemoServerProductDrawer({ storeId, productId, currency }: { stor
   const [scenario] = useDemoScenario(storeId);
   const canMoney = useCanViewMoney();
   const [state, setState] = useState<{ key: string; data: Loaded | null; error: string | null } | null>(null);
-  const key = `${storeId}|${productId}|${scenario}|${filters.from}|${filters.to}|${canMoney}`;
+  const [n, setN] = useState(0);
+  const key = `${storeId}|${productId}|${scenario}|${filters.from}|${filters.to}|${canMoney}|${n}`;
   useEffect(() => {
     let cancelled = false;
     const range = { from: filters.from, to: filters.to };
@@ -38,7 +39,7 @@ export function DemoServerProductDrawer({ storeId, productId, currency }: { stor
   }, [key, storeId, productId, filters.from, filters.to, canMoney, currency]);
 
   if (!state || state.key !== key) return <EmptyState title="Loading…" />;
-  if (state.error || !state.data) return <EmptyState title="Could not load this demo product" description={state.error ?? undefined} />;
+  if (state.error || !state.data) return <EmptyState title="Could not load this demo product" description={state.error ?? undefined} action={<Button onClick={() => setN((v) => v + 1)}>Try again</Button>} />;
   const { row, title, variants, currency: cur } = state.data;
   const margin = row ? marginOf(row) : null;
   return (

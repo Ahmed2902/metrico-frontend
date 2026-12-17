@@ -21,9 +21,9 @@ test("all ten areas are in the sidebar in order and each is reachable", async ({
 test("shared filters persist across areas through the URL and show the store timezone", async ({ page }) => {
   await setupApproved(page, {});
   await page.goto("/app/money?days=7&compare=none&currency=USD");
-  await expect(page.getByLabel("Compare to", { exact: true })).toHaveValue("none");
-  await expect(page.getByLabel("Currency", { exact: true })).toHaveValue("USD");
-  await expect(page.getByTestId("filter-timezone")).toContainText("Store time:");
+  await expect(page.getByTestId("date-range-control")).toBeVisible();
+  await expect(page.getByLabel("Currency", { exact: true })).toHaveCount(0);
+  await expect(page.getByTestId("date-range-pill")).toHaveAttribute("title", /time zone/);
   const nav = page.getByRole("navigation", { name: "Application navigation" });
   await openWorkspaceNavigation(page);
   await nav.getByRole("link", { name: "Business", exact: true }).click();

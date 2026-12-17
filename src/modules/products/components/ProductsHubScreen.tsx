@@ -124,7 +124,6 @@ export function ProductsHubScreen() {
                   {board ? <><ProductsSummary board={board} onOpen={(id) => update({ productId: id })} /><ProductExplorer rows={rows} board={board} onOpen={(id) => update({ productId: id })} addCost={<AddCost />} /></> : <TopProducts rows={rows} />}
                   <p className="mx-note" style={{ margin: 0 }} data-testid="margin-definition">{MARGIN_DEFINITION}</p>
                   {board ? null : <Card title="Product performance" padded={false}><DataTable caption="Product performance" rows={rows} rowKey={(p) => p.id} columns={performance} /></Card>}
-                  <p className="mx-note">Mapped ad spend is shared by each product&apos;s part of paid orders, so it is Estimated. {rows.some((p) => p.returnRate.kind === "courier-confirmed") ? "Return rate counts Courier-confirmed returns and refusals." : "Return rate comes from Shopify refunds; connect a courier for confirmed returns and refusals."}</p>
                 </div>
                 } />
                 </MoneyGate>

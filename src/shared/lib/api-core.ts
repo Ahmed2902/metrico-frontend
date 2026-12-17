@@ -54,9 +54,9 @@ export async function sendRequest<T>(
     if (init.signal?.aborted) throw init.signal.reason ?? new DOMException("Aborted", "AbortError");
     try {
       response = await fetch(url, request);
-      if (safeToRetry && response.status === 503 && busyRetries < 6) {
+      if (safeToRetry && response.status === 503 && busyRetries < 3) {
         const code = await response.clone().json().then((b: { code?: string; error?: { code?: string } } | null) => b?.code ?? b?.error?.code).catch(() => undefined);
-        if (code === "DEMO_BUSY") { busyRetries++; attempt--; await new Promise((resolve) => setTimeout(resolve, 1200)); continue; }
+        if (code === "DEMO_BUSY") { busyRetries++; attempt--; await new Promise((resolve) => setTimeout(resolve, 900)); continue; }
       }
       if (![502, 503, 504].includes(response.status) || attempt === 2 || !safeToRetry) break;
     } catch (error) {
@@ -76,7 +76,8 @@ export async function sendRequest<T>(
     const message = body?.message ?? nested?.message ?? (typeof body?.error === "string" ? body.error : undefined) ?? `Request failed (${response.status})`;
     // A 403 on a money route for a role that may not see money is not a failure: it reads as one plain state.
     const restricted = response.status === 403 && MONEY_ROUTE.test(path.split("#")[0] ?? path);
-    const error = new ApiRequestError(restricted ? RESTRICTED_TEXT : message, response.status, restricted ? "MONEY_RESTRICTED" : (body?.code ?? nested?.code), body?.details ?? nested?.details);
+    const busy = (body?.code ?? nested?.code) === "DEMO_BUSY";
+    const error = new ApiRequestError(restricted ? RESTRICTED_TEXT : busy ? "The demo data is busy right now. Try again in a moment." : message, response.status, restricted ? "MONEY_RESTRICTED" : (body?.code ?? nested?.code), body?.details ?? nested?.details);
     error.shopifySessionRetry = response.headers.get('X-Shopify-Retry-Invalid-Session-Request') === '1';
     throw error;
   }
