@@ -6,15 +6,13 @@ import { Card, ChannelMark, CreativeThumb, EmptyState } from "@/shared/design-sy
 import { type AdRow } from "../ad-manager.model";
 import "./ad-manager.css";
 
-const money = guardMoney((n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`);
-const money2 = guardMoney((n: number) => `EGP ${n.toFixed(2)}`);
 const n0 = (n: number) => Math.round(n).toLocaleString("en-US");
 const pct = (n: number) => `${Number(n.toFixed(1))}%`;
 const compact = (n: number) => (n >= 1000 ? `${Number((n / 1000).toFixed(1))}k` : String(Math.round(n)));
 const dash = <span className="mx-unknown" data-value-state="unknown" aria-label="Not reported">—</span>;
 
 type Col = { key: keyof AdRow; header: string; fmt: (n: number) => string; better: "high" | "low" };
-const COLS: Col[] = [
+const colsFor = (money: (n: number) => string, money2: (n: number) => string): Col[] => [
   { key: "spend", header: "Spend", fmt: money, better: "high" },
   { key: "revenue", header: "Purchase value", fmt: money, better: "high" },
   { key: "roas", header: "ROAS", fmt: (n) => `${n.toFixed(2)}×`, better: "high" },
@@ -39,14 +37,24 @@ function thirdCut(values: number[], better: "high" | "low"): number | null {
 
 /* Top creatives (preview data): spend and ROAS side by side for the ads you tick, with the artwork under each pair, and a table of every ad with the best third of each column marked.
    Numbers are what the platform reports for the ad; ROAS here is the platform's, never Shopify's. */
-export function TopCreativesBoard({ rows }: { rows: AdRow[] }) {
+/** The ad's artwork: the platform's picture when there is one, otherwise the sample art, otherwise a neutral square. */
+function Art({ r, size }: { r: AdRow; size: "sm" | "lg" }) {
+  if (r.imageUrl) return <span className="mx-adm-art" data-size={size}><img src={r.imageUrl} alt={`${r.name} in the ad`} loading="lazy" /></span>;
+  if (!r.productId) return <span className="mx-adm-art" data-size={size} data-empty="true" role="img" aria-label="No artwork from the platform">{r.kind === "video" ? "▶" : "▣"}</span>;
+  return <CreativeThumb productId={r.productId} productTitle={r.productTitle} channel={r.channel} name={r.name} video={r.kind === "video"} size={size === "lg" ? "lg" : "sm"} />;
+}
+
+export function TopCreativesBoard({ rows, currency = "EGP" }: { rows: AdRow[]; currency?: string }) {
+  const money = useMemo(() => guardMoney((n: number) => `${currency} ${Math.round(n).toLocaleString("en-US")}`), [currency]);
+  const money2 = useMemo(() => guardMoney((n: number) => `${currency} ${n.toFixed(2)}`), [currency]);
+  const COLS = useMemo(() => colsFor(money, money2), [money, money2]);
   const [picked, setPicked] = useState<Set<string>>(() => new Set(rows.slice().sort((a, b) => b.spend - a.spend).slice(0, 8).map((r) => r.id)));
   const [view, setView] = useState<"bars" | "gallery">("bars");
   const [showSpend, setShowSpend] = useState(true);
   const [showRoas, setShowRoas] = useState(true);
   const sorted = useMemo(() => rows.slice().sort((a, b) => b.spend - a.spend), [rows]);
   const chart = sorted.filter((r) => picked.has(r.id)).slice(0, 8);
-  const cuts = useMemo(() => Object.fromEntries(COLS.map((c) => [c.key, thirdCut(sorted.map((r) => r[c.key]).filter((v): v is number => typeof v === "number"), c.better)])), [sorted]);
+  const cuts = useMemo(() => Object.fromEntries(COLS.map((c) => [c.key, thirdCut(sorted.map((r) => r[c.key]).filter((v): v is number => typeof v === "number"), c.better)])), [sorted, COLS]);
   if (rows.length === 0) return <EmptyState title="No creatives in these dates" description="Pick a longer range or connect an ad account." />;
   const maxSpend = Math.max(1, ...chart.map((r) => r.spend)), maxRoas = Math.max(1, ...chart.map((r) => r.roas ?? 0));
   const H = 200;
@@ -72,14 +80,14 @@ export function TopCreativesBoard({ rows }: { rows: AdRow[] }) {
                   {showSpend ? <div title={`Spend ${money(r.spend)}`} style={{ inlineSize: 22, blockSize: Math.max(4, (r.spend / maxSpend) * (H - 20)), background: "var(--mx-chart-1)", borderRadius: "6px 6px 0 0", position: "relative" }}><span style={{ position: "absolute", insetBlockStart: -16, insetInlineStart: "50%", transform: "translateX(-50%)", fontSize: 11 }}>{compact(r.spend)}</span></div> : null}
                   {showRoas ? <div title={r.roas === null ? "ROAS not reported" : `ROAS ${r.roas.toFixed(2)}×`} style={{ inlineSize: 22, blockSize: r.roas === null ? 4 : Math.max(4, (r.roas / maxRoas) * (H - 20)), background: "var(--mx-chart-2)", borderRadius: "6px 6px 0 0", position: "relative", opacity: r.roas === null ? 0.3 : 1 }}><span style={{ position: "absolute", insetBlockStart: -16, insetInlineStart: "50%", transform: "translateX(-50%)", fontSize: 11 }}>{r.roas === null ? "—" : `${r.roas.toFixed(2)}×`}</span></div> : null}
                 </div>
-                <CreativeThumb productId={r.productId} productTitle={r.productTitle} channel={r.channel} name={r.name} video={r.kind === "video"} size="sm" />
+                <Art r={r} size="sm" />
                 <figcaption style={{ fontSize: 11, textAlign: "center", maxInlineSize: 90, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={r.name}>{r.name}</figcaption>
               </figure>
             ))}
           </div>
         ) : (
           <ul className="mx-creative-grid" data-testid="creatives-gallery" style={{ marginBlockStart: 12 }}>
-            {chart.map((r) => <li key={r.id}><CreativeThumb productId={r.productId} productTitle={r.productTitle} channel={r.channel} name={r.name} video={r.kind === "video"} size="lg" /><p className="mx-note" style={{ margin: "4px 0 0" }}>{r.name} · {r.roas === null ? "ROAS —" : `${r.roas.toFixed(2)}×`}</p></li>)}
+            {chart.map((r) => <li key={r.id}><Art r={r} size="lg" /><p className="mx-note" style={{ margin: "4px 0 0" }}>{r.name} · {r.roas === null ? "ROAS —" : `${r.roas.toFixed(2)}×`}</p></li>)}
           </ul>
         )}
         <p className="mx-note" style={{ margin: "12px 0 0" }}>Showing {chart.length} of {rows.length}. Tick rows in the table to change which.</p>
@@ -100,7 +108,7 @@ export function TopCreativesBoard({ rows }: { rows: AdRow[] }) {
                   <th scope="row">
                     <span className="mx-adm-name">
                       <input type="checkbox" aria-label={`Show ${r.name} in the chart`} checked={picked.has(r.id)} onChange={(e) => setPicked((s) => { const n = new Set(s); if (e.target.checked) n.add(r.id); else n.delete(r.id); return n; })} />
-                      <CreativeThumb productId={r.productId} productTitle={r.productTitle} channel={r.channel} name={r.name} video={r.kind === "video"} size="sm" />
+                      <Art r={r} size="sm" />
                       <span style={{ display: "grid" }}><strong title={r.name}>{r.name}</strong><span className="mx-note" style={{ textTransform: "capitalize" }}>{r.kind}</span></span>
                       <ChannelMark channel={r.channel} size={18} />
                     </span>

@@ -62,3 +62,30 @@ test("filters and paging go to the server; a failed read says so with Try again"
   await m.getByRole("button", { name: "Try again" }).click();
   await expect(m.getByTestId("ad-manager-table")).toBeVisible();
 });
+
+test("Creatives on real data: bars with artwork, a neutral square when there is none, dashes for fields a platform does not report, and the best third shaded", async ({ page }) => {
+  const seen: URLSearchParams[] = [];
+  const media = (img: string | null) => ({ format: img ? "VIDEO" : null, imageUrl: img, thumbnailUrl: img, videoId: img ? "v1" : null });
+  await setupApproved(page, {
+    "GET /v1/stores": { json: { stores: [{ ...testStore, role: "OWNER", currencyCode: "USD" }] } },
+    [`GET ${scope}/analytics/advertising/unified/manager`]: (r: { url(): string }) => {
+      const q = new URL(r.url()).searchParams; seen.push(q);
+      return { json: response([
+        item("a1", "Reel one", "META", { spend: 3000, roas: 5, media: media("https://img.example.test/a.png"), creative: { threeSecondViewRate: 0.3, holdRate: 0.1, outboundCtr: 0.02, clickToPurchase: 0.03, averageOrder: 90 } }),
+        item("a2", "Spark two", "TIKTOK", { spend: 2000, roas: 2, media: null }),
+        item("a3", "Search three", "GOOGLE_ADS", { spend: 1000, roas: 1, media: null }),
+      ], { level: "ad", total: 3 }) };
+    },
+  } as never);
+  await page.goto("/app/ads?tab=creatives");
+  await goLive(page);
+  await expect.poll(() => seen.some((q) => q.get("level") === "ad" && q.get("limit") === "100")).toBe(true);
+  const board = page.getByTestId("live-creatives");
+  await expect(board.getByTestId("creatives-bars")).toBeVisible();
+  await expect(board.getByTestId("creatives-bars").locator("img").first()).toHaveAttribute("src", "https://img.example.test/a.png");
+  await expect(board.getByRole("img", { name: "No artwork from the platform" }).first()).toBeVisible();
+  const spark = board.locator("tr[data-row='a2']");
+  await expect(spark).toContainText("—");
+  await expect(board.getByTestId("best-roas")).toContainText("Reel one");
+  await expect(board.locator("tr[data-row='a1'] td[data-best='true']").first()).toBeVisible();
+});

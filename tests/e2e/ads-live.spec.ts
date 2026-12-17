@@ -108,9 +108,9 @@ test("campaigns list the channel with its display label, Unknown ROAS, and send 
   await expect.poll(() => urls.some((u) => u.includes("search=spring"))).toBe(true);
 });
 
-test("the ads list sits under the top creatives", async ({ page }) => {
+test("the ads list sits under the creatives board", async ({ page }) => {
   await openAds(page, {}, "?tab=creatives");
-  await expect(page.getByTestId("top-creatives-live")).toBeVisible();
+  await expect(page.getByTestId("ads-list-ads")).toBeVisible();
   await expect(page.getByTestId("ads-list-ads").getByRole("row", { name: /Reel 1/ })).toContainText("TikTok");
 });
 

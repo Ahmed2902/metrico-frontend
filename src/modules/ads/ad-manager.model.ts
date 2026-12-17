@@ -14,6 +14,8 @@ export type AdRow = {
   lpvRate: number | null; atcRate: number | null; cvrOfLpv: number | null; clickToPurchase: number | null; avgOrder: number | null;
   viewRate3s: number | null; holdRate: number | null; outboundCtr: number | null;
   daysLive: number; objective: string;
+  /** Real data: the ad's artwork, when the platform sends one. */
+  imageUrl?: string | null;
 };
 
 /** A steady number between 0 and 1 for a key and a slot, so the sample does not change on a reload. */
