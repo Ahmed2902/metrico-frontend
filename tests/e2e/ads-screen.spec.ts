@@ -16,25 +16,41 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await expect(screen.getByText("Google Ads spend", { exact: true })).toBeVisible();
     await expect(screen.getByRole("table", { name: "Data quality by platform" })).toBeVisible();
 
-    // Campaigns tab and detail drawer.
-    await page.getByRole("tab", { name: "Campaigns" }).click();
-    await expect(page).toHaveURL(/tab=campaigns/);
+    // The ad manager: four KPI cards, campaigns and ads in one table, column sets, filters, a totals row, read only.
+    await expect(screen.getByTestId("ads-kpis")).toContainText("Total spend");
+    await expect(screen.getByTestId("ads-kpis")).toContainText("Cost per purchase");
+    const manager = screen.getByTestId("ad-manager");
+    await expect(manager).toContainText("Read only");
+    await expect(manager.getByRole("button", { name: "Meta: Prospecting, summer" })).toBeVisible();
+    await expect(manager.getByTestId("ad-manager-table").locator("tfoot")).toContainText("Result from 7 campaigns");
+    await expect(manager.getByRole("columnheader", { name: "ROAS" })).toBeVisible();
+    await manager.getByRole("button", { name: "Funnel" }).click();
+    await expect(manager.getByRole("columnheader", { name: "LPV rate" })).toBeVisible();
+    await manager.getByRole("button", { name: "All columns" }).click();
+    await expect(manager.getByRole("columnheader", { name: "Objective" })).toBeVisible();
+    await manager.getByRole("group", { name: "Platform" }).getByRole("button", { name: /^TikTok/ }).click();
+    await expect(manager.getByTestId("ad-manager-table").locator("tbody tr")).toHaveCount(2);
+    await manager.getByRole("group", { name: "Platform" }).getByRole("button", { name: /^All/ }).click();
+    await manager.getByRole("button", { name: /^Ads/ }).click();
+    await expect(manager.getByTestId("ad-manager-table").locator("tfoot")).toContainText("Result from 12 ads");
+    await expect(manager.getByRole("switch")).toHaveCount(0);
+    await manager.getByRole("button", { name: /^Campaigns/ }).click();
     await screen.getByRole("button", { name: "Meta: Prospecting, summer" }).click();
     const drawer = page.getByTestId("campaign-drawer");
     await expect(drawer).toContainText("platform-reported, not Shopify revenue");
     await page.keyboard.press("Escape");
 
-    // Creatives tab: thumbnails, top creatives, fatigue flag, creative drawer.
-    await page.getByRole("tab", { name: "Ads and creatives" }).click();
-    await expect(screen.getByText("Top creatives of the week")).toBeVisible();
-    await expect(screen.getByText("Fatigued: refresh soon").first()).toBeVisible();
-    await expect(screen.getByRole("img", { name: /in the ad/ }).first()).toBeVisible();
-    await screen.getByRole("button", { name: "Open Linen shirt, studio loop" }).first().click();
-    await expect(page.getByTestId("creative-drawer")).toContainText("Frequency");
-    await page.keyboard.press("Escape");
+    // Creatives: spend and ROAS bars with artwork, the best ROAS line, and the table with the best third marked.
+    await screen.getByRole("navigation", { name: "Ads sections" }).getByRole("link", { name: "Creatives" }).click();
+    await expect(page).toHaveURL(/tab=creatives/);
+    await expect(screen.getByTestId("creatives-bars")).toBeVisible();
+    await expect(screen.getByTestId("best-roas")).toContainText("Best ROAS");
+    await expect(screen.getByTestId("creatives-table").locator("td[data-best='true']").first()).toBeVisible();
+    await screen.getByRole("button", { name: "Gallery" }).click();
+    await expect(screen.getByTestId("creatives-gallery")).toBeVisible();
 
     // Regions: courier rule.
-    await page.getByRole("tab", { name: "Regions" }).click();
+    await screen.getByRole("navigation", { name: "Ads sections" }).getByRole("link", { name: "Regions" }).click();
     await expect(page).toHaveURL(/tab=regions/);
     const regions = screen.getByRole("table", { name: "Regions" });
     await expect(regions).toContainText("Giza");
@@ -59,7 +75,7 @@ test("Ads spend matches Home ad spend for the same period", async ({ page }) => 
 test("current campaign and ad routes redirect to the Ads tabs and keep filters", async ({ page }) => {
   await setupApproved(page, {});
   await page.goto("/app/ads/campaigns?days=7");
-  await expect(page).toHaveURL(/\/app\/ads\?.*tab=campaigns/);
+  await expect(page).toHaveURL(/\/app\/ads\?.*days=7/);
   await expect(page).toHaveURL(/days=7/);
   await page.goto("/app/ads/ads?days=7");
   await expect(page).toHaveURL(/\/app\/ads\?.*tab=creatives/);

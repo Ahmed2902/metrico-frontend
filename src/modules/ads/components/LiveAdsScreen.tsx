@@ -2,6 +2,7 @@
 
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { Card, DsPageHeader, Tabs } from "@/shared/design-system";
+import { DateRangeControl } from "@/shared/filters/DateRangeControl";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { LiveAdsRegions } from "./LiveAdsData";
@@ -31,7 +32,7 @@ export function LiveAdsScreen({ storeId, currency }: { storeId: string; currency
   };
   return (
     <div className="mx-page" data-testid="ads-screen">
-      <DsPageHeader title="Ads" description="Meta, TikTok and Google Ads in one place. Platform-reported numbers are never mixed with Shopify revenue." actions={<ScenarioSwitch live />} />
+      <DsPageHeader title="Ads" description="Meta, TikTok and Google Ads in one place. Platform-reported numbers are never mixed with Shopify revenue." actions={<><ScenarioSwitch live /><DateRangeControl /></>} />
       <Tabs
         active={tab}
         onChange={setTab}

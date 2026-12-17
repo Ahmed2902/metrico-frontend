@@ -39,8 +39,7 @@ export const AREAS: Area[] = [
     id: "ads", label: "Ads", href: "/app/ads", icon: "ads", prefixes: ["/app/ads"],
     children: [
       { label: "Overview", href: "/app/ads" },
-      { label: "Campaigns", href: "/app/ads?tab=campaigns" },
-      { label: "Ads and creatives", href: "/app/ads?tab=creatives" },
+      { label: "Creatives", href: "/app/ads?tab=creatives" },
       { label: "Regions", href: "/app/ads?tab=regions" },
     ],
   },

@@ -4,8 +4,13 @@ import { MoneyScreenGate } from "@/shared/components/MoneyGate";
 import { guardMoney } from "@/shared/lib/money-access";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { Badge, BarList, Card, ChannelChip, ChannelMark, CreativeThumb, DataTable, Donut, DsPageHeader, Drawer, EmptyState, KpiTile, PerformanceChart, Pips, ProductImage, Sparkline, StatusDot, Tabs, Value, type Column } from "@/shared/design-system";
+import { EmbedPage, Badge, BarList, Card, ChannelChip, ChannelMark, CreativeThumb, DataTable, Donut, DsPageHeader, Drawer, EmptyState, KpiTile, PerformanceChart, Pips, ProductImage, Sparkline, StatusDot, Tabs, Value, type Column } from "@/shared/design-system";
 import { AdsPerformance } from "./AdsPerformance";
+import { AdManager } from "./AdManager";
+import { TopCreativesBoard } from "./TopCreativesBoard";
+import { campaignRows, creativeRows } from "../ad-manager.model";
+import { PillNav } from "@/modules/business/PillNav";
+import { DateRangeControl } from "@/shared/filters/DateRangeControl";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import { useDataSource } from "@/modules/demo-data/scenario";
@@ -20,7 +25,8 @@ const egp = guardMoney((n: number) => `EGP ${Math.round(n).toLocaleString("en-US
 const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
 /** Google Ads is always shown as "Google Ads". */
 export const CHANNEL_LABEL: Record<Channel, string> = { meta: "Meta", tiktok: "TikTok", google: "Google Ads" };
-const TABS = ["overview", "campaigns", "creatives", "regions"] as const;
+const TABS = ["overview", "creatives", "regions"] as const;
+export const ADS_TABS = [{ id: "overview", label: "Overview" }, { id: "creatives", label: "Creatives" }, { id: "regions", label: "Regions" }] as const;
 type TabId = (typeof TABS)[number];
 
 const CHANNEL_COLOR: Record<Channel, string> = { meta: "var(--mx-chart-1)", tiktok: "var(--mx-chart-4)", google: "var(--mx-chart-2)" };
@@ -43,7 +49,8 @@ function DemoAdsHubScreen() {
   const pathname = usePathname();
   const params = useSearchParams();
   const { timeZone, filters } = useSharedFilters();
-  const tab: TabId = (TABS as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as TabId) : "overview";
+  const rawTab = params.get("tab") === "campaigns" ? "overview" : params.get("tab") ?? "";
+  const tab: TabId = (TABS as readonly string[]).includes(rawTab) ? (rawTab as TabId) : "overview";
   const ads = useAreaData<AdsData>("ads", (c, r) => c.ads(r));
   const home = useAreaData<HomeData>("home", (c, r) => c.home(r));
   const tracking = useAreaData<TrackingData>("tracking", (c, r) => c.tracking(r));
@@ -61,21 +68,13 @@ function DemoAdsHubScreen() {
   const campaignFromUrl = useMemo(() => (data && params.get("campaignId") ? data.campaigns.find((c) => c.id === params.get("campaignId")) ?? null : null), [data, params]);
   const openCampaign = campaign ?? campaignFromUrl;
 
-  const campaignColumns: Column<CampaignRow>[] = [
-    { key: "name", header: "Campaign", render: (c) => <span className="mx-pcell"><ProductImage productId={c.productId} title={c.productTitle} size="sm" /><span className="mx-pcell-text"><button type="button" className="mx-link-button" onClick={() => setCampaign(c)}>{c.name}</button><span className="mx-pcell-sub">{c.productTitle}</span></span></span> },
-    { key: "channel", header: "Channel", render: (c) => <ChannelChip channel={c.channel}>{CHANNEL_LABEL[c.channel]}</ChannelChip> },
-    { key: "trend", header: "Daily spend", render: (c) => <span className="mx-trend-cell"><Sparkline values={c.daily} color={CHANNEL_COLOR[c.channel]} height={26} /></span> },
-    { key: "spend", header: "Spend", align: "end", render: (c) => egp(c.spend) },
-    { key: "clicks", header: "Clicks", align: "end", render: (c) => c.clicks.toLocaleString("en-US") },
-    { key: "purchases", header: "Platform purchases", align: "end", render: (c) => c.purchases },
-    { key: "roas", header: "Platform ROAS", align: "end", render: (c) => (c.roas.kind === "number" && typeof c.roas.value === "number" ? <span className="mx-roas" data-tone={roasTone(c.roas.value)}>{c.roas.value.toFixed(1)}x</span> : <Value state={c.roas} format={(n) => `${n.toFixed(1)}x`} />) },
-  ];
 
   return (
     <div className="mx-page" data-testid="ads-screen">
-      <DsPageHeader title="Ads" description="Meta, TikTok and Google Ads in one place. Platform-reported numbers are never mixed with Shopify revenue." preview actions={<ScenarioSwitch live />} />
+      <DsPageHeader title="Ads" preview actions={<><ScenarioSwitch live /><DateRangeControl /></>} />
+      <PillNav base="/app/ads" tabs={ADS_TABS} active={tab} label="Ads sections" />
       {ads.error ? <EmptyState title="Could not load Ads" description={ads.error} /> : !data ? <EmptyState title="Loading…" /> : (
-        <Tabs
+        <EmbedPage pin={tab}><Tabs
           active={tab}
           onChange={setTab}
           tabs={[
@@ -83,6 +82,13 @@ function DemoAdsHubScreen() {
               id: "overview", label: "Overview",
               content: (
                 <div className="mx-stack">
+                  <div className="mx-grid mx-grid-4x" data-testid="ads-kpis">
+                    <KpiTile label="Total spend" state={{ kind: "number", value: data.totals.spend }} format={egp} spark={sumDaily(data.campaigns)} sparkColor="var(--mx-chart-1)" hint="All platforms" />
+                    <KpiTile label="Platform-reported ROAS" state={data.totals.roas} format={(n) => `${n.toFixed(2)}×`} hint="As the platforms count it, not your store orders" />
+                    <KpiTile label="Conversions" state={{ kind: "number", value: data.totals.purchases }} format={(n) => n.toLocaleString("en-US")} hint="As the ad platforms count them" />
+                    <KpiTile label="Cost per purchase" state={data.totals.purchases > 0 ? { kind: "number", value: data.totals.spend / data.totals.purchases } : { kind: "unknown" }} format={(n) => `EGP ${n.toFixed(2)}`} hint="Spend over platform purchases" />
+                  </div>
+                  <AdManager campaigns={campaignRows(data)} ads={creativeRows(data)} onOpen={(row) => { const c = data.campaigns.find((x) => x.id === row.id); if (c) setCampaign(c); }} />
                   {data.board ? <AdsPerformance board={data.board} /> : null}
                   <div className="mx-grid">
                     <KpiTile label="Ad spend" state={{ kind: "number", value: data.totals.spend }} format={egp} hint="All channels" spark={sumDaily(data.campaigns)} sparkColor="var(--mx-chart-1)" />
@@ -144,27 +150,8 @@ function DemoAdsHubScreen() {
               ),
             },
             {
-              id: "campaigns", label: "Campaigns",
-              content: <Card title="Campaigns" padded={false}><DataTable caption="Campaigns" rows={data.campaigns} rowKey={(c) => c.id} columns={campaignColumns} /></Card>,
-            },
-            {
-              id: "creatives", label: "Ads and creatives",
-              content: (
-                <div className="mx-stack">
-                  <Card title="Top creatives of the week">
-                    <ul className="mx-creative-grid">
-                      {data.topCreativesOfTheWeek.map((c) => (
-                        <li key={c.id}><CreativeCard c={c} onOpen={setCreative} /></li>
-                      ))}
-                    </ul>
-                  </Card>
-                  <Card title="All creatives">
-                    <ul className="mx-creative-grid">
-                      {data.creatives.map((c) => <li key={c.id}><CreativeCard c={c} onOpen={setCreative} /></li>)}
-                    </ul>
-                  </Card>
-                </div>
-              ),
+              id: "creatives", label: "Creatives",
+              content: <TopCreativesBoard rows={creativeRows(data)} />,
             },
             {
               id: "regions", label: "Regions",
@@ -195,7 +182,7 @@ function DemoAdsHubScreen() {
               ) : <EmptyState title="Loading…" />,
             },
           ]}
-        />
+        /></EmbedPage>
       )}
 
       <Drawer open={openCampaign !== null} onClose={() => { setCampaign(null); if (params.get("campaignId")) setTab(tab); }} title={openCampaign?.name ?? "Campaign"}>
