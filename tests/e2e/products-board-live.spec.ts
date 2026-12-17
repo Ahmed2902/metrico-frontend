@@ -63,7 +63,7 @@ test("chips carry the server's counts, and each chip asks for its filter and sho
   expect(filters).toContain("LOW_STOCK");
 });
 
-test("a missing cost is Add cost and Unknown, never 0; the status says what is wrong; More columns adds return rate, break-even ROAS and stock", async ({ page }) => {
+test("a missing cost is Add cost and Unknown, never 0; the status says what is wrong; the table has return rate, break-even ROAS and stock", async ({ page }) => {
   const { explorer } = await open(page);
   const table = explorer.getByRole("table", { name: "Product explorer" });
   const silk = table.getByRole("row", { name: /Silk scarf/ });
@@ -73,9 +73,7 @@ test("a missing cost is Add cost and Unknown, never 0; the status says what is w
   await expect(table.getByRole("row", { name: /Canvas tote/ })).toContainText("Low stock");
   await expect(table.getByRole("row", { name: /Wool scarf/ })).toContainText("High return rate");
   await expect(table.getByRole("row", { name: /Sun hat/ })).toContainText("Stalled");
-  await expect(table.getByRole("columnheader")).toHaveText(["Product", "Units", "Net revenue", "Profit", "Margin", "Status"]);
-  await explorer.getByRole("button", { name: "More columns" }).click();
-  await expect(table.getByRole("columnheader")).toHaveText(["Product", "Units", "Net revenue", "Profit", "Margin", "Status", "Return rate", "Break-even ROAS", "Stock"]);
+  await expect(table.getByRole("columnheader")).toHaveText(["Product", "Units", "Net revenue", "COGS", "Returns", "Profit", "Margin", "Status", "Return rate", "B/E ROAS", "Stock now"]);
   await expect(explorer.getByTestId("break-even-p1")).toHaveText("1.64x");
   await expect(table.getByRole("row", { name: /Silk scarf/ }).getByText("Unknown").first()).toBeVisible();
   await expect(explorer.getByTestId("return-rate-p3")).toHaveText("35%");
@@ -112,6 +110,5 @@ test("discounts with an Unknown amount says so and never shows 0", async ({ page
 test("screenshots at 375 and 1440", async ({ page }, testInfo) => {
   mkdirSync("artifacts/visual", { recursive: true });
   const { explorer } = await open(page);
-  await explorer.getByRole("button", { name: "More columns" }).click();
   await page.getByTestId("product-performance-live").screenshot({ path: `artifacts/visual/products-live-${testInfo.project.name}.png` });
 });

@@ -7,7 +7,7 @@ import { Card, EmptyState, PerformanceChart } from "@/shared/design-system";
 import {
   ChangeChip, CollapsibleSection, CompareChart, DonutCard, HeroTabStrip, MetricCard, MetricGrid, RankedList, TabbedCard, isUnknown, type HeroItem,
 } from "@/shared/design-system/kit";
-import { formatStoreDate } from "@/shared/lib/store-time";
+import { formatStoreDate, storeToday } from "@/shared/lib/store-time";
 import type { HomeData, ProductsData, RegionsData, TrackingDetail } from "@/modules/demo-data/types";
 import { grossToNetRows, hasNetProfitBreakdown, heroBreakdown, plainMetric, unavailableMetric, withoutComparison, type BreakdownRow } from "./home-metrics";
 
@@ -59,6 +59,9 @@ export function HomeOverview({ data, fmt, courier, live, compare, timeZone, link
     { id: "rto", label: "Money at risk from returns", metric: unavailable, format: fmt, courierOnly: true, money: true },
   ];
   const daily = data.daily;
+  // Today is not over: if it has no sales yet, the sales line has a gap there instead of a drop to 0.
+  const today = storeToday(timeZone);
+  const salesValues = daily.map((d, i) => (i === daily.length - 1 && d.date === today && d.revenue === 0 ? null : d.revenue));
   const labels = daily.map((d) => formatStoreDate(d.date, timeZone, { month: "short", day: "numeric" }));
   const longLabels = daily.map((d) => formatStoreDate(d.date, timeZone, { weekday: "short", month: "short", day: "numeric" }));
 
@@ -113,7 +116,7 @@ export function HomeOverview({ data, fmt, courier, live, compare, timeZone, link
               labels={labels}
               longLabels={longLabels}
               metrics={[
-                { key: "sales", money: true, label: "Sales", color: "var(--mx-chart-1)", values: daily.map((d) => d.revenue), format: fmt, headline: m.netRevenue && !isUnknown(m.netRevenue) ? fmt(m.netRevenue.value as number) : undefined },
+                { key: "sales", money: true, label: "Sales", color: "var(--mx-chart-1)", values: salesValues, format: fmt, headline: m.netRevenue && !isUnknown(m.netRevenue) ? fmt(m.netRevenue.value as number) : undefined },
                 { key: "spend", money: true, label: "Ad spend", color: "var(--mx-chart-2)", values: daily.map((d) => d.adSpend), format: fmt, headline: m.adSpend && !isUnknown(m.adSpend) ? fmt(m.adSpend.value as number) : undefined },
               ]}
             />

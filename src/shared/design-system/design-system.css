@@ -281,3 +281,4 @@
 /* A screen shown inside Business or Finance has no side padding of its own. */
 .mx-page .mx-page { padding-inline: 0; padding-block: 0; }
 [data-testid="money-table"] tbody th[scope="row"] { white-space: nowrap; }
+[data-testid="product-explorer"] .mx-table td, [data-testid="product-explorer"] .mx-table th { white-space: nowrap; }

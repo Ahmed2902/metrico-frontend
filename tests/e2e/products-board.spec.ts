@@ -71,12 +71,12 @@ for (const scenario of ["bosta", "no-courier"] as const) {
       await expect(page.getByTestId("product-drawer")).toBeVisible();
     });
 
-    test("the explorer shows the main columns, and More columns adds the rest", async ({ page }) => {
+    test("the explorer shows the full set of columns, and More columns adds ad spend and days of cover", async ({ page }) => {
       await open(page, scenario);
       const table = page.getByTestId("product-explorer").getByRole("table", { name: "Product performance" });
-      await expect(table.getByRole("columnheader")).toHaveText(["Product", "Units", "Net revenue", "Profit", "Margin", "Status"]);
+      await expect(table.getByRole("columnheader")).toHaveText(["Product", "Units", "Net revenue", "COGS", "Returns", "Profit", "Margin", "B/E ROAS", "vs previous", "Return rate", "Stock now", "Status"]);
       await page.getByRole("button", { name: "More columns" }).click();
-      await expect(table.getByRole("columnheader")).toHaveText(["Product", "Units", "Net revenue", "Profit", "Margin", "Status", "COGS", "Mapped ad spend", "Return rate", "Days of cover"]);
+      await expect(table.getByRole("columnheader")).toHaveText(["Product", "Units", "Net revenue", "COGS", "Returns", "Profit", "Margin", "B/E ROAS", "vs previous", "Return rate", "Stock now", "Status", "Mapped ad spend", "Days of cover"]);
     });
   });
 }
