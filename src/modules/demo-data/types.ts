@@ -172,6 +172,12 @@ export type ProductRow = {
   unitsSold: number;
   /** Units times list price, before discounts and refunds. */
   revenue: number;
+  /** Net revenue in the previous period of the same length, for the "vs previous" column. Unknown when nothing sold then. */
+  revenuePrevious?: Num;
+  /** What refunds took back from this product in the period. */
+  returnsValue?: Num;
+  /** ROAS this product needs to cover its cost and its ad spend; Unknown when it cannot cover its cost at all. */
+  breakEvenRoas?: Num;
   /** Net revenue after discounts and refunds; adds up to the Home revenue. */
   netRevenue: Num;
   unitCost: Num;

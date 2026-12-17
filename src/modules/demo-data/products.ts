@@ -20,12 +20,19 @@ export function buildProductRows(w: DemoWorld, scenario: Scenario, range: Range)
   const paidTotal = w.products.reduce((s, p) => s + paidValue(p), 0) || 1;
   const velocityWindow = { from: addDays(range.to, -29), to: range.to };
   const lastRec = recognised(w, velocityWindow);
+  const length = Math.max(1, Math.round((Date.parse(`${range.to}T00:00:00Z`) - Date.parse(`${range.from}T00:00:00Z`)) / 86_400_000) + 1);
+  const previous = { from: addDays(range.from, -length), to: addDays(range.from, -1) };
+  const prevRec = recognised(w, previous);
 
   return w.products.map((p) => {
     let units = 0;
     let netRevenue = 0;
     for (const o of rec) for (const l of lineWeights(w, o)) if (l.productId === p.id) { units += l.qty; netRevenue += l.share * (o.subtotal - o.discount - o.refund); }
     netRevenue = Math.round(netRevenue);
+    let prevNet = 0, returned = 0;
+    for (const o of prevRec) for (const l of lineWeights(w, o)) if (l.productId === p.id) prevNet += l.share * (o.subtotal - o.discount - o.refund);
+    for (const o of rec) for (const l of lineWeights(w, o)) if (l.productId === p.id) returned += l.share * o.refund;
+    prevNet = Math.round(prevNet);
     const recent = lastRec.reduce((s, o) => s + o.lines.filter((l) => l.productId === p.id).reduce((t, l) => t + l.qty, 0), 0);
     const velocity = recent / 30;
     const known = p.stock !== null;
@@ -44,6 +51,9 @@ export function buildProductRows(w: DemoWorld, scenario: Scenario, range: Range)
     const stockOutDate = daysOfCoverValue === null ? ({ kind: "unknown" } as const) : ({ kind: "estimated", value: addDays(range.to, daysOfCoverValue) } as const);
     return {
       id: p.id, title: p.title, unitsSold: units, revenue: units * p.price,
+      revenuePrevious: prevNet > 0 ? num(prevNet, "shopify") : { kind: "unknown" },
+      returnsValue: num(Math.round(returned), "shopify"),
+      breakEvenRoas: p.cost === null || netRevenue - p.cost * units <= 0 ? { kind: "unknown" } : { kind: "estimated", value: Number((netRevenue / (netRevenue - p.cost * units)).toFixed(2)) },
       netRevenue: num(netRevenue, "shopify"),
       unitCost: p.cost === null ? { kind: "unknown" } : num(p.cost, "shopify"),
       cogs,
