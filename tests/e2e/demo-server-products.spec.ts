@@ -35,58 +35,23 @@ const forecast = (scenario: string) => ({
 const ads = (scenario: string) => ({ ...envelope(scenario), currency: "USD", summary: { currency: "USD", current: { reconciliation: { state: "KNOWN", reconciles: true, total: { spend: 1500 }, mapped: { spend: 1000 }, unmapped: { spend: 500 } } } }, product: { id: P.p2, shopifyProductId: "2", title: "Product 2", status: "ACTIVE" }, mapping: { confidence: 0.9, merchantConfirmed: true, exactMappedAdCount: 1, limitations: [], evidence: [{ provider: "TIKTOK", account: { id: "a", name: "Demo" }, mappingType: "EXACT", granularity: "AD", source: "x", confidence: 0.9, evidence: null, merchantConfirmed: true, ad: { id: "ad1", providerEntityId: "p", name: "Ad", targetScope: null }, campaign: { id: "c1", providerEntityId: "pc1", name: "Demo · Prospecting · Best sellers" }, group: null }] }, current: { commerce: { evidenceAvailable: true }, advertising: { spend: 600, providerConversionValue: 0 } }, comparison: {} });
 const restock = finding(7, { status: "SEEN", ruleId: "stock_restock", area: "PRODUCTS", subject: { type: "PRODUCT", id: P.p2, name: "Product 2" }, title: "Product 2 needs a restock", decision: { action: "RESTOCK", target: { type: "PRODUCT", id: P.p2, name: "Product 2" }, change: { metric: "Units to order", from: 25, to: 120, percent: 3.8, unit: "UNITS", currency: null }, moneyAtStake: { low: null, expected: null, high: null, currency: null, state: "UNKNOWN", horizonDays: null, basis: "" }, because: [{ domain: "STOCK", summary: "25 units cover 14 days.", evidenceKeys: ["coverDays"] }], blockedBy: [], reviewAfterDays: 7, alsoConsidered: [] } });
 
-for (const scenario of ["no-courier", "courier"] as const) {
-  test(`demo ${scenario}: Products reads the server demo, with margin sort and filters, Unknown margins apart, and the product page with the stock x ads panel`, async ({ page }) => {
-    const seen: { path: string; mode: string | undefined; scenario: string }[] = [];
-    const track = (path: string, make: (s: string) => unknown) => (r: Request) => { seen.push({ path, mode: r.headers()["x-metrico-data-mode"], scenario: scenarioOf(r) }); return { json: make(scenarioOf(r)) }; };
-    await setupApproved(page, {
-      [`GET ${scope}/analytics/products/leaderboard`]: track("leaderboard", board),
-      [`GET ${scope}/inventory/forecast`]: track("forecast", forecast),
-      [`GET ${scope}/analytics/product-ads/unified/${P.p2}`]: track("ads", ads),
-      [`GET ${scope}/findings`]: track("findings", (s) => ({ ...envelope(s), ...feed([restock]) })),
-      [`GET ${scope}/findings/${restock.id}`]: track("finding", (s) => ({ ...envelope(s), ...restock, evidence: [{ key: "coverDays", label: "Days of cover", value: 14, unit: "DAYS", state: "KNOWN", source: "Demo stock" }], history: [], context: { goals: null, rules: [], seasons: [] } })),
-    } as never);
-    await page.goto("/app/products");
-    await page.getByLabel("Data shown").selectOption(scenario === "courier" ? "bosta" : "no-courier");
-    const live = page.getByTestId("demo-server-products");
-    await expect(live).toBeVisible();
-    await expect(live.getByTestId("margin-definition")).toHaveText("Margin is product revenue minus product cost, before ads, fees and return loss.");
-    await expect(live.getByTestId(`margin-${P.p1}`)).toHaveText("65%");
-    await expect(live.getByTestId(`margin-${P.p2}`)).toHaveText("45%");
-    await expect(live.getByTestId(`margin-${P.p5}`)).toHaveText("20%");
-    // Product 4 has no cost: its margin is Unknown and it is grouped apart, never 0%.
-    await expect(live.getByTestId("margin-known")).not.toContainText("Product 4");
-    await expect(live.getByTestId("margin-unknown")).toContainText("Product 4");
-    await expect(live.getByTestId("margin-unknown")).toContainText("Some units have no cost");
-    await expect(live.locator(".mx-kpi", { hasText: "Margin unknown" })).toContainText("1 product");
-    await page.getByLabel("Sort products").selectOption("margin_low");
-    const order = (await live.getByTestId("margin-known").getByRole("row").allInnerTexts()).join("|");
-    expect(order.indexOf("Product 5")).toBeLessThan(order.indexOf("Product 2"));
-    expect(order.indexOf("Product 2")).toBeLessThan(order.indexOf("Product 1"));
-    await page.getByLabel("Filter products").selectOption("below");
-    await page.getByLabel("Margin under percent").fill("50");
-    await expect(live.getByTestId("margin-known")).toContainText("Product 5");
-    await expect(live.getByTestId("margin-known")).not.toContainText("Product 1");
-    await page.getByLabel("Filter products").selectOption("all");
-    // The product page.
-    await live.getByRole("button", { name: "Open Product 2" }).click();
-    const drawer = page.getByTestId("product-drawer-demo-server");
-    await expect(drawer.getByTestId("margin-definition")).toHaveText("Margin is product revenue minus product cost, before ads, fees and return loss.");
-    await expect(drawer.getByTestId("breakdown-margin")).toContainText("Margin is product revenue minus product cost, before ads, fees and return loss.");
-    await expect(drawer.getByTestId("product-breakdown")).toHaveAttribute("data-adds-up", "true");
-    await expect(drawer.getByTestId("breakdown-contribution")).toContainText("USD 1,350");
-    await expect(drawer.getByTestId("breakdown-adSpend")).toContainText("USD 600");
-    await expect(drawer.getByTestId("breakdown-afterAds")).toContainText("USD 750");
-    const panel = drawer.getByTestId("stock-ads");
-    await expect(panel.locator(".mx-kpi", { hasText: "Days of cover" })).toContainText("14.6 days");
-    await expect(panel.locator(".mx-kpi", { hasText: "Lead time" })).toContainText("14 days");
-    await expect(panel.locator(".mx-kpi", { hasText: "Lead time" })).toContainText("Store default, not confirmed");
-    await expect(panel.getByTestId("stock-campaigns")).toContainText("Demo · Prospecting · Best sellers");
-    await expect(panel.getByTestId(`stock-decision-${restock.id}`).getByTestId("decision-headline")).toHaveText("Restock: Product 2");
-    await expect(panel.getByTestId("decision-stock")).toContainText("14 days");
-    // Every read said it was demo and which store.
-    expect(seen.length).toBeGreaterThan(4);
-    for (const s of seen) { expect(s.mode, s.path).toBe("demo"); expect(s.scenario, s.path).toBe(scenario); }
+/* Products in demo opens the board built on this device: no wait on the server's demo pool, so a busy or missing server cannot break the list or the product drawer. */
+for (const scenario of ["no-courier", "bosta"] as const) {
+  test(`demo ${scenario}: Products opens the local board and its product drawer without reading the server demo catalogue`, async ({ page }) => {
+    const requested: string[] = [];
+    await setupApproved(page, {});
+    await page.route(/\/v1\/stores\/[^/]+\/(analytics\/products|inventory)\//, async (route) => { requested.push(route.request().url()); await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ message: "Demo data is busy.", code: "DEMO_BUSY" }) }); });
+    await page.goto("/app/business?tab=products");
+    await page.getByLabel("Data shown").selectOption(scenario);
+    await expect(page.getByText("Product performance").first()).toBeVisible();
+    await expect(page.getByText("Could not load")).toHaveCount(0);
+    await expect(page.getByText(/busy/i)).toHaveCount(0);
+    await page.locator("main").getByRole("button", { name: /Everyday sneakers/ }).first().click();
+    const dialog = page.getByRole("dialog", { name: "Product details" });
+    await expect(dialog).toContainText("Everyday sneakers");
+    await expect(dialog).toContainText("Net revenue");
+    await expect(dialog).not.toContainText("Could not load");
+    expect(requested).toEqual([]);
   });
 }
 

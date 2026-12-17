@@ -54,3 +54,12 @@ test("the header date control replaces the grey filter bar: presets, a range pil
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog", { name: "Choose dates" })).toHaveCount(0);
 });
+
+test("Home uses the same date control, not the grey Period / Compare / Currency bar", async ({ page }) => {
+  await setupApproved(page, {});
+  await page.goto("/app/overview");
+  await expect(page.getByTestId("date-range-control")).toBeVisible();
+  await expect(page.getByLabel("Period", { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel("Currency", { exact: true })).toHaveCount(0);
+  await expect(page.getByTestId("filter-timezone")).toHaveCount(0);
+});

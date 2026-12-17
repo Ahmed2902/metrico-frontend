@@ -297,3 +297,5 @@ html[data-stride-theme="dark"] .mx-pimg, html.stride-dark .mx-pimg { box-shadow:
 .mx-top-rank { display: inline-grid; place-items: center; inline-size: 1.75rem; block-size: 1.75rem; border-radius: 999px; background: var(--mx-surface-subtle); font-weight: 600; }
 .mx-breakeven { display: flex; flex-direction: column; gap: var(--mx-space-1); }
 .mx-breakeven p { margin: 0; }
+
+.mx-shared-filters-compact { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: var(--mx-space-3); padding: 0; background: transparent; border: 0; box-shadow: none; }
