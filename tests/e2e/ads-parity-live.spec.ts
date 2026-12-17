@@ -88,7 +88,7 @@ test("trend: blocked or no account leaves the overview's own message and no empt
 
 test("ad groups list ad sets, ad groups and asset groups, and says asset groups have no per-ad level", async ({ page }) => {
   const urls: string[] = [];
-  await open(page, { [`GET ${scope}/ads/groups`]: (r: { url(): string }) => { urls.push(r.url()); return { json: { contractVersion: "1", items: [group("g1", "Lookalike", "META", "AD_SET"), group("g2", "Brand terms", "GOOGLE_ADS", "AD_GROUP"), group("g3", "Summer PMax", "GOOGLE_ADS", "ASSET_GROUP")], pagination: { page: 1, limit: 25, total: 3, totalPages: 1 } } }; } }, "/app/ads?tab=groups");
+  await open(page, { [`GET ${scope}/ads/groups`]: (r: { url(): string }) => { urls.push(r.url()); return { json: { contractVersion: "1", items: [group("g1", "Lookalike", "META", "AD_SET"), group("g2", "Brand terms", "GOOGLE_ADS", "AD_GROUP"), group("g3", "Summer PMax", "GOOGLE_ADS", "ASSET_GROUP")], pagination: { page: 1, limit: 25, total: 3, totalPages: 1 } } }; } }, "/app/ads?tab=creatives");
   const table = page.getByRole("table", { name: "Ad groups" });
   await expect(table.getByRole("row", { name: /Lookalike/ })).toContainText("Ad set");
   await expect(table.getByRole("row", { name: /Brand terms/ })).toContainText("Ad group");
