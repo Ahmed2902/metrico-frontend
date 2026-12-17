@@ -26,7 +26,7 @@ const rankedRate = (rows: { key: string; label: string; rate: Metric }[]) => row
 
 /* Delivery, compact (AHM-321): the outcomes on top, a "Right now" row, then two tabbed cards (Cash; Problems). Every number comes from the shared metric shape;
    nothing is worked out here. Without a courier the top row shows Shopify fulfilment and every courier tab says Connect a courier to see this. */
-export function DeliveryBoard({ board, link }: { board: Board; link: (href: string) => string }) {
+export function DeliveryBoard({ board, link, live = false }: { board: Board; link: (href: string) => string; live?: boolean }) {
   const courier = board.courierConnected;
   const covered = board.shipping.covered;
   return (
@@ -91,7 +91,7 @@ export function DeliveryBoard({ board, link }: { board: Board; link: (href: stri
             <>
               <MetricCard size="hero" label="Cash on the road" metric={board.cash.onTheRoad} format={egp} money comparison={false} />
               <MetricCard size="hero" label="Collected, not paid out" metric={board.cash.collectedNotPaid} format={egp} money comparison={false} />
-              <MetricCard size="hero" label="Paid out to you" metric={board.cash.paidOut} format={egp} money comparison={false} />
+              {board.cash.paidOut ? <MetricCard size="hero" label="Paid out to you" metric={board.cash.paidOut} format={egp} money comparison={false} /> : null}
             </>
           ) : <div style={{ gridColumn: "span 3" }}><Card><NeedsCourier what="Cash on the road, collected and paid out" link={link} /></Card></div>}
           <Card title="How customers pay">
@@ -123,7 +123,7 @@ export function DeliveryBoard({ board, link }: { board: Board; link: (href: stri
 
       <HideInEmbed><CostPerOrderCard /></HideInEmbed>
       <p className="mx-note">
-        {courier ? "Sample data in this preview. " : null}Buyers and drivers never appear here. <Link className="mx-card-link" href={link("/app/orders")}>Open the orders list</Link>
+        {courier && !live ? "Sample data in this preview. " : null}Buyers and drivers never appear here. <Link className="mx-card-link" href={link("/app/orders")}>Open the orders list</Link>
       </p>
     </div>
   );

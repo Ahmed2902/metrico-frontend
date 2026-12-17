@@ -26,6 +26,29 @@ async function open(page: Page, rn: unknown, rt: unknown, role?: string) {
   void role;
 }
 
+test("the real Delivery tab shows the same board as the sample data, with the detail under it", async ({ page }) => {
+  const line = { amount: 1000, knownAmount: 1000, state: "KNOWN", coverage: null, sources: [], notes: [] };
+  const statement = { orders: 10, revenue: { shippingCharged: line }, costs: { shippingCost: line } };
+  const overview = {
+    range: { from: "2026-11-16", to: "2026-12-15", timezone: "UTC" }, courierMode: "none",
+    shopify: { orders: 10, unfulfilled: 2, partiallyFulfilled: 1, fulfilled: 6, other: 0, unknown: 0, cancelled: 1, refunded: 0, partiallyRefunded: 0, timeToFulfil: { state: "NEEDS_COURIER", message: "x" } },
+    courier: { deliveryRate: { state: "NEEDS_COURIER", message: "x" }, refusalRate: { state: "NEEDS_COURIER", message: "x" }, returnToOriginRate: { state: "NEEDS_COURIER", message: "x" }, averageDeliveryDays: { state: "NEEDS_COURIER", message: "x" }, outcomes: null },
+  };
+  await setupApproved(page, {
+    [`GET ${scope}/shipments/right-now`]: { json: rightNowNone }, [`GET ${scope}/shipments/returns`]: { json: noReturns },
+    [`GET ${scope}/delivery/overview`]: { json: overview },
+    [`GET ${scope}/business-performance/money`]: { json: { range: overview.range, currency: "EGP", total: statement, buckets: [], comparison: null } },
+    [`GET ${scope}/costs/payment-fees/gateways`]: { json: { gateways: [{ gatewayName: "Cash on delivery", orders: 6, amount: 5000 }] } },
+  } as never);
+  await page.goto("/app/orders");
+  await goLive(page);
+  await page.goto("/app/orders?tab=delivery");
+  await expect(page.getByTestId("delivery-board")).toBeVisible();
+  await expect(page.getByTestId("delivery-top")).toBeVisible();
+  await expect(page.getByTestId("delivery-pay")).toContainText("Cash on delivery");
+  await expect(page.getByTestId("right-now").first()).toBeVisible();
+});
+
 test("right now: waiting on you first, how long the oldest waited and the cash to collect", async ({ page }) => {
   await open(page, rightNow, noReturns);
   const board = page.getByTestId("right-now");
