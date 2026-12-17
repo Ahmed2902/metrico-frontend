@@ -50,31 +50,24 @@ for (const scenario of ["bosta", "no-courier"] as const) {
       }
     });
 
-    test("Cash is a row of big cards and Problems is a tabbed card whose tab is kept in the URL", async ({ page }) => {
+    test("Cash, Returns and Returns by area are separate cards; the cards with no data say Connect a courier or are left out", async ({ page }) => {
       const board = await open(page, scenario);
       const cash = board.getByTestId("delivery-cash");
-      const problems = board.getByRole("heading", { name: "Problems" }).locator("xpath=ancestor::section[1]");
       await expect(cash.getByRole("tab")).toHaveCount(0);
       await expect(cash).toContainText(scenario === "bosta" ? "Paid out to you" : "Connect a courier");
-      await expect(problems.getByRole("tab")).toHaveText(["Returns", "Areas", "Lost and stuck", "Check before shipping"]);
-      await problems.getByRole("tab", { name: "Areas" }).click();
-      await expect(page).toHaveURL(/problems=areas/);
-      await page.reload();
+      await expect(board.getByRole("heading", { name: "Returns by area" })).toBeVisible();
+      await expect(board.getByRole("heading", { name: "Returns", exact: true })).toBeVisible();
+      await expect(board).not.toContainText("Not available yet");
       if (scenario === "bosta") {
         await expect(cash).toContainText("Collected, not paid out");
         await expect(board.getByTestId("delivery-areas").locator("li").first()).toBeVisible();
-        await problems.getByRole("tab", { name: "Returns" }).click();
         await expect(board.getByTestId("delivery-returns")).toContainText("Courier cost per return");
         await expect(board.getByTestId("delivery-returns").getByRole("list", { name: "Return rate by product" }).locator("li").first()).toBeVisible();
-        // The two tabs whose backend is not there yet say so, and show no made-up number.
-        await problems.getByRole("tab", { name: "Lost and stuck" }).click();
-        await expect(problems.getByTestId("not-yet")).toContainText("Not available yet");
-        await problems.getByRole("tab", { name: "Check before shipping" }).click();
-        await expect(problems.getByTestId("not-yet")).toContainText("Not available yet");
+        await expect(board.getByRole("heading", { name: "Lost and stuck" })).toHaveCount(0);
       } else {
         await expect(cash.getByTestId("needs-courier")).toContainText("Connect a courier to see this");
-        await problems.getByRole("tab", { name: "Returns" }).click();
-        await expect(problems.getByTestId("needs-courier")).toBeVisible();
+        await expect(board.getByTestId("delivery-returns").or(board.getByTestId("needs-courier").first())).toBeVisible();
+        await expect(board.getByRole("heading", { name: "Lost and stuck" })).toBeVisible();
         await expect(board.getByTestId("delivery-pay")).toContainText("Cash on delivery");
       }
     });

@@ -275,4 +275,10 @@
 .mx-kpi-label { font: 500 12px/1.3 var(--mx-font); }
 .mx-kpi-value { font: 600 22px/1.2 var(--mx-font); }
 
+/* Children of stacks and grids may shrink below their content, so a wide table scrolls inside its card instead of widening the page. */
+.mx-stack > *, .mx-grid > *, .mx-card { min-inline-size: 0; }
+.mx-table-wrap { contain: inline-size; }
+/* A screen shown inside Business or Finance has no side padding of its own. */
+.mx-page .mx-page { padding-inline: 0; padding-block: 0; }
+[data-testid="money-table"] tbody th[scope="row"] { white-space: nowrap; }
 [data-testid="product-explorer"] .mx-table td, [data-testid="product-explorer"] .mx-table th { white-space: nowrap; }

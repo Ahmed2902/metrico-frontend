@@ -22,7 +22,8 @@ for (const scenario of ["bosta", "no-courier"] as const) {
       const board = await open(page, scenario);
       await expect(board.getByRole("group", { name: "Platform" }).getByRole("button")).toHaveText(["All platforms", "Meta", "TikTok", "Google Ads"]);
       await expect(board.getByTestId("ads-roas")).toContainText(/\d\.\d\dx/);
-      await expect(board.getByTestId("ads-drivers-empty")).toContainText("Not available yet");
+      await expect(board.getByTestId("ads-drivers-empty")).toHaveCount(0);
+      await expect(board).not.toContainText("What moved ROAS");
       if (scenario === "bosta") await expect(board.getByTestId("ads-roas-delivered")).toContainText(/\d\.\d\dx/);
       else await expect(board.getByTestId("ads-roas-delivered")).toContainText("needs a courier");
       const grid = board.getByRole("group", { name: "Ad driver numbers" });

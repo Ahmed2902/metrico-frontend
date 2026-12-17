@@ -4,7 +4,7 @@ import Link from "next/link";
 import { guardMoney } from "@/shared/lib/money-access";
 import { Card, ConnectCourierPrompt, EmptyState, HideInEmbed } from "@/shared/design-system";
 import { CostPerOrderCard } from "@/modules/business-performance/components/CostPerOrder";
-import { ChangeChip, CompareBars, DonutCard, MetricCard, RankedList, TabbedCard, isUnknown, type Metric } from "@/shared/design-system/kit";
+import { ChangeChip, CompareBars, DonutCard, MetricCard, RankedList, isUnknown, type Metric } from "@/shared/design-system/kit";
 import type { DeliveryBoard as Board } from "@/modules/demo-data/types";
 import "./delivery-board.css";
 
@@ -20,11 +20,6 @@ function NeedsCourier({ what, link }: { what: string; link: (href: string) => st
       <EmptyState title={what} description="This comes from your courier." action={<ConnectCourierPrompt href={link("/app/integrations")} />} />
     </div>
   );
-}
-
-/** A tab whose numbers the server does not send yet. It says so instead of showing a made-up figure. */
-function NotYet({ title, description }: { title: string; description: string }) {
-  return <div className="mx-tabbed-pad" data-testid="not-yet"><EmptyState title={title} description={description} /></div>;
 }
 
 const rankedRate = (rows: { key: string; label: string; rate: Metric }[]) => rows.map((r) => ({ key: r.key, label: r.label, name: r.label, metric: r.rate }));
@@ -107,31 +102,23 @@ export function DeliveryBoard({ board, link }: { board: Board; link: (href: stri
         </div>
       </section>
 
-      <div className="mx-stack mx-delivery-tabs" data-testid="delivery-tabs">
-        <TabbedCard
-          title="Problems"
-          param="problems"
-          tabs={[
-            {
-              id: "returns", label: "Returns",
-              content: board.returns ? (
-                <div className="mx-tabbed-pad mx-stack" data-testid="delivery-returns">
-                  <div className="mx-grid mx-grid-2">
-                    <MetricCard label="Returned or refused" metric={board.returns.returned} format={n0} comparison={false} />
-                    <MetricCard label="Courier cost per return" metric={board.returns.costPerReturn} format={egp} money comparison={false} />
-                  </div>
-                  <RankedList ariaLabel="Return rate by product" items={rankedRate(board.returns.byProduct)} format={pct1} topN={4} />
-                </div>
-              ) : <NeedsCourier what="Returns" link={link} />,
-            },
-            {
-              id: "areas", label: "Areas",
-              content: board.areas ? <div className="mx-tabbed-pad" data-testid="delivery-areas"><RankedList ariaLabel="Return rate by area" items={rankedRate(board.areas)} format={pct1} topN={5} /></div> : <NeedsCourier what="Areas" link={link} />,
-            },
-            { id: "lost", label: "Lost and stuck", content: courier ? <NotYet title="Not available yet" description="Parcels at risk, stuck parcels and the claim file appear here once Metrico reads them from your courier." /> : <NeedsCourier what="Lost and stuck parcels" link={link} /> },
-            { id: "check", label: "Check before shipping", content: courier ? <NotYet title="Not available yet" description="Repeat refusers and risky new COD orders appear here once Metrico reads them from your courier." /> : <NeedsCourier what="Refusal risk" link={link} /> },
-          ]}
-        />
+      <div className="mx-grid mx-grid-2 mx-delivery-tabs" data-testid="delivery-tabs">
+        <Card title="Returns">
+          {board.returns ? (
+            <div className="mx-stack" data-testid="delivery-returns">
+              <div className="mx-grid mx-grid-2">
+                <MetricCard label="Returned or refused" metric={board.returns.returned} format={n0} comparison={false} />
+                <MetricCard label="Courier cost per return" metric={board.returns.costPerReturn} format={egp} money comparison={false} />
+              </div>
+              <RankedList ariaLabel="Return rate by product" items={rankedRate(board.returns.byProduct)} format={pct1} topN={4} />
+            </div>
+          ) : <NeedsCourier what="Returns" link={link} />}
+        </Card>
+        <Card title="Returns by area">
+          {board.areas ? <div data-testid="delivery-areas"><RankedList ariaLabel="Return rate by area" items={rankedRate(board.areas)} format={pct1} topN={5} /></div> : <NeedsCourier what="Areas" link={link} />}
+        </Card>
+        {!courier ? <Card title="Lost and stuck"><NeedsCourier what="Lost and stuck parcels" link={link} /></Card> : null}
+        {!courier ? <Card title="Check before shipping"><NeedsCourier what="Refusal risk" link={link} /></Card> : null}
       </div>
 
       <HideInEmbed><CostPerOrderCard /></HideInEmbed>

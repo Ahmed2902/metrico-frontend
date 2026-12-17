@@ -20,6 +20,7 @@ export function LiveAdManager({ storeId, currency, onOpen }: { storeId: string; 
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [n, setN] = useState(0);
+  const [other, setOther] = useState<{ campaigns: number | null; ads: number | null }>({ campaigns: null, ads: null });
   useEffect(() => { const t = setTimeout(() => setDebounced(state.query), 300); return () => clearTimeout(t); }, [state.query]);
   useEffect(() => {
     let off = false;
@@ -32,6 +33,13 @@ export function LiveAdManager({ storeId, currency, onOpen }: { storeId: string; 
       .catch((e: unknown) => { if (!off) { setError(e instanceof Error ? e.message : "Could not load."); setLoading(false); } });
     return () => { off = true; };
   }, [storeId, filters.from, filters.to, state.level, state.page, state.platform, state.status, state.spending, debounced, n]);
+  // The count on each level button: the other level is asked for one row, only to read its total. A level the plan does not include stays without a count.
+  useEffect(() => {
+    let off = false;
+    const ask = (level: "campaign" | "ad") => getAdManager(storeId, { from: filters.from, to: filters.to, level, page: 1, limit: 1 }).then((d) => d.total).catch(() => null);
+    Promise.all([ask("campaign"), ask("ad")]).then(([campaigns, ads]) => { if (!off) setOther({ campaigns, ads }); });
+    return () => { off = true; };
+  }, [storeId, filters.from, filters.to]);
   const cur = data?.items[0]?.currency ?? currency;
   const money = guardMoney((v: number) => `${cur} ${Math.round(v).toLocaleString("en-US")}`);
   const money2 = guardMoney((v: number) => `${cur} ${v.toFixed(2)}`);
@@ -39,7 +47,7 @@ export function LiveAdManager({ storeId, currency, onOpen }: { storeId: string; 
   const by = data?.counts;
   const all = data?.total;
   const counts: ManagerCounts = {
-    level: { campaigns: null, ads: null },
+    level: other,
     platform: { all: all ?? 0, meta: by?.byProvider?.META ?? 0, tiktok: by?.byProvider?.TIKTOK ?? 0, google: by?.byProvider?.GOOGLE_ADS ?? 0 },
     status: { all: all ?? 0, ACTIVE: by?.byStatus?.ACTIVE ?? 0, PAUSED: by?.byStatus?.PAUSED ?? 0 },
     spend: { all: all ?? 0, spending: by?.byActivity?.SPENDING ?? 0, none: by?.byActivity?.NO_SPEND ?? 0 },
