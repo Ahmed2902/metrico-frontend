@@ -13,8 +13,9 @@ import { UnmatchedShipments } from "./UnmatchedShipments";
 import { CostPerOrderCard } from "@/modules/business-performance/components/CostPerOrder";
 import { LiveCourierQuality } from "./LiveCourierQuality";
 import { DeliveryBoard } from "./DeliveryBoard";
-import { LiveDelivery } from "./LiveDelivery";
 import { LiveLostStuck } from "./LiveLostStuck";
+import { LiveDeliveryBoard } from "./LiveDeliveryBoard";
+import { LiveDelivery } from "./LiveDelivery";
 import { LiveReturns, LiveRightNow } from "./LiveDeliveryBoards";
 import { LiveOrderPanel } from "./LiveOrderPanel";
 import { LiveOrdersList } from "./LiveOrdersList";
@@ -159,7 +160,7 @@ export function OrdersHubScreen() {
                 </div>
               ),
             },
-            { id: "delivery", label: "Delivery outcomes", content: dataSource === "live" && store?.id ? <div className="mx-stack"><HideInEmbed><CostPerOrderCard key={`c-${store.id}`} /></HideInEmbed><LiveCourierQuality key={store.id} storeId={store.id} timeZone={timeZone} onOpenOrder={(id) => update({ orderId: id })} onOpenShipment={(id) => update({ shipmentId: id })} /><UnmatchedShipments key={`u-${store.id}`} storeId={store.id} timeZone={timeZone} onOpenShipment={(id) => update({ shipmentId: id })} /><LiveRightNow key={`rn-${store.id}`} storeId={store.id} /><LiveLostStuck key={`ls-${store.id}`} storeId={store.id} timeZone={timeZone} onOpenOrder={(id) => update({ orderId: id })} /><LiveReturns key={`rt-${store.id}`} storeId={store.id} /><LiveDelivery key={`d-${store.id}`} storeId={store.id} timeZone={timeZone} /></div> : delivery.data ? (delivery.data.board ? <DeliveryBoard board={delivery.data.board} link={link} /> : <DeliveryOutcomes d={delivery.data} timeZone={timeZone} link={link} />) : <EmptyState title="Loading…" /> },
+            { id: "delivery", label: "Delivery outcomes", content: dataSource === "live" && store?.id ? <div className="mx-stack"><LiveDeliveryBoard key={`b-${store.id}`} storeId={store.id} link={link} /><LiveCourierQuality key={store.id} storeId={store.id} timeZone={timeZone} onOpenOrder={(id) => update({ orderId: id })} onOpenShipment={(id) => update({ shipmentId: id })} /><UnmatchedShipments key={`u-${store.id}`} storeId={store.id} timeZone={timeZone} onOpenShipment={(id) => update({ shipmentId: id })} /><LiveLostStuck key={`ls-${store.id}`} storeId={store.id} timeZone={timeZone} onOpenOrder={(id) => update({ orderId: id })} /><LiveRightNow key={`rn-${store.id}`} storeId={store.id} /><LiveReturns key={`rt-${store.id}`} storeId={store.id} /><LiveDelivery key={`d-${store.id}`} storeId={store.id} timeZone={timeZone} /></div> : delivery.data ? (delivery.data.board ? <DeliveryBoard board={delivery.data.board} link={link} /> : <DeliveryOutcomes d={delivery.data} timeZone={timeZone} link={link} />) : <EmptyState title="Loading…" /> },
           ]}
         />
       )}
