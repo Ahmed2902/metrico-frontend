@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { guardMoney } from "@/shared/lib/money-access";
 import { Button, Card, ChannelMark, EmptyState, Sparkline } from "@/shared/design-system";
+import { AdDetailDrawer } from "./AdDetailDrawer";
 import { COLUMN_SETS, type AdRow, type AdStatus, type ColumnSetId } from "../ad-manager.model";
 import "./ad-manager.css";
 
@@ -19,15 +20,16 @@ export type ManagerCounts = { level: { campaigns: number | null; ads: number | n
 
 /* The ad manager table: campaigns or ads for every connected platform. Read only: nothing here pauses, moves budget or edits an ad on the platform, it only shows what each
    platform reports. A column the platform does not report is a dash, never 0. The rows, counts and totals come from the wrapper (the demo store here, the server for real data). */
-export function AdManagerView({ currency, state, onChange, rows, total, counts, totals, loading, error, onRetry, onOpen, note, showProfit = true }: {
+export function AdManagerView({ currency, state, onChange, rows, total, counts, totals, loading, error, onRetry, onOpen, note }: {
   currency: string; state: ManagerState; onChange: (patch: Partial<ManagerState>) => void; rows: AdRow[]; total: number; counts: ManagerCounts;
   /** Totals row cells by column key; a missing key is left blank. */
-  totals: Record<string, React.ReactNode>; loading?: boolean; error?: string | null; onRetry?: () => void; onOpen?: (row: AdRow) => void; note?: React.ReactNode; /** False when the server sends no profit-after-ads figure. */ showProfit?: boolean;
+  totals: Record<string, React.ReactNode>; loading?: boolean; error?: string | null; onRetry?: () => void; onOpen?: (row: AdRow) => void; note?: React.ReactNode;
 }) {
   const money = useMemo(() => guardMoney((n: number) => `${currency} ${Math.round(n).toLocaleString("en-US")}`), [currency]);
   const money2 = useMemo(() => guardMoney((n: number) => `${currency} ${n.toFixed(2)}`), [currency]);
   const cell = (v: number | string | null | undefined, f: (n: number) => string) => (v === null || v === undefined ? dash : typeof v === "string" ? v : f(v));
-  const { level, set, query, platform, status, spending, profit, page } = state;
+  const { level, set, query, platform, status, spending, page } = state;
+  const [openAd, setOpenAd] = useState<AdRow | null>(null);
   const pages = Math.max(1, Math.ceil(total / PAGE));
   const current = Math.min(page, pages - 1);
   const label = level === "campaigns" ? "campaigns" : "ads";
@@ -37,7 +39,7 @@ export function AdManagerView({ currency, state, onChange, rows, total, counts, 
     roas: { header: "ROAS", render: (r) => (r.roas === null ? dash : <span className="mx-adm-roas" data-tone={roasTone(r.roas)}>{r.roas.toFixed(2)}×</span>) },
     costPerAddToCart: { header: "Cost per add to cart", render: (r) => cell(r.costPerAddToCart, money2) },
     costPerPurchase: { header: "Cost per purchase", render: (r) => cell(r.costPerPurchase, money2) },
-    revenue: { header: profit ? "Sales after ad spend" : "Revenue", render: (r) => (profit ? cell(r.salesAfterSpend, money) : cell(r.revenue, money)) },
+    revenue: { header: "Revenue", render: (r) => cell(r.revenue, money) },
     budgetUsedPct: { header: "Budget used", render: (r) => cell(r.budgetUsedPct, pct) },
     results: { header: "Results", render: (r) => cell(r.results, n0) },
     costPerResult: { header: "Cost per result", render: (r) => cell(r.costPerResult, money2) },
@@ -54,11 +56,13 @@ export function AdManagerView({ currency, state, onChange, rows, total, counts, 
     objective: { header: "Objective", render: (r) => r.objective || dash },
   };
   const setKeys = (COLUMN_SETS.find((x) => x.id === set) ?? COLUMN_SETS[0]).keys as readonly string[];
-  const keys = setKeys.filter((k) => !(profit && k === "salesAfterSpend" && setKeys.includes("revenue")));
+  // Sales after ad spend sits next to revenue; a column the platform sent no figure for at all is left out.
+  const withProfit = setKeys.flatMap((k) => (k === "revenue" ? ["revenue", "salesAfterSpend"] : [k]));
+  const keys = withProfit.filter((k, i) => withProfit.indexOf(k) === i && !(k === "salesAfterSpend" && rows.length > 0 && rows.every((r) => r.salesAfterSpend === null)));
   const columns: { key: string; header: string; align: "start" | "end"; render: (r: AdRow) => React.ReactNode }[] = [
     { key: "name", header: level === "campaigns" ? "Campaign" : "Ad", align: "start", render: (r) => (
       <span className="mx-adm-name"><span className="mx-adm-dot" data-status={r.status} title={r.status === "ACTIVE" ? "Active" : "Paused"} aria-label={r.status === "ACTIVE" ? "Active" : "Paused"} /><ChannelMark channel={r.channel} size={20} />
-        {onOpen ? <button type="button" className="mx-link-button" onClick={() => onOpen(r)} title={r.name}><strong>{r.name}</strong></button> : <strong title={r.name}>{r.name}</strong>}</span>
+        {level === "ads" ? <button type="button" className="mx-link-button" onClick={() => { setOpenAd(r); onOpen?.(r); }} title={r.name} aria-label={`Open ${r.name}`}><strong>{r.name}</strong></button> : <strong title={r.name}>{r.name}</strong>}</span>
     ) },
     { key: "trend", header: "Daily spend", align: "start", render: (r) => (r.daily.length > 1 ? <span className="mx-dots-trend"><Sparkline values={r.daily} height={24} /></span> : dash) },
     ...keys.map((k) => ({ key: k, header: defs[k]!.header, align: (k === "objective" ? "start" : "end") as "start" | "end", render: defs[k]!.render })),
@@ -69,9 +73,6 @@ export function AdManagerView({ currency, state, onChange, rows, total, counts, 
       <div data-testid="ad-manager">
         <div className="mx-adm-head">
           <div><h3>Ad manager</h3><p className="mx-note" style={{ margin: 0 }}>What each platform reports for your campaigns and ads. Read only: nothing here changes an ad on the platform.</p></div>
-          <div className="mx-adm-switches">
-            {showProfit ? <label><input type="checkbox" checked={profit} onChange={(e) => onChange({ profit: e.target.checked })} /> Profit after ads</label> : null}
-          </div>
         </div>
         <div className="mx-adm-bar">
           <div className="mx-adm-sets" role="group" aria-label="Level">
@@ -100,6 +101,7 @@ export function AdManagerView({ currency, state, onChange, rows, total, counts, 
           </span>
         </div>
         {note}
+        <AdDetailDrawer row={openAd} currency={currency} onClose={() => setOpenAd(null)} />
         {error ? <EmptyState title={`Could not load the ${label}`} description={error} action={onRetry ? <Button onClick={onRetry}>Try again</Button> : undefined} />
           : loading && rows.length === 0 ? <p className="mx-note" role="status">Loading…</p>
           : rows.length === 0 ? <EmptyState title={`No ${label} match`} description="Try another platform, status or search." /> : (
@@ -146,7 +148,7 @@ export function AdManager({ campaigns, ads, onOpen }: { campaigns: AdRow[]; ads:
   const spend = sum(filtered, (r) => r.spend), revenue = sum(filtered, (r) => r.revenue), results = sum(filtered, (r) => r.results);
   const totals: Record<string, React.ReactNode> = {
     budget: money(sum(filtered, (r) => r.budget)), spend: money(spend), roas: spend > 0 ? `${(revenue / spend).toFixed(2)}×` : dash,
-    costPerPurchase: results > 0 ? money2(spend / results) : dash, revenue: money(state.profit ? sum(filtered, (r) => r.salesAfterSpend) : revenue),
+    costPerPurchase: results > 0 ? money2(spend / results) : dash, revenue: money(revenue),
     results: n0(results), salesAfterSpend: money(sum(filtered, (r) => r.salesAfterSpend)), impressions: n0(sum(filtered, (r) => r.impressions)),
   };
   return <AdManagerView currency="EGP" state={{ ...state, page: current }} onChange={patch} rows={shown} total={filtered.length} counts={counts} totals={totals} onOpen={onOpen} />;

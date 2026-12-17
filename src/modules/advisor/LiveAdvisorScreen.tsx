@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { AdvisorSummary } from "./AdvisorSummary";
 import { Badge, Button, Card, DsPageHeader, Drawer, EmptyState, FilterBar, Pips } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useDemoScenario } from "@/modules/demo-data/scenario";
@@ -133,6 +134,12 @@ export function LiveAdvisorScreen({ storeId, currency, role, demo = false }: Pro
             {feed.context.goals === null ? <p className="mx-note" data-testid="advisor-no-goals">No goals are set, so findings are ordered by impact and confidence. <Link className="mx-card-link" href={link("/app/settings?tab=brain")}>Set your goals</Link></p> : null}
             {findings.length === 0 && checking ? <EmptyState title="Checking your store" description="Metrico is reading your store for the first time. This takes a moment, so nothing is shown as all clear yet." action={<Button onClick={load}>Check again</Button>} /> : null}
             {findings.length === 0 && !checking ? <EmptyState title="Nothing needs attention" description={status === "OPEN" ? "Findings you finished, dismissed or snoozed are hidden. Change Show to see them again." : "There are no findings with this status."} /> : null}
+            {findings.length > 0 ? (() => {
+              const n = (sev: string) => findings.filter((f) => f.severity === sev).length;
+              const known = findings.map((f) => f.impact.amount).filter((v): v is number => v !== null);
+              const cur = findings.find((f) => f.impact.currency)?.impact.currency ?? currency;
+              return <AdvisorSummary high={n("HIGH")} medium={n("MEDIUM")} low={n("LOW")} impact={known.length ? formatImpact({ amount: known.reduce((a, b) => a + b, 0), currency: cur, state: "KNOWN", score: 0 } as FindingItem["impact"], cur).text : null} unknownImpact={findings.length - known.length} />;
+            })() : null}
             {findings.length > 0 ? (
               <Card title={area ? AREA_LABEL[area] : "Findings"} padded={false}>
                 <ul className="mx-finding-list">

@@ -10,27 +10,33 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await expect(tab.getByTestId("preview-data-badge")).toBeVisible();
     await page.getByLabel("Data shown").selectOption(scenario);
     const costs = page.getByTestId("costs-tab");
+    const ed = page.getByTestId("cost-editor");
+    const openEditor = async (kind: string) => {
+      if (!(await ed.isVisible())) await costs.getByRole("button", { name: "Add a cost" }).first().click();
+      await ed.getByLabel("Kind of cost").selectOption(kind);
+    };
 
     // Shopify cost shown; a missing cost reads Not set.
     await expect(costs.locator('tr[data-product="p-linen-shirt"]')).toContainText("EGP 380");
     await expect(costs.locator('tr[data-product="p-silk-scarf"]')).toContainText("Not set");
 
     // COGS override: validation, effective-date note, save, remove.
-    await costs.getByRole("button", { name: "Save override" }).click();
-    await expect(costs.getByRole("alert").first()).toContainText("Choose a product");
-    await costs.getByLabel("Override product").selectOption("p-linen-shirt");
-    await costs.getByLabel("Override variant").selectOption("XL");
-    await costs.getByLabel("Override cost").fill("-5");
-    await costs.getByRole("button", { name: "Save override" }).click();
-    await expect(costs.getByRole("alert").first()).toContainText("Enter a cost of 0 or more");
-    await costs.getByLabel("Override cost").fill("410");
-    await costs.getByLabel("Override effective date").fill("2099-01-01");
+    await openEditor("product");
+    await ed.getByRole("button", { name: "Save override" }).click();
+    await expect(ed.getByRole("alert").first()).toContainText("Choose a product");
+    await ed.getByLabel("Override product").selectOption("p-linen-shirt");
+    await ed.getByLabel("Override variant").selectOption("XL");
+    await ed.getByLabel("Override cost").fill("-5");
+    await ed.getByRole("button", { name: "Save override" }).click();
+    await expect(ed.getByRole("alert").first()).toContainText("Enter a cost of 0 or more");
+    await ed.getByLabel("Override cost").fill("410");
+    await ed.getByLabel("Override effective date").fill("2099-01-01");
     await expect(costs.getByTestId("effective-note").first()).toContainText("Applies from 2099-01-01");
-    await costs.getByRole("button", { name: "Save override" }).click();
-    await expect(costs.getByRole("alert").first()).toContainText("year ahead");
+    await ed.getByRole("button", { name: "Save override" }).click();
+    await expect(ed.getByRole("alert").first()).toContainText("year ahead");
     const today = new Date().toISOString().slice(0, 10);
-    await costs.getByLabel("Override effective date").fill(today);
-    await costs.getByRole("button", { name: "Save override" }).click();
+    await ed.getByLabel("Override effective date").fill(today);
+    await ed.getByRole("button", { name: "Save override" }).click();
     await expect(page.getByTestId("costs-message")).toContainText("Past reports before that date keep their old values");
     await expect(costs.locator('tr[data-product="p-linen-shirt"]')).toContainText("XL: EGP 410");
     await costs.getByRole("button", { name: "Remove override for Linen shirt XL" }).click();
@@ -39,19 +45,20 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     // Custom cost item: category, charge basis, scope, effective date.
     await expect(costs.getByTestId("cost-items")).toContainText("Box");
     await expect(costs.getByTestId("cost-items")).toContainText("Embroidery");
-    await costs.getByRole("button", { name: "Add cost" }).click();
-    await expect(costs.getByRole("alert").first()).toContainText("Give the cost a name");
-    await costs.getByLabel("Cost name", { exact: true }).fill("Gift wrap");
-    await costs.getByLabel("Charge basis").selectOption("% of revenue");
-    await costs.getByLabel("Cost amount", { exact: true }).fill("150");
-    await costs.getByRole("button", { name: "Add cost" }).click();
-    await expect(costs.getByRole("alert").first()).toContainText("cannot be more than 100");
-    await costs.getByLabel("Cost amount", { exact: true }).fill("2");
-    await costs.getByLabel("Cost scope").selectOption("product");
-    await costs.getByRole("button", { name: "Add cost" }).click();
-    await expect(costs.getByRole("alert").first()).toContainText("Name the product");
-    await costs.getByLabel("Scope name").fill("Linen shirt");
-    await costs.getByRole("button", { name: "Add cost" }).click();
+    await openEditor("custom");
+    await ed.getByRole("button", { name: "Add cost" }).click();
+    await expect(ed.getByRole("alert").first()).toContainText("Give the cost a name");
+    await ed.getByLabel("Cost name", { exact: true }).fill("Gift wrap");
+    await ed.getByLabel("Charge basis").selectOption("% of revenue");
+    await ed.getByLabel("Cost amount", { exact: true }).fill("150");
+    await ed.getByRole("button", { name: "Add cost" }).click();
+    await expect(ed.getByRole("alert").first()).toContainText("cannot be more than 100");
+    await ed.getByLabel("Cost amount", { exact: true }).fill("2");
+    await ed.getByLabel("Cost scope").selectOption("product");
+    await ed.getByRole("button", { name: "Add cost" }).click();
+    await expect(ed.getByRole("alert").first()).toContainText("Name the product");
+    await ed.getByLabel("Scope name").selectOption({ label: "Linen shirt" });
+    await ed.getByRole("button", { name: "Add cost" }).click();
     await expect(costs.getByTestId("cost-items")).toContainText("Gift wrap");
     await expect(costs.getByTestId("cost-items")).toContainText("2% of revenue");
 
@@ -60,23 +67,26 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await expect(fees.locator('[data-gateway="Shopify Payments"]')).toContainText("Actual from Shopify");
     if (scenario === "bosta") await expect(fees.locator('[data-gateway="Cash on delivery"]')).toContainText("Actual from Bosta");
     else await expect(fees.locator('[data-gateway="Cash on delivery"]')).toContainText("1% + EGP 0 per order");
-    await costs.getByRole("button", { name: "Save fee rule" }).click();
-    await expect(costs.getByRole("alert").first()).toContainText("Name the payment gateway");
-    await costs.getByLabel("Gateway").fill("Fawry");
-    await costs.getByLabel("Fee percent").fill("2.5");
-    await costs.getByRole("button", { name: "Save fee rule" }).click();
+    await openEditor("fee");
+    await ed.getByRole("button", { name: "Save fee rule" }).click();
+    await expect(ed.getByRole("alert").first()).toContainText("Name the payment gateway");
+    await ed.getByLabel("Gateway").fill("Fawry");
+    await ed.getByLabel("Fee percent").fill("2.5");
+    await ed.getByRole("button", { name: "Save fee rule" }).click();
     await expect(fees).toContainText("Fawry");
 
     // Fixed monthly and one-off.
-    await costs.getByRole("button", { name: "Add monthly cost" }).click();
-    await expect(costs.getByRole("alert").first()).toContainText("Give it a name");
-    await costs.getByLabel("Fixed cost name").fill("Warehouse");
-    await costs.getByLabel("Fixed cost amount").fill("9000");
-    await costs.getByRole("button", { name: "Add monthly cost" }).click();
+    await openEditor("fixed");
+    await ed.getByRole("button", { name: "Add monthly cost" }).click();
+    await expect(ed.getByRole("alert").first()).toContainText("Give it a name");
+    await ed.getByLabel("Fixed cost name").fill("Warehouse");
+    await ed.getByLabel("Fixed cost amount").fill("9000");
+    await ed.getByRole("button", { name: "Add monthly cost" }).click();
     await expect(costs).toContainText("Warehouse");
-    await costs.getByLabel("One-off name").fill("Trade show");
-    await costs.getByLabel("One-off amount").fill("4200");
-    await costs.getByRole("button", { name: "Add expense" }).click();
+    await openEditor("oneoff");
+    await ed.getByLabel("One-off name").fill("Trade show");
+    await ed.getByLabel("One-off amount").fill("4200");
+    await ed.getByRole("button", { name: "Add expense" }).click();
     await expect(page.getByTestId("costs-message")).toContainText("past reports keep their old values");
   });
 

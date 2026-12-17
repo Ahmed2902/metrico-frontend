@@ -49,7 +49,24 @@ export function LiveBusinessPerformance({ storeId }: { storeId: string }) {
         </div>
       </section>
 
-      <Card title="Share of revenue by state" money>
+      <Card title="Expected revenue by order date" money>
+        {points.length < 2 ? <p className="mx-note" style={{ margin: 0 }}>Not enough days in this period to draw a chart.</p> : (
+          <>
+            <PerformanceChart
+              title="Daily"
+              dates={points.map((p) => p.date)}
+              labels={points.map((p) => formatStoreDate(p.date, timeZone, { month: "short", day: "numeric" }))}
+              longLabels={points.map((p) => formatStoreDate(p.date, timeZone, { weekday: "short", month: "short", day: "numeric" }))}
+              metrics={[{ key: "expected", label: "Expected revenue", color: "var(--mx-chart-1)", values: points.map((p) => p.amount), format: fmt, note: d.courier?.mode === "COURIER_CONFIRMED" ? "Courier-confirmed where delivered" : "Net revenue per order date, delivery assumed" }]}
+            />
+            <p className="mx-visually-hidden">{`Net revenue expected per order date from ${formatStoreDate(filters.from, timeZone)} to ${formatStoreDate(filters.to, timeZone)}.`}</p>
+          </>
+        )}
+        {d.courier ? null : <p className="mx-note" style={{ margin: "var(--mx-space-3) 0 0" }}>No courier is connected, so revenue is Assumed from the order date. Connect a courier to see Courier-confirmed revenue.</p>}
+      </Card>
+
+      <div className="mx-grid mx-grid-2">
+<Card title="Share of revenue by state" money>
         {known.length === 0 ? <p className="mx-note" style={{ margin: 0 }}>No revenue to split in this period.</p> : (
           <BarList
             ariaLabel="Revenue by state"
@@ -78,21 +95,7 @@ export function LiveBusinessPerformance({ storeId }: { storeId: string }) {
         </div>
       </Card>
 
-      <Card title="Expected revenue by order date" money>
-        {points.length < 2 ? <p className="mx-note" style={{ margin: 0 }}>Not enough days in this period to draw a chart.</p> : (
-          <>
-            <PerformanceChart
-              title="Daily"
-              dates={points.map((p) => p.date)}
-              labels={points.map((p) => formatStoreDate(p.date, timeZone, { month: "short", day: "numeric" }))}
-              longLabels={points.map((p) => formatStoreDate(p.date, timeZone, { weekday: "short", month: "short", day: "numeric" }))}
-              metrics={[{ key: "expected", label: "Expected revenue", color: "var(--mx-chart-1)", values: points.map((p) => p.amount), format: fmt, note: d.courier?.mode === "COURIER_CONFIRMED" ? "Courier-confirmed where delivered" : "Net revenue per order date, delivery assumed" }]}
-            />
-            <p className="mx-visually-hidden">{`Net revenue expected per order date from ${formatStoreDate(filters.from, timeZone)} to ${formatStoreDate(filters.to, timeZone)}.`}</p>
-          </>
-        )}
-        {d.courier ? null : <p className="mx-note" style={{ margin: "var(--mx-space-3) 0 0" }}>No courier is connected, so revenue is Assumed from the order date. Connect a courier to see Courier-confirmed revenue.</p>}
-      </Card>
+      </div>
     </div>
   );
 }

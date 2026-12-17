@@ -72,7 +72,7 @@ export function creativeRows(data: AdsData): AdRow[] {
 }
 
 export const COLUMN_SETS = [
-  { id: "economics", label: "Economics", keys: ["budget", "spend", "roas", "costPerAddToCart", "costPerPurchase", "revenue", "budgetUsedPct"] },
+  { id: "economics", label: "Economics", keys: ["budget", "spend", "roas", "costPerAddToCart", "costPerPurchase", "revenue", "salesAfterSpend", "budgetUsedPct"] },
   { id: "delivery", label: "Delivery", keys: ["budget", "spend", "impressions", "reach", "frequency", "cpm", "daysLive"] },
   { id: "engagement", label: "Engagement", keys: ["spend", "results", "costPerResult", "ctr", "cpm", "impressions"] },
   { id: "funnel", label: "Funnel", keys: ["spend", "ctr", "lpvRate", "atcRate", "cvrOfLpv", "costPerAddToCart", "costPerPurchase"] },

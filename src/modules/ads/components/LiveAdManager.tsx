@@ -63,7 +63,7 @@ export function LiveAdManager({ storeId, currency, onOpen }: { storeId: string; 
   return (
     <AdManagerView
       currency={cur} state={state} onChange={(p) => setState((s) => ({ ...s, ...p }))} rows={rows} total={data?.total ?? 0} counts={counts} totals={totals}
-      showProfit={false} loading={loading} error={error} onRetry={() => setN((v) => v + 1)} onOpen={onOpen}
+      loading={loading} error={error} onRetry={() => setN((v) => v + 1)} onOpen={onOpen}
       note={notes.length ? <ul className="mx-plain" data-testid="ad-manager-notes">{notes.map((x) => <li key={x} className="mx-note">{x}</li>)}</ul> : null}
     />
   );

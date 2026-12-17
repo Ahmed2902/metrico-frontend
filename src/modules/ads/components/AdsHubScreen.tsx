@@ -88,7 +88,7 @@ function DemoAdsHubScreen() {
                     <KpiTile label="Conversions" state={{ kind: "number", value: data.totals.purchases }} format={(n) => n.toLocaleString("en-US")} hint="As the ad platforms count them" />
                     <KpiTile label="Cost per purchase" state={data.totals.purchases > 0 ? { kind: "number", value: data.totals.spend / data.totals.purchases } : { kind: "unknown" }} format={(n) => `EGP ${n.toFixed(2)}`} hint="Spend over platform purchases" />
                   </div>
-                  <AdManager campaigns={campaignRows(data)} ads={creativeRows(data)} onOpen={(row) => { const c = data.campaigns.find((x) => x.id === row.id); if (c) setCampaign(c); }} />
+                  <AdManager campaigns={campaignRows(data)} ads={creativeRows(data)} />
                   {data.board ? <AdsPerformance board={data.board} /> : null}
                   <div className="mx-grid">
                     <KpiTile label="Ad spend" state={{ kind: "number", value: data.totals.spend }} format={egp} hint="All channels" spark={sumDaily(data.campaigns)} sparkColor="var(--mx-chart-1)" />

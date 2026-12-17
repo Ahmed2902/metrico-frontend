@@ -66,7 +66,8 @@ function Waterfall({ steps }: { steps: WaterfallStep[] }) {
                 </tr>
                 {open[s.id] ? s.children!.map((c) => (
                   <tr key={`${s.id}-${c.name}`} className="mx-wf-child">
-                    <th scope="row">{c.name}</th><td />
+                    <th scope="row">{c.name}</th>
+                    <td><span className="mx-wf-track" aria-hidden="true"><span className={`mx-wf-bar mx-wf-${s.kind}`} style={{ inlineSize: `${Math.min(100, (Math.abs(c.amount.kind === "connect-courier" || c.amount.kind === "unknown" ? 0 : c.amount.value ?? 0) / gross) * 100)}%`, opacity: 0.75 }} /></span></td>
                     <td data-align="end"><Value state={negate(c.amount)} format={signed} /></td>
                     <td>{c.source ? <SourceLabel source={c.source} /> : c.sourceLabel ?? ""}</td>
                   </tr>
@@ -218,7 +219,18 @@ function MoneyScreenBody() {
               id: "performance", label: "Business performance",
               content: data.live && store ? <LiveBusinessPerformance key={store.id} storeId={store.id} /> : (
                 <div className="mx-stack">
-                  <Card title="Share of revenue by state">
+                  <Card title="Expected revenue by order date">
+                    <PerformanceChart
+                      title="Daily"
+                      dates={data.expectedByDay.map((d) => d.date)}
+                      labels={data.expectedByDay.map((d) => formatStoreDate(d.date, timeZone, { month: "short", day: "numeric" }))}
+                      longLabels={data.expectedByDay.map((d) => formatStoreDate(d.date, timeZone, { weekday: "short", month: "short", day: "numeric" }))}
+                      metrics={[{ key: "expected", label: "Expected revenue", color: "var(--mx-chart-1)", values: data.expectedByDay.map((d) => d.amount), format: egp, note: data.revenueBasis?.applied === "ORDER_PLACED" ? "Counted on the day the order was placed" : bosta ? "Courier-confirmed where delivered" : "Net revenue per order date, delivery assumed" }]}
+                    />
+                    <p className="mx-visually-hidden">{`Net revenue expected per order date from ${formatStoreDate(filters.from, timeZone)} to ${formatStoreDate(filters.to, timeZone)}.`}</p>
+                  </Card>
+                  <div className="mx-grid mx-grid-2">
+<Card title="Share of revenue by state">
                     <BarList
                       ariaLabel="Revenue by state"
                       items={data.revenueStates.filter((x) => x.amount.kind !== "unknown" && x.amount.kind !== "connect-courier").map((x) => ({ key: x.state, label: STATE_LABEL[x.state], value: "value" in x.amount && typeof x.amount.value === "number" ? x.amount.value : 0, display: "value" in x.amount && typeof x.amount.value === "number" ? egp(x.amount.value) : "", sub: `${x.orders} orders`, color: x.state === "DELIVERED" ? "var(--mx-chart-3)" : x.state === "ASSUMED" ? "var(--mx-chart-1)" : x.state === "EXCLUDED" ? "#98a2b3" : "var(--mx-chart-2)" }))}
@@ -237,16 +249,7 @@ function MoneyScreenBody() {
                       </table>
                     </div>
                   </Card>
-                  <Card title="Expected revenue by order date">
-                    <PerformanceChart
-                      title="Daily"
-                      dates={data.expectedByDay.map((d) => d.date)}
-                      labels={data.expectedByDay.map((d) => formatStoreDate(d.date, timeZone, { month: "short", day: "numeric" }))}
-                      longLabels={data.expectedByDay.map((d) => formatStoreDate(d.date, timeZone, { weekday: "short", month: "short", day: "numeric" }))}
-                      metrics={[{ key: "expected", label: "Expected revenue", color: "var(--mx-chart-1)", values: data.expectedByDay.map((d) => d.amount), format: egp, note: data.revenueBasis?.applied === "ORDER_PLACED" ? "Counted on the day the order was placed" : bosta ? "Courier-confirmed where delivered" : "Net revenue per order date, delivery assumed" }]}
-                    />
-                    <p className="mx-visually-hidden">{`Net revenue expected per order date from ${formatStoreDate(filters.from, timeZone)} to ${formatStoreDate(filters.to, timeZone)}.`}</p>
-                  </Card>
+                  </div>
                 </div>
               ),
             },
