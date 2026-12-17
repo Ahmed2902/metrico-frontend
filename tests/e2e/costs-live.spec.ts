@@ -101,6 +101,7 @@ test("a payment method with no rule is offered; Shopify Payments (actual fees) a
 test("saving an override for one variant sends the variant, the cost, the store currency and the day in the store timezone", async ({ page }) => {
   const api = await open(page);
   const form = page.getByRole("form", { name: "Add a cost override" });
+  await page.getByRole("button", { name: "New override", exact: true }).click();
   await form.getByLabel("Override product", { exact: true }).selectOption(P1);
   await form.getByLabel("Override variant", { exact: true }).selectOption(V2);
   await form.getByLabel("Override cost").fill("55.5");
@@ -116,6 +117,7 @@ test("saving an override for one variant sends the variant, the cost, the store 
 test("an override with no cost is refused before anything is sent: an empty box is not 0", async ({ page }) => {
   const api = await open(page);
   const form = page.getByRole("form", { name: "Add a cost override" });
+  await page.getByRole("button", { name: "New override", exact: true }).click();
   await form.getByRole("button", { name: "Save override" }).click();
   await expect(form.getByRole("alert")).toContainText("Choose a product.");
   await expect(form.getByRole("alert")).toContainText("An empty box is not a cost of 0");
@@ -134,6 +136,7 @@ test("ending an override goes back to the Shopify cost", async ({ page }) => {
 test("a custom cost: a percentage has no currency; a variant scope names the variant", async ({ page }) => {
   const api = await open(page);
   const form = page.getByRole("form", { name: "Add a custom cost" });
+  await page.getByRole("button", { name: "New custom cost", exact: true }).click();
   await form.getByLabel("Cost name").fill("Marketplace fee");
   await form.getByLabel("Cost category").selectOption("PAYMENT_FEES");
   await form.getByLabel("Charge basis").selectOption("PERCENT_OF_REVENUE");
@@ -148,6 +151,7 @@ test("a custom cost: a percentage has no currency; a variant scope names the var
   expect(post!.body).not.toHaveProperty("currencyCode");
   expect(post!.body).not.toHaveProperty("scopeId");
 
+  await page.getByRole("button", { name: "New custom cost", exact: true }).click();
   await form.getByLabel("Cost name").fill("Gift wrap");
   await form.getByLabel("Cost amount").fill("2");
   await form.getByLabel("Cost scope").selectOption("VARIANT");
@@ -200,6 +204,7 @@ test("a fee rule can be started from a payment method with none, and ended", asy
 test("fixed costs: add, change from a month, end; one-off expenses: add and remove", async ({ page }) => {
   const api = await open(page);
   const fixed = page.getByRole("form", { name: "Add a monthly fixed cost" });
+  await page.getByRole("button", { name: "New monthly cost", exact: true }).click();
   await fixed.getByLabel("Fixed cost name").fill("Software");
   await fixed.getByLabel("Fixed cost amount").fill("300");
   await fixed.getByLabel("Fixed cost start month").fill("2026-13");
@@ -219,6 +224,7 @@ test("fixed costs: add, change from a month, end; one-off expenses: add and remo
   expect(api.puts("POST", `/costs/fixed/${FK1}/end`)[0]!.body).toEqual({ lastMonth: "2026-12" });
 
   const oneOff = page.getByRole("form", { name: "Add a one-off expense" });
+  await page.getByRole("button", { name: "New expense", exact: true }).click();
   await oneOff.getByLabel("One-off name").fill("Photo shoot");
   await oneOff.getByLabel("One-off amount").fill("2500");
   await oneOff.getByRole("button", { name: "Add expense" }).click();
@@ -231,6 +237,7 @@ test("fixed costs: add, change from a month, end; one-off expenses: add and remo
 test("a refusal from the server is shown in its own words, and a 403 says who can change costs", async ({ page }) => {
   await open(page, costsApi({ failPut: { status: 400, message: "The end must be after the start" } }));
   const form = page.getByRole("form", { name: "Add a cost override" });
+  await page.getByRole("button", { name: "New override", exact: true }).click();
   await form.getByLabel("Override product", { exact: true }).selectOption(P1);
   await form.getByLabel("Override cost").fill("10");
   await form.getByRole("button", { name: "Save override" }).click();
@@ -241,6 +248,7 @@ test("a refusal from the server is shown in its own words, and a 403 says who ca
 test("a failed 403 on save is not shown as a server error", async ({ page }) => {
   await open(page, costsApi({ failPut: { status: 403, message: "Forbidden" } }));
   const form = page.getByRole("form", { name: "Set a payment fee rule" });
+  await page.getByRole("button", { name: "New fee rule", exact: true }).click();
   await form.getByLabel("Gateway").fill("Fawry");
   await form.getByLabel("Fee percent").fill("2");
   await form.getByRole("button", { name: "Save fee rule" }).click();

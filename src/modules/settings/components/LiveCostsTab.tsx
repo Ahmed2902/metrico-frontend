@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Button, Card, EmptyState } from "@/shared/design-system";
+import { Drawer } from "@/shared/design-system/Interactive";
 import { formatStoreDate, storeToday } from "@/shared/lib/store-time";
 import {
   endCogsOverride, endCostItem, createCostItem, listCogsOverrides, listCostItems, newCostItemVersion, setCogsOverride,
@@ -35,13 +36,26 @@ function useLoad<T>(fn: () => Promise<T>, deps: unknown[]): Load<T> {
   return { data, error, reload: () => setN((v) => v + 1) };
 }
 
-type Ctx = { storeId: string; currency: string; timeZone: string; today: string; canEdit: boolean; say: (text: string) => void };
+type Ctx = { storeId: string; currency: string; timeZone: string; today: string; canEdit: boolean; say: (text: string) => void; message: string | null };
 
 function Block<T>({ title, load, money: isMoney, children }: { title: string; load: Load<T>; money?: boolean; children: (data: T) => ReactNode }) {
   return (
     <Card title={title} money={isMoney}>
       {load.error ? <EmptyState title={`Could not load ${title.toLowerCase()}`} description={load.error} action={<Button onClick={load.reload}>Try again</Button>} /> : load.data === null ? <p className="mx-note">Loading…</p> : children(load.data)}
     </Card>
+  );
+}
+
+/* Each cost form opens in a side panel from a button on its card, and closes by itself when the save reports back. */
+function FormDrawer({ label, title, message, ask = 0, children }: { label: string; title: string; message: string | null; ask?: number; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => { setOpen(false); }, [message]);
+  useEffect(() => { if (ask > 0) setOpen(true); }, [ask]);
+  return (
+    <>
+      <div className="mx-row"><Button onClick={() => setOpen(true)}>{label}</Button></div>
+      <Drawer open={open} onClose={() => setOpen(false)} title={title}>{children}</Drawer>
+    </>
   );
 }
 
@@ -122,6 +136,7 @@ function OverridesCard({ ctx }: { ctx: Ctx }) {
           )}
           <FormErrors errors={act.errors} />
           {ctx.canEdit ? (
+            <FormDrawer label="New override" title="Set a product cost" message={ctx.message}>
             <form className="mx-stack" aria-label="Add a cost override" onSubmit={async (e) => {
               e.preventDefault();
               const built = buildOverride(d, ctx.currency, ctx.today, ctx.timeZone);
@@ -141,6 +156,7 @@ function OverridesCard({ ctx }: { ctx: Ctx }) {
               <FormErrors errors={errors} />
               <div className="mx-row"><Button variant="primary" type="submit" disabled={act.busy}>{act.busy ? "Saving…" : "Save override"}</Button></div>
             </form>
+            </FormDrawer>
           ) : null}
         </div>
       )}
@@ -202,6 +218,7 @@ function ItemsCard({ ctx }: { ctx: Ctx }) {
         <div className="mx-stack" data-testid="cost-items">
           {items.length === 0 ? <p className="mx-note" style={{ margin: 0 }}>No custom costs yet.</p> : <ul className="mx-finding-list">{items.map((i) => <ItemRow key={i.id} item={i} ctx={ctx} reload={load.reload} />)}</ul>}
           {ctx.canEdit ? (
+            <FormDrawer label="New custom cost" title="Add a custom cost" message={ctx.message}>
             <form className="mx-stack" aria-label="Add a custom cost" onSubmit={async (e) => {
               e.preventDefault();
               const built = buildCostItem(d, ctx.currency, ctx.today, ctx.timeZone);
@@ -224,6 +241,7 @@ function ItemsCard({ ctx }: { ctx: Ctx }) {
               <FormErrors errors={[...errors, ...act.errors]} />
               <div className="mx-row"><Button variant="primary" type="submit" disabled={act.busy}>{act.busy ? "Saving…" : "Add cost"}</Button></div>
             </form>
+            </FormDrawer>
           ) : null}
         </div>
       )}
@@ -237,6 +255,7 @@ function FeesCard({ ctx }: { ctx: Ctx }) {
   const rules = useLoad(() => listFeeRules(ctx.storeId), [ctx.storeId]);
   const gateways = useLoad(() => listFeeGateways(ctx.storeId).catch(() => ({ gateways: [] as FeeGateway[] })), [ctx.storeId]);
   const [d, setD] = useState({ gatewayName: "", percent: "", fixedAmount: "", effective: ctx.today });
+  const [ask, setAsk] = useState(0);
   const [errors, setErrors] = useState<string[]>([]);
   const act = useAction(ctx);
   const missing = (gateways.data?.gateways ?? []).filter((g) => !g.hasRule && !g.actualFeesApply && g.gatewayName);
@@ -248,7 +267,7 @@ function FeesCard({ ctx }: { ctx: Ctx }) {
           {missing.length ? (
             <div data-testid="fee-gateways-missing">
               <p className="mx-note" style={{ margin: 0 }}>Payment methods your orders use that have no rule yet:</p>
-              <ul className="mx-plain">{missing.map((g) => <li key={g.gatewayKey ?? g.gatewayName}>{g.gatewayName}{g.orders ? <span className="mx-note"> · {g.orders} orders</span> : null}{ctx.canEdit ? <> <button type="button" className="mx-link-button" aria-label={`Set a rule for ${g.gatewayName}`} onClick={() => setD({ ...d, gatewayName: g.gatewayName })}>Set a rule</button></> : null}</li>)}</ul>
+              <ul className="mx-plain">{missing.map((g) => <li key={g.gatewayKey ?? g.gatewayName}>{g.gatewayName}{g.orders ? <span className="mx-note"> · {g.orders} orders</span> : null}{ctx.canEdit ? <> <button type="button" className="mx-link-button" aria-label={`Set a rule for ${g.gatewayName}`} onClick={() => { setD({ ...d, gatewayName: g.gatewayName }); setAsk((n) => n + 1); }}>Set a rule</button></> : null}</li>)}</ul>
             </div>
           ) : null}
           {list.length === 0 ? <p className="mx-note" style={{ margin: 0 }}>No fee rules yet.</p> : (
@@ -262,6 +281,7 @@ function FeesCard({ ctx }: { ctx: Ctx }) {
             </ul>
           )}
           {ctx.canEdit ? (
+            <FormDrawer label="New fee rule" title="Set a payment fee rule" message={ctx.message} ask={ask}>
             <form className="mx-stack" aria-label="Set a payment fee rule" onSubmit={async (e) => {
               e.preventDefault();
               const built = buildFeeRule(d, ctx.currency, ctx.today, ctx.timeZone);
@@ -279,6 +299,7 @@ function FeesCard({ ctx }: { ctx: Ctx }) {
               <FormErrors errors={[...errors, ...act.errors]} />
               <div className="mx-row"><Button variant="primary" type="submit" disabled={act.busy}>{act.busy ? "Saving…" : "Save fee rule"}</Button></div>
             </form>
+            </FormDrawer>
           ) : null}
         </div>
       )}
@@ -339,6 +360,7 @@ function FixedCard({ ctx }: { ctx: Ctx }) {
         <div className="mx-stack" data-testid="fixed-costs">
           {costs.length === 0 ? <p className="mx-note" style={{ margin: 0 }}>No monthly costs yet.</p> : <ul className="mx-plain">{costs.map((c) => <FixedRow key={c.costKey} cost={c} ctx={ctx} reload={load.reload} />)}</ul>}
           {ctx.canEdit ? (
+            <FormDrawer label="New monthly cost" title="Add a monthly cost" message={ctx.message}>
             <form className="mx-stack" aria-label="Add a monthly fixed cost" onSubmit={async (e) => {
               e.preventDefault();
               const built = buildFixedCost(d, ctx.currency);
@@ -353,6 +375,7 @@ function FixedCard({ ctx }: { ctx: Ctx }) {
               <FormErrors errors={[...errors, ...act.errors]} />
               <div className="mx-row"><Button variant="primary" type="submit" disabled={act.busy}>{act.busy ? "Saving…" : "Add monthly cost"}</Button></div>
             </form>
+            </FormDrawer>
           ) : null}
         </div>
       )}
@@ -377,6 +400,7 @@ function OneOffCard({ ctx }: { ctx: Ctx }) {
             ))}</ul>
           )}
           {ctx.canEdit ? (
+            <FormDrawer label="New expense" title="Add a one-off expense" message={ctx.message}>
             <form className="mx-stack" aria-label="Add a one-off expense" onSubmit={async (e) => {
               e.preventDefault();
               const built = buildOneOff(d, ctx.currency);
@@ -390,6 +414,7 @@ function OneOffCard({ ctx }: { ctx: Ctx }) {
               <FormErrors errors={[...errors, ...act.errors]} />
               <div className="mx-row"><Button variant="primary" type="submit" disabled={act.busy}>{act.busy ? "Saving…" : "Add expense"}</Button></div>
             </form>
+            </FormDrawer>
           ) : null}
         </div>
       )}
@@ -401,7 +426,7 @@ export function LiveCostsTab({ storeId, role, currency, timeZone }: { storeId: s
   const [message, setMessage] = useState<string | null>(null);
   // An unknown role may try: the server decides, and a refusal is shown as such.
   const canEdit = role == null || role === "OWNER" || role === "ADMIN";
-  const ctx: Ctx = { storeId, currency, timeZone, today: storeToday(timeZone), canEdit, say: setMessage };
+  const ctx: Ctx = { storeId, currency, timeZone, today: storeToday(timeZone), canEdit, say: setMessage, message };
   return (
     <div className="mx-stack" data-testid="costs-live">
       <p className="mx-note" style={{ margin: 0 }}>Real costs for your store. Every change applies from the date you choose; reports for earlier dates keep the values they were saved with.{canEdit ? "" : " Only owners and admins can change costs."}</p>
@@ -422,7 +447,7 @@ export function LiveCostsTab({ storeId, role, currency, timeZone }: { storeId: s
 export function LiveEntries({ storeId, role, currency, timeZone }: { storeId: string; role: string | null | undefined; currency: string; timeZone: string }) {
   const [message, setMessage] = useState<string | null>(null);
   const canEdit = role == null || role === "OWNER" || role === "ADMIN";
-  const ctx: Ctx = { storeId, currency, timeZone, today: storeToday(timeZone), canEdit, say: setMessage };
+  const ctx: Ctx = { storeId, currency, timeZone, today: storeToday(timeZone), canEdit, say: setMessage, message };
   return (
     <div className="mx-stack" data-testid="finance-entries-live">
       {message ? <p className="mx-note" role="status" data-testid="entries-message">{message}</p> : null}
