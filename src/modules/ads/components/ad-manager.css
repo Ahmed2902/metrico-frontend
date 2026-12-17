@@ -28,3 +28,20 @@
 .mx-adm-art { display: inline-grid; place-items: center; inline-size: 40px; block-size: 40px; border-radius: 8px; overflow: hidden; background: var(--mx-surface-muted); color: var(--mx-text-muted); flex: none; }
 .mx-adm-art[data-size="lg"] { inline-size: 72px; block-size: 72px; }
 .mx-adm-art img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+
+/* Creatives table: a wide Ad column that stays put, the artwork next to a two-line name, then the numbers. Nothing from one column runs under another. */
+.mx-cr-table { border-collapse: separate; border-spacing: 0; }
+.mx-cr-table th:first-child, .mx-cr-table td:first-child { inline-size: 300px; min-inline-size: 300px; max-inline-size: 300px; overflow: hidden; position: sticky; inset-inline-start: 0; z-index: 2; background: var(--mx-surface); box-shadow: 1px 0 0 var(--mx-border); }
+.mx-cr-table thead th { background: var(--mx-surface-subtle); position: sticky; inset-block-start: 0; z-index: 1; }
+.mx-cr-table thead th:first-child { z-index: 3; }
+.mx-cr-table tbody th[scope="row"]:first-child { background: var(--mx-surface); z-index: 2; }
+.mx-cr-table tbody tr:hover th[scope="row"]:first-child { background: var(--mx-surface-subtle); }
+.mx-cr-table tbody td, .mx-cr-table tbody th { padding-block: 12px; border-block-end: 1px solid var(--mx-border); }
+.mx-cr-ad { display: flex; align-items: center; gap: 12px; min-inline-size: 0; }
+.mx-cr-ad input { flex: none; }
+.mx-cr-ad .mx-adm-art, .mx-cr-ad > span:first-of-type { flex: none; }
+.mx-cr-ad .mx-adm-art { inline-size: 52px; block-size: 52px; border-radius: 10px; }
+.mx-cr-text { display: grid; gap: 2px; min-inline-size: 0; flex: 1; }
+.mx-cr-text strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mx-cr-text .mx-note { display: inline-flex; align-items: center; gap: 6px; }
+.mx-cr-table td { font-variant-numeric: tabular-nums; }

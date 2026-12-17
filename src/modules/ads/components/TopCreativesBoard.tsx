@@ -99,18 +99,17 @@ export function TopCreativesBoard({ rows, currency = "EGP" }: { rows: AdRow[]; c
           <strong>{rows.length} creatives</strong> <span className="mx-note">Purchases as the platforms report them · <span className="mx-heat" style={{ padding: "1px 6px", borderRadius: 4 }}>Best third of each column</span></span>
         </div>
         <div className="mx-table-wrap">
-          <table className="mx-table mx-adm-table" data-testid="creatives-table">
+          <table className="mx-table mx-adm-table mx-cr-table" data-testid="creatives-table">
             <caption className="mx-visually-hidden">Creatives with what the platform reports for each</caption>
             <thead><tr><th scope="col">Ad</th><th scope="col">Status</th>{COLS.map((c) => <th key={c.key} scope="col" data-align="end">{c.header}</th>)}</tr></thead>
             <tbody>
               {sorted.map((r) => (
                 <tr key={r.id} data-row={r.id}>
                   <th scope="row">
-                    <span className="mx-adm-name">
+                    <span className="mx-cr-ad">
                       <input type="checkbox" aria-label={`Show ${r.name} in the chart`} checked={picked.has(r.id)} onChange={(e) => setPicked((s) => { const n = new Set(s); if (e.target.checked) n.add(r.id); else n.delete(r.id); return n; })} />
                       <Art r={r} size="sm" />
-                      <span style={{ display: "grid" }}><strong title={r.name}>{r.name}</strong><span className="mx-note" style={{ textTransform: "capitalize" }}>{r.kind}</span></span>
-                      <ChannelMark channel={r.channel} size={18} />
+                      <span className="mx-cr-text"><strong title={r.name}>{r.name}</strong><span className="mx-note"><ChannelMark channel={r.channel} size={14} /> <span style={{ textTransform: "capitalize" }}>{r.kind}</span></span></span>
                     </span>
                   </th>
                   <td><span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><span className="mx-adm-dot" data-status={r.status} aria-hidden="true" />{r.status === "ACTIVE" ? "Active" : "Paused"}</span></td>
