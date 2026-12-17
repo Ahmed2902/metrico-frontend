@@ -11,7 +11,7 @@ import { MoneyScreenGate } from "@/shared/components/MoneyGate";
 import { guardMoney } from "@/shared/lib/money-access";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { Fragment, useState } from "react";
-import { Badge, BarList, Card, DsPageHeader, EmptyState, KpiTile, PerformanceChart, SourceLabel, StackedBar, Tabs, Value } from "@/shared/design-system";
+import { HideInEmbed, Badge, BarList, Card, DsPageHeader, EmptyState, KpiTile, PerformanceChart, SourceLabel, StackedBar, Tabs, Value } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import type { Granularity, MoneyData, MoneyRow, WaterfallStep } from "@/modules/demo-data/types";
@@ -185,7 +185,7 @@ function MoneyScreenBody() {
                   </Card>
                   <Card title="From gross sales to net profit" padded={false}><Waterfall steps={data.waterfall} /></Card>
                   <CostPerOrderLine />
-                  {data?.live && store ? <WhatIfLive key={`wi-${store.id}`} storeId={store.id} /> : costBoard ? <WhatIfPanel /> : null}
+                  <HideInEmbed>{data?.live && store ? <WhatIfLive key={`wi-${store.id}`} storeId={store.id} /> : costBoard ? <WhatIfPanel /> : null}</HideInEmbed>
                   {data.live && store ? <LiveMoneyChannels key={store.id} storeId={store.id} /> : null}
                   {data.live ? (
                     <Card title="What this statement could not work out">

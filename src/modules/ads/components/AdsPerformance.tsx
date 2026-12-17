@@ -27,7 +27,7 @@ export function AdsPerformance({ board }: { board: AdsBoard }) {
     <div className="mx-stack" data-testid="ads-board" data-platform={platform}>
       <FilterChips ariaLabel="Platform" value={platform} onChange={setPlatform} chips={PLATFORMS.map((p) => ({ id: p.id, label: p.label, count: null }))} />
 
-      <div className="mx-grid mx-grid-2" data-testid="ads-hero">
+      <div className={v.drivers ? "mx-grid mx-grid-2" : "mx-stack"} data-testid="ads-hero">
         <Card title="ROAS reported by the platform" money>
           <div className="mx-costs-head" data-testid="ads-roas">
             <strong className="mx-costs-value">{isUnknown(v.roas) ? "Unknown" : x2(v.roas.value as number)}</strong>
@@ -41,13 +41,13 @@ export function AdsPerformance({ board }: { board: AdsBoard }) {
             </p>
           ) : platform === "all" ? <p className="mx-note" style={{ margin: "var(--mx-space-2) 0 0" }} data-testid="ads-roas-delivered">ROAS on delivered orders needs a courier.</p> : null}
         </Card>
-        <Card title="What moved ROAS">
-          {v.drivers ? (
+        {v.drivers ? (
+          <Card title="What moved ROAS">
             <ul className="mx-plain" data-testid="ads-drivers">
               {v.drivers.map((d) => <li key={d.key}>{d.label}: {isUnknown(d.contribution) ? "Unknown" : `${d.contribution.value}`}</li>)}
             </ul>
-          ) : <div data-testid="ads-drivers-empty"><EmptyState title="Not available yet" description="How much CPM, click rate, click to purchase, items per order and item price each moved ROAS appears here once Metrico can split the change." /></div>}
-        </Card>
+          </Card>
+        ) : null}
       </div>
 
       <MetricGrid ariaLabel="Ad driver numbers" max={4}>
