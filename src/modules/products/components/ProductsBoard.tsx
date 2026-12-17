@@ -88,6 +88,9 @@ export function ProductsSummary({ board, onOpen }: { board: Board; onOpen: (id: 
 type RankBy = "profit" | "revenue" | "units";
 
 /** The explorer: rank by, search, filter chips with counts, a status dot, and a missing cost as an Add cost link, never 0. Main columns first; the rest behind "More columns". */
+/** A figure for a table cell: the number as given, or Unknown. No source label inside a cell. */
+const plain = (state: { kind: string; value?: number | string | null }, f: (n: number) => string): ReactNode => (state.kind === "unknown" ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : typeof state.value === "number" ? f(state.value) : <span className="mx-unknown" data-value-state="unknown">Unknown</span>);
+
 export function ProductExplorer({ rows, board, onOpen, addCost, rowNote }: { rows: ProductRow[]; board: Board; onOpen: (id: string) => void; addCost: ReactNode; rowNote?: (p: ProductRow) => ReactNode }) {
   const [chip, setChip] = useState<ProductChipId>("all");
   const [rank, setRank] = useState<RankBy>("profit");
@@ -104,14 +107,18 @@ export function ProductExplorer({ rows, board, onOpen, addCost, rowNote }: { row
   const columns: Column<ProductRow>[] = [
     { key: "t", header: "Product", render: (p) => <span className="mx-pcell"><ProductImage productId={p.id} title={p.title} size="sm" /><button type="button" className="mx-link-button" onClick={() => onOpen(p.id)}>{p.title}</button>{rowNote ? rowNote(p) : null}</span> },
     { key: "u", header: "Units", align: "end", render: (p) => n0(p.unitsSold) },
-    { key: "n", header: "Net revenue", align: "end", render: (p) => <Value state={p.netRevenue} format={egp} /> },
-    { key: "k", header: "Profit", align: "end", render: (p) => (p.contribution.kind === "unknown" ? <span><Value state={p.contribution} /> {addCost}</span> : <Value state={p.contribution} format={egp} />) },
-    { key: "m", header: "Margin", align: "end", render: (p) => { const c = numberOf(p.contribution), r = numberOf(p.netRevenue); return c === null || r === null || r <= 0 ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : <span>{pct1((c / r) * 100)}</span>; } },
+    { key: "n", header: "Net revenue", align: "end", render: (p) => plain(p.netRevenue, egp) },
+    { key: "c", header: "COGS", align: "end", render: (p) => (p.cogs.kind === "unknown" ? <span><span className="mx-unknown" data-value-state="unknown">Unknown</span> {addCost}</span> : plain(p.cogs, egp)) },
+    { key: "rv", header: "Returns", align: "end", render: (p) => (p.returnsValue && numberOf(p.returnsValue) ? plain(p.returnsValue, egp) : <span className="mx-unknown" data-value-state="unknown">—</span>) },
+    { key: "k", header: "Profit", align: "end", render: (p) => (p.contribution.kind === "unknown" ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : <span className={numberOf(p.contribution)! < 0 ? "mx-neg" : "mx-pos"}>{plain(p.contribution, egp)}</span>) },
+    { key: "m", header: "Margin", align: "end", render: (p) => { const c = numberOf(p.contribution), r = numberOf(p.netRevenue); return c === null || r === null || r <= 0 ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : <span className={c < 0 ? "mx-neg" : undefined}>{pct1((c / r) * 100)}</span>; } },
+    { key: "be", header: "B/E ROAS", align: "end", render: (p) => (p.breakEvenRoas ? plain(p.breakEvenRoas, (n) => `${n.toFixed(2)}×`) : <span className="mx-unknown" data-value-state="unknown">—</span>) },
+    { key: "vp", header: "vs previous", align: "end", render: (p) => { const now = numberOf(p.netRevenue), before = p.revenuePrevious ? numberOf(p.revenuePrevious) : null; if (now === null || before === null || before <= 0) return <span className="mx-unknown" data-value-state="unknown">—</span>; const d = ((now - before) / before) * 100; return <span className={d >= 0 ? "mx-pos" : "mx-neg"}>{d >= 0 ? "▲" : "▼"} {pct1(Math.abs(d))}</span>; } },
+    { key: "r", header: "Return rate", align: "end", render: (p) => plain(p.returnRate, (n) => pct1(n * 100)) },
+    { key: "sn", header: "Stock now", align: "end", render: (p) => (p.stock.kind === "unknown" ? <span className="mx-unknown" data-value-state="unknown">Not tracked</span> : plain(p.stock, (n) => `${n.toLocaleString("en-US")} units`)) },
     { key: "s", header: "Status", render: (p) => <span className="mx-status" data-status={tone(p.id)}><StatusDot tone={tone(p.id) as "success" | "warning" | "danger" | "neutral"} /> {statusText(p.id)}</span> },
     ...(more ? [
-      { key: "c", header: "COGS", align: "end" as const, render: (p: ProductRow) => (p.cogs.kind === "unknown" ? <span><Value state={p.cogs} /> {addCost}</span> : <Value state={p.cogs} format={egp} />) },
       { key: "a", header: "Mapped ad spend", align: "end" as const, render: (p: ProductRow) => <Value state={p.mappedAdSpend} format={egp} /> },
-      { key: "r", header: "Return rate", align: "end" as const, render: (p: ProductRow) => <Value state={p.returnRate} format={(n) => pct1(n * 100)} /> },
       { key: "d", header: "Days of cover", align: "end" as const, render: (p: ProductRow) => <Value state={p.daysOfCover} format={days} /> },
     ] : []),
   ];

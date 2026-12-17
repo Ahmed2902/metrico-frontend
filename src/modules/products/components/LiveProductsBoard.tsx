@@ -30,7 +30,6 @@ export function LiveProductsExplorer({ storeId, currency, onOpen }: { storeId: s
   const [filter, setFilter] = useState<ProductFilterKey>("ALL");
   const [sort, setSort] = useState<ProductSortKey>("REVENUE");
   const [query, setQuery] = useState("");
-  const [more, setMore] = useState(false);
   const [data, setData] = useState<ProductList | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [n, setN] = useState(0);
@@ -49,14 +48,16 @@ export function LiveProductsExplorer({ storeId, currency, onOpen }: { storeId: s
     { key: "t", header: "Product", render: (i) => <button type="button" className="mx-link-button" aria-label={`Open ${i.product.title}`} onClick={() => onOpen(i.product.id)}><ProductCell productId={i.product.id} title={i.product.title} /></button> },
     { key: "u", header: "Units", align: "end", render: (i) => n0(i.current.soldUnits) },
     { key: "n", header: "Net revenue", align: "end", render: (i) => (i.current.netProductRevenue === null ? unknown() : money(i.current.netProductRevenue)) },
+    { key: "c", header: "COGS", align: "end", render: (i) => (i.current.cogs === null ? unknown("Needs a cost for every unit sold") : money(i.current.cogs)) },
+    { key: "rf", header: "Returns", align: "end", render: (i) => (i.current.refunds === null ? unknown() : i.current.refunds === 0 ? <span className="mx-note">—</span> : money(i.current.refunds)) },
     { key: "k", header: "Profit", align: "end", render: (i) => (i.current.contributionBeforeAds === null ? <span>{unknown("Needs a cost for every unit sold")} <Link className="mx-card-link" href="/app/settings?tab=costs">Add cost</Link></span> : money(i.current.contributionBeforeAds)) },
     { key: "m", header: "Margin", align: "end", render: (i) => (i.current.marginPct === null ? unknown() : pct1(i.current.marginPct)) },
     { key: "s", header: "Status", render: (i) => { const s = statusOf(i.tags); return <span className="mx-status" data-status={s.tone}><StatusDot tone={s.tone} /> {s.text}</span>; } },
-    ...(more ? [
+    ...([
       { key: "r", header: "Return rate", align: "end" as const, render: (i: ProductListItem) => (i.returnRate.value === null ? unknown("Nothing sold") : <span data-testid={`return-rate-${i.product.id}`}>{pct1(i.returnRate.value)}</span>) },
-      { key: "b", header: "Break-even ROAS", align: "end" as const, render: (i: ProductListItem) => (i.breakEvenRoas.value === null ? unknown(BREAK_EVEN_WHY[i.breakEvenRoas.reason ?? ""] ?? undefined) : <span data-testid={`break-even-${i.product.id}`}>{i.breakEvenRoas.value.toFixed(2)}x</span>) },
-      { key: "st", header: "Stock", align: "end" as const, render: (i: ProductListItem) => (i.stock.state === "UNKNOWN" || i.stock.available === null ? unknown(i.stock.reason ?? undefined) : <span>{n0(i.stock.available)}{i.stock.daysOfCover !== null ? <span className="mx-note"> · {n0(i.stock.daysOfCover)} days</span> : null}</span>) },
-    ] : []),
+      { key: "b", header: "B/E ROAS", align: "end" as const, render: (i: ProductListItem) => (i.breakEvenRoas.value === null ? unknown(BREAK_EVEN_WHY[i.breakEvenRoas.reason ?? ""] ?? undefined) : <span data-testid={`break-even-${i.product.id}`}>{i.breakEvenRoas.value.toFixed(2)}x</span>) },
+      { key: "st", header: "Stock now", align: "end" as const, render: (i: ProductListItem) => (i.stock.state === "UNKNOWN" || i.stock.available === null ? unknown(i.stock.reason ?? undefined) : <span>{n0(i.stock.available)}{i.stock.daysOfCover !== null ? <span className="mx-note"> · {n0(i.stock.daysOfCover)} days</span> : null}</span>) },
+    ]),
   ];
   return (
     <div className="mx-stack" data-testid="products-explorer-live">
@@ -67,7 +68,6 @@ export function LiveProductsExplorer({ storeId, currency, onOpen }: { storeId: s
               <select aria-label="Rank by" value={sort} onChange={(e) => setSort(e.target.value as ProductSortKey)}>{SORTS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select>
             </label>
             <input type="search" aria-label="Search products" placeholder="Search products" value={query} onChange={(e) => setQuery(e.target.value)} />
-            <button type="button" className="mx-button mx-button-ghost" aria-pressed={more} onClick={() => setMore((v) => !v)}>{more ? "Fewer columns" : "More columns"}</button>
           </div>
           <FilterChips ariaLabel="Product filters" value={filter} onChange={(id) => setFilter(id as ProductFilterKey)} chips={CHIPS.map((c) => ({ id: c.id, label: c.label, count: data.ranking.chips[c.id] ?? null }))} />
           <Card title="Product explorer" padded={false}>
