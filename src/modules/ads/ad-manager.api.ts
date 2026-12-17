@@ -14,6 +14,7 @@ export type ManagerItem = {
   objective: string | null; campaign?: { id: string; name: string } | null; budget: { amount: number; mode?: string } | null; spendShareOfBudget: N; daysLive: N;
   spend: number; impressions: N; clicks: N; results: N; revenue: N; roas: N; costPerResult: N; costPerPurchase: N; costPerAddToCart: N; cpm: N; ctrLink: N; lpvRate: N; atcRate: N; cvr: N; reach: N; frequency: N;
   spendSeries: { date: string; spend: N }[];
+  media?: { format: string | null; imageUrl: string | null; thumbnailUrl: string | null; videoId: string | null } | null;
   creative?: { threeSecondViewRate: N; holdRate: N; outboundCtr: N; clickToPurchase: N; averageOrder: N } | null;
 };
 export type ManagerTotals = Partial<Record<"spend" | "impressions" | "clicks" | "results" | "revenue" | "roas" | "costPerResult" | "costPerPurchase" | "costPerAddToCart" | "cpm" | "ctrLink" | "lpvRate" | "atcRate" | "cvr" | "reach", N>>;
@@ -37,6 +38,8 @@ const pct = (v: N) => (v === null || v === undefined ? null : Number((v * 100).t
 
 /** A manager item as a table row. A day with no data row is left out of the trend, not drawn as 0. */
 export function rowFromManagerItem(i: ManagerItem, kind: AdRow["kind"]): AdRow {
+  const format = (i.media?.format ?? "").toUpperCase();
+  if (kind !== "campaign") kind = i.media?.videoId || format.includes("VIDEO") ? "video" : format.includes("CAROUSEL") ? "carousel" : "image";
   return {
     id: i.id, name: i.name, channel: CHANNEL[i.provider], status: i.statusGroup === "ACTIVE" ? "ACTIVE" : "PAUSED", productId: "", productTitle: i.campaign?.name ?? "", kind,
     daily: i.spendSeries.map((d) => d.spend).filter((v): v is number => v !== null),
@@ -45,6 +48,6 @@ export function rowFromManagerItem(i: ManagerItem, kind: AdRow["kind"]): AdRow {
     impressions: i.impressions, reach: i.reach, frequency: i.frequency, cpm: i.cpm, ctr: pct(i.ctrLink), costPerClick: null,
     lpvRate: pct(i.lpvRate), atcRate: pct(i.atcRate), cvrOfLpv: pct(i.cvr), clickToPurchase: pct(i.creative?.clickToPurchase ?? null), avgOrder: i.creative?.averageOrder ?? null,
     viewRate3s: pct(i.creative?.threeSecondViewRate ?? null), holdRate: pct(i.creative?.holdRate ?? null), outboundCtr: pct(i.creative?.outboundCtr ?? null),
-    daysLive: i.daysLive ?? 0, objective: i.objective ?? "",
+    daysLive: i.daysLive ?? 0, objective: i.objective ?? "", imageUrl: i.media?.thumbnailUrl ?? i.media?.imageUrl ?? null,
   };
 }

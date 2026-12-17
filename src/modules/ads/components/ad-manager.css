@@ -25,3 +25,6 @@
 .mx-adm-pager button:disabled { opacity: .4; cursor: default; }
 .mx-heat, .mx-adm-table td.mx-heat, .mx-table td.mx-heat { background: color-mix(in srgb, var(--mx-success) 14%, var(--mx-surface)); }
 .mx-dots-trend { inline-size: 84px; }
+.mx-adm-art { display: inline-grid; place-items: center; inline-size: 40px; block-size: 40px; border-radius: 8px; overflow: hidden; background: var(--mx-surface-muted); color: var(--mx-text-muted); flex: none; }
+.mx-adm-art[data-size="lg"] { inline-size: 72px; block-size: 72px; }
+.mx-adm-art img { inline-size: 100%; block-size: 100%; object-fit: cover; }

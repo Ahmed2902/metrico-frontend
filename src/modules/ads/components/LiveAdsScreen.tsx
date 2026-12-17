@@ -8,9 +8,9 @@ import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { LiveAdsRegions } from "./LiveAdsData";
 import { CampaignExplorer, OpenableAdsList } from "./CampaignExplorer";
 import { AdPerformanceChart } from "./AdPerformanceChart";
+import { LiveCreativesBoard } from "./LiveCreativesBoard";
 import { LiveAdManager } from "./LiveAdManager";
 import { LiveAdsOverview } from "./LiveAdsOverview";
-import { LiveTopCreatives } from "./LiveTopCreatives";
 import { LiveAdsTrend } from "./LiveAdsTrend";
 import { LiveCreativeAnalysis } from "./LiveCreativeAnalysis";
 import { ProOnly } from "@/modules/billing/components/ProOnly";
@@ -41,7 +41,7 @@ export function LiveAdsScreen({ storeId, currency }: { storeId: string; currency
           { id: "overview", label: "Overview", content: <div className="mx-stack"><LiveAdManager key={storeId} storeId={storeId} currency={currency} /><LiveAdsOverview storeId={storeId} timeZone={timeZone} /><LiveAdsTrend storeId={storeId} timeZone={timeZone} currency={currency} /></div> },
           { id: "campaigns", label: "Campaigns", content: <div className="mx-stack"><section aria-label="All campaigns by day" data-testid="all-campaigns-chart"><Card title="All campaigns by day"><AdPerformanceChart storeId={storeId} scope={{ provider: "ALL" }} title="All campaigns by day" testid="chart-all" /></Card></section><CampaignExplorer storeId={storeId} currency={currency} /></div> },
           { id: "groups", label: "Ad groups", content: <OpenableAdsList storeId={storeId} kind="groups" currency={currency} /> },
-          { id: "creatives", label: "Ads and creatives", content: <ProOnly what="Ads and creatives"><div className="mx-stack"><LiveTopCreatives storeId={storeId} currency={currency} timeZone={timeZone} /><LiveCreativeReads storeId={storeId} currency={currency} /><LiveCreativeAnalysis storeId={storeId} currency={currency} /><OpenableAdsList storeId={storeId} kind="ads" currency={currency} /></div></ProOnly> },
+          { id: "creatives", label: "Creatives", content: <ProOnly what="Ads and creatives"><div className="mx-stack"><LiveCreativesBoard key={storeId} storeId={storeId} currency={currency} /><LiveCreativeReads storeId={storeId} currency={currency} /><LiveCreativeAnalysis storeId={storeId} currency={currency} /><OpenableAdsList storeId={storeId} kind="ads" currency={currency} /></div></ProOnly> },
           { id: "regions", label: "Regions", content: <LiveAdsRegions storeId={storeId} /> },
         ]}
       />
