@@ -184,3 +184,17 @@ test("screenshots at 375 and 1440, both courier modes", async ({ page }, testInf
     await page.getByTestId("home-screen").screenshot({ path: `artifacts/visual/home-${testInfo.project.name}-${scenario}.png` });
   }
 });
+
+test("a day that has not happened yet is a gap in the sales line, not a drop to 0", async ({ page }) => {
+  await setupApproved(page, {});
+  await page.goto("/app/overview?days=30");
+  await page.getByLabel("Data shown").selectOption("bosta");
+  const card = page.locator(".mx-card", { has: page.getByRole("heading", { name: "Sales vs ad spend" }) });
+  await expect(card).toBeVisible();
+  const points = await card.locator("polyline").first().getAttribute("points");
+  // Thirty days are shown; today has no delivered sales yet, so the line stops one day short.
+  expect(points!.trim().split(/\s+/).length).toBe(29);
+  await card.getByRole("button", { name: "Ad spend" }).click();
+  const spend = await card.locator("polyline").first().getAttribute("points");
+  expect(spend!.trim().split(/\s+/).length).toBe(30);
+});
