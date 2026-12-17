@@ -2,126 +2,152 @@
 
 import { useMemo, useState } from "react";
 import { guardMoney } from "@/shared/lib/money-access";
-import { Card, ChannelMark, EmptyState, Sparkline, type Column } from "@/shared/design-system";
+import { Button, Card, ChannelMark, EmptyState, Sparkline } from "@/shared/design-system";
 import { COLUMN_SETS, type AdRow, type AdStatus, type ColumnSetId } from "../ad-manager.model";
 import "./ad-manager.css";
 
 const PLATFORM = { meta: "Meta", tiktok: "TikTok", google: "Google Ads" } as const;
-const PAGE = 10;
-const money = guardMoney((n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`);
-const money2 = guardMoney((n: number) => `EGP ${n.toFixed(2)}`);
+export type PlatformKey = keyof typeof PLATFORM;
+export const PAGE = 10;
 const n0 = (n: number) => Math.round(n).toLocaleString("en-US");
 const pct = (n: number) => `${Number(n.toFixed(1))}%`;
 const dash = <span className="mx-unknown" data-value-state="unknown" aria-label="Not reported">—</span>;
-const cell = (v: number | string | null | undefined, f: (n: number) => string) => (v === null || v === undefined ? dash : typeof v === "string" ? v : f(v));
 const roasTone = (n: number) => (n >= 3 ? "good" : n >= 2 ? "mid" : "bad");
 
-type Def = { key: string; header: string; render: (r: AdRow) => React.ReactNode; total?: (rows: AdRow[]) => React.ReactNode };
-const sum = (rows: AdRow[], pick: (r: AdRow) => number | null) => rows.reduce((t, r) => t + (pick(r) ?? 0), 0);
+export type ManagerState = { level: "campaigns" | "ads"; set: ColumnSetId; query: string; platform: "all" | PlatformKey; status: "all" | AdStatus; spending: "all" | "spending" | "none"; profit: boolean; page: number };
+export type ManagerCounts = { level: { campaigns: number | null; ads: number | null }; platform: Record<string, number>; status: Record<string, number>; spend: Record<string, number> };
 
-/* The ad manager (preview data): campaigns or ads for every connected platform in one table. Read only: nothing here pauses, moves budget or edits an ad on the platform, it
-   only shows what each platform reports. Column sets pick what to look at; the totals row adds up the rows on screen. */
-export function AdManager({ campaigns, ads, onOpen }: { campaigns: AdRow[]; ads: AdRow[]; onOpen?: (row: AdRow) => void }) {
-  const [level, setLevel] = useState<"campaigns" | "ads">("campaigns");
-  const [set, setSet] = useState<ColumnSetId>("economics");
-  const [query, setQuery] = useState("");
-  const [platform, setPlatform] = useState<"all" | keyof typeof PLATFORM>("all");
-  const [status, setStatus] = useState<"all" | AdStatus>("all");
-  const [spending, setSpending] = useState<"all" | "spending" | "none">("all");
-  const [profit, setProfit] = useState(false);
-  const [page, setPage] = useState(0);
-  const base = level === "campaigns" ? campaigns : ads;
-  const counts = { platform: (p: string) => base.filter((r) => p === "all" || r.channel === p).length, status: (s: string) => base.filter((r) => s === "all" || r.status === s).length, spend: (k: string) => base.filter((r) => k === "all" || (k === "spending" ? r.spend > 0 : r.spend === 0)).length };
-  const rows = useMemo(() => base.filter((r) => (platform === "all" || r.channel === platform) && (status === "all" || r.status === status) && (spending === "all" || (spending === "spending" ? r.spend > 0 : r.spend === 0)) && r.name.toLowerCase().includes(query.trim().toLowerCase())), [base, platform, status, spending, query]);
-  const pages = Math.max(1, Math.ceil(rows.length / PAGE));
+/* The ad manager table: campaigns or ads for every connected platform. Read only: nothing here pauses, moves budget or edits an ad on the platform, it only shows what each
+   platform reports. A column the platform does not report is a dash, never 0. The rows, counts and totals come from the wrapper (the demo store here, the server for real data). */
+export function AdManagerView({ currency, state, onChange, rows, total, counts, totals, loading, error, onRetry, onOpen, note, showProfit = true }: {
+  currency: string; state: ManagerState; onChange: (patch: Partial<ManagerState>) => void; rows: AdRow[]; total: number; counts: ManagerCounts;
+  /** Totals row cells by column key; a missing key is left blank. */
+  totals: Record<string, React.ReactNode>; loading?: boolean; error?: string | null; onRetry?: () => void; onOpen?: (row: AdRow) => void; note?: React.ReactNode; /** False when the server sends no profit-after-ads figure. */ showProfit?: boolean;
+}) {
+  const money = useMemo(() => guardMoney((n: number) => `${currency} ${Math.round(n).toLocaleString("en-US")}`), [currency]);
+  const money2 = useMemo(() => guardMoney((n: number) => `${currency} ${n.toFixed(2)}`), [currency]);
+  const cell = (v: number | string | null | undefined, f: (n: number) => string) => (v === null || v === undefined ? dash : typeof v === "string" ? v : f(v));
+  const { level, set, query, platform, status, spending, profit, page } = state;
+  const pages = Math.max(1, Math.ceil(total / PAGE));
   const current = Math.min(page, pages - 1);
-  const shown = rows.slice(current * PAGE, current * PAGE + PAGE);
-
-  const defs: Record<string, Def> = {
-    budget: { key: "budget", header: "Budget", render: (r) => cell(r.budget, money), total: (rs) => money(sum(rs, (r) => r.budget)) },
-    spend: { key: "spend", header: "Spend", render: (r) => money(r.spend), total: (rs) => money(sum(rs, (r) => r.spend)) },
-    roas: { key: "roas", header: "ROAS", render: (r) => (r.roas === null ? dash : <span className="mx-adm-roas" data-tone={roasTone(r.roas)}>{r.roas.toFixed(2)}×</span>), total: (rs) => { const s = sum(rs, (r) => r.spend), v = sum(rs, (r) => r.revenue); return s > 0 ? `${(v / s).toFixed(2)}×` : dash; } },
-    costPerAddToCart: { key: "costPerAddToCart", header: "Cost per add to cart", render: (r) => cell(r.costPerAddToCart, money2) },
-    costPerPurchase: { key: "costPerPurchase", header: "Cost per purchase", render: (r) => cell(r.costPerPurchase, money2), total: (rs) => { const p = sum(rs, (r) => r.results); return p > 0 ? money2(sum(rs, (r) => r.spend) / p) : dash; } },
-    revenue: { key: "revenue", header: profit ? "Sales after ad spend" : "Revenue", render: (r) => (profit ? cell(r.salesAfterSpend, money) : cell(r.revenue, money)), total: (rs) => money(profit ? sum(rs, (r) => r.salesAfterSpend) : sum(rs, (r) => r.revenue)) },
-    budgetUsedPct: { key: "budgetUsedPct", header: "Budget used", render: (r) => cell(r.budgetUsedPct, pct) },
-    results: { key: "results", header: "Results", render: (r) => cell(r.results, n0), total: (rs) => n0(sum(rs, (r) => r.results)) },
-    costPerResult: { key: "costPerResult", header: "Cost per result", render: (r) => cell(r.costPerResult, money2) },
-    ctr: { key: "ctr", header: "CTR (link)", render: (r) => cell(r.ctr, pct) },
-    lpvRate: { key: "lpvRate", header: "LPV rate", render: (r) => cell(r.lpvRate, pct) },
-    atcRate: { key: "atcRate", header: "ATC rate", render: (r) => cell(r.atcRate, pct) },
-    cvrOfLpv: { key: "cvrOfLpv", header: "CVR (of LPV)", render: (r) => cell(r.cvrOfLpv, pct) },
-    frequency: { key: "frequency", header: "Frequency", render: (r) => cell(r.frequency, (n) => n.toFixed(2)) },
-    salesAfterSpend: { key: "salesAfterSpend", header: "Sales after ad spend", render: (r) => cell(r.salesAfterSpend, money), total: (rs) => money(sum(rs, (r) => r.salesAfterSpend)) },
-    impressions: { key: "impressions", header: "Impressions", render: (r) => cell(r.impressions, n0), total: (rs) => n0(sum(rs, (r) => r.impressions)) },
-    reach: { key: "reach", header: "Reach", render: (r) => cell(r.reach, n0) },
-    cpm: { key: "cpm", header: "CPM", render: (r) => cell(r.cpm, money2) },
-    daysLive: { key: "daysLive", header: "Days live", render: (r) => n0(r.daysLive) },
-    objective: { key: "objective", header: "Objective", render: (r) => r.objective },
+  const label = level === "campaigns" ? "campaigns" : "ads";
+  const defs: Record<string, { header: string; render: (r: AdRow) => React.ReactNode }> = {
+    budget: { header: "Budget", render: (r) => cell(r.budget, money) },
+    spend: { header: "Spend", render: (r) => money(r.spend) },
+    roas: { header: "ROAS", render: (r) => (r.roas === null ? dash : <span className="mx-adm-roas" data-tone={roasTone(r.roas)}>{r.roas.toFixed(2)}×</span>) },
+    costPerAddToCart: { header: "Cost per add to cart", render: (r) => cell(r.costPerAddToCart, money2) },
+    costPerPurchase: { header: "Cost per purchase", render: (r) => cell(r.costPerPurchase, money2) },
+    revenue: { header: profit ? "Sales after ad spend" : "Revenue", render: (r) => (profit ? cell(r.salesAfterSpend, money) : cell(r.revenue, money)) },
+    budgetUsedPct: { header: "Budget used", render: (r) => cell(r.budgetUsedPct, pct) },
+    results: { header: "Results", render: (r) => cell(r.results, n0) },
+    costPerResult: { header: "Cost per result", render: (r) => cell(r.costPerResult, money2) },
+    ctr: { header: "CTR (link)", render: (r) => cell(r.ctr, pct) },
+    lpvRate: { header: "LPV rate", render: (r) => cell(r.lpvRate, pct) },
+    atcRate: { header: "ATC rate", render: (r) => cell(r.atcRate, pct) },
+    cvrOfLpv: { header: "CVR (of LPV)", render: (r) => cell(r.cvrOfLpv, pct) },
+    frequency: { header: "Frequency", render: (r) => cell(r.frequency, (n) => n.toFixed(2)) },
+    salesAfterSpend: { header: "Sales after ad spend", render: (r) => cell(r.salesAfterSpend, money) },
+    impressions: { header: "Impressions", render: (r) => cell(r.impressions, n0) },
+    reach: { header: "Reach", render: (r) => cell(r.reach, n0) },
+    cpm: { header: "CPM", render: (r) => cell(r.cpm, money2) },
+    daysLive: { header: "Days live", render: (r) => n0(r.daysLive) },
+    objective: { header: "Objective", render: (r) => r.objective || dash },
   };
-  const keys = (COLUMN_SETS.find((s) => s.id === set) ?? COLUMN_SETS[0]).keys.filter((k) => !(profit && k === "salesAfterSpend" && (COLUMN_SETS.find((s) => s.id === set)!.keys as readonly string[]).includes("revenue")));
-  const columns: Column<AdRow>[] = [
-    { key: "name", header: level === "campaigns" ? "Campaign" : "Ad", render: (r) => (
+  const setKeys = (COLUMN_SETS.find((x) => x.id === set) ?? COLUMN_SETS[0]).keys as readonly string[];
+  const keys = setKeys.filter((k) => !(profit && k === "salesAfterSpend" && setKeys.includes("revenue")));
+  const columns: { key: string; header: string; align: "start" | "end"; render: (r: AdRow) => React.ReactNode }[] = [
+    { key: "name", header: level === "campaigns" ? "Campaign" : "Ad", align: "start", render: (r) => (
       <span className="mx-adm-name"><span className="mx-adm-dot" data-status={r.status} title={r.status === "ACTIVE" ? "Active" : "Paused"} aria-label={r.status === "ACTIVE" ? "Active" : "Paused"} /><ChannelMark channel={r.channel} size={20} />
         {onOpen ? <button type="button" className="mx-link-button" onClick={() => onOpen(r)} title={r.name}><strong>{r.name}</strong></button> : <strong title={r.name}>{r.name}</strong>}</span>
     ) },
-    { key: "trend", header: "Daily spend", render: (r) => (r.daily.length > 1 ? <span className="mx-dots-trend"><Sparkline values={r.daily} height={24} /></span> : dash) },
+    { key: "trend", header: "Daily spend", align: "start", render: (r) => (r.daily.length > 1 ? <span className="mx-dots-trend"><Sparkline values={r.daily} height={24} /></span> : dash) },
     ...keys.map((k) => ({ key: k, header: defs[k]!.header, align: (k === "objective" ? "start" : "end") as "start" | "end", render: defs[k]!.render })),
   ];
-  const label = level === "campaigns" ? "campaigns" : "ads";
-  const Chip = ({ active, onClick, children, n }: { active: boolean; onClick: () => void; children: React.ReactNode; n: number }) => <button type="button" aria-pressed={active} onClick={() => { onClick(); setPage(0); }}>{children}<small>{n}</small></button>;
+  const Chip = ({ active, onClick, children, n }: { active: boolean; onClick: () => void; children: React.ReactNode; n: number | undefined }) => <button type="button" aria-pressed={active} onClick={onClick}>{children}{n === undefined ? null : <small>{n}</small>}</button>;
   return (
     <Card>
       <div data-testid="ad-manager">
         <div className="mx-adm-head">
           <div><h3>Ad manager</h3><p className="mx-note" style={{ margin: 0 }}>What each platform reports for your campaigns and ads. Read only: nothing here changes an ad on the platform.</p></div>
           <div className="mx-adm-switches">
-            <label><input type="checkbox" checked={profit} onChange={(e) => setProfit(e.target.checked)} /> Profit after ads</label>
+            {showProfit ? <label><input type="checkbox" checked={profit} onChange={(e) => onChange({ profit: e.target.checked })} /> Profit after ads</label> : null}
           </div>
         </div>
         <div className="mx-adm-bar">
           <div className="mx-adm-sets" role="group" aria-label="Level">
-            <button type="button" aria-pressed={level === "campaigns"} onClick={() => { setLevel("campaigns"); setPage(0); }}>Campaigns <small>{campaigns.length}</small></button>
-            <button type="button" aria-pressed={level === "ads"} onClick={() => { setLevel("ads"); setPage(0); }}>Ads <small>{ads.length}</small></button>
+            <button type="button" aria-pressed={level === "campaigns"} onClick={() => onChange({ level: "campaigns", page: 0 })}>Campaigns{counts.level.campaigns === null ? null : <small>{counts.level.campaigns}</small>}</button>
+            <button type="button" aria-pressed={level === "ads"} onClick={() => onChange({ level: "ads", page: 0 })}>Ads{counts.level.ads === null ? null : <small>{counts.level.ads}</small>}</button>
           </div>
           <div className="mx-adm-sets" role="group" aria-label="Columns shown" style={{ marginInlineStart: "auto" }}>
-            {COLUMN_SETS.map((s) => <button key={s.id} type="button" aria-pressed={set === s.id} onClick={() => setSet(s.id)}>{s.label}</button>)}
+            {COLUMN_SETS.map((x) => <button key={x.id} type="button" aria-pressed={set === x.id} onClick={() => onChange({ set: x.id })}>{x.label}</button>)}
           </div>
         </div>
         <div className="mx-adm-bar">
-          <input type="search" aria-label={`Search ${label}`} placeholder={`Search ${label}…`} value={query} onChange={(e) => { setQuery(e.target.value); setPage(0); }} />
+          <input type="search" aria-label={`Search ${label}`} placeholder={`Search ${label}…`} value={query} onChange={(e) => onChange({ query: e.target.value, page: 0 })} />
           <span className="mx-adm-chips" role="group" aria-label="Platform">Platform
-            <Chip active={platform === "all"} onClick={() => setPlatform("all")} n={counts.platform("all")}>All</Chip>
-            {(Object.keys(PLATFORM) as (keyof typeof PLATFORM)[]).map((p) => <Chip key={p} active={platform === p} onClick={() => setPlatform(p)} n={counts.platform(p)}>{PLATFORM[p]}</Chip>)}
+            <Chip active={platform === "all"} onClick={() => onChange({ platform: "all", page: 0 })} n={counts.platform.all}>All</Chip>
+            {(Object.keys(PLATFORM) as PlatformKey[]).map((p) => <Chip key={p} active={platform === p} onClick={() => onChange({ platform: p, page: 0 })} n={counts.platform[p]}>{PLATFORM[p]}</Chip>)}
           </span>
           <span className="mx-adm-chips" role="group" aria-label="Status">Status
-            <Chip active={status === "all"} onClick={() => setStatus("all")} n={counts.status("all")}>All</Chip>
-            <Chip active={status === "ACTIVE"} onClick={() => setStatus("ACTIVE")} n={counts.status("ACTIVE")}>Active</Chip>
-            <Chip active={status === "PAUSED"} onClick={() => setStatus("PAUSED")} n={counts.status("PAUSED")}>Paused</Chip>
+            <Chip active={status === "all"} onClick={() => onChange({ status: "all", page: 0 })} n={counts.status.all}>All</Chip>
+            <Chip active={status === "ACTIVE"} onClick={() => onChange({ status: "ACTIVE", page: 0 })} n={counts.status.ACTIVE}>Active</Chip>
+            <Chip active={status === "PAUSED"} onClick={() => onChange({ status: "PAUSED", page: 0 })} n={counts.status.PAUSED}>Paused</Chip>
           </span>
           <span className="mx-adm-chips" role="group" aria-label="Activity">Activity
-            <Chip active={spending === "all"} onClick={() => setSpending("all")} n={counts.spend("all")}>All</Chip>
-            <Chip active={spending === "spending"} onClick={() => setSpending("spending")} n={counts.spend("spending")}>Spending now</Chip>
-            <Chip active={spending === "none"} onClick={() => setSpending("none")} n={counts.spend("none")}>No spend</Chip>
+            <Chip active={spending === "all"} onClick={() => onChange({ spending: "all", page: 0 })} n={counts.spend.all}>All</Chip>
+            <Chip active={spending === "spending"} onClick={() => onChange({ spending: "spending", page: 0 })} n={counts.spend.spending}>Spending now</Chip>
+            <Chip active={spending === "none"} onClick={() => onChange({ spending: "none", page: 0 })} n={counts.spend.none}>No spend</Chip>
           </span>
         </div>
-        {rows.length === 0 ? <EmptyState title={`No ${label} match`} description="Try another platform, status or search." /> : (
+        {note}
+        {error ? <EmptyState title={`Could not load the ${label}`} description={error} action={onRetry ? <Button onClick={onRetry}>Try again</Button> : undefined} />
+          : loading && rows.length === 0 ? <p className="mx-note" role="status">Loading…</p>
+          : rows.length === 0 ? <EmptyState title={`No ${label} match`} description="Try another platform, status or search." /> : (
           <>
-            <div className="mx-table-wrap">
+            <div className="mx-table-wrap" aria-busy={loading || undefined}>
               <table className="mx-table mx-adm-table" data-testid="ad-manager-table">
                 <caption className="mx-visually-hidden">{level === "campaigns" ? "Campaigns" : "Ads"} with the columns of the chosen set</caption>
-                <thead><tr>{columns.map((c) => <th key={c.key} scope="col" data-align={c.align ?? "start"}>{c.header}</th>)}</tr></thead>
-                <tbody>{shown.map((r) => <tr key={r.id} data-row={r.id}>{columns.map((c) => <td key={c.key} data-align={c.align ?? "start"}>{c.render(r)}</td>)}</tr>)}</tbody>
-                <tfoot><tr>{columns.map((c, i) => <td key={c.key} data-align={c.align ?? "start"}>{i === 0 ? `Result from ${rows.length} ${label}` : (defs[c.key]?.total ? defs[c.key]!.total!(rows) : "")}</td>)}</tr></tfoot>
+                <thead><tr>{columns.map((c) => <th key={c.key} scope="col" data-align={c.align}>{c.header}</th>)}</tr></thead>
+                <tbody>{rows.map((r) => <tr key={r.id} data-row={r.id}>{columns.map((c) => <td key={c.key} data-align={c.align}>{c.render(r)}</td>)}</tr>)}</tbody>
+                <tfoot><tr>{columns.map((c, i) => <td key={c.key} data-align={c.align}>{i === 0 ? `Result from ${total} ${label}` : (totals[c.key] ?? "")}</td>)}</tr></tfoot>
               </table>
             </div>
             <div className="mx-adm-pager">
-              <span data-testid="ad-manager-range">{current * PAGE + 1}–{Math.min(rows.length, current * PAGE + PAGE)} of {rows.length}</span>
-              <span><button type="button" aria-label="Previous page" disabled={current === 0} onClick={() => setPage(current - 1)}>‹</button> <button type="button" aria-label="Next page" disabled={current >= pages - 1} onClick={() => setPage(current + 1)}>›</button></span>
+              <span data-testid="ad-manager-range">{current * PAGE + 1}–{Math.min(total, current * PAGE + rows.length)} of {total}</span>
+              <span><button type="button" aria-label="Previous page" disabled={current === 0} onClick={() => onChange({ page: current - 1 })}>‹</button> <button type="button" aria-label="Next page" disabled={current >= pages - 1} onClick={() => onChange({ page: current + 1 })}>›</button></span>
             </div>
           </>
         )}
       </div>
     </Card>
   );
+}
+
+const sum = (rows: AdRow[], pick: (r: AdRow) => number | null) => rows.reduce((t, r) => t + (pick(r) ?? 0), 0);
+
+/** The demo store's ad manager: filters, pages and totals are worked out here from the sample rows. */
+export function AdManager({ campaigns, ads, onOpen }: { campaigns: AdRow[]; ads: AdRow[]; onOpen?: (row: AdRow) => void }) {
+  const [state, setState] = useState<ManagerState>({ level: "campaigns", set: "economics", query: "", platform: "all", status: "all", spending: "all", profit: false, page: 0 });
+  const patch = (p: Partial<ManagerState>) => setState((s) => ({ ...s, ...p }));
+  const base = state.level === "campaigns" ? campaigns : ads;
+  const count = (f: (r: AdRow) => boolean) => base.filter(f).length;
+  const counts: ManagerCounts = {
+    level: { campaigns: campaigns.length, ads: ads.length },
+    platform: { all: base.length, meta: count((r) => r.channel === "meta"), tiktok: count((r) => r.channel === "tiktok"), google: count((r) => r.channel === "google") },
+    status: { all: base.length, ACTIVE: count((r) => r.status === "ACTIVE"), PAUSED: count((r) => r.status === "PAUSED") },
+    spend: { all: base.length, spending: count((r) => r.spend > 0), none: count((r) => r.spend === 0) },
+  };
+  const filtered = useMemo(() => base.filter((r) => (state.platform === "all" || r.channel === state.platform) && (state.status === "all" || r.status === state.status) && (state.spending === "all" || (state.spending === "spending" ? r.spend > 0 : r.spend === 0)) && r.name.toLowerCase().includes(state.query.trim().toLowerCase())), [base, state.platform, state.status, state.spending, state.query]);
+  const pages = Math.max(1, Math.ceil(filtered.length / PAGE));
+  const current = Math.min(state.page, pages - 1);
+  const shown = filtered.slice(current * PAGE, current * PAGE + PAGE);
+  const money = guardMoney((n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`);
+  const money2 = guardMoney((n: number) => `EGP ${n.toFixed(2)}`);
+  const spend = sum(filtered, (r) => r.spend), revenue = sum(filtered, (r) => r.revenue), results = sum(filtered, (r) => r.results);
+  const totals: Record<string, React.ReactNode> = {
+    budget: money(sum(filtered, (r) => r.budget)), spend: money(spend), roas: spend > 0 ? `${(revenue / spend).toFixed(2)}×` : dash,
+    costPerPurchase: results > 0 ? money2(spend / results) : dash, revenue: money(state.profit ? sum(filtered, (r) => r.salesAfterSpend) : revenue),
+    results: n0(results), salesAfterSpend: money(sum(filtered, (r) => r.salesAfterSpend)), impressions: n0(sum(filtered, (r) => r.impressions)),
+  };
+  return <AdManagerView currency="EGP" state={{ ...state, page: current }} onChange={patch} rows={shown} total={filtered.length} counts={counts} totals={totals} onOpen={onOpen} />;
 }

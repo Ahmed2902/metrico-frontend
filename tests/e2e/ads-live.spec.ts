@@ -135,7 +135,7 @@ test("regions with a courier show counts only for a low sample and rates only wi
 
 test("a failed load shows the server's message with a retry, never demo numbers", async ({ page }) => {
   let fail = true;
-  await openAds(page, { [`GET ${scope}/ads/overview`]: () => (fail ? { status: 500, json: { message: "Could not read ads", code: "INTERNAL" } } : { json: overview() }) });
+  await openAds(page, { [`GET ${scope}/analytics/advertising/unified/manager`]: { json: { level: "campaign", total: 0, page: 1, limit: 10, counts: {}, totals: null, notes: [], items: [] } }, [`GET ${scope}/ads/overview`]: () => (fail ? { status: 500, json: { message: "Could not read ads", code: "INTERNAL" } } : { json: overview() }) });
   await expect(page.getByText("Could not load the Ads overview")).toBeVisible();
   fail = false;
   await page.getByRole("button", { name: "Try again" }).first().click();

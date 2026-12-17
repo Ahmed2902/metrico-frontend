@@ -1,0 +1,62 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { guardMoney } from "@/shared/lib/money-access";
+import { useSharedFilters } from "@/shared/filters/useSharedFilters";
+import { getAdManager, rowFromManagerItem, type ManagerResponse } from "../ad-manager.api";
+import { AdManagerView, PAGE, type ManagerCounts, type ManagerState } from "./AdManager";
+import type { AdRow } from "../ad-manager.model";
+
+const PROVIDER = { meta: "META", tiktok: "TIKTOK", google: "GOOGLE_ADS" } as const;
+const n0 = (n: number) => Math.round(n).toLocaleString("en-US");
+const dash = <span className="mx-unknown" data-value-state="unknown" aria-label="Not reported">—</span>;
+
+/* The ad manager on the store's real ad accounts. The server filters, sorts, pages and adds up the whole filtered list; nothing is worked out here. */
+export function LiveAdManager({ storeId, currency, onOpen }: { storeId: string; currency: string; onOpen?: (row: AdRow) => void }) {
+  const { filters } = useSharedFilters();
+  const [state, setState] = useState<ManagerState>({ level: "campaigns", set: "economics", query: "", platform: "all", status: "all", spending: "all", profit: false, page: 0 });
+  const [debounced, setDebounced] = useState("");
+  const [data, setData] = useState<ManagerResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [n, setN] = useState(0);
+  useEffect(() => { const t = setTimeout(() => setDebounced(state.query), 300); return () => clearTimeout(t); }, [state.query]);
+  useEffect(() => {
+    let off = false;
+    setLoading(true);
+    getAdManager(storeId, {
+      from: filters.from, to: filters.to, level: state.level === "campaigns" ? "campaign" : "ad", page: state.page + 1, limit: PAGE, search: debounced,
+      provider: state.platform === "all" ? undefined : PROVIDER[state.platform], status: state.status === "all" ? undefined : state.status, activity: state.spending === "all" ? undefined : state.spending === "spending" ? "SPENDING" : "NO_SPEND",
+    })
+      .then((d) => { if (!off) { setData(d); setError(null); setLoading(false); } })
+      .catch((e: unknown) => { if (!off) { setError(e instanceof Error ? e.message : "Could not load."); setLoading(false); } });
+    return () => { off = true; };
+  }, [storeId, filters.from, filters.to, state.level, state.page, state.platform, state.status, state.spending, debounced, n]);
+  const cur = data?.items[0]?.currency ?? currency;
+  const money = guardMoney((v: number) => `${cur} ${Math.round(v).toLocaleString("en-US")}`);
+  const money2 = guardMoney((v: number) => `${cur} ${v.toFixed(2)}`);
+  const rows = (data?.items ?? []).map((i) => rowFromManagerItem(i, state.level === "campaigns" ? "campaign" : "image"));
+  const by = data?.counts;
+  const all = data?.total;
+  const counts: ManagerCounts = {
+    level: { campaigns: null, ads: null },
+    platform: { all: all ?? 0, meta: by?.byProvider?.META ?? 0, tiktok: by?.byProvider?.TIKTOK ?? 0, google: by?.byProvider?.GOOGLE_ADS ?? 0 },
+    status: { all: all ?? 0, ACTIVE: by?.byStatus?.ACTIVE ?? 0, PAUSED: by?.byStatus?.PAUSED ?? 0 },
+    spend: { all: all ?? 0, spending: by?.byActivity?.SPENDING ?? 0, none: by?.byActivity?.NO_SPEND ?? 0 },
+  };
+  const t = data?.totals;
+  const m = (v: number | null | undefined, f: (x: number) => string) => (v === null || v === undefined ? dash : f(v));
+  const totals: Record<string, React.ReactNode> = t ? {
+    spend: m(t.spend, money), roas: m(t.roas, (v) => `${v.toFixed(2)}×`), costPerPurchase: m(t.costPerPurchase, money2), costPerAddToCart: m(t.costPerAddToCart, money2), revenue: m(t.revenue, money),
+    results: m(t.results, n0), costPerResult: m(t.costPerResult, money2), impressions: m(t.impressions, n0), reach: m(t.reach, n0), cpm: m(t.cpm, money2),
+    ctr: m(t.ctrLink, (v) => `${Number((v * 100).toFixed(1))}%`), lpvRate: m(t.lpvRate, (v) => `${Number((v * 100).toFixed(1))}%`), atcRate: m(t.atcRate, (v) => `${Number((v * 100).toFixed(1))}%`), cvrOfLpv: m(t.cvr, (v) => `${Number((v * 100).toFixed(1))}%`),
+  } : {};
+  const notes = [data?.totalsNote, ...(data?.notes ?? [])].filter((x): x is string => Boolean(x));
+  return (
+    <AdManagerView
+      currency={cur} state={state} onChange={(p) => setState((s) => ({ ...s, ...p }))} rows={rows} total={data?.total ?? 0} counts={counts} totals={totals}
+      showProfit={false} loading={loading} error={error} onRetry={() => setN((v) => v + 1)} onOpen={onOpen}
+      note={notes.length ? <ul className="mx-plain" data-testid="ad-manager-notes">{notes.map((x) => <li key={x} className="mx-note">{x}</li>)}</ul> : null}
+    />
+  );
+}
