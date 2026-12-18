@@ -277,7 +277,7 @@
 
 /* Children of stacks and grids may shrink below their content, so a wide table scrolls inside its card instead of widening the page. */
 .mx-stack > *, .mx-grid > *, .mx-card { min-inline-size: 0; }
-.mx-table-wrap { contain: inline-size; }
+.mx-table-wrap { contain: inline-size; position: relative; }
 /* A screen shown inside Business or Finance has no side padding of its own. */
 .mx-page .mx-page { padding-inline: 0; padding-block: 0; margin-inline: 0; inline-size: 100%; }
 [data-testid="money-table"] tbody th[scope="row"] { white-space: nowrap; }
@@ -285,3 +285,5 @@
 .mx-icon-button { display: inline-grid; place-items: center; inline-size: 32px; block-size: 32px; border: 1px solid var(--mx-border); border-radius: 8px; background: var(--mx-surface); color: var(--mx-text-secondary); cursor: pointer; }
 .mx-icon-button:hover { background: var(--mx-surface-subtle); color: var(--mx-text); }
 .mx-icon-button:focus-visible { outline: 2px solid var(--mx-focus); outline-offset: 2px; }
+.mx-filter-field { max-inline-size: 100%; min-inline-size: 0; }
+.mx-filter-field select, .mx-filter-field input { max-inline-size: 100%; min-inline-size: 0; }
