@@ -31,7 +31,7 @@ export function MoneyFlowCard({ flow, format }: { flow: MoneyFlow; format: (n: n
                   <td><span className="mx-wf-track" aria-hidden="true">{off ? null : <span className="mx-wf-bar mx-wf-total" style={{ inlineSize: `${Math.min(100, (Math.max(0, value) / top) * 100)}%` }} />}</span></td>
                   <td data-align="end">
                     {off ? <Link href="/app/integrations" data-testid={`connect-${s.id}`}>Not connected</Link> : <Value state={stateOf(s)} format={format} />}
-                    {s.state === "PARTIAL" ? <small className="mx-at-least" data-testid={`flow-at-least-${s.id}`}>At least {format(s.knownAmount)}</small> : null}
+                    {s.state === "PARTIAL" && s.knownAmount !== 0 ? <small className="mx-at-least" data-testid={`flow-at-least-${s.id}`}>At least {format(s.knownAmount)}</small> : null}
                   </td>
                   <td>{SOURCE_NAME[s.source]}{s.notes.length ? <small className="mx-at-least">{s.notes.join(" ")}</small> : null}</td>
                 </tr>
@@ -42,7 +42,7 @@ export function MoneyFlowCard({ flow, format }: { flow: MoneyFlow; format: (n: n
               <td />
               <td data-align="end" data-testid="money-received">
                 {flow.received.state === "NOT_CONNECTED" ? <span className="mx-note">Connect Bosta or a payment gateway</span> : <Value state={stateOf(flow.received)} format={format} />}
-                {flow.received.state === "PARTIAL" ? <small className="mx-at-least">At least {format(flow.received.knownAmount)}</small> : null}
+                {flow.received.state === "PARTIAL" && flow.received.knownAmount !== 0 ? <small className="mx-at-least">At least {format(flow.received.knownAmount)}</small> : null}
               </td>
               <td>Bosta and card payments that are connected</td>
             </tr>

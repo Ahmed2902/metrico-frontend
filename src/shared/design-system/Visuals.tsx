@@ -92,19 +92,19 @@ export function Donut({ segments, centerValue, centerLabel, size = 164, thicknes
 }
 
 /** Score ring (0 to 100) with the number inside. */
-export function ScoreRing({ value, label, size = 96, tone = "accent" }: { value: number; label: string; size?: number; tone?: "accent" | "success" | "warning" | "danger" }) {
+export function ScoreRing({ value, label, size = 96, tone = "accent" }: { /** Null is Unknown: the ring is empty and says a dash, never 0. */ value: number | null; label: string; size?: number; tone?: "accent" | "success" | "warning" | "danger" }) {
   const thickness = 9;
   const r = (size - thickness) / 2;
   const c = 2 * Math.PI * r;
-  const v = Math.max(0, Math.min(100, value));
+  const v = value === null ? 0 : Math.max(0, Math.min(100, value));
   const color = tone === "success" ? "var(--mx-success)" : tone === "warning" ? "var(--mx-chart-2)" : tone === "danger" ? "var(--mx-danger)" : "var(--mx-accent)";
   return (
-    <div className="mx-ring" style={{ inlineSize: size, blockSize: size }} role="img" aria-label={`${label}: ${Math.round(v)} out of 100`}>
+    <div className="mx-ring" style={{ inlineSize: size, blockSize: size }} role="img" aria-label={value === null ? `${label}: unknown` : `${label}: ${Math.round(v)} out of 100`}>
       <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} aria-hidden="true">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--mx-surface-muted)" strokeWidth={thickness} />
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={thickness} strokeLinecap="round" strokeDasharray={`${(v / 100) * c} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
       </svg>
-      <div className="mx-ring-center"><strong>{Math.round(v)}</strong><span>{label}</span></div>
+      <div className="mx-ring-center"><strong>{value === null ? "—" : Math.round(v)}</strong><span>{label}</span></div>
     </div>
   );
 }
