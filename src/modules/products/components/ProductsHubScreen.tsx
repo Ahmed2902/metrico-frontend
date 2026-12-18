@@ -1,6 +1,5 @@
 "use client";
 
-import { guardMoney } from "@/shared/lib/money-access";
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -25,8 +24,8 @@ import { useSession } from "@/modules/session/SessionProvider";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { carryFilters } from "@/shared/filters/shared-filters";
 import { formatStoreDate } from "@/shared/lib/store-time";
+import { egp } from "@/shared/lib/display-currency";
 
-const egp = guardMoney((n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`);
 const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
 const days = (n: number) => `${Math.round(n)} days`;
 const units = (n: number) => `${Math.round(n)} units`;

@@ -1,13 +1,12 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import { guardMoney } from "@/shared/lib/money-access";
 import { Card, DataTable, EmptyState, ProductImage, StatusDot, Value, type Column } from "@/shared/design-system";
 import { ChangeChip, CompareBars, CoverageBar, FilterChips, MetricCard, RankedList, TabbedCard, isUnknown } from "@/shared/design-system/kit";
 import type { ProductChipId, ProductRow, ProductsBoard as Board } from "@/modules/demo-data/types";
 import "./products-board.css";
+import { egp } from "@/shared/lib/display-currency";
 
-const egp = guardMoney((n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`);
 const pct1 = (n: number) => `${Number(n.toFixed(1))}%`;
 const n0 = (n: number) => Math.round(n).toLocaleString("en-US");
 const days = (n: number) => `${Math.round(n)} days`;

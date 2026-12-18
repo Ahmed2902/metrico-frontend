@@ -1,13 +1,12 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { guardMoney } from "@/shared/lib/money-access";
 import { Card } from "@/shared/design-system";
 import { ChangeChip, CollapsibleSection, CompareChart, DonutCard, FilterChips, MetricCard, TabbedCard, isUnknown, useUrlChoice, type TabbedCardTab } from "@/shared/design-system/kit";
 import type { CustomersBoard as Board } from "@/modules/demo-data/types";
 import "./customers-board.css";
+import { egp } from "@/shared/lib/display-currency";
 
-const egp = guardMoney((n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`);
 const n1 = (n: number) => Number(n.toFixed(1)).toLocaleString("en-US");
 const x1 = (n: number) => `${n.toFixed(1)}×`;
 const pct1 = (n: number) => `${Number(n.toFixed(1))}%`;

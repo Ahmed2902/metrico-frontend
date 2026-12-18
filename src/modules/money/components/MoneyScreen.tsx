@@ -8,7 +8,6 @@ import { WhatIfLive } from "./WhatIfLive";
 import { costBoardFromMetrics } from "../cost-board.model";
 import { useMoneyBasis } from "../useMoneyBasis";
 import { MoneyScreenGate } from "@/shared/components/MoneyGate";
-import { guardMoney } from "@/shared/lib/money-access";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { Fragment, useState } from "react";
 import { HideInEmbed, Badge, BarList, Card, DsPageHeader, EmptyState, KpiTile, PerformanceChart, SourceLabel, StackedBar, Tabs, Value } from "@/shared/design-system";
@@ -21,8 +20,8 @@ import { useSession } from "@/modules/session/SessionProvider";
 import { LiveMoneyChannels } from "./LiveMoneyChannels";
 import { LiveBusinessPerformance } from "./LiveBusinessPerformance";
 import { formatStoreDate } from "@/shared/lib/store-time";
+import { egp } from "@/shared/lib/display-currency";
 
-const egp = guardMoney((n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`);
 const num = (n: number) => Math.round(n).toLocaleString("en-US");
 const signed = (n: number) => `${n < 0 ? "−" : ""}${egp(Math.abs(n))}`;
 const pct = (n: number) => `${(n * 100).toFixed(1)}%`;

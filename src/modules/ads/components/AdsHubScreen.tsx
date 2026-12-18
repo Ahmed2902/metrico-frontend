@@ -1,7 +1,6 @@
 "use client";
 
 import { MoneyScreenGate } from "@/shared/components/MoneyGate";
-import { guardMoney } from "@/shared/lib/money-access";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { EmbedPage, Badge, BarList, Card, ChannelChip, ChannelMark, CreativeThumb, DataTable, Donut, DsPageHeader, Drawer, EmptyState, KpiTile, PerformanceChart, Pips, ProductImage, Sparkline, StatusDot, Tabs, Value, type Column } from "@/shared/design-system";
@@ -20,8 +19,8 @@ import type { SyncHealth as SyncHealthLike } from "@/modules/business-performanc
 import type { AdsData, CampaignRow, Channel, CreativeRow, HomeData, RegionsData, TrackingData } from "@/modules/demo-data/types";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
+import { displayCurrency, egp } from "@/shared/lib/display-currency";
 
-const egp = guardMoney((n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`);
 const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
 /** Google Ads is always shown as "Google Ads". */
 export const CHANNEL_LABEL: Record<Channel, string> = { meta: "Meta", tiktok: "TikTok", google: "Google Ads" };
@@ -98,7 +97,7 @@ function DemoAdsHubScreen() {
                     <Card title="Spend by channel">
                       <Donut
                         ariaLabel={`Ad spend by channel: ${data.byChannel.map((c) => `${CHANNEL_LABEL[c.channel]} ${egp(c.spend)}`).join(", ")}`}
-                        centerValue={`EGP ${Math.round(data.totals.spend / 1000)}k`}
+                        centerValue={`${displayCurrency()} ${Math.round(data.totals.spend / 1000)}k`}
                         centerLabel="total spend"
                         segments={data.byChannel.map((c) => ({ label: CHANNEL_LABEL[c.channel], value: c.spend, color: CHANNEL_COLOR[c.channel], display: egp(c.spend) }))}
                       />

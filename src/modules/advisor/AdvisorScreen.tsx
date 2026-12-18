@@ -1,6 +1,5 @@
 "use client";
 
-import { guardMoney } from "@/shared/lib/money-access";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Badge, Button, Card, ChannelMark, CreativeThumb, DsPageHeader, Drawer, EmptyState, FilterBar, Pips, ProductImage } from "@/shared/design-system";
@@ -19,8 +18,8 @@ import { SeverityIcon } from "./SeverityIcon";
 import { AdvisorSummary } from "./AdvisorSummary";
 import { LiveAdvisorScreen } from "./LiveAdvisorScreen";
 import { DISMISS_REASONS, STATE_LABEL, askAiPrompt, effectiveStatus, markSeen, setStatus, type FindingState, type StatusMap } from "./advisor-status";
+import { egp } from "@/shared/lib/display-currency";
 
-const egp = guardMoney((n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`);
 const FORMAT: Record<EvidenceRow["unit"], (n: number) => string> = {
   egp, pct: (n) => `${(n * 100).toFixed(1)}%`, count: (n) => String(Math.round(n)), units: (n) => `${Math.round(n)} units`, days: (n) => `${Math.round(n)} days`, ratio: (n) => n.toFixed(1),
 };
