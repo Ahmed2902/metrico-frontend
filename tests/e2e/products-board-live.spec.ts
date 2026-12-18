@@ -48,6 +48,15 @@ async function open(page: Page, extra: Record<string, unknown> = {}) {
   return { explorer, filters };
 }
 
+test("the top of the real Products tab has net sales with cost coverage and the top products, like the sample data", async ({ page }) => {
+  await open(page);
+  const top = page.getByTestId("products-summary-live");
+  await expect(top).toBeVisible();
+  await expect(top.getByTestId("products-net-sales")).toContainText("Net sales from products");
+  await expect(top.getByTestId("products-net-sales")).toContainText("products have a cost");
+  await expect(top.getByTestId("products-top")).toBeVisible();
+});
+
 test("chips carry the server's counts, and each chip asks for its filter and shows that many rows", async ({ page }) => {
   const { explorer, filters } = await open(page);
   const table = explorer.getByRole("table", { name: "Product explorer" });
