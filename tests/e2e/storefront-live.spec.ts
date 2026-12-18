@@ -190,3 +190,17 @@ test("the real funnel tab opens with the same Visit to order board as the sample
   await expect(page.getByTestId("funnel-hero")).toContainText("of visits end in an order");
   await expect(page.getByTestId("funnel-steps")).toBeVisible();
 });
+
+test("when the server records the device, the funnel has a By device table and each session shows its device", async ({ page }) => {
+  const mobile = { key: "MOBILE", label: "Mobile", ...stages({ sessions: 80 }), rates: rates() };
+  const tablet = { key: "TABLET", label: "Tablet", ...stages({ sessions: 5 }), rates: { viewToCart: null, cartToCheckout: null, checkoutToPurchase: null, sessionToPurchase: null, checkoutDropOff: null } };
+  await open(page, {
+    [`GET ${scope}/tracking/funnel`]: { json: funnel({ byDevice: { state: "CAPTURED", items: [mobile, tablet], notCaptured: 3, minSessions: 20 } }) },
+    [`GET ${scope}/tracking/sessions`]: { json: { ...sessions(1), items: [session("aaaaaaaa-0000-0000-0000-000000000001", { device: { state: "CAPTURED", class: "MOBILE" } })] } },
+  });
+  const card = page.getByRole("table", { name: "Storefront funnel by device" });
+  await expect(card).toContainText("Mobile");
+  await expect(card).toContainText("Tablet");
+  await expect(page.getByText("A device with fewer than 20 sessions has no rates.")).toBeVisible();
+  await expect(page.getByRole("table", { name: "Sessions" })).toContainText("Mobile");
+});

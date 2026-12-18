@@ -30,7 +30,7 @@ export type SessionTouch = {
 };
 export type SessionSummary = {
   id: string; startedAt: string; endedAt: string; durationSeconds: number; source: SourceLabel; landingPath: string | null; referrerHost: string | null;
-  device: { state: "NOT_CAPTURED"; reason: string };
+  device: { state: "NOT_CAPTURED"; reason: string } | { state: "CAPTURED"; class: "MOBILE" | "TABLET" | "DESKTOP" | "UNKNOWN" };
   counts: { events: number; pageViews: number; productViews: number; collectionViews: number; searches: number; addToCart: number; cartViews: number; checkoutSteps: number };
   stages: { productView: boolean; addToCart: boolean; checkoutStarted: boolean; checkoutCompleted: boolean };
   purchase: { linked: boolean; orderId: string | null };

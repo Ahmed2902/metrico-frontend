@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { StepCell } from "./funnel-cells";
+import { RowLabel, StepCell } from "./funnel-cells";
 import "./funnel-cells.css";
 import { Chips, Journey, StatGrid } from "./TrackingBits";
 import { Badge, Button, Card, ChannelChip, DataTable, Drawer, EmptyState, PerformanceChart, type Column } from "@/shared/design-system";
@@ -71,6 +71,10 @@ function FunnelView({ f, devices, timeZone }: { f: Funnel; devices: DeviceBreakd
     { key: "p", header: "Linked to an order", align: "end", render: (r) => (typeof r.purchaseSessions === "number" && typeof r.sessions === "number" ? <StepCell value={r.purchaseSessions} of={r.sessions} tone="green" /> : count(r.purchaseSessions)) },
     { key: "r", header: "Session to order", align: "end", render: (r) => rateText(r.rates.sessionToPurchase) },
   ];
+  const deviceCols: Column<NonNullable<Extract<Funnel["byDevice"], { state: "CAPTURED" }>["items"][number]>>[] = [
+    { key: "dv", header: "Device", render: (r) => <RowLabel label={r.label} kind="device" /> },
+    ...(sourceCols.slice(1) as unknown as Column<NonNullable<Extract<Funnel["byDevice"], { state: "CAPTURED" }>["items"][number]>>[]),
+  ];
   const dayCols: Column<Funnel["byDay"][number]>[] = [
     { key: "d", header: "Day", render: (r) => formatStoreDate(r.date, timeZone, { month: "short", day: "numeric" }) },
     { key: "n", header: "Sessions", align: "end", render: (r) => (typeof r.sessions === "number" && typeof r.sessions === "number" ? <StepCell value={r.sessions} of={r.sessions} tone="blue" /> : count(r.sessions)) },
@@ -126,6 +130,12 @@ function FunnelView({ f, devices, timeZone }: { f: Funnel; devices: DeviceBreakd
         </Card>
       ) : null}
       <Card title="By day" padded={false}><DataTable caption="Storefront funnel by day" rows={f.byDay} rowKey={(r) => r.date} columns={dayCols} /></Card>
+      {f.byDevice.state === "CAPTURED" ? (
+        <Card title="By device" padded={false}>
+          <DataTable caption="Storefront funnel by device" rows={f.byDevice.items} rowKey={(r) => r.key} columns={deviceCols} />
+          <p className="mx-note mx-cohort-note">A device with fewer than {f.byDevice.minSessions} sessions has no rates.{f.byDevice.notCaptured > 0 ? ` ${count(f.byDevice.notCaptured)} sessions have no device recorded.` : ""}</p>
+        </Card>
+      ) : null}
       <Card title="By source" padded={false}>
         <DataTable caption="Storefront funnel by source" rows={f.bySource} rowKey={(r) => r.key} columns={sourceCols} />
       </Card>
@@ -156,6 +166,7 @@ function SessionsView({ storeId, f, timeZone, onSession }: { storeId: string; f:
   const cols: Column<SessionSummary>[] = [
     { key: "id", header: "Session", render: (s) => <button type="button" className="mx-link-button" onClick={() => onSession(s.id)}>{s.id.slice(0, 8)}</button> },
     { key: "d", header: "Started", render: (s) => formatStoreDate(s.startedAt, timeZone, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) },
+    ...(data?.items.some((s) => s.device.state === "CAPTURED") ? [{ key: "dev", header: "Device", render: (s: SessionSummary) => (s.device.state === "CAPTURED" ? <RowLabel label={s.device.class === "UNKNOWN" ? "Unknown" : s.device.class.charAt(0) + s.device.class.slice(1).toLowerCase()} kind="device" /> : <span className="mx-note">Unknown</span>) }] : []),
     { key: "src", header: "Source", render: (s) => <Source s={s.source} /> },
     { key: "land", header: "Landing page", render: (s) => s.landingPath ?? <span className="mx-note">Unknown</span> },
     { key: "st", header: "Reached", render: (s) => reached(s) },
@@ -230,9 +241,9 @@ function SessionPanel({ storeId, id, timeZone }: { storeId: string; id: string; 
           { label: "Time on site", value: duration(d.durationSeconds) },
           { label: "How far it got", value: reached(d) },
           { label: "Visits that counted", value: count(d.touchCount) },
-          { label: "Device", value: "Not captured", tone: "muted" },
+          d.device.state === "CAPTURED" ? { label: "Device", value: d.device.class === "UNKNOWN" ? "Unknown" : d.device.class.charAt(0) + d.device.class.slice(1).toLowerCase() } : { label: "Device", value: "Not captured", tone: "muted" },
         ]} />
-        <p className="mx-note" style={{ margin: 0 }}>{d.device.reason}</p>
+        {d.device.state === "CAPTURED" ? null : <p className="mx-note" style={{ margin: 0 }}>{d.device.reason}</p>}
       </section>
 
       <section aria-label="Source">
