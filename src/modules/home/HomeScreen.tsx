@@ -126,7 +126,7 @@ export function HomeScreen() {
                   { key: "profit", money: true, label: "Profit after ads", color: "var(--mx-chart-4)", values: data.daily.map((d) => d.profit), format: fmt, change: change(data.kpis.contribution, before?.contribution), note: "Before fixed monthly costs" },
                 ]}
               />
-              <p className="mx-visually-hidden">{`Daily sales, ad spend and profit after ads from ${formatStoreDate(filters.from, timeZone)} to ${formatStoreDate(filters.to, timeZone)}. Total sales ${fmt(data.daily.reduce((s, d) => s + d.revenue, 0))}.`}</p>
+              <p className="mx-visually-hidden">{`Daily sales, ad spend and profit after ads from ${formatStoreDate(filters.from, timeZone)} to ${formatStoreDate(filters.to, timeZone)}. ${data.daily.length ? ` Total sales ${fmt(data.daily.reduce((s, d) => s + d.revenue, 0))}.` : ""}`}</p>
             </Card>
             )}
           {live && store ? <GuardrailAlerts key={`guard-${store.id}`} storeId={store.id} /> : null}

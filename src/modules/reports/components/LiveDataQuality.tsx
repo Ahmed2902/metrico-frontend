@@ -36,7 +36,7 @@ export function LiveDataQuality({ storeId }: { storeId: string }) {
         actions={<label className="mx-filter-field"><span>Period</span><select aria-label="Data quality period" value={days} onChange={(e) => setDays(Number(e.target.value))}>{[7, 30, 90].map((d) => <option key={d} value={d}>Last {d} days</option>)}</select></label>}
       >
         <div className="mx-quality-summary" data-testid="dq-summary">
-          <span title={SCORE_FORMULA}><ScoreRing value={data.overallScore ?? 0} label={data.overallScore === null ? "unknown" : "trust"} tone={scoreTone(data.overallScore)} size={104} /></span>
+          <span title={SCORE_FORMULA}><ScoreRing value={data.overallScore} label={data.overallScore === null ? "unknown" : "trust"} tone={scoreTone(data.overallScore)} size={104} /></span>
           <div className="mx-stack" style={{ flex: 1, minInlineSize: 220 }}>
             <p style={{ margin: 0 }} data-testid="dq-overall"><strong>Trust score: {scoreText(data.overallScore)}</strong>{data.overallScore === null ? " (no area could be checked)" : ` (${checked} of ${data.areas.length} areas checked)`}</p>
             <p className="mx-note" style={{ margin: 0 }} data-testid="dq-formula">{SCORE_FORMULA}</p>

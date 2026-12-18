@@ -59,7 +59,7 @@ function Waterfall({ steps }: { steps: WaterfallStep[] }) {
                   <td><span className="mx-wf-track" aria-hidden="true"><span className={`mx-wf-bar mx-wf-${s.kind}`} style={{ inlineSize: `${width}%` }} /></span></td>
                   <td data-align="end">
                     <Value state={negate(s.amount, negative)} format={signed} />
-                    {s.atLeast !== undefined ? <small className="mx-at-least" data-testid={`at-least-${s.id}`}>At least {egp(s.atLeast)}</small> : null}
+                    {s.atLeast !== undefined && s.atLeast !== 0 ? <small className="mx-at-least" data-testid={`at-least-${s.id}`}>At least {egp(s.atLeast)}</small> : null}
                     {s.coverage && s.coverage.total > 0 && s.coverage.known < s.coverage.total ? <small className="mx-at-least">{s.coverage.known} of {s.coverage.total} known</small> : null}
                   </td>
                   <td>{s.source ? <SourceLabel source={s.source} /> : s.sourceLabel ?? ""}{s.notes?.length ? <small className="mx-at-least">{s.notes.join(" ")}</small> : null}</td>
@@ -175,7 +175,7 @@ function MoneyScreenBody() {
                     <KpiTile label="Net revenue" spark={data.expectedByDay.map((d) => d.amount)} sparkColor="var(--mx-chart-1)" state={data.revenue} format={egp} hint={data.revenueBasis?.applied === "ORDER_PLACED" ? "Counted on the day the order was placed" : bosta ? "Delivered orders only" : "Delivery assumed: no courier connected"} />
                     <KpiTile label="Net profit" state={data.netProfit} format={egp} hint="After every cost below" />
                     <KpiTile label="Cost coverage" state={data.costCoverage} format={pct} hint="Share of orders where every product has a known cost" />
-                    {"value" in data.shippingProfitLoss && data.shippingProfitLoss.value !== 0
+                    {!("value" in data.shippingProfitLoss) || data.shippingProfitLoss.value !== 0
                       ? <KpiTile label={`Shipping profit or loss (${data.shippingSource})`} state={data.shippingProfitLoss} format={signed} hint="What customers paid minus what the courier charged" />
                       : <KpiTile label="Shipping profit or loss" state={{ kind: "number", value: 0, source: "shopify" }} format={egp} hint={`Shipping cost is the ${data.shippingSource.toLowerCase()}, so there is no difference to show.`} />}
                   </div>
