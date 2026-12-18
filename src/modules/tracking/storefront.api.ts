@@ -11,10 +11,12 @@ export type SourceLabel = { key: string; label: string; channel: string | null; 
 export type Funnel = {
   contractVersion: string;
   range: { from: string; to: string; timezone: string; days: number };
-  totals: Stages & { rates: Rates };
+  totals: Stages & { rates: Rates; /** The previous period; null when it had no sessions. Absent on an older server. */ previous?: { sessions: number; purchaseSessions: number; rates: Rates } | null };
   byDay: (Stages & { date: string; rates: Rates })[];
   bySource: (SourceLabel & Stages & { rates: Rates })[];
-  byDevice: { state: "NOT_CAPTURED"; reason: string };
+  byDevice: { state: "NOT_CAPTURED"; reason: string } | { state: "CAPTURED"; items: (Stages & { key: string; label: string; rates: Rates })[]; notCaptured: number; minSessions: number };
+  /** Visit habits and the same for the previous period. Absent on an older server. */
+  visits?: { sessions: number; onePageShare: number | null; avgMinutesPerVisit: number | null; avgPagesPerVisit: number | null; previous: { sessions: number; onePageShare: number | null; avgMinutesPerVisit: number | null; avgPagesPerVisit: number | null } | null };
   purchases: { shopifyOrders: number; ordersWithSession: number; ordersWithoutSession: number; funnelPurchases: number; boundaryDifference: number; coverage: number | null; explanation: string };
   notes: string[];
 };

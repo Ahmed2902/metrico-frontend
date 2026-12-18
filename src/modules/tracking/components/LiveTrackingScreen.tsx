@@ -6,6 +6,8 @@ import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { LiveEventDelivery } from "./LiveEventDelivery";
 import { LiveStorefront } from "./LiveStorefront";
+import { LiveFunnelBoard } from "./LiveFunnelBoard";
+import { carryFilters } from "@/shared/filters/shared-filters";
 import { LiveAttribution } from "./LiveAttribution";
 
 const TABS = ["delivery", "funnel", "attribution"] as const;
@@ -30,7 +32,7 @@ export function LiveTrackingScreen({ storeId }: { storeId: string }) {
         onChange={(id) => update({ tab: id === "delivery" ? null : id, sessionId: null })}
         tabs={[
           { id: "delivery", label: "Event delivery", content: <LiveEventDelivery storeId={storeId} timeZone={timeZone} /> },
-          { id: "funnel", label: "Storefront funnel", content: <LiveStorefront storeId={storeId} timeZone={timeZone} sessionId={params.get("sessionId")} onSession={(id) => update({ sessionId: id })} /> },
+          { id: "funnel", label: "Storefront funnel", content: <div className="mx-stack"><LiveFunnelBoard storeId={storeId} link={(href) => carryFilters(href, params)} /><LiveStorefront storeId={storeId} timeZone={timeZone} sessionId={params.get("sessionId")} onSession={(id) => update({ sessionId: id })} /></div> },
           { id: "attribution", label: "Attribution", content: <LiveAttribution storeId={storeId} /> },
         ]}
       />

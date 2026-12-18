@@ -179,3 +179,14 @@ test("a server that answers the device route with an error keeps the funnel and 
   await expect(page.getByTestId("device-not-captured")).toContainText("Not captured");
   await expect(page.getByTestId("device-breakdown")).toHaveCount(0);
 });
+
+test("the real funnel tab opens with the same Visit to order board as the sample data", async ({ page }) => {
+  const cell = { count: 10, shareOfVisits: 0.1 };
+  await open(page, {
+    [`GET ${scope}/tracking/funnel/leaks`]: { json: { leaks: [], hiddenForTooFewVisits: 0, unfinishedCheckouts: { count: 4, previousCount: null, aov: null, estimatedRevenue: null }, channels: [{ label: "Meta", sessions: 100, addToCart: cell, checkout: cell, ordered: cell }] } },
+    [`GET ${scope}/delivery/overview`]: { json: { range: { from: "2026-11-29", to: "2026-12-05", timezone: "UTC" }, courierMode: "none", shopify: {}, courier: { outcomes: null } } },
+  });
+  await expect(page.getByTestId("funnel-board")).toBeVisible();
+  await expect(page.getByTestId("funnel-hero")).toContainText("of visits end in an order");
+  await expect(page.getByTestId("funnel-steps")).toBeVisible();
+});

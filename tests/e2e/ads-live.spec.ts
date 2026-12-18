@@ -103,8 +103,8 @@ test("campaigns list the channel with its display label, Unknown ROAS, and send 
   await expect(page.getByTestId("ads-list-campaigns")).toContainText("reported by the ad platform");
   await page.getByLabel("campaigns channel").selectOption("GOOGLE_ADS");
   await expect.poll(() => urls.some((u) => u.includes("provider=GOOGLE_ADS"))).toBe(true);
-  await page.getByLabel("Search campaigns").fill("spring");
-  await page.getByLabel("Search campaigns").press("Enter");
+  await page.getByLabel("Search campaigns").last().fill("spring");
+  await page.getByLabel("Search campaigns").last().press("Enter");
   await expect.poll(() => urls.some((u) => u.includes("search=spring"))).toBe(true);
 });
 
