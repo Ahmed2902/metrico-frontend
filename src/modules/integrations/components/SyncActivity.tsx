@@ -8,6 +8,13 @@ import {
 } from "@/shared/components/merchant/Workspace";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { formatDateTime } from "@/shared/lib/format";
+/** Says in words why an import failed, from the error text the sync already carries. Never shows the raw text. */
+export function syncFailureText(status: string, lastError: string | null): string | null {
+  if (!lastError || /^(succeeded|success|completed|queued|running)$/i.test(status)) return null;
+  if (/ACCESS_DENIED/i.test(lastError)) return "Shopify did not approve customer fields for this store, so orders are imported without them.";
+  return "This import did not finish.";
+}
+
 export function SyncActivity() {
   const resource = useStoreResource<{ syncRuns: SyncRun[] }>(
     "/integrations/sync-runs?limit=50",
@@ -37,6 +44,7 @@ export function SyncActivity() {
                 <td>{row.resourceType.replaceAll("_", " ").toLowerCase()}</td>
                 <td>
                   <StatusBadge status={row.status} />
+                  {syncFailureText(row.status, row.lastError) ? <small className="mx-note" data-testid="sync-failure" style={{ display: "block" }}>{syncFailureText(row.status, row.lastError)}</small> : null}
                 </td>
                 <td>{row.recordsWritten ?? "—"}</td>
               </tr>
