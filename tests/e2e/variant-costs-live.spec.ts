@@ -27,6 +27,7 @@ function api(opts: { role?: string; failBulk?: boolean } = {}) {
       const known = matching.filter((x) => x.hasCost).length;
       return { json: { coverage: { known, total: matching.length, missing: matching.length - known }, page: 1, limit: 25, total: shown.length, truncated: false, variants: shown } };
     },
+    [`PUT ${costs}/cogs-overrides`]: (r) => { rec(r); return { json: { id: "ov1" } }; },
     [`POST ${costs}/bulk-percent`]: (r) => {
       rec(r);
       if (opts.failBulk) return { status: 400, json: { message: "Change at most 2000 variants at a time; narrow the filter", code: "COST_BULK_TOO_LARGE" } };
@@ -113,4 +114,19 @@ test("screenshots at 375 and 1440", async ({ page }, testInfo) => {
   await card.getByLabel("Cost as a percentage of price").fill("40");
   await card.scrollIntoViewIfNeeded();
   await card.screenshot({ path: `artifacts/visual/variant-costs-${testInfo.project.name}.png` });
+});
+
+test("the pen on a row sets that variant's cost in a side panel, sent as a variant override", async ({ page }) => {
+  const a = await open(page);
+  const card = page.getByTestId("variant-costs");
+  await card.getByRole("button", { name: "Edit the cost of Product 2 Large" }).click();
+  const form = page.getByRole("form", { name: "Edit the cost of a variant" });
+  await form.getByLabel("Cost per unit").fill("-1");
+  await form.getByRole("button", { name: "Save cost" }).click();
+  await expect(form.getByRole("alert")).toContainText("Enter a cost of 0 or more");
+  await form.getByLabel("Cost per unit").fill("55");
+  await form.getByRole("button", { name: "Save cost" }).click();
+  await expect(page.getByTestId("costs-message")).toContainText("Cost saved for Product 2");
+  const put = a.calls.find((c) => c.method === "PUT" && c.path.endsWith("/cogs-overrides"))!;
+  expect(put.body).toMatchObject({ scopeType: "VARIANT", scopeId: "v2", amount: 55 });
 });

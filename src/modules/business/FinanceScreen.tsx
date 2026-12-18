@@ -34,7 +34,7 @@ function CostPerProduct() {
     return (
       <div className="mx-stack" data-testid="finance-cost-per-product">
         {note ? <p role="status" className="mx-note" style={{ margin: 0 }}>{note}</p> : null}
-        <VariantCostsCard key={store.id} storeId={store.id} currency={store.currencyCode ?? "EGP"} canEdit={can(store.role, "editCosts") ?? false} say={setNote} />
+        <VariantCostsCard key={store.id} storeId={store.id} currency={store.currencyCode ?? "EGP"} canEdit={can(store.role, "editCosts") ?? false} say={setNote} timeZone={store.ianaTimezone ?? "UTC"} />
       </div>
     );
   }
