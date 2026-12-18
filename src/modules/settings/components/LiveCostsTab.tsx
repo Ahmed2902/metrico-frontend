@@ -431,7 +431,7 @@ export function LiveCostsTab({ storeId, role, currency, timeZone }: { storeId: s
     <div className="mx-stack" data-testid="costs-live">
       <p className="mx-note" style={{ margin: 0 }}>Real costs for your store. Every change applies from the date you choose; reports for earlier dates keep the values they were saved with.{canEdit ? "" : " Only owners and admins can change costs."}</p>
       {message ? <p className="mx-note" role="status" data-testid="costs-message">{message}</p> : null}
-      <VariantCostsCard key={`v-${storeId}`} storeId={storeId} currency={currency} canEdit={canEdit} say={setMessage} />
+      <VariantCostsCard key={`v-${storeId}`} storeId={storeId} currency={currency} canEdit={canEdit} say={setMessage} timeZone={timeZone} />
       <OverridesCard key={`o-${storeId}`} ctx={ctx} />
       <ItemsCard key={`i-${storeId}`} ctx={ctx} />
       <FeesCard key={`f-${storeId}`} ctx={ctx} />

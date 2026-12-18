@@ -2,9 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Button, Card, DataTable, EmptyState } from "@/shared/design-system";
+import { Drawer } from "@/shared/design-system/Interactive";
+import { storeToday } from "@/shared/lib/store-time";
 import { CoverageBar } from "@/shared/design-system/kit";
-import { applyBulkPercent, listVariantCosts, undoBulkPercent, type BulkPercentResult, type VariantCostList, type VariantCostRow } from "@/modules/costs/costs.api";
-import { failureText, money } from "../costs-live.model";
+import { applyBulkPercent, listVariantCosts, setCogsOverride, undoBulkPercent, type BulkPercentResult, type VariantCostList, type VariantCostRow } from "@/modules/costs/costs.api";
+import { appliesFrom, buildOverride, failureText, money } from "../costs-live.model";
+import { EffectiveNote } from "./form-kit";
 import { Field, FormErrors } from "./form-kit";
 
 const PAGE = 25;
@@ -21,7 +24,11 @@ export function bulkSummary(r: BulkPercentResult): string {
 
 /* Cost per variant on real data (AHM-313): a coverage bar with Show missing, the variants with their cost or "Not set", and a bulk change that sets a cost as a share of the price,
    with undo. A variant with no cost is Not set, never 0. Only owners and admins can change costs. */
-export function VariantCostsCard({ storeId, currency, canEdit, say }: { storeId: string; currency: string; canEdit: boolean; say: (text: string) => void }) {
+export function VariantCostsCard({ storeId, currency, canEdit, say, timeZone = "UTC" }: { storeId: string; currency: string; canEdit: boolean; say: (text: string) => void; timeZone?: string }) {
+  const today = storeToday(timeZone);
+  const [editing, setEditing] = useState<VariantCostRow | null>(null);
+  const [draft, setDraft] = useState({ cost: "", effective: today, note: "" });
+  const [editErrors, setEditErrors] = useState<string[]>([]);
   const [onlyMissing, setOnlyMissing] = useState(false);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -57,6 +64,18 @@ export function VariantCostsCard({ storeId, currency, canEdit, say }: { storeId:
       setLast(result); say(bulkSummary(result)); reload();
     } catch (e) { setErrors([failureText(e)]); } finally { setBusy(false); }
   }
+  async function saveEdit() {
+    if (!editing) return;
+    const built = buildOverride({ productId: editing.productId, variantId: editing.variantId, cost: draft.cost, effective: draft.effective, note: draft.note }, currency, today, timeZone);
+    setEditErrors(built.errors ?? []);
+    if (!built.value) return;
+    setBusy(true);
+    try {
+      await setCogsOverride(storeId, built.value);
+      say(`Cost saved for ${editing.productTitle}. ${appliesFrom(draft.effective, today)}`);
+      setEditing(null); reload();
+    } catch (e) { setEditErrors([failureText(e)]); } finally { setBusy(false); }
+  }
   async function undo() {
     if (!last) return;
     setBusy(true); setErrors([]);
@@ -89,6 +108,7 @@ export function VariantCostsCard({ storeId, currency, canEdit, say }: { storeId:
                 { key: "v", header: "Variant", render: (v) => <span>{nameOf(v)}{v.sku ? <span className="mx-note"> · {v.sku}</span> : null}</span> },
                 { key: "pr", header: "Price", align: "end", render: (v) => (v.price === null ? "—" : money(v.price, currency)) },
                 { key: "c", header: "Cost per unit", align: "end", render: (v) => (v.unitCost === null || !v.hasCost ? <span className="mx-unknown" data-value-state="unknown" data-testid="cost-not-set">Not set</span> : <span>{money(v.unitCost, currency)}{v.setAsPercentOfPrice !== null ? <span className="mx-note" data-testid="cost-as-percent"> · {Number(v.setAsPercentOfPrice.toFixed(1))}% of price</span> : null}</span>) },
+                ...(canEdit ? [{ key: "edit", header: "", align: "end" as const, render: (v: VariantCostRow) => <button type="button" className="mx-icon-button" aria-label={`Edit the cost of ${v.productTitle} ${nameOf(v)}`} title="Edit cost" onClick={() => { setEditing(v); setDraft({ cost: v.unitCost === null ? "" : String(v.unitCost), effective: today, note: "" }); setEditErrors([]); }}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button> }] : []),
               ]}
             />
             <div className="mx-row mx-pager">
@@ -114,6 +134,21 @@ export function VariantCostsCard({ storeId, currency, canEdit, say }: { storeId:
           </>
         )}
       </div>
+      <Drawer open={editing !== null} onClose={() => setEditing(null)} title="Edit the cost">
+        {editing ? (
+          <form className="mx-stack" aria-label="Edit the cost of a variant" onSubmit={(e) => { e.preventDefault(); void saveEdit(); }}>
+            <p style={{ margin: 0 }}><strong>{editing.productTitle}</strong> <span className="mx-note">{nameOf(editing)}</span></p>
+            <div className="mx-row">
+              <Field label={`Cost per unit (${currency})`}><input aria-label="Cost per unit" inputMode="decimal" value={draft.cost} onChange={(e) => setDraft({ ...draft, cost: e.target.value })} /></Field>
+              <Field label="Applies from"><input type="date" aria-label="Applies from" value={draft.effective} onChange={(e) => setDraft({ ...draft, effective: e.target.value })} /></Field>
+            </div>
+            <Field label="Note (optional)"><input aria-label="Note" value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} /></Field>
+            <EffectiveNote text={appliesFrom(draft.effective, today)} />
+            <FormErrors errors={editErrors} />
+            <div className="mx-row"><Button variant="primary" type="submit" disabled={busy}>{busy ? "Saving…" : "Save cost"}</Button></div>
+          </form>
+        ) : null}
+      </Drawer>
     </Card>
   );
 }
