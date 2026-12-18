@@ -22,6 +22,8 @@ import "@/shared/design-system/tokens.css";
 import "@/shared/design-system/design-system.css";
 import "./shell-v3.css";
 
+import { DisplayCurrency } from "./DisplayCurrency";
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { user, store, error, reloadStores, clearError } = useSession();
   const pathname = usePathname();
@@ -138,7 +140,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <BillingNotice />
               <DemoBanner />
               <FirstSyncNotice />
-              {storeDiscoveryFailed ? null : <DemoDataWorkspace><ProductMediaProvider key={store?.id ?? "none"} storeId={store?.id}><PlanRouteGate>{children}</PlanRouteGate></ProductMediaProvider></DemoDataWorkspace>}
+              {storeDiscoveryFailed ? null : <><DisplayCurrency /><DemoDataWorkspace><ProductMediaProvider key={store?.id ?? "none"} storeId={store?.id}><PlanRouteGate>{children}</PlanRouteGate></ProductMediaProvider></DemoDataWorkspace></>}
             </main>
           </div>
         </div>

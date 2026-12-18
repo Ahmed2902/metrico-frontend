@@ -1,6 +1,5 @@
 "use client";
 
-import { guardMoney } from "@/shared/lib/money-access";
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -25,8 +24,8 @@ import type { DeliveryData, DeliveryGroup, OrderDetailData, OrderListRow, Shopif
 import { carryFilters } from "@/shared/filters/shared-filters";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { formatStoreDate } from "@/shared/lib/store-time";
+import { egp } from "@/shared/lib/display-currency";
 
-const egp = guardMoney((n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`);
 const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
 const TABS = ["orders", "delivery"] as const;
 const PAGE = 25;

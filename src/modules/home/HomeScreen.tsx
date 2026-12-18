@@ -1,6 +1,5 @@
 "use client";
 
-import { guardMoney } from "@/shared/lib/money-access";
 import Link from "next/link";
 import { Badge, BarList, Card, ChannelMark, CreativeThumb, Donut, DsPageHeader, EmptyState, KpiTile, PerformanceChart, ProductImage } from "@/shared/design-system";
 import { SetupChecklist } from "./SetupChecklist";
@@ -27,8 +26,8 @@ import { Value } from "@/shared/design-system";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { getTopRecommendations } from "@/modules/advisor/advisor-feed.api";
+import { egp } from "@/shared/lib/display-currency";
 
-const egp = guardMoney((n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`);
 const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
 
 /** Change versus the comparison period. Hidden unless both values are known numbers. */

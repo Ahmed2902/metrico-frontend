@@ -1,6 +1,5 @@
 "use client";
 
-import { guardMoney } from "@/shared/lib/money-access";
 import { useEffect, useState } from "react";
 import { Button, Card, Drawer, ProductImage, SourceLabel, Value } from "@/shared/design-system";
 import { CoverageBar } from "@/shared/design-system/kit";
@@ -8,8 +7,8 @@ import type { CostItem, FeeRule, SettingsDetail } from "@/modules/demo-data/type
 import { useLocalState } from "@/shared/hooks/useLocalState";
 import { BASES, CATEGORIES, SCOPES, effectiveDateNote, validateCostItem, validateFeeRule, validateOverride, type Basis, type Category } from "../settings-tools";
 import { EffectiveNote, Field, FormErrors } from "./form-kit";
+import { egp } from "@/shared/lib/display-currency";
 
-const egp = guardMoney((n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`);
 type FormType = "product" | "custom" | "fee" | "fixed" | "oneoff";
 const FORM_LABEL: Record<FormType, string> = { product: "Product cost", custom: "Custom cost item", fee: "Payment fee rule", fixed: "Monthly fixed cost", oneoff: "One-off expense" };
 type Override = { id: string; productId: string; title: string; variant: string; cost: number; effective: string };

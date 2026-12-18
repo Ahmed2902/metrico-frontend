@@ -1,6 +1,5 @@
 "use client";
 
-import { guardMoney } from "@/shared/lib/money-access";
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -20,8 +19,8 @@ import { carryFilters } from "@/shared/filters/shared-filters";
 import { formatStoreDate, storeToday } from "@/shared/lib/store-time";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { parseRecipients, reportCsv, shareToken, shareUrl, validateSchedule } from "../report-tools";
+import { egp } from "@/shared/lib/display-currency";
 
-const egp = guardMoney((n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`);
 const TABS = ["library", "views", "scheduled", "quality"] as const;
 /** Decorative page preview for a report card: header, three number blocks and a trend, drawn from the report id so it is stable. */
 function ReportPreview({ id, state }: { id: string; state: "complete" | "partial" | "estimated" }) {

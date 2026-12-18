@@ -2,13 +2,12 @@
 
 import { Fragment, useState } from "react";
 import Link from "next/link";
-import { guardMoney } from "@/shared/lib/money-access";
 import { Card, ConnectCourierPrompt, EmptyState } from "@/shared/design-system";
 import { ChangeChip, CollapsibleSection, DonutCard, MetricCard, RankedList, TabbedCard, isUnknown } from "@/shared/design-system/kit";
 import type { FunnelBoard as Board } from "@/modules/demo-data/types";
 import "./funnel-board.css";
+import { egp } from "@/shared/lib/display-currency";
 
-const egp = guardMoney((n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`);
 const n0 = (n: number) => Math.round(n).toLocaleString("en-US");
 const pct1 = (n: number) => `${Number(n.toFixed(1))}%`;
 const pctOrDash = (n: number | null) => (n === null ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : pct1(n));

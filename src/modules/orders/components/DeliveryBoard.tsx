@@ -1,14 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { guardMoney } from "@/shared/lib/money-access";
 import { Card, ConnectCourierPrompt, EmptyState, HideInEmbed } from "@/shared/design-system";
 import { CostPerOrderCard } from "@/modules/business-performance/components/CostPerOrder";
 import { ChangeChip, CompareBars, DonutCard, MetricCard, RankedList, isUnknown, type Metric } from "@/shared/design-system/kit";
 import type { DeliveryBoard as Board } from "@/modules/demo-data/types";
 import "./delivery-board.css";
+import { egp } from "@/shared/lib/display-currency";
 
-const egp = guardMoney((n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`);
 const n0 = (n: number) => Math.round(n).toLocaleString("en-US");
 const pct1 = (n: number) => `${Number(n.toFixed(1))}%`;
 const daysText = (n: number) => `${Number(n.toFixed(1))} ${n === 1 ? "day" : "days"}`;

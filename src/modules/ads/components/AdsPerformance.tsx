@@ -1,12 +1,10 @@
 "use client";
 
-import { guardMoney } from "@/shared/lib/money-access";
 import { Card, ChannelChip, DataTable, EmptyState } from "@/shared/design-system";
 import { ChangeChip, CompareChart, FilterChips, MetricCard, MetricGrid, TabbedCard, isUnknown, useUrlChoice, type Metric } from "@/shared/design-system/kit";
 import type { AdsBoard, AdsPlatformKey, Channel } from "@/modules/demo-data/types";
+import { egp, egp2 } from "@/shared/lib/display-currency";
 
-const egp = guardMoney((n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`);
-const egp2 = guardMoney((n: number) => `EGP ${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
 const x2 = (n: number) => `${n.toFixed(2)}x`;
 const pct2 = (n: number) => `${Number(n.toFixed(2))}%`;
 const n0 = (n: number) => Math.round(n).toLocaleString("en-US");
