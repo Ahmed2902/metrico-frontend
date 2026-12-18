@@ -103,7 +103,7 @@ export function liveFunnelVisual(f: Funnel, devices: DeviceBreakdown | null = nu
   const t = f.totals;
   return {
     steps: [{ label: "Sessions", value: t.sessions }, { label: "Viewed a product", value: t.productViewSessions }, { label: "Added to cart", value: t.addToCartSessions }, { label: "Started checkout", value: t.checkoutStartedSessions }, { label: "Linked to a Shopify order", value: t.purchaseSessions }],
-    devices: devices ? deviceModel(devices) : { reason: f.byDevice.reason }, sources: f.bySource.map((r) => ({ label: r.label, sessions: r.sessions })), totalSessions: t.sessions,
+    devices: devices ? deviceModel(devices) : { reason: "reason" in f.byDevice ? f.byDevice.reason : "" }, sources: f.bySource.map((r) => ({ label: r.label, sessions: r.sessions })), totalSessions: t.sessions,
   };
 }
 
