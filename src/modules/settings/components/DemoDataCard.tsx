@@ -1,9 +1,14 @@
 "use client";
 
 import { ReportPanel } from "@/shared/components/merchant/Workspace";
+import { useSession } from "@/modules/session/SessionProvider";
+import { useDemoAllowed } from "@/modules/demo-data/dev-store";
 
 /* Demo data is chosen in the app header, next to the store name: Demo data with no courier, Demo data with a courier, or Real data. */
 export function DemoDataCard() {
+  const { store } = useSession();
+  // Only development stores have demo data; a real store has nothing to explain here.
+  if (!useDemoAllowed(store?.id)) return null;
   return (
     <ReportPanel title="Demo data">
       <div className="report-body" data-testid="demo-data-card">

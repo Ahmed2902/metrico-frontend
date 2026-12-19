@@ -3,6 +3,7 @@
 import { useCallback, useSyncExternalStore } from "react";
 import type { Scenario } from "./types";
 import { useSession } from "@/modules/session/SessionProvider";
+import { useDemoAllowed } from "./dev-store";
 
 const EVENT = "metrico-demo-scenario";
 const memory = new Map<string, Scenario>();
@@ -50,9 +51,11 @@ export function useDataSource(storeId: string | null | undefined): [DataSourceCh
   const { store } = useSession();
   // Real data is the default for a store with a connected Shopify store. Without one there is nothing real to show, so it starts on demo data. A choice the person made wins.
   const fallback: DataSourceChoice = store && store.id === storeId && store.shopifyConnection?.status !== "ACTIVE" ? "demo" : "live";
-  const source = useSyncExternalStore(subscribe, () => readDataSource(storeId, fallback), () => "live" as DataSourceChoice);
+  const stored = useSyncExternalStore(subscribe, () => readDataSource(storeId, fallback), () => "live" as DataSourceChoice);
   const set = useCallback((next: DataSourceChoice) => saveDataSource(storeId, next), [storeId]);
-  return [source, set];
+  // Demo data is only for development stores. A real store always shows its real data, whatever was stored before.
+  const allowed = useDemoAllowed(storeId);
+  return [allowed ? stored : store && store.id === storeId ? "live" : stored, set];
 }
 
 /* The one switch the person sees: three choices. Demo data with no courier, demo data with a courier (Bosta), and real data. It is two stored values
