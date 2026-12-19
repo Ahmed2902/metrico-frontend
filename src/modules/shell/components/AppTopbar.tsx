@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { dataMode, subscribeDataMode } from "@/modules/demo/demo-mode";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
 import { syncAllShopifyData } from "@/modules/shopify/shopify.api";
 import { relativeTime } from "@/shared/lib/format";
@@ -19,7 +19,7 @@ export function AppTopbar({
   navigationOpen?: boolean;
   onOpenNavigation?: () => void;
 }) {
-  const { user, store, logout, markShopifySynced } = useSession();
+  const { store, markShopifySynced } = useSession();
   const mode = useSyncExternalStore(
     subscribeDataMode,
     () => dataMode(store?.id),
@@ -31,42 +31,8 @@ export function AppTopbar({
   const [syncing, setSyncing] = useState(false);
   const [syncStage, setSyncStage] = useState<"queued" | "running" | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
-  const [profileOpen, setProfileOpen] = useState(false);
-  const profileRef = useRef<HTMLDivElement>(null);
-  const profileTriggerRef = useRef<HTMLButtonElement>(null);
   const canManage = store?.role === "OWNER" || store?.role === "ADMIN";
   const active = store?.shopifyConnection?.status === "ACTIVE";
-  const initials =
-    user?.name?.trim().slice(0, 2).toUpperCase() ??
-    user?.email.slice(0, 2).toUpperCase() ??
-    "ST";
-
-  useEffect(() => {
-    if (!profileOpen) return;
-
-    const closeAndRestoreFocus = () => {
-      setProfileOpen(false);
-      requestAnimationFrame(() => profileTriggerRef.current?.focus());
-    };
-    const onPointerDown = (event: PointerEvent) => {
-      if (
-        profileRef.current &&
-        !profileRef.current.contains(event.target as Node)
-      )
-        setProfileOpen(false);
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closeAndRestoreFocus();
-    };
-
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [profileOpen]);
-
   async function sync() {
     if (!store || !canManage || !active || syncing || mode === "demo" || demoData) return;
     setSyncing(true);
@@ -101,8 +67,6 @@ export function AppTopbar({
           : active
             ? `Shopify synced ${relativeTime(store?.shopifyConnection?.lastSyncedAt)}`
             : "Connect Shopify to establish business truth";
-
-  const closeProfile = () => setProfileOpen(false);
 
   return (
     <header className="app-topbar stride-v2-topbar">
@@ -157,48 +121,6 @@ export function AppTopbar({
         >
           <ShellIcon name={theme === "dark" ? "moon" : "sun"} size={18} />
         </button>
-        <div className="profile-menu stride-v2-profile-menu" ref={profileRef}>
-          <button
-            ref={profileTriggerRef}
-            className="profile-avatar stride-v2-profile-avatar"
-            type="button"
-            title={user?.name || "Shopify account"}
-            aria-label="Open account menu"
-            aria-haspopup="menu"
-            aria-expanded={profileOpen}
-            onClick={() => setProfileOpen((current) => !current)}
-          >
-            {initials}
-          </button>
-          <div
-            className={`profile-popover stride-v2-profile-popover${profileOpen ? " open" : ""}`}
-            role="menu"
-            hidden={!profileOpen}
-          >
-            <strong>{user?.name || "Merchant account"}</strong>
-            <span>Shopify Admin session</span>
-            <Link
-              href="/app/integrations"
-              role="menuitem"
-              onClick={closeProfile}
-            >
-              Connections
-            </Link>
-            <Link href="/app/settings" role="menuitem" onClick={closeProfile}>
-              Settings
-            </Link>
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                closeProfile();
-                void logout();
-              }}
-            >
-              Return to Shopify
-            </button>
-          </div>
-        </div>
       </div>
     </header>
   );

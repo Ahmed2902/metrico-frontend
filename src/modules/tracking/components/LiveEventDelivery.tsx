@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Badge, BarList, Button, Card, ChannelChip, DataTable, EmptyState, StackedBar, type Column } from "@/shared/design-system";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
+import { LiveEventSharing } from "./EventSharingCard";
+import { useSession } from "@/modules/session/SessionProvider";
 import { getDeliveryHealth, type DeliveryHealth, type ProviderHealth } from "../delivery-health.api";
 import { DeliveryChartCard, PlatformGrid } from "./TrackingViews";
 import { Chips, StatGrid } from "./TrackingBits";
@@ -15,6 +17,8 @@ const CHANNEL_COLOR = { META: "var(--mx-chart-1)", TIKTOK: "var(--mx-chart-4)", 
 
 /* Did the purchase signal reach each ad platform? Counts of Metrico's delivery records. Delivery is not attribution. */
 export function LiveEventDelivery({ storeId, timeZone }: { storeId: string; timeZone: string }) {
+  const { store } = useSession();
+  const canEdit = store?.role === "OWNER" || store?.role === "ADMIN";
   const { filters } = useSharedFilters();
   const [data, setData] = useState<DeliveryHealth | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -30,6 +34,7 @@ export function LiveEventDelivery({ storeId, timeZone }: { storeId: string; time
 
   return (
     <div className="mx-stack" data-testid="event-delivery-live">
+      <LiveEventSharing storeId={storeId} canEdit={canEdit} />
       {error ? <EmptyState title="Could not load event delivery" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !data ? <EmptyState title="Loading…" /> : (
         <>
           <p className="mx-note" data-testid="delivery-not-attribution" style={{ margin: 0 }}>Real data: Metrico&apos;s own delivery records. <strong>Delivery is not attribution.</strong> A platform accepting a purchase is not proof it matched a person or credited an ad.</p>

@@ -128,3 +128,34 @@ test("the daily purchase chart draws every day of the period, so a platform that
   await expect(page.getByText("Nothing is being sent to an ad platform yet")).toHaveCount(0);
   await expect(page.getByText("Not enough days in this period")).toHaveCount(0);
 });
+
+test("a merchant with another event app can pause Metrico's sending to a platform, and turn it back on", async ({ page }) => {
+  const patches: { url: string; body: Record<string, unknown> }[] = [];
+  let mode = "LIVE";
+  const destination = () => ({ id: "d-meta", provider: "META", externalId: "px1", displayName: "Main pixel", status: "ACTIVE", configJson: { deliveryMode: mode, enhancedMatching: false, funnelEvents: true } });
+  await setupApproved(page, {
+    [`GET ${scope}/event-delivery`]: { json: response([provider("META")]) },
+    [`GET ${scope}/conversion-delivery/destinations`]: () => ({ json: { items: [destination()] } }),
+    [`PATCH ${scope}/conversion-delivery/destinations/d-meta/signals`]: (r: { url(): string; postDataJSON(): Record<string, unknown> }) => { const body = r.postDataJSON(); patches.push({ url: r.url(), body }); mode = String(body.deliveryMode); return { json: destination() }; },
+  } as never);
+  await page.goto("/app/tracking");
+  await goLive(page);
+  const sw = page.getByRole("switch", { name: "Metrico sends purchase events to Meta" });
+  await expect(sw).toBeChecked();
+  await sw.click();
+  await expect(sw).not.toBeChecked();
+  await expect(page.getByTestId("sharing-paused-note")).toBeVisible();
+  expect(patches[0]!.body).toMatchObject({ deliveryMode: "PAUSED" });
+  await sw.click();
+  await expect(sw).toBeChecked();
+  expect(patches[1]!.body).toMatchObject({ deliveryMode: "LIVE" });
+});
+
+test("sample data shows the same switches and changes nothing", async ({ page }) => {
+  await setupApproved(page, {});
+  await page.goto("/app/tracking");
+  const sw = page.getByRole("switch", { name: "Metrico sends purchase events to TikTok" });
+  await expect(sw).toBeChecked();
+  await sw.click();
+  await expect(sw).not.toBeChecked();
+});

@@ -4,7 +4,10 @@ import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { RowLabel, StepCell, ConversionPill } from "./funnel-cells";
 import "./funnel-cells.css";
-import { Badge, Card, DataTable, DsPageHeader, Drawer, EmptyState, Tabs, Value, type Column } from "@/shared/design-system";
+import { Badge, Card, DataTable, DsPageHeader, Drawer, EmbedPage, EmptyState, HideInEmbed, Tabs, Value, useEmbed, type Column } from "@/shared/design-system";
+import { DemoEventSharing } from "./EventSharingCard";
+import { PillNav } from "@/modules/business/PillNav";
+import { DateRangeControl } from "@/shared/filters/DateRangeControl";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import { useDataSource } from "@/modules/demo-data/scenario";
@@ -21,6 +24,7 @@ import { formatStoreDate } from "@/shared/lib/store-time";
 const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
 const n0 = (n: number) => Math.round(n).toLocaleString("en-US");
 const TABS = ["delivery", "funnel", "attribution"] as const;
+export const TRACKING_TABS = [{ id: "delivery", label: "Event delivery" }, { id: "funnel", label: "Storefront funnel" }, { id: "attribution", label: "Attribution" }] as const;
 
 export function TrackingHubScreen() {
   const { store } = useSession();
@@ -44,6 +48,7 @@ function DemoTrackingHubScreen() {
     router.replace(`${pathname}${next.size ? `?${next}` : ""}`, { scroll: false });
   };
   const t = tracking.data;
+  const embedded = useEmbed();
 
   const funnelCols = (title: string, kind: "segment" | "device" | "source"): Column<FunnelRow>[] => [
     { key: "l", header: title, render: (r) => <RowLabel label={r.label} kind={kind} /> },
@@ -66,9 +71,10 @@ function DemoTrackingHubScreen() {
 
   return (
     <div className="mx-page" data-testid="tracking-screen">
-      <DsPageHeader title="Tracking" description="Do your purchase signals reach the ad platforms, and where do shoppers drop off?" preview actions={<ScenarioSwitch live />} />
+      <HideInEmbed><PillNav base="/app/tracking" tabs={TRACKING_TABS} active={tab} label="Tracking sections" /></HideInEmbed>
+      <DsPageHeader title="Tracking" preview actions={<><ScenarioSwitch live /><DateRangeControl /></>} />
       {tracking.error ? <EmptyState title="Could not load Tracking" description={tracking.error} /> : !t ? <EmptyState title="Loading…" /> : (
-        <Tabs
+        <TabsHost embedded={!!embedded} tab={tab}><Tabs
           active={tab}
           onChange={(id) => update({ tab: id === "delivery" ? null : id, sessionId: null })}
           tabs={[
@@ -76,6 +82,7 @@ function DemoTrackingHubScreen() {
               id: "delivery", label: "Event delivery",
               content: (
                 <div className="mx-stack">
+                  <DemoEventSharing />
                   <PlatformGrid cards={t.delivery.map(demoPlatformCard)} />
                   <DeliveryChartCard chart={demoChart(t.delivery)} timeZone={timeZone} />
                   <p className="mx-note">Events are sent by your storefront and server for each Shopify purchase. The gap is orders that never became an event.</p>
@@ -107,13 +114,18 @@ function DemoTrackingHubScreen() {
               ),
             },
           ]}
-        />
+        /></TabsHost>
       )}
       <Drawer open={sessionId !== null} onClose={() => update({ sessionId: null })} title={sessionId ? `Session ${sessionId}` : "Session"}>
         {sessionId ? <SessionDrawer id={sessionId} timeZone={timeZone} link={link} /> : null}
       </Drawer>
     </div>
   );
+}
+
+/** On its own page the pill strip is the tab strip, so the card tabs are hidden; inside Business the host decides. */
+export function TabsHost({ embedded, tab, children }: { embedded: boolean; tab: string; children: React.ReactNode }) {
+  return embedded ? <>{children}</> : <EmbedPage pin={tab}>{children}</EmbedPage>;
 }
 
 function SessionDrawer({ id, timeZone, link }: { id: string; timeZone: string; link: (h: string) => string }) {
