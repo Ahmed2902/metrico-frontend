@@ -49,17 +49,17 @@ export function LiveOverviewCards({ storeId, currency }: { storeId: string; curr
     <div className="mx-stack" data-testid="overview-cards">
       <Card title="Profit breakdown" money>
         <div className="mx-stack" data-testid="profit-breakdown">
-          <ul className="mx-plain mx-breakdown" aria-label="How profit is worked out">
+          <ul className="mx-plain mx-profit" aria-label="How profit is worked out">
             {data.profitBreakdown.map((l) => {
               // The bar only shows how big a line is next to the biggest one; the amounts are the server's.
               const top = Math.max(1, ...data.profitBreakdown.map((x) => Math.abs(x.amount ?? 0)));
               const width = l.amount === null ? 0 : Math.max(2, (Math.abs(l.amount) / top) * 100);
               return (
                 <li key={l.key} data-line={l.key} data-kind={l.kind}>
-                  <span className="mx-breakdown-sign" aria-hidden="true">{SIGN[l.kind]}</span>
-                  <span className="mx-breakdown-label">{l.label}{l.kind === "memo" ? <span className="mx-note"> (already counted, not subtracted)</span> : null}{l.note ? <span className="mx-note"> {l.note}</span> : null}</span>
-                  <span className="mx-breakdown-amount">{l.amount === null ? <span className="mx-unknown" data-value-state="unknown">—</span> : money(l.amount)}</span>
-                  <span className="mx-breakdown-track" aria-hidden="true"><span style={{ inlineSize: `${width}%` }} /></span>
+                  <span className="mx-profit-sign" aria-hidden="true">{SIGN[l.kind]}</span>
+                  <span className="mx-profit-label">{l.label}{l.kind === "memo" ? <span className="mx-note"> (already counted, not subtracted)</span> : null}{l.note ? <span className="mx-note"> {l.note}</span> : null}</span>
+                  <span className="mx-profit-amount">{l.amount === null ? <span className="mx-unknown" data-value-state="unknown">—</span> : money(l.amount)}</span>
+                  <span className="mx-profit-track" aria-hidden="true"><span style={{ inlineSize: `${width}%` }} /></span>
                 </li>
               );
             })}
