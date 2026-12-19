@@ -19,6 +19,8 @@ export type SessionStore = {
   myshopifyDomain: string;
   currencyCode: string;
   ianaTimezone: string;
+  /** True for a Shopify development store. Demo data is only offered on these. Absent (an older backend) reads as a real store. */
+  isDevelopmentStore?: boolean;
   role?: StoreRole;
   shopifyConnection: SessionConnection | null;
   metaConnection: SessionConnection | null;

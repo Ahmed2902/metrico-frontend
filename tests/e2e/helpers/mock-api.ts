@@ -25,6 +25,7 @@ export const testStore = {
   id: "store_test_1",
   name: "Metrico Test Store",
   myshopifyDomain: "stride-test-store.myshopify.com",
+  isDevelopmentStore: true,
   currencyCode: "USD",
   ianaTimezone: "America/New_York",
   role: "OWNER",

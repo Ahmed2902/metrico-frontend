@@ -33,6 +33,9 @@ export function useDemoScenario(storeId: string | null | undefined): [Scenario, 
   return [scenario, set];
 }
 
+/** Demo data is offered on Shopify development stores only. */
+export const demoAllowed = (store: { isDevelopmentStore?: boolean } | null | undefined) => store?.isDevelopmentStore === true;
+
 /* Which data a screen shows: the store's real data (default) or the demo stores, which are opt-in from Settings and only for demos. */
 export type DataSourceChoice = "demo" | "live";
 const sourceMemory = new Map<string, DataSourceChoice>();
@@ -50,9 +53,10 @@ export function useDataSource(storeId: string | null | undefined): [DataSourceCh
   const { store } = useSession();
   // Real data is the default for a store with a connected Shopify store. Without one there is nothing real to show, so it starts on demo data. A choice the person made wins.
   const fallback: DataSourceChoice = store && store.id === storeId && store.shopifyConnection?.status !== "ACTIVE" ? "demo" : "live";
-  const source = useSyncExternalStore(subscribe, () => readDataSource(storeId, fallback), () => "live" as DataSourceChoice);
+  const stored = useSyncExternalStore(subscribe, () => readDataSource(storeId, fallback), () => "live" as DataSourceChoice);
   const set = useCallback((next: DataSourceChoice) => saveDataSource(storeId, next), [storeId]);
-  return [source, set];
+  // Demo data is only for development stores. A real store always shows its real data, whatever was stored before.
+  return [demoAllowed(store) && store?.id === storeId ? stored : store && store.id === storeId ? "live" : stored, set];
 }
 
 /* The one switch the person sees: three choices. Demo data with no courier, demo data with a courier (Bosta), and real data. It is two stored values
