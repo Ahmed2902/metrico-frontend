@@ -25,7 +25,6 @@ export const testStore = {
   id: "store_test_1",
   name: "Metrico Test Store",
   myshopifyDomain: "stride-test-store.myshopify.com",
-  isDevelopmentStore: true,
   currencyCode: "USD",
   ianaTimezone: "America/New_York",
   role: "OWNER",
@@ -180,6 +179,7 @@ export async function installSignedInApiMock(
     "POST /v1/integrations/shopify/session/bootstrap": { json: { store: { id: testStore.id, shop: testStore.myshopifyDomain }, user: { id: testUser.id, shopifyUserId: "123", role: "OWNER" } } },
     "POST /v1/auth/refresh": { json: testSession },
     "GET /v1/stores": { json: { stores: [testStore] } },
+    [`GET /v1/stores/${testStore.id}/integrations/shopify/development-store`]: { json: { isDevelopmentStore: true } },
     ...overrides,
   });
 }

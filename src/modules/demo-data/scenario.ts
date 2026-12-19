@@ -3,6 +3,7 @@
 import { useCallback, useSyncExternalStore } from "react";
 import type { Scenario } from "./types";
 import { useSession } from "@/modules/session/SessionProvider";
+import { useDemoAllowed } from "./dev-store";
 
 const EVENT = "metrico-demo-scenario";
 const memory = new Map<string, Scenario>();
@@ -33,9 +34,6 @@ export function useDemoScenario(storeId: string | null | undefined): [Scenario, 
   return [scenario, set];
 }
 
-/** Demo data is offered on Shopify development stores only. */
-export const demoAllowed = (store: { isDevelopmentStore?: boolean } | null | undefined) => store?.isDevelopmentStore === true;
-
 /* Which data a screen shows: the store's real data (default) or the demo stores, which are opt-in from Settings and only for demos. */
 export type DataSourceChoice = "demo" | "live";
 const sourceMemory = new Map<string, DataSourceChoice>();
@@ -56,7 +54,8 @@ export function useDataSource(storeId: string | null | undefined): [DataSourceCh
   const stored = useSyncExternalStore(subscribe, () => readDataSource(storeId, fallback), () => "live" as DataSourceChoice);
   const set = useCallback((next: DataSourceChoice) => saveDataSource(storeId, next), [storeId]);
   // Demo data is only for development stores. A real store always shows its real data, whatever was stored before.
-  return [demoAllowed(store) && store?.id === storeId ? stored : store && store.id === storeId ? "live" : stored, set];
+  const allowed = useDemoAllowed(storeId);
+  return [allowed ? stored : store && store.id === storeId ? "live" : stored, set];
 }
 
 /* The one switch the person sees: three choices. Demo data with no courier, demo data with a courier (Bosta), and real data. It is two stored values
