@@ -23,7 +23,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await expect(screen.getByText("Purchase events sent per day")).toBeVisible();
 
     // Funnel by device and source, then a session with its detail.
-    await page.getByRole("tab", { name: "Storefront funnel" }).click();
+    await page.getByRole("navigation", { name: "Tracking sections" }).getByRole("link", { name: "Storefront funnel" }).click();
     await expect(page).toHaveURL(/tab=funnel/);
     await expect(screen.getByRole("table", { name: "Funnel by device" })).toContainText("Mobile");
     // The device card is the same one the real store shows, fed from the demo's copy of the pixel devices response: mobile first, and no not-captured row inside the capture window.
@@ -41,7 +41,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     expect(text).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.]+|\b\d{1,3}(\.\d{1,3}){3}\b/);
 
     // Attribution compared with platform-reported conversions.
-    await page.getByRole("tab", { name: "Attribution" }).click();
+    await page.getByRole("navigation", { name: "Tracking sections" }).getByRole("link", { name: "Attribution" }).click();
     await expect(page).toHaveURL(/tab=attribution/);
     await expect(screen.getByRole("table", { name: "Orders by source" })).toContainText("not attributed to an ad");
     await expect(screen.getByRole("table", { name: "Paths to purchase" })).toContainText("→");
