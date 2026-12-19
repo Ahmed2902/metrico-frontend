@@ -6,6 +6,7 @@ import { Button, Card, EmptyState, PerformanceChart } from "@/shared/design-syst
 import { guardMoney } from "@/shared/lib/money-access";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { formatStoreDate } from "@/shared/lib/store-time";
+import "./home-polish.css";
 import { getOverview, getTopSkus, type BreakdownLine, type Overview, type TopSku } from "./overview.api";
 
 function useRead<T>(load: () => Promise<T>, deps: unknown[]) {
@@ -48,13 +49,20 @@ export function LiveOverviewCards({ storeId, currency }: { storeId: string; curr
     <div className="mx-stack" data-testid="overview-cards">
       <Card title="Profit breakdown" money>
         <div className="mx-stack" data-testid="profit-breakdown">
-          <ul className="mx-plain" aria-label="How profit is worked out">
-            {data.profitBreakdown.map((l) => (
-              <li key={l.key} data-line={l.key} data-kind={l.kind} style={{ display: "flex", justifyContent: "space-between", gap: "var(--mx-space-3)", fontWeight: l.kind === "total" ? 600 : undefined, opacity: l.kind === "memo" ? 0.8 : 1 }}>
-                <span><span aria-hidden="true">{SIGN[l.kind]} </span>{l.label}{l.kind === "memo" ? <span className="mx-note"> (already counted, not subtracted)</span> : null}{l.note ? <span className="mx-note"> {l.note}</span> : null}</span>
-                <span>{l.amount === null ? <span className="mx-unknown" data-value-state="unknown">—</span> : money(l.amount)}</span>
-              </li>
-            ))}
+          <ul className="mx-plain mx-breakdown" aria-label="How profit is worked out">
+            {data.profitBreakdown.map((l) => {
+              // The bar only shows how big a line is next to the biggest one; the amounts are the server's.
+              const top = Math.max(1, ...data.profitBreakdown.map((x) => Math.abs(x.amount ?? 0)));
+              const width = l.amount === null ? 0 : Math.max(2, (Math.abs(l.amount) / top) * 100);
+              return (
+                <li key={l.key} data-line={l.key} data-kind={l.kind}>
+                  <span className="mx-breakdown-sign" aria-hidden="true">{SIGN[l.kind]}</span>
+                  <span className="mx-breakdown-label">{l.label}{l.kind === "memo" ? <span className="mx-note"> (already counted, not subtracted)</span> : null}{l.note ? <span className="mx-note"> {l.note}</span> : null}</span>
+                  <span className="mx-breakdown-amount">{l.amount === null ? <span className="mx-unknown" data-value-state="unknown">—</span> : money(l.amount)}</span>
+                  <span className="mx-breakdown-track" aria-hidden="true"><span style={{ inlineSize: `${width}%` }} /></span>
+                </li>
+              );
+            })}
           </ul>
           {data.marginWarning ? <p role="note" data-testid="margin-warning" style={{ margin: 0 }}><strong>Thin margin.</strong> {data.marginWarning.message}</p> : null}
         </div>
@@ -62,20 +70,20 @@ export function LiveOverviewCards({ storeId, currency }: { storeId: string; curr
 
       <div className="mx-grid mx-grid-3" data-testid="kpi-series">
         <Card title="ROAS" money>
-          <div data-testid="kpi-roas"><strong>{lastRoas === null ? "—" : `${lastRoas.toFixed(2)}x`}</strong> <span className="mx-note">ROAS on orders placed, latest day</span>{roas ? spark(roas.daily) : null}</div>
+          <div data-testid="kpi-roas" className="mx-kpi-big"><strong>{lastRoas === null ? "—" : `${lastRoas.toFixed(2)}x`}</strong> <span className="mx-note">ROAS on orders placed, latest day</span>{roas ? spark(roas.daily) : null}</div>
         </Card>
         <Card title="RTO exposure" money>
-          <div data-testid="kpi-rto">{rto && rto.total !== null ? <strong>{money(rto.total)}</strong> : <span className="mx-unknown" data-value-state="unknown">—</span>}{rto?.returnedParcels != null ? <span className="mx-note"> {rto.returnedParcels.toLocaleString("en-US")} returned parcels</span> : null}{rto ? spark(rto.daily) : null}</div>
+          <div data-testid="kpi-rto" className="mx-kpi-big">{rto && rto.total !== null ? <strong>{money(rto.total)}</strong> : <span className="mx-unknown" data-value-state="unknown">—</span>}{rto?.returnedParcels != null ? <span className="mx-note"> {rto.returnedParcels.toLocaleString("en-US")} returned parcels</span> : null}{rto ? spark(rto.daily) : null}</div>
         </Card>
         <Card title="Cash missing" money>
-          <div data-testid="kpi-cash">{cash && cash.value !== null ? <strong>{money(cash.value)}</strong> : <span className="mx-unknown" data-value-state="unknown">—</span>}{cash?.note ? <span className="mx-note"> {cash.note}</span> : null} <span className="mx-note">Right now</span></div>
+          <div data-testid="kpi-cash" className="mx-kpi-big">{cash && cash.value !== null ? <strong>{money(cash.value)}</strong> : <span className="mx-unknown" data-value-state="unknown">—</span>}{cash?.note ? <span className="mx-note"> {cash.note}</span> : null} <span className="mx-note">Right now</span></div>
         </Card>
       </div>
 
       <div className="mx-grid mx-grid-2">
         {data.rtoByCity && data.rtoByCity.state === "AVAILABLE" ? (
           <Card title="RTO by city">
-            <ol className="mx-plain" data-testid="rto-by-city" aria-label="Return rate by city">
+            <ol className="mx-plain mx-ranked" data-testid="rto-by-city" aria-label="Return rate by city">
               {data.rtoByCity.rows.map((r) => (
                 <li key={r.area} data-area={r.area}><span>{r.area}</span> <strong>{r.returnRate === null ? "—" : pct(r.returnRate)}</strong> <span className="mx-note">{r.returned.toLocaleString("en-US")} of {r.parcels.toLocaleString("en-US")} shipped{r.vsStore !== null ? `, ${r.vsStore > 0 ? "above" : "below"} the store rate` : ""}</span></li>
               ))}
@@ -87,7 +95,7 @@ export function LiveOverviewCards({ storeId, currency }: { storeId: string; curr
             {top.error ? <EmptyState title="Could not load top products" description={top.error} action={<Button onClick={top.retry}>Try again</Button>} />
               : !top.data ? <p className="mx-note">Loading…</p>
               : top.data.items.length === 0 ? <p className="mx-note" style={{ margin: 0 }}>No product sales in these dates.</p>
-              : <ol className="mx-plain" aria-label="Top products by revenue">{top.data.items.map((i: TopSku) => <li key={i.rank} data-rank={i.rank}><span>{i.title}</span> <strong>{i.revenue === null ? "—" : `${top.data!.currency} ${Math.round(i.revenue).toLocaleString("en-US")}`}</strong> <span className="mx-note">{i.units.toLocaleString("en-US")} units</span></li>)}</ol>}
+              : <ol className="mx-plain mx-ranked" aria-label="Top products by revenue">{top.data.items.map((i: TopSku) => <li key={i.rank} data-rank={i.rank}><span>{i.title}</span> <strong>{i.revenue === null ? "—" : `${top.data!.currency} ${Math.round(i.revenue).toLocaleString("en-US")}`}</strong> <span className="mx-note">{i.units.toLocaleString("en-US")} units</span></li>)}</ol>}
           </div>
         </Card>
       </div>

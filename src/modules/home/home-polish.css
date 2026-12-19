@@ -1,0 +1,55 @@
+/* Home, real-data cards below the top: pace, health, profit breakdown, and the lists. Colour carries meaning here (green adds, red takes away, blue is the result) and the words always say the same thing. */
+
+/* This month's pace: one tile per figure, each with how far along the month it is. */
+.mx-pace-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: var(--mx-space-3); }
+.mx-pace-tile { display: grid; gap: 4px; padding: var(--mx-space-4); border: 1px solid var(--mx-border); border-radius: var(--mx-radius-lg); background: linear-gradient(160deg, var(--mx-tile-tint, #eef4ff) 0%, var(--mx-surface) 70%); }
+.mx-pace-tile[data-pace="sales"] { --mx-tile-tint: #e8f1ff; }
+.mx-pace-tile[data-pace="adSpend"] { --mx-tile-tint: #fff1e2; }
+.mx-pace-tile[data-pace="contributionAfterAds"] { --mx-tile-tint: #e6f6ee; }
+.mx-pace-tile[data-pace="netProfit"] { --mx-tile-tint: #f0eaff; }
+.mx-pace-label { font: 600 var(--mx-text-sm)/1.3 var(--mx-font); color: var(--mx-text-secondary); text-transform: uppercase; letter-spacing: .04em; }
+.mx-pace-value { font: 650 var(--mx-text-xl)/1.2 var(--mx-font); color: var(--mx-text); }
+.mx-pace-value .mx-note { font-size: var(--mx-text-xs); font-weight: 400; }
+.mx-pace-track { block-size: 6px; border-radius: 999px; background: rgba(0,0,0,.07); overflow: hidden; margin-block-start: 4px; }
+.mx-pace-track > span { display: block; block-size: 100%; border-radius: inherit; background: var(--mx-accent, var(--mx-chart-1)); }
+
+/* Month health: a ring and the area bars. */
+.mx-health-head { display: flex; align-items: center; gap: var(--mx-space-4); flex-wrap: wrap; }
+.mx-health-groups, .mx-health-parts { display: grid; gap: var(--mx-space-3); margin: 0; padding: 0; list-style: none; }
+.mx-health-row { display: flex; justify-content: space-between; gap: var(--mx-space-3); font: 500 var(--mx-text-sm)/1.3 var(--mx-font); }
+.mx-health-track { display: block; block-size: 8px; border-radius: 999px; background: var(--mx-surface-muted, #eee); overflow: hidden; margin-block-start: 4px; }
+.mx-health-bar { display: block; block-size: 100%; border-radius: inherit; background: var(--mx-chart-1); }
+.mx-health-bar[data-tone="good"] { background: var(--mx-success); }
+.mx-health-bar[data-tone="mid"] { background: var(--mx-chart-2); }
+.mx-health-bar[data-tone="bad"] { background: var(--mx-danger); }
+.mx-health-parts { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.mx-health-parts li { padding: var(--mx-space-2) var(--mx-space-3); border: 1px solid var(--mx-border); border-radius: var(--mx-radius); background: var(--mx-surface); font-size: var(--mx-text-sm); }
+.mx-health-parts li[data-left-out="true"] { background: var(--mx-surface-muted, #f6f6f7); border-style: dashed; }
+
+/* Profit breakdown: sign, label, amount, and a bar for how big the line is. */
+.mx-breakdown { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.mx-breakdown li { display: grid; grid-template-columns: 22px 1fr auto; grid-template-areas: "sign label amount" ". bar bar"; column-gap: var(--mx-space-3); row-gap: 4px; align-items: center; padding: var(--mx-space-2) var(--mx-space-3); border-radius: var(--mx-radius); }
+.mx-breakdown li:nth-child(odd) { background: var(--mx-surface-subtle, rgba(0,0,0,.025)); }
+.mx-breakdown-sign { grid-area: sign; display: inline-grid; place-items: center; inline-size: 20px; block-size: 20px; border-radius: 50%; font-weight: 700; font-size: var(--mx-text-sm); color: #fff; background: var(--mx-text-secondary); }
+.mx-breakdown-label { grid-area: label; }
+.mx-breakdown-amount { grid-area: amount; font-variant-numeric: tabular-nums; font-weight: 600; }
+.mx-breakdown-track { grid-area: bar; display: block; block-size: 5px; border-radius: 999px; background: rgba(0,0,0,.06); overflow: hidden; }
+.mx-breakdown-track > span { display: block; block-size: 100%; border-radius: inherit; background: var(--mx-text-secondary); }
+.mx-breakdown li[data-kind="add"] .mx-breakdown-sign, .mx-breakdown li[data-kind="add"] .mx-breakdown-track > span { background: var(--mx-success); }
+.mx-breakdown li[data-kind="subtract"] .mx-breakdown-sign, .mx-breakdown li[data-kind="subtract"] .mx-breakdown-track > span { background: var(--mx-danger); }
+.mx-breakdown li[data-kind="total"] { background: color-mix(in srgb, var(--mx-chart-1) 10%, var(--mx-surface)); font-weight: 700; }
+.mx-breakdown li[data-kind="total"] .mx-breakdown-sign, .mx-breakdown li[data-kind="total"] .mx-breakdown-track > span { background: var(--mx-chart-1); }
+.mx-breakdown li[data-kind="memo"] { opacity: .75; }
+
+/* Big single figures and ranked lists. */
+.mx-kpi-big strong { display: block; font: 650 var(--mx-text-2xl)/1.15 var(--mx-font); color: var(--mx-text); }
+.mx-kpi-big .mx-note { display: block; margin-block: 2px 6px; }
+.mx-ranked { display: grid; gap: var(--mx-space-2); margin: 0; padding: 0; list-style: none; counter-reset: rank; }
+.mx-ranked li { counter-increment: rank; display: flex; align-items: center; gap: var(--mx-space-3); padding: var(--mx-space-2) var(--mx-space-3); border: 1px solid var(--mx-border); border-radius: var(--mx-radius); }
+.mx-ranked li::before { content: counter(rank); display: inline-grid; place-items: center; inline-size: 24px; block-size: 24px; border-radius: 50%; background: var(--mx-surface-muted, #eee); font: 600 var(--mx-text-xs)/1 var(--mx-font); flex: none; }
+.mx-ranked li > span:first-child { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
+.mx-attention, .mx-questions { display: grid; gap: var(--mx-space-2); margin: 0; padding: 0; list-style: none; }
+.mx-attention li, .mx-questions li { padding: var(--mx-space-3); border: 1px solid var(--mx-border); border-left-width: 4px; border-radius: var(--mx-radius); background: var(--mx-surface); }
+.mx-attention li { border-left-color: var(--mx-chart-2); }
+.mx-questions li { border-left-color: var(--mx-chart-1); }
+@media (max-width: 560px) { .mx-breakdown li { grid-template-columns: 20px 1fr; grid-template-areas: "sign label" ". amount" ". bar"; } }
