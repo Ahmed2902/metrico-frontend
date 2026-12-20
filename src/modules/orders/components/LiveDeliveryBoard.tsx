@@ -55,7 +55,7 @@ export function buildLiveBoard(r: Reads): Board {
       covered: courier ? metric(null, "UNKNOWN") : null,
     },
     rightNow: r.right.courierConnected ? r.right.groups.map((g) => ({ key: g.group, label: g.label, value: g.count, waitsOnYou: g.group === "WAITING_ON_YOU" })) : null,
-    cash: courier ? { onTheRoad: metric(onTheRoad, "COURIER_CONFIRMED"), collectedNotPaid: fromLine(courierCash ? { amount: courierCash.amount, knownAmount: courierCash.knownAmount, state: courierCash.state === "PARTIAL" ? "PARTIAL" : courierCash.state === "KNOWN" ? "KNOWN" : "UNKNOWN", coverage: null, sources: [], notes: [] } : undefined, "COURIER_CONFIRMED"), paidOut: null } : null,
+    cash: courier ? { onTheRoad: metric(onTheRoad, "COURIER_CONFIRMED"), collectedNotPaid: fromLine(courierCash ? { amount: courierCash.amount, knownAmount: courierCash.knownAmount, state: courierCash.state === "PARTIAL" ? "PARTIAL" : courierCash.state === "KNOWN" ? "KNOWN" : "UNKNOWN", coverage: null, sources: [], notes: [] } : undefined, "COURIER_CONFIRMED"), paidOut: metric(null, "UNKNOWN") } : null,
     pay: r.gateways.filter((g) => (g.orders ?? 0) > 0).map((g) => ({ key: g.gatewayName, label: g.gatewayName, orders: g.orders ?? 0, share: gatewayOrders > 0 ? ((g.orders ?? 0) / gatewayOrders) * 100 : 0 })),
     returns: courier && ret && out ? {
       returned: metric(ret.returned, "COURIER_CONFIRMED", "down"),

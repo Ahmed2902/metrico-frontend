@@ -90,7 +90,7 @@ export function DeliveryBoard({ board, link, live = false }: { board: Board; lin
             <>
               <MetricCard size="hero" label="Cash on the road" metric={board.cash.onTheRoad} format={egp} money comparison={false} />
               <MetricCard size="hero" label="Collected, not paid out" metric={board.cash.collectedNotPaid} format={egp} money comparison={false} />
-              {board.cash.paidOut ? <MetricCard size="hero" label="Paid out to you" metric={board.cash.paidOut} format={egp} money comparison={false} /> : null}
+              {board.cash.paidOut ? <MetricCard size="hero" label="Paid out to you" metric={board.cash.paidOut} format={egp} money comparison={false} unknownReason="Your courier does not send payout dates yet" /> : null}
             </>
           ) : <div style={{ gridColumn: "span 3" }}><Card><NeedsCourier what="Cash on the road, collected and paid out" link={link} /></Card></div>}
           <Card title="How customers pay">

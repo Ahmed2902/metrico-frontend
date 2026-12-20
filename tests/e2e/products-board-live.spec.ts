@@ -121,6 +121,21 @@ test("screenshots at 375 and 1440", async ({ page }, testInfo) => {
   await page.getByTestId("product-performance-live").screenshot({ path: `artifacts/visual/products-live-${testInfo.project.name}.png` });
 });
 
+test("the top of Products also has Sales from ads and Stock on advertised products, Unknown where the server cannot say", async ({ page }) => {
+  const adItem = (id: string, title: string, spend: number | null, value: number | null, cover: number | null) => ({
+    mapping: { exactMappedAdCount: 0, mappedSpendByMethod: null }, product: { id, shopifyProductId: id, title, status: "ACTIVE" },
+    current: { advertising: { spend, providerConversionValue: value }, inventory: { daysCover: cover }, commerce: { contributionBeforeAds: null }, intelligence: { contributionAfterAds: null } },
+  });
+  await open(page, { [`GET ${scope}/analytics/product-ads/unified`]: { json: { summary: { currency: "USD", current: { reconciliation: null }, limitations: [] }, items: [adItem("a1", "Linen Shirt", 800, 3000, 9), adItem("a2", "Wool Scarf", 500, null, null)], pagination: { page: 1, limit: 50, total: 2, totalPages: 1 } } } });
+  const sales = page.getByTestId("products-ad-sales");
+  await expect(sales).toContainText("Matched to a campaign");
+  await expect(sales.locator('[data-part="matched"]')).toContainText("Unknown");
+  await expect(sales).toContainText("platforms");
+  const stock = page.getByTestId("products-ad-stock");
+  await expect(stock.locator('li[data-product="a1"]')).toContainText("9 days");
+  await expect(stock.locator('li[data-product="a2"]')).toContainText("Unknown");
+});
+
 test("the list asks the server to include catalog products; a never-sold one shows its picture, real stock and a dash with the reason, and the next step is plain words", async ({ page }) => {
   const asked: string[] = [];
   const lamp = item("n1", "Quiet lamp", ["NO_SALES"], { advice: null, product: { id: "n1", title: "Quiet lamp", imageUrl: "https://cdn.example.com/lamp.png" }, current: metrics({ soldUnits: 0, refundedUnits: 0, netProductRevenue: 0, productRevenue: 0, contributionBeforeAds: 0, cogs: 0, marginPct: null }), returnRate: { value: null, basis: "SHOPIFY_REFUNDS", unitsSold: 0, unitsRefunded: 0 }, breakEvenRoas: { value: null, reason: "NOT_AVAILABLE" }, stock: { state: "KNOWN", reason: "CATALOG_TOTAL", available: 17, daysOfCover: null, atRisk: false } });
