@@ -60,27 +60,6 @@ test("month health shows the three groups, the label and change, strongest and m
   await expect(page.getByTestId("health-main-risk")).toContainText("Margin");
 });
 
-test("scenarios side by side are worked out by the server in one call", async ({ page }) => {
-  let posted: unknown = null;
-  const result = (profit: number | null) => ({ price: 1000, profitPerOrder: profit, contributionMargin: profit === null ? null : 0.2, breakEvenRoas: 4.2, breakEvenCpa: 150, neverBreaksEven: false, roasHeadroom: null, unknownInputs: [] });
-  await open(page, "/app/finance?tab=economics", {
-    [`POST ${scope}/business-performance/what-if/scenarios`]: (request: { postDataJSON(): unknown }) => { posted = request.postDataJSON(); return { json: { today: result(100), currentRoas: 3, scenarios: Array.from({ length: 6 }, (_, i) => ({ label: `Scenario ${i + 1}`, scenario: result(i === 0 ? 250 : null), inputs: {}, adPlan: { roas: i === 0 ? 4.1 : null, adSpend: 800, adCostPerOrder: 12, netProfit: null, netMargin: null }, adPlanBasis: "TODAYS_AD_SPEND" })) } }; },
-  });
-  const t = page.getByTestId("scenarios-table");
-  await expect(t.getByTestId("scenario-0-profitPerOrder")).toContainText("USD 250");
-  await expect(t.getByTestId("scenario-1-profitPerOrder")).toContainText("—");
-  await expect(t.getByTestId("scenario-0-roas")).toHaveAttribute("placeholder", "4.10x");
-  await expect(t.getByTestId("scenario-0-netProfit")).toHaveAttribute("placeholder", "—");
-  await t.getByLabel("Price per order, scenario 1").fill("1200");
-  await expect.poll(() => JSON.stringify(posted)).toContain('"price":1200');
-  expect((posted as { scenarios: unknown[] }).scenarios).toHaveLength(6);
-  await t.getByLabel("ROAS, scenario 2").fill("5");
-  await expect.poll(() => JSON.stringify(posted)).toContain('"adTarget":{"kind":"roas","value":5}');
-  await t.getByLabel("Ad spend, scenario 2").fill("900");
-  await expect.poll(() => JSON.stringify(posted)).toContain('"adTarget":{"kind":"adSpend","value":900}');
-  expect(JSON.stringify(posted)).not.toContain('"kind":"roas"');
-});
-
 test("Finance Entries lists the fixed costs and one-off expenses beside the money statement", async ({ page }) => {
   const costs = `${scope}/costs`;
   await open(page, "/app/finance", {

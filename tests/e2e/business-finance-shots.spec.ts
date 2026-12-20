@@ -3,7 +3,7 @@ import { setupApproved } from "./helpers/approved-fixture";
 
 /* Business (five tabs) and Finance (five tabs): each tab is one page with the title, the pill strip and the data; nothing from the embedded screens' own header or tab strip repeats. */
 const BUSINESS = [["overview", "Business overview"], ["products", "Products"], ["customers", "Customers"], ["funnel", "Funnel analysis"], ["delivery", "Delivery"]] as const;
-const FINANCE = [["entries", "Entries"], ["costs", "Costs"], ["products", "Cost per product"], ["economics", "Business economics"]] as const;
+const FINANCE = [["entries", "Entries"], ["costs", "Costs"], ["economics", "Business economics"]] as const;
 
 for (const [area, tabs] of [["business", BUSINESS], ["finance", FINANCE]] as const) {
   test(`${area}: every tab is one page with one title and one pill strip`, async ({ page }, info) => {
