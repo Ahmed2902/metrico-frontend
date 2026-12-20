@@ -15,6 +15,20 @@ export function syncFailureText(status: string, lastError: string | null): strin
   return "This import did not finish.";
 }
 
+const isSuccess = (status: string) => /^(succeeded|success|completed)$/i.test(status);
+
+/** A failed run that Shopify refused for customer or address fields, and that the next run of the same import then finished, is the automatic retry without those fields. */
+export function retriedRunIds(rows: SyncRun[]): Set<string> {
+  const ids = new Set<string>();
+  const oldestFirst = [...rows].sort((a, b) => a.startedAt.localeCompare(b.startedAt));
+  oldestFirst.forEach((row, i) => {
+    if (isSuccess(row.status) || !row.lastError || !/ACCESS_DENIED/i.test(row.lastError)) return;
+    const next = oldestFirst.slice(i + 1).find((r) => r.provider === row.provider && r.resourceType === row.resourceType);
+    if (next && isSuccess(next.status)) ids.add(row.id);
+  });
+  return ids;
+}
+
 export function SyncActivity() {
   const resource = useStoreResource<{ syncRuns: SyncRun[] }>(
     "/integrations/sync-runs?limit=50",
@@ -23,6 +37,7 @@ export function SyncActivity() {
   const rows = (resource.data?.syncRuns ?? []).filter(
     (r) => r.provider === "SHOPIFY" || r.provider === "TIKTOK",
   );
+  const retried = retriedRunIds(rows);
   return (
     <ReportPanel title="Recent syncs">
       <div className="report-table-wrap">
@@ -43,8 +58,11 @@ export function SyncActivity() {
                 <td>{row.provider === "TIKTOK" ? "TikTok" : "Shopify"}</td>
                 <td>{row.resourceType.replaceAll("_", " ").toLowerCase()}</td>
                 <td>
-                  <StatusBadge status={row.status} />
-                  {syncFailureText(row.status, row.lastError) ? <small className="mx-note" data-testid="sync-failure" style={{ display: "block" }}>{syncFailureText(row.status, row.lastError)}</small> : null}
+                  {retried.has(row.id)
+                    ? <span className="status-badge status-badge-warn" data-testid="sync-retried" data-status="RETRIED">Retried without customer fields</span>
+                    : <StatusBadge status={row.status} />}
+                  {retried.has(row.id) ? <small className="mx-note" style={{ display: "block" }}>Shopify did not approve customer fields for this store, so the next run imported the orders without them.</small>
+                    : syncFailureText(row.status, row.lastError) ? <small className="mx-note" data-testid="sync-failure" style={{ display: "block" }}>{syncFailureText(row.status, row.lastError)}</small> : null}
                 </td>
                 <td>{row.recordsWritten ?? "—"}</td>
               </tr>
