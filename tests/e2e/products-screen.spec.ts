@@ -4,10 +4,10 @@ import { setupApproved } from "./helpers/approved-fixture";
 for (const scenario of ["no-courier", "bosta"] as const) {
   test(`Products renders performance, inventory and recommendations for the ${scenario} store`, async ({ page }) => {
     await setupApproved(page, {});
-    await page.goto("/app/products?days=30");
+    await page.goto("/app/business?tab=products&days=30");
     const screen = page.getByTestId("products-screen");
-    await expect(screen.getByRole("heading", { level: 1, name: "Products" })).toBeVisible();
-    await expect(screen.getByTestId("preview-data-badge")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Products" })).toBeVisible();
+    await expect(page.getByTestId("preview-data-badge").first()).toBeVisible();
     await page.getByLabel("Data shown").selectOption(scenario);
 
     await screen.getByRole("button", { name: "More columns" }).click();
@@ -21,13 +21,13 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     // Return rate follows the courier rule.
     await expect(performance.getByText(/^(Courier-confirmed|Assumed)$/)).toHaveCount(0);
 
-    await page.getByRole("tab", { name: "Inventory" }).click();
-    await expect(page).toHaveURL(/tab=inventory/);
+    await page.getByRole("navigation", { name: "Product views" }).getByRole("link", { name: "Inventory" }).click();
+    await expect(page).toHaveURL(/view=inventory/);
     const inventory = screen.getByRole("table", { name: "Inventory" });
     for (const header of ["Stock on hand", "Days of cover", "Stock-out date", "Reorder point", "Stock value"]) await expect(inventory.getByRole("columnheader", { name: header })).toBeVisible();
     await expect(inventory.getByRole("row", { name: /Silk scarf/ }).getByText("Unknown").first()).toBeVisible();
 
-    await page.getByRole("tab", { name: "Recommendations" }).click();
+    await page.getByRole("navigation", { name: "Product views" }).getByRole("link", { name: "Recommendations" }).click();
     await expect(screen.getByText("Sun hat and Wool scarf are close to selling out")).toBeVisible();
     await expect(screen.getByRole("link", { name: "View evidence in the Advisor" }).first()).toHaveAttribute("href", /\/app\/advisor(\?[^#]*)?#/);
   });
@@ -35,7 +35,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
 
 test("product detail shows variants, sourced cost breakdown and an editable lead time", async ({ page }) => {
   await setupApproved(page, {});
-  await page.goto("/app/products?tab=inventory");
+  await page.goto("/app/business?tab=products&view=inventory");
   const screen = page.getByTestId("products-screen");
   const before = await screen.getByRole("row", { name: /Linen shirt/ }).innerText();
   await screen.getByRole("button", { name: "Linen shirt" }).click();
@@ -60,7 +60,7 @@ test("product detail shows variants, sourced cost breakdown and an editable lead
 test("current products, product detail and inventory routes redirect here and keep filters", async ({ page }) => {
   await setupApproved(page, {});
   await page.goto("/app/inventory?days=7");
-  await expect(page).toHaveURL(/\/app\/products\?.*tab=inventory/);
+  await expect(page).toHaveURL(/\/app\/business\?.*tab=products.*view=inventory/);
   await expect(page).toHaveURL(/days=7/);
   await page.goto("/app/products/p-linen-shirt?days=7");
   await expect(page).toHaveURL(/productId=p-linen-shirt/);
@@ -68,5 +68,5 @@ test("current products, product detail and inventory routes redirect here and ke
   await page.goto("/app/products/p-linen-shirt/economics");
   await expect(page).toHaveURL(/productId=p-linen-shirt/);
   await page.goto("/app/products?productId=unknown-live-id");
-  await expect(page.getByRole("link", { name: "Back to products" })).toHaveAttribute("href", /\/app\/products/);
+  await expect(page.getByRole("link", { name: "Back to products" })).toHaveAttribute("href", /\/app\/business\?.*tab=products/);
 });

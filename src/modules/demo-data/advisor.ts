@@ -72,7 +72,7 @@ export function buildAdvisor(w: DemoWorld): Finding[] {
         row(`${p.title}: units sold, last 30 days`, num(unitsLast30(p.id), "shopify"), "units", "shopify"),
       ]),
       visual: { products: lowStock.map((p) => ({ id: p.id, title: p.title })) },
-      href: "/app/products", linkLabel: "Open Products",
+      href: "/app/business?tab=products", linkLabel: "Open Products",
     },
     {
       id: "money-fees", area: "money", group: "Money", severity: bosta ? "medium" : "medium",
@@ -122,7 +122,7 @@ export function buildAdvisor(w: DemoWorld): Finding[] {
       impact: { kind: "unknown" }, confidence: "high", freshness: fresh,
       visual: { products: [{ id: "p-silk-scarf", title: "Silk scarf" }] },
       evidenceRows: [row("Silk scarf: units in stock", { kind: "unknown" }, "units", "shopify"), row("Silk scarf: days of cover", { kind: "unknown" }, "days", null)],
-      href: "/app/products", linkLabel: "Open Products",
+      href: "/app/business?tab=products", linkLabel: "Open Products",
     },
   ];
 

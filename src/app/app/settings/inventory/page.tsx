@@ -7,5 +7,5 @@ export default async function Page({
 }: {
   searchParams: WorkspaceSearch;
 }) {
-  return redirectWorkspace("/app/products", searchParams, { tab: "inventory" });
+  return redirectWorkspace("/app/business", searchParams, { tab: "products", view: "inventory" });
 }

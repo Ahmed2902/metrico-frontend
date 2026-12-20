@@ -109,11 +109,11 @@ test('a DATE evidence value reads as a date, and a partial slow-moving value say
 
 test('inventory findings link to the forecast, Product x Ads and stock value, and never to lead-time settings', () => {
   const f = (ruleId, subject, codes = []) => ({ ruleId, subject, confidence: { limitations: codes.map((code) => ({ code })) } });
-  assert.deepEqual(model.findingLinks(f('inventory_stockout_before_restock', { type: 'VARIANT', id: 'v 1' })).map((l) => l.href), ['/app/products?tab=inventory&forecast=v%201']);
+  assert.deepEqual(model.findingLinks(f('inventory_stockout_before_restock', { type: 'VARIANT', id: 'v 1' })).map((l) => l.href), ['/app/business?tab=products&view=inventory&forecast=v%201']);
   assert.equal(model.findingLinks(f('inventory_reorder_now', { type: 'VARIANT', id: 'v1' }))[0].label, 'Open the forecast');
   assert.equal(model.findingLinks(f('inventory_reorder_now', { type: 'VARIANT', id: null })).length, 0);
-  assert.equal(model.findingLinks(f('inventory_ads_on_low_stock', { type: 'PRODUCT', id: 'p1' }))[0].href, '/app/products?tab=ads');
-  assert.equal(model.findingLinks(f('inventory_slow_moving_value', { type: 'STORE', id: null }))[0].href, '/app/products?tab=inventory#stock-value');
+  assert.equal(model.findingLinks(f('inventory_ads_on_low_stock', { type: 'PRODUCT', id: 'p1' }))[0].href, '/app/business?tab=products&view=ads');
+  assert.equal(model.findingLinks(f('inventory_slow_moving_value', { type: 'STORE', id: null }))[0].href, '/app/business?tab=products&view=inventory#stock-value');
   const withLead = model.findingLinks(f('inventory_reorder_now', { type: 'VARIANT', id: 'v1' }, ['LEAD_TIME_NOT_CONFIRMED']));
   assert.deepEqual(withLead.map((l) => l.label), ['Open the forecast']);
   assert.deepEqual(model.findingLinks(f('provider_roas_margin_trap', { type: 'CAMPAIGN', id: 'c1' })), []);

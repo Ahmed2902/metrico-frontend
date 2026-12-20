@@ -7,6 +7,7 @@ import type { SettingsDetail } from "@/modules/demo-data/types";
 import { useLocalState } from "@/shared/hooks/useLocalState";
 import { validateBrain } from "../settings-tools";
 import { Field, FormErrors } from "./form-kit";
+import { VOICE_SUGGESTIONS } from "@/modules/brain/voice-suggestions";
 
 type Brain = SettingsDetail["brain"];
 const lines = (items: string[]) => items.join("\n");
@@ -51,6 +52,7 @@ export function BrainTab({ seed, storeKey, author }: { seed: Brain; storeKey: st
       <Card title="Brand voice, rules and claims">
         <div className="mx-stack">
           <Field label="Brand voice"><textarea aria-label="Brand voice" rows={2} value={voice} onChange={(e) => setVoice(e.target.value)} /></Field>
+          <div className="mx-suggest" role="group" aria-label="Brand voice suggestions"><span className="mx-note">Suggestions:</span>{VOICE_SUGGESTIONS.map((x) => <button key={x.label} type="button" className="mx-chip" onClick={() => setVoice(x.text)}>{x.label}</button>)}</div>
           <Field label="Rules (one per line)"><textarea aria-label="Rules" rows={3} value={rules} onChange={(e) => setRules(e.target.value)} /></Field>
           <Field label="Approved claims (one per line)"><textarea aria-label="Approved claims" rows={3} value={claims} onChange={(e) => setClaims(e.target.value)} /></Field>
           <Field label="Banned words (comma separated)"><input aria-label="Banned words" value={banned} onChange={(e) => setBanned(e.target.value)} /></Field>
@@ -76,7 +78,7 @@ export function BrainTab({ seed, storeKey, author }: { seed: Brain; storeKey: st
         <Card title="Personas"><ul className="mx-plain">{brain.personas.map((p) => <li key={p.name}><strong>{p.name}</strong> <span className="mx-note">{p.description}</span></li>)}</ul></Card>
         <Card title="Supplier lead times">
           <ul className="mx-plain">{brain.supplierLeadTimes.map((s) => <li key={s.supplier}><strong>{s.supplier}</strong> <span className="mx-note">{s.days} days</span></li>)}</ul>
-          <Link className="mx-card-link" href="/app/products?tab=inventory">Edit lead time and safety buffer per product</Link>
+          <Link className="mx-card-link" href="/app/business?tab=products&view=inventory">Edit lead time and safety buffer per product</Link>
         </Card>
       </div>
     </div>

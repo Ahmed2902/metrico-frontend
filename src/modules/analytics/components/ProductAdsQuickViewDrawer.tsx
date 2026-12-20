@@ -90,7 +90,7 @@ export function ProductAdsQuickViewDrawer({ productId, range, provider, accountI
 
           <section className="drawer-section"><div className="drawer-section-head"><div><span>Findings</span><h3>What needs action</h3></div><Link className="text-action" href={decisionsHref}>All findings →</Link></div>{intelligence.error ? <StatePanel tone="error" title="Product findings could not be loaded." description={intelligence.error} /> : decisions.length ? <div className="v3-attention-list">{decisions.map((item) => <Link className="v3-attention-row" href={decisionsHref} key={item.occurrenceKey}><span>{titleCase(item.category)}</span><div><strong>{item.title}</strong><small>{item.decisionMessage ?? item.suggestedAction}</small></div><StatusBadge status={item.decisionAction} tone={item.severity === "HIGH" || item.severity === "CRITICAL" ? "danger" : item.severity === "MEDIUM" ? "warn" : "neutral"} /></Link>)}</div> : <p className="drawer-muted-copy">{intelligence.loading ? "Checking current findings…" : "No current product-specific finding is open for this product."}</p>}</section>
 
-          <div className="drawer-footer-actions"><Link className="secondary-button" href={`/app/products/${productId}`}>Open product</Link><Link className="primary-button" href={detailHref}>Open full Product × Ads</Link></div>
+          <div className="drawer-footer-actions"><Link className="secondary-button" href={`/app/business?tab=products&productId=${productId}`}>Open product</Link><Link className="primary-button" href={detailHref}>Open full Product × Ads</Link></div>
         </> : null}
       </div>
     </aside>

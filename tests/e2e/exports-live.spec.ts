@@ -119,21 +119,6 @@ test("a failed orders load shows the server's message with a retry", async ({ pa
   await expect(page.getByRole("table", { name: "Orders" })).toBeVisible();
 });
 
-test("Products has an export card that sends its own filters", async ({ page }) => {
-  await setupApproved(page, {});
-  await page.goto("/app/products");
-  await goLive(page);
-  const seen: string[] = [];
-  await fileRoute(page, "**/exports/products**", () => ({ body: "x", headers: { "Content-Disposition": 'attachment; filename="products-2026-12-06.csv"', "X-Export-Total": "42" } }), seen);
-  await page.getByLabel("Export search").fill("shirt");
-  await page.getByLabel("Export status").selectOption("ACTIVE");
-  await page.getByLabel("Export vendor").fill("Acme");
-  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Export products as CSV" }).click()]);
-  expect(download.suggestedFilename()).toBe("products-2026-12-06.csv");
-  const u = new URL(`http://x${seen[0]}`);
-  expect([u.searchParams.get("q"), u.searchParams.get("status"), u.searchParams.get("vendor"), u.searchParams.get("format")]).toEqual(["shirt", "ACTIVE", "Acme", "csv"]);
-  await expect(page.getByTestId("export-notice")).toContainText("Exported 42 products.");
-});
 
 test("a demo store has no export buttons", async ({ page }) => {
   await setupApproved(page, {});

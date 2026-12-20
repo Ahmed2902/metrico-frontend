@@ -86,13 +86,13 @@ export function evidenceHint(item: Pick<EvidenceItem, "key" | "value" | "state">
 }
 
 export type FindingLink = { label: string; href: string };
-const PRODUCTS_INVENTORY = "/app/products?tab=inventory";
+const PRODUCTS_INVENTORY = "/app/business?tab=products&view=inventory";
 /** Where a finding points the merchant: the forecast for a variant, Product × Ads for a product, stock value for the store. */
 export function findingLinks(f: { ruleId: string; subject: { type: string; id: string | null }; confidence: { limitations: { code: string }[] } }): FindingLink[] {
   const out: FindingLink[] = [];
   const rule = f.ruleId.toLowerCase();
   if ((rule.includes("stockout_before_restock") || rule.includes("reorder_now")) && f.subject.type === "VARIANT" && f.subject.id) out.push({ label: "Open the forecast", href: `${PRODUCTS_INVENTORY}&forecast=${encodeURIComponent(f.subject.id)}` });
-  if (rule.includes("ads_on_low_stock")) out.push({ label: "See Product × Ads", href: "/app/products?tab=ads" });
+  if (rule.includes("ads_on_low_stock")) out.push({ label: "See Product × Ads", href: "/app/business?tab=products&view=ads" });
   if (rule.includes("customers_campaign_low_retention")) out.push({ label: "Open campaigns", href: "/app/ads?tab=campaigns" });
   if (rule.includes("slow_moving_value")) out.push({ label: "Open stock value", href: `${PRODUCTS_INVENTORY}#stock-value` });
   return out;
