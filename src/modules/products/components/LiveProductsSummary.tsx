@@ -5,7 +5,10 @@ import { Card, EmptyState, ProductImage } from "@/shared/design-system";
 import { CoverageBar, MetricCard, RankedList, type Metric } from "@/shared/design-system/kit";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { guardMoney } from "@/shared/lib/money-access";
+import { getUnifiedProductAds } from "@/modules/analytics/analytics.api";
+import type { UnifiedProductAdsItem } from "@/modules/analytics/unified-analytics.types";
 import { getProductList, type ProductList } from "../products-list.api";
+import "./products-board.css";
 
 /* The top of Products on real data, the same two cards the sample data shows: net sales from products with how many products have a cost, and the top products.
    The ranking is the server's. A product whose net sales are not known stays Unknown, and the total is only a number when every product's is. */
@@ -22,6 +25,16 @@ export function LiveProductsSummary({ storeId, currency, onOpen }: { storeId: st
     getProductList(storeId, { from: filters.from, to: filters.to, sort: "REVENUE" })
       .then((d) => { if (!cancelled) setData(d); })
       .catch((e: unknown) => { if (!cancelled) setError(e instanceof Error ? e.message : "Could not load the top products."); });
+    return () => { cancelled = true; };
+  }, [storeId, filters.from, filters.to]);
+  const [ads, setAds] = useState<UnifiedProductAdsItem[] | null>(null);
+  const [adsError, setAdsError] = useState<string | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    setAds(null); setAdsError(null);
+    getUnifiedProductAds(storeId, { from: filters.from, to: filters.to, limit: 50 })
+      .then((d) => { if (!cancelled) setAds(d.items); })
+      .catch((e: unknown) => { if (!cancelled) setAdsError(e instanceof Error ? e.message : "Could not load the ad figures."); });
     return () => { cancelled = true; };
   }, [storeId, filters.from, filters.to]);
   if (error) return <EmptyState title="Could not load the top products" description={error} />;
@@ -44,6 +57,39 @@ export function LiveProductsSummary({ storeId, currency, onOpen }: { storeId: st
             items={items.map((i) => ({ key: i.product.id, name: i.product.title, label: i.product.title, metric: metric(i.current.netProductRevenue, i.current.netProductRevenue), leading: <ProductImage productId={i.product.id} title={i.product.title} src={i.product.imageUrl} size="sm" /> }))}
           />
         </div>
+      </Card>
+      <Card title="Sales from ads by product" money>
+        <div data-testid="products-ad-sales">
+          <ul className="mx-plain mx-adsplit">
+            <li data-part="matched"><span>Matched to a campaign</span><span className="mx-unknown" data-value-state="unknown" title="Metrico does not match sales to campaigns yet">Unknown</span></li>
+            <li data-part="mismatched"><span>Campaign does not match</span><span className="mx-unknown" data-value-state="unknown" title="Metrico does not match sales to campaigns yet">Unknown</span></li>
+            <li data-part="no-tag"><span>No campaign tag</span><span className="mx-unknown" data-value-state="unknown" title="Not tracked yet">Not tracked yet</span></li>
+          </ul>
+          {adsError ? <p className="mx-note" role="status">{adsError}</p> : !ads ? <p className="mx-note">Loading…</p> : (
+            <>
+              <p className="mx-note" style={{ margin: "var(--mx-space-2) 0" }}>What the ad platforms report per product. These are the platforms&apos; numbers, not Shopify sales.</p>
+              <RankedList
+                ariaLabel="Sales reported by the ad platforms, by product" format={fmt} topN={3}
+                items={[...ads].sort((a, b) => (b.current.advertising.providerConversionValue ?? -1) - (a.current.advertising.providerConversionValue ?? -1))
+                  .map((i) => ({ key: i.product.id, name: i.product.title, label: i.product.title, metric: metric(i.current.advertising.providerConversionValue, i.current.advertising.providerConversionValue) }))}
+              />
+            </>
+          )}
+        </div>
+      </Card>
+      <Card title="Stock on advertised products">
+        {adsError ? <p className="mx-note" role="status">{adsError}</p> : !ads ? <p className="mx-note">Loading…</p> : (
+          <ul className="mx-plain mx-adstock" data-testid="products-ad-stock" aria-label="Advertised products by days of cover">
+            {ads.filter((i) => (i.current.advertising.spend ?? 0) > 0).sort((a, b) => (b.current.advertising.spend ?? 0) - (a.current.advertising.spend ?? 0)).slice(0, 5).map((i) => (
+              <li key={i.product.id} data-product={i.product.id}>
+                <button type="button" className="mx-link-button" onClick={() => onOpen(i.product.id)}>{i.product.title}</button>
+                <span className="mx-note">{i.current.advertising.spend === null ? "ad spend Unknown" : `${fmt(i.current.advertising.spend)} ad spend`}</span>
+                <strong>{i.current.inventory.daysCover === null ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : `${Math.round(i.current.inventory.daysCover)} days`} <span className="mx-note">of cover</span></strong>
+              </li>
+            ))}
+          </ul>
+        )}
+        {ads && ads.every((i) => (i.current.advertising.spend ?? 0) <= 0) ? <p className="mx-note" style={{ margin: 0 }} data-testid="no-advertised-products">No ad spend is mapped to a product in these dates.</p> : null}
       </Card>
     </div>
   );
