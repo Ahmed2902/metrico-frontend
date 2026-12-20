@@ -61,7 +61,6 @@ export const AREAS: Area[] = [
     children: [
       { label: "Entries", href: "/app/finance" },
       { label: "Costs", href: "/app/finance?tab=costs" },
-      { label: "Cost per product", href: "/app/finance?tab=products" },
       { label: "Business economics", href: "/app/finance?tab=economics" },
     ],
   },

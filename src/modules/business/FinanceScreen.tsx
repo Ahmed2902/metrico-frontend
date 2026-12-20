@@ -6,40 +6,19 @@ import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { MoneyScreen } from "@/modules/money/components/MoneyScreen";
 import { DemoTabs } from "@/modules/settings/components/SettingsHub";
 import { LiveEntries } from "@/modules/settings/components/LiveCostsTab";
-import { VariantCostsCard } from "@/modules/settings/components/VariantCostsCard";
 import { useSession } from "@/modules/session/SessionProvider";
 import { useDataSource } from "@/modules/demo-data/scenario";
 import { useCanViewMoney } from "@/shared/components/MoneyGate";
 import { RestrictedState } from "@/shared/design-system";
-import { can } from "@/modules/team/roles";
-import { useState } from "react";
 import { DateRangeControl } from "@/shared/filters/DateRangeControl";
-import { ScenariosTable } from "@/modules/money/components/ScenariosTable";
-import { CostPerOrderCard } from "@/modules/business-performance/components/CostPerOrder";
 import { PillNav } from "./PillNav";
 
 export const FINANCE_TABS = [
   { id: "entries", label: "Entries" },
   { id: "costs", label: "Costs" },
-  { id: "products", label: "Cost per product" },
   { id: "economics", label: "Business economics" },
 ] as const;
 type Tab = (typeof FINANCE_TABS)[number]["id"];
-
-function CostPerProduct() {
-  const { store } = useSession();
-  const [source] = useDataSource(store?.id);
-  const [note, setNote] = useState("");
-  if (source === "live" && store?.id) {
-    return (
-      <div className="mx-stack" data-testid="finance-cost-per-product">
-        {note ? <p role="status" className="mx-note" style={{ margin: 0 }}>{note}</p> : null}
-        <VariantCostsCard key={store.id} storeId={store.id} currency={store.currencyCode ?? "EGP"} canEdit={can(store.role, "editCosts") ?? false} say={setNote} timeZone={store.ianaTimezone ?? "UTC"} />
-      </div>
-    );
-  }
-  return <div data-testid="finance-cost-per-product"><EmptyState title="Cost per product shows your real store" description="Turn demo data off in Settings > General to see and edit what each product costs you." /></div>;
-}
 
 function Entries() {
   const { store } = useSession();
@@ -58,8 +37,6 @@ function Economics() {
   return (
     <div className="mx-stack">
       <EmbedPage pin="performance"><MoneyScreen /></EmbedPage>
-      {source === "live" && store?.id ? <ScenariosTable key={store.id} storeId={store.id} currency={store.currencyCode ?? "EGP"} /> : null}
-      <CostPerOrderCard />
     </div>
   );
 }
@@ -71,7 +48,7 @@ export function FinanceScreen() {
   const canMoney = useCanViewMoney();
   const { store } = useSession();
   const [source] = useDataSource(store?.id);
-  const title = { entries: "Entries", costs: "Costs", products: "Cost per product", economics: "Business economics" }[tab];
+  const title = { entries: "Entries", costs: "Costs", economics: "Business economics" }[tab];
   return (
     <div className="mx-page" data-testid="finance-screen" data-tab={tab}>
       <PillNav base="/app/finance" tabs={FINANCE_TABS} active={tab} label="Finance sections" />
@@ -81,7 +58,6 @@ export function FinanceScreen() {
           <>
             {tab === "entries" ? <Entries /> : null}
             {tab === "costs" ? <EmbedPage pin={null}><DemoTabs tab="costs" /></EmbedPage> : null}
-            {tab === "products" ? <CostPerProduct /> : null}
             {tab === "economics" ? <Economics /> : null}
           </>
         )}

@@ -75,13 +75,13 @@ function useAction(ctx: Ctx) {
 /* ---------- COGS overrides ---------- */
 
 function ProductPicker({ ctx, productId, variantId, onChange, idPrefix }: { ctx: Ctx; productId: string; variantId: string; onChange: (productId: string, variantId: string) => void; idPrefix: string }) {
-  const [q, setQ] = useState("");
+  const q = "";
   const [products, setProducts] = useState<ProductChoice[] | null>(null);
   const [variants, setVariants] = useState<VariantChoice[]>([]);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let cancelled = false;
-    const t = setTimeout(() => { searchProducts(ctx.storeId, q).then((r) => { if (!cancelled) { setProducts(r); setError(null); } }).catch((e: unknown) => { if (!cancelled) setError(e instanceof Error ? e.message : "Could not load products."); }); }, q ? 250 : 0);
+    const t = setTimeout(() => { searchProducts(ctx.storeId, q, 100).then((r) => { if (!cancelled) { setProducts(r); setError(null); } }).catch((e: unknown) => { if (!cancelled) setError(e instanceof Error ? e.message : "Could not load products."); }); }, q ? 250 : 0);
     return () => { cancelled = true; clearTimeout(t); };
   }, [ctx.storeId, q]);
   useEffect(() => {
@@ -93,7 +93,6 @@ function ProductPicker({ ctx, productId, variantId, onChange, idPrefix }: { ctx:
   const chosen = products?.find((p) => p.id === productId);
   return (
     <>
-      <Field label="Find a product"><input aria-label={`${idPrefix} product search`} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, SKU or vendor" /></Field>
       <Field label="Product">
         <select aria-label={`${idPrefix} product`} value={productId} onChange={(e) => onChange(e.target.value, "")}>
           <option value="">{products === null ? "Loading products…" : "Choose a product"}</option>
