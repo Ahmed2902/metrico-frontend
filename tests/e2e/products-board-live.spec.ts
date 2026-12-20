@@ -121,3 +121,18 @@ test("screenshots at 375 and 1440", async ({ page }, testInfo) => {
   const { explorer } = await open(page);
   await page.getByTestId("product-performance-live").screenshot({ path: `artifacts/visual/products-live-${testInfo.project.name}.png` });
 });
+
+test("the top of Products also has Sales from ads and Stock on advertised products, Unknown where the server cannot say", async ({ page }) => {
+  const adItem = (id: string, title: string, spend: number | null, value: number | null, cover: number | null) => ({
+    product: { id, shopifyProductId: id, title, status: "ACTIVE" },
+    current: { advertising: { spend, providerConversionValue: value }, inventory: { daysCover: cover } },
+  });
+  await open(page, { [`GET ${scope}/analytics/product-ads/unified`]: { json: { items: [adItem("a1", "Linen Shirt", 800, 3000, 9), adItem("a2", "Wool Scarf", 500, null, null)], pagination: { page: 1, limit: 50, total: 2, totalPages: 1 } } } });
+  const sales = page.getByTestId("products-ad-sales");
+  await expect(sales).toContainText("Matched to a campaign");
+  await expect(sales.locator('[data-part="matched"]')).toContainText("Unknown");
+  await expect(sales).toContainText("platforms");
+  const stock = page.getByTestId("products-ad-stock");
+  await expect(stock.locator('li[data-product="a1"]')).toContainText("9 days");
+  await expect(stock.locator('li[data-product="a2"]')).toContainText("Unknown");
+});
