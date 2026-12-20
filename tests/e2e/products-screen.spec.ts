@@ -21,15 +21,11 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     // Return rate follows the courier rule.
     await expect(performance.getByText(/^(Courier-confirmed|Assumed)$/)).toHaveCount(0);
 
-    await page.getByRole("navigation", { name: "Product views" }).getByRole("link", { name: "Inventory" }).click();
-    await expect(page).toHaveURL(/view=inventory/);
+    // Stock is a section of the same page, below the product table.
     const inventory = screen.getByRole("table", { name: "Inventory" });
     for (const header of ["Stock on hand", "Days of cover", "Stock-out date", "Reorder point", "Stock value"]) await expect(inventory.getByRole("columnheader", { name: header })).toBeVisible();
     await expect(inventory.getByRole("row", { name: /Silk scarf/ }).getByText("Unknown").first()).toBeVisible();
-
-    await page.getByRole("navigation", { name: "Product views" }).getByRole("link", { name: "Recommendations" }).click();
-    await expect(screen.getByText("Sun hat and Wool scarf are close to selling out")).toBeVisible();
-    await expect(screen.getByRole("link", { name: "View evidence in the Advisor" }).first()).toHaveAttribute("href", /\/app\/advisor(\?[^#]*)?#/);
+    await expect(page.getByRole("navigation", { name: "Product views" })).toHaveCount(0);
   });
 }
 
@@ -37,8 +33,8 @@ test("product detail shows variants, sourced cost breakdown and an editable lead
   await setupApproved(page, {});
   await page.goto("/app/business?tab=products&view=inventory");
   const screen = page.getByTestId("products-screen");
-  const before = await screen.getByRole("row", { name: /Linen shirt/ }).innerText();
-  await screen.getByRole("button", { name: "Linen shirt" }).click();
+  const before = await screen.getByRole("table", { name: "Inventory" }).getByRole("row", { name: /Linen shirt/ }).innerText();
+  await screen.getByRole("table", { name: "Inventory" }).getByRole("button", { name: "Linen shirt" }).click();
   const drawer = page.getByTestId("product-drawer");
   await expect(drawer.getByRole("table", { name: "Variants" })).toContainText("XL");
   await expect(drawer).toContainText("Product cost");
@@ -50,10 +46,11 @@ test("product detail shows variants, sourced cost breakdown and an editable lead
   await drawer.getByLabel("Lead time in days").fill("-3");
   await expect(drawer.getByRole("button", { name: "Save" })).toBeDisabled();
   await page.keyboard.press("Escape");
-  await expect(screen.getByRole("row", { name: /Linen shirt/ })).toContainText("40 + 7 days");
-  expect(await screen.getByRole("row", { name: /Linen shirt/ }).innerText()).not.toBe(before);
+  const inv = screen.getByRole("table", { name: "Inventory" });
+  await expect(inv.getByRole("row", { name: /Linen shirt/ })).toContainText("40 + 7 days");
+  expect(await inv.getByRole("row", { name: /Linen shirt/ }).innerText()).not.toBe(before);
   // The Silk scarf detail asks for a cost instead of showing zero.
-  await screen.getByRole("button", { name: "Silk scarf" }).click();
+  await inv.getByRole("button", { name: "Silk scarf" }).click();
   await expect(page.getByTestId("product-drawer").getByRole("link", { name: "Add cost" }).first()).toBeVisible();
 });
 

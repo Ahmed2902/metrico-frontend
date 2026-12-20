@@ -21,6 +21,10 @@ export function Tabs({ tabs, initial, active: controlled, onChange }: { tabs: Ta
     setActive(next.id);
     document.getElementById(`${base}-tab-${next.id}`)?.focus();
   };
+  if (embed && embed.pin === "all") {
+    // One page: every tab's content, one after the other, each under its own heading and anchor.
+    return <ResetEmbed><div className="mx-stack">{tabs.map((t) => <section key={t.id} id={`products-${t.id}`} aria-label={t.label} className="mx-stack"><h2 className="mx-section-title" style={{ margin: 0 }}>{t.label}</h2>{t.content}</section>)}</div></ResetEmbed>;
+  }
   if (embed) {
     const pinned = tabs.find((t) => t.id === embed.pin) ?? tabs[0];
     return <ResetEmbed>{pinned?.content}</ResetEmbed>;

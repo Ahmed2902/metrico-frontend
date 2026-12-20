@@ -3,9 +3,8 @@
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Badge, BarList, Button, Card, DataTable, DsPageHeader, Drawer, EmptyState, KpiTile, ProductImage, SourceLabel, StatusDot, Tabs, Value, type Column } from "@/shared/design-system";
+import { Badge, BarList, Button, Card, DataTable, DsPageHeader, Drawer, EmptyState, ResetEmbed, KpiTile, ProductImage, SourceLabel, StatusDot, Tabs, Value, type Column } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
-import { LiveProductRecommendations } from "./LiveProductRecommendations";
 import { MoneyGate } from "@/shared/components/MoneyGate";
 import { LiveInventory } from "./LiveInventory";
 import { useDataSource } from "@/modules/demo-data/scenario";
@@ -18,7 +17,7 @@ import { LiveProductDrawer } from "./LiveProductDrawer";
 import { ProductExplorer, ProductsSummary } from "./ProductsBoard";
 import { MARGIN_DEFINITION } from "../product-margin.model";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
-import type { AdvisorData, ProductDetailData, ProductRow, ProductsData } from "@/modules/demo-data/types";
+import type { ProductDetailData, ProductRow, ProductsData } from "@/modules/demo-data/types";
 import { useSession } from "@/modules/session/SessionProvider";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { carryFilters } from "@/shared/filters/shared-filters";
@@ -28,10 +27,11 @@ import { egp } from "@/shared/lib/display-currency";
 const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
 const days = (n: number) => `${Math.round(n)} days`;
 const units = (n: number) => `${Math.round(n)} units`;
-const TABS = ["performance", "inventory", "recommendations", "ads"] as const;
+const TABS = ["performance", "inventory", "ads"] as const;
 type TabId = (typeof TABS)[number];
 /** Missing costs are fixed in Settings, under Costs. */
-export const PRODUCT_VIEWS = [{ id: "performance", label: "Performance" }, { id: "ads", label: "Ad spend", liveOnly: true }, { id: "inventory", label: "Inventory" }, { id: "recommendations", label: "Recommendations" }] as const;
+/** The old product views. They are sections of one page now; a link that still names one scrolls to it. */
+export const PRODUCT_SECTION_ANCHOR: Record<string, string> = { performance: "products-performance", ads: "products-ads", inventory: "products-inventory", recommendations: "products-performance" };
 export const ADD_COST_HREF = "/app/settings?tab=costs";
 
 function AddCost() {
@@ -62,7 +62,6 @@ export function ProductsHubScreen() {
   const tab: TabId = (TABS as readonly string[]).includes(requested ?? "") && (requested !== "ads" || liveAds) ? (requested as TabId) : "performance";
   const productId = params.get("productId");
   const products = useAreaData<ProductsData>("products", (c, r) => c.products(r));
-  const advisor = useAreaData<AdvisorData>("advisor", (c, r) => c.advisor(r));
   const board = products.data?.board;
   const [leadTimes, setLeadTimes] = useLeadTimes(store?.id);
   const link = (href: string) => carryFilters(href, params);
@@ -101,12 +100,20 @@ export function ProductsHubScreen() {
     { key: "v", header: "Stock value", align: "end", render: (p) => (p.stockValue.kind === "unknown" && p.cogs.kind === "unknown" ? <span><Value state={p.stockValue} /> <AddCost /></span> : <Value state={p.stockValue} format={egp} />) },
     { key: "l", header: "Lead time + buffer", align: "end", render: (p) => `${p.leadTimeDays} + ${p.safetyBufferDays} days` },
   ];
-  const findings = (advisor.data?.findings ?? []).filter((f) => f.area === "products");
 
   return (
     <div className="mx-page" data-testid="products-screen">
       <DsPageHeader title="Products" description="Performance, inventory and mapped ad spend for each product." preview={!liveAds} actions={<ScenarioSwitch live />} />
-      {!liveAds && products.error ? <EmptyState title="Could not load Products" description={products.error} /> : !liveAds && !products.data ? <EmptyState title="Loading…" /> : (
+      {liveAds && store ? (
+        <ResetEmbed>
+        {/* Real data: one page. The stock numbers on top, the product table in the middle, the rest of the stock detail, and ad spend at the bottom. */}
+        <LiveInventory
+          key={store.id} storeId={store.id} role={store.role} timeZone={timeZone}
+          middle={<section id="products-performance" aria-label="Product performance"><MoneyGate title="Product performance" what="Revenue, units, profit and return rate for each product."><LiveProductPerformance key={store.id} storeId={store.id} currency={store.currencyCode} onOpen={(id) => update({ productId: id })} /></MoneyGate></section>}
+          after={<section id="products-ads" aria-label="Ad spend by product" className="mx-stack"><h2 className="mx-section-title" style={{ margin: 0 }}>Ad spend by product</h2><MoneyGate title="Ad spend by product" what="Ad spend, revenue and contribution for each product, from the ads mapped to it."><ProOnly what="Product × Ads"><LiveProductAds key={store.id} storeId={store.id} currency={store.currencyCode} /></ProOnly></MoneyGate></section>}
+        />
+        </ResetEmbed>
+      ) : !liveAds && products.error ? <EmptyState title="Could not load Products" description={products.error} /> : !liveAds && !products.data ? <EmptyState title="Loading…" /> : (
         <Tabs
           active={tab}
           onChange={setTab}
@@ -138,23 +145,6 @@ export function ProductsHubScreen() {
             },
             ...(liveAds && store ? [{ id: "ads", label: "Ad spend", content: <MoneyGate title="Ad spend by product" what="Ad spend, revenue and contribution for each product, from the ads mapped to it."><ProOnly what="Product × Ads"><LiveProductAds key={store.id} storeId={store.id} currency={store.currencyCode} /></ProOnly></MoneyGate> }] : []),
             { id: "inventory", label: "Inventory", content: liveAds && store ? <LiveInventory key={store.id} storeId={store.id} role={store.role} timeZone={timeZone} /> : <div className="mx-stack"><LowStock rows={rows} onOpen={(id) => update({ productId: id })} /><Card title="Inventory" padded={false}><DataTable caption="Inventory" rows={rows} rowKey={(p) => p.id} columns={inventory} /></Card></div> },
-            {
-              id: "recommendations", label: "Recommendations",
-              content: liveAds && store ? <LiveProductRecommendations key={store.id} storeId={store.id} link={link} /> : findings.length === 0 ? <EmptyState title="No product recommendations" description="Product findings from the Advisor appear here." /> : (
-                <Card title="Product findings from the Advisor" actions={<Link className="mx-card-link" href={link("/app/advisor")}>Open Advisor</Link>} padded={false}>
-                  <ul className="mx-finding-list">
-                    {findings.map((f) => (
-                      <li key={f.id}>
-                        <div className="mx-finding-head"><Badge tone={f.severity === "high" ? "danger" : f.severity === "medium" ? "warning" : "neutral"}>{f.severity}</Badge><strong>{f.title}</strong></div>
-                        <p>{f.why}</p>
-                        <p className="mx-finding-next"><strong>Next check:</strong> {f.nextCheck}</p>
-                        <Link className="mx-card-link" href={link(`/app/advisor#${f.id}`)}>View evidence in the Advisor</Link>
-                      </li>
-                    ))}
-                  </ul>
-                </Card>
-              ),
-            },
           ]}
         />
       )}

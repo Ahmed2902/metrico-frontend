@@ -19,7 +19,7 @@ const unknown = (why: string | null) => <span className="mx-unknown" data-value-
 
 /* Real stock from Shopify, per variant, over the locations that count toward what you can sell. Stock that is not tracked, or that
    sits only at locations that do not count, is Unknown with its reason. A real 0 is 0. Overselling is shown as a warning. */
-export function LiveInventory({ storeId, role, timeZone }: { storeId: string; role?: string | null; timeZone: string }) {
+export function LiveInventory({ storeId, role, timeZone, middle, after }: { storeId: string; role?: string | null; timeZone: string; /** Shown between the stock summary cards and the rest of the stock detail. */ middle?: React.ReactNode; /** Shown last. */ after?: React.ReactNode }) {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
@@ -49,8 +49,9 @@ export function LiveInventory({ storeId, role, timeZone }: { storeId: string; ro
     return () => { cancelled = true; };
   }, [storeId, page, query, state, sort, attempt]);
 
-  if (error) return <EmptyState title="Could not load inventory" description={error} action={<Button onClick={reload}>Try again</Button>} />;
-  if (!data) return <EmptyState title="Loading…" />;
+  // The table and the ads below stay on the page even while stock loads or fails to load.
+  if (error) return <div className="mx-stack"><EmptyState title="Could not load inventory" description={error} action={<Button onClick={reload}>Try again</Button>} />{middle}{after}</div>;
+  if (!data) return <div className="mx-stack"><EmptyState title="Loading…" />{middle}{after}</div>;
   const canEdit = canEditBrain(role);
   const s = data.summary, k = s.known;
   const pages = Math.max(1, Math.ceil(data.pagination.total / data.pagination.limit));
@@ -70,7 +71,7 @@ export function LiveInventory({ storeId, role, timeZone }: { storeId: string; ro
           <strong>Choose which locations count.</strong> {s.locationsNeedingReview === 1 ? "One location is" : `${s.locationsNeedingReview} locations are`} not counted yet because Shopify does not say whether {s.locationsNeedingReview === 1 ? "it fulfils" : "they fulfil"} online orders. Metrico does not guess.
         </div>
       ) : null}
-      <section aria-label="Stock summary" className="mx-grid" data-testid="inventory-summary">
+      <section id="products-inventory" aria-label="Stock summary" className="mx-grid" data-testid="inventory-summary">
         <KpiTile label="Variants" state={{ kind: "number", value: s.variants }} hint={`${s.byState.KNOWN} counted · ${s.byState.UNTRACKED} not tracked · ${s.byState.NO_COUNTED_LOCATION} no counted location`} />
         <KpiTile label="Available" state={{ kind: "number", value: k.available }} hint={`Across ${k.variants} counted variants`} />
         <KpiTile label="On hand" state={{ kind: "number", value: k.onHand }} />
@@ -78,6 +79,8 @@ export function LiveInventory({ storeId, role, timeZone }: { storeId: string; ro
         <KpiTile label="Incoming" state={{ kind: "number", value: k.incoming }} />
         <KpiTile label="Oversold variants" state={{ kind: "number", value: k.oversoldVariants }} hint={k.oversoldVariants > 0 ? "More sold than Shopify has" : undefined} />
       </section>
+      {middle}
+      {middle ? <h2 className="mx-section-title" id="products-stock" style={{ margin: 0 }}>Stock detail</h2> : null}
       <LiveForecast storeId={storeId} timeZone={timeZone} initialVariantId={initialForecast} />
       <div id="stock-value"><MoneyGate title="Stock value" what="What the stock on hand is worth, at cost, by product and variant."><LiveValuation storeId={storeId} /></MoneyGate></div>
       <LocationsCard storeId={storeId} locations={data.locations} canEdit={canEdit} onChanged={reload} />
@@ -114,6 +117,7 @@ export function LiveInventory({ storeId, role, timeZone }: { storeId: string; ro
       <Drawer open={openId !== null} onClose={() => setOpenId(null)} title="Stock">
         {openId ? <VariantPanel key={`${storeId}:${openId}`} storeId={storeId} variantId={openId} timeZone={timeZone} /> : null}
       </Drawer>
+      {after}
     </div>
   );
 }

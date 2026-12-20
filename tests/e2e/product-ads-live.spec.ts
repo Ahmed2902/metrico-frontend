@@ -89,7 +89,6 @@ test("an older server without the split says so, and the Performance tab is real
   await openProducts(page, () => ({ json: list(undefined, [item("p1", "Linen shirt")]) }));
   await expect(page.getByTestId("reconciliation-problem")).toContainText("does not send the mapped and unmapped split yet");
   // Performance reads the store's own cost model now: no preview badge, and it asks the server.
-  await page.getByRole("navigation", { name: "Product views" }).getByRole("link", { name: "Performance" }).click();
   await expect(page.getByTestId("preview-data-badge")).toHaveCount(0);
   await expect(page.getByTestId("product-performance-live")).toBeVisible();
 });
@@ -99,6 +98,6 @@ test("a failed load shows the server's message with a retry", async ({ page }) =
   await openProducts(page, () => (fail ? { status: 500, json: { message: "Could not read product ads", code: "INTERNAL" } } : { json: list(reconciliation(), [item("p1", "Linen shirt")]) }), { panel: false });
   await expect(page.getByText("Could not load Product × Ads")).toBeVisible();
   fail = false;
-  await page.getByRole("button", { name: "Try again" }).click();
-  await expect(page.getByRole("row", { name: /Linen shirt/ })).toBeVisible();
+  await page.getByLabel("Ad spend by product").getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByLabel("Ad spend by product").getByRole("row", { name: /Linen shirt/ })).toBeVisible();
 });
