@@ -37,7 +37,7 @@ async function open(page: Page, routes: Record<string, unknown>, opts: { role?: 
   await setupApproved(page, { ...(opts.role ? { "GET /v1/stores": { json: { stores: [{ ...testStore, role: opts.role }] } } } : {}), ...routes } as never);
   await page.goto(opts.path ?? "/app/products");
   await goLive(page);
-  if (opts.tab !== false) await page.getByRole("navigation", { name: "Product views" }).getByRole("link", { name: "Performance" }).click();
+
   return calls;
 }
 const base = (products: unknown[], over: Record<string, unknown> = {}) => ({ [`GET ${scope}/costs/returns/products`]: { json: perf(products, over) } });
@@ -97,7 +97,7 @@ test("no sales in the range says so; a failed read shows the server's message wi
   await expect(page.getByText("Could not load product performance")).toBeVisible();
   await expect(page.getByText("Could not read returns")).toBeVisible();
   fail = false;
-  await page.getByRole("button", { name: "Try again" }).click();
+  await page.getByLabel("Product performance").getByRole("button", { name: "Try again" }).click();
   await expect(page.getByText("No products sold in this range")).toBeVisible();
 });
 

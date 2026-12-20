@@ -42,7 +42,6 @@ async function open(page: Page, extra: Record<string, unknown> = {}) {
   } as never);
   await page.goto("/app/products");
   await goLive(page);
-  await page.getByRole("navigation", { name: "Product views" }).getByRole("link", { name: "Performance" }).click();
   const explorer = page.getByTestId("products-explorer-live");
   await expect(explorer).toBeVisible();
   return { explorer, filters };
@@ -61,7 +60,7 @@ test("chips carry the server's counts, and each chip asks for its filter and sho
   const { explorer, filters } = await open(page);
   const table = explorer.getByRole("table", { name: "Product explorer" });
   const chips = explorer.getByRole("group", { name: "Product filters" }).getByRole("button");
-  await expect(chips).toHaveText(["All (5)", "Selling (4)", "Stalled (1)", "Low or out of stock (1)", "High return rate (1)"]);
+  await expect(chips).toHaveText(["All (5)", "Selling (4)", "Stalled (1)", "Low or out of stock (1)", "High return rate (1)", "Has a next step"]);
   const counts = [5, 4, 1, 1, 1];
   for (let i = 0; i < 5; i++) {
     await chips.nth(i).click();
@@ -82,7 +81,7 @@ test("a missing cost is Add cost and Unknown, never 0; the status says what is w
   await expect(table.getByRole("row", { name: /Canvas tote/ })).toContainText("Low stock");
   await expect(table.getByRole("row", { name: /Wool scarf/ })).toContainText("High return rate");
   await expect(table.getByRole("row", { name: /Sun hat/ })).toContainText("Stalled");
-  await expect(table.getByRole("columnheader")).toHaveText(["Product", "Units", "Net revenue", "COGS", "Returns", "Profit", "Margin", "Status", "Return rate", "B/E ROAS", "Stock now"]);
+  await expect(table.getByRole("columnheader")).toHaveText(["Product", "Units", "Net revenue", "COGS", "Returns", "Profit", "Margin", "Status", "Next step", "Return rate", "B/E ROAS", "Stock now"]);
   await expect(explorer.getByTestId("break-even-p1")).toHaveText("1.64x");
   await expect(table.getByRole("row", { name: /Silk scarf/ }).getByText("Unknown").first()).toBeVisible();
   await expect(explorer.getByTestId("return-rate-p3")).toHaveText("35%");
@@ -124,10 +123,10 @@ test("screenshots at 375 and 1440", async ({ page }, testInfo) => {
 
 test("the top of Products also has Sales from ads and Stock on advertised products, Unknown where the server cannot say", async ({ page }) => {
   const adItem = (id: string, title: string, spend: number | null, value: number | null, cover: number | null) => ({
-    product: { id, shopifyProductId: id, title, status: "ACTIVE" },
-    current: { advertising: { spend, providerConversionValue: value }, inventory: { daysCover: cover } },
+    mapping: { exactMappedAdCount: 0, mappedSpendByMethod: null }, product: { id, shopifyProductId: id, title, status: "ACTIVE" },
+    current: { advertising: { spend, providerConversionValue: value }, inventory: { daysCover: cover }, commerce: { contributionBeforeAds: null }, intelligence: { contributionAfterAds: null } },
   });
-  await open(page, { [`GET ${scope}/analytics/product-ads/unified`]: { json: { items: [adItem("a1", "Linen Shirt", 800, 3000, 9), adItem("a2", "Wool Scarf", 500, null, null)], pagination: { page: 1, limit: 50, total: 2, totalPages: 1 } } } });
+  await open(page, { [`GET ${scope}/analytics/product-ads/unified`]: { json: { summary: { currency: "USD", current: { reconciliation: null }, limitations: [] }, items: [adItem("a1", "Linen Shirt", 800, 3000, 9), adItem("a2", "Wool Scarf", 500, null, null)], pagination: { page: 1, limit: 50, total: 2, totalPages: 1 } } } });
   const sales = page.getByTestId("products-ad-sales");
   await expect(sales).toContainText("Matched to a campaign");
   await expect(sales.locator('[data-part="matched"]')).toContainText("Unknown");
@@ -137,22 +136,40 @@ test("the top of Products also has Sales from ads and Stock on advertised produc
   await expect(stock.locator('li[data-product="a2"]')).toContainText("Unknown");
 });
 
-test("a product that sold nothing in the dates is still listed, with no sales and the reason, instead of being left out", async ({ page }) => {
-  const { explorer } = await open(page, { [`GET ${scope}/integrations/shopify/products`]: { json: { items: [{ id: "99999999-9999-4999-8999-999999999999", title: "Unsold lamp", variantCount: 1, status: "ACTIVE" }] } } });
-  const row = explorer.getByRole("row", { name: /Unsold lamp/ });
-  await expect(row).toBeVisible();
-  await expect(row).toContainText("No sales in this period");
-  await expect(row).not.toContainText("NaN");
-  const chips = explorer.getByRole("group", { name: "Product filters" }).getByRole("button");
-  await expect(chips.first()).toContainText("All (6)");
-});
-
-test("the list asks the server to include catalog products, and a never-sold one shows its real stock", async ({ page }) => {
+test("the list asks the server to include catalog products; a never-sold one shows its picture, real stock and a dash with the reason, and the next step is plain words", async ({ page }) => {
   const asked: string[] = [];
-  const lamp = item("n1", "Quiet lamp", ["NO_SALES"], { current: metrics({ soldUnits: 0, refundedUnits: 0, netProductRevenue: 0, productRevenue: 0, contributionBeforeAds: 0, cogs: 0, marginPct: null }), returnRate: { value: null, basis: "SHOPIFY_REFUNDS", unitsSold: 0, unitsRefunded: 0 }, breakEvenRoas: { value: null, reason: "NOT_AVAILABLE" }, stock: { state: "KNOWN", reason: null, available: 17, daysOfCover: null, atRisk: false } });
-  const { explorer } = await open(page, { [`GET ${scope}/analytics/products/leaderboard`]: (r: Request) => { asked.push(new URL(r.url()).searchParams.get("includeCatalog") ?? ""); return { json: { ...listFor(null), items: [...ALL, lamp] } }; } });
+  const lamp = item("n1", "Quiet lamp", ["NO_SALES"], { advice: null, product: { id: "n1", title: "Quiet lamp", imageUrl: "https://cdn.example.com/lamp.png" }, current: metrics({ soldUnits: 0, refundedUnits: 0, netProductRevenue: 0, productRevenue: 0, contributionBeforeAds: 0, cogs: 0, marginPct: null }), returnRate: { value: null, basis: "SHOPIFY_REFUNDS", unitsSold: 0, unitsRefunded: 0 }, breakEvenRoas: { value: null, reason: "NOT_AVAILABLE" }, stock: { state: "KNOWN", reason: "CATALOG_TOTAL", available: 17, daysOfCover: null, atRisk: false } });
+  const tote = item("p2", "Canvas tote", ["SELLING", "OUT_OF_STOCK"], { advice: "RESTOCK", stock: { state: "KNOWN", reason: null, available: 0, daysOfCover: null, atRisk: true } });
+  const scarf = item("p3", "Wool scarf", ["SELLING", "HIGH_RETURN_RATE"], { advice: "CHECK_RETURNS" });
+  const hat = item("p5", "Sun hat", ["STALLED"], { advice: "REVIEW_STALLED" });
+  const { explorer } = await open(page, { [`GET ${scope}/analytics/products/leaderboard`]: (r: Request) => { asked.push(new URL(r.url()).searchParams.get("includeCatalog") ?? ""); return { json: { ...listFor(null), items: [ALL[0], tote, scarf, ALL[3], hat, lamp] } }; } });
   const row = explorer.getByRole("row", { name: /Quiet lamp/ });
   await expect(row).toContainText("No sales in this period");
   await expect(row).toContainText("17");
-  expect(asked.every((v) => v === "true") && asked.length > 0).toBe(true);
+  await expect(row).not.toContainText("Unknown");
+  await expect(row.getByTestId("no-sales-dash").first()).toHaveAttribute("title", "No sales in this period");
+  await expect(row.locator("img")).toHaveAttribute("src", "https://cdn.example.com/lamp.png");
+  expect(asked.length > 0 && asked.every((v) => v === "true")).toBe(true);
+  await expect(explorer.getByTestId("next-step-p2")).toHaveText("Restock: out of stock");
+  await expect(explorer.getByTestId("next-step-p3")).toHaveText("Check why returns are high");
+  await expect(explorer.getByTestId("next-step-p5")).toHaveText("Sales slowed: review price or ads");
+  await expect(explorer.getByTestId("next-step-n1")).toHaveCount(0);
+  await explorer.getByRole("group", { name: "Product filters" }).getByRole("button", { name: /Has a next step/ }).click();
+  await expect(explorer.getByRole("table", { name: "Product explorer" }).getByRole("row")).toHaveCount(4);
+});
+
+test("Products is one page: the product table above ad spend, and no view strip", async ({ page }) => {
+  await open(page);
+  await expect(page.getByRole("navigation", { name: "Product views" })).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: "Recommendations" })).toHaveCount(0);
+  const y = async (id: string) => (await page.locator(`#${id}`).boundingBox())!.y;
+  await expect(page.locator("#products-ads")).toBeAttached();
+  expect(await y("products-performance")).toBeLessThan(await y("products-ads"));
+});
+
+test("an old view link still opens the page and scrolls to its section", async ({ page }) => {
+  await open(page);
+  await page.goto("/app/business?tab=products&view=ads");
+  await expect(page.locator("#products-ads")).toBeAttached();
+  await expect.poll(async () => (await page.locator("#products-ads").boundingBox())!.y, { timeout: 8000 }).toBeLessThan(400);
 });

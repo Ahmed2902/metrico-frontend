@@ -6,31 +6,22 @@ import { Button, Card, DataTable, EmptyState, ProductCell, StatusDot, type Colum
 import { CompareBars, FilterChips, MetricCard, TabbedCard, type Metric } from "@/shared/design-system/kit";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { guardMoney } from "@/shared/lib/money-access";
-import { searchProducts, type ProductChoice } from "@/modules/settings/costs-products.api";
-import { getDiscounts, getProductList, type DiscountSummary, type ProductFilterKey, type ProductList, type ProductListItem, type ProductSortKey } from "../products-list.api";
+import { getDiscounts, getProductList, type DiscountSummary, type ProductAdvice, type ProductFilterKey, type ProductList, type ProductListItem, type ProductSortKey } from "../products-list.api";
 
-const CHIPS: { id: ProductFilterKey; label: string }[] = [{ id: "ALL", label: "All" }, { id: "SELLING", label: "Selling" }, { id: "STALLED", label: "Stalled" }, { id: "LOW_STOCK", label: "Low or out of stock" }, { id: "HIGH_RETURN_RATE", label: "High return rate" }];
+const CHIPS: { id: ProductFilterKey | "NEXT_STEP"; label: string }[] = [{ id: "ALL", label: "All" }, { id: "SELLING", label: "Selling" }, { id: "STALLED", label: "Stalled" }, { id: "LOW_STOCK", label: "Low or out of stock" }, { id: "HIGH_RETURN_RATE", label: "High return rate" }, { id: "NEXT_STEP", label: "Has a next step" }];
 const SORTS: { id: ProductSortKey; label: string }[] = [{ id: "REVENUE", label: "Revenue" }, { id: "CONTRIBUTION", label: "Profit" }, { id: "MARGIN_HIGH", label: "Highest margin" }, { id: "MARGIN_LOW", label: "Lowest margin" }];
 const n0 = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 0 });
 const pct1 = (n: number) => `${Number(n.toFixed(1))}%`;
 const BREAK_EVEN_WHY: Record<string, string> = { COST_OR_REVENUE_UNKNOWN: "Needs a cost for every unit sold", NO_POSITIVE_CONTRIBUTION: "This product does not cover its costs", NOT_AVAILABLE: "Not available yet" };
 
-/** A product that sold nothing in the dates: its sales are really 0, what needs a sale to be worked out (margin, return rate) is not, and its stock is read where the server has it. */
-export const NO_SALES = "NO_SALES" as const;
-function noSales(c: ProductChoice): ProductListItem {
-  return {
-    rank: 0, product: { id: c.id, title: c.title, status: c.status ?? null },
-    current: { orderCount: 0, soldUnits: 0, refundedUnits: 0, netUnits: 0, productRevenue: 0, refunds: 0, netProductRevenue: 0, cogs: 0, costCoverage: null, contributionBeforeAds: 0, marginPct: null },
-    tags: [NO_SALES] as unknown as ProductListItem["tags"],
-    returnRate: { value: null, basis: "SHOPIFY_REFUNDS", unitsSold: 0, unitsRefunded: 0 },
-    breakEvenRoas: { value: null, reason: "NOT_AVAILABLE" },
-    stock: { state: "UNKNOWN", reason: "NOT_AVAILABLE", available: null, daysOfCover: null, atRisk: false },
-  };
-}
+const isNoSales = (tags: ProductListItem["tags"]) => tags.includes("NO_SALES");
+const NO_SALES_WHY = "No sales in this period";
+/** The server's advice for a product, in plain words. */
+export const ADVICE_TEXT: Record<ProductAdvice, string> = { RESTOCK: "Restock: out of stock", RESTOCK_SOON: "Restock soon", CHECK_RETURNS: "Check why returns are high", REVIEW_STALLED: "Sales slowed: review price or ads" };
 
 /** Status dot and words for a product: the worst thing about it first. */
 export function statusOf(tags: ProductListItem["tags"]): { tone: "success" | "warning" | "danger" | "neutral"; text: string } {
-  if ((tags as string[]).includes(NO_SALES)) return { tone: "neutral", text: "No sales in this period" };
+  if (isNoSales(tags)) return { tone: "neutral", text: "No sales in this period" };
   if (tags.includes("OUT_OF_STOCK")) return { tone: "danger", text: "Out of stock" };
   if (tags.includes("LOW_STOCK")) return { tone: "danger", text: "Low stock" };
   if (tags.includes("HIGH_RETURN_RATE")) return { tone: "warning", text: "High return rate" };
@@ -42,7 +33,9 @@ export function statusOf(tags: ProductListItem["tags"]): { tone: "success" | "wa
    a figure the server could not work out is Unknown with the reason, never 0. The counts are the server's, so each chip matches its rows. */
 export function LiveProductsExplorer({ storeId, currency, onOpen }: { storeId: string; currency: string; onOpen: (productId: string) => void }) {
   const { filters } = useSharedFilters();
-  const [filter, setFilter] = useState<ProductFilterKey>("ALL");
+  const [chip, setChip] = useState<ProductFilterKey | "NEXT_STEP">("ALL");
+  // "Has a next step" is a view of the whole list: the server is asked for everything and the rows with advice are kept here.
+  const filter: ProductFilterKey = chip === "NEXT_STEP" ? "ALL" : chip;
   const [sort, setSort] = useState<ProductSortKey>("REVENUE");
   const [query, setQuery] = useState("");
   const [data, setData] = useState<ProductList | null>(null);
@@ -57,29 +50,23 @@ export function LiveProductsExplorer({ storeId, currency, onOpen }: { storeId: s
   }, [storeId, filters.from, filters.to, sort, filter, n]);
   const cur = data?.currency ?? currency;
   const money = useMemo(() => guardMoney((v: number) => `${cur} ${Math.round(v).toLocaleString("en-US")}`), [cur]);
-  // Products that sold nothing in these dates are still products. The server lists them (includeCatalog); the catalog below only fills in any it did not return, e.g. before it was deployed.
-  const [catalog, setCatalog] = useState<ProductChoice[]>([]);
-  useEffect(() => { let off = false; searchProducts(storeId, "", 100).then((c) => { if (!off) setCatalog(c); }, () => { if (!off) setCatalog([]); }); return () => { off = true; }; }, [storeId]);
-  // Which products sold: read when the list is unfiltered, so the count of products that did not stays right while a filter is on.
-  const [soldIds, setSoldIds] = useState<Set<string>>(new Set());
-  useEffect(() => { if (filter === "ALL" && data) setSoldIds(new Set(data.items.map((i) => i.product.id))); }, [filter, data]);
-  const unsoldProducts = catalog.filter((c) => !soldIds.has(c.id));
-  const unsold: ProductListItem[] = filter === "ALL" && data ? unsoldProducts.map((c) => noSales(c)) : [];
-  const rows = [...(data?.items ?? []), ...unsold].filter((i) => i.product.title.toLowerCase().includes(query.trim().toLowerCase()));
+  const rows = (data?.items ?? []).filter((i) => chip !== "NEXT_STEP" || !!i.advice).filter((i) => i.product.title.toLowerCase().includes(query.trim().toLowerCase()));
+  const dash = (why: string) => <span className="mx-note" title={why} data-testid="no-sales-dash">—</span>;
   const unknown = (why?: string) => <span className="mx-unknown" data-value-state="unknown" title={why}>Unknown</span>;
   const columns: Column<ProductListItem>[] = [
-    { key: "t", header: "Product", render: (i) => <button type="button" className="mx-link-button" aria-label={`Open ${i.product.title}`} onClick={() => onOpen(i.product.id)}><ProductCell productId={i.product.id} title={i.product.title} /></button> },
+    { key: "t", header: "Product", render: (i) => <button type="button" className="mx-link-button" aria-label={`Open ${i.product.title}`} onClick={() => onOpen(i.product.id)}><ProductCell productId={i.product.id} title={i.product.title} src={i.product.imageUrl ?? null} /></button> },
     { key: "u", header: "Units", align: "end", render: (i) => n0(i.current.soldUnits) },
     { key: "n", header: "Net revenue", align: "end", render: (i) => (i.current.netProductRevenue === null ? unknown() : money(i.current.netProductRevenue)) },
     { key: "c", header: "COGS", align: "end", render: (i) => (i.current.cogs === null ? unknown("Needs a cost for every unit sold") : money(i.current.cogs)) },
     { key: "rf", header: "Returns", align: "end", render: (i) => (i.current.refunds === null ? unknown() : i.current.refunds === 0 ? <span className="mx-note">—</span> : money(i.current.refunds)) },
     { key: "k", header: "Profit", align: "end", render: (i) => (i.current.contributionBeforeAds === null ? <span>{unknown("Needs a cost for every unit sold")} <Link className="mx-card-link" href="/app/settings?tab=costs">Add cost</Link></span> : money(i.current.contributionBeforeAds)) },
-    { key: "m", header: "Margin", align: "end", render: (i) => (i.current.marginPct === null ? unknown() : pct1(i.current.marginPct)) },
+    { key: "m", header: "Margin", align: "end", render: (i) => (i.current.marginPct === null ? (isNoSales(i.tags) ? dash(NO_SALES_WHY) : unknown()) : pct1(i.current.marginPct)) },
     { key: "s", header: "Status", render: (i) => { const s = statusOf(i.tags); return <span className="mx-status" data-status={s.tone}><StatusDot tone={s.tone} /> {s.text}</span>; } },
+    { key: "x", header: "Next step", render: (i) => (i.advice ? <span data-testid={`next-step-${i.product.id}`} data-advice={i.advice}>{ADVICE_TEXT[i.advice]}</span> : <span className="mx-note">—</span>) },
     ...([
-      { key: "r", header: "Return rate", align: "end" as const, render: (i: ProductListItem) => (i.returnRate.value === null ? unknown("Nothing sold") : <span data-testid={`return-rate-${i.product.id}`}>{pct1(i.returnRate.value)}</span>) },
-      { key: "b", header: "B/E ROAS", align: "end" as const, render: (i: ProductListItem) => (i.breakEvenRoas.value === null ? unknown(BREAK_EVEN_WHY[i.breakEvenRoas.reason ?? ""] ?? undefined) : <span data-testid={`break-even-${i.product.id}`}>{i.breakEvenRoas.value.toFixed(2)}x</span>) },
-      { key: "st", header: "Stock now", align: "end" as const, render: (i: ProductListItem) => (i.stock.state === "UNKNOWN" || i.stock.available === null ? unknown(i.stock.reason ?? undefined) : <span>{n0(i.stock.available)}{i.stock.daysOfCover !== null ? <span className="mx-note"> · {n0(i.stock.daysOfCover)} days</span> : null}</span>) },
+      { key: "r", header: "Return rate", align: "end" as const, render: (i: ProductListItem) => (i.returnRate.value === null ? (isNoSales(i.tags) ? dash(NO_SALES_WHY) : unknown("Nothing sold")) : <span data-testid={`return-rate-${i.product.id}`}>{pct1(i.returnRate.value)}</span>) },
+      { key: "b", header: "B/E ROAS", align: "end" as const, render: (i: ProductListItem) => (i.breakEvenRoas.value === null ? (isNoSales(i.tags) ? dash(NO_SALES_WHY) : unknown(BREAK_EVEN_WHY[i.breakEvenRoas.reason ?? ""] ?? undefined)) : <span data-testid={`break-even-${i.product.id}`}>{i.breakEvenRoas.value.toFixed(2)}x</span>) },
+      { key: "st", header: "Stock now", align: "end" as const, render: (i: ProductListItem) => (i.stock.available === null ? unknown(i.stock.reason ?? undefined) : <span>{n0(i.stock.available)}{i.stock.daysOfCover !== null ? <span className="mx-note"> · {n0(i.stock.daysOfCover)} days</span> : null}</span>) },
     ]),
   ];
   return (
@@ -92,7 +79,7 @@ export function LiveProductsExplorer({ storeId, currency, onOpen }: { storeId: s
             </label>
             <input type="search" aria-label="Search products" placeholder="Search products" value={query} onChange={(e) => setQuery(e.target.value)} />
           </div>
-          <FilterChips ariaLabel="Product filters" value={filter} onChange={(id) => setFilter(id as ProductFilterKey)} chips={CHIPS.map((c) => ({ id: c.id, label: c.label, count: c.id === "ALL" && data.ranking.chips.ALL !== undefined ? data.ranking.chips.ALL + unsoldProducts.length : data.ranking.chips[c.id] ?? null }))} />
+          <FilterChips ariaLabel="Product filters" value={chip} onChange={(id) => setChip(id as ProductFilterKey | "NEXT_STEP")} chips={CHIPS.map((c) => ({ id: c.id, label: c.label, count: c.id === "NEXT_STEP" ? null : c.id === "ALL" && data.ranking.chips.ALL !== undefined ? data.ranking.chips.ALL : data.ranking.chips[c.id] ?? null }))} />
           <Card title="Product explorer" padded={false}>
             <DataTable caption="Product explorer" rows={rows} rowKey={(i) => i.product.id} columns={columns} empty={<EmptyState title="No products match" description="Try another filter or search." />} />
           </Card>

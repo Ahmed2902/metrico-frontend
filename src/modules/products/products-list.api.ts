@@ -6,10 +6,13 @@ import type { LeaderboardMetrics } from "./demo-products.api";
 
 export type ProductFilterKey = "ALL" | "SELLING" | "STALLED" | "LOW_STOCK" | "HIGH_RETURN_RATE";
 export type ProductSortKey = "REVENUE" | "CONTRIBUTION" | "MARGIN_HIGH" | "MARGIN_LOW";
-export type ProductTagKey = "SELLING" | "STALLED" | "LOW_STOCK" | "OUT_OF_STOCK" | "HIGH_RETURN_RATE";
+export type ProductTagKey = "SELLING" | "STALLED" | "LOW_STOCK" | "OUT_OF_STOCK" | "HIGH_RETURN_RATE" | "NO_SALES";
+export type ProductAdvice = "RESTOCK" | "RESTOCK_SOON" | "CHECK_RETURNS" | "REVIEW_STALLED";
 export type ProductListItem = {
   rank: number; product: { id: string; title: string; handle?: string | null; status?: string | null; imageUrl?: string | null }; current: LeaderboardMetrics;
   tags: ProductTagKey[];
+  /** What to do next, worked out by the server; null when there is nothing to do. */
+  advice?: ProductAdvice | null;
   returnRate: { value: number | null; basis: string; unitsSold: number; unitsRefunded: number };
   breakEvenRoas: { value: number | null; reason: string | null };
   stock: { state: "KNOWN" | "UNKNOWN"; reason: string | null; available: number | null; daysOfCover: number | null; atRisk: boolean };
