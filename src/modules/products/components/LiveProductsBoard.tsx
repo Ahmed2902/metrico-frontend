@@ -57,7 +57,7 @@ export function LiveProductsExplorer({ storeId, currency, onOpen }: { storeId: s
   }, [storeId, filters.from, filters.to, sort, filter, n]);
   const cur = data?.currency ?? currency;
   const money = useMemo(() => guardMoney((v: number) => `${cur} ${Math.round(v).toLocaleString("en-US")}`), [cur]);
-  // Products that sold nothing in these dates are still products: they are listed, with no sales, instead of leaving the table empty.
+  // Products that sold nothing in these dates are still products. The server lists them (includeCatalog); the catalog below only fills in any it did not return, e.g. before it was deployed.
   const [catalog, setCatalog] = useState<ProductChoice[]>([]);
   useEffect(() => { let off = false; searchProducts(storeId, "", 100).then((c) => { if (!off) setCatalog(c); }, () => { if (!off) setCatalog([]); }); return () => { off = true; }; }, [storeId]);
   // Which products sold: read when the list is unfiltered, so the count of products that did not stays right while a filter is on.

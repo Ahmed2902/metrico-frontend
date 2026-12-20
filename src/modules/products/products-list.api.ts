@@ -23,6 +23,8 @@ export const getProductList = (storeId: string, q: { from?: string; to?: string;
   const p = new URLSearchParams();
   if (q.from && q.to) { p.set("from", q.from); p.set("to", q.to); }
   p.set("limit", String(q.limit ?? 100));
+  // Also list catalog products that sold nothing in the dates (zero sales, real stock, tag NO_SALES).
+  p.set("includeCatalog", "true");
   if (q.sort) p.set("sort", q.sort);
   if (q.filter && q.filter !== "ALL") p.set("filter", q.filter);
   return api<ProductList>(`/v1/stores/${storeId}/analytics/products/leaderboard?${p.toString()}`);
