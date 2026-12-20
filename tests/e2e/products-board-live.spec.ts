@@ -131,3 +131,13 @@ test("a product that sold nothing in the dates is still listed, with no sales an
   const chips = explorer.getByRole("group", { name: "Product filters" }).getByRole("button");
   await expect(chips.first()).toContainText("All (6)");
 });
+
+test("the list asks the server to include catalog products, and a never-sold one shows its real stock", async ({ page }) => {
+  const asked: string[] = [];
+  const lamp = item("n1", "Quiet lamp", ["NO_SALES"], { current: metrics({ soldUnits: 0, refundedUnits: 0, netProductRevenue: 0, productRevenue: 0, contributionBeforeAds: 0, cogs: 0, marginPct: null }), returnRate: { value: null, basis: "SHOPIFY_REFUNDS", unitsSold: 0, unitsRefunded: 0 }, breakEvenRoas: { value: null, reason: "NOT_AVAILABLE" }, stock: { state: "KNOWN", reason: null, available: 17, daysOfCover: null, atRisk: false } });
+  const { explorer } = await open(page, { [`GET ${scope}/analytics/products/leaderboard`]: (r: Request) => { asked.push(new URL(r.url()).searchParams.get("includeCatalog") ?? ""); return { json: { ...listFor(null), items: [...ALL, lamp] } }; } });
+  const row = explorer.getByRole("row", { name: /Quiet lamp/ });
+  await expect(row).toContainText("No sales in this period");
+  await expect(row).toContainText("17");
+  expect(asked.every((v) => v === "true") && asked.length > 0).toBe(true);
+});
