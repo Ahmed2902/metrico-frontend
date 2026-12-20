@@ -2,7 +2,7 @@
 
 import "./home-overview.css";
 import Link from "next/link";
-import { useId, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Card, EmptyState, PerformanceChart } from "@/shared/design-system";
 import {
   ChangeChip, CollapsibleSection, CompareChart, DonutCard, HeroTabStrip, MetricCard, MetricGrid, RankedList, TabbedCard, isUnknown, type HeroItem,
@@ -39,6 +39,30 @@ function Breakdown({ rows, format, formatOf }: { rows: BreakdownRow[]; format: (
   );
 }
 
+/** The height of an element, so the chart can be as tall as the list beside it. Below the width where the two sit side by side it is null and the chart keeps its own height. */
+function useSideHeight() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState<number | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const measure = () => setHeight(window.matchMedia("(min-width: 861px)").matches ? Math.round(el.getBoundingClientRect().height) : null);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    window.addEventListener("resize", measure);
+    return () => { ro.disconnect(); window.removeEventListener("resize", measure); };
+  });
+  return { ref, height };
+}
+
+/** A daily series with nothing known in it, or nothing but zeros for a period whose total is zero or unknown, is no data: it is not drawn as a flat line at 0. */
+function hasNoSeriesData(metric: { value: number | null; series: { current: { value: number | null }[] } | null }) {
+  const known = (metric.series?.current ?? []).filter((p) => p.value !== null);
+  if (known.length === 0) return true;
+  return known.every((p) => p.value === 0) && (metric.value === null || metric.value === 0);
+}
+
 export function HomeOverview({ data, fmt, courier, live, compare, timeZone, link, products, regions, funnel, extra }: {
   data: HomeData; compare: boolean; fmt: (n: number) => string; courier: boolean; live: boolean; timeZone: string; link: (href: string) => string;
   products: ProductsData | null; regions: RegionsData | null; funnel: TrackingDetail["funnel"]["total"] | null; extra?: ReactNode;
@@ -46,6 +70,7 @@ export function HomeOverview({ data, fmt, courier, live, compare, timeZone, link
   // With the Compare filter off, the same numbers show with no change and no previous layer.
   const m = compare ? data.metrics! : withoutComparison(data.metrics!);
   const heroId = useId();
+  const side = useSideHeight();
   const unavailable = unavailableMetric();
   // Net profit leads when the server sends the costs that add up to it; an older server leads with profit after ads.
   const netProfitFirst = hasNetProfitBreakdown(m);
@@ -82,13 +107,14 @@ export function HomeOverview({ data, fmt, courier, live, compare, timeZone, link
                 {item.metric.share !== null && !isUnknown(item.metric) ? <p className="mx-metric-sub" data-testid="hero-share" style={{ margin: 0 }}>{pct1(item.metric.share)} of net sales</p> : null}
                 {item.id === "rto" ? <EmptyState title="Not available yet" description="Money at risk from returns needs your open shipments, which Metrico does not read yet." />
                   : isUnknown(item.metric) ? <EmptyState title="Unknown" description={item.id === "roas" ? "ROAS on delivered orders needs revenue counted on delivery and some ad spend." : "Not enough data in this period."} />
-                  : item.metric.series ? <CompareChart series={item.metric.series} format={item.format} height={150} ariaLabel={`${item.label}, by day, against the previous period`} />
+                  : !item.metric.series || hasNoSeriesData(item.metric) ? <EmptyState title="No data in this period" description="There are no daily figures to draw for these dates." />
+                  : item.metric.series ? <CompareChart series={item.metric.series} format={item.format} height={side.height ? Math.max(180, side.height - 64) : 210} ariaLabel={`${item.label}, by day, against the previous period`} />
                   : <p className="mx-note" style={{ margin: 0 }}>No daily figures for this number.</p>}
               </div>
-              {item.id === "profit" ? <Breakdown rows={heroBreakdown(netProfitFirst ? "netProfit" : "profit", m)} format={fmt} />
+              <div className="mx-home-hero-side" ref={side.ref}>{item.id === "profit" ? <Breakdown rows={heroBreakdown(netProfitFirst ? "netProfit" : "profit", m)} format={fmt} />
                 : item.id === "roas" ? <Breakdown rows={heroBreakdown("roas", m)} format={fmt} formatOf={{ roasOnDelivered: x2 }} />
                 : item.id === "per-order" ? <Breakdown rows={heroBreakdown("profitPerOrder", m)} format={fmt} formatOf={{ orders: n0 }} />
-                : null}
+                : null}</div>
             </div>
           )}
         </HeroTabStrip>
