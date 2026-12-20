@@ -28,7 +28,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     // Each step links to where it is done.
     await expect(card.locator('li[data-step="fees"] a')).toHaveAttribute("href", /\/app\/settings\?tab=costs/);
     await expect(card.locator('li[data-step="costs"] a')).toHaveAttribute("href", /\/app\/settings\?tab=costs/);
-    await expect(card.locator('li[data-step="brain"] a')).toHaveAttribute("href", /\/app\/settings\?tab=brain/);
+    await expect(card.locator('li[data-step="brain"] a')).toHaveAttribute("href", /\/app\/brain/);
     await expect(card.locator('li[data-step="shipping"] a')).toHaveAttribute("href", /\/app\/settings\?tab=shipping/);
     await expect(card.locator('li[data-step="ads"] a')).toHaveAttribute("href", /\/app\/integrations/);
   });

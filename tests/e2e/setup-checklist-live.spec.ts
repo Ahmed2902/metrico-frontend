@@ -60,7 +60,7 @@ test("each step links to where it is done", async ({ page }) => {
   expect(await href("shipping_source")).toMatch(/\/app\/settings\?tab=shipping/);
   expect(await href("payment_fees")).toMatch(/\/app\/settings\?tab=costs/);
   expect(await href("cost_coverage")).toMatch(/\/app\/settings\?tab=costs/);
-  expect(await href("brain_basics")).toMatch(/\/app\/settings\?tab=brain/);
+  expect(await href("brain_basics")).toMatch(/\/app\/brain/);
   expect(await href("ad_platform")).toMatch(/\/app\/integrations/);
   expect(await href("courier")).toMatch(/\/app\/integrations.*#bosta/);
   expect(await href("ai_client")).toMatch(/\/app\/integrations\?tab=ai/);

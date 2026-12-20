@@ -36,7 +36,7 @@ function brainApi(initial: Record<string, Row> = {}, opts: { forbid?: boolean } 
 
 async function openBrain(page: Page, api: ReturnType<typeof brainApi>, role = "OWNER") {
   await setupApproved(page, { ...api.overrides, "GET /v1/stores": { json: { stores: [{ ...testStore, role }] } } });
-  await page.goto("/app/settings?tab=brain");
+  await page.goto("/app/brain");
   await expect(page.getByTestId("preview-data-badge")).toBeVisible();
   await goLive(page);
   await expect(page.getByTestId("brain-live")).toBeVisible();
@@ -163,7 +163,7 @@ test("a 403 on save turns the page read only instead of failing quietly", async 
 
 test("the demo Business Brain still works without the live switch", async ({ page }) => {
   await setupApproved(page, {});
-  await page.goto("/app/settings?tab=brain");
+  await page.goto("/app/brain");
   await expect(page.getByTestId("brain-tab")).toBeVisible();
   await expect(page.getByTestId("preview-data-badge")).toBeVisible();
 });

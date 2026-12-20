@@ -131,7 +131,7 @@ export function LiveAdvisorScreen({ storeId, currency, role, demo = false }: Pro
 
         {error ? <EmptyState title="Could not load the Advisor" description={error} action={<Button onClick={load}>Try again</Button>} /> : !feed ? <EmptyState title="Loading…" /> : (
           <>
-            {feed.context.goals === null ? <p className="mx-note" data-testid="advisor-no-goals">No goals are set, so findings are ordered by impact and confidence. <Link className="mx-card-link" href={link("/app/settings?tab=brain")}>Set your goals</Link></p> : null}
+            {feed.context.goals === null ? <p className="mx-note" data-testid="advisor-no-goals">No goals are set, so findings are ordered by impact and confidence. <Link className="mx-card-link" href={link("/app/brain")}>Set your goals</Link></p> : null}
             {findings.length === 0 && checking ? <EmptyState title="Checking your store" description="Metrico is reading your store for the first time. This takes a moment, so nothing is shown as all clear yet." action={<Button onClick={load}>Check again</Button>} /> : null}
             {findings.length === 0 && !checking ? <EmptyState title="Nothing needs attention" description={status === "OPEN" ? "Findings you finished, dismissed or snoozed are hidden. Change Show to see them again." : "There are no findings with this status."} /> : null}
             {findings.length > 0 ? (() => {

@@ -11,7 +11,7 @@ const ROUTES = [
   "/app/customers", "/app/money", "/app/money?tab=performance", "/app/orders", "/app/orders?tab=delivery",
   "/app/reports", "/app/reports?tab=views", "/app/reports?tab=scheduled", "/app/reports?tab=quality",
   "/app/integrations", "/app/integrations?tab=ai",
-  "/app/settings", "/app/settings?tab=brain", "/app/settings?tab=costs", "/app/settings?tab=shipping", "/app/settings?tab=team", "/app/settings?tab=billing", "/app/settings?tab=history",
+  "/app/settings", "/app/brain", "/app/settings?tab=costs", "/app/settings?tab=shipping", "/app/settings?tab=team", "/app/settings?tab=billing", "/app/settings?tab=history",
 ];
 
 test("no screen or tab shows the Preview data badge or a sample table on real data", async ({ page }) => {

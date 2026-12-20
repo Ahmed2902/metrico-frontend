@@ -1,0 +1,19 @@
+.mx-brain-cover { display: grid; grid-template-columns: minmax(170px, 220px) 1fr; gap: var(--mx-space-5); align-items: start; }
+.mx-brain-ring { display: grid; justify-items: center; gap: var(--mx-space-2); text-align: center; }
+.mx-brain-topics { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--mx-space-2); grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.mx-brain-topics li { display: grid; grid-template-columns: 22px 1fr auto; grid-template-areas: "mark name state" ". bar bar" ". link link"; align-items: center; column-gap: var(--mx-space-2); row-gap: 4px; padding: var(--mx-space-3); border: 1px solid var(--mx-border); border-radius: var(--mx-radius); background: var(--mx-surface); }
+.mx-brain-topics li[data-done] { background: color-mix(in srgb, var(--mx-success) 7%, var(--mx-surface)); }
+.mx-brain-topic-mark { grid-area: mark; display: inline-grid; place-items: center; inline-size: 20px; block-size: 20px; border-radius: 50%; border: 2px solid var(--mx-border-strong); font-size: 12px; font-weight: 700; color: #fff; }
+.mx-brain-topics li[data-done] .mx-brain-topic-mark { background: var(--mx-success); border-color: var(--mx-success); }
+.mx-brain-topic-name { grid-area: name; font-weight: 600; }
+.mx-brain-topic-state { grid-area: state; color: var(--mx-text-secondary); font-size: var(--mx-text-sm); }
+.mx-brain-topic-track { grid-area: bar; display: block; block-size: 5px; border-radius: 999px; background: rgba(0,0,0,.07); overflow: hidden; }
+.mx-brain-topic-track > span { display: block; block-size: 100%; background: var(--mx-chart-1); border-radius: inherit; }
+.mx-brain-topics li[data-done] .mx-brain-topic-track > span { background: var(--mx-success); }
+.mx-brain-topics li > .mx-card-link { grid-area: link; justify-self: start; }
+.mx-brain-questions { display: grid; gap: var(--mx-space-3); }
+.mx-brain-q { display: grid; gap: var(--mx-space-2); padding: var(--mx-space-4); border: 1px solid var(--mx-border); border-left: 4px solid var(--mx-chart-1); border-radius: var(--mx-radius-lg); background: var(--mx-surface); }
+.mx-brain-q h3 { margin: 0; font: 600 var(--mx-text-base)/1.3 var(--mx-font); }
+.mx-brain-q-unlocks { margin: 0; color: var(--mx-text-secondary); font-size: var(--mx-text-sm); }
+.mx-brain-q-form { display: flex; flex-wrap: wrap; gap: var(--mx-space-2); align-items: flex-end; }
+@media (max-width: 720px) { .mx-brain-cover { grid-template-columns: 1fr; } }

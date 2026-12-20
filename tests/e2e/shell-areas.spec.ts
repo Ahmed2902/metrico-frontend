@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
 import { openWorkspaceNavigation } from "./helpers/mock-api";
 
-const AREAS = ["Home", "Advisor", "Ads", "Business", "Finance", "Tracking", "Orders", "Reports", "Connections", "Settings"];
+const AREAS = ["Home", "Advisor", "Brain", "Ads", "Business", "Finance", "Tracking", "Orders", "Reports", "Connections", "Settings"];
 
 test("all ten areas are in the sidebar in order and each is reachable", async ({ page }) => {
   await setupApproved(page, {});
@@ -53,9 +53,9 @@ test("old URLs land in the new areas and keep their filters", async ({ page }) =
   await expect(page).toHaveURL(/days=7/);
 });
 
-test("the store switcher lists the stores from the session", async ({ page }) => {
+test("the top bar shows the store name and no store menu", async ({ page }) => {
   await setupApproved(page, {});
   await page.goto("/app/overview");
-  await page.getByRole("button", { name: "Switch store" }).click();
-  await expect(page.getByRole("listbox", { name: "Stores" }).getByRole("option")).toHaveCount(1);
+  await expect(page.getByTestId("store-name")).toContainText("Metrico Test Store");
+  await expect(page.getByRole("button", { name: "Switch store" })).toHaveCount(0);
 });

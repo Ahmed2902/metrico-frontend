@@ -26,8 +26,8 @@ function pages(dir, base = '/app') {
 }
 const all = pages('src/app/app');
 
-test('the menu has the ten areas in the agreed order', () => {
-  assert.deepEqual(map.AREAS.map((a) => a.label), ['Home', 'Advisor', 'Ads', 'Business', 'Finance', 'Tracking', 'Orders', 'Reports', 'Connections', 'Settings']);
+test('the menu has the eleven areas in the agreed order', () => {
+  assert.deepEqual(map.AREAS.map((a) => a.label), ['Home', 'Advisor', 'Brain', 'Ads', 'Business', 'Finance', 'Tracking', 'Orders', 'Reports', 'Connections', 'Settings']);
 });
 
 test('every /app page is either a real route or a legacy redirect, and each lives in the map', () => {

@@ -15,7 +15,7 @@ export type NavIconName =
   | "quality" | "activity" | "integrations" | "settings";
 
 export type AreaId =
-  | "home" | "advisor" | "ads" | "business" | "finance" | "tracking"
+  | "home" | "advisor" | "brain" | "ads" | "business" | "finance" | "tracking"
   | "orders" | "reports" | "connections" | "settings";
 
 export type AreaChild = { label: string; href: string; flag?: string; /** Only on real data: the view does not exist in the demo store. */ liveOnly?: boolean };
@@ -35,6 +35,7 @@ export type Area = {
 export const AREAS: Area[] = [
   { id: "home", label: "Home", href: "/app/overview", icon: "overview", prefixes: ["/app/overview"], sharedFilters: true },
   { id: "advisor", label: "Advisor", href: "/app/advisor", icon: "spark", prefixes: ["/app/advisor"], sharedFilters: true },
+  { id: "brain", label: "Brain", href: "/app/brain", icon: "quality", prefixes: ["/app/brain"] },
   {
     id: "ads", label: "Ads", href: "/app/ads", icon: "ads", prefixes: ["/app/ads"],
     children: [
@@ -100,7 +101,6 @@ export const AREAS: Area[] = [
     id: "settings", label: "Settings", href: "/app/settings", icon: "settings", prefixes: ["/app/settings", "/app/testing", "/app/design-system"],
     children: [
       { label: "General", href: "/app/settings" },
-      { label: "Business Brain", href: "/app/settings?tab=brain" },
       { label: "Costs", href: "/app/settings?tab=costs" },
       { label: "Shipping source", href: "/app/settings?tab=shipping" },
       { label: "Team", href: "/app/settings?tab=team" },
@@ -114,6 +114,7 @@ export const AREAS: Area[] = [
 export const REAL_ROUTES: Record<string, AreaId> = {
   "/app/overview": "home",
   "/app/advisor": "advisor",
+  "/app/brain": "brain",
   "/app/ads": "ads",
   "/app/ads/ads/[adId]": "ads",
   "/app/tracking": "tracking",

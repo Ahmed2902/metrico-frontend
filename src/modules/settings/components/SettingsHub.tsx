@@ -2,7 +2,8 @@
 
 import { DemoCourierFees } from "./CourierFeeCheck";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Card, EmptyState, PreviewDataBadge, RestrictedState } from "@/shared/design-system";
 import { useCanViewMoney } from "@/shared/components/MoneyGate";
 import "@/shared/design-system/tokens.css";
@@ -49,7 +50,7 @@ function TabNav({ tab }: { tab: TabId }) {
   };
   return (
     <nav className="mx-tabnav" aria-label="Settings sections">
-      {SETTINGS_TABS.filter((t) => t.id !== "history" || can(store?.role, "viewAudit")).map((t) => <Link key={t.id} href={href(t.id)} aria-current={tab === t.id ? "page" : undefined}>{t.label}</Link>)}
+      {SETTINGS_TABS.filter((t) => t.id !== "brain").filter((t) => t.id !== "history" || can(store?.role, "viewAudit")).map((t) => <Link key={t.id} href={href(t.id)} aria-current={tab === t.id ? "page" : undefined}>{t.label}</Link>)}
     </nav>
   );
 }
@@ -133,9 +134,17 @@ export function DemoTabs({ tab }: { tab: Exclude<TabId, "general"> }) {
   );
 }
 
+/** The Business Brain moved to its own page; an old link to it lands there, keeping the section it pointed at. */
+function BrainMoved() {
+  const router = useRouter();
+  useEffect(() => { router.replace(`/app/brain${window.location.hash}`); }, [router]);
+  return <p className="mx-note" role="status">The Business Brain has its own page now. Opening it…</p>;
+}
+
 export function SettingsHub() {
   const params = useSearchParams();
   const raw = params.get("tab");
+  if (raw === "brain") return <BrainMoved />;
   const tab: TabId = (SETTINGS_TABS as readonly { id: string }[]).some((t) => t.id === raw) ? (raw as TabId) : "general";
   if (tab === "general") return <SettingsScreen tabs={<TabNav tab="general" />} />;
   return (

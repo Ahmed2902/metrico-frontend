@@ -7,7 +7,7 @@ export const TARGETS: Record<string, { href: string; cta: string }> = {
   "settings.shipping": { href: "/app/settings?tab=shipping", cta: "Open shipping cost" },
   "settings.payment-fees": { href: "/app/settings?tab=costs", cta: "Open payment fees" },
   "settings.costs": { href: "/app/settings?tab=costs", cta: "Open product costs" },
-  brain: { href: "/app/settings?tab=brain", cta: "Open Business Brain" },
+  brain: { href: "/app/brain", cta: "Open Business Brain" },
   "connections.ads": { href: "/app/integrations", cta: "Open Connections" },
   "connections.courier": { href: "/app/integrations#bosta", cta: "Open Bosta" },
   "connections.ai": { href: "/app/integrations?tab=ai", cta: "Open AI clients" },
