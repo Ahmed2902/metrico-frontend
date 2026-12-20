@@ -58,7 +58,7 @@ test("a stock-out finding shows its numbers, a readable date, limitations as chi
   await expect(chips.locator("[data-code='LEAD_TIME_NOT_CONFIRMED'] .mx-badge")).toContainText("The lead time is a Metrico starting value.");
   await expect(chips.locator("[data-code='INCOMING_ARRIVAL_UNKNOWN']")).toContainText("Incoming units have no arrival date.");
   await expect(d.getByRole("link", { name: /supplier lead time/ })).toHaveCount(0);
-  await expect(d.getByRole("link", { name: "Open the forecast" })).toHaveAttribute("href", new RegExp(`tab=inventory&forecast=${VARIANT}`));
+  await expect(d.getByRole("link", { name: "Open the forecast" })).toHaveAttribute("href", new RegExp(`view=inventory&forecast=${VARIANT}`));
 });
 
 test("each finding links to the right place and none links to lead-time settings", async ({ page }) => {
@@ -66,7 +66,7 @@ test("each finding links to the right place and none links to lead-time settings
   await expect(page.getByTestId(`finding-${ID(1)}`).getByRole("link", { name: "Open the forecast" })).toBeVisible();
   await expect(page.getByTestId(`finding-${ID(2)}`).getByRole("link", { name: "Open the forecast" })).toBeVisible();
   await expect(page.getByTestId(`finding-${ID(2)}`).getByRole("link", { name: /Set your supplier lead time/ })).toHaveCount(0);
-  await expect(page.getByTestId(`finding-${ID(3)}`).getByRole("link", { name: "See Product × Ads" })).toHaveAttribute("href", /tab=ads/);
+  await expect(page.getByTestId(`finding-${ID(3)}`).getByRole("link", { name: "See Product × Ads" })).toHaveAttribute("href", /view=ads/);
   await expect(page.getByTestId(`finding-${ID(4)}`).getByRole("link", { name: "Open stock value" })).toHaveAttribute("href", /#stock-value/);
 });
 
@@ -85,7 +85,7 @@ test("a finding link opens the forecast for that variant and scrolls to a sectio
   const fc = { state: "FORECAST", reason: null, status: "REORDER_NOW", stock: { available: 6, incoming: 0, position: 6 }, unitsPerDay: 3, daysOfCover: 2, daysOfCoverWithIncoming: null, stockOutDate: "2026-12-08", stockOutDateWithIncoming: null, reorderPoint: 63, daysUntilReorder: 0, reorderDate: "2026-12-06", stockOutBeforeRestock: true, planning: { leadTimeDays: 14, safetyBufferDays: 7, coverDays: 21, merchantConfirmed: false }, confidence: { level: "MEDIUM", reasons: ["x"] }, variability: { weeks: 4, weeklyCv: 0.2 }, velocityState: "KNOWN" };
   const item = { variantId: VARIANT, product: { id: "p1", title: "Linen shirt", status: "ACTIVE" }, variant: { title: "Default Title", displayName: "Linen shirt", sku: "S1" }, supplier: null, planningSources: { leadTimeDays: "STORE", safetyBufferDays: "STORE", supplierName: "NONE" }, unitsLast28: 84, forecast: fc };
   await setupApproved(page, { [`GET ${scope}/inventory`]: { json: inventory }, [`GET ${scope}/inventory/forecast`]: { json: { ...envelope, counts: { total: 1, byState: { FORECAST: 1 }, byStatus: { REORDER_NOW: 1 } }, items: [item], pagination: { page: 1, limit: 25, total: 1 }, stored: null } }, [`GET ${scope}/inventory/forecast/${VARIANT}`]: { json: { ...envelope, item, history: { note: "n", days: [] } } } });
-  await page.goto(`/app/products?tab=inventory&forecast=${VARIANT}`);
+  await page.goto(`/app/products?view=inventory&forecast=${VARIANT}`);
   await goLive(page);
   await expect(page.getByTestId("forecast-drawer")).toBeVisible();
   await expect(page.getByTestId("forecast-drawer")).toContainText("Linen shirt");

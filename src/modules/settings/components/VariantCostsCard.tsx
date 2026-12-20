@@ -9,6 +9,7 @@ import { applyBulkPercent, listVariantCosts, setCogsOverride, undoBulkPercent, t
 import { appliesFrom, buildOverride, failureText, money } from "../costs-live.model";
 import { EffectiveNote } from "./form-kit";
 import { Field, FormErrors } from "./form-kit";
+import { ProductIdentity } from "@/shared/components/ui/ProductIdentity";
 
 const PAGE = 25;
 const nameOf = (v: VariantCostRow) => (v.variantTitle && v.variantTitle !== "Default Title" ? v.variantTitle : "Default");
@@ -27,7 +28,7 @@ export function bulkSummary(r: BulkPercentResult): string {
 export function VariantCostsCard({ storeId, currency, canEdit, say, timeZone = "UTC" }: { storeId: string; currency: string; canEdit: boolean; say: (text: string) => void; timeZone?: string }) {
   const today = storeToday(timeZone);
   const [editing, setEditing] = useState<VariantCostRow | null>(null);
-  const [draft, setDraft] = useState({ cost: "", effective: today, note: "" });
+  const [draft, setDraft] = useState({ cost: "", effective: today, note: "", scope: "variant" as "variant" | "product" });
   const [editErrors, setEditErrors] = useState<string[]>([]);
   const [onlyMissing, setOnlyMissing] = useState(false);
   const [search, setSearch] = useState("");
@@ -66,13 +67,13 @@ export function VariantCostsCard({ storeId, currency, canEdit, say, timeZone = "
   }
   async function saveEdit() {
     if (!editing) return;
-    const built = buildOverride({ productId: editing.productId, variantId: editing.variantId, cost: draft.cost, effective: draft.effective, note: draft.note }, currency, today, timeZone);
+    const built = buildOverride({ productId: editing.productId, variantId: draft.scope === "variant" ? editing.variantId : "", cost: draft.cost, effective: draft.effective, note: draft.note }, currency, today, timeZone);
     setEditErrors(built.errors ?? []);
     if (!built.value) return;
     setBusy(true);
     try {
       await setCogsOverride(storeId, built.value);
-      say(`Cost saved for ${editing.productTitle}. ${appliesFrom(draft.effective, today)}`);
+      say(`Cost saved for ${editing.productTitle}${draft.scope === "product" ? ", all its variants" : ""}. ${appliesFrom(draft.effective, today)}`);
       setEditing(null); reload();
     } catch (e) { setEditErrors([failureText(e)]); } finally { setBusy(false); }
   }
@@ -104,11 +105,11 @@ export function VariantCostsCard({ storeId, currency, canEdit, say, timeZone = "
               rowKey={(v) => v.variantId}
               empty={<EmptyState title={onlyMissing ? "Every variant has a cost" : "No variants match"} />}
               columns={[
-                { key: "p", header: "Product", render: (v) => v.productTitle },
+                { key: "p", header: "Product", render: (v) => <ProductIdentity productId={v.productId} title={v.productTitle} /> },
                 { key: "v", header: "Variant", render: (v) => <span>{nameOf(v)}{v.sku ? <span className="mx-note"> · {v.sku}</span> : null}</span> },
                 { key: "pr", header: "Price", align: "end", render: (v) => (v.price === null ? "—" : money(v.price, currency)) },
                 { key: "c", header: "Cost per unit", align: "end", render: (v) => (v.unitCost === null || !v.hasCost ? <span className="mx-unknown" data-value-state="unknown" data-testid="cost-not-set">Not set</span> : <span>{money(v.unitCost, currency)}{v.setAsPercentOfPrice !== null ? <span className="mx-note" data-testid="cost-as-percent"> · {Number(v.setAsPercentOfPrice.toFixed(1))}% of price</span> : null}</span>) },
-                ...(canEdit ? [{ key: "edit", header: "", align: "end" as const, render: (v: VariantCostRow) => <button type="button" className="mx-icon-button" aria-label={`Edit the cost of ${v.productTitle} ${nameOf(v)}`} title="Edit cost" onClick={() => { setEditing(v); setDraft({ cost: v.unitCost === null ? "" : String(v.unitCost), effective: today, note: "" }); setEditErrors([]); }}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button> }] : []),
+                ...(canEdit ? [{ key: "edit", header: "", align: "end" as const, render: (v: VariantCostRow) => <button type="button" className="mx-icon-button" aria-label={`Edit the cost of ${v.productTitle} ${nameOf(v)}`} title="Edit cost" onClick={() => { setEditing(v); setDraft({ cost: v.unitCost === null ? "" : String(v.unitCost), effective: today, note: "", scope: "variant" }); setEditErrors([]); }}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button> }] : []),
               ]}
             />
             <div className="mx-row mx-pager">
@@ -138,6 +139,12 @@ export function VariantCostsCard({ storeId, currency, canEdit, say, timeZone = "
         {editing ? (
           <form className="mx-stack" aria-label="Edit the cost of a variant" onSubmit={(e) => { e.preventDefault(); void saveEdit(); }}>
             <p style={{ margin: 0 }}><strong>{editing.productTitle}</strong> <span className="mx-note">{nameOf(editing)}</span></p>
+            <Field label="Applies to">
+              <select aria-label="Applies to" value={draft.scope} onChange={(e) => setDraft({ ...draft, scope: e.target.value as "variant" | "product" })}>
+                <option value="variant">This variant only ({nameOf(editing)})</option>
+                <option value="product">All variants of {editing.productTitle} (the cost is shared)</option>
+              </select>
+            </Field>
             <div className="mx-row">
               <Field label={`Cost per unit (${currency})`}><input aria-label="Cost per unit" inputMode="decimal" value={draft.cost} onChange={(e) => setDraft({ ...draft, cost: e.target.value })} /></Field>
               <Field label="Applies from"><input type="date" aria-label="Applies from" value={draft.effective} onChange={(e) => setDraft({ ...draft, effective: e.target.value })} /></Field>

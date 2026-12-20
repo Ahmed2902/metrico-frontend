@@ -41,7 +41,7 @@ test("Settings > Costs and Shipping cost are not available", async ({ page }) =>
 test("Products: ad spend, performance and stock value are not available; the stock counts stay", async ({ page }) => {
   await asViewer(page, "/app/products?tab=ads");
   await expect(page.getByTestId("restricted-state").first()).toContainText("Not available for your role");
-  await page.getByRole("tab", { name: "Performance" }).click();
+  await page.getByRole("navigation", { name: "Product views" }).getByRole("link", { name: "Performance" }).click();
   await expect(page.getByTestId("restricted-state").first()).toContainText("Not available for your role");
 });
 

@@ -12,6 +12,7 @@ export function savedViewArea(pathname: string, params: ParamsLike): SavedViewAr
   if (p.startsWith("/app/money")) return "MONEY";
   if (p.startsWith("/app/ads")) return tab === "creatives" ? "CREATIVES" : "ADS";
   if (p.startsWith("/app/products")) return tab === "inventory" ? "INVENTORY" : "PRODUCTS";
+  if (p.startsWith("/app/business") && tab === "products") return params.get("view") === "inventory" ? "INVENTORY" : "PRODUCTS";
   if (p.startsWith("/app/orders")) return tab === "delivery" ? "DELIVERY" : "ORDERS";
   if (p.startsWith("/app/customers")) return "CUSTOMERS";
   if (p.startsWith("/app/reports")) return tab === "quality" ? "DATA_QUALITY" : "REPORTS";

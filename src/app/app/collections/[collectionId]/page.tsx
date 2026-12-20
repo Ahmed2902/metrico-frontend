@@ -10,7 +10,5 @@ export default async function Page({
   searchParams: WorkspaceSearch;
 }) {
   const value = await params;
-  return redirectWorkspace("/app/products", searchParams, {
-    collectionId: value.collectionId,
-  });
+  return redirectWorkspace("/app/business", searchParams, { tab: "products", collectionId: value.collectionId, });
 }

@@ -37,7 +37,7 @@ async function open(page: Page, routes: Record<string, unknown>, opts: { role?: 
   await setupApproved(page, { ...(opts.role ? { "GET /v1/stores": { json: { stores: [{ ...testStore, role: opts.role }] } } } : {}), ...routes } as never);
   await page.goto(opts.path ?? "/app/products");
   await goLive(page);
-  if (opts.tab !== false) await page.getByRole("tab", { name: "Performance" }).click();
+  if (opts.tab !== false) await page.getByRole("navigation", { name: "Product views" }).getByRole("link", { name: "Performance" }).click();
   return calls;
 }
 const base = (products: unknown[], over: Record<string, unknown> = {}) => ({ [`GET ${scope}/costs/returns/products`]: { json: perf(products, over) } });

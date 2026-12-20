@@ -164,7 +164,7 @@ export function HomeOverview({ data, fmt, courier, live, compare, timeZone, link
                 format={fmt}
                 items={[...products.items].filter((p) => p.netRevenue.kind !== "unknown").sort((a, b) => ((b.netRevenue as { value: number }).value ?? 0) - ((a.netRevenue as { value: number }).value ?? 0)).map((p) => ({ key: p.id, name: p.title, label: p.title, metric: plainMetric((p.netRevenue as { value: number }).value) }))}
               />
-            ) : <EmptyState title="Open Products" description="Top products are on the Products screen." action={<Link className="mx-card-link" href={link("/app/products")}>Open Products</Link>} /> },
+            ) : <EmptyState title="Open Products" description="Top products are on the Products screen." action={<Link className="mx-card-link" href={link("/app/business?tab=products")}>Open Products</Link>} /> },
             { id: "cities", label: "Return rate by city", content: courier && regions && !live ? (
               <RankedList
                 ariaLabel="Refusal rate by city"

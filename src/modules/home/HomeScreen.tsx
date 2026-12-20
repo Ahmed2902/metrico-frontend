@@ -154,7 +154,7 @@ export function HomeScreen() {
           </div>
 
           <div className="mx-grid mx-grid-2">
-            {live || useNew ? null : <Card title="Top products" actions={<Link className="mx-card-link" href={link("/app/products")}>Open Products</Link>}>
+            {live || useNew ? null : <Card title="Top products" actions={<Link className="mx-card-link" href={link("/app/business?tab=products")}>Open Products</Link>}>
               {products.data ? (
                 <BarList
                   ariaLabel="Top products by net revenue"
