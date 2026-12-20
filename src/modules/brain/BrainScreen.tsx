@@ -12,6 +12,11 @@ import { BrainTab } from "@/modules/settings/components/BrainTab";
 import { CoveragePanel } from "./CoveragePanel";
 import { sectionHref } from "./brain-topics";
 import { QuestionCards } from "./QuestionCards";
+import { MemoryPage } from "./MemoryPage";
+import { PillNav } from "@/modules/business/PillNav";
+import { useSearchParams } from "next/navigation";
+
+const BRAIN_TABS = [{ id: "brain", label: "Brain" }, { id: "memory", label: "Memory" }] as const;
 
 /* The Brain: what your AI knows about the business. How complete it is, the few questions only you can answer, and every section. On real data an answer is saved into its section
    right here; on sample data the page shows how it looks and nothing is saved. */
@@ -32,10 +37,12 @@ const DEMO_COVERAGE: BrainCoverage = {
 export function BrainScreen() {
   const { store } = useSession();
   const [source] = useDataSource(store?.id);
+  const tab = useSearchParams().get("tab") === "memory" ? "memory" : "brain";
   return (
-    <div className="mx-page" data-testid="brain-screen">
-      <DsPageHeader title="Brain" description="What your AI knows about your business, and what it still needs from you." preview={source !== "live"} />
-      {source === "live" && store?.id ? <LiveBrain key={store.id} storeId={store.id} role={store.role} /> : <DemoBrain />}
+    <div className="mx-page" data-testid="brain-screen" data-tab={tab}>
+      <PillNav base="/app/brain" tabs={BRAIN_TABS} active={tab} label="Brain sections" />
+      <DsPageHeader title={tab === "memory" ? "Memory" : "Brain"} description={tab === "memory" ? "Notes, decisions and outcomes your AI can look back on." : "What your AI knows about your business, and what it still needs from you."} preview={source !== "live"} />
+      {tab === "memory" ? <MemoryPage /> : source === "live" && store?.id ? <LiveBrain key={store.id} storeId={store.id} role={store.role} /> : <DemoBrain />}
     </div>
   );
 }
