@@ -8,7 +8,6 @@ import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { LiveProductRecommendations } from "./LiveProductRecommendations";
 import { MoneyGate } from "@/shared/components/MoneyGate";
 import { LiveInventory } from "./LiveInventory";
-import { LiveProductsExport } from "./LiveProductsExport";
 import { useDataSource } from "@/modules/demo-data/scenario";
 import { LiveProductAds } from "./LiveProductAds";
 import { ProOnly } from "@/modules/billing/components/ProOnly";
@@ -32,6 +31,7 @@ const units = (n: number) => `${Math.round(n)} units`;
 const TABS = ["performance", "inventory", "recommendations", "ads"] as const;
 type TabId = (typeof TABS)[number];
 /** Missing costs are fixed in Settings, under Costs. */
+export const PRODUCT_VIEWS = [{ id: "performance", label: "Performance" }, { id: "ads", label: "Ad spend", liveOnly: true }, { id: "inventory", label: "Inventory" }, { id: "recommendations", label: "Recommendations" }] as const;
 export const ADD_COST_HREF = "/app/settings?tab=costs";
 
 function AddCost() {
@@ -58,7 +58,7 @@ export function ProductsHubScreen() {
   const [dataSource] = useDataSource(store?.id);
   const liveAds = dataSource === "live" && !!store?.id;
   // Ad spend is the real Product × Ads data, so it exists only on real data. Performance is the first tab either way.
-  const requested = params.get("tab");
+  const requested = params.get("view");
   const tab: TabId = (TABS as readonly string[]).includes(requested ?? "") && (requested !== "ads" || liveAds) ? (requested as TabId) : "performance";
   const productId = params.get("productId");
   const products = useAreaData<ProductsData>("products", (c, r) => c.products(r));
@@ -72,7 +72,7 @@ export function ProductsHubScreen() {
     for (const [k, v] of Object.entries(patch)) { if (v === null) next.delete(k); else next.set(k, v); }
     router.replace(`${pathname}${next.size ? `?${next}` : ""}`, { scroll: false });
   };
-  const setTab = (id: string) => update({ tab: id === "performance" ? null : id, productId: null });
+  const setTab = (id: string) => update({ view: id === "performance" ? null : id, productId: null });
 
   const rows: ProductRow[] = (products.data?.items ?? []).map((p) => {
     const edited = leadTimes[p.id];
@@ -106,7 +106,6 @@ export function ProductsHubScreen() {
   return (
     <div className="mx-page" data-testid="products-screen">
       <DsPageHeader title="Products" description="Performance, inventory and mapped ad spend for each product." preview={!liveAds} actions={<ScenarioSwitch live />} />
-      {liveAds && store ? <LiveProductsExport key={store.id} storeId={store.id} /> : null}
       {!liveAds && products.error ? <EmptyState title="Could not load Products" description={products.error} /> : !liveAds && !products.data ? <EmptyState title="Loading…" /> : (
         <Tabs
           active={tab}
@@ -224,7 +223,7 @@ function ProductDetail({ id, leadTimes, onLeadTime, link }: { id: string; leadTi
   useEffect(() => { if (current) { setLead(String(current.leadTimeDays)); setBuffer(String(current.safetyBufferDays)); } }, [current?.leadTimeDays, current?.safetyBufferDays]); // eslint-disable-line react-hooks/exhaustive-deps
   if (loading) return <EmptyState title="Loading…" />;
   if (!data || !base) {
-    return <EmptyState title="This product is not in the demo data" description="Open the products list to pick a product." action={<Link className="mx-card-link" href={link("/app/products")}>Back to products</Link>} />;
+    return <EmptyState title="This product is not in the demo data" description="Open the products list to pick a product." action={<Link className="mx-card-link" href={link("/app/business?tab=products")}>Back to products</Link>} />;
   }
   const valid = Number.isInteger(Number(lead)) && Number(lead) >= 0 && Number(lead) <= 365 && Number.isInteger(Number(buffer)) && Number(buffer) >= 0 && Number(buffer) <= 365;
   return (

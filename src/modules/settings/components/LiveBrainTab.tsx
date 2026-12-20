@@ -12,6 +12,7 @@ import {
 } from "../brain-form";
 import { Field, FormErrors } from "./form-kit";
 import { BrainHistory } from "./BrainHistory";
+import { TONE_SUGGESTIONS, VOICE_SUGGESTIONS } from "@/modules/brain/voice-suggestions";
 
 /* The real Business Brain: what the store's AI reads. Each section saves on its own with the version it was loaded at.
    A section someone else changed meanwhile is reloaded and the person is told to reapply their edit. */
@@ -78,7 +79,9 @@ function VoiceSection({ section, ctx }: { section: BrainSection<"brand-voice">; 
   return (
     <SectionCard title="Brand voice" hint="How the AI should sound when it writes for your store." section={section} ctx={ctx} build={() => buildVoice({ voice, tone }, ctx.limits)}>
       <Field label="Brand voice"><textarea aria-label="Brand voice" rows={3} maxLength={ctx.limits.voice} disabled={ctx.readOnly} value={voice} onChange={(e) => setVoice(e.target.value)} /></Field>
+      {ctx.readOnly ? null : <div className="mx-suggest" role="group" aria-label="Brand voice suggestions"><span className="mx-note">Suggestions:</span>{VOICE_SUGGESTIONS.map((x) => <button key={x.label} type="button" className="mx-chip" onClick={() => setVoice(x.text.slice(0, ctx.limits.voice))}>{x.label}</button>)}</div>}
       <Field label="Tone"><input aria-label="Tone" maxLength={ctx.limits.tone} disabled={ctx.readOnly} value={tone} onChange={(e) => setTone(e.target.value)} /></Field>
+      {ctx.readOnly ? null : <div className="mx-suggest" role="group" aria-label="Tone suggestions"><span className="mx-note">Suggestions:</span>{TONE_SUGGESTIONS.map((t) => <button key={t} type="button" className="mx-chip" onClick={() => setTone(t.slice(0, ctx.limits.tone))}>{t}</button>)}</div>}
     </SectionCard>
   );
 }

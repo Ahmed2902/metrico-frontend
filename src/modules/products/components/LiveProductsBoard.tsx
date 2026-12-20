@@ -6,6 +6,7 @@ import { Button, Card, DataTable, EmptyState, ProductCell, StatusDot, type Colum
 import { CompareBars, FilterChips, MetricCard, TabbedCard, type Metric } from "@/shared/design-system/kit";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { guardMoney } from "@/shared/lib/money-access";
+import { searchProducts, type ProductChoice } from "@/modules/settings/costs-products.api";
 import { getDiscounts, getProductList, type DiscountSummary, type ProductFilterKey, type ProductList, type ProductListItem, type ProductSortKey } from "../products-list.api";
 
 const CHIPS: { id: ProductFilterKey; label: string }[] = [{ id: "ALL", label: "All" }, { id: "SELLING", label: "Selling" }, { id: "STALLED", label: "Stalled" }, { id: "LOW_STOCK", label: "Low or out of stock" }, { id: "HIGH_RETURN_RATE", label: "High return rate" }];
@@ -14,8 +15,22 @@ const n0 = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 0 }
 const pct1 = (n: number) => `${Number(n.toFixed(1))}%`;
 const BREAK_EVEN_WHY: Record<string, string> = { COST_OR_REVENUE_UNKNOWN: "Needs a cost for every unit sold", NO_POSITIVE_CONTRIBUTION: "This product does not cover its costs", NOT_AVAILABLE: "Not available yet" };
 
+/** A product that sold nothing in the dates: its sales are really 0, what needs a sale to be worked out (margin, return rate) is not, and its stock is read where the server has it. */
+export const NO_SALES = "NO_SALES" as const;
+function noSales(c: ProductChoice): ProductListItem {
+  return {
+    rank: 0, product: { id: c.id, title: c.title, status: c.status ?? null },
+    current: { orderCount: 0, soldUnits: 0, refundedUnits: 0, netUnits: 0, productRevenue: 0, refunds: 0, netProductRevenue: 0, cogs: 0, costCoverage: null, contributionBeforeAds: 0, marginPct: null },
+    tags: [NO_SALES] as unknown as ProductListItem["tags"],
+    returnRate: { value: null, basis: "SHOPIFY_REFUNDS", unitsSold: 0, unitsRefunded: 0 },
+    breakEvenRoas: { value: null, reason: "NOT_AVAILABLE" },
+    stock: { state: "UNKNOWN", reason: "NOT_AVAILABLE", available: null, daysOfCover: null, atRisk: false },
+  };
+}
+
 /** Status dot and words for a product: the worst thing about it first. */
 export function statusOf(tags: ProductListItem["tags"]): { tone: "success" | "warning" | "danger" | "neutral"; text: string } {
+  if ((tags as string[]).includes(NO_SALES)) return { tone: "neutral", text: "No sales in this period" };
   if (tags.includes("OUT_OF_STOCK")) return { tone: "danger", text: "Out of stock" };
   if (tags.includes("LOW_STOCK")) return { tone: "danger", text: "Low stock" };
   if (tags.includes("HIGH_RETURN_RATE")) return { tone: "warning", text: "High return rate" };
@@ -42,7 +57,15 @@ export function LiveProductsExplorer({ storeId, currency, onOpen }: { storeId: s
   }, [storeId, filters.from, filters.to, sort, filter, n]);
   const cur = data?.currency ?? currency;
   const money = useMemo(() => guardMoney((v: number) => `${cur} ${Math.round(v).toLocaleString("en-US")}`), [cur]);
-  const rows = (data?.items ?? []).filter((i) => i.product.title.toLowerCase().includes(query.trim().toLowerCase()));
+  // Products that sold nothing in these dates are still products: they are listed, with no sales, instead of leaving the table empty.
+  const [catalog, setCatalog] = useState<ProductChoice[]>([]);
+  useEffect(() => { let off = false; searchProducts(storeId, "", 100).then((c) => { if (!off) setCatalog(c); }, () => { if (!off) setCatalog([]); }); return () => { off = true; }; }, [storeId]);
+  // Which products sold: read when the list is unfiltered, so the count of products that did not stays right while a filter is on.
+  const [soldIds, setSoldIds] = useState<Set<string>>(new Set());
+  useEffect(() => { if (filter === "ALL" && data) setSoldIds(new Set(data.items.map((i) => i.product.id))); }, [filter, data]);
+  const unsoldProducts = catalog.filter((c) => !soldIds.has(c.id));
+  const unsold: ProductListItem[] = filter === "ALL" && data ? unsoldProducts.map((c) => noSales(c)) : [];
+  const rows = [...(data?.items ?? []), ...unsold].filter((i) => i.product.title.toLowerCase().includes(query.trim().toLowerCase()));
   const unknown = (why?: string) => <span className="mx-unknown" data-value-state="unknown" title={why}>Unknown</span>;
   const columns: Column<ProductListItem>[] = [
     { key: "t", header: "Product", render: (i) => <button type="button" className="mx-link-button" aria-label={`Open ${i.product.title}`} onClick={() => onOpen(i.product.id)}><ProductCell productId={i.product.id} title={i.product.title} /></button> },
@@ -69,7 +92,7 @@ export function LiveProductsExplorer({ storeId, currency, onOpen }: { storeId: s
             </label>
             <input type="search" aria-label="Search products" placeholder="Search products" value={query} onChange={(e) => setQuery(e.target.value)} />
           </div>
-          <FilterChips ariaLabel="Product filters" value={filter} onChange={(id) => setFilter(id as ProductFilterKey)} chips={CHIPS.map((c) => ({ id: c.id, label: c.label, count: data.ranking.chips[c.id] ?? null }))} />
+          <FilterChips ariaLabel="Product filters" value={filter} onChange={(id) => setFilter(id as ProductFilterKey)} chips={CHIPS.map((c) => ({ id: c.id, label: c.label, count: c.id === "ALL" && data.ranking.chips.ALL !== undefined ? data.ranking.chips.ALL + unsoldProducts.length : data.ranking.chips[c.id] ?? null }))} />
           <Card title="Product explorer" padded={false}>
             <DataTable caption="Product explorer" rows={rows} rowKey={(i) => i.product.id} columns={columns} empty={<EmptyState title="No products match" description="Try another filter or search." />} />
           </Card>

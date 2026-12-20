@@ -83,7 +83,7 @@ export function LiveStockAds({ storeId, productId, variants, currency, demo = fa
           <KpiTile label="Lead time" state={lead.days === null ? { kind: "unknown" } : { kind: "number", value: lead.days }} format={() => lead.text} hint={lead.days === null ? "Not saved" : `${lead.source}${lead.confirmed ? ", confirmed" : ", not confirmed"}`} />
           <KpiTile label="Supplier" state={lead.supplier ? { kind: "number", value: 0 } : { kind: "unknown" }} format={() => lead.supplier ?? "Unknown"} hint={lead.supplier ? lead.supplierSource ?? undefined : "No supplier saved"} />
         </div>
-        {cover.missing ? <p className="mx-note" style={{ margin: 0 }} data-testid="stock-cover-missing">{cover.missing} <Link className="mx-card-link" href="/app/products?tab=inventory">Open Inventory</Link></p> : null}
+        {cover.missing ? <p className="mx-note" style={{ margin: 0 }} data-testid="stock-cover-missing">{cover.missing} <Link className="mx-card-link" href="/app/business?tab=products&view=inventory">Open Inventory</Link></p> : null}
         {lead.missing ? <p className="mx-note" style={{ margin: 0 }} data-testid="stock-lead-missing">{lead.missing} <Link className="mx-card-link" href={LEAD_TIME_HREF}>Where to fill it in</Link></p> : null}
         {cover.variants.length > 1 ? (
           <ul className="mx-plain" aria-label="Cover by variant" data-testid="stock-variants">

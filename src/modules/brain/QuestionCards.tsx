@@ -7,6 +7,7 @@ import type { BrainCoverage } from "@/modules/settings/business-brain.api";
 import type { BrainApi } from "@/modules/settings/components/LiveBrainTab";
 import { Field, FormErrors } from "@/modules/settings/components/form-kit";
 import { COSTS_HREF, sectionHref } from "./brain-topics";
+import { VOICE_SUGGESTIONS } from "./voice-suggestions";
 import "./brain.css";
 
 /* Questions only the owner can answer, ranked by the server. Typing the answer here saves it into the same section as the card below, with the version it was loaded at, so a clash with
@@ -46,7 +47,12 @@ function Inputs({ q, d, set }: { q: Question; d: Draft; set: (patch: Draft) => v
     case "TARGET_MARGIN": return text("value", "Target margin (%)", "For example 25");
     case "TARGET_ROAS": return text("value", "Target ROAS", "For example 3");
     case "MONTHLY_TARGET": return text("value", "Monthly revenue target", "For example 500000");
-    case "BRAND_VOICE": return text("value", "Brand voice", "Warm, direct, a little playful");
+    case "BRAND_VOICE": return (
+      <>
+        {text("value", "Brand voice", "Warm, direct, a little playful")}
+        <div className="mx-suggest" role="group" aria-label="Brand voice suggestions"><span className="mx-note">Suggestions:</span>{VOICE_SUGGESTIONS.map((x) => <button key={x.label} type="button" className="mx-chip" onClick={() => set({ value: x.text })}>{x.label}</button>)}</div>
+      </>
+    );
     case "RULES": return text("value", "A rule you always follow", "Never discount the hero products");
     case "APPROVED_CLAIMS": return text("value", "A claim your ads may make", "Pre-washed linen");
     case "COMPETITORS": return (

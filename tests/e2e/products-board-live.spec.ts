@@ -42,7 +42,7 @@ async function open(page: Page, extra: Record<string, unknown> = {}) {
   } as never);
   await page.goto("/app/products");
   await goLive(page);
-  await page.getByRole("tab", { name: "Performance" }).click();
+  await page.getByRole("navigation", { name: "Product views" }).getByRole("link", { name: "Performance" }).click();
   const explorer = page.getByTestId("products-explorer-live");
   await expect(explorer).toBeVisible();
   return { explorer, filters };
@@ -135,4 +135,14 @@ test("the top of Products also has Sales from ads and Stock on advertised produc
   const stock = page.getByTestId("products-ad-stock");
   await expect(stock.locator('li[data-product="a1"]')).toContainText("9 days");
   await expect(stock.locator('li[data-product="a2"]')).toContainText("Unknown");
+});
+
+test("a product that sold nothing in the dates is still listed, with no sales and the reason, instead of being left out", async ({ page }) => {
+  const { explorer } = await open(page, { [`GET ${scope}/integrations/shopify/products`]: { json: { items: [{ id: "99999999-9999-4999-8999-999999999999", title: "Unsold lamp", variantCount: 1, status: "ACTIVE" }] } } });
+  const row = explorer.getByRole("row", { name: /Unsold lamp/ });
+  await expect(row).toBeVisible();
+  await expect(row).toContainText("No sales in this period");
+  await expect(row).not.toContainText("NaN");
+  const chips = explorer.getByRole("group", { name: "Product filters" }).getByRole("button");
+  await expect(chips.first()).toContainText("All (6)");
 });

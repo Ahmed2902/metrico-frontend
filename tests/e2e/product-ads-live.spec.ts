@@ -89,7 +89,7 @@ test("an older server without the split says so, and the Performance tab is real
   await openProducts(page, () => ({ json: list(undefined, [item("p1", "Linen shirt")]) }));
   await expect(page.getByTestId("reconciliation-problem")).toContainText("does not send the mapped and unmapped split yet");
   // Performance reads the store's own cost model now: no preview badge, and it asks the server.
-  await page.getByRole("tab", { name: "Performance" }).click();
+  await page.getByRole("navigation", { name: "Product views" }).getByRole("link", { name: "Performance" }).click();
   await expect(page.getByTestId("preview-data-badge")).toHaveCount(0);
   await expect(page.getByTestId("product-performance-live")).toBeVisible();
 });

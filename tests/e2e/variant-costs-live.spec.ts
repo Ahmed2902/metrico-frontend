@@ -130,3 +130,21 @@ test("the pen on a row sets that variant's cost in a side panel, sent as a varia
   const put = a.calls.find((c) => c.method === "PUT" && c.path.endsWith("/cogs-overrides"))!;
   expect(put.body).toMatchObject({ scopeType: "VARIANT", scopeId: "v2", amount: 55 });
 });
+
+test("a cost shared by every variant of a product is saved for the product, not one variant", async ({ page }) => {
+  const a = await open(page);
+  const card = page.getByTestId("variant-costs");
+  await card.getByRole("button", { name: "Edit the cost of Product 2 Large" }).click();
+  const form = page.getByRole("form", { name: "Edit the cost of a variant" });
+  await form.getByLabel("Applies to").selectOption("product");
+  await form.getByLabel("Cost per unit").fill("70");
+  await form.getByRole("button", { name: "Save cost" }).click();
+  await expect(page.getByTestId("costs-message")).toContainText("all its variants");
+  const put = a.calls.find((c) => c.method === "PUT" && c.path.endsWith("/cogs-overrides"))!;
+  expect(put.body).toMatchObject({ scopeType: "PRODUCT", scopeId: "p2", amount: 70 });
+});
+
+test("each variant row shows its product's picture", async ({ page }) => {
+  await open(page);
+  await expect(page.getByTestId("variant-costs").locator("tbody tr").first().locator(".product-identity")).toBeVisible();
+});

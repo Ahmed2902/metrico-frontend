@@ -29,7 +29,7 @@ export function buildLibrary(w: DemoWorld): ReportItem[] {
 export function buildSavedViews(w: DemoWorld): SavedView[] {
   return [
     { id: "sv-1", name: "Ads last 30 days, Meta only", scope: "personal", href: "/app/ads?days=30&provider=META", owner: "You" },
-    { id: "sv-2", name: "Products running low", scope: "team", href: "/app/products?tab=inventory", owner: "Analyst" },
+    { id: "sv-2", name: "Products running low", scope: "team", href: "/app/business?tab=products&view=inventory", owner: "Analyst" },
     { id: "sv-3", name: w.scenario === "bosta" ? "Refusals this month" : "COD orders this month", scope: "team", href: "/app/orders?days=30", owner: "Owner" },
     { id: "sv-4", name: "Profit with 90-day comparison", scope: "personal", href: "/app/money?days=90&compare=year", owner: "You" },
   ];
@@ -60,7 +60,7 @@ export function buildDataQuality(w: DemoWorld): DataQualityGap[] {
   const bosta = w.scenario === "bosta";
   const gaps: DataQualityGap[] = [
     { id: "missing-cost", kind: "Missing cost", severity: "high", title: "Silk scarf has no cost", detail: "Its margin and contribution are Unknown, and totals use an Estimated cost.", fixLabel: "Add cost", fixHref: "/app/settings?tab=costs" },
-    { id: "unknown-stock", kind: "Unknown values", severity: "medium", title: "Silk scarf has no tracked stock", detail: "Days of cover and stock value are Unknown.", fixLabel: "Open Products", fixHref: "/app/products?tab=inventory" },
+    { id: "unknown-stock", kind: "Unknown values", severity: "medium", title: "Silk scarf has no tracked stock", detail: "Days of cover and stock value are Unknown.", fixLabel: "Open Products", fixHref: "/app/business?tab=products&view=inventory" },
     { id: "fx", kind: "FX unavailable", severity: "low", title: "No exchange rate for AED yet", detail: "Amounts cannot be shown in AED until a rate is available.", fixLabel: "Open Settings", fixHref: "/app/settings" },
   ];
   if (bosta) {

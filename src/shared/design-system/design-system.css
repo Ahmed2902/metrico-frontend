@@ -287,3 +287,4 @@
 .mx-icon-button:focus-visible { outline: 2px solid var(--mx-focus); outline-offset: 2px; }
 .mx-filter-field { max-inline-size: 100%; min-inline-size: 0; }
 .mx-filter-field select, .mx-filter-field input { max-inline-size: 100%; min-inline-size: 0; }
+.mx-suggest { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mx-space-2); }

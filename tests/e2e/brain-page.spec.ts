@@ -77,3 +77,19 @@ test("the menu has a Brain item", async ({ page }) => {
   await page.goto("/app/overview");
   await expect(page.getByRole("complementary", { name: "Primary workspace navigation" }).getByRole("link", { name: "Brain" })).toBeVisible();
 });
+
+test("the brand voice box has suggestions that fill it in", async ({ page }) => {
+  await open(page);
+  await page.getByRole("group", { name: "Brand voice suggestions" }).last().getByRole("button", { name: "Warm and friendly" }).click();
+  await expect(page.getByLabel("Brand voice", { exact: true })).toHaveValue(/Warm and friendly/);
+  await page.getByRole("group", { name: "Tone suggestions" }).getByRole("button", { name: "Confident" }).click();
+  await expect(page.getByLabel("Tone", { exact: true })).toHaveValue("Confident");
+});
+
+test("the old /app/products route is gone: it lands on Business > Products and keeps the view", async ({ page }) => {
+  await setupApproved(page, {});
+  await page.goto("/app/products?tab=inventory&days=7");
+  await expect(page).toHaveURL(/\/app\/business\?.*tab=products/);
+  await expect(page).toHaveURL(/view=inventory/);
+  await expect(page.getByRole("button", { name: /Export (CSV|Excel)/ })).toHaveCount(0);
+});
