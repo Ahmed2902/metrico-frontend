@@ -17,7 +17,7 @@ export function CompetitorsCard({ storeId }: { storeId: string }) {
   }, [storeId, n]);
   const items = section?.value.items ?? [];
   return (
-    <Card title="Competitors" actions={<Link className="mx-card-link" href="/app/settings?tab=brain#brain-competitors">Edit in Business Brain</Link>}>
+    <Card title="Competitors" actions={<Link className="mx-card-link" href="/app/brain#brain-competitors">Edit in Business Brain</Link>}>
       <div data-testid="ads-competitors">
         {error ? <EmptyState title="Could not load competitors" description={error} action={<Button onClick={() => setN((v) => v + 1)}>Try again</Button>} />
           : !section ? <p className="mx-note">Loading…</p>

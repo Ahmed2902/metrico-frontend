@@ -36,7 +36,7 @@ test("Home shows the coverage summary and links each question to its Brain secti
   await open(page, "/app");
   const card = page.getByTestId("brain-coverage");
   await expect(card.getByTestId("brain-coverage-summary")).toHaveText("Brain 60% complete, 3 questions");
-  await expect(card.getByRole("link", { name: "What is your profit goal this month?" })).toHaveAttribute("href", /tab=brain#brain-goals/);
+  await expect(card.getByRole("link", { name: "What is your profit goal this month?" })).toHaveAttribute("href", /\/app\/brain#brain-goals/);
   await expect(card.getByRole("link", { name: "What does a product cost you?" })).toHaveAttribute("href", /tab=costs/);
 });
 

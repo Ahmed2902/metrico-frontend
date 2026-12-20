@@ -24,7 +24,7 @@ async function open(page: Page, history: Record<string, Version[] | (() => { sta
     };
   }
   await setupApproved(page, routes as never);
-  await page.goto("/app/settings?tab=brain");
+  await page.goto("/app/brain");
   await goLive(page);
   await expect(page.getByTestId("brain-live")).toBeVisible();
   return calls;

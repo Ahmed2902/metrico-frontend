@@ -137,7 +137,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
 
 test("Business Brain, Team and Billing are demo forms that validate and save locally", async ({ page }) => {
   await setupApproved(page, {});
-  await page.goto("/app/settings?tab=brain");
+  await page.goto("/app/brain");
   const brain = page.getByTestId("brain-tab");
   await expect(page.getByTestId("preview-data-badge").first()).toBeVisible();
   await expect(brain.getByLabel("Target margin")).toHaveValue("30");

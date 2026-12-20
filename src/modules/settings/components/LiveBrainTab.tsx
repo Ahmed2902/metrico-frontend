@@ -227,7 +227,10 @@ function ProductFactsSection({ section, ctx }: { section: BrainSection<"product-
   );
 }
 
-export function LiveBrainTab({ storeId, role }: { storeId: string; role?: string | null }) {
+/** What the page above the section cards needs: the Brain as loaded, the same save the cards use, and whether the person may change it. */
+export type BrainApi = { brain: BusinessBrain; save: <S extends BrainSlug>(slug: S, value: BrainValues[S], expectedVersion: number) => Promise<string[]>; readOnly: boolean };
+
+export function LiveBrainTab({ storeId, role, header, onSaved }: { storeId: string; role?: string | null; header?: (api: BrainApi) => ReactNode; onSaved?: () => void }) {
   const [brain, setBrain] = useState<BusinessBrain | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [forbidden, setForbidden] = useState(false);
@@ -251,6 +254,7 @@ export function LiveBrainTab({ storeId, role }: { storeId: string; role?: string
       const res = await saveBrainSection(storeId, slug, value, expectedVersion);
       put(slug, { value: { ...EMPTY_BRAIN[slug], ...(res.value as object) } as never, version: res.version, updatedAt: res.updatedAt, updatedByUserId: res.updatedByUserId });
       tell(slug, { tone: "ok", text: res.changed ? "Saved." : "Nothing changed, so no new version was made." });
+      onSaved?.();
       return [];
     } catch (e) {
       if (isVersionConflict(e)) {
@@ -266,7 +270,7 @@ export function LiveBrainTab({ storeId, role }: { storeId: string; role?: string
       if (isInvalidValue(e)) return [messageFromInvalid(e)];
       return [e instanceof Error && e.message ? e.message : "Could not save. Try again."];
     }
-  }, [storeId, put]);
+  }, [storeId, put, onSaved]);
 
   if (error) return <EmptyState title="Could not load the Business Brain" description={error} action={<Button onClick={load}>Try again</Button>} />;
   if (!brain) return <EmptyState title="Loading the Business Brain…" />;
@@ -276,6 +280,7 @@ export function LiveBrainTab({ storeId, role }: { storeId: string; role?: string
   return (
     <div className="mx-stack" data-testid="brain-live">
       {readOnly ? <p className="mx-note" role="status" data-testid="brain-readonly">You can read the Business Brain. Only owners and admins can change it.</p> : null}
+      {header ? header({ brain, save, readOnly }) : null}
       <VoiceSection key={`brand-voice:${s["brand-voice"].version}`} section={s["brand-voice"]} ctx={ctx} />
       <GoalsSection key={`goals:${s.goals.version}`} section={s.goals} ctx={ctx} currency={brain.currencyCode} />
       <RulesSection key={`rules:${s.rules.version}`} section={s.rules} ctx={ctx} />

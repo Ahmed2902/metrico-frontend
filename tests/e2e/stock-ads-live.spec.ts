@@ -107,7 +107,7 @@ test("a missing lead time and unknown cover say what is missing and where to fil
   await expect(panel.getByTestId("stock-cover-missing")).toContainText("Only 5 days of sales.");
   await expect(panel.locator(".mx-kpi", { hasText: "Lead time" })).toContainText("Unknown");
   await expect(panel.getByTestId("stock-lead-missing")).toContainText("No lead time is saved");
-  await expect(panel.getByTestId("stock-lead-missing").getByRole("link", { name: "Where to fill it in" })).toHaveAttribute("href", /\/app\/settings\?tab=brain/);
+  await expect(panel.getByTestId("stock-lead-missing").getByRole("link", { name: "Where to fill it in" })).toHaveAttribute("href", /\/app\/brain/);
   await expect(panel.locator(".mx-kpi", { hasText: "Lead time" })).not.toContainText("0 days");
   await expect(panel.getByTestId("stock-decisions")).toHaveCount(0);
 });

@@ -17,7 +17,7 @@ import { useDemoScenario } from "@/modules/demo-data/scenario";
 import { money, percent } from "../product-ads.model";
 import { campaignsOf, coverOf, decisionsFor, leadTimeOf, spendShare, stockLines } from "../stock-ads.model";
 
-const LEAD_TIME_HREF = "/app/settings?tab=brain";
+const LEAD_TIME_HREF = "/app/brain";
 const CAMPAIGNS_HREF = "/app/ads?tab=campaigns";
 const MAPPING_HREF = "/app/ads?tab=creatives";
 
