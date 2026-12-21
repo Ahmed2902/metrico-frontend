@@ -11,6 +11,7 @@ import type { DataQuality } from "../data-quality.api";
 import { AREA_LABEL, SEVERITY, countText, moneyText, scoreText } from "../data-quality.model";
 import type { Missing, ReportContent } from "../report-snapshots.api";
 import { ReviewSections, hasReview } from "./ReviewSections";
+import { KvTable, ScoreBar, Tile, Tiles } from "./report-layout";
 import { SEVERITY_TEXT, sectionLabel, sectionStatus } from "../report-snapshots.model";
 
 const unknown = (why?: string | null) => <span className="mx-unknown" data-value-state="unknown" title={why ?? undefined}>Unknown</span>;
@@ -29,7 +30,7 @@ export function ReportSections({ content, missing }: { content: ReportContent; m
   return (
     <div className="mx-stack" data-testid="report-sections">
       {status.map((s) => (
-        <section key={s.name} aria-label={sectionLabel(s.name)} data-testid={`section-${s.name}`} data-present={s.present}>
+        <section key={s.name} aria-label={sectionLabel(s.name)} data-testid={`section-${s.name}`} data-present={s.present} className="mx-rep-section">
           <h3 className="mx-section-title">{sectionLabel(s.name)}</h3>
           {s.name === "commerce" && !s.present && !moneyAllowed() ? <MoneyGate title="Money" what="Revenue, orders and the revenue by state for the period."><span /></MoneyGate>
             : !s.present ? <p style={{ margin: 0 }} data-testid={`not-included-${s.name}`}><Badge tone="warning">Not included</Badge> {s.reason ?? "This section is not in the report."} <span className="mx-note">It is not shown as 0.</span></p>
@@ -57,12 +58,12 @@ function Commerce({ data }: { data: BusinessPerformance }) {
         <KpiTile label="Orders" state={num(data.orders?.total) === null ? { kind: "unknown" } : { kind: "number", value: data.orders.total }} />
         <KpiTile label="Expected revenue" state={expected === null || !expected.known ? { kind: "unknown" } : { kind: "number", value: data.revenue.expected.amount }} format={fmt} hint={expected?.unknownOrders ? unknownCaveat(expected.unknownOrders) ?? undefined : undefined} />
       </div>
-      <dl className="mx-finding-meta">
-        <Row label="Orders counted as demand">{n0(data.orders?.demandEligible)}</Row>
-        <Row label="Orders that could not be classified">{n0(data.orders?.demandUnknown)}</Row>
-        <Row label="Test orders left out">{n0(data.orders?.excludedTest)}</Row>
-        <Row label="Orders in another currency (left out)">{n0(data.orders?.otherCurrency)}</Row>
-      </dl>
+      <KvTable caption="Order counts" rows={[
+        { label: "Orders counted as demand", value: n0(data.orders?.demandEligible) },
+        { label: "Orders that could not be classified", value: n0(data.orders?.demandUnknown) },
+        { label: "Test orders left out", value: n0(data.orders?.excludedTest) },
+        { label: "Orders in another currency (left out)", value: n0(data.orders?.otherCurrency) },
+      ]} />
       {rows.length ? <ul className="mx-plain" aria-label="Revenue by state">{rows.map((r) => <li key={r.state}><strong>{r.label}</strong>: {r.money.known ? r.money.text : unknown(r.help)} <span className="mx-note">· {r.orders} {r.orders === 1 ? "order" : "orders"} · {r.help}{r.money.unknownOrders ? ` ${unknownCaveat(r.money.unknownOrders)}` : ""}</span></li>)}</ul> : null}
       {notes.length ? <ul className="mx-plain" aria-label="About these numbers">{notes.map((x) => <li key={x.id} className="mx-note">{x.text}</li>)}</ul> : null}
     </div>
@@ -73,16 +74,15 @@ function Fulfilment({ data }: { data: DeliveryOverview["shopify"] }) {
   const tf = data.timeToFulfil ? metricText(data.timeToFulfil, days) : null;
   return (
     <div className="mx-stack" data-testid="fulfilment-section">
-      <dl className="mx-finding-meta">
-        <Row label="Orders">{n0(data.orders)}</Row>
-        <Row label="Fulfilled">{n0(data.fulfilled)}</Row>
-        <Row label="Partly fulfilled">{n0(data.partiallyFulfilled)}</Row>
-        <Row label="Not fulfilled yet">{n0(data.unfulfilled)}</Row>
-        <Row label="Cancelled">{n0(data.cancelled)}</Row>
-        <Row label="Refunded">{n0(data.refunded)}</Row>
-        <Row label="Partly refunded">{n0(data.partiallyRefunded)}</Row>
-        <Row label="Time to fulfil">{tf?.known ? tf.text : unknown(tf?.note)}</Row>
-      </dl>
+      <Tiles>
+        <Tile label="Orders">{n0(data.orders)}</Tile>
+        <Tile label="Fulfilled">{n0(data.fulfilled)}</Tile>
+        <Tile label="Not fulfilled yet">{n0(data.unfulfilled)}</Tile>
+        <Tile label="Cancelled">{n0(data.cancelled)}</Tile>
+        <Tile label="Refunded">{n0(data.refunded)}</Tile>
+        <Tile label="Time to fulfil">{tf?.known ? tf.text : unknown(tf?.note)}</Tile>
+      </Tiles>
+      <KvTable caption="More fulfilment counts" rows={[{ label: "Partly fulfilled", value: n0(data.partiallyFulfilled) }, { label: "Partly refunded", value: n0(data.partiallyRefunded) }]} />
       {tf && !tf.known && tf.note ? <p className="mx-note" style={{ margin: 0 }}>{tf.note}</p> : null}
     </div>
   );
@@ -109,11 +109,11 @@ function Courier({ data }: { data: DeliveryOverview["courier"] }) {
   const ad = data.averageDeliveryDays ? metricText(data.averageDeliveryDays, days) : null;
   return (
     <div className="mx-stack" data-testid="courier-section">
-      <dl className="mx-finding-meta">
-        <Row label="Delivery rate">{dr?.known ? <>{dr.text} <span className="mx-note">{dr.note}</span></> : unknown(dr?.note)}</Row>
-        <Row label="Returned to you">{rr?.known ? <>{rr.text} <span className="mx-note">{rr.note}</span></> : unknown(rr?.note)}</Row>
-        <Row label="Average delivery time">{ad?.known ? <>{ad.text} <span className="mx-note">{ad.note}</span></> : unknown(ad?.note)}</Row>
-      </dl>
+      <Tiles>
+        <Tile label="Delivery rate" hint={dr?.known ? dr.note : undefined}>{dr?.known ? dr.text : unknown(dr?.note)}</Tile>
+        <Tile label="Returned to you" hint={rr?.known ? rr.note : undefined}>{rr?.known ? rr.text : unknown(rr?.note)}</Tile>
+        <Tile label="Average delivery time" hint={ad?.known ? ad.note : undefined}>{ad?.known ? ad.text : unknown(ad?.note)}</Tile>
+      </Tiles>
       {!dr?.known && dr?.note ? <p className="mx-note" style={{ margin: 0 }}>{dr.note}</p> : null}
       {o ? (
         <>
@@ -133,7 +133,13 @@ function Quality({ data }: { data: DataQuality }) {
   return (
     <div className="mx-stack" data-testid="quality-section">
       <p style={{ margin: 0 }}><strong>Trust score: {scoreText(data.overallScore ?? null)}</strong> {data.counts ? <span className="mx-note">{data.counts.critical} critical · {data.counts.warning} need attention · {data.counts.info} for information</span> : null}</p>
-      {Array.isArray(data.areas) ? <ul className="mx-plain" aria-label="Areas">{data.areas.map((a) => <li key={a.area}><strong>{AREA_LABEL[a.area] ?? a.area}</strong>: {a.state === "UNAVAILABLE" ? <><Badge tone="warning">Could not check</Badge> <span className="mx-note">{a.reason}</span></> : scoreText(a.score)}</li>)}</ul> : null}
+      {Array.isArray(data.areas) ? (
+        <div className="mx-stack" aria-label="Areas" style={{ gap: "var(--mx-space-2)" }}>
+          {data.areas.map((a) => a.state === "UNAVAILABLE" || typeof a.score !== "number"
+            ? <div key={a.area} className="mx-rep-score" data-testid="score-unknown"><span>{AREA_LABEL[a.area] ?? a.area}</span><span><Badge tone="warning">Could not check</Badge> <span className="mx-note">{a.reason}</span></span><span /></div>
+            : <ScoreBar key={a.area} label={AREA_LABEL[a.area] ?? a.area} score={a.score} />)}
+        </div>
+      ) : null}
       {Array.isArray(data.items) && data.items.length ? <ul className="mx-plain" aria-label="Items">{data.items.map((i) => <li key={i.id}><Badge tone={SEVERITY[i.severity]?.tone ?? "neutral"}>{SEVERITY[i.severity]?.label ?? i.severity}</Badge> <strong>{i.title}</strong> <span className="mx-note">{i.message}{countText(i) ? ` · ${countText(i)}` : ""} · money affected {i.moneyAffected ? moneyText(i.moneyAffected) : "Unknown"}</span></li>)}</ul> : <p className="mx-note" style={{ margin: 0 }}>Nothing was flagged.</p>}
     </div>
   );

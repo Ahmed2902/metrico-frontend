@@ -314,3 +314,31 @@ test("a review section that could not be made shows its reason", async ({ page }
   await expect(page.getByTestId("review-unavailable-topProducts")).toContainText("The product list could not be read.");
   await expect(page.getByTestId("review-unavailable-delivery")).toContainText("Delivery could not be read.");
 });
+
+test("the public page draws a weekly review like the app: change colours, a top products table, and no decisions section when the link leaves it out", async ({ page }) => {
+  const { decisions: _left, ...shared } = okReview;
+  await publicPage(page, () => ({ json: publicReport({ report: { ...publicReport().report, title: "Weekly review", type: "WEEKLY_REVIEW" }, content: { review: shared } }) }));
+  const p = page.getByTestId("public-report");
+  await expect(p.getByTestId("review-page")).toBeVisible();
+  await expect(p.getByTestId("review-change-revenue")).toHaveAttribute("data-tone", "good");
+  await expect(p.getByTestId("review-change-refunds")).toHaveAttribute("data-tone", "bad");
+  await expect(p.getByRole("table", { name: "Top products" })).toContainText("Linen Shirt");
+  await expect(p.getByTestId("review-decisions")).toHaveCount(0);
+  await expect(p.getByTestId("review-unavailable-decisions")).toHaveCount(0);
+});
+
+test("a stored report section is a card with stat tiles and a two-column table, the missing notice is a callout, sources are status chips and quality scores are bars", async ({ page }) => {
+  await open(page, {
+    [`GET ${scope}/reports/${R1}`]: { json: { ...snapshot(R1), sources: [{ source: "SHOPIFY", state: "READY", lastSuccessAt: "2026-11-30T07:00:00.000Z" }, { source: "META", state: "STALE", lastSuccessAt: null }, { source: "TIKTOK", state: "NEVER_SYNCED", lastSuccessAt: null }, { source: "COURIER", state: "NOT_CONNECTED", lastSuccessAt: null }] } },
+    [`GET ${scope}/report-links`]: { json: { links: [] } },
+  }, "OWNER", `/app/reports?reportId=${R1}`);
+  const p = page.getByTestId("report-panel");
+  await expect(p.getByTestId("report-missing")).toHaveAttribute("role", "note");
+  await expect(p.getByTestId("section-fulfilment").locator(".mx-rep-tile")).toHaveCount(6);
+  await expect(p.getByTestId("section-fulfilment").locator(".mx-rep-kv > div")).toHaveCount(2);
+  await expect(p.getByTestId("quality-section").getByTestId("score-bar").first()).toBeVisible();
+  const chips = p.getByRole("list", { name: "Sources" }).locator("li");
+  await expect(chips).toHaveCount(4);
+  await expect(chips.nth(1)).toContainText("Out of date");
+  await expect(chips.nth(2)).toContainText("Never synced");
+});

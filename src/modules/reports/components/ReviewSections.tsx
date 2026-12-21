@@ -68,13 +68,23 @@ export function ReviewSections({ review }: { review: ReviewContent }) {
           {!top || isUnavailable(top) ? <Missing name="topProducts" why={top && isUnavailable(top) ? top.unavailable : null} />
             : top.length === 0 ? <p className="mx-note" style={{ margin: 0 }}>No product sold in this period.</p>
             : (
-              <ol className="mx-plain">
-                {top.map((p, i) => (
-                  <li key={`${p.title}-${i}`}>
-                    <strong>{p.title ?? "A product"}</strong> <span className="mx-note">· {p.unitsSold === null ? "units Unknown" : `${p.unitsSold} units`} · {p.netRevenue === null ? unknown() : egp(p.netRevenue)} · margin {p.marginPct === null ? unknown() : `${p.marginPct}%`}{p.changePct !== null ? ` · ${pctText(p.changePct)}` : ""}</span>
-                  </li>
-                ))}
-              </ol>
+              <div className="mx-table-wrap">
+                <table className="mx-table">
+                  <caption className="mx-visually-hidden">Top products</caption>
+                  <thead><tr><th scope="col">Product</th><th scope="col" data-align="end">Units</th><th scope="col" data-align="end">Net revenue</th><th scope="col" data-align="end">Margin</th><th scope="col" data-align="end">Change</th></tr></thead>
+                  <tbody>
+                    {top.map((p, i) => (
+                      <tr key={`${p.title}-${i}`}>
+                        <th scope="row">{p.title ?? "A product"}</th>
+                        <td data-align="end">{p.unitsSold === null ? unknown() : p.unitsSold}</td>
+                        <td data-align="end">{p.netRevenue === null ? unknown() : egp(p.netRevenue)}</td>
+                        <td data-align="end">{p.marginPct === null ? unknown() : `${p.marginPct}%`}</td>
+                        <td data-align="end">{p.changePct === null ? <span className="mx-note">—</span> : pctText(p.changePct)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
         </section>
 
@@ -101,9 +111,11 @@ export function ReviewSections({ review }: { review: ReviewContent }) {
         )}
       </section>
 
+      {/* A shared link leaves decisions out on purpose: no section is drawn for it. */}
+      {decisions === undefined ? null : (
       <section aria-label="Decisions" data-testid="review-decisions">
         <h3 className="mx-section-title">Decisions</h3>
-        {!decisions || isUnavailable(decisions) ? <Missing name="decisions" why={decisions && isUnavailable(decisions) ? decisions.unavailable : null} /> : (
+        {isUnavailable(decisions) ? <Missing name="decisions" why={decisions.unavailable} /> : (
           <div className="mx-stack">
             <div>
               <strong>Recorded in this period</strong>
@@ -116,6 +128,7 @@ export function ReviewSections({ review }: { review: ReviewContent }) {
           </div>
         )}
       </section>
+      )}
 
       <section aria-label="Delivery" data-testid="review-delivery">
         <h3 className="mx-section-title">Delivery</h3>
