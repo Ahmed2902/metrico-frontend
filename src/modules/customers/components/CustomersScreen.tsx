@@ -1,6 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { getCustomers, type CustomerSegments } from "../customers.api";
+import { SegmentsCards } from "./SegmentsCards";
+import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { Card, ChannelChip, DataTable, Donut, DsPageHeader, EmptyState, KpiTile, PerformanceChart, ProductCell, ScoreRing, StackedBar, Value, demoProductIdFromTitle, type Column, LoadingState } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useDataSource } from "@/modules/demo-data/scenario";
@@ -18,6 +21,21 @@ export function CustomersScreen() {
   const { store } = useSession();
   const [source] = useDataSource(store?.id);
   return source === "live" && store?.id ? <LiveCustomersScreen key={store.id} storeId={store.id} /> : <DemoCustomersScreen />;
+}
+
+/** Who buys how often and who to win back, from the server's demo customers. If the server cannot answer, nothing is drawn: the rest of the demo page does not depend on it. */
+function DemoSegments() {
+  const { store } = useSession();
+  const { filters } = useSharedFilters();
+  const [seg, setSeg] = useState<CustomerSegments | null>(null);
+  const [currency, setCurrency] = useState("EGP");
+  useEffect(() => {
+    if (!store?.id) return;
+    let off = false;
+    getCustomers(store.id, { from: filters.from, to: filters.to }, { serverDemo: true }).then((d) => { if (!off) { setSeg(d.segments ?? null); setCurrency(d.currency || "EGP"); } }, () => { if (!off) setSeg(null); });
+    return () => { off = true; };
+  }, [store?.id, filters.from, filters.to]);
+  return seg ? <SegmentsCards segments={seg} currency={currency} /> : null;
 }
 
 function DemoCustomersScreen() {
@@ -54,6 +72,8 @@ function DemoCustomersScreen() {
             { id: "channel", label: "By first-order channel", content: <div data-testid="customers-by-channel"><DataTable caption="New customers by first-order channel" rows={data.byChannel} rowKey={(g) => g.label} columns={groupColumns("Channel")} /><p className="mx-note mx-cohort-note">Organic and Direct orders are not attributed to an ad.</p></div> },
             { id: "product", label: "By first product", content: <div data-testid="customers-by-product"><DataTable caption="New customers by first product" rows={data.byProduct} rowKey={(g) => g.label} columns={groupColumns("First product")} /></div> },
           ]} /> : null}
+
+          <DemoSegments />
 
           <div className="mx-grid mx-grid-3" data-testid="customers-visuals">
             <Card title="New and returning customers">

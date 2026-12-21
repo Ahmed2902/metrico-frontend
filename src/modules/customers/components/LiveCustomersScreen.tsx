@@ -1,5 +1,7 @@
 "use client";
 
+import { SegmentsCards } from "./SegmentsCards";
+import "@/modules/reports/components/report-layout.css";
 import { useEffect, useState } from "react";
 import { Badge, Button, Card, ChannelChip, DataTable, Donut, DsPageHeader, EmptyState, KpiTile, PerformanceChart, ProductCell, ScoreRing, StackedBar, type Column, type ValueState, LoadingState } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
@@ -84,6 +86,7 @@ function Body({ d, measure, setMeasure }: { d: CustomersResponse; measure: Cohor
   return (
     <>
       {board && captured ? <CustomersBoardView board={board} tables={[]} /> : null}
+      {captured && d.segments ? <SegmentsCards segments={d.segments} currency={cur} /> : null}
       {!captured ? (
         <Card title="Customer identity is not collected yet">
           <div className="mx-stack" data-testid="identity-not-captured">
