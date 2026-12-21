@@ -222,25 +222,31 @@ test("ready-made reports turn on and send a sample; one that needs a courier sta
   expect(calls).toEqual(["sample", "on"]);
 });
 
-test("the daily brief, weekly review and monthly review come first as Recommended, with Turn on and a sample", async ({ page }) => {
+test("only the weekly and monthly review are recommended, first; Turn on lets you pick the day and time, and the choice is saved on the new schedule", async ({ page }) => {
   const calls: string[] = [];
-  const all = { courierConnected: false, templates: [tmpl("MORNING_PROFIT_BRIEF", "Morning profit brief"), tmpl("MONTHLY_REVIEW", "Monthly review"), tmpl("DAILY_BRIEF", "Daily brief"), tmpl("WEEKLY_REVIEW", "Weekly review")] };
+  const patches: Record<string, unknown>[] = [];
+  const all = { courierConnected: false, templates: [tmpl("MORNING_PROFIT_BRIEF", "Morning profit brief"), tmpl("MONTHLY_REVIEW", "Monthly review", { frequency: "MONTHLY", dayOfMonth: 1, sendTime: "04:00" }), tmpl("DAILY_BRIEF", "Daily brief"), tmpl("WEEKLY_REVIEW", "Weekly review", { frequency: "WEEKLY", weekday: 7, sendTime: "04:00" })] };
   await open(page, {
     [`GET ${scope}/templates`]: { json: all },
     [`POST ${scope}/templates/WEEKLY_REVIEW/turn-on`]: () => { calls.push("on"); return { status: 201, json: sched("s9") }; },
+    [`PATCH ${scope}/s9`]: (r: { postDataJSON(): Record<string, unknown> }) => { patches.push(r.postDataJSON()); return { json: sched("s9") }; },
     [`POST ${scope}/templates/WEEKLY_REVIEW/sample`]: () => { calls.push("sample"); return { status: 202, json: { sent: true, to: "you", period: null } }; },
   });
   const box = page.getByTestId("report-templates");
-  await expect(box.locator("li").nth(0)).toHaveAttribute("data-template", "DAILY_BRIEF");
-  await expect(box.locator("li").nth(1)).toHaveAttribute("data-template", "WEEKLY_REVIEW");
-  await expect(box.locator("li").nth(2)).toHaveAttribute("data-template", "MONTHLY_REVIEW");
-  await expect(box.locator("li[data-recommended='true']")).toHaveCount(3);
-  await expect(box.locator("li").nth(0)).toContainText("Recommended");
-  await expect(box.locator("li[data-template='MORNING_PROFIT_BRIEF']")).not.toContainText("Recommended");
+  await expect(box.locator("li").nth(0)).toHaveAttribute("data-template", "WEEKLY_REVIEW");
+  await expect(box.locator("li").nth(1)).toHaveAttribute("data-template", "MONTHLY_REVIEW");
+  await expect(box.locator("li[data-recommended='true']")).toHaveCount(2);
+  await expect(box.locator("li[data-template='DAILY_BRIEF']")).not.toContainText("Recommended");
   const w = box.locator("li[data-template='WEEKLY_REVIEW']");
+  await expect(w.getByLabel("Weekly review day")).toHaveValue("7");
+  await expect(w.getByLabel("Weekly review time")).toHaveValue("04:00");
+  await expect(w.getByTestId("template-week-note-WEEKLY_REVIEW")).toContainText("Sunday to Saturday");
   await w.getByRole("button", { name: "Email me a sample" }).click();
+  await w.getByLabel("Weekly review day").selectOption("1");
+  await w.getByLabel("Weekly review time").fill("06:30");
   await w.getByRole("button", { name: "Turn on" }).click();
   await expect(page.getByTestId("templates-notice")).toContainText("Turned on");
+  expect(patches).toEqual([{ sendTime: "06:30", weekday: 1 }]);
   expect(calls).toEqual(["sample", "on"]);
 });
 

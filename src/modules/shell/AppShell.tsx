@@ -12,6 +12,7 @@ import { usePathname } from "next/navigation";
 import { useSession } from "@/modules/session/SessionProvider";
 import { AppSidebar } from "./components/AppSidebar";
 import { AppTopbar } from "./components/AppTopbar";
+import { CommandPalette } from "./components/CommandPalette";
 import { WorkspaceGate } from "./components/WorkspaceGate";
 import { WorkspaceSectionNav } from "./components/WorkspaceSectionNav";
 import { WorkspaceThemeProvider } from "./workspace-theme";
@@ -29,6 +30,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [retryingStores, setRetryingStores] = useState(false);
   const [navigationOpen, setNavigationOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setSearchOpen((v) => !v); } };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   const shopifyActive = store?.shopifyConnection?.status === "ACTIVE";
   const storeDiscoveryFailed = Boolean(user && error && !store);
 
@@ -102,8 +109,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             aria-hidden={!navigationOpen}
             tabIndex={navigationOpen ? 0 : -1}
           />
+          <CommandPalette open={searchOpen} onClose={() => setSearchOpen(false)} />
           <div className="app-workspace" inert={navigationOpen || undefined}>
-            <AppTopbar navigationOpen={navigationOpen} onOpenNavigation={() => setNavigationOpen(true)} />
+            <AppTopbar navigationOpen={navigationOpen} onOpenNavigation={() => setNavigationOpen(true)} onOpenSearch={() => setSearchOpen(true)} />
             <main className="app-content" id="workspace-content" tabIndex={-1}>
               <WorkspaceSectionNav />
               {store && areaShowsSharedFilters(pathname) ? <SharedFilterBar /> : store ? <SavedViewsMenu standalone /> : null}

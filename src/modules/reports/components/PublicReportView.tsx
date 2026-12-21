@@ -5,8 +5,9 @@ import { Badge } from "@/shared/design-system";
 import "@/shared/design-system/tokens.css";
 import "@/shared/design-system/design-system.css";
 import { getPublicReport, type PublicReport } from "../report-snapshots.api";
-import { COMPLETENESS, SEVERITY_TEXT, SOURCE_STATE, periodText, sectionLabel, sourceLabel } from "../report-snapshots.model";
+import { COMPLETENESS, SEVERITY_TEXT, periodText, sectionLabel } from "../report-snapshots.model";
 import { ReportSections } from "./ReportSections";
+import { Callout, SourceChips } from "./report-layout";
 
 /* A report shared by link. Numbers only: no order, customer or shipment. Whatever the reason a link does not work (wrong, expired, revoked), the answer is
    the same neutral page, so nothing can be learned by trying. A missing number is Unknown, never 0. */
@@ -49,15 +50,14 @@ function Loaded({ data }: { data: PublicReport }) {
       </header>
       {!r.isLatest ? <p role="status" data-testid="public-superseded" style={{ margin: 0 }}><Badge tone="warning">Older version</Badge> A newer version of this report exists. Ask the sender for its link.</p> : null}
       {r.completeness === "PARTIAL" && flagged.length ? (
-        <section aria-label="What is missing" data-testid="public-missing">
-          <h2 className="mx-section-title">What is missing from this report</h2>
+        <Callout title="What is missing from this report" testId="public-missing">
           <ul className="mx-plain">{flagged.map((m, i) => <li key={`${m.section}-${i}`}><Badge tone={m.severity === "WITHHELD" ? "warning" : "info"}>{SEVERITY_TEXT[m.severity]}</Badge> <strong>{sectionLabel(m.section)}</strong>: {m.reason}</li>)}</ul>
-        </section>
+        </Callout>
       ) : null}
       <ReportSections content={data.content} missing={data.missing} />
-      <section aria-label="Sources" data-testid="public-sources">
-        <h2 className="mx-section-title">Where the numbers came from</h2>
-        <ul className="mx-plain">{data.sources.map((s) => <li key={s.source} className="mx-note">{sourceLabel(s.source)}: {SOURCE_STATE[s.state].text}</li>)}</ul>
+      <section aria-label="Where the numbers came from" data-testid="public-sources" className="mx-rep-section">
+        <h2 className="mx-section-title" style={{ margin: 0 }}>Where the numbers came from</h2>
+        <SourceChips sources={data.sources} />
       </section>
       <p className="mx-note" style={{ margin: 0 }} data-testid="public-notice">{data.notice ?? "These are totals only. No order, customer or shipment is shown."}</p>
     </div>
