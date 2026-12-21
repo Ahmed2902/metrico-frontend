@@ -153,3 +153,43 @@ test("a viewer does not get What to do next and its data is never asked", async 
   await expect(page.getByTestId("next-actions")).toHaveCount(0);
   expect(asked.some((p) => p.includes("/advisor/actions"))).toBe(false);
 });
+
+const pace = (target: Record<string, unknown> | null) => ({ state: "PROJECTED", month: "2026-12", daysElapsed: 15, daysLeft: 16, daysInMonth: 31, weekdayAdjusted: false, sales: { actual: 6000, projected: 12400 }, adSpend: { actual: 1, projected: 2 }, contributionAfterAds: { actual: 1, projected: 2 }, netProfit: { actual: 1, projected: 2 }, target, margin: null, currency: "USD" });
+
+test("Campaigns to act on shows the server's verdicts: scale green, cut red, needs a target links to Brain; unknown stays unknown", async ({ page }) => {
+  await open(page, { [`GET ${scope}/advisor/verdicts`]: { json: { items: [
+    { provider: "META", name: "Spring sale", verdict: "SCALE", rule: "Return on ad spend is above target for 7 days.", numbers: { roas: 4.2, spend: 900 } },
+    { provider: "TIKTOK", name: "Old video", verdict: "CUT", rule: "Spent 600 with no orders.", numbers: { spend: 600 } },
+    { provider: "GOOGLE_ADS", name: "Brand search", verdict: "NEEDS_TARGET", rule: "No target ROAS is set.", numbers: null },
+    { provider: "META", name: "New test", verdict: "UNKNOWN", rule: null, numbers: null },
+  ] } } });
+  const card = page.getByTestId("campaign-verdicts");
+  await expect(card.locator("li[data-verdict='SCALE']")).toContainText("Spring sale");
+  await expect(card.locator("li[data-verdict='SCALE']")).toContainText("ROAS 4.2");
+  await expect(card.locator("li[data-verdict='CUT']")).toContainText("Spent 600 with no orders.");
+  await expect(card.locator("li[data-verdict='NEEDS_TARGET'] [data-testid='verdict-set-target']")).toHaveAttribute("href", "/app/brain");
+  await expect(card.locator("li[data-verdict='UNKNOWN']")).toContainText("Unknown");
+});
+
+test("Goal progress shows a bar, the status and the gap against the sales target; without a target it asks for one in Brain", async ({ page }) => {
+  await open(page, { [`GET ${scope}/business-performance/month-pace`]: { json: pace({ status: "BEHIND", gap: 2600, target: 15000 }) } });
+  const g = page.getByTestId("goal-progress");
+  await expect(g).toContainText("Behind");
+  await expect(g.getByTestId("goal-line")).toContainText("USD 12,400 projected against a target of USD 15,000");
+  await expect(g.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "83");
+  await expect(g).toContainText("USD 2,600 short");
+});
+
+test("Goal progress without a target prompts to set one", async ({ page }) => {
+  await open(page, { [`GET ${scope}/business-performance/month-pace`]: { json: pace(null) } });
+  await expect(page.getByTestId("goal-no-target")).toContainText("Set a monthly revenue target in Brain");
+});
+
+test("a viewer gets neither the verdicts nor the goal progress, and they are never asked for", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (r) => asked.push(new URL(r.url()).pathname));
+  await open(page, {}, "VIEWER");
+  await expect(page.getByTestId("campaign-verdicts")).toHaveCount(0);
+  await expect(page.getByTestId("goal-progress")).toHaveCount(0);
+  expect(asked.some((p) => p.includes("/advisor/verdicts"))).toBe(false);
+});

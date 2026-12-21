@@ -4,7 +4,7 @@ import { DemoCourierFees } from "./CourierFeeCheck";
 import Link from "next/link";
 import { useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Card, EmptyState, PreviewDataBadge, RestrictedState } from "@/shared/design-system";
+import { Card, EmptyState, PreviewDataBadge, RestrictedState, LoadingState } from "@/shared/design-system";
 import { useCanViewMoney } from "@/shared/components/MoneyGate";
 import "@/shared/design-system/tokens.css";
 import "@/shared/design-system/design-system.css";
@@ -119,7 +119,7 @@ export function DemoTabs({ tab }: { tab: Exclude<TabId, "general"> }) {
   return (
     <div className="mx-stack" data-testid={`settings-${tab}`}>
       <div className="mx-row"><PreviewDataBadge /><ScenarioSwitch live={tab === "brain" || tab === "shipping"} /></div>
-      {detail.error ? <EmptyState title="Could not load settings" description={detail.error} /> : !detail.data ? <EmptyState title="Loading…" /> : (
+      {detail.error ? <EmptyState title="Could not load settings" description={detail.error} /> : !detail.data ? <LoadingState /> : (
         <>
           {tab === "brain" ? <BrainTab key={storeKey} seed={detail.data.brain} storeKey={storeKey} author={user?.name ?? "You"} /> : null}
           {tab === "costs" ? <CostsTab key={storeKey} detail={detail.data} storeKey={storeKey} today={today} courierConnected={courier} /> : null}

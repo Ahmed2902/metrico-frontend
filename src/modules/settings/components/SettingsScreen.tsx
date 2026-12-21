@@ -18,6 +18,7 @@ import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { formatDateTime, formatMoney } from "@/shared/lib/format";
 import { DemoDataCard } from "./DemoDataCard";
+import { NotificationsCard } from "./NotificationsCard";
 import { PLAN_FEATURES } from "@/modules/billing/plan-content";
 export function SettingsScreen({ tabs }: { tabs?: React.ReactNode } = {}) {
   const { store, user } = useSession();
@@ -191,6 +192,7 @@ export function SettingsScreen({ tabs }: { tabs?: React.ReactNode } = {}) {
           </div>
         </ReportPanel>
       </ReportGrid>
+      <NotificationsCard />
       <DemoDataCard />
     </WorkspacePage>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Button } from "@/shared/design-system";
+import { Badge, Button, LoadingState } from "@/shared/design-system";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { createReportLink, getLinkAccess, listReportLinks, revokeReportLink, type CreatedLink, type LinkAccess, type ReportLink } from "../report-snapshots.api";
 import { COPY_ONCE, EXPIRY_CHOICES, LINK_STATUS, expiryText, linkBody, viewsText } from "../report-snapshots.model";
@@ -70,7 +70,7 @@ export function ReportSharePanel({ storeId, reportId, canManage, timeZone }: { s
       ) : null}
       {notice ? <p role={notice.tone === "danger" ? "alert" : "status"} data-tone={notice.tone} className="mx-note" style={{ margin: 0 }} data-testid="share-notice">{notice.text}</p> : null}
 
-      {error ? <p role="alert" style={{ margin: 0 }}>{error} <Button variant="ghost" onClick={load}>Try again</Button></p> : !links ? <p className="mx-note" style={{ margin: 0 }}>Loading…</p> : links.length === 0 ? <p className="mx-note" style={{ margin: 0 }} data-testid="share-empty">This report has not been shared.</p> : (
+      {error ? <p role="alert" style={{ margin: 0 }}>{error} <Button variant="ghost" onClick={load}>Try again</Button></p> : !links ? <LoadingState lines={2} compact /> : links.length === 0 ? <p className="mx-note" style={{ margin: 0 }} data-testid="share-empty">This report has not been shared.</p> : (
         <ul className="mx-plain" data-testid="share-links">
           {links.map((l) => (
             <li key={l.id} data-link={l.id} data-status={l.status} className="mx-stack" style={{ gap: "var(--mx-space-1)" }}>
@@ -84,7 +84,7 @@ export function ReportSharePanel({ storeId, reportId, canManage, timeZone }: { s
               ) : null}
               {access?.id === l.id ? (
                 <div data-testid="access-log">
-                  {access.error ? <p role="alert" style={{ margin: 0 }}>{access.error}</p> : !access.data ? <p className="mx-note" style={{ margin: 0 }}>Loading…</p> : access.data.accesses.length === 0 ? <p className="mx-note" style={{ margin: 0 }}>Nobody has opened it yet.</p> : (
+                  {access.error ? <p role="alert" style={{ margin: 0 }}>{access.error}</p> : !access.data ? <LoadingState lines={2} compact /> : access.data.accesses.length === 0 ? <p className="mx-note" style={{ margin: 0 }}>Nobody has opened it yet.</p> : (
                     <>
                       <ul className="mx-plain">{access.data.accesses.map((a, i) => <li key={`${a.occurredAt}-${i}`} className="mx-note">{formatStoreDate(a.occurredAt, timeZone, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} · {a.event === "VIEWED" ? "Opened" : a.event === "EXPIRED" ? "Tried after it expired" : "Tried after it was revoked"}{a.country ? ` · ${a.country}` : ""}</li>)}</ul>
                       <p className="mx-note" style={{ margin: 0 }}>Only the time, what happened and the country are kept, for {access.data.retentionDays} days. No IP address.</p>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Button, Card, EmptyState } from "@/shared/design-system";
+import { Button, Card, EmptyState, LoadingState } from "@/shared/design-system";
 import { Drawer } from "@/shared/design-system/Interactive";
 import { formatStoreDate, storeToday } from "@/shared/lib/store-time";
 import {
@@ -41,7 +41,7 @@ type Ctx = { storeId: string; currency: string; timeZone: string; today: string;
 function Block<T>({ title, load, money: isMoney, children }: { title: string; load: Load<T>; money?: boolean; children: (data: T) => ReactNode }) {
   return (
     <Card title={title} money={isMoney}>
-      {load.error ? <EmptyState title={`Could not load ${title.toLowerCase()}`} description={load.error} action={<Button onClick={load.reload}>Try again</Button>} /> : load.data === null ? <p className="mx-note">Loading…</p> : children(load.data)}
+      {load.error ? <EmptyState title={`Could not load ${title.toLowerCase()}`} description={load.error} action={<Button onClick={load.reload}>Try again</Button>} /> : load.data === null ? <LoadingState lines={2} compact /> : children(load.data)}
     </Card>
   );
 }

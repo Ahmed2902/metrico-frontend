@@ -283,6 +283,7 @@ test("for a viewer the stored money section (null from the server) reads Not ava
 const metric = (key: string, label: string, over: Record<string, unknown> = {}) => ({ key, label, value: 1000, previous: 800, changePct: 25, goodWhen: "UP", state: "KNOWN", unit: "MONEY", ...over });
 const reviewSnapshot = (review: Record<string, unknown>) => snapshot(R1, { type: "WEEKLY_REVIEW", title: "Weekly review", content: { review } });
 const okReview = {
+  why: ["Sales rose because orders rose 12%.", "Ad spend fell, so return on ad spend improved."],
   headline: [metric("revenue", "Sales"), metric("refunds", "Refunds", { goodWhen: "DOWN", changePct: 30 }), metric("adSpend", "Ad spend", { goodWhen: "DOWN", changePct: -10, value: null }), metric("orders", "Orders", { goodWhen: "NONE", unit: "COUNT", value: 40, changePct: 5 })],
   topProducts: [{ title: "Linen Shirt", unitsSold: 20, netRevenue: 5000, marginPct: 41.5, changePct: 12 }],
   watchlist: [{ title: "Wool Scarf", issue: "OUT_OF_STOCK", detail: "Out of stock while it was selling." }],
@@ -341,4 +342,22 @@ test("a stored report section is a card with stat tiles and a two-column table, 
   await expect(chips).toHaveCount(4);
   await expect(chips.nth(1)).toContainText("Out of date");
   await expect(chips.nth(2)).toContainText("Never synced");
+});
+
+test("what moved the numbers shows under the headline cards in the app and on the public page", async ({ page }) => {
+  await open(page, { [`GET ${scope}/reports/${R1}`]: { json: reviewSnapshot(okReview) }, [`GET ${scope}/report-links`]: { json: { links: [] } } }, "OWNER", `/app/reports?reportId=${R1}`);
+  await expect(page.getByTestId("review-why")).toContainText("Sales rose because orders rose 12%.");
+  await expect(page.getByTestId("review-why").locator("li")).toHaveCount(2);
+});
+
+test("a review without why lines has no such block", async ({ page }) => {
+  const { why: _w, ...bare } = okReview;
+  await publicPage(page, () => ({ json: publicReport({ report: { ...publicReport().report, title: "Weekly review", type: "WEEKLY_REVIEW" }, content: { review: bare } }) }));
+  await expect(page.getByTestId("review-page")).toBeVisible();
+  await expect(page.getByTestId("review-why")).toHaveCount(0);
+});
+
+test("the public review page shows the why lines too", async ({ page }) => {
+  await publicPage(page, () => ({ json: publicReport({ report: { ...publicReport().report, title: "Weekly review", type: "WEEKLY_REVIEW" }, content: { review: okReview } }) }));
+  await expect(page.getByTestId("public-report").getByTestId("review-why")).toContainText("Ad spend fell");
 });

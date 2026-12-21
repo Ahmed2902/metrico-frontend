@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button, EmptyState, KpiTile } from "@/shared/design-system";
+import { Button, EmptyState, KpiTile, LoadingState } from "@/shared/design-system";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { getProductPerformance, type ProductPerformance } from "../product-performance.api";
 import { MarginTable } from "./MarginTable";
@@ -29,7 +29,7 @@ export function LiveProductPerformance({ storeId, currency, onOpen }: { storeId:
   }, [storeId, filters.from, filters.to, attempt]);
 
   if (error) return <EmptyState title="Could not load product performance" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} />;
-  if (!data) return <EmptyState title="Loading…" />;
+  if (!data) return <LoadingState />;
 
   const rows = data.products.map(rowOf);
   const totals = totalsOf(rows, currency);

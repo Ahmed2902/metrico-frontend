@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Button, Card, DsPageHeader, EmptyState } from "@/shared/design-system";
+import { Button, Card, DsPageHeader, EmptyState, LoadingState } from "@/shared/design-system";
 import { useSession } from "@/modules/session/SessionProvider";
 import { useDataSource } from "@/modules/demo-data/scenario";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
@@ -59,7 +59,7 @@ function LiveBrain({ storeId, role }: { storeId: string; role?: string | null })
       header={(api) => (
         <>
           <TargetsPrompt api={api} />
-          {error ? <EmptyState title="Could not load how complete the Brain is" description={error} action={<Button onClick={load}>Try again</Button>} /> : !coverage ? <p className="mx-note">Loading…</p> : (
+          {error ? <EmptyState title="Could not load how complete the Brain is" description={error} action={<Button onClick={load}>Try again</Button>} /> : !coverage ? <LoadingState lines={2} compact /> : (
             <>
               <CoveragePanel coverage={coverage} />
               <QuestionCards questions={coverage.questions} api={api} />
@@ -90,7 +90,7 @@ function DemoBrain() {
         </ol>
         <p className="mx-note" data-testid="brain-demo-note" style={{ margin: "var(--mx-space-3) 0 0" }}>Sample data: these are example questions. On real data you type the answer here and it is saved.</p>
       </Card>
-      {detail.error ? <EmptyState title="Could not load the Brain" description={detail.error} /> : !detail.data ? <EmptyState title="Loading…" /> : <BrainTab key={storeKey} seed={detail.data.brain} storeKey={storeKey} author={user?.name ?? "You"} />}
+      {detail.error ? <EmptyState title="Could not load the Brain" description={detail.error} /> : !detail.data ? <LoadingState /> : <BrainTab key={storeKey} seed={detail.data.brain} storeKey={storeKey} author={user?.name ?? "You"} />}
     </div>
   );
 }

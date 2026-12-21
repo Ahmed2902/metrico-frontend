@@ -3,7 +3,7 @@
 import { VariantCell } from "./VariantCell";
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Badge, Button, Card, DataTable, Drawer, EmptyState, KpiTile, ProductImage, type Column } from "@/shared/design-system";
+import { Badge, Button, Card, DataTable, Drawer, EmptyState, KpiTile, ProductImage, type Column, LoadingState } from "@/shared/design-system";
 import { LiveDemand } from "./LiveDemand";
 import { LiveForecast } from "./LiveForecast";
 import { LiveValuation } from "./LiveValuation";
@@ -51,7 +51,7 @@ export function LiveInventory({ storeId, role, timeZone, middle, after }: { stor
 
   // The table and the ads below stay on the page even while stock loads or fails to load.
   if (error) return <div className="mx-stack"><EmptyState title="Could not load inventory" description={error} action={<Button onClick={reload}>Try again</Button>} />{middle}{after}</div>;
-  if (!data) return <div className="mx-stack"><EmptyState title="Loading…" />{middle}{after}</div>;
+  if (!data) return <div className="mx-stack"><LoadingState />{middle}{after}</div>;
   const canEdit = canEditBrain(role);
   const s = data.summary, k = s.known;
   const pages = Math.max(1, Math.ceil(data.pagination.total / data.pagination.limit));
@@ -204,7 +204,7 @@ function VariantPanel({ storeId, variantId, timeZone }: { storeId: string; varia
     return () => { cancelled = true; };
   }, [storeId, variantId, attempt]);
   if (error) return error.missing ? <EmptyState title="This variant was not found" description="It may have been deleted in Shopify." /> : <EmptyState title="Could not load this variant" description={error.message} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} />;
-  if (!d) return <EmptyState title="Loading…" />;
+  if (!d) return <LoadingState />;
   const st = d.stock, over = oversoldText(st), excl = excludedText(st), c = st.counted;
   return (
     <div className="mx-stack" data-testid="variant-drawer">

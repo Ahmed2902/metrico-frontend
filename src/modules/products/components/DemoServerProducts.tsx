@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { EmptyState, KpiTile } from "@/shared/design-system";
+import { EmptyState, KpiTile, LoadingState } from "@/shared/design-system";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { useDemoScenario } from "@/modules/demo-data/scenario";
 import { getDemoLeaderboard, type Leaderboard } from "../demo-products.api";
@@ -25,7 +25,7 @@ export function DemoServerProducts({ storeId, currency, onOpen, fallback }: { st
   }, [key, storeId, filters.from, filters.to]);
 
   if (!storeId) return <>{fallback}</>;
-  if (!state || state.key !== key) return <EmptyState title="Loading…" />;
+  if (!state || state.key !== key) return <LoadingState />;
   if (state.failed || !state.data || state.data.items.length === 0) return <>{fallback}</>;
   const cur = state.data.currency || currency;
   const rows = state.data.items.map((i) => rowFromLeaderboard(i, cur));

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, DataTable, EmptyState, KpiTile, ProductCell, StackedBar, type Column } from "@/shared/design-system";
+import { Badge, Button, Card, DataTable, EmptyState, KpiTile, ProductCell, StackedBar, type Column, LoadingState } from "@/shared/design-system";
 import { getUnifiedProductAds } from "@/modules/analytics/analytics.api";
 import type { UnifiedProductAdsItem, UnifiedProductAdsList } from "@/modules/analytics/unified-analytics.types";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
@@ -27,7 +27,7 @@ export function LiveProductAds({ storeId, currency }: { storeId: string; currenc
   }, [storeId, filters.from, filters.to, attempt]);
 
   if (error) return <EmptyState title="Could not load Product × Ads" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} />;
-  if (!data) return <EmptyState title="Loading…" />;
+  if (!data) return <LoadingState />;
 
   const cur = data.summary.currency || currency;
   const rec = describeReconciliation(data.summary.current.reconciliation, cur);

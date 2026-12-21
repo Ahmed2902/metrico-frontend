@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { Badge, BarList, Card, ChannelMark, CreativeThumb, Donut, DsPageHeader, EmptyState, KpiTile, PerformanceChart, ProductImage } from "@/shared/design-system";
+import { Badge, BarList, Card, ChannelMark, CreativeThumb, Donut, DsPageHeader, EmptyState, KpiTile, PerformanceChart, ProductImage, LoadingState } from "@/shared/design-system";
 import { SetupChecklist } from "./SetupChecklist";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { LiveHomeCreatives } from "./LiveHomeCreatives";
 import { HowItAddsUp } from "./HowItAddsUp";
 import { LiveOverviewCards } from "./LiveOverviewCards";
 import { NextActionsCard } from "./NextActionsCard";
+import { CampaignsToActOnCard, GoalProgressCard } from "./GoalsAndVerdicts";
 import { BrainCoverageCard, GuardrailAlerts, HealthScoreCard, MonthPaceCard, NeedsAttentionCard } from "./LivePaceHealth";
 import { ProOnly } from "@/modules/billing/components/ProOnly";
 import { DecisionBlock } from "@/modules/advisor/DecisionBlock";
@@ -74,7 +75,7 @@ export function HomeScreen() {
         preview={!live}
         actions={<ScenarioSwitch live />}
       />
-      {home.error ? <EmptyState title="Could not load Home" description={home.error} /> : !data ? <EmptyState title="Loading…" /> : (
+      {home.error ? <EmptyState title="Could not load Home" description={home.error} /> : !data ? <LoadingState /> : (
         <div className="mx-stack">
           {liveSetup && store ? <LiveSetupChecklist key={store.id} storeId={store.id} role={store.role} /> : <SetupChecklist />}
           {live && data.trackingFindings && data.trackingFindings.length > 0 ? (
@@ -161,7 +162,7 @@ export function HomeScreen() {
                   ariaLabel="Top products by net revenue"
                   items={[...products.data.items].filter((p) => p.netRevenue.kind !== "unknown").sort((a, b) => ((b.netRevenue as { value: number }).value ?? 0) - ((a.netRevenue as { value: number }).value ?? 0)).slice(0, 5).map((p) => ({ key: p.id, label: p.title, value: (p.netRevenue as { value: number }).value ?? 0, display: fmt((p.netRevenue as { value: number }).value ?? 0), leading: <ProductImage productId={p.id} title={p.title} size="md" />, sub: `${p.unitsSold} units sold`, color: "var(--mx-chart-1)" }))}
                 />
-              ) : <EmptyState title="Loading…" />}
+              ) : <LoadingState />}
             </Card>}
             <Card money title="Ad spend by channel" actions={<Link className="mx-card-link" href={link("/app/ads")}>See ad spend</Link>}>
               {ads.data && ads.data.byChannel.length === 0 ? <EmptyState title="No ad account connected" description="Connect Meta, TikTok or Google Ads to see ad spend by channel." action={<Link className="mx-card-link" href={link("/app/integrations")}>Open Connections</Link>} /> : ads.data ? (
@@ -180,13 +181,16 @@ export function HomeScreen() {
                   />
                 </div>
                 </>
-              ) : ads.error ? <EmptyState title="Could not load ad spend" description={ads.error} /> : <EmptyState title="Loading…" />}
+              ) : ads.error ? <EmptyState title="Could not load ad spend" description={ads.error} /> : <LoadingState />}
             </Card>
           </div>
 
           {live && store ? <div className="mx-grid mx-grid-2"><MonthPaceCard key={`pace-${store.id}`} storeId={store.id} /><HealthScoreCard key={`health-${store.id}`} storeId={store.id} /></div> : null}
           {live && store ? <LiveOverviewCards key={`ov-${store.id}`} storeId={store.id} currency={store.currencyCode ?? "EGP"} /> : null}
           {live && store ? <NextActionsCard key={`next-${store.id}`} storeId={store.id} currency={store.currencyCode ?? "EGP"} /> : null}
+          {!live && store && dataSource === "demo" ? <NextActionsCard key={`next-demo-${store.id}`} demo storeId={store.id} currency="EGP" /> : null}
+          {live && store ? <div className="mx-grid mx-grid-2"><CampaignsToActOnCard key={`verdicts-${store.id}`} storeId={store.id} /><GoalProgressCard key={`goal-${store.id}`} storeId={store.id} /></div> : null}
+          {!live && store && dataSource === "demo" ? <CampaignsToActOnCard key={`verdicts-demo-${store.id}`} demo storeId={store.id} /> : null}
           {live && store ? <NeedsAttentionCard key={`attn-${store.id}`} storeId={store.id} /> : null}
           {live && store ? <BrainCoverageCard key={`brain-${store.id}`} storeId={store.id} /> : null}
           {live && store ? <HowItAddsUp key={`explain-${store.id}`} storeId={store.id} /> : null}
@@ -208,7 +212,7 @@ export function HomeScreen() {
                   </li>
                 ))}
               </ul>
-            ) : <EmptyState title="Loading…" />}
+            ) : <LoadingState />}
           </Card>}
 
           {health.data ? <SyncHealthView health={health.data} /> : null}

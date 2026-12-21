@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, ChannelChip, ChannelMark, Drawer, EmptyState, KpiTile } from "@/shared/design-system";
+import { Badge, Button, Card, ChannelChip, ChannelMark, Drawer, EmptyState, KpiTile, LoadingState } from "@/shared/design-system";
 import { ProductImage } from "@/shared/design-system";
 import { getTopCreatives, CREATIVE_PROVIDERS, type CreativeProvider, type TopCreative, type TopCreativesResponse } from "../creatives.api";
 import { PROVIDER_CHANNEL, PROVIDER_LABEL, WEEK_OPTIONS, costPerPurchaseText, ctrText, fatigueChanges, fatigueReason, frequencyText, isShopifyBacked, money, picture, showFatigueTag } from "../creatives.model";
@@ -49,7 +49,7 @@ export function LiveTopCreatives({ storeId, currency, timeZone }: { storeId: str
           </div>
         }
       >
-        {error ? <EmptyState title="Could not load top creatives" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !data ? <EmptyState title="Loading…" /> : (
+        {error ? <EmptyState title="Could not load top creatives" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !data ? <LoadingState /> : (
           <div className="mx-stack">
             <p className="mx-note" style={{ margin: 0 }} data-testid="creatives-range">Real data from your ad accounts · {range}, compared with the week before.</p>
             {data.state === "BLOCKED" ? (
