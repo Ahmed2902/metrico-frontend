@@ -14,6 +14,17 @@ import { averageRetention, changeText, cohortCell, cohortHeat, describePer, desc
 
 const MEASURE_LABEL: Record<CohortMeasure, string> = { retention: "Retention %", revenue: "Net revenue per customer so far (LTV)", contribution: "Contribution per customer so far" };
 
+/** Why customers are missing and what to do about it, in the server's words. Nothing when the server gave no reason. */
+function WhyMissing({ why }: { why?: { cause: string; message: string; nextStep: string } | null }) {
+  if (!why) return null;
+  return (
+    <div className="mx-card-note" role="status" data-testid="identity-why" data-cause={why.cause} style={{ padding: "var(--mx-space-3)", border: "1px solid var(--mx-warning)", borderRadius: "var(--mx-radius)" }}>
+      <strong>{why.message}</strong>
+      <p style={{ margin: "4px 0 0" }}>{why.nextStep}</p>
+    </div>
+  );
+}
+
 export function LiveCustomersScreen({ storeId }: { storeId: string }) {
   const { filters } = useSharedFilters();
   const [data, setData] = useState<CustomersResponse | null>(null);
@@ -78,6 +89,7 @@ function Body({ d, measure, setMeasure }: { d: CustomersResponse; measure: Cohor
           <div className="mx-stack" data-testid="identity-not-captured">
             <p style={{ margin: 0 }}>Repeat rate, cohorts and lifetime value need to know which orders came from the same customer, and Metrico is not collecting that yet. New and returning orders below still work, because Shopify tells us whether each order is the customer’s first.</p>
             <p className="mx-note" style={{ margin: 0 }}>{d.identity.orders} orders in this period, none linked to a customer.</p>
+            <WhyMissing why={d.identity.why} />
           </div>
         </Card>
       ) : null}

@@ -43,7 +43,7 @@ export type CustomersResponse = {
   contractVersion: number;
   range: { from: string; to: string; timezone: string };
   currency: string;
-  identity: { state: IdentityState; orders: number; ordersWithCustomer: number; guestOrders: number; customersSeen: number };
+  identity: { state: IdentityState; orders: number; ordersWithCustomer: number; guestOrders: number; customersSeen: number; /** Why customers are missing, when they are (backend): what happened and what to do. */ why?: { cause: string; message: string; nextStep: string } | null };
   basis: { newOrReturning: string; revenue: string; contribution: string; revenueTiming: string };
   courier: { connected: boolean; mode: "NO_COURIER" | "COURIER_CONNECTED_OUTCOMES_PENDING"; note: string };
   period: PeriodMetrics;
