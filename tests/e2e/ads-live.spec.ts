@@ -76,6 +76,17 @@ test("overview: spend is Unknown when it is only partly known, and what platform
   await expect(live.getByTestId("first-party-coverage")).toContainText("60% of orders (60 of 100)");
 });
 
+test("the top row matches the sample page: total spend, ROAS, conversions and cost per purchase are Unknown unless every channel reported them", async ({ page }) => {
+  await openAds(page);
+  const kpis = page.getByTestId("ads-kpis");
+  await expect(kpis.locator(".mx-kpi", { has: page.getByText("Total spend", { exact: true }) })).toContainText("Unknown");
+  await expect(kpis.locator(".mx-kpi", { has: page.getByText("Conversions", { exact: true }) })).toContainText("80");
+  // Spend is only partly known, so a ROAS and a cost per purchase over it are not worked out.
+  await expect(kpis.locator(".mx-kpi", { has: page.getByText("Platform-reported ROAS", { exact: true }) })).toContainText("Unknown");
+  await expect(kpis.locator(".mx-kpi", { has: page.getByText("Cost per purchase", { exact: true }) })).toContainText("Unknown");
+  await expect(page.getByTestId("ads-overview-live").getByText("Platform-reported ROAS by channel")).toBeVisible();
+});
+
 test("data quality shows freshness, currency, what the platform cannot give and its notes", async ({ page }) => {
   await openAds(page);
   const table = page.getByRole("table", { name: "Data quality by platform" });
