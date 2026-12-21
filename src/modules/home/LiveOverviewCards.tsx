@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Button, Card, EmptyState, PerformanceChart } from "@/shared/design-system";
+import { Button, Card, EmptyState, PerformanceChart, LoadingState } from "@/shared/design-system";
 import { guardMoney } from "@/shared/lib/money-access";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { formatStoreDate } from "@/shared/lib/store-time";
@@ -93,7 +93,7 @@ export function LiveOverviewCards({ storeId, currency }: { storeId: string; curr
         <Card title="Top SKUs">
           <div data-testid="top-skus">
             {top.error ? <EmptyState title="Could not load top products" description={top.error} action={<Button onClick={top.retry}>Try again</Button>} />
-              : !top.data ? <p className="mx-note">Loading…</p>
+              : !top.data ? <LoadingState lines={2} compact />
               : top.data.items.length === 0 ? <p className="mx-note" style={{ margin: 0 }}>No product sales in these dates.</p>
               : <ol className="mx-plain mx-ranked" aria-label="Top products by revenue">{top.data.items.map((i: TopSku) => <li key={i.rank} data-rank={i.rank}><span>{i.title}</span> <strong>{i.revenue === null ? "—" : `${top.data!.currency} ${Math.round(i.revenue).toLocaleString("en-US")}`}</strong> <span className="mx-note">{i.units.toLocaleString("en-US")} units</span></li>)}</ol>}
           </div>

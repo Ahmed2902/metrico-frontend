@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { Button, Card, DataTable, EmptyState, ProductCell, StatusDot, type Column } from "@/shared/design-system";
+import { Button, Card, DataTable, EmptyState, ProductCell, StatusDot, type Column, LoadingState } from "@/shared/design-system";
 import { CompareBars, FilterChips, MetricCard, TabbedCard, type Metric } from "@/shared/design-system/kit";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { guardMoney } from "@/shared/lib/money-access";
@@ -71,7 +71,7 @@ export function LiveProductsExplorer({ storeId, currency, onOpen }: { storeId: s
   ];
   return (
     <div className="mx-stack" data-testid="products-explorer-live">
-      {error ? <EmptyState title="Could not load the product list" description={error} action={<Button onClick={() => setN(n + 1)}>Try again</Button>} /> : !data ? <EmptyState title="Loading…" /> : (
+      {error ? <EmptyState title="Could not load the product list" description={error} action={<Button onClick={() => setN(n + 1)}>Try again</Button>} /> : !data ? <LoadingState /> : (
         <>
           <div className="mx-row mx-explorer-bar">
             <label className="mx-note" style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>Rank by
@@ -108,7 +108,7 @@ export function LiveDiscounts({ storeId, currency }: { storeId: string; currency
   }, [storeId, filters.from, filters.to, n]);
   const money = useMemo(() => guardMoney((v: number) => `${currency} ${Math.round(v).toLocaleString("en-US")}`), [currency]);
   if (error) return <Card title="Discounts" money><EmptyState title="Could not load discounts" description={error} action={<Button onClick={() => setN(n + 1)}>Try again</Button>} /></Card>;
-  if (!data) return <Card title="Discounts" money><p className="mx-note">Loading…</p></Card>;
+  if (!data) return <Card title="Discounts" money><LoadingState lines={2} compact /></Card>;
   const given = data.discountGiven;
   const buyers = (label: string, b: DiscountSummary["firstTimeBuyers"]["withDiscount"]) => (
     <li key={label}><span>{label}</span> <strong>{n0(b.firstTimeBuyers)}</strong> <span className="mx-note">first-time buyers, {b.enoughToJudge && b.cameBackRate !== null ? `${pct1(b.cameBackRate * 100)} came back` : "too few to judge whether they came back"}</span></li>

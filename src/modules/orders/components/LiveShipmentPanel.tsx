@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Badge, Button, DataTable, EmptyState } from "@/shared/design-system";
+import { Badge, Button, DataTable, EmptyState, LoadingState } from "@/shared/design-system";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { useSession } from "@/modules/session/SessionProvider";
 import { can } from "@/modules/team/roles";
@@ -35,7 +35,7 @@ export function LiveShipmentPanel({ storeId, shipmentId, timeZone, onOpenOrder, 
     return () => { cancelled = true; };
   }, [storeId, shipmentId, attempt]);
   if (error) return error.missing ? <EmptyState title="This shipment was not found" description="It may belong to another store." /> : <EmptyState title="Could not load this shipment" description={error.message} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} />;
-  if (!d) return <EmptyState title="Loading…" />;
+  if (!d) return <LoadingState />;
   const at = (iso: string | null) => (iso ? formatStoreDate(iso, timeZone, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : <span className="mx-note">Not recorded</span>);
   const cur = d.currencyCode ?? d.linkedOrder?.currencyCode ?? "";
   const amount = (n: number | null, why: string | null) => (n === null ? unknown(why) : cur ? money(n, cur) : <span>{n.toLocaleString("en-US")} <span className="mx-note">(currency not reported)</span></span>);

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Button, Card, EmptyState } from "@/shared/design-system";
+import { Button, Card, EmptyState, LoadingState } from "@/shared/design-system";
 import { getBusinessBrain, type BrainSection } from "@/modules/settings/business-brain.api";
 
 /* Competitors you have noted in the Business Brain (AHM-305), with a link to each one's Meta Ad Library page. Editing happens in the Brain. */
@@ -20,7 +20,7 @@ export function CompetitorsCard({ storeId }: { storeId: string }) {
     <Card title="Competitors" actions={<Link className="mx-card-link" href="/app/brain#brain-competitors">Edit in Business Brain</Link>}>
       <div data-testid="ads-competitors">
         {error ? <EmptyState title="Could not load competitors" description={error} action={<Button onClick={() => setN((v) => v + 1)}>Try again</Button>} />
-          : !section ? <p className="mx-note">Loading…</p>
+          : !section ? <LoadingState lines={2} compact />
           : !items.length ? <p className="mx-note" style={{ margin: 0 }}>No competitors added yet. Add them in the Business Brain.</p>
           : (
             <ul className="mx-plain" aria-label="Competitors">

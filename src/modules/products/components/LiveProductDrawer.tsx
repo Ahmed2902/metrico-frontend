@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, DataTable, EmptyState, KpiTile, ProductCell } from "@/shared/design-system";
+import { Badge, Button, Card, DataTable, EmptyState, KpiTile, ProductCell, LoadingState } from "@/shared/design-system";
 import { getProductAnalyticsDetail } from "@/modules/analytics/analytics.api";
 import type { ProductAnalyticsDetail } from "@/modules/analytics/analytics.types";
 import { useCanViewMoney } from "@/shared/components/MoneyGate";
@@ -51,7 +51,7 @@ export function LiveProductDrawer({ storeId, productId, currency }: { storeId: s
   }, [storeId, productId, filters.from, filters.to, canMoney, currency, attempt]);
 
   if (error) return <EmptyState title="Could not load this product" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} />;
-  if (!data) return <EmptyState title="Loading…" />;
+  if (!data) return <LoadingState />;
   const { detail, row, notes, variants } = data;
   const p = detail.product;
   const r = row ? rowOf(row, 0) : null;

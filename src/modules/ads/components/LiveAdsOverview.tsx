@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, ChannelChip, DataTable, Donut, EmptyState, KpiTile, type Column } from "@/shared/design-system";
+import { Badge, Button, Card, ChannelChip, DataTable, Donut, EmptyState, KpiTile, type Column, LoadingState } from "@/shared/design-system";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { CompetitorsCard } from "./CompetitorsCard";
@@ -31,7 +31,7 @@ export function LiveAdsOverview({ storeId, timeZone }: { storeId: string; timeZo
   }, [storeId, filters.from, filters.to, attempt]);
 
   if (error) return <EmptyState title="Could not load the Ads overview" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} />;
-  if (!data) return <EmptyState title="Loading…" />;
+  if (!data) return <LoadingState />;
   if (data.state === "BLOCKED") {
     return (
       <div className="mx-stack" data-testid="ads-blocked">

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, EmptyState } from "@/shared/design-system";
+import { Badge, Button, Card, EmptyState, LoadingState } from "@/shared/design-system";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { getCourierHealth, type CourierHealth } from "../courier-health.api";
 import { TONE, countText, isOrderLink, itemMessage, itemTitle } from "../courier-health.model";
@@ -22,7 +22,7 @@ export function LiveCourierQuality({ storeId, timeZone, onOpenOrder, onOpenShipm
   return (
     <Card title="Courier data quality">
       <div className="mx-stack" data-testid="courier-quality-live">
-        {error ? <EmptyState title="Could not load courier data quality" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !data ? <EmptyState title="Loading…" /> : !data.courierConnected ? (
+        {error ? <EmptyState title="Could not load courier data quality" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !data ? <LoadingState /> : !data.courierConnected ? (
           <div className="mx-stack" data-testid="courier-quality-none">
             <p style={{ margin: 0 }}><strong>No courier is connected.</strong> {data.note}</p>
             <div><Link className="mx-button mx-button-primary" href="/app/integrations">Connect a courier</Link></div>

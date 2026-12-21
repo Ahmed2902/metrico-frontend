@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Badge, Button, EmptyState, KpiTile, ProductCell } from "@/shared/design-system";
+import { Badge, Button, EmptyState, KpiTile, ProductCell, LoadingState } from "@/shared/design-system";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { useDemoScenario } from "@/modules/demo-data/scenario";
 import { useCanViewMoney } from "@/shared/components/MoneyGate";
@@ -38,7 +38,7 @@ export function DemoServerProductDrawer({ storeId, productId, currency }: { stor
     return () => { cancelled = true; };
   }, [key, storeId, productId, filters.from, filters.to, canMoney, currency]);
 
-  if (!state || state.key !== key) return <EmptyState title="Loading…" />;
+  if (!state || state.key !== key) return <LoadingState />;
   if (state.error || !state.data) return <EmptyState title="Could not load this demo product" description={state.error ?? undefined} action={<Button onClick={() => setN((v) => v + 1)}>Try again</Button>} />;
   const { row, title, variants, currency: cur } = state.data;
   const margin = row ? marginOf(row) : null;

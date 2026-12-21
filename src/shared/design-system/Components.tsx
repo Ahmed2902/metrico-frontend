@@ -98,6 +98,16 @@ export function EmptyState({ title, description, action }: { title: string; desc
   );
 }
 
+/** A loading placeholder: grey bars that pulse, with the word "Loading…" for screen readers and for anything that waits on it. Not an empty state: nothing has been found missing. */
+export function LoadingState({ lines = 3, label = "Loading…", compact = false }: { lines?: number; label?: string; compact?: boolean }) {
+  return (
+    <div className="mx-skeleton" role="status" aria-busy="true" data-testid="loading-state" data-compact={compact || undefined}>
+      <span className="mx-visually-hidden">{label}</span>
+      {Array.from({ length: lines }, (_, i) => <span key={i} className="mx-skeleton-bar" aria-hidden="true" style={{ inlineSize: i === lines - 1 ? "62%" : i % 2 ? "88%" : "100%" }} />)}
+    </div>
+  );
+}
+
 export function FilterBar({ children, label = "Filters" }: { children: ReactNode; label?: string }) {
   return <div className="mx-filter-bar" role="group" aria-label={label}>{children}</div>;
 }
