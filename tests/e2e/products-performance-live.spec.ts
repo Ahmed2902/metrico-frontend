@@ -142,7 +142,7 @@ test("opening a product shows the same numbers as its row, what a unit costs, an
   await page.getByRole("button", { name: "Open Linen Shirt" }).click();
   const drawer = page.getByTestId("product-drawer-live");
   await expect(drawer).toBeVisible();
-  await expect(page).toHaveURL(new RegExp(`productId=${P1}`));
+  await expect(page).toHaveURL(new RegExp(`/app/business/products/${P1}`));
   await expect(drawer).toContainText("Linen Shirt");
   await expect(drawer).toContainText("Nile Linen · Shirts");
   await expect(drawer.locator(".mx-kpi", { has: page.getByText("Net revenue", { exact: true }) })).toContainText("USD 4,500");
@@ -187,6 +187,58 @@ test("a failed drawer read says so and retries", async ({ page }) => {
   await open(page, { ...drawerRoutes([row(P1, "Linen Shirt")]), [`GET ${scope}/analytics/products/${P1}`]: () => (fail ? { status: 500, json: { message: "Could not read the product", code: "INTERNAL" } } : { json: detail(P1, "Linen Shirt") }) }, { path: `/app/products?productId=${P1}`, tab: false });
   await expect(page.getByText("Could not load this product")).toBeVisible();
   fail = false;
-  await page.getByRole("dialog").getByRole("button", { name: "Try again" }).click();
+  await page.getByRole("button", { name: "Try again" }).last().click();
   await expect(page.getByTestId("product-drawer-live")).toBeVisible();
+});
+
+const leaderItem = (id: string, title: string, over: Record<string, unknown> = {}) => ({
+  rank: 1, product: { id, title }, tags: ["SELLING"], advice: "RESTOCK_SOON",
+  current: { orderCount: 10, soldUnits: 20, refundedUnits: 2, netUnits: 18, productRevenue: 5000, refunds: 400, netProductRevenue: 4600, cogs: 1800, costCoverage: 1, contributionBeforeAds: 2800, marginPct: 60.9 },
+  returnRate: { value: 10, basis: "SHOPIFY_REFUNDS", unitsSold: 20, unitsRefunded: 2 }, breakEvenRoas: { value: 1.64, reason: null },
+  stock: { state: "KNOWN", reason: null, available: 14, daysOfCover: 9, atRisk: true }, ...over,
+});
+const leaderboard = (items: unknown[]) => ({ [`GET ${scope}/analytics/products/leaderboard`]: { json: { currency: "USD", ranking: { sort: "REVENUE", filter: "ALL", chips: { ALL: items.length }, storeReturnRate: 12, windowActiveProducts: items.length }, items } } });
+
+test("a product has its own page: sales, units, margin, return rate, stock and days of cover, the next step and break-even ROAS, then the cost, ads and variants", async ({ page }) => {
+  await open(page, { ...drawerRoutes([row(P1, "Linen Shirt")]), ...leaderboard([leaderItem(P1, "Linen Shirt")]) });
+  await page.getByTestId("products-explorer-live").getByRole("button", { name: "Open Linen Shirt" }).click();
+  await expect(page).toHaveURL(new RegExp(`/app/business/products/${P1}`));
+  const g = page.getByTestId("product-glance");
+  await expect(g.getByTestId("glance-sales")).toContainText("USD 4,600");
+  await expect(g.getByTestId("glance-units")).toContainText("20");
+  await expect(g.getByTestId("glance-margin")).toContainText("60.9%");
+  await expect(g.getByTestId("glance-returns")).toContainText("10%");
+  await expect(g.getByTestId("glance-stock")).toContainText("14");
+  await expect(g.getByTestId("glance-stock")).toContainText("About 9 days of cover");
+  await expect(g.getByTestId("glance-next")).toContainText("Restock soon");
+  await expect(g.getByTestId("glance-breakeven")).toContainText("1.64x");
+  await expect(page.getByTestId("product-drawer-live").getByTestId("product-unit-costs")).toBeVisible();
+  await expect(page.getByRole("link", { name: "← All products" })).toHaveAttribute("href", /\/app\/business\?.*tab=products/);
+});
+
+test("an old link with a productId opens the page, and unknown figures stay Unknown", async ({ page }) => {
+  await open(page, { ...drawerRoutes([row(P1, "Linen Shirt")]), ...leaderboard([leaderItem(P1, "Linen Shirt", { advice: null, current: { orderCount: 0, soldUnits: 0, refundedUnits: 0, netUnits: 0, productRevenue: 0, refunds: 0, netProductRevenue: 0, cogs: null, costCoverage: null, contributionBeforeAds: null, marginPct: null }, returnRate: { value: null, basis: "SHOPIFY_REFUNDS", unitsSold: 0, unitsRefunded: 0 }, breakEvenRoas: { value: null, reason: "COST_OR_REVENUE_UNKNOWN" }, stock: { state: "UNKNOWN", reason: "NOT_TRACKED", available: null, daysOfCover: null, atRisk: false }, tags: [] })]) }, { path: `/app/business?tab=products&productId=${P1}`, tab: false });
+  await expect(page).toHaveURL(new RegExp(`/app/business/products/${P1}`));
+  const g = page.getByTestId("product-glance");
+  await expect(g.getByTestId("glance-margin")).toContainText("Unknown");
+  await expect(g.getByTestId("glance-stock")).toContainText("Unknown");
+  await expect(g.getByTestId("glance-next")).toContainText("Nothing to do");
+  await expect(g.getByTestId("glance-breakeven")).toContainText("Unknown");
+  await expect(g).not.toContainText("NaN");
+});
+
+test("a viewer sees the product and its stock but no money on the page", async ({ page }) => {
+  await open(page, { ...drawerRoutes([row(P1, "Linen Shirt")]), ...leaderboard([leaderItem(P1, "Linen Shirt")]) }, { role: "VIEWER", path: `/app/business/products/${P1}`, tab: false });
+  const g = page.getByTestId("product-glance");
+  await expect(g.getByTestId("glance-sales")).toContainText("Not available for your role");
+  await expect(g.getByTestId("glance-margin")).toContainText("Not available for your role");
+  await expect(g.getByTestId("glance-breakeven")).toHaveCount(0);
+  await expect(g.getByTestId("glance-stock")).toContainText("14");
+});
+
+test("on a product's page the sidebar marks Products, not Overview", async ({ page }) => {
+  await open(page, { ...drawerRoutes([row(P1, "Linen Shirt")]), ...leaderboard([leaderItem(P1, "Linen Shirt")]) }, { path: `/app/business/products/${P1}`, tab: false });
+  const nav = page.getByRole("navigation", { name: "Business views" });
+  await expect(nav.getByRole("link", { name: "Products" })).toHaveAttribute("aria-current", "page");
+  await expect(nav.getByRole("link", { name: "Overview" })).not.toHaveAttribute("aria-current", "page");
 });
