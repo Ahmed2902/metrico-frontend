@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Badge, Button, Card, DataTable, EmptyState, type Column } from "@/shared/design-system";
+import { Badge, Button, Card, DataTable, EmptyState, type Column, LoadingState } from "@/shared/design-system";
 import { ExportButtons } from "@/modules/exports/ExportButtons";
 import { exportOrders } from "@/modules/exports/exports.api";
 import { formatStoreDate, storeToday } from "@/shared/lib/store-time";
@@ -71,7 +71,7 @@ export function LiveOrdersList({ storeId, timeZone, onOpen }: { storeId: string;
             <select aria-label="Real or test orders" value={f.kind} onChange={(e) => set({ kind: e.target.value as OrderFilterState["kind"] })}><option value="">Real and test</option><option value="real">Real only</option><option value="test">Test only</option></select>
           </label>
         </div>
-        {error ? <EmptyState title="Could not load orders" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !data ? <EmptyState title="Loading…" /> : (
+        {error ? <EmptyState title="Could not load orders" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !data ? <LoadingState /> : (
           <>
             <DataTable caption="Orders" rows={data.items} rowKey={(o) => o.id} columns={cols} empty={<EmptyState title="No orders match" description="Try a wider period or clear a filter." />} />
             <div className="mx-row mx-pager" role="navigation" aria-label="Orders pages" data-testid="orders-pager" style={{ padding: "0 var(--mx-space-3) var(--mx-space-3)" }}>

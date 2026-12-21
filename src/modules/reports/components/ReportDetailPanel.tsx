@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Badge, Button, DataTable, EmptyState } from "@/shared/design-system";
+import { Badge, Button, DataTable, EmptyState, LoadingState } from "@/shared/design-system";
 import { exportReportPdf, saveFile } from "@/modules/exports/exports.api";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { correctReport, getReport, latestIdOf, type Snapshot } from "../report-snapshots.api";
@@ -29,7 +29,7 @@ export function ReportDetailPanel({ storeId, reportId, canCreate, canShare, time
   }, [storeId, reportId, attempt]);
 
   if (error) return error.missing ? <EmptyState title="This report was not found" description="It may belong to another store." /> : <EmptyState title="Could not load this report" description={error.message} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} />;
-  if (!d) return <EmptyState title="Loading…" />;
+  if (!d) return <LoadingState />;
 
   const pdf = async () => {
     setBusy("pdf"); setNotice(null);

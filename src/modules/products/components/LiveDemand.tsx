@@ -2,7 +2,7 @@
 
 import { VariantCell } from "./VariantCell";
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, DataTable, Drawer, EmptyState, type Column } from "@/shared/design-system";
+import { Badge, Button, Card, DataTable, Drawer, EmptyState, type Column, LoadingState } from "@/shared/design-system";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { DEMAND_WINDOWS, getDemand, getDemandItem, type DemandDay, type DemandDetail, type DemandItem, type DemandList, type DemandSort, type DemandWindow } from "../demand.api";
 import { STOCK_DAY, TIMING_LABEL, VELOCITY_STATE, hasCaveat, outOfStockDays, unitsText, velocityText } from "../demand.model";
@@ -51,7 +51,7 @@ export function LiveDemand({ storeId, timeZone }: { storeId: string; timeZone: s
       padded={false}
     >
       <div className="mx-stack" data-testid="demand-live">
-        {error ? <EmptyState title="Could not load demand" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !data ? <EmptyState title="Loading…" /> : <DemandBody data={data} page={page} setPage={setPage} onOpen={setOpenId} timeZone={timeZone} hasFilter={query !== ""} />}
+        {error ? <EmptyState title="Could not load demand" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !data ? <LoadingState /> : <DemandBody data={data} page={page} setPage={setPage} onOpen={setOpenId} timeZone={timeZone} hasFilter={query !== ""} />}
       </div>
       <Drawer open={openId !== null} onClose={() => setOpenId(null)} title="Demand">
         {openId ? <DemandPanel key={`${storeId}:${openId}`} storeId={storeId} variantId={openId} timeZone={timeZone} /> : null}
@@ -148,7 +148,7 @@ function DemandPanel({ storeId, variantId, timeZone }: { storeId: string; varian
     return () => { cancelled = true; };
   }, [storeId, variantId, attempt]);
   if (error) return error.missing ? <EmptyState title="This variant was not found" description="It may have been deleted in Shopify." /> : <EmptyState title="Could not load this variant" description={error.message} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} />;
-  if (!d) return <EmptyState title="Loading…" />;
+  if (!d) return <LoadingState />;
   const it = d.item, st = it.stock;
   return (
     <div className="mx-stack" data-testid="demand-drawer">

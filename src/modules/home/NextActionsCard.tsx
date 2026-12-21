@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button, Card, EmptyState } from "@/shared/design-system";
+import { Button, Card, EmptyState, LoadingState } from "@/shared/design-system";
 import { api } from "@/shared/lib/api";
 import { useCanViewMoney } from "@/shared/components/MoneyGate";
 
@@ -37,7 +37,7 @@ export function NextActionsCard({ storeId, currency }: { storeId: string; curren
     <Card title="What to do next">
       <div data-testid="next-actions">
         {error ? <EmptyState title="Could not load what to do next" description={error} action={<Button onClick={() => setN(n + 1)}>Try again</Button>} />
-          : !data ? <p className="mx-note">Loading…</p>
+          : !data ? <LoadingState lines={2} compact />
           : data.items.length === 0 ? <p className="mx-note" style={{ margin: 0 }}>Nothing is waiting for you right now.</p>
           : (
             <ol className="mx-plain" style={{ display: "grid", gap: "var(--mx-space-3)", margin: 0, paddingInlineStart: 0, listStyle: "none" }}>

@@ -2,7 +2,7 @@
 
 import { VariantCell } from "./VariantCell";
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, DataTable, Drawer, EmptyState, type Column } from "@/shared/design-system";
+import { Badge, Button, Card, DataTable, Drawer, EmptyState, type Column, LoadingState } from "@/shared/design-system";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { getForecast, getForecastItem, type ForecastDetail, type ForecastItem, type ForecastList, type ForecastSort } from "../forecast.api";
 import { CONFIDENCE, STATE, STATUS_FILTERS, days, filterCount, noDateText, perDay, rowBadge, units } from "../forecast.model";
@@ -65,7 +65,7 @@ export function LiveForecast({ storeId, timeZone, initialVariantId = null }: { s
       padded={false}
     >
       <div className="mx-stack" data-testid="forecast-live">
-        {error ? <EmptyState title="Could not load the forecast" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !data ? <EmptyState title="Loading…" /> : (
+        {error ? <EmptyState title="Could not load the forecast" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !data ? <LoadingState /> : (
           <>
             <p className="mx-note" style={{ margin: "var(--mx-space-3) var(--mx-space-3) 0" }}>Real data as of {formatStoreDate(data.asOf.date, timeZone, { month: "short", day: "numeric" })}, from your sales over the last {data.asOf.demandWindow.days} days with out-of-stock days left out. The run-out date counts stock available now only: Shopify does not say when incoming units arrive.</p>
             <div className="mx-row" role="group" aria-label="Filter by status" style={{ padding: "0 var(--mx-space-3)" }} data-testid="forecast-filters">
@@ -108,7 +108,7 @@ function ForecastPanel({ storeId, variantId, timeZone }: { storeId: string; vari
     return () => { cancelled = true; };
   }, [storeId, variantId, attempt]);
   if (error) return error.missing ? <EmptyState title="This variant was not found" description="It may have been deleted in Shopify." /> : <EmptyState title="Could not load this variant" description={error.message} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} />;
-  if (!d) return <EmptyState title="Loading…" />;
+  if (!d) return <LoadingState />;
   const it = d.item, f = it.forecast, badge = rowBadge(f);
   const dt = (x: string | null, why: string) => (x ? formatStoreDate(x, timeZone, { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : <span className="mx-note" title={f.reason ?? undefined}>{why}</span>);
   return (

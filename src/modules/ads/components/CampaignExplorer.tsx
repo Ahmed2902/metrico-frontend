@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, ChannelChip, DataTable, Drawer, EmptyState, type Column } from "@/shared/design-system";
+import { Badge, Button, Card, ChannelChip, DataTable, Drawer, EmptyState, type Column, LoadingState } from "@/shared/design-system";
 import { getUnifiedPaidEntities } from "@/modules/analytics/analytics.api";
 import type { UnifiedPaidEntityItem } from "@/modules/analytics/unified-analytics.types";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
@@ -86,7 +86,7 @@ function CampaignCreatives({ storeId, currency, campaignId, groupId, onOpen }: {
   return (
     <Card title={groupId ? "Creatives in this ad group" : "Creatives in this campaign"} padded={false}>
       <div data-testid="campaign-creatives">
-        {error ? <EmptyState title="Could not load creatives" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !items ? <EmptyState title="Loading…" /> : (
+        {error ? <EmptyState title="Could not load creatives" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !items ? <LoadingState /> : (
           <DataTable caption="Creatives" rows={items} rowKey={(i) => i.entity.id} columns={columns} empty={<EmptyState title="No creatives found" description="The platform reported no creatives for this selection in the date range." />} />
         )}
       </div>

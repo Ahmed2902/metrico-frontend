@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Button, Card, EmptyState } from "@/shared/design-system";
+import { Button, Card, EmptyState, LoadingState } from "@/shared/design-system";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { TabbedCard } from "@/shared/design-system/kit";
 import { getReturns, getRightNow, type ReturnReasonKey, type ReturnSideKey, type ReturnsRead, type RightNow, type RightNowGroup, type RightNowGroupKey } from "../delivery-boards.api";
@@ -38,7 +38,7 @@ export function LiveRightNow({ storeId }: { storeId: string }) {
     <section aria-label="Right now" data-testid="right-now">
       <h3 className="mx-section-title">Right now</h3>
       {error ? <EmptyState title="Could not load the right-now board" description={error} action={<Button onClick={retry}>Try again</Button>} />
-        : !data ? <p className="mx-note">Loading…</p>
+        : !data ? <LoadingState lines={2} compact />
         : !data.courierConnected ? (
           <div className="mx-stack" data-testid="right-now-no-courier">
             <p className="mx-note" style={{ margin: 0 }}>{data.note}</p>
@@ -80,7 +80,7 @@ export function LiveReturns({ storeId }: { storeId: string }) {
   return (
     <div data-testid="returns-board">
       {error ? <Card title="Why parcels come back"><EmptyState title="Could not load returns" description={error} action={<Button onClick={retry}>Try again</Button>} /></Card>
-        : !data ? <Card title="Why parcels come back"><p className="mx-note">Loading…</p></Card>
+        : !data ? <Card title="Why parcels come back"><LoadingState lines={2} compact /></Card>
         : !data.courierConnected ? <Card title="Why parcels come back"><EmptyState title="Connect a courier to see this" description={data.note} action={<Link className="mx-card-link" href="/app/integrations#bosta">Open Bosta in Connections</Link>} /></Card>
         : (
           <TabbedCard

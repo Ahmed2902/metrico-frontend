@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Card, EmptyState, ProductImage } from "@/shared/design-system";
+import { Card, EmptyState, ProductImage, LoadingState } from "@/shared/design-system";
 import { CoverageBar, MetricCard, RankedList, type Metric } from "@/shared/design-system/kit";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { guardMoney } from "@/shared/lib/money-access";
@@ -38,7 +38,7 @@ export function LiveProductsSummary({ storeId, currency, onOpen }: { storeId: st
     return () => { cancelled = true; };
   }, [storeId, filters.from, filters.to]);
   if (error) return <EmptyState title="Could not load the top products" description={error} />;
-  if (!data) return <p className="mx-note">Loading…</p>;
+  if (!data) return <LoadingState lines={2} compact />;
   const fmt = guardMoney((n: number) => `${data.currency || currency} ${Math.round(n).toLocaleString("en-US")}`);
   const items = data.items;
   const known = items.reduce((t, i) => t + (i.current.netProductRevenue ?? 0), 0);
@@ -65,7 +65,7 @@ export function LiveProductsSummary({ storeId, currency, onOpen }: { storeId: st
             <li data-part="mismatched"><span>Campaign does not match</span><span className="mx-unknown" data-value-state="unknown" title="Metrico does not match sales to campaigns yet">Unknown</span></li>
             <li data-part="no-tag"><span>No campaign tag</span><span className="mx-unknown" data-value-state="unknown" title="Not tracked yet">Not tracked yet</span></li>
           </ul>
-          {adsError ? <p className="mx-note" role="status">{adsError}</p> : !ads ? <p className="mx-note">Loading…</p> : (
+          {adsError ? <p className="mx-note" role="status">{adsError}</p> : !ads ? <LoadingState lines={2} compact /> : (
             <>
               <p className="mx-note" style={{ margin: "var(--mx-space-2) 0" }}>What the ad platforms report per product. These are the platforms&apos; numbers, not Shopify sales.</p>
               <RankedList
@@ -78,7 +78,7 @@ export function LiveProductsSummary({ storeId, currency, onOpen }: { storeId: st
         </div>
       </Card>
       <Card title="Stock on advertised products">
-        {adsError ? <p className="mx-note" role="status">{adsError}</p> : !ads ? <p className="mx-note">Loading…</p> : (
+        {adsError ? <p className="mx-note" role="status">{adsError}</p> : !ads ? <LoadingState lines={2} compact /> : (
           <ul className="mx-plain mx-adstock" data-testid="products-ad-stock" aria-label="Advertised products by days of cover">
             {ads.filter((i) => (i.current.advertising.spend ?? 0) > 0).sort((a, b) => (b.current.advertising.spend ?? 0) - (a.current.advertising.spend ?? 0)).slice(0, 5).map((i) => (
               <li key={i.product.id} data-product={i.product.id}>

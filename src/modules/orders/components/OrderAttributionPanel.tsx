@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, EmptyState } from "@/shared/design-system";
+import { Badge, Button, Card, EmptyState, LoadingState } from "@/shared/design-system";
 import { BillingFeatureGate } from "@/modules/billing/components/BillingFeatureGate";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { getOrderAttribution, isOrderNotFound, isPlanBlocked, type AttributionVersion, type OrderAttribution } from "../order-attribution.api";
@@ -36,7 +36,7 @@ function Inner({ storeId, orderId, timeZone }: { storeId: string; orderId: strin
   if (error?.kind === "plan") return <EmptyState title="Attribution evidence is a Pro feature" description="It lists a visitor's earlier visits, so it is part of Pro." action={<Link className="mx-card-link" href="/app/billing">Manage plan in Shopify</Link>} />;
   if (error?.kind === "missing") return <EmptyState title="This order was not found" description="It may belong to another store, or it may not have synced yet." />;
   if (error) return <EmptyState title="Could not load the attribution evidence" description={error.message} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} />;
-  if (!data) return <EmptyState title="Loading…" />;
+  if (!data) return <LoadingState />;
 
   if (data.state === "NOT_RECORDED" || !data.current) {
     return (

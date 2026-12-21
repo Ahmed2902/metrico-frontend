@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, ChannelChip, DataTable, Drawer, EmptyState, ProductImage, type Column } from "@/shared/design-system";
+import { Badge, Button, Card, ChannelChip, DataTable, Drawer, EmptyState, ProductImage, type Column, LoadingState } from "@/shared/design-system";
 import { getCreativeReads, type CreativeRead, type CreativeReads } from "../creative-reads.api";
 import { CHECKPOINT_NOTE, EVIDENCE_LABEL, EVIDENCE_TONE, ageText, creativeName, creditedText, curveRows, fatigueHint, largestDropText, rateText, secondsText, videoSummary, weekRows } from "../creative-reads.model";
 import { PROVIDER_CHANNEL, PROVIDER_LABEL } from "../creatives.model";
@@ -44,7 +44,7 @@ export function LiveCreativeReads({ storeId, currency }: { storeId: string; curr
     <Card title="Creative reads" padded={false}>
       <div data-testid="creative-reads">
         {error ? <EmptyState title="Could not load the creative reads" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} />
-          : !data ? <EmptyState title="Loading…" />
+          : !data ? <LoadingState />
           : data.state === "BLOCKED" ? <EmptyState title="Creatives are not available yet" description="Choose the ad channels your plan includes first, then the creatives can be read." />
           : data.items.length === 0 ? <EmptyState title="No creatives to read" description="No creative has spent in the last four weeks." />
           : (

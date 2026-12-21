@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button, EmptyState } from "@/shared/design-system";
+import { Button, EmptyState, LoadingState } from "@/shared/design-system";
 import type { Metric } from "@/shared/design-system/kit";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import type { FunnelBoard } from "@/modules/demo-data/types";
@@ -79,6 +79,6 @@ export function LiveFunnelBoard({ storeId, link }: { storeId: string; link: (hre
     return () => { cancelled = true; };
   }, [storeId, filters.from, filters.to, n]);
   if (error) return <EmptyState title="Could not load the funnel summary" description={error} action={<Button onClick={() => setN((v) => v + 1)}>Reload the summary</Button>} />;
-  if (!board) return <p className="mx-note">Loading…</p>;
+  if (!board) return <LoadingState lines={2} compact />;
   return <FunnelBoardView board={board} link={link} />;
 }

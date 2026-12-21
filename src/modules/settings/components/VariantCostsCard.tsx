@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Button, Card, DataTable, EmptyState } from "@/shared/design-system";
+import { Button, Card, DataTable, EmptyState, LoadingState } from "@/shared/design-system";
 import { Drawer } from "@/shared/design-system/Interactive";
 import { storeToday } from "@/shared/lib/store-time";
 import { CoverageBar } from "@/shared/design-system/kit";
@@ -90,7 +90,7 @@ export function VariantCostsCard({ storeId, currency, canEdit, say, timeZone = "
   return (
     <Card title="Cost per variant" padded={false} money>
       <div className="mx-stack mx-cohort-note" data-testid="variant-costs">
-        {error ? <EmptyState title="Could not load variant costs" description={error} action={<Button onClick={reload}>Try again</Button>} /> : !data ? <p className="mx-note">Loading…</p> : (
+        {error ? <EmptyState title="Could not load variant costs" description={error} action={<Button onClick={reload}>Try again</Button>} /> : !data ? <LoadingState lines={2} compact /> : (
           <>
             <div data-testid="variant-coverage">
               <CoverageBar coverage={{ known: data.coverage.known, total: data.coverage.total }} noun="variants have a cost" actionLabel={onlyMissing ? "Show all" : "Show missing"} onAction={() => { setOnlyMissing((v) => !v); setPage(1); }} />

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Button, Card, Drawer, EmptyState } from "@/shared/design-system";
+import { Button, Card, Drawer, EmptyState, LoadingState } from "@/shared/design-system";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { guardMoney } from "@/shared/lib/money-access";
 import { getExplain, type Explain, type ExplainInput, type ExplainMetricKey } from "@/modules/business-performance/explain.api";
@@ -34,7 +34,7 @@ function Panel({ storeId, metric }: { storeId: string; metric: ExplainMetricKey 
     return () => { cancelled = true; };
   }, [storeId, metric, filters.from, filters.to, n]);
   if (error) return <EmptyState title="Could not explain this number" description={error} action={<Button onClick={() => setN(n + 1)}>Try again</Button>} />;
-  if (!data) return <p className="mx-note">Loading…</p>;
+  if (!data) return <LoadingState lines={2} compact />;
   const money = guardMoney((v: number) => `${data.currency} ${Math.round(v).toLocaleString("en-US")}`);
   const cell = (i: ExplainInput) => (i.amount === null ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : data.unit === "AMOUNT" || i.screen !== "DELIVERY" ? money(i.amount) : String(i.amount));
   return (

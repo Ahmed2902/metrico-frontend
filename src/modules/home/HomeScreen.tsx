@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Badge, BarList, Card, ChannelMark, CreativeThumb, Donut, DsPageHeader, EmptyState, KpiTile, PerformanceChart, ProductImage } from "@/shared/design-system";
+import { Badge, BarList, Card, ChannelMark, CreativeThumb, Donut, DsPageHeader, EmptyState, KpiTile, PerformanceChart, ProductImage, LoadingState } from "@/shared/design-system";
 import { SetupChecklist } from "./SetupChecklist";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { LiveHomeCreatives } from "./LiveHomeCreatives";
@@ -74,7 +74,7 @@ export function HomeScreen() {
         preview={!live}
         actions={<ScenarioSwitch live />}
       />
-      {home.error ? <EmptyState title="Could not load Home" description={home.error} /> : !data ? <EmptyState title="Loading…" /> : (
+      {home.error ? <EmptyState title="Could not load Home" description={home.error} /> : !data ? <LoadingState /> : (
         <div className="mx-stack">
           {liveSetup && store ? <LiveSetupChecklist key={store.id} storeId={store.id} role={store.role} /> : <SetupChecklist />}
           {live && data.trackingFindings && data.trackingFindings.length > 0 ? (
@@ -161,7 +161,7 @@ export function HomeScreen() {
                   ariaLabel="Top products by net revenue"
                   items={[...products.data.items].filter((p) => p.netRevenue.kind !== "unknown").sort((a, b) => ((b.netRevenue as { value: number }).value ?? 0) - ((a.netRevenue as { value: number }).value ?? 0)).slice(0, 5).map((p) => ({ key: p.id, label: p.title, value: (p.netRevenue as { value: number }).value ?? 0, display: fmt((p.netRevenue as { value: number }).value ?? 0), leading: <ProductImage productId={p.id} title={p.title} size="md" />, sub: `${p.unitsSold} units sold`, color: "var(--mx-chart-1)" }))}
                 />
-              ) : <EmptyState title="Loading…" />}
+              ) : <LoadingState />}
             </Card>}
             <Card money title="Ad spend by channel" actions={<Link className="mx-card-link" href={link("/app/ads")}>See ad spend</Link>}>
               {ads.data && ads.data.byChannel.length === 0 ? <EmptyState title="No ad account connected" description="Connect Meta, TikTok or Google Ads to see ad spend by channel." action={<Link className="mx-card-link" href={link("/app/integrations")}>Open Connections</Link>} /> : ads.data ? (
@@ -180,7 +180,7 @@ export function HomeScreen() {
                   />
                 </div>
                 </>
-              ) : ads.error ? <EmptyState title="Could not load ad spend" description={ads.error} /> : <EmptyState title="Loading…" />}
+              ) : ads.error ? <EmptyState title="Could not load ad spend" description={ads.error} /> : <LoadingState />}
             </Card>
           </div>
 
@@ -208,7 +208,7 @@ export function HomeScreen() {
                   </li>
                 ))}
               </ul>
-            ) : <EmptyState title="Loading…" />}
+            ) : <LoadingState />}
           </Card>}
 
           {health.data ? <SyncHealthView health={health.data} /> : null}

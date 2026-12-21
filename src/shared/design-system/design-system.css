@@ -288,3 +288,11 @@
 .mx-filter-field { max-inline-size: 100%; min-inline-size: 0; }
 .mx-filter-field select, .mx-filter-field input { max-inline-size: 100%; min-inline-size: 0; }
 .mx-suggest { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mx-space-2); }
+
+/* Loading placeholder: bars that pulse softly. Colours come from the theme tokens, so it reads in light and dark. Still when motion is reduced. */
+.mx-skeleton { display: grid; gap: var(--mx-space-3); padding: var(--mx-space-4); border-radius: var(--mx-radius-lg); }
+.mx-skeleton[data-compact] { padding: var(--mx-space-2) 0; gap: var(--mx-space-2); }
+.mx-skeleton-bar { display: block; block-size: 14px; border-radius: 6px; background: linear-gradient(90deg, var(--mx-surface-muted) 0%, var(--mx-border) 50%, var(--mx-surface-muted) 100%); background-size: 200% 100%; animation: mx-skeleton-shimmer 1.4s ease-in-out infinite; }
+.mx-skeleton-bar:first-of-type { block-size: 22px; max-inline-size: 45%; }
+@keyframes mx-skeleton-shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .mx-skeleton-bar { animation: none; } }
