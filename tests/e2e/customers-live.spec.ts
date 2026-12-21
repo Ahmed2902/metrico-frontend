@@ -37,6 +37,8 @@ const notCaptured = () => body({
   dataQuality: [{ code: "CUSTOMER_ID_NOT_CAPTURED", severity: "WARNING", message: "Customer identity is not being collected yet, so repeat rate, cohorts and lifetime value are unavailable. New and returning orders still work." }],
 });
 
+const whyMissing = { cause: "SHOPIFY_SCOPE_MISSING", message: "Shopify has not given Metrico permission to read customers.", nextStep: "Open Connections and approve the customer permission." };
+
 async function openCustomers(page: Page, response: () => { status?: number; json: unknown }, urls: string[] = []) {
   await setupApproved(page, { [`GET ${scope}/customers`]: (request) => { urls.push(request.url()); return response(); } });
   await page.goto("/app/customers");
@@ -183,4 +185,17 @@ test("an Unknown profit or cost is Unknown, never 0 or a made-up ratio; an older
   const board = page.getByTestId("customers-board");
   await expect(board.getByTestId("customers-ratio")).toHaveText("Unknown");
   await expect(board.getByTestId("customers-profit")).toContainText("Unknown");
+});
+
+test("when customers are missing the server's reason and next step show as a callout", async ({ page }) => {
+  const b = notCaptured();
+  await openCustomers(page, () => ({ json: { ...b, identity: { ...b.identity, why: whyMissing } } }));
+  const why = page.getByTestId("customers-live").getByTestId("identity-why");
+  await expect(why).toContainText("Shopify has not given Metrico permission to read customers.");
+  await expect(why).toContainText("Open Connections and approve the customer permission.");
+});
+
+test("no reason from the server means no callout", async ({ page }) => {
+  await openCustomers(page, () => ({ json: notCaptured() }));
+  await expect(page.getByTestId("identity-why")).toHaveCount(0);
 });
