@@ -64,7 +64,7 @@ test('no plan asks the merchant to choose which ad channel stays active', () => 
     '@/shared/components/MoneyGate': { useCanViewMoney: () => true },
     '@/shared/lib/format': { formatDateTime: String, formatMoney: (n) => `$${n}` },
     '@/modules/billing/plan-content': { PLAN_FEATURES },
-    './DemoDataCard': { DemoDataCard: () => null },
+    './DemoDataCard': { DemoDataCard: () => null }, './NotificationsCard': { NotificationsCard: () => null },
   });
   const html = renderToStaticMarkup(React.createElement(SettingsScreen));
   assert.ok(!html.includes('Use TikTok for Purchase tracking'));
@@ -83,7 +83,7 @@ test('a role that cannot see money gets no prices on the plan list', () => {
     '@/shared/components/ui/StatusBadge': { StatusBadge: () => null }, '@/shared/components/ui/StatePanel': { StatePanel: () => null },
     '@/shared/components/MoneyGate': { useCanViewMoney: () => false },
     '@/shared/lib/format': { formatDateTime: String, formatMoney: (n) => `$${n}` },
-    '@/modules/billing/plan-content': { PLAN_FEATURES }, './DemoDataCard': { DemoDataCard: () => null },
+    '@/modules/billing/plan-content': { PLAN_FEATURES }, './DemoDataCard': { DemoDataCard: () => null }, './NotificationsCard': { NotificationsCard: () => null }, './NotificationsCard': { NotificationsCard: () => null },
   });
   const html = renderToStaticMarkup(React.createElement(SettingsScreen));
   assert.ok(!html.includes('34.99') && !html.includes('49.99'));
