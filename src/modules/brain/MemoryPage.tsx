@@ -7,9 +7,8 @@ import { useDataSource } from "@/modules/demo-data/scenario";
 import { can } from "@/modules/team/roles";
 import { RestrictedState } from "@/shared/design-system";
 import { ApiRequestError } from "@/shared/lib/api";
-import { MEMORY_KINDS, addMemory, deleteMemory, getMemory, resultDue, setMemoryAiWrite, updateMemory, type MemoryInput, type MemoryItem, type MemoryKind, type MemoryRelatedType } from "./memory.api";
+import { MEMORY_KINDS, addMemory, deleteMemory, getMemory, resultDue, updateMemory, type MemoryInput, type MemoryItem, type MemoryKind, type MemoryRelatedType } from "./memory.api";
 import { DEMO_MEMORY } from "./memory-demo";
-import "@/modules/tracking/components/event-sharing.css";
 import "./memory.css";
 
 /* Memory: what you and your connected AI have written down about the business. Read and write. Saving to it never changes Shopify or an ad account. */
@@ -29,7 +28,7 @@ export function MemoryPage() {
   const { store } = useSession();
   const [source] = useDataSource(store?.id);
   if (!can(store?.role, "viewMoney")) return <RestrictedState title="Memory" what="The notes, decisions and outcomes kept about this business." />;
-  return source === "live" && store?.id ? <LiveMemory key={store.id} storeId={store.id} role={store.role} /> : <MemoryView demo items={DEMO_MEMORY} total={DEMO_MEMORY.length} aiWriteEnabled={false} canWrite={false} canToggle={false} filter={null} />;
+  return source === "live" && store?.id ? <LiveMemory key={store.id} storeId={store.id} role={store.role} /> : <MemoryView demo items={DEMO_MEMORY} total={DEMO_MEMORY.length} canWrite={false} filter={null} />;
 }
 
 function LiveMemory({ storeId, role }: { storeId: string; role?: string | null }) {
@@ -37,7 +36,7 @@ function LiveMemory({ storeId, role }: { storeId: string; role?: string | null }
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
   const [archived, setArchived] = useState(false);
-  const [data, setData] = useState<{ items: MemoryItem[]; total: number; aiWriteEnabled: boolean } | null>(null);
+  const [data, setData] = useState<{ items: MemoryItem[]; total: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [n, setN] = useState(0);
   const reload = useCallback(() => setN((v) => v + 1), []);
@@ -49,16 +48,14 @@ function LiveMemory({ storeId, role }: { storeId: string; role?: string | null }
   }, [storeId, kind, search, archived, n]);
   if (error) return <EmptyState title="Could not load memory" description={error} action={<Button onClick={reload}>Try again</Button>} />;
   if (!data) return <p className="mx-note">Loading…</p>;
-  return <MemoryView storeId={storeId} items={data.items} total={data.total} aiWriteEnabled={data.aiWriteEnabled} canWrite={can(role, "editSettings")} canToggle={can(role, "manageAdmins")} reload={reload} filter={{ kind, setKind, query, setQuery, archived, setArchived }} />;
+  return <MemoryView storeId={storeId} items={data.items} total={data.total} canWrite={can(role, "editSettings")} reload={reload} filter={{ kind, setKind, query, setQuery, archived, setArchived }} />;
 }
 
 type Filter = { kind: MemoryKind | ""; setKind: (k: MemoryKind | "") => void; query: string; setQuery: (q: string) => void; archived: boolean; setArchived: (a: boolean) => void } | null;
 
-function MemoryView({ storeId, demo = false, items, total, aiWriteEnabled, canWrite, canToggle, reload, filter }: { storeId?: string; demo?: boolean; items: MemoryItem[]; total: number; aiWriteEnabled: boolean; canWrite: boolean; canToggle: boolean; reload?: () => void; filter: Filter }) {
+function MemoryView({ storeId, demo = false, items, total, canWrite, reload, filter }: { storeId?: string; demo?: boolean; items: MemoryItem[]; total: number; canWrite: boolean; reload?: () => void; filter: Filter }) {
   const [adding, setAdding] = useState<Draft | null>(null);
   const [editing, setEditing] = useState<{ id: string; draft: Draft } | null>(null);
-  const [aiOn, setAiOn] = useState(aiWriteEnabled);
-  useEffect(() => setAiOn(aiWriteEnabled), [aiWriteEnabled]);
   const [notice, setNotice] = useState<string | null>(null);
   const [errors, setErrors] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -74,7 +71,6 @@ function MemoryView({ storeId, demo = false, items, total, aiWriteEnabled, canWr
     setBusy(true); setErrors(null); setNotice(null);
     try { await task(); setNotice(done); after?.(); reload?.(); } catch (e) { setErrors(failure(e)); } finally { setBusy(false); }
   }
-  const toggleAi = (next: boolean) => storeId && run(async () => { await setMemoryAiWrite(storeId, next); setAiOn(next); }, next ? "Your connected AI can now save notes here." : "Your connected AI can no longer save notes here.");
   const save = (d: Draft, id?: string) => {
     if (!d.title.trim() || !d.body.trim()) { setErrors("Add a title and some text."); return; }
     return run(() => (id ? updateMemory(storeId!, id, inputOf(d)) : addMemory(storeId!, inputOf(d))), id ? "Saved." : "Added to memory.", () => { setAdding(null); setEditing(null); });
@@ -84,12 +80,7 @@ function MemoryView({ storeId, demo = false, items, total, aiWriteEnabled, canWr
     <div className="mx-stack" data-testid="memory-page">
       <Card title="Memory">
         <div className="mx-memory-head">
-          <p className="mx-note" style={{ margin: 0 }}>Things you want your AI to remember about this business: facts, preferences, decisions and how they turned out. When on, your connected AI (Claude etc.) can save and archive notes here. It never changes Shopify or your ad accounts.</p>
-          <label className="mx-memory-toggle">
-            <button type="button" role="switch" aria-checked={aiOn} aria-label="Let my AI save to memory" className="mx-switch" disabled={demo || !canToggle || busy} onClick={() => void toggleAi(!aiOn)}><span aria-hidden="true" /></button>
-            <span>Let my AI save to memory</span>
-          </label>
-          {!demo && !canToggle ? <p className="mx-note" style={{ margin: 0 }} data-testid="memory-toggle-owner">Only the store owner can change this.</p> : null}
+          <p className="mx-note" style={{ margin: 0 }}>Things you want your AI to remember about this business: facts, preferences, decisions and how they turned out. Your connected AI (Claude etc.) can save and archive notes here too, and each note shows who saved it. It never changes Shopify or your ad accounts.</p>
         </div>
       </Card>
       {demo ? <p className="mx-note" role="status" data-testid="memory-demo-note">These are sample entries. Nothing you do here is saved in the demo.</p> : null}
