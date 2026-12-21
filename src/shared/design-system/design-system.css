@@ -288,3 +288,19 @@
 .mx-filter-field { max-inline-size: 100%; min-inline-size: 0; }
 .mx-filter-field select, .mx-filter-field input { max-inline-size: 100%; min-inline-size: 0; }
 .mx-suggest { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mx-space-2); }
+
+/* Motion. Things that appear slide or fade in from where they came from; nothing bounces; all of it is off when motion is reduced. */
+@keyframes mx-fade-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes mx-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mx-slide-in-end { from { transform: translateX(32px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes mx-pop-in { from { opacity: 0; transform: translateY(-4px) scale(0.97); } to { opacity: 1; transform: none; } }
+.mx-tabpanel { animation: mx-fade-up var(--mx-dur) var(--mx-ease-out) both; }
+.mx-drawer-backdrop { animation: mx-fade-in var(--mx-dur) var(--mx-ease-out) both; }
+.mx-drawer { animation: mx-slide-in-end var(--mx-dur-slow) var(--mx-ease-out) both; }
+.mx-drawer { transition: inline-size var(--mx-dur-slow) var(--mx-ease-out); }
+/* Popovers open from the control they belong to, not from the middle of the page. */
+[data-testid="saved-views-panel"], .mx-date-popover, .mx-store-menu { transform-origin: top right; animation: mx-pop-in var(--mx-dur-fast) var(--mx-ease-out) both; }
+[data-testid="saved-views-panel"][data-align="start"] { transform-origin: top left; }
+@media (prefers-reduced-motion: reduce) {
+  .mx-tabpanel, .mx-drawer-backdrop, .mx-drawer, [data-testid="saved-views-panel"], .mx-date-popover, .mx-store-menu { animation: none; transition: none; }
+}
