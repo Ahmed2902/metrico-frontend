@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Badge, Button, EmptyState, KpiTile, ProductImage, RestrictedState } from "@/shared/design-system";
+import { Badge, Button, EmptyState, KpiTile, ProductImage, RestrictedState, LoadingState } from "@/shared/design-system";
 import { useSession } from "@/modules/session/SessionProvider";
 import { useCanViewMoney } from "@/shared/components/MoneyGate";
 import { formatStoreDate } from "@/shared/lib/store-time";
@@ -35,7 +35,7 @@ export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: {
     return () => { cancelled = true; };
   }, [storeId, orderId, attempt]);
   if (error) return error.missing ? <EmptyState title="This order was not found" description="It may belong to another store, or it may not have synced yet." /> : <EmptyState title="Could not load this order" description={error.message} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} />;
-  if (!d) return <EmptyState title="Loading…" />;
+  if (!d) return <LoadingState />;
   const o = d.order, cur = o.currencyCode;
   const costs = d.costs.state === "AVAILABLE" ? d.costs.data : null;
   const codes = discountCodeList(o.discountCodes);

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Badge, BarList, Button, Card, ChannelChip, DataTable, EmptyState, StackedBar, type Column } from "@/shared/design-system";
+import { Badge, BarList, Button, Card, ChannelChip, DataTable, EmptyState, StackedBar, type Column, LoadingState } from "@/shared/design-system";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { LiveEventSharing } from "./EventSharingCard";
 import { useSession } from "@/modules/session/SessionProvider";
@@ -35,7 +35,7 @@ export function LiveEventDelivery({ storeId, timeZone }: { storeId: string; time
   return (
     <div className="mx-stack" data-testid="event-delivery-live">
       <LiveEventSharing storeId={storeId} canEdit={canEdit} />
-      {error ? <EmptyState title="Could not load event delivery" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !data ? <EmptyState title="Loading…" /> : (
+      {error ? <EmptyState title="Could not load event delivery" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !data ? <LoadingState /> : (
         <>
           <p className="mx-note" data-testid="delivery-not-attribution" style={{ margin: 0 }}>Real data: Metrico&apos;s own delivery records. <strong>Delivery is not attribution.</strong> A platform accepting a purchase is not proof it matched a person or credited an ad.</p>
           <PlatformGrid cards={data.providers.map(livePlatformCard)} />

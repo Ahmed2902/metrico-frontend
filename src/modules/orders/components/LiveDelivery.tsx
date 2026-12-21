@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Badge, BarList, Button, Card, DataTable, EmptyState, KpiTile, type Column } from "@/shared/design-system";
+import { Badge, BarList, Button, Card, DataTable, EmptyState, KpiTile, type Column, LoadingState } from "@/shared/design-system";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { BostaConnectionCard } from "@/modules/couriers/BostaConnectionCard";
@@ -27,7 +27,7 @@ export function LiveDelivery({ storeId, timeZone }: { storeId: string; timeZone:
     return () => { cancelled = true; };
   }, [storeId, filters.from, filters.to, attempt]);
   if (error) return <EmptyState title="Could not load delivery" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} />;
-  if (!data) return <EmptyState title="Loading…" />;
+  if (!data) return <LoadingState />;
   const s = data.shopify, c = data.courier, o = c.outcomes;
   const tfm = metricText(s.timeToFulfil, (n) => days(n));
   return (

@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { RowLabel, StepCell } from "./funnel-cells";
 import "./funnel-cells.css";
 import { Chips, Journey, StatGrid } from "./TrackingBits";
-import { Badge, Button, Card, ChannelChip, DataTable, Drawer, EmptyState, PerformanceChart, type Column } from "@/shared/design-system";
+import { Badge, Button, Card, ChannelChip, DataTable, Drawer, EmptyState, PerformanceChart, type Column, LoadingState } from "@/shared/design-system";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { getDeviceBreakdown, getFunnel, getSession, getSessions, type DeviceBreakdown, type Funnel, type SessionDetail, type SessionList, type SessionSummary } from "../storefront.api";
@@ -42,7 +42,7 @@ export function LiveStorefront({ storeId, timeZone, sessionId, onSession }: { st
 
   return (
     <div className="mx-stack" data-testid="storefront-live">
-      {error ? <EmptyState title="Could not load the storefront funnel" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !funnel ? <EmptyState title="Loading…" /> : (
+      {error ? <EmptyState title="Could not load the storefront funnel" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !funnel ? <LoadingState /> : (
         <>
           <p className="mx-note" style={{ margin: 0 }} data-testid="storefront-note">Real data: what the Metrico Pixel observed on your storefront. Sessions are anonymous. This is behaviour, not ad attribution.</p>
           <LiveFunnelLeaks storeId={storeId} />
@@ -186,7 +186,7 @@ function SessionsView({ storeId, f, timeZone, onSession }: { storeId: string; f:
         <label className="mx-row" style={{ gap: "var(--mx-space-2)" }}><input type="checkbox" checked={completed} onChange={(e) => setCompleted(e.target.checked)} /> Completed checkout</label>
         <label className="mx-row" style={{ gap: "var(--mx-space-2)" }}><input type="checkbox" checked={purchased} onChange={(e) => setPurchased(e.target.checked)} /> Linked to an order</label>
       </div>
-      {error ? <EmptyState title="Could not load sessions" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !data ? <EmptyState title="Loading…" /> : data.items.length === 0 ? <EmptyState title="No sessions match" description="Try a wider date range or clear a filter." /> : (
+      {error ? <EmptyState title="Could not load sessions" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !data ? <LoadingState /> : data.items.length === 0 ? <EmptyState title="No sessions match" description="Try a wider date range or clear a filter." /> : (
         <>
           <DataTable caption="Sessions" rows={data.items} rowKey={(s) => s.id} columns={cols} />
           <div className="mx-row" style={{ padding: "var(--mx-space-3)", justifyContent: "space-between" }} data-testid="sessions-pager">
@@ -220,7 +220,7 @@ function SessionPanel({ storeId, id, timeZone }: { storeId: string; id: string; 
     return () => { cancelled = true; };
   }, [storeId, id, attempt]);
   if (error) return error.missing ? <EmptyState title="This session was not found" description="It may be outside your data retention window." /> : <EmptyState title="Could not load this session" description={error.message} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} />;
-  if (!d) return <EmptyState title="Loading…" />;
+  if (!d) return <LoadingState />;
   const c = d.counts;
   return (
     <div className="mx-stack" data-testid="session-drawer">

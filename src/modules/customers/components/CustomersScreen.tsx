@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { getCustomers, type CustomerSegments } from "../customers.api";
 import { SegmentsCards } from "./SegmentsCards";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
-import { Card, ChannelChip, DataTable, Donut, DsPageHeader, EmptyState, KpiTile, PerformanceChart, ProductCell, ScoreRing, StackedBar, Value, demoProductIdFromTitle, type Column } from "@/shared/design-system";
+import { Card, ChannelChip, DataTable, Donut, DsPageHeader, EmptyState, KpiTile, PerformanceChart, ProductCell, ScoreRing, StackedBar, Value, demoProductIdFromTitle, type Column, LoadingState } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useDataSource } from "@/modules/demo-data/scenario";
 import { useSession } from "@/modules/session/SessionProvider";
@@ -53,7 +53,7 @@ function DemoCustomersScreen() {
   return (
     <div className="mx-page" data-testid="customers-screen">
       <DsPageHeader title="Customers" description="Aggregate customer analytics. No names, emails, phone numbers or addresses are shown anywhere." preview={isDemo} actions={<ScenarioSwitch live />} />
-      {error ? <EmptyState title="Could not load Customers" description={error} /> : loading || !data ? <EmptyState title="Loading…" /> : (
+      {error ? <EmptyState title="Could not load Customers" description={error} /> : loading || !data ? <LoadingState /> : (
         <div className="mx-stack">
           <section aria-label="Key numbers">
             <div className="mx-grid">

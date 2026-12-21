@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Badge, Button } from "@/shared/design-system";
+import { Badge, Button, LoadingState } from "@/shared/design-system";
 import { getCampaignFunnel, type CampaignFunnel } from "../campaign-funnel.api";
 import { getCampaignRetention, type CampaignRetentionRead } from "../campaign-retention.api";
 import { chainFor, chainHeadline, funnelReason, horizonRows, retentionFor, stepViews, MIN_CAMPAIGN_CUSTOMERS } from "../campaign-funnel.model";
@@ -29,7 +29,7 @@ export function CampaignFunnelCard({ storeId, campaignId }: { storeId: string; c
     <section aria-label="Where shoppers drop off" data-testid="campaign-funnel" data-state={error ? "error" : data?.state ?? "loading"}>
       <h3 className="mx-section-title">Where shoppers drop off</h3>
       {error ? <p role="alert" className="mx-note" style={{ margin: 0 }}>{error} <Button variant="ghost" onClick={() => setAttempt(attempt + 1)}>Try again</Button></p>
-        : !data ? <p className="mx-note" style={{ margin: 0 }}>Loading…</p>
+        : !data ? <LoadingState lines={2} compact />
         : reason ? <p className="mx-note" style={{ margin: 0 }} data-testid="campaign-funnel-reason">{reason}</p>
         : !chain ? <p className="mx-note" style={{ margin: 0 }} data-testid="campaign-funnel-none">This campaign has not had enough visits in the last 14 days, or there is no other campaign to compare it with, so its funnel is not judged.</p>
         : (
@@ -72,7 +72,7 @@ export function CampaignRetentionCard({ storeId, provider, providerEntityId, cur
     <section aria-label="Do customers come back" data-testid="campaign-retention" data-state={error ? "error" : data?.state ?? "loading"}>
       <h3 className="mx-section-title">Do its customers come back</h3>
       {error ? <p role="alert" className="mx-note" style={{ margin: 0 }}>{error} <Button variant="ghost" onClick={() => setAttempt(attempt + 1)}>Try again</Button></p>
-        : !data ? <p className="mx-note" style={{ margin: 0 }}>Loading…</p>
+        : !data ? <LoadingState lines={2} compact />
         : data.state === "NOT_CAPTURED" ? <p className="mx-note" style={{ margin: 0 }} data-testid="campaign-retention-not-captured">Customer identity is off, so Metrico cannot tell which customers come back. Turn on customer identity to see repeat purchases by campaign.</p>
         : !mine ? <p className="mx-note" style={{ margin: 0 }} data-testid="campaign-retention-none">No customer&apos;s first order has been credited to this campaign yet.</p>
         : (

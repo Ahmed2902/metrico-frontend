@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, ChannelMark, EmptyState, KpiTile, StackedBar } from "@/shared/design-system";
+import { Badge, Button, Card, ChannelMark, EmptyState, KpiTile, StackedBar, LoadingState } from "@/shared/design-system";
 import { CH_COLOR } from "@/modules/tracking/tracking-views.model";
 import { getMoneyStatement, type MoneyResponse } from "@/modules/business-performance/money-statement.api";
 import { getSyncHealth, type SyncHealth } from "@/modules/business-performance/business-performance.api";
@@ -38,7 +38,7 @@ export function LiveMoneyChannels({ storeId }: { storeId: string }) {
   }, [storeId, filters.from, filters.to, groupBy, attempt]);
 
   if (error) return <Card title="Ad spend by channel"><EmptyState title="Could not load ad spend" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /></Card>;
-  if (!res || health === undefined) return <Card title="Ad spend by channel"><p className="mx-note">Loading…</p></Card>;
+  if (!res || health === undefined) return <Card title="Ad spend by channel"><LoadingState lines={2} compact /></Card>;
 
   const cur = res.currency;
   const rows = channelRows(res.total, health, res.dataQuality);

@@ -1,0 +1,10 @@
+.mx-verdicts { display: grid; gap: var(--mx-space-3); margin: 0; padding: 0; list-style: none; }
+.mx-verdicts li { display: grid; gap: 2px; padding-inline-start: var(--mx-space-3); border-inline-start: 3px solid var(--mx-border-strong); }
+.mx-verdicts li[data-verdict="SCALE"] { border-inline-start-color: var(--mx-success); }
+.mx-verdicts li[data-verdict="CUT"] { border-inline-start-color: var(--mx-danger); }
+.mx-verdicts li[data-verdict="NEEDS_TARGET"] { border-inline-start-color: var(--mx-warning); }
+.mx-goal-track { block-size: 10px; border-radius: 999px; background: var(--mx-surface-muted); overflow: hidden; }
+.mx-goal-track > span { display: block; block-size: 100%; border-radius: inherit; background: var(--mx-chart-1); transition: inline-size var(--mx-dur-slow, 320ms) var(--mx-ease-out, ease-out); }
+.mx-goal-track[data-status="AHEAD"] > span { background: var(--mx-success); }
+.mx-goal-track[data-status="BEHIND"] > span { background: var(--mx-danger); }
+@media (prefers-reduced-motion: reduce) { .mx-goal-track > span { transition: none; } }

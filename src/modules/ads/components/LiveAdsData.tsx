@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Badge, BarList, Button, Card, ChannelChip, DataTable, EmptyState, type Column } from "@/shared/design-system";
+import { Badge, BarList, Button, Card, ChannelChip, DataTable, EmptyState, type Column, LoadingState } from "@/shared/design-system";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { getAdsList, getAdsRegions, type AdsEntityItem, type AdsEntityList, type AdsRegion, type AdsRegions, type ProviderFilter } from "../ads-read.api";
 import { breakEvenView } from "../ads-detail.model";
@@ -65,7 +65,7 @@ export function LiveAdsList({ storeId, kind, currency, campaignId, groupId, onOp
       padded={false}
     >
       <div data-testid={`ads-list-${kind}`} data-scope={campaignId ? "campaign" : groupId ? "group" : "all"}>
-        {error ? <EmptyState title={`Could not load ${kind}`} description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !data ? <EmptyState title="Loading…" /> : (
+        {error ? <EmptyState title={`Could not load ${kind}`} description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !data ? <LoadingState /> : (
           <>
             <DataTable caption={kind === "campaigns" ? "Campaigns" : kind === "groups" ? "Ad groups" : "Ads"} rows={data.items} rowKey={(i) => i.entity.id} columns={columns} empty={<EmptyState title={`No ${kind} found`} description={query ? "Try a different search." : `No ${noun} has spend in this period.`} />} />
             {kind === "groups" ? <p className="mx-note mx-cohort-note" style={{ margin: 0 }} data-testid="groups-asset-note">Google Performance Max reports at asset-group level, not per ad, so an asset group has no ads of its own.</p> : null}
@@ -100,7 +100,7 @@ export function LiveAdsRegions({ storeId }: { storeId: string }) {
   }, [storeId, filters.from, filters.to, attempt]);
 
   if (error) return <EmptyState title="Could not load regions" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} />;
-  if (!data) return <EmptyState title="Loading…" />;
+  if (!data) return <LoadingState />;
   const cur = data.currency;
   const rows: AdsRegion[] = [...data.regions, ...(data.unknownRegion.orders > 0 ? [data.unknownRegion] : [])];
   const columns: Column<AdsRegion>[] = [

@@ -3,7 +3,7 @@
 import { SegmentsCards } from "./SegmentsCards";
 import "@/modules/reports/components/report-layout.css";
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, ChannelChip, DataTable, Donut, DsPageHeader, EmptyState, KpiTile, PerformanceChart, ProductCell, ScoreRing, StackedBar, type Column, type ValueState } from "@/shared/design-system";
+import { Badge, Button, Card, ChannelChip, DataTable, Donut, DsPageHeader, EmptyState, KpiTile, PerformanceChart, ProductCell, ScoreRing, StackedBar, type Column, type ValueState, LoadingState } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { CustomersBoardView } from "./CustomersBoard";
@@ -47,7 +47,7 @@ export function LiveCustomersScreen({ storeId }: { storeId: string }) {
     <div className="mx-page" data-testid="customers-screen">
       <DsPageHeader title="Customers" description="Aggregate customer analytics. No names, emails, phone numbers or addresses are shown anywhere." actions={<ScenarioSwitch live />} />
       <div className="mx-stack" data-testid="customers-live">
-        {error ? <EmptyState title="Could not load Customers" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !data ? <EmptyState title="Loading…" /> : <Body d={data} measure={measure} setMeasure={setMeasure} />}
+        {error ? <EmptyState title="Could not load Customers" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !data ? <LoadingState /> : <Body d={data} measure={measure} setMeasure={setMeasure} />}
       </div>
     </div>
   );

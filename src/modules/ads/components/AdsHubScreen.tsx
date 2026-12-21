@@ -3,7 +3,7 @@
 import { MoneyScreenGate } from "@/shared/components/MoneyGate";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { EmbedPage, Badge, BarList, Card, ChannelChip, ChannelMark, CreativeThumb, DataTable, Donut, DsPageHeader, Drawer, EmptyState, KpiTile, PerformanceChart, Pips, ProductImage, Sparkline, StatusDot, Tabs, Value, type Column } from "@/shared/design-system";
+import { EmbedPage, Badge, BarList, Card, ChannelChip, ChannelMark, CreativeThumb, DataTable, Donut, DsPageHeader, Drawer, EmptyState, KpiTile, PerformanceChart, Pips, ProductImage, Sparkline, StatusDot, Tabs, Value, type Column, LoadingState } from "@/shared/design-system";
 import { AdsPerformance } from "./AdsPerformance";
 import { AdManager } from "./AdManager";
 import { TopCreativesBoard } from "./TopCreativesBoard";
@@ -72,7 +72,7 @@ function DemoAdsHubScreen() {
     <div className="mx-page" data-testid="ads-screen">
       <DsPageHeader title="Ads" preview actions={<><ScenarioSwitch live /><DateRangeControl /></>} />
       <PillNav base="/app/ads" tabs={ADS_TABS} active={tab} label="Ads sections" />
-      {ads.error ? <EmptyState title="Could not load Ads" description={ads.error} /> : !data ? <EmptyState title="Loading…" /> : (
+      {ads.error ? <EmptyState title="Could not load Ads" description={ads.error} /> : !data ? <LoadingState /> : (
         <EmbedPage pin={tab}><Tabs
           active={tab}
           onChange={setTab}
@@ -178,7 +178,7 @@ function DemoAdsHubScreen() {
                   />
                 </Card>
                 </div>
-              ) : <EmptyState title="Loading…" />,
+              ) : <LoadingState />,
             },
           ]}
         /></EmbedPage>

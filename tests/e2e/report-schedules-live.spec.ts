@@ -256,3 +256,34 @@ test("the schedule form offers the new report types", async ({ page }) => {
   const options = await page.getByLabel("Schedule report").locator("option").allTextContents();
   expect(options).toEqual(expect.arrayContaining(["Daily brief", "Weekly review", "Monthly review"]));
 });
+
+test("outside recipients are checked before anything is turned on, then saved on the new schedule", async ({ page }) => {
+  const calls: string[] = [];
+  const patches: Record<string, unknown>[] = [];
+  const all = { courierConnected: false, templates: [tmpl("WEEKLY_REVIEW", "Weekly review", { frequency: "WEEKLY", weekday: 7, sendTime: "04:00" }), tmpl("MONTHLY_REVIEW", "Monthly review", { frequency: "MONTHLY", dayOfMonth: 1, sendTime: "04:00" })] };
+  await open(page, {
+    [`GET ${scope}/templates`]: { json: all },
+    [`POST ${scope}/templates/WEEKLY_REVIEW/turn-on`]: () => { calls.push("on"); return { status: 201, json: sched("s9") }; },
+    [`PATCH ${scope}/s9`]: (r: { postDataJSON(): Record<string, unknown> }) => { patches.push(r.postDataJSON()); return { json: sched("s9") }; },
+  });
+  const w = page.getByTestId("report-templates").locator("li[data-template='WEEKLY_REVIEW']");
+  await expect(w.getByTestId("template-outside-WEEKLY_REVIEW")).toContainText("unsubscribe link");
+  await w.getByLabel("Weekly review outside recipients").fill("bookkeeper@example.com, not-an-email");
+  await w.getByRole("button", { name: "Turn on" }).click();
+  await expect(page.getByTestId("templates-notice")).toContainText("not an email address");
+  expect(calls).toEqual([]);
+  await w.getByLabel("Weekly review outside recipients").fill("bookkeeper@example.com, Agency@Example.com bookkeeper@example.com");
+  await w.getByRole("button", { name: "Turn on" }).click();
+  await expect(page.getByTestId("templates-notice")).toContainText("Turned on");
+  expect(calls).toEqual(["on"]);
+  expect(patches).toEqual([{ externalEmails: ["bookkeeper@example.com", "agency@example.com"] }]);
+});
+
+test("more than ten outside people is refused", async ({ page }) => {
+  const all = { courierConnected: false, templates: [tmpl("WEEKLY_REVIEW", "Weekly review", { frequency: "WEEKLY", weekday: 7, sendTime: "04:00" })] };
+  await open(page, { [`GET ${scope}/templates`]: { json: all } });
+  const w = page.getByTestId("report-templates").locator("li[data-template='WEEKLY_REVIEW']");
+  await w.getByLabel("Weekly review outside recipients").fill(Array.from({ length: 11 }, (_, i) => `p${i}@example.com`).join(", "));
+  await w.getByRole("button", { name: "Turn on" }).click();
+  await expect(page.getByTestId("templates-notice")).toContainText("up to 10");
+});
