@@ -288,3 +288,18 @@
 .mx-filter-field { max-inline-size: 100%; min-inline-size: 0; }
 .mx-filter-field select, .mx-filter-field input { max-inline-size: 100%; min-inline-size: 0; }
 .mx-suggest { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mx-space-2); }
+
+/* Tables: long ones scroll inside their card with the column names kept in view, wide ones show a soft edge where they continue, rows can be made compact, and a row you are working in is clear. */
+.mx-table-tools { display: flex; justify-content: flex-end; padding: var(--mx-space-2) var(--mx-space-4) 0; }
+.mx-table-density { border: 1px solid var(--mx-border); border-radius: 999px; background: var(--mx-surface); color: var(--mx-text-secondary); padding: 3px 12px; font: 500 var(--mx-text-xs)/1.4 var(--mx-font); cursor: pointer; transition: background var(--mx-dur-fast, 120ms) ease, color var(--mx-dur-fast, 120ms) ease; }
+.mx-table-density:hover { background: var(--mx-surface-muted); color: var(--mx-text); }
+.mx-table-density[aria-pressed="true"] { border-color: var(--mx-chart-1); color: var(--mx-text); }
+.mx-table-wrap[data-long] { max-block-size: min(72vh, 680px); overflow: auto; }
+.mx-table-wrap[data-long]:focus-visible { outline: 2px solid var(--mx-chart-1); outline-offset: -2px; }
+.mx-table-wrap[data-long] .mx-table thead th { position: sticky; inset-block-start: 0; z-index: 1; box-shadow: 0 1px 0 var(--mx-border-strong); }
+.mx-table-wrap { background: linear-gradient(to right, var(--mx-surface) 30%, transparent) left center / 40px 100% no-repeat local, linear-gradient(to left, var(--mx-surface) 30%, transparent) right center / 40px 100% no-repeat local, radial-gradient(farthest-side at 0 50%, rgb(0 0 0 / .16), transparent) left center / 12px 100% no-repeat scroll, radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / .16), transparent) right center / 12px 100% no-repeat scroll; }
+.mx-table-wrap[data-density="compact"] .mx-table td, .mx-table-wrap[data-density="compact"] .mx-table tbody th[scope="row"] { padding-block: 5px; font-size: var(--mx-text-sm); }
+.mx-table-wrap[data-density="compact"] .mx-table th { padding-block: 5px; }
+.mx-table tbody tr { transition: background var(--mx-dur-fast, 120ms) ease; }
+.mx-table tbody tr:focus-within { background: color-mix(in srgb, var(--mx-chart-1) 9%, var(--mx-surface)); }
+@media (prefers-reduced-motion: reduce) { .mx-table tbody tr, .mx-table-density { transition: none; } }

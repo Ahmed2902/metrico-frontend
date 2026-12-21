@@ -1,7 +1,7 @@
 import { Sparkline } from "./Visuals";
 import { HideInEmbed } from "./embed";
 import Link from "next/link";
-import { useId, type ReactNode } from "react";
+import { useId, useSyncExternalStore, type ReactNode } from "react";
 import { PreviewDataBadge, Value } from "./ValueStates";
 import { describeValue, type ValueState } from "./value-state";
 import { RestrictedState, RestrictedValue } from "./Restricted";
@@ -59,24 +59,42 @@ export function KpiTile<T extends number | string = number>({ label, state, form
 
 export type Column<Row> = { key: string; header: string; align?: "start" | "end"; render: (row: Row) => ReactNode };
 
+/* Row density is one choice for every table, kept on this device. */
+const DENSITY_KEY = "metrico:table-density";
+type Density = "comfortable" | "compact";
+const densityListeners = new Set<() => void>();
+const readDensity = (): Density => { try { return window.localStorage.getItem(DENSITY_KEY) === "compact" ? "compact" : "comfortable"; } catch { return "comfortable"; } };
+const subscribeDensity = (cb: () => void) => { densityListeners.add(cb); window.addEventListener("storage", cb); return () => { densityListeners.delete(cb); window.removeEventListener("storage", cb); }; };
+const setDensity = (d: Density) => { try { window.localStorage.setItem(DENSITY_KEY, d); } catch { /* the choice just is not remembered */ } densityListeners.forEach((f) => f()); };
+const LONG_TABLE = 14, DENSITY_AT = 8;
+
 export function DataTable<Row>({ columns, rows, rowKey, caption, empty }: { columns: Column<Row>[]; rows: Row[]; rowKey: (row: Row) => string; caption: string; empty?: ReactNode }) {
+  const density = useSyncExternalStore(subscribeDensity, readDensity, () => "comfortable" as Density);
   if (rows.length === 0 && empty) return <>{empty}</>;
   // A role that may not see money gets the plain state in every money column, whatever the server sent (a null is not shown as Unknown or 0).
   const hideMoney = !moneyAllowed();
   return (
-    <div className="mx-table-wrap">
-      <table className="mx-table">
-        <caption className="mx-visually-hidden">{caption}</caption>
-        <thead>
-          <tr>{columns.map((c) => <th key={c.key} scope="col" data-align={c.align ?? "start"}>{c.header}</th>)}</tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={rowKey(row)}>{columns.map((c) => <td key={c.key} data-align={c.align ?? "start"}>{hideMoney && isMoneyLabel(c.header) ? <RestrictedValue /> : c.render(row)}</td>)}</tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <>
+      {rows.length >= DENSITY_AT ? (
+        <div className="mx-table-tools">
+          <button type="button" className="mx-table-density" aria-pressed={density === "compact"} onClick={() => setDensity(density === "compact" ? "comfortable" : "compact")}>{density === "compact" ? "Compact rows" : "Comfortable rows"}</button>
+        </div>
+      ) : null}
+      {/* A long table scrolls inside its card with the column names kept in view; a wide one shows a soft edge where it continues. */}
+      <div className="mx-table-wrap" data-density={density} data-long={rows.length > LONG_TABLE || undefined} tabIndex={rows.length > LONG_TABLE ? 0 : undefined} role={rows.length > LONG_TABLE ? "region" : undefined} aria-label={rows.length > LONG_TABLE ? `${caption}, scrollable` : undefined}>
+        <table className="mx-table">
+          <caption className="mx-visually-hidden">{caption}</caption>
+          <thead>
+            <tr>{columns.map((c) => <th key={c.key} scope="col" data-align={c.align ?? "start"}>{c.header}</th>)}</tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={rowKey(row)}>{columns.map((c) => <td key={c.key} data-align={c.align ?? "start"}>{hideMoney && isMoneyLabel(c.header) ? <RestrictedValue /> : c.render(row)}</td>)}</tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
 
