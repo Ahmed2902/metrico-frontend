@@ -93,3 +93,16 @@ test("the old /app/products route is gone: it lands on Business > Products and k
   await expect(page).toHaveURL(/view=inventory/);
   await expect(page.getByRole("button", { name: /Export (CSV|Excel)/ })).toHaveCount(0);
 });
+
+test("a first-run prompt at the top asks for the missing targets and saves the ones typed into Goals", async ({ page }) => {
+  const puts = await open(page);
+  const prompt = page.getByTestId("targets-prompt");
+  await expect(prompt).toContainText("campaign verdicts say they need a target");
+  await prompt.getByRole("button", { name: "Save targets" }).click();
+  await expect(prompt).toContainText("Type at least one target.");
+  await prompt.getByLabel("Target ROAS").fill("3.5");
+  await prompt.getByRole("button", { name: "Save targets" }).click();
+  await expect.poll(() => puts.length).toBe(1);
+  expect(puts[0]!.slug).toBe("goals");
+  expect((puts[0]!.body as { value: { targetRoas: number } }).value.targetRoas).toBe(3.5);
+});
