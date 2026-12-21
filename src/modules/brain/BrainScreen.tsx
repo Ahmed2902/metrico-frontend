@@ -12,6 +12,7 @@ import { BrainTab } from "@/modules/settings/components/BrainTab";
 import { CoveragePanel } from "./CoveragePanel";
 import { sectionHref } from "./brain-topics";
 import { QuestionCards } from "./QuestionCards";
+import { TargetsPrompt } from "./TargetsPrompt";
 import { MemoryPage } from "./MemoryPage";
 import { PillNav } from "@/modules/business/PillNav";
 import { useSearchParams } from "next/navigation";
@@ -57,6 +58,7 @@ function LiveBrain({ storeId, role }: { storeId: string; role?: string | null })
       storeId={storeId} role={role} onSaved={load}
       header={(api) => (
         <>
+          <TargetsPrompt api={api} />
           {error ? <EmptyState title="Could not load how complete the Brain is" description={error} action={<Button onClick={load}>Try again</Button>} /> : !coverage ? <p className="mx-note">Loading…</p> : (
             <>
               <CoveragePanel coverage={coverage} />
