@@ -8,6 +8,7 @@ import { LiveHomeCreatives } from "./LiveHomeCreatives";
 import { HowItAddsUp } from "./HowItAddsUp";
 import { LiveOverviewCards } from "./LiveOverviewCards";
 import { NextActionsCard } from "./NextActionsCard";
+import { CampaignsToActOnCard, GoalProgressCard } from "./GoalsAndVerdicts";
 import { BrainCoverageCard, GuardrailAlerts, HealthScoreCard, MonthPaceCard, NeedsAttentionCard } from "./LivePaceHealth";
 import { ProOnly } from "@/modules/billing/components/ProOnly";
 import { DecisionBlock } from "@/modules/advisor/DecisionBlock";
@@ -187,6 +188,9 @@ export function HomeScreen() {
           {live && store ? <div className="mx-grid mx-grid-2"><MonthPaceCard key={`pace-${store.id}`} storeId={store.id} /><HealthScoreCard key={`health-${store.id}`} storeId={store.id} /></div> : null}
           {live && store ? <LiveOverviewCards key={`ov-${store.id}`} storeId={store.id} currency={store.currencyCode ?? "EGP"} /> : null}
           {live && store ? <NextActionsCard key={`next-${store.id}`} storeId={store.id} currency={store.currencyCode ?? "EGP"} /> : null}
+          {!live && store && dataSource === "demo" ? <NextActionsCard key={`next-demo-${store.id}`} demo storeId={store.id} currency="EGP" /> : null}
+          {live && store ? <div className="mx-grid mx-grid-2"><CampaignsToActOnCard key={`verdicts-${store.id}`} storeId={store.id} /><GoalProgressCard key={`goal-${store.id}`} storeId={store.id} /></div> : null}
+          {!live && store && dataSource === "demo" ? <CampaignsToActOnCard key={`verdicts-demo-${store.id}`} demo storeId={store.id} /> : null}
           {live && store ? <NeedsAttentionCard key={`attn-${store.id}`} storeId={store.id} /> : null}
           {live && store ? <BrainCoverageCard key={`brain-${store.id}`} storeId={store.id} /> : null}
           {live && store ? <HowItAddsUp key={`explain-${store.id}`} storeId={store.id} /> : null}
