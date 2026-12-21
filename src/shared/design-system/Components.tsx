@@ -5,6 +5,7 @@ import { useId, type ReactNode } from "react";
 import { PreviewDataBadge, Value } from "./ValueStates";
 import { describeValue, type ValueState } from "./value-state";
 import { RestrictedState, RestrictedValue } from "./Restricted";
+import { TableDensityToggle } from "./TableDensityToggle";
 import { RESTRICTED_TEXT, isMoneyLabel, moneyAllowed } from "@/shared/lib/money-access";
 
 export function DsPageHeader({ title, description, actions, preview = false }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; preview?: boolean }) {
@@ -59,24 +60,31 @@ export function KpiTile<T extends number | string = number>({ label, state, form
 
 export type Column<Row> = { key: string; header: string; align?: "start" | "end"; render: (row: Row) => ReactNode };
 
+const LONG_TABLE = 14, DENSITY_AT = 8;
+
 export function DataTable<Row>({ columns, rows, rowKey, caption, empty }: { columns: Column<Row>[]; rows: Row[]; rowKey: (row: Row) => string; caption: string; empty?: ReactNode }) {
   if (rows.length === 0 && empty) return <>{empty}</>;
   // A role that may not see money gets the plain state in every money column, whatever the server sent (a null is not shown as Unknown or 0).
   const hideMoney = !moneyAllowed();
+  const long = rows.length > LONG_TABLE;
   return (
-    <div className="mx-table-wrap">
-      <table className="mx-table">
-        <caption className="mx-visually-hidden">{caption}</caption>
-        <thead>
-          <tr>{columns.map((c) => <th key={c.key} scope="col" data-align={c.align ?? "start"}>{c.header}</th>)}</tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={rowKey(row)}>{columns.map((c) => <td key={c.key} data-align={c.align ?? "start"}>{hideMoney && isMoneyLabel(c.header) ? <RestrictedValue /> : c.render(row)}</td>)}</tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <>
+      {rows.length >= DENSITY_AT ? <TableDensityToggle /> : null}
+      {/* A long table scrolls inside its card with the column names kept in view; a wide one shows a soft edge where it continues. */}
+      <div className="mx-table-wrap" data-long={long || undefined} tabIndex={long ? 0 : undefined} role={long ? "region" : undefined} aria-label={long ? `${caption}, scrollable` : undefined}>
+        <table className="mx-table">
+          <caption className="mx-visually-hidden">{caption}</caption>
+          <thead>
+            <tr>{columns.map((c) => <th key={c.key} scope="col" data-align={c.align ?? "start"}>{c.header}</th>)}</tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={rowKey(row)}>{columns.map((c) => <td key={c.key} data-align={c.align ?? "start"}>{hideMoney && isMoneyLabel(c.header) ? <RestrictedValue /> : c.render(row)}</td>)}</tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
 
