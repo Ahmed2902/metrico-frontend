@@ -2,25 +2,39 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Badge, Button, Card, EmptyState } from "@/shared/design-system";
-import { listReportTemplates, scheduleErrorText, sendTemplateSample, turnOnTemplate, type ReportTemplate } from "../report-schedules.api";
+import { listReportTemplates, scheduleErrorText, sendTemplateSample, turnOnTemplate, updateSchedule, type ReportTemplate } from "../report-schedules.api";
 
-const RECOMMENDED: string[] = ["DAILY_BRIEF", "WEEKLY_REVIEW", "MONTHLY_REVIEW"];
+const RECOMMENDED: string[] = ["WEEKLY_REVIEW", "MONTHLY_REVIEW"];
+/** Weekday numbers follow the schedules: 1 Monday to 7 Sunday. */
+const WEEK = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+type Pick = { weekday: number; dayOfMonth: number; sendTime: string };
 
 /* Ready-made scheduled reports (AHM-294): turn one on in a click, or email yourself a sample first. One that needs a courier says so and stays off until one is connected. */
 export function ReportTemplates({ storeId, canManage, onTurnedOn }: { storeId: string; canManage: boolean; onTurnedOn?: () => void }) {
   const [templates, setTemplates] = useState<ReportTemplate[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [picks, setPicks] = useState<Record<string, Pick>>({});
   const [notice, setNotice] = useState<{ tone: "success" | "danger"; text: string } | null>(null);
   const load = useCallback(() => {
     setError(null);
     listReportTemplates(storeId).then((r) => setTemplates(r.templates)).catch((e: unknown) => { setTemplates(null); setError(e instanceof Error ? e.message : "Could not load the ready-made reports."); });
   }, [storeId]);
   useEffect(() => { load(); }, [load]);
+  const pickOf = (t: ReportTemplate): Pick => picks[t.key] ?? { weekday: t.weekday ?? 7, dayOfMonth: t.dayOfMonth ?? 1, sendTime: t.sendTime };
   const act = async (key: string, kind: "on" | "sample") => {
     setBusy(key + kind); setNotice(null);
     try {
-      if (kind === "on") { await turnOnTemplate(storeId, key); setNotice({ tone: "success", text: "Turned on. It is now in your scheduled reports." }); onTurnedOn?.(); }
+      if (kind === "on") {
+        const t = templates?.find((x) => x.key === key);
+        const created = await turnOnTemplate(storeId, key);
+        // The server makes it with its own day and time; a different choice is saved onto the new schedule right away.
+        if (t) {
+          const p = pickOf(t);
+          const changed = p.sendTime !== t.sendTime || (t.frequency === "WEEKLY" && p.weekday !== (t.weekday ?? 7)) || (t.frequency === "MONTHLY" && p.dayOfMonth !== (t.dayOfMonth ?? 1));
+          if (changed && created?.id) await updateSchedule(storeId, created.id, { sendTime: p.sendTime, ...(t.frequency === "WEEKLY" ? { weekday: p.weekday } : {}), ...(t.frequency === "MONTHLY" ? { dayOfMonth: p.dayOfMonth } : {}) });
+        }
+        setNotice({ tone: "success", text: "Turned on. It is now in your scheduled reports." }); onTurnedOn?.(); }
       else { await sendTemplateSample(storeId, key); setNotice({ tone: "success", text: "A sample is on its way to your email." }); }
     } catch (e) { setNotice({ tone: "danger", text: scheduleErrorText(e) }); }
     finally { setBusy(null); }
@@ -38,6 +52,18 @@ export function ReportTemplates({ storeId, canManage, onTurnedOn }: { storeId: s
                   <strong>{t.title} {RECOMMENDED.includes(t.key) ? <Badge tone="success">Recommended</Badge> : null}</strong>
                   <span className="mx-note">{t.description}</span>
                   {!t.available && t.unavailableReason ? <span className="mx-note" data-testid={`template-reason-${t.key}`}>{t.unavailableReason}</span> : null}
+                  {canManage && t.available && t.frequency !== "DAILY" ? (() => {
+                    const p = pickOf(t);
+                    const set = (patch: Partial<Pick>) => setPicks({ ...picks, [t.key]: { ...p, ...patch } });
+                    return (
+                      <span className="mx-row" style={{ flexWrap: "wrap", gap: "var(--mx-space-3)" }} data-testid={`template-when-${t.key}`}>
+                        {t.frequency === "WEEKLY" ? <label className="mx-filter-field"><span>Day</span><select aria-label={`${t.title} day`} value={p.weekday} onChange={(e) => set({ weekday: Number(e.target.value) })}>{WEEK.map((d, i) => <option key={d} value={i + 1}>{d}</option>)}</select></label> : null}
+                        {t.frequency === "MONTHLY" ? <label className="mx-filter-field"><span>Day of the month</span><select aria-label={`${t.title} day of the month`} value={p.dayOfMonth} onChange={(e) => set({ dayOfMonth: Number(e.target.value) })}>{Array.from({ length: 28 }, (_, i) => i + 1).map((d) => <option key={d} value={d}>{d}</option>)}</select></label> : null}
+                        <label className="mx-filter-field"><span>Time</span><input type="time" aria-label={`${t.title} time`} value={p.sendTime} onChange={(e) => set({ sendTime: e.target.value })} /></label>
+                      </span>
+                    );
+                  })() : null}
+                  {canManage && t.frequency === "WEEKLY" && RECOMMENDED.includes(t.key) ? <span className="mx-note" data-testid={`template-week-note-${t.key}`}>A week runs Sunday to Saturday, so this report is sent on Sunday, after the nightly sync.</span> : null}
                   {canManage ? (
                     <span style={{ display: "flex", gap: "var(--mx-space-2)", flexWrap: "wrap" }}>
                       <Button variant="primary" disabled={!t.available || busy !== null} onClick={() => act(t.key, "on")}>Turn on</Button>
