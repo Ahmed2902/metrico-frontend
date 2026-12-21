@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Badge, Button, Card, ChannelMark, CreativeThumb, DsPageHeader, Drawer, EmptyState, FilterBar, Pips, ProductImage } from "@/shared/design-system";
+import { Badge, Button, Card, ChannelMark, CreativeThumb, DsPageHeader, Drawer, EmptyState, FilterBar, Pips, ProductImage, LoadingState } from "@/shared/design-system";
 import { SourceLabel, Value } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useDataSource, useDemoScenario } from "@/modules/demo-data/scenario";
@@ -78,7 +78,7 @@ function DemoServerAdvisor({ storeId, currency, role }: { storeId: string; curre
     getFindingsFeed(storeId, { status: "ALL", pageSize: 1 }).then((f) => { if (!cancelled) setOk({ key, ok: f.total > 0 }); }, () => { if (!cancelled) setOk({ key, ok: false }); });
     return () => { cancelled = true; };
   }, [key, storeId]);
-  if (!ok || ok.key !== key) return <EmptyState title="Loading…" />;
+  if (!ok || ok.key !== key) return <LoadingState />;
   return ok.ok ? <LiveAdvisorScreen key={key} storeId={storeId} currency={currency} role={role} demo /> : <DemoAdvisorScreen />;
 }
 
@@ -114,7 +114,7 @@ function DemoAdvisorScreen() {
   return (
     <div className="mx-page" data-testid="advisor-screen">
       <DsPageHeader title="Advisor" description="What needs attention, why it matters and what to check next. Advice only: Metrico never changes your ads, orders or shipments." preview actions={<ScenarioSwitch live />} />
-      {error ? <EmptyState title="Could not load the Advisor" description={error} /> : loading || !data ? <EmptyState title="Loading…" /> : (
+      {error ? <EmptyState title="Could not load the Advisor" description={error} /> : loading || !data ? <LoadingState /> : (
         <div className="mx-stack">
           {(() => {
             const n = (sev: string) => visible.filter((f) => f.severity === sev).length;

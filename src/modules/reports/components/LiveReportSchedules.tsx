@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Button, Card, EmptyState } from "@/shared/design-system";
+import { Badge, Button, Card, EmptyState, LoadingState } from "@/shared/design-system";
 import { formatStoreDate, timezoneLabel } from "@/shared/lib/store-time";
 import {
   createSchedule, deleteSchedule, listDeliveries, listSchedules, listStoreMembers, runScheduleNow, scheduleErrorText, updateSchedule,
@@ -51,7 +51,7 @@ export function LiveReportSchedules({ storeId, canManage, timeZone }: { storeId:
           {notice ? <p role={notice.tone === "danger" ? "alert" : "status"} data-tone={notice.tone} data-testid="schedules-notice" style={{ margin: "var(--mx-space-2) 0 0" }}>{notice.text}</p> : null}
         </div>
         {error ? <div role="alert" style={{ padding: "var(--mx-space-4)" }}>{error} <Button variant="ghost" onClick={load}>Try again</Button></div>
-          : !schedules ? <p className="mx-note" style={{ padding: "var(--mx-space-4)", margin: 0 }}>Loading…</p>
+          : !schedules ? <LoadingState lines={2} compact />
           : schedules.length === 0 ? <EmptyState title="No scheduled reports" description={canManage ? "Choose New schedule to email a report every day, week or month." : "Nothing is scheduled yet."} />
           : (
             <ul className="mx-finding-list" data-testid="schedule-list">
@@ -86,7 +86,7 @@ export function LiveReportSchedules({ storeId, canManage, timeZone }: { storeId:
                       </div>
                       {history?.id === s.id ? (
                         <div data-testid="schedule-history" className="mx-stack" style={{ marginBlockStart: "var(--mx-space-2)" }}>
-                          {history.error ? <p role="alert" style={{ margin: 0 }}>{history.error}</p> : !history.rows ? <p className="mx-note" style={{ margin: 0 }}>Loading…</p> : history.rows.length === 0 ? <p className="mx-note" style={{ margin: 0 }}>Nothing has been sent yet.</p> : (
+                          {history.error ? <p role="alert" style={{ margin: 0 }}>{history.error}</p> : !history.rows ? <LoadingState lines={2} compact /> : history.rows.length === 0 ? <p className="mx-note" style={{ margin: 0 }}>Nothing has been sent yet.</p> : (
                             <ul className="mx-plain">{history.rows.map((d) => {
                               const dr = d.result ? resultView(d.result, d.lastError) : null;
                               return (

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, ChannelChip, DataTable, EmptyState, type Column } from "@/shared/design-system";
+import { Badge, Button, Card, ChannelChip, DataTable, EmptyState, type Column, LoadingState } from "@/shared/design-system";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { getAdsTrend, type AdsTrend, type GoogleCampaignType, type TrendChannel, type TrendDay } from "../ads-read.api";
@@ -52,7 +52,7 @@ export function LiveAdsTrend({ storeId, timeZone, currency }: { storeId: string;
   }, [storeId, filters.from, filters.to, attempt]);
 
   if (error) return <EmptyState title="Could not load the daily trend" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} />;
-  if (!data) return <EmptyState title="Loading…" />;
+  if (!data) return <LoadingState />;
   if (data.state !== "OK" || data.channels.length === 0) return null; // The overview above already explains blocked and no-account.
   const cur = data.currency || currency;
   const dayCols: Column<TrendDay>[] = [

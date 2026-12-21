@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, EmptyState, ScoreRing } from "@/shared/design-system";
+import { Badge, Button, Card, EmptyState, ScoreRing, LoadingState } from "@/shared/design-system";
 import { carryFilters } from "@/shared/filters/shared-filters";
 import { useSearchParams } from "next/navigation";
 import { getDataQuality, type DataQuality } from "../data-quality.api";
@@ -27,7 +27,7 @@ export function LiveDataQuality({ storeId }: { storeId: string }) {
     return () => { cancelled = true; };
   }, [storeId, days, attempt]);
   if (error) return <EmptyState title="Could not load data quality" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} />;
-  if (!data) return <EmptyState title="Loading…" />;
+  if (!data) return <LoadingState />;
   const checked = data.areas.filter((a) => a.state === "AVAILABLE").length;
   return (
     <div className="mx-stack" data-testid="data-quality-live">

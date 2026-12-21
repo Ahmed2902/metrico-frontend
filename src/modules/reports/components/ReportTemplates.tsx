@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Button, Card, EmptyState } from "@/shared/design-system";
+import { Badge, Button, Card, EmptyState, LoadingState } from "@/shared/design-system";
 import { listReportTemplates, scheduleErrorText, sendTemplateSample, turnOnTemplate, updateSchedule, type ReportTemplate } from "../report-schedules.api";
 
 const RECOMMENDED: string[] = ["WEEKLY_REVIEW", "MONTHLY_REVIEW"];
@@ -44,7 +44,7 @@ export function ReportTemplates({ storeId, canManage, onTurnedOn }: { storeId: s
       <div data-testid="report-templates" className="mx-stack">
         {notice ? <p role={notice.tone === "danger" ? "alert" : "status"} data-tone={notice.tone} data-testid="templates-notice" style={{ margin: 0 }}>{notice.text}</p> : null}
         {error ? <EmptyState title="Could not load the ready-made reports" description={error} action={<Button onClick={load}>Try again</Button>} />
-          : !templates ? <p className="mx-note">Loading…</p>
+          : !templates ? <LoadingState lines={2} compact />
           : (
             <ul className="mx-plain" aria-label="Ready-made reports">
               {[...templates].sort((a, b) => Number(RECOMMENDED.includes(b.key)) - Number(RECOMMENDED.includes(a.key)) || RECOMMENDED.indexOf(a.key) - RECOMMENDED.indexOf(b.key)).map((t) => (

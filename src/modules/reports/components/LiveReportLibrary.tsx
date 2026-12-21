@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Badge, Button, Card, Drawer, EmptyState } from "@/shared/design-system";
+import { Badge, Button, Card, Drawer, EmptyState, LoadingState } from "@/shared/design-system";
 import { formatStoreDate, storeToday } from "@/shared/lib/store-time";
 import { alreadyExistsId, blockedMissing, createReport, errorCode, getReadiness, listReports, type Missing, type Readiness, type ReportItem } from "../report-snapshots.api";
 import { COMPLETENESS, REASONS_BY_CODE, SEVERITY_TEXT, SOURCE_STATE, TYPE_HELP, TYPE_LABEL, defaultPeriod, periodText, readinessNote, sectionLabel, sourceLabel, typeLabel, validatePeriod, versionText } from "../report-snapshots.model";
@@ -61,7 +61,7 @@ export function LiveReportLibrary({ storeId, canCreate, canShare, timeZone }: { 
         }
         padded={false}
       >
-        {error ? <EmptyState title="Could not load reports" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !items ? <EmptyState title="Loading…" /> : items.length === 0 ? <EmptyState title="No reports yet" description={canCreate ? "Make your first one above. It keeps the numbers of a finished period." : "An owner or admin can make the first one."} /> : (
+        {error ? <EmptyState title="Could not load reports" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !items ? <LoadingState /> : items.length === 0 ? <EmptyState title="No reports yet" description={canCreate ? "Make your first one above. It keeps the numbers of a finished period." : "An owner or admin can make the first one."} /> : (
           <ul className="mx-finding-list" data-testid="report-list">
             {items.map((r) => (
               <li key={r.id} data-testid={`report-${r.id}`} data-completeness={r.completeness}>

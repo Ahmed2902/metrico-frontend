@@ -10,7 +10,7 @@ import { useMoneyBasis } from "../useMoneyBasis";
 import { MoneyScreenGate } from "@/shared/components/MoneyGate";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { Fragment, useState } from "react";
-import { HideInEmbed, Badge, BarList, Card, DsPageHeader, EmptyState, KpiTile, PerformanceChart, SourceLabel, StackedBar, Tabs, Value } from "@/shared/design-system";
+import { HideInEmbed, Badge, BarList, Card, DsPageHeader, EmptyState, KpiTile, PerformanceChart, SourceLabel, StackedBar, Tabs, Value, LoadingState } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import type { Granularity, MoneyData, MoneyRow, WaterfallStep } from "@/modules/demo-data/types";
@@ -160,7 +160,7 @@ function MoneyScreenBody() {
   return (
     <div className="mx-page" data-testid="money-screen">
       <DsPageHeader title="Money" description="Money in, every cost going out, and what is left, with the source of each number." preview={money.isDemo} actions={<ScenarioSwitch live />} />
-      {money.error ? <EmptyState title="Could not load Money" description={money.error} /> : !data ? <EmptyState title="Loading…" /> : (
+      {money.error ? <EmptyState title="Could not load Money" description={money.error} /> : !data ? <LoadingState /> : (
         <Tabs
           active={tab}
           onChange={setTab}
@@ -208,7 +208,7 @@ function MoneyScreenBody() {
                     }
                     padded={false}
                   >
-                    {table.data ? <PeriodTable rows={table.data} /> : <EmptyState title="Loading…" />}
+                    {table.data ? <PeriodTable rows={table.data} /> : <LoadingState />}
                   </Card>
                   <p className="mx-note">Past reports never change when a cost changes: each cost applies from its effective date. Custom costs under a category add up into it and stay visible line by line.</p>
                 </div>

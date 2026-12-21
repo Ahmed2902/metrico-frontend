@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { RowLabel, StepCell, ConversionPill } from "./funnel-cells";
 import "./funnel-cells.css";
-import { Badge, Card, DataTable, DsPageHeader, Drawer, EmbedPage, EmptyState, HideInEmbed, Tabs, Value, useEmbed, type Column } from "@/shared/design-system";
+import { Badge, Card, DataTable, DsPageHeader, Drawer, EmbedPage, EmptyState, HideInEmbed, Tabs, Value, useEmbed, type Column, LoadingState } from "@/shared/design-system";
 import { DemoEventSharing } from "./EventSharingCard";
 import { PillNav } from "@/modules/business/PillNav";
 import { DateRangeControl } from "@/shared/filters/DateRangeControl";
@@ -73,7 +73,7 @@ function DemoTrackingHubScreen() {
     <div className="mx-page" data-testid="tracking-screen">
       <HideInEmbed><PillNav base="/app/tracking" tabs={TRACKING_TABS} active={tab} label="Tracking sections" /></HideInEmbed>
       <DsPageHeader title="Tracking" preview actions={<><ScenarioSwitch live /><DateRangeControl /></>} />
-      {tracking.error ? <EmptyState title="Could not load Tracking" description={tracking.error} /> : !t ? <EmptyState title="Loading…" /> : (
+      {tracking.error ? <EmptyState title="Could not load Tracking" description={tracking.error} /> : !t ? <LoadingState /> : (
         <TabsHost embedded={!!embedded} tab={tab}><Tabs
           active={tab}
           onChange={(id) => update({ tab: id === "delivery" ? null : id, sessionId: null })}
@@ -101,7 +101,7 @@ function DemoTrackingHubScreen() {
                   <Card title="By device" padded={false}><DataTable caption="Funnel by device" rows={t.funnel.byDevice} rowKey={(r) => r.label} columns={funnelCols("Device", "device")} /></Card>
                   <Card title="By source" padded={false}><DataTable caption="Funnel by source" rows={t.funnel.bySource} rowKey={(r) => r.label} columns={funnelCols("Source", "source")} /></Card>
                   <Card title="Recent sessions" padded={false}>
-                    {sessions.data ? <DataTable caption="Sessions" rows={sessions.data} rowKey={(s) => s.id} columns={sessionCols} /> : <EmptyState title="Loading…" />}
+                    {sessions.data ? <DataTable caption="Sessions" rows={sessions.data} rowKey={(s) => s.id} columns={sessionCols} /> : <LoadingState />}
                     <p className="mx-note mx-cohort-note">Sessions are anonymous: no names, emails, addresses or IP addresses.</p>
                   </Card>
                 </div>
@@ -130,7 +130,7 @@ export function TabsHost({ embedded, tab, children }: { embedded: boolean; tab: 
 
 function SessionDrawer({ id, timeZone, link }: { id: string; timeZone: string; link: (h: string) => string }) {
   const { data, loading } = useAreaData<SessionDetail | null>("tracking", (c, r) => c.sessionDetail(r, id));
-  if (loading) return <EmptyState title="Loading…" />;
+  if (loading) return <LoadingState />;
   if (!data) return <EmptyState title="This session is not in the demo data" description="Open the storefront funnel to pick a session." action={<Link className="mx-card-link" href={link("/app/tracking?tab=funnel")}>Back to the funnel</Link>} />;
   return (
     <div className="mx-stack" data-testid="session-drawer">

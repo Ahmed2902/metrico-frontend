@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Badge, BarList, Button, Card, DataTable, DsPageHeader, Drawer, EmptyState, ResetEmbed, KpiTile, ProductImage, SourceLabel, StatusDot, Tabs, Value, type Column } from "@/shared/design-system";
+import { Badge, BarList, Button, Card, DataTable, DsPageHeader, Drawer, EmptyState, ResetEmbed, KpiTile, ProductImage, SourceLabel, StatusDot, Tabs, Value, type Column, LoadingState } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { MoneyGate } from "@/shared/components/MoneyGate";
 import { LiveInventory } from "./LiveInventory";
@@ -113,7 +113,7 @@ export function ProductsHubScreen() {
           after={<section id="products-ads" aria-label="Ad spend by product" className="mx-stack"><h2 className="mx-section-title" style={{ margin: 0 }}>Ad spend by product</h2><MoneyGate title="Ad spend by product" what="Ad spend, revenue and contribution for each product, from the ads mapped to it."><ProOnly what="Product × Ads"><LiveProductAds key={store.id} storeId={store.id} currency={store.currencyCode} /></ProOnly></MoneyGate></section>}
         />
         </ResetEmbed>
-      ) : !liveAds && products.error ? <EmptyState title="Could not load Products" description={products.error} /> : !liveAds && !products.data ? <EmptyState title="Loading…" /> : (
+      ) : !liveAds && products.error ? <EmptyState title="Could not load Products" description={products.error} /> : !liveAds && !products.data ? <LoadingState /> : (
         <Tabs
           active={tab}
           onChange={setTab}
@@ -211,7 +211,7 @@ function ProductDetail({ id, leadTimes, onLeadTime, link }: { id: string; leadTi
   const base = data?.product;
   const current = base ? leadTimes[id] ?? { leadTimeDays: base.leadTimeDays, safetyBufferDays: base.safetyBufferDays } : null;
   useEffect(() => { if (current) { setLead(String(current.leadTimeDays)); setBuffer(String(current.safetyBufferDays)); } }, [current?.leadTimeDays, current?.safetyBufferDays]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (loading) return <EmptyState title="Loading…" />;
+  if (loading) return <LoadingState />;
   if (!data || !base) {
     return <EmptyState title="This product is not in the demo data" description="Open the products list to pick a product." action={<Link className="mx-card-link" href={link("/app/business?tab=products")}>Back to products</Link>} />;
   }
