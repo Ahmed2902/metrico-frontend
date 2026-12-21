@@ -5,6 +5,7 @@ import { Card, EmptyState, ProductImage, LoadingState } from "@/shared/design-sy
 import { CoverageBar, MetricCard, RankedList, type Metric } from "@/shared/design-system/kit";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { guardMoney } from "@/shared/lib/money-access";
+import { useBillingAccess } from "@/modules/billing/BillingAccess";
 import { getUnifiedProductAds } from "@/modules/analytics/analytics.api";
 import type { UnifiedProductAdsItem } from "@/modules/analytics/unified-analytics.types";
 import { getProductList, type ProductList } from "../products-list.api";
@@ -27,16 +28,20 @@ export function LiveProductsSummary({ storeId, currency, onOpen }: { storeId: st
       .catch((e: unknown) => { if (!cancelled) setError(e instanceof Error ? e.message : "Could not load the top products."); });
     return () => { cancelled = true; };
   }, [storeId, filters.from, filters.to]);
+  const access = useBillingAccess();
   const [ads, setAds] = useState<UnifiedProductAdsItem[] | null>(null);
   const [adsError, setAdsError] = useState<string | null>(null);
   useEffect(() => {
     let cancelled = false;
     setAds(null); setAdsError(null);
+    // Ad-level reads are Pro: on another plan this is said in words and nothing is asked of the server; while the plan is not known yet, it waits.
+    if (access.entitled("productAds") === false) { setAdsError("Product × Ads is included in Pro."); return; }
+    if (access.entitled("productAds") !== true) return;
     getUnifiedProductAds(storeId, { from: filters.from, to: filters.to, limit: 50 })
       .then((d) => { if (!cancelled) setAds(d.items); })
       .catch((e: unknown) => { if (!cancelled) setAdsError(e instanceof Error ? e.message : "Could not load the ad figures."); });
     return () => { cancelled = true; };
-  }, [storeId, filters.from, filters.to]);
+  }, [storeId, filters.from, filters.to, access.entitled("productAds")]); // eslint-disable-line react-hooks/exhaustive-deps
   if (error) return <EmptyState title="Could not load the top products" description={error} />;
   if (!data) return <LoadingState lines={2} compact />;
   const fmt = guardMoney((n: number) => `${data.currency || currency} ${Math.round(n).toLocaleString("en-US")}`);

@@ -122,8 +122,8 @@ export function PerformanceChart({ title, dates, labels, longLabels, metrics: al
             );
           })}
           {min < 0 ? <line x1={left} x2={width - right} y1={y(0)} y2={y(0)} stroke="var(--mx-border-strong)" vectorEffect="non-scaling-stroke" /> : null}
-          {solid.map((r, k) => <polygon key={`a${k}`} points={`${x(r[0]!.i)},${base} ${pts(r)} ${x(r[r.length - 1]!.i)},${base}`} fill={`url(#pf-${uid})`} />)}
-          {solid.map((r, k) => (r.length > 1 ? <polyline key={`l${k}`} points={pts(r)} fill="none" stroke={metric.color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" /> : <circle key={`l${k}`} cx={x(r[0]!.i)} cy={y(r[0]!.v)} r="2.5" fill={metric.color} />))}
+          <g key={metric.key} className="mx-reveal">{solid.map((r, k) => <polygon key={`a${k}`} points={`${x(r[0]!.i)},${base} ${pts(r)} ${x(r[r.length - 1]!.i)},${base}`} fill={`url(#pf-${uid})`} />)}
+          {solid.map((r, k) => (r.length > 1 ? <polyline key={`l${k}`} points={pts(r)} fill="none" stroke={metric.color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" /> : <circle key={`l${k}`} cx={x(r[0]!.i)} cy={y(r[0]!.v)} r="2.5" fill={metric.color} />))}</g>
           {active !== null ? <line x1={x(inspect)} x2={x(inspect)} y1={top} y2={top + ph} stroke="var(--mx-border-strong)" strokeDasharray="3 4" vectorEffect="non-scaling-stroke" /> : null}
           {values[inspect] !== null ? <circle cx={x(inspect)} cy={y(values[inspect]!)} r="5" fill="var(--mx-surface)" stroke={metric.color} strokeWidth="2.5" vectorEffect="non-scaling-stroke" /> : null}
           {dates.map((d, i) => ((i % stride === 0 && dates.length - 1 - i >= Math.ceil(stride * 0.75)) || i === dates.length - 1 ? (

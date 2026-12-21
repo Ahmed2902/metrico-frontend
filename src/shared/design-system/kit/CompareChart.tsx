@@ -58,18 +58,18 @@ export function CompareChart({ series, format, mode = "bars", ariaLabel, current
             const q = series.previous[i];
             return (
               <g key={`${id}-${p.date}`}>
-                {q && q.value !== null ? <rect data-layer="previous" x={x(i) - (hasPrevious ? barW : barW / 2)} y={y(q.value)} width={barW} height={Math.max(1, y(0) - y(q.value))} rx="3" fill="var(--mx-chart-1)" opacity="0.28"><title>{`${q.date}: ${format(q.value)}`}</title></rect> : null}
-                {p.value !== null ? <rect data-layer="current" x={x(i) - (hasPrevious ? 0 : barW / 2)} y={y(p.value)} width={barW} height={Math.max(1, y(0) - y(p.value))} rx="3" fill="var(--mx-chart-1)"><title>{`${p.date}: ${format(p.value)}`}</title></rect> : null}
+                {q && q.value !== null ? <rect data-layer="previous" className="mx-bar" style={{ "--i": i } as React.CSSProperties} x={x(i) - (hasPrevious ? barW : barW / 2)} y={y(q.value)} width={barW} height={Math.max(1, y(0) - y(q.value))} rx="3" fill="var(--mx-chart-1)" opacity="0.28"><title>{`${q.date}: ${format(q.value)}`}</title></rect> : null}
+                {p.value !== null ? <rect data-layer="current" className="mx-bar" data-dim={hover !== null && hover !== i ? "true" : undefined} style={{ "--i": i } as React.CSSProperties} x={x(i) - (hasPrevious ? 0 : barW / 2)} y={y(p.value)} width={barW} height={Math.max(1, y(0) - y(p.value))} rx="3" fill="var(--mx-chart-1)"><title>{`${p.date}: ${format(p.value)}`}</title></rect> : null}
               </g>
             );
           }) : (
-            <>
+            <g key={`${series.current[0]?.date}-${n}`} className="mx-reveal">
               <defs><linearGradient id={`${id}-g`} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="var(--mx-chart-1)" stopOpacity="0.22" /><stop offset="1" stopColor="var(--mx-chart-1)" stopOpacity="0" /></linearGradient></defs>
               {hasPrevious ? <path data-layer="previous" d={path(series.previous)} fill="none" stroke="var(--mx-chart-1)" strokeOpacity="0.35" strokeWidth="2" strokeDasharray="5 4" /> : null}
               <path d={`${path(series.current)}L${x(n - 1).toFixed(1)},${y(0)}L${x(0).toFixed(1)},${y(0)}Z`} fill={`url(#${id}-g)`} stroke="none" />
               <path data-layer="current" d={path(series.current)} fill="none" stroke="var(--mx-chart-1)" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" />
               {hover !== null && cur && cur.value !== null ? <circle cx={x(hover)} cy={y(cur.value)} r="4" fill="var(--mx-surface)" stroke="var(--mx-chart-1)" strokeWidth="2" /> : null}
-            </>
+            </g>
           )}
           {series.current.map((p, i) => { const lastShown = Math.floor((n - 1) / labelEvery) * labelEvery; const show = i === 0 || (i % labelEvery === 0 && !(i === lastShown && n - 1 - i > 0 && n - 1 - i < labelEvery * 0.7)) || (i === n - 1 && n - 1 - lastShown >= labelEvery * 0.7) || (i === n - 1 && n - 1 === lastShown); return show ? <text key={p.date} x={x(i)} y={height - 8} fontSize="11" textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"} fill="var(--mx-text-muted)">{short(p.date)}</text> : null; })}
         </svg>

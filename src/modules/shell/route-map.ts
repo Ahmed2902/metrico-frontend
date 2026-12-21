@@ -118,6 +118,7 @@ export const REAL_ROUTES: Record<string, AreaId> = {
   "/app/ads/ads/[adId]": "ads",
   "/app/tracking": "tracking",
   "/app/business": "business",
+  "/app/business/products/[productId]": "business",
   "/app/finance": "finance",
   "/app/customers": "business",
   "/app/money": "finance",

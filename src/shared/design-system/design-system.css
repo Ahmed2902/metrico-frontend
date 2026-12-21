@@ -303,6 +303,13 @@ html[data-table-density="compact"] .mx-table-wrap .mx-table th { padding-block: 
 .mx-table tbody tr { transition: background var(--mx-dur-fast, 120ms) ease; }
 .mx-table tbody tr:focus-within { background: color-mix(in srgb, var(--mx-chart-1) 9%, var(--mx-surface)); }
 @media (prefers-reduced-motion: reduce) { .mx-table tbody tr, .mx-table-density { transition: none; } }
+/* Charts draw themselves in: lines and areas wipe in from the left, bars grow from the baseline. Played when a chart appears or its data changes; not when you hover. Off when motion is reduced. */
+@keyframes mx-reveal { from { clip-path: inset(-12px 100% -12px -12px); } to { clip-path: inset(-12px -12px -12px -12px); } }
+@keyframes mx-bar-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.mx-reveal { animation: mx-reveal 700ms var(--mx-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) backwards; }
+.mx-bar { transform-box: fill-box; transform-origin: 50% 100%; animation: mx-bar-grow 520ms var(--mx-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) backwards; animation-delay: calc(min(var(--i, 0), 30) * 12ms); transition: opacity var(--mx-dur-fast, 120ms) var(--mx-ease-out, cubic-bezier(0.22, 1, 0.36, 1)); }
+.mx-bar[data-dim] { opacity: 0.5; }
+@media (prefers-reduced-motion: reduce) { .mx-reveal, .mx-bar { animation: none; transition: none; } }
 /* Loading placeholder: bars that pulse softly. Colours come from the theme tokens, so it reads in light and dark. Still when motion is reduced. */
 .mx-skeleton { display: grid; gap: var(--mx-space-3); padding: var(--mx-space-4); border-radius: var(--mx-radius-lg); }
 .mx-skeleton[data-compact] { padding: var(--mx-space-2) 0; gap: var(--mx-space-2); }
