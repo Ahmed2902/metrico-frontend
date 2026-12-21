@@ -21,7 +21,7 @@ const textOf = (x: Loose, currency: string): string | null => {
 };
 const partText = (p: string | { part?: string; reason?: string }) => (typeof p === "string" ? p : [p.part, p.reason].filter(Boolean).join(": "));
 
-export function NextActionsCard({ storeId, currency }: { storeId: string; currency: string }) {
+export function NextActionsCard({ storeId, currency, demo = false }: { storeId: string; currency: string; /** Read the server's demo store; if it cannot answer, nothing is drawn. */ demo?: boolean }) {
   const allowed = useCanViewMoney();
   const [data, setData] = useState<ActionsResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -29,10 +29,11 @@ export function NextActionsCard({ storeId, currency }: { storeId: string; curren
   useEffect(() => {
     if (!allowed) return;
     let off = false;
-    api<ActionsResponse>(`/v1/stores/${storeId}/advisor/actions?limit=5`).then((d) => { if (!off) { setData(d); setError(null); } }, (e: unknown) => { if (!off) setError(e instanceof Error ? e.message : "Could not load what to do next."); });
+    api<ActionsResponse>(`/v1/stores/${storeId}/advisor/actions?limit=5`, {}, demo ? { serverDemo: true } : {}).then((d) => { if (!off) { setData(d); setError(null); } }, (e: unknown) => { if (!off) setError(e instanceof Error ? e.message : "Could not load what to do next."); });
     return () => { off = true; };
-  }, [storeId, allowed, n]);
+  }, [storeId, allowed, n, demo]);
   if (!allowed) return null;
+  if (demo && (error || !data)) return null;
   return (
     <Card title="What to do next">
       <div data-testid="next-actions">
