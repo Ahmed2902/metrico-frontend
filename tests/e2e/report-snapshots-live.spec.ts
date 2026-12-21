@@ -279,3 +279,38 @@ test("for a viewer the stored money section (null from the server) reads Not ava
   await expect(p).not.toContainText("Not included");
   await expect(page.getByTestId("fulfilment-section")).toBeVisible();
 });
+
+const metric = (key: string, label: string, over: Record<string, unknown> = {}) => ({ key, label, value: 1000, previous: 800, changePct: 25, goodWhen: "UP", state: "KNOWN", unit: "MONEY", ...over });
+const reviewSnapshot = (review: Record<string, unknown>) => snapshot(R1, { type: "WEEKLY_REVIEW", title: "Weekly review", content: { review } });
+const okReview = {
+  headline: [metric("revenue", "Sales"), metric("refunds", "Refunds", { goodWhen: "DOWN", changePct: 30 }), metric("adSpend", "Ad spend", { goodWhen: "DOWN", changePct: -10, value: null }), metric("orders", "Orders", { goodWhen: "NONE", unit: "COUNT", value: 40, changePct: 5 })],
+  topProducts: [{ title: "Linen Shirt", unitsSold: 20, netRevenue: 5000, marginPct: 41.5, changePct: 12 }],
+  watchlist: [{ title: "Wool Scarf", issue: "OUT_OF_STOCK", detail: "Out of stock while it was selling." }],
+  goals: { targetRoas: null, roas: 2.5, roasMet: null, monthlyRevenueTarget: null, revenueShareOfMonthlyTargetPct: null, revenueTargetNote: "The revenue target is monthly; it is compared in the monthly review." },
+  decisions: { recorded: [{ title: "Raise price", kind: "DECISION", on: "2026-11-24" }], followUpsDue: [{ title: "Raise price", decidedOn: "2026-11-24", followUpOn: "2026-11-28" }] },
+  delivery: { state: "NEEDS_COURIER", reason: "Connect a courier to see delivery outcomes." },
+};
+
+test("a weekly review renders as a page: changes coloured by whether they are good, Unknown for a missing number, results due, and a courier note", async ({ page }) => {
+  await open(page, { [`GET ${scope}/reports/${R1}`]: { json: reviewSnapshot(okReview) }, [`GET ${scope}/report-links`]: { json: { links: [] } } }, "OWNER", `/app/reports?reportId=${R1}`);
+  const p = page.getByTestId("review-page");
+  await expect(p).toBeVisible();
+  await expect(p.getByTestId("review-change-revenue")).toHaveAttribute("data-tone", "good");
+  await expect(p.getByTestId("review-change-refunds")).toHaveAttribute("data-tone", "bad");
+  await expect(p.getByTestId("review-change-adSpend")).toHaveAttribute("data-tone", "good");
+  await expect(p.getByTestId("review-change-orders")).toHaveAttribute("data-tone", "flat");
+  await expect(p.getByTestId("review-metric-adSpend")).toContainText("Unknown");
+  await expect(p.getByTestId("review-top-products")).toContainText("Linen Shirt");
+  await expect(p.getByTestId("review-watchlist")).toContainText("Out of stock");
+  await expect(p.getByTestId("review-goals")).toContainText("Not set");
+  await expect(p.getByTestId("review-followups")).toContainText("Result due");
+  await expect(p.getByTestId("review-delivery-needs-courier")).toContainText("Connect a courier");
+});
+
+test("a review section that could not be made shows its reason", async ({ page }) => {
+  const review = { ...okReview, headline: { unavailable: "The overview could not be read." }, topProducts: { unavailable: "The product list could not be read." }, delivery: { state: "UNAVAILABLE", reason: "Delivery could not be read." } };
+  await open(page, { [`GET ${scope}/reports/${R1}`]: { json: reviewSnapshot(review) }, [`GET ${scope}/report-links`]: { json: { links: [] } } }, "OWNER", `/app/reports?reportId=${R1}`);
+  await expect(page.getByTestId("review-unavailable-headline")).toContainText("The overview could not be read.");
+  await expect(page.getByTestId("review-unavailable-topProducts")).toContainText("The product list could not be read.");
+  await expect(page.getByTestId("review-unavailable-delivery")).toContainText("Delivery could not be read.");
+});

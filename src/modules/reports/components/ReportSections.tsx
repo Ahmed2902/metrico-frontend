@@ -10,6 +10,7 @@ import { FUNNEL_COLOR, FUNNEL_LABEL, FUNNEL_ORDER, LOW_SAMPLE_NOTE, count, days,
 import type { DataQuality } from "../data-quality.api";
 import { AREA_LABEL, SEVERITY, countText, moneyText, scoreText } from "../data-quality.model";
 import type { Missing, ReportContent } from "../report-snapshots.api";
+import { ReviewSections, hasReview } from "./ReviewSections";
 import { SEVERITY_TEXT, sectionLabel, sectionStatus } from "../report-snapshots.model";
 
 const unknown = (why?: string | null) => <span className="mx-unknown" data-value-state="unknown" title={why ?? undefined}>Unknown</span>;
@@ -23,6 +24,7 @@ const Suppressed = ({ n }: { n: unknown }) => (typeof n === "number" && n > 0 ? 
 /* The sections of a stored report, as numbers in words. Used by the report panel and by the public page, so a shared report reads the same. A section that
    is not in the snapshot is "Not included: <reason>"; a missing number is Unknown. Nothing here is recomputed: it is what was stored. */
 export function ReportSections({ content, missing }: { content: ReportContent; missing: Pick<Missing, "section" | "reason" | "severity">[] }) {
+  if (hasReview(content)) return <ReviewSections review={content.review} />;
   const status = sectionStatus(content as Record<string, unknown>, missing);
   return (
     <div className="mx-stack" data-testid="report-sections">

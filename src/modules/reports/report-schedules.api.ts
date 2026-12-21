@@ -49,7 +49,7 @@ export const scheduleErrorText = (e: unknown): string => {
 
 /* Ready-made schedules (backend AHM-294). A template that needs a courier says so and cannot be turned on until one is connected. */
 export type ReportTemplate = {
-  key: "MORNING_PROFIT_BRIEF" | "WEEKLY_REFUSAL_WATCH" | "MONTHLY_PROFIT_AND_LOSS"; title: string; description: string; reportType: string; frequency: Frequency;
+  key: "DAILY_BRIEF" | "WEEKLY_REVIEW" | "MONTHLY_REVIEW" | "MORNING_PROFIT_BRIEF" | "WEEKLY_REFUSAL_WATCH" | "MONTHLY_PROFIT_AND_LOSS"; title: string; description: string; reportType: string; frequency: Frequency;
   weekday: number | null; dayOfMonth: number | null; sendTime: string; format: ScheduleFormat; needsCourier: boolean; available: boolean; unavailableReason: string | null;
 };
 const tpl = (storeId: string, key: string) => `${base(storeId)}/templates/${encodeURIComponent(key)}`;

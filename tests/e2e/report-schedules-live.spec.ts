@@ -221,3 +221,32 @@ test("ready-made reports turn on and send a sample; one that needs a courier sta
   await expect(page.getByTestId("templates-notice")).toContainText("Turned on");
   expect(calls).toEqual(["sample", "on"]);
 });
+
+test("the daily brief, weekly review and monthly review come first as Recommended, with Turn on and a sample", async ({ page }) => {
+  const calls: string[] = [];
+  const all = { courierConnected: false, templates: [tmpl("MORNING_PROFIT_BRIEF", "Morning profit brief"), tmpl("MONTHLY_REVIEW", "Monthly review"), tmpl("DAILY_BRIEF", "Daily brief"), tmpl("WEEKLY_REVIEW", "Weekly review")] };
+  await open(page, {
+    [`GET ${scope}/templates`]: { json: all },
+    [`POST ${scope}/templates/WEEKLY_REVIEW/turn-on`]: () => { calls.push("on"); return { status: 201, json: sched("s9") }; },
+    [`POST ${scope}/templates/WEEKLY_REVIEW/sample`]: () => { calls.push("sample"); return { status: 202, json: { sent: true, to: "you", period: null } }; },
+  });
+  const box = page.getByTestId("report-templates");
+  await expect(box.locator("li").nth(0)).toHaveAttribute("data-template", "DAILY_BRIEF");
+  await expect(box.locator("li").nth(1)).toHaveAttribute("data-template", "WEEKLY_REVIEW");
+  await expect(box.locator("li").nth(2)).toHaveAttribute("data-template", "MONTHLY_REVIEW");
+  await expect(box.locator("li[data-recommended='true']")).toHaveCount(3);
+  await expect(box.locator("li").nth(0)).toContainText("Recommended");
+  await expect(box.locator("li[data-template='MORNING_PROFIT_BRIEF']")).not.toContainText("Recommended");
+  const w = box.locator("li[data-template='WEEKLY_REVIEW']");
+  await w.getByRole("button", { name: "Email me a sample" }).click();
+  await w.getByRole("button", { name: "Turn on" }).click();
+  await expect(page.getByTestId("templates-notice")).toContainText("Turned on");
+  expect(calls).toEqual(["sample", "on"]);
+});
+
+test("the schedule form offers the new report types", async ({ page }) => {
+  await open(page, { [`GET ${scope}/templates`]: { json: templates } });
+  await page.getByRole("button", { name: "New schedule" }).click();
+  const options = await page.getByLabel("Schedule report").locator("option").allTextContents();
+  expect(options).toEqual(expect.arrayContaining(["Daily brief", "Weekly review", "Monthly review"]));
+});
