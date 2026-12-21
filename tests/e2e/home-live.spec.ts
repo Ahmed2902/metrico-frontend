@@ -132,3 +132,24 @@ test("a failed money read is a Home error with the server's message", async ({ p
   await goLive(page);
   await expect(page.getByText("Could not load Home")).toBeVisible();
 });
+
+test("What to do next lists the server's ranked actions with why and what is at stake; a part that could not be worked out is named", async ({ page }) => {
+  await open(page, { [`GET ${scope}/advisor/actions`]: { json: { items: [
+    { rank: 1, action: "Restock Linen Shirt", subject: "Linen Shirt", why: "It sells out in 4 days.", valueAtStake: 1200, source: "Inventory" },
+    { rank: 2, action: "Pause a losing ad", subject: { label: "Spring sale" }, why: "It spends more than it returns.", valueAtStake: null, source: "Ads" },
+  ], unavailableParts: [{ part: "Delivery", reason: "needs a courier" }] } } });
+  const card = page.getByTestId("next-actions");
+  await expect(card).toContainText("1. Restock Linen Shirt");
+  await expect(card).toContainText("At stake: USD 1,200");
+  await expect(card.locator("li[data-rank='2']")).toContainText("Unknown");
+  await expect(card.locator("li[data-rank='2']")).not.toContainText("USD 0");
+  await expect(page.getByTestId("next-actions-unavailable")).toContainText("Delivery: needs a courier");
+});
+
+test("a viewer does not get What to do next and its data is never asked", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (r) => asked.push(new URL(r.url()).pathname));
+  await open(page, {}, "VIEWER");
+  await expect(page.getByTestId("next-actions")).toHaveCount(0);
+  expect(asked.some((p) => p.includes("/advisor/actions"))).toBe(false);
+});
