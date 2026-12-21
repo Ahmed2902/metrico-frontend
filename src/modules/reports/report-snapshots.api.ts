@@ -5,7 +5,7 @@ import { sendRequest } from "@/shared/lib/api-core";
    a correction is a new version that points at the one it replaces, and both stay readable. A section that could not be made is ABSENT from content and
    listed in `missing` with its reason: it is never shown as 0. */
 
-export type ReportType = "MONEY_SUMMARY" | "DELIVERY_SUMMARY" | "WEEKLY_BUSINESS_REVIEW";
+export type ReportType = "MONEY_SUMMARY" | "DELIVERY_SUMMARY" | "WEEKLY_BUSINESS_REVIEW" | "DAILY_BRIEF" | "WEEKLY_REVIEW" | "MONTHLY_REVIEW";
 export type Completeness = "COMPLETE" | "PARTIAL";
 export type SourceName = "SHOPIFY" | "META" | "TIKTOK" | "GOOGLE_ADS" | "COURIER";
 export type SourceState = "READY" | "STALE" | "NOT_CONNECTED" | "NEVER_SYNCED" | "NEEDS_ATTENTION";
@@ -14,7 +14,7 @@ export type Missing = { section: string; source: SourceName; state: SourceState;
 export type ReportItem = { id: string; type: string; title: string; period: { from: string; to: string; timezone: string }; version: number; supersedesId: string | null; correctionReason: string | null; completeness: Completeness; courierMode: "none" | "bosta"; createdByUserId: string | null; createdAt: string };
 export type ReportList = { items: ReportItem[]; nextCursor: string | null };
 export type Readiness = { type: string; period: { from: string; to: string; timezone: string }; sources: Source[]; completeness: Completeness | "BLOCKED"; produce: string[]; withheld: string[]; missing: Missing[]; contractVersion: number };
-export type ReportContent = { commerce?: unknown; fulfilment?: unknown; courierOutcomes?: unknown; dataQuality?: unknown };
+export type ReportContent = { review?: unknown; commerce?: unknown; fulfilment?: unknown; courierOutcomes?: unknown; dataQuality?: unknown };
 export type Snapshot = ReportItem & { missing: Missing[]; sources: Source[]; versionsInForce: unknown; contractVersion: number; content: ReportContent; versions: ReportItem[]; isLatest: boolean };
 
 const base = (storeId: string) => `/v1/stores/${storeId}/reports`;

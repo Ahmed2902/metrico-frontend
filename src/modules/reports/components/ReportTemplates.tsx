@@ -1,8 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Button, Card, EmptyState } from "@/shared/design-system";
+import { Badge, Button, Card, EmptyState } from "@/shared/design-system";
 import { listReportTemplates, scheduleErrorText, sendTemplateSample, turnOnTemplate, type ReportTemplate } from "../report-schedules.api";
+
+const RECOMMENDED: string[] = ["DAILY_BRIEF", "WEEKLY_REVIEW", "MONTHLY_REVIEW"];
 
 /* Ready-made scheduled reports (AHM-294): turn one on in a click, or email yourself a sample first. One that needs a courier says so and stays off until one is connected. */
 export function ReportTemplates({ storeId, canManage, onTurnedOn }: { storeId: string; canManage: boolean; onTurnedOn?: () => void }) {
@@ -31,9 +33,9 @@ export function ReportTemplates({ storeId, canManage, onTurnedOn }: { storeId: s
           : !templates ? <p className="mx-note">Loading…</p>
           : (
             <ul className="mx-plain" aria-label="Ready-made reports">
-              {templates.map((t) => (
-                <li key={t.key} data-template={t.key} className="mx-stack">
-                  <strong>{t.title}</strong>
+              {[...templates].sort((a, b) => Number(RECOMMENDED.includes(b.key)) - Number(RECOMMENDED.includes(a.key)) || RECOMMENDED.indexOf(a.key) - RECOMMENDED.indexOf(b.key)).map((t) => (
+                <li key={t.key} data-template={t.key} data-recommended={RECOMMENDED.includes(t.key)} className="mx-stack">
+                  <strong>{t.title} {RECOMMENDED.includes(t.key) ? <Badge tone="success">Recommended</Badge> : null}</strong>
                   <span className="mx-note">{t.description}</span>
                   {!t.available && t.unavailableReason ? <span className="mx-note" data-testid={`template-reason-${t.key}`}>{t.unavailableReason}</span> : null}
                   {canManage ? (
