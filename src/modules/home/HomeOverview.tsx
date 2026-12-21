@@ -107,7 +107,9 @@ export function HomeOverview({ data, fmt, courier, live, compare, timeZone, link
                 {item.metric.share !== null && !isUnknown(item.metric) ? <p className="mx-metric-sub" data-testid="hero-share" style={{ margin: 0 }}>{pct1(item.metric.share)} of net sales</p> : null}
                 {item.id === "rto" ? <EmptyState title="Not available yet" description="Money at risk from returns needs your open shipments, which Metrico does not read yet." />
                   : isUnknown(item.metric) ? <EmptyState title="Unknown" description={item.id === "roas" ? "ROAS on delivered orders needs revenue counted on delivery and some ad spend." : "Not enough data in this period."} />
-                  : !item.metric.series || hasNoSeriesData(item.metric) ? <EmptyState title="No data in this period" description="There are no daily figures to draw for these dates." />
+                  : !item.metric.series || hasNoSeriesData(item.metric) ? (m.orders?.value === 0
+                      ? <EmptyState title="No orders in this range" description="Nothing was ordered on these dates. Older orders are not lost." action={<Link className="mx-card-link" href={link("/app/overview?days=90")} data-testid="widen-range">Show the last 90 days</Link>} />
+                      : <EmptyState title="No data in this period" description="There are no daily figures to draw for these dates." />)
                   : item.metric.series ? <CompareChart series={item.metric.series} format={item.format} height={side.height ? Math.max(180, side.height - 64) : 210} ariaLabel={`${item.label}, by day, against the previous period`} />
                   : <p className="mx-note" style={{ margin: 0 }}>No daily figures for this number.</p>}
               </div>
