@@ -13,7 +13,7 @@ type Watch = { title: string | null; issue: "OUT_OF_STOCK" | "LOW_STOCK" | "HIGH
 type Goals = { targetRoas: number | null; roas: number | null; roasMet: boolean | null; monthlyRevenueTarget: number | null; revenueShareOfMonthlyTargetPct: number | null; revenueTargetNote: string | null };
 type Decisions = { recorded: { title: string; kind: "DECISION" | "OUTCOME"; on: string | null }[]; followUpsDue: { title: string; decidedOn: string | null; followUpOn: string }[] };
 type DeliveryPart = { state: string; reason?: string | null; [k: string]: unknown };
-export type ReviewContent = { headline?: Metric[] | Unavailable; topProducts?: Product[] | Unavailable; watchlist?: Watch[] | Unavailable; goals?: Goals | Unavailable; decisions?: Decisions | Unavailable; delivery?: DeliveryPart };
+export type ReviewContent = { /** Plain lines on what moved the numbers (backend). */ why?: string[]; headline?: Metric[] | Unavailable; topProducts?: Product[] | Unavailable; watchlist?: Watch[] | Unavailable; goals?: Goals | Unavailable; decisions?: Decisions | Unavailable; delivery?: DeliveryPart };
 
 export const hasReview = (content: unknown): content is { review: ReviewContent } => !!content && typeof content === "object" && typeof (content as { review?: unknown }).review === "object" && (content as { review?: unknown }).review !== null;
 
@@ -61,6 +61,12 @@ export function ReviewSections({ review }: { review: ReviewContent }) {
               })}
             </div>
           )}
+          {Array.isArray(review.why) && review.why.length > 0 ? (
+            <div data-testid="review-why" style={{ marginBlockStart: "var(--mx-space-3)" }}>
+              <strong>What moved the numbers</strong>
+              <ul className="mx-plain">{review.why.map((line, i) => <li key={i}>{line}</li>)}</ul>
+            </div>
+          ) : null}
         </section>
 
         <section aria-label="Top products" data-testid="review-top-products">

@@ -8,12 +8,24 @@ const RECOMMENDED: string[] = ["WEEKLY_REVIEW", "MONTHLY_REVIEW"];
 /** Weekday numbers follow the schedules: 1 Monday to 7 Sunday. */
 const WEEK = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 type Pick = { weekday: number; dayOfMonth: number; sendTime: string };
+const MAX_OUTSIDE = 10;
+const EMAIL = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
+/** The addresses typed in the box, or what is wrong with them. */
+export function parseOutsideEmails(text: string): { emails: string[]; problem: string | null } {
+  const parts = text.split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean);
+  const emails = [...new Set(parts.map((x) => x.toLowerCase()))];
+  const bad = emails.find((x) => !EMAIL.test(x));
+  if (bad) return { emails, problem: `"${bad}" is not an email address.` };
+  if (emails.length > MAX_OUTSIDE) return { emails, problem: `You can add up to ${MAX_OUTSIDE} outside people.` };
+  return { emails, problem: null };
+}
 
 /* Ready-made scheduled reports (AHM-294): turn one on in a click, or email yourself a sample first. One that needs a courier says so and stays off until one is connected. */
 export function ReportTemplates({ storeId, canManage, onTurnedOn }: { storeId: string; canManage: boolean; onTurnedOn?: () => void }) {
   const [templates, setTemplates] = useState<ReportTemplate[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [outside, setOutside] = useState<Record<string, string>>({});
   const [picks, setPicks] = useState<Record<string, Pick>>({});
   const [notice, setNotice] = useState<{ tone: "success" | "danger"; text: string } | null>(null);
   const load = useCallback(() => {
@@ -27,12 +39,14 @@ export function ReportTemplates({ storeId, canManage, onTurnedOn }: { storeId: s
     try {
       if (kind === "on") {
         const t = templates?.find((x) => x.key === key);
+        const typed = parseOutsideEmails(outside[key] ?? "");
+        if (typed.problem) { setNotice({ tone: "danger", text: typed.problem }); return; }
         const created = await turnOnTemplate(storeId, key);
         // The server makes it with its own day and time; a different choice is saved onto the new schedule right away.
         if (t) {
           const p = pickOf(t);
           const changed = p.sendTime !== t.sendTime || (t.frequency === "WEEKLY" && p.weekday !== (t.weekday ?? 7)) || (t.frequency === "MONTHLY" && p.dayOfMonth !== (t.dayOfMonth ?? 1));
-          if (changed && created?.id) await updateSchedule(storeId, created.id, { sendTime: p.sendTime, ...(t.frequency === "WEEKLY" ? { weekday: p.weekday } : {}), ...(t.frequency === "MONTHLY" ? { dayOfMonth: p.dayOfMonth } : {}) });
+          if ((changed || typed.emails.length > 0) && created?.id) await updateSchedule(storeId, created.id, { ...(changed ? { sendTime: p.sendTime, ...(t.frequency === "WEEKLY" ? { weekday: p.weekday } : {}), ...(t.frequency === "MONTHLY" ? { dayOfMonth: p.dayOfMonth } : {}) } : {}), ...(typed.emails.length > 0 ? { externalEmails: typed.emails } : {}) });
         }
         setNotice({ tone: "success", text: "Turned on. It is now in your scheduled reports." }); onTurnedOn?.(); }
       else { await sendTemplateSample(storeId, key); setNotice({ tone: "success", text: "A sample is on its way to your email." }); }
@@ -64,6 +78,13 @@ export function ReportTemplates({ storeId, canManage, onTurnedOn }: { storeId: s
                     );
                   })() : null}
                   {canManage && t.frequency === "WEEKLY" && RECOMMENDED.includes(t.key) ? <span className="mx-note" data-testid={`template-week-note-${t.key}`}>A week runs Sunday to Saturday, so this report is sent on Sunday, after the nightly sync.</span> : null}
+                  {canManage && t.available && RECOMMENDED.includes(t.key) ? (
+                    <label className="mx-filter-field" data-testid={`template-outside-${t.key}`}>
+                      <span>Also send to people outside your team (optional)</span>
+                      <input aria-label={`${t.title} outside recipients`} placeholder="accountant@example.com, agency@example.com" value={outside[t.key] ?? ""} onChange={(e) => setOutside({ ...outside, [t.key]: e.target.value })} />
+                      <span className="mx-note">Up to {MAX_OUTSIDE}. Each gets an unsubscribe link in every email.</span>
+                    </label>
+                  ) : null}
                   {canManage ? (
                     <span style={{ display: "flex", gap: "var(--mx-space-2)", flexWrap: "wrap" }}>
                       <Button variant="primary" disabled={!t.available || busy !== null} onClick={() => act(t.key, "on")}>Turn on</Button>
