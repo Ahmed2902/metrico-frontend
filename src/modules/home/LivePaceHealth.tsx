@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Button, Card, EmptyState, ScoreRing } from "@/shared/design-system";
+import { Button, Card, EmptyState, ScoreRing, LoadingState } from "@/shared/design-system";
 import "./home-polish.css";
 import { guardMoney } from "@/shared/lib/money-access";
 import { getBrainCoverage, type BrainCoverage } from "@/modules/settings/business-brain.api";
@@ -44,7 +44,7 @@ export function MonthPaceCard({ storeId }: { storeId: string }) {
     <Card title="This month's pace" money>
       <div data-testid="month-pace">
         {error ? <EmptyState title="Could not load the month's pace" description={error} action={<Button onClick={retry}>Try again</Button>} />
-          : !data ? <p className="mx-note">Loading…</p>
+          : !data ? <LoadingState lines={2} compact />
           : data.state === "TOO_EARLY" ? <p className="mx-note" style={{ margin: 0 }} data-testid="pace-too-early">{data.reason}</p>
           : (
             <div className="mx-stack">
@@ -69,7 +69,7 @@ export function HealthScoreCard({ storeId }: { storeId: string }) {
     <Card title="Month health" money>
       <div data-testid="health-score">
         {error ? <EmptyState title="Could not load the health score" description={error} action={<Button onClick={retry}>Try again</Button>} />
-          : !data ? <p className="mx-note">Loading…</p>
+          : !data ? <LoadingState lines={2} compact />
           : (
             <div className="mx-stack">
               <div className="mx-health-head">
@@ -114,7 +114,7 @@ export function NeedsAttentionCard({ storeId }: { storeId: string }) {
     <Card title="Orders that need attention">
       <div data-testid="needs-attention">
         {error ? <EmptyState title="Could not load orders that need attention" description={error} action={<Button onClick={retry}>Try again</Button>} />
-          : !data ? <p className="mx-note">Loading…</p>
+          : !data ? <LoadingState lines={2} compact />
           : (
             <ul className="mx-plain mx-attention">
               {data.checks.map((c) => c.key === "RISKY_ORDERS" ? (
@@ -169,7 +169,7 @@ export function BrainCoverageCard({ storeId }: { storeId: string }) {
     <Card title="What your AI knows" actions={<Link className="mx-card-link" href="/app/brain">Open Business Brain</Link>}>
       <div data-testid="brain-coverage">
         {error ? <EmptyState title="Could not load Business Brain coverage" description={error} action={<Button onClick={retry}>Try again</Button>} />
-          : !data ? <p className="mx-note">Loading…</p>
+          : !data ? <LoadingState lines={2} compact />
           : (
             <div className="mx-stack">
               <p style={{ margin: 0 }} data-testid="brain-coverage-summary"><strong>{data.summary}</strong></p>

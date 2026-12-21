@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AdvisorSummary } from "./AdvisorSummary";
-import { Badge, Button, Card, DsPageHeader, Drawer, EmptyState, FilterBar, Pips } from "@/shared/design-system";
+import { Badge, Button, Card, DsPageHeader, Drawer, EmptyState, FilterBar, Pips, LoadingState } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useDemoScenario } from "@/modules/demo-data/scenario";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
@@ -129,7 +129,7 @@ export function LiveAdvisorScreen({ storeId, currency, role, demo = false }: Pro
           {feed ? <span className="mx-filter-meta">{feed.total === 0 ? "No items" : `${feed.total} ${feed.total === 1 ? "item" : "items"}`}</span> : null}
         </FilterBar>
 
-        {error ? <EmptyState title="Could not load the Advisor" description={error} action={<Button onClick={load}>Try again</Button>} /> : !feed ? <EmptyState title="Loading…" /> : (
+        {error ? <EmptyState title="Could not load the Advisor" description={error} action={<Button onClick={load}>Try again</Button>} /> : !feed ? <LoadingState /> : (
           <>
             {feed.context.goals === null ? <p className="mx-note" data-testid="advisor-no-goals">No goals are set, so findings are ordered by impact and confidence. <Link className="mx-card-link" href={link("/app/brain")}>Set your goals</Link></p> : null}
             {findings.length === 0 && checking ? <EmptyState title="Checking your store" description="Metrico is reading your store for the first time. This takes a moment, so nothing is shown as all clear yet." action={<Button onClick={load}>Check again</Button>} /> : null}
@@ -167,7 +167,7 @@ export function LiveAdvisorScreen({ storeId, currency, role, demo = false }: Pro
       </div>
 
       <Drawer open={open !== null} onClose={closeFinding} title={open?.title ?? "Evidence"}>
-        {detailError ? <EmptyState title="Could not load the evidence" description={detailError} /> : !detail ? <EmptyState title="Loading…" /> : (
+        {detailError ? <EmptyState title="Could not load the evidence" description={detailError} /> : !detail ? <LoadingState /> : (
           <EvidenceBody key={`${detail.id}:${detail.status}`} d={detail} currency={currency} timeZone={timeZone} today={today} notice={notice} onApply={apply} demo={demo} />
         )}
       </Drawer>

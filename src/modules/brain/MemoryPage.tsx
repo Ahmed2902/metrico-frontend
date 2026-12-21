@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Badge, Button, Card, EmptyState } from "@/shared/design-system";
+import { Badge, Button, Card, EmptyState, LoadingState } from "@/shared/design-system";
 import { useSession } from "@/modules/session/SessionProvider";
 import { useDataSource } from "@/modules/demo-data/scenario";
 import { can } from "@/modules/team/roles";
@@ -47,7 +47,7 @@ function LiveMemory({ storeId, role }: { storeId: string; role?: string | null }
     return () => { off = true; };
   }, [storeId, kind, search, archived, n]);
   if (error) return <EmptyState title="Could not load memory" description={error} action={<Button onClick={reload}>Try again</Button>} />;
-  if (!data) return <p className="mx-note">Loading…</p>;
+  if (!data) return <LoadingState lines={2} compact />;
   return <MemoryView storeId={storeId} items={data.items} total={data.total} canWrite={can(role, "editSettings")} reload={reload} filter={{ kind, setKind, query, setQuery, archived, setArchived }} />;
 }
 

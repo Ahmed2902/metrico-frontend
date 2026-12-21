@@ -3,7 +3,7 @@
 import { VariantCell } from "./VariantCell";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, DataTable, Drawer, EmptyState, KpiTile, type Column } from "@/shared/design-system";
+import { Badge, Button, Card, DataTable, Drawer, EmptyState, KpiTile, type Column, LoadingState } from "@/shared/design-system";
 import { getValuation, type GroupBy, type GroupRow, type Valuation, type ValuationSort, type VariantRow } from "../valuation.api";
 import { GROUP_LABEL, SET_COST_HREF, SLOW_LABEL, costBreakdown, coverageText, money, percent, slowRule, units, valueText } from "../valuation.model";
 import { variantName } from "../inventory.model";
@@ -57,7 +57,7 @@ export function LiveValuation({ storeId }: { storeId: string }) {
       padded={false}
     >
       <div className="mx-stack" data-testid="valuation-live">
-        {error ? <EmptyState title="Could not load stock value" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !data ? <EmptyState title="Loading…" /> : <Body data={data} page={page} setPage={setPage} onOpen={setOpen} hasFilter={query !== "" || onlySlow} />}
+        {error ? <EmptyState title="Could not load stock value" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !data ? <LoadingState /> : <Body data={data} page={page} setPage={setPage} onOpen={setOpen} hasFilter={query !== "" || onlySlow} />}
       </div>
       <Drawer open={open !== null} onClose={() => setOpen(null)} title="Stock value">
         {open && data ? <Detail row={open} currency={data.asOf.currency} slowDays={data.slowMovingDays} /> : null}

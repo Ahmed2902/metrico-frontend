@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { HideInEmbed, Badge, BarList, Button, Card, ChannelMark, DataTable, Donut, DsPageHeader, Drawer, EmptyState, FilterBar, KpiTile, PerformanceChart, ProductCell, ScoreRing, SourceLabel, Tabs, Value, demoProductIdFromTitle, type Column } from "@/shared/design-system";
+import { HideInEmbed, Badge, BarList, Button, Card, ChannelMark, DataTable, Donut, DsPageHeader, Drawer, EmptyState, FilterBar, KpiTile, PerformanceChart, ProductCell, ScoreRing, SourceLabel, Tabs, Value, demoProductIdFromTitle, type Column, LoadingState } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import { useDataSource } from "@/modules/demo-data/scenario";
@@ -129,7 +129,7 @@ export function OrdersHubScreen() {
   return (
     <div className="mx-page" data-testid="orders-screen">
       <DsPageHeader title="Orders" description="Orders, order detail and delivery outcomes, with or without a courier." preview={dataSource !== "live"} actions={<ScenarioSwitch live />} />
-      {list.error ? <EmptyState title="Could not load Orders" description={list.error} /> : !list.data && !(dataSource === "live" && store?.id) ? <EmptyState title="Loading…" /> : (
+      {list.error ? <EmptyState title="Could not load Orders" description={list.error} /> : !list.data && !(dataSource === "live" && store?.id) ? <LoadingState /> : (
         <Tabs
           active={tab}
           onChange={(id) => update({ tab: id === "orders" ? null : id, orderId: null })}
@@ -159,7 +159,7 @@ export function OrdersHubScreen() {
                 </div>
               ),
             },
-            { id: "delivery", label: "Delivery outcomes", content: dataSource === "live" && store?.id ? <div className="mx-stack"><LiveDeliveryBoard key={`b-${store.id}`} storeId={store.id} link={link} /><LiveCourierQuality key={store.id} storeId={store.id} timeZone={timeZone} onOpenOrder={(id) => update({ orderId: id })} onOpenShipment={(id) => update({ shipmentId: id })} /><UnmatchedShipments key={`u-${store.id}`} storeId={store.id} timeZone={timeZone} onOpenShipment={(id) => update({ shipmentId: id })} /><LiveLostStuck key={`ls-${store.id}`} storeId={store.id} timeZone={timeZone} onOpenOrder={(id) => update({ orderId: id })} /><LiveRightNow key={`rn-${store.id}`} storeId={store.id} /><LiveReturns key={`rt-${store.id}`} storeId={store.id} /><LiveDelivery key={`d-${store.id}`} storeId={store.id} timeZone={timeZone} /></div> : delivery.data ? (delivery.data.board ? <DeliveryBoard board={delivery.data.board} link={link} /> : <DeliveryOutcomes d={delivery.data} timeZone={timeZone} link={link} />) : <EmptyState title="Loading…" /> },
+            { id: "delivery", label: "Delivery outcomes", content: dataSource === "live" && store?.id ? <div className="mx-stack"><LiveDeliveryBoard key={`b-${store.id}`} storeId={store.id} link={link} /><LiveCourierQuality key={store.id} storeId={store.id} timeZone={timeZone} onOpenOrder={(id) => update({ orderId: id })} onOpenShipment={(id) => update({ shipmentId: id })} /><UnmatchedShipments key={`u-${store.id}`} storeId={store.id} timeZone={timeZone} onOpenShipment={(id) => update({ shipmentId: id })} /><LiveLostStuck key={`ls-${store.id}`} storeId={store.id} timeZone={timeZone} onOpenOrder={(id) => update({ orderId: id })} /><LiveRightNow key={`rn-${store.id}`} storeId={store.id} /><LiveReturns key={`rt-${store.id}`} storeId={store.id} /><LiveDelivery key={`d-${store.id}`} storeId={store.id} timeZone={timeZone} /></div> : delivery.data ? (delivery.data.board ? <DeliveryBoard board={delivery.data.board} link={link} /> : <DeliveryOutcomes d={delivery.data} timeZone={timeZone} link={link} />) : <LoadingState /> },
           ]}
         />
       )}
@@ -182,7 +182,7 @@ export function OrdersHubScreen() {
 
 function OrderDetail({ id, timeZone, link }: { id: string; timeZone: string; link: (h: string) => string }) {
   const { data, loading } = useAreaData<OrderDetailData | null>("orders", (c) => c.orderDetail(id));
-  if (loading) return <EmptyState title="Loading…" />;
+  if (loading) return <LoadingState />;
   if (!data) return <EmptyState title="This order is not in the demo data" description="Open the orders list to pick an order." action={<Link className="mx-card-link" href={link("/app/orders")}>Back to orders</Link>} />;
   return (
     <div className="mx-stack" data-testid="order-drawer">

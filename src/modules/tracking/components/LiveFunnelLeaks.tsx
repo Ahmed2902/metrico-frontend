@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useState } from "react";
-import { Button, Card, EmptyState } from "@/shared/design-system";
+import { Button, Card, EmptyState, LoadingState } from "@/shared/design-system";
 import { guardMoney } from "@/shared/lib/money-access";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { TabbedCard } from "@/shared/design-system/kit";
@@ -33,7 +33,7 @@ export function LiveFunnelLeaks({ storeId }: { storeId: string }) {
   const aovMoney = guardMoney((n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 0 }));
   const d = leaks.data;
   const lostTab = leaks.error ? <EmptyState title="Could not load where orders are lost" description={leaks.error} action={<Button onClick={leaks.retry}>Try again</Button>} />
-    : !d ? <p className="mx-note">Loading…</p>
+    : !d ? <LoadingState lines={2} compact />
     : (
       <div className="mx-stack" data-testid="live-leaks">
         <ol className="mx-plain" aria-label="Where orders are lost, biggest first">
@@ -48,7 +48,7 @@ export function LiveFunnelLeaks({ storeId }: { storeId: string }) {
       </div>
     );
   const cancelTab = cancelled.error ? <EmptyState title="Could not load cancelled orders" description={cancelled.error} action={<Button onClick={cancelled.retry}>Try again</Button>} />
-    : !cancelled.data ? <p className="mx-note">Loading…</p>
+    : !cancelled.data ? <LoadingState lines={2} compact />
     : (
       <div className="mx-stack" data-testid="live-cancelled">
         <p style={{ margin: 0 }}>{n0(cancelled.data.cancelled)} of {n0(cancelled.data.orders)} orders were cancelled before shipping{cancelled.data.cancelRate !== null ? <> (<strong>{pct(cancelled.data.cancelRate)}</strong>{cancelled.data.change?.points != null ? `, ${cancelled.data.change.points >= 0 ? "▲" : "▼"} ${Math.abs(cancelled.data.change.points)} pts` : ""})</> : null}.</p>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button, EmptyState } from "@/shared/design-system";
+import { Button, EmptyState, LoadingState } from "@/shared/design-system";
 import { CollapsibleSection } from "@/shared/design-system/kit";
 import { guardMoney } from "@/shared/lib/money-access";
 import { getWhatIf, type ScenarioResult, type WhatIfInput, type WhatIfKey, type WhatIfResult } from "@/modules/business-performance/what-if.api";
@@ -47,7 +47,7 @@ export function WhatIfLive({ storeId }: { storeId: string }) {
   return (
     <CollapsibleSection id="money-what-if" index={1} title="What if" defaultOpen={false}>
       <div className="mx-stack" data-testid="what-if-live">
-        {error ? <EmptyState title="Could not work out the scenario" description={error} action={<Button onClick={() => setN(n + 1)}>Try again</Button>} /> : !data ? <p className="mx-note">Loading…</p> : (
+        {error ? <EmptyState title="Could not work out the scenario" description={error} action={<Button onClick={() => setN(n + 1)}>Try again</Button>} /> : !data ? <LoadingState lines={2} compact /> : (
           <>
             <p className="mx-note" style={{ margin: 0 }}>Type a different figure per order to see what it does to profit. Leave a box empty to keep today&apos;s. Nothing here changes your real numbers.</p>
             <div className="mx-grid mx-grid-3" role="group" aria-label="Scenario inputs">

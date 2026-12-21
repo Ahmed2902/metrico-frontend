@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Button, Card, DataTable, EmptyState } from "@/shared/design-system";
+import { Button, Card, DataTable, EmptyState, LoadingState } from "@/shared/design-system";
 import { ExportButtons } from "@/modules/exports/ExportButtons";
 import { exportLostStuck } from "@/modules/exports/exports.api";
 import { formatStoreDate } from "@/shared/lib/store-time";
@@ -37,7 +37,7 @@ export function LiveLostStuck({ storeId, timeZone, onOpenOrder }: { storeId: str
     <Card title="Lost and stuck parcels" actions={actions} money padded={false}>
       <div className="mx-stack mx-cohort-note" data-testid="lost-stuck">
         {error ? <EmptyState title="Could not load lost and stuck parcels" description={error} action={<Button onClick={() => setN(n + 1)}>Try again</Button>} />
-          : !data ? <p className="mx-note">Loading…</p>
+          : !data ? <LoadingState lines={2} compact />
           : !data.courierConnected ? <EmptyState title="Connect a courier to see this" description={data.note} action={<Link className="mx-card-link" href="/app/integrations#bosta">Open Bosta in Connections</Link>} />
           : (
             <>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { Badge, Button, Card, DsPageHeader, EmptyState, ScoreRing, StackedBar, Tabs, Value } from "@/shared/design-system";
+import { Badge, Button, Card, DsPageHeader, EmptyState, ScoreRing, StackedBar, Tabs, Value, LoadingState } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useDataSource } from "@/modules/demo-data/scenario";
 import { LiveDataQuality } from "./LiveDataQuality";
@@ -103,7 +103,7 @@ export function ReportsHubScreen() {
         tabs={[
           {
             id: "library", label: "Library",
-            content: dataSource === "live" && store?.id ? <LiveReportLibrary key={store.id} storeId={store.id} canCreate={can(store.role, "createReports")} canShare={can(store.role, "shareReports")} timeZone={timeZone} /> : !library.data ? <EmptyState title="Loading…" /> : (
+            content: dataSource === "live" && store?.id ? <LiveReportLibrary key={store.id} storeId={store.id} canCreate={can(store.role, "createReports")} canShare={can(store.role, "shareReports")} timeZone={timeZone} /> : !library.data ? <LoadingState /> : (
               <Card title="Saved reports" padded={false}>
                 <ul className="mx-report-grid">
                   {library.data.map((r) => (
@@ -216,7 +216,7 @@ export function ReportsHubScreen() {
           },
           {
             id: "quality", label: "Data quality",
-            content: dataSource === "live" && store?.id ? <LiveDataQuality key={store.id} storeId={store.id} /> : !quality.data ? <EmptyState title="Loading…" /> : (
+            content: dataSource === "live" && store?.id ? <LiveDataQuality key={store.id} storeId={store.id} /> : !quality.data ? <LoadingState /> : (
               <div className="mx-stack">
               <Card title="Data health">
                 <div className="mx-quality-summary">

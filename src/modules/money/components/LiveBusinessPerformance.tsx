@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BarList, Button, Card, EmptyState, KpiTile, PerformanceChart } from "@/shared/design-system";
+import { BarList, Button, Card, EmptyState, KpiTile, PerformanceChart, LoadingState } from "@/shared/design-system";
 import { getBusinessPerformance, type BusinessPerformance } from "@/modules/business-performance/business-performance.api";
 import { readExpected, stateLabel, stateRows, trendPoints, unknownCaveat } from "@/modules/business-performance/business-performance.model";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
@@ -28,7 +28,7 @@ export function LiveBusinessPerformance({ storeId }: { storeId: string }) {
   }, [storeId, filters.from, filters.to, attempt]);
 
   if (error) return <EmptyState title="Could not load business performance" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} />;
-  if (!d) return <EmptyState title="Loading…" />;
+  if (!d) return <LoadingState />;
 
   const cur = d.currency;
   const fmt = guardMoney((n: number) => `${cur} ${Math.round(n).toLocaleString("en-US")}`);

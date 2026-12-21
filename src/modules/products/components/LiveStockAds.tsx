@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, KpiTile } from "@/shared/design-system";
+import { Badge, Button, Card, KpiTile, LoadingState } from "@/shared/design-system";
 import { getUnifiedProductAdsDetail } from "@/modules/analytics/analytics.api";
 import type { UnifiedProductAdsDetail } from "@/modules/analytics/unified-analytics.types";
 import { DecisionBlock } from "@/modules/advisor/DecisionBlock";
@@ -66,7 +66,7 @@ export function LiveStockAds({ storeId, productId, variants, currency, demo = fa
     return () => { cancelled = true; };
   }, [storeId, productId, variantKey, filters.from, filters.to, canMoney, adLevel, attempt, demo, scenario]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!data) return <Card title="Stock and ads"><p className="mx-note" style={{ margin: 0 }}>Loading…</p></Card>;
+  if (!data) return <Card title="Stock and ads"><LoadingState lines={2} compact /></Card>;
   const cover = coverOf(data.items);
   // The variant that sets the cover is also the one whose lead time matters most.
   const driver = data.items.length ? data.items.reduce((a, b) => ((a.forecast.daysOfCover ?? Infinity) <= (b.forecast.daysOfCover ?? Infinity) ? a : b)) : null;

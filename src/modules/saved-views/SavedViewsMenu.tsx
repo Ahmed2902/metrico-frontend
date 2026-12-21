@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Badge, Button } from "@/shared/design-system";
+import { Badge, Button, LoadingState } from "@/shared/design-system";
 import { useDataSource } from "@/modules/demo-data/scenario";
 import { useSession } from "@/modules/session/SessionProvider";
 import { can } from "@/modules/team/roles";
@@ -90,7 +90,7 @@ function Menu({ storeId, area, pathname, search, align }: { align: "start" | "en
       {open ? (
         <div role="dialog" aria-label="Saved views" data-testid="saved-views-panel" data-align={align} className="mx-saved-views-panel mx-stack">
           <p className="mx-note" style={{ margin: 0 }}>A saved view keeps this screen&apos;s filters, not its numbers, so it always shows today&apos;s data.</p>
-          {error ? <p role="alert" style={{ margin: 0 }}>{error} <Button variant="ghost" onClick={load}>Try again</Button></p> : !views ? <p className="mx-note" style={{ margin: 0 }}>Loading…</p> : views.length === 0 ? <p className="mx-note" style={{ margin: 0 }} data-testid="saved-views-empty">No saved views here yet.</p> : (
+          {error ? <p role="alert" style={{ margin: 0 }}>{error} <Button variant="ghost" onClick={load}>Try again</Button></p> : !views ? <LoadingState lines={2} compact /> : views.length === 0 ? <p className="mx-note" style={{ margin: 0 }} data-testid="saved-views-empty">No saved views here yet.</p> : (
             <ul className="mx-plain" data-testid="saved-views-list">
               {views.map((v) => (
                 <li key={v.id} data-view={v.id} data-visibility={v.visibility} className="mx-stack" style={{ gap: "var(--mx-space-1)" }}>

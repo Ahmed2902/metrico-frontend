@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Button, Card, EmptyState } from "@/shared/design-system";
+import { Badge, Button, Card, EmptyState, LoadingState } from "@/shared/design-system";
 import { useSession } from "@/modules/session/SessionProvider";
 import { can } from "@/modules/team/roles";
 import { formatStoreDate } from "@/shared/lib/store-time";
@@ -44,7 +44,7 @@ export function UnmatchedShipments({ storeId, timeZone, onOpenShipment }: { stor
       <div className="mx-stack" data-testid="unmatched-shipments">
         {message ? <p className="mx-note" role="status" data-testid="unmatched-message">{message}</p> : null}
         {error ? <EmptyState title="Could not load unmatched shipments" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} />
-          : items === null ? <p className="mx-note">Loading…</p>
+          : items === null ? <LoadingState lines={2} compact />
           : items.length === 0 ? <p style={{ margin: 0 }} data-testid="unmatched-none">No courier shipment is waiting for an order.</p> : (
             <>
               {waitingCount(total, items.length) ? <p style={{ margin: 0 }} data-testid="unmatched-total"><strong>{waitingCount(total, items.length)}</strong></p> : null}

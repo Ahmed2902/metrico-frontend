@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, EmptyState, KpiTile } from "@/shared/design-system";
+import { Badge, Button, Card, EmptyState, KpiTile, LoadingState } from "@/shared/design-system";
 import { formatStoreDate, storeToday } from "@/shared/lib/store-time";
 import { getShippingSetting, getShippingSummary, type ShippingSetting, type ShippingSummary } from "../shipping-cost.api";
 import { SOURCE_HELP, SOURCE_LABEL, costText, count, currentSourceText, money, qualityText, unknownReasons } from "../shipping-cost.model";
@@ -26,7 +26,7 @@ export function LiveShippingTab({ storeId, timeZone, role, currency }: { storeId
     return () => { cancelled = true; };
   }, [storeId, attempt]);
   if (error) return <EmptyState title="Could not load shipping cost" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} />;
-  if (!setting || !summary) return <EmptyState title="Loading…" />;
+  if (!setting || !summary) return <LoadingState />;
   const cur = summary.currencyCode;
   const canEdit = role == null || role === "OWNER" || role === "ADMIN";
   const reasons = unknownReasons(summary);
