@@ -171,6 +171,18 @@ test("Campaigns to act on shows the server's verdicts: scale green, cut red, nee
   await expect(card.locator("li[data-verdict='UNKNOWN']")).toContainText("Unknown");
 });
 
+test("Home does not crash when the verdicts answer has no items, and shows the server's reason", async ({ page }) => {
+  await open(page, { [`GET ${scope}/advisor/verdicts`]: { json: { scope: "campaigns", days: 30, targets: null, items: [], unavailableReason: "Ad data is not available yet" } } });
+  await expect(page.getByTestId("verdicts-empty")).toContainText("Ad data is not available yet");
+  await expect(page.getByTestId("home-screen")).toBeVisible();
+});
+
+test("Home does not crash on an old-shaped verdicts answer (parts instead of items)", async ({ page }) => {
+  await open(page, { [`GET ${scope}/advisor/verdicts`]: { json: { days: 30, products: null, campaigns: { available: true, data: [] } } } });
+  await expect(page.getByTestId("verdicts-empty")).toBeVisible();
+  await expect(page.getByTestId("home-screen")).toBeVisible();
+});
+
 test("Goal progress shows a bar, the status and the gap against the sales target; without a target it asks for one in Brain", async ({ page }) => {
   await open(page, { [`GET ${scope}/business-performance/month-pace`]: { json: pace({ status: "BEHIND", gap: 2600, target: 15000 }) } });
   const g = page.getByTestId("goal-progress");

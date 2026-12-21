@@ -12,9 +12,9 @@ import "./goals-verdicts.css";
 
 /* Two small cards from the advisor, both money-gated: which campaigns to act on (the server's verdict and the rule behind it), and how the month is pacing against the sales target. The server decides
    everything; a missing target is a prompt to set one in Brain, not a 0. In the demo the same cards read the server's demo store and draw nothing if it cannot answer. */
-type Verdict = "SCALE" | "KEEP" | "CUT" | "LEARNING" | "NEEDS_TARGET" | "UNKNOWN";
-type VerdictItem = { provider?: string | null; name?: string | null; verdict: Verdict; rule?: string | null; numbers?: Record<string, unknown> | null };
-type VerdictsResponse = { items: VerdictItem[] };
+import type { Verdict } from "./verdicts.model";
+import { readVerdicts } from "./verdicts.model";
+import type { VerdictItem } from "./verdicts.model";
 
 const PROVIDER: Record<string, string> = { META: "Meta", TIKTOK: "TikTok", GOOGLE_ADS: "Google Ads", GOOGLE: "Google Ads" };
 const VERDICT: Record<Verdict, { text: string; tone: "success" | "danger" | "neutral" | "warning" | "info" }> = {
@@ -26,13 +26,13 @@ const shown = (v: unknown): string | null => (typeof v === "number" && Number.is
 
 export function CampaignsToActOnCard({ storeId, demo = false }: { storeId: string; demo?: boolean }) {
   const allowed = useCanViewMoney();
-  const [data, setData] = useState<VerdictsResponse | null>(null);
+  const [data, setData] = useState<ReturnType<typeof readVerdicts> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [n, setN] = useState(0);
   useEffect(() => {
     if (!allowed) return;
     let off = false;
-    api<VerdictsResponse>(`/v1/stores/${storeId}/advisor/verdicts?scope=campaigns&limit=5`, {}, demo ? { serverDemo: true } : {}).then((d) => { if (!off) { setData(d); setError(null); } }, (e: unknown) => { if (!off) setError(e instanceof Error ? e.message : "Could not load campaign verdicts."); });
+    api<unknown>(`/v1/stores/${storeId}/advisor/verdicts?scope=campaigns&limit=5`, {}, demo ? { serverDemo: true } : {}).then((d) => { if (!off) { setData(readVerdicts(d)); setError(null); } }, (e: unknown) => { if (!off) setError(e instanceof Error ? e.message : "Could not load campaign verdicts."); });
     return () => { off = true; };
   }, [storeId, allowed, n, demo]);
   if (!allowed) return null;
@@ -42,7 +42,7 @@ export function CampaignsToActOnCard({ storeId, demo = false }: { storeId: strin
       <div data-testid="campaign-verdicts">
         {error ? <EmptyState title="Could not load campaign verdicts" description={error} action={<Button onClick={() => setN(n + 1)}>Try again</Button>} />
           : !data ? <p className="mx-note">Loading…</p>
-          : data.items.length === 0 ? <p className="mx-note" style={{ margin: 0 }}>No campaign has a verdict yet.</p>
+          : data.items.length === 0 ? <p className="mx-note" style={{ margin: 0 }} data-testid="verdicts-empty">{data.unavailableReason ? `Campaign verdicts could not be worked out: ${data.unavailableReason}` : "No campaign has a verdict yet. Verdicts appear once a connected ad account has campaigns with spend."}</p>
           : (
             <ul className="mx-plain mx-verdicts">
               {data.items.map((v, i) => {
