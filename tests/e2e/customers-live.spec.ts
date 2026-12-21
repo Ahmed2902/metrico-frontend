@@ -69,7 +69,8 @@ test("when customer identity is not collected the screen says so and still shows
 test("captured identity: key numbers, comparison, no state badge, and Unknown instead of a partial sum", async ({ page }) => {
   const urls: string[] = [];
   await openCustomers(page, () => ({ json: body() }), urls);
-  expect(urls[0]).toContain("compare=true");
+  // The demo page also asks for its segments before the switch to real data; the real read is the one with compare.
+  expect(urls.some((u) => u.includes("compare=true"))).toBe(true);
   expect(urls[0]).toMatch(/from=\d{4}-\d{2}-\d{2}&to=\d{4}-\d{2}-\d{2}/);
   const screen = page.getByTestId("customers-live");
   const tile = (label: string) => screen.locator(".mx-kpi", { has: page.getByText(label, { exact: true }) });
@@ -198,4 +199,36 @@ test("when customers are missing the server's reason and next step show as a cal
 test("no reason from the server means no callout", async ({ page }) => {
   await openCustomers(page, () => ({ json: notCaptured() }));
   await expect(page.getByTestId("identity-why")).toHaveCount(0);
+});
+
+const segmentsBody = {
+  customers: 120,
+  segments: [
+    { key: "ONE_TIME", customers: 80, sharePct: 66.7, orders: 80, revenue: 24000, ordersWithUnknownRevenue: 3 },
+    { key: "REPEAT", customers: 30, sharePct: 25, orders: 70, revenue: null, ordersWithUnknownRevenue: 0 },
+    { key: "LOYAL", customers: 10, sharePct: 8.3, orders: 55, revenue: 30000, ordersWithUnknownRevenue: 0 },
+  ],
+  winBack: { note: "Customers whose usual gap between orders has passed.", atRisk: 14, lapsed: null },
+};
+
+test("Who buys how often shows share, count and revenue, says plus N orders with unknown revenue, and Win back shows counts only", async ({ page }) => {
+  const b = body();
+  await openCustomers(page, () => ({ json: { ...b, segments: segmentsBody } }));
+  const s = page.getByTestId("customer-segments");
+  await expect(s.getByRole("heading", { name: "Who buys how often" })).toBeVisible();
+  await expect(s.getByTestId("segment-ONE_TIME")).toContainText("80 orders");
+  await expect(s).toContainText("66.7% · 80 customers");
+  await expect(s.getByTestId("segment-unknown-ONE_TIME")).toContainText("plus 3 orders with unknown revenue");
+  await expect(s.getByTestId("segment-REPEAT")).toContainText("Unknown");
+  await expect(s.getByTestId("segment-REPEAT")).not.toContainText(/USD 0/);
+  await expect(s.getByTestId("segment-unknown-REPEAT")).toHaveCount(0);
+  await expect(s.getByTestId("win-back-at-risk")).toContainText("14");
+  await expect(s.getByTestId("win-back-lapsed")).toContainText("Unknown");
+  await expect(s.getByTestId("win-back")).toContainText("Counts only");
+});
+
+test("no segments from the server means no segments cards", async ({ page }) => {
+  const b = body();
+  await openCustomers(page, () => ({ json: { ...b, segments: null } }));
+  await expect(page.getByTestId("customer-segments")).toHaveCount(0);
 });

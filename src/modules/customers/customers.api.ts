@@ -37,7 +37,16 @@ export type CustomersSummary = {
 };
 export type RepeatSplit = { newCustomers: number; returningCustomers: number; unknownCustomers: number; newShare: number | null; returningShare: number | null };
 
+/** Who buys how often (backend): customers by how many times they ordered, and the ones to win back. Null when no customers are captured. Counts only; nobody is listed. */
+export type CustomerSegments = {
+  customers: number;
+  segments: { key: "ONE_TIME" | "REPEAT" | "LOYAL"; customers: number; sharePct: number | null; orders: number; revenue: number | null; ordersWithUnknownRevenue: number }[];
+  winBack: { note: string; atRisk: number | null; lapsed: number | null };
+};
+
 export type CustomersResponse = {
+  /** Present on a newer server; null when no customers are captured. */
+  segments?: CustomerSegments | null;
   /** The summary the new Customers layout reads. Absent on an older server. */
   summary?: CustomersSummary;
   contractVersion: number;
@@ -55,10 +64,10 @@ export type CustomersResponse = {
 
 export type CustomersQuery = { from?: string; to?: string; days?: number; compare?: boolean };
 
-export function getCustomers(storeId: string, query: CustomersQuery = {}) {
+export function getCustomers(storeId: string, query: CustomersQuery = {}, options: { serverDemo?: boolean } = {}) {
   const q = new URLSearchParams();
   if (query.from && query.to) { q.set("from", query.from); q.set("to", query.to); } else if (query.days) q.set("days", String(query.days));
   if (query.compare !== undefined) q.set("compare", String(query.compare));
   const s = q.toString();
-  return api<CustomersResponse>(`/v1/stores/${storeId}/customers${s ? `?${s}` : ""}`);
+  return api<CustomersResponse>(`/v1/stores/${storeId}/customers${s ? `?${s}` : ""}`, {}, options);
 }
