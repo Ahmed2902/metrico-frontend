@@ -1,0 +1,1 @@
+.mx-product-glance { display: grid; gap: var(--mx-space-3); grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }

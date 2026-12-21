@@ -87,6 +87,8 @@ export function AppSidebar({
 function childIsCurrent(childHref: string, pathname: string, params: { get(name: string): string | null }) {
   const [path, query = ""] = childHref.split("?");
   const tab = new URLSearchParams(query).get("tab");
+  // A product's own page belongs to Business > Products.
+  if (pathname.startsWith("/app/business/products/")) return path === "/app/business" && tab === "products";
   if (tab) return pathname === path && params.get("tab") === tab;
   const hasSiblingTabs = path === "/app/ads" || path === "/app/products" || path === "/app/money" || path === "/app/orders" || path === "/app/reports" || path === "/app/integrations" || path === "/app/settings" || path === "/app/tracking";
   if (hasSiblingTabs) return pathname === path && !params.get("tab");

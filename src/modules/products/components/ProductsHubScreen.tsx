@@ -71,6 +71,9 @@ export function ProductsHubScreen() {
     for (const [k, v] of Object.entries(patch)) { if (v === null) next.delete(k); else next.set(k, v); }
     router.replace(`${pathname}${next.size ? `?${next}` : ""}`, { scroll: false });
   };
+  // On real data a product has its own page; an older link that still carries a productId goes there too.
+  const openProduct = (id: string) => router.push(link(`/app/business/products/${encodeURIComponent(id)}`));
+  useEffect(() => { if (liveAds && store?.id && productId) router.replace(link(`/app/business/products/${encodeURIComponent(productId)}`)); }, [liveAds, store?.id, productId]); // eslint-disable-line react-hooks/exhaustive-deps
   const setTab = (id: string) => update({ view: id === "performance" ? null : id, productId: null });
 
   const rows: ProductRow[] = (products.data?.items ?? []).map((p) => {
@@ -109,7 +112,7 @@ export function ProductsHubScreen() {
         {/* Real data: one page. The stock numbers on top, the product table in the middle, the rest of the stock detail, and ad spend at the bottom. */}
         <LiveInventory
           key={store.id} storeId={store.id} role={store.role} timeZone={timeZone}
-          middle={<section id="products-performance" aria-label="Product performance"><MoneyGate title="Product performance" what="Revenue, units, profit and return rate for each product."><LiveProductPerformance key={store.id} storeId={store.id} currency={store.currencyCode} onOpen={(id) => update({ productId: id })} /></MoneyGate></section>}
+          middle={<section id="products-performance" aria-label="Product performance"><MoneyGate title="Product performance" what="Revenue, units, profit and return rate for each product."><LiveProductPerformance key={store.id} storeId={store.id} currency={store.currencyCode} onOpen={openProduct} /></MoneyGate></section>}
           after={<section id="products-ads" aria-label="Ad spend by product" className="mx-stack"><h2 className="mx-section-title" style={{ margin: 0 }}>Ad spend by product</h2><MoneyGate title="Ad spend by product" what="Ad spend, revenue and contribution for each product, from the ads mapped to it."><ProOnly what="Product × Ads"><LiveProductAds key={store.id} storeId={store.id} currency={store.currencyCode} /></ProOnly></MoneyGate></section>}
         />
         </ResetEmbed>
@@ -121,7 +124,7 @@ export function ProductsHubScreen() {
             {
               id: "performance", label: "Performance",
               content: liveAds && store ? (
-                <MoneyGate title="Product performance" what="Revenue, units, profit and return rate for each product."><LiveProductPerformance key={store.id} storeId={store.id} currency={store.currencyCode} onOpen={(id) => update({ productId: id })} /></MoneyGate>
+                <MoneyGate title="Product performance" what="Revenue, units, profit and return rate for each product."><LiveProductPerformance key={store.id} storeId={store.id} currency={store.currencyCode} onOpen={openProduct} /></MoneyGate>
               ) : (
                 <MoneyGate title="Product performance" what="Revenue, units, profit and return rate for each product.">
                 {/* The Products board is built from the demo data on this device, so it opens at once and never waits on the server's demo pool. The server's catalogue is only used when there is no board. */}
