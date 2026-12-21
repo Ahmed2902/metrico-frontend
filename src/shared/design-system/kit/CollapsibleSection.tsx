@@ -27,7 +27,7 @@ export function CollapsibleSection({ id, title, index, defaultOpen, children }: 
           <span>{title}</span><span className="mx-collapsible-icon" aria-hidden="true">{open ? "−" : "+"}</span>
         </button>
       </h2>
-      <div id={body} hidden={!open}>{children}</div>
+      <div id={body} className="mx-collapsible-body" data-open={open || undefined} inert={!open}><div className="mx-collapsible-inner">{children}</div></div>
     </section>
   );
 }

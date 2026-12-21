@@ -1,3 +1,4 @@
+import { useAnimatedNumber } from "../useAnimatedNumber";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { RestrictedValue } from "../Restricted";
@@ -31,6 +32,11 @@ export type MetricCardProps = {
 /* KPI card, compact: label, value, the change chip coloured by goodWhen and a sparkline. The secondary detail (the previous value, the share, the source
    marks) is not extra text on the card: it appears on hover or keyboard focus, and is always there for assistive technology.
    An unknown value reads "Unknown" with the reason, never 0. The metric's state is part of the API contract and is not drawn: no Estimated, Assumed or Courier-confirmed badge, and no "At least". Nothing is calculated here: it all comes from the metric. */
+/** The figure, gliding to its new value when the range changes. */
+function AnimatedValue({ value, format }: { value: number; format: (n: number) => string }) {
+  return <>{format(useAnimatedNumber(value))}</>;
+}
+
 export function MetricCard({ label, metric, format, shareLabel, unknownReason, courierOnly = false, courierConnected = true, money = false, href, comparison = true, size = "default" }: MetricCardProps) {
   if (money && !moneyAllowed()) {
     return <div className="mx-metric" data-restricted="true"><span className="mx-metric-label">{label}</span><strong className="mx-metric-value"><RestrictedValue /></strong></div>;
@@ -54,7 +60,7 @@ export function MetricCard({ label, metric, format, shareLabel, unknownReason, c
         </>
       ) : (
         <>
-          <strong className="mx-metric-value">{format(metric.value as number)}</strong>
+          <strong className="mx-metric-value"><AnimatedValue value={metric.value as number} format={format} /></strong>
           {comparison ? <ChangeChip metric={metric} format={format} showEmpty /> : null}
           {points.length > 1 ? <span className="mx-metric-spark"><Sparkline values={points} height={size === "hero" ? 36 : 24} /></span> : null}
           {hasMore ? (
