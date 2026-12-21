@@ -7,6 +7,7 @@ import { formatStoreDate } from "@/shared/lib/store-time";
 import { correctReport, getReport, latestIdOf, type Snapshot } from "../report-snapshots.api";
 import { COMPLETENESS, SEVERITY_TEXT, SOURCE_STATE, periodText, sectionLabel, sourceLabel, typeLabel, versionText } from "../report-snapshots.model";
 import { ReportSections } from "./ReportSections";
+import { Callout, SourceChips } from "./report-layout";
 import { ReportSharePanel } from "./ReportSharePanel";
 
 /* One stored report. It never changes: a correction is a new version, and every version stays readable. Anything that was left out says why. */
@@ -65,16 +66,16 @@ export function ReportDetailPanel({ storeId, reportId, canCreate, canShare, time
       </section>
 
       {d.completeness === "PARTIAL" && withheld.length ? (
-        <section aria-label="What is missing" data-testid="report-missing">
-          <h3 className="mx-section-title">What is missing</h3>
+        <Callout title="What is missing" testId="report-missing">
           <ul className="mx-plain">{withheld.map((m, i) => <li key={`${m.section}-${i}`} data-severity={m.severity}><Badge tone={m.severity === "WITHHELD" ? "warning" : "info"}>{SEVERITY_TEXT[m.severity]}</Badge> <strong>{sectionLabel(m.section)}</strong>: {m.reason} <span className="mx-note">({sourceLabel(m.source)})</span></li>)}</ul>
-        </section>
+        </Callout>
       ) : null}
 
       <ReportSections content={d.content} missing={d.missing} />
 
       <section aria-label="Where the numbers came from" data-testid="report-sources">
         <h3 className="mx-section-title">Where the numbers came from</h3>
+        <SourceChips sources={d.sources} />
         <DataTable caption="Report sources" rows={d.sources} rowKey={(s) => s.source} columns={[
           { key: "s", header: "Source", render: (s) => sourceLabel(s.source) },
           { key: "t", header: "State when it was made", render: (s) => <Badge tone={SOURCE_STATE[s.state].tone}>{SOURCE_STATE[s.state].text}</Badge> },
