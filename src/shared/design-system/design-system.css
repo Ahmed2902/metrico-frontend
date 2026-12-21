@@ -298,8 +298,8 @@
 .mx-table-wrap[data-long]:focus-visible { outline: 2px solid var(--mx-chart-1); outline-offset: -2px; }
 .mx-table-wrap[data-long] .mx-table thead th { position: sticky; inset-block-start: 0; z-index: 1; box-shadow: 0 1px 0 var(--mx-border-strong); }
 .mx-table-wrap { background: linear-gradient(to right, var(--mx-surface) 30%, transparent) left center / 40px 100% no-repeat local, linear-gradient(to left, var(--mx-surface) 30%, transparent) right center / 40px 100% no-repeat local, radial-gradient(farthest-side at 0 50%, rgb(0 0 0 / .16), transparent) left center / 12px 100% no-repeat scroll, radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / .16), transparent) right center / 12px 100% no-repeat scroll; }
-.mx-table-wrap[data-density="compact"] .mx-table td, .mx-table-wrap[data-density="compact"] .mx-table tbody th[scope="row"] { padding-block: 5px; font-size: var(--mx-text-sm); }
-.mx-table-wrap[data-density="compact"] .mx-table th { padding-block: 5px; }
+html[data-table-density="compact"] .mx-table-wrap .mx-table td, html[data-table-density="compact"] .mx-table-wrap .mx-table tbody th[scope="row"] { padding-block: 5px; font-size: var(--mx-text-sm); }
+html[data-table-density="compact"] .mx-table-wrap .mx-table th { padding-block: 5px; }
 .mx-table tbody tr { transition: background var(--mx-dur-fast, 120ms) ease; }
 .mx-table tbody tr:focus-within { background: color-mix(in srgb, var(--mx-chart-1) 9%, var(--mx-surface)); }
 @media (prefers-reduced-motion: reduce) { .mx-table tbody tr, .mx-table-density { transition: none; } }

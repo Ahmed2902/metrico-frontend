@@ -30,10 +30,10 @@ test("row density switches to compact, shrinks the rows, is remembered after a r
   const tall = (await row.boundingBox())!.height;
   await toggle.click();
   await expect(page.getByRole("button", { name: "Compact rows" }).first()).toHaveAttribute("aria-pressed", "true");
-  await expect(wrap).toHaveAttribute("data-density", "compact");
+  await expect(page.locator("html")).toHaveAttribute("data-table-density", "compact");
   expect((await row.boundingBox())!.height).toBeLessThan(tall);
   await page.reload();
-  await expect(page.locator(".mx-table-wrap").first()).toHaveAttribute("data-density", "compact");
+  await expect(page.locator("html")).toHaveAttribute("data-table-density", "compact");
   await page.goto("/app/ads");
   await expect(page.locator(".mx-table-wrap").first()).toBeVisible();
   const short = page.locator(".mx-table-wrap").filter({ has: page.locator("tbody tr:nth-child(7)") }).first();
