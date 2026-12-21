@@ -1,5 +1,4 @@
 .mx-memory-head { display: grid; gap: var(--mx-space-3); }
-.mx-memory-toggle { display: inline-flex; align-items: center; gap: var(--mx-space-2); font-weight: 600; }
 .mx-memory-bar { flex-wrap: wrap; align-items: center; gap: var(--mx-space-3); }
 .mx-memory-bar input[type="search"] { min-inline-size: 200px; }
 .mx-memory-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--mx-space-3); }
