@@ -5,14 +5,15 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Card, EmptyState, PerformanceChart } from "@/shared/design-system";
 import {
-  ChangeChip, CollapsibleSection, CompareChart, DonutCard, HeroTabStrip, MetricCard, MetricGrid, RankedList, TabbedCard, isUnknown, type HeroItem,
+  ChangeChip, CollapsibleSection, CompareChart, GaugeCard, HeroTabStrip, MetricCard, MetricGrid, RankedList, TabbedCard, isUnknown, type HeroItem,
 } from "@/shared/design-system/kit";
+import { moneyAllowed } from "@/shared/lib/money-access";
 import { formatStoreDate, storeToday } from "@/shared/lib/store-time";
 import type { HomeData, ProductsData, RegionsData, TrackingDetail } from "@/modules/demo-data/types";
 import { grossToNetRows, hasNetProfitBreakdown, heroBreakdown, plainMetric, unavailableMetric, withoutComparison, type BreakdownRow } from "./home-metrics";
 
-/* The new Home, on the shared kit: a hero strip whose chosen number shows its daily chart and how it is worked out, a compact KPI grid, two charts and a tabbed card,
-   and the sales detail collapsed. Every number is a metric the server sent; nothing is calculated here. A number the server has no read for yet says so.
+/* Home: four key numbers, then a chosen headline number by day beside what every 100 of sales is spent on, orders by channel with the goal and what to do next,
+   the other key numbers, sales against ad spend, and products, returns and the funnel. The sales detail is collapsed. Every number is a metric the server sent; nothing is calculated here. A number the server has no read for yet says so.
    Courier-only numbers say "Connect a courier to see this" inside their card. */
 
 const n0 = (n: number) => Math.round(n).toLocaleString("en-US");
@@ -39,22 +40,39 @@ function Breakdown({ rows, format, formatOf }: { rows: BreakdownRow[]; format: (
   );
 }
 
-/** The height of an element, so the chart can be as tall as the list beside it. Below the width where the two sit side by side it is null and the chart keeps its own height. */
-function useSideHeight() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [height, setHeight] = useState<number | null>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const measure = () => setHeight(window.matchMedia("(min-width: 861px)").matches ? Math.round(el.getBoundingClientRect().height) : null);
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    window.addEventListener("resize", measure);
-    return () => { ro.disconnect(); window.removeEventListener("resize", measure); };
-  });
-  return { ref, height };
+/** Net profit from the top: each line's share of net sales as a bar, its amount and its change. The shares are the server's; a line with no share has no bar. */
+function MoneySplit({ rows, format, currency }: { rows: BreakdownRow[]; format: (n: number) => string; currency: string }) {
+  const total = rows.find((r) => r.sign === "=");
+  const share = total?.metric.share ?? null;
+  return (
+    <Card title={share !== null ? `Where each ${currency} 100 of sales goes` : "How net profit is worked out"} money>
+      <div className="mx-split">
+        {total ? <p className="mx-split-head">{isUnknown(total.metric) ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : <strong>{share !== null ? `${currency} ${Number(share.toFixed(1))} kept` : format(total.metric.value as number)}</strong>}</p> : null}
+        <ol className="mx-split-rows" data-testid="hero-breakdown" aria-label="How it is worked out">
+          {rows.map((r) => {
+            const s = r.metric.share;
+            return (
+              <li key={r.key} data-sign={r.sign || undefined} data-key={r.key} data-value={r.metric.value ?? ""}>
+                <span className="mx-split-label"><span className="mx-visually-hidden">{SIGN_TITLE[r.sign]}: </span>{r.label}</span>
+                <span className="mx-split-value">{isUnknown(r.metric) ? "Unknown" : format(r.metric.value as number)}</span>
+                {isUnknown(r.metric) ? <span /> : <ChangeChip metric={r.metric} format={format} />}
+                {s !== null && !isUnknown(r.metric) ? <><span className="mx-split-track" aria-hidden="true"><span style={{ inlineSize: `${Math.max(0, Math.min(100, s))}%` }} /></span><span className="mx-split-share">{pct1(s)}</span></> : null}
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </Card>
+  );
 }
+
+const icon = (d: string) => <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
+const ICON = {
+  sales: icon("M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v8M9.5 10.5h4a1.5 1.5 0 0 1 0 3h-3"),
+  ads: icon("M4 10v4h3l8 4V6l-8 4zM18 9a4 4 0 0 1 0 6"),
+  mer: icon("M4 17l6-6 4 4 6-8M15 7h5v5"),
+  orders: icon("M4 5h2l2 10h9l2-7H7M9 19.5h.01M16 19.5h.01"),
+};
 
 /** A daily series with nothing known in it, or nothing but zeros for a period whose total is zero or unknown, is no data: it is not drawn as a flat line at 0. */
 function hasNoSeriesData(metric: { value: number | null; series: { current: { value: number | null }[] } | null }) {
@@ -63,14 +81,13 @@ function hasNoSeriesData(metric: { value: number | null; series: { current: { va
   return known.every((p) => p.value === 0) && (metric.value === null || metric.value === 0);
 }
 
-export function HomeOverview({ data, fmt, courier, live, compare, timeZone, link, products, regions, funnel, extra }: {
+export function HomeOverview({ data, fmt, courier, live, compare, timeZone, link, products, regions, funnel, adSpend, nextSteps, recommendations }: {
   data: HomeData; compare: boolean; fmt: (n: number) => string; courier: boolean; live: boolean; timeZone: string; link: (href: string) => string;
-  products: ProductsData | null; regions: RegionsData | null; funnel: TrackingDetail["funnel"]["total"] | null; extra?: ReactNode;
+  products: ProductsData | null; regions: RegionsData | null; funnel: TrackingDetail["funnel"]["total"] | null; /** Cards Home reads itself, placed in this layout. */ adSpend?: ReactNode; nextSteps?: ReactNode; recommendations?: ReactNode;
 }) {
   // With the Compare filter off, the same numbers show with no change and no previous layer.
   const m = compare ? data.metrics! : withoutComparison(data.metrics!);
   const heroId = useId();
-  const side = useSideHeight();
   const unavailable = unavailableMetric();
   // Net profit leads when the server sends the costs that add up to it; an older server leads with profit after ads.
   const netProfitFirst = hasNetProfitBreakdown(m);
@@ -83,6 +100,7 @@ export function HomeOverview({ data, fmt, courier, live, compare, timeZone, link
     { id: "cod", label: "COD collected", metric: m.codCollected ?? unavailable, format: fmt, courierOnly: true, money: true },
     { id: "rto", label: "Money at risk from returns", metric: unavailable, format: fmt, courierOnly: true, money: true },
   ];
+  const splitRows = heroBreakdown(netProfitFirst ? "netProfit" : "profit", m);
   const daily = data.daily;
   // Today is not over: if it has no sales yet, the sales line has a gap there instead of a drop to 0.
   const today = storeToday(timeZone);
@@ -98,36 +116,52 @@ export function HomeOverview({ data, fmt, courier, live, compare, timeZone, link
 
   return (
     <div className="mx-stack mx-home-new" data-testid="home-overview">
-      <section aria-labelledby={`${heroId}-hero`} data-testid="home-hero">
+      <section aria-label="Key numbers" data-testid="home-kpis">
+        <MetricGrid ariaLabel="Key numbers">
+          <MetricCard icon={ICON.sales} comparison={compare} label="Net sales" metric={m.netRevenue ?? unavailable} format={fmt} money href={link("/app/money")} />
+          <MetricCard icon={ICON.ads} comparison={compare} label="Ad spend" metric={m.adSpend ?? unavailable} format={fmt} shareLabel="net sales" money href={link("/app/ads")} />
+          <MetricCard icon={ICON.mer} comparison={compare} label="MER" metric={m.blendedRoas ?? unavailable} format={x2} money unknownReason="Needs ad spend" />
+          <MetricCard icon={ICON.orders} comparison={compare} label="Orders" metric={m.orders ?? unavailable} format={n0} href={link("/app/orders")} />
+        </MetricGrid>
+      </section>
+
+      <section aria-labelledby={`${heroId}-hero`} data-testid="home-hero" className="mx-home-top" data-split={splitRows.length > 0 && moneyAllowed() ? "true" : undefined}>
         <h2 id={`${heroId}-hero`} className="mx-visually-hidden">Headline numbers</h2>
-        <HeroTabStrip items={hero} param="hero" ariaLabel="Headline numbers" courierConnected={courier}>
+        <HeroTabStrip items={hero} param="hero" ariaLabel="Headline numbers" courierConnected={courier} variant="card">
           {(item) => (
-            <div className="mx-home-hero-panel" data-testid="hero-panel" data-metric={item.id}>
-              <div className="mx-home-hero-chart">
-                {item.metric.share !== null && !isUnknown(item.metric) ? <p className="mx-metric-sub" data-testid="hero-share" style={{ margin: 0 }}>{pct1(item.metric.share)} of net sales</p> : null}
-                {item.id === "rto" ? <EmptyState title="Not available yet" description="Money at risk from returns needs your open shipments, which Metrico does not read yet." />
-                  : isUnknown(item.metric) ? <EmptyState title="Unknown" description={item.id === "roas" ? "ROAS on delivered orders needs revenue counted on delivery and some ad spend." : "Not enough data in this period."} />
-                  : !item.metric.series || hasNoSeriesData(item.metric) ? (m.orders?.value === 0
-                      ? <EmptyState title="No orders in this range" description="Nothing was ordered on these dates. Older orders are not lost." action={<Link className="mx-card-link" href={link("/app/overview?days=90")} data-testid="widen-range">Show the last 90 days</Link>} />
-                      : <EmptyState title="No data in this period" description="There are no daily figures to draw for these dates." />)
-                  : item.metric.series ? <CompareChart series={item.metric.series} format={item.format} height={side.height ? Math.max(180, side.height - 64) : 210} ariaLabel={`${item.label}, by day, against the previous period`} />
-                  : <p className="mx-note" style={{ margin: 0 }}>No daily figures for this number.</p>}
+            <div className="mx-home-hero-chart" data-testid="hero-panel" data-metric={item.id}>
+              <div className="mx-home-hero-head">
+                <span className="mx-perf-title">{item.label}</span>
+                {isUnknown(item.metric) ? null : <span className="mx-metric-line"><strong className="mx-home-hero-big">{item.format(item.metric.value as number)}</strong><ChangeChip metric={item.metric} format={item.format} />{item.metric.share !== null ? <span className="mx-metric-sub" data-testid="hero-share">{pct1(item.metric.share)} of net sales</span> : null}</span>}
               </div>
-              <div className="mx-home-hero-side" ref={side.ref}>{item.id === "profit" ? <Breakdown rows={heroBreakdown(netProfitFirst ? "netProfit" : "profit", m)} format={fmt} />
-                : item.id === "roas" ? <Breakdown rows={heroBreakdown("roas", m)} format={fmt} formatOf={{ roasOnDelivered: x2 }} />
+              {item.id === "rto" ? <EmptyState title="Not available yet" description="Money at risk from returns needs your open shipments, which Metrico does not read yet." />
+                : isUnknown(item.metric) ? <EmptyState title="Unknown" description={item.id === "roas" ? "ROAS on delivered orders needs revenue counted on delivery and some ad spend." : "Not enough data in this period."} />
+                : !item.metric.series || hasNoSeriesData(item.metric) ? (m.orders?.value === 0
+                    ? <EmptyState title="No orders in this range" description="Nothing was ordered on these dates. Older orders are not lost." action={<Link className="mx-card-link" href={link("/app/overview?days=90")} data-testid="widen-range">Show the last 90 days</Link>} />
+                    : <EmptyState title="No data in this period" description="There are no daily figures to draw for these dates." />)
+                : <CompareChart series={item.metric.series} format={item.format} height={264} ariaLabel={`${item.label}, by day, against the previous period`} />}
+              {item.id === "roas" ? <Breakdown rows={heroBreakdown("roas", m)} format={fmt} formatOf={{ roasOnDelivered: x2 }} />
                 : item.id === "per-order" ? <Breakdown rows={heroBreakdown("profitPerOrder", m)} format={fmt} formatOf={{ orders: n0 }} />
-                : null}</div>
+                : null}
             </div>
           )}
         </HeroTabStrip>
+        {splitRows.length > 0 && moneyAllowed() ? <div data-testid="money-split"><MoneySplit rows={splitRows} format={fmt} currency={data.currency ?? "EGP"} /></div> : null}
       </section>
 
-      <section aria-label="Key numbers" data-testid="home-kpis">
-        <MetricGrid ariaLabel="Key numbers">
-          <MetricCard comparison={compare} label="Net sales" metric={m.netRevenue ?? unavailable} format={fmt} money href={link("/app/money")} />
-          <MetricCard comparison={compare} label="Ad spend" metric={m.adSpend ?? unavailable} format={fmt} shareLabel="net sales" money href={link("/app/ads")} />
-          <MetricCard comparison={compare} label="MER" metric={m.blendedRoas ?? unavailable} format={x2} money unknownReason="Needs ad spend" />
-          <MetricCard comparison={compare} label="Orders" metric={m.orders ?? unavailable} format={n0} href={link("/app/orders")} />
+      <div className="mx-home-trio">
+        <div data-testid="home-channels">
+          <Card title="Orders by channel">
+            {channelItems.length > 0 ? (
+              <GaugeCard items={channelItems} ariaLabel={`Orders by channel, ${n0(channelTotal)} in all`} formatValue={n0} />
+            ) : <EmptyState title="No channel data yet" description="Orders by channel come from your storefront tracking." action={<Link className="mx-card-link" href={link("/app/tracking?tab=attribution")}>Open Tracking</Link>} />}
+          </Card>
+        </div>
+        {nextSteps}
+      </div>
+
+      <section aria-label="More key numbers" data-testid="home-kpis-more">
+        <MetricGrid ariaLabel="More key numbers">
           <MetricCard comparison={compare} label="Average order value" metric={m.aov ?? unavailable} format={fmt} money />
           <MetricCard comparison={compare} label="Delivered share" metric={m.deliveredShare ?? unavailable} format={pct1} courierOnly courierConnected={courier} href={link("/app/orders")} />
           <MetricCard comparison={compare} label="Courier return fees" metric={m.courierFees ?? unavailable} format={fmt} courierOnly courierConnected={courier} money />
@@ -149,12 +183,9 @@ export function HomeOverview({ data, fmt, courier, live, compare, timeZone, link
               ]}
             />
           </Card>
-          <Card title="Sales by channel">
-            {channelItems.length > 0 ? (
-              <DonutCard items={channelItems} centerValue={n0(channelTotal)} centerLabel="orders" ariaLabel="Orders by channel" formatValue={n0} size={132} thickness={16} />
-            ) : <EmptyState title="No channel data yet" description="Orders by channel come from your storefront tracking." action={<Link className="mx-card-link" href={link("/app/tracking?tab=attribution")}>Open Tracking</Link>} />}
-          </Card>
+          {adSpend}
         </div>
+        <div className="mx-grid mx-grid-2">
         <TabbedCard
           title="Products, returns and funnel"
           param="more"
@@ -184,6 +215,8 @@ export function HomeOverview({ data, fmt, courier, live, compare, timeZone, link
             ) : <EmptyState title="Open Tracking" description="The store funnel is on the Tracking screen." action={<Link className="mx-card-link" href={link("/app/tracking?tab=funnel")}>Open Tracking</Link>} /> },
           ]}
         />
+          {recommendations}
+        </div>
       </section>
 
       <CollapsibleSection id="home-sales-detail" index={3} title="Sales detail" defaultOpen={false}>
@@ -196,7 +229,6 @@ export function HomeOverview({ data, fmt, courier, live, compare, timeZone, link
           </Card>
         </div>
       </CollapsibleSection>
-      {extra}
     </div>
   );
 }

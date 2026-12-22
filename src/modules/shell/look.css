@@ -103,3 +103,13 @@ html body [data-testid="advisor-screen"] .mx-finding-list .mx-finding-visual li 
 /* A phone has one side margin (the page's), not two. */
 @media (max-width: 720px) { html body .stride-workspace .mx-page { padding-inline: 0; } }
 html body .mx-collapsible-body { grid-template-columns: minmax(0, 1fr); }
+/* Home and Advisor: the date control sits on the page title's line instead of a line of its own. */
+@media (min-width: 1240px) {
+  html body .stride-workspace .app-content:has(:is([data-testid="home-screen"], [data-testid="advisor-screen"]) > .mx-page-header) > .mx-shared-filters-compact { position: relative; z-index: 3; margin-block-end: -46px; padding-inline-end: var(--mx-space-5); }
+  html body .stride-workspace .app-content:has(:is([data-testid="home-screen"], [data-testid="advisor-screen"]) > .mx-page-header) .mx-page { padding-block-start: 4px; }
+}
+/* A tile inside a card keeps its place when it is the one chosen. */
+html body .mx-hero-card .mx-hero-tab { padding: 10px 13px; border-radius: 13px; }
+html body .mx-hero-card .mx-hero-tab[aria-selected="true"] { box-shadow: inset 0 0 0 1px var(--mx-accent); }
+/* A legend square is only a square. */
+html body li > .mx-swatch { inline-size: 10px; block-size: 10px; padding: 0; border: 0; border-radius: 3px; }

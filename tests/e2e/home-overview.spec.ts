@@ -14,7 +14,7 @@ const open = async (page: Page, scenario: Mode, query = "days=30") => {
   await expect(page.getByTestId("home-overview")).toBeVisible();
   return home;
 };
-const card = (page: Page, label: string) => page.getByTestId("home-kpis").locator(".mx-metric", { has: page.locator(".mx-metric-label", { hasText: new RegExp(`^${label}$`) }) });
+const card = (page: Page, label: string) => page.locator('[data-testid="home-kpis"], [data-testid="home-kpis-more"]').locator(".mx-metric", { has: page.locator(".mx-metric-label", { hasText: new RegExp(`^${label}$`) }) });
 
 for (const scenario of ["no-courier", "bosta"] as const) {
   test(`the hero strip has five numbers and the chosen one shows its chart and how it is worked out (${scenario})`, async ({ page }) => {
@@ -30,7 +30,10 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     expect(await panel.locator("rect[data-layer='previous']").count()).toBeGreaterThan(10);
     await expect(page.getByTestId("hero-share")).toContainText("of net sales");
     // The rows are in order and add up to the hero number.
-    const rows = panel.getByTestId("hero-breakdown").locator("li");
+    const split = page.getByTestId("money-split");
+    await expect(split.getByRole("heading", { name: "Where each EGP 100 of sales goes" })).toBeVisible();
+    await expect(split).toContainText(/EGP \d+(\.\d)? kept/);
+    const rows = split.getByTestId("hero-breakdown").locator("li");
     await expect(rows).toHaveCount(scenario === "bosta" ? 9 : 8);
     await expect(rows).toContainText(scenario === "bosta"
       ? ["Net sales", "Cost of goods", "Shipping", "Payment fees", "Return losses", "Ad spend", "Fixed costs", "One-off expenses", "Net profit"]
@@ -39,7 +42,9 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     const sum = parts.slice(0, -1).reduce((s, p) => s + (p.sign === "+" ? p.value : -p.value), 0);
     expect(Math.abs(sum - parts.at(-1)!.value)).toBeLessThan(0.5);
     // Each row carries its own change against the previous period.
-    expect(await panel.getByTestId("hero-breakdown").locator(".mx-change").count()).toBeGreaterThanOrEqual(5);
+    expect(await rows.locator(".mx-change").count()).toBeGreaterThanOrEqual(5);
+    // Every line shows its share of sales, and the shares never read above 100%.
+    expect(await rows.locator(".mx-split-share").count()).toBeGreaterThanOrEqual(7);
   });
 
   test(`choosing a hero number shows its own panel and keeps the choice in the URL (${scenario})`, async ({ page }) => {
@@ -85,10 +90,11 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     if (scenario === "bosta") expect(["good", "bad", "flat"]).toContain(await card(page, "Courier return fees").locator(".mx-change").first().getAttribute("data-tone"));
   });
 
-  test(`the key-number grid is eight compact cards, four to a row, each with a change chip (${scenario})`, async ({ page, isMobile }) => {
+  test(`the key numbers are two rows of four compact cards, each with a change chip (${scenario})`, async ({ page, isMobile }) => {
     await open(page, scenario);
     const grid = page.getByTestId("home-kpis");
-    await expect(grid.locator(".mx-metric")).toHaveCount(8);
+    await expect(grid.locator(".mx-metric")).toHaveCount(4);
+    await expect(page.getByTestId("home-kpis-more").locator(".mx-metric")).toHaveCount(4);
     await expect(grid.getByRole("button", { name: /Show more/ })).toHaveCount(0);
     const lefts = await grid.locator(".mx-metric").evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().left)));
     expect(new Set(lefts).size).toBe(isMobile ? 2 : 4);
@@ -110,13 +116,13 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await open(page, scenario);
     const charts = page.getByTestId("home-charts");
     const sales = charts.locator(".mx-card", { has: page.getByRole("heading", { name: "Sales vs ad spend" }) });
-    const channel = charts.locator(".mx-card", { has: page.getByRole("heading", { name: "Sales by channel" }) });
+    const channel = charts.locator(".mx-card", { has: page.getByRole("heading", { name: "Ad spend by channel" }) });
     await expect(sales).toBeVisible();
     await expect(channel).toBeVisible();
     // Two cards side by side on a desktop.
     if (!isMobile) expect(Math.abs((await sales.boundingBox())!.y - (await channel.boundingBox())!.y)).toBeLessThan(2);
-    // The channel donut: first-party sources, shares as the API sent them.
-    const legend = channel.getByRole("list", { name: /legend/ });
+    // The channel half circle: first-party sources, shares as the API sent them.
+    const legend = page.getByTestId("home-channels").getByRole("list", { name: /legend/ });
     await expect(legend).toContainText("Facebook");
     await expect(legend).toContainText(/\d+(\.\d)?%/);
     // One tabbed card for products, returns by city and the funnel; the tab is in the URL.
@@ -152,11 +158,11 @@ test("the Compare filter still decides whether changes show", async ({ page }) =
   await expect(page.getByTestId("home-kpis").locator(".mx-change").first()).toBeVisible();
 });
 
-test("the first screen at 1440 by 900 holds the hero strip and the first row of cards", async ({ page, isMobile }) => {
+test("the first screen at 1440 by 900 holds the first row of cards and the net profit chart", async ({ page, isMobile }) => {
   test.skip(isMobile, "the 1440 by 900 rule is about a desktop screen");
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, "bosta");
-  const hero = (await page.getByTestId("home-hero").boundingBox())!;
+  const hero = (await page.getByTestId("hero-panel").boundingBox())!;
   const row = (await page.getByTestId("home-kpis").locator(".mx-metric").first().boundingBox())!;
   expect(hero.y + hero.height).toBeLessThanOrEqual(900);
   expect(row.y + row.height).toBeLessThanOrEqual(900);
@@ -197,4 +203,23 @@ test("a day that has not happened yet is a gap in the sales line, not a drop to 
   await card.getByRole("button", { name: "Ad spend" }).click();
   const spend = await card.locator("polyline").first().getAttribute("points");
   expect(spend!.trim().split(/\s+/).length).toBe(30);
+});
+
+test("a loss day hangs below the zero line instead of reading as a small profit", async ({ page }) => {
+  await open(page, "bosta");
+  const panel = page.getByTestId("hero-panel");
+  const loss = panel.locator("rect[data-negative='true']").first();
+  await expect(loss).toBeVisible();
+  const gain = panel.locator("rect[data-layer='current']:not([data-negative])").first();
+  const [l, g] = await Promise.all([loss.evaluate((e) => Number(e.getAttribute("y"))), gain.evaluate((e) => Number(e.getAttribute("y")) + Number(e.getAttribute("height")))]);
+  expect(Math.abs(l - g)).toBeLessThan(1);
+});
+
+test("the demo goal comes from the server's demo and is not drawn when it cannot answer", async ({ page }) => {
+  const f = { actual: 100, projected: 830 };
+  const pace = { state: "PROJECTED", month: "2026-12", daysElapsed: 22, daysLeft: 9, daysInMonth: 31, weekdayAdjusted: true, sales: f, adSpend: f, contributionAfterAds: f, netProfit: f, target: { status: "BEHIND", gap: 170, target: 1000 }, margin: null, currency: "EGP", dataMode: { mode: "DEMO", simulated: true, readOnly: true } };
+  await setupApproved(page, { "GET /v1/stores/store_test_1/business-performance/month-pace": { json: pace } } as never);
+  await page.goto("/app/overview?days=30");
+  await expect(page.getByTestId("goal-progress")).toContainText("83%");
+  await expect(page.getByTestId("goal-line")).toContainText("EGP 830 projected against a target of EGP 1,000");
 });

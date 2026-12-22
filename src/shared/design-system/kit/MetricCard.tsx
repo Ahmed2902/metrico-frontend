@@ -25,6 +25,8 @@ export type MetricCardProps = {
   href?: string;
   /** False when the comparison is switched off: no change chip, no previous value. Default true. */
   comparison?: boolean;
+  /** A small picture for the number, on its own tile. Decoration: the label says what it is. */
+  icon?: ReactNode;
   /** Larger value and sparkline, for the hero row. */
   size?: "default" | "hero";
 };
@@ -37,9 +39,9 @@ function AnimatedValue({ value, format }: { value: number; format: (n: number) =
   return <>{format(useAnimatedNumber(value))}</>;
 }
 
-export function MetricCard({ label, metric, format, shareLabel, unknownReason, courierOnly = false, courierConnected = true, money = false, href, comparison = true, size = "default" }: MetricCardProps) {
+export function MetricCard({ label, metric, format, shareLabel, unknownReason, courierOnly = false, courierConnected = true, money = false, href, comparison = true, icon, size = "default" }: MetricCardProps) {
   if (money && !moneyAllowed()) {
-    return <div className="mx-metric" data-restricted="true"><span className="mx-metric-label">{label}</span><strong className="mx-metric-value"><RestrictedValue /></strong></div>;
+    return <div className="mx-metric" data-restricted="true">{icon ? <span className="mx-metric-icon" aria-hidden="true">{icon}</span> : null}<span className="mx-metric-label">{label}</span><strong className="mx-metric-value"><RestrictedValue /></strong></div>;
   }
   const needsCourier = courierOnly && !courierConnected;
   const unknown = isUnknown(metric);
@@ -47,6 +49,7 @@ export function MetricCard({ label, metric, format, shareLabel, unknownReason, c
   const hasMore = !needsCourier && !unknown && ((comparison && metric.previous !== null) || metric.share !== null || metric.sources.length > 0);
   const body = (
     <>
+      {icon ? <span className="mx-metric-icon" aria-hidden="true">{icon}</span> : null}
       <span className="mx-metric-head">
         <span className="mx-metric-label">{label}</span>
         {!needsCourier ? <SourceMarks sources={metric.sources} /> : null}
@@ -60,8 +63,8 @@ export function MetricCard({ label, metric, format, shareLabel, unknownReason, c
         </>
       ) : (
         <>
-          <strong className="mx-metric-value"><AnimatedValue value={metric.value as number} format={format} /></strong>
-          {comparison ? <ChangeChip metric={metric} format={format} showEmpty /> : null}
+          <span className="mx-metric-line"><strong className="mx-metric-value"><AnimatedValue value={metric.value as number} format={format} /></strong>
+          {comparison ? <ChangeChip metric={metric} format={format} showEmpty /> : null}</span>
           {points.length > 1 ? <span className="mx-metric-spark"><Sparkline values={points} height={size === "hero" ? 36 : 24} /></span> : null}
           {hasMore ? (
             <span className="mx-metric-more">

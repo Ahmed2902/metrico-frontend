@@ -9,8 +9,8 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await expect(home.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
     await expect(home.getByTestId("preview-data-badge")).toBeVisible();
     await page.getByLabel("Data shown").selectOption(scenario);
-    // The new Home: a hero strip, then eight compact key-number cards.
-    const kpis = home.getByTestId("home-kpis");
+    // The new Home: two rows of four key-number cards.
+    const kpis = home.locator('[data-testid="home-kpis"], [data-testid="home-kpis-more"]');
     for (const label of ["Net sales", "Ad spend", "MER", "Orders", "Average order value", "Delivered share", "Courier return fees", "COD collected"]) await expect(kpis.locator(".mx-metric-label").filter({ hasText: new RegExp(`^${label}$`) })).toBeVisible();
     await expect(home.getByRole("heading", { name: "Top recommendations" })).toBeVisible();
     await expect(home.getByRole("heading", { name: "Top creatives this week" })).toBeVisible();

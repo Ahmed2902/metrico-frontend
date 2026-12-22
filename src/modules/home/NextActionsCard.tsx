@@ -41,14 +41,14 @@ export function NextActionsCard({ storeId, currency, demo = false }: { storeId: 
           : !data ? <LoadingState lines={2} compact />
           : data.items.length === 0 ? <p className="mx-note" style={{ margin: 0 }}>Nothing is waiting for you right now.</p>
           : (
-            <ol className="mx-plain" style={{ display: "grid", gap: "var(--mx-space-3)", margin: 0, paddingInlineStart: 0, listStyle: "none" }}>
+            <ol className="mx-nextlist">
               {data.items.map((i) => {
                 const subject = textOf(i.subject, currency), stake = textOf(i.valueAtStake, currency);
                 return (
                   <li key={i.rank} data-rank={i.rank}>
                     <strong>{i.rank}. {i.action}</strong>{subject ? <span className="mx-note"> · {subject}</span> : null}
-                    {i.why ? <p className="mx-note" style={{ margin: "2px 0 0" }}>{i.why}</p> : null}
-                    <p className="mx-note" style={{ margin: "2px 0 0" }}>At stake: {stake ?? <span className="mx-unknown" data-value-state="unknown">Unknown</span>}{i.source ? ` · ${i.source}` : ""}</p>
+                    {i.why ? <p className="mx-note">{i.why}</p> : null}
+                    <p className="mx-note">At stake: {stake ?? <span className="mx-unknown" data-value-state="unknown">Unknown</span>}{i.source ? ` · ${i.source}` : ""}</p>
                   </li>
                 );
               })}

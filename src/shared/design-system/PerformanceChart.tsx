@@ -74,7 +74,7 @@ export function PerformanceChart({ title, dates, labels, longLabels, metrics: al
   const inspect = active ?? lastKnown;
   const tipPct = (inspect / Math.max(1, values.length - 1)) * 100;
   const total = metric.headline ?? metric.format(known.reduce((t, v) => t + v, 0));
-  const stride = Math.max(1, Math.ceil(dates.length / 8));
+  const stride = Math.max(1, Math.ceil(dates.length / Math.max(2, Math.floor((width - left - right) / 74))));
 
   const onMove = (e: PointerEvent<SVGSVGElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
