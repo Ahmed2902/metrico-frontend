@@ -29,24 +29,26 @@ async function open(page: Page, l: unknown, c: unknown) {
   await page.goto("/app/tracking");
   await goLive(page);
   await page.goto("/app/tracking?tab=funnel");
-  await expect(page.getByTestId("funnel-leaks-live")).toBeVisible();
-  return page.getByTestId("funnel-leaks-live");
+  await expect(page.getByTestId("funnel-board")).toBeVisible();
+  return page.getByTestId("funnel-board");
 }
 
 test("unfinished checkouts, where orders are lost with the store rate, and sources with too few visits are counted not judged", async ({ page }) => {
   const board = await open(page, leaks(), cancelled());
-  await expect(board.getByTestId("live-unfinished")).toContainText("Unfinished checkouts: 120, worth about 108,000");
-  const first = board.locator("li[data-leak='meta-VISIT_TO_CART']");
-  await expect(first).toContainText("8% of 4,000 visits, store 10%, about 80 orders lost");
-  await expect(board.locator("li[data-leak='tiktok-CART_TO_CHECKOUT']")).toContainText("rate Unknown");
-  await expect(board.locator("li[data-leak='tiktok-CART_TO_CHECKOUT']")).not.toContainText("orders lost");
+  await expect(board.getByTestId("funnel-unfinished")).toContainText(/Unfinished checkouts: 120, worth about [A-Z]{3} 108,000/);
+  await expect(board.getByTestId("funnel-lost")).toContainText("Orders lost at each step, estimated.");
+  const row = (key: string) => board.getByTestId("funnel-lost").locator("li", { has: page.locator(`[data-leak='${key}']`) });
+  await expect(row("meta-VISIT_TO_CART")).toContainText("Meta: Visit to cart80");
+  await expect(row("meta-VISIT_TO_CART")).toContainText("8% of 4,000 visits, store 10%");
+  await expect(row("tiktok-CART_TO_CHECKOUT")).toContainText("Unknown");
+  await expect(row("tiktok-CART_TO_CHECKOUT")).toContainText("rate Unknown");
   await expect(board.getByTestId("leaks-hidden")).toContainText("2 sources have too few visits to judge");
   await expect(board.getByText(/^(Courier-confirmed|Assumed|Estimated)$/)).toHaveCount(0);
 });
 
 test("an unknown unfinished-checkout value says so, never 0", async ({ page }) => {
   const board = await open(page, leaks({ unfinishedCheckouts: { count: 120, previousCount: null, aov: null, estimatedRevenue: null } }), cancelled());
-  await expect(board.getByTestId("live-unfinished")).toContainText("value Unknown");
+  await expect(board.getByTestId("funnel-unfinished")).toContainText("value Unknown");
 });
 
 test("cancelled before shipping is a tab of the same card, with reasons and the rate against before", async ({ page }) => {
@@ -63,11 +65,11 @@ test("cancelled before shipping is a tab of the same card, with reasons and the 
 
 test("channel groups expand to their sources without a reload; an Unknown step shows Unknown", async ({ page }) => {
   const board = await open(page, leaks(), cancelled());
-  const table = board.getByTestId("live-channels");
+  const table = board.getByTestId("funnel-channels");
   await expect(table.locator("tbody tr")).toHaveCount(2);
   await table.getByRole("button", { name: /Paid/ }).click();
   await expect(table.locator("tr[data-source]")).toHaveCount(2);
-  await expect(table.locator("tr[data-source='TikTok']")).toContainText("Unknown");
+  await expect(table.locator("tr[data-source$='/TikTok']")).toContainText("Unknown");
 });
 
 test("a failed read says so and offers Try again", async ({ page }) => {
@@ -79,4 +81,13 @@ test("a failed read says so and offers Try again", async ({ page }) => {
   await goLive(page);
   await page.goto("/app/tracking?tab=funnel");
   await expect(page.getByText("Could not load where orders are lost")).toBeVisible();
+  // The rest of the funnel still shows.
+  await expect(page.getByTestId("funnel-steps")).toBeVisible();
+});
+
+test("each block is on the page once", async ({ page }) => {
+  await open(page, leaks(), cancelled());
+  await expect(page.getByTestId("storefront-live").getByTestId("storefront-note")).toBeVisible();
+  for (const name of ["Where you lose orders", "Channel by step"]) await expect(page.getByRole("heading", { name, exact: true })).toHaveCount(1);
+  await expect(page.getByText(/^Unfinished checkouts/)).toHaveCount(1);
 });

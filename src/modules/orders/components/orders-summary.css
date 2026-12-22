@@ -1,10 +1,6 @@
 .mx-orders-trio { display: grid; gap: 14px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 1240px) { .mx-orders-trio { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mx-orders-trio > :first-child { grid-column: 1 / -1; } }
 @media (max-width: 760px) { .mx-orders-trio { grid-template-columns: minmax(0, 1fr); } }
-/* The two views of Orders as the same pill strip Business and Finance have. */
-html body [data-testid="orders-screen"] > .mx-tabs > .mx-tablist { inline-size: fit-content; max-inline-size: 100%; margin: 0 auto var(--mx-space-4); padding: 3px; gap: 2px; border: 0; border-radius: 12px; background: var(--mx-surface-muted); }
-html body [data-testid="orders-screen"] > .mx-tabs > .mx-tablist > .mx-tab { padding: 7px 14px; border: 0; border-radius: 9px; color: var(--mx-text-secondary); font: 500 14px/1.3 var(--mx-font); }
-html body [data-testid="orders-screen"] > .mx-tabs > .mx-tablist > .mx-tab[aria-selected="true"] { background: var(--mx-selected, var(--mx-surface)); color: var(--mx-text); box-shadow: var(--mx-shadow-sm); }
 .mx-orders-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 16px 12px; }
 .mx-orders-filters > :is(input, select) { flex: 1 1 150px; min-inline-size: 0; max-inline-size: 240px; }
 @media (max-width: 640px) { .mx-orders-filters > :is(input, select) { flex-basis: calc(50% - 4px); max-inline-size: none; } .mx-orders-filters > input { flex-basis: 100%; } }

@@ -121,7 +121,7 @@ export function BarList({ items, max, ariaLabel }: { items: BarItem[]; max?: num
           {i.leading ? <span className="mx-barlist-lead">{i.leading}</span> : null}
           <span className="mx-barlist-body">
             <span className="mx-barlist-row"><span className="mx-barlist-label">{i.label}</span><span className="mx-barlist-value">{i.display}</span></span>
-            <span className="mx-barlist-track" aria-hidden="true"><span style={{ inlineSize: `${Math.max(2, Math.min(100, (i.value / top) * 100))}%`, background: i.color ?? "var(--mx-chart-1)" }} /></span>
+            <span className="mx-barlist-track" aria-hidden="true"><span style={{ inlineSize: i.value > 0 ? `${Math.max(2, Math.min(100, (i.value / top) * 100))}%` : "0%", background: i.color ?? "var(--mx-chart-1)" }} /></span>
             {i.sub ? <span className="mx-barlist-sub">{i.sub}</span> : null}
           </span>
         </li>

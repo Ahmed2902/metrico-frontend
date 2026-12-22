@@ -9,6 +9,7 @@ import { getShopifyIdToken, getShopifySessionKey } from "@/modules/shopify/shopi
 import { clearApiResourceCache } from "./api-resource-cache";
 import { ApiRequestError, sendRequest } from "./api-core";
 import { apiRequestUrl } from "./api-url";
+import { UNREACHABLE_TEXT, plainMessage, statusMessage } from "./plain-message";
 
 const inFlightGets = new Map<string, Promise<unknown>>();
 
@@ -128,14 +129,16 @@ export async function apiFile(path: string, init: RequestInit = {}): Promise<Api
   const run = async (token: string | null) => {
     const headers = new Headers(init.headers);
     if (token) headers.set("Authorization", `Bearer ${token}`);
-    return fetch(apiRequestUrl(path), { ...init, headers, credentials: "omit" });
+    return fetch(apiRequestUrl(path), { ...init, headers, credentials: "omit" }).catch((error: unknown) => {
+      throw error instanceof TypeError ? new Error(UNREACHABLE_TEXT, { cause: error }) : error;
+    });
   };
   let response = await run(await requestToken());
   if (response.status === 401 && developmentAutoSessionEnabled()) response = await run((await ensureDevelopmentAutoSession(true)).accessToken);
   if (!response.ok) {
     const body = await response.json().catch(() => null) as { message?: string; code?: string; details?: unknown; error?: string | { message?: string; code?: string } } | null;
     const nested = typeof body?.error === "object" && body.error !== null ? body.error : undefined;
-    throw new ApiRequestError(body?.message ?? nested?.message ?? (typeof body?.error === "string" ? body.error : undefined) ?? `Request failed (${response.status})`, response.status, body?.code ?? nested?.code, body?.details);
+    throw new ApiRequestError(plainMessage(body?.message ?? nested?.message ?? (typeof body?.error === "string" ? body.error : undefined), statusMessage(response.status)), response.status, body?.code ?? nested?.code, body?.details);
   }
   const disposition = response.headers.get("Content-Disposition") ?? "";
   const star = /filename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1];

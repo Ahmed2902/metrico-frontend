@@ -52,7 +52,7 @@ export function LiveShippingTab({ storeId, timeZone, role, currency }: { storeId
       <Card title={`Shipping over the last 28 days`}>
         <div className="mx-stack" data-testid="shipping-summary">
           <p className="mx-note" style={{ margin: 0 }}>{formatStoreDate(summary.range.from, timeZone, { month: "short", day: "numeric" })} to {formatStoreDate(summary.range.to, timeZone, { month: "short", day: "numeric", year: "numeric" })}. {count(summary.orders)} orders{summary.truncated ? " (the newest are counted; there are more)" : ""}.</p>
-          <div className="mx-grid">
+          <div className="mx-kpis4">
             <KpiTile label="Charged to customers" state={{ kind: "number", value: summary.charged }} format={(n) => money(n, cur)} hint="What customers paid for shipping" />
             <KpiTile label="Shipping cost" state={summary.knownOrders === 0 && summary.unknownOrders > 0 ? { kind: "unknown" } : { kind: "number", value: summary.totalCost ?? summary.knownCost }} format={() => costText(summary)} hint={summary.unknownOrders > 0 ? `${count(summary.knownOrders)} of ${count(summary.orders)} orders have a known cost` : undefined} />
             <KpiTile label="Shipping profit or loss" state={summary.knownOrders === 0 && summary.unknownOrders > 0 ? { kind: "unknown" } : { kind: "number", value: summary.profitLoss }} format={(n) => (summary.unknownOrders > 0 ? `${n < 0 ? "" : "At least "}${money(n, cur)}`.replace("At least −", "−") : money(n, cur))} hint={summary.lossOrders > 0 ? `${count(summary.lossOrders)} orders lost money, ${money(summary.shippingLoss, cur)} in total` : undefined} />

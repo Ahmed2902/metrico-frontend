@@ -41,7 +41,7 @@ async function openCreatives(page: Page, answer: (url: URL) => { status?: number
 test("top creatives show the basis on every ad, a fatigue tag only for symptoms, and placeholders for missing pictures", async ({ page }) => {
   const urls: string[] = [];
   await openCreatives(page, () => ({ json: response() }), urls);
-  expect(urls[0]).toContain("weeksAgo=0");
+  await expect.poll(() => urls[0]).toContain("weeksAgo=0");
   await expect(page.getByTestId("preview-data-badge")).toHaveCount(0);
   const list = page.getByTestId("creatives-list");
   const first = list.getByTestId("creative-ad1");

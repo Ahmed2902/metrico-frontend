@@ -72,7 +72,7 @@ export function BrainTab({ seed, storeKey, author }: { seed: Brain; storeKey: st
         </div>
       </Card>
 
-      <div className="mx-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))" }}>
+      <div className="mx-grid mx-grid-2">
         <Card title="Seasonality calendar"><ul className="mx-plain">{brain.seasonality.map((s) => <li key={s.label}><strong>{s.label}</strong> <span className="mx-note">{s.start} to {s.end}</span></li>)}</ul></Card>
         <Card title="Competitors and price positioning"><ul className="mx-plain">{brain.competitors.map((c) => <li key={c.name}><strong>{c.name}</strong> <span className="mx-note">{c.positioning}</span></li>)}</ul></Card>
         <Card title="Personas"><ul className="mx-plain">{brain.personas.map((p) => <li key={p.name}><strong>{p.name}</strong> <span className="mx-note">{p.description}</span></li>)}</ul></Card>

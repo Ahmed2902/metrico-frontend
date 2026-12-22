@@ -30,7 +30,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
     <section className="mx-auto max-w-xl rounded-[20px] border border-[#d9d9d4] bg-white p-7 md:p-10">
       <p className="text-sm font-semibold text-[#4668d8]">Connection returned</p>
       <h1 className="mt-5 text-4xl font-semibold tracking-[-0.045em]">Return to Metrico in Shopify.</h1>
-      {failureCode ? <p role="alert" className="mt-6 rounded-lg border border-[#e5c9c9] bg-[#fdf3f3] p-4 text-sm leading-6 text-[#7a2b2b]">{FAILURE_HELP[failureCode] ?? "The connection could not be completed."} <span className="font-mono text-xs">({failureCode})</span></p> : null}
+      {failureCode ? <p role="alert" className="mt-6 rounded-lg border border-[#e5c9c9] bg-[#fdf3f3] p-4 text-sm leading-6 text-[#7a2b2b]">{FAILURE_HELP[failureCode] ?? "The connection could not be completed. Start it again from Metrico, or contact support if it keeps happening."}</p> : null}
       <p className="mt-6 text-base leading-7 text-[#595d64]">Advertising authorization has returned. Close this tab, then refresh the connection status in Metrico to verify the result and select your advertising accounts.</p>
       {returnUrl ? <Link className="mt-8 inline-flex min-h-12 items-center justify-center rounded-lg bg-[#202124] px-6 text-sm font-semibold !text-white transition-colors hover:bg-[#34363a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4668d8] focus-visible:ring-offset-2" href={returnUrl} target="_top">Return to your store</Link> : <p className="mt-8 text-sm leading-6 text-[#595d64]">Return to the Shopify tab where you started this connection. This page does not have a verified store destination.</p>}
     </section>

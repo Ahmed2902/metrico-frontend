@@ -22,7 +22,6 @@ function Source({ s }: { s: SessionSummary["source"] }) {
 
 /* What the Metrico Pixel saw on the storefront. Anonymous sessions: no visitor id, email, phone, IP or click-id value. This is
    observed behaviour, not provider attribution and not proof that an ad caused a purchase. */
-import { LiveFunnelLeaks } from "./LiveFunnelLeaks";
 export function LiveStorefront({ storeId, timeZone, sessionId, onSession }: { storeId: string; timeZone: string; sessionId: string | null; onSession: (id: string | null) => void }) {
   const { filters } = useSharedFilters();
   const [funnel, setFunnel] = useState<Funnel | null>(null);
@@ -45,7 +44,6 @@ export function LiveStorefront({ storeId, timeZone, sessionId, onSession }: { st
       {error ? <EmptyState title="Could not load the storefront funnel" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !funnel ? <LoadingState /> : (
         <>
           <p className="mx-note" style={{ margin: 0 }} data-testid="storefront-note">Real data: what the Metrico Pixel observed on your storefront. Sessions are anonymous. This is behaviour, not ad attribution.</p>
-          <LiveFunnelLeaks storeId={storeId} />
           <FunnelView f={funnel} devices={devices} timeZone={timeZone} />
           <SessionsView storeId={storeId} f={funnel} timeZone={timeZone} onSession={onSession} />
           <ul className="mx-plain" aria-label="About these numbers">{funnel.notes.map((n) => <li key={n} className="mx-note">{n}</li>)}</ul>

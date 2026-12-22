@@ -10,6 +10,7 @@ import { getTeam, type Team } from "@/modules/team/team.api";
 import { seatsDetail, seatsText } from "@/modules/team/team.model";
 import { getBillingPortal, getBillingState, type BillingState } from "../billing.api";
 import { currentPlan, statusLine, usd, whatProAdds } from "../billing-tab.model";
+import "./billing-tab.css";
 import { PLAN_FEATURES } from "../plan-content";
 
 /* The store's real plan: what it is, what it costs (from the plans the server sends), where the subscription stands, what it includes, seats used and what the other plan adds.
@@ -45,7 +46,7 @@ export function BillingView({ state: b, seats, seatsError = null, busy = false, 
   return (
     <div className="mx-stack" data-testid={testid}>
       <Card title="Your plan">
-        <p style={{ margin: 0 }}><strong data-testid="billing-plan">{plan.name}</strong> <Badge tone={status.tone}>{status.label}</Badge></p>
+        <p style={{ margin: 0 }}><strong className="mx-plan-name" data-testid="billing-plan">{plan.name}</strong> <Badge tone={status.tone}>{status.label}</Badge></p>
         <p style={{ margin: 0 }} data-testid="billing-price">{plan.price ?? <span className="mx-unknown" data-value-state="unknown">Price unknown</span>}</p>
         <p className="mx-note" style={{ margin: 0 }} data-testid="billing-status">{status.text}</p>
         <p className="mx-note" style={{ margin: 0 }}>Shopify handles payment and plan changes. Eligible stores get a 14-day trial, and Shopify confirms the charge before you approve it.</p>
@@ -58,7 +59,7 @@ export function BillingView({ state: b, seats, seatsError = null, busy = false, 
       </Card>
       {b.plans.length ? (
         <Card title="Plans">
-          <ul className="mx-plain" data-testid="billing-plans">
+          <ul className="mx-plan-tiles" data-testid="billing-plans">
             {b.plans.map((p) => (
               <li key={p.code} data-plan={p.code}>
                 <strong>{p.name}</strong> {p.code === plan.code ? <Badge tone="info">Current plan</Badge> : null}
@@ -70,11 +71,11 @@ export function BillingView({ state: b, seats, seatsError = null, busy = false, 
         </Card>
       ) : null}
       <Card title="What your plan includes">
-        <ul className="mx-plain" data-testid="billing-includes">{PLAN_FEATURES[plan.code].map((f) => <li key={f}>{f}</li>)}</ul>
+        <ul className="mx-checklist" data-columns="2" data-testid="billing-includes">{PLAN_FEATURES[plan.code].map((f) => <li key={f}>{f}</li>)}</ul>
         {adds.length ? (
-          <div data-testid="billing-pro-adds">
-            <h3 className="mx-section-title">What Pro adds</h3>
-            <ul className="mx-plain">{adds.map((a) => <li key={a}>{a}</li>)}</ul>
+          <div className="mx-pro-adds" data-testid="billing-pro-adds">
+            <h3>What Pro adds</h3>
+            <ul className="mx-checklist" data-columns="2">{adds.map((a) => <li key={a}>{a}</li>)}</ul>
           </div>
         ) : null}
       </Card>
@@ -82,9 +83,10 @@ export function BillingView({ state: b, seats, seatsError = null, busy = false, 
         {team.data ? (
           <>
             <p style={{ margin: 0 }} data-testid="billing-seats"><strong>{seatsText(team.data.seats)}</strong></p>
+            {team.data.seats.limit ? <div className="mx-seat-track" data-over={team.data.seats.overLimit || undefined} aria-hidden="true"><span style={{ inlineSize: `${Math.min(100, (team.data.seats.used / team.data.seats.limit) * 100)}%` }} /></div> : null}
             <p className="mx-note" style={{ margin: 0 }}>{seatsDetail(team.data.seats)} Manage people on the Team tab. Going down a plan deletes nothing: the owner chooses who keeps a seat.</p>
           </>
-        ) : team.error ? <p className="mx-note" style={{ margin: 0 }}>Seats could not be read ({team.error}).</p> : <p className="mx-note" style={{ margin: 0 }}>Loading seats…</p>}
+        ) : team.error ? <p className="mx-note" style={{ margin: 0 }}>Seats could not be read. {team.error}</p> : <p className="mx-note" style={{ margin: 0 }}>Loading seats…</p>}
       </Card>
     </div>
   );

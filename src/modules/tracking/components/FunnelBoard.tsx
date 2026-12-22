@@ -1,12 +1,13 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Card, ConnectCourierPrompt, EmptyState } from "@/shared/design-system";
 import { ChangeChip, CollapsibleSection, GaugeCard, LineIcon, MetricCard, RankedList, TabbedCard, isUnknown } from "@/shared/design-system/kit";
 import type { FunnelBoard as Board } from "@/modules/demo-data/types";
 import "./funnel-board.css";
 import { egp } from "@/shared/lib/display-currency";
+import { RESTRICTED_TEXT, moneyAllowed } from "@/shared/lib/money-access";
 
 const n0 = (n: number) => Math.round(n).toLocaleString("en-US");
 const pct1 = (n: number) => `${Number(n.toFixed(1))}%`;
@@ -21,8 +22,8 @@ function FunnelShape({ from, to }: { from: number; to: number }) {
 }
 
 /* The store funnel (AHM-320): visit to order as the hero with step bars (this against the previous), what happened after the order, where orders are lost, the channel by step table
-   with expandable groups, and the visits card. Step percentages use the funnel read's denominators: cart over visits, checkout over carts, orders over checkouts. */
-export function FunnelBoardView({ board, link }: { board: Board; link: (href: string) => string }) {
+   with expandable groups, and the visits card. Real data passes its own `lostCard`: the same list with the rates behind it, and the cancelled orders beside it. Step percentages use the funnel read's denominators: cart over visits, checkout over carts, orders over checkouts. */
+export function FunnelBoardView({ board, link, lostCard }: { board: Board; link: (href: string) => string; lostCard?: ReactNode }) {
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const top = Math.max(1, ...board.steps.map((s) => s.count.value ?? 0));
   const v = board.visits;
@@ -49,7 +50,7 @@ export function FunnelBoardView({ board, link }: { board: Board; link: (href: st
         </ol>
         <p className="mx-note" style={{ margin: "var(--mx-space-2) 0 0" }} data-testid="funnel-unfinished">
           Unfinished checkouts: <strong>{isUnknown(board.unfinished.count) ? "Unknown" : n0(board.unfinished.count.value as number)}</strong>
-          {!isUnknown(board.unfinished.value) ? <>, worth about <strong>{egp(board.unfinished.value.value as number)}</strong> <ChangeChip metric={board.unfinished.value} format={egp} /></> : null}
+          {!isUnknown(board.unfinished.value) ? <>, worth about <strong>{egp(board.unfinished.value.value as number)}</strong> <ChangeChip metric={board.unfinished.value} format={egp} /></> : !isUnknown(board.unfinished.count) ? <>, value {moneyAllowed() ? "Unknown" : RESTRICTED_TEXT.toLowerCase()}</> : null}
         </p>
       </Card>
 
@@ -62,12 +63,12 @@ export function FunnelBoardView({ board, link }: { board: Board; link: (href: st
             </div>
           ) : <div data-testid="funnel-needs-courier"><EmptyState title="Shipments, deliveries and returns" description="This comes from your courier." action={<ConnectCourierPrompt href={link("/app/integrations")} />} /></div>}
         </Card>
-        <Card title="Where you lose orders">
+        {lostCard ?? <Card title="Where you lose orders">
           <div data-testid="funnel-lost">{board.lost.length === 0 ? <p className="mx-note" style={{ margin: 0 }}>No source has enough visits to judge yet.</p> : <RankedList ariaLabel="Where orders are lost, biggest first" format={n0} topN={5} items={board.lost.map((l) => ({ key: l.key, name: l.label, label: l.label, metric: l.lost }))} />}</div>
-        </Card>
+        </Card>}
       </div>
 
-      <Card title="Channel by step" padded={false}>
+      {board.channels.length ? <Card title="Channel by step" padded={false}>
         <div className="mx-table-wrap">
           <table className="mx-table mx-table-numeric" data-testid="funnel-channels">
             <caption className="mx-visually-hidden">Funnel by channel and step</caption>
@@ -76,7 +77,7 @@ export function FunnelBoardView({ board, link }: { board: Board; link: (href: st
               {board.channels.map((g) => (
                 <Fragment key={g.key}>
                   <tr data-group={g.key}>
-                    <th scope="row"><button type="button" className="mx-link-button" aria-expanded={Boolean(open[g.key])} onClick={() => setOpen({ ...open, [g.key]: !open[g.key] })}>{open[g.key] ? "▾" : "▸"} {g.label}</button></th>
+                    <th scope="row">{g.sources.length ? <button type="button" className="mx-link-button" aria-expanded={Boolean(open[g.key])} onClick={() => setOpen({ ...open, [g.key]: !open[g.key] })}>{open[g.key] ? "▾" : "▸"} {g.label}</button> : g.label}</th>
                     <td data-align="end">{n0(g.sessions)}</td><td data-align="end">{pctOrDash(g.cart)}</td><td data-align="end">{pctOrDash(g.checkout)}</td><td data-align="end">{pctOrDash(g.ordered)}</td>
                   </tr>
                   {open[g.key] ? g.sources.map((s) => (
@@ -91,7 +92,7 @@ export function FunnelBoardView({ board, link }: { board: Board; link: (href: st
           </table>
         </div>
         <p className="mx-note mx-cohort-note">{board.channelShareOf === "visits" ? "Each step is a share of all visits." : "Each step is a share of the step before it."}</p>
-      </Card>
+      </Card> : null}
 
       <CollapsibleSection id="funnel-visits" index={3} title="Visits and campaigns" defaultOpen>
         <div className="mx-stack" data-testid="funnel-visits">

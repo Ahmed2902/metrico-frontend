@@ -1,5 +1,6 @@
 "use client";
 
+import { plainMessage } from "@/shared/lib/plain-message";
 import { useSession } from "@/modules/session/SessionProvider";
 import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { useApiResource } from "@/shared/hooks/useApiResource";
@@ -75,7 +76,7 @@ export function PixelOperationalHealthPanel() {
 
           {health.data.installation.lastError ? (
             <div className="mt-4">
-              <StatePanel tone="error" eyebrow="PIXEL INSTALLATION" title="The installation reports an error." description={health.data.installation.lastError} />
+              <StatePanel tone="error" eyebrow="PIXEL INSTALLATION" title="The installation reports an error." description={plainMessage(health.data.installation.lastError, "Shopify did not confirm the pixel. Open Connections and enable tracking again.")} />
             </div>
           ) : null}
 
@@ -97,7 +98,7 @@ function RollupCard({ label, pending, lastRolledUpAt, oldestDirtyAt, error }: { 
     <div className="rounded-xl border border-[var(--v3-border)] bg-[var(--v3-surface)] p-4">
       <div className="flex items-center justify-between gap-3"><strong>{label}</strong><span className="text-sm text-[var(--v3-text-3)]">{formatNumber(pending)} pending</span></div>
       <p className="mt-2 text-sm text-[var(--v3-text-3)]">Last rollup {relativeTime(lastRolledUpAt)} · {oldestDirtyAt ? `oldest pending ${relativeTime(oldestDirtyAt)}` : "no queued sessions"}</p>
-      {error ? <p className="mt-2 text-sm font-medium text-[var(--v3-danger)]">{error}</p> : null}
+      {error ? <p className="mt-2 text-sm font-medium text-[var(--v3-danger)]">{plainMessage(error, "The last update did not finish.")}</p> : null}
     </div>
   );
 }

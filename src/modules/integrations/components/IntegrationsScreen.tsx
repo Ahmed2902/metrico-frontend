@@ -46,7 +46,7 @@ function providerError(provider: "TikTok" | "Google Ads", code: string) {
     GOOGLE_ADS_OAUTH_DENIED: "Google Ads authorization was cancelled or denied.",
     GOOGLE_ADS_OAUTH_FAILED: "Google Ads could not finish the authorization exchange.",
   };
-  return `${messages[code] ?? `${provider} could not be connected.`} (${code})`;
+  return messages[code] ?? `${provider} could not be connected. Try again, or contact support if it keeps happening.`;
 }
 
 export function IntegrationsScreen({

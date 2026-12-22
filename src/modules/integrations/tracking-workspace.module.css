@@ -14,7 +14,7 @@
 .logo { width:2.75rem; height:2.75rem; display:grid; place-items:center; flex-shrink:0; border-radius:.75rem; border:1px solid var(--v3-border); font-size:1.1rem; font-weight:700; background:var(--v3-bg); }
 .actions { display:flex; flex-wrap:wrap; align-items:center; gap:.65rem; }
 .actions > * { max-width:100%; }
-.action { background:var(--v3-bg); border-left:3px solid var(--v3-text-2); padding:1rem 1.1rem; border-radius:0 .7rem .7rem 0; display:grid; gap:.6rem; }
+.action { background:var(--v3-bg); padding:1rem 1.1rem; border-radius:14px; display:grid; gap:.6rem; }
 .action > strong { font-size:.95rem; }
 .action ol { margin:0; padding-left:1.25rem; display:grid; gap:.4rem; color:var(--v3-text-2); font-size:.9rem; line-height:1.6; }
 .action p { margin:0; }

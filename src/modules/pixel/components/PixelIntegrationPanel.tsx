@@ -6,6 +6,7 @@ import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { SourceCard } from "@/modules/connections/SourceCard";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { errorMessage } from "@/shared/lib/error-message";
+import { plainMessage } from "@/shared/lib/plain-message";
 import { relativeTime } from "@/shared/lib/format";
 import { disconnectPixel, getPixelStatus, installPixel } from "../pixel.api";
 import type { PixelStatus } from "../pixel.types";
@@ -67,8 +68,7 @@ export function PixelIntegrationPanel() {
       setNotice(
         result.remotePixelRemoved
           ? "Metrico Pixel disconnected. If you enabled the Metrico browser signals app embed, turn it off in Shopify’s theme editor and save."
-          : (result.lastError ??
-              "Collection is disabled. Shopify could not remove the pixel; retry disconnect to finish cleanup."),
+          : plainMessage(result.lastError, "Collection is disabled. Shopify could not remove the pixel; retry disconnect to finish cleanup."),
       );
     } catch (error) {
       setMutationError(

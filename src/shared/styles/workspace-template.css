@@ -718,9 +718,6 @@
   grid-template-columns: 1fr 1fr;
   gap: 16px;
 }
-.connections-page section[id="pixel-integration"] {
-  grid-column: 1/-1;
-}
 .connections-page section[id="pixel-integration"] > p {
   max-width: 85ch;
 }

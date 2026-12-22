@@ -13,6 +13,7 @@ import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import { useDataSource } from "@/modules/demo-data/scenario";
 import type { SettingsDetail } from "@/modules/demo-data/types";
+import { useCurrentInView } from "@/shared/hooks/useCurrentInView";
 import { useSession } from "@/modules/session/SessionProvider";
 import { storeToday } from "@/shared/lib/store-time";
 import { SettingsScreen } from "./SettingsScreen";
@@ -43,13 +44,14 @@ type TabId = (typeof SETTINGS_TABS)[number]["id"];
 function TabNav({ tab }: { tab: TabId }) {
   const { store } = useSession();
   const params = useSearchParams();
+  const strip = useCurrentInView<HTMLElement>(tab);
   const href = (id: string) => {
     const next = new URLSearchParams(params.toString());
     if (id === "general") next.delete("tab"); else next.set("tab", id);
     return next.size ? `/app/settings?${next}` : "/app/settings";
   };
   return (
-    <nav className="mx-tabnav" aria-label="Settings sections">
+    <nav ref={strip} className="mx-tabnav" aria-label="Settings sections">
       {SETTINGS_TABS.filter((t) => t.id !== "brain").filter((t) => t.id !== "history" || can(store?.role, "viewAudit")).map((t) => <Link key={t.id} href={href(t.id)} aria-current={tab === t.id ? "page" : undefined}>{t.label}</Link>)}
     </nav>
   );

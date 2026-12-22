@@ -41,7 +41,7 @@ function ReportPreview({ id, state }: { id: string; state: "complete" | "partial
           <rect x={18 + i * 76} y="38" width={36 * b} height="7" rx="3.5" fill={color} opacity=".9" />
         </g>
       ))}
-      <polygon points={`12,92 ${line} 224,92`} fill={color} opacity=".12" />
+      <polygon points={`12,92 ${line} 213.5,92`} fill={color} opacity=".12" />
       <polyline points={line} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
       <line x1="12" x2="228" y1="94" y2="94" stroke="var(--mx-border)" />
     </svg>

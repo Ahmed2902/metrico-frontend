@@ -16,6 +16,7 @@ import { StatePanel } from "@/shared/components/ui/StatePanel";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { formatMoney } from "@/shared/lib/format";
 import { errorMessage } from "@/shared/lib/error-message";
+import { plainMessage } from "@/shared/lib/plain-message";
 import { trackingSetupKey } from "./checkout-test-routing";
 import {
   getConversionDestinations,
@@ -498,8 +499,7 @@ function TestingWorkspace({
                 <p>
                   {current.status === "DELIVERED"
                     ? "Confirm Purchase in TikTok Events Manager → Test Events. This confirms delivery, not ad attribution."
-                    : current.lastError ||
-                      (queued
+                    : plainMessage(current.lastError, queued
                         ? "Metrico will check the result automatically."
                         : "Check your test code and connection, then try again.")}
                 </p>
