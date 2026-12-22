@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 
 const calls = [];
-const fakeApi = async (path, init) => { calls.push({ path, init }); return {}; };
+const answer = { period: { newCustomers: 3, netRevenue: null, aov: null }, previous: null, summary: { newCustomers: { value: 3, previous: null, change: null }, newSales: null }, breakdowns: { channel: { groups: [{ key: 'a', revenue: null, contribution: null }], otherGroups: 0 }, firstProduct: { groups: [], otherGroups: 0 } } };
+const fakeApi = async (path, init) => { calls.push({ path, init }); return answer; };
 let moneyAccessModule;
 function moneyAccess() {
   if (!moneyAccessModule) {
@@ -32,6 +33,15 @@ test('the request uses the backend path with the range and compare', async () =>
   assert.equal(calls.at(-1).path, '/v1/stores/s1/customers?days=30&compare=false');
   await apiMod.getCustomers('s1');
   assert.equal(calls.at(-1).path, '/v1/stores/s1/customers');
+});
+
+test('money blocks sent as null (a role that may not see money) become unknown amounts, and the counts stay', async () => {
+  const r = await apiMod.getCustomers('s1');
+  assert.equal(r.period.newCustomers, 3);
+  assert.deepEqual([r.period.netRevenue.new.amount, r.period.netRevenue.new.state, r.period.aov.new], [null, 'UNKNOWN', null]);
+  assert.equal(r.breakdowns.channel.groups[0].revenue.amount, null);
+  assert.equal(r.summary.newSales.value, null);
+  assert.equal(r.summary.newCustomers.value, 3);
 });
 
 test('a sum is a number only when fully known; a partial one is Unknown with the known part', () => {

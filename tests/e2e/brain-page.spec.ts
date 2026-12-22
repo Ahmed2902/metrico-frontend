@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openWorkspaceNavigation } from "./helpers/mock-api";
 import { setupApproved } from "./helpers/approved-fixture";
 import { goLive } from "./helpers/live";
 
@@ -75,7 +76,8 @@ test("the old Settings link lands on the Brain page and keeps the section", asyn
 test("the menu has a Brain item", async ({ page }) => {
   await setupApproved(page, {});
   await page.goto("/app/overview");
-  await expect(page.getByRole("complementary", { name: "Primary workspace navigation" }).getByRole("link", { name: "Brain" })).toBeVisible();
+  await openWorkspaceNavigation(page);
+  await expect(page.getByRole("navigation", { name: "Application navigation" }).getByRole("link", { name: "Brain" })).toBeVisible();
 });
 
 test("the brand voice box has suggestions that fill it in", async ({ page }) => {

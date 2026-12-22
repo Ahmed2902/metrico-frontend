@@ -19,13 +19,13 @@ export type CourierOutcomes = {
   orders: number; funnel: Record<OutcomeKey, number>; final: number; delivered: number; returnedToOrigin: number; returnedAfterDelivery: number;
   deliveryRate: RateValue; returnToOriginRate: RateValue; postDeliveryReturnRate: RateValue;
   averageDeliveryDays: { state: "AVAILABLE" | "NO_DELIVERED_ORDERS"; value: number | null; sample: number; withoutDates: number };
-  cashAtRisk: { byCurrency: { currencyCode: string; amount: number }[]; shipmentsWithoutAmount: number; shipmentsWithoutCurrency: number };
+  cashAtRisk: { byCurrency: { currencyCode: string; amount: number }[]; /** Null for a role that may not see money. */ shipmentsWithoutAmount: number | null; shipmentsWithoutCurrency: number };
   byRegion: GroupOutcome[]; byProduct: GroupOutcome[];
 };
 export type DeliveryOverview = {
   range: { from: string; to: string; timezone: string };
   courierMode: "none" | "bosta";
-  shopify: { orders: number; unfulfilled: number; partiallyFulfilled: number; fulfilled: number; other: number; unknown: number; cancelled: number; refunded: number; partiallyRefunded: number; timeToFulfil: MetricValue };
+  shopify: { orders: number; unfulfilled: number; partiallyFulfilled: number; fulfilled: number; other: number; unknown: number; cancelled: number; /** Null for a role that may not see money, as is the next one. */ refunded: number | null; partiallyRefunded: number | null; timeToFulfil: MetricValue };
   courier: { deliveryRate: MetricValue; refusalRate: MetricValue; returnToOriginRate: MetricValue; averageDeliveryDays: MetricValue; outcomes: CourierOutcomes | null };
 };
 

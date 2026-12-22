@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
 import { goLive } from "./helpers/live";
-import { testStore } from "./helpers/mock-api";
+import { testStore, openWorkspaceNavigation } from "./helpers/mock-api";
 
 /* Products > Performance and the product drawer on real data: the store's cost model, the same one the Money statement uses. */
 const scope = "/v1/stores/store_test_1";
@@ -238,6 +238,7 @@ test("a viewer sees the product and its stock but no money on the page", async (
 
 test("on a product's page the sidebar marks Products, not Overview", async ({ page }) => {
   await open(page, { ...drawerRoutes([row(P1, "Linen Shirt")]), ...leaderboard([leaderItem(P1, "Linen Shirt")]) }, { path: `/app/business/products/${P1}`, tab: false });
+  await openWorkspaceNavigation(page);
   const nav = page.getByRole("navigation", { name: "Business views" });
   await expect(nav.getByRole("link", { name: "Products" })).toHaveAttribute("aria-current", "page");
   await expect(nav.getByRole("link", { name: "Overview" })).not.toHaveAttribute("aria-current", "page");

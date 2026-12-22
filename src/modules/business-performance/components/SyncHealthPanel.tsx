@@ -31,7 +31,7 @@ export function SyncHealthView({ health }: { health: SyncHealth }) {
               <div>
                 <strong>{PROVIDER_LABEL[integration.provider]}</strong>
                 <div className={styles.syncMeta}>
-                  {integration.lastSuccessAt ? `Last synced ${relativeTime(integration.lastSuccessAt)}` : "Never synced"}
+                  {integration.lastSuccessAt ? `Last synced ${relativeTime(integration.lastSuccessAt)}` : integration.lastSuccessAt === undefined ? "Last sync time not known" : "Never synced"}
                   {" · "}
                   Read today: {formatBytes(integration.bytesToday)}
                 </div>

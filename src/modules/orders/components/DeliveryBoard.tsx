@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Card, ConnectCourierPrompt, EmptyState, HideInEmbed } from "@/shared/design-system";
+import { RestrictedValue } from "@/shared/design-system/Restricted";
 import { CostPerOrderCard } from "@/modules/business-performance/components/CostPerOrder";
 import { ChangeChip, CompareBars, GaugeCard, LineIcon, MetricCard, RankedList, isUnknown, type Metric } from "@/shared/design-system/kit";
 import type { DeliveryBoard as Board } from "@/modules/demo-data/types";
@@ -102,7 +103,7 @@ export function DeliveryBoard({ board, link, live = false }: { board: Board; lin
       <div className="mx-delivery-tabs" data-courier={courier} data-testid="delivery-tabs">
         <Card title="How customers pay">
           <div data-testid="delivery-pay">
-            {board.pay.length ? <GaugeCard ariaLabel="How customers pay" items={board.pay.map((p) => ({ key: p.key, label: p.label, value: p.orders, share: p.share, display: n0(p.orders) }))} centerValue={n0(board.pay.reduce((t, p) => t + p.orders, 0))} centerLabel="orders" formatValue={n0} /> : <p className="mx-note" style={{ margin: 0 }}>No payment method is known for these dates.</p>}
+            {board.pay === null ? <RestrictedValue /> : board.pay.length ? <GaugeCard ariaLabel="How customers pay" items={board.pay.map((p) => ({ key: p.key, label: p.label, value: p.orders, share: p.share, display: n0(p.orders) }))} centerValue={n0(board.pay.reduce((t, p) => t + p.orders, 0))} centerLabel="orders" formatValue={n0} /> : <p className="mx-note" style={{ margin: 0 }}>No payment method is known for these dates.</p>}
           </div>
         </Card>
         <Card title="Returns">

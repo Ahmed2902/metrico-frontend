@@ -1,5 +1,5 @@
 import { DEMO_READ_ONLY_TEXT, isBlockedInDemo } from "./demo-guard";
-import { MONEY_ROUTE, RESTRICTED_TEXT, markMoneyRestricted } from "./money-access";
+import { MONEY_ROUTE, RESTRICTED_TEXT, markMoneyRestricted, moneyAllowed, withoutEmptyDates } from "./money-access";
 import { apiRequestUrl } from "./api-url";
 import { UNREACHABLE_TEXT, plainMessage, statusMessage } from "./plain-message";
 
@@ -74,7 +74,8 @@ export async function sendRequest<T>(
   if (!response) throw new Error("Metrico API is temporarily unavailable. Please retry.");
 
   // The server marks every answer it had to strip money from. From then on the screens treat money as not available.
-  if (response.headers.get("X-Metrico-Money-Restricted") === "1") markMoneyRestricted();
+  const moneyRemoved = response.headers.get("X-Metrico-Money-Restricted") === "1";
+  if (moneyRemoved) markMoneyRestricted();
   if (response.status === 204) return undefined as T;
 
   const body = await response.json().catch(() => null) as (T & ErrorPayload) | ErrorPayload | null;
@@ -91,5 +92,6 @@ export async function sendRequest<T>(
     throw error;
   }
 
-  return body as T;
+  // The header is not readable on every server, so the role counts too.
+  return (moneyRemoved || !moneyAllowed() ? withoutEmptyDates(body) : body) as T;
 }

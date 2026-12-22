@@ -25,17 +25,24 @@ type Tab = (typeof BUSINESS_TABS)[number]["id"];
 
 /* Business (AHM Business tab): one sidebar item, five tabs, each one page holding all of its data. Every tab shows the screen that already owns that data with its own title and tab strip hidden, so nothing is rebuilt and the numbers come from the same places. */
 /** Products is one page: stock numbers on top, the product table, stock detail, and ad spend at the bottom. A link that still names an old view (?view=ads, inventory, recommendations) scrolls to its section. */
+const STOPS = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
 function ProductsOnePage() {
   const view = useSearchParams().get("view");
   const anchor = view ? PRODUCT_SECTION_ANCHOR[view] : undefined;
   useEffect(() => {
     if (!anchor) return;
+    // What is above the section is still loading and pushes it down, so it is lined up again each time the page grows, until the person scrolls themselves.
     let tries = 0;
+    let height = 0;
+    const stop = () => { window.clearInterval(t); STOPS.forEach((e) => window.removeEventListener(e, stop)); };
     const t = window.setInterval(() => {
       const el = document.getElementById(anchor);
-      if (el || ++tries > 25) { window.clearInterval(t); el?.scrollIntoView({ block: "start" }); }
+      const now = document.documentElement.scrollHeight;
+      if (el && now !== height) { height = now; el.scrollIntoView({ block: "start" }); }
+      if (++tries > 25) stop();
     }, 300);
-    return () => window.clearInterval(t);
+    STOPS.forEach((e) => window.addEventListener(e, stop, { passive: true }));
+    return stop;
   }, [anchor]);
   return <EmbedPage pin="all"><ProductsHubScreen /></EmbedPage>;
 }

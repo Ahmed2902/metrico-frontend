@@ -9,7 +9,7 @@ type Dec = string | number | null;
 
 export type OrderLine = {
   id: string; shopifyLineItemId?: string; shopifyProductId?: string | null; shopifyVariantId?: string | null; sku: string | null; title: string; variantTitle: string | null;
-  quantity: number; currentQuantity: number; refundableQuantity: number;
+  quantity: number; currentQuantity: number; /** Null for a role that may not see money. */ refundableQuantity: number | null;
   originalUnitPrice: Dec; originalTotal: Dec; discountedTotal: Dec; discountedUnitPriceAfterAllDiscounts: Dec; totalDiscount: Dec;
   discountAllocations: unknown; requiresShipping?: boolean; restockable?: boolean;
   product: { id: string; title: string } | null; variant: { id: string; title: string | null; displayName: string | null; sku: string | null } | null;
@@ -23,7 +23,7 @@ export type ShopifyOrder = {
   sourceName: string | null; isTest: boolean; currencyCode: string; presentmentCurrencyCode: string | null;
   displayFinancialStatus: string | null; displayFulfillmentStatus: string | null;
   currentSubtotalLineItemsQuantity: number | null; currentSubtotalAmount: Dec; currentShippingAmount: Dec; currentTotalDiscountsAmount: Dec; currentTotalTaxAmount: Dec; currentTotalAmount: Dec;
-  discountCodes: unknown; lineItems: OrderLine[]; refunds: OrderRefund[];
+  discountCodes: unknown; lineItems: OrderLine[]; /** Null for a role that may not see money: that is not "no refunds". */ refunds: OrderRefund[] | null;
 };
 
 export type CostItem = { itemId?: string; itemKey?: string; name: string; category: string; basis: string; status: "KNOWN" | "UNKNOWN"; amount: number | null; source?: string; reason?: string };
@@ -57,5 +57,9 @@ export type ShipmentDetail = {
   statusHistory: ShipmentEvent[]; linkHistory: ShipmentLinkEvent[];
 };
 
-export const getOrderDetail = (storeId: string, orderId: string) => api<OrderDetail>(`/v1/stores/${storeId}/orders/${encodeURIComponent(orderId)}/detail`);
+/** For a role that may not see money the server sends null in place of the cost, shipping and fee sections. Each becomes a section that is not available, with the reason. */
+const HIDDEN = { state: "UNAVAILABLE", code: "MONEY_RESTRICTED", reason: "Not available for your role" } as const;
+export const orderShape = (d: OrderDetail): OrderDetail => ({ ...d, costs: d.costs ?? HIDDEN, shipping: d.shipping ?? HIDDEN, paymentFees: d.paymentFees ?? HIDDEN });
+
+export const getOrderDetail = (storeId: string, orderId: string) => api<OrderDetail>(`/v1/stores/${storeId}/orders/${encodeURIComponent(orderId)}/detail`).then(orderShape);
 export const getShipmentDetail = (storeId: string, shipmentId: string) => api<ShipmentDetail>(`/v1/stores/${storeId}/shipments/${encodeURIComponent(shipmentId)}`);

@@ -94,7 +94,8 @@ test("Google Ads customer selection excludes managers and partial sync stays an 
   await expect(page.getByText("Google Ads sync completed partially.", { exact: true })).toBeVisible();
   await expect(page.getByText("5", { exact: true }).last()).toBeVisible();
   page.once("dialog", (dialog) => dialog.accept());
-  await page.getByRole("button", { name: "Disconnect", exact: true }).last().click();
+  await googleAds.getByText("Connect your Google Ads account").click();
+  await googleAds.getByRole("button", { name: /^Disconnect/ }).click();
   await expect(page.getByText("Google Ads disconnected.", { exact: false })).toBeVisible({ timeout: 10000 });
 });
 

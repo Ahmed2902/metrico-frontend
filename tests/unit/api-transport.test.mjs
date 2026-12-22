@@ -18,7 +18,7 @@ function load(file, imports = {}, globals = {}) {
   return fixtureModule.exports;
 }
 
-const moneyAccessStub = { RESTRICTED_TEXT: "Not available for your role", MONEY_ROUTE: /\/v1\/stores\/[^/]+\/(?:business-performance|ads|creatives|geo|advertising\/reconciliation|costs|inventory\/valuation)(?:[/?]|$)/, marked: 0, markMoneyRestricted() { moneyAccessStub.marked += 1; } };
+const moneyAccessStub = { RESTRICTED_TEXT: "Not available for your role", MONEY_ROUTE: /\/v1\/stores\/[^/]+\/(?:business-performance|ads|creatives|geo|advertising\/reconciliation|costs|inventory\/valuation)(?:[/?]|$)/, marked: 0, markMoneyRestricted() { moneyAccessStub.marked += 1; }, moneyAllowed: () => true, withoutEmptyDates: load("../../src/shared/lib/money-access.ts").withoutEmptyDates };
 const demoGuard = (() => { const m = { exports: {} }; new Function("module", "exports", ts.transpileModule(readFileSync(new URL("../../src/shared/lib/demo-guard.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText)(m, m.exports); return m.exports; })();
 const plainMessages = load("../../src/shared/lib/plain-message.ts");
 function transport(fetch) {

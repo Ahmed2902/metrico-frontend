@@ -346,7 +346,7 @@ export type DeliveryBoard = {
   shipping: { paid: import("@/shared/design-system/kit").Metric; fees: import("@/shared/design-system/kit").Metric | null; covered: import("@/shared/design-system/kit").Metric | null };
   rightNow: { key: string; label: string; value: number; waitsOnYou: boolean }[] | null;
   cash: { onTheRoad: import("@/shared/design-system/kit").Metric; collectedNotPaid: import("@/shared/design-system/kit").Metric; /** Null when the courier sends no payout figure: the card is left out. */ paidOut: import("@/shared/design-system/kit").Metric | null } | null;
-  pay: { key: string; label: string; orders: number; share: number }[];
+  pay: { key: string; label: string; orders: number; share: number }[] | null;
   returns: { returned: import("@/shared/design-system/kit").Metric; costPerReturn: import("@/shared/design-system/kit").Metric; byProduct: { key: string; label: string; rate: import("@/shared/design-system/kit").Metric }[] } | null;
   areas: { key: string; label: string; rate: import("@/shared/design-system/kit").Metric }[] | null;
 };

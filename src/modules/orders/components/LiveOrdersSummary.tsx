@@ -7,6 +7,7 @@ import { getOverviewAnalytics } from "@/modules/analytics/analytics.api";
 import { listFeeGateways } from "@/modules/costs/payment-fees.api";
 import { getAttribution } from "@/modules/tracking/storefront.api";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
+import { RESTRICTED_TEXT } from "@/shared/lib/money-access";
 import { egp } from "@/shared/lib/display-currency";
 import { getDeliveryOverview, type DeliveryOverview } from "../delivery.api";
 import { OrdersSummary, type SummaryRead } from "./OrdersSummary";
@@ -36,14 +37,14 @@ export function LiveOrdersSummary({ storeId }: { storeId: string }) {
     getMoneyStatement(storeId, { ...q, groupBy: "day", compare: false }).then((m) => keep(setMoney)((m.metrics ?? {}) as MoneyMetrics), () => keep(setMoney)({}));
     // Money has no average order value; the overview does.
     getOverviewAnalytics(storeId, q).then((a) => keep(setAov)(a.metrics?.aov?.value ?? null), () => keep(setAov)(null));
-    listFeeGateways(storeId, q).then((g) => keep(setPayments)(g.gateways.map((x) => ({ key: x.gatewayName, label: x.gatewayName, value: x.orders ?? 0 }))), () => keep(setPayments)(FAILED));
+    listFeeGateways(storeId, q).then((g) => keep(setPayments)(g.gateways.map((x) => ({ key: x.gatewayName, label: x.gatewayName, value: x.orders ?? 0 }))), (e: unknown) => keep(setPayments)((e as { code?: string })?.code === "MONEY_RESTRICTED" ? { error: RESTRICTED_TEXT } : FAILED));
     getAttribution(storeId, q).then((a) => { keep(setSources)(a.firstParty.sources.map((s) => ({ key: s.key ?? s.label, label: s.label, value: s.orders }))); keep(setUntracked)(a.firstParty.states.noTouches); }, () => keep(setSources)(FAILED));
     return () => { cancelled = true; };
   }, [storeId, filters.from, filters.to]);
 
   const o = overview && overview !== "failed" ? overview.shopify : null;
   const assumed = overview && overview !== "failed" && overview.courierMode === "none" ? "Delivery assumed: no courier connected" : undefined;
-  const refunds = o ? [o.refunded > 0 ? `${o.refunded.toLocaleString("en-US")} refunded` : "", o.partiallyRefunded > 0 ? `${o.partiallyRefunded.toLocaleString("en-US")} partly refunded` : ""].filter(Boolean) : [];
+  const refunds = o ? [o.refunded ? `${o.refunded.toLocaleString("en-US")} refunded` : "", o.partiallyRefunded ? `${o.partiallyRefunded.toLocaleString("en-US")} partly refunded` : ""].filter(Boolean) : [];
   return (
     <OrdersSummary
       kpis={[

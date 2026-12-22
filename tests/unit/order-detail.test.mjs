@@ -30,6 +30,12 @@ test('requests use the one-call order detail and the shipment routes', async () 
   assert.equal(calls.at(-1), '/v1/stores/s1/shipments/sh%201');
 });
 
+test('cost, shipping and fee sections sent as null (a role that may not see money) say so instead of failing', () => {
+  const d = api.orderShape({ order: {}, costs: null, shipping: null, paymentFees: null, courier: { state: 'AVAILABLE', data: {} } });
+  for (const k of ['costs', 'shipping', 'paymentFees']) assert.deepEqual([d[k].state, d[k].reason], ['UNAVAILABLE', 'Not available for your role']);
+  assert.equal(d.courier.state, 'AVAILABLE');
+});
+
 test('decimal strings become numbers and a missing amount is Unknown, not 0', () => {
   assert.equal(model.num('12.50'), 12.5);
   assert.equal(model.num(0), 0);

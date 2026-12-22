@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { RestrictedValue } from "@/shared/design-system/Restricted";
 import { Badge, Button, EmptyState, KpiTile, ProductImage, RestrictedState, LoadingState } from "@/shared/design-system";
 import { useSession } from "@/modules/session/SessionProvider";
 import { useCanViewMoney } from "@/shared/components/MoneyGate";
@@ -108,7 +109,7 @@ export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: {
           <Row label="Shipping charged">{money(o.currentShippingAmount, cur)}</Row>
           <Row label="Tax">{money(o.currentTotalTaxAmount, cur)}</Row>
           <Row label="Total">{money(o.currentTotalAmount, cur)}</Row>
-          <Row label="Refunded units">{qty(refundedUnits(o.refunds))}</Row>
+          <Row label="Refunded units">{o.refunds === null ? <RestrictedValue /> : qty(refundedUnits(o.refunds))}</Row>
         </dl>
         {codes.length ? <p style={{ margin: 0 }} data-testid="order-codes">Discount codes: {codes.map((c) => <Badge key={c} tone="neutral">{c}</Badge>)}</p> : <p className="mx-note" style={{ margin: 0 }}>No discount code was used.</p>}
           </>
@@ -131,7 +132,7 @@ export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: {
                   <div><span className="mx-line-title">{l.title}</span>{v ? <span className="mx-note"> · {v}</span> : null}</div>
                   <div className="mx-line-total">{money$ ? money(l.discountedTotal, cur) : null}</div>
                   <div className="mx-line-sub">
-                    <span title={`Ordered ${l.quantity}, now ${l.currentQuantity}, refundable ${l.refundableQuantity}`}>{qty(l.quantity)}{money$ ? <> × {money(l.originalUnitPrice, cur)}</> : null}{l.currentQuantity !== l.quantity ? ` (now ${qty(l.currentQuantity)})` : ""}</span>
+                    <span title={`Ordered ${l.quantity}, now ${l.currentQuantity}${l.refundableQuantity === null ? "" : `, refundable ${l.refundableQuantity}`}`}>{qty(l.quantity)}{money$ ? <> × {money(l.originalUnitPrice, cur)}</> : null}{l.currentQuantity !== l.quantity ? ` (now ${qty(l.currentQuantity)})` : ""}</span>
                     {money$ ? <span>Discount: {num(l.totalDiscount) === null ? unknown(null) : money(l.totalDiscount, cur)}{a.length ? ` (${a.join(" · ")})` : ""}</span> : null}
                   </div>
                   {money$ ? (
@@ -175,7 +176,7 @@ export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: {
 
       <section className="mx-order-section" aria-label="Refunds" data-testid="order-refunds">
         <h3 className="mx-section-title">Refunds and returns</h3>
-        {o.refunds.length === 0 ? <p className="mx-note" style={{ margin: 0 }}>No refunds on this order.</p> : o.refunds.map((r) => (
+        {o.refunds === null ? <RestrictedValue /> : o.refunds.length === 0 ? <p className="mx-note" style={{ margin: 0 }}>No refunds on this order.</p> : o.refunds.map((r) => (
           <div key={r.id} className="mx-stack" data-testid={`refund-${r.id}`}>
             <p style={{ margin: 0 }}><strong>{money(r.totalRefunded, r.currencyCode ?? cur)}</strong> <span className="mx-note">refunded {when(r.processedAt ?? r.shopifyCreatedAt, timeZone)}</span></p>
             <ul className="mx-order-lines" aria-label={`Refund lines ${r.id}`}>

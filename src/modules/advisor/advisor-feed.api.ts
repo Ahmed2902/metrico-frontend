@@ -86,6 +86,10 @@ export type TopRecommendations = { limit: number; totalWithDecision: number; ite
 export type FeedQuery = { area?: FindingArea; status?: StatusFilter; page?: number; pageSize?: number };
 export type StatusChange = { status: SettableStatus; reason?: DismissReason; note?: string; snoozedUntil?: string };
 
+/** For a role that may not see money the server sends no impact at all. It reads as one that is not known, so the finding still opens. */
+const NO_IMPACT: FindingBase["impact"] = { amount: null, currency: null, state: "UNKNOWN", score: 0 };
+const withImpact = <T extends { impact: FindingBase["impact"] | null }>(f: T) => ({ ...f, impact: f.impact ?? NO_IMPACT });
+
 const base = (storeId: string) => `/v1/stores/${storeId}/findings`;
 
 export function getFindingsFeed(storeId: string, query: FeedQuery = {}) {
@@ -95,12 +99,12 @@ export function getFindingsFeed(storeId: string, query: FeedQuery = {}) {
   if (query.page) q.set("page", String(query.page));
   if (query.pageSize) q.set("pageSize", String(query.pageSize));
   const s = q.toString();
-  return api<FeedResponse>(`${base(storeId)}${s ? `?${s}` : ""}`);
+  return api<FeedResponse>(`${base(storeId)}${s ? `?${s}` : ""}`).then((r) => ({ ...r, items: r.items.map((i) => (i.kind === "FINDING" ? withImpact(i) : i)) }));
 }
-export const getTopRecommendations = (storeId: string, limit = 5) => api<TopRecommendations>(`${base(storeId)}/top?limit=${Math.min(10, Math.max(1, Math.round(limit)))}`);
-export const getFindingDetail = (storeId: string, findingId: string) => api<FindingDetail>(`${base(storeId)}/${encodeURIComponent(findingId)}`);
+export const getTopRecommendations = (storeId: string, limit = 5) => api<TopRecommendations>(`${base(storeId)}/top?limit=${Math.min(10, Math.max(1, Math.round(limit)))}`).then((r) => ({ ...r, items: r.items.map((i) => ({ ...i, finding: withImpact(i.finding) })) }));
+export const getFindingDetail = (storeId: string, findingId: string) => api<FindingDetail>(`${base(storeId)}/${encodeURIComponent(findingId)}`).then(withImpact);
 export function changeFindingStatus(storeId: string, findingId: string, change: StatusChange) {
-  return api<FindingDetail>(`${base(storeId)}/${encodeURIComponent(findingId)}/status`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(change) });
+  return api<FindingDetail>(`${base(storeId)}/${encodeURIComponent(findingId)}/status`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(change) }).then(withImpact);
 }
 export const dismissCourierPrompt = (storeId: string) => api<{ dismissed: boolean }>(`${base(storeId)}/courier-prompt/dismiss`, { method: "POST" });
 
