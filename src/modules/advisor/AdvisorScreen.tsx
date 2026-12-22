@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Badge, Button, Card, ChannelMark, CreativeThumb, DsPageHeader, Drawer, EmptyState, FilterBar, Pips, ProductImage, LoadingState } from "@/shared/design-system";
+import { Button, Card, ChannelMark, CreativeThumb, DsPageHeader, Drawer, EmptyState, FilterBar, Pips, ProductImage, LoadingState } from "@/shared/design-system";
 import { SourceLabel, Value } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useDataSource, useDemoScenario } from "@/modules/demo-data/scenario";
@@ -10,12 +10,15 @@ import { getFindingsFeed } from "./advisor-feed.api";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import { FINDING_GROUPS, type AdvisorData, type EvidenceRow, type Finding, type FindingGroup } from "@/modules/demo-data/types";
 import { useSession } from "@/modules/session/SessionProvider";
+import { DateRangeControl } from "@/shared/filters/DateRangeControl";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { carryFilters } from "@/shared/filters/shared-filters";
 import { formatStoreDate, storeToday } from "@/shared/lib/store-time";
 import { useSearchParams } from "next/navigation";
 import { SeverityIcon } from "./SeverityIcon";
 import { AdvisorSummary } from "./AdvisorSummary";
+import { FindingCard } from "./FindingCard";
+import { advisorAreas } from "./advisor-areas.model";
 import { LiveAdvisorScreen } from "./LiveAdvisorScreen";
 import { DISMISS_REASONS, STATE_LABEL, askAiPrompt, effectiveStatus, markSeen, setStatus, type FindingState, type StatusMap } from "./advisor-status";
 import { egp } from "@/shared/lib/display-currency";
@@ -113,14 +116,13 @@ function DemoAdvisorScreen() {
 
   return (
     <div className="mx-page" data-testid="advisor-screen">
-      <DsPageHeader title="Advisor" description="What needs attention, why it matters and what to check next. Advice only: Metrico never changes your ads, orders or shipments." preview actions={<ScenarioSwitch live />} />
+      <DsPageHeader title="Advisor" description="What needs attention, why it matters and what to check next. Advice only: Metrico never changes your ads, orders or shipments." preview actions={<><ScenarioSwitch live /><DateRangeControl /></>} />
       {error ? <EmptyState title="Could not load the Advisor" description={error} /> : loading || !data ? <LoadingState /> : (
         <div className="mx-stack">
           {(() => {
             const n = (sev: string) => visible.filter((f) => f.severity === sev).length;
-            const amounts = visible.map((f) => (f.impact.kind !== "unknown" && "value" in f.impact && typeof f.impact.value === "number" ? f.impact.value : null));
-            const known = amounts.filter((v): v is number => v !== null);
-            return <AdvisorSummary high={n("high")} medium={n("medium")} low={n("low")} impact={known.length ? `${egp(known.reduce((a, b) => a + b, 0))}` : null} unknownImpact={amounts.length - known.length} />;
+            const amount = (f: Finding) => (f.impact.kind !== "unknown" && "value" in f.impact && typeof f.impact.value === "number" ? f.impact.value : null);
+            return <AdvisorSummary high={n("high")} medium={n("medium")} low={n("low")} format={egp} areas={advisorAreas(visible.map((f) => ({ area: f.group, amount: amount(f) })))} unknownImpact={visible.filter((f) => amount(f) === null).length} />;
           })()}
           <FilterBar label="Advisor view">
             <label className="mx-filter-field"><span>Show</span>
@@ -138,29 +140,17 @@ function DemoAdvisorScreen() {
                 {list.map((f) => {
                   const status = effectiveStatus(statuses, f.id, today);
                   return (
-                    <li key={f.id} id={f.id} data-testid={`finding-${f.id}`} data-status={status.state} data-severity={f.severity} className="mx-finding-row">
-                      <SeverityIcon severity={f.severity} />
-                      <div className="mx-finding-body">
-                      <div className="mx-finding-head">
-                        <Badge tone={f.severity === "high" ? "danger" : f.severity === "medium" ? "warning" : "neutral"}>{f.severity}</Badge>
-                        <strong>{f.title}</strong>
-                        <Badge tone={status.state === "new" ? "info" : "neutral"}>{STATE_LABEL[status.state]}{status.state === "snoozed" && status.until ? ` until ${formatStoreDate(status.until, timeZone)}` : ""}</Badge>
-                      </div>
-                      <p>{f.why}</p>
-                      <FindingVisual finding={f} />
-                      <dl className="mx-finding-meta">
-                        <div><dt>Estimated impact</dt><dd className="mx-finding-impact"><Value state={f.impact} format={(n) => `${egp(n)} / month`} /></dd></div>
-                        <div><dt>Confidence</dt><dd>{f.confidence} <Pips value={CONFIDENCE[f.confidence]} label="Confidence" /></dd></div>
-                        <div><dt>Data as of</dt><dd>{formatStoreDate(f.freshness, timeZone, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</dd></div>
-                      </dl>
-                      <p className="mx-finding-next"><strong>Next check:</strong> {f.nextCheck}</p>
-                      {status.state === "dismissed" && status.reason ? <p className="mx-finding-reason">Dismissed: {status.reason}</p> : null}
-                      <div className="mx-row">
-                        <Button onClick={() => openFinding(f)}>View evidence</Button>
-                        <Button variant="ghost" onClick={() => void copyPrompt(f)}>Ask your AI about this</Button>
-                      </div>
-                      </div>
-                    </li>
+                    <FindingCard
+                      key={f.id} id={f.id} status={status.state} severity={f.severity} icon={f.severity} title={f.title} why={f.why} nextCheck={f.nextCheck}
+                      tone={f.severity === "high" ? "danger" : f.severity === "medium" ? "warning" : "neutral"}
+                      statusBadge={{ tone: status.state === "new" ? "info" : "neutral", text: `${STATE_LABEL[status.state]}${status.state === "snoozed" && status.until ? ` until ${formatStoreDate(status.until, timeZone)}` : ""}` }}
+                      visual={<FindingVisual finding={f} />}
+                      impact={<Value state={f.impact} format={(n) => `${egp(n)} / month`} />}
+                      confidence={f.confidence} pips={CONFIDENCE[f.confidence]}
+                      asOf={formatStoreDate(f.freshness, timeZone, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+                      after={status.state === "dismissed" && status.reason ? <p className="mx-finding-reason">Dismissed: {status.reason}</p> : null}
+                      actions={<><Button onClick={() => openFinding(f)}>View evidence</Button><Button variant="ghost" onClick={() => void copyPrompt(f)}>Ask your AI about this</Button></>}
+                    />
                   );
                 })}
               </ul>

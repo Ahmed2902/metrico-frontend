@@ -5,8 +5,8 @@ const OTHER = "var(--mx-border-strong)";
 const colorOf = (s: DonutItem, i: number) => s.color ?? (s.key === "other" ? OTHER : COLORS[i % COLORS.length]!);
 
 /* Parts of a whole as a half circle, with a legend. The middle names the biggest part. Shares are the ones the API sent; the arc lengths are only a picture of the values. */
-export function GaugeCard({ items, centerValue, centerLabel, ariaLabel, maxSlices = 6, legend = true, formatValue }: { items: DonutItem[]; /** Defaults to the biggest part's share. */ centerValue?: string; centerLabel?: string; ariaLabel: string; maxSlices?: number; /** False when the page lists the parts itself. */ legend?: boolean; formatValue: (value: number) => string }) {
-  const slices = groupSlices(items, maxSlices);
+export function GaugeCard({ items, centerValue, centerLabel, ariaLabel, maxSlices = 6, keepOrder = false, legend = true, formatValue }: { items: DonutItem[]; /** Defaults to the biggest part's share. */ centerValue?: string; centerLabel?: string; ariaLabel: string; maxSlices?: number; /** Parts in the order given instead of biggest first. */ keepOrder?: boolean; /** False when the page lists the parts itself. */ legend?: boolean; formatValue: (value: number) => string }) {
+  const slices = groupSlices(items, maxSlices, keepOrder);
   const drawn = slices.filter((s) => s.value > 0);
   const total = drawn.reduce((sum, s) => sum + s.value, 0);
   const R = 104, W = 18, cx = 130, cy = 122;

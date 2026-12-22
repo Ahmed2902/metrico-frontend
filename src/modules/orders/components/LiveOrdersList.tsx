@@ -5,6 +5,7 @@ import { Badge, Button, Card, DataTable, EmptyState, type Column, LoadingState }
 import { ExportButtons } from "@/modules/exports/ExportButtons";
 import { exportOrders } from "@/modules/exports/exports.api";
 import { formatStoreDate, storeToday } from "@/shared/lib/store-time";
+import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { getOrders, type OrderList, type OrderListItem } from "../orders-list.api";
 import { FULFILMENT_STATUSES, PAYMENT_STATUSES, PERIODS, hasRefund, itemsText, money, ordersQuery, statusLabel, type OrderFilterState, type Period } from "../orders-list.model";
 
@@ -13,16 +14,18 @@ const unknown = (why: string) => <span className="mx-unknown" data-value-state="
 
 /* The store's real orders, with the same filters the export takes: the file holds every order that matches, not the 25 on this page. */
 export function LiveOrdersList({ storeId, timeZone, onOpen }: { storeId: string; timeZone: string; onOpen: (id: string) => void }) {
-  const [f, setF] = useState<OrderFilterState>({ q: "", payment: "", fulfilment: "", channel: "", kind: "", period: "30" });
+  const [f, setF] = useState<OrderFilterState>({ q: "", payment: "", fulfilment: "", channel: "", kind: "", period: "page" });
+  const { filters: dates } = useSharedFilters();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [data, setData] = useState<OrderList | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const today = storeToday(timeZone);
-  const query = useMemo(() => ordersQuery(f, today, timeZone), [f, today, timeZone]);
+  const query = useMemo(() => ordersQuery(f, today, timeZone, { from: dates.from, to: dates.to }), [f, today, timeZone, dates.from, dates.to]);
   const set = (patch: Partial<OrderFilterState>) => { setF((cur) => ({ ...cur, ...patch })); setPage(1); };
 
+  useEffect(() => { setPage(1); }, [dates.from, dates.to]);
   useEffect(() => {
     let cancelled = false;
     setError(null);
@@ -51,7 +54,7 @@ export function LiveOrdersList({ storeId, timeZone, onOpen }: { storeId: string;
       padded={false}
     >
       <div className="mx-stack" data-testid="orders-live">
-        <div className="mx-row" style={{ padding: "var(--mx-space-3)" }}>
+        <div className="mx-orders-livefilters">
           <form className="mx-filter-field" onSubmit={(e) => { e.preventDefault(); set({ q: search }); }}>
             <span>Order number</span><input aria-label="Search orders" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="For example #1042" />
           </form>

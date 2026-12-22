@@ -12,7 +12,8 @@ export const listFeeRules = (storeId: string) => api<{ rules: FeeRule[] }>(`${co
 export const putFeeRule = (storeId: string, input: FeeRuleInput) => api<FeeRule>(`${costsBase(storeId)}/payment-fees/rules`, jsonInit("PUT", input));
 export const feeRuleHistory = (storeId: string, gatewayKey: string) => api<{ versions: FeeRule[] }>(`${costsBase(storeId)}/payment-fees/rules/${gatewayKey}/history`);
 export const endFeeRule = (storeId: string, gatewayKey: string, effectiveUntil?: string) => api<FeeRule>(`${costsBase(storeId)}/payment-fees/rules/${gatewayKey}/end`, jsonInit("POST", { effectiveUntil }));
-export const listFeeGateways = (storeId: string) => api<{ gateways: FeeGateway[] }>(`${costsBase(storeId)}/payment-fees/gateways`);
+/** Gateways seen on the orders of a period; without dates the server uses its own default period. */
+export const listFeeGateways = (storeId: string, q?: { from: string; to: string }) => api<{ gateways: FeeGateway[] }>(`${costsBase(storeId)}/payment-fees/gateways${q ? `?from=${q.from}&to=${q.to}` : ""}`);
 export const getFeeSummary = (storeId: string, range: Range = {}) => api<Record<string, unknown>>(`${costsBase(storeId)}/payment-fees/summary${queryString(range)}`);
 export const getOrderFees = (storeId: string, orderId: string) => api<Record<string, unknown>>(`${costsBase(storeId)}/payment-fees/orders/${orderId}`);
 

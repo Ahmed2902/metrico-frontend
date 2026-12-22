@@ -52,6 +52,7 @@ export function DeliveryBoard({ board, link, live = false }: { board: Board; lin
             centerLabel="orders"
             formatValue={n0}
           />
+          {board.refunded ? <p className="mx-note" style={{ margin: "10px 0 0" }} data-testid="delivery-refunded">Of these orders, {n0(board.refunded)} refunded.</p> : null}
         </Card>
         <Card title="Shipping paid by customers vs courier fees" money>
           <div data-testid="delivery-shipping">
