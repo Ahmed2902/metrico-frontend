@@ -3,7 +3,8 @@
 import { SegmentsCards } from "./SegmentsCards";
 import "@/modules/reports/components/report-layout.css";
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, ChannelChip, DataTable, Donut, DsPageHeader, EmptyState, KpiTile, PerformanceChart, ProductCell, ScoreRing, StackedBar, type Column, type ValueState, LoadingState } from "@/shared/design-system";
+import { Badge, Button, Card, ChannelChip, DataTable, DsPageHeader, EmptyState, KpiTile, PerformanceChart, ProductCell, ScoreRing, StackedBar, type Column, type ValueState, LoadingState } from "@/shared/design-system";
+import { GaugeCard, LineIcon } from "@/shared/design-system/kit";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { CustomersBoardView } from "./CustomersBoard";
@@ -85,6 +86,30 @@ function Body({ d, measure, setMeasure }: { d: CustomersResponse; measure: Cohor
   const board = d.summary ? customersBoardFromSummary(d.summary, d.cohorts.items) : null;
   return (
     <>
+      <section aria-label="Key numbers">
+        <div className="mx-kpis4">
+          {captured ? (
+            <>
+              <KpiTile icon={<LineIcon name="userPlus" />} label="New customers" state={{ kind: "number", value: p.newCustomers, source: "shopify" }} hint="First order in this period" delta={prev ? changeText(p.newCustomers, prev.newCustomers, "count") ?? undefined : undefined} />
+              <KpiTile icon={<LineIcon name="users" />} label="Returning customers" state={{ kind: "number", value: p.returningCustomers, source: "shopify" }} hint="Ordered before this period" delta={prev ? changeText(p.returningCustomers, prev.returningCustomers, "count") ?? undefined : undefined} />
+              <KpiTile icon={<LineIcon name="repeat" />} label="Repeat rate" state={p.repeatRate === null ? { kind: "unknown" } : { kind: "number", value: p.repeatRate, source: "shopify" }} format={percent} hint="Customers with more than one order" delta={prev ? changeText(p.repeatRate, prev.repeatRate, "points") ?? undefined : undefined} />
+              <KpiTile icon={<LineIcon name="cart" />} label="Orders per customer" state={p.ordersPerCustomer === null ? { kind: "unknown" } : { kind: "number", value: p.ordersPerCustomer, source: "shopify" }} format={(n) => n.toFixed(2)} />
+              <KpiTile icon={<LineIcon name="clock" />} label="Average time to second order" state={p.daysToSecondOrder.average === null ? { kind: "unknown" } : { kind: "number", value: p.daysToSecondOrder.average, source: "shopify" }} format={(n) => `${n.toFixed(1)} days`} hint={p.daysToSecondOrder.customers ? `${p.daysToSecondOrder.customers} customers` : "No second orders in this period"} />
+            </>
+          ) : (
+            <>
+              <KpiTile icon={<LineIcon name="userPlus" />} label="New orders" state={{ kind: "number", value: p.newOrders, source: "shopify" }} hint="Customer’s first order" delta={prev ? changeText(p.newOrders, prev.newOrders, "count") ?? undefined : undefined} />
+              <KpiTile icon={<LineIcon name="users" />} label="Returning orders" state={{ kind: "number", value: p.returningOrders, source: "shopify" }} hint="Customer had ordered before" delta={prev ? changeText(p.returningOrders, prev.returningOrders, "count") ?? undefined : undefined} />
+              <KpiTile icon={<LineIcon name="help" />} label="Orders Shopify did not classify" state={{ kind: "number", value: p.unknownOrders, source: "shopify" }} hint="New or returning is not known" />
+            </>
+          )}
+          <KpiTile icon={<LineIcon name="money" />} label="Net revenue, new customers" state={sumState(revenueNew, assumed)} format={fmtMoney} hint={partialHint(revenueNew)} />
+          <KpiTile icon={<LineIcon name="repeat" />} label="Net revenue, returning customers" state={sumState(revenueRet, assumed)} format={fmtMoney} hint={partialHint(revenueRet)} />
+          <KpiTile icon={<LineIcon name="bag" />} label="AOV, new customers" state={p.aov.new === null ? { kind: "unknown" } : { kind: "assumed", value: p.aov.new }} format={fmtMoney} />
+          <KpiTile icon={<LineIcon name="bag" />} label="AOV, returning customers" state={p.aov.returning === null ? { kind: "unknown" } : { kind: "assumed", value: p.aov.returning }} format={fmtMoney} />
+        </div>
+      </section>
+
       {board && captured ? <CustomersBoardView board={board} tables={[]} /> : null}
       {captured && d.segments ? <SegmentsCards segments={d.segments} currency={cur} /> : null}
       {!captured ? (
@@ -100,33 +125,9 @@ function Body({ d, measure, setMeasure }: { d: CustomersResponse; measure: Cohor
         <p className="mx-note" role="status" data-testid="identity-partial">Some orders have no customer ({d.identity.guestOrders} of {d.identity.orders}): guest checkouts, or orders from before customer identity was switched on. They are left out of customer numbers.</p>
       ) : null}
 
-      <section aria-label="Key numbers">
-        <div className="mx-grid">
-          {captured ? (
-            <>
-              <KpiTile label="New customers" state={{ kind: "number", value: p.newCustomers, source: "shopify" }} hint="First order in this period" delta={prev ? changeText(p.newCustomers, prev.newCustomers, "count") ?? undefined : undefined} />
-              <KpiTile label="Returning customers" state={{ kind: "number", value: p.returningCustomers, source: "shopify" }} hint="Ordered before this period" delta={prev ? changeText(p.returningCustomers, prev.returningCustomers, "count") ?? undefined : undefined} />
-              <KpiTile label="Repeat rate" state={p.repeatRate === null ? { kind: "unknown" } : { kind: "number", value: p.repeatRate, source: "shopify" }} format={percent} hint="Customers with more than one order" delta={prev ? changeText(p.repeatRate, prev.repeatRate, "points") ?? undefined : undefined} />
-              <KpiTile label="Orders per customer" state={p.ordersPerCustomer === null ? { kind: "unknown" } : { kind: "number", value: p.ordersPerCustomer, source: "shopify" }} format={(n) => n.toFixed(2)} />
-              <KpiTile label="Average time to second order" state={p.daysToSecondOrder.average === null ? { kind: "unknown" } : { kind: "number", value: p.daysToSecondOrder.average, source: "shopify" }} format={(n) => `${n.toFixed(1)} days`} hint={p.daysToSecondOrder.customers ? `${p.daysToSecondOrder.customers} customers` : "No second orders in this period"} />
-            </>
-          ) : (
-            <>
-              <KpiTile label="New orders" state={{ kind: "number", value: p.newOrders, source: "shopify" }} hint="Customer’s first order" delta={prev ? changeText(p.newOrders, prev.newOrders, "count") ?? undefined : undefined} />
-              <KpiTile label="Returning orders" state={{ kind: "number", value: p.returningOrders, source: "shopify" }} hint="Customer had ordered before" delta={prev ? changeText(p.returningOrders, prev.returningOrders, "count") ?? undefined : undefined} />
-              <KpiTile label="Orders Shopify did not classify" state={{ kind: "number", value: p.unknownOrders, source: "shopify" }} hint="New or returning is not known" />
-            </>
-          )}
-          <KpiTile label="Net revenue, new customers" state={sumState(revenueNew, assumed)} format={fmtMoney} hint={partialHint(revenueNew)} />
-          <KpiTile label="Net revenue, returning customers" state={sumState(revenueRet, assumed)} format={fmtMoney} hint={partialHint(revenueRet)} />
-          <KpiTile label="AOV, new customers" state={p.aov.new === null ? { kind: "unknown" } : { kind: "assumed", value: p.aov.new }} format={fmtMoney} />
-          <KpiTile label="AOV, returning customers" state={p.aov.returning === null ? { kind: "unknown" } : { kind: "assumed", value: p.aov.returning }} format={fmtMoney} />
-        </div>
-      </section>
-
       <div className="mx-grid mx-grid-3" data-testid="customers-visuals">
         <Card title={captured ? "New and returning customers" : "New and returning orders"}>
-          <Donut ariaLabel={`${unit} in this period: ${split.map((s) => `${s.value} ${s.label.toLowerCase()}`).join(", ")}`} centerValue={String(split.reduce((a, s) => a + s.value, 0))} centerLabel={unit} size={140} thickness={18} segments={split.map((s) => ({ ...s, display: String(s.value) }))} />
+          <GaugeCard ariaLabel={`${unit} in this period: ${split.map((s) => `${s.value} ${s.label.toLowerCase()}`).join(", ")}`} centerValue={String(split.reduce((a, s) => a + s.value, 0))} centerLabel={unit} formatValue={String} items={split.map((s) => ({ key: s.label, label: s.label, value: s.value, share: null, display: String(s.value), color: s.color }))} />
         </Card>
         <Card title="Where the revenue comes from" money>
           {stack ? (

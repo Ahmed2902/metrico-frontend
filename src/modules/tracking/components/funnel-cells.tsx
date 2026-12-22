@@ -1,19 +1,20 @@
 "use client";
 
 import { ChannelMark } from "@/shared/design-system";
+import { LineIcon, type LineIconName } from "@/shared/design-system/kit";
 
 /* Cells for the funnel tables: a count with a thin bar for how much of the first step it is, a conversion pill, and an icon for the device or source. Only presentation: the counts and the conversion are the server's. */
-const DEVICE: Record<string, string> = { mobile: "📱", desktop: "🖥️", tablet: "📟" };
-const SOURCE_ICON: Record<string, string> = { organic: "🌱", direct: "🔖", email: "✉️", referral: "🔗" };
+const DEVICE: Record<string, LineIconName> = { mobile: "phone", desktop: "desktop", tablet: "tablet" };
+const SOURCE_ICON: Record<string, LineIconName> = { organic: "leaf", direct: "arrow", email: "mail", referral: "link" };
 const CHANNEL: Record<string, string> = { meta: "meta", facebook: "meta", instagram: "meta", tiktok: "tiktok", "google ads": "google", google: "google" };
 
 export function RowLabel({ label, kind }: { label: string; kind: "segment" | "device" | "source" }) {
   const key = label.toLowerCase();
   const channel = kind === "source" ? CHANNEL[key] : undefined;
-  const icon = kind === "device" ? DEVICE[key] ?? "📟" : kind === "source" ? SOURCE_ICON[key] ?? "🔗" : "👥";
+  const icon: LineIconName = kind === "device" ? DEVICE[key] ?? "help" : kind === "source" ? SOURCE_ICON[key] ?? "link" : "users";
   return (
     <span className="mx-fn-label">
-      {channel ? <ChannelMark channel={channel} size={22} /> : <span className="mx-fn-icon" aria-hidden="true">{icon}</span>}
+      {channel ? <ChannelMark channel={channel} size={22} /> : <span className="mx-fn-icon" aria-hidden="true"><LineIcon name={icon} size={15} /></span>}
       <strong>{label}</strong>
     </span>
   );

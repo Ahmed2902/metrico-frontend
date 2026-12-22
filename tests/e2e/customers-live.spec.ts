@@ -174,7 +174,6 @@ test("the customer board reads the server's summary: the server's cost ratio, ch
   await expect(board.getByTestId("customers-first-time")).toContainText("256");
   await board.getByRole("button", { name: "Returning customers" }).click();
   await expect(board.getByTestId("customers-nvr-total")).toContainText("returning orders");
-  await board.getByRole("button", { name: /Buy-again by first-order month/ }).click();
   const bars = board.getByTestId("customers-cohort-bars").locator("li");
   await expect(bars.first()).toContainText("32.5%");
   await expect(bars.nth(1)).toContainText("Unknown");

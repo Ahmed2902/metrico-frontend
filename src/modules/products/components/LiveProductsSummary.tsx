@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Card, EmptyState, ProductImage, LoadingState } from "@/shared/design-system";
-import { CoverageBar, MetricCard, RankedList, type Metric } from "@/shared/design-system/kit";
+import { CoverageBar, LineIcon, MetricCard, RankedList, type Metric } from "@/shared/design-system/kit";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { guardMoney } from "@/shared/lib/money-access";
 import { useBillingAccess } from "@/modules/billing/BillingAccess";
@@ -50,9 +50,9 @@ export function LiveProductsSummary({ storeId, currency, onOpen }: { storeId: st
   const allKnown = items.length > 0 && items.every((i) => i.current.netProductRevenue !== null);
   const withCost = items.filter((i) => i.current.cogs !== null).length;
   return (
-    <div className="mx-grid mx-grid-2" data-testid="products-summary-live">
-      <div className="mx-stack" style={{ gap: "var(--mx-space-2)" }} data-testid="products-net-sales">
-        <MetricCard label="Net sales from products" metric={metric(allKnown ? known : null, items.length ? known : null)} format={fmt} money comparison={false} />
+    <div className="mx-prod-top" data-testid="products-summary-live">
+      <div className="mx-card mx-prod-sales" data-testid="products-net-sales">
+        <MetricCard icon={<LineIcon name="bag" />} label="Net sales from products" metric={metric(allKnown ? known : null, items.length ? known : null)} format={fmt} money comparison={false} />
         <CoverageBar coverage={{ known: withCost, total: items.length }} noun="products have a cost" />
       </div>
       <Card title="Top products" money>

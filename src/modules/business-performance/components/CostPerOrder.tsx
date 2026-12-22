@@ -6,6 +6,7 @@ import { Badge, Button, Card, EmptyState, PreviewDataBadge } from "@/shared/desi
 import { MoneyGate, useCanViewMoney } from "@/shared/components/MoneyGate";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import { guardMoney } from "@/shared/lib/money-access";
+import { LineIcon, type LineIconName } from "@/shared/design-system/kit";
 import type { CostPerOrderResponse } from "../cost-per-order.api";
 import { changeLine, componentRows, groupRows, headline, moneyText } from "../cost-per-order.model";
 
@@ -31,7 +32,7 @@ function Figure({ d }: { d: CostPerOrderResponse }) {
   );
 }
 
-const COMPONENT_ICON: Record<string, string> = { shipping: "🚚", codFee: "💵", packaging: "📦", returnLoss: "↩️" };
+const COMPONENT_ICON: Record<string, LineIconName> = { shipping: "truck", codFee: "wallet", packaging: "box", returnLoss: "back" };
 const BAR = ["var(--mx-chart-1)", "var(--mx-chart-2)", "var(--mx-chart-3)", "var(--mx-chart-4)"];
 /** A figure with a small bar behind it, sized against the biggest in its table. Only for looking at: the figure is the server's. */
 function Bar({ value, max, color, children }: { value: number | null | undefined; max: number; color: string; children: React.ReactNode }) {
@@ -59,7 +60,7 @@ function CardBody({ d, isDemo }: { d: CostPerOrderResponse; isDemo: boolean }) {
             <tbody>
               {components.map((c, i) => (
                 <tr key={c.key} data-component={c.key} data-state={c.state}>
-                  <th scope="row"><span aria-hidden="true" className="mx-rowicon">{COMPONENT_ICON[c.key]}</span> {c.label}{c.why ? <span className="mx-note" style={{ display: "block", fontWeight: 400, textTransform: "none", letterSpacing: "normal" }}>{c.why}</span> : null}</th>
+                  <th scope="row"><span aria-hidden="true" className="mx-rowicon"><LineIcon name={COMPONENT_ICON[c.key] ?? "money"} size={15} /></span> {c.label}{c.why ? <span className="mx-note" style={{ display: "block", fontWeight: 400, textTransform: "none", letterSpacing: "normal" }}>{c.why}</span> : null}</th>
                   <td data-align="end">{c.perOrder === null ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : <Bar value={c.value} max={Math.max(0, ...components.map((x) => x.value ?? 0))} color={BAR[i % BAR.length]!}>{c.perOrder}</Bar>}</td>
                   <td data-align="end">{c.known}</td>
                 </tr>
@@ -79,7 +80,7 @@ function CardBody({ d, isDemo }: { d: CostPerOrderResponse; isDemo: boolean }) {
 function GroupTable({ title, rows, testId }: { title: string; rows: ReturnType<typeof groupRows>; testId: string }) {
   if (rows.length === 0) return null;
   const top = Math.max(0, ...rows.map((r) => r.value ?? 0));
-  const icon = title === "By region" ? "📍" : "🛍️";
+  const icon = title === "By region" ? "pin" as const : "bag" as const;
   return (
     <div className="mx-table-wrap">
       <table className="mx-table" data-testid={testId}>
@@ -88,7 +89,7 @@ function GroupTable({ title, rows, testId }: { title: string; rows: ReturnType<t
         <tbody>
           {rows.map((r) => (
             <tr key={r.key} data-group={r.key}>
-              <th scope="row"><span aria-hidden="true" className="mx-rowicon">{icon}</span> {r.label}{r.fewOrders ? <> <Badge tone="neutral">Few orders</Badge></> : null}</th>
+              <th scope="row"><span aria-hidden="true" className="mx-rowicon"><LineIcon name={icon} size={15} /></span> {r.label}{r.fewOrders ? <> <Badge tone="neutral">Few orders</Badge></> : null}</th>
               <td data-align="end">{r.delivered}</td>
               <td data-align="end">{r.none ? <span className="mx-unknown" data-value-state="unknown">{r.figure}</span> : <Bar value={r.value} max={top} color="var(--mx-chart-1)">{r.figure}</Bar>}{r.partial && r.missing ? <span className="mx-note" style={{ display: "block", textTransform: "none" }}>Not counted yet: {r.missing}</span> : null}</td>
             </tr>

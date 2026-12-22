@@ -130,14 +130,14 @@ export function ProductsHubScreen() {
                 {/* The Products board is built from the demo data on this device, so it opens at once and never waits on the server's demo pool. The server's catalogue is only used when there is no board. */}
                 {board ? (
                 <div className="mx-stack">
-                  {board ? <><ProductsSummary board={board} onOpen={(id) => update({ productId: id })} /><ProductExplorer rows={rows} board={board} onOpen={(id) => update({ productId: id })} addCost={<AddCost />} /></> : <TopProducts rows={rows} />}
+                  {board ? <><ProductsSummary note={products.scenario === "bosta" ? undefined : "Delivery assumed: no courier connected"} board={board} onOpen={(id) => update({ productId: id })} /><ProductExplorer rows={rows} board={board} onOpen={(id) => update({ productId: id })} addCost={<AddCost />} /></> : <TopProducts rows={rows} />}
                   <p className="mx-note" style={{ margin: 0 }} data-testid="margin-definition">{MARGIN_DEFINITION}</p>
                   {board ? null : <Card title="Product performance" padded={false}><DataTable caption="Product performance" rows={rows} rowKey={(p) => p.id} columns={performance} /></Card>}
                 </div>
                 ) : (
                 <DemoServerProducts storeId={store?.id ?? ""} currency={store?.currencyCode ?? "EGP"} onOpen={(id) => update({ productId: id, productSource: "server" })} fallback={
                 <div className="mx-stack">
-                  {board ? <><ProductsSummary board={board} onOpen={(id) => update({ productId: id })} /><ProductExplorer rows={rows} board={board} onOpen={(id) => update({ productId: id })} addCost={<AddCost />} /></> : <TopProducts rows={rows} />}
+                  {board ? <><ProductsSummary note={products.scenario === "bosta" ? undefined : "Delivery assumed: no courier connected"} board={board} onOpen={(id) => update({ productId: id })} /><ProductExplorer rows={rows} board={board} onOpen={(id) => update({ productId: id })} addCost={<AddCost />} /></> : <TopProducts rows={rows} />}
                   <p className="mx-note" style={{ margin: 0 }} data-testid="margin-definition">{MARGIN_DEFINITION}</p>
                   {board ? null : <Card title="Product performance" padded={false}><DataTable caption="Product performance" rows={rows} rowKey={(p) => p.id} columns={performance} /></Card>}
                 </div>

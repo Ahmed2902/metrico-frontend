@@ -112,7 +112,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     expect(await grid.innerText()).not.toMatch(/EGP 0(?!\d|,)/);
   });
 
-  test(`two charts and a tabbed card, with the sales detail collapsed (${scenario})`, async ({ page, isMobile }) => {
+  test(`two charts and a tabbed card, with the sales detail under them (${scenario})`, async ({ page, isMobile }) => {
     await open(page, scenario);
     const charts = page.getByTestId("home-charts");
     const sales = charts.locator(".mx-card", { has: page.getByRole("heading", { name: "Sales vs ad spend" }) });
@@ -135,17 +135,16 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     else await expect(tabbed.getByRole("link", { name: "Connect a courier to see this" })).toBeVisible();
     await tabbed.getByRole("tab", { name: "Store funnel" }).click();
     await expect(tabbed.getByRole("list", { name: "Store funnel" }).locator("li")).toHaveText([/Visits/, /Added to cart/, /Reached checkout/, /Orders/]);
-    // The sales detail starts collapsed, opens on a click and is remembered.
+    // The sales detail is open, and closing it is remembered.
     const toggle = page.getByRole("button", { name: /Sales detail/ });
-    await expect(toggle).toHaveAttribute("aria-expanded", "false");
-    await expect(page.getByTestId("home-sales-detail")).toBeHidden();
-    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
     const detail = page.getByTestId("home-sales-detail");
     await expect(detail.getByRole("heading", { name: "Total sales, this period against the previous" })).toBeVisible();
     expect(await detail.locator("rect[data-layer='previous']").count()).toBeGreaterThan(10);
     await expect(detail.getByTestId("hero-breakdown").locator("li")).toContainText(["Gross sales", "Discounts", "Refunds and returns", "Net sales"]);
+    await toggle.click();
     await page.reload();
-    await expect(page.getByRole("button", { name: /Sales detail/ })).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByRole("button", { name: /Sales detail/ })).toHaveAttribute("aria-expanded", "false");
   });
 }
 

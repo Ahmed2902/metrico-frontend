@@ -8,6 +8,7 @@ export { CompareChart } from "./CompareChart";
 export { DonutCard } from "./DonutCard";
 export { AreaPairChart, type PairPoint } from "./AreaPairChart";
 export { FlowChart, type FlowPart } from "./FlowChart";
+export { LineIcon, type LineIconName } from "./LineIcon";
 export { ComboChart } from "./ComboChart";
 export { GaugeCard } from "./GaugeCard";
 export { groupSlices, type DonutItem } from "./slices";

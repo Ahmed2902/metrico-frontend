@@ -123,7 +123,7 @@ export function LiveDiscounts({ storeId, currency }: { storeId: string; currency
           id: "cost", label: "Cost",
           content: (
             <div className="mx-tabbed-pad mx-stack" data-testid="live-discounts-cost">
-              <div className="mx-grid mx-grid-2">
+              <div className="mx-pair">
                 <MetricCard comparison={false} label="Discounts given" metric={asMetric(given.amount)} format={money} money unknownReason={`Only ${n0(given.known)} of ${n0(given.total)} orders have a discount amount`} />
                 <MetricCard comparison={false} label="Orders with a discount" metric={asMetric(data.orders.discountedShare === null ? null : data.orders.discountedShare * 100)} format={pct1} />
               </div>

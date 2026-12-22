@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Card, ConnectCourierPrompt, EmptyState, HideInEmbed } from "@/shared/design-system";
 import { CostPerOrderCard } from "@/modules/business-performance/components/CostPerOrder";
-import { ChangeChip, CompareBars, DonutCard, MetricCard, RankedList, isUnknown, type Metric } from "@/shared/design-system/kit";
+import { ChangeChip, CompareBars, GaugeCard, LineIcon, MetricCard, RankedList, isUnknown, type Metric } from "@/shared/design-system/kit";
 import type { DeliveryBoard as Board } from "@/modules/demo-data/types";
 import "./delivery-board.css";
 import { egp } from "@/shared/lib/display-currency";
@@ -21,6 +21,8 @@ function NeedsCourier({ what, link }: { what: string; link: (href: string) => st
   );
 }
 
+/** Delivered is green and what came back is orange, whichever read named it. */
+const OUTCOME_COLOR: Record<string, string> = { delivered: "var(--mx-chart-3)", fulfilled: "var(--mx-chart-3)", returned: "var(--mx-chart-2)", refused: "var(--mx-danger)", failed: "var(--mx-danger)", in_progress: "var(--mx-chart-1)", "on-the-way": "var(--mx-chart-1)", partial: "var(--mx-chart-1)", "partially fulfilled": "var(--mx-chart-1)", unfulfilled: "var(--mx-chart-2)", cancelled: "var(--mx-chart-4)", refunded: "var(--mx-chart-6)" };
 const rankedRate = (rows: { key: string; label: string; rate: Metric }[]) => rows.map((r) => ({ key: r.key, label: r.label, name: r.label, metric: r.rate }));
 
 /* Delivery, compact (AHM-321): the outcomes on top, a "Right now" row, then two tabbed cards (Cash; Problems). Every number comes from the shared metric shape;
@@ -30,23 +32,25 @@ export function DeliveryBoard({ board, link, live = false }: { board: Board; lin
   const covered = board.shipping.covered;
   return (
     <div className="mx-stack" data-testid="delivery-board">
-      <div className="mx-grid mx-grid-3 mx-delivery-top" data-testid="delivery-top">
-        <div className="mx-stack" style={{ gap: "var(--mx-space-2)" }}>
-          <MetricCard size="hero" label={courier ? "Delivered orders" : "Fulfilled orders"} metric={board.delivered} format={n0} comparison />
+      <div className="mx-delivery-top" data-testid="delivery-top">
+        <div className="mx-delivery-lead">
+          <MetricCard icon={<LineIcon name="check" />} label={courier ? "Delivered orders" : "Fulfilled orders"} metric={board.delivered} format={n0} comparison />
           {courier && board.avgDays ? (
-            <p className="mx-note mx-delivery-days" data-testid="delivery-days" style={{ margin: 0 }}>
-              {isUnknown(board.avgDays) ? "Average time from pickup to door is Unknown" : <>Average <strong>{daysText(board.avgDays.value as number)}</strong> from pickup to door</>}
-            </p>
+            <div className="mx-metric" data-testid="delivery-days">
+              <span className="mx-metric-icon" aria-hidden="true"><LineIcon name="clock" /></span>
+              <span className="mx-metric-label">Average time to the door</span>
+              <strong className="mx-metric-value">{isUnknown(board.avgDays) ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : daysText(board.avgDays.value as number)}</strong>
+              <span className="mx-metric-sub">From pickup to door</span>
+            </div>
           ) : <p className="mx-note" style={{ margin: 0 }} data-testid="delivery-shopify-note">From Shopify fulfilment. Delivery to the door needs a courier.</p>}
         </div>
         <Card title={courier ? "Where shipped orders end up" : "Order fulfilment in Shopify"}>
-          <DonutCard
+          <GaugeCard
             ariaLabel={courier ? "Where shipped orders end up" : "Orders by Shopify fulfilment status"}
-            items={board.outcomes.map((o) => ({ key: o.key, label: o.label, value: o.value, share: null, display: n0(o.value) }))}
+            items={board.outcomes.map((o) => ({ key: o.key, color: OUTCOME_COLOR[o.key.toLowerCase()], label: o.label, value: o.value, share: null, display: n0(o.value) }))}
             centerValue={n0(board.outcomes.reduce((t, o) => t + o.value, 0))}
             centerLabel="orders"
             formatValue={n0}
-            size={132}
           />
         </Card>
         <Card title="Shipping paid by customers vs courier fees" money>
@@ -85,27 +89,25 @@ export function DeliveryBoard({ board, link, live = false }: { board: Board; lin
 
       <section aria-label="Cash" data-testid="delivery-cash">
         <h3 className="mx-section-title">Cash</h3>
-        <div className="mx-grid mx-grid-4x mx-delivery-cash">
           {board.cash ? (
-            <>
-              <MetricCard size="hero" label="Cash on the road" metric={board.cash.onTheRoad} format={egp} money comparison={false} />
-              <MetricCard size="hero" label="Collected, not paid out" metric={board.cash.collectedNotPaid} format={egp} money comparison={false} />
-              {board.cash.paidOut ? <MetricCard size="hero" label="Paid out to you" metric={board.cash.paidOut} format={egp} money comparison={false} unknownReason="Your courier does not send payout dates yet" /> : null}
-            </>
-          ) : <div style={{ gridColumn: "span 3" }}><Card><NeedsCourier what="Cash on the road, collected and paid out" link={link} /></Card></div>}
-          <Card title="How customers pay">
-            <div data-testid="delivery-pay">
-              <DonutCard ariaLabel="How customers pay" items={board.pay.map((p) => ({ key: p.key, label: p.label, value: p.orders, share: p.share, display: n0(p.orders) }))} centerValue={n0(board.pay.reduce((t, p) => t + p.orders, 0))} centerLabel="orders" formatValue={n0} size={110} thickness={16} />
+            <div className="mx-delivery-cash" data-count={board.cash.paidOut ? 3 : 2}>
+              <MetricCard icon={<LineIcon name="truck" />} label="Cash on the road" metric={board.cash.onTheRoad} format={egp} money comparison={false} />
+              <MetricCard icon={<LineIcon name="wallet" />} label="Collected, not paid out" metric={board.cash.collectedNotPaid} format={egp} money comparison={false} />
+              {board.cash.paidOut ? <MetricCard icon={<LineIcon name="bank" />} label="Paid out to you" metric={board.cash.paidOut} format={egp} money comparison={false} unknownReason="Your courier does not send payout dates yet" /> : null}
             </div>
-          </Card>
-        </div>
+          ) : <Card><NeedsCourier what="Cash on the road, collected and paid out" link={link} /></Card>}
       </section>
 
-      <div className="mx-grid mx-grid-2 mx-delivery-tabs" data-testid="delivery-tabs">
+      <div className="mx-delivery-tabs" data-courier={courier} data-testid="delivery-tabs">
+        <Card title="How customers pay">
+          <div data-testid="delivery-pay">
+            {board.pay.length ? <GaugeCard ariaLabel="How customers pay" items={board.pay.map((p) => ({ key: p.key, label: p.label, value: p.orders, share: p.share, display: n0(p.orders) }))} centerValue={n0(board.pay.reduce((t, p) => t + p.orders, 0))} centerLabel="orders" formatValue={n0} /> : <p className="mx-note" style={{ margin: 0 }}>No payment method is known for these dates.</p>}
+          </div>
+        </Card>
         <Card title="Returns">
           {board.returns ? (
             <div className="mx-stack" data-testid="delivery-returns">
-              <div className="mx-grid mx-grid-2">
+              <div className="mx-pair">
                 <MetricCard label="Returned or refused" metric={board.returns.returned} format={n0} comparison={false} />
                 <MetricCard label="Courier cost per return" metric={board.returns.costPerReturn} format={egp} money comparison={false} />
               </div>

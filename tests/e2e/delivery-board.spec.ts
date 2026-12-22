@@ -22,7 +22,7 @@ for (const scenario of ["bosta", "no-courier"] as const) {
       const shipping = board.getByTestId("delivery-shipping");
       await expect(shipping).toContainText("Customers paid");
       if (scenario === "bosta") {
-        await expect(board.getByTestId("delivery-days")).toContainText(/Average \d+(\.\d)? days? from pickup to door/);
+        await expect(board.getByTestId("delivery-days")).toContainText(/Average time to the door\s*\d+(\.\d)? days?\s*From pickup to door/);
         await expect(shipping).toContainText("Courier charged");
         await expect(board.getByTestId("delivery-covered")).toContainText(/Customers covered \d+(\.\d)?% of the courier fees/);
       } else {

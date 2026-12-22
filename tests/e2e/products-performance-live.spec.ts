@@ -185,7 +185,7 @@ test("a viewer's drawer has the product and its stock, with no prices, costs or 
 test("a failed drawer read says so and retries", async ({ page }) => {
   let fail = true;
   await open(page, { ...drawerRoutes([row(P1, "Linen Shirt")]), [`GET ${scope}/analytics/products/${P1}`]: () => (fail ? { status: 500, json: { message: "Could not read the product", code: "INTERNAL" } } : { json: detail(P1, "Linen Shirt") }) }, { path: `/app/products?productId=${P1}`, tab: false });
-  await expect(page.getByText("Could not load this product")).toBeVisible();
+  await expect(page.getByText("Could not load this product", { exact: true })).toBeVisible();
   fail = false;
   await page.getByRole("button", { name: "Try again" }).last().click();
   await expect(page.getByTestId("product-drawer-live")).toBeVisible();

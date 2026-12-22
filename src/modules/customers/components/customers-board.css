@@ -1,6 +1,7 @@
 .mx-cohortbars { display: flex; align-items: flex-end; gap: 10px; margin: 0 0 var(--mx-space-2); padding: 0; list-style: none; overflow-x: auto; }
-.mx-cohortbars li { display: grid; justify-items: center; gap: 2px; min-inline-size: 3.4rem; font: 400 var(--mx-text-sm)/1.3 var(--mx-font); }
-.mx-cohortbars-bar { display: flex; align-items: flex-end; inline-size: 100%; block-size: 120px; border-radius: 6px; background: var(--mx-surface-muted); overflow: hidden; }
+.mx-cohortbars li { display: grid; justify-items: center; gap: 4px; flex: 1 0 4.8rem; text-align: center; font: 400 var(--mx-text-sm)/1.3 var(--mx-font); }
+.mx-cohortbars-bar { display: flex; align-items: flex-end; inline-size: 100%; block-size: 120px; border-radius: 10px; background: var(--mx-surface-muted); overflow: hidden; }
 .mx-cohortbars-bar > span { display: block; inline-size: 100%; background: var(--mx-chart-3); }
 .mx-cohortbars-value { font-variant-numeric: tabular-nums; font-weight: 600; }
 .mx-cohortbars-label { color: var(--mx-text-secondary); }
+.mx-cohortcard { display: grid; gap: 10px; padding: 18px; }

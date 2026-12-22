@@ -1,12 +1,22 @@
 .mx-righttiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
-.mx-righttiles li { display: grid; gap: 2px; padding: 8px 12px; border: 1px solid var(--mx-border); border-radius: var(--mx-radius); background: var(--mx-surface); }
-.mx-righttiles li[data-waits] { border-color: var(--mx-warning); background: var(--mx-surface-subtle); }
+.mx-righttiles li { display: grid; gap: 2px; padding: 14px 16px; border: 1px solid transparent; border-radius: 16px; background: var(--mx-card); }
+.mx-righttiles li[data-waits] { background: var(--mx-warning-bg); }
 .mx-righttiles strong { font: 600 var(--mx-text-lg)/1.2 var(--mx-font); font-variant-numeric: tabular-nums; }
 .mx-righttiles span { color: var(--mx-text-secondary); font: 400 var(--mx-text-sm)/1.3 var(--mx-font); }
-@media (max-width: 860px) { .mx-delivery-top, .mx-delivery-tabs { grid-template-columns: 1fr; } }
+.mx-delivery-top, .mx-delivery-tabs { display: grid; gap: 14px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mx-delivery-tabs[data-courier="false"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mx-delivery-tabs[data-courier="false"] > :first-child { grid-column: 1 / -1; }
+@media (max-width: 1240px) { .mx-delivery-top, .mx-delivery-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mx-delivery-top > :last-child, .mx-delivery-tabs[data-courier="true"] > :last-child { grid-column: 1 / -1; } }
+@media (max-width: 860px) { .mx-delivery-top, .mx-delivery-tabs[data-courier] { grid-template-columns: minmax(0, 1fr); } }
 .mx-delivery-tabs .mx-tablist { flex-wrap: wrap; overflow-x: visible; }
-.mx-delivery-top > .mx-stack { align-content: stretch; }
-.mx-delivery-top > .mx-stack > .mx-metric { flex: 1; justify-content: center; padding: var(--mx-space-5); }
-.mx-delivery-top > .mx-stack > .mx-metric .mx-metric-value { font-size: 40px; }
-.mx-delivery-cash .mx-metric { justify-content: center; padding: var(--mx-space-5); }
-.mx-delivery-cash .mx-metric .mx-metric-value { font-size: 30px; }
+.mx-delivery-lead { display: grid; gap: 14px; grid-auto-rows: 1fr; }
+.mx-delivery-lead > .mx-note { align-self: start; }
+.mx-delivery-lead:has(> .mx-note) { grid-auto-rows: auto; align-content: start; }
+.mx-delivery-cash { display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mx-delivery-cash[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 860px) {
+  .mx-delivery-lead { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mx-delivery-lead:has(> .mx-note) { grid-template-columns: minmax(0, 1fr); }
+  .mx-delivery-cash { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mx-delivery-cash > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}

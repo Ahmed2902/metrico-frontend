@@ -42,6 +42,19 @@ export function CompareChart({ series, format, mode = "bars", ariaLabel, current
     points.forEach((p, i) => { if (p.value === null) { open = false; return; } d += `${open ? "L" : "M"}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`; open = true; });
     return d;
   };
+  /** The fill under each unbroken run of days, so it ends where the line ends. */
+  const area = (points: MetricSeries["current"]) => {
+    let d = ""; let start = -1;
+    points.forEach((p, i) => {
+      if (p.value !== null && start < 0) start = i;
+      if (start >= 0 && (p.value === null || i === points.length - 1)) {
+        const end = p.value === null ? i - 1 : i;
+        if (end > start) d += `${points.slice(start, end + 1).map((q, k) => `${k ? "L" : "M"}${x(start + k).toFixed(1)},${y(q.value as number).toFixed(1)}`).join("")}L${x(end).toFixed(1)},${y(0)}L${x(start).toFixed(1)},${y(0)}Z`;
+        start = -1;
+      }
+    });
+    return d;
+  };
   const ticks = Array.from({ length: Math.round((top - bottom) / step) + 1 }, (_, i) => bottom + i * step);
   const labelEvery = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(plotW / 70))));
   const cur = hover === null ? null : series.current[hover]!;
@@ -75,7 +88,7 @@ export function CompareChart({ series, format, mode = "bars", ariaLabel, current
             <g key={`${series.current[0]?.date}-${n}`} className="mx-reveal">
               <defs><linearGradient id={`${id}-g`} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="var(--mx-chart-1)" stopOpacity="0.22" /><stop offset="1" stopColor="var(--mx-chart-1)" stopOpacity="0" /></linearGradient></defs>
               {hasPrevious ? <path data-layer="previous" d={path(series.previous)} fill="none" stroke="var(--mx-chart-1)" strokeOpacity="0.35" strokeWidth="2" strokeDasharray="5 4" /> : null}
-              <path d={`${path(series.current)}L${x(n - 1).toFixed(1)},${y(0)}L${x(0).toFixed(1)},${y(0)}Z`} fill={`url(#${id}-g)`} stroke="none" />
+              <path d={area(series.current)} fill={`url(#${id}-g)`} stroke="none" />
               <path data-layer="current" d={path(series.current)} fill="none" stroke="var(--mx-chart-1)" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" />
               {hover !== null && cur && cur.value !== null ? <circle cx={x(hover)} cy={y(cur.value)} r="4" fill="var(--mx-surface)" stroke="var(--mx-chart-1)" strokeWidth="2" /> : null}
             </g>

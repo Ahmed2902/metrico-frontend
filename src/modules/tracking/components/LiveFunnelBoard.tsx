@@ -53,6 +53,7 @@ export function buildLiveFunnelBoard(f: Funnel, leaks: FunnelLeaks, delivery: De
     } : null,
     lost: leaks.leaks.map((l, i) => ({ key: `${l.source.key}-${l.step}-${i}`, label: `${l.source.label}: ${l.stepLabel}`, lost: metric(l.ordersLost, l.ordersLostVsPrevious === null || l.ordersLost === null ? null : l.ordersLost - l.ordersLostVsPrevious, "down"), share: lostTotal > 0 ? Math.round(((l.ordersLost ?? 0) / lostTotal) * 1000) / 10 : 0 })),
     cancelled: null,
+    channelShareOf: "visits",
     channels: leaks.channels.map((c, i) => channelRow(c, `${i}-${c.label}`)),
     visits: {
       sessions: metric(v?.sessions ?? t.sessions, v?.previous?.sessions ?? prev?.sessions ?? null),
