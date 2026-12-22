@@ -83,6 +83,22 @@ test("a role that may not see money still gets the delivery board, without the m
   await expect(page.getByText("Could not load the delivery summary")).toHaveCount(0);
 });
 
+test("Delivery opens for a Viewer when the server sends no cash block at all", async ({ page }) => {
+  const refused = { status: 403, json: { code: "FORBIDDEN", message: "Forbidden" } };
+  const base = deliveryRoutes() as Record<string, { json: Record<string, unknown> }>;
+  const overview = structuredClone(base[`GET ${scope}/delivery/overview`]) as { json: { courier: { outcomes: { cashAtRisk: unknown } } } };
+  overview.json.courier.outcomes.cashAtRisk = null;
+  const groups = [{ group: "OUT_FOR_DELIVERY", label: "Out for delivery", hint: "With a driver today.", count: 4, oldestDays: 0, olderThanLimit: 0, olderThanDays: 2, cashToCollect: null }];
+  await live(page, "/app/orders?tab=delivery", {
+    ...base, "GET /v1/stores": { json: { stores: [{ ...testStore, role: "VIEWER" }] } }, [`GET ${scope}/delivery/overview`]: overview,
+    [`GET ${scope}/shipments/right-now`]: { json: { courierConnected: true, checkedAt: "2026-12-22T10:00:00Z", basis: "COURIER", groups, open: 4, mayBeIncomplete: false } },
+    [`GET ${scope}/business-performance/money`]: refused, [`GET ${scope}/costs/payment-fees/gateways`]: refused,
+  });
+  await expect(page.getByTestId("delivery-areas")).toContainText("26.9%");
+  await expect(page.getByText("Out for delivery").first()).toBeVisible();
+  await expect(page.getByText(/could not be shown/)).toHaveCount(0);
+});
+
 /* The server takes money out of a Viewer's answers: a money block is null, and an older server sends dates as {}. The pages still open. */
 const viewer = { "GET /v1/stores": { json: { stores: [{ ...testStore, role: "VIEWER" }] } } };
 
