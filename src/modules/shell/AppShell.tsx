@@ -22,6 +22,7 @@ import { SavedViewsMenu } from "@/modules/saved-views/SavedViewsMenu";
 import "@/shared/design-system/tokens.css";
 import "@/shared/design-system/design-system.css";
 import "./shell-v3.css";
+import "./look.css";
 
 import { DisplayCurrency } from "./DisplayCurrency";
 
@@ -100,7 +101,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <BillingAccessProvider>
         <div className="stride-workspace stride-v2 app-shell">
           <a className="workspace-skip-link" href="#workspace-content" inert={navigationOpen || undefined}>Skip to workspace</a>
-          <AppSidebar open={navigationOpen} onClose={() => setNavigationOpen(false)} />
+          <AppSidebar open={navigationOpen} onClose={() => setNavigationOpen(false)} onOpenSearch={() => setSearchOpen(true)} />
           <button
             className={`stride-v2-sidebar-backdrop${navigationOpen ? " open" : ""}`}
             type="button"

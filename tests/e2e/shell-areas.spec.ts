@@ -53,7 +53,7 @@ test("old URLs land in the new areas and keep their filters", async ({ page }) =
   await expect(page).toHaveURL(/days=7/);
 });
 
-test("the top bar shows the store name and no store menu", async ({ page }) => {
+test("the sidebar shows the store name and no store menu", async ({ page }) => {
   await setupApproved(page, {});
   await page.goto("/app/overview");
   await expect(page.getByTestId("store-name")).toContainText("Metrico Test Store");

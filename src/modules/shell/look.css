@@ -1,0 +1,105 @@
+/* The look of the app: a white canvas, a floating sidebar, soft grey cards without borders, white tiles inside them.
+   Loaded after the shell and the design system. Colours come from tokens.css only, so light and dark both follow. */
+
+/* ---- Canvas and shell ---- */
+html body .stride-workspace.app-shell { background: var(--mx-canvas) !important; }
+html body .stride-workspace.app-shell :is(.app-workspace, .app-content) { background: transparent; }
+html body .stride-workspace.app-shell .app-workspace::after { display: none; }
+html body .stride-workspace.app-shell .app-topbar.stride-v2-topbar { min-block-size: 56px; background: color-mix(in srgb, var(--mx-canvas) 88%, transparent) !important; border: 0 !important; color: var(--mx-text); backdrop-filter: blur(14px); }
+html body .stride-workspace.app-shell .app-topbar :is(.secondary-button, .stride-v2-icon-button, .mx-data-select select) { background: var(--mx-surface); border: 1px solid var(--mx-border); border-radius: 12px; box-shadow: var(--mx-shadow-sm); color: var(--mx-text); }
+html body .stride-workspace.app-shell .app-topbar :is(.secondary-button, .stride-v2-icon-button):not(:disabled):hover { background: var(--mx-surface-muted); }
+
+@media (min-width: 961px) {
+  html body .stride-workspace.app-shell { grid-template-columns: 252px minmax(0, 1fr); }
+  html body .stride-workspace.app-shell .app-sidebar.mx-sidebar { inline-size: 238px; block-size: calc(100dvh - 24px); inset-block-start: 12px; margin-block: 12px; margin-inline-start: 12px; border-radius: 22px; }
+}
+html body .stride-workspace.app-shell .app-sidebar.mx-sidebar { padding: 16px 12px 12px; gap: 10px; border: 0 !important; }
+html body .stride-workspace.app-shell .mx-sidebar .stride-v2-sidebar-brand { min-block-size: 36px; padding: 0 8px; border: 0; }
+/* One white wordmark: drawn dark on the light sidebar. */
+html:not(.stride-dark) .mx-sidebar .brand-lockup { filter: brightness(0) opacity(.9); }
+.mx-side-store { display: flex; align-items: center; gap: 10px; padding: 2px 8px; min-inline-size: 0; }
+.mx-side-store-mark { display: grid; place-items: center; flex: none; inline-size: 32px; block-size: 32px; border-radius: 10px; background: linear-gradient(135deg, var(--mx-nav-active), #7a45dc); color: #fff; font: 600 14px/1 var(--mx-font); }
+.mx-side-store-text { display: grid; min-inline-size: 0; }
+.mx-side-store-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mx-side-store-text strong { color: var(--mx-sidebar-text); font: 600 var(--mx-text-base)/1.3 var(--mx-font); }
+.mx-side-store-text small { color: var(--mx-sidebar-text-muted); font: 400 var(--mx-text-xs)/1.3 var(--mx-font); }
+html body .stride-workspace.app-shell .mx-sidebar .mx-search-button { display: flex; flex: none; justify-content: flex-start; inline-size: 100%; min-block-size: 38px; padding-inline: 11px; border: 0; border-radius: 12px; background: var(--mx-surface-muted); box-shadow: none; color: var(--mx-sidebar-text-muted); font: 500 var(--mx-text-base)/1 var(--mx-font); }
+html body .stride-workspace.app-shell .mx-sidebar .mx-search-button:hover { color: var(--mx-sidebar-text); }
+.mx-sidebar .mx-search-label { flex: 1; text-align: start; }
+.mx-sidebar .mx-search-button kbd { border: 0; border-radius: 6px; background: var(--mx-selected); }
+.mx-sidebar .mx-nav { padding: 2px; margin: -2px; scrollbar-width: thin; }
+.mx-sidebar .mx-nav-list { min-block-size: 100%; gap: 3px; }
+.mx-sidebar [data-area-group="connections"] { margin-block-start: auto; }
+.mx-sidebar .mx-nav-item { min-block-size: 40px; padding-inline: 11px; border-radius: 12px; transition: background-color var(--mx-dur-fast) var(--mx-ease-out), color var(--mx-dur-fast) var(--mx-ease-out); }
+.mx-sidebar .mx-nav-item.active { background: var(--mx-nav-active); color: #fff; box-shadow: 0 4px 12px color-mix(in srgb, var(--mx-nav-active) 32%, transparent); }
+.mx-sidebar .mx-nav-item:focus-visible, .mx-sidebar .mx-nav-children a:focus-visible { outline-color: var(--mx-focus); }
+.mx-sidebar .mx-nav-children { margin-block: 5px 6px; }
+.mx-sidebar .mx-nav-children a[aria-current="page"] { color: var(--mx-sidebar-text); }
+@media (prefers-reduced-motion: reduce) { .mx-sidebar .mx-nav-item { transition: none; } }
+
+/* ---- Cards ---- */
+html body :is(.mx-card, .mx-kpi, .mx-metric, .mx-chart, .mx-hero-tab, .mx-hero-panel, .mx-order-section, .mx-ai-card, .mx-source-card, .mx-basis, .mx-rep-section, .mx-memory-item, .mx-memory-form, .mx-adv-stat:not([data-tone]), .mx-session-hero) {
+  border-color: transparent; border-radius: 20px; background: var(--mx-card); box-shadow: none;
+  /* Soft fills inside a grey card become white tiles, so nothing disappears into it. */
+  --mx-surface-subtle: var(--mx-surface);
+}
+html body .stride-workspace :is(.settings-card, .report-panel, .surface-card) { border-color: transparent; border-radius: 20px; box-shadow: none; }
+/* A card inside a card is a white tile. */
+html body :is(.mx-card, .mx-chart, .mx-hero-panel, .mx-order-section, .mx-rep-section) :is(.mx-card, .mx-kpi, .mx-metric, .mx-chart, .mx-order-section, .mx-hero-tab) { border-radius: 14px; background: var(--mx-surface); box-shadow: var(--mx-shadow-sm); }
+html body .mx-metric { padding: 16px; }
+html body a.mx-metric:hover, html body .mx-metric[data-more]:hover, html body .mx-kpi-link:hover, html body .mx-hero-tab:hover { border-color: var(--mx-border-strong); }
+html body .mx-metric-label, html body .mx-kpi-label, html body .mx-hero-label { font: 500 13px/1.35 var(--mx-font); color: var(--mx-text-muted); text-transform: none; letter-spacing: 0; }
+html body :is(.mx-metric-value, .mx-kpi-value) { letter-spacing: -0.025em; }
+html body .mx-hero-tab { padding: 14px 16px; }
+html body .mx-hero-tab[aria-selected="true"] { border-color: var(--mx-accent); box-shadow: inset 0 0 0 1px var(--mx-accent); }
+html body .mx-hero-panel { padding: 16px; }
+html body .mx-card-header { padding: 16px 18px 6px; border-block-end: 0; }
+html body .mx-card-header h2 { font-size: 15px; }
+html body .mx-card-body { padding: 10px 18px 18px; }
+html body .mx-kit .mx-card-header { padding: 14px 16px 4px; }
+html body .mx-kit .mx-card-body { padding: 10px 16px 16px; }
+
+/* Changes read as a small tinted label, the same everywhere. */
+html body :is(.mx-change:not([data-empty]), .mx-kpi-delta) { border-radius: 8px; }
+
+/* ---- Tables sit on a white tile inside their card ---- */
+html body .mx-card .mx-table-wrap { inline-size: auto; border-radius: 14px; background-color: var(--mx-surface); box-shadow: var(--mx-shadow-sm); }
+html body .mx-card .mx-table-wrap:not(.mx-card-body .mx-table-wrap) { margin: 8px 12px 12px; }
+/* Cells take the tile colour; only cells that carry a meaning (a heat tint, a column that stays put) bring their own. */
+html body .mx-table td { background: transparent; }
+html body .mx-table th, html body .mx-table thead th { background: var(--mx-surface); color: var(--mx-text-muted); font: 500 12.5px/1.3 var(--mx-font); text-transform: none; letter-spacing: 0; }
+html body .mx-table tbody tr:nth-child(even) { background: transparent; }
+html body .mx-table tbody tr:hover { background: color-mix(in srgb, var(--mx-surface-muted) 45%, var(--mx-surface)); }
+html body .mx-table tbody th[scope="row"] { background: transparent; color: var(--mx-text); }
+
+/* ---- Switches: a muted track with a raised choice ---- */
+html body :is(.mx-segmented, .mx-pillnav-track, .mx-daterange-presets, .mx-adm-sets) { padding: 3px; gap: 2px; border: 0; border-radius: 12px; background: var(--mx-surface-muted); }
+html body :is(.mx-segmented button, .mx-segment, .mx-pillnav a, .mx-daterange-presets button, .mx-adm-sets button) { border: 0; border-radius: 9px; color: var(--mx-text-muted); font-weight: 500; }
+html body :is(.mx-segmented button[aria-pressed="true"], .mx-segment[data-checked], .mx-pillnav a[aria-current="page"], .mx-daterange-presets button[aria-pressed="true"], .mx-adm-sets button[aria-pressed="true"]) { background: var(--mx-selected); color: var(--mx-text); box-shadow: var(--mx-shadow-sm); }
+html body .mx-daterange-pill { border-radius: 12px; min-block-size: 36px; box-shadow: var(--mx-shadow-sm); }
+
+/* ---- Page header, drawer, chart surfaces ---- */
+html body .mx-page-header { border-block-end: 0; padding-block-end: 0; margin-block-end: var(--mx-space-4); }
+html body .mx-page-header h1 { letter-spacing: -0.025em; }
+html body .mx-drawer { background: var(--mx-canvas); }
+html body .stride-workspace .mx-perf-plot { padding: 0; background: transparent; }
+html body .mx-ranked li { border-color: transparent; border-radius: 12px; background: var(--mx-surface); box-shadow: var(--mx-shadow-sm); }
+/* When there is little room the change goes under the name instead of squeezing it. */
+html body .mx-ranked-row { flex-wrap: wrap; }
+html body .mx-ranked-body { flex: 1 1 7.5rem; }
+html body .mx-brain-q { border-color: transparent; border-radius: 14px; box-shadow: var(--mx-shadow-sm); }
+html body .mx-ranked-top { flex-wrap: wrap; gap: 0 var(--mx-space-3); }
+/* A change under a bar keeps its own width. */
+html body :is(.mx-comparebars, .mx-driverbars) li > .mx-change { justify-self: start; }
+html body .mx-breakdown { border-color: transparent; background: var(--mx-surface); box-shadow: var(--mx-shadow-sm); }
+html body .mx-demo-label { background: var(--mx-warning-bg); color: var(--mx-warning); }
+html body .mx-coverage:not([data-complete]) .mx-coverage-track > span { background: var(--mx-chart-2); }
+html body :is(.mx-stat, .mx-kv, .mx-chip:not([aria-pressed="true"])) { box-shadow: none; }
+@media (max-width: 640px) { html body :is(.mx-card, .mx-kpi, .mx-metric, .mx-chart, .mx-hero-tab, .mx-hero-panel) { border-radius: 16px; } }
+@media (max-width: 720px) { html body .stride-workspace.app-shell .stride-v2-topbar-context { min-inline-size: 0; } html body .stride-workspace.app-shell .app-topbar .stride-v2-sync-button { inline-size: 44px; min-inline-size: 44px; padding: 0; } html body .stride-workspace.app-shell .stride-v2-topbar-actions { flex: 0 1 auto; min-inline-size: 0; } html body .stride-workspace.app-shell .app-topbar .mx-data-select select { max-inline-size: 8.25rem; font-size: 12px; } }
+/* Pictures on a finding: the name sits beside the picture, not under it, and the finding's coloured edge stays on the finding. */
+html body .mx-finding-visual .mx-finding-visual-thumb { inline-size: 64px; flex: none; }
+html body [data-testid="advisor-screen"] .mx-finding-list .mx-finding-visual li { padding: 6px 12px 6px 6px; border-inline-start-width: 1px; border-radius: 12px; }
+/* A phone has one side margin (the page's), not two. */
+@media (max-width: 720px) { html body .stride-workspace .mx-page { padding-inline: 0; } }
+html body .mx-collapsible-body { grid-template-columns: minmax(0, 1fr); }

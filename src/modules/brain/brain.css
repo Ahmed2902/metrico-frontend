@@ -7,7 +7,7 @@
 .mx-brain-topics li[data-done] .mx-brain-topic-mark { background: var(--mx-success); border-color: var(--mx-success); }
 .mx-brain-topic-name { grid-area: name; font-weight: 600; }
 .mx-brain-topic-state { grid-area: state; color: var(--mx-text-secondary); font-size: var(--mx-text-sm); }
-.mx-brain-topic-track { grid-area: bar; display: block; block-size: 5px; border-radius: 999px; background: rgba(0,0,0,.07); overflow: hidden; }
+.mx-brain-topic-track { grid-area: bar; display: block; block-size: 5px; border-radius: 999px; background: var(--mx-surface-muted); overflow: hidden; }
 .mx-brain-topic-track > span { display: block; block-size: 100%; background: var(--mx-chart-1); border-radius: inherit; }
 .mx-brain-topics li[data-done] .mx-brain-topic-track > span { background: var(--mx-success); }
 .mx-brain-topics li > .mx-card-link { grid-area: link; justify-self: start; }

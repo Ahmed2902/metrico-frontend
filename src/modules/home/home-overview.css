@@ -20,28 +20,13 @@
 .mx-home-new { order: -1; }
 .mx-home-new .mx-collapsible-title { margin-block-start: 0; }
 
-/* Polish for the top of Home: each headline number has its own colour (a top edge and a soft tint), the chosen one stands out, and the sums read at a glance. Colour is extra: the words and numbers say the same. */
-.mx-home-new { --hc-1: #2f5fe0; --hc-2: #17895a; --hc-3: #7a4fd8; --hc-4: #e07a1f; --hc-5: #7b8190; }
-.mx-home-new .mx-hero-strip { gap: 12px; }
-.mx-home-new .mx-hero-tab { position: relative; border-radius: var(--mx-radius-lg); overflow: hidden; background: linear-gradient(170deg, color-mix(in srgb, var(--hc) 9%, var(--mx-surface)) 0%, var(--mx-surface) 75%); transition: transform .12s, box-shadow .12s; }
-.mx-home-new .mx-hero-tab::before { content: ""; position: absolute; inset-inline: 0; inset-block-start: 0; block-size: 4px; background: var(--hc); opacity: .85; }
-.mx-home-new .mx-hero-tab:nth-child(1) { --hc: var(--hc-1); } .mx-home-new .mx-hero-tab:nth-child(2) { --hc: var(--hc-2); } .mx-home-new .mx-hero-tab:nth-child(3) { --hc: var(--hc-3); } .mx-home-new .mx-hero-tab:nth-child(4) { --hc: var(--hc-4); } .mx-home-new .mx-hero-tab:nth-child(5) { --hc: var(--hc-5); }
-.mx-home-new .mx-hero-tab:hover { transform: translateY(-1px); box-shadow: var(--mx-shadow-sm); }
-.mx-home-new .mx-hero-tab[aria-selected="true"] { border-color: var(--hc); box-shadow: 0 0 0 1px var(--hc), var(--mx-shadow-sm); background: linear-gradient(170deg, color-mix(in srgb, var(--hc) 16%, var(--mx-surface)) 0%, var(--mx-surface) 80%); }
-.mx-home-new .mx-hero-value { font-size: var(--mx-text-xl); letter-spacing: -0.01em; white-space: nowrap; }
-.mx-home-new .mx-hero-label { text-transform: uppercase; letter-spacing: .04em; font-size: var(--mx-text-xs); }
-
-.mx-home-new .mx-metric { position: relative; overflow: hidden; border-radius: var(--mx-radius-lg); padding-block-start: 16px; background: linear-gradient(170deg, color-mix(in srgb, var(--hc, var(--hc-1)) 6%, var(--mx-surface)) 0%, var(--mx-surface) 70%); }
-.mx-home-new .mx-metric::before { content: ""; position: absolute; inset-inline: 0; inset-block-start: 0; block-size: 3px; background: var(--hc, var(--hc-1)); opacity: .8; }
-.mx-home-new .mx-metricgrid > :nth-child(4n + 1) { --hc: var(--hc-1); } .mx-home-new .mx-metricgrid > :nth-child(4n + 2) { --hc: var(--hc-4); } .mx-home-new .mx-metricgrid > :nth-child(4n + 3) { --hc: var(--hc-3); } .mx-home-new .mx-metricgrid > :nth-child(4n + 4) { --hc: var(--hc-2); }
-.mx-home-new .mx-metric-value { font-size: var(--mx-text-2xl); letter-spacing: -0.01em; }
-.mx-home-new .mx-metric-label { text-transform: uppercase; letter-spacing: .04em; font-size: var(--mx-text-xs); color: var(--mx-text-secondary); }
-.mx-home-new .mx-metric-spark { color: var(--hc, var(--hc-1)); }
-
-.mx-home-new .mx-breakdown { border-radius: var(--mx-radius-lg); overflow: hidden; }
+/* The top of Home: one number per tile, the chosen one stands out, and the sums read at a glance. Colour is extra: the words and numbers say the same. */
+.mx-home-new .mx-hero-value { font-size: var(--mx-text-xl); letter-spacing: -0.02em; }
+.mx-home-new .mx-hero-value.mx-hero-courier, .mx-hero-value:has(.mx-connect-courier) { font: 500 var(--mx-text-sm)/1.4 var(--mx-font); letter-spacing: 0; }
+.mx-home-new .mx-metric-value { font-size: 24px; letter-spacing: -0.025em; }
+.mx-home-new .mx-breakdown { border-radius: 13px; overflow: hidden; }
 .mx-home-new .mx-breakdown li { padding-block: 7px; }
-.mx-home-new .mx-breakdown-sign { display: inline-grid; place-items: center; inline-size: 20px; block-size: 20px; border-radius: 50%; font-weight: 700; color: #fff; background: var(--mx-text-muted); }
-.mx-home-new .mx-breakdown li[data-sign="+"] .mx-breakdown-sign { background: var(--mx-success); }
-.mx-home-new .mx-breakdown li[data-sign="−"] .mx-breakdown-sign { background: var(--mx-danger); }
-.mx-home-new .mx-breakdown li[data-sign="="] { background: color-mix(in srgb, var(--hc-1) 10%, var(--mx-surface)); }
-.mx-home-new .mx-breakdown li[data-sign="="] .mx-breakdown-sign { background: var(--hc-1); }
+.mx-home-new .mx-breakdown-sign { display: inline-grid; place-items: center; inline-size: 20px; block-size: 20px; border-radius: 50%; font-weight: 700; color: var(--mx-text-secondary); background: var(--mx-surface-muted); }
+.mx-home-new .mx-breakdown li[data-sign="+"] .mx-breakdown-sign { background: var(--mx-success-bg); color: var(--mx-success); }
+.mx-home-new .mx-breakdown li[data-sign="−"] .mx-breakdown-sign { background: var(--mx-danger-bg); color: var(--mx-danger); }
+.mx-home-new .mx-breakdown li[data-sign="="], .mx-home-new .mx-breakdown li[data-sign="="] .mx-breakdown-sign { background: var(--mx-accent-soft); color: var(--mx-accent-hover); }

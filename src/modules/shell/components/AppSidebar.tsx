@@ -9,20 +9,27 @@ import { carryFilters, pathReadsFilters } from "@/shared/filters/shared-filters"
 import { AREAS, areaForPath, type Area, type AreaChild } from "../route-map";
 import { Brand } from "./Brand";
 import { NavIcon } from "./NavIcon";
+import { SearchButton } from "./SearchButton";
 import { ShellIcon } from "./ShellIcon";
+import { SidebarStore } from "./SidebarStore";
+import { useCompactShell } from "./useCompactShell";
 
 export function AppSidebar({
   open = false,
   onClose,
+  onOpenSearch,
 }: {
   open?: boolean;
   onClose?: () => void;
+  onOpenSearch?: () => void;
 }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const active = areaForPath(pathname);
   const financeRead = useStoreFlag("canonical-finance-read");
   const { store } = useSession();
+  // Search lives here on a wide screen, and in the top bar when this is a drawer.
+  const compact = useCompactShell();
   const [dataSource] = useDataSource(store?.id);
   const href = (target: string) => (pathReadsFilters(target) ? carryFilters(target, searchParams) : target);
   const visibleChildren = (area: Area): AreaChild[] =>
@@ -43,13 +50,16 @@ export function AppSidebar({
         </button>
       </div>
 
+      <SidebarStore />
+      {compact || !onOpenSearch ? null : <SearchButton onOpen={onOpenSearch} />}
+
       <nav className="mx-nav" aria-label="Application navigation">
         <div className="mx-nav-list">
           {AREAS.map((area) => {
             const isActive = active.id === area.id;
             const children = visibleChildren(area);
             return (
-              <div key={area.id} className="mx-nav-group">
+              <div key={area.id} className="mx-nav-group" data-area-group={area.id}>
                 <Link
                   className={`mx-nav-item${isActive ? " active" : ""}`}
                   href={href(area.href)}

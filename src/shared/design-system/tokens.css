@@ -1,5 +1,5 @@
-/* Metrico design tokens — the single source for the Linear-style look
-   (dark sidebar, white content, neutral greys, one accent).
+/* Metrico design tokens — the single source for the look: a white canvas, soft grey cards without borders,
+   white tiles inside the cards, one blue accent.
    Components read only these variables, so pages adopt the system by using the
    `mx-*` components or by reading `var(--mx-*)`; nothing here overrides existing
    `--ui-*` or `.stride-*` rules. All spacing in components uses logical
@@ -15,48 +15,54 @@
   /* Neutrals */
   --mx-canvas: #ffffff;
   --mx-surface: #ffffff;
-  --mx-surface-subtle: #f7f7f8;
-  --mx-surface-muted: #efeff1;
-  --mx-border: #e3e3e7;
-  --mx-border-strong: #c9c9d0;
+  /* A card on the canvas. Tiles, inputs and menus inside or above it use --mx-surface. */
+  --mx-card: #f6f6f7;
+  /* The chosen option of a switch, on its muted track. */
+  --mx-selected: #ffffff;
+  /* The current page in the sidebar: white text on it in both themes. */
+  --mx-nav-active: #2563eb;
+  --mx-surface-subtle: #f6f6f7;
+  --mx-surface-muted: #eaeaed;
+  --mx-border: #e6e6ea;
+  --mx-border-strong: #cfcfd6;
   --mx-text: #17171a;
   --mx-text-secondary: #46464f;
   --mx-text-muted: #5f5f6a;
 
-  /* Dark sidebar */
-  --mx-sidebar-bg: #0f1012;
-  --mx-sidebar-surface: #1a1b1e;
-  --mx-sidebar-border: #26272b;
-  --mx-sidebar-text: #e6e6ea;
-  --mx-sidebar-text-muted: #a0a0ab;
-  --mx-sidebar-active: #25262b;
+  /* Sidebar: a floating panel in the card colour */
+  --mx-sidebar-bg: #f6f6f7;
+  --mx-sidebar-surface: #ececef;
+  --mx-sidebar-border: #e6e6ea;
+  --mx-sidebar-text: #17171a;
+  --mx-sidebar-text-muted: #55555f;
+  --mx-sidebar-active: #eaeaed;
 
   /* One accent (indigo-leaning blue, not purple) */
-  --mx-accent: #2457d6;
-  --mx-accent-hover: #1c46b3;
-  --mx-accent-soft: #e8eefc;
+  --mx-accent: #2563eb;
+  --mx-accent-hover: #1d4fd8;
+  --mx-accent-soft: #e6eeff;
   --mx-on-accent: #ffffff;
-  --mx-focus: #2457d6;
+  --mx-focus: #2563eb;
 
   /* Semantic states (text colour on its own soft background passes AA) */
-  --mx-success: #17603f;
-  --mx-success-bg: #e6f4ec;
+  --mx-success: #0b6b47;
+  --mx-success-bg: #d3f5e4;
   --mx-warning: #7a4a05;
   --mx-warning-bg: #fdf1dc;
-  --mx-danger: #a32a2a;
-  --mx-danger-bg: #fcebea;
-  --mx-info: #1f4ea8;
-  --mx-info-bg: #e8eefc;
+  --mx-danger: #a8242c;
+  --mx-danger-bg: #ffdfe0;
+  --mx-info: #1d4fd8;
+  --mx-info-bg: #e6eeff;
 
   /* Value-state colours */
   --mx-unknown: #46464f;
   --mx-unknown-bg: #efeff1;
   --mx-estimated: #7a4a05;
   --mx-estimated-bg: #fdf1dc;
-  --mx-assumed: #1f4ea8;
-  --mx-assumed-bg: #e8eefc;
-  --mx-confirmed: #17603f;
-  --mx-confirmed-bg: #e6f4ec;
+  --mx-assumed: #1d4fd8;
+  --mx-assumed-bg: #e6eeff;
+  --mx-confirmed: #0b6b47;
+  --mx-confirmed-bg: #d3f5e4;
   --mx-preview: #3d3d46;
   --mx-preview-bg: #efeff1;
 
@@ -83,48 +89,59 @@
   --mx-space-7: 48px;
 
   /* Radius and shadow */
-  --mx-radius-sm: 6px;
-  --mx-radius: 8px;
-  --mx-radius-lg: 12px;
-  --mx-shadow-sm: 0 1px 2px rgb(16 16 24 / 0.05);
+  --mx-radius-sm: 8px;
+  --mx-radius: 10px;
+  --mx-radius-lg: 20px;
+  --mx-shadow-sm: 0 1px 2px rgb(16 16 24 / 0.07);
   --mx-shadow-md: 0 8px 24px rgb(16 16 24 / 0.12);
   --mx-shadow-lg: 0 24px 64px rgb(16 16 24 / 0.2);
 
   /* Chart roles (dataviz: categorical, colour-blind safe, never the only cue) */
-  --mx-chart-1: #2457d6;
-  --mx-chart-2: #d97706;
-  --mx-chart-3: #1b8a6b;
-  --mx-chart-4: #8a4f9e;
-  --mx-chart-5: #5f6b7a;
-  --mx-chart-grid: #e3e3e7;
+  --mx-chart-1: #2f6bff;
+  --mx-chart-2: #ff9b2f;
+  --mx-chart-3: #12b981;
+  --mx-chart-4: #9a63f5;
+  --mx-chart-5: #22b3d6;
+  --mx-chart-6: #f25c9a;
+  --mx-chart-grid: #e6e6ea;
 }
 
 /* Dark theme. The workspace sets data-stride-theme="dark" and .stride-dark on <html> (and .stride-dark on <body>).
    Every --mx-* token has a dark value here so mx components never mix light surfaces with a dark shell. */
 html[data-stride-theme="dark"], html.stride-dark, body.stride-dark {
   color-scheme: dark;
-  --mx-canvas: #0b0b0c;
-  --mx-surface: #151516;
-  --mx-surface-subtle: #19191b;
-  --mx-surface-muted: #242426;
-  --mx-border: #2f2f34;
-  --mx-border-strong: #4a4a51;
-  --mx-text: #f2f2f5;
+  --mx-canvas: #0c0c0e;
+  --mx-surface: #242428;
+  --mx-card: #18181b;
+  --mx-selected: #3a3a41;
+  --mx-nav-active: #2563eb;
+
+  --mx-sidebar-bg: #18181b;
+  --mx-sidebar-surface: #242428;
+  --mx-sidebar-border: #2f2f35;
+  --mx-sidebar-text: #f5f5f7;
+  --mx-sidebar-text-muted: #b4b4bd;
+  --mx-sidebar-active: #242428;
+  --mx-surface-subtle: #1d1d21;
+  --mx-surface-muted: #2c2c31;
+  --mx-border: #2f2f35;
+  --mx-border-strong: #4a4a52;
+  --mx-text: #f5f5f7;
   --mx-text-secondary: #d6d6dc;
   --mx-text-muted: #b4b4bd;
 
-  --mx-accent: #7f9cff;
-  --mx-accent-hover: #9db2ff;
-  --mx-accent-soft: #1c2240;
+  --mx-accent: #7aa0ff;
+  --mx-accent-hover: #9db8ff;
+  --mx-accent-soft: #1b2746;
   --mx-on-accent: #0b0b0c;
-  --mx-focus: #9db2ff;
+  --mx-focus: #9db8ff;
 
-  --mx-success: #6ad3a0;
-  --mx-success-bg: #10281c;
+  --mx-success: #6fe5b5;
+  --mx-success-bg: #103a2a;
   --mx-warning: #f0b35a;
   --mx-warning-bg: #2c2210;
-  --mx-danger: #ff8f8f;
-  --mx-danger-bg: #301517;
+  --mx-danger: #ff9da0;
+  --mx-danger-bg: #43191d;
   --mx-info: #9db2ff;
   --mx-info-bg: #1b2238;
 
@@ -134,8 +151,8 @@ html[data-stride-theme="dark"], html.stride-dark, body.stride-dark {
   --mx-estimated-bg: #2c2210;
   --mx-assumed: #9db2ff;
   --mx-assumed-bg: #1b2238;
-  --mx-confirmed: #6ad3a0;
-  --mx-confirmed-bg: #10281c;
+  --mx-confirmed: #6fe5b5;
+  --mx-confirmed-bg: #103a2a;
   --mx-preview: #d6d6dc;
   --mx-preview-bg: #2a2a2e;
 
@@ -143,10 +160,11 @@ html[data-stride-theme="dark"], html.stride-dark, body.stride-dark {
   --mx-shadow-md: 0 8px 24px rgb(0 0 0 / 0.5);
   --mx-shadow-lg: 0 24px 64px rgb(0 0 0 / 0.6);
 
-  --mx-chart-1: #6f8cee;
-  --mx-chart-2: #d4871c;
-  --mx-chart-3: #2fa878;
-  --mx-chart-4: #a96dc8;
-  --mx-chart-5: #8d97a6;
-  --mx-chart-grid: #2f2f34;
+  --mx-chart-1: #5b8bff;
+  --mx-chart-2: #ffab4d;
+  --mx-chart-3: #2fd39a;
+  --mx-chart-4: #b388ff;
+  --mx-chart-5: #4bcbe8;
+  --mx-chart-6: #ff7fb2;
+  --mx-chart-grid: #2f2f35;
 }
