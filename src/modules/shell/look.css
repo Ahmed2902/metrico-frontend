@@ -128,3 +128,83 @@ html body [data-testid="sync-health"] h2 { font: 600 15px/1.3 var(--mx-font); }
 html body [data-testid="sync-health"] [data-provider] { padding: 12px 14px; border-color: transparent; border-radius: 14px; background: var(--mx-surface); box-shadow: var(--mx-shadow-sm); }
 /* An amount in a table stays on one line. */
 html body .mx-table td[data-align="end"] { white-space: nowrap; }
+
+/* ---- Tracking, Reports, Brain, Connections and Settings ---- */
+/* Page tabs as the same pill strip everywhere, whether they are tabs or links. */
+html body :is([data-testid="orders-screen"], [data-testid="reports-screen"]) > .mx-tabs > .mx-tablist, html body .stride-workspace .mx-tabnav { inline-size: fit-content; max-inline-size: 100%; margin: 0 auto var(--mx-space-4); padding: 3px; gap: 2px; border: 0; border-radius: 12px; background: var(--mx-surface-muted); overflow-x: auto; scrollbar-width: none; }
+html body :is([data-testid="orders-screen"], [data-testid="reports-screen"]) > .mx-tabs > .mx-tablist > .mx-tab, html body .stride-workspace .mx-tabnav a { flex: none; margin: 0; padding: 7px 14px; border: 0; border-radius: 9px; color: var(--mx-text-muted); font: 500 14px/1.3 var(--mx-font); white-space: nowrap; }
+html body :is([data-testid="orders-screen"], [data-testid="reports-screen"]) > .mx-tabs > .mx-tablist > .mx-tab[aria-selected="true"], html body .stride-workspace .mx-tabnav a[aria-current="page"] { background: var(--mx-selected); color: var(--mx-text); box-shadow: var(--mx-shadow-sm); }
+/* The older page header reads as the new one. */
+html body .stride-workspace :is(.merchant-page, .workspace-page) > .page-header { margin-block-end: var(--mx-space-4); padding: 0; border: 0; background: none; }
+html body .stride-workspace :is(.merchant-page, .workspace-page) > .page-header :is(.eyebrow, .page-eyebrow) { display: none; }
+html body .stride-workspace :is(.merchant-page, .workspace-page) > .page-header h1 { margin: 0; padding: 0; border: 0; color: var(--mx-text); font: 600 var(--mx-text-2xl)/var(--mx-leading-tight) var(--font-public-geist), var(--mx-font); letter-spacing: -0.025em; }
+html body .stride-workspace :is(.merchant-page, .workspace-page) > .page-header .page-header-copy::before, html body .stride-workspace :is(.merchant-page, .workspace-page) > .page-header::before { display: none; }
+html body .stride-workspace :is(.merchant-page, .workspace-page) > .page-header p { margin: 4px 0 0; padding: 0; color: var(--mx-text-secondary); font: 400 14px/1.5 var(--mx-font); }
+
+/* Rows of a list are white tiles in their card. */
+html body :is([data-testid="reports-screen"], [data-testid="brain-screen"], [data-testid^="settings-"], .connections-page, [data-testid="tracking-screen"]) .mx-finding-list { display: grid; gap: 8px; padding: 6px 12px 12px; }
+html body :is([data-testid="reports-screen"], [data-testid="brain-screen"], [data-testid^="settings-"], .connections-page, [data-testid="tracking-screen"]) .mx-finding-list > li { padding: 14px 16px; border: 0; border-radius: 14px; background: var(--mx-surface); box-shadow: var(--mx-shadow-sm); }
+html body :is([data-testid="reports-screen"], [data-testid="brain-screen"], [data-testid^="settings-"], .connections-page) .mx-finding-list > li > p { margin-block: 4px 0; }
+html body .mx-card .mx-finding-list > li .mx-row { margin-block-start: 8px; }
+html body .mx-report-card { border-color: transparent; border-radius: 16px; background: var(--mx-surface); box-shadow: var(--mx-shadow-sm); overflow: hidden; }
+html body .mx-report-row { display: flex; align-items: flex-start; gap: 14px; }
+html body .mx-report-row > div { flex: 1; min-inline-size: 0; }
+html body .mx-report-icon { flex: none; border-radius: 11px; }
+/* One person per tile: who on the left, the role on the right. */
+html body [data-testid$="team-tab"] .mx-finding-list > li, html body .mx-member { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+html body [data-testid$="team-tab"] .mx-finding-list > li .mx-row { margin: 0; }
+
+/* Numbers of a platform, plan or client as small tiles. */
+html body [data-platform] > .mx-finding-meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+html body [data-platform] > .mx-finding-meta > div { padding: 10px 12px; border-radius: 12px; background: var(--mx-surface); box-shadow: var(--mx-shadow-sm); }
+html body [data-platform] > .mx-finding-meta dd { font-size: 16px; font-variant-numeric: tabular-nums; }
+html body .mx-sharing-list li { border-color: transparent; border-radius: 14px; box-shadow: var(--mx-shadow-sm); }
+html body .mx-switch[aria-checked="true"] { background: var(--mx-accent); }
+
+/* What something includes: a tick per line. */
+html body .mx-checklist, html body .stride-workspace .plan-comparison ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+html body .mx-checklist li, html body .stride-workspace .plan-comparison li { position: relative; padding-inline-start: 24px; color: var(--mx-text-secondary); font: 400 14px/1.45 var(--mx-font); }
+html body .mx-checklist li::before, html body .stride-workspace .plan-comparison li::before { content: ""; position: absolute; inset-inline-start: 4px; inset-block-start: 5px; inline-size: 9px; block-size: 5px; border: solid var(--mx-success); border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+html body .mx-checklist[data-columns="2"] { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+html body .stride-workspace .billing-summary { display: grid; grid-template-columns: minmax(180px, 0.6fr) minmax(0, 2fr); gap: 20px; align-items: start; }
+html body .stride-workspace .plan-comparison { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; }
+html body .stride-workspace .plan-comparison > div { padding: 16px; border: 0; border-radius: 14px; background: var(--mx-surface); box-shadow: var(--mx-shadow-sm); }
+html body .stride-workspace .plan-comparison > div > strong { display: block; margin-block: 2px 12px; }
+@media (max-width: 860px) { html body .stride-workspace .billing-summary { grid-template-columns: minmax(0, 1fr); } }
+
+/* Set-up steps keep their numbers, and each client is its own tile. */
+html body .connections-page .mx-ai-card { border-radius: 16px; background: var(--mx-surface); box-shadow: var(--mx-shadow-sm); }
+html body .connections-page .mx-ai-card h3 { margin: 0; }
+html body .connections-page .mx-ai-card ol { margin: 0; padding-inline-start: 20px; list-style: decimal; color: var(--mx-text-secondary); font: 400 14px/1.55 var(--mx-font); }
+html body .connections-page .mx-ai-card .mx-code { background: var(--mx-surface-muted); border-color: transparent; }
+html body .mx-ai-sample { margin: 10px 0; display: grid; gap: 8px; }
+html body .mx-ai-sample .mx-code { background: var(--mx-surface-muted); border-color: transparent; }
+html body .stride-workspace :is(.merchant-page, .workspace-page) > .page-header .page-header-copy { padding: 0; }
+/* A list inside a row is plain lines, not tiles in a tile. */
+html body .mx-finding-list > li .mx-plain li { padding: 2px 0; border: 0; background: none; box-shadow: none; }
+html body .mx-finding-list > li .mx-plain { padding: 0; }
+html body .mx-stat { padding: 12px 14px; border: 0; border-radius: 14px; background: var(--mx-surface); box-shadow: var(--mx-shadow-sm); }
+html body .mx-stat[data-tone="bad"] .mx-stat-value { color: var(--mx-danger); }
+html body .mx-stat-grid:has(> :last-child:nth-child(6)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 640px) { html body .mx-stat-grid:has(> :last-child:nth-child(6)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Lines of text in a settings or tracking card keep a little air between them. */
+html body :is([data-testid^="settings-"], [data-testid^="delivery-"], .connections-page) .mx-card-body > * + *, html body [data-testid^="delivery-"][data-state] > section > * + * { margin-block-start: 10px !important; }
+html body [data-testid^="delivery-"][data-state] > section h3 { font: 600 15px/1.3 var(--mx-font); }
+/* The approval form is one of the cards. */
+html body .stride-workspace .connections-page .developer-card { padding: 18px; border-color: transparent; border-radius: 20px; background: var(--mx-card); box-shadow: none; }
+@media (max-width: 720px) { html body [data-platform] > .mx-finding-meta { gap: 6px; } html body [data-platform] > .mx-finding-meta > div { padding: 9px 9px; } html body [data-platform] > .mx-finding-meta :is(dt, dd) { overflow-wrap: anywhere; } }
+/* Connection cards: plain numbered steps, and names in the same weight as every other card. */
+html body .stride-workspace .mx-source-id h2, html body .stride-workspace :is(.billing-summary, .plan-comparison) h3 { font: 600 16px/1.3 var(--mx-font); }
+html body .connections-page .mx-source-body ol:not(.mx-steps) { padding-inline-start: 20px; list-style: decimal; }
+html body .connections-page .mx-source-body ol:not(.mx-steps) > li { list-style: decimal; }
+html body .connections-page .mx-step { border-radius: 14px; }
+html body .connections-page .mx-step:not([data-state="current"]) { border-color: transparent; box-shadow: var(--mx-shadow-sm); }
+html body .stride-workspace .billing-summary .primary-button { margin-block-start: 12px; }
+/* The Meta access request form: a label above its field, with room between the parts. */
+html body .connections-page .mx-source-body form { display: grid; gap: 12px; }
+html body .connections-page .mx-source-body form label:has(> :is(input:not([type="checkbox"]), select)) { display: grid; gap: 6px; }
+html body .connections-page .mx-source-body form label:has(> input[type="checkbox"]) { display: flex; align-items: flex-start; gap: 8px; }
+html body .connections-page .mx-source-body form label > input[type="checkbox"] { flex-shrink: 0; margin: 4px 0 0; }
+html body .connections-page .mx-source-body form > button { justify-self: start; }
+html body .connections-page [data-testid="meta-beta-access"], html body .connections-page [data-testid="meta-beta-request"] { display: grid; gap: 12px; }
+html body .connections-page [data-testid="meta-beta-access"] > button { justify-self: start; }

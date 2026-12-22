@@ -1,0 +1,8 @@
+.mx-plan-name { font: 600 22px/1.2 var(--mx-font); letter-spacing: -0.02em; }
+.mx-plan-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px; margin: 0 0 12px; padding: 0; list-style: none; }
+.mx-plan-tiles > li { padding: 16px; border-radius: 14px; background: var(--mx-surface); box-shadow: var(--mx-shadow-sm); }
+.mx-pro-adds { margin-block-start: 14px; padding: 16px; border-radius: 14px; background: var(--mx-surface); box-shadow: var(--mx-shadow-sm); }
+.mx-pro-adds h3 { margin: 0 0 10px; font: 600 14px/1.3 var(--mx-font); }
+.mx-seat-track { block-size: 12px; margin-block: 10px; border-radius: 999px; background: var(--mx-surface-muted); overflow: hidden; }
+.mx-seat-track > span { display: block; block-size: 100%; border-radius: inherit; background: var(--mx-chart-1); }
+.mx-seat-track[data-over] > span { background: var(--mx-danger); }

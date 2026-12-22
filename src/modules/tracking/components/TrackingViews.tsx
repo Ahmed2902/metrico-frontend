@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Badge, BarList, Card, ChannelMark, DataTable, Donut, PerformanceChart, ScoreRing, Value } from "@/shared/design-system";
+import { GaugeCard } from "@/shared/design-system/kit";
 import "./funnel-board.css";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { CH_COLOR, isDevicesModel, sourceChannel, type AttributionModel, type DeliveryChartModel, type DevicesModel, type FunnelVisualModel, type PlatformCardModel } from "../tracking-views.model";
@@ -100,6 +101,9 @@ export function FunnelVisual({ m }: { m: FunnelVisualModel }) {
   );
 }
 
+/** Sources that are not an ad platform have their own colours, so none repeats a platform's. */
+const OTHER_SOURCE: Record<string, string> = { organic: "var(--mx-chart-3)", direct: "var(--mx-text-muted)", email: "var(--mx-chart-6)" };
+
 export function AttributionView({ m }: { m: AttributionModel }) {
   const total = m.sources.reduce((x, r) => x + r.orders, 0);
   const known = m.compare.filter((r) => r.firstParty !== null && r.platform !== null);
@@ -108,13 +112,10 @@ export function AttributionView({ m }: { m: AttributionModel }) {
       <div className="mx-grid mx-grid-2">
         <Card title="Where orders come from">
           {m.sources.length === 0 ? <p className="mx-note" style={{ margin: 0 }}>No attributed orders in this period yet. Orders appear once the pixel has seen the visit that led to them.</p> : (
-            <Donut
+            <GaugeCard
               ariaLabel={`Orders by first-party source: ${m.sources.map((r) => `${r.label} ${r.orders}`).join(", ")}`}
-              centerValue={n0(total)}
-              centerLabel="orders"
-              size={150}
-              thickness={19}
-              segments={m.sources.map((r, i) => ({ label: r.label, value: r.orders, color: CH_COLOR[sourceChannel(r.label) ?? ""] ?? ["#98a2b3", "var(--mx-chart-3)", "#c6ccd6"][i % 3]!, display: n0(r.orders) }))}
+              centerValue={n0(total)} centerLabel="orders" formatValue={n0}
+              items={m.sources.map((r) => ({ key: r.key, label: r.label, value: r.orders, share: total > 0 ? (r.orders / total) * 100 : null, display: n0(r.orders), color: CH_COLOR[sourceChannel(r.label) ?? ""] ?? OTHER_SOURCE[r.label.toLowerCase()] ?? "var(--mx-chart-5)" }))}
             />
           )}
         </Card>

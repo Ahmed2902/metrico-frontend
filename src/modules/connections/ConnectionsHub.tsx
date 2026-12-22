@@ -54,7 +54,7 @@ function SourceStatus() {
       <Card title="Data source status" actions={<><PreviewDataBadge /><ScenarioSwitch /></>} padded={false}>
         <div className="mx-table-wrap">
           <table className="mx-table mx-table-numeric">
-            <caption className="mx-table-caption">Status, last sync and health for each source. Preview data; the cards above are your real connections.</caption>
+            <caption className="mx-table-caption">Status, last sync and health for each source. Sample data, not your real connections.</caption>
             <thead><tr><th scope="col">Source</th><th scope="col">Status</th><th scope="col">Last sync</th><th scope="col">Health</th></tr></thead>
             <tbody>
               {rows.map((r) => {

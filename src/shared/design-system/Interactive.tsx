@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { ResetEmbed, useEmbed } from "./embed";
+import { useCurrentInView } from "../hooks/useCurrentInView";
 export type TabItem = { id: string; label: string; content: ReactNode };
 
 export function Tabs({ tabs, initial, active: controlled, onChange }: { tabs: TabItem[]; initial?: string; /** Controlled active tab, for tabs kept in the URL. */ active?: string; onChange?: (id: string) => void }) {
@@ -11,6 +12,7 @@ export function Tabs({ tabs, initial, active: controlled, onChange }: { tabs: Ta
   const setActive = (id: string) => { setInternal(id); onChange?.(id); };
   const base = useId();
   const embed = useEmbed();
+  const strip = useCurrentInView<HTMLDivElement>(active);
   const onKey = (event: React.KeyboardEvent, index: number) => {
     if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
     event.preventDefault();
@@ -31,7 +33,7 @@ export function Tabs({ tabs, initial, active: controlled, onChange }: { tabs: Ta
   }
   return (
     <div className="mx-tabs">
-      <div className="mx-tablist" role="tablist">
+      <div ref={strip} className="mx-tablist" role="tablist">
         {tabs.map((tab, index) => (
           <button
             key={tab.id}

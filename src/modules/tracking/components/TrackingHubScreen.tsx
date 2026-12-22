@@ -82,9 +82,9 @@ function DemoTrackingHubScreen() {
               id: "delivery", label: "Event delivery",
               content: (
                 <div className="mx-stack">
-                  <DemoEventSharing />
                   <PlatformGrid cards={t.delivery.map(demoPlatformCard)} />
                   <DeliveryChartCard chart={demoChart(t.delivery)} timeZone={timeZone} />
+                  <DemoEventSharing />
                   <p className="mx-note">Events are sent by your storefront and server for each Shopify purchase. The gap is orders that never became an event.</p>
                 </div>
               ),

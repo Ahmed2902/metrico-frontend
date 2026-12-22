@@ -2,19 +2,14 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useCurrentInView } from "@/shared/hooks/useCurrentInView";
 import "./business.css";
 
 /* The centred pill strip at the top of Business and Finance: one link per tab, the current one marked. */
 export type PillTab = { id: string; label: string };
 export function PillNav({ base, tabs, active, label }: { base: string; tabs: readonly PillTab[]; active: string; label: string }) {
   const params = useSearchParams();
-  const track = useRef<HTMLDivElement>(null);
-  // On a phone the strip is wider than the screen: the open tab is brought into view, and only the strip moves, never the page.
-  useEffect(() => {
-    const el = track.current, current = el?.querySelector<HTMLElement>("[aria-current='page']");
-    if (el && current && el.scrollWidth > el.clientWidth) el.scrollLeft += current.getBoundingClientRect().left - el.getBoundingClientRect().left - (el.clientWidth - current.offsetWidth) / 2;
-  }, [active]);
+  const track = useCurrentInView<HTMLDivElement>(active);
   const href = (id: string) => {
     const next = new URLSearchParams(params.toString());
     if (id === tabs[0]!.id) next.delete("tab"); else next.set("tab", id);
