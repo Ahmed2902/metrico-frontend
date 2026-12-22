@@ -13,6 +13,18 @@ export const setMoneyAllowed = (value: boolean) => { allowed = value; };
 export const markMoneyRestricted = () => { serverRestricted = true; };
 export const moneyAllowed = () => allowed && !serverRestricted;
 
+const DATE_KEY = /(?:At|On|Since|Until|Date)$/;
+/** The server's money filter can send a date as an empty object. That is a date nobody can read, so it becomes null, which every screen already handles.
+    A "last…" date (lastSuccessAt) becomes undefined instead: there null means "never happened", which would be untrue. */
+export function withoutEmptyDates<T>(value: T, key = ""): T {
+  if (Array.isArray(value)) return value.map((v) => withoutEmptyDates(v)) as T;
+  if (typeof value !== "object" || value === null) return value;
+  const entries = Object.entries(value);
+  if (entries.length === 0 && DATE_KEY.test(key)) return (key.startsWith("last") ? undefined : null) as T;
+  if (entries.length === 0) return value;
+  return Object.fromEntries(entries.map(([k, v]) => [k, withoutEmptyDates(v, k)])) as T;
+}
+
 /** Routes the server refuses outright (403) for a role that may not see money. */
 export const MONEY_ROUTE = /\/v1\/stores\/[^/]+\/(?:business-performance|ads|creatives|geo|advertising\/reconciliation|costs|inventory\/valuation)(?:[/?]|$)/;
 /** A table column or tile that holds money, recognised by its label. For a role that may not see money, null and zero alike read as not available, never as Unknown or 0. */
@@ -21,5 +33,5 @@ export const isMoneyLabel = (label: string) => MONEY_LABEL.test(label);
 
 /** Wraps a money formatter: it returns the restricted text instead of an amount while money is not allowed. */
 export function guardMoney<F extends (...args: never[]) => string>(format: F): F {
-  return ((...args: Parameters<F>) => (allowed ? format(...args) : RESTRICTED_TEXT)) as F;
+  return ((...args: Parameters<F>) => (moneyAllowed() ? format(...args) : RESTRICTED_TEXT)) as F;
 }

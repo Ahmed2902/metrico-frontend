@@ -135,6 +135,17 @@ test('money columns and tiles are recognised by their label', () => {
   assert.equal(access.MONEY_ROUTE.test('/v1/stores/s1/team'), false);
   access.setMoneyAllowed(true);
   assert.equal(access.moneyAllowed(), true);
+  assert.equal(access.guardMoney(() => 'EGP 5')(), 'EGP 5');
   access.markMoneyRestricted();
   assert.equal(access.moneyAllowed(), false);
+  assert.equal(access.guardMoney(() => 'EGP 5')(), 'Not available for your role');
+});
+
+test('a date sent as an empty object is unknown, and nothing else is touched', () => {
+  const { withoutEmptyDates } = load('src/shared/lib/money-access.ts');
+  const out = withoutEmptyDates({ runs: [{ finishedAt: {}, startedAt: '2026-12-18T10:00:00Z', settings: {} }], lastSuccessAt: {}, n: 0, gone: null });
+  assert.deepEqual(out.runs, [{ finishedAt: null, startedAt: '2026-12-18T10:00:00Z', settings: {} }]);
+  assert.equal(out.lastSuccessAt, undefined, 'null would say it never synced');
+  assert.equal(out.n, 0);
+  assert.equal(out.gone, null);
 });

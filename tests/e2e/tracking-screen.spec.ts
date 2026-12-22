@@ -65,5 +65,5 @@ test("Tracking comes right after Ads in the menu", async ({ page }) => {
   await setupApproved(page, {});
   await page.goto("/app/tracking");
   await openWorkspaceNavigation(page);
-  await expect(page.getByRole("navigation", { name: "Application navigation" }).locator("a.mx-nav-item")).toHaveText(["Home", "Advisor", "Ads", "Business", "Finance", "Tracking", "Orders", "Reports", "Connections", "Settings"]);
+  await expect(page.getByRole("navigation", { name: "Application navigation" }).locator("a.mx-nav-item")).toHaveText(["Home", "Advisor", "Brain", "Ads", "Business", "Finance", "Tracking", "Orders", "Reports", "Connections", "Settings"]);
 });

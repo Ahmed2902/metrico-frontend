@@ -171,5 +171,6 @@ test("an old view link still opens the page and scrolls to its section", async (
   await open(page);
   await page.goto("/app/business?tab=products&view=ads");
   await expect(page.locator("#products-ads")).toBeAttached();
-  await expect.poll(async () => (await page.locator("#products-ads").boundingBox())!.y, { timeout: 8000 }).toBeLessThan(400);
+  // It is the last section, so on a tall screen the page ends before it reaches the top: being on screen is what matters.
+  await expect(page.locator("#products-ads")).toBeInViewport({ ratio: 0.5, timeout: 8000 });
 });

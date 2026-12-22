@@ -41,7 +41,7 @@ export function LiveDelivery({ storeId, timeZone }: { storeId: string; timeZone:
             <KpiTile label="Partly fulfilled" state={{ kind: "number", value: s.partiallyFulfilled }} />
             <KpiTile label="Not fulfilled yet" state={{ kind: "number", value: s.unfulfilled }} />
             <KpiTile label="Cancelled" state={{ kind: "number", value: s.cancelled }} />
-            <KpiTile label="Refunded" state={{ kind: "number", value: s.refunded }} hint={`${count(s.partiallyRefunded)} partly refunded`} />
+            <KpiTile label="Refunded" state={s.refunded === null ? { kind: "unknown" } : { kind: "number", value: s.refunded }} hint={s.partiallyRefunded === null ? undefined : `${count(s.partiallyRefunded)} partly refunded`} />
           </div>
           {s.other + s.unknown > 0 ? <p className="mx-note" style={{ margin: 0 }}>{count(s.other)} orders have another status and {count(s.unknown)} have no fulfilment status from Shopify.</p> : null}
           <p className="mx-note" style={{ margin: 0 }} data-testid="time-to-fulfil">Time to fulfil: {tfm.known ? tfm.text : <>{unknown(tfm.note)} {tfm.note}</>}</p>
@@ -103,12 +103,12 @@ function Courier({ c, o, timeZone }: { c: DeliveryOverview["courier"]; o: Courie
         </div>
       </Card>
 
-      <Card title="Cash on delivery at risk">
+      <Card title="Cash on delivery at risk" money>
         <div className="mx-stack" data-testid="delivery-cash">
           {o.cashAtRisk.byCurrency.length === 0 ? <p style={{ margin: 0 }}>{unknown("No cash amount is known for shipments still on their way")} <span className="mx-note">No cash amount is known for the shipments still on their way.</span></p> : (
             <ul className="mx-plain">{o.cashAtRisk.byCurrency.map((x) => <li key={x.currencyCode}><strong>{money(x.amount, x.currencyCode)}</strong> <span className="mx-note">to be collected from shipments not yet delivered</span></li>)}</ul>
           )}
-          {o.cashAtRisk.shipmentsWithoutAmount + o.cashAtRisk.shipmentsWithoutCurrency > 0 ? <p className="mx-note" style={{ margin: 0 }} data-testid="cash-unknown">{count(o.cashAtRisk.shipmentsWithoutAmount)} shipments have no cash amount and {count(o.cashAtRisk.shipmentsWithoutCurrency)} have no currency from the courier, so they are not in these totals. Different currencies are never added together.</p> : null}
+          {o.cashAtRisk.shipmentsWithoutAmount !== null && o.cashAtRisk.shipmentsWithoutAmount + o.cashAtRisk.shipmentsWithoutCurrency > 0 ? <p className="mx-note" style={{ margin: 0 }} data-testid="cash-unknown">{count(o.cashAtRisk.shipmentsWithoutAmount)} shipments have no cash amount and {count(o.cashAtRisk.shipmentsWithoutCurrency)} have no currency from the courier, so they are not in these totals. Different currencies are never added together.</p> : null}
         </div>
       </Card>
 

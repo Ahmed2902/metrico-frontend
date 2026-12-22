@@ -67,6 +67,7 @@ test("the palette is not offered products on the demo", async ({ page }) => {
   page.on("request", (r) => { if (r.url().includes("/integrations/shopify/products")) asked.push(r.url()); });
   await setupApproved(page, {});
   await page.goto("/app/overview");
+  await expect(page.getByTestId("home-overview")).toBeVisible();
   await page.keyboard.press("Control+k");
   await page.getByRole("dialog", { name: "Search and jump" }).getByRole("combobox").fill("linen");
   await page.waitForTimeout(500);

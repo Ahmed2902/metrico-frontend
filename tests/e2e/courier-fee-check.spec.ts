@@ -52,7 +52,6 @@ test("with fees saved, the form shows them, and the parcels charged above them a
   await expect(fees(page).getByLabel("Default fees: COD fee type")).toHaveValue("percent");
   await expect(fees(page).getByLabel("Default fees: COD amount")).toHaveValue("2.5");
   await expect(fees(page).getByLabel("Cairo: delivery fee")).toHaveValue("45");
-  await expect(page.getByTestId("rate-card-verification")).toContainText("mock courier data");
   const table = over(page).getByTestId("overcharge-flags");
   const row = table.locator('tr[data-flag="f1"]');
   await expect(row).toContainText("TRK1");

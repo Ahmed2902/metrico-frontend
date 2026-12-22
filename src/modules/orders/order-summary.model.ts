@@ -12,7 +12,7 @@ const sum = (values: (number | null)[]): number | null => (values.some((v) => v 
 export function contributionOf(d: OrderDetail): Contribution {
   const o = d.order;
   const items = sum(o.lineItems.map((l) => num(l.discountedTotal)));
-  const refunds = sum(o.refunds.flatMap((r) => r.lineItems.map((l) => num(l.subtotal))));
+  const refunds = o.refunds === null ? null : sum(o.refunds.flatMap((r) => r.lineItems.map((l) => num(l.subtotal))));
   const shippingCharged = num(o.currentShippingAmount);
   const costs = d.costs.state === "AVAILABLE" ? d.costs.data : null;
   const cogs = costs ? (costs.totals.cogs.status === "KNOWN" ? costs.totals.cogs.total : null) : null;
@@ -40,7 +40,7 @@ export function timelineOf(d: OrderDetail): TimelineEvent[] {
   const o = d.order;
   const out: TimelineEvent[] = [{ at: o.shopifyCreatedAt, label: "Order placed", source: "Shopify" }];
   if (o.processedAt && o.processedAt !== o.shopifyCreatedAt) out.push({ at: o.processedAt, label: "Payment processed", source: "Shopify" });
-  for (const r of o.refunds) { const at = r.processedAt ?? r.shopifyCreatedAt; if (at) out.push({ at, label: "Refund", source: "Shopify", detail: `${r.lineItems.reduce((n, l) => n + l.quantity, 0)} units` }); }
+  for (const r of o.refunds ?? []) { const at = r.processedAt ?? r.shopifyCreatedAt; if (at) out.push({ at, label: "Refund", source: "Shopify", detail: `${r.lineItems.reduce((n, l) => n + l.quantity, 0)} units` }); }
   if (o.cancelledAt) out.push({ at: o.cancelledAt, label: "Order cancelled", source: "Shopify", detail: o.cancelReason ? label(o.cancelReason) : undefined });
   if (d.courier.state === "AVAILABLE") {
     for (const s of d.courier.data.shipments) if (s.statusOccurredAt) out.push({ at: s.statusOccurredAt, label: label(s.status), source: "Courier", detail: s.trackingNumber ?? s.merchantReference ?? undefined });

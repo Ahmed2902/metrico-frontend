@@ -163,6 +163,7 @@ export function PixelIntegrationPanel() {
           ) : null}
         </>
       ) : (
+        <>
         <button
           className="primary-button"
           disabled={!canManage || installing || disconnecting || status.loading}
@@ -170,6 +171,8 @@ export function PixelIntegrationPanel() {
         >
           {installing ? "Enabling…" : "Enable tracking"}
         </button>
+        {canManage ? null : <p className="mx-note">Only store owners and admins can enable tracking.</p>}
+        </>
       )}
     </SourceCard>
   );

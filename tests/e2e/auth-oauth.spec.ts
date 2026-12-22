@@ -17,12 +17,15 @@ test('advertising callback handoff does not establish a tenant or claim a connec
 
 test('advertising return explains a failed Google Ads connection without claiming success', async ({ page }) => {
   await page.goto('/integrations/complete?provider=GOOGLE_ADS&status=error&code=GOOGLE_ADS_CUSTOMER_ACCESS_REQUIRED');
-  await expect(page.getByRole('alert')).toContainText('no Google Ads account Metrico can read');
-  await expect(page.getByRole('alert')).not.toContainText('GOOGLE_ADS_');
+  const alert = page.locator('main').getByRole('alert');
+  await expect(alert).toContainText('no Google Ads account Metrico can read');
+  await expect(alert).not.toContainText('GOOGLE_ADS_');
   await page.goto('/integrations/complete?provider=GOOGLE_ADS&status=error&code=%3Cscript%3E');
-  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(alert).toHaveCount(0);
   await page.goto('/integrations/complete?provider=GOOGLE_ADS&status=connected');
-  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(alert).toHaveCount(0);
 });
 
 test('advertising return opens the initiating shop rather than the last Shopify store', async ({ page }) => {

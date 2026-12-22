@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button, Card, EmptyState, PerformanceChart, LoadingState } from "@/shared/design-system";
-import { guardMoney } from "@/shared/lib/money-access";
+import { RestrictedState } from "@/shared/design-system/Restricted";
+import { RESTRICTED_TEXT, guardMoney } from "@/shared/lib/money-access";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import "./home-polish.css";
@@ -23,7 +24,8 @@ function useRead<T>(load: () => Promise<T>, deps: unknown[]) {
   return { data, error, retry: () => setN((v) => v + 1) };
 }
 
-const pct = (n: number) => `${Number((n * 100).toFixed(1))}%`;
+/** The server sends these rates as percents already (26.9, not 0.269). */
+const pct = (n: number) => `${Number(n.toFixed(1))}%`;
 const SIGN: Record<BreakdownLine["kind"], string> = { add: "+", subtract: "−", memo: "·", total: "=" };
 
 /* One read of the overview endpoint feeds every card below, so the cards share a loading and error state. */
@@ -34,6 +36,7 @@ export function LiveOverviewCards({ storeId, currency }: { storeId: string; curr
   const pace = data?.monthSoFar?.pace, projected = pace?.state === "PROJECTED" ? pace.sales.projected : null;
   const cur = data?.currency ?? currency;
   const money = guardMoney((n: number) => `${cur} ${Math.round(n).toLocaleString("en-US")}`);
+  if (error === RESTRICTED_TEXT) return <RestrictedState title="Business overview" />;
   if (error) return <EmptyState title="Could not load the business overview" description={error} action={<Button onClick={retry}>Try again</Button>} />;
   if (!data) return <p className="mx-note" data-testid="overview-loading">Loading…</p>;
   const roas = data.kpiSeries.roas, rto = data.kpiSeries.rtoExposure, cash = data.kpiSeries.cashMissing;

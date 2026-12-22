@@ -1,5 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { installSignedInApiMock, testStore, testUser } from "./helpers/mock-api";
+import { startLive } from "./helpers/live";
+
+// These flows only exist on real data; the sample store shows what is connected and changes nothing.
+test.beforeEach(({ page }) => startLive(page));
 
 const storePath = "/v1/stores/store_test_1/integrations/google-ads";
 
@@ -73,6 +77,9 @@ test("Google Ads customer selection excludes managers and partial sync stays an 
 
   await page.goto("/app/integrations");
   await expect(page.getByRole("heading", { name: "Google Ads", exact: true }).last()).toBeVisible();
+  // With accounts saved the choosing step is done and closed: open it to change them.
+  const googleAds = page.getByRole("region", { name: "Google Ads", exact: true });
+  await googleAds.getByText("Choose the accounts to include").click();
   await page.getByRole("button", { name: "Choose accounts" }).click();
   const manager = page.getByRole("checkbox", { name: "Manager account: Agency MCC" });
   await expect(manager).toBeDisabled();
@@ -80,13 +87,15 @@ test("Google Ads customer selection excludes managers and partial sync stays an 
   await page.getByRole("checkbox", { name: "Select account: Growth Ads" }).check();
   await page.getByRole("button", { name: "Save Google Ads selection" }).click();
   await expect.poll(() => configureBody).toEqual({ customerIds: ["1111111111", "2222222222"] });
+  await googleAds.getByText("Bring in your data").click();
   await page.getByRole("button", { name: "Historical 365-day sync" }).click();
   await expect.poll(() => syncBody).toEqual({ mode: "HISTORICAL" });
   await expect(page.getByText("Google Ads sync finished with warnings.", { exact: false })).toBeVisible();
   await expect(page.getByText("Google Ads sync completed partially.", { exact: true })).toBeVisible();
   await expect(page.getByText("5", { exact: true }).last()).toBeVisible();
   page.once("dialog", (dialog) => dialog.accept());
-  await page.getByRole("button", { name: "Disconnect", exact: true }).last().click();
+  await googleAds.getByText("Connect your Google Ads account").click();
+  await googleAds.getByRole("button", { name: /^Disconnect/ }).click();
   await expect(page.getByText("Google Ads disconnected.", { exact: false })).toBeVisible({ timeout: 10000 });
 });
 
@@ -125,6 +134,7 @@ test("Google Ads keeps its name before and after connection", async ({ page }) =
   status = activeStatus();
   await page.reload();
   await expect(page.getByRole("heading", { name: "Google Ads", exact: true })).toHaveCount(1);
+  await page.getByText("Choose the accounts to include").click();
   await expect(page.getByRole("button", { name: "Choose accounts" })).toBeVisible();
 });
 
@@ -160,6 +170,7 @@ test("Google-reported conversions are never presented as Shopify orders or reven
   });
 
   await page.goto("/app/integrations");
-  await expect(page.getByText("Provider conversions and conversion value are Google-attributed evidence, not Shopify orders or revenue.", { exact: true })).toBeVisible();
-  await expect(page.getByText("Asset Groups are not fake ads.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Ad spend, conversions and attribution as Google reports them. Not Shopify orders or revenue.", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Metrico never shows them as Shopify orders or revenue/)).toBeVisible();
+  await expect(page.getByText(/does not invent ad rows/)).toBeVisible();
 });

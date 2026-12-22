@@ -14,6 +14,6 @@ Frontend PR #75 preserves its approved UI while honoring these post-merge rules:
 - Provider/account/currency/date scoping, provider-native group semantics, and PMax no-fake-Ad behavior remain unchanged.
 - Product × Ads list ranking/pagination, advertising hierarchy pagination, decision generation and economic interpretation remain backend-owned.
 
-Focused post-merge Playwright coverage lives in `post-merge-contract.spec.ts` and `post-merge-edge-cases.spec.ts` and is part of the normal release-readiness command.
+The screens this contract was written for have since been replaced. Playwright coverage of the current ones lives with each area, for example `decisions-live.spec.ts`, `ads-live.spec.ts` and `server-shapes.spec.ts`.
 
 The final release gate must run on the exact frontend head after all post-merge regression-test corrections; passing an earlier parent is not sufficient.

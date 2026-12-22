@@ -139,8 +139,10 @@ export function LiveAdvisorScreen({ storeId, currency, role, demo = false }: Pro
             {findings.length > 0 ? (() => {
               const n = (sev: string) => findings.filter((f) => f.severity === sev).length;
               const cur = findings.find((f) => f.impact.currency)?.impact.currency ?? currency;
+              // Amounts in another currency are never added to these: they count as having no known amount here.
+              const impactOf = (f: (typeof findings)[number]) => (f.impact.currency && f.impact.currency !== cur ? null : f.impact.amount);
               const text = (amount: number) => formatImpact({ amount, currency: cur, state: "KNOWN", score: 0 } as FindingItem["impact"], cur).text;
-              return <AdvisorSummary high={n("HIGH")} medium={n("MEDIUM")} low={n("LOW")} format={text} areas={advisorAreas(findings.map((f) => ({ area: AREA_LABEL[f.area], amount: f.impact.amount })))} unknownImpact={findings.filter((f) => f.impact.amount === null).length} note={pages > 1 ? `These numbers cover the ${findings.length} findings on this page, of ${feed.total}.` : undefined} />;
+              return <AdvisorSummary high={n("HIGH")} medium={n("MEDIUM")} low={n("LOW")} format={text} areas={advisorAreas(findings.map((f) => ({ area: AREA_LABEL[f.area], amount: impactOf(f) })))} unknownImpact={findings.filter((f) => impactOf(f) === null).length} note={pages > 1 ? `These numbers cover the ${findings.length} findings on this page, of ${feed.total}.` : undefined} />;
             })() : null}
             {findings.length > 0 ? (
               <Card title={area ? AREA_LABEL[area] : "Findings"} padded={false}>

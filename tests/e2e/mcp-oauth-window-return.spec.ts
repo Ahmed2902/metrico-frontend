@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { installSignedInApiMock, testStore } from './helpers/mock-api';
+import { startLive } from './helpers/live';
+
+// These flows only exist on real data; the sample store shows what is connected and changes nothing.
+test.beforeEach(({ page }) => startLive(page));
 
 const id = '33333333-3333-4333-8333-333333333333';
 const capability = 't'.repeat(43);
@@ -31,6 +35,7 @@ test('Shopify approval completes in the original OAuth window with its callback 
   expect(new URL(page.url()).hash).toBe('');
 
   const shopify = await context.newPage();
+  await startLive(shopify);
   await installSignedInApiMock(shopify, {
     [`GET ${consentPath}`]: { json: consent },
     [`POST ${consentPath}/approve`]: () => {

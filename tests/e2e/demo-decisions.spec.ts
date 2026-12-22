@@ -32,7 +32,9 @@ for (const scenario of ["no-courier", "courier"] as const) {
     await expect(recs.getByTestId("top-rec-decision-3").getByTestId("decision-headline")).toHaveText("Fill in costs: Demo · Catalog · Costs missing");
     await expect(recs.getByTestId("top-rec-decision-3").getByTestId("decision-blocked")).toContainText("Add the cost of Product 4");
     expect(seen.length).toBeGreaterThan(0);
-    for (const s of seen) { expect(s.mode).toBe("demo"); expect(s.scenario).toBe(scenario); }
+    for (const s of seen) expect(s.mode).toBe("demo");
+    // The page may already have read the default demo store before the other one was picked: what counts is the read after the pick.
+    expect(seen.at(-1)!.scenario).toBe(scenario);
   });
 
   test(`demo ${scenario}: the Advisor shows the server's decisions, labelled preview and read only`, async ({ page }) => {
@@ -54,6 +56,8 @@ for (const scenario of ["no-courier", "courier"] as const) {
     await expect(drawer.getByTestId("finding-resolved")).toContainText("Demo data is read only");
     await expect(drawer.getByRole("button", { name: "Mark done" })).toHaveCount(0);
     await expect(drawer.getByRole("button", { name: "Dismiss" })).toHaveCount(0);
-    for (const s of seen) { expect(s.mode).toBe("demo"); expect(s.scenario).toBe(scenario); }
+    for (const s of seen) expect(s.mode).toBe("demo");
+    // The page may already have read the default demo store before the other one was picked: what counts is the read after the pick.
+    expect(seen.at(-1)!.scenario).toBe(scenario);
   });
 }

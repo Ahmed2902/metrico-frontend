@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { installSignedInApiMock, testStore, testUser } from './helpers/mock-api';
+import { startLive } from './helpers/live';
+
+// These flows only exist on real data; the sample store shows what is connected and changes nothing.
+test.beforeEach(({ page }) => startLive(page));
 
 test('Shopify bootstrap establishes the store without calling legacy refresh', async ({ page }) => {
   let refresh = 0;
@@ -13,7 +17,7 @@ test('Shopify bootstrap establishes the store without calling legacy refresh', a
     },
   });
   await page.goto('/app/settings');
-  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Settings & billing', exact: true })).toBeVisible();
   expect(bootstrap).toBe(1);
   expect(refresh).toBe(0);
 });
@@ -38,7 +42,7 @@ test('expired ID tokens retry once only when the backend requests refresh', asyn
     },
   });
   await page.goto('/app/settings');
-  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Settings & billing', exact: true })).toBeVisible();
   expect(requests).toBe(2);
 });
 

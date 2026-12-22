@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 
 const calls = [];
-const fakeApi = async (path, init) => { calls.push({ path, init }); return {}; };
+const fakeApi = async (path, init) => { calls.push({ path, init }); return path.includes("/top") ? { items: [{ rank: 1, finding: { id: "f", impact: null } }] } : { items: [{ kind: "FINDING", id: "f", impact: null }, { kind: "COURIER_PROMPT", id: "c" }], impact: null }; };
 let moneyAccessModule;
 function moneyAccess() {
   if (!moneyAccessModule) {
@@ -101,6 +101,7 @@ test('an Unknown contribution says to add costs and shows the coverage when the 
 test('a DATE evidence value reads as a date, and a partial slow-moving value says only the known-cost part is valued', () => {
   assert.equal(model.formatEvidence({ value: '2026-12-08', unit: 'DATE', state: 'KNOWN' }, 'EGP'), 'Dec 8, 2026');
   assert.equal(model.formatEvidence({ value: 'MEDIUM', unit: 'TEXT', state: 'KNOWN' }, 'EGP'), 'MEDIUM');
+  assert.equal(model.formatEvidence({ value: 'SLOW_MEANS_LONG_COVER', unit: 'TEXT', state: 'KNOWN' }, 'EGP'), 'Slow means long cover');
   assert.equal(model.formatEvidence({ value: null, unit: 'DATE', state: 'UNKNOWN' }, 'EGP'), 'Unknown');
   const all = [{ key: 'slowMovingValue', value: 1200, unit: 'CURRENCY', state: 'PARTIAL' }, { key: 'costCoverage', value: 0.75, unit: 'RATIO', state: 'KNOWN' }];
   assert.match(model.evidenceHint(all[0], all), /Only units with a known cost are valued \(75% of units have a cost\)/);
@@ -160,6 +161,15 @@ test('top recommendations ask for 1 to 10 items on the backend path', async () =
   assert.equal(calls.at(-1).path, '/v1/stores/s1/findings/top?limit=10');
   await feed.getTopRecommendations('s1', 0);
   assert.equal(calls.at(-1).path, '/v1/stores/s1/findings/top?limit=1');
+});
+
+test('a finding sent without its impact (a role that may not see money) reads as an unknown impact, not a crash', async () => {
+  const none = { amount: null, currency: null, state: 'UNKNOWN', score: 0 };
+  const list = await feed.getFindingsFeed('s1');
+  assert.deepEqual(list.items[0].impact, none);
+  assert.equal('impact' in list.items[1], false);
+  assert.deepEqual((await feed.getTopRecommendations('s1')).items[0].finding.impact, none);
+  assert.deepEqual((await feed.getFindingDetail('s1', 'f')).impact, none);
 });
 
 test('a decision reads as an action and its target; a budget change shows both figures and the move', () => {

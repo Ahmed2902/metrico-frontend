@@ -61,7 +61,8 @@ export type SyncHealth = {
     provider: SyncProvider;
     connectionStatus: string;
     freshness: "FRESH" | "STALE" | "NEVER_SYNCED";
-    lastSuccessAt: string | null;
+    /** Null: it has never synced. Undefined: the server did not send a time that can be read. */
+    lastSuccessAt?: string | null;
     suppressRecommendations: boolean;
     bytesToday: number;
     alerts: SyncAlert[];

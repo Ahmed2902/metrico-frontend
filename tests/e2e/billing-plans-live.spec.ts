@@ -32,8 +32,10 @@ test("Essentials sees campaign-level ads, but the ads and creatives tab says it 
   await expect(page.getByTestId("pro-only")).toContainText("campaign-level ad decisions");
   await expect(page.getByRole("link", { name: "See plans" })).toHaveAttribute("href", /\/app\/billing/);
   expect(hits.filter((h) => h.startsWith("/creatives") || h.includes("/advertising/unified/ads"))).toEqual([]);
-  await page.getByRole("tab", { name: "Campaigns" }).click();
-  await expect(page.getByTestId("ads-list-campaigns")).toBeVisible();
+  // Campaigns are on the Overview, which Essentials includes.
+  await page.getByRole("navigation", { name: "Ads sections" }).getByRole("link", { name: "Overview" }).click();
+  await expect(page.getByTestId("ad-manager")).toBeVisible();
+  await expect(page.getByTestId("pro-only")).toHaveCount(0);
 });
 
 test("Pro sees the ads and creatives tab with no upgrade note", async ({ page }) => {

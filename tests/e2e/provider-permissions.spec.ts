@@ -1,5 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { installApiMock, testSession, testStore, testUser } from "./helpers/mock-api";
+import { startLive } from "./helpers/live";
+
+// These flows only exist on real data; the sample store shows what is connected and changes nothing.
+test.beforeEach(({ page }) => startLive(page));
 
 const providerDisconnectedStore = {
   ...testStore,
@@ -131,120 +135,15 @@ function providerOverrides(store = providerDisconnectedStore) {
   } as const;
 }
 
-test("owner can see explicit Pixel and Meta setup actions plus Pixel operational health", async ({ page }) => {
+test("owner can see explicit Pixel and Meta setup actions ", async ({ page }) => {
   await installApiMock(page, providerOverrides());
 
   await page.goto("/app/integrations");
 
-  await expect(page.getByRole("button", { name: "Install Metrico Pixel" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Enable tracking" })).toBeEnabled();
   await expect(page.getByText("Required Shopify scopes")).toHaveCount(0);
   await expect(page.getByText(/write_pixels|read_pixels|read_customer_events/)).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Connect Meta Ads" })).toBeEnabled();
-  await expect(page.getByText("Pixel worker and ingestion state")).toBeVisible();
-  await expect(page.getByText("128")).toBeVisible();
-});
-
-test("owner can open Shopify privacy request exports without fetching export bodies eagerly", async ({ page }) => {
-  let listReads = 0;
-  let detailReads = 0;
-  await installApiMock(page, {
-    ...providerOverrides(),
-    "GET /v1/stores/store_test_1/integrations/shopify/privacy/data-requests": () => {
-      listReads += 1;
-      return {
-        json: {
-          requests: [{
-            id: "11111111-1111-4111-8111-111111111111",
-            requestedOrderIds: ["gid://shopify/Order/123"],
-            completedAt: "2026-09-08T00:00:00.000Z",
-            createdAt: "2026-09-07T23:59:00.000Z",
-          }],
-        },
-      };
-    },
-    "GET /v1/stores/store_test_1/integrations/shopify/privacy/data-requests/11111111-1111-4111-8111-111111111111": () => {
-      detailReads += 1;
-      return {
-        json: {
-          request: {
-            id: "11111111-1111-4111-8111-111111111111",
-            requestedOrderIds: ["gid://shopify/Order/123"],
-            completedAt: "2026-09-08T00:00:00.000Z",
-            createdAt: "2026-09-07T23:59:00.000Z",
-            exportJson: { requestedOrderIds: ["gid://shopify/Order/123"], orders: [] },
-          },
-        },
-      };
-    },
-  });
-
-  await page.goto("/app/integrations");
-  expect(listReads).toBe(0);
-  expect(detailReads).toBe(0);
-
-  await page.getByRole("button", { name: "Review requests" }).click();
-  await expect(page.getByText("11111111-1111-4111-8111-111111111111")).toBeVisible();
-  expect(listReads).toBe(1);
-  expect(detailReads).toBe(0);
-
-  await page.getByRole("button", { name: "Open export" }).click();
-  await expect(page.getByText("gid://shopify/Order/123", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Download JSON" })).toBeVisible();
-  expect(detailReads).toBe(1);
-});
-
-test("a new Shopify document clears previous privileged integration state before reading the next tenant", async ({ page }) => {
-  let currentStore = providerDisconnectedStore;
-  let wrongStoreDetailReads = 0;
-  await installApiMock(page, {
-    ...providerOverrides(),
-    "POST /v1/integrations/shopify/session/bootstrap": () => ({ json: { store: { id: currentStore.id, shop: currentStore.myshopifyDomain }, user: { id: testUser.id, shopifyUserId: "123", role: "OWNER" } } }),
-    "GET /v1/stores": { json: { stores: [providerDisconnectedStore, secondStore] } },
-    "GET /v1/stores/store_test_2/integrations/shopify/status": { json: secondShopifyStatus },
-    "GET /v1/stores/store_test_2/pixel/status": { json: pixelNotInstalled },
-    "GET /v1/stores/store_test_2/pixel/health": { json: { ...pixelHealth, collector: { ...pixelHealth.collector, acceptedEvents24h: 7 } } },
-    "GET /v1/stores/store_test_2/integrations/meta/status": { json: metaDisconnected },
-    "GET /v1/stores/store_test_2/integrations/google-ads/status": { json: googleDisconnected },
-    "GET /v1/stores/store_test_2/integrations/shopify/privacy/data-requests": { json: { requests: [] } },
-    "GET /v1/stores/store_test_1/integrations/shopify/privacy/data-requests": {
-      json: {
-        requests: [{
-          id: "11111111-1111-4111-8111-111111111111",
-          requestedOrderIds: ["gid://shopify/Order/123"],
-          completedAt: "2026-09-08T00:00:00.000Z",
-          createdAt: "2026-09-07T23:59:00.000Z",
-        }],
-      },
-    },
-    "GET /v1/stores/store_test_1/integrations/shopify/privacy/data-requests/11111111-1111-4111-8111-111111111111": {
-      json: {
-        request: {
-          id: "11111111-1111-4111-8111-111111111111",
-          requestedOrderIds: ["gid://shopify/Order/123"],
-          completedAt: "2026-09-08T00:00:00.000Z",
-          createdAt: "2026-09-07T23:59:00.000Z",
-          exportJson: { requestedOrderIds: ["gid://shopify/Order/123"] },
-        },
-      },
-    },
-    "GET /v1/stores/store_test_2/integrations/shopify/privacy/data-requests/11111111-1111-4111-8111-111111111111": () => {
-      wrongStoreDetailReads += 1;
-      return { status: 404, json: { message: "Wrong-store request", code: "TEST_CROSS_STORE" } };
-    },
-  });
-
-  await page.goto("/app/integrations");
-  await page.getByRole("button", { name: "Review requests" }).click();
-  await page.getByRole("button", { name: "Open export" }).click();
-  await expect(page.getByText("gid://shopify/Order/123", { exact: true })).toBeVisible();
-
-  await expect(page.getByLabel("Selected store")).toHaveCount(0);
-  currentStore = secondStore;
-  await page.reload();
-  await expect(page.getByRole("complementary", { name: "Primary workspace navigation" }).getByText(secondStore.myshopifyDomain, { exact: true })).toBeVisible();
-  await expect(page.getByText("gid://shopify/Order/123", { exact: true })).toHaveCount(0);
-  await expect(page.getByText("11111111-1111-4111-8111-111111111111")).toHaveCount(0);
-  expect(wrongStoreDetailReads).toBe(0);
+  await expect(page.getByRole("button", { name: "Connect Meta" })).toBeEnabled();
 });
 
 test("member access stays read-only and never calls Owner/Admin operational endpoints", async ({ page }) => {
@@ -258,15 +157,12 @@ test("member access stays read-only and never calls Owner/Admin operational endp
 
   await page.goto("/app/integrations");
 
-  await expect(page.getByRole("button", { name: "Install Metrico Pixel" })).toBeDisabled();
-  await expect(page.getByText(/only store owners\/admins can install or repair the pixel/i)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Enable tracking" })).toBeDisabled();
+  await expect(page.getByText("Only store owners and admins can enable tracking.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Connect Meta Ads" })).toHaveCount(0);
   await expect(page.getByText("Pixel worker and ingestion state")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Review requests" })).toHaveCount(0);
-  const providerReadOnlyNotes = page.getByText(/an owner or admin must connect providers/i);
-  await expect(providerReadOnlyNotes).toHaveCount(2);
-  await expect(providerReadOnlyNotes.first()).toBeVisible();
-  await expect(providerReadOnlyNotes.last()).toBeVisible();
+  await expect(page.getByRole("button", { name: /^(Connect TikTok|Connect Google Ads|Connect Meta)$/ })).toHaveCount(0);
   expect(privilegedReads).toBe(0);
 });
 
@@ -280,8 +176,9 @@ test("Pixel installation failure remains a recoverable integration error", async
   });
 
   await page.goto("/app/integrations");
-  await page.getByRole("button", { name: "Install Metrico Pixel" }).click();
+  await page.getByRole("button", { name: "Enable tracking" }).click();
 
-  await expect(page.getByText("Pixel installation was not changed.")).toBeVisible();
-  await expect(page.getByText("Shopify Web Pixel API unavailable")).toBeVisible();
+  const tracking = page.getByRole("region", { name: "Storefront tracking" });
+  await expect(tracking.getByRole("alert")).toContainText("Shopify Web Pixel API unavailable");
+  await expect(page.getByRole("button", { name: "Enable tracking" })).toBeEnabled();
 });

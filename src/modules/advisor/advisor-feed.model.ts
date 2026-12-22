@@ -20,9 +20,9 @@ export const isReadOnly = (status: FeedStatus) => status === "RESOLVED";
 
 /** Impact money is Unknown unless the rule could compute it. Never 0 and never made up. */
 export function formatImpact(impact: { amount: number | null; currency: string | null; state: string }, storeCurrency: string): { known: boolean; text: string } {
-  if (impact.amount === null || impact.state === "UNKNOWN") return { known: false, text: "Unknown" };
   // A role that may not see money does not see the amount (and it is not shown as Unknown or 0).
   if (!moneyAllowed()) return { known: false, text: RESTRICTED_TEXT };
+  if (impact.amount === null || impact.state === "UNKNOWN") return { known: false, text: "Unknown" };
   const text = `${impact.currency ?? storeCurrency} ${Math.round(impact.amount).toLocaleString("en-US")}`;
   return { known: true, text: impact.state === "PARTIAL" ? `At least ${text}` : text };
 }
@@ -33,6 +33,8 @@ export function formatEvidence(item: Pick<EvidenceItem, "value" | "unit" | "stat
   if (!moneyAllowed() && (unit === "CURRENCY" || /roas|margin|profit|contribution|revenue|spend|cost|fee|value/i.test((item as { key?: string }).key ?? ""))) return RESTRICTED_TEXT;
   if (value === null || value === undefined || item.state === "UNKNOWN") return "Unknown";
   if (typeof value === "boolean") return value ? "Yes" : "No";
+  // A code from the server ("SLOW_MEANS_LONG_COVER") reads as words.
+  if (typeof value === "string" && /^[A-Z]+(_[A-Z]+)+$/.test(value)) return value[0] + value.slice(1).toLowerCase().replaceAll("_", " ");
   if (typeof value === "string") return unit === "DATE" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" }) : value;
   const n = (v: number, d = 0) => v.toLocaleString("en-US", { maximumFractionDigits: d });
   switch (unit) {

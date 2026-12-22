@@ -64,10 +64,23 @@ export type CustomersResponse = {
 
 export type CustomersQuery = { from?: string; to?: string; days?: number; compare?: boolean };
 
+/* A role that may not see money is sent null in place of each money block. Each becomes an unknown amount in its own shape, so the counts and rates on the page still show. */
+const NO_SUM: Sum = { amount: null, knownAmount: 0, state: "UNKNOWN", coverage: { known: 0, total: 0 } };
+const NO_FIGURE: SummaryFigure = { value: null, previous: null, change: null };
+const MONEY_FIGURES = ["salesPerCustomer", "contributionPerCustomer", "profitPerCustomer", "costPerNewCustomer", "costRatio", "newSales", "returningSales"] as const;
+const periodShape = (p: PeriodMetrics): PeriodMetrics => ({ ...p, netRevenue: p.netRevenue ?? { total: NO_SUM, new: NO_SUM, returning: NO_SUM, unknown: NO_SUM }, aov: p.aov ?? { new: null, returning: null } });
+const breakdownShape = (b: Breakdown): Breakdown => ({ ...b, groups: b.groups.map((g) => ({ ...g, revenue: g.revenue ?? NO_SUM, contribution: g.contribution ?? NO_SUM })) });
+export function customersShape(r: CustomersResponse): CustomersResponse {
+  // The demo answer may hold the segments only.
+  if (!r.period || !r.breakdowns) return r;
+  const summary = r.summary && { ...r.summary, ...Object.fromEntries(MONEY_FIGURES.map((k) => [k, r.summary![k] ?? NO_FIGURE])) };
+  return { ...r, summary, period: periodShape(r.period), previous: r.previous && periodShape(r.previous), breakdowns: { channel: breakdownShape(r.breakdowns.channel), firstProduct: breakdownShape(r.breakdowns.firstProduct) } };
+}
+
 export function getCustomers(storeId: string, query: CustomersQuery = {}, options: { serverDemo?: boolean } = {}) {
   const q = new URLSearchParams();
   if (query.from && query.to) { q.set("from", query.from); q.set("to", query.to); } else if (query.days) q.set("days", String(query.days));
   if (query.compare !== undefined) q.set("compare", String(query.compare));
   const s = q.toString();
-  return api<CustomersResponse>(`/v1/stores/${storeId}/customers${s ? `?${s}` : ""}`, {}, options);
+  return api<CustomersResponse>(`/v1/stores/${storeId}/customers${s ? `?${s}` : ""}`, {}, options).then(customersShape);
 }

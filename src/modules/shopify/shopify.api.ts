@@ -1,3 +1,4 @@
+import { plainMessage } from "@/shared/lib/plain-message";
 import { api, clearApiClientReadState } from "@/shared/lib/api";
 import type {
   ProductSales,
@@ -179,7 +180,7 @@ export async function syncAllShopifyData(
       return [`${labels[index]}: ${job.reason instanceof Error ? job.reason.message : "Sync failed"}`];
     }
     return job.value.status.toUpperCase() === "SUCCEEDED"
-      ? [] : [`${labels[index]}: ${job.value.lastError || "Sync completed with warnings"}`];
+      ? [] : [`${labels[index]}: ${plainMessage(job.value.lastError, "Sync completed with warnings")}`];
   });
   if (errors.length) throw new Error(errors.join(" · "));
 }
