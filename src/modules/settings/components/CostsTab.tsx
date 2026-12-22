@@ -197,7 +197,7 @@ export function CostsTab({ detail, storeKey, today, courierConnected }: { detail
         
       </Card>
 
-      <div className="mx-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))" }}>
+      <div className="mx-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))" }}>
         <Card title="Monthly fixed costs" money actions={<Button onClick={() => openEditor("fixed")}>Add</Button>}>
           <ul className="mx-plain">{[...detail.fixedCosts, ...local.fixed].map((c) => <li key={c.id}><strong>{c.name}</strong> <span className="mx-note">{egp(c.amount)} a month from {c.effective}</span></li>)}</ul>
           

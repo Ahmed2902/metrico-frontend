@@ -38,8 +38,8 @@ test("a change is coloured by goodWhen: a cost that went up is red, a cost that 
   await expect(tone("Shipping cost")).toHaveAttribute("data-tone", "good");
   await expect(tone("Orders")).toHaveAttribute("data-tone", "flat");
   // The colour is real, and the words say the same thing: colour is never the only cue.
-  await expect(tone("Net revenue")).toHaveCSS("color", /^rgb\(23, 96, 63\)$/);
-  await expect(tone("Ad spend")).toHaveCSS("color", /^rgb\(163, 42, 42\)$/);
+  await expect(tone("Net revenue")).toHaveCSS("color", "rgb(11, 107, 71)");
+  await expect(tone("Ad spend")).toHaveCSS("color", "rgb(168, 36, 44)");
   await expect(tone("Ad spend")).toHaveAttribute("aria-label", /^Up 14\.7% compared with the previous period, worse$/);
   await expect(tone("Shipping cost")).toHaveAttribute("aria-label", /better$/);
   // No previous period: no change chip with a number, and never "0%".
@@ -224,7 +224,7 @@ test("light and dark: the same components, readable in both, nothing scrolls sid
     for (const theme of ["Light", "Dark"] as const) {
       await page.getByRole("radio", { name: theme }).click();
       await expect(page.locator("html")).toHaveAttribute("data-stride-theme", theme.toLowerCase());
-      await expect(page.locator(".mx-metric").first()).toHaveCSS("background-color", theme === "Dark" ? /^rgb\((?:[0-9]|[1-3][0-9]), / : "rgb(255, 255, 255)");
+      await expect(page.locator(".mx-metric").first()).toHaveCSS("background-color", theme === "Dark" ? /^rgb\((?:[0-9]|[1-3][0-9]), / : "rgb(246, 246, 247)");
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
       await page.getByTestId("kit-story").screenshot({ path: `artifacts/visual/kit-${project}-${mode}-${theme.toLowerCase()}.png` });
     }
@@ -255,15 +255,15 @@ test("the KPI grid shows eight cards, four to a row on a desktop, and the rest b
   await expect(page.getByRole("button", { name: /Show more/ })).toHaveCount(0);
 });
 
-test("cards are tight: 12px padding and gaps, a 22px value, a 12px label, table rows 32 to 36px", async ({ page, isMobile }) => {
+test("cards are calm but not loose: 16px padding, 12px gaps, a 22px value, a 13px label, table rows 32 to 36px", async ({ page, isMobile }) => {
   await open(page);
   const cardEl = card(page, "Net revenue");
-  await expect(cardEl).toHaveCSS("padding-top", "12px");
+  await expect(cardEl).toHaveCSS("padding-top", "16px");
   await expect(cardEl.locator(".mx-metric-value")).toHaveCSS("font-size", "22px");
-  await expect(cardEl.locator(".mx-metric-label")).toHaveCSS("font-size", "12px");
+  await expect(cardEl.locator(".mx-metric-label")).toHaveCSS("font-size", "13px");
   await expect(page.locator(".mx-metricgrid")).toHaveCSS("row-gap", "12px");
   await expect(page.locator(".mx-hero-strip")).toHaveCSS("column-gap", "12px");
-  await expect(page.locator(".mx-hero-tab").first()).toHaveCSS("padding-top", "12px");
+  await expect(page.locator(".mx-hero-tab").first()).toHaveCSS("padding-top", "14px");
   await expect(page.locator(".mx-hero-value").first()).toHaveCSS("font-size", "22px");
   if (!isMobile) {
     // The shipments table sits in the sixth section.

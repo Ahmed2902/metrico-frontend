@@ -234,7 +234,7 @@
 .mx-quality-summary { display: flex; align-items: center; gap: var(--mx-space-5); flex-wrap: wrap; }
 .mx-avatar { display: inline-grid; place-items: center; inline-size: 30px; block-size: 30px; border-radius: 50%; background: var(--mx-accent-soft); color: var(--mx-accent); font: 700 var(--mx-text-sm) var(--mx-font); }
 
-.mx-report-grid { list-style: none; margin: 0; padding: var(--mx-space-4); display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: var(--mx-space-4); }
+.mx-report-grid { list-style: none; margin: 0; padding: var(--mx-space-4); display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: var(--mx-space-4); }
 .mx-report-card { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--mx-border); border-radius: 14px; background: var(--mx-surface); box-shadow: var(--mx-shadow-sm); transition: box-shadow .12s, border-color .12s; }
 .mx-report-card:hover { border-color: var(--mx-border-strong); box-shadow: 0 8px 22px rgb(16 16 24 / 0.08); }
 .mx-report-preview { display: block; inline-size: 100%; block-size: 120px; border-block-end: 1px solid var(--mx-border); }
@@ -327,8 +327,8 @@ html[data-table-density="compact"] .mx-table-wrap .mx-table th { padding-block: 
 .mx-drawer { animation: mx-slide-in-end var(--mx-dur-slow) var(--mx-ease-out) both; }
 .mx-drawer { transition: inline-size var(--mx-dur-slow) var(--mx-ease-out); }
 /* Popovers open from the control they belong to, not from the middle of the page. */
-[data-testid="saved-views-panel"], .mx-date-popover, .mx-store-menu { transform-origin: top right; animation: mx-pop-in var(--mx-dur-fast) var(--mx-ease-out) both; }
+[data-testid="saved-views-panel"], .mx-date-popover { transform-origin: top right; animation: mx-pop-in var(--mx-dur-fast) var(--mx-ease-out) both; }
 [data-testid="saved-views-panel"][data-align="start"] { transform-origin: top left; }
 @media (prefers-reduced-motion: reduce) {
-  .mx-tabpanel, .mx-drawer-backdrop, .mx-drawer, [data-testid="saved-views-panel"], .mx-date-popover, .mx-store-menu { animation: none; transition: none; }
+  .mx-tabpanel, .mx-drawer-backdrop, .mx-drawer, [data-testid="saved-views-panel"], .mx-date-popover { animation: none; transition: none; }
 }

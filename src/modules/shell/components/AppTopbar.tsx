@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { dataMode, subscribeDataMode } from "@/modules/demo/demo-mode";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
 import { syncAllShopifyData } from "@/modules/shopify/shopify.api";
 import { relativeTime } from "@/shared/lib/format";
 import { useWorkspaceTheme } from "../workspace-theme";
 import { ShellIcon } from "./ShellIcon";
-import { StoreSwitcher } from "./StoreSwitcher";
+import { SearchButton } from "./SearchButton";
+import { useCompactShell } from "./useCompactShell";
 import { DataSourceMenu } from "@/modules/demo-data/DataSourceMenu";
 import { useDataSource } from "@/modules/demo-data/scenario";
 
@@ -29,6 +30,7 @@ export function AppTopbar({
   );
   const [dataSource] = useDataSource(store?.id);
   const demoData = dataSource === "demo";
+  const compact = useCompactShell();
   const { theme, toggleTheme } = useWorkspaceTheme();
   const [syncing, setSyncing] = useState(false);
   const [syncStage, setSyncStage] = useState<"queued" | "running" | null>(null);
@@ -84,12 +86,12 @@ export function AppTopbar({
       </button>
 
       <div className="stride-v2-topbar-context">
-        <StoreSwitcher active={active} />
-        <small aria-live="polite">{syncContext}</small>
+        {/* The sidebar says which store this is and when it last synced; here only what is happening now. */}
+        <small aria-live="polite">{syncStage || syncError || !active ? syncContext : ""}</small>
       </div>
 
       <div className="stride-v2-topbar-actions">
-        {onOpenSearch ? <SearchButton onOpen={onOpenSearch} /> : null}
+        {compact && onOpenSearch ? <SearchButton onOpen={onOpenSearch} /> : null}
         <DataSourceMenu />
         {syncError ? (
           <Link
@@ -126,16 +128,5 @@ export function AppTopbar({
         </button>
       </div>
     </header>
-  );
-}
-
-/** Opens the search-and-jump palette. The shortcut shown is the one for this computer. */
-function SearchButton({ onOpen }: { onOpen: () => void }) {
-  const [mac, setMac] = useState(false);
-  useEffect(() => { setMac(/mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent)); }, []);
-  return (
-    <button type="button" className="secondary-button mx-search-button" onClick={onOpen} aria-label="Search pages, actions and products" aria-keyshortcuts="Control+K Meta+K">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg><span className="mx-search-label">Search</span><kbd>{mac ? "⌘K" : "Ctrl K"}</kbd>
-    </button>
   );
 }

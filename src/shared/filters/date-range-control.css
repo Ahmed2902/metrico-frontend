@@ -2,7 +2,7 @@
 .mx-daterange-presets { display: inline-flex; border: 1px solid var(--mx-border, #e4e7e9); border-radius: 8px; overflow: hidden; background: var(--mx-surface, #fff); }
 .mx-daterange-presets button { padding: 6px 12px; font-size: 13px; background: transparent; border: 0; color: var(--mx-text-muted, #5b6770); cursor: pointer; }
 .mx-daterange-presets button + button { border-inline-start: 1px solid var(--mx-border, #e4e7e9); }
-.mx-daterange-presets button[aria-pressed="true"] { background: #e6f4ef; color: #0f6b52; font-weight: 600; }
+.mx-daterange-presets button[aria-pressed="true"] { background: var(--mx-selected); color: var(--mx-text); box-shadow: var(--mx-shadow-sm); }
 .mx-daterange-pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; font-size: 13px; border: 1px solid var(--mx-border, #e4e7e9); border-radius: 999px; background: var(--mx-surface, #fff); color: var(--mx-text, #111); cursor: pointer; }
 .mx-daterange-pill span { white-space: nowrap; }
 .mx-daterange button:focus-visible { outline: 2px solid var(--mx-focus, #0f766e); outline-offset: 2px; }
@@ -11,5 +11,5 @@
 .mx-daterange-panel input, .mx-daterange-panel select { padding: 6px 8px; font-size: 14px; }
 .mx-daterange-quick { display: flex; flex-wrap: wrap; gap: 6px; }
 .mx-daterange-quick button, .mx-daterange-done { padding: 4px 10px; font-size: 12px; border: 1px solid var(--mx-border, #e4e7e9); border-radius: 999px; background: transparent; cursor: pointer; }
-.mx-daterange-done { justify-self: end; background: #0f6b52; color: #fff; border-color: #0f6b52; }
+.mx-daterange-done { justify-self: end; background: var(--mx-accent); color: var(--mx-on-accent); border-color: var(--mx-accent); }
 @media (max-width: 640px) { .mx-daterange { justify-content: flex-start; } .mx-daterange-panel { inset-inline-end: auto; inset-inline-start: 0; } }
