@@ -160,6 +160,8 @@ function MoneyScreenBody() {
   // The demo store sends its cost numbers ready; real data sends the Money metrics they are read from.
   const costBoard = data?.costBoard ?? costBoardFromMetrics(data?.metrics);
   const bosta = money.scenario === "bosta";
+  // Without a courier nothing confirms delivery, whichever day the order is counted on.
+  const revenueNote = !bosta ? "Delivery assumed: no courier connected" : data?.revenueBasis?.applied === "ORDER_PLACED" ? "Counted on the day the order was placed" : "Delivered orders only";
 
   return (
     <div className="mx-page" data-testid="money-screen">
@@ -176,8 +178,8 @@ function MoneyScreenBody() {
                   {data.revenueBasis ? <RevenueBasisControl info={data.revenueBasis} value={basis} onChange={setBasis} format={egp} /> : null}
                   <section aria-label="Key numbers" className="mx-money-kpis" data-testid="money-kpis">
                     {data.metrics?.netRevenue
-                      ? <MetricCard icon={ICON.revenue} comparison={compare} label="Net revenue" metric={data.metrics.netRevenue} format={egp} money />
-                      : <KpiTile icon={ICON.revenue} label="Net revenue" state={data.revenue} format={egp} />}
+                      ? <MetricCard icon={ICON.revenue} comparison={compare} label="Net revenue" metric={data.metrics.netRevenue} format={egp} note={revenueNote} money />
+                      : <KpiTile icon={ICON.revenue} label="Net revenue" state={data.revenue} format={egp} hint={revenueNote} />}
                     {costBoard ? <MetricCard icon={ICON.costs} comparison={compare} label="Total costs" metric={costBoard.total} format={egp} money unknownReason="One or more costs are not known" /> : null}
                     {data.metrics?.netProfit
                       ? <MetricCard icon={ICON.profit} comparison={compare} label="Net profit" metric={data.metrics.netProfit} format={signed} money unknownReason="One or more costs are not known" />

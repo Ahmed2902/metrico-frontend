@@ -21,6 +21,8 @@ for (const scenario of ["bosta", "no-courier"]) {
     await page.getByLabel("Data shown").selectOption(scenario);
     await expect(page.getByTestId("gross-flow")).toBeVisible();
     await expect(page.getByTestId("money-kpis").locator("> *")).toHaveCount(4);
+    // Assumed revenue is never shown as if a courier had confirmed it.
+    await expect(page.getByTestId("money-kpis").getByTestId("metric-note")).toHaveText(scenario === "bosta" ? /Delivered orders only|Counted on the day the order was placed/ : "Delivery assumed: no courier connected");
     const list = (await parts(page)).map((t) => ({ name: t.split(":")[0]!, value: amount(t.split(":")[1]!.replace(/,\s[\d.]+%$/, "")) }));
     const inflow = list.filter((p) => ["Gross sales", "Loss"].includes(p.name)).reduce((s, p) => s + p.value, 0);
     const out = list.filter((p) => !["Gross sales", "Loss"].includes(p.name)).reduce((s, p) => s + p.value, 0);
@@ -48,6 +50,11 @@ test("a cost that is only partly known is drawn at its known part, and the rest 
   // Money out is not known for these periods: no line, and never 0.
   await expect(page.getByTestId("money-in-out").locator("[data-layer='b'] circle, [data-layer='b'] path")).toHaveCount(0);
   await expect(page.getByTestId("money-in-out").locator("table")).toContainText("Unknown");
+});
+
+test("real data without a courier says delivery is assumed, beside net revenue", async ({ page }) => {
+  await live(page, "known");
+  await expect(page.getByTestId("money-kpis").getByTestId("metric-note")).toHaveText("Delivery assumed: no courier connected");
 });
 
 test("a loss joins the side money comes from and is said in words", async ({ page }) => {

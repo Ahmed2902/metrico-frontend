@@ -17,6 +17,8 @@ export type MetricCardProps = {
   shareLabel?: string;
   /** Why the number is not known, in plain words. Shown under "Unknown". */
   unknownReason?: ReactNode;
+  /** A short line that must always be readable with the number, such as what it counts. */
+  note?: ReactNode;
   /** A number that only exists with a courier. Without one, the card says so inside itself instead of disappearing. */
   courierOnly?: boolean;
   courierConnected?: boolean;
@@ -39,7 +41,7 @@ function AnimatedValue({ value, format }: { value: number; format: (n: number) =
   return <>{format(useAnimatedNumber(value))}</>;
 }
 
-export function MetricCard({ label, metric, format, shareLabel, unknownReason, courierOnly = false, courierConnected = true, money = false, href, comparison = true, icon, size = "default" }: MetricCardProps) {
+export function MetricCard({ label, metric, format, shareLabel, unknownReason, note, courierOnly = false, courierConnected = true, money = false, href, comparison = true, icon, size = "default" }: MetricCardProps) {
   if (money && !moneyAllowed()) {
     return <div className="mx-metric" data-restricted="true">{icon ? <span className="mx-metric-icon" aria-hidden="true">{icon}</span> : null}<span className="mx-metric-label">{label}</span><strong className="mx-metric-value"><RestrictedValue /></strong></div>;
   }
@@ -74,6 +76,7 @@ export function MetricCard({ label, metric, format, shareLabel, unknownReason, c
           ) : null}
         </>
       )}
+      {note && !needsCourier ? <span className="mx-metric-sub" data-testid="metric-note">{note}</span> : null}
     </>
   );
   const props = { className: "mx-metric", "data-size": size, "data-unknown": unknown || needsCourier || undefined, "data-more": hasMore || undefined } as const;
