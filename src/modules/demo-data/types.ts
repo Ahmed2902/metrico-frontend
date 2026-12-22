@@ -294,7 +294,7 @@ export type MoneyData = {
   currency?: string;
   /** Real data: the server's Money `metrics`, from which the cost cards are read. */
   metrics?: Record<string, import("@/shared/design-system/kit").Metric>;
-  revenue: Num; refunds: number; costs: CostLine[]; totalCosts: number; netProfit: Num;
+  revenue: Num; refunds: number; costs: CostLine[]; /** The sample store only: real data has the server's own `metrics.totalCosts`. */ totalCosts?: number; netProfit: Num;
   shippingProfitLoss: Num; shippingSource: "Shopify shipping charge" | "Bosta courier fees" | string;
   waterfall: WaterfallStep[];
   /** Share of recognised orders whose products all have a known cost. */

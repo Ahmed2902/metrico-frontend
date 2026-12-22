@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
 import { goLive } from "./helpers/live";
-import { money, scope } from "./helpers/home-live-fixture";
+import { delivery, money, scope } from "./helpers/home-live-fixture";
 import { testStore } from "./helpers/mock-api";
 
 const comp = (over: Record<string, unknown> = {}) => ({ knownAmount: 0, unknownOrders: 0, perDeliveredOrder: 0, state: "KNOWN", ...over });
@@ -19,8 +19,17 @@ const response = (over: Record<string, unknown> = {}) => ({
   comparison: { range: { from: "2026-10-07", to: "2026-11-05" }, total: totals({ value: 81.5 }), change: { absolute: -6.5, percent: -8 } }, dataQuality: [], ...over,
 });
 
+/* The card sits inside the Delivery board, so the board's own reads must answer too. */
+const boardReads = {
+  [`GET ${scope}/delivery/overview`]: { json: delivery(false) },
+  [`GET ${scope}/shipments/right-now`]: { json: { courierConnected: false, checkedAt: "2026-12-05T09:00:00.000Z", basis: "SHOPIFY_FULFILMENT", note: "Connect a courier.", shopify: { unfulfilled: 0, partiallyFulfilled: 0, fulfilled: 40 } } },
+  [`GET ${scope}/shipments/returns`]: { json: { courierConnected: false, note: "Connect a courier." } },
+  [`GET ${scope}/business-performance/money`]: { json: money() },
+  [`GET ${scope}/costs/payment-fees/gateways`]: { json: { gateways: [] } },
+};
+
 async function openDelivery(page: Page, answer: unknown, extra: Record<string, unknown> = {}) {
-  await setupApproved(page, { [`GET ${scope}/business-performance/cost-per-order`]: answer as never, ...extra } as never);
+  await setupApproved(page, { ...boardReads, [`GET ${scope}/business-performance/cost-per-order`]: answer as never, ...extra } as never);
   await page.goto("/app/orders");
   await goLive(page);
   await page.goto("/app/orders?tab=delivery");
@@ -68,7 +77,7 @@ test("the delivery basis is explained in words, with no badge", async ({ page })
   await openDelivery(page, { json: response({ courier: { connected: true }, basis: { ...response().basis, deliveredBasis: "COURIER_CONFIRMED", delivered: "Courier-confirmed: the courier says the parcel was delivered." } }) });
   await expect(page.getByTestId("cpo-basis")).toContainText("Courier-confirmed: the courier says");
   await expect(card(page).getByText("Courier-confirmed", { exact: true })).toHaveCount(0);
-  await setupApproved(page, { [`GET ${scope}/business-performance/cost-per-order`]: { json: response({ courier: { connected: true }, basis: { ...response().basis, deliveredBasis: "MIXED" } }) } } as never);
+  await setupApproved(page, { ...boardReads, [`GET ${scope}/business-performance/cost-per-order`]: { json: response({ courier: { connected: true }, basis: { ...response().basis, deliveredBasis: "MIXED" } }) } } as never);
   await page.reload();
   await expect(card(page).getByText("Partly courier-confirmed", { exact: true })).toHaveCount(0);
 });

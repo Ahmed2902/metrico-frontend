@@ -1,46 +1,34 @@
-import { expect, test } from "@playwright/test";
-import { installSignedInApiMock, testStore } from "./helpers/mock-api";
+import { expect, test, type Page } from "@playwright/test";
+import { board, channel, overview, scope, view } from "./helpers/ads-live-fixture";
+import { setupApproved } from "./helpers/approved-fixture";
+import { goLive } from "./helpers/live";
 
-const active = { status: "ACTIVE", lastSyncedAt: "2026-12-04T10:00:00.000Z" };
+/* The Ads page offers a platform only once it is connected. */
+const PROVIDER = { meta: "META", tiktok: "TIKTOK", google: "GOOGLE_ADS" } as const;
+type Platform = keyof typeof PROVIDER;
 
-async function open(page: import("@playwright/test").Page, connections: Record<string, unknown>) {
-  await installSignedInApiMock(page, {
-    "GET /v1/stores": { json: { stores: [{ ...testStore, ...connections }] } },
-    "GET /v1/stores/store_test_1/analytics/advertising/unified": { status: 500, json: { message: "not needed", code: "E2E" } },
-  });
-  await page.goto("/app/ads/campaigns");
+async function open(page: Page, connected: Platform[]) {
+  const views = Object.fromEntries([["all", view(connected, 3)], ...connected.map((p) => [p, view([p], 3)])]);
+  await setupApproved(page, {
+    [`GET ${scope}/ads/overview`]: { json: overview({ channels: (Object.keys(PROVIDER) as Platform[]).map((p) => channel(PROVIDER[p], { connected: connected.includes(p) })) }) },
+    [`GET ${scope}/ads/board`]: { json: board({ platforms: connected, views }) },
+  } as never);
+  await page.goto("/app/ads");
+  await goLive(page);
 }
+const tabs = (page: Page) => page.getByTestId("ads-board").getByRole("group", { name: "Platform", exact: true }).first().getByRole("button");
+const cards = (page: Page) => page.getByTestId("spend-by-channel").locator("li[data-channel]");
 
-const options = (page: import("@playwright/test").Page) => page.getByLabel("Marketing channel").locator("option");
-
-test("the marketing channel selector lists every connected channel, with All channels once there are several", async ({ page }) => {
-  await open(page, { metaConnection: active, tiktokConnection: active, googleAdsConnection: active });
-  await expect(options(page)).toHaveText(["All channels", "Meta", "TikTok", "Google Ads"]);
-});
-
-test("Meta and Google Ads are not offered until connected; TikTok stays available", async ({ page }) => {
-  await open(page, {
-    metaConnection: null,
-    tiktokConnection: { status: "DISCONNECTED", lastSyncedAt: null },
-    googleAdsConnection: null,
+for (const [name, connected, labels] of [
+  ["every platform connected", ["meta", "tiktok", "google"], ["All platforms", "Meta", "TikTok", "Google Ads"]],
+  ["only TikTok connected", ["tiktok"], ["All platforms", "TikTok"]],
+  ["Meta and TikTok connected", ["meta", "tiktok"], ["All platforms", "Meta", "TikTok"]],
+  ["Google Ads connected without Meta", ["tiktok", "google"], ["All platforms", "TikTok", "Google Ads"]],
+] as [string, Platform[], string[]][]) {
+  test(`${name}: the platform switch and the spend card list exactly those`, async ({ page }) => {
+    await open(page, connected);
+    await expect(tabs(page)).toHaveText(labels);
+    await expect(cards(page)).toHaveCount(connected.length);
+    for (const p of connected) await expect(page.getByTestId("spend-by-channel").locator(`li[data-channel="${p}"]`)).toBeVisible();
   });
-  await expect(options(page)).toHaveText(["TikTok"]);
-});
-
-test("a store that connected only Meta can pick Meta or TikTok", async ({ page }) => {
-  await open(page, {
-    metaConnection: active,
-    tiktokConnection: { status: "DISCONNECTED", lastSyncedAt: null },
-    googleAdsConnection: null,
-  });
-  await expect(options(page)).toHaveText(["All channels", "Meta", "TikTok"]);
-});
-
-test("Google Ads appears as soon as it is connected, without Meta", async ({ page }) => {
-  await open(page, {
-    metaConnection: null,
-    tiktokConnection: active,
-    googleAdsConnection: active,
-  });
-  await expect(options(page)).toHaveText(["All channels", "TikTok", "Google Ads"]);
-});
+}

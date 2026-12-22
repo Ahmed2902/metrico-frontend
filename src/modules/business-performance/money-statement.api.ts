@@ -39,7 +39,8 @@ export type MoneyResponse = {
   /** `orderDate` says in words how orders are dated under the basis that was applied. */
   basis?: { orderDate?: string };
   orders: { total: number; cancelled: number; otherCurrency: number; counted: number };
-  buckets: { from: string; to: string; statement: MoneyStatement }[];
+  /** `totalCosts` is null when a cost of the period is Unknown. */
+  buckets: { from: string; to: string; statement: MoneyStatement; totalCosts?: number | null }[];
   total: MoneyStatement;
   comparison: { range: { from: string; to: string }; total: MoneyStatement; changes: Record<string, { absolute: number; percent: number | null } | null> } | null;
   dataQuality: MoneyDataQualityItem[];
