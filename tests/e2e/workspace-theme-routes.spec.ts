@@ -7,9 +7,9 @@ import { launchFeatures } from "../../src/shared/config/features";
 const redirectedRoutes: Record<string, string> = {
   "/app": "/app/overview",
   "/app/ads/meta": "/app/ads",
-  "/app/ads/mappings": "/app/mappings",
-  "/app/recommendations": "/app/intelligence",
-  "/app/behavior/journeys": "/app/behavior/sessions",
+  "/app/ads/mappings": "/app/ads",
+  "/app/recommendations": "/app/overview",
+  "/app/behavior/journeys": "/app/tracking",
 };
 
 const expectedThemeTokens = {
@@ -83,7 +83,11 @@ for (const route of appRoutes(path.join(process.cwd(), "src/app/app"))) {
     }
     await expect(page.locator(".app-content")).toBeVisible();
     await expect(page.locator(".app-content h1, .app-content .state-panel > strong").first()).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByText("Metrico could not render this workspace view.")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "This page could not be shown" })).toHaveCount(0);
+
+    // An order or a session opens in a side panel over the page: close it to reach the theme button.
+    const panel = page.getByRole("dialog");
+    if (await panel.count()) { await page.keyboard.press("Escape"); await expect(panel).toHaveCount(0); }
 
     for (const theme of ["light", "dark"] as const) {
       if (await page.locator("html").getAttribute("data-stride-theme") !== theme) {

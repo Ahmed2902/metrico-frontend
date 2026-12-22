@@ -8,7 +8,7 @@ function client(api) {
   const source = readFileSync(new URL('../../src/modules/shopify/shopify.api.ts', import.meta.url), 'utf8');
   const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
   const fixture = { exports: {} };
-  new Function('require', 'module', 'exports', compiled)(() => ({ api, clearApiClientReadState: () => invalidations++ }), fixture, fixture.exports);
+  new Function('require', 'module', 'exports', compiled)(() => ({ api, clearApiClientReadState: () => invalidations++, plainMessage: (message, fallback) => message || fallback }), fixture, fixture.exports);
   return { sync: fixture.exports.syncAllShopifyData, invalidations: () => invalidations };
 }
 

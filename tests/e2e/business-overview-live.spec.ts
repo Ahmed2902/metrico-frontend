@@ -12,7 +12,7 @@ const overview = {
   profitBreakdown: [line("netRevenue", "Net revenue", "add", 100000), line("cogs", "Product costs", "subtract", 40000), line("adSpend", "Ad spend", "subtract", null), line("netProfit", "Net profit", "total", 12000), line("refunds", "Refunds", "memo", 3000), line("rtoNotCollected", "RTO orders not collected", "memo", 2500)],
   marginWarning: { threshold: 0.15, thresholdSource: "guardrail", actual: 0.12, message: "You are keeping only 12% after costs." },
   kpiSeries: { roas: { basis: "ORDER_PLACED", daily: [{ date: "2026-12-14", value: 3.1 }, { date: "2026-12-15", value: null }, { date: "2026-12-16", value: 3.4 }] }, rtoExposure: { state: "KNOWN", total: 4200, returnedParcels: 12, daily: [] }, cashMissing: { state: "KNOWN", value: 9100, note: null } },
-  rtoByCity: { state: "AVAILABLE", storeReturnRate: 0.2, rows: [{ area: "Cairo", parcels: 100, returned: 30, returnRate: 0.3, previousReturnRate: 0.25, vsStore: 0.1 }] },
+  rtoByCity: { state: "AVAILABLE", storeReturnRate: 20, rows: [{ area: "Cairo", parcels: 100, returned: 30, returnRate: 30, previousReturnRate: 25, vsStore: 10 }] },
   monthSoFar: { state: "AVAILABLE", pace: { state: "PROJECTED", month: "2026-12", daysElapsed: 2, daysLeft: 29, daysInMonth: 31, weekdayAdjusted: true, currency: "USD", sales: { actual: 2500, projected: 31000 }, adSpend: { actual: null, projected: null }, contributionAfterAds: { actual: null, projected: null }, netProfit: { actual: null, projected: null }, target: null, margin: null }, cumulative: [{ date: "2026-12-01", netRevenue: 1000 }, { date: "2026-12-02", netRevenue: 2500 }] },
   platformClaim: { state: "KNOWN", storeSales: 1000, claimed: 1040, percentOfStoreSales: 104, overClaim: true, byPlatform: [], unavailable: [], note: "" },
 };

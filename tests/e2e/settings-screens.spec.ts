@@ -151,7 +151,7 @@ test("Business Brain, Team and Billing are demo forms that validate and save loc
   await brain.getByLabel("New note").fill("Winter drop is delayed");
   await brain.getByRole("button", { name: "Add note" }).click();
   await expect(brain).toContainText("Winter drop is delayed");
-  await expect(brain.getByRole("link", { name: /lead time and safety buffer/i })).toHaveAttribute("href", /\/app\/products\?tab=inventory/);
+  await expect(brain.getByRole("link", { name: /lead time and safety buffer/i })).toHaveAttribute("href", /\/app\/business\?tab=products&view=inventory/);
 
   await page.goto("/app/settings?tab=team");
   const team = page.getByTestId("team-tab");

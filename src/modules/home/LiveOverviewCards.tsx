@@ -23,7 +23,8 @@ function useRead<T>(load: () => Promise<T>, deps: unknown[]) {
   return { data, error, retry: () => setN((v) => v + 1) };
 }
 
-const pct = (n: number) => `${Number((n * 100).toFixed(1))}%`;
+/** The server sends these rates as percents already (26.9, not 0.269). */
+const pct = (n: number) => `${Number(n.toFixed(1))}%`;
 const SIGN: Record<BreakdownLine["kind"], string> = { add: "+", subtract: "−", memo: "·", total: "=" };
 
 /* One read of the overview endpoint feeds every card below, so the cards share a loading and error state. */

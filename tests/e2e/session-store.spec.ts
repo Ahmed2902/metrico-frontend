@@ -16,7 +16,7 @@ test('missing authenticated store is an error and can be retried without a manua
   await installSignedInApiMock(page, { 'GET /v1/stores': () => ({ json: { stores: ++attempts === 1 ? [] : [testStore] } }) });
   await page.goto('/app/settings');
   await expect(page.getByRole('button', { name: 'Retry stores' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Settings & billing', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Retry stores' }).click();
-  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Settings & billing', exact: true })).toBeVisible();
 });

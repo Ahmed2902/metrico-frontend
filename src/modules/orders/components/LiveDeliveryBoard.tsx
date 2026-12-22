@@ -64,7 +64,7 @@ export function buildLiveBoard(r: Reads): Board {
       costPerReturn: metric(ret.cost?.perReturn ?? null, "COURIER_CONFIRMED", "down"),
       byProduct: rates(out.byProduct),
     } : null,
-    areas: courier && ret ? ret.areas.rows.map((a) => ({ key: a.area, label: a.area, rate: metric(a.returnRate === null ? null : a.returnRate * 100, "COURIER_CONFIRMED", "down") })) : null,
+    areas: courier && ret ? ret.areas.rows.map((a) => ({ key: a.area, label: a.area, rate: metric(a.returnRate, "COURIER_CONFIRMED", "down") })) : null, // already a percent, unlike the product rates above
   };
 }
 

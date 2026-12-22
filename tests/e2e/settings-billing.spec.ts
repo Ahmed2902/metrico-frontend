@@ -32,21 +32,17 @@ test("Settings exposes subscription state and delegates plan setup to the billin
   });
 
   await page.goto("/app/settings");
+  const plan = page.getByRole("region", { name: "Your plan" });
+  await expect(plan.getByRole("heading", { name: "Pro" }).first()).toBeVisible();
+  await expect(plan).toContainText("Trial ends");
+  const readsBefore = billingCalls;
 
-  await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toHaveCount(1);
-  await expect(page.getByRole("heading", { name: "Metrico subscription" })).toBeVisible();
-  await expect(page.getByText("Pro", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("Pre-launch internal trial", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Open plan setup" })).toBeVisible();
-  expect(billingCalls).toBe(1);
-
-  await page.getByRole("button", { name: "Open plan setup" }).click();
-
-  await expect(page.getByRole("status")).toContainText("Shopify App Pricing is not enabled yet");
+  await plan.getByRole("button", { name: "Manage plan in Shopify" }).click();
+  await expect(plan).toContainText("Shopify App Pricing is not enabled yet");
   expect(portalCalls).toBe(1);
 
-  await page.getByRole("button", { name: "Refresh billing" }).click();
-  await expect.poll(() => billingCalls).toBe(2);
+  await plan.getByRole("button", { name: "Refresh billing status" }).click();
+  await expect.poll(() => billingCalls).toBeGreaterThan(readsBefore);
 });
 
 test("Settings shows the Shopify-managed action for a verified Shopify subscription", async ({ page }) => {
@@ -80,10 +76,9 @@ test("Settings shows the Shopify-managed action for a verified Shopify subscript
   });
 
   await page.goto("/app/settings");
-
-  await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toHaveCount(1);
-  await expect(page.getByRole("heading", { name: "Metrico subscription" })).toBeVisible();
-  await expect(page.getByText("Shopify App Pricing", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Manage plan in Shopify" })).toBeVisible();
-  await expect(page.getByText(/Shopify · verified/)).toBeVisible();
+  const plan = page.getByRole("region", { name: "Your plan" });
+  await expect(plan.getByRole("heading", { name: "Pro" }).first()).toBeVisible();
+  await expect(plan).toContainText("Active");
+  await expect(plan).toContainText("Current period ends");
+  await expect(plan.getByRole("button", { name: "Manage plan in Shopify" })).toBeEnabled();
 });

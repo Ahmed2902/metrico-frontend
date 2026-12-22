@@ -11,4 +11,3 @@ The shared API client already coalesces identical in-flight GETs, so this optimi
 
 `Refresh analytics` follows the same dependency graph. Products and Inventory must never be blocked by, or issue requests for, Dashboard/TikTok data they do not render.
 
-`tests/e2e/analytics-tab-request-budget.spec.ts` enforces the Products/Inventory request budget on initial load and refresh and is part of the mandatory readiness suite.

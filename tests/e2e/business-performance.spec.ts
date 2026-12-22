@@ -1,5 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { installSignedInApiMock, openWorkspaceNavigation } from "./helpers/mock-api";
+import { installSignedInApiMock } from "./helpers/mock-api";
+import { startLive } from "./helpers/live";
+
+// These flows only exist on real data; the sample store shows what is connected and changes nothing.
+test.beforeEach(({ page }) => startLive(page));
 
 const scope = "/v1/stores/store_test_1";
 

@@ -49,3 +49,13 @@ test("what to do next shows the amount at stake and says codes as words", async 
   // Two Shopify sources are one connection.
   await expect(page.getByTestId("home-kpis").getByRole("list", { name: "Sources: Shopify", exact: true }).first()).toBeAttached();
 });
+
+test("return rates by area are percents already: 26.9 reads 26.9%, never 2690%", async ({ page }) => {
+  const outcomes = { orders: 180, funnel: { NO_SHIPMENT: 0, IN_PROGRESS: 23, DELIVERED: 138, PARTIALLY_DELIVERED: 0, RETURNED: 18, FAILED: 0, CANCELLED: 0, UNKNOWN: 1 }, byProduct: [], byRegion: [], returnToOriginRate: { state: "AVAILABLE", value: 0.115, of: 157 }, deliveryRate: { state: "AVAILABLE", value: 0.88, of: 157 } };
+  await live(page, "/app/orders?tab=delivery", {
+    [`GET ${scope}/delivery/overview`]: { json: { range: { from: "2026-11-23", to: "2026-12-22", timezone: "UTC" }, courierMode: "bosta", shopify: { orders: 180, cancelled: 0, refunded: 0, partiallyRefunded: 0, fulfilled: 180, partiallyFulfilled: 0, unfulfilled: 0, other: 0, unknown: 0 }, courier: { outcomes } } },
+    [`GET ${scope}/shipments/returns`]: { json: { courierConnected: true, label: "x", currency: "EGP", window: { from: "2026-11-23", to: "2026-12-22" }, closedParcels: 158, returned: 22, returnRate: 12.2, previousReturnRate: 15.2, why: [], who: [], cost: { total: 2362.98, knownTotal: 2362.98, perReturn: 107.41, returnsWithBothFees: 22, returns: 22 }, areas: { storeReturnRate: 12.2, minParcels: 10, hiddenForTooFewParcels: 0, rows: [{ area: "Assiut", parcels: 26, returned: 7, returnRate: 26.9, previousReturnRate: 20, vsStore: 14.7 }] }, drivers: { state: "NOT_AVAILABLE", reason: "x" }, mayBeIncomplete: false } },
+  });
+  await expect(page.getByTestId("delivery-areas")).toContainText("26.9%");
+  await expect(page.locator("body")).not.toContainText("2690");
+});

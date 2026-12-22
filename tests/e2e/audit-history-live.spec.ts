@@ -43,8 +43,8 @@ test("filters go to the server: category, action, person and a period in the sto
   await page.getByLabel("Category").selectOption("TEAM");
   await expect.poll(() => urls.some((u) => u.includes("category=TEAM"))).toBe(true);
   // Only the chosen category's actions are offered.
-  await expect(page.getByLabel("Action").locator("option")).toHaveText(["All actions", "Role changed", "Person removed"]);
-  await page.getByLabel("Action").selectOption("team.removed");
+  await expect(page.getByLabel("Action", { exact: true }).locator("option")).toHaveText(["All actions", "Role changed", "Person removed"]);
+  await page.getByLabel("Action", { exact: true }).selectOption("team.removed");
   await page.getByLabel("Who").selectOption(U1);
   await page.getByLabel("From date").fill("2026-12-01");
   await page.getByLabel("To date").fill("2026-12-05");

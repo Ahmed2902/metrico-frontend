@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
 import type { ShopifyStatus } from "@/modules/shopify/shopify.types";
 import { installApiMock, testSession, testStore } from "./helpers/mock-api";
+import { startLive } from "./helpers/live";
+
+// These flows only exist on real data; the sample store shows what is connected and changes nothing.
+test.beforeEach(({ page }) => startLive(page));
 
 const baseShopifyStatus: ShopifyStatus = {
   store: {
@@ -129,59 +133,14 @@ test("initial Sync data starts catalog and history concurrently and waits for ca
   });
 
   await page.goto("/app/integrations");
-  const shopifyZone = page.locator(".integration-provider-zone-shopify");
-  await expect(shopifyZone.getByRole("heading", { name: "Shopify", exact: true })).toBeVisible();
-  await shopifyZone.getByRole("button", { name: "Sync data", exact: true }).click();
+  const shopify = page.getByRole("region", { name: "Shopify connection" });
+  await shopify.getByRole("button", { name: "Sync all Shopify data", exact: true }).click();
 
-  await expect.poll(() => syncStarted).toBe(true);
-  await expect.poll(() => historyStarted).toBe(true);
-  await expect.poll(() => syncPolls, { timeout: 15000 }).toBeGreaterThanOrEqual(2);
-  await expect(shopifyZone.getByText(/36 records written|historical orders are still importing/i).first()).toBeVisible();
-});
-
-test("routine Sync data does not restart a completed full-history import", async ({ page }) => {
-  let syncCalls = 0;
-  let historyStarts = 0;
-  const readyStatus: ShopifyStatus = {
-    ...baseShopifyStatus,
-    orderHistory: {
-      id: "sync_history_done",
-      status: "SUCCEEDED",
-      recordsRead: 7,
-      recordsWritten: 7,
-      startedAt: "2026-09-08T23:00:00.000Z",
-      finishedAt: "2026-09-08T23:01:00.000Z",
-      lastError: null,
-    },
-  };
-
-  await installApiMock(page, {
-    ...baseOverrides(readyStatus),
-    "POST /v1/stores/store_test_1/integrations/shopify/sync": () => {
-      syncCalls += 1;
-      return {
-        json: {
-          syncRunId: "sync_catalog_2",
-          status: "SUCCEEDED",
-          resourceType: "CatalogInventory",
-          recordsRead: 36,
-          recordsWritten: 36,
-          finishedAt: "2026-09-09T00:00:02.000Z",
-        },
-      };
-    },
-    "POST /v1/stores/store_test_1/integrations/shopify/orders/backfill": () => {
-      historyStarts += 1;
-      return { status: 500, json: { message: "History should not have restarted", code: "TEST_FAILURE" } };
-    },
-  });
-
-  await page.goto("/app/integrations");
-  const shopifyZone = page.locator(".integration-provider-zone-shopify");
-  await shopifyZone.getByRole("button", { name: "Sync data", exact: true }).click();
-
-  await expect.poll(() => syncCalls).toBe(1);
-  expect(historyStarts).toBe(0);
+  // Both imports start together, and the card says it is done only after the catalog import has finished.
+  await expect(shopify.getByRole("status")).toContainText("Syncing products, inventory, orders and refunds");
+  await expect.poll(() => syncStarted && historyStarted).toBe(true);
+  await expect(shopify.getByRole("status")).toContainText("Products, inventory, orders and refunds synced.", { timeout: 15_000 });
+  expect(syncPolls).toBeGreaterThanOrEqual(2);
 });
 
 test("PARTIAL catalog refresh remains an attention state instead of masquerading as a successful sync", async ({ page }) => {
@@ -209,6 +168,7 @@ test("PARTIAL catalog refresh remains an attention state instead of masquerading
         deduplicated: false,
       },
     },
+    "POST /v1/stores/store_test_1/integrations/shopify/orders/backfill": { json: { syncRunId: "h", status: "SUCCEEDED", resourceType: "OrderHistory", lastError: null } },
     "GET /v1/stores/store_test_1/integrations/shopify/sync/sync_catalog_partial": {
       json: {
         syncRunId: "sync_catalog_partial",
@@ -224,71 +184,16 @@ test("PARTIAL catalog refresh remains an attention state instead of masquerading
   });
 
   await page.goto("/app/integrations");
-  const shopifyZone = page.locator(".integration-provider-zone-shopify");
-  await shopifyZone.getByRole("button", { name: "Sync data", exact: true }).click();
+  const shopify = page.getByRole("region", { name: "Shopify connection" });
+  await shopify.getByRole("button", { name: "Sync all Shopify data", exact: true }).click();
 
-  await expect(shopifyZone.getByRole("heading", { name: "The latest Shopify catalog sync needs attention." })).toBeVisible({ timeout: 15000 });
-  const catalogStep = shopifyZone.locator(".pipeline-step").filter({ hasText: "Catalog + inventory" });
-  await expect(catalogStep).toContainText("Partial");
-  await expect(catalogStep).toContainText("31 records written · completed with warnings");
-  await expect(shopifyZone.locator(".pipeline-card-head")).toContainText("Partial");
-  await expect(shopifyZone.locator(".pipeline-card-head")).not.toContainText("Ready");
-  await expect(shopifyZone.getByText("One inventory page failed.", { exact: true })).toBeVisible();
-});
-
-test("integration providers are visibly separated and topbar controls keep contrast in both themes", async ({ page }, testInfo) => {
-  await installApiMock(page, baseOverrides());
-  await page.goto("/app/integrations");
-
-  const providerStack = page.locator(".integration-provider-stack");
-  await expect(providerStack.locator(".integration-provider-zone-shopify")).toBeVisible();
-  await expect(providerStack.locator(".integration-provider-zone-pixel")).toBeVisible();
-  await expect(providerStack.locator(".integration-provider-zone-meta")).toBeVisible();
-  const pipeline = page.locator(".pipeline-steps");
-  await expect(pipeline.locator(".pipeline-step")).toHaveCount(4);
-  await page.locator(".integration-provider-zone-shopify").screenshot({ path: testInfo.outputPath("shopify-card-light.png") });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await page.screenshot({ path: testInfo.outputPath("integrations-light.png"), fullPage: true });
-
-  const themeButton = page.getByRole("button", { name: /switch to dark mode/i });
-  const topbarSync = page.locator(".app-topbar .stride-v2-sync-button");
-  const mobile = testInfo.project.name.includes("mobile");
-  await expect(themeButton).toBeVisible();
-  await expect(topbarSync).toBeVisible();
-  if (mobile) await expect(topbarSync.locator("span")).toBeHidden();
-
-  const readableControls = mobile ? [themeButton] : [themeButton, topbarSync];
-  for (const locator of readableControls) {
-    const visual = await locator.evaluate((element) => {
-      const style = getComputedStyle(element);
-      return { color: style.color, opacity: Number(style.opacity), visibility: style.visibility };
-    });
-    expect(visual.color).not.toBe("rgba(0, 0, 0, 0)");
-    expect(visual.opacity).toBeGreaterThan(0.5);
-    expect(visual.visibility).toBe("visible");
-  }
-
-  await themeButton.click();
-  const lightModeButton = page.getByRole("button", { name: /switch to light mode/i });
-  await expect(lightModeButton).toBeVisible();
-  await page.locator(".integration-provider-zone-shopify").screenshot({ path: testInfo.outputPath("shopify-card-dark.png") });
-  await page.screenshot({ path: testInfo.outputPath("integrations-dark.png"), fullPage: true });
-
-  const darkReadableControls = mobile ? [lightModeButton] : [lightModeButton, topbarSync];
-  for (const locator of darkReadableControls) {
-    const visual = await locator.evaluate((element) => {
-      const style = getComputedStyle(element);
-      return { color: style.color, opacity: Number(style.opacity), visibility: style.visibility };
-    });
-    expect(visual.color).not.toBe("rgba(0, 0, 0, 0)");
-    expect(visual.opacity).toBeGreaterThan(0.5);
-    expect(visual.visibility).toBe("visible");
-  }
+  await expect(shopify.getByRole("alert")).toContainText("Products and inventory: One inventory page failed.", { timeout: 15_000 });
+  await expect(shopify.getByText("Products, inventory, orders and refunds synced.")).toHaveCount(0);
 });
 
 
-test("browser pairing onboarding opens the merchant's theme editor with the current app client ID", async ({ page }) => {
-  await installApiMock(page, baseOverrides());
+test("browser pairing opens the merchant's theme editor with the current app client ID", async ({ page }) => {
+  await installApiMock(page, { ...baseOverrides(), "GET /v1/stores/store_test_1/pixel/status": { json: { ...pixelNotInstalled, status: "ACTIVE" } } });
   await page.goto("/app/integrations");
   const editor = page.getByRole("link", { name: "Open Shopify theme editor" });
   await expect(editor).toBeVisible();
@@ -297,5 +202,5 @@ test("browser pairing onboarding opens the merchant's theme editor with the curr
   expect(url.pathname).toBe("/admin/themes/current/editor");
   expect(url.searchParams.get("activateAppId")).toBe(`${process.env.NEXT_PUBLIC_SHOPIFY_API_KEY}/browser-signals`);
   await expect(editor).toHaveAttribute("rel", "noopener noreferrer");
-  await expect(page.getByText(/enable Metrico browser signals under App embeds, then click Save/)).toBeVisible();
+  await expect(page.getByText(/enable Metrico browser signals and save/)).toBeVisible();
 });

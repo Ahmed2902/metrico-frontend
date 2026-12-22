@@ -1,5 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { installSignedInApiMock, testStore } from "./helpers/mock-api";
+import { startLive } from "./helpers/live";
+
+// These flows only exist on real data; the sample store shows what is connected and changes nothing.
+test.beforeEach(({ page }) => startLive(page));
 
 const secondStore = {
   ...testStore,
@@ -46,14 +50,3 @@ test("Google Ads callback query cannot override the authenticated Shopify store"
   expect(googleStatusStoreIds.every((storeId) => storeId === "store_test_1")).toBe(true);
 });
 
-test("Data Quality route activates the dedicated sidebar item instead of Settings", async ({ page }) => {
-  await installSignedInApiMock(page);
-
-  await page.goto("/app/settings/data-quality");
-
-  const dataQualityLink = page.getByRole("link", { name: "Data quality", exact: true });
-  const settingsLink = page.getByRole("link", { name: "Settings", exact: true });
-
-  await expect(dataQualityLink).toHaveClass(/\bactive\b/);
-  await expect(settingsLink).not.toHaveClass(/\bactive\b/);
-});

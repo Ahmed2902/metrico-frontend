@@ -136,7 +136,7 @@ test("a failed load shows the server's message with a retry", async ({ page }) =
   await goLive(page);
   await expect(page.getByText("Could not load inventory")).toBeVisible();
   fail = false;
-  await page.getByRole("button", { name: "Try again" }).click();
+  await page.locator(".mx-empty", { hasText: "Could not load inventory" }).getByRole("button", { name: "Try again" }).click();
   await expect(page.getByTestId("inventory-live")).toBeVisible();
 });
 

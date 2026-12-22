@@ -18,6 +18,7 @@ export type ReturnsRead =
   | { courierConnected: false; note: string }
   | {
     courierConnected: true; label?: string; currency: string; window: { from: string; to: string };
+    /** Every rate and share here is a percent from 0 to 100. */
     closedParcels: number; returned: number; returnRate: number | null; previousReturnRate: number | null;
     why: { reason: ReturnReasonKey; count: number; sharePercent: number | null; previousSharePercent: number | null }[];
     who: { side: ReturnSideKey; count: number; sharePercent: number | null }[];

@@ -122,3 +122,11 @@ test("no connections is an empty state, and a failed load shows the server's mes
   await page.getByRole("button", { name: "Try again" }).first().click();
   await expect(page.getByText("No AI clients connected")).toBeVisible();
 });
+
+test("when the browser refuses to copy, the address stays readable and the page says to select it", async ({ page }) => {
+  await page.addInitScript(() => { Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async () => { throw new Error("Clipboard unavailable"); } } }); });
+  await open(page);
+  await page.getByRole("button", { name: "Copy Metrico address" }).click();
+  await expect(page.getByTestId("ai-live").getByRole("alert")).toContainText("Select the text above and copy it");
+  await expect(page.getByTestId("ai-address")).toHaveText(URL);
+});

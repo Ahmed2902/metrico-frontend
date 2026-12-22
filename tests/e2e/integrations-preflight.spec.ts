@@ -1,5 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { installSignedInApiMock, testStore } from "./helpers/mock-api";
+import { startLive } from "./helpers/live";
+
+// These flows only exist on real data; the sample store shows what is connected and changes nothing.
+test.beforeEach(({ page }) => startLive(page));
 
 test("Connections cannot install an arbitrary Shopify tenant from an authenticated workspace", async ({ page }) => {
   let installs = 0;
@@ -7,18 +11,16 @@ test("Connections cannot install an arbitrary Shopify tenant from an authenticat
     "POST /v1/integrations/shopify/install": () => { installs++; return { status: 500 }; },
   });
   await page.goto("/app/integrations");
-  await expect(page.getByRole("heading", { name: "Integrations", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Connections", exact: true })).toBeVisible();
   await expect(page.getByLabel("Shopify store domain")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Connect securely" })).toHaveCount(0);
-  await expect(page.locator(".app-sidebar")).toContainText(testStore.myshopifyDomain);
+  await expect(page.getByRole("region", { name: "Shopify connection" })).toContainText(testStore.myshopifyDomain);
   expect(installs).toBe(0);
 });
 
 test("Connections keeps the Pixel anchor and paid-provider setup reachable for the verified shop", async ({ page }) => {
   await installSignedInApiMock(page);
   await page.goto("/app/integrations");
-  const navigation = page.getByRole("region", { name: "Connection control center" });
-  await expect(navigation.getByRole("link", { name: "Set up →" })).toHaveAttribute("href", "#pixel-integration");
   await expect(page.locator("#pixel-integration")).toBeVisible();
   await expect(page.locator("#google-ads-integration")).toBeVisible();
   await expect(page.getByLabel("Shopify store domain")).toHaveCount(0);

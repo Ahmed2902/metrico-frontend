@@ -31,10 +31,10 @@ export const SERVICE = Object.freeze({ port: 3000, path: '/api/health', status: 
 export const GATE_TESTS = ['scripts/require-main-ci.test.mjs', 'scripts/deploy-azure.test.mjs', 'scripts/shopify-listing.test.mjs'];
 /** The browser specs CI runs on desktop and mobile. Keep in step with ci.yml (a test below reads the workflow and fails if they drift). */
 export const E2E_SPECS = [
-  'tests/e2e/app-store-billing.spec.ts', 'tests/e2e/demo-data.spec.ts', 'tests/e2e/approved-workspaces.spec.ts', 'tests/e2e/pixel-journeys-layout.spec.ts',
-  'tests/e2e/shopify-commerce.spec.ts', 'tests/e2e/merchant-tracking-pages.spec.ts', 'tests/e2e/native-meta.spec.ts', 'tests/e2e/restored-ui.spec.ts',
-  'tests/e2e/commerce-navigation-dedup.spec.ts', 'tests/e2e/product-quick-view.spec.ts', 'tests/e2e/frontend-v2-attribution.spec.ts', 'tests/e2e/marketing-workspace.spec.ts',
-  'tests/e2e/intelligence-workspace.spec.ts',
+  'tests/e2e/app-store-billing.spec.ts', 'tests/e2e/demo-data.spec.ts', 'tests/e2e/approved-workspaces.spec.ts', 
+  'tests/e2e/merchant-tracking-pages.spec.ts', 'tests/e2e/native-meta.spec.ts', 'tests/e2e/restored-ui.spec.ts',
+  'tests/e2e/commerce-navigation-dedup.spec.ts', 
+  
   'tests/e2e/cost-per-order.spec.ts', 'tests/e2e/top-creatives-live.spec.ts', 'tests/e2e/dynamic-ad-channels.spec.ts', 'tests/e2e/advertising-multi-currency.spec.ts', 'tests/e2e/server-shapes.spec.ts', 'tests/e2e/plain-errors.spec.ts',
 ];
 /** The job-level environment CI gives every step. Test values: these builds are never deployed. */

@@ -7,9 +7,9 @@ test('reload bootstraps a fresh Shopify session without legacy refresh or persis
     'POST /v1/auth/refresh': () => { refreshes++; return { status: 410 }; },
   });
   await page.goto('/app/settings');
-  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Settings & billing', exact: true })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Settings & billing', exact: true })).toBeVisible();
   expect(bootstraps).toBe(2); expect(refreshes).toBe(0);
   const persisted = await page.evaluate(() => ({ local: { ...localStorage }, session: { ...sessionStorage } }));
   expect(JSON.stringify(persisted)).not.toContain(testAccessToken);

@@ -12,3 +12,8 @@ export async function goDemo(page: Page) {
   await page.evaluate((id) => { window.sessionStorage.setItem(`metrico:data-source:${id}`, "demo"); window.dispatchEvent(new Event("metrico-demo-scenario")); }, testStore.id);
   await page.reload();
 }
+
+/** Starts the page on real data from its first load, for a spec that drives the connect and settings flows. Call it before the API mock is installed. */
+export async function startLive(page: Page, storeIds: string[] = [testStore.id, "store_test_2"]) {
+  await page.addInitScript((ids) => { try { for (const id of ids) if (!window.sessionStorage.getItem(`metrico:data-source:${id}`)) window.sessionStorage.setItem(`metrico:data-source:${id}`, "live"); } catch { /* storage blocked */ } }, storeIds);
+}
