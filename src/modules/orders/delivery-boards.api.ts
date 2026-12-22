@@ -28,7 +28,10 @@ export type ReturnsRead =
     mayBeIncomplete: boolean;
   };
 
-export const getRightNow = (storeId: string) => api<RightNow>(`/v1/stores/${storeId}/shipments/right-now`);
+/** For a role that may not see money the server can send no cash block at all. It reads as an amount that is not known, so the parcel counts still show. */
+const NO_CASH: RightNowGroup["cashToCollect"] = { amount: null, shipmentsWithAmount: 0, shipmentsWithoutAmount: 0, currency: null };
+export const rightNowShape = (r: RightNow): RightNow => (r.courierConnected ? { ...r, groups: r.groups.map((g) => ({ ...g, cashToCollect: g.cashToCollect ?? NO_CASH })) } : r);
+export const getRightNow = (storeId: string) => api<RightNow>(`/v1/stores/${storeId}/shipments/right-now`).then(rightNowShape);
 export const getReturns = (storeId: string, q: { from?: string; to?: string; days?: number } = {}) => {
   const p = new URLSearchParams();
   if (q.from && q.to) { p.set("from", q.from); p.set("to", q.to); } else if (q.days) p.set("days", String(q.days));

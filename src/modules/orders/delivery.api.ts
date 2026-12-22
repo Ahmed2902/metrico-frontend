@@ -30,9 +30,13 @@ export type DeliveryOverview = {
 };
 
 export type DeliveryRange = { from?: string; to?: string; days?: number };
+/** For a role that may not see money the server can send no cash block at all. */
+export const deliveryShape = (d: DeliveryOverview): DeliveryOverview =>
+  d.courier?.outcomes && !d.courier.outcomes.cashAtRisk ? { ...d, courier: { ...d.courier, outcomes: { ...d.courier.outcomes, cashAtRisk: { byCurrency: [], shipmentsWithoutAmount: null, shipmentsWithoutCurrency: 0 } } } } : d;
+
 export const getDeliveryOverview = (storeId: string, q: DeliveryRange = {}) => {
   const p = new URLSearchParams();
   if (q.from && q.to) { p.set("from", q.from); p.set("to", q.to); } else if (q.days) p.set("days", String(q.days));
   const s = p.toString();
-  return api<DeliveryOverview>(`/v1/stores/${storeId}/delivery/overview${s ? `?${s}` : ""}`);
+  return api<DeliveryOverview>(`/v1/stores/${storeId}/delivery/overview${s ? `?${s}` : ""}`).then(deliveryShape);
 };
