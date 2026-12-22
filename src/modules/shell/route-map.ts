@@ -235,7 +235,7 @@ export function resolveLegacyRoute(pathname: string): string | null {
 }
 
 export function areaShowsSharedFilters(pathname: string) {
-  // Business and Finance carry their own date control in the page header.
-  if (/^\/app\/(business|finance)(\/|$)/.test(pathname.split("?")[0]!)) return false;
+  // Business, Finance and Advisor carry their own date control in the page header.
+  if (/^\/app\/(business|finance|advisor)(\/|$)/.test(pathname.split("?")[0]!)) return false;
   return Boolean(areaForPath(pathname).sharedFilters);
 }

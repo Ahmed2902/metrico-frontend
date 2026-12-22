@@ -7,12 +7,12 @@ test("Money shows Preview data and switches between the no-courier and Bosta sto
   await expect(page.getByTestId("preview-data-badge")).toBeVisible();
   const scenario = page.getByLabel("Data shown");
   await expect(scenario).toHaveValue("no-courier");
-  await expect(page.getByText("Assumed", { exact: true }).first()).toBeVisible();
+  await expect(page.getByTestId("metric-note").first()).toHaveText("Delivery assumed: no courier connected");
   await expect(page.getByText("Shipping (Shopify charge as cost)")).toBeVisible();
   await scenario.selectOption("bosta");
-  await expect(page.getByText("Courier-confirmed", { exact: true }).first()).toBeVisible();
+  await expect(page.getByTestId("metric-note").first()).toHaveText("Delivered orders only");
   await expect(page.getByText("Shipping (Bosta fees)")).toBeVisible();
-  await expect(page.getByText("Assumed", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Delivery assumed", { exact: false })).toHaveCount(0);
 });
 
 test("Advisor and Customers load on demo data in both scenarios", async ({ page }) => {

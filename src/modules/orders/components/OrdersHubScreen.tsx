@@ -3,11 +3,14 @@
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { HideInEmbed, Badge, BarList, Button, Card, ChannelMark, DataTable, Donut, DsPageHeader, Drawer, EmptyState, FilterBar, KpiTile, PerformanceChart, ProductCell, ScoreRing, SourceLabel, Tabs, Value, demoProductIdFromTitle, type Column, LoadingState } from "@/shared/design-system";
+import { HideInEmbed, Badge, BarList, Button, Card, DataTable, Donut, DsPageHeader, Drawer, EmptyState, KpiTile, PerformanceChart, ProductCell, ScoreRing, SourceLabel, Tabs, Value, demoProductIdFromTitle, type Column, LoadingState } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import { useDataSource } from "@/modules/demo-data/scenario";
 import { useSession } from "@/modules/session/SessionProvider";
+import { DateRangeControl } from "@/shared/filters/DateRangeControl";
+import { OrdersSummary } from "./OrdersSummary";
+import { LiveOrdersSummary } from "./LiveOrdersSummary";
 import { UnmatchedShipments } from "./UnmatchedShipments";
 import { CostPerOrderCard } from "@/modules/business-performance/components/CostPerOrder";
 import { LiveCourierQuality } from "./LiveCourierQuality";
@@ -33,38 +36,27 @@ const STATUSES: ShopifyStatus[] = ["unfulfilled", "fulfilled", "partially fulfil
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const STATUS_COLOR: Record<ShopifyStatus, string> = { fulfilled: "var(--mx-chart-3)", unfulfilled: "var(--mx-chart-2)", "partially fulfilled": "var(--mx-chart-1)", cancelled: "#98a2b3", refunded: "var(--mx-chart-4)" };
-const sourceChannel = (src: string) => (/meta|facebook|instagram/i.test(src) ? "meta" : /tiktok/i.test(src) ? "tiktok" : /google/i.test(src) ? "google" : null);
 
-/** The period at a glance: order status, payment method and where the orders came from. Counts come from the same rows as the table below. */
-function OrdersSummary({ rows }: { rows: OrderListRow[] }) {
+/** The sample period at a glance. Counts come from the same rows as the table below. */
+function DemoOrdersSummary({ rows, courier }: { rows: OrderListRow[]; courier: boolean }) {
   if (rows.length === 0) return null;
   const total = rows.reduce((t, r) => t + r.total, 0);
-  const count = (key: (r: OrderListRow) => string) => { const m = new Map<string, number>(); for (const r of rows) m.set(key(r), (m.get(key(r)) ?? 0) + 1); return [...m.entries()].sort((a, b) => b[1] - a[1]); };
-  const byStatus = count((r) => r.status);
-  const byPayment = count((r) => r.payment);
-  const bySource = count((r) => r.source);
+  const count = (key: (r: OrderListRow) => string) => { const m = new Map<string, number>(); for (const r of rows) m.set(key(r), (m.get(key(r)) ?? 0) + 1); return [...m.entries()].sort((a, b) => b[1] - a[1]).map(([k, value]) => ({ key: k, label: cap(k), value })); };
   return (
-    <div className="mx-grid mx-grid-3" data-testid="orders-summary">
-      <Card title="Order status">
-        <Donut
-          ariaLabel={`Share of orders by fulfilment stage: ${byStatus.map(([k, v]) => `${k} ${v}`).join(", ")}`}
-          centerValue={String(rows.length)}
-          centerLabel="orders"
-          size={140}
-          thickness={18}
-          segments={byStatus.map(([k, v]) => ({ label: cap(k), value: v, color: STATUS_COLOR[k as ShopifyStatus] ?? "#98a2b3", display: String(v) }))}
-        />
-      </Card>
-      <Card title="Payment method">
-        <BarList ariaLabel="Share of orders by how customers paid" items={byPayment.map(([k, v], i) => ({ key: k, label: k, value: v, display: `${v} · ${Math.round((v / rows.length) * 100)}%`, color: i === 0 ? "var(--mx-chart-1)" : "var(--mx-chart-2)" }))} />
-        <p className="mx-note" style={{ marginBlockStart: "var(--mx-space-3)" }}>Order value in this period: {egp(total)} · average {egp(total / rows.length)}</p>
-      </Card>
-      <Card title="Where orders came from">
-        <BarList ariaLabel="Share of orders by where they came from" items={bySource.map(([k, v]) => { const ch = sourceChannel(k); return { key: k, label: k, value: v, display: String(v), color: ch === "meta" ? "var(--mx-chart-1)" : ch === "tiktok" ? "var(--mx-chart-4)" : ch === "google" ? "var(--mx-chart-2)" : "#98a2b3", leading: ch ? <ChannelMark channel={ch} size={22} /> : undefined }; })} />
-      </Card>
-    </div>
+    <OrdersSummary
+      kpis={[
+        { label: "Orders", icon: "cart", state: { kind: "number", value: rows.length }, hint: "Placed in these dates" },
+        { label: "Order value", icon: "money", state: { kind: "number", value: total }, format: egp, hint: courier ? "Every order placed, delivered or not" : "Delivery assumed: no courier connected" },
+        { label: "Average order value", icon: "bag", state: { kind: "number", value: total / rows.length }, format: egp },
+        { label: "Cancelled orders", icon: "back", state: { kind: "number", value: rows.filter((r) => r.status === "cancelled").length } },
+      ]}
+      orders={rows.length} statuses={count((r) => r.status)} payments={count((r) => r.payment)} sources={count((r) => r.source)}
+    />
   );
 }
+
+/** A status as a coloured dot and its word. */
+const StatusCell = ({ status }: { status: ShopifyStatus }) => <span className="mx-status"><span className="mx-dot-status" style={{ background: STATUS_COLOR[status] }} aria-hidden="true" />{cap(status)}</span>;
 
 function DeliveryBadge({ d }: { d: OrderListRow["delivery"] }) {
   switch (d) {
@@ -116,7 +108,7 @@ export function OrdersHubScreen() {
   const columns: Column<OrderListRow>[] = [
     { key: "id", header: "Order", render: (o) => <button type="button" className="mx-link-button" onClick={() => update({ orderId: o.id })}>{o.id}</button> },
     { key: "date", header: "Date", render: (o) => formatStoreDate(o.date, timeZone) },
-    { key: "status", header: "Status", render: (o) => cap(o.status) },
+    { key: "status", header: "Status", render: (o) => <StatusCell status={o.status} /> },
     { key: "pay", header: "Payment", render: (o) => o.payment },
     { key: "region", header: "Region", render: (o) => o.region },
     { key: "source", header: "Source", render: (o) => o.source },
@@ -128,7 +120,7 @@ export function OrdersHubScreen() {
 
   return (
     <div className="mx-page" data-testid="orders-screen">
-      <DsPageHeader title="Orders" description="Orders, order detail and delivery outcomes, with or without a courier." preview={dataSource !== "live"} actions={<ScenarioSwitch live />} />
+      <DsPageHeader title="Orders" preview={dataSource !== "live"} actions={<><ScenarioSwitch live /><DateRangeControl /></>} />
       {list.error ? <EmptyState title="Could not load Orders" description={list.error} /> : !list.data && !(dataSource === "live" && store?.id) ? <LoadingState /> : (
         <Tabs
           active={tab}
@@ -136,18 +128,18 @@ export function OrdersHubScreen() {
           tabs={[
             {
               id: "orders", label: "Orders",
-              content: dataSource === "live" && store?.id ? <LiveOrdersList key={store.id} storeId={store.id} timeZone={timeZone} onOpen={(id) => update({ orderId: id })} /> : (
+              content: dataSource === "live" && store?.id ? <div className="mx-stack"><LiveOrdersSummary key={`s-${store.id}`} storeId={store.id} /><LiveOrdersList key={store.id} storeId={store.id} timeZone={timeZone} onOpen={(id) => update({ orderId: id })} /></div> : (
                 <div className="mx-stack">
-                  <OrdersSummary rows={rows} />
-                  <FilterBar label="Order filters">
+                  <DemoOrdersSummary rows={rows} courier={list.scenario === "bosta"} />
+                  <Card title="Orders" padded={false}>
+                  <div className="mx-orders-filters" role="group" aria-label="Order filters">
                     <input aria-label="Search by order number" placeholder="Order number" value={filters.query} onChange={(e) => change("query", e.target.value)} />
                     <select aria-label="Status" value={filters.status} onChange={(e) => change("status", e.target.value)}><option value="">All statuses</option>{STATUSES.map((s) => <option key={s} value={s}>{cap(s)}</option>)}</select>
                     <select aria-label="Payment method" value={filters.payment} onChange={(e) => change("payment", e.target.value)}><option value="">All payment methods</option>{options.payment.map((o) => <option key={o}>{o}</option>)}</select>
                     <select aria-label="Region" value={filters.region} onChange={(e) => change("region", e.target.value)}><option value="">All regions</option>{options.region.map((o) => <option key={o}>{o}</option>)}</select>
                     <select aria-label="Source" value={filters.source} onChange={(e) => change("source", e.target.value)}><option value="">All sources</option>{options.source.map((o) => <option key={o}>{o}</option>)}</select>
                     <span className="mx-filter-meta" data-testid="order-count">{filtered.length} orders</span>
-                  </FilterBar>
-                  <Card title="Orders" padded={false}>
+                  </div>
                     <DataTable caption="Orders" rows={visible} rowKey={(o) => o.id} columns={columns} empty={<EmptyState title="No orders match these filters" />} />
                     <div className="mx-row mx-pager">
                       <Button variant="secondary" disabled={current === 0} onClick={() => setPage(current - 1)}>Previous</Button>

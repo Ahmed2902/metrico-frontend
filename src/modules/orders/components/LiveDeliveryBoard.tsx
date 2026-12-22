@@ -47,8 +47,10 @@ export function buildLiveBoard(r: Reads): Board {
       ? FUNNEL_ORDER.filter((k) => out.funnel[k] > 0).map((k) => ({ key: k, label: FUNNEL_LABEL[k], value: out.funnel[k] }))
       : [
         { key: "fulfilled", label: "Fulfilled", value: shop.fulfilled }, { key: "partial", label: "Partly fulfilled", value: shop.partiallyFulfilled },
-        { key: "unfulfilled", label: "Not fulfilled", value: shop.unfulfilled }, { key: "cancelled", label: "Cancelled", value: shop.cancelled }, { key: "refunded", label: "Refunded", value: shop.refunded },
+        { key: "unfulfilled", label: "Not fulfilled", value: shop.unfulfilled }, { key: "cancelled", label: "Cancelled", value: shop.cancelled }, { key: "other", label: "Other status", value: shop.other }, { key: "unknown", label: "Status not known", value: shop.unknown },
       ].filter((o) => o.value > 0),
+    // A refunded order also has a fulfilment status, so it is said beside the chart and is not one more part of it.
+    refunded: courier ? undefined : shop.refunded,
     shipping: {
       paid: fromLine(r.money.total.revenue.shippingCharged, "MEASURED"),
       fees: courier ? fromLine(r.money.total.costs.shippingCost, "COURIER_CONFIRMED", "down") : null,
@@ -75,7 +77,7 @@ export function LiveDeliveryBoard({ storeId, link }: { storeId: string; link: (h
     let cancelled = false;
     setData(null); setError(null);
     const q = { from: filters.from, to: filters.to };
-    Promise.all([getDeliveryOverview(storeId, q), getRightNow(storeId), getReturns(storeId, q), getMoneyStatement(storeId, q), listFeeGateways(storeId)])
+    Promise.all([getDeliveryOverview(storeId, q), getRightNow(storeId), getReturns(storeId, q), getMoneyStatement(storeId, q), listFeeGateways(storeId, q)])
       .then(([overview, right, returns, money, gw]) => { if (!cancelled) setData({ overview, right, returns, money, gateways: gw.gateways as Reads["gateways"] }); })
       .catch((e: unknown) => { if (!cancelled) setError(e instanceof Error ? e.message : "Could not load delivery."); });
     return () => { cancelled = true; };

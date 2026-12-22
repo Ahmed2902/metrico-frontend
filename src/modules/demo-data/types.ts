@@ -341,6 +341,7 @@ export type DeliveryBoard = {
   /** Delivered orders with a courier; Shopify-fulfilled orders without one. */ delivered: import("@/shared/design-system/kit").Metric;
   /** Average days from pickup to door. Courier only. */ avgDays: import("@/shared/design-system/kit").Metric | null;
   outcomes: { key: string; label: string; value: number }[];
+  /** Refunded orders that are already counted in the outcomes above (real data without a courier). */ refunded?: number;
   /** What customers paid for shipping against what the courier charged. */
   shipping: { paid: import("@/shared/design-system/kit").Metric; fees: import("@/shared/design-system/kit").Metric | null; covered: import("@/shared/design-system/kit").Metric | null };
   rightNow: { key: string; label: string; value: number; waitsOnYou: boolean }[] | null;

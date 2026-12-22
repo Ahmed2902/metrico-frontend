@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AdvisorSummary } from "./AdvisorSummary";
+import { FindingCard } from "./FindingCard";
+import { advisorAreas } from "./advisor-areas.model";
 import { Badge, Button, Card, DsPageHeader, Drawer, EmptyState, FilterBar, Pips, LoadingState } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useDemoScenario } from "@/modules/demo-data/scenario";
@@ -136,9 +138,9 @@ export function LiveAdvisorScreen({ storeId, currency, role, demo = false }: Pro
             {findings.length === 0 && !checking ? <EmptyState title="Nothing needs attention" description={status === "OPEN" ? "Findings you finished, dismissed or snoozed are hidden. Change Show to see them again." : "There are no findings with this status."} /> : null}
             {findings.length > 0 ? (() => {
               const n = (sev: string) => findings.filter((f) => f.severity === sev).length;
-              const known = findings.map((f) => f.impact.amount).filter((v): v is number => v !== null);
               const cur = findings.find((f) => f.impact.currency)?.impact.currency ?? currency;
-              return <AdvisorSummary high={n("HIGH")} medium={n("MEDIUM")} low={n("LOW")} impact={known.length ? formatImpact({ amount: known.reduce((a, b) => a + b, 0), currency: cur, state: "KNOWN", score: 0 } as FindingItem["impact"], cur).text : null} unknownImpact={findings.length - known.length} />;
+              const text = (amount: number) => formatImpact({ amount, currency: cur, state: "KNOWN", score: 0 } as FindingItem["impact"], cur).text;
+              return <AdvisorSummary high={n("HIGH")} medium={n("MEDIUM")} low={n("LOW")} format={text} areas={advisorAreas(findings.map((f) => ({ area: AREA_LABEL[f.area], amount: f.impact.amount })))} unknownImpact={findings.filter((f) => f.impact.amount === null).length} note={pages > 1 ? `These numbers cover the ${findings.length} findings on this page, of ${feed.total}.` : undefined} />;
             })() : null}
             {findings.length > 0 ? (
               <Card title={area ? AREA_LABEL[area] : "Findings"} padded={false}>
@@ -186,33 +188,24 @@ function FindingRow({ f, currency, timeZone, context, onOpen, onAsk }: { f: Find
   const impact = formatImpact(f.impact, currency);
   const seasons = f.seasonIds.map((id) => context.seasons.find((s) => s.id === id)?.name).filter(Boolean) as string[];
   return (
-    <li id={f.id} data-testid={`finding-${f.id}`} data-status={f.status} data-severity={f.severity} className="mx-finding-row">
-      <SeverityIcon severity={iconSeverity(f.severity)} />
-      <div className="mx-finding-body">
-        <div className="mx-finding-head">
-          <Badge tone={SEVERITY_TONE[f.severity]}>{f.severity.toLowerCase()}</Badge>
-          <strong>{f.title}</strong>
-          <Badge tone={f.status === "NEW" ? "info" : "neutral"}>{STATUS_LABEL[f.status]}{f.status === "SNOOZED" && f.snoozedUntil ? ` until ${formatStoreDate(f.snoozedUntil, timeZone)}` : ""}</Badge>
-        </div>
-        <p>{f.why}</p>
-        {f.decision ? <DecisionBlock decision={f.decision} currency={currency} testid={`decision-${f.id}`} outcome={f.outcome} /> : null}
-        <dl className="mx-finding-meta">
-          <div><dt>Estimated impact</dt><dd className="mx-finding-impact" data-testid={`impact-${f.id}`} data-known={impact.known}>{impact.known ? impact.text : <span className="mx-unknown" data-value-state="unknown" title="Metrico cannot work out the money at stake from the data it has">Unknown</span>}</dd></div>
-          <div><dt>Confidence</dt><dd>{f.confidence.level.toLowerCase()} <Pips value={CONFIDENCE_PIPS[f.confidence.level]} label="Confidence" /></dd></div>
-          <div><dt>Data as of</dt><dd>{formatStoreDate(f.freshness.evaluatedAt, timeZone, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</dd></div>
-        </dl>
+    <FindingCard
+      id={f.id} status={f.status} severity={f.severity} icon={iconSeverity(f.severity)} tone={SEVERITY_TONE[f.severity]} title={f.title} why={f.why} nextCheck={f.nextCheck}
+      statusBadge={{ tone: f.status === "NEW" ? "info" : "neutral", text: `${STATUS_LABEL[f.status]}${f.status === "SNOOZED" && f.snoozedUntil ? ` until ${formatStoreDate(f.snoozedUntil, timeZone)}` : ""}` }}
+      decision={f.decision ? <DecisionBlock decision={f.decision} currency={currency} testid={`decision-${f.id}`} outcome={f.outcome} /> : null}
+      impactTestid={`impact-${f.id}`} impactKnown={impact.known}
+      impact={impact.known ? impact.text : <span className="mx-unknown" data-value-state="unknown" title="Metrico cannot work out the money at stake from the data it has">Unknown</span>}
+      confidence={f.confidence.level} pips={CONFIDENCE_PIPS[f.confidence.level]}
+      asOf={formatStoreDate(f.freshness.evaluatedAt, timeZone, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+      extra={<>
         {f.rank.reasons.length ? <ul className="mx-plain" data-testid={`rank-reasons-${f.id}`} aria-label="Why this ranks high for you">{f.rank.reasons.map((r) => <li key={r.code}><Badge tone="info">Your goals</Badge> {r.message}</li>)}</ul> : null}
         {seasons.length ? <p className="mx-note" style={{ margin: 0 }}>Falls in your season: {seasons.join(", ")}.</p> : null}
-        <p className="mx-finding-next"><strong>Next check:</strong> {f.nextCheck}</p>
+      </>}
+      after={<>
         {f.status === "DISMISSED" && f.dismissReason ? <p className="mx-finding-reason">Dismissed: {DISMISS_REASON_LABEL[f.dismissReason]}</p> : null}
         {f.status === "RESOLVED" ? <p className="mx-finding-reason">This cleared by itself{f.resolvedAt ? ` on ${formatStoreDate(f.resolvedAt, timeZone)}` : ""}.</p> : null}
-        <div className="mx-row">
-          <Button onClick={onOpen}>View evidence</Button>
-          <Button variant="ghost" onClick={onAsk}>Ask your AI about this</Button>
-          <FindingLinks f={f} data-testid={`links-${f.id}`} />
-        </div>
-      </div>
-    </li>
+      </>}
+      actions={<><Button onClick={onOpen}>View evidence</Button><Button variant="ghost" onClick={onAsk}>Ask your AI about this</Button><FindingLinks f={f} data-testid={`links-${f.id}`} /></>}
+    />
   );
 }
 
