@@ -7,7 +7,7 @@ import { UnknownValue } from "../ValueStates";
 import { ChangeChip } from "./ChangeChip";
 import { isUnknown, type Formatter, type Metric } from "./metric";
 
-export type RankedItem = { key: string; label: ReactNode; /** Plain text for the full table. */ name: string; metric: Metric; leading?: ReactNode };
+export type RankedItem = { key: string; label: ReactNode; /** Plain text for the full table. */ name: string; metric: Metric; leading?: ReactNode; /** A quiet line under the bar. */ detail?: ReactNode };
 
 /* Top N rows, each with a bar, its value and its change. "Show all" opens the full table. Rows are in the order the API sent: nothing is re-ranked here.
    An unknown value has no bar and reads "Unknown". Clicking a row (when `onSelect` is given) opens that row's detail. */
@@ -25,6 +25,7 @@ export function RankedList({ items, format, ariaLabel, topN = 5, shareLabel, onS
               <span className="mx-ranked-body">
                 <span className="mx-ranked-top"><span className="mx-ranked-label">{item.label}</span><span className="mx-ranked-value">{isUnknown(item.metric) ? <UnknownValue /> : format(item.metric.value as number)}</span></span>
                 <span className="mx-ranked-track" aria-hidden="true"><span style={{ inlineSize: isUnknown(item.metric) ? "0%" : `${Math.max(2, Math.min(100, ((item.metric.value as number) / top) * 100))}%` }} /></span>
+                {item.detail ? <span className="mx-note">{item.detail}</span> : null}
               </span>
               <ChangeChip metric={item.metric} format={format} />
             </>

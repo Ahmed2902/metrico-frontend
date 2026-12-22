@@ -9,6 +9,7 @@ import { getDeliveryOverview, type DeliveryOverview } from "@/modules/orders/del
 import { getFunnel, type Funnel } from "../storefront.api";
 import { getFunnelLeaks, type ChannelRow, type FunnelLeaks } from "../funnel-leaks.api";
 import { FunnelBoardView } from "./FunnelBoard";
+import { LiveLostCard } from "./LiveLostCard";
 
 /* The storefront funnel board on real data: the same board the sample data builds, put together from the funnel, where-orders-are-lost and delivery reads.
    A figure the server does not send is Unknown, never 0, and a change is only drawn where the server sent the earlier value. */
@@ -26,10 +27,9 @@ function channelRow(c: ChannelRow, key: string): FunnelBoard["channels"][number]
   };
 }
 
-export function buildLiveFunnelBoard(f: Funnel, leaks: FunnelLeaks, delivery: DeliveryOverview | null): FunnelBoard {
+export function buildLiveFunnelBoard(f: Funnel, leaks: FunnelLeaks | null, delivery: DeliveryOverview | null): FunnelBoard {
   const t = f.totals, prev = t.previous ?? null;
   const out = delivery?.courierMode === "bosta" ? delivery.courier.outcomes : null;
-  const lostTotal = leaks.leaks.reduce((s, l) => s + (l.ordersLost ?? 0), 0);
   const outcomeRows = out ? [
     { key: "delivered", label: "Delivered", value: out.funnel.DELIVERED },
     { key: "returned", label: "Returned", value: out.funnel.RETURNED + out.funnel.FAILED },
@@ -45,16 +45,16 @@ export function buildLiveFunnelBoard(f: Funnel, leaks: FunnelLeaks, delivery: De
       { key: "checkout", label: "Reached checkout", count: metric(t.checkoutStartedSessions), rate: metric(pct(t.rates.cartToCheckout), pct(prev?.rates.cartToCheckout)) },
       { key: "ordered", label: "Ordered", count: metric(t.purchaseSessions, prev?.purchaseSessions ?? null), rate: metric(pct(t.rates.checkoutToPurchase), pct(prev?.rates.checkoutToPurchase)) },
     ],
-    unfinished: { count: metric(leaks.unfinishedCheckouts.count, leaks.unfinishedCheckouts.previousCount, "down"), value: metric(leaks.unfinishedCheckouts.estimatedRevenue, null, "down") },
+    unfinished: { count: metric(leaks?.unfinishedCheckouts.count ?? null, leaks?.unfinishedCheckouts.previousCount ?? null, "down"), value: metric(leaks?.unfinishedCheckouts.estimatedRevenue ?? null, null, "down") },
     afterOrder: out ? {
       created: metric(out.orders, null, "up", ["BOSTA"]),
       outcomes: outcomeRows.map((o) => ({ ...o, share: outcomeTotal > 0 ? Math.round((o.value / outcomeTotal) * 1000) / 10 : 0 })),
       returnRate: metric(pct(out.returnToOriginRate.value), null, "down", ["BOSTA"]),
     } : null,
-    lost: leaks.leaks.map((l, i) => ({ key: `${l.source.key}-${l.step}-${i}`, label: `${l.source.label}: ${l.stepLabel}`, lost: metric(l.ordersLost, l.ordersLostVsPrevious === null || l.ordersLost === null ? null : l.ordersLost - l.ordersLostVsPrevious, "down"), share: lostTotal > 0 ? Math.round(((l.ordersLost ?? 0) / lostTotal) * 1000) / 10 : 0 })),
+    lost: [], // Shown by LiveLostCard, with the rates behind each loss.
     cancelled: null,
     channelShareOf: "visits",
-    channels: leaks.channels.map((c, i) => channelRow(c, `${i}-${c.label}`)),
+    channels: (leaks?.channels ?? []).map((c, i) => channelRow(c, `${i}-${c.label}`)),
     visits: {
       sessions: metric(v?.sessions ?? t.sessions, v?.previous?.sessions ?? prev?.sessions ?? null),
       onePageShare: metric(pct(v?.onePageShare), pct(v?.previous?.onePageShare), "down"),
@@ -67,19 +67,21 @@ export function buildLiveFunnelBoard(f: Funnel, leaks: FunnelLeaks, delivery: De
 
 export function LiveFunnelBoard({ storeId, link }: { storeId: string; link: (href: string) => string }) {
   const { filters } = useSharedFilters();
-  const [board, setBoard] = useState<FunnelBoard | null>(null);
+  const [read, setRead] = useState<{ board: FunnelBoard; leaks: FunnelLeaks | null; leaksError: string | null } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [n, setN] = useState(0);
   useEffect(() => {
     let cancelled = false;
-    setBoard(null); setError(null);
+    setRead(null); setError(null);
     const q = { from: filters.from, to: filters.to };
-    Promise.all([getFunnel(storeId, q), getFunnelLeaks(storeId, q), getDeliveryOverview(storeId, q).catch(() => null)])
-      .then(([f, l, d]) => { if (!cancelled) setBoard(buildLiveFunnelBoard(f, l, d)); })
+    // Where orders are lost can fail on its own: the funnel still shows, and that card says so.
+    const lost = getFunnelLeaks(storeId, q).then((leaks) => ({ leaks, leaksError: null }), (e: unknown) => ({ leaks: null, leaksError: e instanceof Error ? e.message : "Could not load." }));
+    Promise.all([getFunnel(storeId, q), lost, getDeliveryOverview(storeId, q).catch(() => null)])
+      .then(([f, l, d]) => { if (!cancelled) setRead({ board: buildLiveFunnelBoard(f, l.leaks, d), ...l }); })
       .catch((e: unknown) => { if (!cancelled) setError(e instanceof Error ? e.message : "Could not load the funnel summary."); });
     return () => { cancelled = true; };
   }, [storeId, filters.from, filters.to, n]);
   if (error) return <EmptyState title="Could not load the funnel summary" description={error} action={<Button onClick={() => setN((v) => v + 1)}>Reload the summary</Button>} />;
-  if (!board) return <LoadingState lines={2} compact />;
-  return <FunnelBoardView board={board} link={link} />;
+  if (!read) return <LoadingState lines={2} compact />;
+  return <FunnelBoardView board={read.board} link={link} lostCard={<LiveLostCard storeId={storeId} leaks={read.leaks} error={read.leaksError} onRetry={() => setN((v) => v + 1)} />} />;
 }
