@@ -41,9 +41,22 @@ const regions = (over: Record<string, unknown> = {}) => ({
   notes: ["Order value is the Shopify order total in the store currency."], ...over,
 });
 
+/* The board exactly as the server builds it (backend src/modules/ads/ads-board.ts). */
+const DAYS = ["2026-12-03", "2026-12-04", "2026-12-05"];
+const metric = (value: number | null, over: Record<string, unknown> = {}) => ({ value, knownValue: value, state: value === null ? "UNKNOWN" : "MEASURED", previous: null, change: null, goodWhen: "up", series: null, share: null, sources: ["META"], coverage: null, ...over });
+const view = (channels: string[], roas: number | null) => ({
+  spend: metric(300, { series: { current: DAYS.map((date, i) => ({ date, value: i === 1 ? null : 100 + i })), previous: [] } }),
+  roas: metric(roas, { previous: 2, change: roas === null ? null : { absolute: roas - 2, percent: ((roas - 2) / 2) * 100, direction: "up", good: true }, series: { current: DAYS.map((date, i) => ({ date, value: roas === null ? null : roas + i / 10 })), previous: DAYS.map((date) => ({ date, value: 2 })) } }), roasDelivered: null,
+  tiles: { costPerSale: metric(25), costPerClick: metric(0.5), cpm: metric(9), clickRate: metric(1.8), clickToPurchase: metric(2), orderValue: metric(75) },
+  drill: { frequency: metric(1.7), fatiguedAds: metric(2), steps: [["clicks", "Clicks", 600], ["landing", "Landing page views", null], ["cart", "Added to cart", 70], ["purchases", "Purchases", 12]].map(([key, l, v]) => ({ key, label: l, value: metric(v as number | null) })), unitsPerOrder: metric(1.5, { sources: ["SHOPIFY"] }), averagePrice: metric(50, { sources: ["SHOPIFY"] }), averageDiscount: metric(5, { sources: ["SHOPIFY"] }) },
+  platforms: channels.map((channel) => ({ channel, spend: metric(300), roas: metric(channel === "tiktok" ? null : 3), costPerSale: metric(25), clickToPurchase: metric(2), orderValue: metric(75) })),
+});
+const board = (over: Record<string, unknown> = {}) => ({ contractVersion: "1", range: { from: DAYS[0], to: DAYS[2], timezone: "America/New_York" }, comparison: { from: "2026-11-30", to: "2026-12-02" }, currency: "USD", state: "OK", courierConnected: false, platforms: ["meta", "tiktok"], views: { all: view(["meta", "tiktok"], null), meta: view(["meta"], 3), tiktok: view(["tiktok"], null) }, ...over });
+
 async function openAds(page: Page, routes: Record<string, unknown> = {}, tab = "") {
   await setupApproved(page, {
     [`GET ${scope}/ads/overview`]: { json: overview() },
+    [`GET ${scope}/ads/board`]: { json: board() },
     [`GET ${scope}/ads/campaigns`]: { json: list([entity("k1", "Winter sale", "META"), entity("k2", "Spring teaser", "GOOGLE_ADS", { providerRoas: null })]) },
     [`GET ${scope}/ads/ads`]: { json: list([entity("a1", "Reel 1", "TIKTOK")]) },
     [`GET ${scope}/ads/regions`]: { json: regions() },
@@ -85,6 +98,42 @@ test("the top row matches the sample page: total spend, ROAS, conversions and co
   await expect(kpis.locator(".mx-kpi", { has: page.getByText("Platform-reported ROAS", { exact: true }) })).toContainText("Unknown");
   await expect(kpis.locator(".mx-kpi", { has: page.getByText("Cost per purchase", { exact: true }) })).toContainText("Unknown");
   await expect(page.getByTestId("ads-overview-live").getByText("Platform-reported ROAS by channel")).toBeVisible();
+});
+
+test("the ROAS block is the sample page's: platform tabs, tiles, table and drill-downs, in the store's currency", async ({ page }) => {
+  const urls: string[] = [];
+  await openAds(page, { [`GET ${scope}/ads/board`]: (r: { url(): string }) => { urls.push(r.url()); return { json: board() }; } });
+  const block = page.getByTestId("ads-board");
+  await expect(block).toBeVisible();
+  // Every platform must report value for the All ROAS, so it is Unknown here, never a smaller number.
+  await expect(block).toContainText("Unknown");
+  await expect(block).toContainText("USD 25");
+  await expect(block).not.toContainText("EGP");
+  // Only connected platforms have a tab.
+  await expect(block.getByText("Google Ads", { exact: true })).toHaveCount(0);
+  await block.getByRole("button", { name: "Meta", exact: true }).or(block.getByRole("tab", { name: "Meta", exact: true })).or(block.getByRole("radio", { name: "Meta", exact: true })).first().click();
+  await expect(page).toHaveURL(/platform=meta/);
+  await expect(block).toContainText("3.00");
+  expect(urls[0]).toMatch(/from=\d{4}-\d\d-\d\d&to=\d{4}-\d\d-\d\d/);
+});
+
+test("the ROAS block that fails to load says so, retries, and leaves the rest of the page up", async ({ page }) => {
+  let fail = true;
+  await openAds(page, { [`GET ${scope}/ads/board`]: () => (fail ? { status: 500, json: { message: "Could not read the board", code: "INTERNAL" } } : { json: board() }) });
+  await expect(page.getByText("Could not load the ROAS block")).toBeVisible();
+  await expect(page.getByTestId("ads-kpis")).toBeVisible();
+  fail = false;
+  await page.locator(".mx-empty", { hasText: "Could not load the ROAS block" }).getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByTestId("ads-board")).toBeVisible();
+});
+
+test("the overview follows the sample page's order, with what the sample lacks under its own heading", async ({ page }) => {
+  await openAds(page);
+  await expect(page.getByTestId("ads-board")).toBeVisible();
+  const order = ["ads-kpis", "ad-manager", "ads-board", "platform-vs-shopify", "ads-top-creatives", "ads-more", "channel-results"];
+  const tops: number[] = [];
+  for (const id of order) { await expect(page.getByTestId(id)).toBeVisible(); tops.push((await page.getByTestId(id).boundingBox())!.y); }
+  expect(tops).toEqual([...tops].sort((a, b) => a - b));
 });
 
 test("data quality shows freshness, currency, what the platform cannot give and its notes", async ({ page }) => {
@@ -131,7 +180,8 @@ test("regions: orders and value per governorate, Unknown region row, ad spend Un
   const table = live.getByRole("table", { name: "Orders by region" });
   await expect(table.getByRole("row", { name: /Cairo/ })).toContainText("USD 4,000");
   await expect(table.getByRole("row", { name: /Cairo/ })).toContainText("Connect a courier to see this.");
-  await expect(table.getByRole("row", { name: /Cairo/ }).getByText("Unknown")).toBeVisible();
+  // Ad spend, delivery rate and return rate: none is known without a region breakdown and a courier.
+  await expect(table.getByRole("row", { name: /Cairo/ }).getByText("Unknown")).toHaveCount(3);
   await expect(live.getByTestId("region-unknown")).toHaveText("Unknown region");
   await expect(live.getByTestId("regions-spend-note")).toContainText("never spread across regions by a guess");
 });
@@ -140,6 +190,8 @@ test("regions with a courier show counts only for a low sample and rates only wi
   const courier = (low: boolean) => ({ state: "COURIER", shipments: low ? 8 : 30, finished: low ? 6 : 20, delivered: low ? 4 : 15, returned: low ? 1 : 3, failed: low ? 1 : 2, deliveryRate: low ? null : 0.75, returnRate: low ? null : 0.15, failedRate: low ? null : 0.1, lowSample: low });
   await openAds(page, { [`GET ${scope}/ads/regions`]: { json: regions({ courier: { connected: true, mode: "COURIER_CONNECTED" }, regions: [region("EG-C", "Cairo", 40, { delivery: courier(false) }), region("EG-ALX", "Alexandria", 10, { delivery: courier(true) })], unknownRegion: region(null, "Unknown region", 0) }) } }, "?tab=regions");
   await expect(page.getByTestId("delivery-EG-C")).toContainText("75% delivered · 15% returned · 10% failed (20 finished)");
+  await expect(page.getByRole("row", { name: /Cairo/ }).getByRole("cell").nth(4)).toHaveText("75%");
+  await expect(page.getByRole("row", { name: /Cairo/ }).getByRole("cell").nth(5)).toHaveText("15%");
   await expect(page.getByTestId("delivery-EG-ALX")).toContainText("Too few finished shipments for a rate.");
   await expect(page.getByTestId("delivery-EG-ALX")).not.toContainText("%");
 });

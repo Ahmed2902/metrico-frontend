@@ -5,7 +5,7 @@ import { Badge, BarList, Button, Card, ChannelChip, DataTable, EmptyState, type 
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { getAdsList, getAdsRegions, type AdsEntityItem, type AdsEntityList, type AdsRegion, type AdsRegions, type ProviderFilter } from "../ads-read.api";
 import { breakEvenView } from "../ads-detail.model";
-import { count, describeDelivery, groupKindOf, money, orUnknown, ratio } from "../ads-read.model";
+import { count, describeDelivery, groupKindOf, money, orUnknown, percent, ratio } from "../ads-read.model";
 
 const CHANNEL_KEY = { META: "meta", TIKTOK: "tiktok", GOOGLE_ADS: "google" } as const;
 
@@ -84,6 +84,11 @@ export function LiveAdsList({ storeId, kind, currency, campaignId, groupId, onOp
   );
 }
 
+const rateCell = (r: AdsRegion, key: "deliveryRate" | "returnRate") => {
+  const rate = r.delivery.state === "NEEDS_COURIER" ? null : r.delivery[key];
+  return rate === null ? <span className="mx-unknown" data-value-state="unknown" title={r.delivery.state === "NEEDS_COURIER" ? r.delivery.message : "Too few finished shipments for a rate."}>Unknown</span> : percent(rate);
+};
+
 /* Orders and order value by region. Ad spend by region is Unknown: no platform gives a region breakdown yet. */
 export function LiveAdsRegions({ storeId }: { storeId: string }) {
   const { filters } = useSharedFilters();
@@ -108,7 +113,10 @@ export function LiveAdsRegions({ storeId }: { storeId: string }) {
     { key: "o", header: "Orders", align: "end", render: (r) => count(r.orders) },
     { key: "v", header: "Order value", align: "end", render: (r) => money(r.orderValue, cur) },
     { key: "s", header: "Ad spend", align: "end", render: () => <span className="mx-unknown" data-value-state="unknown" title={data.spend.reason}>Unknown</span> },
-    { key: "d", header: "Delivery", render: (r) => { const d = describeDelivery(r); return d.kind === "needs-courier" ? <span className="mx-connect-courier" data-value-state="connect-courier">{d.text}</span> : <span className={d.kind === "counts" ? "mx-note" : undefined} data-testid={`delivery-${r.regionKey ?? "unknown"}`}>{d.text}</span>; } },
+    // The sample page's two rate columns. Metrico reads returns from the courier, not refusals at the door, so the second one says what it is.
+    { key: "d", header: "Delivery rate", align: "end", render: (r) => rateCell(r, "deliveryRate") },
+    { key: "rt", header: "Return rate", align: "end", render: (r) => rateCell(r, "returnRate") },
+    { key: "sh", header: "Shipments", render: (r) => { const d = describeDelivery(r); return d.kind === "needs-courier" ? <span className="mx-connect-courier" data-value-state="connect-courier">{d.text}</span> : <span className="mx-note" data-testid={`delivery-${r.regionKey ?? "unknown"}`}>{d.text}</span>; } },
   ];
   return (
     <div className="mx-stack" data-testid="ads-regions-live">
