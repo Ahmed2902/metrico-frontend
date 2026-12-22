@@ -3,4 +3,4 @@
 .mx-costparts-name { color: var(--mx-text-secondary); }
 .mx-costparts-val, .mx-costparts-share { font-variant-numeric: tabular-nums; text-align: end; }
 .mx-costparts-share { color: var(--mx-text-muted); }
-@media (max-width: 560px) { .mx-costparts li { grid-template-columns: 10px minmax(0, 1fr) auto auto; } .mx-costparts li > :last-child { grid-column: 2 / -1; } }
+@media (max-width: 560px) { .mx-costparts li { grid-template-columns: 10px minmax(0, 1fr) auto auto; } .mx-costparts li > :last-child { grid-column: 2 / -1; justify-self: start; } }

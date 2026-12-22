@@ -78,6 +78,9 @@ const ROW_KEYS = [
   ["other", (s: MoneyStatement) => s.costs.otherCosts], ["profit", (s: MoneyStatement) => s.netProfit],
 ] as const;
 
+/** The lines of the server's `totalCosts`; courier losses on returned parcels stay apart there too. A period with a line not fully known has no total. */
+const costsOf = (s: MoneyStatement) => { const lines = [s.costs.cogs, s.adSpend, s.costs.shippingCost, s.costs.paymentFees, s.costs.otherCosts, s.fixedCosts, s.oneOffExpenses]; return lines.every(known) ? lines.reduce((t, l) => t + (l.amount as number), 0) : null; };
+
 /** Table rows per bucket. A value that is not fully known keeps its known part and is listed in `partial` so the table can say "at least". */
 export function moneyRowsFromResponse(res: MoneyResponse): MoneyRow[] {
   const label = (from: string, to: string) => (res.groupBy === "day" ? from : res.groupBy === "week" ? `Week of ${from}` : res.groupBy === "month" ? from.slice(0, 7) : `${from} to ${to}`);
@@ -89,6 +92,7 @@ export function moneyRowsFromResponse(res: MoneyResponse): MoneyRow[] {
       (row as unknown as Record<string, number>)[key] = line.knownAmount;
       if (!known(line)) partial.push(key);
     }
+    row.costs = costsOf(b.statement);
     if (partial.length) row.partial = partial;
     return row;
   });

@@ -6,6 +6,8 @@ export { TabbedCard, type TabbedCardTab } from "./TabbedCard";
 export { HeroTabStrip, HERO_MAX, type HeroItem } from "./HeroTabStrip";
 export { CompareChart } from "./CompareChart";
 export { DonutCard } from "./DonutCard";
+export { AreaPairChart, type PairPoint } from "./AreaPairChart";
+export { FlowChart, type FlowPart } from "./FlowChart";
 export { ComboChart } from "./ComboChart";
 export { GaugeCard } from "./GaugeCard";
 export { groupSlices, type DonutItem } from "./slices";

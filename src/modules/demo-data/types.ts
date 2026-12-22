@@ -271,8 +271,10 @@ export type MoneyRow = {
   gross: number; discounts: number; refunds: number; net: number;
   cogs: number; adSpend: number; shipping: number; paymentFees: number; fixed: number; other: number;
   profit: number;
+  /** Every cost of the period, read the same way as the Total costs card. Null when any of them is not fully known. */
+  costs?: number | null;
   /** Live data: keys whose value is only the known part (the line is Unknown or partial). Shown as "at least". */
-  partial?: (keyof Omit<MoneyRow, "label" | "from" | "to" | "partial">)[];
+  partial?: (keyof Omit<MoneyRow, "label" | "from" | "to" | "costs" | "partial">)[];
 };
 export type Granularity = "day" | "week" | "month";
 export type RevenueStateKey = "ASSUMED" | "PENDING_UNVERIFIED" | "DELIVERED" | "EXCLUDED" | "UNKNOWN";

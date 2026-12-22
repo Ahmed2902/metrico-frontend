@@ -10,7 +10,13 @@ import { useMoneyBasis } from "../useMoneyBasis";
 import { MoneyScreenGate } from "@/shared/components/MoneyGate";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { Fragment, useState } from "react";
-import { HideInEmbed, Badge, BarList, Card, DsPageHeader, EmptyState, KpiTile, PerformanceChart, SourceLabel, StackedBar, Tabs, Value, LoadingState } from "@/shared/design-system";
+import { HideInEmbed, Badge, BarList, Card, DsPageHeader, EmptyState, KpiTile, PerformanceChart, SourceLabel, Tabs, Value, LoadingState } from "@/shared/design-system";
+import { AreaPairChart, FlowChart, MetricCard, isUnknown } from "@/shared/design-system/kit";
+import { plainMetric } from "@/modules/home/home-metrics";
+import { carryFilters } from "@/shared/filters/shared-filters";
+import Link from "next/link";
+import { inOutPoints, statementFlow } from "../money-flow.model";
+import "./money-screen.css";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import type { Granularity, MoneyData, MoneyRow, WaterfallStep } from "@/modules/demo-data/types";
@@ -89,7 +95,7 @@ function PeriodTable({ rows }: { rows: MoneyRow[] }) {
         <caption className="mx-table-caption">Amounts in EGP</caption>
         <thead><tr><th scope="col">Period</th>{cols.map(([h]) => <th key={h} scope="col" data-align="end">{h}</th>)}</tr></thead>
         <tbody>
-          {rows.map((r) => <tr key={r.label}><th scope="row"><span aria-hidden="true" className="mx-rowicon">📅</span> {r.label}</th>{cols.map(([h, k]) => <td key={h} data-align="end" data-tone={k === "profit" ? ((r[k] as number) >= 0 ? "good" : "bad") : k === "net" ? "good" : undefined}>{r.partial?.includes(k as never) ? <span title="Only the known part: some inputs are missing">≥ {num(r[k] as number)}</span> : num(r[k] as number)}</td>)}</tr>)}
+          {rows.map((r) => <tr key={r.label}><th scope="row"><span aria-hidden="true" className="mx-rowicon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 6h14v14H5zM5 10h14M9 3v5M15 3v5" /></svg></span> {r.label}</th>{cols.map(([h, k]) => <td key={h} data-align="end" data-tone={k === "profit" ? ((r[k] as number) >= 0 ? "good" : "bad") : k === "net" ? "good" : undefined}>{r.partial?.includes(k as never) ? <span title="Only the known part: some inputs are missing">≥ {num(r[k] as number)}</span> : num(r[k] as number)}</td>)}</tr>)}
         </tbody>
         <tfoot><tr><th scope="row">Total</th>{cols.map(([h, k]) => <td key={h} data-align="end"><strong>{num(total(k))}</strong></td>)}</tr></tfoot>
       </table>
@@ -97,35 +103,32 @@ function PeriodTable({ rows }: { rows: MoneyRow[] }) {
   );
 }
 
-const SPLIT: { id: string; label: string; color: string }[] = [
-  { id: "discounts", label: "Discounts", color: "#98a2b3" },
-  { id: "refunds", label: "Refunds and returns", color: "#c6ccd6" },
-  { id: "cogs", label: "COGS", color: "var(--mx-chart-1)" },
-  { id: "ads", label: "Ad spend", color: "var(--mx-chart-2)" },
-  { id: "shipping", label: "Shipping", color: "var(--mx-chart-4)" },
-  { id: "fees", label: "Payment fees", color: "#6f93e6" },
-  { id: "fixed", label: "Fixed monthly costs", color: "#7d8696" },
-  { id: "other", label: "One-off expenses", color: "#aab1bd" },
-  { id: "profit", label: "Net profit", color: "var(--mx-chart-3)" },
-];
-
-/** Every line of the waterfall as a share of gross sales, so the profit picture reads at a glance. Placeholders and losses stay out of the bar. */
-function GrossSplit({ steps }: { steps: WaterfallStep[] }) {
-  const value = (id: string) => { const a = steps.find((x) => x.id === id)?.amount; return a && "value" in a && typeof a.value === "number" ? a.value : null; };
-  const gross = value("gross") ?? 0;
-  const parts = SPLIT.map((p) => ({ ...p, value: Math.max(0, value(p.id) ?? 0) })).filter((p) => p.value > 0);
-  if (gross <= 0 || parts.length === 0) return <p className="mx-note">Not enough data to split gross sales.</p>;
-  const profit = value("profit");
+/** Where every pound of gross sales goes, line by line, with what is left. */
+function GrossFlow({ steps }: { steps: WaterfallStep[] }) {
+  const flow = statementFlow(steps, egp);
+  if (!flow || flow.outflows.every((p) => p.value <= 0)) return <p className="mx-note" style={{ margin: 0 }}>Not enough data to split gross sales.</p>;
   return (
-    <div className="mx-stack">
-      <StackedBar
-        ariaLabel={`Where ${egp(gross)} of gross sales goes: ${parts.map((p) => `${p.label} ${egp(p.value)}`).join(", ")}`}
-        segments={parts.map((p) => ({ label: p.label, value: p.value, color: p.color, display: `${Math.round((p.value / gross) * 100)}% · ${egp(p.value)}` }))}
-      />
-      {profit !== null && profit < 0 ? <p className="mx-note">Costs are higher than sales in this period, so net profit is negative ({signed(profit)}) and is not drawn in the bar.</p> : null}
+    <div data-testid="gross-flow">
+      <FlowChart inflows={flow.inflows} outflows={flow.outflows} ariaLabel={`Where gross sales go: ${flow.outflows.filter((p) => p.value > 0).map((p) => `${p.label} ${p.display}`).join(", ")}`} />
+      {flow.loss !== null ? <p className="mx-note" style={{ margin: "var(--mx-space-3) 0 0" }}>Costs are higher than sales in this period, so net profit is negative ({signed(-flow.loss)}). The loss is drawn beside the sales.</p> : null}
+      {flow.unknown.length ? <p className="mx-note" style={{ margin: "var(--mx-space-3) 0 0" }} data-testid="gross-flow-unknown">Not fully known: {flow.unknown.join(", ")}. Only the known part of each is drawn.</p> : null}
     </div>
   );
 }
+
+const icon = (d: string) => <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
+const ICON = {
+  revenue: icon("M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v8M9.5 10.5h4a1.5 1.5 0 0 1 0 3h-3"),
+  costs: icon("M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"),
+  profit: icon("M4 17l6-6 4 4 6-8M15 7h5v5"),
+  margin: icon("M6 18 18 6M7.5 6a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM16.5 15a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"),
+};
+
+/** How much of the cost picture is known, as a bar. */
+const CoverageTrack = ({ value }: { value: number }) => <div className="mx-money-track" role="progressbar" aria-label="Cost coverage" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value * 100)} data-complete={value >= 1 || undefined}><span style={{ inlineSize: `${Math.min(100, value * 100)}%` }} /></div>;
+
+/** A bucket's name on the chart: the day, the week it starts on, or the month. */
+const bucketLabel = (r: MoneyRow, by: Granularity) => new Date(`${r.from}T00:00:00Z`).toLocaleDateString("en-US", by === "month" ? { month: "short", year: "numeric", timeZone: "UTC" } : { month: "short", day: "numeric", timeZone: "UTC" });
 
 export function MoneyScreen() {
   return (
@@ -140,6 +143,7 @@ function MoneyScreenBody() {
   const pathname = usePathname();
   const params = useSearchParams();
   const { filters, timeZone } = useSharedFilters();
+  const compare = !!filters.comparison;
   const { store } = useSession();
   const tab = (TABS as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as (typeof TABS)[number]) : "inout";
   const [basis, setBasis] = useMoneyBasis();
@@ -156,6 +160,8 @@ function MoneyScreenBody() {
   // The demo store sends its cost numbers ready; real data sends the Money metrics they are read from.
   const costBoard = data?.costBoard ?? costBoardFromMetrics(data?.metrics);
   const bosta = money.scenario === "bosta";
+  // Without a courier nothing confirms delivery, whichever day the order is counted on.
+  const revenueNote = !bosta ? "Delivery assumed: no courier connected" : data?.revenueBasis?.applied === "ORDER_PLACED" ? "Counted on the day the order was placed" : "Delivered orders only";
 
   return (
     <div className="mx-page" data-testid="money-screen">
@@ -170,19 +176,44 @@ function MoneyScreenBody() {
               content: (
                 <div className="mx-stack">
                   {data.revenueBasis ? <RevenueBasisControl info={data.revenueBasis} value={basis} onChange={setBasis} format={egp} /> : null}
-                  <div className="mx-grid">
-                    <KpiTile label="Net revenue" spark={data.expectedByDay.map((d) => d.amount)} sparkColor="var(--mx-chart-1)" state={data.revenue} format={egp} hint={data.revenueBasis?.applied === "ORDER_PLACED" ? "Counted on the day the order was placed" : bosta ? "Delivered orders only" : "Delivery assumed: no courier connected"} />
-                    <KpiTile label="Net profit" state={data.netProfit} format={egp} hint="After every cost below" />
-                    <KpiTile label="Cost coverage" state={data.costCoverage} format={pct} hint="Share of orders where every product has a known cost" />
-                    {!("value" in data.shippingProfitLoss) || data.shippingProfitLoss.value !== 0
-                      ? <KpiTile label={`Shipping profit or loss (${data.shippingSource})`} state={data.shippingProfitLoss} format={signed} hint="What customers paid minus what the courier charged" />
-                      : <KpiTile label="Shipping profit or loss" state={{ kind: "number", value: 0, source: "shopify" }} format={egp} hint={`Shipping cost is the ${data.shippingSource.toLowerCase()}, so there is no difference to show.`} />}
+                  <section aria-label="Key numbers" className="mx-money-kpis" data-testid="money-kpis">
+                    {data.metrics?.netRevenue
+                      ? <MetricCard icon={ICON.revenue} comparison={compare} label="Net revenue" metric={data.metrics.netRevenue} format={egp} note={revenueNote} money />
+                      : <KpiTile icon={ICON.revenue} label="Net revenue" state={data.revenue} format={egp} hint={revenueNote} />}
+                    {costBoard ? <MetricCard icon={ICON.costs} comparison={compare} label="Total costs" metric={costBoard.total} format={egp} money unknownReason="One or more costs are not known" /> : null}
+                    {data.metrics?.netProfit
+                      ? <MetricCard icon={ICON.profit} comparison={compare} label="Net profit" metric={data.metrics.netProfit} format={signed} money unknownReason="One or more costs are not known" />
+                      : <KpiTile icon={ICON.profit} label="Net profit" state={data.netProfit} format={signed} />}
+                    {data.metrics?.netProfit ? <MetricCard icon={ICON.margin} comparison={false} label="Net margin" metric={plainMetric(data.metrics.netProfit.share)} format={(n) => `${n < 0 ? "−" : ""}${Number(Math.abs(n).toFixed(1))}%`} unknownReason="Needs net profit" /> : null}
+                  </section>
+                  <Card title="Where gross sales go" money>
+                    <GrossFlow steps={data.waterfall} />
+                  </Card>
+                  <div className="mx-money-pair">
+                    <Card title="Money in and out" money>
+                      <div data-testid="money-in-out" className="mx-money-inout">
+                        {!table.data ? <LoadingState /> : table.data.length === 0 ? <EmptyState title="No periods to draw" description="Nothing was recorded on these dates." /> : (
+                          <AreaPairChart points={inOutPoints(table.data, (r) => bucketLabel(r, effective))} labelA="Money in" labelB="Money out" format={egp} ariaLabel={`Net revenue against every cost, by ${effective}`} />
+                        )}
+                        <dl className="mx-tiles">
+                          <div><dt><span className="mx-swatch" style={{ background: "var(--mx-chart-1)" }} aria-hidden="true" /> Money in (net revenue)</dt><dd><Value state={data.revenue} format={egp} /></dd></div>
+                          <div><dt><span className="mx-swatch" style={{ background: "var(--mx-chart-2)" }} aria-hidden="true" /> Money out (total costs)</dt><dd>{costBoard ? (isUnknown(costBoard.total) ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : egp(costBoard.total.value as number)) : <span className="mx-unknown" data-value-state="unknown">Unknown</span>}</dd></div>
+                        </dl>
+                        {data.live && costBoard?.returnFees?.value ? <p className="mx-note" style={{ margin: 0 }}>Losses on returned parcels are not in money out. They are shown apart, under Total costs.</p> : null}
+                      </div>
+                    </Card>
+                    <Card title="How complete your costs are" actions={<Link className="mx-card-link" href={carryFilters("/app/finance?tab=costs", params)}>Open costs</Link>}>
+                      <div className="mx-money-coverage">
+                        <KpiTile label="Cost coverage" state={data.costCoverage} format={pct} hint="Share of orders where every product has a known cost" />
+                        {"value" in data.costCoverage && typeof data.costCoverage.value === "number" ? <CoverageTrack value={data.costCoverage.value} /> : null}
+                        {!("value" in data.shippingProfitLoss) || data.shippingProfitLoss.value !== 0
+                          ? <KpiTile label={`Shipping profit or loss (${data.shippingSource})`} state={data.shippingProfitLoss} format={signed} hint="What customers paid minus what the courier charged" />
+                          : <KpiTile label="Shipping profit or loss" state={{ kind: "number", value: 0, source: "shopify" }} format={egp} hint={`Shipping cost is the ${data.shippingSource.toLowerCase()}, so there is no difference to show.`} />}
+                      </div>
+                    </Card>
                   </div>
                   {costBoard ? <CostsRow board={costBoard} currency={data?.currency} /> : null}
                   {data.moneyFlow ? <MoneyFlowCard flow={data.moneyFlow} format={signed} /> : null}
-                  <Card title="Where gross sales go">
-                    <GrossSplit steps={data.waterfall} />
-                  </Card>
                   <Card title="From gross sales to net profit" padded={false}><Waterfall steps={data.waterfall} /></Card>
                   <CostPerOrderLine />
                   <HideInEmbed>{data?.live && store ? <WhatIfLive key={`wi-${store.id}`} storeId={store.id} /> : costBoard ? <WhatIfPanel /> : null}</HideInEmbed>
