@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Card, ChannelChip, DataTable, EmptyState } from "@/shared/design-system";
 import { ChangeChip, CompareChart, FilterChips, MetricCard, MetricGrid, TabbedCard, isUnknown, useUrlChoice, type Metric } from "@/shared/design-system/kit";
 import type { AdsBoard, AdsPlatformKey, Channel } from "@/modules/demo-data/types";
@@ -18,14 +19,20 @@ const cell = (m: Metric, f: (n: number) => string) => (isUnknown(m) ? <span clas
 
 /* Ads, top (AHM-319): platform tabs, then ROAS with what moved it, driver tiles (four, two behind Show more), the by-platform table and one tabbed card for the drill-downs.
    The whole screen reads one view per platform tab. Platform-reported numbers stay apart from Shopify numbers. */
-export function AdsPerformance({ board }: { board: AdsBoard }) {
-  const [platform, setPlatform] = useUrlChoice("platform", PLATFORMS.map((p) => p.id), "all");
-  const v = board[platform as AdsPlatformKey];
+export function AdsPerformance({ board, moved, fatigueLabel = "Ads above the fatigue line" }: {
+  /** Real data has a view only for the platforms that are connected, and a tab only for those. */ board: Partial<AdsBoard> & Pick<AdsBoard, "all">;
+  /** Real data: what moved ROAS for the chosen platform, beside the ROAS. */ moved?: (platform: AdsPlatformKey) => ReactNode;
+  fatigueLabel?: string;
+}) {
+  const platforms = PLATFORMS.filter((p) => board[p.id]);
+  const [platform, setPlatform] = useUrlChoice("platform", platforms.map((p) => p.id), "all");
+  const v = board[platform as AdsPlatformKey] ?? board.all;
+  const beside = moved?.(platform as AdsPlatformKey) ?? null;
   return (
     <div className="mx-stack" data-testid="ads-board" data-platform={platform}>
-      <FilterChips ariaLabel="Platform" value={platform} onChange={setPlatform} chips={PLATFORMS.map((p) => ({ id: p.id, label: p.label, count: null }))} />
+      <FilterChips ariaLabel="Platform" value={platform} onChange={setPlatform} chips={platforms.map((p) => ({ id: p.id, label: p.label, count: null }))} />
 
-      <div className={v.drivers ? "mx-grid mx-grid-2" : "mx-stack"} data-testid="ads-hero">
+      <div className={v.drivers || beside ? "mx-grid mx-grid-2" : "mx-stack"} data-testid="ads-hero">
         <Card title="ROAS reported by the platform" money>
           <div className="mx-costs-head" data-testid="ads-roas">
             <strong className="mx-costs-value">{isUnknown(v.roas) ? "Unknown" : x2(v.roas.value as number)}</strong>
@@ -45,7 +52,7 @@ export function AdsPerformance({ board }: { board: AdsBoard }) {
               {v.drivers.map((d) => <li key={d.key}>{d.label}: {isUnknown(d.contribution) ? "Unknown" : `${d.contribution.value}`}</li>)}
             </ul>
           </Card>
-        ) : null}
+        ) : beside}
       </div>
 
       <MetricGrid ariaLabel="Ad driver numbers" max={4}>
@@ -83,7 +90,7 @@ export function AdsPerformance({ board }: { board: AdsBoard }) {
             content: (
               <div className="mx-tabbed-pad mx-grid mx-grid-2" data-testid="ads-drill-click-rate">
                 <MetricCard comparison={false} label="Frequency" metric={v.drill.frequency} format={n1} unknownReason={NOT_REPORTED} />
-                <MetricCard comparison={false} label="Ads above the fatigue line" metric={v.drill.adsAboveFatigue} format={n0} unknownReason={NOT_REPORTED} />
+                <MetricCard comparison={false} label={fatigueLabel} metric={v.drill.adsAboveFatigue} format={n0} unknownReason={NOT_REPORTED} />
               </div>
             ),
           },

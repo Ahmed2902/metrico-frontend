@@ -88,8 +88,8 @@ test("selecting an ad group narrows ads and creatives again and charts the group
   await page.getByTestId(`open-${GROUP}`).click();
   await expect(page.getByTestId("selected-group")).toHaveAttribute("data-group", GROUP);
   await expect.poll(() => reqs.some((r) => r.path === "/ads/ads" && r.query.get("groupId") === GROUP && r.query.get("campaignId") === CAMPAIGN)).toBe(true);
-  expect(reqs.some((r) => r.path.endsWith("/unified/creatives") && r.query.get("groupId") === GROUP)).toBe(true);
-  expect(dailyReqs(reqs).some((r) => r.query.get("groupId") === GROUP)).toBe(true);
+  await expect.poll(() => reqs.some((r) => r.path.endsWith("/unified/creatives") && r.query.get("groupId") === GROUP)).toBe(true);
+  await expect.poll(() => dailyReqs(reqs).some((r) => r.query.get("groupId") === GROUP)).toBe(true);
   await page.getByRole("button", { name: "Show every ad group" }).click();
   await expect(page.getByTestId("selected-group")).toHaveCount(0);
 });
@@ -123,8 +123,8 @@ test("each channel on the overview has its own chart for that provider", async (
   expect(dailyReqs(reqs).some((r) => r.query.get("provider") === "META")).toBe(true);
 });
 
-test("the ad groups tab and the ads list open a side panel too", async ({ page }) => {
-  await open(page, { tab: "groups" });
+test("the ad groups list under Creatives opens a side panel too", async ({ page }) => {
+  await open(page, { tab: "creatives" });
   await page.getByTestId(`open-${GROUP}`).click();
   await expect(page.getByRole("dialog").getByTestId("ad-entity-panel")).toHaveAttribute("data-kind", "GROUP");
 });
