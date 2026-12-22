@@ -56,3 +56,11 @@ test('live Money table rows keep the known part and list which values are partia
   assert.ok(rows[0].partial.includes('cogs') && rows[0].partial.includes('profit'));
   assert.ok(!rows[0].partial.includes('gross'));
 });
+
+test('a period shows the total costs the server sent, and none when it sent none: the browser never adds them up', () => {
+  const known = { ...statement(), costs: { ...statement().costs, cogs: L(300), paymentFees: L(20) } };
+  const costs = (bucket) => liveMoney.moneyRowsFromResponse({ ...response(), buckets: [{ from: '2026-11-02', to: '2026-11-08', ...bucket }] })[0].costs;
+  assert.equal(costs({ statement: known, totalCosts: 571.5 }), 571.5);
+  assert.equal(costs({ statement: known, totalCosts: null }), null);
+  assert.equal(costs({ statement: known }), null);
+});

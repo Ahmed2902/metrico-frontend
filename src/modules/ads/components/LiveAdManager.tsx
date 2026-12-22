@@ -6,7 +6,7 @@ import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { getAdManager, rowFromManagerItem, type ManagerResponse } from "../ad-manager.api";
 import { AdManagerView, PAGE, type ManagerCounts, type ManagerState } from "./AdManager";
 import { useCampaignVerdicts } from "../useCampaignVerdicts";
-import type { AdRow } from "../ad-manager.model";
+import { inCurrency, rowCurrency, type AdRow } from "../ad-manager.model";
 
 const PROVIDER = { meta: "META", tiktok: "TIKTOK", google: "GOOGLE_ADS" } as const;
 const n0 = (n: number) => Math.round(n).toLocaleString("en-US");
@@ -42,9 +42,9 @@ export function LiveAdManager({ storeId, currency, onOpen }: { storeId: string; 
     Promise.all([ask("campaign"), ask("ad")]).then(([campaigns, ads]) => { if (!off) setOther({ campaigns, ads }); });
     return () => { off = true; };
   }, [storeId, filters.from, filters.to]);
-  const cur = data?.items[0]?.currency ?? currency;
-  const money = guardMoney((v: number) => `${cur} ${Math.round(v).toLocaleString("en-US")}`);
-  const money2 = guardMoney((v: number) => `${cur} ${v.toFixed(2)}`);
+  const cur = rowCurrency(data?.items[0] ?? null, currency); // the server sends totals only when every filtered row is in one currency
+  const money = guardMoney((v: number) => inCurrency(v, cur));
+  const money2 = guardMoney((v: number) => inCurrency(v, cur, 2));
   const rows = (data?.items ?? []).map((i) => rowFromManagerItem(i, state.level === "campaigns" ? "campaign" : "image"));
   const by = data?.counts;
   const all = data?.total;
@@ -64,7 +64,7 @@ export function LiveAdManager({ storeId, currency, onOpen }: { storeId: string; 
   const notes = [data?.totalsNote, ...(data?.notes ?? [])].filter((x): x is string => Boolean(x));
   return (
     <AdManagerView
-      currency={cur} state={state} onChange={(p) => setState((s) => ({ ...s, ...p }))} rows={rows} total={data?.total ?? 0} counts={counts} totals={totals}
+      currency={currency} state={state} onChange={(p) => setState((s) => ({ ...s, ...p }))} rows={rows} total={data?.total ?? 0} counts={counts} totals={totals}
       verdicts={verdicts} loading={loading} error={error} onRetry={() => setN((v) => v + 1)} onOpen={onOpen}
       note={notes.length ? <ul className="mx-plain" data-testid="ad-manager-notes">{notes.map((x) => <li key={x} className="mx-note">{x}</li>)}</ul> : null}
     />

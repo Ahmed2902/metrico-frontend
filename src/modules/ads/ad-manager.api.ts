@@ -10,7 +10,7 @@ export type ManagerQuery = {
 };
 type N = number | null;
 export type ManagerItem = {
-  id: string; name: string; status: string; effectiveStatus?: string; statusGroup: "ACTIVE" | "PAUSED" | "OTHER"; activity?: string; provider: "META" | "TIKTOK" | "GOOGLE_ADS"; accountName?: string | null; currency: string;
+  id: string; name: string; status: string; effectiveStatus?: string; statusGroup: "ACTIVE" | "PAUSED" | "OTHER"; activity?: string; provider: "META" | "TIKTOK" | "GOOGLE_ADS"; accountName?: string | null; currency: string | null;
   objective: string | null; campaign?: { id: string; name: string } | null; budget: { amount: number; mode?: string } | null; spendShareOfBudget: N; daysLive: N;
   spend: number; impressions: N; clicks: N; results: N; revenue: N; roas: N; costPerResult: N; costPerPurchase: N; costPerAddToCart: N; cpm: N; ctrLink: N; lpvRate: N; atcRate: N; cvr: N; reach: N; frequency: N;
   spendSeries: { date: string; spend: N }[];
@@ -41,7 +41,7 @@ export function rowFromManagerItem(i: ManagerItem, kind: AdRow["kind"]): AdRow {
   const format = (i.media?.format ?? "").toUpperCase();
   if (kind !== "campaign") kind = i.media?.videoId || format.includes("VIDEO") ? "video" : format.includes("CAROUSEL") ? "carousel" : "image";
   return {
-    id: i.id, name: i.name, channel: CHANNEL[i.provider], status: i.statusGroup === "ACTIVE" ? "ACTIVE" : "PAUSED", productId: "", productTitle: i.campaign?.name ?? "", kind,
+    id: i.id, name: i.name, currency: i.currency ?? null, channel: CHANNEL[i.provider], status: i.statusGroup === "ACTIVE" ? "ACTIVE" : "PAUSED", productId: "", productTitle: i.campaign?.name ?? "", kind,
     daily: i.spendSeries.map((d) => d.spend).filter((v): v is number => v !== null),
     budget: i.budget?.amount ?? null, spend: i.spend, revenue: i.revenue, roas: i.roas, salesAfterSpend: null,
     budgetUsedPct: pct(i.spendShareOfBudget), results: i.results, costPerResult: i.costPerResult, costPerAddToCart: i.costPerAddToCart, costPerPurchase: i.costPerPurchase,

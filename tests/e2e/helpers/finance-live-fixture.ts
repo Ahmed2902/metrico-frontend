@@ -21,6 +21,12 @@ function statement(kind: Kind, scale: number) {
 }
 const metric = (value: number | null, over: Record<string, unknown> = {}) => ({ value, knownValue: value, state: value === null ? "UNKNOWN" : "MEASURED", previous: value === null ? null : value * 0.9, change: value === null ? null : { absolute: value * 0.1, percent: 11.1 }, goodWhen: "up", series: null, share: null, sources: ["SHOPIFY"], coverage: null, ...over });
 
+/** As the server adds it up: every cost but returned-parcel loss, and none when one is Unknown. */
+const totalOf = (s: ReturnType<typeof statement>) => {
+  const all = [s.costs.cogs, s.costs.shippingCost, s.costs.paymentFees, s.costs.otherCosts, s.adSpend, s.fixedCosts, s.oneOffExpenses].map((l) => l.amount);
+  return all.some((x) => x === null) ? null : all.reduce<number>((t, x) => t + (x ?? 0), 0);
+};
+
 export function financeBody(kind: Kind, groupBy: string) {
   const weeks = [["2026-11-06", "2026-11-12", 0.8], ["2026-11-13", "2026-11-19", 1.1], ["2026-11-20", "2026-11-26", 0.9], ["2026-11-27", "2026-12-05", 1.2]] as const;
   const total = statement(kind, 4);
@@ -28,13 +34,12 @@ export function financeBody(kind: Kind, groupBy: string) {
   const down = (value: number | null, share: number | null) => metric(value, { goodWhen: "down", share });
   const pct = (value: number | null) => (value === null ? null : Number(((value / 36800) * 100).toFixed(1)));
   const cost = (l: { amount: number | null }) => down(v(l), pct(v(l)));
-  const all = [total.costs.cogs, total.costs.shippingCost, total.costs.paymentFees, total.costs.otherCosts, total.adSpend, total.fixedCosts, total.oneOffExpenses].map(v);
-  const sum = all.some((x) => x === null) ? null : all.reduce<number>((t, x) => t + (x ?? 0), 0);
+  const sum = totalOf(total);
   return {
     range: { from: "2026-11-06", to: "2026-12-05", timezone: "America/New_York" }, groupBy, currency: "EGP",
     courier: { connected: false, mode: "NO_COURIER", refusedOrderLosses: { state: "UNKNOWN", message: "Connect a courier to see this." } },
     orders: { total: 164, cancelled: 4, otherCurrency: 0, counted: 160 },
-    buckets: weeks.map(([from, to, s]) => ({ from, to, statement: statement(kind, s) })), total, comparison: null, dataQuality: [],
+    buckets: weeks.map(([from, to, s]) => { const b = statement(kind, s); return { from, to, statement: b, totalCosts: totalOf(b) }; }), total, comparison: null, dataQuality: [],
     metrics: {
       netRevenue: metric(36800), cogs: cost(total.costs.cogs), shippingCost: cost(total.costs.shippingCost), paymentFees: cost(total.costs.paymentFees), adSpend: cost(total.adSpend), fixedCosts: cost(total.fixedCosts), oneOffExpenses: cost(total.oneOffExpenses), otherCosts: cost(total.costs.otherCosts), returnLoss: cost(total.costs.returnLoss),
       totalCosts: down(sum, null), totalCostsShareOfSales: down(pct(sum), null), costPerOrder: down(sum === null ? null : sum / 160, null),

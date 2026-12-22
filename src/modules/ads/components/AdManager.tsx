@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { guardMoney } from "@/shared/lib/money-access";
 import { Badge, Button, Card, ChannelMark, EmptyState, Sparkline } from "@/shared/design-system";
 import { AdDetailDrawer } from "./AdDetailDrawer";
-import { COLUMN_SETS, type AdRow, type AdStatus, type ColumnSetId } from "../ad-manager.model";
+import { COLUMN_SETS, inCurrency, rowCurrency, type AdRow, type AdStatus, type ColumnSetId } from "../ad-manager.model";
 import { verdictKey, type CampaignVerdict } from "../useCampaignVerdicts";
 import type { Verdict } from "@/modules/home/verdicts.model";
 import "./ad-manager.css";
@@ -31,33 +31,34 @@ export function AdManagerView({ currency, state, onChange, rows, total, counts, 
   totals: Record<string, React.ReactNode>; loading?: boolean; error?: string | null; onRetry?: () => void; onOpen?: (row: AdRow) => void; note?: React.ReactNode;
   /** The server's verdict per campaign. The column shows only when it has one for a campaign in the table. */ verdicts?: Map<string, CampaignVerdict> | null;
 }) {
-  const money = useMemo(() => guardMoney((n: number) => `${currency} ${Math.round(n).toLocaleString("en-US")}`), [currency]);
-  const money2 = useMemo(() => guardMoney((n: number) => `${currency} ${n.toFixed(2)}`), [currency]);
   const cell = (v: number | string | null | undefined, f: (n: number) => string) => (v === null || v === undefined ? dash : typeof v === "string" ? v : f(v));
+  // Each row in its own account's currency; `currency` is only for rows that carry none (the sample store).
+  const money = (r: AdRow) => guardMoney((n: number) => inCurrency(n, rowCurrency(r, currency)));
+  const money2 = (r: AdRow) => guardMoney((n: number) => inCurrency(n, rowCurrency(r, currency), 2));
   const { level, set, query, platform, status, spending, page } = state;
   const [openAd, setOpenAd] = useState<AdRow | null>(null);
   const pages = Math.max(1, Math.ceil(total / PAGE));
   const current = Math.min(page, pages - 1);
   const label = level === "campaigns" ? "campaigns" : "ads";
   const defs: Record<string, { header: string; render: (r: AdRow) => React.ReactNode }> = {
-    budget: { header: "Budget", render: (r) => cell(r.budget, money) },
-    spend: { header: "Spend", render: (r) => money(r.spend) },
+    budget: { header: "Budget", render: (r) => cell(r.budget, money(r)) },
+    spend: { header: "Spend", render: (r) => money(r)(r.spend) },
     roas: { header: "ROAS", render: (r) => (r.roas === null ? dash : <span className="mx-adm-roas" data-tone={roasTone(r.roas)}>{r.roas.toFixed(2)}×</span>) },
-    costPerAddToCart: { header: "Cost per add to cart", render: (r) => cell(r.costPerAddToCart, money2) },
-    costPerPurchase: { header: "Cost per purchase", render: (r) => cell(r.costPerPurchase, money2) },
-    revenue: { header: "Revenue", render: (r) => cell(r.revenue, money) },
+    costPerAddToCart: { header: "Cost per add to cart", render: (r) => cell(r.costPerAddToCart, money2(r)) },
+    costPerPurchase: { header: "Cost per purchase", render: (r) => cell(r.costPerPurchase, money2(r)) },
+    revenue: { header: "Revenue", render: (r) => cell(r.revenue, money(r)) },
     budgetUsedPct: { header: "Budget used", render: (r) => cell(r.budgetUsedPct, pct) },
     results: { header: "Results", render: (r) => cell(r.results, n0) },
-    costPerResult: { header: "Cost per result", render: (r) => cell(r.costPerResult, money2) },
+    costPerResult: { header: "Cost per result", render: (r) => cell(r.costPerResult, money2(r)) },
     ctr: { header: "CTR (link)", render: (r) => cell(r.ctr, pct) },
     lpvRate: { header: "LPV rate", render: (r) => cell(r.lpvRate, pct) },
     atcRate: { header: "ATC rate", render: (r) => cell(r.atcRate, pct) },
     cvrOfLpv: { header: "CVR (of LPV)", render: (r) => cell(r.cvrOfLpv, pct) },
     frequency: { header: "Frequency", render: (r) => cell(r.frequency, (n) => n.toFixed(2)) },
-    salesAfterSpend: { header: "Sales after ad spend", render: (r) => cell(r.salesAfterSpend, money) },
+    salesAfterSpend: { header: "Sales after ad spend", render: (r) => cell(r.salesAfterSpend, money(r)) },
     impressions: { header: "Impressions", render: (r) => cell(r.impressions, n0) },
     reach: { header: "Reach", render: (r) => cell(r.reach, n0) },
-    cpm: { header: "CPM", render: (r) => cell(r.cpm, money2) },
+    cpm: { header: "CPM", render: (r) => cell(r.cpm, money2(r)) },
     daysLive: { header: "Days live", render: (r) => n0(r.daysLive) },
     objective: { header: "Objective", render: (r) => r.objective || dash },
   };

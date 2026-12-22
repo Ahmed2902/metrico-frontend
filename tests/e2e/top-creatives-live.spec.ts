@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
+import { board, overview, scope } from "./helpers/ads-live-fixture";
 import { goLive } from "./helpers/live";
 
-const scope = "/v1/stores/store_test_1";
 const fatigueOf = (state: string, reason: string | null = null, changes: Record<string, number | null> = {}) => ({ state, reason, changes: { frequency: null, ctr: null, cpa: null, roas: null, ...changes }, magnitude: 0.3 });
 const item = (rank: number, over: Record<string, unknown> = {}) => ({
   rank, adId: `ad${rank}`, provider: "META", name: `Winter reel ${rank}`, status: "ACTIVE", format: "VIDEO",
@@ -25,11 +25,14 @@ const response = (over: Record<string, unknown> = {}) => ({
 });
 
 async function openCreatives(page: Page, answer: (url: URL) => { status?: number; json: unknown }, urls: string[] = []) {
+  // Top creatives of the week sits on the Ads overview, under the board.
   await setupApproved(page, {
+    [`GET ${scope}/ads/overview`]: { json: overview() },
+    [`GET ${scope}/ads/board`]: { json: board() },
     [`GET ${scope}/creatives/top`]: (request) => { urls.push(request.url()); return answer(new URL(request.url())); },
     [`GET ${scope}/ads/ads`]: { json: { contractVersion: "1", items: [], pagination: { page: 1, limit: 25, total: 0, totalPages: 0 } } },
   });
-  await page.goto("/app/ads?tab=creatives");
+  await page.goto("/app/ads");
   await expect(page.getByTestId("preview-data-badge").first()).toBeVisible();
   await goLive(page);
   await expect(page.getByTestId("top-creatives-live")).toBeVisible();
@@ -55,7 +58,7 @@ test("top creatives show the basis on every ad, a fatigue tag only for symptoms,
   await expect(page.getByTestId("creatives-mixed-basis")).toHaveCount(0);
   await expect(page.getByTestId("creatives-range")).toContainText("Nov 29 to Dec 5, 2026");
   // Advice only: no button that changes an ad.
-  await expect(page.getByRole("button", { name: /pause|publish|edit ad|boost/i })).toHaveCount(0);
+  await expect(page.getByTestId("top-creatives-live").getByRole("button", { name: /pause|publish|edit ad|boost/i })).toHaveCount(0);
 });
 
 test("a mixed basis is said out loud", async ({ page }) => {
