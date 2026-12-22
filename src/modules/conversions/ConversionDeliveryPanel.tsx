@@ -1,5 +1,6 @@
 'use client';
 
+import { plainMessage } from '@/shared/lib/plain-message';
 import { PurchaseRoutingDetails } from './PurchaseRoutingPreview';
 
 import Link from 'next/link';
@@ -28,7 +29,7 @@ const providers: AdProvider[] = ['TIKTOK'];
 
 const at = (value: string | null) => (value ? new Date(value).toLocaleString() : '—');
 const friendlyError = (value: string | null | undefined) =>
-  value?.replace(/\s*\([A-Z0-9_]+\)\s*$/, '') ?? null;
+  (value ? plainMessage(value, 'This did not finish. Try again in a moment.') : null);
 
 function deliveryLabel(status: string) {
   switch (status) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { plainMessage } from "@/shared/lib/plain-message";
 import { useEffect, useMemo, useState } from "react";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useSession } from "@/modules/session/SessionProvider";
@@ -98,7 +99,7 @@ export function ShopifyDataPipeline({
       markShopifySynced(store.id, result.finishedAt ?? undefined);
     }
     if (terminalStatus === "PARTIAL") {
-      setError(result.lastError || "Catalog + inventory sync completed with warnings.");
+      setError(plainMessage(result.lastError, "Catalog + inventory sync completed with warnings."));
     }
   }
 

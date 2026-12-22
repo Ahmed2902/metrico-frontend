@@ -27,7 +27,7 @@ export default function WorkspaceError({
         tone="error"
         eyebrow="UNEXPECTED UI ERROR"
         title="Metrico could not render this workspace view."
-        description={[error.message ? `What failed: ${error.message}` : null, error.digest ? `Error reference: ${error.digest}` : null, "No provider changes were made by this rendering failure."].filter(Boolean).join(" · ")}
+        description={[error.digest ? `Error reference: ${error.digest}` : null, "No provider changes were made by this rendering failure."].filter(Boolean).join(" · ")}
         action={<button className="primary-button" type="button" onClick={reset}>Retry this view</button>}
       />
     </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { plainMessage } from "@/shared/lib/plain-message";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   getConversionDestinations,
@@ -359,8 +360,7 @@ export function PurchaseCheckoutTest({
                   <p>
                     {item.error ??
                       item.message ??
-                      result?.lastError ??
-                      (validationOnly
+                      plainMessage(result?.lastError, validationOnly
                         ? "No conversion was uploaded. This checks the purchase request, not live delivery or attribution."
                         : result?.status === "DELIVERED"
                           ? "Confirm the matching server Purchase in the channel’s Test Events screen. Acceptance is not proof of ad attribution."

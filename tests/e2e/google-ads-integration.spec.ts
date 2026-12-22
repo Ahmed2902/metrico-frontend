@@ -135,12 +135,13 @@ test("Google Ads authorization cancelled or failed shows a clear error and offer
 
   await page.goto("/app/integrations?provider=GOOGLE_ADS&status=error&code=GOOGLE_ADS_OAUTH_DENIED&storeId=store_test_1");
   await expect(page.getByText("Google Ads was not connected.", { exact: true })).toBeVisible();
-  await expect(page.getByText("Google Ads authorization was cancelled or denied. (GOOGLE_ADS_OAUTH_DENIED)", { exact: false })).toBeVisible();
+  await expect(page.getByText("Google Ads authorization was cancelled or denied.", { exact: false })).toBeVisible();
   await expect(page.getByText("Google Ads connected", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Connect Google Ads" })).toBeVisible();
 
   await page.goto("/app/integrations?provider=GOOGLE_ADS&status=error&code=GOOGLE_ADS_SOMETHING_NEW&storeId=store_test_1");
-  await expect(page.getByText("Google Ads could not be connected. (GOOGLE_ADS_SOMETHING_NEW)", { exact: false })).toBeVisible();
+  await expect(page.getByText("Google Ads could not be connected. Try again", { exact: false })).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("GOOGLE_ADS_");
 });
 
 test("Google Ads reauthorization is offered when access must be renewed", async ({ page }) => {

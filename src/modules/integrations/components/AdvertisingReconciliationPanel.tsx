@@ -1,5 +1,6 @@
 'use client';
 
+import { plainMessage } from '@/shared/lib/plain-message';
 import { useEffect, useRef, useState } from 'react';
 import { useSession } from '@/modules/session/SessionProvider';
 import { StatePanel } from '@/shared/components/ui/StatePanel';
@@ -10,7 +11,7 @@ import { getAdvertisingReconciliation, requestAdvertisingSync } from '../adverti
 
 const at = (value: string | null) => (value ? new Date(value).toLocaleString() : 'Not yet');
 const friendlyError = (value: string | null | undefined) =>
-  value?.replace(/\s*\([A-Z0-9_]+\)\s*$/, '') ?? null;
+  (value ? plainMessage(value, 'This did not finish. Try again in a moment.') : null);
 
 function statusLabel(item: { status: string; manualRequestedAt: string | null; lastSucceededAt: string | null }) {
   if (item.status === 'RUNNING') return 'Updating';

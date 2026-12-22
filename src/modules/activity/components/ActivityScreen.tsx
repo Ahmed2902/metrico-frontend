@@ -1,5 +1,6 @@
 "use client";
 
+import { plainMessage } from "@/shared/lib/plain-message";
 import Link from "next/link";
 import { getGoogleAdsStatus } from "@/modules/advertising/advertising.api";
 import type { IntegrationSummary, SyncRun } from "@/modules/advertising/advertising.types";
@@ -76,7 +77,7 @@ export function ActivityScreen() {
                   <i className={run.status === "FAILED" ? "danger" : run.status === "SUCCEEDED" ? "good" : "warn"} />
                   <div>
                     <strong>{providerLabel(run.provider)} · {run.resourceType}</strong>
-                    <span>{run.mode ?? "default"} · {formatNumber(run.recordsRead)} read · {formatNumber(run.recordsWritten)} written{run.lastError ? ` · ${run.lastError}` : ""}</span>
+                    <span>{run.mode ?? "default"} · {formatNumber(run.recordsRead)} read · {formatNumber(run.recordsWritten)} written{run.lastError ? ` · ${plainMessage(run.lastError, "This run did not finish.")}` : ""}</span>
                   </div>
                   <StatusBadge status={run.status} />
                 </div>

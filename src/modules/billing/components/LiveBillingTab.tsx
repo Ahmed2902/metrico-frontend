@@ -86,7 +86,7 @@ export function BillingView({ state: b, seats, seatsError = null, busy = false, 
             {team.data.seats.limit ? <div className="mx-seat-track" data-over={team.data.seats.overLimit || undefined} aria-hidden="true"><span style={{ inlineSize: `${Math.min(100, (team.data.seats.used / team.data.seats.limit) * 100)}%` }} /></div> : null}
             <p className="mx-note" style={{ margin: 0 }}>{seatsDetail(team.data.seats)} Manage people on the Team tab. Going down a plan deletes nothing: the owner chooses who keeps a seat.</p>
           </>
-        ) : team.error ? <p className="mx-note" style={{ margin: 0 }}>Seats could not be read ({team.error}).</p> : <p className="mx-note" style={{ margin: 0 }}>Loading seats…</p>}
+        ) : team.error ? <p className="mx-note" style={{ margin: 0 }}>Seats could not be read. {team.error}</p> : <p className="mx-note" style={{ margin: 0 }}>Loading seats…</p>}
       </Card>
     </div>
   );

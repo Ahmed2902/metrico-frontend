@@ -10,7 +10,7 @@ export function GoogleCallbackScreen({ errorCode }: { errorCode?: string }) {
   const router = useRouter();
   const { ready, user } = useSession();
   const [sessionError, setSessionError] = useState<string | null>(null);
-  const error = errorCode ? `Google sign-in failed: ${errorCode}` : sessionError;
+  const error = errorCode ? "Google sign-in did not finish. Please try again." : sessionError;
 
   useEffect(() => {
     if (errorCode || !ready) return;

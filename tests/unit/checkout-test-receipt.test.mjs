@@ -14,7 +14,7 @@ function renderReceipt(receipt) {
     useState: () => [states[nextState++], noop], useEffect: noop,
     useCallback: fn => fn, useRef: value => ({ current: value }),
     providerNames: { META: 'Meta', TIKTOK: 'TikTok', GOOGLE_ADS: 'Google Ads' },
-    checkoutMatchingSummary, purchaseEventTimeLabel, StatePanel: noop, PurchaseRoutingPreview: noop,
+    checkoutMatchingSummary, purchaseEventTimeLabel, plainMessage: (message, fallback) => message || fallback, StatePanel: noop, PurchaseRoutingPreview: noop,
   };
   const source = readFileSync(new URL('../../src/modules/conversions/PurchaseCheckoutTest.tsx', import.meta.url), 'utf8');
   const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;

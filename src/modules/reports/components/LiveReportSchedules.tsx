@@ -1,5 +1,6 @@
 "use client";
 
+import { plainMessage } from "@/shared/lib/plain-message";
 import { useCallback, useEffect, useState } from "react";
 import { Badge, Button, Card, EmptyState, LoadingState } from "@/shared/design-system";
 import { formatStoreDate, timezoneLabel } from "@/shared/lib/store-time";
@@ -56,7 +57,7 @@ export function LiveReportSchedules({ storeId, canManage, timeZone }: { storeId:
           : (
             <ul className="mx-finding-list" data-testid="schedule-list">
               {schedules.map((s) => {
-                const r = resultView(s.lastResult, s.lastError);
+                const r = resultView(s.lastResult, plainMessage(s.lastError, "") || null);
                 return (
                   <li key={s.id} data-testid={`schedule-${s.id}`} data-enabled={s.enabled} className="mx-report-row">
                     <div style={{ flex: 1, minInlineSize: 0 }}>
@@ -88,12 +89,12 @@ export function LiveReportSchedules({ storeId, canManage, timeZone }: { storeId:
                         <div data-testid="schedule-history" className="mx-stack" style={{ marginBlockStart: "var(--mx-space-2)" }}>
                           {history.error ? <p role="alert" style={{ margin: 0 }}>{history.error}</p> : !history.rows ? <LoadingState lines={2} compact /> : history.rows.length === 0 ? <p className="mx-note" style={{ margin: 0 }}>Nothing has been sent yet.</p> : (
                             <ul className="mx-plain">{history.rows.map((d) => {
-                              const dr = d.result ? resultView(d.result, d.lastError) : null;
+                              const dr = d.result ? resultView(d.result, plainMessage(d.lastError, "") || null) : null;
                               return (
                                 <li key={d.id} data-testid={`delivery-${d.id}`} className="mx-note">
                                   {formatStoreDate(d.dueAt, timeZone, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} · {deliveryStatus(d)}{dr ? ` · ${dr.text}` : ""} · {attemptsText(d.attempts)}
                                   {d.periodFrom && d.periodTo ? ` · covers ${d.periodFrom === d.periodTo ? d.periodFrom : `${d.periodFrom} to ${d.periodTo}`}` : ""}
-                                  {d.lastError ? ` · ${d.lastError}` : ""}
+                                  {d.lastError ? ` · ${plainMessage(d.lastError, "The reason was not recorded.")}` : ""}
                                 </li>
                               );
                             })}</ul>

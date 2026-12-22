@@ -14,7 +14,7 @@ export function WorkspaceGate({ children }: { children: React.ReactNode }) {
   if (!ready || !user) {
     const failed = ready && !user;
     const localFailure = failed && localDevelopment;
-    const networkFailure = failed && !localFailure && /failed to fetch|networkerror|load failed|fetch failed|temporarily unavailable/i.test(error ?? "");
+    const networkFailure = failed && !localFailure && /failed to fetch|networkerror|load failed|fetch failed|temporarily unavailable|could not be reached/i.test(error ?? "");
 
     return (
       <main className="workspace-session-gate" data-theme={theme}>

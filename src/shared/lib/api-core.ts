@@ -1,12 +1,15 @@
 import { DEMO_READ_ONLY_TEXT, isBlockedInDemo } from "./demo-guard";
 import { MONEY_ROUTE, RESTRICTED_TEXT, markMoneyRestricted } from "./money-access";
 import { apiRequestUrl } from "./api-url";
+import { UNREACHABLE_TEXT, plainMessage, statusMessage } from "./plain-message";
 
 export class ApiRequestError extends Error {
   status: number;
   code?: string;
   details?: unknown;
   shopifySessionRetry = false;
+  /** The server wrote this message for a person. False when it sent only a code or nothing, and a general sentence stands in. */
+  serverMessage = true;
 
   constructor(message: string, status: number, code?: string, details?: unknown) {
     super(message);
@@ -60,7 +63,11 @@ export async function sendRequest<T>(
       }
       if (![502, 503, 504].includes(response.status) || attempt === 2 || !safeToRetry) break;
     } catch (error) {
-      if (!safeToRetry || !(error instanceof TypeError) || attempt === 2 || init.signal?.aborted) throw error;
+      if (!safeToRetry || !(error instanceof TypeError) || attempt === 2 || init.signal?.aborted) {
+        // The browser's own words ("Failed to fetch") mean nothing to a merchant.
+        if (error instanceof TypeError && !init.signal?.aborted) throw new Error(UNREACHABLE_TEXT, { cause: error });
+        throw error;
+      }
     }
     await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)));
   }
@@ -73,11 +80,13 @@ export async function sendRequest<T>(
   const body = await response.json().catch(() => null) as (T & ErrorPayload) | ErrorPayload | null;
   if (!response.ok) {
     const nested = typeof body?.error === "object" && body.error !== null ? body.error : undefined;
-    const message = body?.message ?? nested?.message ?? (typeof body?.error === "string" ? body.error : undefined) ?? `Request failed (${response.status})`;
+    const written = plainMessage(body?.message ?? nested?.message ?? (typeof body?.error === "string" ? body.error : undefined), "");
+    const message = written || statusMessage(response.status);
     // A 403 on a money route for a role that may not see money is not a failure: it reads as one plain state.
     const restricted = response.status === 403 && MONEY_ROUTE.test(path.split("#")[0] ?? path);
     const busy = (body?.code ?? nested?.code) === "DEMO_BUSY";
     const error = new ApiRequestError(restricted ? RESTRICTED_TEXT : busy ? "The demo data is busy right now. Try again in a moment." : message, response.status, restricted ? "MONEY_RESTRICTED" : (body?.code ?? nested?.code), body?.details ?? nested?.details);
+    error.serverMessage = Boolean(written) || restricted || busy;
     error.shopifySessionRetry = response.headers.get('X-Shopify-Retry-Invalid-Session-Request') === '1';
     throw error;
   }

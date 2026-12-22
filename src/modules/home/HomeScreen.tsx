@@ -76,7 +76,7 @@ export function HomeScreen() {
           ) : (
           <DemoServerRecommendations enabled={!live && !!store?.id} storeId={store?.id ?? ""} currency={store?.currencyCode ?? "EGP"} link={link} fallback={
           <Card title="Top recommendations" actions={<Link className="mx-card-link" href={link("/app/advisor")}>Open Advisor</Link>} padded={false}>
-            {data.findingsError ? <p role="alert" className="mx-note" data-testid="home-findings-error" style={{ margin: 0, padding: "var(--mx-space-3) var(--mx-space-4)" }}>The findings could not be read ({data.findingsError}), so this is not an all-clear. Open the Advisor to try again.</p> : null}
+            {data.findingsError ? <p role="alert" className="mx-note" data-testid="home-findings-error" style={{ margin: 0, padding: "var(--mx-space-3) var(--mx-space-4)" }}>The findings could not be read, so this is not an all-clear. Open the Advisor to try again.</p> : null}
             {live && !data.findingsError && data.topFindings.length === 0 ? <EmptyState title="Nothing needs attention" description="No open findings right now." /> : null}
             <ul className="mx-finding-list">
               {data.topFindings.map((f) => (
@@ -235,7 +235,7 @@ export function HomeScreen() {
 }
 
 function TopRecommendations({ rec, currency, link }: { rec: NonNullable<HomeData["recommendations"]>; currency: string; link: (href: string) => string }) {
-  if (rec.error) return <p role="alert" className="mx-note" data-testid="home-top-error" style={{ margin: 0, padding: "var(--mx-space-3) var(--mx-space-4)" }}>The top recommendations could not be read ({rec.error}), so this is not an all-clear. Open the Advisor to try again.</p>;
+  if (rec.error) return <p role="alert" className="mx-note" data-testid="home-top-error" style={{ margin: 0, padding: "var(--mx-space-3) var(--mx-space-4)" }}>The top recommendations could not be read, so this is not an all-clear. Open the Advisor to try again.</p>;
   if (rec.items.length === 0) return rec.checking
     ? <EmptyState title="Checking your store" description="Metrico is reading your store for the first time, so nothing is shown as all clear yet." />
     : <EmptyState title="Nothing to recommend" description="No open finding has a suggested decision right now." />;

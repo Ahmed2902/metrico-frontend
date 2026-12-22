@@ -20,12 +20,14 @@ function load(file, imports = {}, globals = {}) {
 
 const moneyAccessStub = { RESTRICTED_TEXT: "Not available for your role", MONEY_ROUTE: /\/v1\/stores\/[^/]+\/(?:business-performance|ads|creatives|geo|advertising\/reconciliation|costs|inventory\/valuation)(?:[/?]|$)/, marked: 0, markMoneyRestricted() { moneyAccessStub.marked += 1; } };
 const demoGuard = (() => { const m = { exports: {} }; new Function("module", "exports", ts.transpileModule(readFileSync(new URL("../../src/shared/lib/demo-guard.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText)(m, m.exports); return m.exports; })();
+const plainMessages = load("../../src/shared/lib/plain-message.ts");
 function transport(fetch) {
   const requests = [];
   const apiModule = load("../../src/shared/lib/api-core.ts", {
     "./api-url": { apiRequestUrl: (path) => `/api/backend${path}` },
     "./money-access": moneyAccessStub,
     "./demo-guard": demoGuard,
+    "./plain-message": plainMessages,
   }, {
     fetch: async (...args) => { requests.push(args); return fetch(...args); },
     setTimeout: (done) => { done(); },
@@ -91,7 +93,7 @@ test("an invalid Shopify session remains an auth error with its retry signal", a
 
 test("a provider test event is never resent after an ambiguous network failure", async () => {
   const api = transport(async () => { throw new TypeError("Failed to fetch"); });
-  await assert.rejects(api.sendRequest("/v1/stores/store/conversion-delivery/destinations/test", { method: "POST", body: JSON.stringify({ testEventCode: "TEST" }) }), /Failed to fetch/);
+  await assert.rejects(api.sendRequest("/v1/stores/store/conversion-delivery/destinations/test", { method: "POST", body: JSON.stringify({ testEventCode: "TEST" }) }), (e) => /could not be reached/.test(e.message) && !/fetch/i.test(e.message));
   assert.equal(api.requests.length, 1);
 });
 
@@ -132,4 +134,26 @@ test("while demo data is on, writes to a store are refused before they are sent;
   } finally { demoGuard.setDemoDataOn(false); }
   await t.sendRequest("/v1/stores/s1/team/members/u1", { method: "PATCH", body: "{}" });
   assert.equal(sent, 3);
+});
+
+test("a failed request always reads as a sentence: no code, path or bare status, and the code stays on the error", async () => {
+  const fail = async (status, body) => {
+    const t = transport(async () => new Response(body === null ? "<html>" : JSON.stringify(body), { status }));
+    return t.sendRequest("/v1/stores/s1/team", { method: "POST", body: "{}" }).then(() => assert.fail("should fail"), (e) => e);
+  };
+  const cases = [
+    [500, { message: "INTERNAL_ERROR", code: "INTERNAL_ERROR" }, /^Something went wrong on our side/, false],
+    [500, null, /^Something went wrong on our side/, false],
+    [404, { message: "No handler for GET /v1/stores/s1/team" }, /^This could not be found\.$/, false],
+    [429, {}, /^Too many requests/, false],
+    [422, { message: "Choose an ad account first. (AD_ACCOUNT_REQUIRED)", code: "AD_ACCOUNT_REQUIRED" }, /^Choose an ad account first\.$/, true],
+    [422, { error: { message: "Add a cost (COGS) first.", code: "COST_MISSING" } }, /^Add a cost \(COGS\) first\.$/, true],
+  ];
+  for (const [status, body, text, written] of cases) {
+    const e = await fail(status, body);
+    assert.match(e.message, text);
+    assert.equal(e.serverMessage, written);
+    assert.equal(e.status, status);
+  }
+  assert.equal((await fail(422, { message: "X_Y", code: "X_Y" })).code, "X_Y");
 });
