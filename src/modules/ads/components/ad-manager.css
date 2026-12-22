@@ -58,3 +58,29 @@
 .mx-adm-sets button small { margin-inline-start: 6px; padding: 1px 7px; border-radius: 999px; background: var(--mx-surface-muted); font-size: 11px; font-weight: 600; }
 .mx-adm-sets button[aria-pressed="true"] small { background: var(--mx-surface-muted); }
 @media (max-width: 560px) { .mx-adrawer-head { grid-template-columns: 1fr; } .mx-adrawer-grid { grid-template-columns: 1fr; } }
+
+/* Ads top: spend and ROAS in one chart, spend by channel beside it. */
+.mx-ads-kpis { display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 760px) { .mx-ads-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.mx-ads-top { display: grid; gap: 14px; grid-template-columns: minmax(0, 2.05fr) minmax(320px, 1fr); }
+.mx-ads-top > .mx-card:only-child { grid-column: 1 / -1; }
+@media (max-width: 1100px) { .mx-ads-top { grid-template-columns: minmax(0, 1fr); } }
+.mx-ads-top > .mx-card { display: flex; flex-direction: column; }
+.mx-ads-top > .mx-card > .mx-card-body { flex: 1; }
+.mx-ads-chart { display: flex; flex-direction: column; gap: 14px; block-size: 100%; }
+.mx-ads-chart > .mx-tiles { margin-block-start: auto; }
+.mx-ads-chart .mx-tiles dt { line-height: 1.35; }
+.mx-ads-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.mx-ads-head h2 { margin: 0 0 2px; }
+.mx-ads-big { font: 600 28px/1.15 var(--mx-font); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+.mx-tiles .mx-tiles-soft { color: var(--mx-text-muted); font: 500 var(--mx-text-sm)/1.5 var(--mx-font); }
+.mx-chspend { display: flex; flex-direction: column; gap: 14px; block-size: 100%; }
+.mx-chspend .mx-gauge { block-size: auto; }
+.mx-chspend-tiles { display: grid; gap: 8px; margin: auto 0 0; padding: 0; list-style: none; }
+.mx-chspend-tiles li { display: grid; grid-template-columns: 30px minmax(0, 1fr) 64px auto; align-items: center; gap: 4px 11px; padding: 10px 13px; border-radius: 13px; background: var(--mx-surface); box-shadow: var(--mx-shadow-sm); font: 400 var(--mx-text-sm)/1.35 var(--mx-font); }
+.mx-chspend-main, .mx-chspend-roas { display: grid; }
+.mx-chspend-main strong { font-weight: 600; }
+.mx-chspend-value { color: var(--mx-text-secondary); font-variant-numeric: tabular-nums; }
+.mx-chspend-roas { justify-items: end; font-variant-numeric: tabular-nums; }
+.mx-chspend-roas span:last-child { color: var(--mx-text-muted); font-size: var(--mx-text-xs); }
+.mx-chspend-detail { grid-column: 2 / -1; color: var(--mx-text-muted); font-size: var(--mx-text-xs); }

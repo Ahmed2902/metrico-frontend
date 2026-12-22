@@ -73,10 +73,14 @@ test("overview: spend is Unknown when it is only partly known, and what platform
   await openAds(page);
   const live = page.getByTestId("ads-overview-live");
   await expect(live).toBeVisible();
-  await expect(live.locator(".mx-kpi", { has: page.getByText("Ad spend", { exact: true }) })).toContainText("Unknown");
-  await expect(live.locator(".mx-kpi", { has: page.getByText("Ad spend", { exact: true }) })).toContainText("At least USD 1,000");
-  await expect(live.locator(".mx-kpi", { has: page.getByText("Meta spend", { exact: true }) })).toContainText("USD 800");
-  await expect(live.locator(".mx-kpi", { has: page.getByText("TikTok spend", { exact: true }) })).toContainText("Unknown");
+  const total = live.getByTestId("ads-kpis").locator(".mx-kpi", { has: page.getByText("Total spend", { exact: true }) });
+  await expect(total).toContainText("Unknown");
+  await expect(total).toContainText("At least USD 1,000");
+  const spendOf = (channel: string) => live.getByTestId("spend-by-channel").locator(`li[data-channel="${channel}"]`);
+  await expect(spendOf("meta")).toContainText("USD 800");
+  await expect(spendOf("tiktok")).toContainText("Unknown");
+  await expect(spendOf("tiktok")).toContainText("At least USD 200");
+  await expect(spendOf("google")).toHaveCount(0);
   // Google Ads is not connected, so it has no card.
   await expect(live.getByTestId("channel-GOOGLE_ADS")).toHaveCount(0);
   const meta = live.getByTestId("channel-META");
@@ -97,7 +101,7 @@ test("the top row matches the sample page: total spend, ROAS, conversions and co
   // Spend is only partly known, so a ROAS and a cost per purchase over it are not worked out.
   await expect(kpis.locator(".mx-kpi", { has: page.getByText("Platform-reported ROAS", { exact: true }) })).toContainText("Unknown");
   await expect(kpis.locator(".mx-kpi", { has: page.getByText("Cost per purchase", { exact: true }) })).toContainText("Unknown");
-  await expect(page.getByTestId("ads-overview-live").getByText("Platform-reported ROAS by channel")).toBeVisible();
+  await expect(page.getByTestId("ads-overview-live").getByRole("list", { name: "Spend and platform-reported ROAS by channel" })).toBeVisible();
 });
 
 test("the ROAS block is the sample page's: platform tabs, tiles, table and drill-downs, in the store's currency", async ({ page }) => {
@@ -109,6 +113,9 @@ test("the ROAS block is the sample page's: platform tabs, tiles, table and drill
   await expect(block).toContainText("Unknown");
   await expect(block).toContainText("USD 25");
   await expect(block).not.toContainText("EGP");
+  // A day the server has no spend for has no bar: it is not drawn as 0.
+  await expect(block.locator("rect[data-layer='bar']")).toHaveCount(2);
+  await expect(block.locator("rect[data-layer='track']")).toHaveCount(3);
   // Only connected platforms have a tab.
   await expect(block.getByText("Google Ads", { exact: true })).toHaveCount(0);
   await block.getByRole("button", { name: "Meta", exact: true }).or(block.getByRole("tab", { name: "Meta", exact: true })).or(block.getByRole("radio", { name: "Meta", exact: true })).first().click();
@@ -122,6 +129,8 @@ test("the ROAS block that fails to load says so, retries, and leaves the rest of
   await openAds(page, { [`GET ${scope}/ads/board`]: () => (fail ? { status: 500, json: { message: "Could not read the board", code: "INTERNAL" } } : { json: board() }) });
   await expect(page.getByText("Could not load the ROAS block")).toBeVisible();
   await expect(page.getByTestId("ads-kpis")).toBeVisible();
+  await expect(page.getByTestId("spend-by-channel")).toBeVisible();
+  await expect(page.getByTestId("ad-manager")).toBeVisible();
   fail = false;
   await page.locator(".mx-empty", { hasText: "Could not load the ROAS block" }).getByRole("button", { name: "Try again" }).click();
   await expect(page.getByTestId("ads-board")).toBeVisible();
@@ -130,7 +139,7 @@ test("the ROAS block that fails to load says so, retries, and leaves the rest of
 test("the overview follows the sample page's order, with what the sample lacks under its own heading", async ({ page }) => {
   await openAds(page);
   await expect(page.getByTestId("ads-board")).toBeVisible();
-  const order = ["ads-kpis", "ad-manager", "ads-board", "platform-vs-shopify", "ads-top-creatives", "ads-more", "channel-results"];
+  const order = ["ads-kpis", "ads-board", "ad-manager", "ads-board-detail", "platform-vs-shopify", "ads-top-creatives", "ads-more", "channel-results"];
   const tops: number[] = [];
   for (const id of order) { await expect(page.getByTestId(id)).toBeVisible(); tops.push((await page.getByTestId(id).boundingBox())!.y); }
   expect(tops).toEqual([...tops].sort((a, b) => a - b));
