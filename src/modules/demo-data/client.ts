@@ -189,6 +189,7 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
         revenueBasis: revenueBasisInfo(w, range, basis),
         moneyFlow: demoMoneyFlow(wb, range, revenueOf(wb, range), netProfitOf(wb, range)),
         costBoard: demoCostBoard(wb, range),
+        metrics: demoHomeMetrics(wb, range) as MoneyData["metrics"],
       };
       return delay(wrap(range, data));
     },

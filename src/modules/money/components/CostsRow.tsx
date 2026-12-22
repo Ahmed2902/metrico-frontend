@@ -8,7 +8,9 @@ import "./costs-row.css";
 
 const moneyIn = (currency: string) => guardMoney((n: number) => `${currency} ${Math.round(n).toLocaleString("en-US")}`);
 const pct1 = (n: number) => `${Number(n.toFixed(1))}%`;
-const COLORS = ["var(--mx-chart-1)", "var(--mx-chart-2)", "var(--mx-chart-3)", "var(--mx-chart-4)", "var(--mx-chart-5)", "var(--mx-border-strong)"];
+/* One colour per cost, the same as on the flow above. */
+const COLOR: Record<string, string> = { cogs: "var(--mx-chart-1)", ads: "var(--mx-chart-2)", adSpend: "var(--mx-chart-2)", shipping: "var(--mx-chart-5)", shippingCost: "var(--mx-chart-5)", fees: "var(--mx-chart-6)", paymentFees: "var(--mx-chart-6)", fixed: "var(--mx-chart-4)", other: "var(--mx-chart-4)", fixedCosts: "var(--mx-chart-4)", otherCosts: "var(--mx-text-secondary)", oneOffExpenses: "var(--mx-text-muted)" };
+const colorOf = (key: string) => COLOR[key] ?? "var(--mx-border-strong)";
 
 /* Money, top (AHM-322): total costs with one stacked bar and the % of sales, next to cost per order by part. Costs colour an increase as bad (goodWhen down).
    The parts and the returned-parcel fees are the server's own numbers and add up to the total. */
@@ -26,13 +28,13 @@ export function CostsRow({ board, currency = "EGP" }: { board: CostBoard; curren
           {!isUnknown(board.shareOfSales) ? <span className="mx-note" data-testid="costs-share">{pct1(board.shareOfSales.value as number)} of sales <ChangeChip metric={board.shareOfSales} format={pct1} /></span> : null}
         </div>
         <div className="mx-stackedbar" role="img" aria-label={`Parts of total costs: ${board.parts.map((p) => `${p.label} ${isUnknown(p.metric) ? "unknown" : egp(p.metric.value as number)}`).join(", ")}`}>
-          {board.parts.map((p, i) => (p.metric.value ? <span key={p.key} data-part={p.key} style={{ inlineSize: width(p.metric.value), background: COLORS[i % COLORS.length] }} /> : null))}
-          {board.returnFees?.value ? <span data-part="return-fees" style={{ inlineSize: width(board.returnFees.value), background: COLORS[5] }} /> : null}
+          {board.parts.map((p) => (p.metric.value ? <span key={p.key} data-part={p.key} style={{ inlineSize: width(p.metric.value), background: colorOf(p.key) }} /> : null))}
+          {board.returnFees?.value ? <span data-part="return-fees" style={{ inlineSize: width(board.returnFees.value), background: "var(--mx-danger)" }} /> : null}
         </div>
         <ul className="mx-costparts" data-testid="costs-parts" aria-label="Parts of total costs">
-          {board.parts.map((p, i) => (
+          {board.parts.map((p) => (
             <li key={p.key} data-part={p.key} data-value={p.metric.value ?? ""}>
-              <span className="mx-swatch" style={{ background: COLORS[i % COLORS.length] }} aria-hidden="true" />
+              <span className="mx-swatch" style={{ background: colorOf(p.key) }} aria-hidden="true" />
               <span className="mx-costparts-name">{p.label}</span>
               <span className="mx-costparts-val">{isUnknown(p.metric) ? "Unknown" : egp(p.metric.value as number)}</span>
               <span className="mx-costparts-share">{p.share === null ? "" : `${pct1(p.share)} of sales`}</span>

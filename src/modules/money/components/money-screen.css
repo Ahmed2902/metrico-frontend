@@ -1,0 +1,13 @@
+/* Finance, Entries: on the shared kit's tokens. */
+.mx-money-kpis { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+@media (max-width: 1180px) { .mx-money-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mx-money-kpis > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
+.mx-money-kpis > * { container-type: inline-size; }
+.mx-money-kpis .mx-metric-value:not(:has(.mx-unknown)) { font-size: clamp(16px, 15.5cqi, 24px); }
+/* The sources of a number sit beside its icon, so they never squeeze its name onto two lines. */
+.mx-money-kpis .mx-metric .mx-sources { position: absolute; inset-block-start: 16px; inset-inline-end: 14px; }
+.mx-money-pair { display: grid; gap: 14px; grid-template-columns: minmax(0, 2.05fr) minmax(300px, 1fr); }
+@media (max-width: 1100px) { .mx-money-pair { grid-template-columns: minmax(0, 1fr); } }
+.mx-money-inout, .mx-money-coverage { display: grid; gap: 14px; }
+.mx-money-track { block-size: 20px; border-radius: 999px; background: var(--mx-surface-muted); overflow: hidden; }
+.mx-money-track > span { display: block; block-size: 100%; border-radius: inherit; background: var(--mx-chart-2); }
+.mx-money-track[data-complete] > span { background: var(--mx-chart-3); }

@@ -42,7 +42,7 @@ test("Money can show the store's real statement: Unknown stays Unknown with the 
   // A line that is only partly known reads Unknown, never 0, and shows the known part and the coverage.
   const cogs = waterfall.locator('tr[data-step="cogs"]');
   await expect(cogs).toContainText("Unknown");
-  await expect(cogs.getByTestId("at-least-cogs")).toHaveText("At least EGP 3,100");
+  await expect(cogs.getByTestId("at-least-cogs")).toHaveText("At least USD 3,100");
   await expect(cogs).toContainText("36 of 40 known");
   await expect(waterfall.locator('tr[data-step="fees"]')).toContainText("Unknown");
   await expect(waterfall.locator('tr[data-step="profit"]')).toContainText("Unknown");
