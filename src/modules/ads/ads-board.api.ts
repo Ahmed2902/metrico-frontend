@@ -4,7 +4,7 @@ import type { AdsBoard, AdsBoardView, AdsPlatformKey } from "@/modules/demo-data
 
 /* The top block of the Ads page on real data (backend GET /ads/board): one view per platform tab, every figure already worked out by the server in the shared metric shape.
    A figure a platform does not report is Unknown, never 0. Rates are percentages. */
-type ServerView = Omit<AdsBoardView, "drivers" | "drill"> & { spend: Metric; drill: Omit<AdsBoardView["drill"], "adsAboveFatigue"> & { fatiguedAds: Metric } };
+type ServerView = Omit<AdsBoardView, "drivers" | "drill"> & { drill: Omit<AdsBoardView["drill"], "adsAboveFatigue"> & { fatiguedAds: Metric } };
 export type AdsBoardResponse = {
   state: "OK" | "BLOCKED" | "NO_AD_ACCOUNT"; currency: string; courierConnected: boolean | null;
   range: { from: string; to: string; timezone: string }; comparison: { from: string; to: string };
@@ -19,9 +19,9 @@ export function liveBoardOf(res: AdsBoardResponse | null | undefined): LiveBoard
   const shown: Partial<AdsBoard> = {};
   const spendByDay: LiveBoard["spendByDay"] = {};
   for (const [key, view] of Object.entries(views) as [AdsPlatformKey, ServerView][]) {
-    const { spend, drill: { fatiguedAds, ...drill }, ...rest } = view;
+    const { drill: { fatiguedAds, ...drill }, ...rest } = view;
     shown[key] = { ...rest, drivers: null, drill: { ...drill, adsAboveFatigue: fatiguedAds } };
-    spendByDay[key] = (spend.series?.current ?? []).flatMap((p) => (p.value === null ? [] : [p.value]));
+    spendByDay[key] = (view.spend?.series?.current ?? []).flatMap((p) => (p.value === null ? [] : [p.value]));
   }
   return { platforms: res!.platforms ?? [], views: { ...shown, all: shown.all! }, spendByDay };
 }

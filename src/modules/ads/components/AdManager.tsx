@@ -2,9 +2,11 @@
 
 import { useMemo, useState } from "react";
 import { guardMoney } from "@/shared/lib/money-access";
-import { Button, Card, ChannelMark, EmptyState, Sparkline } from "@/shared/design-system";
+import { Badge, Button, Card, ChannelMark, EmptyState, Sparkline } from "@/shared/design-system";
 import { AdDetailDrawer } from "./AdDetailDrawer";
 import { COLUMN_SETS, type AdRow, type AdStatus, type ColumnSetId } from "../ad-manager.model";
+import { verdictKey, type CampaignVerdict } from "../useCampaignVerdicts";
+import type { Verdict } from "@/modules/home/verdicts.model";
 import "./ad-manager.css";
 
 const PLATFORM = { meta: "Meta", tiktok: "TikTok", google: "Google Ads" } as const;
@@ -13,6 +15,9 @@ export const PAGE = 10;
 const n0 = (n: number) => Math.round(n).toLocaleString("en-US");
 const pct = (n: number) => `${Number(n.toFixed(1))}%`;
 const dash = <span className="mx-unknown" data-value-state="unknown" aria-label="Not reported">—</span>;
+const VERDICT: Record<Verdict, { text: string; tone: "success" | "danger" | "neutral" | "warning" | "info" }> = {
+  SCALE: { text: "Scale", tone: "success" }, CUT: { text: "Cut", tone: "danger" }, KEEP: { text: "Keep", tone: "neutral" }, LEARNING: { text: "Still learning", tone: "info" }, NEEDS_TARGET: { text: "Needs a target", tone: "warning" }, UNKNOWN: { text: "Unknown", tone: "neutral" },
+};
 const roasTone = (n: number) => (n >= 3 ? "good" : n >= 2 ? "mid" : "bad");
 
 export type ManagerState = { level: "campaigns" | "ads"; set: ColumnSetId; query: string; platform: "all" | PlatformKey; status: "all" | AdStatus; spending: "all" | "spending" | "none"; profit: boolean; page: number };
@@ -20,10 +25,11 @@ export type ManagerCounts = { level: { campaigns: number | null; ads: number | n
 
 /* The ad manager table: campaigns or ads for every connected platform. Read only: nothing here pauses, moves budget or edits an ad on the platform, it only shows what each
    platform reports. A column the platform does not report is a dash, never 0. The rows, counts and totals come from the wrapper (the demo store here, the server for real data). */
-export function AdManagerView({ currency, state, onChange, rows, total, counts, totals, loading, error, onRetry, onOpen, note }: {
+export function AdManagerView({ currency, state, onChange, rows, total, counts, totals, loading, error, onRetry, onOpen, note, verdicts }: {
   currency: string; state: ManagerState; onChange: (patch: Partial<ManagerState>) => void; rows: AdRow[]; total: number; counts: ManagerCounts;
   /** Totals row cells by column key; a missing key is left blank. */
   totals: Record<string, React.ReactNode>; loading?: boolean; error?: string | null; onRetry?: () => void; onOpen?: (row: AdRow) => void; note?: React.ReactNode;
+  /** The server's verdict per campaign. The column shows only when it has one for a campaign in the table. */ verdicts?: Map<string, CampaignVerdict> | null;
 }) {
   const money = useMemo(() => guardMoney((n: number) => `${currency} ${Math.round(n).toLocaleString("en-US")}`), [currency]);
   const money2 = useMemo(() => guardMoney((n: number) => `${currency} ${n.toFixed(2)}`), [currency]);
@@ -65,6 +71,7 @@ export function AdManagerView({ currency, state, onChange, rows, total, counts, 
         {level === "ads" ? <button type="button" className="mx-link-button" onClick={() => { setOpenAd(r); onOpen?.(r); }} title={r.name} aria-label={`Open ${r.name}`}><strong>{r.name}</strong></button> : <strong title={r.name}>{r.name}</strong>}</span>
     ) },
     { key: "trend", header: "Daily spend", align: "start", render: (r) => (r.daily.length > 1 ? <span className="mx-dots-trend"><Sparkline values={r.daily} height={24} /></span> : dash) },
+    ...(level === "campaigns" && verdicts && rows.some((r) => verdicts.has(verdictKey(r.channel, r.name))) ? [{ key: "verdict", header: "What to do", align: "start" as const, render: (r: AdRow) => { const v = verdicts.get(verdictKey(r.channel, r.name)); const m = v ? VERDICT[v.verdict] ?? VERDICT.UNKNOWN : null; return m ? <span title={v!.rule ?? undefined}><Badge tone={m.tone}>{m.text}</Badge></span> : dash; } }] : []),
     ...keys.map((k) => ({ key: k, header: defs[k]!.header, align: (k === "objective" ? "start" : "end") as "start" | "end", render: defs[k]!.render })),
   ];
   const Chip = ({ active, onClick, children, n }: { active: boolean; onClick: () => void; children: React.ReactNode; n: number | undefined }) => <button type="button" aria-pressed={active} onClick={onClick}>{children}{n === undefined ? null : <small>{n}</small>}</button>;
@@ -128,7 +135,7 @@ export function AdManagerView({ currency, state, onChange, rows, total, counts, 
 const sum = (rows: AdRow[], pick: (r: AdRow) => number | null) => rows.reduce((t, r) => t + (pick(r) ?? 0), 0);
 
 /** The demo store's ad manager: filters, pages and totals are worked out here from the sample rows. */
-export function AdManager({ campaigns, ads, onOpen }: { campaigns: AdRow[]; ads: AdRow[]; onOpen?: (row: AdRow) => void }) {
+export function AdManager({ campaigns, ads, verdicts, onOpen }: { campaigns: AdRow[]; ads: AdRow[]; verdicts?: Map<string, CampaignVerdict> | null; onOpen?: (row: AdRow) => void }) {
   const [state, setState] = useState<ManagerState>({ level: "campaigns", set: "economics", query: "", platform: "all", status: "all", spending: "all", profit: false, page: 0 });
   const patch = (p: Partial<ManagerState>) => setState((s) => ({ ...s, ...p }));
   const base = state.level === "campaigns" ? campaigns : ads;
@@ -151,5 +158,5 @@ export function AdManager({ campaigns, ads, onOpen }: { campaigns: AdRow[]; ads:
     costPerPurchase: results > 0 ? money2(spend / results) : dash, revenue: money(revenue),
     results: n0(results), salesAfterSpend: money(sum(filtered, (r) => r.salesAfterSpend)), impressions: n0(sum(filtered, (r) => r.impressions)),
   };
-  return <AdManagerView currency="EGP" state={{ ...state, page: current }} onChange={patch} rows={shown} total={filtered.length} counts={counts} totals={totals} onOpen={onOpen} />;
+  return <AdManagerView currency="EGP" state={{ ...state, page: current }} onChange={patch} rows={shown} total={filtered.length} counts={counts} totals={totals} verdicts={verdicts} onOpen={onOpen} />;
 }

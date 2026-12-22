@@ -214,7 +214,7 @@ export function demoAdsBoard(w: DemoWorld, range: Range): AdsBoard {
       const pv = (n: number | null) => (b.spend > 0 ? n : null);
       return {
         channel,
-        spend: build({ value: a.spend, previous: b.spend > 0 ? b.spend : null, goodWhen: "up", sources: [CH_SOURCE[channel]] }),
+        spend: build({ value: a.spend, previous: b.spend > 0 ? b.spend : null, goodWhen: "down", sources: [CH_SOURCE[channel]] }),
         roas: build({ value: ratio(a.revenue, a.spend), previous: pv(ratio(b.revenue, b.spend)), goodWhen: "up", sources: [CH_SOURCE[channel]] }),
         costPerSale: build({ value: ratio(a.spend, a.purchases), previous: pv(ratio(b.spend, b.purchases)), goodWhen: "down", sources: [CH_SOURCE[channel]] }),
         clickToPurchase: build({ value: ratio(a.purchases, a.clicks, 100), previous: pv(ratio(b.purchases, b.clicks, 100)), goodWhen: "up", sources: [CH_SOURCE[channel]] }),
@@ -222,6 +222,7 @@ export function demoAdsBoard(w: DemoWorld, range: Range): AdsBoard {
       };
     });
     return {
+      spend: metric(cur.spend, prev.spend, "down", (s) => s.spend),
       roas: metric(ratio(cur.revenue, cur.spend), ratio(prev.revenue, prev.spend), "up", (s) => ratio(s.revenue, s.spend)),
       roasDelivered: platform === "all" && bosta && cur.spend > 0 ? build({ value: round(revenueOf(w, range) / cur.spend, 4), previous: hasPrev ? round(revenueOf(w, prevRange) / prev.spend, 4) : null, goodWhen: "up", state: "COURIER_CONFIRMED", sources: ["SHOPIFY", "BOSTA", ...sources] }) : null,
       drivers: null,

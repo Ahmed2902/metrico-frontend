@@ -3,9 +3,12 @@
 import { MoneyScreenGate } from "@/shared/components/MoneyGate";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { EmbedPage, Badge, BarList, Card, ChannelChip, ChannelMark, CreativeThumb, DataTable, Donut, DsPageHeader, Drawer, EmptyState, KpiTile, PerformanceChart, Pips, ProductImage, Sparkline, StatusDot, Tabs, Value, type Column, LoadingState } from "@/shared/design-system";
+import { EmbedPage, Badge, BarList, Card, ChannelChip, ChannelMark, CreativeThumb, DataTable, DsPageHeader, Drawer, EmptyState, KpiTile, PerformanceChart, Pips, ProductImage, StatusDot, Tabs, Value, LoadingState } from "@/shared/design-system";
 import { AdsPerformance } from "./AdsPerformance";
 import { AdManager } from "./AdManager";
+import { ADS_ICON } from "./ads-icons";
+import { CHANNEL_COLOR, SpendByChannelCard } from "./SpendByChannelCard";
+import { useCampaignVerdicts } from "../useCampaignVerdicts";
 import { TopCreativesBoard } from "./TopCreativesBoard";
 import { campaignRows, creativeRows } from "../ad-manager.model";
 import { PillNav } from "@/modules/business/PillNav";
@@ -28,10 +31,7 @@ const TABS = ["overview", "creatives", "regions"] as const;
 export const ADS_TABS = [{ id: "overview", label: "Overview" }, { id: "creatives", label: "Creatives" }, { id: "regions", label: "Regions" }] as const;
 type TabId = (typeof TABS)[number];
 
-const CHANNEL_COLOR: Record<Channel, string> = { meta: "var(--mx-chart-1)", tiktok: "var(--mx-chart-4)", google: "var(--mx-chart-2)" };
 const sumDaily = (rows: { daily: number[] }[]) => (rows[0] ? rows[0].daily.map((_, i) => rows.reduce((t, r) => t + (r.daily[i] ?? 0), 0)) : []);
-/** Platform ROAS tone: at or above 3x good, 2x to 3x watch, below 2x poor. Shown as text too. */
-const roasTone = (n: number) => (n >= 3 ? "success" : n >= 2 ? "warning" : "danger");
 
 export function AdsHubScreen() {
   const { store } = useSession();
@@ -64,14 +64,15 @@ function DemoAdsHubScreen() {
     router.replace(`${pathname}${next.size ? `?${next}` : ""}`, { scroll: false });
   };
   const data = ads.data;
+  const { store } = useSession();
+  const verdicts = useCampaignVerdicts(store?.id, true);
   const campaignFromUrl = useMemo(() => (data && params.get("campaignId") ? data.campaigns.find((c) => c.id === params.get("campaignId")) ?? null : null), [data, params]);
   const openCampaign = campaign ?? campaignFromUrl;
 
 
   return (
     <div className="mx-page" data-testid="ads-screen">
-      <DsPageHeader title="Ads" preview actions={<><ScenarioSwitch live /><DateRangeControl /></>} />
-      <PillNav base="/app/ads" tabs={ADS_TABS} active={tab} label="Ads sections" />
+      <DsPageHeader title="Ads" preview actions={<><PillNav base="/app/ads" tabs={ADS_TABS} active={tab} label="Ads sections" /><ScenarioSwitch live /><DateRangeControl /></>} />
       {ads.error ? <EmptyState title="Could not load Ads" description={ads.error} /> : !data ? <LoadingState /> : (
         <EmbedPage pin={tab}><Tabs
           active={tab}
@@ -81,35 +82,22 @@ function DemoAdsHubScreen() {
               id: "overview", label: "Overview",
               content: (
                 <div className="mx-stack">
-                  <div className="mx-grid mx-grid-4x" data-testid="ads-kpis">
-                    <KpiTile label="Total spend" state={{ kind: "number", value: data.totals.spend }} format={egp} spark={sumDaily(data.campaigns)} sparkColor="var(--mx-chart-1)" hint="All platforms" />
-                    <KpiTile label="Platform-reported ROAS" state={data.totals.roas} format={(n) => `${n.toFixed(2)}×`} hint="As the platforms count it, not your store orders" />
-                    <KpiTile label="Conversions" state={{ kind: "number", value: data.totals.purchases }} format={(n) => n.toLocaleString("en-US")} hint="As the ad platforms count them" />
-                    <KpiTile label="Cost per purchase" state={data.totals.purchases > 0 ? { kind: "number", value: data.totals.spend / data.totals.purchases } : { kind: "unknown" }} format={(n) => `EGP ${n.toFixed(2)}`} hint="Spend over platform purchases" />
+                  <div className="mx-ads-kpis" data-testid="ads-kpis">
+                    <KpiTile icon={ADS_ICON.spend} label="Total spend" state={{ kind: "number", value: data.totals.spend }} format={egp} spark={sumDaily(data.campaigns)} sparkColor="var(--mx-chart-1)" hint="All platforms" />
+                    <KpiTile icon={ADS_ICON.roas} label="Platform-reported ROAS" state={data.totals.roas} format={(n) => `${n.toFixed(2)}×`} hint="As the platforms count it, not your store orders" />
+                    <KpiTile icon={ADS_ICON.conversions} label="Conversions" state={{ kind: "number", value: data.totals.purchases }} format={(n) => n.toLocaleString("en-US")} hint="As the ad platforms count them" />
+                    <KpiTile icon={ADS_ICON.cost} label="Cost per purchase" state={data.totals.purchases > 0 ? { kind: "number", value: data.totals.spend / data.totals.purchases } : { kind: "unknown" }} format={(n) => `EGP ${n.toFixed(2)}`} hint="Spend over platform purchases" />
                   </div>
-                  <AdManager campaigns={campaignRows(data)} ads={creativeRows(data)} />
-                  {data.board ? <AdsPerformance board={data.board} /> : null}
-                  <div className="mx-grid">
-                    <KpiTile label="Ad spend" state={{ kind: "number", value: data.totals.spend }} format={egp} hint="All channels" spark={sumDaily(data.campaigns)} sparkColor="var(--mx-chart-1)" />
-                    {data.byChannel.map((c) => <KpiTile key={c.channel} label={`${CHANNEL_LABEL[c.channel]} spend`} state={{ kind: "number", value: c.spend }} format={egp} spark={sumDaily(data.campaigns.filter((x) => x.channel === c.channel))} sparkColor={CHANNEL_COLOR[c.channel]} />)}
-                  </div>
-                  <div className="mx-grid mx-grid-2">
-                    <Card title="Spend by channel">
-                      <Donut
-                        ariaLabel={`Ad spend by channel: ${data.byChannel.map((c) => `${CHANNEL_LABEL[c.channel]} ${egp(c.spend)}`).join(", ")}`}
-                        centerValue={`${displayCurrency()} ${Math.round(data.totals.spend / 1000)}k`}
-                        centerLabel="total spend"
-                        segments={data.byChannel.map((c) => ({ label: CHANNEL_LABEL[c.channel], value: c.spend, color: CHANNEL_COLOR[c.channel], display: egp(c.spend) }))}
+                  {(() => {
+                    const manager = <AdManager campaigns={campaignRows(data)} ads={creativeRows(data)} verdicts={verdicts} />;
+                    const channels = (
+                      <SpendByChannelCard
+                        format={egp} total={`${displayCurrency()} ${Math.round(data.totals.spend / 1000)}k`} totalLabel="total spend"
+                        rows={data.byChannel.map((c) => ({ channel: c.channel, label: CHANNEL_LABEL[c.channel], spend: c.spend, roas: c.spend > 0 ? c.reportedRevenue / c.spend : null, daily: sumDaily(data.campaigns.filter((x) => x.channel === c.channel)), detail: `${c.purchases} platform purchases · ${egp(c.reportedRevenue)} reported revenue` }))}
                       />
-                    </Card>
-                    <Card title="Platform-reported ROAS by channel">
-                      <BarList
-                        ariaLabel="Platform-reported ROAS by channel"
-                        max={Math.max(5, ...data.byChannel.map((c) => (c.spend > 0 ? c.reportedRevenue / c.spend : 0)))}
-                        items={data.byChannel.map((c) => { const r = c.spend > 0 ? c.reportedRevenue / c.spend : 0; return { key: c.channel, label: CHANNEL_LABEL[c.channel], value: r, display: `${r.toFixed(1)}x`, color: CHANNEL_COLOR[c.channel], leading: <ChannelMark channel={c.channel} size={28} />, sub: `${c.purchases} platform purchases · ${egp(c.reportedRevenue)} reported revenue` }; })}
-                      />
-                    </Card>
-                  </div>
+                    );
+                    return data.board ? <AdsPerformance board={data.board} channels={channels} manager={manager} /> : <>{channels}{manager}</>;
+                  })()}
                   <Card title="Platform-reported vs Shopify results">
                     <div className="mx-grid">
                       <KpiTile label="Platform-reported revenue" state={{ kind: "number", value: data.totals.reportedRevenue }} format={egp} hint="What the ad platforms say they drove. Attribution differs by platform." />

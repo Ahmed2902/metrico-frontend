@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Badge, BarList, Button, Card, ChannelChip, ChannelMark, DataTable, Donut, EmptyState, KpiTile, type Column, LoadingState } from "@/shared/design-system";
+import { Badge, Button, Card, ChannelChip, DataTable, EmptyState, KpiTile, type Column, LoadingState } from "@/shared/design-system";
 import type { ReactNode } from "react";
 import { LiveTopCreatives } from "./LiveTopCreatives";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
@@ -13,16 +13,17 @@ import { PlatformVsStoreCard } from "./PlatformVsStoreCard";
 import { AdsPerformance } from "./AdsPerformance";
 import { PlatformVsShopifyCard } from "./PlatformVsShopifyCard";
 import { getAdsBoard, liveBoardOf, type LiveBoard } from "../ads-board.api";
+import { ADS_ICON } from "./ads-icons";
+import { SpendByChannelCard } from "./SpendByChannelCard";
 import { adsTotals } from "../ads-totals";
 import { getAdsOverview, type AdsChannel, type AdsOverview } from "../ads-read.api";
 import { FRESHNESS_LABEL, FX_LABEL, STATE_NOTE, count, describeSpend, money, orUnknown, percent, ratio, spendSegments } from "../ads-read.model";
 
 const CHANNEL_KEY = { META: "meta", TIKTOK: "tiktok", GOOGLE_ADS: "google" } as const;
-const CHANNEL_COLOR = { META: "var(--mx-chart-1)", TIKTOK: "var(--mx-chart-4)", GOOGLE_ADS: "var(--mx-chart-2)" } as const;
 
 /* Ads overview from the store's own accounts. Spend is the Money ad-spend line. What each platform reports and the Shopify
    orders the Metrico Pixel credits to a channel are different measures: shown apart, never added. */
-export function LiveAdsOverview({ storeId, timeZone, manager }: { storeId: string; timeZone: string; /** The ad manager table, drawn under the top numbers like the sample page. */ manager?: ReactNode }) {
+export function LiveAdsOverview({ storeId, timeZone, manager }: { storeId: string; timeZone: string; /** The ad manager table, drawn under the driver tiles like the sample page. */ manager?: ReactNode }) {
   const { filters } = useSharedFilters();
   const [data, setData] = useState<AdsOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -77,50 +78,32 @@ export function LiveAdsOverview({ storeId, timeZone, manager }: { storeId: strin
   const spark = (key: keyof LiveBoard["spendByDay"]) => board?.spendByDay[key];
   const top = adsTotals(data.channels, knownSpend);
   const connected = data.channels.filter((c) => c.connected);
+  const knownTotal = segments.reduce((a, c) => a + c.spend.amount!, 0);
+  const channelsCard = (
+    <SpendByChannelCard
+      format={(n) => money(n, cur)} total={money(knownTotal, cur)} totalLabel={knownSpend !== null ? "total spend" : "known spend"}
+      rows={connected.map((c) => ({ channel: CHANNEL_KEY[c.provider], label: c.displayLabel, spend: c.spend.state === "KNOWN" ? c.spend.amount : null, note: describeSpend(c.spend, cur).atLeast, roas: c.providerReported.roas, daily: board?.spendByDay[CHANNEL_KEY[c.provider]], detail: <>{orUnknown(c.providerReported.purchases, count)} platform purchases · {orUnknown(c.providerReported.purchaseValue, (n) => money(n, cur))} reported revenue</> }))}
+    />
+  );
   return (
     <div className="mx-stack" data-testid="ads-overview-live">
-      <div className="mx-grid mx-grid-4x" data-testid="ads-kpis">
-        <KpiTile label="Total spend" state={knownSpend !== null ? { kind: "number", value: knownSpend } : { kind: "unknown" }} format={(n) => money(n, cur)} hint={total.atLeast ?? "All platforms"} spark={spark("all")} sparkColor="var(--mx-chart-1)" />
-        <KpiTile label="Platform-reported ROAS" state={top.roas !== null ? { kind: "number", value: top.roas } : { kind: "unknown" }} format={ratio} hint="As the platforms count it, not your store orders" />
-        <KpiTile label="Conversions" state={top.purchases !== null ? { kind: "number", value: top.purchases } : { kind: "unknown" }} format={count} hint="As the ad platforms count them" />
-        <KpiTile label="Cost per purchase" state={top.costPerPurchase !== null ? { kind: "number", value: top.costPerPurchase } : { kind: "unknown" }} format={(n) => money(n, cur)} hint="Spend over platform purchases" />
+      <div className="mx-ads-kpis" data-testid="ads-kpis">
+        <KpiTile icon={ADS_ICON.spend} label="Total spend" state={knownSpend !== null ? { kind: "number", value: knownSpend } : { kind: "unknown" }} format={(n) => money(n, cur)} hint={total.atLeast ?? "All platforms"} spark={spark("all")} sparkColor="var(--mx-chart-1)" />
+        <KpiTile icon={ADS_ICON.roas} label="Platform-reported ROAS" state={top.roas !== null ? { kind: "number", value: top.roas } : { kind: "unknown" }} format={ratio} hint="As the platforms count it, not your store orders" />
+        <KpiTile icon={ADS_ICON.conversions} label="Conversions" state={top.purchases !== null ? { kind: "number", value: top.purchases } : { kind: "unknown" }} format={count} hint="As the ad platforms count them" />
+        <KpiTile icon={ADS_ICON.cost} label="Cost per purchase" state={top.costPerPurchase !== null ? { kind: "number", value: top.costPerPurchase } : { kind: "unknown" }} format={(n) => money(n, cur)} hint="Spend over platform purchases" />
       </div>
-      {manager}
-      {boardError ? <EmptyState title="Could not load the ROAS block" description={boardError} action={<Button onClick={() => setBoardAttempt(boardAttempt + 1)}>Try again</Button>} />
-        : board ? <AdsPerformance board={board.views} fatigueLabel="Ads with fatigue symptoms" moved={(platform) => driversCard(data.channels.filter((c) => platform === "all" || CHANNEL_KEY[c.provider] === platform))} />
-        : board === undefined ? <LoadingState /> : <EmptyState title="No ROAS to show" description="There is no connected ad account to work it out from." />}
-      {/* The split comes with the overview, so it stays when the block above could not be loaded. */}
-      {board ? null : driversCard(data.channels)}
+      {board ? <AdsPerformance board={board.views} channels={channelsCard} manager={manager} fatigueLabel="Ads with fatigue symptoms" moved={(platform) => driversCard(data.channels.filter((c) => platform === "all" || CHANNEL_KEY[c.provider] === platform))} /> : (
+        <>
+          {boardError ? <EmptyState title="Could not load the ROAS block" description={boardError} action={<Button onClick={() => setBoardAttempt(boardAttempt + 1)}>Try again</Button>} />
+            : board === undefined ? <LoadingState /> : <EmptyState title="No ROAS to show" description="There is no connected ad account to work it out from." />}
+          {/* These come with the overview, so they stay when the block above could not be loaded. */}
+          {channelsCard}
+          {manager}
+          {driversCard(data.channels)}
+        </>
+      )}
       <p className="mx-note" style={{ margin: 0 }}>Real data from your ad accounts. Ad spend equals the Ad spend line in Money.</p>
-      <section aria-label="Ad spend">
-        <div className="mx-grid">
-          <KpiTile label="Ad spend" state={data.spend.state === "KNOWN" && data.spend.amount !== null ? { kind: "number", value: data.spend.amount } : { kind: "unknown" }} format={(n) => money(n, cur)} hint={total.atLeast ?? "All channels"} spark={spark("all")} sparkColor="var(--mx-chart-1)" />
-          {data.channels.filter((c) => c.connected).map((c) => {
-            const s = describeSpend(c.spend, cur);
-            return <KpiTile key={c.provider} label={`${c.displayLabel} spend`} state={c.spend.state === "KNOWN" && c.spend.amount !== null ? { kind: "number", value: c.spend.amount } : { kind: "unknown" }} format={(n) => money(n, cur)} hint={s.atLeast ?? undefined} spark={spark(CHANNEL_KEY[c.provider])} sparkColor={CHANNEL_COLOR[c.provider]} />;
-          })}
-        </div>
-      </section>
-
-      <div className="mx-grid mx-grid-2">
-        <Card title="Spend by channel">
-          {segments.length ? (
-            <Donut
-              ariaLabel={`Ad spend by channel: ${segments.map((c) => `${c.displayLabel} ${money(c.spend.amount!, cur)}`).join(", ")}`}
-              centerValue={money(segments.reduce((a, c) => a + c.spend.amount!, 0), cur)}
-              centerLabel="known spend"
-              segments={segments.map((c) => ({ label: c.displayLabel, value: c.spend.amount!, color: CHANNEL_COLOR[c.provider], display: money(c.spend.amount!, cur) }))}
-            />
-          ) : <p className="mx-note" style={{ margin: 0 }} data-testid="spend-by-channel-empty">No known spend in this period yet.</p>}
-        </Card>
-        <Card title="Platform-reported ROAS by channel">
-          <BarList
-            ariaLabel="Platform-reported ROAS by channel"
-            max={Math.max(5, ...connected.map((c) => c.providerReported.roas ?? 0))}
-            items={connected.map((c) => ({ key: c.provider, label: c.displayLabel, value: c.providerReported.roas ?? 0, display: c.providerReported.roas === null ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : ratio(c.providerReported.roas), color: CHANNEL_COLOR[c.provider], leading: <ChannelMark channel={CHANNEL_KEY[c.provider]} size={28} />, sub: `${orUnknown(c.providerReported.purchases, count)} platform purchases · ${orUnknown(c.providerReported.purchaseValue, (n) => money(n, cur))} reported revenue` }))}
-          />
-        </Card>
-      </div>
 
       <PlatformVsShopifyCard storeId={storeId} channels={data.channels} currency={cur} />
       <section aria-label="Top creatives this week" data-testid="ads-top-creatives"><LiveTopCreatives storeId={storeId} currency={cur} timeZone={timeZone} /></section>

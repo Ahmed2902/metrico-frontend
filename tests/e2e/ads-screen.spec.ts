@@ -76,7 +76,9 @@ test("Ads spend matches Home ad spend for the same period", async ({ page }) => 
   await page.goto("/app/overview?days=14");
   const homeSpend = (await page.getByTestId("home-kpis").locator(".mx-metric", { has: page.locator(".mx-metric-label", { hasText: /^Ad spend$/ }) }).locator(".mx-metric-value").innerText()).trim();
   await page.goto("/app/ads?days=14");
-  await expect(page.getByTestId("ads-screen").locator(".mx-kpi", { hasText: /^Ad spend/ }).locator(".mx-value-number")).toHaveText(homeSpend);
+  // The top tile and the chart's headline are the same number as Home.
+  await expect(page.getByTestId("ads-kpis").locator(".mx-kpi", { hasText: /^Total spend/ }).locator(".mx-value-number")).toHaveText(homeSpend);
+  await expect(page.getByTestId("ads-spend").locator("strong")).toHaveText(homeSpend);
 });
 
 test("current campaign and ad routes redirect to the Ads tabs and keep filters", async ({ page }) => {

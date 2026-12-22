@@ -2,10 +2,10 @@ import { groupSlices, type DonutItem } from "./slices";
 
 const COLORS = ["var(--mx-chart-1)", "var(--mx-chart-2)", "var(--mx-chart-3)", "var(--mx-chart-4)", "var(--mx-chart-6)", "var(--mx-chart-5)"];
 const OTHER = "var(--mx-border-strong)";
-const colorOf = (key: string, i: number) => (key === "other" ? OTHER : COLORS[i % COLORS.length]!);
+const colorOf = (s: DonutItem, i: number) => s.color ?? (s.key === "other" ? OTHER : COLORS[i % COLORS.length]!);
 
 /* Parts of a whole as a half circle, with a legend. The middle names the biggest part. Shares are the ones the API sent; the arc lengths are only a picture of the values. */
-export function GaugeCard({ items, centerValue, centerLabel, ariaLabel, maxSlices = 6, formatValue }: { items: DonutItem[]; /** Defaults to the biggest part's share. */ centerValue?: string; centerLabel?: string; ariaLabel: string; maxSlices?: number; formatValue: (value: number) => string }) {
+export function GaugeCard({ items, centerValue, centerLabel, ariaLabel, maxSlices = 6, legend = true, formatValue }: { items: DonutItem[]; /** Defaults to the biggest part's share. */ centerValue?: string; centerLabel?: string; ariaLabel: string; maxSlices?: number; /** False when the page lists the parts itself. */ legend?: boolean; formatValue: (value: number) => string }) {
   const slices = groupSlices(items, maxSlices);
   const drawn = slices.filter((s) => s.value > 0);
   const total = drawn.reduce((sum, s) => sum + s.value, 0);
@@ -24,21 +24,21 @@ export function GaugeCard({ items, centerValue, centerLabel, ariaLabel, maxSlice
           const end = angle - Math.max(0.002, (room * s.value) / total);
           const d = `M${at(angle)}A${R},${R} 0 0 1 ${at(end)}`;
           angle = end - gap;
-          return <path key={s.key} data-slice={s.key} d={d} fill="none" stroke={colorOf(s.key, slices.indexOf(s))} strokeWidth={W} strokeLinecap="round"><title>{`${s.label}: ${s.display || formatValue(s.value)}`}</title></path>;
+          return <path key={s.key} data-slice={s.key} d={d} fill="none" stroke={colorOf(s, slices.indexOf(s))} strokeWidth={W} strokeLinecap="round"><title>{`${s.label}: ${s.display || formatValue(s.value)}`}</title></path>;
         })}
         <text x={cx} y={cy - 26} textAnchor="middle" className="mx-gauge-value">{centerValue ?? (biggest && biggest.share !== null ? `${Number(biggest.share.toFixed(1))}%` : biggest ? biggest.display || formatValue(biggest.value) : "")}</text>
         <text x={cx} y={cy - 6} textAnchor="middle" className="mx-gauge-label">{centerLabel ?? biggest?.label ?? ""}</text>
       </svg>
-      <ul className="mx-gauge-legend" aria-label={`${ariaLabel}: legend`}>
+      {legend ? <ul className="mx-gauge-legend" aria-label={`${ariaLabel}: legend`}>
         {slices.map((s, i) => (
           <li key={s.key} data-slice={s.key}>
-            <span className="mx-swatch" style={{ background: colorOf(s.key, i) }} aria-hidden="true" />
+            <span className="mx-swatch" style={{ background: colorOf(s, i) }} aria-hidden="true" />
             <span className="mx-gauge-name">{s.label}</span>
             <strong>{s.display || formatValue(s.value)}</strong>
             <span className="mx-gauge-share">{s.share === null ? "" : `${Number(s.share.toFixed(1))}%`}</span>
           </li>
         ))}
-      </ul>
+      </ul> : null}
     </div>
   );
 }

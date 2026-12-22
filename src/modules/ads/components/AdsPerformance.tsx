@@ -2,11 +2,11 @@
 
 import type { ReactNode } from "react";
 import { Card, ChannelChip, DataTable, EmptyState } from "@/shared/design-system";
-import { ChangeChip, CompareChart, FilterChips, MetricCard, MetricGrid, TabbedCard, isUnknown, useUrlChoice, type Metric } from "@/shared/design-system/kit";
+import { ChangeChip, ComboChart, FilterChips, MetricCard, MetricGrid, TabbedCard, isUnknown, useUrlChoice, type Metric } from "@/shared/design-system/kit";
 import type { AdsBoard, AdsPlatformKey, Channel } from "@/modules/demo-data/types";
 import { egp, egp2 } from "@/shared/lib/display-currency";
 
-const x2 = (n: number) => `${n.toFixed(2)}x`;
+const x2 = (n: number) => `${n.toFixed(2)}×`;
 const pct2 = (n: number) => `${Number(n.toFixed(2))}%`;
 const n0 = (n: number) => Math.round(n).toLocaleString("en-US");
 const n1 = (n: number) => Number(n.toFixed(1)).toLocaleString("en-US");
@@ -17,42 +17,47 @@ const LABEL: Record<Channel, string> = { meta: "Meta", tiktok: "TikTok", google:
 /** A number as text, or why there is none. A field the platform does not report says so; it is never 0. */
 const cell = (m: Metric, f: (n: number) => string) => (isUnknown(m) ? <span className="mx-unknown" data-value-state="unknown" title={NOT_REPORTED}>Not reported</span> : <span>{f(m.value as number)} <ChangeChip metric={m} format={f} /></span>);
 
-/* Ads, top (AHM-319): platform tabs, then ROAS with what moved it, driver tiles (four, two behind Show more), the by-platform table and one tabbed card for the drill-downs.
+/* Ads, top: ad spend and the platform's ROAS in one chart with the platform switch, beside spend by channel; driver tiles; the campaigns table; then what moved ROAS, the by-platform table and the drill-downs.
    The whole screen reads one view per platform tab. Platform-reported numbers stay apart from Shopify numbers. */
-export function AdsPerformance({ board, moved, fatigueLabel = "Ads above the fatigue line" }: {
+export function AdsPerformance({ board, moved, channels, manager, fatigueLabel = "Ads above the fatigue line" }: {
   /** Real data has a view only for the platforms that are connected, and a tab only for those. */ board: Partial<AdsBoard> & Pick<AdsBoard, "all">;
   /** Real data: what moved ROAS for the chosen platform, beside the ROAS. */ moved?: (platform: AdsPlatformKey) => ReactNode;
+  /** Spend by channel, drawn beside the chart. */ channels?: ReactNode;
+  /** The campaigns and ads table, drawn under the driver tiles. */ manager?: ReactNode;
   fatigueLabel?: string;
 }) {
   const platforms = PLATFORMS.filter((p) => board[p.id]);
   const [platform, setPlatform] = useUrlChoice("platform", platforms.map((p) => p.id), "all");
   const v = board[platform as AdsPlatformKey] ?? board.all;
   const beside = moved?.(platform as AdsPlatformKey) ?? null;
+  const roasNow = isUnknown(v.roas) ? "Unknown" : x2(v.roas.value as number);
   return (
+    <div className="mx-stack" data-testid="ads-performance">
     <div className="mx-stack" data-testid="ads-board" data-platform={platform}>
-      <FilterChips ariaLabel="Platform" value={platform} onChange={setPlatform} chips={platforms.map((p) => ({ id: p.id, label: p.label, count: null }))} />
-
-      <div className={v.drivers || beside ? "mx-grid mx-grid-2" : "mx-stack"} data-testid="ads-hero">
-        <Card title="ROAS reported by the platform" money>
-          <div className="mx-costs-head" data-testid="ads-roas">
-            <strong className="mx-costs-value">{isUnknown(v.roas) ? "Unknown" : x2(v.roas.value as number)}</strong>
-            <ChangeChip metric={v.roas} format={x2} showEmpty />
-            {!isUnknown(v.roas) && v.roas.previous !== null ? <span className="mx-note">was {x2(v.roas.previous)}</span> : null}
+      <div className="mx-ads-top" data-testid="ads-hero">
+        <Card money>
+          <div className="mx-ads-chart">
+            <div className="mx-ads-head">
+              <div>
+                <h2 className="mx-perf-title">Ad spend and ROAS</h2>
+                <span className="mx-metric-line" data-testid="ads-spend">{v.spend && !isUnknown(v.spend) ? <><strong className="mx-ads-big">{egp(v.spend.value as number)}</strong><ChangeChip metric={v.spend} format={egp} /></> : <strong className="mx-ads-big mx-unknown" data-value-state="unknown">Unknown</strong>}</span>
+              </div>
+              <FilterChips ariaLabel="Platform" value={platform} onChange={setPlatform} chips={platforms.map((p) => ({ id: p.id, label: p.label, count: null }))} />
+            </div>
+            {v.spend?.series || v.roas.series ? (
+              <ComboChart
+                bars={v.spend?.series?.current ?? []} line={v.roas.series?.current ?? []} linePrevious={v.roas.series?.previous ?? []}
+                barLabel="Ad spend" lineLabel="ROAS" formatBar={egp} formatLine={x2} ariaLabel="Ad spend and platform-reported ROAS by day" height={320}
+              />
+            ) : <EmptyState title="No daily figures" description="There are no daily figures to draw for these dates." />}
+            <dl className="mx-tiles">
+              <div data-testid="ads-roas"><dt>ROAS reported by the platform</dt><dd><span className="mx-metric-line"><span>{roasNow}</span><ChangeChip metric={v.roas} format={x2} showEmpty />{!isUnknown(v.roas) && v.roas.previous !== null ? <span className="mx-note">was {x2(v.roas.previous)}</span> : null}</span></dd></div>
+              {v.roasDelivered ? <div data-testid="ads-roas-delivered"><dt>ROAS on delivered orders (Shopify, apart from the platform number)</dt><dd><span className="mx-metric-line"><span>{isUnknown(v.roasDelivered) ? "Unknown" : x2(v.roasDelivered.value as number)}</span><ChangeChip metric={v.roasDelivered} format={x2} /></span></dd></div>
+                : platform === "all" ? <div data-testid="ads-roas-delivered"><dt>ROAS on delivered orders</dt><dd className="mx-tiles-soft">This needs a courier.</dd></div> : null}
+            </dl>
           </div>
-          {v.roas.series ? <CompareChart series={v.roas.series} format={x2} height={140} mode="line" ariaLabel="Platform-reported ROAS by day against the previous period" /> : null}
-          {v.roasDelivered ? (
-            <p className="mx-note" style={{ margin: "var(--mx-space-2) 0 0" }} data-testid="ads-roas-delivered">
-              ROAS on delivered orders (Shopify, apart from the platform number): <strong>{isUnknown(v.roasDelivered) ? "Unknown" : x2(v.roasDelivered.value as number)}</strong> <ChangeChip metric={v.roasDelivered} format={x2} />
-            </p>
-          ) : platform === "all" ? <p className="mx-note" style={{ margin: "var(--mx-space-2) 0 0" }} data-testid="ads-roas-delivered">ROAS on delivered orders needs a courier.</p> : null}
         </Card>
-        {v.drivers ? (
-          <Card title="What moved ROAS">
-            <ul className="mx-plain" data-testid="ads-drivers">
-              {v.drivers.map((d) => <li key={d.key}>{d.label}: {isUnknown(d.contribution) ? "Unknown" : `${d.contribution.value}`}</li>)}
-            </ul>
-          </Card>
-        ) : beside}
+        {channels}
       </div>
 
       <MetricGrid ariaLabel="Ad driver numbers" max={4}>
@@ -63,6 +68,16 @@ export function AdsPerformance({ board, moved, fatigueLabel = "Ads above the fat
         <MetricCard comparison label="Cost per click" metric={v.tiles.costPerClick} format={egp2} money unknownReason={NOT_REPORTED} />
         <MetricCard comparison label="Order value reported by the platform" metric={v.tiles.orderValue} format={egp} money unknownReason={NOT_REPORTED} />
       </MetricGrid>
+    </div>
+    {manager}
+    <div className="mx-stack" data-testid="ads-board-detail">
+      {v.drivers ? (
+        <Card title="What moved ROAS">
+          <ul className="mx-plain" data-testid="ads-drivers">
+            {v.drivers.map((d) => <li key={d.key}>{d.label}: {isUnknown(d.contribution) ? "Unknown" : `${d.contribution.value}`}</li>)}
+          </ul>
+        </Card>
+      ) : beside}
 
       <Card title="By platform" padded={false} money>
         <DataTable
@@ -119,6 +134,7 @@ export function AdsPerformance({ board, moved, fatigueLabel = "Ads above the fat
         ]}
       />
       <p className="mx-note" style={{ margin: 0 }}>Platform numbers are what each platform says. Units, price and discount come from Shopify orders credited to the platform, and are shown apart.</p>
+    </div>
     </div>
   );
 }

@@ -40,11 +40,12 @@ export function Card({ title, actions, children, padded = true, money = false }:
   );
 }
 
-export function KpiTile<T extends number | string = number>({ label, state, format, hint, delta, href, spark, sparkColor }: { label: string; /** Daily values behind the number; drawn as a small trend line. */ spark?: number[]; sparkColor?: string; state: ValueState<T>; format?: (value: T) => string; hint?: ReactNode; delta?: { text: string; direction: "up" | "down" | "flat"; /** Neither direction is good or bad (for example ad spend). */ neutral?: boolean }; href?: string }) {
+export function KpiTile<T extends number | string = number>({ label, state, format, hint, delta, href, spark, sparkColor, icon }: { label: string; /** A small picture for the number, on its own tile. Decoration: the label says what it is. */ icon?: ReactNode; /** Daily values behind the number; drawn as a small trend line. */ spark?: number[]; sparkColor?: string; state: ValueState<T>; format?: (value: T) => string; hint?: ReactNode; delta?: { text: string; direction: "up" | "down" | "flat"; /** Neither direction is good or bad (for example ad spend). */ neutral?: boolean }; href?: string }) {
   // A money figure the role may not see: the label and a plain state, with no trend, change or hint that would give the number away.
-  if (describeValue(state, format).text === RESTRICTED_TEXT || (!moneyAllowed() && isMoneyLabel(label))) return <div className="mx-kpi" data-restricted="true"><span className="mx-kpi-label">{label}</span><strong className="mx-kpi-value"><RestrictedValue /></strong></div>;
+  if (describeValue(state, format).text === RESTRICTED_TEXT || (!moneyAllowed() && isMoneyLabel(label))) return <div className="mx-kpi" data-restricted="true">{icon ? <span className="mx-metric-icon" aria-hidden="true">{icon}</span> : null}<span className="mx-kpi-label">{label}</span><strong className="mx-kpi-value"><RestrictedValue /></strong></div>;
   const body = (
     <>
+      {icon ? <span className="mx-metric-icon" aria-hidden="true">{icon}</span> : null}
       <span className="mx-kpi-label">{label}</span>
       <strong className="mx-kpi-value"><Value state={state} format={format} /></strong>
       {delta ? <span className="mx-kpi-delta" data-direction={delta.neutral ? "neutral" : delta.direction}>{delta.direction === "up" ? "▲ " : delta.direction === "down" ? "▼ " : "– "}{delta.text}</span> : null}

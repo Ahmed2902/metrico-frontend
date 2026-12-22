@@ -35,8 +35,7 @@ export function LiveAdsScreen({ storeId, currency }: { storeId: string; currency
   };
   return (
     <div className="mx-page" data-testid="ads-screen">
-      <PillNav base="/app/ads" tabs={ADS_TABS} active={tab} label="Ads sections" />
-      <DsPageHeader title="Ads" actions={<><ScenarioSwitch live /><DateRangeControl /></>} />
+      <DsPageHeader title="Ads" actions={<><PillNav base="/app/ads" tabs={ADS_TABS} active={tab} label="Ads sections" /><ScenarioSwitch live /><DateRangeControl /></>} />
       <EmbedPage pin={tab}><Tabs
         active={tab}
         onChange={setTab}

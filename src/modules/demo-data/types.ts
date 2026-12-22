@@ -95,6 +95,7 @@ export type CreativeRow = { id: string; campaignId: string; productId: string; p
 export type AdsPlatformKey = "all" | "meta" | "tiktok" | "google";
 type KitMetric = import("@/shared/design-system/kit").Metric;
 export type AdsBoardView = {
+  /** Ad spend with its daily series, for the chart beside ROAS. */ spend: KitMetric;
   /** Platform-reported ROAS. */ roas: KitMetric;
   /** ROAS on delivered orders is Shopify-based, so it only exists for All platforms and with a courier. */ roasDelivered: KitMetric | null;
   /** What drove the ROAS change (backend AHM-306). Null until the server sends it. */ drivers: { key: string; label: string; contribution: KitMetric }[] | null;

@@ -5,6 +5,7 @@ import { guardMoney } from "@/shared/lib/money-access";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { getAdManager, rowFromManagerItem, type ManagerResponse } from "../ad-manager.api";
 import { AdManagerView, PAGE, type ManagerCounts, type ManagerState } from "./AdManager";
+import { useCampaignVerdicts } from "../useCampaignVerdicts";
 import type { AdRow } from "../ad-manager.model";
 
 const PROVIDER = { meta: "META", tiktok: "TIKTOK", google: "GOOGLE_ADS" } as const;
@@ -14,6 +15,7 @@ const dash = <span className="mx-unknown" data-value-state="unknown" aria-label=
 /* The ad manager on the store's real ad accounts. The server filters, sorts, pages and adds up the whole filtered list; nothing is worked out here. */
 export function LiveAdManager({ storeId, currency, onOpen }: { storeId: string; currency: string; onOpen?: (row: AdRow) => void }) {
   const { filters } = useSharedFilters();
+  const verdicts = useCampaignVerdicts(storeId);
   const [state, setState] = useState<ManagerState>({ level: "campaigns", set: "economics", query: "", platform: "all", status: "all", spending: "all", profit: false, page: 0 });
   const [debounced, setDebounced] = useState("");
   const [data, setData] = useState<ManagerResponse | null>(null);
@@ -63,7 +65,7 @@ export function LiveAdManager({ storeId, currency, onOpen }: { storeId: string; 
   return (
     <AdManagerView
       currency={cur} state={state} onChange={(p) => setState((s) => ({ ...s, ...p }))} rows={rows} total={data?.total ?? 0} counts={counts} totals={totals}
-      loading={loading} error={error} onRetry={() => setN((v) => v + 1)} onOpen={onOpen}
+      verdicts={verdicts} loading={loading} error={error} onRetry={() => setN((v) => v + 1)} onOpen={onOpen}
       note={notes.length ? <ul className="mx-plain" data-testid="ad-manager-notes">{notes.map((x) => <li key={x} className="mx-note">{x}</li>)}</ul> : null}
     />
   );
