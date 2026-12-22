@@ -15,7 +15,7 @@ export type HealthPart = { key: "margin" | "adEfficiency" | "cash" | "delivery" 
 export type HealthScore = { score: number | null; basedOn: { parts: number; of: number; label: string }; weakestPart: string | null; parts: HealthPart[]; history?: { from: string; to: string; score: number | null }[]; historyNote?: string | null; currency?: string;
   groups?: { key: "profitability" | "ads" | "operations"; label: string; score: number | null }[]; label?: string | null; delta?: number | null; deltaNote?: string | null;
   strongest?: { key: string; label: string; score: number | null; display: string | null } | null; mainRisk?: { key: string; label: string; score: number | null; display: string | null } | null };
-export const getMonthPace = (storeId: string) => api<MonthPace>(`/v1/stores/${storeId}/business-performance/month-pace`);
+export const getMonthPace = (storeId: string, demo = false) => api<MonthPace>(`/v1/stores/${storeId}/business-performance/month-pace`, {}, demo ? { serverDemo: true } : {});
 export const getHealthScore = (storeId: string) => api<HealthScore>(`/v1/stores/${storeId}/business-performance/health-score`);
 
 /* Orders that need attention (backend AHM-314): GET /v1/stores/:storeId/orders/needs-attention. Risky orders are Not available yet, never 0. */

@@ -66,7 +66,7 @@ export function CampaignsToActOnCard({ storeId, demo = false }: { storeId: strin
 
 const STATUS = { ON_PACE: { text: "On pace", tone: "neutral" as const }, AHEAD: { text: "Ahead", tone: "success" as const }, BEHIND: { text: "Behind", tone: "danger" as const } };
 
-export function GoalProgressCard({ storeId }: { storeId: string }) {
+export function GoalProgressCard({ storeId, demo = false }: { storeId: string; /** Read the server's demo store; if it cannot answer, nothing is drawn. */ demo?: boolean }) {
   const allowed = useCanViewMoney();
   const [data, setData] = useState<MonthPace | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -74,10 +74,11 @@ export function GoalProgressCard({ storeId }: { storeId: string }) {
   useEffect(() => {
     if (!allowed) return;
     let off = false;
-    getMonthPace(storeId).then((d) => { if (!off) { setData(d); setError(null); } }, (e: unknown) => { if (!off) setError(e instanceof Error ? e.message : "Could not load goal progress."); });
+    getMonthPace(storeId, demo).then((d) => { if (!off) { setData(d); setError(null); } }, (e: unknown) => { if (!off) setError(e instanceof Error ? e.message : "Could not load goal progress."); });
     return () => { off = true; };
-  }, [storeId, allowed, n]);
+  }, [storeId, allowed, n, demo]);
   if (!allowed) return null;
+  if (demo && (error || !data)) return null;
   const cur = data && data.state === "PROJECTED" ? data.currency : "";
   const money = guardMoney((x: number) => `${cur} ${Math.round(x).toLocaleString("en-US")}`);
   const t = data && data.state === "PROJECTED" ? data.target : null;
@@ -92,12 +93,16 @@ export function GoalProgressCard({ storeId }: { storeId: string }) {
           : !t || t.target === null ? (
             <p style={{ margin: 0 }} data-testid="goal-no-target">No sales target is set. <Link className="mx-card-link" href="/app/brain">Set a monthly revenue target in Brain</Link> to see how the month is going.</p>
           ) : (
-            <div className="mx-stack">
-              <p style={{ margin: 0 }}><Badge tone={STATUS[t.status].tone}>{STATUS[t.status].text}</Badge> <span data-testid="goal-line">{projected === null ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : money(projected)} projected against a target of {money(t.target)}</span></p>
+            <div className="mx-goal">
+              <p className="mx-goal-head">{pct !== null ? <strong>{Math.round(pct)}%</strong> : <span className="mx-unknown" data-value-state="unknown">Unknown</span>} <Badge tone={STATUS[t.status].tone}>{STATUS[t.status].text}</Badge></p>
               {pct !== null ? (
                 <div className="mx-goal-track" role="progressbar" aria-label="Projected sales against the monthly target" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.round(pct))} data-status={t.status}><span style={{ inlineSize: `${Math.min(100, pct)}%` }} /></div>
               ) : null}
-              {pct !== null ? <p className="mx-note" style={{ margin: 0 }}>{Math.round(pct)}% of the target is projected{t.gap !== null && t.status !== "ON_PACE" ? `, ${money(Math.abs(t.gap))} ${t.status === "AHEAD" ? "over" : "short"}` : ""}. This is a projection, not a result.</p> : null}
+              <p className="mx-note" style={{ margin: 0 }}><span data-testid="goal-line">{projected === null ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : money(projected)} projected against a target of {money(t.target)}</span>{pct !== null && t.gap !== null && t.status !== "ON_PACE" ? `, ${money(Math.abs(t.gap))} ${t.status === "AHEAD" ? "over" : "short"}` : ""}. This is a projection, not a result.</p>
+              <dl className="mx-tiles">
+                <div><dt>Sold so far</dt><dd>{data.sales.actual === null ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : money(data.sales.actual)}</dd></div>
+                <div><dt>Days left</dt><dd>{data.daysLeft}</dd></div>
+              </dl>
             </div>
           )}
       </div>

@@ -14,6 +14,7 @@ test("chart bars grow from the baseline and dim when you point at one; the data 
   const count = await bars.count();
   expect(count).toBeGreaterThan(10);
   const chart = page.locator(".mx-compare-svg").first();
+  await chart.scrollIntoViewIfNeeded();
   const box = (await chart.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await expect(chart.locator("rect.mx-bar[data-dim]").first()).toBeAttached();

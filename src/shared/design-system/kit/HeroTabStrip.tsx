@@ -14,7 +14,7 @@ export type HeroItem = { id: string; label: string; metric: Metric; format: Form
    An unknown number reads "Unknown" in its slot, never 0, and a missing previous period shows no change. */
 export const HERO_MAX = 5;
 
-export function HeroTabStrip({ items: all, param = "metric", ariaLabel, courierConnected = true, children }: { items: HeroItem[]; param?: string; ariaLabel: string; courierConnected?: boolean; children: (item: HeroItem) => ReactNode }) {
+export function HeroTabStrip({ items: all, param = "metric", ariaLabel, courierConnected = true, variant = "strip", children }: { items: HeroItem[]; param?: string; ariaLabel: string; courierConnected?: boolean; /** "card": one card with the chosen number and its chart on top, and the numbers to choose from as tiles under it. */ variant?: "strip" | "card"; children: (item: HeroItem) => ReactNode }) {
   // Three to five numbers: more is too crowded, so anything past five is not drawn.
   const items = all.slice(0, HERO_MAX);
   const [activeId, setActive] = useUrlChoice(param, items.map((i) => i.id), items[0]!.id);
@@ -27,8 +27,7 @@ export function HeroTabStrip({ items: all, param = "metric", ariaLabel, courierC
     setActive(items[to]!.id);
     document.getElementById(`${base}-tab-${items[to]!.id}`)?.focus();
   };
-  return (
-    <div className="mx-hero">
+  const strip = (
       <div className="mx-hero-strip" role="tablist" aria-label={ariaLabel}>
         {items.map((item, index) => (
           <button key={item.id} id={`${base}-tab-${item.id}`} type="button" role="tab" className="mx-hero-tab" aria-selected={item.id === active.id} aria-controls={`${base}-panel`} tabIndex={item.id === active.id ? 0 : -1} onClick={() => setActive(item.id)} onKeyDown={(event) => onKey(event, index)}>
@@ -42,7 +41,11 @@ export function HeroTabStrip({ items: all, param = "metric", ariaLabel, courierC
           </button>
         ))}
       </div>
-      <div id={`${base}-panel`} role="tabpanel" aria-labelledby={`${base}-tab-${active.id}`} className="mx-hero-panel">{active.money && !moneyAllowed() ? <p className="mx-note" style={{ margin: 0 }}><RestrictedValue /></p> : active.courierOnly && !courierConnected ? <p style={{ margin: 0 }}><ConnectCourierPrompt /></p> : children(active)}</div>
-    </div>
   );
+  const panel = (
+      <div id={`${base}-panel`} role="tabpanel" aria-labelledby={`${base}-tab-${active.id}`} className="mx-hero-panel">{active.money && !moneyAllowed() ? <p className="mx-note" style={{ margin: 0 }}><RestrictedValue /></p> : active.courierOnly && !courierConnected ? <p style={{ margin: 0 }}><ConnectCourierPrompt /></p> : children(active)}</div>
+  );
+  return variant === "card"
+    ? <div className="mx-hero mx-card mx-hero-card" data-variant="card">{panel}{strip}</div>
+    : <div className="mx-hero">{strip}{panel}</div>;
 }

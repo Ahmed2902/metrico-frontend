@@ -67,6 +67,58 @@ export function HomeScreen() {
   // A figure that is only partly known reads Unknown, with no "At least" and no badge: we show the numbers we have, and nothing is invented.
   const stateOf = (state: Num, partial?: boolean): Num => (partial ? { kind: "unknown" } : state);
 
+  // The same cards wherever Home places them.
+  const recommendations = !data ? null : (<>
+          {live && data.recommendations ? (
+            <Card title="Top recommendations" actions={<Link className="mx-card-link" href={link("/app/advisor")}>Open Advisor</Link>} padded={false}>
+              <TopRecommendations rec={data.recommendations} currency={data.currency ?? ""} link={link} />
+            </Card>
+          ) : (
+          <DemoServerRecommendations enabled={!live && !!store?.id} storeId={store?.id ?? ""} currency={store?.currencyCode ?? "EGP"} link={link} fallback={
+          <Card title="Top recommendations" actions={<Link className="mx-card-link" href={link("/app/advisor")}>Open Advisor</Link>} padded={false}>
+            {data.findingsError ? <p role="alert" className="mx-note" data-testid="home-findings-error" style={{ margin: 0, padding: "var(--mx-space-3) var(--mx-space-4)" }}>The findings could not be read ({data.findingsError}), so this is not an all-clear. Open the Advisor to try again.</p> : null}
+            {live && !data.findingsError && data.topFindings.length === 0 ? <EmptyState title="Nothing needs attention" description="No open findings right now." /> : null}
+            <ul className="mx-finding-list">
+              {data.topFindings.map((f) => (
+                <li key={f.id} data-severity={f.severity}>
+                  <Link href={link(live ? `/app/advisor?finding=${encodeURIComponent(f.id)}` : `/app/advisor#${f.id}`)} className="mx-finding-link">
+                    <Badge tone={f.severity === "high" ? "danger" : f.severity === "medium" ? "warning" : "neutral"}>{f.severity}</Badge> <strong>{f.title}</strong>
+                  </Link>
+                  <p>{f.evidence}</p>
+                </li>
+              ))}
+            </ul>
+          </Card>
+          } />
+          )}
+  </>);
+  const adSpend = !data ? null : (
+            <Card money title="Ad spend by channel" actions={<Link className="mx-card-link" href={link("/app/ads")}>See ad spend</Link>}>
+              {ads.data && ads.data.byChannel.length === 0 ? <EmptyState title="No ad account connected" description="Connect Meta, TikTok or Google Ads to see ad spend by channel." action={<Link className="mx-card-link" href={link("/app/integrations")}>Open Connections</Link>} /> : ads.data ? (
+                <>
+                <Donut
+                  ariaLabel={`Ad spend this week by channel: ${ads.data.byChannel.map((c) => `${c.channel} ${fmt(c.spend)}`).join(", ")}`}
+                  centerValue={`${data.currency ?? "EGP"} ${Math.round(ads.data.totals.spend / 1000)}k`}
+                  centerLabel="last 7 days"
+                  segments={ads.data.byChannel.map((c) => ({ label: c.channel === "meta" ? "Meta" : c.channel === "tiktok" ? "TikTok" : "Google Ads", value: c.spend, color: c.channel === "meta" ? "var(--mx-chart-1)" : c.channel === "tiktok" ? "var(--mx-chart-4)" : "var(--mx-chart-2)", display: fmt(c.spend) }))}
+                />
+                <div style={{ marginBlockStart: "var(--mx-space-4)" }}>
+                  <BarList
+                    ariaLabel="Platform-reported ROAS by channel"
+                    max={5}
+                    items={ads.data.byChannel.map((c) => { const given = c.roas !== undefined; const r = given ? (c.roas ?? 0) : c.spend > 0 ? c.reportedRevenue / c.spend : 0; const unknownRoas = given && c.roas === null; return { key: c.channel, label: `${c.channel === "meta" ? "Meta" : c.channel === "tiktok" ? "TikTok" : "Google Ads"} platform ROAS`, value: r, display: unknownRoas ? "Unknown" : `${r.toFixed(1)}x`, color: c.channel === "meta" ? "var(--mx-chart-1)" : c.channel === "tiktok" ? "var(--mx-chart-4)" : "var(--mx-chart-2)", leading: <ChannelMark channel={c.channel} size={24} /> }; })}
+                  />
+                </div>
+                </>
+              ) : ads.error ? <EmptyState title="Could not load ad spend" description={ads.error} /> : <LoadingState />}
+            </Card>
+  );
+  const demoCards = !live && !!store && dataSource === "demo";
+  const nextSteps = store && (live || demoCards) ? <>
+    <GoalProgressCard key={`goal-${demoCards ? "demo-" : ""}${store.id}`} demo={demoCards} storeId={store.id} />
+    <NextActionsCard key={`next-${demoCards ? "demo-" : ""}${store.id}`} demo={demoCards} storeId={store.id} currency={demoCards ? "EGP" : store.currencyCode ?? "EGP"} />
+  </> : null;
+
   return (
     <div className="mx-page" data-testid="home-screen">
       <DsPageHeader
@@ -91,7 +143,7 @@ export function HomeScreen() {
             </Card>
           ) : null}
           {useNew ? (
-            <HomeOverview data={data} fmt={fmt} courier={bosta} live={live} compare={!!filters.comparison} timeZone={timeZone} link={link} products={products.data} regions={regions.data} funnel={tracking.data?.funnel.total ?? null} />
+            <HomeOverview data={data} fmt={fmt} courier={bosta} live={live} compare={!!filters.comparison} timeZone={timeZone} link={link} products={products.data} regions={regions.data} funnel={tracking.data?.funnel.total ?? null} adSpend={adSpend} nextSteps={nextSteps} recommendations={recommendations} />
           ) : (
           <section aria-label="Key numbers">
             <div className="mx-grid mx-grid-kpis">
@@ -112,7 +164,7 @@ export function HomeScreen() {
           </section>
           )}
 
-          <div className="mx-home-main">
+          {useNew && !live ? null : <div className="mx-home-main">
             {useNew ? null : (
             <Card title="Performance">
               <PerformanceChart
@@ -131,32 +183,11 @@ export function HomeScreen() {
             </Card>
             )}
           {live && store ? <GuardrailAlerts key={`guard-${store.id}`} storeId={store.id} /> : null}
-          {live && data.recommendations ? (
-            <Card title="Top recommendations" actions={<Link className="mx-card-link" href={link("/app/advisor")}>Open Advisor</Link>} padded={false}>
-              <TopRecommendations rec={data.recommendations} currency={data.currency ?? ""} link={link} />
-            </Card>
-          ) : (
-          <DemoServerRecommendations enabled={!live && !!store?.id} storeId={store?.id ?? ""} currency={store?.currencyCode ?? "EGP"} link={link} fallback={
-          <Card title="Top recommendations" actions={<Link className="mx-card-link" href={link("/app/advisor")}>Open Advisor</Link>} padded={false}>
-            {data.findingsError ? <p role="alert" className="mx-note" data-testid="home-findings-error" style={{ margin: 0, padding: "var(--mx-space-3) var(--mx-space-4)" }}>The findings could not be read ({data.findingsError}), so this is not an all-clear. Open the Advisor to try again.</p> : null}
-            {live && !data.findingsError && data.topFindings.length === 0 ? <EmptyState title="Nothing needs attention" description="No open findings right now." /> : null}
-            <ul className="mx-finding-list">
-              {data.topFindings.map((f) => (
-                <li key={f.id} data-severity={f.severity}>
-                  <Link href={link(live ? `/app/advisor?finding=${encodeURIComponent(f.id)}` : `/app/advisor#${f.id}`)} className="mx-finding-link">
-                    <Badge tone={f.severity === "high" ? "danger" : f.severity === "medium" ? "warning" : "neutral"}>{f.severity}</Badge> <strong>{f.title}</strong>
-                  </Link>
-                  <p>{f.evidence}</p>
-                </li>
-              ))}
-            </ul>
-          </Card>
-          } />
-          )}
-          </div>
+          {useNew ? null : recommendations}
+          </div>}
 
-          <div className="mx-grid mx-grid-2">
-            {live || useNew ? null : <Card title="Top products" actions={<Link className="mx-card-link" href={link("/app/business?tab=products")}>Open Products</Link>}>
+          {useNew ? null : <div className="mx-grid mx-grid-2">
+            {live ? null : <Card title="Top products" actions={<Link className="mx-card-link" href={link("/app/business?tab=products")}>Open Products</Link>}>
               {products.data ? (
                 <BarList
                   ariaLabel="Top products by net revenue"
@@ -164,32 +195,13 @@ export function HomeScreen() {
                 />
               ) : <LoadingState />}
             </Card>}
-            <Card money title="Ad spend by channel" actions={<Link className="mx-card-link" href={link("/app/ads")}>See ad spend</Link>}>
-              {ads.data && ads.data.byChannel.length === 0 ? <EmptyState title="No ad account connected" description="Connect Meta, TikTok or Google Ads to see ad spend by channel." action={<Link className="mx-card-link" href={link("/app/integrations")}>Open Connections</Link>} /> : ads.data ? (
-                <>
-                <Donut
-                  ariaLabel={`Ad spend this week by channel: ${ads.data.byChannel.map((c) => `${c.channel} ${fmt(c.spend)}`).join(", ")}`}
-                  centerValue={`${data.currency ?? "EGP"} ${Math.round(ads.data.totals.spend / 1000)}k`}
-                  centerLabel="last 7 days"
-                  segments={ads.data.byChannel.map((c) => ({ label: c.channel === "meta" ? "Meta" : c.channel === "tiktok" ? "TikTok" : "Google Ads", value: c.spend, color: c.channel === "meta" ? "var(--mx-chart-1)" : c.channel === "tiktok" ? "var(--mx-chart-4)" : "var(--mx-chart-2)", display: fmt(c.spend) }))}
-                />
-                <div style={{ marginBlockStart: "var(--mx-space-4)" }}>
-                  <BarList
-                    ariaLabel="Platform-reported ROAS by channel"
-                    max={5}
-                    items={ads.data.byChannel.map((c) => { const given = c.roas !== undefined; const r = given ? (c.roas ?? 0) : c.spend > 0 ? c.reportedRevenue / c.spend : 0; const unknownRoas = given && c.roas === null; return { key: c.channel, label: `${c.channel === "meta" ? "Meta" : c.channel === "tiktok" ? "TikTok" : "Google Ads"} platform ROAS`, value: r, display: unknownRoas ? "Unknown" : `${r.toFixed(1)}x`, color: c.channel === "meta" ? "var(--mx-chart-1)" : c.channel === "tiktok" ? "var(--mx-chart-4)" : "var(--mx-chart-2)", leading: <ChannelMark channel={c.channel} size={24} /> }; })}
-                  />
-                </div>
-                </>
-              ) : ads.error ? <EmptyState title="Could not load ad spend" description={ads.error} /> : <LoadingState />}
-            </Card>
-          </div>
+            {adSpend}
+          </div>}
 
           {live && store ? <div className="mx-grid mx-grid-2"><MonthPaceCard key={`pace-${store.id}`} storeId={store.id} /><HealthScoreCard key={`health-${store.id}`} storeId={store.id} /></div> : null}
           {live && store ? <LiveOverviewCards key={`ov-${store.id}`} storeId={store.id} currency={store.currencyCode ?? "EGP"} /> : null}
-          {live && store ? <NextActionsCard key={`next-${store.id}`} storeId={store.id} currency={store.currencyCode ?? "EGP"} /> : null}
-          {!live && store && dataSource === "demo" ? <NextActionsCard key={`next-demo-${store.id}`} demo storeId={store.id} currency="EGP" /> : null}
-          {live && store ? <div className="mx-grid mx-grid-2"><CampaignsToActOnCard key={`verdicts-${store.id}`} storeId={store.id} /><GoalProgressCard key={`goal-${store.id}`} storeId={store.id} /></div> : null}
+          {useNew || !nextSteps ? null : <div className="mx-grid mx-grid-2">{nextSteps}</div>}
+          {live && store ? <CampaignsToActOnCard key={`verdicts-${store.id}`} storeId={store.id} /> : null}
           {!live && store && dataSource === "demo" ? <CampaignsToActOnCard key={`verdicts-demo-${store.id}`} demo storeId={store.id} /> : null}
           {live && store ? <NeedsAttentionCard key={`attn-${store.id}`} storeId={store.id} /> : null}
           {live && store ? <BrainCoverageCard key={`brain-${store.id}`} storeId={store.id} /> : null}

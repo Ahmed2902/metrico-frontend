@@ -6,6 +6,7 @@ export { TabbedCard, type TabbedCardTab } from "./TabbedCard";
 export { HeroTabStrip, HERO_MAX, type HeroItem } from "./HeroTabStrip";
 export { CompareChart } from "./CompareChart";
 export { DonutCard } from "./DonutCard";
+export { GaugeCard } from "./GaugeCard";
 export { groupSlices, type DonutItem } from "./slices";
 export { RankedList, type RankedItem } from "./RankedList";
 export { FilterChips, type FilterChip } from "./FilterChips";

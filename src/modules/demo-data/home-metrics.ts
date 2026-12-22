@@ -86,8 +86,8 @@ export function demoHomeMetrics(w: DemoWorld, range: Range): HomeMetrics {
     shippingCost: build({ ...common, value: cur.shipping, previous: prevOr(prev.shipping), goodWhen: "down", sources: bosta ? ["BOSTA"] : ["SHOPIFY"], shareOf: cur.revenue, series: series((f) => f.shipping) }),
     paymentFees: build({ ...common, value: cur.fees, previous: prevOr(prev.fees), goodWhen: "down", sources: ["SHOPIFY", "MANUAL"], shareOf: cur.revenue, series: series((f) => f.fees) }),
     contributionAfterAds: build({ ...common, value: cur.contribution, previous: prevOr(prev.contribution), goodWhen: "up", state: profitState, sources: ["SHOPIFY", ...ads, ...(bosta ? ["BOSTA"] : []), "MANUAL"], shareOf: cur.revenue, series: series((f) => f.contribution) }),
-    fixedCosts: build({ ...common, value: cur.fixed, previous: prevOr(prev.fixed), goodWhen: "down", sources: ["MANUAL"], series: series((f) => f.fixed) }),
-    oneOffExpenses: build({ ...common, value: cur.oneOff, previous: prevOr(prev.oneOff), goodWhen: "down", sources: ["MANUAL"], series: series((f) => f.oneOff) }),
+    fixedCosts: build({ ...common, value: cur.fixed, previous: prevOr(prev.fixed), goodWhen: "down", sources: ["MANUAL"], shareOf: cur.revenue, series: series((f) => f.fixed) }),
+    oneOffExpenses: build({ ...common, value: cur.oneOff, previous: prevOr(prev.oneOff), goodWhen: "down", sources: ["MANUAL"], shareOf: cur.revenue, series: series((f) => f.oneOff) }),
     netProfit: build({ ...common, value: cur.netProfit, previous: prevOr(prev.netProfit), goodWhen: "up", state: profitState, sources: ["SHOPIFY", ...ads, "MANUAL"], shareOf: cur.revenue, series: series((f) => f.netProfit) }),
     orders: build({ ...common, value: cur.orders, previous: prevOr(prev.orders), goodWhen: "up", sources: ["SHOPIFY"], series: series((f) => f.orders) }),
     aov: build({ ...common, value: cur.orders > 0 ? cur.revenue / cur.orders : null, previous: hasPrev ? prev.revenue / prev.orders : null, goodWhen: "up", sources: ["SHOPIFY"], series: series((f) => (f.orders > 0 ? f.revenue / f.orders : null)) }),
@@ -100,7 +100,7 @@ export function demoHomeMetrics(w: DemoWorld, range: Range): HomeMetrics {
       : build({ value: null, previous: null, goodWhen: "up" }),
   };
   // Return losses are the courier fees on refused and returned parcels, so they exist only with a courier.
-  if (bosta) m.returnLoss = build({ ...common, value: cur.returnLoss, previous: prevOr(prev.returnLoss), goodWhen: "down", state: "COURIER_CONFIRMED", sources: ["BOSTA"], series: series((f) => f.returnLoss) });
+  if (bosta) m.returnLoss = build({ ...common, value: cur.returnLoss, previous: prevOr(prev.returnLoss), goodWhen: "down", state: "COURIER_CONFIRMED", sources: ["BOSTA"], shareOf: cur.revenue, series: series((f) => f.returnLoss) });
   if (bosta) {
     // Courier numbers: present only with a courier, with a previous period but no daily series.
     m.codCollected = build({ value: cur.cod, previous: prevOr(prev.cod), goodWhen: "up", state: "COURIER_CONFIRMED", sources: ["BOSTA"] });

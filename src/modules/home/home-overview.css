@@ -1,7 +1,36 @@
-/* The new Home: compact, on the shared kit's tokens. */
-.mx-home-hero-panel { display: grid; gap: 12px; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; }
-@media (max-width: 860px) { .mx-home-hero-panel { grid-template-columns: minmax(0, 1fr); } }
-.mx-home-hero-chart { display: grid; gap: 8px; min-inline-size: 0; }
+/* Home: on the shared kit's tokens. */
+.mx-home-top { position: relative; display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.mx-home-top[data-split] { grid-template-columns: minmax(0, 2.05fr) minmax(300px, 1fr); }
+.mx-home-top > .mx-hero, .mx-home-top > [data-testid="money-split"], .mx-home-top > [data-testid="money-split"] > .mx-card { block-size: 100%; }
+.mx-home-hero-chart { display: grid; gap: 12px; min-inline-size: 0; }
+.mx-home-hero-head { display: grid; gap: 2px; }
+.mx-home-hero-big { color: var(--mx-text); font: 600 28px/1.15 var(--mx-font); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+.mx-home-trio { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.mx-home-trio > *, .mx-home-trio > [data-testid="home-channels"] > .mx-card { min-inline-size: 0; block-size: 100%; }
+/* Two columns: the third card takes the whole second row instead of leaving a hole. */
+@media (min-width: 700px) and (max-width: 1290px) { .mx-home-trio { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mx-home-trio > :nth-child(3) { grid-column: 1 / -1; } }
+@media (max-width: 1100px) { .mx-home-top[data-split] { grid-template-columns: minmax(0, 1fr); } }
+
+/* What each 100 of sales is spent on: one line per cost with its share as a bar. */
+.mx-split { display: grid; gap: 14px; }
+.mx-split-head { margin: 0; }
+.mx-split-head strong { font: 600 26px/1.15 var(--mx-font); letter-spacing: -0.03em; }
+.mx-split-rows { display: grid; gap: 11px; margin: 0; padding: 0; list-style: none; }
+.mx-split-rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 4px 8px; font: 400 var(--mx-text-sm)/1.3 var(--mx-font); }
+.mx-split-label { color: var(--mx-text-secondary); }
+.mx-split-value { font-weight: 600; font-variant-numeric: tabular-nums; }
+.mx-split-track { grid-column: 1 / 3; block-size: 10px; border-radius: 999px; background: var(--mx-surface-muted); overflow: hidden; }
+.mx-split-track > span { display: block; block-size: 100%; min-inline-size: 10px; border-radius: 999px; background: var(--split, var(--mx-chart-5)); }
+.mx-split-share { color: var(--mx-text-muted); font-size: var(--mx-text-xs); text-align: end; font-variant-numeric: tabular-nums; }
+.mx-split-rows li[data-key="netRevenue"] { --split: var(--mx-text-muted); } .mx-split-rows li[data-key="cogs"] { --split: var(--mx-chart-1); } .mx-split-rows li[data-key="adSpend"] { --split: var(--mx-chart-2); } .mx-split-rows li[data-key="fixedCosts"] { --split: var(--mx-chart-4); } .mx-split-rows li[data-key="paymentFees"] { --split: var(--mx-chart-6); } .mx-split-rows li[data-key="oneOffExpenses"], .mx-split-rows li[data-key="otherCosts"] { --split: var(--mx-border-strong); }
+.mx-split-rows li[data-sign="="] { --split: var(--mx-chart-3); margin-block-start: 2px; padding: 11px 13px; border-radius: 13px; background: var(--mx-surface); box-shadow: var(--mx-shadow-sm); font-weight: 600; }
+.mx-split-rows li[data-sign="="] .mx-split-label { color: var(--mx-text); }
+
+/* What to do next: one tile per step. */
+.mx-nextlist { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.mx-nextlist li { padding: 10px 13px; border-radius: 13px; background: var(--mx-surface); box-shadow: var(--mx-shadow-sm); font: 400 var(--mx-text-sm)/1.45 var(--mx-font); }
+.mx-nextlist .mx-note { margin: 2px 0 0; }
+
 .mx-breakdown { display: grid; margin: 0; padding: 0; list-style: none; border: 1px solid var(--mx-border); border-radius: var(--mx-radius); }
 .mx-breakdown li { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 4px 10px; border-block-end: 1px solid var(--mx-border); font: 400 var(--mx-text-sm)/1.3 var(--mx-font); }
 .mx-breakdown li:last-child { border-block-end: 0; }
@@ -23,10 +52,17 @@
 /* The top of Home: one number per tile, the chosen one stands out, and the sums read at a glance. Colour is extra: the words and numbers say the same. */
 .mx-home-new .mx-hero-value { font-size: var(--mx-text-xl); letter-spacing: -0.02em; }
 .mx-home-new .mx-hero-value.mx-hero-courier, .mx-hero-value:has(.mx-connect-courier) { font: 500 var(--mx-text-sm)/1.4 var(--mx-font); letter-spacing: 0; }
-.mx-home-new .mx-metric-value { font-size: 24px; letter-spacing: -0.025em; }
+.mx-home-new .mx-metric-value { letter-spacing: -0.025em; }
 .mx-home-new .mx-breakdown { border-radius: 13px; overflow: hidden; }
 .mx-home-new .mx-breakdown li { padding-block: 7px; }
 .mx-home-new .mx-breakdown-sign { display: inline-grid; place-items: center; inline-size: 20px; block-size: 20px; border-radius: 50%; font-weight: 700; color: var(--mx-text-secondary); background: var(--mx-surface-muted); }
 .mx-home-new .mx-breakdown li[data-sign="+"] .mx-breakdown-sign { background: var(--mx-success-bg); color: var(--mx-success); }
 .mx-home-new .mx-breakdown li[data-sign="−"] .mx-breakdown-sign { background: var(--mx-danger-bg); color: var(--mx-danger); }
 .mx-home-new .mx-breakdown li[data-sign="="], .mx-home-new .mx-breakdown li[data-sign="="] .mx-breakdown-sign { background: var(--mx-accent-soft); color: var(--mx-accent-hover); }
+/* Figures shrink to stay on one line in a narrow tile. */
+.mx-home-new :is(.mx-metric, .mx-hero-tab) { container-type: inline-size; }
+.mx-home-new .mx-metric .mx-metric-value:not([data-value-state], :has(.mx-unknown)) { font-size: clamp(16px, 15.5cqi, 24px); }
+.mx-home-new .mx-hero-card .mx-hero-value:not(.mx-hero-courier, :has(.mx-unknown)) { font-size: clamp(14px, 16cqi, 19px); }
+/* Recommendations beside the products: one tile per finding. */
+.mx-home-new .mx-finding-list, .mx-home-new .mx-top-recs { display: grid; gap: 8px; margin: 0; padding: 8px 12px 14px; list-style: none; }
+.mx-home-new .mx-finding-list > li, .mx-home-new .mx-top-recs > li { padding: 11px 13px; border: 0; border-radius: 13px; background: var(--mx-surface); box-shadow: var(--mx-shadow-sm); }

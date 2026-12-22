@@ -11,6 +11,8 @@ const open = async (page: Page, mode: "courier" | "no-courier" = "courier", extr
   await expect(page.getByTestId("kit-story")).toBeVisible();
   if (expand) {
     const closed = page.locator(".mx-collapsible-title button[aria-expanded='false']");
+    // On a phone the lower sections close just after the page starts: wait for that, or they would close again behind the test.
+    if ((page.viewportSize()?.width ?? 1280) <= 640) await expect(closed.first()).toBeVisible();
     while ((await closed.count()) > 0) await closed.first().click();
   }
 };

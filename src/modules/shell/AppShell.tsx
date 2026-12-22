@@ -115,6 +115,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <AppTopbar navigationOpen={navigationOpen} onOpenNavigation={() => setNavigationOpen(true)} onOpenSearch={() => setSearchOpen(true)} />
             <main className="app-content" id="workspace-content" tabIndex={-1}>
               <WorkspaceSectionNav />
+              {/* Notices come first, so the date control is always right above the page it belongs to. */}
+              <BillingNotice />
+              <DemoBanner />
+              <FirstSyncNotice />
               {store && areaShowsSharedFilters(pathname) ? <SharedFilterBar /> : store ? <SavedViewsMenu standalone /> : null}
               {storeDiscoveryFailed ? (
                 <div className="workspace-notice workspace-notice-warn" role="alert">
@@ -146,9 +150,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {/* A failed store-discovery read is unknown state, not a genuinely empty account.
                   Suppress store-dependent children until retry succeeds so they cannot render
                   misleading Connect Shopify / zero-data states underneath the discovery error. */}
-              <BillingNotice />
-              <DemoBanner />
-              <FirstSyncNotice />
               {storeDiscoveryFailed ? null : <><DisplayCurrency /><DemoDataWorkspace><ProductMediaProvider key={store?.id ?? "none"} storeId={store?.id}><PlanRouteGate>{children}</PlanRouteGate></ProductMediaProvider></DemoDataWorkspace></>}
             </main>
           </div>
