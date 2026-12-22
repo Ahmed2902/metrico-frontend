@@ -71,6 +71,8 @@ const MONEY_FIGURES = ["salesPerCustomer", "contributionPerCustomer", "profitPer
 const periodShape = (p: PeriodMetrics): PeriodMetrics => ({ ...p, netRevenue: p.netRevenue ?? { total: NO_SUM, new: NO_SUM, returning: NO_SUM, unknown: NO_SUM }, aov: p.aov ?? { new: null, returning: null } });
 const breakdownShape = (b: Breakdown): Breakdown => ({ ...b, groups: b.groups.map((g) => ({ ...g, revenue: g.revenue ?? NO_SUM, contribution: g.contribution ?? NO_SUM })) });
 export function customersShape(r: CustomersResponse): CustomersResponse {
+  // The demo answer may hold the segments only.
+  if (!r.period || !r.breakdowns) return r;
   const summary = r.summary && { ...r.summary, ...Object.fromEntries(MONEY_FIGURES.map((k) => [k, r.summary![k] ?? NO_FIGURE])) };
   return { ...r, summary, period: periodShape(r.period), previous: r.previous && periodShape(r.previous), breakdowns: { channel: breakdownShape(r.breakdowns.channel), firstProduct: breakdownShape(r.breakdowns.firstProduct) } };
 }
