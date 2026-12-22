@@ -1,3 +1,4 @@
+import type { MonthPace } from "./pace-health.api";
 import { api } from "@/shared/lib/api";
 import type { ScenarioResult as WhatIfScenario, WhatIfKey } from "@/modules/business-performance/what-if.api";
 
@@ -15,7 +16,7 @@ export type Overview = {
     cashMissing?: { state: string; value: number | null; note?: string | null };
   };
   rtoByCity?: { state: "AVAILABLE" | "NEEDS_COURIER" | "UNAVAILABLE"; storeReturnRate?: number | null; rows: { area: string; parcels: number; returned: number; returnRate: number | null; previousReturnRate: number | null; vsStore: number | null }[] };
-  monthSoFar?: { state: string; from?: string; to?: string; pace?: number | null; cumulative: { date: string; netRevenue: number | null }[] };
+  monthSoFar?: { state: string; from?: string; to?: string; /** The month's projection, the same read as Goal progress. */ pace?: MonthPace | null; /** Absent when the month could not be read. */ cumulative?: { date: string; netRevenue: number | null }[] };
   platformClaim?: { state: string; storeSales: number | null; claimed: number | null; percentOfStoreSales: number | null; overClaim?: boolean | null; byPlatform?: { platform: string; claimed: number | null }[]; unavailable?: unknown[]; note?: string | null };
 };
 export const getOverview = (storeId: string, range: { from: string; to: string }) =>

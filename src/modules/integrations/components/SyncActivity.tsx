@@ -20,7 +20,8 @@ const isSuccess = (status: string) => /^(succeeded|success|completed)$/i.test(st
 /** A failed run that Shopify refused for customer or address fields, and that the next run of the same import then finished, is the automatic retry without those fields. */
 export function retriedRunIds(rows: SyncRun[]): Set<string> {
   const ids = new Set<string>();
-  const oldestFirst = [...rows].sort((a, b) => a.startedAt.localeCompare(b.startedAt));
+  const when = (r: SyncRun) => r.startedAt ?? r.finishedAt ?? "";
+  const oldestFirst = [...rows].sort((a, b) => when(a).localeCompare(when(b)));
   oldestFirst.forEach((row, i) => {
     if (isSuccess(row.status) || !row.lastError || !/ACCESS_DENIED/i.test(row.lastError)) return;
     const next = oldestFirst.slice(i + 1).find((r) => r.provider === row.provider && r.resourceType === row.resourceType);

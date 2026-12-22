@@ -8,8 +8,9 @@ export const CHANNEL_LABEL: Record<string, string> = {
 };
 export const PROVIDER_LABEL: Record<string, string> = { META: "Meta", GOOGLE: "Google", TIKTOK: "TikTok" };
 const title = (v: string) => v.toLowerCase().replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
-export const channelLabel = (c: string | null) => (c === null ? "Unknown" : CHANNEL_LABEL[c] ?? title(c));
-export const providerLabel = (p: string | null) => (p === null ? null : PROVIDER_LABEL[p] ?? title(p));
+/** Evidence recorded before a field existed comes without it: that reads Unknown, and never stops the panel from opening. */
+export const channelLabel = (c: string | null | undefined) => (!c ? "Unknown" : CHANNEL_LABEL[c] ?? title(c));
+export const providerLabel = (p: string | null | undefined) => (!p ? null : PROVIDER_LABEL[p] ?? title(p));
 
 export const STATE_HEADLINE: Record<AttributionState, string> = {
   ATTRIBUTED: "Attributed to a visit before the order",
@@ -40,7 +41,7 @@ export function touchLine(t: AttributionTouch): string {
   const parts = [channelLabel(t.channel)];
   if (t.utmSource) parts.push(t.utmSource);
   if (t.utmCampaign) parts.push(`campaign “${t.utmCampaign}”`);
-  if (t.clickIdKinds.length) parts.push(`${t.clickIdKinds.map((k) => providerLabel(k)).join(" and ")} click id present`);
+  if (t.clickIdKinds?.length) parts.push(`${t.clickIdKinds.map((k) => providerLabel(k)).join(" and ")} click id present`);
   return parts.join(" · ");
 }
 

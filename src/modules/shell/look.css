@@ -80,7 +80,7 @@ html body .mx-daterange-pill { border-radius: 12px; min-block-size: 36px; box-sh
 
 /* ---- Page header, drawer, chart surfaces ---- */
 html body .mx-page-header { border-block-end: 0; padding-block-end: 0; margin-block-end: var(--mx-space-4); }
-html body .mx-page-header h1 { letter-spacing: -0.025em; }
+html body .mx-page-header h1 { font-family: var(--font-public-geist), var(--mx-font); letter-spacing: -0.025em; }
 html body .mx-drawer { background: var(--mx-canvas); }
 html body .stride-workspace .mx-perf-plot { padding: 0; background: transparent; }
 html body .mx-ranked li { border-color: transparent; border-radius: 12px; background: var(--mx-surface); box-shadow: var(--mx-shadow-sm); }
@@ -208,3 +208,25 @@ html body .connections-page .mx-source-body form label > input[type="checkbox"] 
 html body .connections-page .mx-source-body form > button { justify-self: start; }
 html body .connections-page [data-testid="meta-beta-access"], html body .connections-page [data-testid="meta-beta-request"] { display: grid; gap: 12px; }
 html body .connections-page [data-testid="meta-beta-access"] > button { justify-self: start; }
+/* Ready-made reports: one tile each, two across when there is room. */
+html body .mx-report-templates { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
+html body .mx-report-templates > li { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 16px; background: var(--mx-surface); box-shadow: var(--mx-shadow-sm); }
+html body .mx-report-templates > li > :last-child { margin-block-start: auto; }
+html body .mx-report-templates > li > * { margin-block: 0; }
+html body .mx-report-templates label.mx-filter-field[data-testid] { flex-direction: column; align-items: stretch; }
+/* The source marks only show on hover, so they never take room from the label. */
+html body .mx-metric .mx-sources { position: absolute; inset-block-start: 14px; inset-inline-end: 14px; }
+/* Home: the two short cards stack beside the long list of next steps, so no card stretches into an empty box. */
+@media (min-width: 700px) { html body .mx-home-trio:has([data-testid="next-actions"]) { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); grid-template-rows: auto 1fr; } html body .mx-home-trio:has([data-testid="next-actions"]) > :nth-child(3) { grid-column: 2; grid-row: 1 / 3; } html body .mx-home-trio:has([data-testid="next-actions"]) > :nth-child(2) { grid-column: 1; grid-row: 2; } }
+@media (min-width: 1100px) { html body .mx-home-trio .mx-nextlist { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Ad details and every other figure strip from the older pages: the same tiles as the rest of the app. */
+html body .stride-workspace .metric-strip { display: grid; gap: 12px; grid-template-columns: repeat(var(--metric-count, 4), minmax(0, 1fr)); margin: 0; border: 0; background: none; }
+html body .stride-workspace .metric-strip > div { min-inline-size: 0; padding: 14px 16px; border: 0; border-radius: 18px; background: var(--mx-card); box-shadow: none; }
+html body .stride-workspace .metric-strip dt { color: var(--mx-text-muted); font: 500 13px/1.3 var(--mx-font); }
+html body .stride-workspace .metric-strip dd { margin: 4px 0 0; color: var(--mx-text); font: 600 clamp(17px, 1.6vw, 22px)/1.2 var(--mx-font); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+@media (max-width: 860px) { html body .stride-workspace .metric-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } html body .stride-workspace .metric-strip > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
+html body .stride-workspace .mx-ad-detail, html body .stride-workspace .mx-ad-detail .ad-detail-layout, html body .stride-workspace .mx-ad-detail .ad-detail-layout > .workspace-page { display: grid; gap: 14px; align-content: start; padding: 0; min-inline-size: 0; }
+html body .stride-workspace .mx-ad-detail > .status-badge { justify-self: start; }
+@media (min-width: 861px) { html body .stride-workspace .mx-ad-detail .ad-detail-layout { grid-template-columns: minmax(220px, 1fr) minmax(0, 3fr); align-items: start; } }
+@media (max-width: 860px) { html body .stride-workspace .mx-ad-detail .ad-detail-layout { grid-template-columns: minmax(0, 1fr); } html body .stride-workspace .mx-ad-detail .report-facts { display: grid; grid-template-columns: minmax(0, 1fr); } }
+html body .stride-workspace .mx-ad-detail .report-facts dd { overflow-wrap: normal; white-space: nowrap; }

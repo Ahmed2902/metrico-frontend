@@ -31,6 +31,7 @@ export function LiveOverviewCards({ storeId, currency }: { storeId: string; curr
   const { filters, timeZone } = useSharedFilters();
   const { data, error, retry } = useRead<Overview>(() => getOverview(storeId, { from: filters.from, to: filters.to }), [storeId, filters.from, filters.to]);
   const top = useRead(() => getTopSkus(storeId, { from: filters.from, to: filters.to }), [storeId, filters.from, filters.to]);
+  const pace = data?.monthSoFar?.pace, projected = pace?.state === "PROJECTED" ? pace.sales.projected : null;
   const cur = data?.currency ?? currency;
   const money = guardMoney((n: number) => `${cur} ${Math.round(n).toLocaleString("en-US")}`);
   if (error) return <EmptyState title="Could not load the business overview" description={error} action={<Button onClick={retry}>Try again</Button>} />;
@@ -100,7 +101,7 @@ export function LiveOverviewCards({ storeId, currency }: { storeId: string; curr
         </Card>
       </div>
 
-      {data.monthSoFar && data.monthSoFar.cumulative.length > 1 ? (
+      {data.monthSoFar?.cumulative && data.monthSoFar.cumulative.length > 1 ? (
         <Card title="Month so far" money>
           <div data-testid="month-so-far">
             <PerformanceChart
@@ -108,10 +109,10 @@ export function LiveOverviewCards({ storeId, currency }: { storeId: string; curr
               dates={data.monthSoFar.cumulative.map((d) => d.date)}
               labels={data.monthSoFar.cumulative.map((d) => formatStoreDate(d.date, timeZone, { month: "short", day: "numeric" }))}
               longLabels={data.monthSoFar.cumulative.map((d) => formatStoreDate(d.date, timeZone, { weekday: "short", month: "short", day: "numeric" }))}
-              metrics={[{ key: "cum", label: "Net revenue so far", color: "var(--mx-chart-1)", values: data.monthSoFar.cumulative.map((d) => d.netRevenue ?? 0), format: (n: number) => `${cur} ${Math.round(n).toLocaleString("en-US")}`, money: true }]}
+              metrics={[{ key: "cum", label: "Net revenue so far", color: "var(--mx-chart-1)", values: data.monthSoFar.cumulative.map((d) => d.netRevenue), format: (n: number) => `${cur} ${Math.round(n).toLocaleString("en-US")}`, money: true }]}
               height={220}
             />
-            {data.monthSoFar.pace != null ? <p className="mx-note" style={{ margin: 0 }}>On pace for {money(data.monthSoFar.pace)}</p> : null}
+            {projected !== null ? <p className="mx-note" style={{ margin: 0 }} data-testid="month-pace-line">On pace for {money(projected)} this month</p> : null}
           </div>
         </Card>
       ) : null}

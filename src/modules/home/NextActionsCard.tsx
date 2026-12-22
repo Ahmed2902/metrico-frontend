@@ -7,16 +7,22 @@ import { useCanViewMoney } from "@/shared/components/MoneyGate";
 
 /* What to do next (backend advisor/actions): the few things worth doing, ranked, each with why and what is at stake. Money capability only. The server decides everything; this
    only shows it. A part the server could not work out is named in unavailableParts and shown as such, never hidden. */
-type Loose = string | number | null | undefined | { label?: string | null; name?: string | null; title?: string | null; amount?: number | null; currency?: string | null; text?: string | null; display?: string | null };
+type Loose = string | number | null | undefined | { label?: string | null; name?: string | null; title?: string | null; amount?: number | null; currency?: string | null; text?: string | null; display?: string | null; /** What is at stake comes as a range with an expected value. */ low?: number | null; high?: number | null; expected?: number | null };
 type ActionItem = { rank: number; action: string; subject?: Loose; why?: string | null; valueAtStake?: Loose; source?: string | null };
 type ActionsResponse = { items: ActionItem[]; unavailableParts?: (string | { part?: string; reason?: string })[] };
 
+const n0 = (n: number) => Math.round(n).toLocaleString("en-US");
+/** HOLD, RECOMMENDATION and the like, as words. Anything that is already a sentence stays as it is. */
+const words = (x: string) => (/^[A-Z][A-Z_]*$/.test(x) ? x.toLowerCase().replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()) : x);
 const textOf = (x: Loose, currency: string): string | null => {
   if (x === null || x === undefined) return null;
   if (typeof x === "string") return x;
   if (typeof x === "number") return `${currency} ${Math.round(x).toLocaleString("en-US")}`;
   if (typeof x.display === "string") return x.display;
   if (typeof x.amount === "number") return `${x.currency ?? currency} ${Math.round(x.amount).toLocaleString("en-US")}`;
+  const range = [x.low, x.high].every((n) => typeof n === "number") && x.low !== x.high, amount = x.expected ?? x.low;
+  if (range) return `${x.currency ?? currency} ${n0(x.low!)} to ${n0(x.high!)}`;
+  if (typeof amount === "number") return `${x.currency ?? currency} ${n0(amount)}`;
   return x.label ?? x.name ?? x.title ?? x.text ?? null;
 };
 const partText = (p: string | { part?: string; reason?: string }) => (typeof p === "string" ? p : [p.part, p.reason].filter(Boolean).join(": "));
@@ -46,9 +52,9 @@ export function NextActionsCard({ storeId, currency, demo = false }: { storeId: 
                 const subject = textOf(i.subject, currency), stake = textOf(i.valueAtStake, currency);
                 return (
                   <li key={i.rank} data-rank={i.rank}>
-                    <strong>{i.rank}. {i.action}</strong>{subject ? <span className="mx-note"> · {subject}</span> : null}
+                    <strong>{i.rank}. {words(i.action)}</strong>{subject ? <span className="mx-note"> · {subject}</span> : null}
                     {i.why ? <p className="mx-note">{i.why}</p> : null}
-                    <p className="mx-note">At stake: {stake ?? <span className="mx-unknown" data-value-state="unknown">Unknown</span>}{i.source ? ` · ${i.source}` : ""}</p>
+                    <p className="mx-note">At stake: {stake ?? <span className="mx-unknown" data-value-state="unknown">Unknown</span>}{i.source ? ` · ${words(i.source)}` : ""}</p>
                   </li>
                 );
               })}

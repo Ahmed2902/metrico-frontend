@@ -38,7 +38,9 @@ export const isUnknown = (metric: Pick<Metric, "value" | "state">) => metric.val
 
 
 export const SOURCE_NAME: Record<string, string> = { SHOPIFY: "Shopify", META: "Meta", TIKTOK: "TikTok", GOOGLE_ADS: "Google Ads", GOOGLE: "Google Ads", BOSTA: "Bosta", MANUAL: "Manual" };
-export const sourceName = (source: string) => SOURCE_NAME[source] ?? source.charAt(0) + source.slice(1).toLowerCase();
+/** The connection behind a source the server names more precisely (SHOPIFY_ORDER_LINES, TIKTOK_ADS): the marks show the connection, once. */
+export const sourceBrand = (source: string) => ["SHOPIFY", "META", "TIKTOK", "GOOGLE", "BOSTA"].find((b) => source === b || source.startsWith(`${b}_`)) ?? source;
+export const sourceName = (source: string) => SOURCE_NAME[source] ?? SOURCE_NAME[sourceBrand(source)] ?? source.charAt(0) + source.slice(1).toLowerCase().replace(/_/g, " ");
 
 export type Formatter = (value: number) => string;
 const nf = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });

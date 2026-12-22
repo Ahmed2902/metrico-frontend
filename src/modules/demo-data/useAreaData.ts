@@ -35,5 +35,7 @@ export function useAreaData<T>(area: AreaKey, load: (client: DemoClient, range: 
 
   const loading = !noRealSource && state.key !== requestKey;
   if (noRealSource) return { data: null as T | null, error: null as string | null, loading: false, isDemo: false, isLive: false, scenario: scenario as Scenario, setScenario, filters };
-  return { data: loading ? null : state.data?.data ?? null, error: loading ? null : state.error, loading, isDemo: demo, isLive: wantLive, scenario: scenario as Scenario, setScenario, filters };
+  // On real data whether a courier is connected comes from the answer, never from the demo store that was last picked.
+  const shown: Scenario = wantLive ? (state.data?.meta.scenario ?? "no-courier") : (scenario as Scenario);
+  return { data: loading ? null : state.data?.data ?? null, error: loading ? null : state.error, loading, isDemo: demo, isLive: wantLive, scenario: shown, setScenario, filters };
 }

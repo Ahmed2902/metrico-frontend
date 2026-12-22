@@ -71,7 +71,7 @@ export function LiveInventory({ storeId, role, timeZone, middle, after }: { stor
           <strong>Choose which locations count.</strong> {s.locationsNeedingReview === 1 ? "One location is" : `${s.locationsNeedingReview} locations are`} not counted yet because Shopify does not say whether {s.locationsNeedingReview === 1 ? "it fulfils" : "they fulfil"} online orders. Metrico does not guess.
         </div>
       ) : null}
-      <section id="products-inventory" aria-label="Stock summary" className="mx-grid" data-testid="inventory-summary">
+      <section id="products-inventory" aria-label="Stock summary" className="mx-kpis4" data-testid="inventory-summary">
         <KpiTile label="Variants" state={{ kind: "number", value: s.variants }} hint={`${s.byState.KNOWN} counted · ${s.byState.UNTRACKED} not tracked · ${s.byState.NO_COUNTED_LOCATION} no counted location`} />
         <KpiTile label="Available" state={{ kind: "number", value: k.available }} hint={`Across ${k.variants} counted variants`} />
         <KpiTile label="On hand" state={{ kind: "number", value: k.onHand }} />

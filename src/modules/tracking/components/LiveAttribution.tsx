@@ -7,7 +7,7 @@ import { getAttribution, type Attribution } from "../storefront.api";
 import { StatGrid } from "./TrackingBits";
 import { AttributionView } from "./TrackingViews";
 import { liveAttribution } from "../tracking-views.model";
-import { STATE_HELP, STATE_LABEL, count, money, orUnknown, percent, rateText } from "../storefront.model";
+import { STATE_HELP, STATE_LABEL, count, flagText, money, orUnknown, percent, rateText } from "../storefront.model";
 
 const CH = { META: "meta", TIKTOK: "tiktok", GOOGLE_ADS: "google", GOOGLE: "google" } as Record<string, "meta" | "tiktok" | "google">;
 const CRED = { KNOWN: ["success", "Known"], PARTIAL: ["warning", "At least"], UNKNOWN: ["neutral", "Unknown"] } as const;
@@ -36,7 +36,7 @@ export function LiveAttribution({ storeId }: { storeId: string }) {
       <AttributionView m={liveAttribution(data)} />
       <section className="mx-stack" aria-label={fp.label} data-testid="first-party">
         <h3 className="mx-section-title" style={{ margin: 0 }}>{fp.label}</h3>
-        <p className="mx-note" style={{ margin: 0 }}><strong>{fp.model.name}.</strong> {fp.model.note}</p>
+        <p className="mx-note" style={{ margin: 0 }}><strong>{flagText(fp.model.name)}.</strong> {fp.model.note}</p>
         <Card title="How many orders have evidence">
           <StatGrid label="How many orders have evidence" items={[
             { label: "Shopify orders", value: count(fp.orders) },
