@@ -6,6 +6,8 @@ import type { AdsData, CampaignRow, Channel, CreativeRow } from "@/modules/demo-
 
 export type AdStatus = "ACTIVE" | "PAUSED";
 export type AdRow = {
+  /** Real data: the ad account's currency. Null when the platform sent none, so the figure shows with no code. Missing on the sample rows. */
+  currency?: string | null;
   id: string; name: string; channel: Channel; status: AdStatus; productId: string; productTitle: string; kind: "campaign" | "video" | "image" | "carousel";
   daily: number[];
   budget: number | null; spend: number; revenue: number | null; roas: number | null; salesAfterSpend: number | null; budgetUsedPct: number | null;
@@ -17,6 +19,11 @@ export type AdRow = {
   /** Real data: the ad's artwork, when the platform sends one. */
   imageUrl?: string | null;
 };
+
+/** An amount in the row's own currency. Two ad accounts can bill in two currencies: nothing is converted, and one row's code is never put on another's figure. */
+export const inCurrency = (n: number, currency: string | null | undefined, digits = 0) =>
+  `${currency ? `${currency} ` : ""}${digits ? n.toFixed(digits) : Math.round(n).toLocaleString("en-US")}`;
+export const rowCurrency = (row: Pick<AdRow, "currency"> | null, fallback: string) => (row?.currency === undefined ? fallback : row.currency);
 
 /** A steady number between 0 and 1 for a key and a slot, so the sample does not change on a reload. */
 function unit(key: string, slot: number): number {

@@ -48,12 +48,10 @@ function waterfallOf(s: MoneyStatement): WaterfallStep[] {
 export function moneyDataFromResponse(res: MoneyResponse): MoneyData {
   const s = res.total;
   const cov = s.costs.cogs.coverage;
-  const costsKnown = [s.costs.cogs, s.adSpend, s.costs.shippingCost, s.costs.paymentFees, s.costs.returnLoss, s.costs.otherCosts, s.fixedCosts, s.oneOffExpenses].reduce((t, l) => t + l.knownAmount, 0);
   return {
     revenue: num(s.revenue.netRevenue),
     refunds: s.revenue.refunds.knownAmount,
     costs: [],
-    totalCosts: Math.round(costsKnown * 100) / 100,
     netProfit: num(s.netProfit),
     shippingProfitLoss: num(s.shippingProfitLoss),
     shippingSource: s.costs.shippingCost.sources.length ? s.costs.shippingCost.sources.map(labelOf).join(", ") : "Shopify shipping charge",
@@ -78,9 +76,6 @@ const ROW_KEYS = [
   ["other", (s: MoneyStatement) => s.costs.otherCosts], ["profit", (s: MoneyStatement) => s.netProfit],
 ] as const;
 
-/** The lines of the server's `totalCosts`; courier losses on returned parcels stay apart there too. A period with a line not fully known has no total. */
-const costsOf = (s: MoneyStatement) => { const lines = [s.costs.cogs, s.adSpend, s.costs.shippingCost, s.costs.paymentFees, s.costs.otherCosts, s.fixedCosts, s.oneOffExpenses]; return lines.every(known) ? lines.reduce((t, l) => t + (l.amount as number), 0) : null; };
-
 /** Table rows per bucket. A value that is not fully known keeps its known part and is listed in `partial` so the table can say "at least". */
 export function moneyRowsFromResponse(res: MoneyResponse): MoneyRow[] {
   const label = (from: string, to: string) => (res.groupBy === "day" ? from : res.groupBy === "week" ? `Week of ${from}` : res.groupBy === "month" ? from.slice(0, 7) : `${from} to ${to}`);
@@ -92,7 +87,8 @@ export function moneyRowsFromResponse(res: MoneyResponse): MoneyRow[] {
       (row as unknown as Record<string, number>)[key] = line.knownAmount;
       if (!known(line)) partial.push(key);
     }
-    row.costs = costsOf(b.statement);
+    // The server's own total for the period. None when a cost is Unknown, and none from a server that does not send it: never added up here.
+    row.costs = b.totalCosts ?? null;
     if (partial.length) row.partial = partial;
     return row;
   });

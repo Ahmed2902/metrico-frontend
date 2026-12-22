@@ -2,7 +2,7 @@
 
 import { guardMoney } from "@/shared/lib/money-access";
 import { ChannelMark, Drawer, CreativeThumb } from "@/shared/design-system";
-import type { AdRow } from "../ad-manager.model";
+import { inCurrency, rowCurrency, type AdRow } from "../ad-manager.model";
 
 const PLATFORM = { meta: "Meta", tiktok: "TikTok", google: "Google Ads" } as const;
 const n0 = (n: number) => Math.round(n).toLocaleString("en-US");
@@ -11,8 +11,8 @@ const dash = <span className="mx-unknown" data-value-state="unknown">—</span>;
 
 /* One ad opened from the ad manager or the creatives table: its artwork, the headline numbers and every figure the platform reports for it. Platform numbers only, never Shopify's. */
 export function AdDetailDrawer({ row, currency, onClose }: { row: AdRow | null; currency: string; onClose: () => void }) {
-  const money = guardMoney((n: number) => `${currency} ${Math.round(n).toLocaleString("en-US")}`);
-  const money2 = guardMoney((n: number) => `${currency} ${n.toFixed(2)}`);
+  const money = guardMoney((n: number) => inCurrency(n, rowCurrency(row, currency)));
+  const money2 = guardMoney((n: number) => inCurrency(n, rowCurrency(row, currency), 2));
   const cell = (v: number | null | undefined, f: (n: number) => string) => (v === null || v === undefined ? dash : f(v));
   const rows: [string, React.ReactNode][] = row ? [
     ["Spend", money(row.spend)], ["Purchase value", cell(row.revenue, money)], ["ROAS", cell(row.roas, (n) => `${n.toFixed(2)}×`)], ["CTR", cell(row.ctr, pct)],
