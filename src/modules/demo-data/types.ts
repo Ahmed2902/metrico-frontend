@@ -145,6 +145,8 @@ export type FunnelBoard = {
   cancelled: null;
   /** Channel groups that expand to their sources. A row under the visit threshold is marked too few to judge. */
   channels: { key: string; label: string; sessions: number; cart: number | null; checkout: number | null; ordered: number | null; tooFew: boolean; sources: { key: string; label: string; sessions: number; cart: number | null; checkout: number | null; ordered: number | null; tooFew: boolean }[] }[];
+  /** What the channel percentages are a share of: the step before (default) or all visits. */
+  channelShareOf?: "previous" | "visits";
   visits: { sessions: FunnelMetric; onePageShare: FunnelMetric; minutesPerVisit: FunnelMetric; pagesPerVisit: FunnelMetric };
   /** Top UTM campaigns (not sent yet). */ campaigns: null;
 };

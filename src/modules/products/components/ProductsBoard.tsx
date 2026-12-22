@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import { Card, DataTable, EmptyState, ProductImage, StatusDot, Value, type Column } from "@/shared/design-system";
-import { ChangeChip, CompareBars, CoverageBar, FilterChips, MetricCard, RankedList, TabbedCard, isUnknown } from "@/shared/design-system/kit";
+import { CompareBars, CoverageBar, FilterChips, LineIcon, MetricCard, RankedList, TabbedCard, isUnknown } from "@/shared/design-system/kit";
 import type { ProductChipId, ProductRow, ProductsBoard as Board } from "@/modules/demo-data/types";
 import "./products-board.css";
 import { egp } from "@/shared/lib/display-currency";
@@ -13,14 +13,14 @@ const days = (n: number) => `${Math.round(n)} days`;
 const numberOf = (n: { kind: string; value?: number | null }) => (typeof n.value === "number" ? n.value : null);
 
 /** Row 1 (four cards, at most five rows each) and the discounts card (AHM-317). The numbers are the server's: nothing is re-ranked or recounted here. */
-export function ProductsSummary({ board, onOpen }: { board: Board; onOpen: (id: string) => void }) {
+export function ProductsSummary({ board, onOpen, note }: { /** Whether delivery is assumed or confirmed, beside the net sales. */ note?: string; board: Board; onOpen: (id: string) => void }) {
   const adTotal = [board.adSales.matched, board.adSales.mismatched].reduce((t, m) => t + (m.value ?? 0), 0);
   const seg = (m: { value: number | null }) => (adTotal > 0 && m.value ? (m.value / adTotal) * 100 : 0);
   return (
     <div className="mx-stack" data-testid="products-summary">
-      <div className="mx-grid mx-grid-2" data-testid="products-row1">
-        <div className="mx-stack" style={{ gap: "var(--mx-space-2)" }} data-testid="products-net-sales">
-          <MetricCard comparison label="Net sales from products" metric={board.netSales} format={egp} money />
+      <div className="mx-prod-top" data-testid="products-row1">
+        <div className="mx-card mx-prod-sales" data-testid="products-net-sales">
+          <MetricCard icon={<LineIcon name="bag" />} comparison label="Net sales from products" metric={board.netSales} format={egp} note={note} money />
           <CoverageBar coverage={board.coverage} noun="products have a cost" />
         </div>
         <Card title="Top products" money>
@@ -63,7 +63,7 @@ export function ProductsSummary({ board, onOpen }: { board: Board; onOpen: (id: 
           {
             id: "cost", label: "Cost",
             content: (
-              <div className="mx-tabbed-pad mx-grid mx-grid-2" data-testid="discounts-cost">
+              <div className="mx-tabbed-pad mx-pair" data-testid="discounts-cost">
                 <MetricCard comparison label="Discounts given" metric={board.discounts.given} format={egp} money />
                 <MetricCard comparison label="Share of gross sales" metric={board.discounts.shareOfGross} format={pct1} money />
               </div>

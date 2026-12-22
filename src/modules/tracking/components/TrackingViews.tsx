@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Badge, BarList, Card, ChannelMark, DataTable, Donut, PerformanceChart, ScoreRing, Value } from "@/shared/design-system";
+import "./funnel-board.css";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { CH_COLOR, isDevicesModel, sourceChannel, type AttributionModel, type DeliveryChartModel, type DevicesModel, type FunnelVisualModel, type PlatformCardModel } from "../tracking-views.model";
 
@@ -69,14 +70,14 @@ export function DeliveryChartCard({ chart, timeZone }: { chart: DeliveryChartMod
 export function FunnelVisual({ m }: { m: FunnelVisualModel }) {
   const top = Math.max(1, m.totalSessions);
   return (
-    <div className="mx-grid mx-grid-2">
+    <div className="mx-visitviews">
       <Card title="Where shoppers drop off">
         <BarList
           ariaLabel="Storefront funnel from sessions to purchases"
           items={m.steps.map((s, i) => ({ key: s.label, label: s.label, value: s.value, display: n0(s.value), sub: i === 0 ? undefined : `${pct(s.value / top)} of sessions`, color: i === m.steps.length - 1 ? "var(--mx-chart-3)" : "var(--mx-chart-1)" }))}
         />
       </Card>
-      <Card title="Sessions by device and source">
+      <Card title="Sessions by device">
         {isDevicesModel(m.devices) ? <DeviceBreakdownView d={m.devices} /> : Array.isArray(m.devices) ? (
           <Donut
             ariaLabel={`Sessions by device: ${m.devices.map((r) => `${r.label} ${r.sessions}`).join(", ")}`}
@@ -89,11 +90,11 @@ export function FunnelVisual({ m }: { m: FunnelVisualModel }) {
         ) : (
           <p style={{ margin: 0 }} data-testid="device-not-captured"><Badge tone="neutral">Not captured</Badge> Device: <Value state={{ kind: "unknown" }} /> <span className="mx-note">{m.devices.reason}</span></p>
         )}
-        <div style={{ marginBlockStart: "var(--mx-space-4)" }}>
+      </Card>
+      <Card title="Sessions by source">
           {m.sources.length === 0 ? <p className="mx-note" style={{ margin: 0 }}>No sessions in this period.</p> : (
             <BarList ariaLabel="Sessions by source" items={m.sources.map((r) => { const ch = sourceChannel(r.label); return { key: r.label, label: r.label, value: r.sessions, display: n0(r.sessions), color: ch ? CH_COLOR[ch] : "#98a2b3", leading: ch ? <ChannelMark channel={ch} size={20} /> : undefined }; })} />
           )}
-        </div>
       </Card>
     </div>
   );
@@ -181,11 +182,11 @@ function DeviceBreakdownView({ d }: { d: DevicesModel }) {
   type Row = { key: string; label: string; sessions: number; linked: number; muted?: boolean };
   const rows: Row[] = [...d.rows, ...(d.notCaptured ? [{ key: "not-captured", label: "Not captured", sessions: d.notCaptured.sessions, linked: d.notCaptured.linked, muted: true }] : [])];
   return (
-    <div className="mx-stack" data-testid="device-breakdown" data-state="captured">
+    <div className="mx-stack mx-devices" data-testid="device-breakdown" data-state="captured">
       <Donut
         ariaLabel={`Sessions by device: ${shown.map((r) => `${r.label} ${r.sessions}`).join(", ")}`}
         centerValue={n0(withDevice)}
-        centerLabel="sessions with a device"
+        centerLabel="sessions"
         size={140}
         thickness={18}
         segments={shown.map((r, i) => ({ label: r.label, value: r.sessions, color: DEVICE_COLORS[i % DEVICE_COLORS.length]!, display: n0(r.sessions) }))}

@@ -188,6 +188,9 @@ test("the real funnel tab opens with the same Visit to order board as the sample
   });
   await expect(page.getByTestId("funnel-board")).toBeVisible();
   await expect(page.getByTestId("funnel-hero")).toContainText("of visits end in an order");
+  // The server's channel percentages are shares of all visits, and the card says so.
+  await expect(page.getByTestId("funnel-board")).toContainText("Each step is a share of all visits.");
+  await expect(page.getByTestId("funnel-board")).not.toContainText("share of the step before it");
   await expect(page.getByTestId("funnel-steps")).toBeVisible();
 });
 

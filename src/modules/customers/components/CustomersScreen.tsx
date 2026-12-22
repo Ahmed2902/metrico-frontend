@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { getCustomers, type CustomerSegments } from "../customers.api";
 import { SegmentsCards } from "./SegmentsCards";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
-import { Card, ChannelChip, DataTable, Donut, DsPageHeader, EmptyState, KpiTile, PerformanceChart, ProductCell, ScoreRing, StackedBar, Value, demoProductIdFromTitle, type Column, LoadingState } from "@/shared/design-system";
+import { Card, ChannelChip, DataTable, DsPageHeader, EmptyState, KpiTile, PerformanceChart, ProductCell, ScoreRing, StackedBar, Value, demoProductIdFromTitle, type Column, LoadingState } from "@/shared/design-system";
+import { GaugeCard, LineIcon } from "@/shared/design-system/kit";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useDataSource } from "@/modules/demo-data/scenario";
 import { useSession } from "@/modules/session/SessionProvider";
@@ -42,6 +43,12 @@ function DemoCustomersScreen() {
   const { data, loading, error, isDemo } = useAreaData<CustomersData>("customers", (c, r) => c.customers(r));
   const [metric, setMetric] = useState<"retention" | "ltv">("retention");
 
+  // A month no cohort has reached yet has no point on the line; it is not 0.
+  const retention = Array.from({ length: 13 }, (_, month) => {
+    const reached = (data?.cohortTable ?? []).map((r) => r.months[month]).filter((m) => m !== null && m !== undefined).map((m) => m!.retentionPct);
+    return { month, value: reached.length ? reached.reduce((a, b) => a + b, 0) / reached.length : null };
+  }).filter((r): r is { month: number; value: number } => r.value !== null);
+
   const groupColumns = (title: string): Column<CustomerGroup>[] => [
     { key: "l", header: title, render: (g) => (title === "First product" ? <ProductCell productId={demoProductIdFromTitle(g.label)} title={g.label} /> : title === "Channel" && ["Meta", "TikTok", "Google Ads", "Google Ads"].includes(g.label) ? <ChannelChip channel={g.label.startsWith("Google") ? "google" : g.label.toLowerCase()}>{g.label}</ChannelChip> : g.label) },
     { key: "c", header: "New customers", align: "end", render: (g) => g.customers },
@@ -56,15 +63,15 @@ function DemoCustomersScreen() {
       {error ? <EmptyState title="Could not load Customers" description={error} /> : loading || !data ? <LoadingState /> : (
         <div className="mx-stack">
           <section aria-label="Key numbers">
-            <div className="mx-grid">
-              <KpiTile label="New customers" state={{ kind: "number", value: data.newCustomers, source: "shopify" }} hint="First order in this period" />
-              <KpiTile label="Returning customers" state={{ kind: "number", value: data.returningCustomers, source: "shopify" }} hint="Ordered before this period" />
-              <KpiTile label="Revenue from new customers" state={data.revenueNew} format={egp} />
-              <KpiTile label="Revenue from returning customers" state={data.revenueReturning} format={egp} />
-              <KpiTile label="Repeat rate" state={data.repeatRatePct} format={pct} hint="Customers with more than one order" />
-              <KpiTile label="Average time to second order" state={data.daysToSecondOrder} format={(n) => `${n} days`} />
-              <KpiTile label="AOV, new customers" state={data.aovNew} format={egp} />
-              <KpiTile label="AOV, returning customers" state={data.aovReturning} format={egp} />
+            <div className="mx-kpis4">
+              <KpiTile icon={<LineIcon name="userPlus" />} label="New customers" state={{ kind: "number", value: data.newCustomers, source: "shopify" }} hint="First order in this period" />
+              <KpiTile icon={<LineIcon name="users" />} label="Returning customers" state={{ kind: "number", value: data.returningCustomers, source: "shopify" }} hint="Ordered before this period" />
+              <KpiTile icon={<LineIcon name="money" />} label="Revenue from new customers" state={data.revenueNew} format={egp} />
+              <KpiTile icon={<LineIcon name="repeat" />} label="Revenue from returning customers" state={data.revenueReturning} format={egp} />
+              <KpiTile icon={<LineIcon name="repeat" />} label="Repeat rate" state={data.repeatRatePct} format={pct} hint="Customers with more than one order" />
+              <KpiTile icon={<LineIcon name="clock" />} label="Average time to second order" state={data.daysToSecondOrder} format={(n) => `${n} days`} />
+              <KpiTile icon={<LineIcon name="bag" />} label="AOV, new customers" state={data.aovNew} format={egp} />
+              <KpiTile icon={<LineIcon name="bag" />} label="AOV, returning customers" state={data.aovReturning} format={egp} />
             </div>
           </section>
 
@@ -77,13 +84,12 @@ function DemoCustomersScreen() {
 
           <div className="mx-grid mx-grid-3" data-testid="customers-visuals">
             <Card title="New and returning customers">
-              <Donut
+              <GaugeCard
                 ariaLabel={`Customers in this period: ${data.newCustomers} new, ${data.returningCustomers} returning`}
                 centerValue={String(data.newCustomers + data.returningCustomers)}
                 centerLabel="customers"
-                size={140}
-                thickness={18}
-                segments={[{ label: "New", value: data.newCustomers, color: "var(--mx-chart-1)", display: String(data.newCustomers) }, { label: "Returning", value: data.returningCustomers, color: "var(--mx-chart-3)", display: String(data.returningCustomers) }]}
+                formatValue={String}
+                items={[{ key: "new", label: "New", value: data.newCustomers, share: null, display: String(data.newCustomers), color: "var(--mx-chart-1)" }, { key: "returning", label: "Returning", value: data.returningCustomers, share: null, display: String(data.returningCustomers), color: "var(--mx-chart-3)" }]}
               />
             </Card>
             <Card title="Where the revenue comes from" money>
@@ -105,10 +111,10 @@ function DemoCustomersScreen() {
           <Card title="Average retention by month since first order">
             <PerformanceChart
               title="Cohorts"
-              dates={Array.from({ length: 13 }, (_, k) => `M${k}`)}
-              labels={Array.from({ length: 13 }, (_, k) => `M${k}`)}
-              longLabels={Array.from({ length: 13 }, (_, k) => `Month ${k} after the first order`)}
-              metrics={[{ key: "retention", label: "Retention", color: "var(--mx-chart-3)", values: Array.from({ length: 13 }, (_, k) => { const vals = data.cohortTable.map((r) => r.months[k]).filter((m) => m !== null && m !== undefined).map((m) => m!.retentionPct); return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0; }), format: pct, axis: (n) => `${Math.round(n * 100)}%`, headline: "Share of customers who come back", note: "Averaged over the cohorts that have reached each month" }]}
+              dates={retention.map((r) => `M${r.month}`)}
+              labels={retention.map((r) => `M${r.month}`)}
+              longLabels={retention.map((r) => `Month ${r.month} after the first order`)}
+              metrics={[{ key: "retention", label: "Retention", color: "var(--mx-chart-3)", values: retention.map((r) => r.value), format: pct, axis: (n) => `${Math.round(n * 100)}%`, headline: "Share of customers who come back", note: "Averaged over the cohorts that have reached each month" }]}
             />
           </Card>
 

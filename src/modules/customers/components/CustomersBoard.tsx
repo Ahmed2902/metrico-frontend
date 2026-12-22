@@ -5,14 +5,14 @@ import { Card } from "@/shared/design-system";
 import { ChangeChip, CollapsibleSection, CompareChart, DonutCard, FilterChips, MetricCard, TabbedCard, isUnknown, useUrlChoice, type TabbedCardTab } from "@/shared/design-system/kit";
 import type { CustomersBoard as Board } from "@/modules/demo-data/types";
 import "./customers-board.css";
-import { egp } from "@/shared/lib/display-currency";
+import { displayCurrency, egp } from "@/shared/lib/display-currency";
 
 const n1 = (n: number) => Number(n.toFixed(1)).toLocaleString("en-US");
 const x1 = (n: number) => `${n.toFixed(1)}×`;
 const pct1 = (n: number) => `${Number(n.toFixed(1))}%`;
 const monthLabel = (cohort: string) => new Date(`${cohort}-01T00:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "2-digit", timeZone: "UTC" });
 
-/* Customers (AHM-318): value against the cost of winning a customer, sales per customer, new against returning (one chart with a toggle), the buy-again cohorts (collapsed)
+/* Customers (AHM-318): value against the cost of winning a customer, sales per customer, new against returning (one chart with a toggle), the buy-again cohorts
    and the by-channel and by-product tables in one tabbed card. Aggregates only: no customer is named, located or contacted. */
 export function CustomersBoardView({ board, tables }: { board: Board; tables: TabbedCardTab[] }) {
   const [side, setSide] = useUrlChoice("nvr", ["new", "returning"], "new");
@@ -28,9 +28,9 @@ export function CustomersBoardView({ board, tables }: { board: Board; tables: Ta
             <div className="mx-costs-head">
               <strong className="mx-costs-value" data-testid="customers-ratio">{isUnknown(v.ratio) ? "Unknown" : x1(v.ratio.value as number)}</strong>
               <ChangeChip metric={v.ratio} format={x1} showEmpty />
-              <span className="mx-note">profit per customer for each EGP of cost per new customer</span>
+              <span className="mx-note">profit per customer for each {displayCurrency()} of cost per new customer</span>
             </div>
-            <div className="mx-grid mx-grid-2" style={{ marginBlockStart: "var(--mx-space-3)" }}>
+            <div className="mx-pair" style={{ marginBlockStart: "var(--mx-space-3)" }}>
               <div data-testid="customers-profit"><MetricCard comparison label="Profit per customer" metric={v.profitPerCustomer} format={egp} money /></div>
               <div data-testid="customers-cac"><MetricCard comparison label="Cost per new customer" metric={v.costPerNewCustomer} format={egp} money /></div>
             </div>
@@ -38,8 +38,8 @@ export function CustomersBoardView({ board, tables }: { board: Board; tables: Ta
           </div>
         </Card>
         <Card title="Sales per customer">
-          <div className="mx-grid mx-grid-2" data-testid="customers-sales">
-            <div className="mx-stack" style={{ gap: "var(--mx-space-2)" }}>
+          <div className="mx-stack" style={{ gap: 14 }} data-testid="customers-sales">
+            <div className="mx-pair">
               <MetricCard comparison label="Sales per customer" metric={board.sales.perCustomer} format={egp} money />
               <MetricCard comparison label="Orders per customer" metric={board.sales.ordersPerCustomer} format={n1} />
             </div>
@@ -53,7 +53,7 @@ export function CustomersBoardView({ board, tables }: { board: Board; tables: Ta
           <FilterChips ariaLabel="New or returning customers" value={side} onChange={setSide} chips={[{ id: "new", label: "New customers", count: null }, { id: "returning", label: "Returning customers", count: null }]} />
           <span className="mx-note" data-testid="customers-first-time">{isUnknown(nvr.firstTime) ? "First-time customers Unknown" : <>First-time customers: <strong>{n1(nvr.firstTime.value as number)}</strong> <ChangeChip metric={nvr.firstTime} format={n1} /></>}</span>
         </div>
-        <div className="mx-costs-head" data-testid="customers-nvr-total">
+        <div className="mx-costs-head" style={{ marginBlockStart: 14 }} data-testid="customers-nvr-total">
           <strong className="mx-costs-value">{isUnknown(chosen) ? "Unknown" : egp(chosen.value as number)}</strong>
           <ChangeChip metric={chosen} format={egp} showEmpty />
           <span className="mx-note">sales from {side === "new" ? "first orders" : "returning orders"}</span>
@@ -61,8 +61,8 @@ export function CustomersBoardView({ board, tables }: { board: Board; tables: Ta
         {chosen.series ? <CompareChart mode="line" series={chosen.series} format={egp} height={220} ariaLabel={`Sales from ${side === "new" ? "first" : "returning"} orders by day against the previous period`} /> : null}
       </Card>
 
-      <CollapsibleSection id="customers-cohorts" index={2} title="Buy-again by first-order month" defaultOpen={false}>
-        <div data-testid="customers-cohort-bars">
+      <CollapsibleSection id="customers-cohorts" index={2} title="Buy-again by first-order month" defaultOpen>
+        <div className="mx-card mx-cohortcard" data-testid="customers-cohort-bars">
           <ol className="mx-cohortbars" aria-label="Share who bought again, by first-order month">
             {board.cohorts.map((c) => (
               <li key={c.cohort} data-cohort={c.cohort} data-size={c.size}>

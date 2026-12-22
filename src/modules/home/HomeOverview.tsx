@@ -13,7 +13,7 @@ import type { HomeData, ProductsData, RegionsData, TrackingDetail } from "@/modu
 import { grossToNetRows, hasNetProfitBreakdown, heroBreakdown, plainMetric, unavailableMetric, withoutComparison, type BreakdownRow } from "./home-metrics";
 
 /* Home: four key numbers, then a chosen headline number by day beside what every 100 of sales is spent on, orders by channel with the goal and what to do next,
-   the other key numbers, sales against ad spend, and products, returns and the funnel. The sales detail is collapsed. Every number is a metric the server sent; nothing is calculated here. A number the server has no read for yet says so.
+   the other key numbers, sales against ad spend, and products, returns and the funnel. The sales detail is last; it can be collapsed. Every number is a metric the server sent; nothing is calculated here. A number the server has no read for yet says so.
    Courier-only numbers say "Connect a courier to see this" inside their card. */
 
 const n0 = (n: number) => Math.round(n).toLocaleString("en-US");
@@ -118,7 +118,7 @@ export function HomeOverview({ data, fmt, courier, live, compare, timeZone, link
     <div className="mx-stack mx-home-new" data-testid="home-overview">
       <section aria-label="Key numbers" data-testid="home-kpis">
         <MetricGrid ariaLabel="Key numbers">
-          <MetricCard icon={ICON.sales} comparison={compare} label="Net sales" metric={m.netRevenue ?? unavailable} format={fmt} money href={link("/app/money")} />
+          <MetricCard icon={ICON.sales} comparison={compare} label="Net sales" metric={m.netRevenue ?? unavailable} format={fmt} note={courier ? undefined : "Delivery assumed: no courier connected"} money href={link("/app/money")} />
           <MetricCard icon={ICON.ads} comparison={compare} label="Ad spend" metric={m.adSpend ?? unavailable} format={fmt} shareLabel="net sales" money href={link("/app/ads")} />
           <MetricCard icon={ICON.mer} comparison={compare} label="MER" metric={m.blendedRoas ?? unavailable} format={x2} money unknownReason="Needs ad spend" />
           <MetricCard icon={ICON.orders} comparison={compare} label="Orders" metric={m.orders ?? unavailable} format={n0} href={link("/app/orders")} />
@@ -139,7 +139,7 @@ export function HomeOverview({ data, fmt, courier, live, compare, timeZone, link
                 : !item.metric.series || hasNoSeriesData(item.metric) ? (m.orders?.value === 0
                     ? <EmptyState title="No orders in this range" description="Nothing was ordered on these dates. Older orders are not lost." action={<Link className="mx-card-link" href={link("/app/overview?days=90")} data-testid="widen-range">Show the last 90 days</Link>} />
                     : <EmptyState title="No data in this period" description="There are no daily figures to draw for these dates." />)
-                : <CompareChart series={item.metric.series} format={item.format} height={264} ariaLabel={`${item.label}, by day, against the previous period`} />}
+                : <CompareChart series={item.metric.series} format={item.format} height={300} ariaLabel={`${item.label}, by day, against the previous period`} />}
               {item.id === "roas" ? <Breakdown rows={heroBreakdown("roas", m)} format={fmt} formatOf={{ roasOnDelivered: x2 }} />
                 : item.id === "per-order" ? <Breakdown rows={heroBreakdown("profitPerOrder", m)} format={fmt} formatOf={{ orders: n0 }} />
                 : null}
@@ -219,7 +219,7 @@ export function HomeOverview({ data, fmt, courier, live, compare, timeZone, link
         </div>
       </section>
 
-      <CollapsibleSection id="home-sales-detail" index={3} title="Sales detail" defaultOpen={false}>
+      <CollapsibleSection id="home-sales-detail" index={3} title="Sales detail" defaultOpen>
         <div className="mx-grid mx-grid-2" data-testid="home-sales-detail">
           <Card title="Total sales, this period against the previous" money>
             {m.netRevenue?.series ? <CompareChart series={m.netRevenue.series} format={fmt} ariaLabel="Net sales by day against the previous period" /> : <p className="mx-note" style={{ margin: 0 }}>No daily figures for this number.</p>}

@@ -100,7 +100,7 @@ function childIsCurrent(childHref: string, pathname: string, params: { get(name:
   // A product's own page belongs to Business > Products.
   if (pathname.startsWith("/app/business/products/")) return path === "/app/business" && tab === "products";
   if (tab) return pathname === path && params.get("tab") === tab;
-  const hasSiblingTabs = path === "/app/ads" || path === "/app/products" || path === "/app/money" || path === "/app/orders" || path === "/app/reports" || path === "/app/integrations" || path === "/app/settings" || path === "/app/tracking";
+  const hasSiblingTabs = path === "/app/business" || path === "/app/finance" || path === "/app/ads" || path === "/app/products" || path === "/app/money" || path === "/app/orders" || path === "/app/reports" || path === "/app/integrations" || path === "/app/settings" || path === "/app/tracking";
   if (hasSiblingTabs) return pathname === path && !params.get("tab");
   return pathname === path || pathname.startsWith(`${path}/`);
 }

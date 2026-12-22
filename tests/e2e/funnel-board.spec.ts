@@ -65,13 +65,13 @@ for (const scenario of ["bosta", "no-courier"] as const) {
       await expect(table.getByTestId("too-few")).toHaveCount(0);
     });
 
-    test("visits and campaigns start collapsed", async ({ page }) => {
+    test("visits and campaigns are open and can be collapsed", async ({ page }) => {
       const board = await open(page, scenario);
       const toggle = board.getByRole("button", { name: /Visits and campaigns/ });
-      await expect(toggle).toHaveAttribute("aria-expanded", "false");
-      await expect(board.getByTestId("funnel-visits")).toBeHidden();
-      await toggle.click();
+      await expect(toggle).toHaveAttribute("aria-expanded", "true");
       await expect(board.getByTestId("funnel-visits")).toContainText("Minutes per visit");
+      await toggle.click();
+      await expect(board.getByTestId("funnel-visits")).toBeHidden();
     });
   });
 }

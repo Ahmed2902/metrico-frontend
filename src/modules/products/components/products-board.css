@@ -8,3 +8,17 @@
 .mx-explorer-bar { flex-wrap: wrap; gap: 8px 12px; align-items: center; }
 .mx-explorer-bar input[type="search"] { min-inline-size: 14rem; }
 .mx-status { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+
+/* The top of Products: net sales over the stock of what is advertised, then the top products and the sales from ads. */
+.mx-prod-top { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: auto 1fr; }
+.mx-prod-top > :nth-child(1) { grid-column: 1; grid-row: 1; }
+.mx-prod-top > :nth-child(2) { grid-column: 2; grid-row: 1 / span 2; }
+.mx-prod-top > :nth-child(3) { grid-column: 3; grid-row: 1 / span 2; }
+.mx-prod-top > :nth-child(4) { grid-column: 1; grid-row: 2; }
+.mx-prod-sales { display: grid; gap: 12px; align-content: start; padding: 18px; }
+html body .mx-prod-sales > .mx-metric { padding: 0; border: 0; background: transparent; box-shadow: none; }
+@media (max-width: 1200px) {
+  .mx-prod-top { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 1fr auto; }
+  .mx-prod-top > :nth-child(3) { grid-column: 1 / -1; grid-row: 3; }
+}
+@media (max-width: 760px) { .mx-prod-top { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; } .mx-prod-top > :nth-child(n) { grid-column: auto; grid-row: auto; } }

@@ -55,7 +55,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
       await expect(tab.getByTestId("delivery-right-now").getByRole("link", { name: "Connect a courier to see this" })).toBeVisible();
       await expect(tab.getByTestId("delivery-top").getByText(/^Courier-confirmed$/)).toHaveCount(0);
     } else {
-      await expect(tab.getByTestId("delivery-days")).toContainText("from pickup to door");
+      await expect(tab.getByTestId("delivery-days")).toContainText("From pickup to door");
       await expect(tab.getByTestId("delivery-right-now")).toContainText("On the way");
       await expect(tab.getByTestId("delivery-top").getByText(/^Courier-confirmed$/)).toHaveCount(0);
     }

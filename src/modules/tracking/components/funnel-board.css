@@ -6,3 +6,30 @@
 .mx-funnelsteps-track > span { display: block; block-size: 100%; border-radius: 999px; background: var(--mx-chart-1); }
 .mx-grid-4x { display: grid; gap: var(--mx-space-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); }
 .mx-funnel-source th { padding-inline-start: 1.5rem; font-weight: 400; }
+
+/* On a wide screen the four steps stand side by side as one narrowing funnel; on a phone each step is a bar. */
+.mx-funnelsteps-shape { display: none; }
+.mx-funnelsteps-shape svg { display: block; inline-size: 100%; block-size: 100%; }
+.mx-funnelsteps-shape path { fill: var(--mx-chart-1); }
+@media (min-width: 900px) {
+  .mx-funnelsteps { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: auto auto 170px; gap: 0; }
+  .mx-funnelsteps li { grid-row: 1 / span 3; grid-template-rows: subgrid; gap: 0; border-inline-start: 1px solid var(--mx-border); }
+  .mx-funnelsteps li:first-child { border-inline-start: 0; }
+  .mx-funnelsteps-top { grid-row: 1; flex-direction: column; justify-content: flex-start; padding-inline: 14px; }
+  .mx-funnelsteps li:first-child .mx-funnelsteps-top { padding-inline-start: 0; }
+  .mx-funnelsteps-top strong { font: 600 20px/1.2 var(--mx-font); letter-spacing: -0.02em; }
+  .mx-funnelsteps li > .mx-note { grid-row: 2; padding: 6px 14px 0; }
+  .mx-funnelsteps-track { display: none; }
+  .mx-funnelsteps-shape { display: block; grid-row: 3; margin-block-start: 14px; }
+  .mx-funnelsteps li:nth-child(2) path { fill-opacity: 0.8; }
+  .mx-funnelsteps li:nth-child(3) path { fill-opacity: 0.65; }
+  .mx-funnelsteps li:nth-child(4) path { fill: var(--mx-chart-3); }
+}
+
+/* Where shoppers drop off over the sources, beside the devices, which need the height for their table. */
+.mx-visitviews { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mx-visitviews > :nth-child(1) { grid-column: 1; grid-row: 1; }
+.mx-visitviews > :nth-child(2) { grid-column: 2; grid-row: 1 / span 2; }
+.mx-visitviews > :nth-child(3) { grid-column: 1; grid-row: 2; }
+@media (max-width: 860px) { .mx-visitviews { grid-template-columns: minmax(0, 1fr); } .mx-visitviews > :nth-child(n) { grid-column: auto; grid-row: auto; } }
+.mx-devices .mx-table { min-inline-size: 0; }

@@ -43,12 +43,11 @@ for (const scenario of ["bosta", "no-courier"] as const) {
       await expect(page.getByTestId("customers-board").getByRole("button", { name: "Returning customers" })).toHaveAttribute("aria-pressed", "true");
     });
 
-    test("cohort bars start collapsed, show the cohort size and have no personal data", async ({ page }) => {
+    test("cohort bars are open, can be collapsed, show the cohort size and have no personal data", async ({ page }) => {
       const board = await open(page, scenario);
       const toggle = board.getByRole("button", { name: /Buy-again by first-order month/ });
-      await expect(toggle).toHaveAttribute("aria-expanded", "false");
-      await expect(board.getByTestId("customers-cohort-bars")).toBeHidden();
-      await toggle.click();
+      await expect(toggle).toHaveAttribute("aria-expanded", "true");
+      await expect(board.getByTestId("customers-cohort-bars")).toBeVisible();
       const bars = board.getByTestId("customers-cohort-bars").locator("li");
       expect(await bars.count()).toBeGreaterThan(3);
       await expect(bars.first()).toContainText(/\d+ customers/);
