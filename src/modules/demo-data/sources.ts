@@ -38,7 +38,7 @@ export function createLiveClient(storeId?: string | null): DemoClient {
     ...base,
     async money(range, options) {
       const res = await getMoneyStatement(needStore(), { from: range.from, to: range.to, groupBy: "day", compare: false, basis: options?.basis });
-      return { data: moneyDataFromResponse(res), meta: liveMeta(range, res.currency, res.range.timezone) };
+      return { data: moneyDataFromResponse(res), meta: { ...liveMeta(range, res.currency, res.range.timezone), scenario: res.courier.connected ? "bosta" : "no-courier" } };
     },
     async home(range) {
       const id = needStore();
@@ -65,7 +65,7 @@ export function createLiveClient(storeId?: string | null): DemoClient {
         delivery: deliveryOf(delivery),
         daily: res ? dailyOf(res) : [],
         metrics: homeMetricsFromApi(res?.metrics, overview?.metrics),
-        channels: attribution ? { items: attribution.firstParty.sources.map((x) => ({ key: x.key ?? x.label, label: x.label, orders: x.orders, share: x.share })), notAttributed: attribution.firstParty.states.noTouches } : undefined,
+        channels: attribution ? { items: attribution.firstParty.sources.map((x) => ({ key: x.key ?? x.label, label: x.label, orders: x.orders, share: x.share === null ? null : x.share * 100 })), notAttributed: attribution.firstParty.states.noTouches } : undefined,
         topFindings: items.slice(0, 4).map(findingOf),
         trackingFindings: items.filter(isTrackingFinding).slice(0, 2).map(findingOf),
         findingsError: "error" in feed ? feed.error : undefined,

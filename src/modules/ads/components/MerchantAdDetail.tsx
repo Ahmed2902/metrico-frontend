@@ -53,7 +53,7 @@ export function MerchantAdDetail({ adId }: { adId: string }) {
       </div>
       <MarketingState resource={resource} title="Ad" />
       {item ? (
-        <>
+        <div className="mx-ad-detail">
           <StatusBadge
             status={
               item.entity.effectiveStatus ?? item.entity.status ?? "UNKNOWN"
@@ -138,7 +138,7 @@ export function MerchantAdDetail({ adId }: { adId: string }) {
               />
             </ReportPanel>
           ) : null}
-        </>
+        </div>
       ) : resource.data ? (
         <p className="report-empty">
           This ad is unavailable in the selected channel or account.

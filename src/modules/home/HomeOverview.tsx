@@ -120,7 +120,7 @@ export function HomeOverview({ data, fmt, courier, live, compare, timeZone, link
         <MetricGrid ariaLabel="Key numbers">
           <MetricCard icon={ICON.sales} comparison={compare} label="Net sales" metric={m.netRevenue ?? unavailable} format={fmt} note={courier ? undefined : "Delivery assumed: no courier connected"} money href={link("/app/money")} />
           <MetricCard icon={ICON.ads} comparison={compare} label="Ad spend" metric={m.adSpend ?? unavailable} format={fmt} shareLabel="net sales" money href={link("/app/ads")} />
-          <MetricCard icon={ICON.mer} comparison={compare} label="MER" metric={m.blendedRoas ?? unavailable} format={x2} money unknownReason="Needs ad spend" />
+          <MetricCard icon={ICON.mer} comparison={compare} label="MER" metric={m.blendedRoas ?? unavailable} format={x2} money unknownReason={m.adSpend && !isUnknown(m.adSpend) ? "Not worked out for this store yet" : "Needs ad spend"} />
           <MetricCard icon={ICON.orders} comparison={compare} label="Orders" metric={m.orders ?? unavailable} format={n0} href={link("/app/orders")} />
         </MetricGrid>
       </section>
@@ -135,7 +135,7 @@ export function HomeOverview({ data, fmt, courier, live, compare, timeZone, link
                 {isUnknown(item.metric) ? null : <span className="mx-metric-line"><strong className="mx-home-hero-big">{item.format(item.metric.value as number)}</strong><ChangeChip metric={item.metric} format={item.format} />{item.metric.share !== null ? <span className="mx-metric-sub" data-testid="hero-share">{pct1(item.metric.share)} of net sales</span> : null}</span>}
               </div>
               {item.id === "rto" ? <EmptyState title="Not available yet" description="Money at risk from returns needs your open shipments, which Metrico does not read yet." />
-                : isUnknown(item.metric) ? <EmptyState title="Unknown" description={item.id === "roas" ? "ROAS on delivered orders needs revenue counted on delivery and some ad spend." : "Not enough data in this period."} />
+                : isUnknown(item.metric) ? <EmptyState title="Unknown" description={item.id === "roas" ? "ROAS on delivered orders needs revenue counted on delivery and some ad spend." : item.metric.sources.length || (m.netRevenue && !isUnknown(m.netRevenue)) ? "One or more costs are not known yet, so this cannot be worked out." : "Not enough data in this period."} />
                 : !item.metric.series || hasNoSeriesData(item.metric) ? (m.orders?.value === 0
                     ? <EmptyState title="No orders in this range" description="Nothing was ordered on these dates. Older orders are not lost." action={<Link className="mx-card-link" href={link("/app/overview?days=90")} data-testid="widen-range">Show the last 90 days</Link>} />
                     : <EmptyState title="No data in this period" description="There are no daily figures to draw for these dates." />)

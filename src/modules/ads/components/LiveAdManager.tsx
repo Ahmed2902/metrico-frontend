@@ -13,6 +13,9 @@ const n0 = (n: number) => Math.round(n).toLocaleString("en-US");
 const dash = <span className="mx-unknown" data-value-state="unknown" aria-label="Not reported">—</span>;
 
 /* The ad manager on the store's real ad accounts. The server filters, sorts, pages and adds up the whole filtered list; nothing is worked out here. */
+/** Two of the server's notes name the empty value the way code does; a merchant sees an empty cell. */
+const plainNote = (x: string) => x.replace("other platforms show null", "other platforms do not report them").replace("is null in the spend series, not 0", "is left empty in the daily spend, not 0");
+
 export function LiveAdManager({ storeId, currency, onOpen }: { storeId: string; currency: string; onOpen?: (row: AdRow) => void }) {
   const { filters } = useSharedFilters();
   const verdicts = useCampaignVerdicts(storeId);
@@ -66,7 +69,7 @@ export function LiveAdManager({ storeId, currency, onOpen }: { storeId: string; 
     <AdManagerView
       currency={currency} state={state} onChange={(p) => setState((s) => ({ ...s, ...p }))} rows={rows} total={data?.total ?? 0} counts={counts} totals={totals}
       verdicts={verdicts} loading={loading} error={error} onRetry={() => setN((v) => v + 1)} onOpen={onOpen}
-      note={notes.length ? <ul className="mx-plain" data-testid="ad-manager-notes">{notes.map((x) => <li key={x} className="mx-note">{x}</li>)}</ul> : null}
+      note={notes.length ? <ul className="mx-plain" data-testid="ad-manager-notes">{notes.map((x) => <li key={x} className="mx-note">{plainNote(x)}</li>)}</ul> : null}
     />
   );
 }

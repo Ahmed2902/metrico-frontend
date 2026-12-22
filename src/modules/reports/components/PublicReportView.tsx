@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Badge } from "@/shared/design-system";
 import "@/shared/design-system/tokens.css";
 import "@/shared/design-system/design-system.css";
+import "./public-page.css";
 import { getPublicReport, type PublicReport } from "../report-snapshots.api";
 import { COMPLETENESS, SEVERITY_TEXT, periodText, sectionLabel } from "../report-snapshots.model";
 import { ReportSections } from "./ReportSections";
@@ -26,7 +27,7 @@ export function PublicReportView({ token }: { token: string }) {
   }, [token, attempt]);
 
   return (
-    <main className="mx-page" data-testid="public-report" style={{ maxInlineSize: 960, marginInline: "auto", paddingBlock: "var(--mx-space-6)" }}>
+    <main className="mx-page mx-public" data-testid="public-report">
       <p className="mx-note" style={{ margin: 0 }}>Metrico · shared report</p>
       {state === "loading" ? <p role="status" data-testid="public-loading">Loading…</p> : state === "unavailable" ? (
         <div role="alert" data-testid="public-unavailable" className="mx-stack"><h1 style={{ margin: 0 }}>This link is not available</h1><p style={{ margin: 0 }}>Ask the person who sent it for a new one.</p></div>

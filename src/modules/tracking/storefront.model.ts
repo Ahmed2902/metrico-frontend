@@ -50,5 +50,6 @@ export const STATE_HELP = {
 } as const;
 
 /** Path steps as text: "Meta ads > Direct". */
-export const pathText = (steps: string[]) => steps.join(" → ");
+/** A step the server sends as a code (UNKNOWN, PAID_SOCIAL) reads as words. */
+export const pathText = (steps: string[]) => steps.map((s) => (/^[A-Z][A-Z_]*$/.test(s) ? flagText(s) : s)).join(" → ");
 export const flagText = (code: string) => code.toLowerCase().replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());

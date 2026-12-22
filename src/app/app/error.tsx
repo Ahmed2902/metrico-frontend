@@ -3,32 +3,19 @@
 import { captureException } from "@sentry/nextjs";
 import { useEffect } from "react";
 import Link from "next/link";
-import { PageHeader } from "@/shared/components/ui/PageHeader";
-import { StatePanel } from "@/shared/components/ui/StatePanel";
+import { Button, DsPageHeader, EmptyState } from "@/shared/design-system";
 
-export default function WorkspaceError({
-  error,
-  reset,
-}: {
-  error: Error & { digest?: string };
-  reset: () => void;
-}) {
+/** A page that could not be drawn. The error itself goes to monitoring; a merchant gets a way back and a reference to quote. */
+export default function WorkspaceError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => { captureException(error); }, [error]);
 
   return (
-    <div className="feature-page">
-      <PageHeader
-        eyebrow="Workspace recovery"
-        title="This view hit an unexpected error."
-        description="Your session remains intact. Retry the current route first; if the error persists, return to Overview and inspect provider/data health before continuing."
-        actions={<Link className="secondary-button" href="/app/overview">Back to overview</Link>}
-      />
-      <StatePanel
-        tone="error"
-        eyebrow="UNEXPECTED UI ERROR"
-        title="Metrico could not render this workspace view."
-        description={[error.digest ? `Error reference: ${error.digest}` : null, "No provider changes were made by this rendering failure."].filter(Boolean).join(" · ")}
-        action={<button className="primary-button" type="button" onClick={reset}>Retry this view</button>}
+    <div className="mx-page" role="alert">
+      <DsPageHeader title="This page could not be shown" description="Nothing was changed in your store or your ad accounts." actions={<Link className="mx-card-link" href="/app/overview">Back to Home</Link>} />
+      <EmptyState
+        title="Something went wrong on this page"
+        description={`Try again. If it keeps happening, contact support${error.digest ? ` and quote reference ${error.digest}` : ""}.`}
+        action={<Button variant="primary" onClick={reset}>Try again</Button>}
       />
     </div>
   );

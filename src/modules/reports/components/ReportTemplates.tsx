@@ -60,7 +60,7 @@ export function ReportTemplates({ storeId, canManage, onTurnedOn }: { storeId: s
         {error ? <EmptyState title="Could not load the ready-made reports" description={error} action={<Button onClick={load}>Try again</Button>} />
           : !templates ? <LoadingState lines={2} compact />
           : (
-            <ul className="mx-plain" aria-label="Ready-made reports">
+            <ul className="mx-plain mx-report-templates" aria-label="Ready-made reports">
               {[...templates].sort((a, b) => Number(RECOMMENDED.includes(b.key)) - Number(RECOMMENDED.includes(a.key)) || RECOMMENDED.indexOf(a.key) - RECOMMENDED.indexOf(b.key)).map((t) => (
                 <li key={t.key} data-template={t.key} data-recommended={RECOMMENDED.includes(t.key)} className="mx-stack">
                   <strong>{t.title} {RECOMMENDED.includes(t.key) ? <Badge tone="success">Recommended</Badge> : null}</strong>

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import "@/shared/design-system/tokens.css";
 import "@/shared/design-system/design-system.css";
+import "./public-page.css";
 import { unsubscribeFromReports } from "../report-schedules.api";
 import { UNSUBSCRIBE } from "../report-schedules.model";
 
@@ -21,7 +22,7 @@ export function UnsubscribeReports({ token }: { token: string }) {
   }, [token, attempt]);
 
   return (
-    <main className="mx-page" data-testid="unsubscribe" style={{ maxInlineSize: 560, marginInline: "auto", paddingBlock: "var(--mx-space-8, 64px)" }}>
+    <main className="mx-page mx-public" data-size="card" data-testid="unsubscribe">
       <p className="mx-note" style={{ margin: 0 }}>Metrico · scheduled reports</p>
       {state === "working" ? <p role="status" data-testid="unsubscribe-working">Unsubscribing…</p>
         : state === "done" ? <div role="status" className="mx-stack" data-testid="unsubscribe-done"><h1 style={{ margin: 0 }}>{UNSUBSCRIBE.done}</h1><p style={{ margin: 0 }}>{UNSUBSCRIBE.doneNote}</p></div>

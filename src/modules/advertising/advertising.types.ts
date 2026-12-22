@@ -292,7 +292,8 @@ export type SyncRun = {
   status: string;
   recordsRead: number;
   recordsWritten: number;
-  startedAt: string;
+  /** Null for a run that is queued, or whose start was never recorded. */
+  startedAt: string | null;
   finishedAt: string | null;
   lastError: string | null;
 };
