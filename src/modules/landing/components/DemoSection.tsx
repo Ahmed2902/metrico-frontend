@@ -67,47 +67,48 @@ export function DemoSection() {
           <h2 id="demo-title">See it with a sample store</h2>
           <p className="lp-intro">The real app, filled with made-up numbers.</p>
         </header>
-        <figure
-          ref={frame}
-          className="lp-appwindow"
-          aria-label="Metrico, shown with sample data"
-          data-reveal
-          onMouseEnter={() => setHovering(true)}
-          onMouseLeave={() => setHovering(false)}
-          onFocus={() => setHovering(true)}
-          onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setHovering(false); }}
-        >
-          <div className="lp-appbar">
-            <span className="lp-dots" aria-hidden="true"><i /><i /><i /></span>
-            <span className="lp-apptitle">Metrico</span>
-            <span className="lp-pill lp-pill-sample">{SAMPLE_LABEL}</span>
-          </div>
-          <div className="lp-tourbar">
-            <div className="lp-tabs lp-demo-tabs" role="tablist" aria-label="Metrico screens">
-              {DEMO_TABS.map((t, index) => (
-                <button key={t.id} type="button" role="tab" id={`demo-tab-${t.id}`} aria-selected={active === t.id} aria-controls="demo-panel" tabIndex={active === t.id ? 0 : -1} onClick={() => choose(t.id)} onKeyDown={(event) => move(event, index)}>
-                  {t.label}
-                  {active === t.id && running ? <span key={`${t.id}-${running}`} className="lp-tour-progress" style={{ animationDuration: `${STEP_MS}ms` }} aria-hidden="true" /> : null}
+        <div className="lp-demo-stage" data-reveal>
+          <figure
+            ref={frame}
+            className="lp-appwindow"
+            aria-label="Metrico, shown with sample data"
+            onMouseEnter={() => setHovering(true)}
+            onMouseLeave={() => setHovering(false)}
+            onFocus={() => setHovering(true)}
+            onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setHovering(false); }}
+          >
+            <div className="lp-appbar">
+              <span className="lp-dots" aria-hidden="true"><i /><i /><i /></span>
+              <span className="lp-apptitle">Metrico</span>
+              <span className="lp-pill lp-pill-sample">{SAMPLE_LABEL}</span>
+            </div>
+            <div className="lp-tourbar">
+              <div className="lp-tabs lp-demo-tabs" role="tablist" aria-label="Metrico screens">
+                {DEMO_TABS.map((t, index) => (
+                  <button key={t.id} type="button" role="tab" id={`demo-tab-${t.id}`} aria-selected={active === t.id} aria-controls="demo-panel" tabIndex={active === t.id ? 0 : -1} onClick={() => choose(t.id)} onKeyDown={(event) => move(event, index)}>
+                    {t.label}
+                    {active === t.id && running ? <span key={`${t.id}-${running}`} className="lp-tour-progress" style={{ animationDuration: `${STEP_MS}ms` }} aria-hidden="true" /> : null}
+                  </button>
+                ))}
+              </div>
+              {reduced ? null : (
+                <button type="button" className="lp-tour-toggle" aria-pressed={!playing} onClick={() => setPlaying((value) => !value)}>
+                  {playing ? "Pause tour" : "Play tour"}
                 </button>
+              )}
+            </div>
+            <div id="demo-panel" role="tabpanel" aria-labelledby={`demo-tab-${active}`} className="lp-shots" aria-live="off">
+              {DEMO_TABS.map((t) => (
+                <div key={t.id} className="lp-shot" data-active={active === t.id || undefined} aria-hidden={active === t.id ? undefined : true}>
+                  <picture>
+                    <source media="(max-width: 640px)" srcSet={`/demo/${t.id}-mobile.webp`} width={SIZES.mobile.width} height={SIZES.mobile.height} />
+                    <img src={`/demo/${t.id}-desktop.webp`} alt={active === t.id ? ALT[t.id] : ""} width={SIZES.desktop.width} height={SIZES.desktop.height} loading="lazy" decoding="async" />
+                  </picture>
+                </div>
               ))}
             </div>
-            {reduced ? null : (
-              <button type="button" className="lp-tour-toggle" aria-pressed={!playing} onClick={() => setPlaying((value) => !value)}>
-                {playing ? "Pause tour" : "Play tour"}
-              </button>
-            )}
-          </div>
-          <div id="demo-panel" role="tabpanel" aria-labelledby={`demo-tab-${active}`} className="lp-shots" aria-live="off">
-            {DEMO_TABS.map((t) => (
-              <div key={t.id} className="lp-shot" data-active={active === t.id || undefined} aria-hidden={active === t.id ? undefined : true}>
-                <picture>
-                  <source media="(max-width: 640px)" srcSet={`/demo/${t.id}-mobile.webp`} width={SIZES.mobile.width} height={SIZES.mobile.height} />
-                  <img src={`/demo/${t.id}-desktop.webp`} alt={active === t.id ? ALT[t.id] : ""} width={SIZES.desktop.width} height={SIZES.desktop.height} loading="lazy" decoding="async" />
-                </picture>
-              </div>
-            ))}
-          </div>
-        </figure>
+          </figure>
+        </div>
       </div>
     </section>
   );

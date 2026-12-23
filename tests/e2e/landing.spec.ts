@@ -389,13 +389,14 @@ test("the landing follows one flow, in order", async ({ page }) => {
   }
 });
 
-test("the hero has one glass primary button and a small View demo link, and a calm panel instead of invented art", async ({ page, isMobile }) => {
+test("the hero has a primary Install button and a quieter View demo button, and a calm panel instead of invented art", async ({ page, isMobile }) => {
   await page.goto("/");
   const hero = page.locator("#top");
   await expect(hero.getByRole("link", { name: "Install on Shopify", exact: true })).toHaveClass(/lp-btn-primary/);
   const demo = hero.getByRole("link", { name: "View demo", exact: true });
   await expect(demo).toHaveAttribute("href", "/#demo");
-  await expect(demo).not.toHaveClass(/lp-btn/);
+  await expect(demo).toHaveClass(/lp-btn-secondary/);
+  expect((await demo.boundingBox())!.height).toBe(40);
   await expect(hero.locator(".lp-hero-visual")).toBeVisible();
   await expect(hero.locator("img, video, canvas, svg:not([aria-hidden])")).toHaveCount(0);
   if (!isMobile) {
