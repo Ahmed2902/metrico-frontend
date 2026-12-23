@@ -5,10 +5,10 @@ import { TrackedLink } from "./TrackedLink";
 export function LandingHero() {
   return (
     <section id="top" className="lp-hero">
-      <div className="lp-hero-glow" aria-hidden="true" />
+      <div className="lp-streams" aria-hidden="true" />
       <div className="lp-container lp-hero-layout">
         <div className="lp-hero-copy" data-reveal>
-          <h1><span>Know what&apos;s working.</span> <span>Know what to do <em>next</em>.</span></h1>
+          <h1><span>Know what&apos;s working.</span> <span>Know what to do next.</span></h1>
           <p className="lp-subline">
             Metrico turns your Shopify orders, costs, courier cash and ad spend into one honest profit statement, then points to the next decision.
           </p>
