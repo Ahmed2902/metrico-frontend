@@ -19,7 +19,8 @@ export function SiteShell({ lang, other, children }: { lang: "en" | "ar"; other:
     <main className={`lp-dark mp-page ${arabic.variable}`} lang="ar" dir="rtl">
       <header className="lp-nav" data-scrolled="true">
         <nav className="lp-nav-inner" aria-label="التنقل الرئيسي">
-          <div className="lp-nav-brand"><Brand href="/" compact tone="light" /></div>
+          <div className="lp-nav-brand"><Brand href="/ar" compact tone="light" /></div>
+          <div className="lp-nav-links"><Link href="/ar#features">المزايا</Link><Link href="/ar#pricing">الأسعار</Link><Link href="/ar#faq">الأسئلة</Link><Link href="/ar/profit-calculator">حاسبة الربح</Link></div>
           <div className="mp-nav-end">
             {languageLink}
             <TrackedLink className="lp-btn lp-btn-primary lp-btn-sm" href="/install" event="hero_install_click" properties={{ origin: "arabic_navigation" }}>ثبّت التطبيق</TrackedLink>
@@ -30,7 +31,7 @@ export function SiteShell({ lang, other, children }: { lang: "en" | "ar"; other:
       <footer className="mp-footer">
         <div className="lp-container">
           <nav aria-label="روابط الموقع">
-            <Link href="/ar/profit-calculator">حاسبة الربح</Link><Link href="/#pricing">الأسعار</Link><Link href="/contact">تواصل معنا</Link><Link href="/privacy">الخصوصية</Link><Link href="/terms">الشروط</Link>
+            <Link href="/ar">الرئيسية</Link><Link href="/ar/profit-calculator">حاسبة الربح</Link><Link href="/ar#pricing">الأسعار</Link><Link href="/contact">تواصل معنا</Link><Link href="/privacy">الخصوصية</Link><Link href="/terms">الشروط</Link>
           </nav>
           <span>© 2026 Metrico</span>
         </div>
