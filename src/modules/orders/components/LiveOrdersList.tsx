@@ -6,6 +6,7 @@ import { ExportButtons } from "@/modules/exports/ExportButtons";
 import { exportOrders } from "@/modules/exports/exports.api";
 import { formatStoreDate, storeToday } from "@/shared/lib/store-time";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
+import { RefusalRiskCard, useRefusalRisk } from "./RefusalRiskCard";
 import { getOrders, type OrderList, type OrderListItem } from "../orders-list.api";
 import { FULFILMENT_STATUSES, PAYMENT_STATUSES, PERIODS, hasRefund, itemsText, money, ordersQuery, statusLabel, type OrderFilterState, type Period } from "../orders-list.model";
 
@@ -21,6 +22,8 @@ export function LiveOrdersList({ storeId, timeZone, onOpen }: { storeId: string;
   const [data, setData] = useState<OrderList | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const risk = useRefusalRisk(storeId);
+  const riskOf = new Map((risk.data?.orders ?? []).map((o) => [o.orderId, o.label]));
   const today = storeToday(timeZone);
   const query = useMemo(() => ordersQuery(f, today, timeZone, { from: dates.from, to: dates.to }), [f, today, timeZone, dates.from, dates.to]);
   const set = (patch: Partial<OrderFilterState>) => { setF((cur) => ({ ...cur, ...patch })); setPage(1); };
@@ -36,7 +39,7 @@ export function LiveOrdersList({ storeId, timeZone, onOpen }: { storeId: string;
   }, [storeId, query, page, attempt]);
 
   const cols: Column<OrderListItem>[] = [
-    { key: "n", header: "Order", render: (o) => <span><button type="button" className="mx-link-button" onClick={() => onOpen(o.id)} data-testid={`order-${o.id}`}>{o.name}</button>{o.isTest ? <> <Badge tone="neutral">Test</Badge></> : null}{o.cancelledAt ? <> <Badge tone="neutral">Cancelled</Badge></> : null}</span> },
+    { key: "n", header: "Order", render: (o) => <span><button type="button" className="mx-link-button" onClick={() => onOpen(o.id)} data-testid={`order-${o.id}`}>{o.name}</button>{o.isTest ? <> <Badge tone="neutral">Test</Badge></> : null}{o.cancelledAt ? <> <Badge tone="neutral">Cancelled</Badge></> : null}{riskOf.has(o.id) ? <> <span className="mx-order-risk"><Badge tone="warning">{riskOf.get(o.id)}</Badge></span></> : null}</span> },
     { key: "d", header: "Placed", render: (o) => formatStoreDate(o.shopifyCreatedAt, timeZone, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) },
     { key: "p", header: "Payment", render: (o) => statusLabel(o.displayFinancialStatus) },
     { key: "f", header: "Fulfilment", render: (o) => statusLabel(o.displayFulfillmentStatus) },
@@ -48,6 +51,8 @@ export function LiveOrdersList({ storeId, timeZone, onOpen }: { storeId: string;
   const pages = data ? Math.max(1, Math.ceil(data.total / data.limit)) : 1;
 
   return (
+    <>
+    <RefusalRiskCard risk={risk} timeZone={timeZone} onOpen={onOpen} />
     <Card
       title="Orders"
       actions={<ExportButtons noun="orders" base="orders" run={(format) => exportOrders(storeId, query, format)} />}
@@ -86,5 +91,6 @@ export function LiveOrdersList({ storeId, timeZone, onOpen }: { storeId: string;
         )}
       </div>
     </Card>
+    </>
   );
 }

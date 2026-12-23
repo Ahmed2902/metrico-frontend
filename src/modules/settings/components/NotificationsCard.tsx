@@ -6,6 +6,7 @@ import { useSession } from "@/modules/session/SessionProvider";
 import { useStoreResource } from "@/shared/hooks/useStoreResource";
 import { can } from "@/modules/team/roles";
 import { api } from "@/shared/lib/api";
+import { UrgentAlertsSettings } from "./UrgentAlertsSettings";
 import "@/modules/tracking/components/event-sharing.css";
 
 /* Business alerts: one switch for the email about stock, ad spend with no orders, a sharp drop in orders, and return on ad spend far under the target. The state is read from the store's
@@ -44,6 +45,7 @@ export function NotificationsCard() {
         {!canChange ? <p className="mx-note" style={{ margin: 0 }} data-testid="alerts-owner-only">Only owners and admins can change this.</p> : null}
         {saved ? <p role="status" className="mx-note" style={{ margin: 0 }} data-testid="alerts-saved">{saved}</p> : null}
         {error ? <p role="alert" className="mx-note" style={{ margin: 0, color: "var(--mx-danger)" }} data-testid="alerts-error">{error}</p> : null}
+        <UrgentAlertsSettings key={store.id} storeId={store.id} on={on} canChange={canChange} />
       </div>
     </ReportPanel>
   );
