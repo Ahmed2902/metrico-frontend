@@ -8,7 +8,7 @@ import { absoluteUrl, buildPublicMetadata, safeJsonLd } from "../seo";
 import { SiteShell } from "./SiteShell";
 
 /* The Arabic landing page, written for merchants in Egypt who sell with cash on delivery. It says only what the app does today:
-   Google Ads is a beta, Meta is by invitation, and the app's own screens are in English. The example is worked out by the calculator and labelled as an example. */
+   Meta is by invitation, and the app's own screens are in English. The example is worked out by the calculator and labelled as an example. */
 
 const TITLE = "Metrico: اعرف ربحك الحقيقي مع الدفع عند الاستلام";
 const DESCRIPTION = "Metrico تطبيق لمتاجر Shopify يحسب ربحك بعد تكلفة المنتجات والشحن والتحصيل والشحنات المرفوضة والإعلانات، ويعرض لك أين تذهب أموالك وماذا تراجع أولًا.";
@@ -38,7 +38,7 @@ const features: { title: string; body: string }[] = [
 const steps = [
   ["ثبّت التطبيق", "من متجر تطبيقات Shopify. الاشتراك والفاتورة عن طريق Shopify."],
   ["أضف تكاليفك", "تكلفة المنتجات ومصاريف الشحن ورسوم التحصيل. يستورد Metrico التكاليف المسجلة في Shopify."],
-  ["اربط حساباتك", "إعلانات TikTok وBosta وPaymob وKashier. إعلانات Meta متاحة حاليًا بدعوة، وإعلانات جوجل عن طريق \u2066Google Ads (Beta)\u2069."],
+  ["اربط حساباتك", "إعلانات TikTok وBosta وPaymob وKashier. إعلانات Meta متاحة حاليًا بدعوة، وإعلانات جوجل عن طريق \u2066Google Ads\u2069."],
   ["راجع ما يستحق الانتباه", "قائمة مرتبة بما يؤثر على ربحك أكثر، وسبب كل اقتراح."],
 ] as const;
 

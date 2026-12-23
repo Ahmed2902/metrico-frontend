@@ -4,6 +4,7 @@ import { TrackedLink } from "./TrackedLink";
 
 const footerGroups = [
   { label: "Product", links: [["Product", "/#product"], ["MCP", "/#mcp"], ["Demo", "/#demo"], ["Pricing", "/#pricing"], ["FAQ", "/#faq"]] },
+  { label: "Free tools", links: [["Profit per order calculator", "/profit-calculator"], ["Break-even ROAS calculator", "/break-even-roas-calculator"], ["Cost of refused parcels calculator", "/refused-parcel-cost-calculator"], ["Reorder point calculator", "/reorder-point-calculator"], ["Why ad ROAS doesn't match Shopify", "/roas-vs-shopify-sales"], ["Real profit on cash on delivery orders", "/cash-on-delivery-profit"]] },
   { label: "Trust", links: [["Security & data", "/security"], ["Data processing", "/data-processing"], ["Subprocessors", "/subprocessors"], ["Data deletion", "/data-deletion"], ["Responsible disclosure", "/responsible-disclosure"], ["Accessibility", "/accessibility"]] },
   { label: "Legal", links: [["Contact", "/contact"], ["Privacy", "/privacy"], ["Terms", "/terms"], ["Cookies", "/cookies"], ["Refund policy", "/refund-policy"]] },
 ] as const;
@@ -19,7 +20,7 @@ export function LandingFooter() {
           <TrackedLink className="lp-btn lp-btn-primary" href="/install" event="footer_install_click" properties={{ origin: "footer" }}>Install on Shopify</TrackedLink>
         </div>
         <div className="lp-footer-grid">
-          <div className="lp-footer-intro"><Brand href="/" tone="light" /></div>
+          <div className="lp-footer-intro"><Brand href="/" tone="light" /><Link className="lp-footer-lang" href="/ar" lang="ar" hrefLang="ar">العربية</Link></div>
           {footerGroups.map((group) => (
             <nav aria-label={`Footer ${group.label}`} key={group.label}>
               <h2>{group.label}</h2>

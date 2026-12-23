@@ -1,27 +1,30 @@
 import { SAMPLE_LABEL, SAMPLE_STATEMENT, sampleMoney } from "../landing-sample-data";
 
-const ROWS = ["net", "cogs", "ads", "contribution"].map((id) => SAMPLE_STATEMENT.find((r) => r.id === id)!);
+const row = (id: string) => SAMPLE_STATEMENT.find((r) => r.id === id)!;
+const NET = row("net");
+/* What is taken out of net revenue, then what is left. Together they add up to net revenue, so each width is its true share. */
+const PARTS = ["cogs", "ads", "shipping", "fees", "contribution"].map(row);
 
-/* The hero's right side: a calm dark panel with a very slow glow and grid behind a small Money statement. Sample numbers; the glow stops for reduced motion. */
+/* Metrico's idea as one picture: a bar of net revenue, each cost cut out of it, and the green part that is left.
+   Plain elements and one short colour change; it stands still for reduced motion. Sample numbers. */
 export function HeroVisual() {
   return (
-    <div className="lp-hero-visual" data-reveal>
-      <div className="lp-hero-glow" aria-hidden="true" />
-      <figure className="lp-mini" aria-label="Money statement, shown with sample data">
-        <div className="lp-mini-head"><span>Money · last 30 days</span><span className="lp-pill lp-pill-sample">{SAMPLE_LABEL}</span></div>
-        <table className="lp-mini-statement">
-          <caption className="lp-sr">Money statement, sample data</caption>
-          <tbody>
-            {ROWS.map((row) => (
-              <tr key={row.id} data-kind={row.kind}>
-                <th scope="row">{row.label}</th>
-                <td>{sampleMoney(row.amount)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p className="lp-mini-note"><span className="lp-dot" data-tone="green" aria-hidden="true" />A missing cost shows as Unknown, never 0</p>
-      </figure>
-    </div>
+    <figure className="lp-hero-visual" aria-label="Where net revenue goes, shown with sample data" data-reveal>
+      <div className="lp-split-head">
+        <p><span>{NET.label}, last 30 days</span> <strong>{sampleMoney(NET.amount)}</strong></p>
+        <span className="lp-pill lp-pill-sample">{SAMPLE_LABEL}</span>
+      </div>
+      <div className="lp-split-bar" aria-hidden="true">
+        {PARTS.map((part, index) => <i key={part.id} data-part={part.id} style={{ flexGrow: Math.abs(part.amount) / NET.amount, animationDelay: `${600 + index * 220}ms` }} />)}
+      </div>
+      <dl className="lp-split-key">
+        {PARTS.map((part) => (
+          <div key={part.id} data-part={part.id}>
+            <dt>{part.label}</dt>
+            <dd>{sampleMoney(part.amount)}</dd>
+          </div>
+        ))}
+      </dl>
+    </figure>
   );
 }

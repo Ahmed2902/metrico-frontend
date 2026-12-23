@@ -19,6 +19,8 @@ for (const [kind, viewport] of [["desktop", { width: 1280, height: 800 }], ["mob
   test(`capture the demo screens (${kind})`, async ({ browser }) => {
     test.setTimeout(240_000);
     const context = await browser.newContext({ viewport, deviceScaleFactor: 2, reducedMotion: "reduce", isMobile: kind === "mobile", hasTouch: kind === "mobile" });
+    // The app's own dark theme, to match the dark landing page.
+    await context.addInitScript(() => window.localStorage.setItem("stride-workspace-theme-v2", "dark"));
     const page = await context.newPage();
     mkdirSync(OUT, { recursive: true });
     await setupApproved(page, {});
@@ -34,6 +36,7 @@ for (const [kind, viewport] of [["desktop", { width: 1280, height: 800 }], ["mob
         for (let node = walker.nextNode(); node; node = walker.nextNode()) {
           if (node.nodeValue?.includes("Metrico Test Store")) node.nodeValue = node.nodeValue.replace("Metrico Test Store", "Sample store");
           if (node.nodeValue?.includes("Shopify synced")) node.nodeValue = "Shopify synced 2 hours ago";
+          if (/^Synced [A-Z]/.test(node.nodeValue ?? "")) node.nodeValue = "Synced 2 hours ago";
         }
       });
       if (screen.focus && !(kind === "mobile" && screen.desktopOnlyFocus)) {

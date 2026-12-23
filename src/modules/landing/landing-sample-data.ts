@@ -41,6 +41,25 @@ export const SAMPLE_TIMELINE: TimelineItem[] = [
   { id: "cost", chip: "Add a cost", tone: "neutral", title: "2 products have no cost yet", detail: "Their margin stays Unknown until a cost is added", time: "09:30", icon: "cost" },
 ];
 
+/* The small pictures in the three feature cards. Shares are of the first row. */
+export const SAMPLE_STAGES = [
+  { label: "Shopify sales", value: "$182,430", share: 100 },
+  { label: "After costs and ads", value: "$38,900", share: 21.3, tone: "green" },
+  { label: "Courier cash received", value: "$96,700", share: 53 },
+  { label: "Card payments received", value: "$54,700", share: 30 },
+] as const;
+export const SAMPLE_FUNNEL = [
+  { label: "Visited", value: "12,400", share: 100 },
+  { label: "Viewed a product", value: "7,192", share: 58 },
+  { label: "Added to cart", value: "1,488", share: 12 },
+  { label: "Ordered", value: "372", share: 3, tone: "green" },
+] as const;
+export const SAMPLE_CAMPAIGNS = [
+  { name: "Retargeting", spend: "$4,100", step: "Room to scale", tone: "green" },
+  { name: "Prospecting", spend: "$9,650", step: "Review budget", tone: "amber" },
+  { name: "Linen launch", spend: "$2,300", step: "Keep as is", tone: "neutral" },
+] as const;
+
 /* The assistant conversation. The tool name is a real read-only Metrico MCP tool. */
 export const MCP_PROMPT = "What did I really make last week, after ads?";
 export const MCP_TOOL = "metrico_get_money_summary";
