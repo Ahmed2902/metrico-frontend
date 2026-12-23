@@ -5,21 +5,21 @@ import { ProductImage, type ProductImageSize } from "./ProductArt";
    thumbnails. Colours come from the --mx-chart-* tokens; every visual has a text equivalent next to it. */
 
 export type ChannelKey = "meta" | "tiktok" | "google" | "shopify" | "bosta" | "paymob" | "kashier";
-export const CHANNELS: Record<ChannelKey, { label: string; color: string; soft: string; mark: string }> = {
-  meta: { label: "Meta", color: "var(--mx-chart-1)", soft: "var(--mx-info-bg)", mark: "M" },
-  tiktok: { label: "TikTok", color: "var(--mx-chart-4)", soft: "color-mix(in srgb, var(--mx-chart-4) 16%, transparent)", mark: "T" },
-  google: { label: "Google Ads", color: "var(--mx-chart-2)", soft: "color-mix(in srgb, var(--mx-chart-2) 16%, transparent)", mark: "G" },
-  shopify: { label: "Shopify", color: "var(--mx-chart-3)", soft: "var(--mx-success-bg)", mark: "S" },
-  bosta: { label: "Bosta", color: "var(--mx-danger)", soft: "var(--mx-danger-bg)", mark: "B" },
-  paymob: { label: "Paymob", color: "var(--mx-chart-1)", soft: "var(--mx-info-bg)", mark: "P" },
-  kashier: { label: "Kashier", color: "var(--mx-chart-2)", soft: "color-mix(in srgb, var(--mx-chart-2) 16%, transparent)", mark: "K" },
+export const CHANNELS: Record<ChannelKey, { label: string; color: string; soft: string; /** File name in /public/brand/providers. */ logo: string }> = {
+  meta: { label: "Meta", color: "var(--mx-chart-1)", soft: "var(--mx-info-bg)", logo: "meta" },
+  tiktok: { label: "TikTok", color: "var(--mx-chart-4)", soft: "color-mix(in srgb, var(--mx-chart-4) 16%, transparent)", logo: "tiktok" },
+  google: { label: "Google Ads", color: "var(--mx-chart-2)", soft: "color-mix(in srgb, var(--mx-chart-2) 16%, transparent)", logo: "google-ads" },
+  shopify: { label: "Shopify", color: "var(--mx-chart-3)", soft: "var(--mx-success-bg)", logo: "shopify" },
+  bosta: { label: "Bosta", color: "var(--mx-danger)", soft: "var(--mx-danger-bg)", logo: "bosta" },
+  paymob: { label: "Paymob", color: "var(--mx-chart-1)", soft: "var(--mx-info-bg)", logo: "paymob" },
+  kashier: { label: "Kashier", color: "var(--mx-chart-2)", soft: "color-mix(in srgb, var(--mx-chart-2) 16%, transparent)", logo: "kashier" },
 };
 const channelOf = (c: string) => CHANNELS[(c in CHANNELS ? c : "shopify") as ChannelKey];
 
-/** Small coloured badge with the platform's initial. Pair it with the platform name in text. */
+/** Small coloured badge with the platform's logo. Pair it with the platform name in text. */
 export function ChannelMark({ channel, size = 22 }: { channel: string; size?: number }) {
   const c = channelOf(channel);
-  return <span className="mx-channel-mark" aria-hidden="true" style={{ inlineSize: size, blockSize: size, background: c.soft, color: c.color, fontSize: Math.round(size * 0.5) }}>{c.mark}</span>;
+  return <span className="mx-channel-mark" aria-hidden="true" style={{ inlineSize: size, blockSize: size, background: c.soft, color: c.color }}><i style={{ maskImage: `url(/brand/providers/${c.logo}.svg)` }} /></span>;
 }
 
 export function ChannelChip({ channel, children }: { channel: string; children?: ReactNode }) {
