@@ -5,6 +5,7 @@ import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { EmbedPage, Badge, BarList, Card, ChannelChip, ChannelMark, CreativeThumb, DataTable, DsPageHeader, Drawer, EmptyState, KpiTile, PerformanceChart, Pips, ProductImage, StatusDot, Tabs, Value, LoadingState } from "@/shared/design-system";
 import { AdsPerformance } from "./AdsPerformance";
+import { AdFundsCard } from "./AdFunds";
 import { AdManager } from "./AdManager";
 import { ADS_ICON } from "./ads-icons";
 import { CHANNEL_COLOR, SpendByChannelCard } from "./SpendByChannelCard";
@@ -98,6 +99,7 @@ function DemoAdsHubScreen() {
                     );
                     return data.board ? <AdsPerformance board={data.board} channels={channels} manager={manager} /> : <>{channels}{manager}</>;
                   })()}
+                  {store ? <AdFundsCard key={`funds-${store.id}`} storeId={store.id} demo /> : null}
                   <Card title="Platform-reported vs Shopify results">
                     <div className="mx-grid">
                       <KpiTile label="Platform-reported revenue" state={{ kind: "number", value: data.totals.reportedRevenue }} format={egp} hint="What the ad platforms say they drove. Attribution differs by platform." />
