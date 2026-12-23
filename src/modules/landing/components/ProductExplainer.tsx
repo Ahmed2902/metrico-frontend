@@ -50,26 +50,23 @@ export function ProductExplainer() {
     <section id="product" className="lp-explainer" data-track-view="product_walkthrough_view" aria-labelledby="explainer-title">
       <div className="lp-container">
         <header className="lp-section-head lp-head-center" data-reveal>
-          <IconTile name="plug" />
           <h2 id="explainer-title">Connect this morning</h2>
           <p className="lp-intro">Connect Shopify and your ad accounts, and your courier and payment gateways. Metrico builds the statement and keeps the next decisions coming.</p>
         </header>
         <div className="lp-explainer-grid" data-reveal>
           <div className="lp-explainer-col">
-            <StatementPanel />
             <div className="lp-caption">
-              <IconTile name="money" size={44} />
               <h3>A statement you can trust</h3>
               <p>Every line names its source. A cost Metrico does not have yet shows as Unknown, never as 0.</p>
             </div>
+            <StatementPanel />
           </div>
           <div className="lp-explainer-col">
-            <TimelinePanel />
             <div className="lp-caption">
-              <IconTile name="growth" size={44} />
               <h3>Recommendations with their evidence</h3>
               <p>Each suggestion points back to the numbers behind it. Metrico never changes your campaigns.</p>
             </div>
+            <TimelinePanel />
           </div>
         </div>
       </div>

@@ -179,37 +179,53 @@ test("the feature trio names money by stage, ad decisions and visitor journeys",
   await page.goto("/");
   const section = page.locator("#outcomes");
   await expect(section.getByRole("heading", { name: "One system for money, ads and visitors.", exact: true })).toBeVisible();
+  // Each card carries a small drawn sample, and nothing in it is cut off at the side.
+  const samples = section.getByRole("figure");
+  await expect(samples).toHaveCount(3);
+  for (const sample of await samples.all()) {
+    await expect(sample.getByText("Sample data", { exact: true })).toBeVisible();
+    const box = (await sample.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(await page.evaluate(() => document.documentElement.clientWidth) - 24);
+  }
   for (const name of ["Money by stage", "Ad decisions", "Visitor journeys"]) await expect(section.getByRole("heading", { name, exact: true })).toBeVisible();
   await expect(section.locator("article")).toHaveCount(3);
   await expect(section.getByRole("link")).toHaveCount(0);
 });
 
-test("the hero shows a small Money statement with sample data", async ({ page }) => {
+test("the hero shows what net revenue leaves after each cost, with sample data", async ({ page }) => {
   await page.goto("/");
   const hero = page.locator("#top");
   await expect(hero.getByText("Sample data", { exact: true })).toBeVisible();
-  const table = hero.getByRole("table");
-  await expect(table.getByRole("row", { name: /Net revenue/ })).toContainText("$182,430");
-  await expect(table.getByRole("row", { name: /Contribution after ads/ })).toContainText("$38,900");
+  const visual = hero.getByRole("figure", { name: /Where net revenue goes/ });
+  await expect(visual).toContainText("$182,430");
+  // Every cost, then what is left. The parts add up to net revenue, and each slice is drawn at its true share.
+  for (const [id, label, value] of [["cogs", "Cost of goods", "−$80,100"], ["ads", "Ad spend", "−$41,280"], ["shipping", "Shipping", "−$15,650"], ["fees", "Payment fees", "−$6,500"], ["contribution", "Contribution after ads", "$38,900"]] as const) {
+    const part = visual.locator(`dl [data-part="${id}"]`);
+    await expect(part.getByRole("term")).toHaveText(label);
+    await expect(part.getByRole("definition")).toHaveText(value);
+  }
+  const widths = await visual.locator(".lp-split-bar i").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
+  expect(widths).toHaveLength(5);
+  expect(widths[4]! / widths.reduce((a, b) => a + b, 0)).toBeCloseTo(38900 / 182430, 2);
 });
 
-test("public CTAs share one glass button, white text on a dark page, 40px high with a 16px radius", async ({ page }) => {
+test("the primary button is solid white with black text, 40px high with a 16px radius", async ({ page }) => {
   await page.goto("/");
   const install = page.locator("#top").getByRole("link", { name: "Install on Shopify", exact: true });
   await expect(install).toBeVisible();
-  await expect(install).toHaveCSS("color", /^rgba\(252, 253, 255, 0\.9\d*\)$/);
+  await expect(install).toHaveCSS("color", "rgb(0, 0, 0)");
+  await expect(install).toHaveCSS("background-color", "rgb(255, 255, 255)");
   await expect(install).toHaveCSS("border-top-left-radius", "16px");
   expect((await install.boundingBox())!.height).toBe(40);
-  expect(await install.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain("linear-gradient");
 });
 
-test("the primary button turns solid on hover and keeps a visible focus ring", async ({ page, isMobile }) => {
+test("the primary button dims slightly on hover and keeps a visible focus ring", async ({ page, isMobile }) => {
   test.skip(isMobile, "hover is a desktop behaviour");
   await page.goto("/");
   const install = page.locator("#top").getByRole("link", { name: "Install on Shopify", exact: true });
   await install.hover();
   await expect(install).toHaveCSS("color", "rgb(0, 0, 0)");
-  await expect(install).toHaveCSS("background-color", "rgba(255, 255, 255, 0.9)");
+  await expect(install).toHaveCSS("background-color", "rgba(255, 255, 255, 0.86)");
   await page.mouse.move(0, 0);
   await install.focus();
   await page.keyboard.press("Shift+Tab");
@@ -332,10 +348,10 @@ test("measurements follow the public-site spec: container, type scale, rhythm, h
   await page.setViewportSize(isMobile ? { width: 375, height: 800 } : { width: 1440, height: 900 });
   await page.goto("/");
   const px = (locator: ReturnType<typeof page.locator>, prop: string) => locator.evaluate((el, p) => parseFloat(getComputedStyle(el).getPropertyValue(p)), prop);
-  // Hero headline: serif, 4rem on phones and 6rem on desktop, left on desktop and centred on phones.
+  // Hero headline: serif, 4rem on phones and 6rem on desktop, centred on both.
   const h1 = page.locator("#top h1");
   expect(await px(h1, "font-size")).toBe(isMobile ? 64 : 96);
-  expect(await h1.evaluate((el) => getComputedStyle(el).textAlign)).toBe(isMobile ? "center" : "start");
+  expect(await h1.evaluate((el) => getComputedStyle(el).textAlign)).toBe("center");
   expect(await h1.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/serif/i);
   expect(await px(h1, "line-height")).toBe(isMobile ? 64 : 96);
   // Section headings: 3rem on phones and 3.5rem on desktop, tracking -0.05em, line height 120%.
@@ -389,7 +405,7 @@ test("the landing follows one flow, in order", async ({ page }) => {
   }
 });
 
-test("the hero has a primary Install button and a quieter View demo button, and a calm panel instead of invented art", async ({ page, isMobile }) => {
+test("the hero has a primary Install button and a quieter View demo button, and the revenue bar under them instead of invented art", async ({ page }) => {
   await page.goto("/");
   const hero = page.locator("#top");
   await expect(hero.getByRole("link", { name: "Install on Shopify", exact: true })).toHaveClass(/lp-btn-primary/);
@@ -399,11 +415,9 @@ test("the hero has a primary Install button and a quieter View demo button, and 
   expect((await demo.boundingBox())!.height).toBe(40);
   await expect(hero.locator(".lp-hero-visual")).toBeVisible();
   await expect(hero.locator("img, video, canvas, svg:not([aria-hidden])")).toHaveCount(0);
-  if (!isMobile) {
-    const copy = await hero.locator(".lp-hero-copy").boundingBox();
-    const visual = await hero.locator(".lp-hero-visual").boundingBox();
-    expect(visual!.x).toBeGreaterThan(copy!.x + copy!.width - 1);
-  }
+  const copy = await hero.locator(".lp-hero-copy").boundingBox();
+  const visual = await hero.locator(".lp-hero-visual").boundingBox();
+  expect(visual!.y).toBeGreaterThan(copy!.y + copy!.height - 1);
 });
 
 test("works-with strip: the line above, no customer logos, no link out", async ({ page }) => {
@@ -455,10 +469,10 @@ test("the explainer plays while on screen, loops, and stands still under reduced
   expect(await shown()).toBe(settled);
 });
 
-test("animations stop under reduced motion: no glow drift, no caret, no spinner, no reveal hiding", async ({ page }) => {
+test("animations stop under reduced motion: no bar change, no caret, no spinner, no reveal hiding", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  await expect(page.locator(".lp-hero-glow")).toHaveCSS("animation-name", "none");
+  await expect(page.locator(".lp-split-bar i").first()).toHaveCSS("animation-name", "none");
   await page.locator("#mcp .lp-chat").scrollIntoViewIfNeeded();
   await expect(page.locator("#mcp .lp-caret")).toHaveCount(0);
   await expect(page.locator("#mcp .lp-spinner")).toHaveCount(0);
@@ -606,7 +620,7 @@ test("every section starts on the same left edge: 80rem container, 24px sides", 
     return Math.round(box!.x);
   };
   for (const [name, selector] of [
-    ["hero", "#top .lp-hero-copy h1"],
+    ["hero", "#top .lp-hero-visual"],
     ["explainer", "#product .lp-explainer-grid"],
     ["mcp", "#mcp .lp-mcp-grid"],
     ["demo", "#demo .lp-appwindow"],

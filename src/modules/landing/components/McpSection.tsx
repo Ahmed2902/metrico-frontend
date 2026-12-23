@@ -1,7 +1,6 @@
 "use client";
 
 import { MCP_PROMPT, MCP_REPLY, MCP_TOOL, MCP_TOOLS, MCP_ANSWER, SAMPLE_LABEL } from "../landing-sample-data";
-import { IconTile } from "./LandingIcons";
 import { useLoopingStep } from "./useLoopingStep";
 
 /* The assistant, drawn as a chat: a user bubble, the assistant's reply with a collapsed read-only tool-call card, then streaming text with a typing cursor
@@ -110,15 +109,16 @@ export function McpSection() {
   return (
     <section id="mcp" className="lp-mcp" aria-labelledby="mcp-title">
       <div className="lp-container">
-        <header className="lp-section-head lp-head-center" data-reveal>
-          <IconTile name="terminal" />
-          <h2 id="mcp-title">Ask your store anything, through MCP</h2>
-          <p className="lp-intro">Connect Claude, ChatGPT or any MCP client to Metrico. Read-only: it can look, never change.</p>
-          <p className="lp-mcp-note">Works with any MCP client.</p>
-        </header>
         <div className="lp-mcp-grid" data-reveal>
+          <div className="lp-mcp-side">
+            <header className="lp-section-head">
+              <h2 id="mcp-title">Ask your store anything, through MCP</h2>
+              <p className="lp-intro">Connect Claude, ChatGPT or any MCP client to Metrico. Read-only: it can look, never change.</p>
+              <p className="lp-mcp-note">Works with any MCP client.</p>
+            </header>
+            <ToolsPanel />
+          </div>
           <Chat />
-          <ToolsPanel />
         </div>
       </div>
     </section>

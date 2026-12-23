@@ -5,7 +5,7 @@ import { TrackedLink } from "./TrackedLink";
 export function LandingHero() {
   return (
     <section id="top" className="lp-hero">
-      <div className="lp-hero-grid" aria-hidden="true" />
+      <div className="lp-hero-glow" aria-hidden="true" />
       <div className="lp-container lp-hero-layout">
         <div className="lp-hero-copy" data-reveal>
           <h1><span>Know what&apos;s working.</span> <span>Know what to do <em>next</em>.</span></h1>
