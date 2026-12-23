@@ -60,22 +60,30 @@ export const SAMPLE_CAMPAIGNS = [
   { name: "Linen launch", spend: "$2,300", step: "Keep as is", tone: "neutral" },
 ] as const;
 
-/* The assistant conversation. The tool name is a real read-only Metrico MCP tool. */
-export const MCP_PROMPT = "What did I really make last week, after ads?";
-export const MCP_TOOL = "metrico_get_money_summary";
-export const MCP_REPLY = {
-  intro: "Last week, after ads and costs:",
-  rows: [["Net revenue", "$41,200"], ["Cost of goods", "−$18,150"], ["Ad spend", "−$9,800"], ["Shipping", "−$3,550"], ["Payment fees", "−$1,350"]],
-  outro: "That leaves $8,350 for the week.",
+/* The assistant's four answers. 41,200 less 18,150 + 9,800 + 3,550 + 1,350 leaves 8,350. 38 refused parcels at $6 each, there and back, is $228. */
+export const ASK_MONEY = {
+  net: "$41,200", left: "$8,350",
+  parts: [
+    { id: "cogs", label: "Cost of goods", amount: 18150, value: "−$18,150" },
+    { id: "ads", label: "Ad spend", amount: 9800, value: "−$9,800" },
+    { id: "shipping", label: "Shipping", amount: 3550, value: "−$3,550" },
+    { id: "fees", label: "Payment fees", amount: 1350, value: "−$1,350" },
+    { id: "kept", label: "What you keep", amount: 8350, value: "$8,350" },
+  ],
 } as const;
-/** The same answer as plain lines, for the transcript read by assistive technology. */
-export const MCP_ANSWER = [MCP_REPLY.intro, ...MCP_REPLY.rows.map(([label, value]) => `${label} ${value}`), MCP_REPLY.outro];
-
-export const MCP_TOOLS = [
-  { chip: "Money", tone: "neutral", name: "metrico_get_money_summary", reads: "Revenue, costs and contribution" },
-  { chip: "Ads", tone: "neutral", name: "metrico_get_ads", reads: "Spend and results per campaign" },
-  { chip: "Stock", tone: "neutral", name: "metrico_get_inventory", reads: "Days of cover and restock" },
-  { chip: "Storefront", tone: "neutral", name: "metrico_get_storefront", reads: "Sessions, funnels and devices" },
+export const ASK_PARCELS = { sent: 240, refused: 38, cost: "$228" } as const;
+export const ASK_ADS = {
+  breakEven: 2.4, scale: 5,
+  rows: [
+    { name: "Prospecting", channel: "Meta Ads", spend: "$9,650", roas: 1.6, tone: "low" },
+    { name: "Retargeting", channel: "TikTok Ads", spend: "$4,100", roas: 4.1, tone: "good" },
+    { name: "Brand search", channel: "Google Ads", spend: "$2,300", roas: 3.4, tone: "good" },
+  ],
+} as const;
+export const ASK_STOCK = [
+  { name: "Linen shirt", note: "9 a day, 27 left", days: 3, tone: "low" },
+  { name: "Canvas tote", note: "4 a day, 44 left", days: 11, tone: "good" },
+  { name: "Leather belt", note: "2 a day, 52 left", days: 26, tone: "good" },
 ] as const;
 
 export const DEMO_TABS = [

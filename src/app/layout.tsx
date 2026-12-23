@@ -12,17 +12,9 @@ import "@/modules/auth/auth-reference-premium-tokens.css";
 import { SessionProvider } from "@/modules/session/SessionProvider";
 import { DEFAULT_DESCRIPTION, getSiteUrl } from "@/modules/marketing-site/seo";
 
+/* Self-hosted, open licence (OFL): Manrope and Inter for text and headings, Commit Mono for labels. */
 const publicSans = localFont({ src: "./fonts/Manrope-Latin-Variable.woff2", variable: "--font-public-geist", display: "swap" });
 const productSans = localFont({ src: "./fonts/Inter-Latin-Variable.woff2", variable: "--font-product", display: "swap" });
-/* Public site type: Inter for text and headings, Instrument Serif for the hero and accent words, Commit Mono for labels. All three are open licence (OFL) and self-hosted. */
-const publicSerif = localFont({
-  src: [
-    { path: "./fonts/InstrumentSerif-Latin-400.woff2", weight: "400", style: "normal" },
-    { path: "./fonts/InstrumentSerif-Latin-400-Italic.woff2", weight: "400", style: "italic" },
-  ],
-  variable: "--font-public-serif",
-  display: "swap",
-});
 const publicMono = localFont({
   src: [
     { path: "./fonts/CommitMono-Latin-400.woff2", weight: "400", style: "normal" },
@@ -89,7 +81,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         {process.env.NEXT_PUBLIC_SHOPIFY_API_KEY ? <meta name="shopify-api-key" content={process.env.NEXT_PUBLIC_SHOPIFY_API_KEY} /> : null}
         <link rel="alternate" type="application/rss+xml" title="Metrico Guides" href="/feed.xml" />
       </head>
-      <body className={`${publicSans.variable} ${productSans.variable} ${publicSerif.variable} ${publicMono.variable}`} suppressHydrationWarning>
+      <body className={`${publicSans.variable} ${productSans.variable} ${publicMono.variable}`} suppressHydrationWarning>
         <SessionProvider>{children}</SessionProvider>
       </body>
     </html>

@@ -61,14 +61,13 @@ test("the sitemap, llms.txt and footer list only the home page, the free tools a
   }
 });
 
-test("pricing: a centred serif heading and two equal cards in Resend's layout, with our content", async ({ page, isMobile }, testInfo) => {
+test("pricing: a centred heading and two equal cards in Resend's layout, with our content", async ({ page, isMobile }, testInfo) => {
   await page.setViewportSize(isMobile ? { width: 375, height: 800 } : { width: 1440, height: 900 });
   await page.goto("/#pricing");
   const section = page.locator("#pricing");
   const heading = section.getByRole("heading", { level: 2, name: "Pricing", exact: true });
   await expect(heading).toBeVisible();
-  expect(await heading.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/serif/i);
-  expect(await heading.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBe(isMobile ? 64 : 96);
+  expect(await heading.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBe(isMobile ? 48 : 56);
   expect(await heading.evaluate((el) => getComputedStyle(el).textAlign)).toBe("center");
   await expect(section).toContainText("Pick a plan. Shopify handles app billing.");
   await expect(section).toContainText("Eligible stores get a 14-day trial of their selected plan, confirmed by Shopify.");
@@ -197,21 +196,13 @@ test("the feature trio names money by stage, ad decisions and visitor journeys",
   await expect(section.getByRole("link")).toHaveCount(0);
 });
 
-test("the hero shows what net revenue leaves after each cost, with sample data", async ({ page }) => {
+test("the hero shows the real app Home screen, labelled as sample data", async ({ page, isMobile }) => {
   await page.goto("/");
-  const hero = page.locator("#top");
-  await expect(hero.getByText("Sample data", { exact: true })).toBeVisible();
-  const visual = hero.getByRole("figure", { name: /Where net revenue goes/ });
-  await expect(visual).toContainText("$182,430");
-  // Every cost, then what is left. The parts add up to net revenue, and each slice is drawn at its true share.
-  for (const [id, label, value] of [["cogs", "Cost of goods", "−$80,100"], ["ads", "Ad spend", "−$41,280"], ["shipping", "Shipping", "−$15,650"], ["fees", "Payment fees", "−$6,500"], ["contribution", "Contribution after ads", "$38,900"]] as const) {
-    const part = visual.locator(`dl [data-part="${id}"]`);
-    await expect(part.getByRole("term")).toHaveText(label);
-    await expect(part.getByRole("definition")).toHaveText(value);
-  }
-  const widths = await visual.locator(".lp-split-bar i").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
-  expect(widths).toHaveLength(5);
-  expect(widths[4]! / widths.reduce((a, b) => a + b, 0)).toBeCloseTo(38900 / 182430, 2);
+  const app = page.locator("#top").getByRole("figure", { name: "The Metrico Home screen, shown with sample data" });
+  await expect(app.getByText("Sample data", { exact: true })).toBeVisible();
+  const image = app.getByRole("img", { name: /Home screen/ });
+  await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+  expect(await image.evaluate((img: HTMLImageElement) => img.currentSrc)).toMatch(isMobile ? /home-mobile\.webp$/ : /home-desktop\.webp$/);
 });
 
 test("the primary button is solid white with black text, 40px high with a 16px radius", async ({ page }) => {
@@ -353,12 +344,10 @@ test("measurements follow the public-site spec: container, type scale, rhythm, h
   await page.setViewportSize(isMobile ? { width: 375, height: 800 } : { width: 1440, height: 900 });
   await page.goto("/");
   const px = (locator: ReturnType<typeof page.locator>, prop: string) => locator.evaluate((el, p) => parseFloat(getComputedStyle(el).getPropertyValue(p)), prop);
-  // Hero headline: serif, 4rem on phones and 6rem on desktop, centred on both.
+  // Hero headline: 3rem on phones and 5.25rem on desktop, centred on both.
   const h1 = page.locator("#top h1");
-  expect(await px(h1, "font-size")).toBe(isMobile ? 64 : 96);
+  expect(await px(h1, "font-size")).toBe(isMobile ? 48 : 84);
   expect(await h1.evaluate((el) => getComputedStyle(el).textAlign)).toBe("center");
-  expect(await h1.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/serif/i);
-  expect(await px(h1, "line-height")).toBe(isMobile ? 64 : 96);
   // Section headings: 3rem on phones and 3.5rem on desktop, tracking -0.05em, line height 120%.
   const h2 = page.locator("#outcomes h2").first();
   const size = isMobile ? 48 : 56;
@@ -386,13 +375,12 @@ test("measurements follow the public-site spec: container, type scale, rhythm, h
   expect(await header.evaluate((el) => getComputedStyle(el, "::before").backdropFilter)).toContain("blur(12px)");
 });
 
-test("the public site loads its own fonts: Inter, Instrument Serif and Commit Mono, with no third-party font host", async ({ page }) => {
+test("the public site loads its own fonts, with no third-party font host", async ({ page }) => {
   const hosts = new Set<string>();
   page.on("request", (r) => { if (/\.(woff2?|ttf|otf)(\?|$)/.test(r.url())) hosts.add(new URL(r.url()).host); });
   await page.goto("/");
   await page.evaluate(() => document.fonts.ready);
   const families = await page.evaluate(() => Array.from(document.fonts).filter((f) => f.status === "loaded").map((f) => f.family));
-  expect(families.join(" ")).toMatch(/publicSerif/i);
   expect(families.join(" ")).toMatch(/productSans/i);
   expect([...hosts].every((h) => h === new URL(page.url()).host)).toBe(true);
 });
@@ -410,7 +398,7 @@ test("the landing follows one flow, in order", async ({ page }) => {
   }
 });
 
-test("the hero has a primary Install button and a quieter View demo button, and the revenue bar under them instead of invented art", async ({ page }) => {
+test("the hero has a primary Install button and a quieter View demo button, and the app under them", async ({ page }) => {
   await page.goto("/");
   const hero = page.locator("#top");
   await expect(hero.getByRole("link", { name: "Install on Shopify", exact: true })).toHaveClass(/lp-btn-primary/);
@@ -419,7 +407,9 @@ test("the hero has a primary Install button and a quieter View demo button, and 
   await expect(demo).toHaveClass(/lp-btn-secondary/);
   expect((await demo.boundingBox())!.height).toBe(40);
   await expect(hero.locator(".lp-hero-visual")).toBeVisible();
-  await expect(hero.locator("img, video, canvas, svg:not([aria-hidden])")).toHaveCount(0);
+  // One picture of the app, and nothing heavy: no video, no canvas.
+  await expect(hero.locator(".lp-hero-visual img")).toHaveCount(1);
+  await expect(hero.locator("video, canvas")).toHaveCount(0);
   const copy = await hero.locator(".lp-hero-copy").boundingBox();
   const visual = await hero.locator(".lp-hero-visual").boundingBox();
   expect(visual!.y).toBeGreaterThan(copy!.y + copy!.height - 1);
@@ -474,65 +464,71 @@ test("the explainer plays while on screen, loops, and stands still under reduced
   expect(await shown()).toBe(settled);
 });
 
-test("animations stop under reduced motion: no bar change, no caret, no spinner, no reveal hiding", async ({ page }) => {
+test("under reduced motion a picked answer is simply there, and nothing on the page is hidden", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  await expect(page.locator(".lp-split-bar i").first()).toHaveCSS("animation-name", "none");
-  await page.locator("#mcp .lp-chat").scrollIntoViewIfNeeded();
-  await expect(page.locator("#mcp .lp-caret")).toHaveCount(0);
-  await expect(page.locator("#mcp .lp-spinner")).toHaveCount(0);
+  await page.locator("#mcp").getByRole("tab", { name: /refused parcels/ }).click();
+  await expect(page.locator("#mcp .lp-ask-answer")).toHaveCSS("animation-name", "none");
   for (const el of await page.locator("[data-reveal]").all()) await expect(el).toHaveCSS("opacity", "1");
 });
 
-test("MCP section: read-only, no endpoint, button or setup steps, a chat-style assistant with a real tool name, and the four read tools", async ({ page }) => {
+test("ask your store: four merchant questions, each with its own answer from a real read-only tool", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const mcp = page.locator("#mcp");
-  await expect(mcp.getByRole("heading", { level: 2, name: "Ask your store anything, through MCP", exact: true })).toBeVisible();
+  await expect(mcp.getByRole("heading", { level: 2, name: "Ask your store anything", exact: true })).toBeVisible();
   await expect(mcp).toContainText("Connect Claude, ChatGPT or any MCP client to Metrico. Read-only: it can look, never change.");
-  await expect(mcp).toContainText("Works with any MCP client.");
-  // Connecting is done in the dashboard, so none of it is here: no button, no setup steps, no address, no copy control.
+  // Connecting is done in the dashboard, so none of it is here: no link, no address, no copy control. No trademark logos either.
   await expect(mcp.getByRole("link")).toHaveCount(0);
-  await expect(mcp.getByRole("button")).toHaveCount(0);
-  await expect(mcp.getByRole("tab")).toHaveCount(0);
-  await expect(mcp.getByText("Connect your agent")).toHaveCount(0);
-  expect(await mcp.innerText()).not.toMatch(/https?:\/\/|\/mcp\b|Copy/);
-  // The assistant looks like a chat: header with a generic avatar, a right-aligned user bubble, a collapsed tool-call card, the answer, a disabled input bar.
-  const chat = mcp.getByRole("figure", { name: /Your assistant/ });
-  await expect(chat.getByText("Sample data", { exact: true })).toBeVisible();
-  const body = chat.locator(".lp-chat-body");
-  await expect(body.locator(".lp-bubble-user")).toHaveText("What did I really make last week, after ads?");
-  const bubble = await body.locator(".lp-bubble-user").boundingBox();
-  const area = await body.boundingBox();
-  expect(bubble!.x + bubble!.width).toBeGreaterThan(area!.x + area!.width - 40);
-  await expect(body.locator(".lp-toolcard")).toContainText("Used metrico_get_money_summary");
-  await expect(body.locator(".lp-toolcard")).toContainText("read-only");
-  for (const [label, value] of [["Net revenue", "$41,200"], ["Cost of goods", "−$18,150"], ["Ad spend", "−$9,800"], ["Shipping", "−$3,550"], ["Payment fees", "−$1,350"]]) {
-    await expect(body.locator(".lp-answer-rows div", { hasText: label })).toContainText(value);
-  }
-  await expect(body.locator(".lp-answer-outro")).toHaveText("That leaves $8,350 for the week.");
-  await expect(chat.locator(".lp-chat-input")).toContainText("Ask anything about your store");
-  await expect(chat.locator("img")).toHaveCount(0);
-  const answer = await body.innerText();
-  expect(answer).not.toMatch(/unknown|at least/i);
-  const tools = mcp.getByRole("figure", { name: /Read-only tools/ });
-  for (const name of ["metrico_get_money_summary", "metrico_get_ads", "metrico_get_inventory", "metrico_get_storefront"]) await expect(tools).toContainText(name);
-  for (const chip of ["Money", "Ads", "Stock", "Storefront"]) await expect(tools.getByText(chip, { exact: true })).toBeVisible();
-  // No trademark logos.
   await expect(mcp.locator("img")).toHaveCount(0);
+  expect(await mcp.innerText()).not.toMatch(/https?:\/\/|\/mcp\b|Copy/);
+  const answer = mcp.getByRole("figure", { name: /Your assistant/ });
+  await expect(answer.getByText("Sample data", { exact: true })).toBeVisible();
+  // The first answer is there without a click, and its parts add up: 41,200 less the costs leaves 8,350.
+  for (const text of ["metrico_get_money_summary", "$41,200", "−$18,150", "−$9,800", "−$3,550", "−$1,350", "$8,350"]) await expect(answer).toContainText(text);
+  for (const [question, tool, says] of [
+    ["How much did refused parcels cost me last month?", "metrico_get_delivery", "for 38 refused parcels out of 240"],
+    ["Which campaign should I look at first?", "metrico_get_ads", "the only one below break-even"],
+    ["What will I run out of first?", "metrico_get_inventory", "runs out in 3 days"],
+  ] as const) {
+    const tab = mcp.getByRole("tab", { name: question, exact: true });
+    await tab.click();
+    await expect(tab).toHaveAttribute("aria-selected", "true");
+    await expect(mcp.getByRole("tabpanel", { name: question })).toContainText(tool);
+    await expect(mcp.getByRole("tabpanel")).toContainText(says);
+  }
+  // Arrow keys move between questions and wrap around.
+  await page.keyboard.press("ArrowDown");
+  await expect(mcp.getByRole("tab").first()).toBeFocused();
+  await expect(answer).toContainText("$8,350");
 });
 
-test("the assistant chat types and answers while on screen, and gives screen readers a transcript", async ({ page }) => {
-  test.setTimeout(60_000);
+test("ask your store draws every parcel, and the refused ones stand out", async ({ page }) => {
   await page.goto("/");
-  await page.locator("#mcp .lp-chat").scrollIntoViewIfNeeded();
-  const body = page.locator("#mcp .lp-chat-body");
-  await expect.poll(async () => (await body.innerText()).includes("metrico_get_money_summary"), { timeout: 10_000 }).toBe(true);
-  await expect.poll(async () => (await body.innerText()).includes("That leaves $8,350 for the week."), { timeout: 20_000 }).toBe(true);
-  // The animated copy is hidden from assistive technology, and a full transcript is there instead.
-  await expect(body).toHaveAttribute("aria-hidden", "true");
-  await expect(page.locator("#mcp .lp-chat .lp-sr")).toContainText("metrico_get_money_summary");
-  await expect(page.locator("#mcp .lp-chat .lp-sr")).toContainText("$8,350");
+  await page.locator("#mcp").getByRole("tab", { name: /refused parcels/ }).click();
+  await expect(page.locator("#mcp .lp-ask-parcels i")).toHaveCount(240);
+  await expect(page.locator("#mcp .lp-ask-parcels i[data-refused]")).toHaveCount(38);
+});
+
+test("on a wide screen every source sits on its own light stream, and no label covers another or the headline", async ({ page, isMobile }) => {
+  test.skip(isMobile, "the labels are for wide screens; the strip below names the same sources");
+  for (const width of [1200, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    const items = page.getByRole("list", { name: "Where the numbers come from" }).getByRole("listitem");
+    await expect(items).toHaveCount(7);
+    const boxes = [];
+    for (const item of await items.all()) boxes.push((await item.boundingBox())!);
+    for (const span of await page.locator("#top h1, #top .lp-subline, #top .lp-hero-actions, #top .lp-hero-app").all()) boxes.push((await span.boundingBox())!);
+    for (let a = 0; a < 7; a++) {
+      expect(boxes[a]!.x, `${width} ${a}`).toBeGreaterThanOrEqual(0);
+      expect(boxes[a]!.x + boxes[a]!.width, `${width} ${a}`).toBeLessThanOrEqual(width);
+      for (let b = a + 1; b < boxes.length; b++) {
+        const [p, q] = [boxes[a]!, boxes[b]!];
+        expect(p.x < q.x + q.width && q.x < p.x + p.width && p.y < q.y + q.height && q.y < p.y + p.height, `${width}: ${a} and ${b}`).toBe(false);
+      }
+    }
+  }
 });
 
 test("the demo is the real app, captured: a tour of Money, Ads, Stock, Visitors and Assistant with sample data labelled once", async ({ page, isMobile }) => {
@@ -590,10 +586,10 @@ test("the demo tour advances by itself while on screen, and stands still on the 
   await calm.close();
 });
 
-test("only green, amber and red are used as colours; blue and purple are gone", async ({ page }) => {
+test("status colours are green, amber and red; the page is lit in the app's blue and orange, and nothing is purple", async ({ page }) => {
   await page.goto("/");
   const tokens = await page.locator("main").evaluate((el) => Object.fromEntries(["--lp-green", "--lp-blue", "--lp-purple", "--lp-amber", "--lp-red"].map((k) => [k, getComputedStyle(el).getPropertyValue(k).trim()])));
-  expect(tokens).toEqual({ "--lp-green": "#22c55e", "--lp-blue": "", "--lp-purple": "", "--lp-amber": "#f5b544", "--lp-red": "#f87171" });
+  expect(tokens).toEqual({ "--lp-green": "#22c55e", "--lp-blue": "#5a9bff", "--lp-purple": "", "--lp-amber": "#f5b544", "--lp-red": "#f87171" });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.reload();
   // The Sample data pill is a neutral slate pill: slate border, slate text, no tint.
@@ -603,13 +599,13 @@ test("only green, amber and red are used as colours; blue and purple are gone", 
   await expect(pill).toHaveCSS("border-top-color", "rgba(214, 235, 253, 0.19)");
   await expect(page.locator("#product .lp-chip[data-tone='green']").first()).toHaveCSS("color", "rgb(34, 197, 94)");
   await expect(page.locator("#product .lp-chip[data-tone='amber']").first()).toHaveCSS("color", "rgb(245, 181, 68)");
-  // No element on the landing page paints a blue or purple hue.
+  // No element on the landing page paints a purple hue.
   const tinted = await page.evaluate(() => {
     const hue = (c: string) => { const m = c.match(/rgba?\((\d+), (\d+), (\d+)/); if (!m) return null; const [r, g, b] = [+m[1], +m[2], +m[3]].map((v) => v / 255); const max = Math.max(r, g, b), min = Math.min(r, g, b); if (max - min < 0.25 || max < 0.35) return null; const d = max - min; const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4; return ((h * 60) + 360) % 360; };
     const bad: string[] = [];
     for (const el of Array.from(document.querySelectorAll("main *"))) {
       const cs = getComputedStyle(el);
-      for (const prop of ["color", "backgroundColor", "borderTopColor"] as const) { const h = hue(cs[prop]); if (h !== null && h > 190 && h < 330) bad.push(`${el.className} ${prop} ${cs[prop]}`); }
+      for (const prop of ["color", "backgroundColor", "borderTopColor"] as const) { const h = hue(cs[prop]); if (h !== null && h > 235 && h < 330) bad.push(`${el.className} ${prop} ${cs[prop]}`); }
     }
     return bad;
   });
@@ -625,7 +621,6 @@ test("every section starts on the same left edge: 80rem container, 24px sides", 
     return Math.round(box!.x);
   };
   for (const [name, selector] of [
-    ["hero", "#top .lp-hero-visual"],
     ["explainer", "#product .lp-explainer-grid"],
     ["mcp", "#mcp .lp-mcp-grid"],
     ["demo", "#demo .lp-appwindow"],
