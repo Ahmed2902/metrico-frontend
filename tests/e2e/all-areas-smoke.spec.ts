@@ -13,6 +13,7 @@ const AREAS: { name: string; path: string; preview: boolean; heading?: string }[
   { name: "Business funnel", heading: "Funnel analysis", path: "/app/business?tab=funnel", preview: true },
   { name: "Business delivery", heading: "Delivery", path: "/app/business?tab=delivery", preview: true },
   { name: "Finance", heading: "Entries", path: "/app/finance", preview: true },
+  { name: "Finance cash forecast", heading: "Cash forecast", path: "/app/finance?tab=cash", preview: true },
   { name: "Finance costs", heading: "Costs", path: "/app/finance?tab=costs", preview: true },
   { name: "Finance economics", heading: "Business economics", path: "/app/finance?tab=economics", preview: true },
   { name: "Tracking", path: "/app/tracking", preview: true },

@@ -24,6 +24,8 @@ test('findings and ads are demo reads the server can answer; writes and other ar
   assert.equal(supportsDemoRead('/v1/stores/s1/adsense'), false);
   assert.equal(supportsDemoRead('/v1/stores/s1/findings-export'), false);
   assert.equal(supportsDemoRead('/v1/stores/s1/business-performance/money'), false);
+  for (const p of ['cash-forecast?weeks=13&includeSuggested=false&adSpendChangePercent=0', 'cash-settings', 'cash-balances']) assert.equal(supportsDemoRead(`/v1/stores/s1/business-performance/${p}`), true, p);
+  assert.equal(supportsDemoRead('/v1/stores/s1/business-performance/cash-other'), false);
 });
 
 test('findings and ads follow the demo data source; nothing else does', () => {

@@ -60,6 +60,7 @@ export const AREAS: Area[] = [
     prefixes: ["/app/finance", "/app/money", "/app/business-performance"],
     children: [
       { label: "Entries", href: "/app/finance" },
+      { label: "Cash forecast", href: "/app/finance?tab=cash" },
       { label: "Costs", href: "/app/finance?tab=costs" },
       { label: "Business economics", href: "/app/finance?tab=economics" },
     ],
