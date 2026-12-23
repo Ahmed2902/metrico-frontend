@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ProviderLogos } from "@/modules/landing/components/IntegrationsSection";
 import { IconTile, type LandingIconName } from "@/modules/landing/components/LandingIcons";
 import { TrackedLink } from "@/modules/landing/components/TrackedLink";
 import { STRIDE_PRICING } from "@/shared/config/pricing";
@@ -96,6 +97,7 @@ export function ArabicLanding() {
 
         <section id="how" aria-labelledby="ar-how"><h2 id="ar-how">كيف تبدأ؟</h2>
           <ol className="mp-steps">{steps.map(([t, b], i) => <li key={t}><span aria-hidden="true">{i + 1}</span><div><h3>{t}</h3><p>{b}</p></div></li>)}</ol>
+          <div className="mp-logos" dir="ltr"><ProviderLogos /></div>
         </section>
 
         <section id="pricing" aria-labelledby="ar-pricing"><h2 id="ar-pricing">الأسعار</h2>

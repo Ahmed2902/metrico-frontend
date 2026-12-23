@@ -18,6 +18,7 @@ test("the Arabic page says what is limited, and every install button goes to the
   const body = page.locator("main");
   await expect(body).toContainText("Google Ads");
   await expect(body).not.toContainText(/beta/i);
+  await expect(body.locator(".mp-logos img")).toHaveCount(7);
   await expect(body).toContainText("Meta متاحة حاليًا بدعوة");
   await expect(body).toContainText("$34.99");
   await expect(body).toContainText("$49.99");

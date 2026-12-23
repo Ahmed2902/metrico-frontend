@@ -106,3 +106,4 @@
 .mp-related a { display: grid; gap: 4px; block-size: 100%; padding: 1rem 1.25rem; font-size: 15px; font-weight: 500; transition: border-color 0.2s; }
 .mp-related a:hover { border-color: var(--lp-line-strong); }
 .mp-related small { font-size: 13px; font-weight: 400; color: var(--lp-text-3); }
+.mp-logos { margin-block-start: 2rem; }

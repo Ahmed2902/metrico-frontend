@@ -130,7 +130,9 @@
 .mx-pcell-title { font-weight: 600; color: var(--mx-text); }
 .mx-pcell-sub { font-size: var(--mx-text-xs); color: var(--mx-text-muted); font-weight: 400; }
 
-.mx-channel-mark { display: inline-grid; place-items: center; flex: none; border-radius: 7px; font-weight: 700; line-height: 1; }
+.mx-channel-mark { display: inline-grid; place-items: center; flex: none; border-radius: 7px; line-height: 1; }
+.mx-channel-mark > i { inline-size: 64%; block-size: 64%; background: currentColor; mask: center / contain no-repeat; }
+@media (forced-colors: active) { .mx-channel-mark > i { background: CanvasText; } }
 .mx-channel-chip { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: var(--mx-text); }
 
 .mx-spark { display: block; overflow: visible; }

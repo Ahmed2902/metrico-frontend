@@ -72,7 +72,7 @@ function GatewayCard({ gateway, storeId, canManage, onChanged }: { gateway: Gate
 
   const badge = gatewayBadge(gateway.status);
   return (
-    <SourceCard id={`payment-gateway-${gateway.provider.toLowerCase()}`} testId={`gateway-${gateway.provider.toLowerCase()}`} channel={gateway.provider.toLowerCase()} name={name} reads="Payment confirmations the gateway sends to Metrico. No money numbers are shown here." badges={[badge]}
+    <SourceCard id={`payment-gateway-${gateway.provider.toLowerCase()}`} testId={`gateway-${gateway.provider.toLowerCase()}`} channel={gateway.provider.toLowerCase()} logo={gateway.provider in GATEWAY_NAME ? `/brand/providers/${gateway.provider.toLowerCase()}.svg` : undefined} name={name} reads="Payment confirmations the gateway sends to Metrico. No money numbers are shown here." badges={[badge]}
       lastSynced={connected && gateway.connectedAt ? relativeTime(gateway.connectedAt) : undefined} syncLabel="Connected">
       <>
         {error ? <p className="mx-form-errors" role="alert">{error}</p> : null}

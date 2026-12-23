@@ -67,7 +67,7 @@ export function BostaConnectionCard() {
 
   // The card is always shown, so the courier is never hidden: loading, a read error and the connect form are all states of it.
   if (!storeId) return null;
-  const frame = { id: "bosta", testId: "bosta-card", channel: "bosta", name: "Bosta", reads: BOSTA_READS } as const;
+  const frame = { id: "bosta", testId: "bosta-card", channel: "bosta", logo: "/brand/providers/bosta.svg", name: "Bosta", reads: BOSTA_READS } as const;
   if (status.loading && !status.data) {
     return <SourceCard {...frame} badges={[]}><p className="mx-note" role="status" style={{ margin: 0 }}>Checking your Bosta connection…</p></SourceCard>;
   }

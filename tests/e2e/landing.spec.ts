@@ -143,7 +143,7 @@ test("landing is a dark page, and the integrations strip names Bosta, Paymob and
   await expect(main).toHaveCSS("background-color", "rgb(0, 0, 0)");
   const strip = page.locator("#integrations");
   for (const name of ["Shopify", "Meta Ads", "TikTok Ads", "Google Ads", "Bosta", "Paymob", "Kashier"]) await expect(strip.getByText(name, { exact: true })).toBeVisible();
-  // Every name has a mark beside it. Bosta, Paymob and Kashier carry placeholder monograms until the official files are supplied.
+  // Every name has its own mark beside it.
   await expect(strip.locator("img")).toHaveCount(7);
   for (const name of ["Bosta", "Paymob", "Kashier"]) await expect(strip.locator("li", { hasText: name }).locator("img")).toHaveAttribute("src", new RegExp(`${name.toLowerCase()}\\.svg`));
   await expect(strip).not.toContainText("Beta");
