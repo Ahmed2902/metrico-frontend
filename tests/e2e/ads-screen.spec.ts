@@ -22,8 +22,11 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     const manager = screen.getByTestId("ad-manager");
     await expect(manager).toContainText("Read only");
     await expect(manager.getByText("Meta: Prospecting, summer")).toBeVisible();
-    // Campaigns are plain text: nothing opens.
-    await expect(manager.getByRole("button", { name: "Meta: Prospecting, summer" })).toHaveCount(0);
+    // A campaign opens the same side panel as an ad.
+    await manager.getByRole("button", { name: "Open Meta: Prospecting, summer" }).click();
+    await expect(page.getByTestId("ad-drawer")).toContainText("Every number");
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("ad-drawer")).toHaveCount(0);
     await expect(manager.getByText("Profit after ads")).toHaveCount(0);
     await expect(manager.getByRole("columnheader", { name: "Sales after ad spend" })).toBeVisible();
     await expect(manager.getByTestId("ad-manager-table").locator("tfoot")).toContainText("Result from 7 campaigns");
