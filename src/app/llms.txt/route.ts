@@ -1,3 +1,4 @@
+import { SEARCH_PAGES, SEARCH_SLUGS } from "@/modules/marketing-site/search-pages.copy";
 import { getSiteUrl } from "@/modules/marketing-site/seo";
 import { SHOPIFY_LISTING_URL } from "@/shared/config/shopify";
 
@@ -19,6 +20,7 @@ export function GET() {
     `- [FAQ](${base}/#faq)`,
     `- [Arabic home page](${base}/ar): for merchants who sell with cash on delivery`,
     `- [Free profit and break-even ROAS calculator](${base}/profit-calculator), also in [Arabic](${base}/ar/profit-calculator)`,
+    ...SEARCH_SLUGS.map((slug) => `- [${SEARCH_PAGES[slug].en.short}](${base}/${slug}), also in [Arabic](${base}/ar/${slug})`),
     `- [Install on the Shopify App Store](${SHOPIFY_LISTING_URL})`,
     `- [Security](${base}/security)`,
     `- [Privacy](${base}/privacy)`,

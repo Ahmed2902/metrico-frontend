@@ -90,3 +90,19 @@
 .mp-plans li::before { content: ""; position: absolute; inset-inline-start: 0; inset-block-start: 0.7em; inline-size: 6px; block-size: 6px; border-radius: 50%; background: var(--lp-slate-10); }
 .mp-faq { max-width: 56rem; }
 @media (min-width: 1024px) { .mp-landing > .mp-hero { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); } }
+/* Guides, small calculators and the links between them */
+.mp-unit { font-size: 1rem; font-weight: 500; color: var(--lp-text-2); }
+.mp-prose { display: grid; gap: 2.25rem; max-width: 46rem; }
+.mp-prose section { display: grid; gap: 0.75rem; }
+.mp-prose h2, .mp-related h2 { font-size: 1.375rem; font-weight: 600; line-height: 1.4; }
+.mp-prose p, .mp-prose li { font-size: 1.0625rem; line-height: 1.75; color: var(--lp-text-2); }
+.mp-prose ul { display: grid; gap: 0.5rem; padding-inline-start: 1.25rem; list-style: disc; }
+.mp-prose li::marker { color: var(--lp-text-3); }
+.mp-prose figure { margin: 0.5rem 0 0; }
+.mp-prose figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-block-end: 0.25rem; font-size: 14px; font-weight: 600; }
+.mp-prose .mp-table tr:last-child :is(th, td) { border: 0; }
+.mp-related { display: grid; gap: 1rem; }
+.mp-related ul { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+.mp-related a { display: grid; gap: 4px; block-size: 100%; padding: 1rem 1.25rem; font-size: 15px; font-weight: 500; transition: border-color 0.2s; }
+.mp-related a:hover { border-color: var(--lp-line-strong); }
+.mp-related small { font-size: 13px; font-weight: 400; color: var(--lp-text-3); }
