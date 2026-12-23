@@ -1,0 +1,6 @@
+.mx-risk-text { margin: 0; max-inline-size: 75ch; }
+.mx-risk { display: grid; }
+.mx-risk li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 10px 0; border-block-end: 1px solid var(--mx-border); }
+.mx-risk li:last-child { border: 0; }
+.mx-risk li .mx-badge { margin-inline-start: auto; }
+@media (max-width: 640px) { .mx-order-risk { display: block; margin-block-start: 4px; } }
